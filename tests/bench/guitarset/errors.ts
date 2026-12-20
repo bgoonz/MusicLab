@@ -28,6 +28,7 @@ import { barTicks } from "../../../packages/sdk/src/song/types";
 import {
   hear,
   manifest,
+  feel,
   pageMetrics,
   swung,
   truthTick,
@@ -40,9 +41,28 @@ import { CACHE, STYLE_NAME, audioPath, readTruth, type Truth } from "./clips";
 process.env.KNOWN_GRID = "1";
 const HERE = import.meta.dirname;
 
-type Sys = "oracle" | "basic-pitch";
-const SYS: Sys[] = ["oracle", "basic-pitch"];
-const SNAME: Record<Sys, string> = { oracle: "O", "basic-pitch": "A" };
+type Sys = "oracle" | "basic-pitch" | "guitar-gaps" | "dettato" | "yourmt3";
+const SYS: Sys[] = [
+  "oracle",
+  "basic-pitch",
+  "guitar-gaps",
+  "dettato",
+  "yourmt3",
+];
+const SNAME: Record<Sys, string> = {
+  oracle: "O",
+  "basic-pitch": "A",
+  "guitar-gaps": "B",
+  dettato: "C",
+  yourmt3: "D",
+};
+const SLABEL: Record<Sys, string> = {
+  oracle: "O truth notes",
+  "basic-pitch": "A Basic Pitch",
+  "guitar-gaps": "B guitar-gaps",
+  dettato: "C Dettato",
+  yourmt3: "D YourMT3+",
+};
 type Variant = "chords+strums" | "piano" | "line";
 type Options = Parameters<typeof songScore>[3];
 
@@ -165,6 +185,8 @@ function needed(ticks: Set<number>): (typeof NEEDED)[number] {
 }
 
 interface ClipOut {
+  hit: number; // right truth notes (= right written notes, paired one to one)
+  writtenN: number; // written notes in the bars the truth covers
   recs: NoteRec[];
   extras: Extra[];
   page: number; // bench's exact
@@ -203,7 +225,7 @@ function analyse(
   page: ReturnType<typeof pageMetrics>,
 ): ClipOut {
   const comp = clip.mode === "comp";
-  const triplet = swung(clip.style);
+  const triplet = feel(truth).triplet;
   const perBar = barTicks(score.meter);
   const sc = score.swing === true;
   const fix = (t: number) => (triplet && sc && mod(t, 12) === 8 ? t - 2 : t);
@@ -239,6 +261,8 @@ function analyse(
       `${clip.id} ${system} ${variant}: bucket "right" ${best.exact}/${ref.length} offset ${best.offset} differs from bench.ts page ${page.exact} offset ${page.offset}`,
     );
   const o = best.offset;
+  const barLo = Math.min(...ref.map((r) => Math.floor(r.tick / 48)));
+  const barHi = Math.max(...ref.map((r) => Math.floor(r.tick / 48)));
   const written: W[] = flat.map((n) => {
     const timeless = n.time === undefined;
     return {
@@ -469,7 +493,17 @@ function analyse(
           : "writer-added (chord fill / unmatched)";
     extras.push({ clip: clip.id, mode: clip.mode, system, kind });
   }
+  const writtenN = written.filter((w) => {
+    const bar = Math.floor(w.g / perBar);
+    return bar >= barLo && bar <= barHi;
+  }).length;
+  if (writtenN !== page.written || best.exact !== page.hit)
+    throw new Error(
+      `${clip.id} ${system} ${variant}: written in range ${writtenN} / right ${best.exact} differ from bench.ts page ${page.written} / ${page.hit}`,
+    );
   return {
+    hit: best.exact,
+    writtenN,
     recs,
     extras,
     page: page.exact,
@@ -614,6 +648,18 @@ const clipInfo = new Map<
   }
 >();
 
+const argPartial = process.argv.find((a) => a.startsWith("--partial="));
+const partials = argPartial
+  ? argPartial.slice("--partial=".length).split(",")
+  : [""];
+interface Loaded {
+  clip: (typeof clips)[number];
+  truth: Truth;
+  h: Heard;
+  rawTicks: number[];
+  med: number;
+}
+const loaded: Loaded[] = [];
 for (const clip of clips) {
   // Never compute a model here: stop when a cache is missing.
   for (const f of [
@@ -621,6 +667,9 @@ for (const clip of clips) {
     join(CACHE, "app", `${clip.id}.analysis.json`),
     join(CACHE, "app", `${clip.id}.secs.json`),
     audioPath(clip.id),
+    ...SYS.filter((s) => s !== "oracle" && s !== "basic-pitch").map((s) =>
+      join(CACHE, s, `${clip.id}.json`),
+    ),
   ])
     if (!existsSync(f)) throw new Error(`Not cached, stopping: ${f}`);
   const truth = readTruth(clip.id);
@@ -631,8 +680,7 @@ for (const clip of clips) {
     duration: n.duration,
     velocity: 0.7,
   }));
-  const comp = clip.mode === "comp";
-  const triplet = swung(clip.style);
+  const triplet = feel(truth).triplet;
   // Player against click: each truth note's signed distance from the tick it was assigned.
   const rawTicks = truth.notes.map((n) => truthTick(truth, n.time, triplet));
   const off = truth.notes.map(
@@ -652,140 +700,163 @@ for (const clip of clips) {
     n: off.length,
     changed,
   });
-  const variants: Variant[] = comp
-    ? ["chords+strums", "piano", "line"]
-    : ["line"];
-  for (const system of SYS) {
-    const notes = h.notes[system]!;
-    for (const variant of variants) {
-      const options: Options =
-        variant === "chords+strums"
-          ? { layout: "chords", strums: true }
-          : variant === "piano"
-            ? { layout: "piano" }
-            : {
-                layout: "line",
-                ...(!comp && system === "basic-pitch" && h.solo
-                  ? { lines: { solo: h.solo, melody: [], bass: [] } }
-                  : {}),
-              };
-      const score = write(notes, h, "truth", truth, null, options);
-      if (!score) throw new Error("no score");
-      const page = pageMetrics(truth, score, clip.style, comp);
-      const o = analyse(
-        clip,
-        system,
-        variant,
-        truth,
-        h,
-        notes,
-        joinNotes(notes),
-        options,
-        score,
-        page,
-      );
-      o.gridApplied = Boolean(h.analysis && h.map);
-      const main = variant === (comp ? "chords+strums" : "line");
-      const rr = readRhythm(
-        h,
-        truth,
-        system,
-        variant,
-        notes,
-        options,
-        score,
-        o.written,
-      );
-      if (rr) {
-        const names = GRID_NAMES[rr.kind];
-        const used = new Set(rr.pulse.r.beat);
-        const shares: Record<string, number> = {};
-        for (const b of used) {
-          const nm = chosenLabel(rr.kind, rr.pulse.r.grid[b]!);
-          shares[nm] = (shares[nm] ?? 0) + 1;
+  loaded.push({ clip, truth, h, rawTicks, med });
+}
+
+/** One row per partial value x system x mode, for the comparison table (main variant, summed over clips). */
+const cmp = new Map<string, { truthN: number; written: number; hit: number }>();
+for (const [pi, partial] of partials.entries()) {
+  if (partial) process.env.PARTIAL = partial;
+  else delete process.env.PARTIAL;
+  for (const { clip, truth, h, rawTicks, med } of loaded) {
+    const comp = clip.mode === "comp";
+    const variants: Variant[] = !comp
+      ? ["line"]
+      : pi === 0
+        ? ["chords+strums", "piano", "line"]
+        : ["chords+strums"];
+    for (const system of SYS) {
+      const notes = h.notes[system]!;
+      for (const variant of variants) {
+        const options: Options =
+          variant === "chords+strums"
+            ? { layout: "chords", strums: true }
+            : variant === "piano"
+              ? { layout: "piano" }
+              : {
+                  layout: "line",
+                  ...(!comp && system === "basic-pitch" && h.solo
+                    ? { lines: { solo: h.solo, melody: [], bass: [] } }
+                    : {}),
+                };
+        const score = write(notes, h, "truth", truth, null, options);
+        if (!score) throw new Error("no score");
+        const page = pageMetrics(truth, score, clip.style, comp);
+        if (variant === (comp ? "chords+strums" : "line")) {
+          const k = `${partial}|${system}|${clip.mode}`;
+          const c = cmp.get(k) ?? { truthN: 0, written: 0, hit: 0 };
+          c.truthN += truth.notes.length;
+          c.written += page.written;
+          c.hit += page.hit;
+          cmp.set(k, c);
         }
-        for (const k of Object.keys(shares)) shares[k]! /= used.size;
-        o.grid = { kind: rr.kind, shares, beats: used.size };
-        void names;
-        // Confusion: the grid the truth notes of each beat need against the grid chosen for it.
-        const byBeat = new Map<number, number[]>();
-        o.recs.forEach((r, i) => {
-          const list = byBeat.get(r.beatKey!) ?? [];
-          list.push(i);
-          byBeat.set(r.beatKey!, list);
-        });
-        const chosenAt = (beatTime: number) => {
-          let j = 0;
-          for (let k = 1; k < rr.beats.length; k++)
-            if (
-              Math.abs(rr.beats[k]! - beatTime) <
-              Math.abs(rr.beats[j]! - beatTime)
-            )
-              j = k;
-          const has = rr.placedR.beat.includes(j);
-          return has
-            ? chosenLabel(rr.kind, rr.placedR.grid[j]!)
-            : "(empty beat)";
-        };
-        if (main)
-          for (const [bi, ids] of byBeat) {
-            const ticks = new Set(ids.map((i) => mod(rawTicks[i]!, 12)));
-            const need = needed(ticks);
-            const ch = chosenAt(truth.beats[bi]!);
-            const key = `${need}|${ch}|${SNAME[system]}|${clip.mode}`;
-            const c = confusion.get(key) ?? { beats: 0, notes: 0, lost: 0 };
-            c.beats++;
-            c.notes += ids.length;
-            c.lost += ids.filter((i) => o.recs[i]!.bucket !== "right").length;
-            confusion.set(key, c);
-            // Tick-off notes by the grid chosen for their beat.
-            for (const i of ids)
-              if (o.recs[i]!.bucket === "tick-off") o.recs[i]!.sub += ` @${ch}`;
-          }
-      }
-      if (main) {
-        const info = clipInfo.get(`${clip.id}|${SNAME[system]}`);
-        void info;
-        clipInfo.set(`${clip.id}|${SNAME[system]}`, {
-          kind: o.grid?.kind ?? "–",
-          swing: o.swing,
-          shares: o.grid?.shares ?? {},
-          tempo: o.tempo,
-          meter: o.meter,
-          truthTempo: truth.tempo,
-          truthMeter: `${truth.meter.beats}/${truth.meter.beatType}`,
-          gridApplied: o.gridApplied,
-        });
-        extraRecs.push(...o.extras);
-        // The shifted run: notes handed to the writer moved by minus the clip's median offset.
-        const sh = (list: TranscribedNote[]) =>
-          list.map((n) => ({ ...n, time: n.time - med / 1000 }));
-        const sOptions: Options = options?.lines?.solo
-          ? {
-              ...options,
-              lines: { solo: sh(options.lines.solo), melody: [], bass: [] },
-            }
-          : options;
-        const sScore = write(sh(notes), h, "truth", truth, null, sOptions);
-        const sPage = sScore
-          ? pageMetrics(truth, sScore, clip.style, comp)
-          : null;
-        shifts.push({
-          clip: clip.id,
-          mode: clip.mode,
-          style: clip.style,
+        if (pi > 0) continue;
+        const o = analyse(
+          clip,
           system,
-          medMs: med,
-          before: page.exact,
-          after: sPage?.exact ?? NaN,
-        });
+          variant,
+          truth,
+          h,
+          notes,
+          joinNotes(notes),
+          options,
+          score,
+          page,
+        );
+        o.gridApplied = Boolean(h.analysis && h.map);
+        const main = variant === (comp ? "chords+strums" : "line");
+        const rr = readRhythm(
+          h,
+          truth,
+          system,
+          variant,
+          notes,
+          options,
+          score,
+          o.written,
+        );
+        if (rr) {
+          const names = GRID_NAMES[rr.kind];
+          const used = new Set(rr.pulse.r.beat);
+          const shares: Record<string, number> = {};
+          for (const b of used) {
+            const nm = chosenLabel(rr.kind, rr.pulse.r.grid[b]!);
+            shares[nm] = (shares[nm] ?? 0) + 1;
+          }
+          for (const k of Object.keys(shares)) shares[k]! /= used.size;
+          o.grid = { kind: rr.kind, shares, beats: used.size };
+          void names;
+          // Confusion: the grid the truth notes of each beat need against the grid chosen for it.
+          const byBeat = new Map<number, number[]>();
+          o.recs.forEach((r, i) => {
+            const list = byBeat.get(r.beatKey!) ?? [];
+            list.push(i);
+            byBeat.set(r.beatKey!, list);
+          });
+          const chosenAt = (beatTime: number) => {
+            let j = 0;
+            for (let k = 1; k < rr.beats.length; k++)
+              if (
+                Math.abs(rr.beats[k]! - beatTime) <
+                Math.abs(rr.beats[j]! - beatTime)
+              )
+                j = k;
+            const has = rr.placedR.beat.includes(j);
+            return has
+              ? chosenLabel(rr.kind, rr.placedR.grid[j]!)
+              : "(empty beat)";
+          };
+          if (main)
+            for (const [bi, ids] of byBeat) {
+              const ticks = new Set(ids.map((i) => mod(rawTicks[i]!, 12)));
+              const need = needed(ticks);
+              const ch = chosenAt(truth.beats[bi]!);
+              const key = `${need}|${ch}|${SNAME[system]}|${clip.mode}`;
+              const c = confusion.get(key) ?? { beats: 0, notes: 0, lost: 0 };
+              c.beats++;
+              c.notes += ids.length;
+              c.lost += ids.filter((i) => o.recs[i]!.bucket !== "right").length;
+              confusion.set(key, c);
+              // Tick-off notes by the grid chosen for their beat.
+              for (const i of ids)
+                if (o.recs[i]!.bucket === "tick-off")
+                  o.recs[i]!.sub += ` @${ch}`;
+            }
+        }
+        if (main) {
+          const info = clipInfo.get(`${clip.id}|${SNAME[system]}`);
+          void info;
+          clipInfo.set(`${clip.id}|${SNAME[system]}`, {
+            kind: o.grid?.kind ?? "–",
+            swing: o.swing,
+            shares: o.grid?.shares ?? {},
+            tempo: o.tempo,
+            meter: o.meter,
+            truthTempo: truth.tempo,
+            truthMeter: `${truth.meter.beats}/${truth.meter.beatType}`,
+            gridApplied: o.gridApplied,
+          });
+          extraRecs.push(...o.extras);
+          // The shifted run: notes handed to the writer moved by minus the clip's median offset.
+          const sh = (list: TranscribedNote[]) =>
+            list.map((n) => ({ ...n, time: n.time - med / 1000 }));
+          const sOptions: Options = options?.lines?.solo
+            ? {
+                ...options,
+                lines: { solo: sh(options.lines.solo), melody: [], bass: [] },
+              }
+            : options;
+          const sScore = write(sh(notes), h, "truth", truth, null, sOptions);
+          const sPage = sScore
+            ? pageMetrics(truth, sScore, clip.style, comp)
+            : null;
+          shifts.push({
+            clip: clip.id,
+            mode: clip.mode,
+            style: clip.style,
+            system,
+            medMs: med,
+            before: page.exact,
+            after: sPage?.exact ?? NaN,
+          });
+        }
+        outs.set(keyOf(clip.id, system, variant), o);
+        recs.push(...o.recs);
+        all.push(o);
       }
-      outs.set(keyOf(clip.id, system, variant), o);
-      recs.push(...o.recs);
-      all.push(o);
     }
+    console.log(`PARTIAL=${partial || "(base)"}`, clip.id, "done");
   }
-  console.log(clip.id, "done");
 }
 
 // ---------- the report ----------
@@ -808,15 +879,33 @@ const bucketCounts = (rs: NoteRec[]) => {
     else c.strum++;
   return c;
 };
+const f1 = (r: number, p: number) => (r + p ? (2 * r * p) / (r + p) : 0);
+/** Recall, precision and F1 of the written pages behind a list of note records (summed over their clips). */
+const prf = (rs: NoteRec[]) => {
+  const keys = new Set(rs.map((r) => keyOf(r.clip, r.system, r.variant)));
+  let hit = 0,
+    written = 0;
+  for (const k of keys) {
+    const o = outs.get(k)!;
+    hit += o.hit;
+    written += o.writtenN;
+  }
+  const recall = hit / rs.length;
+  const precision = written ? hit / written : 0;
+  return { recall, precision, f1: f1(recall, precision), written };
+};
 const row = (label: string, rs: NoteRec[]) => {
   const un = rs.filter((r) => !r.amb);
   const a = bucketCounts(rs);
   const u = bucketCounts(un);
   const cell = (x: number, n: number) => `${pct(x / n)}`;
+  const q = prf(rs);
   return [
     label,
     rs.length,
     cell(a.right, rs.length),
+    pct(q.precision),
+    pct(q.f1),
     cell(a.never, rs.length),
     cell(a.dropped, rs.length),
     cell(a.tick, rs.length),
@@ -832,7 +921,9 @@ const row = (label: string, rs: NoteRec[]) => {
 const BHEAD = [
   "Group",
   "Truth notes",
-  "right %",
+  "right % (recall)",
+  "precision %",
+  "F1 %",
   "no note: never produced %",
   "no note: dropped by writer %",
   "tick-off %",
@@ -862,8 +953,9 @@ for (const s of SYS)
     ];
     parts.sort((a, b) => b[1] - a[1]);
     const un = rs.filter((r) => !r.amb);
+    const q = prf(rs);
     summary.push(
-      `- ${SNAME[s]} ${m} (${rs.length} notes): ${parts
+      `- ${SNAME[s]} ${m} (${rs.length} notes, ${q.written} written): recall ${pct(q.recall, 0)}%, precision ${pct(q.precision, 0)}%, F1 ${pct(q.f1, 0)}%; ${parts
         .filter((p) => p[1] > 0)
         .slice(0, 4)
         .map((p) => `${p[0]} ${pct(p[1] / rs.length, 0)}%`)
@@ -872,8 +964,75 @@ for (const s of SYS)
         )}; ${pct(1 - un.length / rs.length, 0)}% of notes sit on an ambiguous truth tick.`,
     );
   }
+const cmpCell = (partial: string, s: Sys, m: "comp" | "solo") => {
+  const c = cmp.get(`${partial}|${s}|${m}`)!;
+  const r = c.hit / c.truthN;
+  const p = c.written ? c.hit / c.written : 0;
+  return { c, r, p, f: f1(r, p) };
+};
+const topBase = table(
+  [
+    "System",
+    "Mode",
+    "Truth notes",
+    "Written notes",
+    "recall %",
+    "precision %",
+    "F1 %",
+  ],
+  SYS.flatMap((s) =>
+    (["comp", "solo"] as const).map((m) => {
+      const x = cmpCell(partials[0]!, s, m);
+      return [
+        SLABEL[s],
+        m,
+        x.c.truthN,
+        x.c.written,
+        pct(x.r),
+        pct(x.p),
+        pct(x.f),
+      ];
+    }),
+  ),
+);
+const pname = (p: string) => (p ? `PARTIAL=${p}` : "base");
+const topCmp = table(
+  [
+    "System",
+    "Mode",
+    ...partials.map((p) => `${pname(p)}: recall / precision / F1 %`),
+  ],
+  SYS.flatMap((s) =>
+    (["comp", "solo"] as const).map((m) => [
+      SLABEL[s],
+      m,
+      ...partials.map((p) => {
+        const x = cmpCell(p, s, m);
+        return `${pct(x.r)} / ${pct(x.p)} / ${pct(x.f)}`;
+      }),
+    ]),
+  ),
+);
+const feelRows = loaded.map(({ clip, truth }) => {
+  const f = feel(truth);
+  const old = swung(clip.style);
+  return [
+    clip.id,
+    clip.mode,
+    STYLE_NAME[clip.style] ?? clip.style,
+    truth.tempo,
+    `${f.counted[0]} / ${f.counted[1]}`,
+    `${f.straight.err.toFixed(1)} @ ${f.straight.lean >= 0 ? "+" : ""}${f.straight.lean}`,
+    `${f.tri.err.toFixed(1)} @ ${f.tri.lean >= 0 ? "+" : ""}${f.tri.lean}`,
+    f.ratio.toFixed(2),
+    f.triplet ? "triplet" : "straight",
+    f.unclear ? "unclear" : "",
+    old ? "triplet" : "straight",
+    f.triplet !== old ? "CHANGED" : "",
+  ];
+});
 md.push(
-  `# Where the GuitarSet page errors go (true beats as the known grid)\n\n${summary.join("\n")}\n\nShares are of all truth notes; the first of the two column groups below counts every note, the second only notes whose truth tick is not a coin flip. Generated by tests/bench/guitarset/errors.ts from the caches; nothing was run through a model.`,
+  `# Where the GuitarSet page errors go (true beats as the known grid)\n\n## Page recall, precision and F1 (${pname(partials[0]!)}; main variant: comp = chords + strums, solo = line)\n\nrecall = right truth notes / truth notes; precision = written notes that are some truth note's \`right\` match / written notes in the bars the truth covers; counts summed over the 24 clips, F1 from the summed recall and precision. Checked equal to bench.ts's \`pageMetrics\` for every run.\n\n${topBase}\n\n## Writer modes compared (${partials.length} run${partials.length > 1 ? "s" : ""}: ${partials.map(pname).join(", ")})\n\nSame table, one cell per writer mode (process.env.PARTIAL set before each write; the detailed sections below are for ${pname(partials[0]!)} only).\n\n${topCmp}\n\n## The truth's feel per clip (measured, not assumed from the style)\n\nFor each truth onset, x = its fraction of its beat; for a common lean L (-60 to +60 ms, 5 ms steps, subtracted from every onset) the mean distance in ms to the nearest of the straight set {0, 1/4, 1/2, 3/4, 1} and the triplet set {0, 1/3, 2/3, 1}, over onsets whose nearest position in both sets is not the beat itself; each set takes its best L. Triplet feel = triplet error < 0.7 x straight error and at least 12 onsets counted (counted: at the best straight lean / at the best triplet lean). \"unclear\" = ratio from 0.6 to 1.0. The lean is not applied to the truth ticks.\n\n${table(["Clip", "Mode", "Style", "Tempo", "Counted (s / t)", "Straight err ms @ lean ms", "Triplet err ms @ lean ms", "Ratio", "Verdict", "Flag", "Old (style) assumption", "Verdict changed"], feelRows)}\n\n## Summary\n\n${summary.join("\n")}\n\nShares are of all truth notes; the first of the two column groups below counts every note, the second only notes whose truth tick is not a coin flip. Generated by tests/bench/guitarset/errors.ts from the caches; nothing was run through a model.`,
 );
 
 md.push(
@@ -973,6 +1132,7 @@ for (const clip of clips)
       n,
       pct(o.page),
       pct(c.right / n),
+      pct(o.hit / o.writtenN),
       pct(c.never / n),
       pct(c.dropped / n),
       pct(c.tick / n),
@@ -995,6 +1155,7 @@ md.push(
         "Truth notes",
         "bench page %",
         "right %",
+        "precision %",
         "never %",
         "dropped %",
         "tick-off %",

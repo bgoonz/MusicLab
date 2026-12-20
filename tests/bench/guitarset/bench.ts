@@ -389,6 +389,76 @@ function noteMetrics(truth: Truth, est: TranscribedNote[]): NoteMetrics {
 }
 
 export const swung = (style: string) => style === "Jazz";
+
+export interface Feel {
+  triplet: boolean;
+  counted: [number, number]; // onsets counted at the best straight lean, at the best triplet lean
+  straight: { err: number; lean: number };
+  tri: { err: number; lean: number };
+  ratio: number;
+  unclear: boolean;
+}
+const feels = new WeakMap<Truth, Feel>();
+/**
+ * The clip's feel measured from its truth notes and beats. Each onset's fraction x of its beat; for a common
+ * lean L (-60..+60 ms, 5 ms steps, subtracted from every onset) the mean distance in ms to the nearest of the
+ * straight set {0,1/4,1/2,3/4,1} and of the triplet set {0,1/3,2/3,1}, over onsets whose nearest position in
+ * both sets is not the beat itself. Triplet feel when its best error < 0.7 x the straight best and at least
+ * 12 onsets were counted at both best leans. The lean is NOT applied to the truth ticks.
+ */
+export function feel(truth: Truth): Feel {
+  const hit = feels.get(truth);
+  if (hit) return hit;
+  const b = truth.beats;
+  const on = truth.notes.map((n) => {
+    let i = 0;
+    while (i + 2 < b.length && b[i + 1]! <= n.time) i++;
+    return {
+      x: (n.time - b[i]!) / (b[i + 1]! - b[i]!),
+      ms: (b[i + 1]! - b[i]!) * 1000,
+    };
+  });
+  const S = [0, 0.25, 0.5, 0.75, 1];
+  const T = [0, 1 / 3, 2 / 3, 1];
+  const near = (set: number[], x: number) => {
+    let best = set[0]!;
+    for (const p of set) if (Math.abs(x - p) < Math.abs(x - best)) best = p;
+    return best;
+  };
+  const edge = (p: number) => p === 0 || p === 1;
+  const best = {
+    s: { err: Infinity, lean: 0, n: 0 },
+    t: { err: Infinity, lean: 0, n: 0 },
+  };
+  for (let lean = -60; lean <= 60; lean += 5) {
+    let ds = 0,
+      dt = 0,
+      n = 0;
+    for (const o of on) {
+      const x = (((o.x - lean / o.ms) % 1) + 1) % 1;
+      const ps = near(S, x);
+      const pt = near(T, x);
+      if (edge(ps) || edge(pt)) continue;
+      ds += Math.abs(x - ps) * o.ms;
+      dt += Math.abs(x - pt) * o.ms;
+      n++;
+    }
+    if (!n) continue;
+    if (ds / n < best.s.err) best.s = { err: ds / n, lean, n };
+    if (dt / n < best.t.err) best.t = { err: dt / n, lean, n };
+  }
+  const ratio = best.t.err / best.s.err;
+  const f: Feel = {
+    triplet: ratio < 0.7 && Math.min(best.s.n, best.t.n) >= 12,
+    counted: [best.s.n, best.t.n],
+    straight: { err: best.s.err, lean: best.s.lean },
+    tri: { err: best.t.err, lean: best.t.lean },
+    ratio,
+    unclear: ratio >= 0.6 && ratio <= 1.0,
+  };
+  feels.set(truth, f);
+  return f;
+}
 /** Truth position in 12-tick quarters from the first true bar line: nearest sixteenth, or triplet eighth for Jazz. */
 export function truthTick(
   truth: Truth,
@@ -405,6 +475,9 @@ export function truthTick(
 
 export interface Page {
   exact: number; // share of truth notes written at the right (bar, tick, midi)
+  hit: number; // the same, as a count
+  written: number; // written notes in the bars the truth covers
+  precision: number; // hit / written
   offset: number; // the whole-beat offset that aligned best
   strum?: {
     recall: number;
@@ -423,7 +496,8 @@ export function pageMetrics(
 ): Page {
   const notes = score.parts.flatMap((p) => p.notes);
   const perBar = barTicks(score.meter);
-  const triplet = swung(style);
+  void style;
+  const triplet = feel(truth).triplet;
   const fix = (t: number) =>
     triplet && score.swing && ((t % 12) + 12) % 12 === 8 ? t - 2 : t;
   const ref = truth.notes.map((n) => ({
@@ -450,7 +524,20 @@ export function pageMetrics(
     }
     if (hit > best.exact) best = { exact: hit, offset: o };
   }
-  const page: Page = { exact: best.exact / ref.length, offset: best.offset };
+  const per = (t: number) => Math.floor(t / 48);
+  const lo = Math.min(...ref.map((r) => per(r.tick)));
+  const hi = Math.max(...ref.map((r) => per(r.tick)));
+  const written = notes.filter((n) => {
+    const bar = Math.floor((n.start + best.offset * 12) / perBar);
+    return bar >= lo && bar <= hi;
+  }).length;
+  const page: Page = {
+    exact: best.exact / ref.length,
+    hit: best.exact,
+    written,
+    precision: written ? best.exact / written : 0,
+    offset: best.offset,
+  };
   if (comp) {
     // Written attacks: each start tick once, at the earliest played time among its notes; a strum = ≥2 notes.
     const at = new Map<number, { time: number; n: number }>();
