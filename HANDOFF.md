@@ -22,6 +22,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **Who is on what** (one line each; add yours before you start, remove it when you stop). All paused on 19 Dec,
   about 22:20 local, when Bryan switched Claude accounts. State and order are in
   [Pick up here](#pick-up-here-19-december-2026-2220-local).
+  - Orchestrator (Claude Opus, main chat, 20 Dec): releasing items 1-3 and 5 of Pick up here in order; release worktree `~/Developer/pl-release-main`. Transcription (item 4) stays with its own session.
   - Page-reload fix: `claude/hopeful-albattani-e8e00c`, `.claude/worktrees/recursing-euclid-f666bf`.
   - Your tools link in the Library (T3 Code): `claude/your-tools-in-library`, `~/Developer/pl-your-tools-link`.
   - Song Studio transcription, phases 0-3 (Fable): `claude/song-transcription`, `~/Developer/pl-transcription`.
