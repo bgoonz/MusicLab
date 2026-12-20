@@ -41,9 +41,19 @@ stacked under anything else.
     recording**. The lead sheet starts on What is written: its tune on a piano over its chords, each struck on
     its bar, at the written tempo and the player's speed (`playChart`, through `lab.sound`). The full score starts
     on the recording and plays its staves as written when asked. While the page plays, the recording's waveform
-    is dimmed; leaving the page stops it.
+    is dimmed; leaving the page stops it. A swung song is written in straight eighths and the lead sheet plays
+    them swung, the offbeat at two thirds of the beat (`writtenSeconds`, 19 December). The full score's own
+    player (`<lab-sheet>`, `packages/sdk/src/sheet-timing.ts` `timeSteps`) still plays them straight: it reads
+    only the MusicXML, which says "Swing" in words, and would need a swing flag of its own in the SDK.
   - **Written as** sits beside it: Work it out, One line, One instrument playing chords, Piano, A band. It was
-    in Settings, where nobody found it.
+    in Settings, where nobody found it. **The musician's choice is kept for the song and wins** (19 December):
+    One line, One instrument and Piano are written from the whole recording, and a separation (now, later or
+    from an earlier visit) adds no staff to them; its parts are still there to hear in Instruments. Work it
+    out and A band take the separated parts again. The staves chosen in Settings are kept for the song too.
+  - **Chords written** sits beside it when the page is one instrument playing chords: **Each strum** (the
+    default: the chord written again each time it is struck, its rests too; `songScore`'s `strums`) or **Held**
+    (each chord once, held as long as it lasts). Kept for the song; a change writes the page again at once and
+    the loop and the place in the song stay.
 - **One instrument is written whole** (19 December). A separation knows voice, drums, bass and everything else,
   so one guitar came back as "bass" (its low strings, louder than the rest) and "other", and the score was a
   line picked out of each half: stray notes. Each separated part now says how loud it is against the recording
@@ -76,8 +86,12 @@ stacked under anything else.
   for the song** and used when it is opened again. (A chord a beat from a bar line is written on it, so a one-beat
   move shows in the notes, not the chord grid.)
 - **Save** (a screen): full score, lead sheet and chord chart as PDF (`lab.notation.songChart`, the preview and
-  the PDF from one drawing; the full score prints from its sheet, drawn out of sight), MusicXML and MIDI, each
-  with a line saying what it is for.
+  the PDF from one drawing; the full score prints from its sheet, drawn out of sight), MusicXML, and MIDI two
+  ways, each with a line saying what it is for and each one press: **MIDI, as written** (every note where the
+  page has it, at one tempo) and **MIDI, as played** (when each note was played, a swung eighth late and a strum
+  ahead of the beat, over a tempo that follows the song beat by beat). Both come from what the MusicXML is
+  made of (`lab.notation.toMidiSong`), so the meter is the score's and a pickup has a bar of its own. An app
+  from before `toMidiSong` writes the old 4/4 file and offers only As written.
 - **The app's player is folded away** (`lab.media.offer({ compact: true })`): the tool's own Play, waveform, Speed,
   Key and Loop drive it. It comes back by itself for a video's picture, the question before a separation, an error
   or a Play the browser wants pressed on the page; Settings has Show every player control (markers, the speed
@@ -168,7 +182,8 @@ beat is (`rhythm.ts`: kick, snare, backbeat), and the bass is heard alone.
 `tests/bench/song.test.ts`, `tests/e2e/song-studio.spec.ts` (the score opening by itself, the screens, follow and
 jump, loop, key, fix timing kept for the next visit, save with the full score's PDF, a phone's and a tall screen's
 fit, Solo and Mute, the four staves, staying in Instruments through a separation, a song of a length the note
-model couldn't take and one over three minutes); `apps/web/src/sandbox/model-pieces.test.ts` (the same rows in
+model couldn't take and one over three minutes, and the page as chosen: each strum or held, kept for the next
+visit, no staff from the separated parts on one instrument's page, both MIDI files' meter, and nothing sent); `apps/web/src/sandbox/model-pieces.test.ts` (the same rows in
 stretches as in one go). Playing is checked in Chromium only: the test
 browser's WebKit ends an MP3 in a hidden `<video>` at once ([C26](../human-tasks.md#c26) for a real iPhone).
 
@@ -235,6 +250,8 @@ the next visit uploads nothing (and works signed out or offline). Until then not
   bass, and a drum part from the drums. When the song is sung, the other instruments get a staff of their own
   (`songScore`'s `otherNotes`: placed on the beat the other lines and the drums set, with no say in it, so the
   benchmark's bars and lines are unchanged). Chords stay on the whole mix (no gain measured without drums).
+  A page the musician chose as one instrument (One line, One instrument, Piano) takes none of this: a separation
+  arriving then doesn't write the page again or stop what plays.
 - Older phone apps: every field is optional on the wire; they have no stems and behave as before.
 
 **The service** ([E27](../human-tasks.md#e27), [log](../log/2026-12-17-e27-stems.md)). Demucs htdemucs on one T4 GPU

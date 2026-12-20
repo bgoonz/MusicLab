@@ -154,7 +154,7 @@ test("one press opens a song; it is written down by itself, and saved as a PDF",
   expect(chart.name).toMatch(/chords\.pdf$/);
   expect(chart.bytes.subarray(0, 5).toString()).toBe("%PDF-");
   await expect(frame.getByRole("button", { name: "MusicXML" })).toBeEnabled();
-  await expect(frame.getByRole("button", { name: "MIDI" })).toBeEnabled();
+  await expect(frame.getByRole("button", { name: "MIDI, as written" })).toBeEnabled();
   // The full score prints from its sheet, drawn out of sight while Save is up: a real page, not an empty one.
   const printed = await saved("Full score, PDF");
   expect(printed.name).toMatch(/score\.pdf$/);
@@ -639,6 +639,144 @@ test("a separated song plays one part alone or without one, and gets a drum part
   await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Melody, Instruments, Bass.");
 });
 
+/** A MIDI file's time signature (FF 58 04 beats log2(beat type)) and how many tempo events (FF 51 03) it has. */
+function midiHeader(bytes: Buffer) {
+  expect(bytes.subarray(0, 4).toString()).toBe("MThd");
+  let meter = "";
+  let tempos = 0;
+  for (let i = 0; i + 4 < bytes.length; i++) {
+    if (bytes[i] !== 0xff) continue;
+    if (!meter && bytes[i + 1] === 0x58 && bytes[i + 2] === 4) meter = `${bytes[i + 3]}/${2 ** bytes[i + 4]!}`;
+    if (bytes[i + 1] === 0x51 && bytes[i + 2] === 3) tempos++;
+  }
+  return { meter, tempos };
+}
+
+// Bryan, 19 December 2026: a guitar written as one held chord a bar isn't how it was played, and a page the
+// musician chose as one instrument gained a bass and drums when a separation came in.
+test("the page as chosen: each strum or held, kept for the song, no parts a separation guessed, and MIDI as written and as played", async ({
+  page,
+}) => {
+  test.setTimeout(600_000);
+  // Nothing is sent anywhere by listening, writing or saving: no ticket, no upload.
+  const sent: string[] = [];
+  page.on("request", (request) => {
+    if (/stems\/ticket|\/separate|stems\.test/.test(request.url())) sent.push(request.url());
+  });
+  const recording = song();
+  const set = stems(43, true);
+  const open = async () => {
+    await page.goto("/templates/song-studio/edit");
+    await expect(status(page)).toHaveText("running");
+    // The song separated on an earlier visit: its parts are in the browser's private files.
+    await page.evaluate(
+      async ({ files, size }) => {
+        const root = await navigator.storage.getDirectory();
+        const all = await root.getDirectoryHandle("stems", { create: true });
+        for (const seconds of [42, 43, 44]) {
+          const dir = await all.getDirectoryHandle(`file_01-strum-pop-c.mp3_${size}_${seconds}`, { create: true });
+          for (const [name, base64] of Object.entries(files)) {
+            const bytes = Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(0));
+            const writer = await (await dir.getFileHandle(name, { create: true })).createWritable();
+            await writer.write(new Blob([bytes], { type: "audio/wav" }));
+            await writer.close();
+          }
+        }
+      },
+      {
+        size: recording.buffer.length,
+        files: Object.fromEntries(
+          (["vocals", "drums", "bass", "other"] as const).map((name) => [name, wav(set[name], set.rate).toString("base64")]),
+        ),
+      },
+    );
+    const frame = toolFrame(page);
+    await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+    await page.getByTestId("media-panel-file").setInputFiles(recording);
+    return frame;
+  };
+  let frame = await open();
+  await expect(frame.locator("#status")).toContainText("Written down, each instrument", { timeout: 200_000 });
+  await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 30_000 });
+  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Melody, Instruments, Bass, Drums.");
+  await expect(frame.locator("#strums-choice")).toBeHidden();
+
+  // The written page plays swung eighths swung: the offbeat at two thirds of the beat.
+  expect(
+    await frame.locator("#sheet").evaluate(() => {
+      const at = (window as unknown as { writtenSeconds: (tick: number, second: number, swing?: boolean) => number })
+        .writtenSeconds;
+      return [at(6, 1), at(6, 1, true), at(18, 1, true), at(-6, 1, true), at(9, 0.5, true)];
+    }),
+  ).toEqual([6, 8, 20, -4, 5]);
+
+  // The score as the sheet is given it, to count its notes.
+  const watch = () =>
+    frame.locator("#sheet").evaluate((element) => {
+      const sheet = element as unknown as { load: (xml: string) => unknown };
+      const load = sheet.load.bind(sheet);
+      sheet.load = (xml) => {
+        (window as unknown as { shownXml: string }).shownXml = xml;
+        return load(xml);
+      };
+    });
+  const notesShown = () =>
+    frame
+      .locator("#sheet")
+      .evaluate(() => ((window as unknown as { shownXml?: string }).shownXml ?? "").match(/<note[\s>]/g)?.length ?? 0);
+  await watch();
+
+  // One instrument playing chords, chosen: written from the whole recording, on two staves, with no bass,
+  // drums or other part from the separation. The parts stay there to hear.
+  await frame.locator("#layout").selectOption("chords");
+  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Upper staff, Lower staff.");
+  await expect(frame.locator("#status")).toContainText("Written down from listening", { timeout: 200_000 });
+  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Upper staff, Lower staff.");
+  // Each strum is written, by default; Held writes each chord once, at once.
+  await expect(frame.locator("#strums-choice")).toBeVisible();
+  await expect(frame.locator("#strums")).toHaveValue("each");
+  await expect.poll(notesShown).toBeGreaterThan(0);
+  const eachStrum = await notesShown();
+  await frame.locator("#strums").selectOption("held");
+  await expect.poll(notesShown).toBeLessThan(eachStrum);
+
+  // Both MIDI files have the score's meter; the one as played follows the song's tempo.
+  const meter = await frame.locator("#meter").innerText();
+  await frame.getByRole("button", { name: "Save", exact: true }).press("Enter");
+  const saved = async (button: string) => {
+    await frame.getByRole("button", { name: button }).press("Enter");
+    const download = page.waitForEvent("download");
+    await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).press("Enter");
+    const file = await download;
+    return { name: file.suggestedFilename(), bytes: readFileSync((await file.path())!) };
+  };
+  const written = await saved("MIDI, as written");
+  expect(written.name).toMatch(/\.mid$/);
+  expect(midiHeader(written.bytes)).toEqual({ meter, tempos: 1 });
+  const played = await saved("MIDI, as played");
+  expect(played.name).toMatch(/as played\.mid$/);
+  const heard = midiHeader(played.bytes);
+  expect(heard.meter).toBe(meter);
+  expect(heard.tempos).toBeGreaterThan(1);
+  await frame.getByRole("button", { name: "Back", exact: true }).press("Enter");
+
+  // Opened again on another visit: the page as the musician left it, still with nothing from the parts.
+  frame = await open();
+  await expect(frame.locator("#status")).toContainText("Written down from listening", { timeout: 200_000 });
+  await expect(frame.locator("#layout")).toHaveValue("chords");
+  await expect(frame.locator("#strums")).toHaveValue("held");
+  await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 30_000 });
+  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Upper staff, Lower staff.");
+
+  // A band again: each part from its own stem, drums and all.
+  await frame.locator("#layout").selectOption("band");
+  await expect(frame.locator("#strums-choice")).toBeHidden();
+  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Melody, Instruments, Bass, Drums.", {
+    timeout: 200_000,
+  });
+  expect(sent).toEqual([]);
+});
+
 // Songs of other lengths than the fixtures' 40 seconds. The note model's library can't cut a recording
 // into its windows when one is left over after sixteens (17 windows, 33 … 129): about one song in
 // sixteen, of any length, got no notes at all, and the score's pages stayed shut. 26.887 seconds is such a
@@ -666,7 +804,7 @@ for (const [seconds, what] of [
     await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 60_000 });
     await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Melody, Bass.");
     await frame.getByRole("button", { name: "Save", exact: true }).press("Enter");
-    await expect(frame.getByRole("button", { name: "MIDI" })).toBeEnabled();
+    await expect(frame.getByRole("button", { name: "MIDI, as written" })).toBeEnabled();
   });
 
 /** A zip with its files stored, as the separation service answers (services/stems/app.py). */
