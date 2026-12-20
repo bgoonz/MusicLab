@@ -15,11 +15,10 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Now
 
-- **Live** (20 Dec, 00:22 UTC): app `17dddc29`, sandbox and Worker `ef0219b3`; golden path 21 of 21.
+- **Live** (20 Dec, 01:34 UTC): app, sandbox and Worker `0822a9e0` (guitar chord shapes); golden path 21 of 21.
   `npm run status` reads the live markers. Every deploy has a row in [docs/rollback.md](docs/rollback.md).
 - **On main, not deployed yet:** nothing but notes.
 - **Who is on what** (one line each; add yours before you start, remove it when you stop):
-  - Claude, guitar chord shapes: merged; **deploying sandbox, Worker and app now** (20 Dec, from 01:30 UTC).
   - Claude (Fable, with subagents): Song Studio transcription plan, phases 0-3 (SDK song score, MIDI,
     Song Studio template, offline model trials). Branch `claude/song-transcription`, worktree `~/Developer/pl-transcription`.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
@@ -46,9 +45,10 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
-### 19 December 2026 — Guitar chord shapes people can play (Claude, branch `claude/guitar-chord-voicing-logic-ccff45`)
+### 20 December 2026 UTC — Guitar chord shapes people can play (Claude)
 
-Bryan found some guitar voicings unplayable, and they were. He said to merge and deploy.
+Bryan found some guitar voicings unplayable, and they were. Live on `0822a9e0`
+(sandbox, Worker, app).
 
 `lab.voicings.guitar` now takes standard guitar and ukulele shapes from a checked list
 (`packages/sdk/src/chord-shapes.ts`, built from chords-db, MIT, by `scripts/build-chord-shapes.ts`). chords-db has
@@ -59,6 +59,16 @@ order, real barres, stretches in millimetres. Shapes carry `fingers`, and `<lab-
 how far the hand travels. Fretboard Shapes and AI-built tools get the same shapes with no change of their own.
 
 **Cost** — about 15 KB more compressed JavaScript in every tool.
+
+**Tested:** the full release run on `32e67da0` (the live code; only notes and the rollback row came after) passed
+1,134 and failed three: `friction-intonation:215` (then 3 of 3 alone) and `listening-latency:381` wired and
+bluetooth-250. The two latency benches then failed once each in three reruns beside other heavy work, and passed
+10 of 10 side by side with the old live code, also 10 of 10: the bench's known load problem. The first live check
+was 20 of 21 (the metronome never got ready in Firefox); the second, 21 of 21. Seen live: C x32010, Bm as a
+barre with fingers 1-3-4-2-1.
+
+**Next** — Bryan tries the shapes on a guitar. One that feels wrong: `USUAL` or `EXTRAS` in
+`scripts/build-chord-shapes.ts`, then rebuild the list. The branch is merged: tag and remove it when tidying.
 
 ### 20 December 2026 UTC — Song Studio transcription plan (Codex)
 
