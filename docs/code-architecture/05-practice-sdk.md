@@ -65,7 +65,7 @@ The audio clock (`lab.clock.now`, seconds on the Tone context), the wall clock (
 
 ### The band is data plus the clock
 
-`lab.band` builds drums, bass, chords and a click as `lab.parts` layers, muted and soloed on the next downbeat. `lab.music` is the engine under it: arrangements, voicings, bass lines, feels. `lab.charts.parse` turns a chord chart in the usual bar-line notation into the data `band` plays. Grooves and comping patterns ship as data (`lab.patterns.grooves`, `comping`, `styles`), built by `npm run sounds:band`. Sources and licences are in [band sound](../features/band-sound.md).
+`lab.band` builds drums, bass, chords and a click as `lab.parts` layers, muted and soloed on the next downbeat. `lab.music` is the engine under it: arrangements, voicings, bass lines, feels. `lab.voicings.guitar` gives the shapes players know from a checked list (`chord-shapes.ts`) and works out the rest with a model of the hand (`fretting.ts`). `lab.charts.parse` turns a chord chart in the usual bar-line notation into the data `band` plays. Grooves and comping patterns ship as data (`lab.patterns.grooves`, `comping`, `styles`), built by `npm run sounds:band`. Sources and licences are in [band sound](../features/band-sound.md).
 
 ### Samples degrade
 

@@ -1,4 +1,7 @@
+import { Note } from "tonal";
 import { describe, expect, it } from "vitest";
+import { chordTones } from "./chord-tones";
+import { grip, GUITAR_SCALE, UKULELE_SCALE } from "./fretting";
 import {
   chordParts,
   guitar,
@@ -97,6 +100,134 @@ describe("guitar shapes", () => {
       limit: 20,
     }))
       expect(shape.frets).not.toContain(null);
+  });
+});
+
+const write = (shape: { frets: (number | null)[] }) =>
+  shape.frets.map((f) => (f === null ? "x" : f.toString(36))).join("");
+const UKULELE = ["G4", "C4", "E4", "A4"];
+
+describe("the shapes players know", () => {
+  // What chord charts print first. These are the shapes a learner must see.
+  const USUAL: Record<string, string> = {
+    ...{ C: "x32010", Db: "x46664", D: "xx0232", Eb: "x68886", E: "022100" },
+    ...{ F: "133211", "F#": "244322", G: "320003", Ab: "466544" },
+    ...{ A: "x02220", Bb: "x13331", B: "x24442" },
+    ...{ Cm: "x35543", "C#m": "x46654", Dm: "xx0231", Em: "022000" },
+    ...{ Fm: "133111", "F#m": "244222", Gm: "355333", "G#m": "466444" },
+    ...{ Am: "x02210", Bbm: "x13321", Bm: "x24432" },
+    ...{ C7: "x32310", D7: "xx0212", E7: "020100", F7: "131211" },
+    ...{ G7: "320001", A7: "x02020", Bb7: "x13131", B7: "x21202" },
+    ...{ Cmaj7: "x32000", Dmaj7: "xx0222", Fmaj7: "xx3210", Gmaj7: "320002" },
+    ...{ Amaj7: "x02120", Dm7: "xx0211", Em7: "020000", Gm7: "353333" },
+    ...{ Am7: "x02010", Cm7: "x35343", Bm7b5: "x2323x", Cadd9: "x32030" },
+    ...{ Dsus4: "xx0233", Asus2: "x02200", Esus4: "022200", C9: "x32333" },
+    ...{ "C/E": "032010", "D/F#": "200232", "G/B": "x20003", E5: "022xxx" },
+  };
+  it.each(Object.entries(USUAL))("%s starts with %s", (symbol, shape) => {
+    expect(write(guitar(symbol)[0]!)).toBe(shape);
+  });
+
+  it("gives the usual ukulele shapes", () => {
+    for (const [symbol, shape] of Object.entries({
+      ...{ C: "0003", F: "2010", G: "0232", Am: "2000", D: "2220", A: "2100" },
+      ...{ Dm: "2210", G7: "0212", C7: "0001", Bb: "3211", Em: "0432" },
+    }))
+      expect(
+        write(guitar(symbol, { tuning: UKULELE, rootInBass: false })[0]!),
+      ).toBe(shape);
+  });
+
+  it("knows another spelling of a chord, and strings tuned down alike", () => {
+    expect(guitar("Cmin7").map(write)).toEqual(guitar("Cm7").map(write));
+    expect(guitar("A#")[0]!.frets).toEqual(guitar("Bb")[0]!.frets);
+    const down = ["Eb2", "Ab2", "Db3", "Gb3", "Bb3", "Eb4"];
+    const [shape] = guitar("Eb", { tuning: down });
+    expect(write(shape!)).toBe("022100");
+    expect(shape!.notes).toEqual(["Eb2", "Bb2", "Eb3", "G3", "Bb3", "Eb4"]);
+  });
+
+  it("says which finger goes where", () => {
+    expect(guitar("C")[0]!.fingers).toEqual([null, 3, 2, 0, 1, 0]);
+    expect(guitar("F")[0]!.fingers).toEqual([1, 3, 4, 2, 1, 1]);
+  });
+
+  it("stays inside the frets asked for", () => {
+    for (const shape of guitar("Bm", { maxFret: 4 }))
+      expect(Math.max(...shape.frets.map((f) => f ?? 0))).toBeLessThanOrEqual(
+        4,
+      );
+  });
+});
+
+describe("every shape is a chord a hand can hold", () => {
+  const ROOTS = "C C# D Eb E F F# G Ab A Bb B".split(" ");
+  const TYPES =
+    " m 7 maj7 m7 m7b5 dim dim7 aug sus2 sus4 6 m6 9 m9 maj9 add9 11 13 7b9 7#9 5".split(
+      " ",
+    );
+  const TUNINGS: Record<string, string[]> = {
+    guitar: ["E2", "A2", "D3", "G3", "B3", "E4"],
+    "drop D": ["D2", "A2", "D3", "G3", "B3", "E4"],
+    DADGAD: ["D2", "A2", "D3", "G3", "A3", "D4"],
+    banjo: ["D3", "G3", "B3", "D4"],
+    ukulele: UKULELE,
+    mandolin: ["G3", "D4", "A4", "E5"],
+  };
+  it.each(Object.entries(TUNINGS))("%s", (name, tuning) => {
+    const rootInBass = tuning.length > 4;
+    const wrong: string[] = [];
+    for (const root of ROOTS)
+      for (const type of TYPES) {
+        const symbol = root + type;
+        const shapes = guitar(symbol, { tuning, rootInBass, limit: 30 });
+        if (!shapes.length && rootInBass) wrong.push(`${symbol}: no shape`);
+        const chord = chordTones(symbol)!;
+        for (const shape of shapes) {
+          const pcs = shape.notes.map((n) => Note.chroma(n));
+          const about = `${symbol} ${write(shape)}`;
+          if (!grip(shape.frets, rootInBass ? GUITAR_SCALE : UKULELE_SCALE))
+            wrong.push(`${about}: no hand holds it`);
+          if (pcs.some((pc) => !chord.tones.includes(pc)))
+            wrong.push(`${about}: a wrong note`);
+          const needed = tuning.length > 4 ? chord.needed : chord.fourStrings;
+          if (needed.some((pc) => !pcs.includes(pc)))
+            wrong.push(`${about}: a missing note`);
+          if (rootInBass && pcs[0] !== chord.root)
+            wrong.push(`${about}: another bass`);
+          if (name === "guitar" && new Set(shape.notes).size < pcs.length)
+            wrong.push(`${about}: two strings in unison`);
+        }
+      }
+    expect(wrong).toEqual([]);
+  });
+
+  it("no longer offers the shapes that started this", () => {
+    for (const [symbol, shape] of [
+      ["F", "103211"],
+      ["F#m", "204222"],
+      ["Bm", "x20402"],
+      ["B", "x21402"],
+      ["Eb", "x65046"],
+      ["Am", "502550"],
+      ["D7", "x50532"],
+      ["G7", "xxx001"],
+    ] as const)
+      expect(guitar(symbol, { limit: 99 }).map(write)).not.toContain(shape);
+  });
+
+  it.each([
+    ["C G Am F", "x32010 320003 x02210 133211"],
+    ["G D Em C", "320003 xx0232 022000 x32010"],
+    ["A D E", "x02220 xx0232 022100"],
+    ["Dm7 G7 Cmaj7", "xx0211 320001 x32000"],
+    ["Fm7 Bb7 Ebmaj7 Abmaj7", "131111 x13131 x65333 465544"],
+  ])("keeps the hand in one place through %s", (chords, shapes) => {
+    expect(
+      voiceLead(chords.split(" "), { instrument: "guitar" })
+        .map(write)
+        .join(" "),
+    ).toBe(shapes);
   });
 });
 
