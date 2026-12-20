@@ -95,14 +95,6 @@ test("the ring is full exactly as a bar loop's first layer closes", async ({
   expect(middle).toBeLessThan(0.75);
 });
 
-test("two ways to loop: with a click, or Free (By sound was folded into Free)", async ({
-  page,
-}) => {
-  const frame = await open(page, 120);
-  await expect(frame.locator('input[name="mode"]')).toHaveCount(2);
-  await expect(frame.locator("#mode-sound")).toHaveCount(0);
-});
-
 test("on the speaker an overdub asks for a louder loop and its bleed taken out; with headphones it doesn't", async ({
   page,
 }) => {

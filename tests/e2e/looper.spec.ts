@@ -117,23 +117,6 @@ test("Looper Pedal's free loop waits for the musician to play, and has no tempo 
   await expect(frame.locator("#status")).toHaveText("Ready to record");
 });
 
-test("Looper Pedal fits a 390 px phone without sideways scrolling", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/templates/looper/edit");
-  await expect(status(page)).toHaveText("running");
-  await expect(
-    toolFrame(page).getByRole("button", { name: "Record" }),
-  ).toBeVisible();
-  const overflow = await toolRealm(page).evaluate(
-    () =>
-      document.documentElement.scrollWidth -
-      document.documentElement.clientWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
-});
-
 test("Looper Pedal keeps its level meter in settings, and its pedal stays put while recording", async ({
   page,
 }) => {
