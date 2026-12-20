@@ -30,6 +30,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Recent
 
+- 20 Dec UTC — Codex wrote [the transcription plan](docs/plans/song-studio-transcription.md): local fixes first,
+  models only if benches prove them, no spending approved. Detail in `032c4cbe`.
 - 20 Dec UTC — Song Studio Stop works during lead-sheet sample loading, live on app `17dddc29`.
   Phone build 42 is pending. Test details and prior open items are in `36fccdbb`.
 - 19 Dec: Song Studio release B live on `ef0219b3` (T3 Code): one chord namer for the SDK, one instrument written
@@ -45,17 +47,51 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
-### 20 December 2026 UTC — Song Studio transcription plan (Codex)
+### 20 December 2026 UTC — Song Studio transcription, phases 0 to 2 and benches (Claude, branch `claude/song-transcription`)
 
-Wrote [the plan](docs/plans/song-studio-transcription.md) and indexed it. The app, model files, live
-services and prices are unchanged. No deployment. Two local score probes with exact note events showed
-repeated Gm6 strums collapsing to one attack and performance swing disappearing from MIDI track timing.
-The plan keeps the first improvements local and separates an optional future paid job from existing stems.
+**Nothing is merged or deployed.** All work is 13 commits on `claude/song-transcription` in the worktree
+`~/Developer/pl-transcription`, clean tree at `f6edc7a4`. Read [the architecture note](docs/plans/song-studio-architecture.md)
+first, then [the plan](docs/plans/song-studio-transcription.md).
 
-Standard checks passed. The plan index resolves and no new broken relative links were found. The existing
-34 broken links elsewhere remain. Open items include [E30](docs/human-tasks.md#e30),
-[E31](docs/human-tasks.md#e31) and [C26](docs/human-tasks.md#c26). No paid comparisons or model
-distribution were authorized.
+**Bryan's rules for this work (20 Dec):** no new heavy benches until the chord shapes release is live, then
+one at a time (re-scoring cached model output is light and fine). Release order: chord shapes, Sunburst UI,
+this branch, Template refactor. Before deploying this branch: merge main into it, run the full suite
+(`npm run checks -- release`). Fable does the hard reasoning itself (rhythm, strums, time map) and hands
+tests, benches and mechanical edits to Sonnet or Opus subagents.
 
-If implementation is requested, begin with phase 0. Capture the two timing examples as regression cases,
-freeze the free baseline and review real eight-bar passages before selecting models.
+**Built on the branch**
+- SDK (`packages/sdk/src/song`): every written note keeps its played `time`, `duration`, `velocity`;
+  `SongScore.tickAt` (inverse of `timeOf`); `songScore(..., { layout: "chords", strums: true })` writes each
+  strum (read from the model's notes before `joinNotes`, see `reduce.ts`); `options.grid` keeps beats that
+  are known (`rhythm.ts` `knownGrid`); `toMidiSong(score, { performance })` and `toMidi` `tempos`.
+- Song Studio template: strums by default with "Chords written: Each strum / Held"; layout, strums and staves
+  saved per song, and an explicit single instrument blocks stem-derived parts; "MIDI, as written" and
+  "MIDI, as played"; the lead sheet and the Full score player swing.
+- Benches: `tests/bench/strums` (rendered, known strike times), `tests/bench/guitarset` (24 real recordings,
+  24 more reserved as HOLDOUT and never run), `tests/bench/realism` (`--realism=room|phone` on the older
+  benches). Model outputs and envs: `~/.cache/practice-lab-note-models`, `~/.cache/practice-lab-guitarset-bench`.
+  The guitar-gaps, Beat This! and YourMT3+ Python envs still live only under `/private/tmp/claude-501/...4267fee3.../scratchpad/research/envs`
+  and are lost on a reboot; recreate with uv if needed.
+
+**Measured**
+- Strum bench: strums found 31% to 91%, precision 87% to 78% (F1 45 to 84). Known limit: fingerpicking over
+  ringing strings reads as strums.
+- GuitarSet notes F1: Basic Pitch 58, guitar-gaps 87, Dettato 86, YourMT3+ 91. Page level (right note, right
+  bar and tick) all four score 29 to 43% on their own beats: the writer and the beats are the bottleneck, not
+  the note model. Beats F (beat / downbeat): ours 57 / 26, Beat This! final 81 / 68, small (8 MB) 76 / 63;
+  Beat This! is weak on a lone line and hurts solos when trusted blindly.
+- With true beats as `grid`: bar lines 100% right, a line's page 52 to 72% (Basic Pitch), comp 51 to 58%.
+- Realism: round trip 53 clean, 47 room, 44 phone (held out 44, 25, 25).
+
+**Left, in order**
+1. An agent was classifying where the remaining page errors go with true beats (`tests/bench/guitarset/errors.ts`,
+   `errors.md`). If those files are missing or uncommitted, rerun that task: it is light. Fix what it shows in
+   `rhythm.ts` (subdivision, swing all-or-nothing, strum grouping), re-score, and only then look at the HOLDOUT.
+2. Tests for the raw-note strum detection and for `grid` (unit tests in `song.test.ts`, `rhythm.test.ts`).
+3. Local timing fixes in the template ("beat one is here" at any bar, taps) feeding `options.grid`; today's
+   Fix timing is global. Then decide with Bryan on Beat This! small as an optional 8 MB download for strummed
+   and band material, chosen against our own beats by which reading fits the notes better.
+4. Held heavy runs, one at a time after chord shapes is live: commands at the end of `tests/bench/realism/report.md`.
+5. Not verified on a device: swung playback by ear, WebKit playback, stems arriving mid-play.
+6. Before release: merge main, `npm run checks -- release`, rollback row, deploy sandbox, worker if touched, app.
+   Then remove the **Who is on what** line on main.
