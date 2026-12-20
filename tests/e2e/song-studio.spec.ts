@@ -634,9 +634,20 @@ test("MuScriptor on the app's service: free, a ticket from the Worker, the song 
   const ask = frame.getByRole("dialog", { name: "What's playing in this song?" });
   await expect(ask).toContainText("Notes by MuScriptor (Kyutai, Mirelo).");
   await expect(ask).not.toContainText("Private test");
-  for (const name of ["Piano", "Bass guitar", "Drums"]) await ask.getByRole("checkbox", { name, exact: true }).check();
+  // Ticked in the page itself: a click sent while the page is busy finding the chords can land after the test
+  // looks (the Mac under load), though it lands.
+  const tick = async (box: import("@playwright/test").Locator, on: boolean) => {
+    await box.evaluate((el: HTMLInputElement, want) => {
+      if (el.checked !== want) el.click();
+    }, on);
+    await expect(box).toBeChecked({ checked: on });
+  };
+  for (const name of ["Piano", "Bass guitar", "Drums"]) await tick(ask.getByRole("checkbox", { name, exact: true }), true);
   await ask.getByRole("button", { name: "Write it down" }).press("Enter");
+  // Waiting is never a blank page: the website's spinner beside what is happening, until it's done.
+  await expect(frame.locator("#busy-spin")).toBeVisible();
   await expect(frame.locator("#status")).toContainText("Written down by MuScriptor", { timeout: 120_000 });
+  await expect(frame.locator("#busy-spin")).toBeHidden();
   await expect(frame.locator("#staves")).toContainText("Staves, top to bottom: Piano, Bass Guitar, Drums.");
   // Signed out: the ticket asked with this browser's id; the song sent once as a WAV with its ticket, then asked after.
   expect(tickets).toEqual([{ device: expect.any(String) }]);
@@ -652,7 +663,7 @@ test("MuScriptor on the app's service: free, a ticket from the Worker, the song 
   await frame.locator("#advanced summary").press("Enter");
   const heardSet = frame.getByRole("region", { name: "Instruments in the song" });
   await expect(heardSet).toContainText("Notes by MuScriptor (Kyutai, Mirelo).");
-  await heardSet.getByRole("checkbox", { name: "Drums", exact: true }).uncheck();
+  await tick(heardSet.getByRole("checkbox", { name: "Drums", exact: true }), false);
   await expect(frame.locator("#status")).toContainText("used up for everyone this month", { timeout: 60_000 });
   await expect(frame.locator("#status")).toContainText("Written the usual way instead");
   expect(sent.filter((s) => s.method === "POST")).toHaveLength(1);
