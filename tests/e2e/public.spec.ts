@@ -165,7 +165,8 @@ test("a tool taken off the templates list is gone from it, but its page still op
 
   await page.goto("/practice/write-notes-intervals-chords-on-staff");
   await expect(page.getByTestId("practice-title")).toHaveText("Staff Writer");
-  await expect(toolFrame(page).locator("lab-staff").first()).toBeVisible({
+  // The staff you write on (the answer staff stays hidden until you check).
+  await expect(toolFrame(page).locator("lab-staff-input#entry")).toBeVisible({
     timeout: 15_000,
   });
 });

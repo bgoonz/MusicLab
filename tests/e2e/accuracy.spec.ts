@@ -68,7 +68,7 @@ test("About, the tuner and the timing tools link to the accuracy page", async ({
   await page.getByTestId("about-accuracy").click();
   await expect(page).toHaveURL(/\/accuracy$/);
 
-  await page.goto("/practice/metronome-with-silent-bars");
+  await page.goto("/practice/rhythm-reading-practice");
   await page.getByTestId("accuracy-link").getByRole("link").click();
   await expect(page).toHaveURL(/\/accuracy$/);
 

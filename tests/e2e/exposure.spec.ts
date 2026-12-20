@@ -10,7 +10,7 @@ test("a signed-out visitor can find the metronome from the Library", async ({
   await page.getByTestId("home-intro").locator("summary").click();
   const drill = page
     .getByTestId("home-popular")
-    .getByRole("link", { name: /^Metronome with Silent Bars/ });
+    .getByRole("link", { name: /^Online Metronome/ });
   await drill.scrollIntoViewIfNeeded();
   await drill.click();
   await expect(page).toHaveURL(/\/practice\/online-metronome$/);

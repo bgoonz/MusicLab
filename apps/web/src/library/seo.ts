@@ -90,6 +90,10 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     firstStep: "Press Play and count one beat per click.",
     example:
       "Set 4/4 at 70 BPM. Count “one, two, three, four” and clap on two and four. Once that feels steady, keep clapping and say the numbers silently.",
+    guide: {
+      slug: "practice-with-a-gap-click",
+      label: "How to practice with a metronome that drops out",
+    },
     skills: ["timing", "rhythm"],
   },
   {
@@ -104,10 +108,6 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "In Silent bars, press Play and keep tapping when the clicks stop.",
     example:
       "Try two bars with the click and two without at 70 BPM. Tap the pad on every beat after the count-in. If you come back early, give each beat a little more space on the next pass.",
-    guide: {
-      slug: "practice-with-a-gap-click",
-      label: "How to practice with a metronome that drops out",
-    },
     skills: ["timing", "rhythm"],
   },
   {
