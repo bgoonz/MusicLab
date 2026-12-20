@@ -298,6 +298,7 @@ const catalog: Catalog = {
   "Works well with": "Fonctionne bien avec",
   "Ask about this page": "Poser une question sur cette page",
   "Ask about this page…": "Une question sur cette page…",
+  "Speak your question": "Posez votre question à voix haute",
   "Ask": "Demander",
   "How everything fits together →": "Comment tout s'articule →",
   "Hide on this page": "Masquer sur cette page",
@@ -1066,6 +1067,7 @@ const catalog: Catalog = {
   "Build": "Créer",
   "Build your own music tool": "Créez votre propre outil musical",
   "e.g. Practice switching between G, C and D chords with a countdown": "ex.\u00a0: S'exercer à enchaîner les accords G, C et D avec un compte à rebours",
+  "Speak your idea": "Dites votre idée à voix haute",
   "Build tool": "Créer l'outil",
   "Paste lesson notes": "Coller des notes de cours",
   "Move to my account": "Transférer vers mon compte",
@@ -1629,6 +1631,7 @@ const catalog: Catalog = {
   "{category} · saved {when}": "{category} · enregistré {when}",
 
   // tool/ToolPageLayout.tsx
+  "Customize with AI": "Personnaliser avec l'IA",
   "Open tuner": "Ouvrir l'accordeur",
   "Previous tool": "Outil précédent",
   "Next tool": "Outil suivant",
@@ -1650,6 +1653,15 @@ const catalog: Catalog = {
 
   // ui/DataGridImpl.tsx
   "Search {what}": "Rechercher dans {what}",
+
+  // ui/Dictation.tsx
+  "Allow the microphone for this site to speak instead of typing.": "Autorisez le micro pour ce site pour parler au lieu de taper.",
+  "No microphone was found.": "Aucun micro n'a été trouvé.",
+  "Speech needs an internet connection in this browser.": "Dans ce navigateur, la voix nécessite une connexion internet.",
+  "Couldn't hear that. Try again.": "Impossible d'entendre. Réessayez.",
+  "Couldn't start the microphone. Try again.": "Impossible de démarrer le micro. Réessayez.",
+  "Stop listening": "Arrêter l'écoute",
+  "Speak instead of typing": "Parler au lieu de taper",
 
   // ui/PageHeader.tsx
   "Breadcrumb": "Fil d'Ariane",

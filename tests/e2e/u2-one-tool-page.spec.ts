@@ -33,15 +33,21 @@ async function barParts(page: Page): Promise<string[]> {
       "tool-panel",
       "tool-reset",
       "tool-full-screen",
+      "customize",
       "tool-share",
       "tool-menu",
     ];
     const found = ids
       .map((id) => {
+        // Customize with AI is edit-tool on your tools and templates, edit-original on your Community page.
         const element =
           id === "name"
             ? root.querySelector("h1")
-            : root.querySelector(`[data-testid="${id}"]`);
+            : id === "customize"
+              ? root.querySelector(
+                  '[data-testid="edit-tool"], [data-testid="edit-original"]',
+                )
+              : root.querySelector(`[data-testid="${id}"]`);
         if (!element) return null;
         const box = element.getBoundingClientRect();
         if (box.width === 0 || getComputedStyle(element).display === "none")
@@ -116,6 +122,7 @@ test("all four addresses draw the same bar, and ⋯ keeps one order", async ({
     "name",
     "tool-reset",
     "tool-full-screen",
+    "customize",
     "tool-share",
     "tool-menu",
   ];

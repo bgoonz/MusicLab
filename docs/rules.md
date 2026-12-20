@@ -71,7 +71,8 @@ and in [docs/archive](archive/README.md).
 - **Stage your own files by name.** Never `git add -A`, `git add .` or `git commit -a`.
 - **`npm run checks`** runs typecheck, lint, the unit tests and the Worker tests in one `heavy.sh` slot, and
   records a clean result for the exact commit, so nobody reruns it. **`npm run e2e:changed`** runs the browser
-  specs your change reaches (`--list` prints the map). The full suite runs before every deploy.
+  specs your change reaches (`--list` prints the map). Before a deploy, the release checks pick the browser
+  specs themselves (Deploying).
 - **GitHub runs the same unit-level checks when Bryan pushes** (Linux, UTC): an import must match its file's
   name exactly, and a test can't rely on the Mac's time zone.
 - **Link the page:** when a change is about one place but touches shared code, add a body line `Link: /path`
@@ -84,9 +85,24 @@ and in [docs/archive](archive/README.md).
   1. Reviews its committed code (`git diff main...<branch>`): correctness, security (rules, auth, staff-only
      routes, what's public), anything that could hide or break content for everyone, and that tests and docs
      came with it.
-  2. Merges into `main` and runs `npm run checks -- release` (standard checks and full Playwright on one
-     clean commit), plus the rules suite when `firestore.rules` changed. A test that fails, then passes alone
-     repeatedly, is a flake; anything else is an issue.
+  2. Merges into `main` and runs `npm run checks -- release` on one clean commit, plus the rules suite when
+     `firestore.rules` changed. A test that fails, then passes alone repeatedly, is a flake; anything else is
+     an issue.
+- **What the release checks run** (`scripts/checks.mjs`, `scripts/release-select.mjs`; Bryan, 20 December):
+  typecheck, lint, unit and Worker tests always. Browser specs: only those the changes since the last full
+  browser pass can reach, recorded as `browser-affected`. `node scripts/checks.mjs plan` prints the choice
+  and why without running anything. The whole suite runs instead, recorded as `browser-full`, when:
+  - no full pass is recorded on an ancestor of the commit, or it is more than **24 hours** old or more than
+    150 commits back, or the test tools changed since;
+  - **three affected releases** have passed on top of it, so at least every fourth release and at least once
+    a day runs the whole suite;
+  - the change reaches a shared foundation: `packages/`, the sandbox, `main.tsx`, `App.tsx` and anything
+    every page loads at startup (Sidebar, banners, services, `global.css`), `apps/web/src/ui`, i18n code,
+    Playwright config and test helpers, Vite config, `package.json` or the lockfile, the build and check
+    scripts;
+  - a changed file reaches no spec, or `npm run checks -- release --full` asks for it.
+  Only a passing `browser-full` counts as a baseline, so affected runs never stack on each other.
+  `scripts/deploy.mjs` doesn't read check results: a passing release check of either kind is the go-ahead.
   3. No issues: deploys, verifies live, updates HANDOFF.md and tells Bryan what went out. Issues: doesn't
      deploy, fixes it or says what is held.
 - **Re-check what's live first:** `git fetch && git log --oneline -5 origin/main main`, the top of

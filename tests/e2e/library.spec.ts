@@ -184,7 +184,7 @@ test("customizing a template by hand saves a copy and leaves the template alone"
   page,
 }) => {
   await page.goto("/templates/gap-click-ramp");
-  await fromMenu(page, "edit-tool");
+  await page.getByTestId("edit-tool").click(); // in the bar
   await expect(page.getByTestId("template-banner")).toBeVisible();
   await openCode(page);
   const source = page.getByTestId("source");

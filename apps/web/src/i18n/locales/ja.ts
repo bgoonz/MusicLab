@@ -298,6 +298,7 @@ const catalog: Catalog = {
   "Works well with": "相性のよいページ",
   "Ask about this page": "このページについて質問",
   "Ask about this page…": "このページについて質問…",
+  "Speak your question": "質問を話して入力",
   "Ask": "質問",
   "How everything fits together →": "全体のしくみ →",
   "Hide on this page": "このページでは表示しない",
@@ -1066,6 +1067,7 @@ const catalog: Catalog = {
   "Build": "作る",
   "Build your own music tool": "自分だけの音楽ツールを作る",
   "e.g. Practice switching between G, C and D chords with a countdown": "例：カウントダウン付きで G、C、D のコードチェンジを練習",
+  "Speak your idea": "アイデアを話して入力",
   "Build tool": "ツールを作成",
   "Paste lesson notes": "レッスンメモを貼り付け",
   "Move to my account": "アカウントに移す",
@@ -1629,6 +1631,7 @@ const catalog: Catalog = {
   "{category} · saved {when}": "{category} · {when}に保存",
 
   // tool/ToolPageLayout.tsx
+  "Customize with AI": "AIでカスタマイズ",
   "Open tuner": "チューナーを開く",
   "Previous tool": "前のツール",
   "Next tool": "次のツール",
@@ -1650,6 +1653,15 @@ const catalog: Catalog = {
 
   // ui/DataGridImpl.tsx
   "Search {what}": "{what}を検索",
+
+  // ui/Dictation.tsx
+  "Allow the microphone for this site to speak instead of typing.": "入力の代わりに話すには、このサイトでマイクを許可してください。",
+  "No microphone was found.": "マイクが見つかりません。",
+  "Speech needs an internet connection in this browser.": "このブラウザーでは音声入力にインターネット接続が必要です。",
+  "Couldn't hear that. Try again.": "聞き取れませんでした。もう一度お試しください。",
+  "Couldn't start the microphone. Try again.": "マイクを開始できませんでした。もう一度お試しください。",
+  "Stop listening": "聞き取りを停止",
+  "Speak instead of typing": "入力せずに話す",
 
   // ui/PageHeader.tsx
   "Breadcrumb": "パンくずリスト",
