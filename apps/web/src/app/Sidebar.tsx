@@ -6,7 +6,7 @@ import { FEEDBACK_FORM } from "./ContactForm";
 import { classes } from "./classes";
 import { isHiddenPath, useHiddenPaths, WEB_ONLY_BETA } from "./features";
 import { Icon } from "./icons";
-import { FILES_NAV, MAIN_NAV, MORE_NAV, TOOLS_NAV, type NavItem } from "./nav";
+import { FILES_NAV, MAIN_NAV, MORE_NAV, type NavItem } from "./nav";
 import { useUserSettings } from "./settings";
 import { useTheme } from "./theme";
 import { IS_NATIVE } from "../platform";
@@ -90,7 +90,16 @@ export function Sidebar() {
       key={item.to}
       to={item.to}
       end={item.end}
-      className={c("nav-link")}
+      className={({ isActive }) =>
+        isActive ||
+        item.under?.some(
+          (path) =>
+            location.pathname === path ||
+            location.pathname.startsWith(`${path}/`),
+        )
+          ? `${c("nav-link")} active`
+          : c("nav-link")
+      }
       data-testid={item.testId}
     >
       <Icon name={item.icon} />
@@ -145,7 +154,6 @@ export function Sidebar() {
       <div className={c("menu")} id="main-menu">
         <nav className={c("nav")} aria-label={t("Main")}>
           {MAIN_NAV.map(link)}
-          {link(TOOLS_NAV)}
           {filesHere && link(FILES_NAV)}
           {(more.length > 0 || betaOff) && (
             <>

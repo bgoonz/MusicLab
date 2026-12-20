@@ -23,11 +23,12 @@ function counter() {
   };
 }
 
-/** Your tools, where Continue and the routines are (home is the builder and Start practicing, 19 December). */
+/**
+ * Your tools, where Continue and the routines are (home is the builder and Start practicing, 19 December).
+ * A link at the top of the Library, not in the sidebar (Bryan, 20 December).
+ */
 const toYourTools = (page: Page) =>
-  page
-    .getByRole("navigation", { name: "Main" })
-    .getByRole("link", { name: "Your tools" });
+  page.getByRole("main").getByRole("link", { name: "Your tools" });
 
 /** A returning guest: tools opened on this device (newest first), as services/recent.ts keeps them. */
 async function seedRecent(
