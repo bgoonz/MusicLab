@@ -1,11 +1,11 @@
 """Song Studio's separation model: BS-RoFormer-SW, six sources, shared by the GPU at Modal (app.py) and the
 private test on a developer's computer (local_server.py).
 
-Since 20 December 2026 (Bryan: "I'm willing to tolerate the risk on the unclear licensing"). Before it, Demucs
-htdemucs_6s. The weights are a community checkpoint, "BS-Rofo-SW-Fixed" (first shared by jarredou, whose Hugging
-Face account is gone; the copy below is enerjazzer's, pinned to one revision and checked by its hash). No licence
-is stated anywhere in its chain: see docs/features/song-studio.md (Six parts). The model code in roformer/ is
-MIT. Going back to Demucs: services/stems/README.md.
+Live since 21 December 2026 (Bryan: "I'm willing to tolerate the risk on the unclear licensing", then, after a
+side-by-side listen, Demucs gone entirely). The weights are a community checkpoint, "BS-Rofo-SW-Fixed" (first
+shared by jarredou, whose Hugging Face account is gone; the copy below is enerjazzer's, pinned to one revision
+and checked by its hash). No licence is stated anywhere in its chain: see services/stems/README.md. The model
+code in roformer/ is MIT.
 
 The zip holds seven files. The four every app knows, which together are the whole song: `vocals`, `drums`,
 `bass` and `other` (everything else: the model's guitar, piano and other summed). And the three finer parts
@@ -71,14 +71,9 @@ STEMS = tuple(FILES)
 
 
 def stem_files(sources):
-    """The files to write from a model with these sources: {file: [indexes of the sources summed into it]}.
-    A file whose sources the model lacks is left out, so a four-source model gives the old four."""
+    """The files to write from the model's sources (SOURCES): {file: [indexes of the sources summed into it]}."""
     index = {name: i for i, name in enumerate(sources)}
-    # A four-source model's "other" is the whole rest of the song already: no finer parts from it.
-    if "guitar" not in index:
-        return {name: [index[name]] for name in ("vocals", "drums", "bass", "other") if name in index}
-    return {name: [index[part] for part in parts] for name, parts in FILES.items()
-            if all(part in index for part in parts)}
+    return {name: [index[part] for part in parts] for name, parts in FILES.items()}
 
 
 def fetch_checkpoint(folder: str) -> str:

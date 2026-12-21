@@ -289,40 +289,30 @@ song's name, size and length, so the next visit uploads nothing (and works signe
   arriving then doesn't write the page again or stop what plays.
 - Older phone apps: every field is optional on the wire; they have no stems and behave as before.
 
-**BS-RoFormer-SW in place of Demucs** (on branch `claude/muscriptor-local`, **not deployed**; live is still the
-four-part Demucs, app v6 of 17 December). Bryan, 20 December 2026: "I'm willing to tolerate the risk on the unclear
-licensing": the model code is MIT but the community weights state no licence. Same seven files as below; bass 7–17 dB
-SDR on the band songs against Demucs's 1–5. The model, its setup on a developer's Mac and the deploy:
-[services/stems/README.md](../../services/stems/README.md). A development build can separate on the Mac instead of
-the service: `localStorage["practice-lab:local-stems"] = "1"` with `services/stems/local_server.py` running
-(`apps/web/src/sandbox/local-stems.ts`).
+**The model: BS-RoFormer-SW, six parts** (live since 21 December 2026, 00:45 UTC, Modal `practice-lab-stems` v7;
+Demucs is gone). Bryan asked on 20 December for "one for guitar, one for bass, one for piano, one for each of the
+instruments", accepted that the community weights state no licence ("I'm willing to tolerate the risk on the
+unclear licensing"; the model code is MIT), and after a side-by-side listen on his neo-soul backing track called it
+"way, way better" than Demucs and asked for Demucs to go entirely. On the band songs its bass is 7–17 dB SDR against
+Demucs's 1–5. The model, the Mac setup and deploying: [services/stems/README.md](../../services/stems/README.md).
 
-**Six parts** (Bryan, 20 December 2026: "one for guitar, one for bass, one for piano, one for each of the
-instruments"). The service runs Demucs `htdemucs_6s` (drums, bass, other, vocals, guitar, piano) and sends seven
-files: `vocals`, `drums`, `bass` and `other` as always, where `other` is the model's guitar + piano + other
-added before encoding (so the four still make the whole song, and transcription and older apps read exactly the
-names they know), and `guitar`, `piano` and `rest` (the model's "other"). The app takes the three only when all
-are there; a set kept from before, or from a rolled-back service, has four and opens and plays as before. Kept
-sets store all seven. Song Studio's score still comes from the four (the melody from `vocals`, the other
-instruments from `other`), now the six-part model's. The model's authors say its **piano part is weak** ("not
-working great at the moment", the Demucs README), and [E31](../human-tasks.md#e31) noted its "everything else" is worse than the four-part
-model's; how its vocals, bass and drums score on the full-score benchmark against the four-part model's is not
-measured yet. The seven AAC files are encoded side by side (the GPU container has 4 CPUs for it).
+The service sends seven files: `vocals`, `drums`, `bass` and `other`, where `other` is the model's guitar + piano +
+other added before encoding (so the four still make the whole song, and transcription and older apps read exactly
+the names they know), and `guitar`, `piano` and `rest` (the model's "other"). The app takes the three only when all
+are there. A set kept in a browser from before 21 December has four files and opens and plays as before; that is
+why the app still reads four. Kept sets store all seven. Song Studio's score still comes from the four (the melody
+from `vocals`, the other instruments from `other`). The seven AAC files are encoded side by side (the GPU container
+has 4 CPUs for it).
 
-- Not measured before deploying: the six-part model's time on a 6.5 minute song against the front door's 135 s
-  (the four-part model took 121 s from cold, and three more files are encoded, in parallel), the zip's size (worked out,
-  not measured: 160 kbit/s AAC is 1.2 MB a minute a file, so seven files are about 29 MB for a 3.5 minute song
-  and 55 MB for 6.5 minutes, against 17 and 31 MB with four; that is the download back to the musician and what
-  the browser keeps), and the parts' quality on real songs.
-- Deploy and check (Bryan): `~/.local/bin/modal deploy services/stems/app.py` (rebuilds the image with the new
-  weights: a few minutes), then `python3 services/stems/test_ticket.py`; separate a 6.5 minute song on the live
-  site (or in Song Studio on a preview) and read the time in `~/.local/bin/modal app logs practice-lab-stems`;
-  cost with `~/.local/bin/modal billing report --for today --show-resources`. Too slow: lower `overlap` in
-  `Stems.run` (0.25 to 0.1) or go back with `git revert` of the service commit and deploy again; the app handles
-  both four and seven files.
+- Measured 20 December on the T4: a 6.5-minute song 105 s from cold, 88 s warm (57 s separating, 22 s encoding),
+  under the front door's 140 s; the zip 41 MB. A 2-minute song 43 s from cold on the live app. `Stems.run` logs
+  both times (`modal app logs practice-lab-stems`).
+- A development build can separate on the Mac instead of the service: `localStorage["practice-lab:local-stems"] =
+  "1"` with `services/stems/local_server.py` running (`apps/web/src/sandbox/local-stems.ts`).
+- Roll back: [docs/rollback.md](../rollback.md) (the 21 December stems row).
 
-**The service** ([E27](../human-tasks.md#e27), [log](../log/2026-12-17-e27-stems.md)). Demucs htdemucs (BS-RoFormer-SW
-once deployed, above; the six-part Demucs was never deployed) on one T4 GPU
+**The service** ([E27](../human-tasks.md#e27), [log](../log/2026-12-17-e27-stems.md)). BS-RoFormer-SW (above; Demucs
+htdemucs until 21 December) on one T4 GPU
 at Modal, app `practice-lab-stems` in Bryan's workspace `bryan-guner`, at
 `https://bryan-guner--practice-lab-stems-stems-web.us-east.modal.run/separate` (also `stemsOrigin` in `deploy.json`
 and the site's CSP `connect-src`). It scales to zero, waits 30 s after a song for the next one, runs at most two
@@ -333,10 +323,11 @@ does it call the GPU (`Stems.run`), so a fake ticket, junk or a song too long ne
 five such requests the only container running had no GPU). Big WAVs on slow connections can pass the 150 s limit
 (a 58 MB WAV took 128 s from this Mac); the front door then answers "Separating took too long" at 135 s.
 
-- Measured 17 Dec: a 36 s song about 25 s in the app; a 30 s song 15 s warm; a 6.5 min song 121 s from cold
+- Measured 17 Dec with Demucs (BS-RoFormer's times are above): a 36 s song about 25 s in the app; a 30 s song 15 s warm; a 6.5 min song 121 s from cold
   (Modal's web limit is 150 s); cold start about 11 s. The parts line up with the song to the sample.
 - Cost: about half a cent for a short song, about 2 cents for a typical 3 to 4 minute one (GPU time plus the 30 s
-  wait); at most about 3 cents for the longest. Modal's Starter plan gives $30 credit a month and the account's spend
+  wait); at most about 3 cents for the longest (worked out for Demucs; BS-RoFormer's 6.5-minute song is about 105 s
+  of T4, about the same). Modal's Starter plan gives $30 credit a month and the account's spend
   limit is $20 a month, so the service can never cost more than $20 a month out of pocket. `STEMS_MONTHLY_MAX`
   (2,000 free songs) at 2 cents is about $40, inside credit plus limit. Paid songs (5 cents against about 2 of GPU)
   add to Modal's bill too: raise the $20 limit before paid use grows, or separating stops for everyone when it is

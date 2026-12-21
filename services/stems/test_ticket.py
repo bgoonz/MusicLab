@@ -27,10 +27,6 @@ assert files == {
     "other": ["guitar", "other", "piano"],  # everything but vocals, drums and bass: the whole song still sums
     "guitar": ["guitar"], "piano": ["piano"], "rest": ["other"],
 }, files
-# A four-source model (Demucs htdemucs, before 20 December) gives the old four, `other` as it was.
-four = ["drums", "bass", "other", "vocals"]
-assert {n: [four[i] for i in p] for n, p in stem_files(four).items()} == {
-    "vocals": ["vocals"], "drums": ["drums"], "bass": ["bass"], "other": ["other"]}
 
 NONCE = "6f1c2a9e-1111-4c3b-9d7e-0a1b2c3d4e5f"
 

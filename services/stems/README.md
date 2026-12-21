@@ -3,10 +3,9 @@
 Song Studio splits a song into its instruments here. What the musician sees, the price and the off switch:
 [docs/features/song-studio.md](../../docs/features/song-studio.md) (Stems).
 
-**State (20 December 2026):** the code on this branch runs **BS-RoFormer-SW** (six sources), with Demucs gone.
-**Live at Modal is still Demucs `htdemucs`, four files** (app `practice-lab-stems` v6, deployed 17 December;
-the six-part Demucs of 20 December was never deployed). Deploying this folder replaces live separation:
-Bryan's OK first.
+**Live since 21 December 2026, 00:45 UTC: BS-RoFormer-SW** (app `practice-lab-stems` v7). Demucs is gone: Bryan
+heard the two side by side on his neo-soul backing track, found BS-RoFormer "way, way better" and asked for Demucs
+to go entirely. A deploy changes live separation for everyone: Bryan's OK first.
 
 | File            | What                                                                                                 |
 | --------------- | ---------------------------------------------------------------------------------------------------- |
@@ -88,7 +87,7 @@ def main(song: str):
     print(status, f"{time.time() - t:.1f}s")
 ```
 
-## Going back to Demucs
+## Rolling back
 
-`git revert` the commit that switched `app.py` and `test_ticket.py` to `separator.py` (the RoFormer commit,
-`bc4a4a61` on `claude/muscriptor-local`), then deploy again. The app takes four files or seven.
+[docs/rollback.md](../../docs/rollback.md) has the row (21 December, stems). The app still reads a four-file set,
+for sets kept in browsers from before 21 December, so it needs no change either way.

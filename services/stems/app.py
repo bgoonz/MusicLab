@@ -1,7 +1,8 @@
 """Song Studio stems: BS-RoFormer-SW (six sources, separator.py) on a pay-per-second GPU at Modal.
 
-Live since 17 December 2026 with Demucs (E27). On 20 December 2026 Bryan asked for a part for each instrument,
-guitar and piano too, and then for BS-RoFormer-SW in place of Demucs, accepting that its weights state no licence.
+Live since 17 December 2026 (E27); BS-RoFormer-SW since 21 December 2026, when Bryan, after hearing it beside
+Demucs, asked for Demucs to go entirely (a part for each instrument, guitar and piano too; he accepted that its
+weights state no licence).
 Feature, cost and the off switch: docs/features/song-studio.md (Stems). The model, its weights and the seven
 files the zip holds: separator.py, which local_server.py (the same separation on a developer's own computer)
 shares.
