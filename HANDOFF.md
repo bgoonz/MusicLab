@@ -203,6 +203,13 @@ Bryan (voice call, 21 Dec) wanted drums and bass together with everything else s
 
 **Next step:** Bryan tries drums + bass on the live site.
 
+### 21 December 2026 — iOS 1.0.2 (42) in TestFlight: Score Player phone fixes (Claude Opus, side session)
+
+Uploaded 19:40 UTC from `12d698d4` (bundle and archive), live markers past the Score Player fix `f4726369`:
+no stray lines with one stave, the playing notes coloured, the highlight on every note; plus everything live
+up to 21 Dec. Not submitted for App Review (1.0.2 (38) is in review). [Log](docs/log/2026-12-21-ios-build-42.md).
+
+**Next step:** once Apple finishes processing (10–30 minutes), Bryan checks Score Player on his phone.
 
 ### 21 December 2026 — Chord Play-Along: Next chord, extension buttons, Random progressions (Claude Opus)
 
