@@ -111,6 +111,25 @@ manifest and folders, so run it first, then `npm run sounds:acoustic`, then `npm
 fundamental, clean guitar sustain; it records what it wrote in `scripts/shape-samples.json`, so a second
 run changes nothing) and last `scripts/retune-samples.ts`.
 
+### Alternative sound sets (not in the app yet)
+
+`scripts/render-alt-samples.ts` renders choices for the "Instrument sounds" setting: jRhodes3d and the
+Wurlitzer EP200 (electric piano), Weresax, Bear Sax, VCSL tenor and saxello (saxes), FSBS jazz,
+Emilyguitar and Shinyguitar (clean guitar), FreePats drawbar, percussive and rock organs and the VCSL
+pipe organ, VCSL vibraphone and marimba, ganjo and the Kay 5-string (banjo). It writes only to
+`~/.cache/practice-lab-band-sound/alt/<instrument>/<set-id>/`: the MP3s, a `manifest-fragment.json`
+(the instrument's manifest entry, paths relative to `alt/`), `CREDITS.md` and the source's licence, plus
+`alt/report.json` (notes, sizes, pitch and level per set). It shapes, retunes and levels each set itself,
+so `shape-samples.ts` and `retune-samples.ts` are not run on it.
+
+Sources, each unpacked in its own folder under `~/.cache/practice-lab-band-sound/src/` (the URLs are in
+the script's `SETS`): the sfzinstruments repositories (`jlearman.jRhodes3d` at or after commit
+`4508215`, `karoryfer.weresax`, `karoryfer.bear-sax`, `karoryfer.emilyguitar`, `karoryfer.shinyguitar`,
+`GregSullivan.E-Pianos`, `ganjo`, `FlameStudios.Kay5StringBanjo`), a sparse clone of VCSL (`vcsl/`), the
+FreePats archives unpacked into `freepats-*/x/`, and the GPL text in `gpl-3.0/gpl-3.0.txt`. Then
+`npx tsx scripts/render-alt-samples.ts [--probe] [--only <set-id>]`. The Kay banjo is GPL, like the
+FreePats steel-string guitar above: decide before shipping it.
+
 `scripts/build-grooves.ts` holds the take chosen for each groove (`PICKS`) and picks the bars itself:
 the eight plain bars in a row that best match the written groove and keep the steadiest time. Its
 `--report` flag prints them as drum tab. To add a groove, add a take to `PICKS` and check the tab.
@@ -128,9 +147,9 @@ notes came from layered samples. `--written` renders the parts as they were befo
 - **Real electric bass and keyboard performances.** No free, commercially usable set exists. The
   non-walking bass is rules on top of a real drummer's kick, and keys comping is written rhythms;
   recording our own parts is "maybe later" ([plan](../plans/band-players.md)).
-- **Rhodes.** No free Rhodes sample set allows commercial use (jRhodes3c/3d are non-commercial). The
-  one free electric piano that does, Greg Sullivan's Wurlitzer EP200 (CC BY 3.0), has few notes and
-  short recordings, so held chords would cut off. The electric piano and organ are still MS Basic.
+- **Rhodes.** jRhodes3d was relicensed to CC BY 4.0 on 22 Nov 2026 and is now rendered as an
+  alternative set (above), as is Greg Sullivan's Wurlitzer EP200 (CC BY 3.0; few notes, short
+  recordings). The default electric piano and organ are still MS Basic.
 - **Jazz swing, bossa and the other grooves without a take.** The dataset's takes for these were too
   loose or too far from the written groove to choose without listening to each one.
 - **Bass and comping from real performances.** No free, commercially usable source of bass or comping
