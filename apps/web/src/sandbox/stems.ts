@@ -119,21 +119,14 @@ export interface SeparateEnv {
 }
 
 /**
- * What separating the next song costs this person (the Worker's stems.ts, Bryan 17 December 2026):
- * one of their free songs, credit at `priceMicro` a song, or neither for now, with the sentence why.
+ * Whether this person can separate a song now (the Worker's stems.ts, Bryan 21 December 2026): free,
+ * with how many songs are left today, or not until tomorrow, with the sentence why. Nothing costs credit.
  */
 export type StemsQuote =
   | { pay: "free"; left: number; of: number; signedIn: boolean }
-  | {
-      pay: "credits";
-      priceMicro: number;
-      availableMicro: number;
-      /** The person still has free songs, but this month's free pool for everyone is used up. */
-      poolEmpty: boolean;
-    }
   | { pay: "none"; code: string; error: string };
 
-/** The Worker's refusal, with its code: stems_sign_in, stems_pool, stems_price, credits_short… */
+/** The Worker's refusal, with its code: stems_sign_in, stems_daily, stems_all… */
 export class StemsRefusal extends Error {
   constructor(
     message: string,
@@ -185,13 +178,6 @@ function readQuote(json: unknown): StemsQuote | null {
       of: n(q.of)!,
       signedIn: q.signedIn === true,
     };
-  if (q?.pay === "credits" && n(q.priceMicro))
-    return {
-      pay: "credits",
-      priceMicro: n(q.priceMicro)!,
-      availableMicro: n(q.availableMicro) ?? 0,
-      poolEmpty: q.poolEmpty === true,
-    };
   if (q?.pay === "none" && typeof q.code === "string")
     return {
       pay: "none",
@@ -204,7 +190,7 @@ function readQuote(json: unknown): StemsQuote | null {
   return null;
 }
 
-/** What the next song would cost, before anything is sent. Null when the Worker can't say. */
+/** Whether the next song can be separated, before anything is sent. Null when the Worker can't say. */
 export async function stemsQuote(
   env: SeparateEnv,
 ): Promise<StemsQuote | null> {
@@ -219,23 +205,13 @@ export async function stemsQuote(
   return readQuote(await answer.json().catch(() => null));
 }
 
-/** 50,000 millionths of a dollar → "5 cents"; a dollar or more → "$1.20". */
-export function formatPrice(micro: number): string {
-  const cents = Math.round(micro / 10_000);
-  return micro < 1_000_000
-    ? `${cents} cent${cents === 1 ? "" : "s"}`
-    : `$${(micro / 1_000_000).toFixed(2)}`;
-}
-
 /**
  * Sends the song to the separation service and returns its stems; throws a sentence to show (a
- * StemsRefusal when the Worker said no). `pay` is what the musician saw before pressing: the price,
- * only once it was on screen. The Worker uses a free song first either way, and refuses a higher price.
+ * StemsRefusal when the Worker said no).
  */
 export async function separate(
   file: Blob,
   env: SeparateEnv,
-  pay: "free" | { priceMicro: number } = "free",
 ): Promise<StemSet> {
   if (file.size > STEMS_MAX_BYTES)
     throw new Error("This file is too large to separate (60 MB at most).");
@@ -243,11 +219,7 @@ export async function separate(
   const ask = env.ticket ?? workerFetch;
   const answer = await ask("/free/stems/ticket", {
     idToken,
-    body: idToken
-      ? pay === "free"
-        ? { expect: "free" }
-        : { expect: "credits", price: pay.priceMicro }
-      : { expect: "free", device: stemsDevice(env.storage) },
+    body: idToken ? {} : { device: stemsDevice(env.storage) },
     appCheck: true,
   }).catch(() => null);
   const ticket = (await answer?.json().catch(() => null)) as {

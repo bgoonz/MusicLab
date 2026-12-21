@@ -107,6 +107,30 @@ item 1 is live.
 
 ## Latest
 
+### 21 December 2026 — Song Studio: separating is free with daily limits, no credits (Claude Opus, side session)
+
+Bryan (voice call, 21 Dec): no Song Studio feature is paywalled any more. Same branch as the Stems solo change
+below, its own commit; parts worker and app.
+
+- **Worker** (`apps/worker/src/stems.ts`, `app.ts`, `config.ts`): a use is one song separated (a ticket, the step
+  that costs Modal time); notes written on the device don't count. Per UTC day: signed out 2 per browser id and 2
+  per network (IPv4 or IPv6 /56), so clearing localStorage on the same network doesn't start over; signed in 10 per
+  account; everyone together 50 (failed songs too), refused with "Free separations are used up for today. Try
+  again tomorrow." Each check is one `INSERT … SELECT … WHERE` so two requests can't both pass. A failure reported
+  by the service gives the person's try back; an unreported ticket after 10 minutes. Nothing is charged: an old
+  app's `expect: "credits"` is ignored, and a song paid for before the change gets its held credit back on its
+  report. Settings `STEMS_VISITOR_PER_DAY`, `STEMS_ACCOUNT_PER_DAY`, `STEMS_ALL_DAILY` (new names, so an old
+  `STEMS_*` value can't change meaning). No D1 migration, no Firestore change. `/free/offer` stems is now
+  `{ perDay: 10, visitorPerDay: 2 }`.
+- **App:** the player says "N of M free separations left today (without an account)"; the credit price, "Separate
+  for 5 cents" and Buy credits are gone (`MediaPanel.tsx`, `stems.ts`, translations in five languages).
+- **Docs:** feature doc's limits table, the plan's old rule marked replaced, spend.md, human-tasks A33.
+- Tests: worker "Song Studio stems: free a day at a time, no credits" (14: the 2 and 10 a day, clearing the id,
+  midnight UTC, the 50 for everyone, failures, old paid holds given back, the public offer), `stems.test.ts`, the
+  Song Studio e2e mocks.
+
+**Next step:** after it is live, separate a song signed out on the live site and read the count.
+
 ### 21 December 2026 — Song Studio: solo any combination of stems (Claude Opus, side session)
 
 Bryan (voice call, 21 Dec) wanted drums and bass together with everything else silent. Solo was exclusive

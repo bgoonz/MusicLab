@@ -1579,16 +1579,11 @@ async function standInStems(
         builds: 10,
       },
       packs: [],
-      stems: {
-        perDay: 20,
-        visitorFree: 5,
-        accountFree: 10,
-        priceMicro: 50_000,
-      },
+      stems: { perDay: 10, visitorPerDay: 2 },
     });
   });
   await page.route("**/free/stems/status", (route) =>
-    answer(route, { pay: "free", left: 5, of: 5, signedIn: false }),
+    answer(route, { pay: "free", left: 2, of: 2, signedIn: false }),
   );
   const sent = { tickets: [] as unknown[], uploads: 0 };
   await page.route("**/free/stems/ticket", (route) => {
@@ -1665,7 +1660,7 @@ test("one press on Separate the instruments separates the song, signed out, with
     .press("Enter");
   await expect(separateButton).toBeVisible();
   await expect(frame.locator("#parts-help")).toContainText("deleted there straight after");
-  await expect(frame.locator("#parts-status")).toHaveText("5 of 5 free separations left without an account.");
+  await expect(frame.locator("#parts-status")).toHaveText("2 of 2 free separations left today without an account.");
   expect(sent.tickets).toEqual([]);
 
   // One press: the song goes at once, and the parts come back.
@@ -1673,7 +1668,7 @@ test("one press on Separate the instruments separates the song, signed out, with
   await expect(frame.locator("#hear")).toBeVisible({ timeout: 60_000 });
   expect(sent.uploads).toBe(1);
   expect(sent.tickets).toEqual([
-    { expect: "free", device: expect.stringMatching(/^[\w-]{16,64}$/) },
+    { device: expect.stringMatching(/^[\w-]{16,64}$/) },
   ]);
   await expect(page.getByTestId("media-stems-separate")).toHaveCount(0);
 
@@ -1762,7 +1757,7 @@ test("a song opened before the app knows it can separate songs still gets the of
     .getByRole("button", { name: "Stems", exact: true })
     .press("Enter", { timeout: 60_000 });
   await expect(frame.getByRole("button", { name: "Separate the instruments" })).toBeVisible({ timeout: 30_000 });
-  await expect(frame.locator("#parts-status")).toHaveText("5 of 5 free separations left without an account.");
+  await expect(frame.locator("#parts-status")).toHaveText("2 of 2 free separations left today without an account.");
 });
 
 // A tool the app didn't write (here the Workshop's copy, which AI can change) can't send a song on a press
@@ -1822,7 +1817,7 @@ test("Stems: one press splits the song into six tracks, each heard alone, left o
   );
   await expect(frame.locator("#parts-help")).toContainText("deleted there straight after");
   await expect(frame.locator("#parts-status")).toHaveText(
-    "5 of 5 free separations left without an account.",
+    "2 of 2 free separations left today without an account.",
     {
       timeout: 30_000,
     },
@@ -1961,7 +1956,7 @@ test("a recorded take gets Stems and the offer to separate it", async ({
     .getByRole("button", { name: "Stems", exact: true })
     .press("Enter", { timeout: 60_000 });
   await expect(frame.getByRole("button", { name: "Separate the instruments" })).toBeVisible({ timeout: 30_000 });
-  await expect(frame.locator("#parts-status")).toHaveText("5 of 5 free separations left without an account.");
+  await expect(frame.locator("#parts-status")).toHaveText("2 of 2 free separations left today without an account.");
 });
 
 // Where the app can't separate at all, the screen says so instead of showing nothing.

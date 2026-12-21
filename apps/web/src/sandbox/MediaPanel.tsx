@@ -53,7 +53,6 @@ import { showUndo } from "../app/undo";
 import { msg, t, tn } from "../i18n";
 import {
   fadeVolume,
-  formatPrice,
   hasFineStems,
   loadStems,
   meanPower,
@@ -68,7 +67,6 @@ import {
   type StemSet,
   type StemsQuote,
 } from "./stems";
-import { IS_NATIVE } from "../platform";
 import styles from "./ToolFrame.module.css";
 
 const c = classes(styles);
@@ -144,15 +142,12 @@ export function MediaPanel({
   /**
    * Separates a song into stems at the app's service (stems.ts); absent where that isn't set up.
    * Used only when the tool's offer asks for stems, and only on the musician's press: the player's
-   * button, or a press in a built-in template (one press does it). `pay` is the price once it was shown.
+   * button, or a press in a built-in template (one press does it).
    */
-  separator?: (
-    file: Blob,
-    pay: "free" | { priceMicro: number },
-  ) => Promise<StemSet>;
-  /** What separating the next song costs (free songs left, or the price), shown before the press. */
+  separator?: (file: Blob) => Promise<StemSet>;
+  /** Whether the next song can be separated (free songs left today), shown before the press. */
   stemsQuote?: () => Promise<StemsQuote | null>;
-  /** The app's sign-in, offered when the free songs without an account are used up. */
+  /** The app's sign-in, offered when today's free songs without an account are used up. */
   onSignIn?: () => Promise<void>;
   /** The open song's stems, or null when it has none (for lab.media.analyze and transcribe). */
   onStems?: (set: StemSet | null) => void;
@@ -639,14 +634,10 @@ export function MediaPanel({
     const f = latest.current.file;
     const blob = opened.current;
     if (!separator || !f || !blob) return;
-    // Credits only at the price that was on screen; the Worker uses a free song first either way.
-    const shown = latest.current.quote;
-    const pay =
-      shown?.pay === "credits" ? { priceMicro: shown.priceMicro } : "free";
     setStemStatus("working");
     setStemMessage("");
     try {
-      const set = await separator(blob, pay);
+      const set = await separator(blob);
       if (opened.current !== blob) return;
       setStems(set);
       stemsChanged.current?.(set);
@@ -664,7 +655,7 @@ export function MediaPanel({
     }
   }
 
-  // Back from buying credits or signing in in another tab: the price and the button follow.
+  // Back from signing in in another tab: the count and the button follow.
   useEffect(() => {
     if (stemStatus !== "ready-to-ask" && stemStatus !== "asking") return;
     const again = () => void refreshQuote();
@@ -1660,7 +1651,7 @@ export function MediaPanel({
                           data-testid="media-stems-separate"
                           onClick={() => void separateNow()}
                         >
-                          {separateLabel(quote)}
+                          {t("Separate the instruments")}
                         </button>
                       )}
                       {quote?.pay === "none" &&
@@ -1675,18 +1666,6 @@ export function MediaPanel({
                           >
                             {t("Sign in")}
                           </button>
-                        )}
-                      {quote?.pay === "credits" &&
-                        !canSeparate(quote) &&
-                        !IS_NATIVE && (
-                          <a
-                            href="/settings#billing"
-                            target="_blank"
-                            rel="noopener"
-                            data-testid="media-stems-buy"
-                          >
-                            {t("Buy credits")}
-                          </a>
                         )}
                     </>
                   )
@@ -1776,66 +1755,30 @@ export function MediaPanel({
   );
 }
 
-/** Refusals that signing in answers: the free songs without an account, or today's share of them. */
-const SIGN_IN_CODES = new Set(["stems_sign_in", "stems_pool", "stems_monthly"]);
+/** Refusals that signing in answers: today's free songs without an account. */
+const SIGN_IN_CODES = new Set(["stems_sign_in"]);
 
 /** Whether a press can send the song now. Unknown (an older Worker): try, and the Worker decides. */
 function canSeparate(quote: StemsQuote | null): boolean {
-  if (!quote) return true;
-  if (quote.pay === "free") return true;
-  if (quote.pay === "credits") return quote.availableMicro >= quote.priceMicro;
-  return false;
-}
-
-/** The player's button: it says what the press costs. */
-function separateLabel(quote: StemsQuote | null): string {
-  return quote?.pay === "credits"
-    ? t("Separate for {price}", { price: formatPrice(quote.priceMicro) })
-    : t("Separate the instruments");
+  return !quote || quote.pay === "free";
 }
 
 /** The sentence beside the button (and the tool's lab.media.stems.message) before a song is sent. */
 function quoteNote(quote: StemsQuote | null, asking: boolean): string {
   const press = asking
     ? t("To send the song, press {button} in the player's Instruments.", {
-        button: separateLabel(quote),
+        button: t("Separate the instruments"),
       })
     : "";
   if (!quote) return press;
   if (quote.pay === "none") return quote.error;
-  const after = press ? ` ${press}` : "";
-  if (quote.pay === "free") {
-    const counts = { left: quote.left, of: quote.of };
-    return (
-      (quote.signedIn
-        ? t("{left} of {of} free separations left.", counts)
-        : t(
-            "{left} of {of} free separations left without an account.",
-            counts,
-          )) + after
-    );
-  }
-  const price = formatPrice(quote.priceMicro);
-  const enough = quote.availableMicro >= quote.priceMicro;
-  if (quote.poolEmpty)
-    return enough
-      ? t(
-          "Free separations have run out for everyone this month: each song takes {price} of credit.",
-          { price },
-        ) + after
+  const counts = { left: quote.left, of: quote.of };
+  return (
+    (quote.signedIn
+      ? t("{left} of {of} free separations left today.", counts)
       : t(
-          "Free separations have run out for everyone this month: each song takes {price} of credit, and you don't have enough.",
-          { price },
-        );
-  return enough
-    ? t(
-        "Your free separations are used up: each song takes {price} of credit.",
-        {
-          price,
-        },
-      ) + after
-    : t(
-        "Your free separations are used up: each song takes {price} of credit, and you don't have enough.",
-        { price },
-      );
+          "{left} of {of} free separations left today without an account.",
+          counts,
+        )) + (press ? ` ${press}` : "")
+  );
 }
