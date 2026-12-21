@@ -1,13 +1,12 @@
 /** Manual audit only. Never present these values as live Google Ads API data. */
 export const ADS_REVIEW = {
-  checked: "December 7, 2026",
+  checked: "December 10, 2026",
   account: "541-016-8637",
   campaign: "Practice Lab Campaign",
   budget: "$50 campaign total",
   dates: "December 5–30, 2026 (Google Ads account time zone: GMT)",
-  status: "Enabled · Search only · Maximize clicks, $1.25 max CPC",
-  delivery:
-    "Serving · 462 impressions, 4 clicks, $2.33 to Dec 7 · Ad edited Dec 7, no policy issues",
+  status: "Paused · Search only",
+  delivery: "Through Dec 7: 462 impressions, 4 clicks, $2.33",
 };
 const ads = "https://ads.google.com/aw";
 const account = "ocid=667684736";
