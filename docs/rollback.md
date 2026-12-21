@@ -46,6 +46,7 @@ updated stays updated after a rollback, and that's harmless.
 
 | When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
 |---|---|---|---|---|---|
+| 21 Dec 20:49 UTC | My files: the chooser names media types, and a case-only rename keeps the file; Clean electric guitar: the recorded guitar is back (Bryan preferred it to MS Basic side by side) | sandbox, worker, app | `9d876ced` + this row | sandbox `f69e2fcb`, worker `fcc3fd34`, app `f69e2fcb` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
 | 21 Dec 20:08 UTC | Band sound: fuller samples for ten orchestral instruments (VSCO 2 CE, soft and loud layers) | sandbox, app | `1c18eb73` + this row | sandbox `fcc3fd34`, app `c165d870` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
 | 21 Dec 17:16 UTC | Page shimmer visible on wide screens | app | `5eb5c377` + this row | app `0e34e57e` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
 | 21 Dec 06:12 UTC | Page shimmer: a faint silver band crosses the page background on each new page and every 5 minutes (not on pages with a tool) | app | `a31da598` + this row | app `e4d9ea88` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
