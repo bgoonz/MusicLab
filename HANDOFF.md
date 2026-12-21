@@ -107,6 +107,40 @@ item 1 is live.
 
 ## Latest
 
+### 21 December 2026 — Instrument sounds: every sound each instrument has had, chosen under Settings (Claude Opus, side session)
+
+Bryan (voice, 21 Dec): keep all the alternatives for each instrument and let the musician choose one per
+instrument in Settings, over a site default. Branch `claude/sound-choices`, built on
+`claude/guitar-recorded-back` with `claude/inspiring-bell-2d9f4f` (VSCO orchestra) merged in; **not landed**.
+
+- **Defaults:** clean electric guitar = the recorded Black And Green guitar from its **soft takes** at every
+  velocity (Bryan's later pick; "Recorded (loud and soft)" and MuseScore Basic stay choices); the ten
+  orchestral instruments = VSCO 2; everything else as live.
+- **Recovered from git** (`sounds/ms-basic/sets/<instrument>/<set>/`, 13 MB, 21 sets): MS Basic renders of
+  piano, upright and electric bass, cello, bowed bass, clarinet, nylon and steel guitar, trumpet, the ten
+  orchestral instruments and the clean guitar (its 20 Dec render); Karoryfer's Growlybass (CC0, the electric
+  bass of 10–12 Dec). MS Basic piano, cello and clarinet retuned (22 notes); `retune-samples --dry` now covers
+  every set and flags only `acoustic-bass/loud/27-2.mp3` (default set, already flagged before). Drums' old MS
+  Basic kit not offered. Table and design in [band-sound.md](docs/features/band-sound.md#instrument-sounds-settings).
+- **Code:** manifest entries keep their default set plus `set`, `label`, `sets`; `packages/sdk/src/sound-sets.ts`
+  (pure, also used by the app) and `samples.ts` load only the chosen set, fall back to the default when it
+  can't be fetched, and move a loaded instrument over live. `instrumentSounds` user setting (the 20th field,
+  firestore.rules' limit), sent in `init.sounds` and a `sounds` input (`services/instrument-sounds.ts`,
+  `sandbox/controller.ts`). Settings › Instrument sounds (`InstrumentSounds.tsx`): closed list, fetched when
+  opened; a select and ▶ per instrument (preview fetches only that set's 5 samples). `sets/` stays out of the
+  apps' offline copy. Credits: LICENSE.md, /about.
+- **Download size:** no service worker exists. A page fetches only the chosen set's samples for the
+  instruments it plays, as before; the manifest every tool fetches grows 39 → 58 KB (4.3 → 5.6 KB gzipped);
+  the default guitar is lighter (1.0 MB for all of it, was 1.5 MB).
+
+**Tested:** `npm run checks` passed on `bceb3015`; browser specs instrument-sounds (new), settings,
+settings-layout, settings-link, plain-ai-settings, sandbox, offline, about, metronome-samples, chord-play-along,
+templates: 114 passed. Not heard by a person yet.
+
+**Next step:** merge main once `claude/guitar-recorded-back` and `claude/inspiring-bell-2d9f4f` are on it (both
+were still landing), rerun `npm run checks`, then `npm run land -- sandbox,app "Instrument sounds: choose each
+instrument's sound under Settings"` (the full browser suite runs there: the SDK change is broad).
+
 ### 21 December 2026 — Clean electric guitar: the recorded guitar is back (Claude Opus, orchestrator)
 
 Bryan heard the recorded Black And Green guitar and MS Basic side by side (a scratch page, not in the repo)
