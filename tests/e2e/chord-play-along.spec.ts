@@ -676,9 +676,10 @@ test("chord play-along shows the scale for each chord on a keyboard while it pla
   await expect(frame.locator("#scale-line")).toHaveText(
     "C dorian: C D E♭ F G A B♭",
   );
-  expect(
-    await frame.locator("#scale-view lab-keyboard .lab-key.hint").count(),
-  ).toBeGreaterThanOrEqual(7);
+  // The keys are marked on the next frame after the scale line (showScale), so wait for them.
+  await expect
+    .poll(() => frame.locator("#scale-view lab-keyboard .lab-key.hint").count())
+    .toBeGreaterThanOrEqual(7);
   // By keyboard: the frame grows as the keyboard appears, and a click can miss (see docs/gotchas/testing.md).
   await frame.locator("#pentatonic").press("Space");
   await expect(frame.locator("#pentatonic")).toBeChecked();
