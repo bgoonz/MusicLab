@@ -1,76 +1,131 @@
-# My files everywhere: one set of files on the website and in the apps
+# My files sync: through the musician's own Google Drive or Dropbox
 
-Plan only, 20 December 2026. Nothing is built. Asked for by Bryan on a voice call: files saved on the website
-should be there in the app and the other way round, without Practice Lab paying to store everyone's files.
+**Not scheduled: Bryan, 21 Dec.** Plan only, nothing is built. Bryan decided (21 December 2026) that My files
+syncs through the musician's own cloud storage, on the website and in the iPhone and Android apps: a file
+saved in the app shows up on the website, and the other way round. Practice Lab stores none of the files.
+Replaces the 20 December draft (a synced desktop folder first, built-in services only if needed).
 
 ## Today
 
 - **Website** (Chrome, Edge): files go into a folder the musician picks on the computer
-  (`apps/web/src/files/location.ts`, `directory-store.ts`). The browser keeps the folder only on that computer.
-  Since 20 December the account remembers its name and offers it again after a cache clear (`remembered.ts`).
-- **Other browsers:** each save is a download.
-- **iPhone and Android apps:** files go into the app's own folder (`native-store.ts`, `FileLibraryPlugin`).
-  On iPhone they also show in the Files app.
-- Nothing moves between the two. Every store implements the same `FileStore` interface (`store.ts`), so a new
-  place to keep files is one more class behind the same page.
+  (`apps/web/src/files/location.ts`, `directory-store.ts`). The account remembers the folder's name and offers
+  it again after a cache clear (`remembered.ts`, live since `fcc3fd34`). Other browsers: each save is a download.
+- **Apps:** files go into the app's own folder (`native-store.ts` → `FileLibraryPlugin.swift` / `.java`).
+- Nothing moves between them. Every store implements `FileStore` (`store.ts`), so a cloud store is one more
+  class behind the same page.
 
-## Cost: why not keep the files ourselves
+### What My files does in the apps today (read from the code, 21 Dec)
 
-Firebase Storage would be the obvious place (it fits Firestore and sign-in). Storage costs about 2–3 cents per
-GB a month, and downloads about 12 cents per GB. Recordings are nearly all the bytes; MIDI, notes and sheet
-music are tiny. A musician who keeps 2 GB of takes and opens them a few times costs us a few cents a month.
-A thousand such musicians cost tens of dollars a month, and it grows with every take. So the files should
-live in the musician's own cloud, and we pay nothing for them.
+| Feature | iPhone | Android |
+|---|---|---|
+| Saves land in My files, in the same folders as the website (`layout.ts`) | Yes | Yes |
+| My files page: folders, Recent, search, sort | Yes | Yes |
+| Play a take in place (`convertFileSrc`, no bytes over the bridge) | Yes | Yes |
+| Rename, move, delete | Yes | Yes |
+| Share a file (share sheet: Save to Files, AirDrop, Mail) | Yes | Yes |
+| Files visible outside the app | Yes: Files app › On My iPhone › Practice Lab (`UIFileSharingEnabled`) | No: app-private storage, lost on uninstall unless shared first |
+| Import a tool file or backup from My files (`eligible.ts`) | Yes | Yes |
+| Sort order kept with the account | No (this device only) | No |
+| Pick a folder elsewhere (iCloud Drive, Drive, Dropbox) | No (no `UIDocumentPicker` folder) | No (no `ACTION_OPEN_DOCUMENT_TREE`) |
+| Sync with the website or another device | No | No |
+| Build without FileLibraryPlugin | Partly: share sheet only | Partly: share sheet only |
 
-## Step 1: a synced folder on the computer (no code, do now)
+## The idea
 
-On the website, "Choose a folder" can already pick a folder inside Dropbox, Google Drive, OneDrive or iCloud
-Drive on the computer. Their desktop apps sync it, and on the phone the Files app (iPhone) or the Drive or
-Dropbox app shows the same files. Practice Lab's own app doesn't see them yet.
+The musician presses **Connect Google Drive** (or Dropbox) once on My files, on any device. Practice Lab
+makes a `Practice Lab` folder there with the same folders as today: **Recordings, Sheet music & MIDI, Notes &
+data, Tools, Backups, Calendar** (and Other), names from `layout.ts`, English and fixed. Every save goes to a
+local copy first (as today) and is uploaded; My files lists the cloud folder merged with local copies.
+Signing in to the same Practice Lab account on another device offers "Connect the same Google Drive" (the
+account remembers which service, never the token in Firestore).
 
-- Add one sentence to the Choose a folder card: "Pick a folder in Dropbox, Google Drive or iCloud Drive to
-  have your files on your other devices too."
-- Add the same to the guides.
-- Cost to us: none.
+## Each service
 
-## Step 2: the apps open the same cloud folder (small)
+### Google Drive (first)
 
-- **iPhone:** the app's files already show in the Files app. Add "Open from Files" and "Save to Files"
-  (`UIDocumentPicker`) so the musician can pick the Practice Lab folder in iCloud Drive, Dropbox or Drive.
-  iOS keeps a security-scoped bookmark to it, so the app keeps using it. This is the iPhone version of the
-  website's folder picker: a new `FileStore` beside `NativeStore`.
-- **Android:** the same with the Storage Access Framework (`ACTION_OPEN_DOCUMENT_TREE`, persisted URI
-  permission).
-- Both need Swift and Java work and an app release.
-- After this, a musician who picks the same cloud folder on each device has one set of files. The cloud
-  apps do the syncing.
+- **Sign-in:** Google OAuth 2.0, asked only when the musician connects, separate from the Firebase Google
+  sign-in. Website: code flow with PKCE, exchanged through the Worker for a refresh token. Apps: native
+  Google sign-in (iOS `GoogleSignIn`, Android Authorization API) asking for the extra scope.
+- **Scope:** `drive.file` only (files Practice Lab created or the musician opened with it). Non-sensitive:
+  no restricted-scope security assessment, only brand verification of the consent screen. Never `drive` or
+  `drive.readonly`. Consequence: a file dropped into the folder from Drive's own app is invisible to us
+  until opened through the Google Picker; files Practice Lab made are always visible, which is all app ↔
+  website sync needs.
+- **Changes:** `changes.list` with a saved page token per device.
+- **Size:** resumable uploads for takes; the musician's own quota (15 GB free).
 
-## Step 3: built-in Google Drive and Dropbox (bigger, only if step 2 isn't enough)
+### Dropbox (second)
 
-Connect accounts in Practice Lab itself, so the files sync on every device, including Safari, Firefox and
-phone browsers, without a desktop app.
+- **Sign-in:** OAuth 2 code flow with PKCE, `token_access_type=offline` for a refresh token; browser and app
+  (redirect back through a universal link / app link).
+- **Scope:** an **App folder** app: it sees only `Apps/Practice Lab`. Scopes `files.content.read`,
+  `files.content.write`, `files.metadata.read`.
+- **Changes:** `list_folder` cursor and `list_folder/continue` (`longpoll` on the website).
+- Production approval from Dropbox past 50 users (a free form).
+- Files the musician drops into `Apps/Practice Lab` from Dropbox do show up.
 
-- New `FileStore` classes, `GoogleDriveStore` and `DropboxStore`, that talk to the services' APIs from the
-  browser and the app.
-- **Google Drive:** use the `drive.file` scope (only files Practice Lab made or opened). It avoids Google's
-  restricted-scope security review. It needs an OAuth client and a consent screen in Google Cloud.
-- **Dropbox:** an "App folder" app (Apps/Practice Lab), with PKCE sign-in from the browser and the app.
-- Tokens: refresh tokens kept per account. The Worker would hold or exchange them, so this touches secrets
-  (Bryan's OK).
-- Offline: keep a local copy (the browser's private folder, the app's own folder) and upload when online.
-  When the same file changed in two places, keep both copies ("Take (2).m4a"), never overwrite.
-- Cost to us: none for storage. The API calls are free at our size.
-- Bryan does: create the Google OAuth client and consent screen, and the Dropbox app; paste the keys.
+### OneDrive (fits, later)
+
+- Microsoft identity platform with PKCE, `Files.ReadWrite.AppFolder` (an app folder) and `offline_access`;
+  delta queries for changes. Free Azure app registration and publisher verification. Only if musicians ask.
+
+### iCloud Drive (partly fits)
+
+- No web API for other companies, so the website can't reach it, except by picking a folder inside iCloud
+  Drive on a Mac (Choose a folder in Chrome, works today).
+- In the iPhone app an iCloud ubiquity container (an entitlement, no sign-in) syncs between the musician's
+  Apple devices only. Not the main path; maybe later "Keep in iCloud Drive" for iPhone-only musicians.
+
+## How saves cross over, and conflicts
+
+- **Local first:** every save writes the local copy (website: the picked folder, or the browser's private
+  folder if none; app: today's folder) and queues an upload. Offline works; the queue drains when online.
+- **Picking up the other side's saves:** on opening My files, on app resume, and every few minutes while it
+  is open, ask the service for changes since the saved cursor. New files are listed at once; a take's bytes
+  download only when opened. Small files (notes, tool files, backups, calendar) download straight away.
+- **Identity:** files are matched by cloud id; each device keeps a small index (cloud id, path, revision,
+  local modified time) in IndexedDB or the app's folder.
+- **Conflicts:** never overwrite. If both sides changed a file since the last sync, keep both: the incoming
+  one as `Name (from iPhone).ext`, and say so once in a toast. Renames and moves follow by id. A delete goes
+  to the service's own trash, so it can be brought back.
+- **Backups:** whole-account snapshots, never merged, kept side by side by date.
+
+## Cost to us
+
+- **Storage:** nothing. Files use the musician's own quota.
+- **API calls:** free (Drive and Dropbox don't charge for API use; quotas are far above our size).
+- **Worker:** token exchange and refresh, a few requests per musician a day: within the current plan.
+- **One-off:** Google brand verification and Dropbox production approval are free.
+
+## App store rules
+
+- **Apple:** third-party storage is fine. Sign-in through `ASWebAuthenticationSession` or the provider's
+  SDK, never a web view (Google blocks web-view sign-in anyway). Sign in with Apple (4.8) is already met.
+  Privacy label: we collect nothing new (files go to the musician's account), but the privacy policy must
+  name the connection. No mention of paid storage tiers.
+- **Google Play:** Data safety form: files are sent to the service the musician chooses, encrypted in
+  transit. No storage permission needed (API, not the file system).
+- **Google API user data policy:** `drive.file` used only for My files; the privacy policy says so
+  (required for brand verification).
+
+## Order of steps
+
+1. **`CloudStore` behind `FileStore`**: local-first queue and sync index, tested against a fake service (like
+   `fake-directory.ts`). Website only, no keys.
+2. **Google Drive on the website:** OAuth client and consent screen (Bryan), Worker token exchange
+   (secret: Bryan's OK), `GoogleDriveStore`, Connect button on My files, privacy policy line.
+3. **Google Drive in the apps:** native sign-in plugin on iOS and Android, same `GoogleDriveStore` in the
+   web view; an app release.
+4. **Dropbox** on both (Bryan makes the Dropbox app; production approval).
+5. **Polish:** the kept-both toast, retries, a quota-full message.
+6. Later, only if asked: OneDrive; iCloud Drive for iPhone-only musicians.
+
+**Bryan does:** the Google OAuth client, consent screen and brand verification; the Dropbox app; paste the
+keys; OK the Worker secret and each app release.
 
 ## Not doing
 
-- Practice Lab cloud storage for everyone (cost, above). If it's ever wanted, make it a paid extra with a
-  per-account limit, and sync only small files (MIDI, notes, backups) for free.
+- Practice Lab's own cloud storage for everyone (Firebase Storage costs grow with every take). If ever
+  wanted: a paid extra with a per-account limit.
 
-## Order and next step
-
-1. Step 1 now: one sentence on the card and in the guides.
-2. Step 2 with the next app release.
-3. Step 3 only if musicians ask for files in Safari or on a phone browser.
-
-**Next step:** Bryan says whether to do step 1 now and plan step 2 into the next app release.
+**Next step:** when Bryan schedules it, step 1 (`CloudStore` with a fake service), which needs no keys.
