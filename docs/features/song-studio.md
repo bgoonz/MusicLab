@@ -289,7 +289,7 @@ song's name, size and length, so the next visit uploads nothing (and works signe
   arriving then doesn't write the page again or stop what plays.
 - Older phone apps: every field is optional on the wire; they have no stems and behave as before.
 
-**The model: BS-RoFormer-SW, six parts** (live since 21 December 2026, 00:45 UTC, Modal `practice-lab-stems` v7;
+**The model: BS-RoFormer-SW, six parts** (live since 21 December 2026, 00:45 UTC, Modal `practice-lab-stems` v8;
 Demucs is gone). Bryan asked on 20 December for "one for guitar, one for bass, one for piano, one for each of the
 instruments", accepted that the community weights state no licence ("I'm willing to tolerate the risk on the
 unclear licensing"; the model code is MIT), and after a side-by-side listen on his neo-soul backing track called it

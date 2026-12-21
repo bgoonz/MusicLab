@@ -3,7 +3,7 @@
 Song Studio splits a song into its instruments here. What the musician sees, the price and the off switch:
 [docs/features/song-studio.md](../../docs/features/song-studio.md) (Stems).
 
-**Live since 21 December 2026, 00:45 UTC: BS-RoFormer-SW** (app `practice-lab-stems` v7). Demucs is gone: Bryan
+**Live since 21 December 2026, 00:45 UTC: BS-RoFormer-SW** (app `practice-lab-stems` v8). Demucs is gone: Bryan
 heard the two side by side on his neo-soul backing track, found BS-RoFormer "way, way better" and asked for Demucs
 to go entirely. A deploy changes live separation for everyone: Bryan's OK first.
 

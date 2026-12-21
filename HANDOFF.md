@@ -96,35 +96,29 @@ item 1 is live.
 
 ## Latest
 
-### 20 December 2026 — Song Studio: BS-RoFormer separation committed, and a local switch in the dev app (Claude Opus, side session)
+### 21 December 2026 — Song Studio separation is BS-RoFormer, Demucs gone (Claude Opus, side session)
 
-Picked up the work the MuScriptor session left uncommitted in `~/Developer/pl-stems-view`. Branch
-`claude/muscriptor-local`, **not landed, not deployed.**
+Bryan heard Demucs and BS-RoFormer side by side on his neo-soul backing track, found BS-RoFormer "way, way better"
+and asked for Demucs to go entirely. Branch `claude/muscriptor-local` (worktree `~/Developer/pl-stems-view`).
 
-- **The separation** (`bc4a4a61`, committed as it was): BS-RoFormer-SW (six sources) in place of Demucs in
-  `services/stems/` (`separator.py`, MIT model code in `roformer/`, `app.py` switched, `test_ticket.py`), and
-  `local_server.py` for a developer's Mac. Weights state no licence; Bryan accepted that on 20 Dec.
-  [services/stems/README.md](services/stems/README.md) is new: the Mac setup, the switch, deploying, going back.
-- **Checked:** `test_ticket.py` ok. On this Mac (MPS) `jazzy-dm-132` (75 s) separated in 41 s, seven files; bass
-  and drums 16.0 dB SDR against the true parts (the earlier 7–17 dB claim holds on this song).
-- **The dev app:** `apps/web/src/sandbox/local-stems.ts`: with `localStorage["practice-lab:local-stems"] = "1"`
-  in a development build, Song Studio's Separate decodes the song in the browser, sends a WAV to
-  `127.0.0.1:8791/separate` and takes the zip; no ticket, Worker or price (`ToolFrame.tsx`). Unit tests in
-  `local-stems.test.ts`; a browser test in `song-studio.spec.ts` ("with the local switch on…"). The test zip
-  builder moved to `stored-zip.test-helper.ts`. `npm run checks` passed; `npm run e2e:changed` 726 passed, 0 failed.
-  Not tried by hand in a browser with the real local server (the server and the app were each checked on their own).
-- **Found:** live separation at Modal is still the **four-part Demucs from 17 Dec** (`practice-lab-stems` v6).
-  The six-part Demucs of 20 Dec was never deployed, so the live site gets four files, not seven.
+- **Live on Modal** since 21 Dec 00:45 UTC: `practice-lab-stems` v8 (`c27dcded`), BS-RoFormer-SW, seven files
+  (vocals, drums, bass, other, then guitar, piano, rest). Same address, secret and tickets; no Worker change.
+  Checked live: no ticket and a fake ticket get 401; the deployed GPU separated a 2-minute song from cold in 43–45 s
+  with all seven parts. Not checked: a song through the Worker's ticket from a real browser (App Check).
+  Rollback row in [docs/rollback.md](docs/rollback.md) (`modal app rollback practice-lab-stems v6`).
+- **Timed on the T4** first (Bryan: "Time it first"): a 6.5-minute song 105 s from cold, 88 s warm (57 s separating,
+  22 s encoding), under the front door's 140 s. `Stems.run` logs both times.
+- **Demucs removed:** `separator.py`'s four-source fallback and every doc that described Demucs as current
+  ([feature doc](docs/features/song-studio.md), [services/stems/README.md](services/stems/README.md), E31.3). The app
+  still reads four-file sets: browsers keep sets separated before 21 Dec.
+- **The dev app:** `localStorage["practice-lab:local-stems"] = "1"` in a development build separates on the Mac
+  (`apps/web/src/sandbox/local-stems.ts`, `services/stems/local_server.py`, Mac setup in the README). Unit tests and
+  a browser test; `npm run checks` passed, `npm run e2e:changed` 726 passed.
+- **Bryan's comparison page:** `~/Downloads/Neo Soul Backing Track Cm 91BPM/Compare stems/index.html` (serve it
+  with `python3 -m http.server 8792 --bind 127.0.0.1` in that folder).
 
-- **Timed on Modal's T4** (Bryan: "Time it first"; a temporary `modal run` app, live untouched, about 4 cents): a
-  6.5-minute song took 105 s from cold, 88 s warm (57 s separating, 22 s encoding seven files), under the front
-  door's 140 s. `Stems.run` now logs both times.
-- **A side-by-side page** for Bryan: `~/Downloads/Neo Soul Backing Track Cm 91BPM/Compare stems/index.html`
-  (served with `python3 -m http.server 8792 --bind 127.0.0.1` in that folder): live's Demucs (`htdemucs`, run on
-  the Mac in `~/.cache/practice-lab-stems/demucs-env`) against BS-RoFormer, A/B at the same moment, per part.
-
-**Next step (Bryan's OK first):** after his listen, `~/.local/bin/modal deploy services/stems/app.py` replaces
-live separation (four files to seven, the larger model), then land the branch with `npm run land -- app "..."`.
+**Next step:** Bryan separates a real song on the live site (signed in) to see the guitar and piano parts arrive.
+Not done: quality on real recordings beyond his one listen; the full-score benchmark with the new parts.
 
 ### 21 December 2026 UTC — Admin dashboard directory and navigation (Codex)
 
