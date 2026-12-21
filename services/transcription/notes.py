@@ -13,8 +13,17 @@ hits, and the beats and bar lines MuScriptor's beat tracker (Beat This!, MIT) fo
 The instruments named are the only ones it may write (its `instruments` option): on the eight band songs that put
 94 % of the bass in the bass part against 45 % with none named (tests/bench/band/README.md).
 
+A separated song can come as takes: one WAV with a channel per part of it, each written on its own with the
+instruments it holds (`takes`, a list per channel; an empty list is a channel heard only for the beat). On the eight
+songs, the bass part with the bass named and the rest with the other instruments named made the keys far better
+(note F1 0.63 -> 0.80; tests/bench/band/README.md, 20 December 2026). The three takes of a 2-minute song took about a
+quarter more time than the whole song (20.7 s against 16.6 s on a Mac): the notes are the same notes, only the
+listening is done three times.
+
 Only the standard library is imported here at the top; torch and the model load inside the functions that use them.
 """
+
+from __future__ import annotations
 
 import io
 import time
@@ -25,6 +34,14 @@ SIZE = "medium"
 # General MIDI drum keys -> the app's three drums (protocol DrumHitSchema). Others are left out.
 DRUMS = {35: "kick", 36: "kick", 37: "snare", 38: "snare", 39: "snare", 40: "snare",
          42: "hat", 44: "hat", 46: "hat", 51: "hat", 59: "hat"}
+# Takes: at most three channels (the bass, the rest, the drums), so a 6.5-minute song at 22.05 kHz stays under 52 MB.
+TAKES_MAX = 3
+INSTRUMENT_CHARS = set("abcdefghijklmnopqrstuvwxyz_")
+# A separated part's stray notes, left out (the eight songs, 20 December 2026): notes under 30 ms (one song's bass
+# part had 447 at no length at all), and in a bass part, notes above G4.
+SHORTEST = 0.03
+BASSES = {"electric_bass", "acoustic_bass", "contrabass"}
+BASS_TOP = 67
 
 
 def group_names() -> list:
@@ -56,8 +73,9 @@ def beat_grid(model, audio):
         return None
 
 
-def read_wav(wav_bytes: bytes):
-    """The recording as mono float32 and its rate. ValueError when it is not audio, too long or silent."""
+def read_audio(wav_bytes: bytes):
+    """The recording's channels as float32 (frames x channels) and its rate. ValueError when it is not audio, too
+    long or silent."""
     import numpy as np
     import soundfile as sf
 
@@ -70,23 +88,64 @@ def read_wav(wav_bytes: bytes):
         raise ValueError("Songs up to six and a half minutes can be written down this way.")
     if seconds < 0.5:
         raise ValueError("That recording has no sound to write down.")
+    return np.asarray(data), rate
+
+
+def read_wav(wav_bytes: bytes):
+    """The recording as mono float32 and its rate (read_audio's channels together)."""
+    import numpy as np
+
+    data, rate = read_audio(wav_bytes)
     return np.ascontiguousarray(data.mean(axis=1)), rate
 
 
-def transcribe(model, wav_bytes: bytes, instruments: list, size: str = SIZE) -> dict:
-    """The recording's notes, drum hits, beats and bar lines (the answer above)."""
+def parse_takes(text: str):
+    """The takes named in a query (`bass|piano,organ|-`: a channel's instruments, `-` for one heard only for the
+    beat), [] when none are, or None when the text isn't takes."""
+    if not text:
+        return []
+    takes = []
+    for part in text.split("|"):
+        names = [] if part == "-" else [n for n in part.split(",") if n]
+        if part != "-" and (not names or not all(2 <= len(n) <= 32 and set(n) <= INSTRUMENT_CHARS for n in names)):
+            return None
+        takes.append(names)
+    if not 2 <= len(takes) <= TAKES_MAX or sum(len(t) for t in takes) > 16 or not any(takes):
+        return None
+    return takes
+
+
+def transcribe(model, wav_bytes: bytes, instruments: list, size: str = SIZE, takes: list | None = None) -> dict:
+    """The recording's notes, drum hits, beats and bar lines (the answer above). With `takes`, each channel of the
+    WAV is written on its own with its own instruments, and the beats are found in the channels together."""
     import numpy as np
     import torch
     from muscriptor.events import NoteEndEvent, NoteStartEvent
 
-    mono, rate = read_wav(wav_bytes)
+    data, rate = read_audio(wav_bytes)
+    if takes:
+        if data.shape[1] != len(takes):
+            raise ValueError("The separated parts didn't arrive as they were sent.")
+        jobs = [(np.ascontiguousarray(data[:, i]), names) for i, names in enumerate(takes) if names]
+        mono = np.ascontiguousarray(data.sum(axis=1))
+    else:
+        mono = np.ascontiguousarray(data.mean(axis=1))
+        jobs = [(mono, instruments)]
+    del data
     seconds = len(mono) / rate
-    audio = (torch.from_numpy(mono), rate)
     t0 = time.time()
-    events = list(model.transcribe(audio, instruments=instruments or None))
+    # Each take's notes as (instrument, pitch, start, end): a take's events are numbered on their own.
+    heard = []
+    for samples, names in jobs:
+        events = list(model.transcribe((torch.from_numpy(samples), rate), instruments=names or None))
+        starts = {e.index: e for e in events if isinstance(e, NoteStartEvent)}
+        for e in events:
+            if isinstance(e, NoteEndEvent):
+                s = starts[e.start_event_index]
+                heard.append((s.instrument, int(s.pitch), s.start_time, e.end_time))
+    audio = (torch.from_numpy(mono), rate)
     grid = beat_grid(model, audio)
-    starts = {e.index: e for e in events if isinstance(e, NoteStartEvent)}
-    onsets = [e.start_time for e in starts.values()]
+    onsets = [h[2] for h in heard]
     delay = 0.0
     beats, downbeats, meter, bpm = [], [], None, None
     if grid is not None:
@@ -102,19 +161,21 @@ def transcribe(model, wav_bytes: bytes, instruments: list, size: str = SIZE) -> 
                 k0 = int(np.abs(b - grid.first_downbeat).argmin())
                 downbeats = [round(float(x), 4) for x in b[k0 % meter::meter]]
     notes, drums = [], []
-    for e in events:
-        if not isinstance(e, NoteEndEvent):
+    for instrument, pitch, start, end in heard:
+        at = max(0.0, start - delay)
+        if instrument == "drums":
+            if pitch in DRUMS:
+                drums.append({"drum": DRUMS[pitch], "time": round(at, 4), "strength": 1.0})
             continue
-        s = starts[e.start_event_index]
-        at = max(0.0, s.start_time - delay)
-        if s.instrument == "drums":
-            if s.pitch in DRUMS:
-                drums.append({"drum": DRUMS[s.pitch], "time": round(at, 4), "strength": 1.0})
+        duration = max(0.0, end - start)
+        if takes and (duration < SHORTEST or (instrument in BASSES and pitch > BASS_TOP)):
             continue
-        notes.append({"midi": int(s.pitch), "time": round(at, 4),
-                      "duration": round(max(0.0, e.end_time - s.start_time), 4), "instrument": s.instrument})
+        notes.append({"midi": pitch, "time": round(at, 4), "duration": round(duration, 4), "instrument": instrument})
     notes.sort(key=lambda n: (n["time"], n["midi"]))
     drums.sort(key=lambda d: d["time"])
-    return {"engine": "muscriptor", "model": size, "instruments": instruments, "notes": notes,
-            "drums": drums, "beats": beats, "downbeats": downbeats, "meter": meter, "bpm": bpm,
-            "onsetDelay": delay, "seconds": round(seconds, 3), "secs": round(time.time() - t0, 2)}
+    answer = {"engine": "muscriptor", "model": size, "instruments": instruments, "notes": notes,
+              "drums": drums, "beats": beats, "downbeats": downbeats, "meter": meter, "bpm": bpm,
+              "onsetDelay": delay, "seconds": round(seconds, 3), "secs": round(time.time() - t0, 2)}
+    if takes:
+        answer["takes"] = takes
+    return answer

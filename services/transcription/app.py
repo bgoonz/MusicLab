@@ -2,7 +2,10 @@
 budget (Bryan, 20 December 2026; Kyutai's permission the same day, README.md).
 
 The app posts one recording (a WAV the app decoded, at most MAX_SECONDS long) and the instruments the musician
-named, with a ticket the Worker signed (apps/worker/src/notes.ts). Two parts, as the separation service has
+named, with a ticket the Worker signed (apps/worker/src/notes.ts). A separated song comes as takes, a channel per
+part with the instruments each holds (`takes=electric_bass|electric_piano,organ|drums`, notes.py): still one song
+and one ticket, about a quarter more GPU time than the whole song. A service from before takes mixes the channels back into the
+song and writes the instruments named, as for any song. Two parts, as the separation service has
 (services/stems/app.py), so nothing reaches the paid GPU that isn't a real, counted song:
 
 - `notes_web`, the front door, on a small CPU: answers the browser's CORS preflight, checks the ticket's signature
@@ -29,6 +32,7 @@ how they got there), so the GPU loads them offline with no Hugging Face login.
 
 Deploy: ~/.local/bin/modal deploy services/transcription/app.py
 Measure: ~/.local/bin/modal run services/transcription/app.py::bench --path song.wav --instruments a,b --gpu L4
+(a separated song: a WAV with a channel per part, and --takes 'electric_bass|electric_piano|drums')
 """
 
 import asyncio
@@ -179,24 +183,24 @@ class Notes:
         self.known = set(notes.group_names())
 
     @modal.method()
-    def run(self, data: bytes, instruments: list):
+    def run(self, data: bytes, instruments: list, takes: list | None = None):
         """(200, the answer) or (status, sentence to show)."""
-        unknown = [n for n in instruments if n not in self.known]
+        unknown = [n for n in [*instruments, *(n for t in takes or [] for n in t)] if n not in self.known]
         if unknown:
             return 400, f"Unknown instruments: {', '.join(unknown)}"
         try:
-            return 200, notes.transcribe(self.model, data, instruments)
+            return 200, notes.transcribe(self.model, data, instruments, takes=takes or None)
         except ValueError as e:
             return 415, str(e)
         finally:
             del data
 
     @modal.method()
-    async def job(self, data: bytes, instruments: list, nonce: str, job: str):
+    async def job(self, data: bytes, instruments: list, nonce: str, job: str, takes: list | None = None):
         """A song for the front door: its answer left in `answers`, and the Worker told how it ended."""
         status, body = 500, "The notes couldn't be written down. Try again in a minute."
         try:
-            status, body = await asyncio.to_thread(self.run.local, data, instruments)
+            status, body = await asyncio.to_thread(self.run.local, data, instruments, takes)
         except Exception as e:  # noqa: BLE001
             print(f"notes: job failed: {e!r}")
         finally:
@@ -246,7 +250,8 @@ def notes_web():  # the name makes the address (…-notes-notes-web…) the Work
         if nonce is None:
             raise HTTPException(401, "This ticket is not valid any more.")
         instruments = instrument_list(request.query_params.get("instruments", ""))
-        if instruments is None:
+        takes = notes.parse_takes(request.query_params.get("takes", ""))
+        if instruments is None or takes is None:
             raise HTTPException(400, "Those aren't instruments this can write.")
         try:
             declared = int(request.headers.get("content-length", "0"))
@@ -270,7 +275,7 @@ def notes_web():  # the name makes the address (…-notes-notes-web…) the Work
                 raise HTTPException(413, "Songs up to six and a half minutes can be written down this way.")
             job = secrets.token_urlsafe(18)
             await answers.put.aio(job, PENDING)
-            await Notes().job.spawn.aio(data, instruments, nonce, job)
+            await Notes().job.spawn.aio(data, instruments, nonce, job, takes)
             started = True
             del data
         finally:
@@ -298,12 +303,16 @@ def notes_web():  # the name makes the address (…-notes-notes-web…) the Work
 
 
 @app.local_entrypoint()
-def bench(path: str, instruments: str = "", gpu: str = GPU, dtype: str = ""):
-    """One recording through the GPU, timed (for the cost per song; no ticket, no front door)."""
+def bench(path: str, instruments: str = "", gpu: str = GPU, dtype: str = "", takes: str = ""):
+    """One recording through the GPU, timed (for the cost per song; no ticket, no front door). `--takes
+    electric_bass|electric_piano|drums` with a WAV of a channel per part: a separated song."""
     data = open(path, "rb").read()
     names = [n for n in instruments.split(",") if n]
+    parts = notes.parse_takes(takes)
+    if parts is None:
+        raise SystemExit("--takes: 2 or 3 channels' instruments, like electric_bass|electric_piano|drums")
     t0 = time.time()
-    status, answer = Notes.with_options(gpu=gpu)(dtype=dtype).run.remote(data, names)
+    status, answer = Notes.with_options(gpu=gpu)(dtype=dtype).run.remote(data, names, parts or None)
     wall = time.time() - t0
     if status != 200:
         print(status, answer)
@@ -312,4 +321,5 @@ def bench(path: str, instruments: str = "", gpu: str = GPU, dtype: str = ""):
     for n in answer["notes"]:
         counts[n["instrument"]] = counts.get(n["instrument"], 0) + 1
     print(f"{gpu} {dtype or 'default'}: {answer['seconds']:.0f} s of audio, model {answer['secs']:.1f} s, call {wall:.1f} s (cold start "
-          f"included), {counts}, {len(answer['drums'])} drum hits, meter {answer['meter']}, bpm {answer['bpm']}")
+          f"included), {counts}, {len(answer['drums'])} drum hits, meter {answer['meter']}, bpm {answer['bpm']}"
+          f"{', takes ' + str(answer['takes']) if answer.get('takes') else ''}")

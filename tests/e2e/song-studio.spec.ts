@@ -472,6 +472,103 @@ test("MuScriptor on this computer (a development build): the instruments named, 
   expect(asked.length).toBe(before);
 });
 
+/**
+ * MuScriptor on this computer, stood in for: a bass, a piano and drums, whatever is sent. Returns each request's
+ * address and how many channels its WAV had (a separated song's parts are a channel each).
+ */
+async function standInModel(page: import("@playwright/test").Page) {
+  await page.addInitScript(() => localStorage.setItem("practice-lab:local-parts", "1"));
+  const asked: { url: string; channels: number }[] = [];
+  const at = (i: number) => 0.5 + i * 0.5;
+  const answer = {
+    notes: [
+      ...Array.from({ length: 16 }, (_, i) => ({ midi: 36 + (i % 3) * 7, time: at(i), duration: 0.45, instrument: "electric_bass" })),
+      ...Array.from({ length: 16 }, (_, i) => [60, 64, 67].map((midi) => ({ midi, time: at(i), duration: 0.45, instrument: "acoustic_piano" }))).flat(),
+    ],
+    drums: Array.from({ length: 16 }, (_, i) => ({ drum: i % 2 ? "snare" : "kick", time: at(i), strength: 1 })),
+    beats: Array.from({ length: 16 }, (_, i) => at(i)),
+    downbeats: Array.from({ length: 4 }, (_, i) => at(i * 4)),
+    meter: 4,
+  };
+  const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Allow-Headers": "content-type" };
+  await page.route("http://127.0.0.1:8790/**", async (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    const body = request.postDataBuffer() ?? Buffer.alloc(0);
+    asked.push({ url: request.url(), channels: body.length > 24 ? body.readUInt16LE(22) : 0 });
+    return route.fulfill({ json: answer, headers: cors });
+  });
+  return asked;
+}
+
+// Bryan, 20 December 2026, by ear on his own song: the notes written after separating (the bass part with the bass
+// named, the rest with the others) sound better than those from the whole song, as the eight test songs scored
+// (tests/bench/band/README.md). One request, a channel per part; the drums from the drums part.
+test("MuScriptor and a separated song: each part written with its own instruments, in one request", async ({ page }) => {
+  test.setTimeout(300_000);
+  const asked = await standInModel(page);
+  const recording = song();
+  const set = stems(43, true);
+  await page.goto("/templates/song-studio/edit");
+  await expect(status(page)).toHaveText("running");
+  await keepStems(page, recording, [42, 43, 44], Object.fromEntries(
+    (["vocals", "drums", "bass", "other"] as const).map((name) => [name, wav(set[name], set.rate)]),
+  ));
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(recording);
+  await frame.getByRole("dialog", { name: "What's playing in this song?" }).getByRole("button", { name: "Not sure: the usual way" }).press("Enter");
+  await expect(frame.locator("#status")).toContainText("Written down", { timeout: 200_000 });
+  expect(asked).toEqual([]);
+
+  // A bass and a guitar named: the bass part with the bass, the rest with the guitar, the drums part for the beat.
+  await frame.locator("#advanced summary").press("Enter");
+  const heardSet = frame.getByRole("region", { name: "Instruments in the song" });
+  for (const name of ["Bass guitar", "Acoustic guitar"]) await heardSet.getByRole("checkbox", { name, exact: true }).check();
+  await expect(frame.locator("#status")).toContainText("Written down by MuScriptor", { timeout: 60_000 });
+  expect(asked).toHaveLength(1);
+  expect(new URL(asked[0]!.url).searchParams.get("takes")).toBe("electric_bass|acoustic_guitar|-");
+  expect(asked[0]!.channels).toBe(3);
+});
+
+test("MuScriptor and a song separated after it was written: written again, once, from the parts", async ({ page }) => {
+  test.setTimeout(300_000);
+  const asked = await standInModel(page);
+  const { offered } = await standInStems(page);
+
+  // The template's own page: its Separate button sends the song with one press (the Workshop asks first).
+  await page.goto("/templates/song-studio");
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  test.skip(!(await offered), NO_WORKER);
+  await frame.getByRole("dialog", { name: "What's playing in this song?" }).getByRole("button", { name: "Not sure: the usual way" }).press("Enter");
+  await expect(frame.locator("#status")).toContainText("Written down", { timeout: 200_000 });
+
+  // A band named: written by MuScriptor from the whole song, as a song not separated always is.
+  await frame.locator("#advanced summary").press("Enter");
+  const heardSet = frame.getByRole("region", { name: "Instruments in the song" });
+  for (const name of ["Piano", "Bass guitar", "Drums"]) await heardSet.getByRole("checkbox", { name, exact: true }).check();
+  await expect(frame.locator("#status")).toContainText("Written down by MuScriptor", { timeout: 60_000 });
+  await expect.poll(() => asked.length, { timeout: 30_000 }).toBe(1);
+  expect(new URL(asked[0]!.url).searchParams.get("takes")).toBeNull();
+  expect(asked[0]!.channels).toBe(1);
+
+  // Separated with one press: written again, once, from the parts, a channel each with its own instruments.
+  await frame.getByRole("button", { name: "Stems", exact: true }).press("Enter");
+  await frame.getByRole("button", { name: "Separate the instruments" }).press("Enter");
+  await expect(frame.locator("#hear")).toBeVisible({ timeout: 60_000 });
+  await expect.poll(() => asked.length, { timeout: 120_000 }).toBe(2);
+  const parts = new URL(asked[1]!.url).searchParams;
+  expect(parts.get("instruments")).toBe("acoustic_piano,electric_bass,drums");
+  expect(parts.get("takes")).toBe("electric_bass|acoustic_piano|drums");
+  expect(asked[1]!.channels).toBe(3);
+  await expect(frame.locator("#status")).toContainText("Written down by MuScriptor", { timeout: 60_000 });
+  // Nothing asked a third time.
+  await page.waitForTimeout(2000);
+  expect(asked).toHaveLength(2);
+});
+
 test("MuScriptor on this computer: asked the instruments as the song opens, a staff each, one tapped to see and hear alone", async ({
   page,
 }) => {

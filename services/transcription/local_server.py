@@ -11,6 +11,9 @@ GET  /health                          {"ok", "engine", "model", "loaded", "instr
 POST /transcribe?instruments=a,b,c    body: a WAV file (mono or stereo, any rate), at most 6.5 minutes.
      -> {"engine", "model", "instruments", "notes": [{midi, time, duration, instrument}],
          "drums": [{drum, time, strength}], "beats", "downbeats", "meter", "bpm", "onsetDelay", "seconds", "secs"}
+POST /transcribe?instruments=…&takes=electric_bass|electric_piano|drums
+     a separated song: a WAV with a channel per part, each written with its own instruments (notes.py; `-` for a
+     channel heard only for the beat). The answer is the same, with "takes".
 
 The instruments named are the song's (MuScriptor's group names, as /health lists them): the model is told to
 expect them and can write no other (its `instruments` option). On the eight band songs this put 94 % of the bass
@@ -51,9 +54,9 @@ def load():
     return model
 
 
-def transcribe(wav_bytes: bytes, instruments: list[str]) -> dict:
+def transcribe(wav_bytes: bytes, instruments: list[str], takes: list | None = None) -> dict:
     with model_lock:
-        return notes.transcribe(load(), wav_bytes, instruments, args.size)
+        return notes.transcribe(load(), wav_bytes, instruments, args.size, takes=takes)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -106,14 +109,18 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length") or 0)
         if not 0 < length <= MAX_BYTES:
             return self._send(413, {"error": "send a WAV file of at most 120 MB"})
-        names = [n for n in (parse_qs(url.query).get("instruments", [""])[0]).split(",") if n]
+        query = parse_qs(url.query)
+        names = [n for n in (query.get("instruments", [""])[0]).split(",") if n]
+        takes = notes.parse_takes(query.get("takes", [""])[0])
+        if takes is None:
+            return self._send(400, {"error": "takes are 2 or 3 channels' instruments, like bass|piano,organ|-"})
         known = set(group_names())
-        unknown = [n for n in names if n not in known]
+        unknown = [n for n in [*names, *(n for t in takes for n in t)] if n not in known]
         if unknown or len(names) > 16:
             return self._send(400, {"error": f"unknown instruments: {', '.join(unknown) or 'too many'}"})
         body = self.rfile.read(length)
         try:
-            result = transcribe(body, names)
+            result = transcribe(body, names, takes or None)
         except ValueError as e:
             return self._send(400, {"error": str(e)})
         except Exception as e:  # noqa: BLE001
@@ -122,7 +129,7 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             del body
         print(f"{result['seconds']:.0f}s of audio, {len(result['notes'])} notes, {len(result['drums'])} drum hits, "
-              f"{result['secs']:.1f}s, instruments {names or 'any'}", flush=True)
+              f"{result['secs']:.1f}s, instruments {names or 'any'}{f', takes {takes}' if takes else ''}", flush=True)
         self._send(200, result)
 
     def log_message(self, *a):  # the request lines say nothing useful; transcribe() logs its own line

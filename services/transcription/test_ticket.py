@@ -43,3 +43,14 @@ assert scope["instrument_list"]("drums,<script>") is None
 assert scope["instrument_list"](",".join(["drums"] * 17)) is None
 assert scope["wav_seconds"](b"not a wav") is None
 print("ok")
+
+# Takes (a separated song, a channel per part): read as notes.py reads them, with nothing but the standard library.
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("notes", here / "notes.py")
+notes = importlib.util.module_from_spec(spec); spec.loader.exec_module(notes)
+assert notes.parse_takes("") == []
+assert notes.parse_takes("electric_bass|electric_piano,organ|drums") == [["electric_bass"], ["electric_piano", "organ"], ["drums"]]
+assert notes.parse_takes("electric_bass|electric_piano|-") == [["electric_bass"], ["electric_piano"], []]
+for bad in ("electric_bass", "a|b|c|d", "-|-", "electric_bass|", "Bass|piano", "electric_bass|x" + "y" * 40, "bass|piano;rm"):
+    assert notes.parse_takes(bad) is None, bad
+print("takes ok")
