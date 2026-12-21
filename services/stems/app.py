@@ -1,12 +1,11 @@
-"""Song Studio stems: Demucs (htdemucs_6s, six sources) on a pay-per-second GPU at Modal.
+"""Song Studio stems: BS-RoFormer-SW (six sources, separator.py) on a pay-per-second GPU at Modal.
 
-Live since 17 December 2026 (E27); six sources since 20 December 2026 (Bryan: a part for each instrument,
-guitar and piano too). Feature, cost and the off switch: docs/features/song-studio.md (Stems).
-
-The zip holds seven files. The four every app knows, which together are the whole song: `vocals`, `drums`,
-`bass` and `other` (everything else: the model's guitar, piano and other summed). And the three finer
-parts of `other`, which a newer app shows on its own: `guitar`, `piano` and `rest` (the model's "other").
-An app from before reads only the four it knows.
+Live since 17 December 2026 (E27); BS-RoFormer-SW since 21 December 2026, when Bryan, after hearing it beside
+Demucs, asked for Demucs to go entirely (a part for each instrument, guitar and piano too; he accepted that its
+weights state no licence).
+Feature, cost and the off switch: docs/features/song-studio.md (Stems). The model, its weights and the seven
+files the zip holds: separator.py, which local_server.py (the same separation on a developer's own computer)
+shares.
 
 The app posts one song (the file as it is, at most MAX_SECONDS long) with the ticket the Worker
 signed (apps/worker/src/stems.ts). Two parts, so nothing reaches the paid GPU that isn't a real,
@@ -16,7 +15,7 @@ counted song:
   signature and expiry, spends the ticket once (a shared modal.Dict, so a second container can't take
   it again), and checks the file's size, that it is audio and its length (ffprobe). Junk, a fake or
   reused ticket, or a song too long never wakes a GPU.
-- `Stems.run`, on the GPU: separates and answers with a zip of seven AAC files (FILES).
+- `Stems.run`, on the GPU: separates and answers with a zip of seven AAC files (separator.FILES).
 
 Once a ticket is spent, the front door tells the Worker how it ended (`POST /stems/settle`, signed with
 the same secret): separated, so a paid song is charged, or not, so the free try or the credit comes
@@ -45,53 +44,39 @@ import zipfile
 
 import modal
 
+import separator
+
 MAX_SECONDS = 6 * 60 + 30
 MAX_BYTES = 60 * 1024 * 1024
-MODEL = "htdemucs_6s"
-# Each file in the zip and the model's sources summed into it. The first four are the parts every app
-# knows (together the whole song); `guitar`, `piano` and `rest` are the three pieces of `other`.
-FILES = {
-    "vocals": ("vocals",),
-    "drums": ("drums",),
-    "bass": ("bass",),
-    "other": ("guitar", "piano", "other"),
-    "guitar": ("guitar",),
-    "piano": ("piano",),
-    "rest": ("other",),
-}
-STEMS = tuple(FILES)
 # The front door gives up and says so before Modal's 150 s web limit, after which a browser gets a
 # redirect it can't follow across origins.
 ANSWER_WITHIN = 140
+WEIGHTS = "/models"
+# Pieces of the song separated at once on the GPU (separator.separate): two fit a T4's 16 GB in half precision.
+BATCH = 2
 
 
 def bake():
-    """Downloads the weights while the image is built, so a cold start does not."""
-    from demucs.pretrained import get_model
-
-    get_model(MODEL)
-
-
-def stem_files(sources):
-    """The files to write from a model with these sources: {file: [indexes of the sources summed into it]}.
-    A file whose sources the model lacks is left out, so a four-source model gives the old four."""
-    index = {name: i for i, name in enumerate(sources)}
-    # A four-source model's "other" is the whole rest of the song already: no finer parts from it.
-    if "guitar" not in index:
-        return {name: [index[name]] for name in ("vocals", "drums", "bass", "other") if name in index}
-    return {name: [index[part] for part in parts] for name, parts in FILES.items()
-            if all(part in index for part in parts)}
+    """Downloads the weights while the image is built (checked against their pinned hash), so a cold start
+    does not."""
+    separator.fetch_checkpoint(WEIGHTS)
 
 
 gpu_image = (
     modal.Image.debian_slim(python_version="3.11")
     .apt_install("ffmpeg")
-    # demucs 4.0.1 wants torchaudio < 2.2 for its own loader; we decode with ffmpeg instead. Builds and runs (17 Dec).
-    .pip_install("torch==2.1.2", "torchaudio==2.1.2", "demucs==4.0.1", "numpy<2")
-    .env({"TORCH_HOME": "/models"})
+    # The versions ZFTurbo's training code pins for the model (roformer/); torch 2.6 runs on the T4 (CUDA 12.4).
+    .pip_install("torch==2.6.0", "numpy<3", "einops==0.8.1", "beartype==0.14.1", "rotary_embedding_torch==0.3.5",
+                 "packaging")
+    .add_local_python_source("separator", "roformer", copy=True)
     .run_function(bake)
 )
-door_image = modal.Image.debian_slim(python_version="3.11").apt_install("ffmpeg").pip_install("fastapi[standard]")
+door_image = (
+    modal.Image.debian_slim(python_version="3.11")
+    .apt_install("ffmpeg")
+    .pip_install("fastapi[standard]")
+    .add_local_python_source("separator")
+)
 app = modal.App("practice-lab-stems")
 
 
@@ -192,17 +177,12 @@ class Stems:
 
     @modal.enter()
     def load(self):
-        from demucs.pretrained import get_model
-
-        self.model = get_model(MODEL).cuda().eval()
+        self.model = separator.load_model(separator.fetch_checkpoint(WEIGHTS), "cuda")
 
     @modal.method()
     def run(self, data: bytes):
         """(200, zip) or (status, sentence to show)."""
-        import torch
-        from demucs.apply import apply_model
-
-        rate = self.model.samplerate
+        rate = separator.RATE
         with tempfile.TemporaryDirectory() as folder:
             source = os.path.join(folder, "in")
             with open(source, "wb") as file:
@@ -217,25 +197,18 @@ class Stems:
                 return 413, "Songs up to six and a half minutes can be separated."
             if wave.shape[1] < rate // 2:
                 return 415, "That file has no sound to separate."
-            # The same normalising demucs.separate does.
-            ref = wave.mean(0)
-            mean, std = ref.mean(), ref.std() + 1e-8
-            with torch.no_grad():
-                out = apply_model(self.model, ((wave - mean) / std)[None].cuda(), split=True, overlap=0.25)[0]
-            out = (out * std + mean).cpu()
             # Each file is its sources summed (`other` is guitar + piano + the model's other), at the same
             # gain as the parts, so vocals + drums + bass + other is still the whole song.
-            waves = {}
-            for name, parts in stem_files(list(self.model.sources)).items():
-                wave = out[parts[0]].clone()
-                for part in parts[1:]:
-                    wave += out[part]
-                waves[name] = wave
-            del out
+            started = time.time()
+            waves = separator.stem_waves(separator.separate(self.model, wave, "cuda", batch=BATCH))
+            separated = time.time()
             paths = encode_all(waves, rate, folder)
+            # The time to read in `modal app logs practice-lab-stems` (README, Deploying).
+            print(f"{wave.shape[1] / rate:.0f}s of audio: separated in {separated - started:.1f}s, "
+                  f"encoded in {time.time() - separated:.1f}s", flush=True)
             buffer = io.BytesIO()
             with zipfile.ZipFile(buffer, "w", zipfile.ZIP_STORED) as archive:
-                for name in STEMS:
+                for name in separator.STEMS:
                     if name in paths:
                         archive.write(paths[name], f"{name}.m4a")
         # Leaving the with-block deleted the upload and the stems; the zip lives only in this reply.
