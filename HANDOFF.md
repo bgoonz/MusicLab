@@ -102,19 +102,9 @@ item 1 is live.
 Bryan found /about a squeezed 540px column on a wide screen. From 861px up it is now 1120px wide (still
 `page narrow` on a phone): hero text beside a bigger drawing (up to 400px), the three buttons in one row at
 1440 (two plus one at 1024), the six tool cards in two rows of three, running text capped at 72ch. CSS only,
-in `apps/web/src/app/AboutPage.module.css`; checked headless at 1440, 1024 and 375 (375 unchanged). Landed with
+in global.css (`.about-wide`, so it is there at first paint), with the drawing setting the header's height so the
+late font swap moves nothing (layout-shift test); checked headless at 1440, 1024 and 375 (375 unchanged). Landed with
 the app part. Nothing left.
-
-### 21 December 2026 UTC — Agensi developer skills (Codex)
-
-- `codex/agensi-docs` adds three [standalone uploads](docs/agensi/README.md) for people building music
-  apps. Song Lab illustrates app architecture, browser audio timing and lesson import. Ordinary Markdown
-  keeps these out of the project skill directories. The packaging command writes outside the checkout.
-- The creator profile links to Practice Lab. Agensi requires plain product names in listings. Three
-  free developer skills were submitted for review. Two earlier musician drills were withdrawn to drafts.
-  No app changes, paid tools or deployments.
-- Checked ZIP contents, validated each skill and exercised the TypeScript examples. Next, check Creator
-  Studio after moderation and address any feedback on the three developer listings.
 
 ### 20 December 2026 — Song Studio: separate first, then write the notes? Measured (Claude Opus, main chat)
 
