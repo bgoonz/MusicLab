@@ -98,6 +98,30 @@ item 1 is live.
 
 ## Latest
 
+### 21 December 2026 — Song Studio separation is BS-RoFormer, Demucs gone (Claude Opus, side session)
+
+Bryan heard Demucs and BS-RoFormer side by side on his neo-soul backing track, found BS-RoFormer "way, way better"
+and asked for Demucs to go entirely. Branch `claude/muscriptor-local` (worktree `~/Developer/pl-stems-view`).
+
+- **Live on Modal** since 21 Dec 00:45 UTC: `practice-lab-stems` v8 (`c27dcded`), BS-RoFormer-SW, seven files
+  (vocals, drums, bass, other, then guitar, piano, rest). Same address, secret and tickets; no Worker change.
+  Checked live: no ticket and a fake ticket get 401; the deployed GPU separated a 2-minute song from cold in 43–45 s
+  with all seven parts. Not checked: a song through the Worker's ticket from a real browser (App Check).
+  Rollback row in [docs/rollback.md](docs/rollback.md) (`modal app rollback practice-lab-stems v6`).
+- **Timed on the T4** first (Bryan: "Time it first"): a 6.5-minute song 105 s from cold, 88 s warm (57 s separating,
+  22 s encoding), under the front door's 140 s. `Stems.run` logs both times.
+- **Demucs removed:** `separator.py`'s four-source fallback and every doc that described Demucs as current
+  ([feature doc](docs/features/song-studio.md), [services/stems/README.md](services/stems/README.md), E31.3). The app
+  still reads four-file sets: browsers keep sets separated before 21 Dec.
+- **The dev app:** `localStorage["practice-lab:local-stems"] = "1"` in a development build separates on the Mac
+  (`apps/web/src/sandbox/local-stems.ts`, `services/stems/local_server.py`, Mac setup in the README). Unit tests and
+  a browser test; `npm run checks` passed, `npm run e2e:changed` 726 passed.
+- **Bryan's comparison page:** `~/Downloads/Neo Soul Backing Track Cm 91BPM/Compare stems/index.html` (serve it
+  with `python3 -m http.server 8792 --bind 127.0.0.1` in that folder).
+
+**Next step:** Bryan separates a real song on the live site (signed in) to see the guitar and piano parts arrive.
+Not done: quality on real recordings beyond his one listen; the full-score benchmark with the new parts.
+
 ### 21 December 2026 UTC — Agensi developer skills (Codex)
 
 - `codex/agensi-docs` adds three [standalone uploads](docs/agensi/README.md) for people building music
