@@ -46,6 +46,7 @@ updated stays updated after a rollback, and that's harmless.
 
 | When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
 |---|---|---|---|---|---|
+| 21 Dec 17:16 UTC | Page shimmer visible on wide screens | app | `5eb5c377` + this row | app `0e34e57e` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
 | 21 Dec 06:12 UTC | Page shimmer: a faint silver band crosses the page background on each new page and every 5 minutes (not on pages with a tool) | app | `a31da598` + this row | app `e4d9ea88` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
 | 21 Dec 05:07 UTC | Song Studio: a separated song's band written part by part | app | `93e47899` + this row | app `fcc3fd34` | Bryan: Yes, redeploy it |
 | 21 Dec 04:26 UTC | Chord Play-Along: Next chord, extension buttons, Ready-made shows its pick, Random progressions; My files remembers the website's folder per account; plan for files on every device; Song Studio: separate on the developer's Mac in a development build; BS-RoFormer separation docs | sandbox, worker, app | `71929652` + this row | sandbox `29cfe881`, worker `a6219ac0`, app `d9e8644c` | Bryan (claude/muscriptor-local): way, way better; Time it first |
