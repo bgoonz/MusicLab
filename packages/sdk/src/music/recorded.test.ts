@@ -220,16 +220,31 @@ describe("the layered instruments", () => {
     );
     expect(layered.map(([id]) => id).sort()).toEqual([
       "acoustic-bass",
+      "bassoon",
       "electric-bass",
+      "flute",
+      "french-horn",
+      "oboe",
+      "strings",
+      "trombone",
+      "tuba",
+      "viola",
+      "violin",
     ]);
     for (const [id, entry] of layered) {
       const loud = entry.layers!.at(-1)!;
+      // A note the loud layer lacks (an MS Basic note past the recorded range, a note recorded only
+      // softly) plays its plain sample, as the layered sampler does when a take hasn't the note.
       for (const note of entry.notes) {
         expect(existsSync(`${SOUNDS}${id}/${note}.mp3`), `${id} ${note}`).toBe(
           true,
         );
-        expect(loud.files[note]![0]).toBe(`${id}/${note}.mp3`);
+        if (loud.files[note])
+          expect(loud.files[note]![0]).toBe(`${id}/${note}.mp3`);
       }
+      for (const layer of entry.layers!)
+        for (const note of Object.keys(layer.files))
+          expect(entry.notes, `${id} ${note}`).toContain(Number(note));
       for (const layer of entry.layers!)
         for (const paths of Object.values(layer.files))
           for (const path of paths)

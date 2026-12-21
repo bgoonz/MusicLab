@@ -13,12 +13,13 @@ the basses and guitar are ordinary sampled instruments.
 | Grand piano                                                                                                                          | Salamander Grand Piano                                                                                                                                                                                                    | CC BY 3.0 | Yes (already there)                |
 | Electric bass                                                                                                                        | [Fashionbass](https://github.com/sfzinstruments/karoryfer.fashionbass), Karoryfer Samples (Jazz-style bass, direct; since 12 December 2026)                                                                               | CC0       | No; given anyway                   |
 | Cello, bowed double bass, clarinet (also the drone's)                                                                                | [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE), Versilian Studios (cello section, solo double bass, clarinet; held notes); `scripts/render-orchestra-samples.ts`                                                      | CC0       | No; given anyway                   |
+| Violin, viola, string ensemble, flute, piccolo, oboe, bassoon, French horn, trombone, tuba (since 21 Dec 2026) | [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE), Versilian Studios: held notes, a soft and a loud layer (piccolo: one); `scripts/render-vsco-samples.ts`. The ensemble is the cello, viola and violin sections by range. The few notes past the library's range stay MS Basic | CC0 | No; given anyway |
 | Upright bass                                                                                                                         | [D. Smolken's Rubner double bass](https://github.com/sfzinstruments/dsmolken.double-bass), pizzicato                                                                                                                      | CC0       | No; given anyway                   |
 | Clean electric guitar                                                                                                                | MuseScore "MS Basic" (MuseScore_General), program 27, with the sustain shaping; the recorded Black And Green Guitars were retired on 21 Dec 2026 ([archive](../archive/sounds/electric-guitar-black-and-green/README.md)) | MIT       | Yes (LICENSE.md)                   |
 | Nylon-string guitar                                                                                                                  | [Spanish classical guitar](https://freepats.zenvoid.org/Guitar/acoustic-guitar.html), FreePats; `scripts/render-new-samples.ts`                                                                                           | CC0       | No; given anyway                   |
 | Steel-string guitar                                                                                                                  | Martin HD28 by Jeff Learman, [Discord SFZ GM Bank](https://github.com/sfzinstruments/Discord-SFZ-GM-Bank); `scripts/render-new-samples.ts`                                                                                | CC0       | No; given anyway                   |
 | Trumpet                                                                                                                              | [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE), Versilian Studios (trumpet, sustained, loud); `scripts/render-new-samples.ts`                                                                                         | CC0       | No; given anyway                   |
-| Everything else (electric piano, organ, winds, strings…)                                                                             | MuseScore's MS Basic SoundFont (FluidR3)                                                                                                                                                                                  | MIT       | Notice in `LICENSE.md`             |
+| Everything else (electric piano, organ, vibraphone, marimba, saxes, choir, banjo, clean guitar)                                                                             | MuseScore's MS Basic SoundFont (FluidR3)                                                                                                                                                                                  | MIT       | Notice in `LICENSE.md`             |
 
 Credits are shown under **Sound credits** on /about (`apps/web/src/app/AboutPage.tsx`) and in
 `apps/sandbox/public/sounds/ms-basic/LICENSE.md`, which the build scripts write.
@@ -100,6 +101,12 @@ Sources are not committed. Put them under `~/.cache/practice-lab-band-sound/`:
   13 MB): then `npx tsx scripts/render-new-samples.ts [--only trumpet]`. FreePats' steel-string guitar
   was not used: it is GPL, which does not fit the App Store.
 
+- `src/vsco/`: the VSCO 2 CE folders named in `scripts/render-vsco-samples.ts`, with the repository's own
+  paths (about 510 MB): then `npx tsx scripts/render-vsco-samples.ts [--probe] [--only violin]`. It
+  measures each file's pitch and leaves out any named an octave off (four on 21 Dec 2026).
+  Why not a fuller MuseScore set: MuseScore_General-HQ differs from MS Basic only in its string
+  ensembles, and every MS Basic preset has one loudness layer and 6–18 samples.
+
 - `jjazzlab/db/`: the three MIDI files from JJazzLab's
   `plugins/JJSwing/src/main/resources/org/jjazz/jjswing/bass/db/` (84 KB), and `jjazzlab/LICENSE`;
   then `npx tsx scripts/build-bass-phrases.ts`.
@@ -107,7 +114,7 @@ Sources are not committed. Put them under `~/.cache/practice-lab-band-sound/`:
 
 Then `npm run sounds:band`. Order matters when rendering everything: `render-sounds.ts` rewrites the
 manifest and folders, so run it first, then `npm run sounds:acoustic`, then `npm run sounds:band`, then
-`render-new-samples.ts`, then `npx tsx scripts/shape-samples.ts` (alto sax starts, baritone sax
+`render-new-samples.ts`, then `render-vsco-samples.ts`, then `npx tsx scripts/shape-samples.ts` (alto sax starts, baritone sax
 fundamental, clean guitar sustain; it records what it wrote in `scripts/shape-samples.json`, so a second
 run changes nothing) and last `scripts/retune-samples.ts`.
 
