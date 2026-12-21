@@ -29,9 +29,10 @@ One to three agents (Claude, Codex, Cursor) work on this project at a time. This
 ## Shipping
 
 Bryan's standing OK (9 December): when your work is finished, review your own diff (`git diff main...<branch>`),
-then, in your worktree on your branch, `npm run land -- <parts|none> "<what goes out>"`. It waits its turn,
-merges onto main, runs the release checks on that exact commit, moves main to it and deploys the parts
-([how](docs/rules.md#deploying)). Only `land` puts work on `main`: never merge into main by hand, and work
+then, in your worktree on your branch, `npm run land -- <parts|none> "<what goes out>"`. It signs up and waits;
+the landing ahead takes everyone waiting as one train: merges each onto main (resolving HANDOFF.md and
+rollback-row conflicts itself), runs the release checks once on the result, moves main to it and deploys
+the parts ([how](docs/rules.md#deploying)). Only `land` puts work on `main`: never merge into main by hand, and work
 that can't go live yet (waiting on Bryan, a migration, a paid service) stays on its branch. Checks failed?
 Main is untouched: fix it and land again.
 

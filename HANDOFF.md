@@ -56,7 +56,7 @@ item 1 is live.
 ## Recent
 
 - 20 Dec — About page wider on desktop: from 861px up /about is 1120px wide (hero beside a bigger drawing, cards in rows of three), CSS only in global.css (`.about-wide`), landed with the app part. Nothing left.
-- 20 Dec — Song Studio bench, separate first then write the notes (landed `e4739c5a`, no product change): best is taking out only bass and drums (mix note F1 0.73 → 0.85), with a clean-up for zero-length bass notes (`score_clean.py`); [results](tests/bench/band/README.md#separated-first-then-each-part-named-20-december-bryans-question). Next: Bryan decides whether to build it, after BS-RoFormer separation is live.
+- 20 Dec — Song Studio: separate first, then notes? Measured on the eight band songs (bass and drums out is best; keys F1 0.63 → 0.80); Bryan decides whether to build it, after BS-RoFormer goes live. See tests/bench/band/README.md.
 - 21 Dec — Admin directory and navigation live on app `d58ae3d7` (merged `49352163`). Next signed-in check is the workspace in Modal → Usage and billing. Details in `d865cd55`.
 
 - 21 Dec — My files as the hub, the matching-file chooser and `lab.files` (`357a8d6e`). Desktop folder and Safari checks in `a6219ac0`.
@@ -124,3 +124,23 @@ Next chord, extension buttons, Ready-made shows its pick, Random progressions" (
 
 **Next step:** Bryan tries it on his phone. Not done: the AI builder's one-tool copy
 (`packages/generator/examples/chord-play-along.html`) is still the old picker, as before.
+
+### 21 December 2026 — `land` rides a merge train and resolves HANDOFF.md and rollback-row conflicts (Claude Opus)
+
+Five app releases one after another took about 2.5 hours on 20–21 Dec (each `checks -- release` 1,100–2,200 s),
+and 12 landings stopped on a conflict, almost all in HANDOFF.md and docs/rollback.md.
+
+- **Merge train** (`scripts/land.mjs`, `scripts/land-queue.mjs`): a landing signs up in `land-queue/` in the
+  shared folder; whoever takes the land lock merges every signed-up branch onto main in turn, runs the release
+  checks once, moves main, writes one rollback row and deploys the union of the parts once. Each waiting process
+  then exits with its own result. Parts and `--bryan-ok` are still checked per branch. If the train's checks
+  fail, the holder lands alone and the others land alone in turn. Older land processes never sign up and land
+  alone, so tonight's line keeps working. `PL_LAND_TRAIN=0` opts out.
+- **Automatic merging** (`scripts/land-merge.mjs`): conflicts only in HANDOFF.md or docs/rollback.md keep both
+  sides (rollback rows newest first, the table checked); `.gitattributes` unions rollback.md for hand merges too.
+  Any other conflict stops that branch as before.
+- **Expected:** five branches waiting together take one release run plus one deploy, about 25–45 minutes instead
+  of about 2.5 hours. Branches that arrive while a train is running ride the next one.
+
+**Next step:** watch `land.jsonl` for the first real train (lines with `train`). If trains often fail, bisecting
+the train instead of falling back to one at a time is the next speed-up.
