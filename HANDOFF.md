@@ -81,6 +81,7 @@ item 1 is live.
 - 21 Dec — Song Studio separation is BS-RoFormer on Modal (`practice-lab-stems` v8, seven parts), Demucs removed. Next: Bryan separates a real song on the live site.
 - 20 Dec — My files: the account remembers the website's folder (`UserSettings.filesFolder`, "Choose Documents again"); app gaps: New folder, Add to calendar. Next: Bryan's report after a cache clear.
 
+- 21 Dec — U8 one press does it: live since the 19 Dec 21:19 UTC release (`ebb83871`); its missing log written ([2026-12-18-u8-one-press](docs/log/2026-12-18-u8-one-press.md)), resume file moved to done. Nothing left.
 - 20 Dec — About page wider on desktop: from 861px up /about is 1120px wide (hero beside a bigger drawing, cards in rows of three), CSS only in global.css (`.about-wide`), landed with the app part. Nothing left.
 - 21 Dec — Agensi developer skills (Codex, `codex/agensi-docs`): three free developer skills submitted for review; next, check Creator Studio after moderation.
 - 20 Dec — Song Studio: separate first, then notes? Measured on the eight band songs (bass and drums out is best; keys F1 0.63 → 0.80); Bryan decides whether to build it, after BS-RoFormer goes live. See tests/bench/band/README.md.

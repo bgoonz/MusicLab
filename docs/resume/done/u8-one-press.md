@@ -1,5 +1,5 @@
 ---
-status: active
+status: done
 updated: 2026-12-18T19:55:00Z
 session: U8 one press (Opus)
 branch: claude/u8-one-press
