@@ -549,6 +549,58 @@ test("on a 320 px phone Play, the tempo and Loop bars share a row", async ({
   }
 });
 
+test("on a phone a fifth chord keeps the chart one strip of bars: the tool's height stays, the strip slides to the new chord with the three before it (no layout jump)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  const frame = await openPlayAlong(page);
+  const cells = frame.locator("#grid .cell");
+  await expect(cells).toHaveCount(4);
+  const height = () =>
+    frame
+      .locator("body")
+      .evaluate((body) => Math.round(body.getBoundingClientRect().height));
+  const before = await height();
+  await frame.getByRole("button", { name: "D", exact: true }).press("Enter");
+  await expect(cells).toHaveCount(5);
+  expect(await height()).toBe(before);
+  await expect
+    .poll(() =>
+      frame.locator("#grid").evaluate((grid) => {
+        const box = grid.getBoundingClientRect();
+        return [...grid.children].map((cell) => {
+          const { left, right } = cell.getBoundingClientRect();
+          return left >= box.left - 1 && right <= box.right + 1;
+        });
+      }),
+    )
+    .toEqual([false, true, true, true, true]);
+  // Playing, the strip moves the bar played to its left edge, with the bars coming up after it.
+  await frame.locator("#done").press("Enter");
+  await typeChords(frame, "C G Am F Dm Em G7 C");
+  // A phone has no tempo slider on screen: set the hidden one as a drag would.
+  await frame.locator("lab-tempo input[type=range]").evaluate((el) => {
+    (el as HTMLInputElement).value = "200";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  const stopped = await height();
+  await frame.locator("lab-play-button button").press("Enter");
+  await expect(frame.locator("#grid .cell").nth(4)).toHaveClass(/current/, {
+    timeout: 15_000,
+  });
+  await expect
+    .poll(() =>
+      frame.locator("#grid").evaluate((grid) => {
+        const box = grid.getBoundingClientRect();
+        return Math.round(grid.children[4]!.getBoundingClientRect().left - box.left);
+      }),
+    )
+    .toBe(0);
+  expect(await height()).toBe(stopped);
+  await frame.locator("lab-play-button button").press("Enter");
+});
+
 test("pressing notes builds the progression: the next chord, its kind, extension and bass note; the picker adds a bar to a chart, and a chart with repeats is changed where it's typed", async ({
   page,
 }) => {
