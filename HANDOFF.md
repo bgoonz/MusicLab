@@ -62,6 +62,12 @@ item 1 is live.
 - 21 Dec — Song Studio writes a separated song's band part by part (`takes=`), Modal notes redeployed. Nothing left.
 - 21 Dec — `land` rides a merge train and resolves HANDOFF.md/rollback-row conflicts. Next: watch `land.jsonl` for `train` lines.
 - 20 Dec — Page shimmer (`PageShimmer.tsx`), none on pages with a frame. Nothing left.
+- 21 Dec — Chord Play-Along: Next chord, extension buttons, Ready-made shows its pick, Random progressions (template v13, app). Next: Bryan tries it on his phone; the AI builder's example copy is still the old picker.
+- 20 Dec — My files: the account remembers the website's folder (`UserSettings.filesFolder`, `files/remembered.ts`); "Choose Documents again" after a cache clear. Not built in the apps: New folder, Add to calendar. Next: Bryan's report after a cache clear; sync plan in docs/plans/my-files-sync.md.
+- 21 Dec — Song Studio separation is BS-RoFormer (Modal `practice-lab-stems` v8, seven parts), Demucs gone (`c27dcded`). Next: Bryan separates a real song on the live site, signed in.
+- 21 Dec — Song Studio: a separated song's band written part by part (`takes=`, one ticket), landed (app); Modal notes service redeployed. Next: check a separated song writes its band part by part.
+- 21 Dec — `land` rides a merge train and merges HANDOFF.md and rollback-row conflicts itself (`scripts/land*.mjs`). Next: watch `land.jsonl` for the first `train` lines.
+- 20 Dec — Page shimmer (`app/PageShimmer.tsx`): a faint band every 5 minutes, none on a page with an iframe (Chromium misrouted clicks). Nothing left.
 - 20 Dec — About page wider on desktop: from 861px up /about is 1120px wide (hero beside a bigger drawing, cards in rows of three), CSS only in global.css (`.about-wide`), landed with the app part. Nothing left.
 - 21 Dec — Agensi developer skills (Codex, `codex/agensi-docs`): three free developer skills submitted for review; next, check Creator Studio after moderation.
 - 20 Dec — Song Studio: separate first, then notes? Measured on the eight band songs (bass and drums out is best; keys F1 0.63 → 0.80); Bryan decides whether to build it, after BS-RoFormer goes live. See tests/bench/band/README.md.
@@ -129,9 +135,27 @@ bass, clarinet, nylon and steel guitar, trumpet) and are unchanged.
   commit.
 - **Still MS Basic:** saxes, electric piano, organ, choir, banjo, vibraphone, marimba and the Clean electric
   guitar. No VSCO recording for them; a free, shippable set for each needs its own search and licence check.
+### 21 December 2026 — Bug hunt: My files chooser and folder store (Claude Opus)
 
-Checks and the 155 browser tests this change reaches passed on the branch; landing as "Chord Play-Along:
-Next chord, extension buttons, Ready-made shows its pick, Random progressions" (app).
+Read the My files code (`lab.files` in the SDK, the controller's `file.pick`, `files/pick.tsx`, the folder
+store, folder memory) for bugs. Two fixed on `claude/bug-hunt-c8663f`, app only:
+
+- **The chooser named nothing for a tool that lists media types** (`accept="image/jpeg,image/png,…"`, `.json,
+  application/json`): `acceptWords` dropped exact types, so there was no "Opens …" line, and with no match the
+  chooser said "My files is empty" even with a full folder. Now a type is named by its extensions
+  (`image/png` → `.png`, `packages/protocol/src/file-pick.ts`), and an accept with nothing nameable says
+  "Nothing in My files is a kind this opens". "audio files", "video files" etc. are translated now (they
+  showed in English in all five languages).
+- **A case-only rename lost the file where the browser has no `move()`** (`directory-store.ts`, the copy
+  fallback): it wrote the new name from the original's bytes after deleting the original, which Chrome won't
+  read, so only a hidden `.rename-…` copy was left. It copies back from the spare now. The fake folder in the
+  unit tests now refuses a deleted file's bytes as Chrome does, and the existing rename test failed without
+  the fix.
+
+Checked: `npm run checks` passed; `my-files.spec.ts` 8 of 8 (one test timed out once at load 17 waiting for the
+file chooser, then passed twice alone). Seen and left (small): `typeFor`/`kindOf` don't know `.opus`, `.weba`,
+`.m4v` (they list as "other" and don't play on My files); `useAllFiles` keeps the old list for a moment when the
+folder changes.
 
 **Next step:** Bryan tries it on his phone. Not done: the AI builder's one-tool copy
 (`packages/generator/examples/chord-play-along.html`) is still the old picker, as before.
@@ -235,3 +259,5 @@ Landed with the app part; the iPhone app gets it with its next build. 21 Dec fol
 (over 960 px) `.app`'s rail gradient (App.module.css) still painted `--bg` beside the rail and hid the band;
 that stop is now transparent. Nothing left.
 **Next step:** Bryan listens to the strings, horns and winds in any tool or band that plays them. For the Clean electric guitar, decide whether to search for another recorded set.
+**Next step:** none; landing as "My files: the chooser names media types, and a case-only rename keeps the
+file" (app).

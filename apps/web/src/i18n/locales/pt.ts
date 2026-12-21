@@ -982,6 +982,10 @@ const catalog: Catalog = {
   // files/pick.tsx
   "“{name}” couldn't be opened. It may have been moved.": "Não foi possível abrir “{name}”. Talvez tenha sido movido.",
   "Open a file": "Abrir um arquivo",
+  "audio files": "arquivos de áudio",
+  "video files": "arquivos de vídeo",
+  "image files": "arquivos de imagem",
+  "text files": "arquivos de texto",
   "Opens {types}": "Abre {types}",
   "From this device…": "Deste dispositivo…",
   "From My files": "De Meus arquivos",
@@ -990,6 +994,7 @@ const catalog: Catalog = {
   "My files isn't set up in this browser.": "Meus arquivos não está configurado neste navegador.",
   "No files this can open yet": "Ainda não há arquivos que isto possa abrir",
   "Nothing in My files is a kind this opens ({types}). Add one on the My files page, or open one from this device.": "Nada em Meus arquivos é de um tipo que isto abre ({types}). Adicione um na página Meus arquivos ou abra um deste dispositivo.",
+  "Nothing in My files is a kind this opens. Add one on the My files page, or open one from this device.": "Nada em Meus arquivos é de um tipo que isto abre. Adicione um na página Meus arquivos ou abra um deste dispositivo.",
   "My files is empty. Add files on the My files page.": "Meus arquivos está vazio. Adicione arquivos na página Meus arquivos.",
   "Files you can open": "Arquivos que você pode abrir",
 
