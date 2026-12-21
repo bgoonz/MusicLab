@@ -55,6 +55,8 @@ item 1 is live.
 
 ## Recent
 
+- 21 Dec — Admin directory and navigation live on app `d58ae3d7` (merged `49352163`). Next signed-in check is the workspace in Modal → Usage and billing. Details in `d865cd55`.
+
 - 21 Dec — My files as the hub, the matching-file chooser and `lab.files` (`357a8d6e`). Desktop folder and Safari checks in `a6219ac0`.
 
 - 20 Dec — Subtle page glow (`PageHeader glow=…`, `.page-glow` in `global.css`) on the main pages, live (app, `a737e870`). Next: a real-iPhone look in dark mode. Detail in the commit before `a737e870`.
@@ -96,23 +98,25 @@ item 1 is live.
 
 ## Latest
 
-### 21 December 2026 UTC — Admin dashboard directory and navigation (Codex)
+### 20 December 2026 — Song Studio: separate first, then write the notes? Measured (Claude Opus, main chat)
 
-- `codex/admin-refresh`, app only. System opens on 25 dashboards, with Modal apps and usage first.
-  Search by provider, task or app name. The full services grid is folded underneath. The Worker offer
-  shows Song Studio daily account limits. Remaining budget and GPU health stay in Modal. The Google Ads
-  snapshot reflects the recorded December 10 pause.
-- Home has shortcuts to account search, dashboards and Ask AI. Alerts and the sticky Jump menu link
-  to sections, including individual payment tables. Old section links still work. No access or billing
-  changes. E14's separate policy questions are untouched.
-- Branch checks and 135 affected browser tests passed. Sign-in stays at the providers. No private
-  consoles were opened. For the next integration, update `apps/web/src/admin/services.ts` as described
-  in [Integrated services](docs/code-architecture/13-integrated-services.md).
+Bryan asked whether splitting a song into stems first and sending each to MuScriptor with its instrument's name
+would write better notes. Measured on the eight band songs; results and commands in
+[tests/bench/band/README.md](tests/bench/band/README.md#separated-first-then-each-part-named-20-december-bryans-question).
+Nothing in the product changed.
 
-**Live** on app `d58ae3d7`, landed as `49352163`. Release checks passed (229 browser tests, 3 skipped).
-The first build stopped because the worktree lacked Firebase config. Copied the web config unread,
-then ran the app deploy again from the same commit. Verified the live bundle, including both Modal
-links, and the golden path passed 21/21. WebKit skips online video playback as usual.
+- **Best: take out only bass and drums**, send the bass part named, and the rest of the song once with keys and
+  melody named. Mix note F1 0.73 → 0.85, keys part 0.63 → 0.80 (better on all eight songs), bass 0.94 and
+  melody 0.75 unchanged, note ends 0.28 → 0.39. Splitting every instrument out is worse: electric piano and organ
+  don't land in BS-RoFormer's piano stem, so they go to a near-empty part.
+- **Needs a clean-up:** on a separated bass part MuScriptor adds zero-length high notes (pop: 447 beside the 112
+  true ones). Dropping notes under 30 ms and bass notes above G4 removes them (`score_clean.py`).
+- **Cost if built:** only for songs already separated (paid): two more MuScriptor calls, about 3 cents of notes a
+  song instead of 1. Synthetic General MIDI songs only; real recordings will score lower.
+- **Song Studio hidden signed out:** it is on the admin hidden list in Firestore (17 Dec), not hidden by code.
+  Bryan decided it should be listed for everyone, with only separation behind the paywall: [A33](docs/human-tasks.md#a33).
+- New scripts: `tests/bench/band/separate_songs.py` (needs `separator.py` from `claude/muscriptor-local`),
+  `run_stems_notes.py`, `score_clean.py`.
 
-**Next step** on the next signed-in visit to Admin → System is to check the workspace shown in
-Modal → Usage and billing. No further code or deployment is pending for this refresh.
+**Next step:** Bryan decides whether to build it (separated songs get their notes from the bass part and the rest,
+with the clean-up). It depends on the BS-RoFormer separation going live first (its Modal deploy waits on him).

@@ -615,6 +615,14 @@
         "destination": "/app.html"
       },
       {
+        "source": "/files",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/tools",
+        "destination": "/app.html"
+      },
+      {
         "source": "/repertoire",
         "destination": "/app.html"
       },

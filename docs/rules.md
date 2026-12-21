@@ -113,8 +113,10 @@ and in [docs/archive](archive/README.md).
      sandbox, a generator or protocol change the Worker, and so on); refuses a D1 migration or a `services/`
      change without `--bryan-ok "<his words>"`; runs `npm run checks -- release` on that exact commit (not
      again if it already passed there); fast-forwards `main` in the main checkout to it; writes the rollback
-     row; deploys the parts through heavy.sh, with the golden path after. `none` is for docs, tests and
-     tooling. Each landing is a line in `land.jsonl` in the shared folder.
+     row; deploys the parts through heavy.sh, with the golden path after, from `~/Developer/pl-release-main`
+     (or `PL_DEPLOY_DIR`), the worktree of main that holds the env files, so a branch worktree never needs
+     them. `none` is for docs, tests and tooling. Each landing is a line in `land.jsonl` in the shared folder.
+     A change that reaches no browser spec (notes, docs) runs none, however stale the last full pass.
      The browser stage reruns its failures alone by itself (The Mac): a test it lists as flaky under load is
      not an issue; a test that fails alone is: fix it on the branch and land again. Main is untouched until
      the checks pass.
