@@ -55,6 +55,7 @@ item 1 is live.
 
 ## Recent
 
+- 21 Dec — Admin dashboard directory (Codex): System opens on 25 searchable dashboards, Modal first; live on app `d58ae3d7`. Next: check Modal → Usage and billing on a signed-in visit.
 - 21 Dec — My files as the hub, the matching-file chooser and `lab.files` (`357a8d6e`). Desktop folder and Safari checks in `a6219ac0`.
 
 - 20 Dec — Subtle page glow (`PageHeader glow=…`, `.page-glow` in `global.css`) on the main pages, live (app, `a737e870`). Next: a real-iPhone look in dark mode. Detail in the commit before `a737e870`.
@@ -96,23 +97,21 @@ item 1 is live.
 
 ## Latest
 
-### 21 December 2026 UTC — Admin dashboard directory and navigation (Codex)
+### 21 December 2026 UTC — Song Studio: a separated song's band written part by part (Claude, Opus)
 
-- `codex/admin-refresh`, app only. System opens on 25 dashboards, with Modal apps and usage first.
-  Search by provider, task or app name. The full services grid is folded underneath. The Worker offer
-  shows Song Studio daily account limits. Remaining budget and GPU health stay in Modal. The Google Ads
-  snapshot reflects the recorded December 10 pause.
-- Home has shortcuts to account search, dashboards and Ask AI. Alerts and the sticky Jump menu link
-  to sections, including individual payment tables. Old section links still work. No access or billing
-  changes. E14's separate policy questions are untouched.
-- Branch checks and 135 affected browser tests passed. Sign-in stays at the providers. No private
-  consoles were opened. For the next integration, update `apps/web/src/admin/services.ts` as described
-  in [Integrated services](docs/code-architecture/13-integrated-services.md).
+- Branch `claude/separate-first-notes` (worktree `~/Developer/pl-separate-notes`), **not landed**. Bryan heard
+  MuScriptor's notes written after separating sound better than those from the whole song (his neo-soul track;
+  the eight test songs agree: keys F1 0.63 → 0.80) and said "Build it".
+- When a song is separated and the band named has a bass and something else, the app sends one WAV with a channel
+  per part: the bass part with the basses, vocals + other with the other instruments, the drums part with the drums
+  (or `-`, for the beat only), as `takes=` ([services/transcription/README.md](services/transcription/README.md#a-separated-song-each-part-on-its-own)).
+  Still one ticket; about a quarter more GPU time. Song Studio writes a band again from its parts once separated,
+  and keeps the whole-song notes if that fails. A service from before takes mixes the channels back into the song.
+- Checked: unit checks (4,135), 121 browser tests the change reaches, two new Song Studio e2e tests, and the new
+  `notes.transcribe` with the real model on the neo-soul stems (276 bass, 261 keys, 569 drum hits, 91 BPM).
 
-**Live** on app `d58ae3d7`, landed as `49352163`. Release checks passed (229 browser tests, 3 skipped).
-The first build stopped because the worktree lacked Firebase config. Copied the web config unread,
-then ran the app deploy again from the same commit. Verified the live bundle, including both Modal
-links, and the golden path passed 21/21. WebKit skips online video playback as usual.
+**Next step:** Bryan's OK for the Modal deploy (the permission check refused it): from the worktree,
+`~/.local/bin/modal deploy services/transcription/app.py` (rollback row already in `docs/rollback.md`). Then
+merge main into the branch and `npm run land -- app "Song Studio: a separated song's band written part by part"`.
+Landing the app before the service deploy only wastes a ticket per separated song.
 
-**Next step** on the next signed-in visit to Admin → System is to check the workspace shown in
-Modal → Usage and billing. No further code or deployment is pending for this refresh.
