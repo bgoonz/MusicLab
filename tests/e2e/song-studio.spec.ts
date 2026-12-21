@@ -1559,6 +1559,62 @@ test("one press on Separate the instruments separates the song, signed out, with
   await expect(frame.locator("#offer")).toBeHidden();
 });
 
+// A developer's own computer separates instead of the service (local-stems.ts, services/stems/local_server.py):
+// only in a development build told where it runs. No ticket, no Worker, no price.
+test("with the local switch on, Separate sends the song to this computer and the parts come back", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await page.addInitScript(() =>
+    localStorage.setItem("practice-lab:local-stems", "1"),
+  );
+  const set = sevenStems(43);
+  const names = ["vocals", "drums", "bass", "other", "guitar", "piano", "rest"] as const;
+  const zip = storedZip(
+    Object.fromEntries(names.map((name) => [`${name}.wav`, wav(set[name], set.rate)])),
+  );
+  const sent: { type: string | undefined; riff: string }[] = [];
+  const tickets: string[] = [];
+  await page.route("**/free/stems/**", (route) => {
+    tickets.push(route.request().url());
+    return route.abort();
+  });
+  await page.route("http://127.0.0.1:8791/**", (route) => {
+    const cors = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST",
+      "Access-Control-Allow-Headers": "content-type",
+    };
+    if (route.request().method() === "OPTIONS")
+      return route.fulfill({ status: 204, headers: cors });
+    const body = route.request().postDataBuffer();
+    sent.push({
+      type: route.request().headers()["content-type"],
+      riff: body?.subarray(0, 4).toString("latin1") ?? "",
+    });
+    return route.fulfill({
+      status: 200,
+      headers: { ...cors, "Content-Type": "application/zip" },
+      body: zip,
+    });
+  });
+  await page.goto("/templates/song-studio");
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+
+  await frame
+    .getByRole("button", { name: "Stems", exact: true })
+    .press("Enter", { timeout: 60_000 });
+  const separateButton = frame.getByRole("button", { name: "Separate the instruments" });
+  await expect(separateButton).toBeVisible({ timeout: 60_000 });
+  await separateButton.press("Enter");
+  await expect(frame.locator("#hear")).toBeVisible({ timeout: 60_000 });
+  // The browser decoded the mp3 and sent a WAV; nothing asked the Worker for a ticket.
+  expect(sent).toEqual([{ type: "audio/wav", riff: "RIFF" }]);
+  expect(tickets).toEqual([]);
+});
+
 // The app asks whether it can separate songs when the tool first offers it. A song that was open before the
 // answer came used to go without the offer until it was opened again.
 test("a song opened before the app knows it can separate songs still gets the offer", async ({ page }) => {

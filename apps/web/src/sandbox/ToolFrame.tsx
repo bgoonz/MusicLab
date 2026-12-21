@@ -66,6 +66,7 @@ import {
 } from "./media-transcribe";
 import { SAMPLE_RATE, monoSamples, transcribeSamples } from "./transcribe";
 import { createLocalParts, localPartsOrigin } from "./local-parts";
+import { createLocalSeparator, localStemsOrigin } from "./local-stems";
 import {
   createHostedParts,
   notesAreOffered,
@@ -544,8 +545,13 @@ export function ToolFrame({
   // Whether the app's separation service is set up (the Worker's public offer says so).
   const [stemsOffered, setStemsOffered] = useState(false);
   const wantsStems = Boolean(mediaOffer?.offer.stems);
+  // Separation on this computer instead, in a development build told where it runs (local-stems.ts).
+  const [localStems] = useState(() => {
+    const origin = localStemsOrigin();
+    return origin ? createLocalSeparator(origin) : null;
+  });
   useEffect(() => {
-    if (!wantsStems) return;
+    if (!wantsStems || localStems) return;
     let stale = false;
     void stemsAreOffered().then((yes) => {
       if (!stale) setStemsOffered(yes);
@@ -553,7 +559,7 @@ export function ToolFrame({
     return () => {
       stale = true;
     };
-  }, [wantsStems]);
+  }, [wantsStems, localStems]);
   // lab.looper: the app's looper for this tool and its state.
   const [looper, setLooper] = useState<LooperHost | null>(null);
   const [looperState, setLooperState] = useState<LooperState>(LOOPER_EMPTY);
@@ -1298,19 +1304,24 @@ export function ToolFrame({
             mediaFile.current = file;
             mediaStems.current = null;
           }}
-          {...(stemsOffered && services
-            ? {
-                separator: (file: Blob, pay: "free" | { priceMicro: number }) =>
-                  separate(
-                    file,
-                    { idToken: () => services.auth.idToken() },
-                    pay,
-                  ),
-                stemsQuote: () =>
-                  stemsQuote({ idToken: () => services.auth.idToken() }),
-                onSignIn: () => services.auth.signIn().then(() => undefined),
-              }
-            : {})}
+          {...(localStems
+            ? { separator: (file: Blob) => localStems(file) }
+            : stemsOffered && services
+              ? {
+                  separator: (
+                    file: Blob,
+                    pay: "free" | { priceMicro: number },
+                  ) =>
+                    separate(
+                      file,
+                      { idToken: () => services.auth.idToken() },
+                      pay,
+                    ),
+                  stemsQuote: () =>
+                    stemsQuote({ idToken: () => services.auth.idToken() }),
+                  onSignIn: () => services.auth.signIn().then(() => undefined),
+                }
+              : {})}
           onStems={(set) => {
             mediaStems.current = set
               ? stemSamples(set, async (blob) =>

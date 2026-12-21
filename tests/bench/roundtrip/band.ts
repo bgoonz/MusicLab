@@ -7,7 +7,7 @@
  * A piece is played with the band's recorded samples (as perform.ts does) at the score's own tempo and
  * loudness, once as the whole mix and once part by part as a separation gives them: drums, bass and
  * everything else. Those three are perfect stems, so "stems" here is the best a separation could do; the
- * app's real separation (Demucs) leaks, and is measured apart.
+ * app's real separation (BS-RoFormer since 21 Dec 2026; Demucs before) leaks, and is measured apart.
  *
  * Song Studio is run as its template runs it (templates/song-studio.html `hearNotes` and `write`):
  * - "mix": the chord analysis and Basic Pitch on the whole song, the writer picks the melody and bass;
