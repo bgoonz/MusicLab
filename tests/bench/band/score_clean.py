@@ -16,17 +16,22 @@ P = {"pop-c-92": ("piano", "electric-bass", "flute"), "ballad-eb-72": ("electric
      "drive-a-150": ("electric-guitar", "electric-bass", "trumpet"), "slow-bbm-80": ("piano", "acoustic-bass", "flute")}
 def clean(notes, bass_names):
     return [n for n in notes if n["duration"] >= 0.03 and not (n["instrument"] in bass_names and n["midi"] > 67)]
-print("| run (filtered) | mix F1 | F1 with note ends | keys part | bass part | melody part |")
-print("|---|---|---|---|---|---|")
-for m in sys.argv[1:]:
-    mix, off, parts = [], [], {"keys": [], "bass": [], "melody": []}
-    for s in SONGS:
-        r = json.load(open(f"{NEW}/{m}/{s}__mix.json"))
-        T = json.load(open(f"{SONG_ROOT}/{s}/truth.json"))["tracks"]
-        k, b, mel = (G[x] for x in P[s])
-        est = clean([n for n in r["notes"] if n["instrument"] != "drums"], {b})
-        union = T["melody"] + T["bass"] + T["keys"]
-        mix.append(f(union, est)[2]); off.append(f(union, est, off=0.2)[2])
-        for part, g in (("keys", k), ("bass", b), ("melody", mel)):
-            parts[part].append(f(T[part], [n for n in est if n["instrument"] == g])[2])
-    print(f"| {m} | {np.mean(mix):.2f} | {np.mean(off):.2f} | {np.mean(parts['keys']):.2f} | {np.mean(parts['bass']):.2f} | {np.mean(parts['melody']):.2f} |")
+def main(runs):
+    print("| run (filtered) | mix F1 | F1 with note ends | keys part | bass part | melody part |")
+    print("|---|---|---|---|---|---|")
+    for m in runs:
+        mix, off, parts = [], [], {"keys": [], "bass": [], "melody": []}
+        for s in SONGS:
+            r = json.load(open(f"{NEW}/{m}/{s}__mix.json"))
+            T = json.load(open(f"{SONG_ROOT}/{s}/truth.json"))["tracks"]
+            k, b, mel = (G[x] for x in P[s])
+            est = clean([n for n in r["notes"] if n["instrument"] != "drums"], {b})
+            union = T["melody"] + T["bass"] + T["keys"]
+            mix.append(f(union, est)[2]); off.append(f(union, est, off=0.2)[2])
+            for part, g in (("keys", k), ("bass", b), ("melody", mel)):
+                parts[part].append(f(T[part], [n for n in est if n["instrument"] == g])[2])
+        print(f"| {m} | {np.mean(mix):.2f} | {np.mean(off):.2f} | {np.mean(parts['keys']):.2f} | {np.mean(parts['bass']):.2f} | {np.mean(parts['melody']):.2f} |")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
