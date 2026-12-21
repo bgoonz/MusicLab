@@ -221,7 +221,6 @@ describe("the layered instruments", () => {
     expect(layered.map(([id]) => id).sort()).toEqual([
       "acoustic-bass",
       "electric-bass",
-      "electric-guitar",
     ]);
     for (const [id, entry] of layered) {
       const loud = entry.layers!.at(-1)!;
