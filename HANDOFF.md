@@ -56,6 +56,12 @@ item 1 is live.
 
 ## Recent
 
+- 21 Dec — Chord Play-Along: Next chord, extension buttons, Ready-made shows its pick, Random progressions (template 13, app). Next: Bryan on his phone; the AI builder's copy is still the old picker.
+- 20 Dec — My files: the account remembers the website's folder (`UserSettings.filesFolder`, `files/remembered.ts`). Next: Bryan's report after a cache clear.
+- 21 Dec — Song Studio separation is BS-RoFormer only, Demucs gone (Modal `practice-lab-stems` v8). Next: Bryan separates a real song signed in.
+- 21 Dec — Song Studio writes a separated song's band part by part (`takes=`), Modal notes redeployed. Nothing left.
+- 21 Dec — `land` rides a merge train and resolves HANDOFF.md/rollback-row conflicts. Next: watch `land.jsonl` for `train` lines.
+- 20 Dec — Page shimmer (`PageShimmer.tsx`), none on pages with a frame. Nothing left.
 - 20 Dec — About page wider on desktop: from 861px up /about is 1120px wide (hero beside a bigger drawing, cards in rows of three), CSS only in global.css (`.about-wide`), landed with the app part. Nothing left.
 - 21 Dec — Agensi developer skills (Codex, `codex/agensi-docs`): three free developer skills submitted for review; next, check Creator Studio after moderation.
 - 20 Dec — Song Studio: separate first, then notes? Measured on the eight band songs (bass and drums out is best; keys F1 0.63 → 0.80); Bryan decides whether to build it, after BS-RoFormer goes live. See tests/bench/band/README.md.
@@ -111,27 +117,33 @@ live again. Tuning dry run: 0 of 16 to change. The thin guitar he disliked was m
 score playback, which plays a guitar part on the Clean electric guitar sound (`packages/sdk/src/sheet-sounds.ts`
 `instrumentFor`), then MS Basic; nothing there sends a guitar to another instrument.
 
-**Next step:** the band branch (`claude/inspiring-bell-2d9f4f`, VSCO orchestra) also changes the manifest and
-credits: merge main into it before it lands. Bryan listens to a guitar part in Song Studio again.
+Merged with the band sound (VSCO orchestra, `f69e2fcb`): both kept in the manifest, credits and tests.
 
-### 21 December 2026 — Chord Play-Along: Next chord, extension buttons, Random progressions (Claude Opus)
+**Next step:** `claude/sound-choices` (Settings › Instrument sounds, default guitar = these recordings' soft
+takes) lands next. Bryan listens to a guitar part in Song Studio again.
 
-Bryan's notes from a voice call, all done on `claude/chord-playalong-picker` (template version 13), app only:
+### 21 December 2026 — Band sound: ten orchestral instruments from VSCO 2 CE with soft and loud layers (Claude Opus, side session)
 
-- **Picker:** a note adds a chord and the picker keeps shaping it (another note changes its root) until
-  **Next chord**; a chord pressed in the chart ends with **Done**. While a chord is shaped, Remove and Next
-  chord take Clear and Type's place in the head row, so the tool still fits one phone screen (phone-fit).
-  Before, notes pressed in a row added a chord each; now it's note, Next chord, note.
-- **Extensions** are a row of buttons named as the chords they make (Dm, Dm6, Dm7 …), one row that scrolls
-  sideways so the height never changes; the bass note menu sits at its end. On a phone the head shows only
-  the chord's name (`.what` hidden).
-- **Ready-made** shows the one playing ("Your own chords" once edited, no "Choose…"); order Ready-made,
-  Show, Band, with Band beside Show on a phone (the shared odd-last-field stretch is overridden).
-- **Random progressions** (Settings › Each time through, `switch` + `switchEvery` 2/4/8): the written
-  progression, then a new one every N times through, same bars and chord rate, made by
-  `lab.randomizer.progression` in the same key or a close one (relative, 4th or 5th up), sevenths when the
-  written one mostly has them. Versions are keyed "progression:semitones" (`chartFor`, `versionAt`), so it
-  works with Change key and Loop bars. Unit tests cut `progression-switch` out of the template.
+Bryan chose to re-render the band from a fuller MuseScore sound set (option B, 20 Dec), then left the route to
+this session. **Why not MuseScore:** MuseScore_General-HQ differs from MS Basic only in its string ensembles,
+and every MS Basic preset has one loudness layer and 6–18 samples, so a re-render adds bytes, not recordings.
+Muse Sounds can't ship. Nine of the 30 instruments were already recorded sets (piano, basses, cello, bowed
+bass, clarinet, nylon and steel guitar, trumpet) and are unchanged.
+
+- **New:** `scripts/render-vsco-samples.ts` renders violin, viola, string ensemble (cello, viola and violin
+  sections by range), French horn, trombone, tuba, bassoon, flute, oboe and piccolo from VSCO 2 CE (CC0), each
+  with a soft (0.5) and loud (0.9) layer for `LayeredSampler` (piccolo: one). Sources in
+  `~/.cache/practice-lab-band-sound/src/vsco/` (510 MB, not committed). Notes past the library's range stay MS
+  Basic (violin 100; strings 90–96; trombone 70–77; tuba 26, 65; piccolo 74, 107, 108).
+- **Checked:** each source's pitch (four files named an octave off left out), then the listening bench's
+  reference through `retune-samples.ts` (seven notes retuned; `--dry` now flags none of the new files). Loudness
+  against the MS Basic instruments they replace: within 1.4 dB at velocity 0.8 and 0.4 (tuba's loud layer uses
+  the middle takes; the loudest capped at the peak limit). Sounds folder 20 → 24 MB. /about and
+  [band-sound.md](docs/features/band-sound.md) credit and describe it. `recorded.test.ts` lists the layered
+  instruments. `npm run checks` passed (`land.test.ts` timed out under load, passes alone); `e2e:changed` see the
+  commit.
+- **Still MS Basic:** saxes, electric piano, organ, choir, banjo, vibraphone, marimba and the Clean electric
+  guitar. No VSCO recording for them; a free, shippable set for each needs its own search and licence check.
 
 Checks and the 155 browser tests this change reaches passed on the branch; landing as "Chord Play-Along:
 Next chord, extension buttons, Ready-made shows its pick, Random progressions" (app).
@@ -237,3 +249,4 @@ host page (3 specs failed in the first landing, 21 Dec). The sweep takes 1.8 s. 
 Landed with the app part; the iPhone app gets it with its next build. 21 Dec follow-up: on wide screens
 (over 960 px) `.app`'s rail gradient (App.module.css) still painted `--bg` beside the rail and hid the band;
 that stop is now transparent. Nothing left.
+**Next step:** Bryan listens to the strings, horns and winds in any tool or band that plays them. For the Clean electric guitar, decide whether to search for another recorded set.

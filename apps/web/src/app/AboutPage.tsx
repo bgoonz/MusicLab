@@ -392,7 +392,9 @@ export function AboutPage() {
             >
               Black And Green Guitars
             </a>{" "}
-            by Karoryfer Samples. Cello, bowed double bass and clarinet: the{" "}
+            by Karoryfer Samples. Violin, viola, cello, string ensemble, bowed
+            double bass, flute, piccolo, oboe, clarinet, bassoon, French horn,
+            trombone and tuba: the{" "}
             <a
               href="https://github.com/sgossner/VSCO-2-CE"
               target="_blank"

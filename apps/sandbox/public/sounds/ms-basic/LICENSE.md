@@ -623,3 +623,93 @@ The electric bass samples (electric-bass/) are from **Fashionbass** by **Karoryf
 bass played by D. Smolken, recorded direct; https://github.com/sfzinstruments/karoryfer.fashionbass),
 released under **CC0 1.0** (public domain; no credit required, given anyway). Changes: a soft and a loud
 layer and two takes of every minor third, shortened with a fade, levelled, encoded as mono MP3.
+
+---
+
+# Violin: VSCO 2 Community Edition
+
+The violin samples (violin/) are a solo violin's held notes with vibrato from the **Versilian Community Sample Library 2,
+Community Edition** by **Versilian Studios** (https://github.com/sgossner/VSCO-2-CE), released under
+**CC0 1.0** (public domain; no credit required, given anyway). Changes: a soft and a loud layer where the
+library has both, shortened with a fade, levelled, encoded as mono MP3.
+
+---
+
+# Viola: VSCO 2 Community Edition
+
+The viola samples (viola/) are a viola section's held notes with vibrato from the **Versilian Community Sample Library 2,
+Community Edition** by **Versilian Studios** (https://github.com/sgossner/VSCO-2-CE), released under
+**CC0 1.0** (public domain; no credit required, given anyway). Changes: a soft and a loud layer where the
+library has both, shortened with a fade, levelled, encoded as mono MP3.
+
+---
+
+# String ensemble: VSCO 2 Community Edition
+
+The string ensemble samples (strings/) are the cello, viola and violin sections' held notes with vibrato from the **Versilian Community Sample Library 2,
+Community Edition** by **Versilian Studios** (https://github.com/sgossner/VSCO-2-CE), released under
+**CC0 1.0** (public domain; no credit required, given anyway). Changes: a soft and a loud layer where the
+library has both, shortened with a fade, levelled, encoded as mono MP3.
+
+---
+
+# French horn: VSCO 2 Community Edition
+
+The french horn samples (french-horn/) are a horn's held notes from the **Versilian Community Sample Library 2,
+Community Edition** by **Versilian Studios** (https://github.com/sgossner/VSCO-2-CE), released under
+**CC0 1.0** (public domain; no credit required, given anyway). Changes: a soft and a loud layer where the
+library has both, shortened with a fade, levelled, encoded as mono MP3.
+
+---
+
+# Trombone: VSCO 2 Community Edition
+
+The trombone samples (trombone/) are a tenor trombone's held notes from the **Versilian Community Sample Library 2,
+Community Edition** by **Versilian Studios** (https://github.com/sgossner/VSCO-2-CE), released under
+**CC0 1.0** (public domain; no credit required, given anyway). Changes: a soft and a loud layer where the
+library has both, shortened with a fade, levelled, encoded as mono MP3.
+
+---
+
+# Tuba: VSCO 2 Community Edition
+
+The tuba samples (tuba/) are a tuba's held notes from the **Versilian Community Sample Library 2,
+Community Edition** by **Versilian Studios** (https://github.com/sgossner/VSCO-2-CE), released under
+**CC0 1.0** (public domain; no credit required, given anyway). Changes: a soft and a loud layer where the
+library has both, shortened with a fade, levelled, encoded as mono MP3.
+
+---
+
+# Bassoon: VSCO 2 Community Edition
+
+The bassoon samples (bassoon/) are a bassoon's held notes from the **Versilian Community Sample Library 2,
+Community Edition** by **Versilian Studios** (https://github.com/sgossner/VSCO-2-CE), released under
+**CC0 1.0** (public domain; no credit required, given anyway). Changes: a soft and a loud layer where the
+library has both, shortened with a fade, levelled, encoded as mono MP3.
+
+---
+
+# Flute: VSCO 2 Community Edition
+
+The flute samples (flute/) are a flute's held notes without vibrato from the **Versilian Community Sample Library 2,
+Community Edition** by **Versilian Studios** (https://github.com/sgossner/VSCO-2-CE), released under
+**CC0 1.0** (public domain; no credit required, given anyway). Changes: a soft and a loud layer where the
+library has both, shortened with a fade, levelled, encoded as mono MP3.
+
+---
+
+# Oboe: VSCO 2 Community Edition
+
+The oboe samples (oboe/) are an oboe's held notes from the **Versilian Community Sample Library 2,
+Community Edition** by **Versilian Studios** (https://github.com/sgossner/VSCO-2-CE), released under
+**CC0 1.0** (public domain; no credit required, given anyway). Changes: a soft and a loud layer where the
+library has both, shortened with a fade, levelled, encoded as mono MP3.
+
+---
+
+# Piccolo: VSCO 2 Community Edition
+
+The piccolo samples (piccolo/) are a piccolo's held notes (one loudness) from the **Versilian Community Sample Library 2,
+Community Edition** by **Versilian Studios** (https://github.com/sgossner/VSCO-2-CE), released under
+**CC0 1.0** (public domain; no credit required, given anyway). Changes: a soft and a loud layer where the
+library has both, shortened with a fade, levelled, encoded as mono MP3.
