@@ -19,7 +19,6 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **Who is on what** (one line each; add yours before you start, remove it when you stop). All paused on 19 Dec,
   about 22:20 local, when Bryan switched Claude accounts. State and order are in
   [Pick up here](#pick-up-here-19-december-2026-2220-local).
-  - iOS build 42 for TestFlight (Claude Opus, 21 Dec, `claude/great-lichterman-0751fb`): Score Player phone fixes; upload only, no App Review.
   - Orchestrator (Claude Opus, main chat, 20 Dec): everything finished is live (`62f462fd`). The Song Studio stems stack was merged by the Song Studio session (`0f163762`) and is live on `7145e705`.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
@@ -101,6 +100,14 @@ item 1 is live.
   Timing Trainer and Groove Pads still mention Space on phones. Rhythm Reading and Trade Fours open on tap.
 
 ## Latest
+
+### 21 December 2026 — iOS 1.0.2 (42) in TestFlight: Score Player phone fixes (Claude Opus, side session)
+
+Uploaded 19:40 UTC from `12d698d4` (bundle and archive), live markers past the Score Player fix `f4726369`:
+no stray lines with one stave, the playing notes coloured, the highlight on every note; plus everything live
+up to 21 Dec. Not submitted for App Review (1.0.2 (38) is in review). [Log](docs/log/2026-12-21-ios-build-42.md).
+
+**Next step:** once Apple finishes processing (10–30 minutes), Bryan checks Score Player on his phone.
 
 ### 21 December 2026 — Chord Play-Along: Next chord, extension buttons, Random progressions (Claude Opus)
 
