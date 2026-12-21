@@ -243,7 +243,9 @@ export class DirectoryStore implements FileStore {
       const spare = `.rename-${Date.now()}`;
       await this.#write(to, toPath, spare, blob);
       await from.removeEntry(file.name);
-      const done = await this.#write(to, toPath, name, blob);
+      // From the spare: `blob` read the file just deleted, and Chrome won't read it now.
+      const copy = await (await to.getFileHandle(spare)).getFile();
+      const done = await this.#write(to, toPath, name, copy);
       await to.removeEntry(spare);
       return done;
     }

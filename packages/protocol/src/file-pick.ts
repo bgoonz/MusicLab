@@ -141,19 +141,27 @@ export function acceptsFile(
   });
 }
 
+/** The extensions known to go by a media type: "image/jpeg" → [".jpg", ".jpeg"]. */
+function extensionsOf(type: string): string[] {
+  return Object.entries(TYPES)
+    .filter(([, types]) => types.includes(type))
+    .map(([ext]) => `.${ext}`);
+}
+
 /**
  * The kinds of file an `accept` names, for the chooser to say what the tool opens: ".musicxml, .mxl,
- * audio files". Empty when it takes anything.
+ * audio files". A media type is named by its extensions ("image/png" → ".png"), one the app doesn't know
+ * not at all. Empty when it takes anything, or names nothing the app knows.
  */
 export function acceptWords(accept: string): string[] {
   const words: string[] = [];
   for (const part of acceptParts(accept)) {
-    const word = part.endsWith("/*")
-      ? `${part.slice(0, -2)} files`
+    const found = part.endsWith("/*")
+      ? [`${part.slice(0, -2)} files`]
       : part.startsWith(".")
-        ? part
-        : null;
-    if (word && !words.includes(word)) words.push(word);
+        ? [part]
+        : extensionsOf(part);
+    for (const word of found) if (!words.includes(word)) words.push(word);
   }
   return words;
 }

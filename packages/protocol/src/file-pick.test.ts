@@ -132,6 +132,18 @@ describe("the parts of an accept", () => {
     expect(acceptWords("")).toEqual([]);
   });
 
+  it("names a media type by its extensions", () => {
+    expect(acceptWords("image/jpeg,image/png,image/webp,image/gif")).toEqual([
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".webp",
+      ".gif",
+    ]);
+    expect(acceptWords(".json,application/json")).toEqual([".json"]);
+    expect(acceptWords("application/x-unknown")).toEqual([]);
+  });
+
   it("knows a .webm may be sound or video", () => {
     expect(fileTypes("Take.webm")).toEqual(["audio/webm", "video/webm"]);
     expect(fileTypes("Take.webm", "audio/webm;codecs=opus")).toEqual([
