@@ -16,12 +16,11 @@
   mix-blend-mode: screen;
 }
 
-/* The band is the middle of a layer three times the page's size. Moving the layer by a third of
-   itself (one page) each way carries the band from beyond one corner to beyond the other; only
-   the transform changes, so nothing is repainted on the way. */
+/* The band is the middle of a gradient three times the page's size; sliding the gradient's position
+   carries it from beyond one corner to beyond the other. */
 .band {
   position: absolute;
-  inset: -100%;
+  inset: 0;
   background-image: linear-gradient(
     135deg,
     transparent 45%,
@@ -30,14 +29,15 @@
     var(--shimmer-edge) 52%,
     transparent 55%
   );
-  transform: translate(-33.34%, -33.34%);
+  background-size: 300% 300%;
+  background-repeat: no-repeat;
+  background-position: 100% 100%;
   animation: sweep 1.8s ease-in-out forwards;
-  will-change: transform;
 }
 
 @keyframes sweep {
   to {
-    transform: translate(33.34%, 33.34%);
+    background-position: 0% 0%;
   }
 }
 
@@ -46,4 +46,12 @@
   .shimmer {
     display: none;
   }
+}
+
+/* Never on a page that holds a frame (a tool, a video, a score). While the band animated, Chromium sent
+   clicks and keys meant for the tool's cross-site frame to the app's page instead, so the tool never
+   heard them: three browser specs caught it on 21 December 2026 (a transform and a background-position
+   animation both did it, above or below the frame, overlapping it or not). */
+:global(body:has(iframe)) .shimmer {
+  display: none;
 }

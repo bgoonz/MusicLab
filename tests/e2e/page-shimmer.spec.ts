@@ -36,3 +36,11 @@ test("reduced motion shows no shimmer", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByTestId("page-shimmer")).toBeHidden();
 });
+
+test("no shimmer on a page with a tool: its animation made Chromium misroute clicks meant for the tool", async ({
+  page,
+}) => {
+  await page.goto("/practice/online-metronome");
+  await expect(page.locator('iframe[data-testid="tool-iframe"]')).toBeAttached();
+  await expect(page.getByTestId("page-shimmer")).toBeHidden();
+});
