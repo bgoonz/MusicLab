@@ -98,6 +98,13 @@ item 1 is live.
 
 ## Latest
 
+### 20 December 2026 — About page wider on desktop (Claude Opus, side session)
+Bryan found /about a squeezed 540px column on a wide screen. From 861px up it is now 1120px wide (still
+`page narrow` on a phone): hero text beside a bigger drawing (up to 400px), the three buttons in one row at
+1440 (two plus one at 1024), the six tool cards in two rows of three, running text capped at 72ch. CSS only,
+in `apps/web/src/app/AboutPage.module.css`; checked headless at 1440, 1024 and 375 (375 unchanged). Landed with
+the app part. Nothing left.
+
 ### 21 December 2026 UTC — Agensi developer skills (Codex)
 
 - `codex/agensi-docs` adds three [standalone uploads](docs/agensi/README.md) for people building music
