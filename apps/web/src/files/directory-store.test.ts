@@ -39,6 +39,17 @@ describe.each([
     expect(await (await store.read(first)).text()).toBe("one");
   });
 
+  it("makes an empty folder, and making it again is fine", async () => {
+    const { store } = setUp();
+    await store.makeFolder(["Gigs", "Spring"]);
+    await store.makeFolder(["Gigs", "Spring"]);
+    expect(
+      (await store.list([])).map((entry) => `${entry.kind}:${entry.name}`),
+    ).toEqual(["folder:Gigs"]);
+    expect(await store.all()).toEqual([]);
+    await expect(store.makeFolder(["Gigs", ".."])).rejects.toThrow(NameError);
+  });
+
   it("two saves at once of the same name both keep their file", async () => {
     const { root, store } = setUp();
     await Promise.all([

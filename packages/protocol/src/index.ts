@@ -25,3 +25,4 @@ export * from "./memory";
 export * from "./secrets";
 export * from "./open-link";
 export * from "./tool-swipe";
+export * from "./file-pick";

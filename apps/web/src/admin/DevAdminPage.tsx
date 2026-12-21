@@ -9,14 +9,11 @@ import {
 } from "./AdminAccount";
 import { HomeView } from "./AdminHome";
 import { MoneyView, type AdminMoney } from "./AdminMoney";
+import { AdminNav, AdminShortcuts } from "./AdminNav";
+import { Services } from "./ServicesSection";
 import { SetupView } from "./SetupStatus";
 import type { AdminLogEntry } from "./audit-log";
-import {
-  attentionItems,
-  GROUPS,
-  type AdminOverview,
-  type GroupId,
-} from "./home";
+import { attentionItems, type AdminOverview, type GroupId } from "./home";
 import { AdminDocs } from "./AdminDocs";
 import { linkTargets, type DocEntry, type DocsSource } from "./docs";
 import styles from "./AdminPage.module.css";
@@ -320,23 +317,10 @@ export default function DevAdminPage() {
       <PageHeader
         size="small"
         title="Admin (made-up data)"
+        actions={group === "home" && <AdminShortcuts />}
         lede="Development only: the admin Home, Money, an account page and Setup with fixtures. Nothing is read or saved."
       />
-      <nav className={c("admin-groups")} aria-label="Admin sections">
-        {GROUPS.map((g) => (
-          <a
-            key={g.id}
-            href={`#${g.id}`}
-            aria-current={g.id === group ? "page" : undefined}
-            onClick={(event) => {
-              event.preventDefault();
-              setGroup(g.id);
-            }}
-          >
-            {g.label}
-          </a>
-        ))}
-      </nav>
+      <AdminNav group={group} preview={setGroup} />
       {group === "home" && (
         <HomeView
           items={items}
@@ -368,6 +352,7 @@ export default function DevAdminPage() {
       )}
       {group === "system" && (
         <>
+          <Services preview={{ stems: { perDay: 5 }, notes: { perDay: 15 } }} />
           <SetupView
             overview={overview}
             checks={{ topup: { at: NOW - 4 * D, by: "admin@example.com" } }}

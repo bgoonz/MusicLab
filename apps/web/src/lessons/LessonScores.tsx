@@ -10,6 +10,11 @@ import {
 import { ScoreFrame } from "./ScoreFrame";
 import { Button, Notice, Section } from "../ui";
 import styles from "./LessonPage.module.css";
+import { FromMyFiles } from "../files/pick";
+
+/** The scores a lesson takes: MusicXML. */
+const LESSON_SCORE_ACCEPT =
+  ".musicxml,.xml,.mxl,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml";
 
 /** Scores (MusicXML) attached to a lesson, shown whole. Kept on this device. */
 export function LessonScores({
@@ -95,8 +100,15 @@ export function LessonScores({
             type="file"
             hidden
             data-testid="score-file"
-            accept=".musicxml,.xml,.mxl,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml"
+            accept={LESSON_SCORE_ACCEPT}
             onChange={(event) => void add(event.target.files?.[0])}
+          />
+          <FromMyFiles
+            accept={LESSON_SCORE_ACCEPT}
+            testId="score-from-my-files"
+            size="md"
+            disabled={busy || full}
+            onFile={(file) => void add(file)}
           />
         </>
       }
