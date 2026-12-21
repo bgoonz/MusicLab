@@ -33,6 +33,7 @@ with a line saying how it ended.
 - [Song Studio transcription for practice](plans/song-studio-transcription.md)
 - [Practice improvements for returning musicians](plans/practice-improvements.md)
 - [My files: every save in one organized folder](plans/my-files.md)
+- [My files sync through the musician's Google Drive or Dropbox](plans/my-files-sync.md)
 - [AI search discoverability](plans/ai-search-discoverability.md)
 - [Latency and accuracy](plans/latency-and-accuracy.md)
 - [Looper: a loop that comes round perfectly](plans/looper-seamless.md)
