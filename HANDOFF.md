@@ -55,6 +55,7 @@ item 1 is live.
 
 ## Recent
 
+- 20 Dec — About page wider on desktop: from 861px up /about is 1120px wide (hero beside a bigger drawing, cards in rows of three), CSS only in global.css (`.about-wide`), landed with the app part. Nothing left.
 - 20 Dec — Song Studio: separate first, then notes? Measured on the eight band songs (bass and drums out is best; keys F1 0.63 → 0.80); Bryan decides whether to build it, after BS-RoFormer goes live. See tests/bench/band/README.md.
 - 21 Dec — Admin directory and navigation live on app `d58ae3d7` (merged `49352163`). Next signed-in check is the workspace in Modal → Usage and billing. Details in `d865cd55`.
 
@@ -99,15 +100,31 @@ item 1 is live.
 
 ## Latest
 
-### 20 December 2026 — About page wider on desktop (Claude Opus, side session)
-Bryan found /about a squeezed 540px column on a wide screen. From 861px up it is now 1120px wide (still
-`page narrow` on a phone): hero text beside a bigger drawing (up to 400px), the three buttons in one row at
-1440 (two plus one at 1024), the six tool cards in two rows of three, running text capped at 72ch. CSS only,
-in global.css (`.about-wide`, so it is there at first paint), with the drawing setting the header's height so the
-late font swap moves nothing (layout-shift test); checked headless at 1440, 1024 and 375 (375 unchanged). Landed with
-the app part. Nothing left.
+### 21 December 2026 — Chord Play-Along: Next chord, extension buttons, Random progressions (Claude Opus)
 
-### 20 December 2026 — Song Studio: separate first, then write the notes? Measured (Claude Opus, main chat)
+Bryan's notes from a voice call, all done on `claude/chord-playalong-picker` (template version 13), app only:
+
+- **Picker:** a note adds a chord and the picker keeps shaping it (another note changes its root) until
+  **Next chord**; a chord pressed in the chart ends with **Done**. While a chord is shaped, Remove and Next
+  chord take Clear and Type's place in the head row, so the tool still fits one phone screen (phone-fit).
+  Before, notes pressed in a row added a chord each; now it's note, Next chord, note.
+- **Extensions** are a row of buttons named as the chords they make (Dm, Dm6, Dm7 …), one row that scrolls
+  sideways so the height never changes; the bass note menu sits at its end. On a phone the head shows only
+  the chord's name (`.what` hidden).
+- **Ready-made** shows the one playing ("Your own chords" once edited, no "Choose…"); order Ready-made,
+  Show, Band, with Band beside Show on a phone (the shared odd-last-field stretch is overridden).
+- **Random progressions** (Settings › Each time through, `switch` + `switchEvery` 2/4/8): the written
+  progression, then a new one every N times through, same bars and chord rate, made by
+  `lab.randomizer.progression` in the same key or a close one (relative, 4th or 5th up), sevenths when the
+  written one mostly has them. Versions are keyed "progression:semitones" (`chartFor`, `versionAt`), so it
+  works with Change key and Loop bars. Unit tests cut `progression-switch` out of the template.
+
+Checks and the 155 browser tests this change reaches passed on the branch; landing as "Chord Play-Along:
+Next chord, extension buttons, Ready-made shows its pick, Random progressions" (app).
+
+**Next step:** Bryan tries it on his phone. Not done: the AI builder's one-tool copy
+(`packages/generator/examples/chord-play-along.html`) is still the old picker, as before.
+
 ### 21 December 2026 — `land` rides a merge train and resolves HANDOFF.md and rollback-row conflicts (Claude Opus)
 
 Five app releases one after another took about 2.5 hours on 20–21 Dec (each `checks -- release` 1,100–2,200 s),
