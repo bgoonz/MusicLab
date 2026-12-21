@@ -46,6 +46,7 @@ updated stays updated after a rollback, and that's harmless.
 
 | When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
 |---|---|---|---|---|---|
+| 21 Dec 02:30 UTC | Clean electric guitar back to MS Basic; /files and /tools return 200; land deploys from pl-release-main; notes-only landings skip the full suite | sandbox, app | `fe708f48` + this row | sandbox `a6219ac0`, app `d58ae3d7` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
 | 21 Dec 01:18 UTC | Notes service: a separated song written part by part (`takes`, a channel per part) | Modal `practice-lab-notes` | `64e6308b` + this row | `~/.local/bin/modal deploy services/transcription/app.py` from a checkout of `de7eb934` | Either order with the app: a service from before takes mixes the channels back into the song, and an app from before sends no takes. No data, no Worker change. |
 | 21 Dec 00:27 UTC | Admin: searchable dashboards including Modal, section shortcuts and direct links from alerts | app | `49352163` + this row | app `a6219ac0` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
 | 21 Dec 00:17 UTC | My files: add files, open from and save to My files in every tool, only matching file types | sandbox, worker, app | `357a8d6e` + this row | sandbox `7145e705`, worker `7145e705`, app `deced19a` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |

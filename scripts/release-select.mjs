@@ -72,13 +72,19 @@ const SOURCE = /\.(ts|tsx|mts|mjs|js|jsx|css)$/;
 /** Text files in packages/ that app code reads with `?raw` or a glob: graph nodes, never scanned. */
 const PACKAGE_TEXT = /^packages\/.+\.(md|html|json)$/;
 /** Where the graph's files come from. */
-export const SOURCE_ROOTS = ["apps/web/src", "apps/sandbox/src", "packages", "templates"];
+export const SOURCE_ROOTS = [
+  "apps/web/src",
+  "apps/sandbox/src",
+  "packages",
+  "templates",
+];
 /** The sandbox's entries: every tool runs in it, so whatever they can load reaches every tool. */
 export const SANDBOX_ENTRY = /^apps\/sandbox\/src\/[^/]+\.ts$/;
 const STATIC_IMPORT =
   /\b(?:import|export)\s+(type\s+)?(?:[^"';]*?\sfrom\s*)?["']([^"'\n]+)["']/g;
 const DYNAMIC_IMPORT = /\bimport\(\s*["']([^"'\n]+)["']\s*\)/g;
-const GLOB_IMPORT = /\bimport\.meta\.glob(?:<[^>]*>)?\(\s*(\[[^\]]*\]|["'][^"'\n]+["'])/g;
+const GLOB_IMPORT =
+  /\bimport\.meta\.glob(?:<[^>]*>)?\(\s*(\[[^\]]*\]|["'][^"'\n]+["'])/g;
 const EXTENSIONS = ["", ".ts", ".tsx", ".mts", ".mjs", ".js", ".jsx"];
 
 /** Where a relative import in `from` lands among `sources`, or null (packages, assets, unknown). */
@@ -88,7 +94,8 @@ function resolveImport(
   /** @type {string} */ spec,
   /** @type {Map<string, string>} */ packages = new Map(),
 ) {
-  if (spec.startsWith("@practice-lab/")) return packages.get(spec.replace(/\?.*$/, "")) ?? null;
+  if (spec.startsWith("@practice-lab/"))
+    return packages.get(spec.replace(/\?.*$/, "")) ?? null;
   if (!spec.startsWith(".")) return null;
   const base = normalize(join(dirname(from), spec.replace(/\?.*$/, "")));
   for (const ext of EXTENSIONS) if (sources.has(base + ext)) return base + ext;
@@ -109,11 +116,20 @@ export function packageExports(sources) {
     if (!m?.[1]) continue;
     try {
       const pkg = JSON.parse(text);
-      const exports = typeof pkg.exports === "string" ? { ".": pkg.exports } : (pkg.exports ?? {});
+      const exports =
+        typeof pkg.exports === "string"
+          ? { ".": pkg.exports }
+          : (pkg.exports ?? {});
       for (const [sub, target] of Object.entries(exports)) {
-        const path = typeof target === "string" ? target : target?.import ?? target?.default;
+        const path =
+          typeof target === "string"
+            ? target
+            : (target?.import ?? target?.default);
         if (typeof path !== "string") continue;
-        out.set(sub === "." ? pkg.name : `${pkg.name}/${sub.replace(/^\.\//, "")}`, normalize(join(m[1], path)));
+        out.set(
+          sub === "." ? pkg.name : `${pkg.name}/${sub.replace(/^\.\//, "")}`,
+          normalize(join(m[1], path)),
+        );
       }
     } catch {
       /* A broken package.json is a foundation change anyway. */
@@ -174,7 +190,8 @@ export function importGraph(sources) {
         const pattern = normalize(join(dirname(file), g.slice(1, -1)));
         if (!pattern.startsWith("packages/")) continue;
         const re = globRegex(pattern);
-        for (const to of sources.keys()) if (re.test(to)) link(importers, to, file);
+        for (const to of sources.keys())
+          if (re.test(to)) link(importers, to, file);
       }
   }
   return { static: statics, importers, all: invert(importers) };
@@ -357,16 +374,19 @@ export function planBrowser(input) {
   }
   const short = baseline.commit.slice(0, 8);
   const hours = (now.getTime() - Date.parse(baseline.at)) / 3_600_000;
+  // How stale the last full pass is matters only for a change a browser spec reaches (below).
+  /** @type {string[]} */
+  const stale = [];
   if (!(hours <= limits.hours))
-    reasons.push(
+    stale.push(
       `the last full pass (${short}) is ${Math.round(hours)} hours old (limit ${limits.hours})`,
     );
   if (baseline.commits > limits.commits)
-    reasons.push(
+    stale.push(
       `the last full pass (${short}) is ${baseline.commits} commits back (limit ${limits.commits})`,
     );
   if (baseline.affected >= limits.affected)
-    reasons.push(
+    stale.push(
       `${baseline.affected} affected releases have passed since the last full pass (${short}); every ${limits.affected + 1}th is full`,
     );
   if (baseline.key !== key)
@@ -390,7 +410,8 @@ export function planBrowser(input) {
     if (UNREACHED.some((re) => re.test(file))) continue;
     // Unit tests reach no browser spec; a deleted spec has nothing left to run.
     if (/\.test\.[a-z]+$/.test(file)) continue;
-    if (/^tests\/e2e\/[^/]+\.spec\.ts$/.test(file) && !specs.has(file)) continue;
+    if (/^tests\/e2e\/[^/]+\.spec\.ts$/.test(file) && !specs.has(file))
+      continue;
     if (specs.has(file)) rest.push(file);
     else if (FOUNDATIONS.some((re) => re.test(file))) foundations.push(file);
     else if (sandbox.has(file)) everyTool.push(file);
@@ -430,7 +451,8 @@ export function planBrowser(input) {
       // Nothing a browser spec reaches (notes, unit tests, scripts), or nothing that names it. A package
       // file is never just a note unless it's Markdown nothing reads (a deleted module counts too).
       if (
-        (file.startsWith("packages/") && (sources.has(file) || !/\.md$/.test(file))) ||
+        (file.startsWith("packages/") &&
+          (sources.has(file) || !/\.md$/.test(file))) ||
         specsFor([file], new Map()).unmatched.length
       )
         unmatched.push(file);
@@ -444,10 +466,16 @@ export function planBrowser(input) {
       `shared foundations changed: ${few([...foundations, ...broad])}`,
     );
   if (everyTool.length)
-    reasons.push(`code the sandbox loads for every tool changed: ${few(everyTool)}`);
+    reasons.push(
+      `code the sandbox loads for every tool changed: ${few(everyTool)}`,
+    );
   if (everyPage.length)
     reasons.push(`code every page loads at startup changed: ${few(everyPage)}`);
   if (unmatched.length) reasons.push(`no spec reaches: ${few(unmatched)}`);
+  // Notes, scripts and unit tests alone reach no browser spec: a stale full pass is no reason to run the
+  // whole suite for them (21 Dec: a docs-only landing ran 37 minutes). The next change that reaches a spec
+  // runs it.
+  if (chosen.size > 0 || reasons.length) reasons.push(...stale);
   return {
     mode: reasons.length ? "full" : "affected",
     reasons,
@@ -472,7 +500,8 @@ export function readSources(root) {
 
 /** A file the import graph holds: source code (not unit tests) and the package text app code reads. */
 export const isGraphFile = (/** @type {string} */ file) =>
-  (SOURCE.test(file) || PACKAGE_TEXT.test(file)) && !/\.test\.[a-z]+$/.test(file);
+  (SOURCE.test(file) || PACKAGE_TEXT.test(file)) &&
+  !/\.test\.[a-z]+$/.test(file);
 
 /** Every tests/e2e spec and its text. @param {string} root */
 export function readSpecs(root) {
@@ -499,11 +528,17 @@ export function findBaseline(root, dir, head, base) {
   }
   const passes = new Map();
   const affected = new Set();
+  /** Affected passes that ran at least one spec: only these count towards the next full run. */
+  const counted = new Set();
   for (const commit of folders) {
     const results = readResults(dir, commit);
     if (results["browser-full"]?.ok === true)
       passes.set(commit, results["browser-full"]);
-    if (results["browser-affected"]?.ok === true) affected.add(commit);
+    const a = results["browser-affected"];
+    if (a?.ok === true) {
+      affected.add(commit);
+      if (!Array.isArray(a.specs) || a.specs.length > 0) counted.add(commit);
+    }
   }
   /** @param {string} commit */
   const since = (commit) =>
@@ -524,7 +559,7 @@ export function findBaseline(root, dir, head, base) {
       at: pass?.at ?? git(root, ["log", "-1", "--format=%cI", commit]),
       key: pass?.key,
       commits: after.length,
-      affected: after.filter((c) => affected.has(c)).length,
+      affected: after.filter((c) => counted.has(c)).length,
     };
   }
   /** @param {string} a @param {string} b */
@@ -547,7 +582,7 @@ export function findBaseline(root, dir, head, base) {
         at: pass.at,
         key: pass.key,
         commits: after.length,
-        affected: after.filter((c) => affected.has(c)).length,
+        affected: after.filter((c) => counted.has(c)).length,
       };
   }
   if (!best) return null;
@@ -558,7 +593,12 @@ export function findBaseline(root, dir, head, base) {
   for (const commit of affected) {
     if (commit === head) continue;
     const pass = readResults(dir, commit)["browser-affected"];
-    if (pass?.key !== full.key || !isAncestor(full.commit, commit) || !isAncestor(commit, head)) continue;
+    if (
+      pass?.key !== full.key ||
+      !isAncestor(full.commit, commit) ||
+      !isAncestor(commit, head)
+    )
+      continue;
     const distance = since(commit).length;
     if (distance < fromDistance) {
       from = commit;
