@@ -56,7 +56,6 @@ item 1 is live.
 ## Recent
 
 - 20 Dec — Song Studio bench, separate first then write the notes (landed `e4739c5a`, no product change): best is taking out only bass and drums (mix note F1 0.73 → 0.85), with a clean-up for zero-length bass notes (`score_clean.py`); [results](tests/bench/band/README.md#separated-first-then-each-part-named-20-december-bryans-question). Next: Bryan decides whether to build it, after BS-RoFormer separation is live.
-- 21 Dec — Agensi developer skills (Codex, `codex/agensi-docs`, landed `66cc9497`): three free developer skills submitted for review ([uploads](docs/agensi/README.md)); no app change. Next: check Creator Studio after moderation.
 - 21 Dec — Admin directory and navigation live on app `d58ae3d7` (merged `49352163`). Next signed-in check is the workspace in Modal → Usage and billing. Details in `d865cd55`.
 
 - 21 Dec — My files as the hub, the matching-file chooser and `lab.files` (`357a8d6e`). Desktop folder and Safari checks in `a6219ac0`.
