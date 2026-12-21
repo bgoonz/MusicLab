@@ -438,6 +438,120 @@ export function AboutPage() {
             </a>
             ).
           </li>
+          <li data-testid="credit-jrhodes3d">
+            Rhodes electric piano, to choose under Settings: Samples from
+            jRhodes3d by Jeff Learman,{" "}
+            <a
+              href="https://github.com/sfzinstruments/jlearman.jRhodes3d"
+              target="_blank"
+              rel="noreferrer"
+            >
+              https://github.com/sfzinstruments/jlearman.jRhodes3d
+            </a>{" "}
+            (
+            <a
+              href="https://creativecommons.org/licenses/by/4.0/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              CC BY 4.0
+            </a>
+            )
+          </li>
+          <li data-testid="credit-wurlitzer">
+            Wurlitzer electric piano, to choose under Settings:{" "}
+            <a
+              href="https://github.com/sfzinstruments/GregSullivan.E-Pianos"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Wurlitzer EP200, CP80 and Pianet T samples
+            </a>{" "}
+            by Greg Sullivan (sullivang.net),{" "}
+            <a
+              href="https://creativecommons.org/licenses/by/3.0/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              CC BY 3.0
+            </a>
+          </li>
+          <li>
+            More sounds to choose under Settings: alto sax from{" "}
+            <a
+              href="https://github.com/sfzinstruments/karoryfer.weresax"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Weresax
+            </a>
+            , baritone sax from{" "}
+            <a
+              href="https://github.com/sfzinstruments/karoryfer.bear-sax"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Bear Sax
+            </a>
+            , clean guitar from{" "}
+            <a
+              href="https://github.com/sfzinstruments/karoryfer.emilyguitar"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Emilyguitar
+            </a>{" "}
+            and jazz guitar from{" "}
+            <a
+              href="https://github.com/sfzinstruments/karoryfer.shinyguitar"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Shinyguitar
+            </a>
+            , all by Karoryfer Samples; tenor sax, saxello, pipe organ (Simon
+            Dalzell), vibraphone and marimba from the{" "}
+            <a
+              href="https://github.com/sgossner/VCSL"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Versilian Community Sample Library
+            </a>{" "}
+            by Versilian Studios; a jazz-tone clean guitar (
+            <a
+              href="https://freepats.zenvoid.org/ElectricGuitar/clean-electric-guitar.html"
+              target="_blank"
+              rel="noreferrer"
+            >
+              FSBS Clean #2
+            </a>
+            ) and drawbar, percussive and rock organs (
+            <a
+              href="https://freepats.zenvoid.org/Organ/electric-organ.html"
+              target="_blank"
+              rel="noreferrer"
+            >
+              organ emulations
+            </a>
+            ) from FreePats; a guitar-banjo from{" "}
+            <a
+              href="https://github.com/sfzinstruments/ganjo"
+              target="_blank"
+              rel="noreferrer"
+            >
+              ganjo
+            </a>{" "}
+            by itsclipping. All are public domain (
+            <a
+              href="https://creativecommons.org/publicdomain/zero/1.0/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              CC0
+            </a>
+            ).
+          </li>
           <li>
             Other instruments and percussion, and the MuseScore Basic sounds to
             choose under Settings: MuseScore's MS Basic SoundFont, from FluidR3
