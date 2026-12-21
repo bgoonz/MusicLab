@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { createTheory } from "../packages/sdk/src/theory";
 import { parseChart } from "../packages/sdk/src/charts";
 import { guitar, keyboardVoicings } from "../packages/sdk/src/voicings";
+import { createRandom, mulberry32 } from "../packages/sdk/src/random";
+import { randomizer } from "../packages/sdk/src/randomizer";
 
 /**
  * The Chord Voicing Lab's shape in words: spellShape (cut out of the template and run with the SDK's
@@ -192,5 +194,104 @@ describe("Chord Play-Along: the chord picker", () => {
     expect(picker.withChange(chart, at(chart, 1), "E7")).toBe(
       "[A] |: Dm7 | E7 C :| [B] 3/4 F | % |",
     );
+  });
+});
+
+/** Random progressions: the next progression, cut out between its marks and run with the SDK's theory and randomizer. */
+type Key = { tonic: string; mode: "major" | "minor" };
+type Made = { key: Key; symbols: string[]; text: string };
+const switcher = new Function(
+  "lab",
+  `${/const KEY_TONICS = [^;]*;/.exec(source)![0]}
+  ${cut("function chartKey(")}
+  ${source.split("/* progression-switch:start */")[1]!.split("/* progression-switch:end */")[0]}
+  return { progressionKey, newProgression };`,
+)({ theory: createTheory(), randomizer }) as {
+  progressionKey: (symbols: string[]) => Key;
+  newProgression: (
+    before: Made,
+    bars: number,
+    per: number,
+    sevenths: boolean,
+    rng: ReturnType<typeof createRandom>,
+  ) => Made;
+};
+
+describe("Chord Play-Along: random progressions", () => {
+  const theory = createTheory();
+  const written = (text: string): Made => {
+    const symbols = text.split(" ");
+    return { key: switcher.progressionKey(symbols), symbols, text };
+  };
+  /** Semitones from one tonic up to another. */
+  const up = (a: Key, b: Key) =>
+    (theory.Note.chroma(b.tonic)! - theory.Note.chroma(a.tonic)! + 12) % 12;
+
+  it("finds the written progression's key", () => {
+    expect(switcher.progressionKey(words("C G Am F"))).toEqual({
+      tonic: "C",
+      mode: "major",
+    });
+    expect(switcher.progressionKey(words("Am F C G"))).toEqual({
+      tonic: "A",
+      mode: "minor",
+    });
+    // No clear key: the first chord's.
+    expect(switcher.progressionKey(words("C#m F#"))).toEqual({
+      tonic: "C#",
+      mode: "minor",
+    });
+  });
+
+  it("moves only to the same key or a close one, and fills the same bars with chords the band can play", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const rng = createRandom(mulberry32(seed));
+      let before = written("C G Am F");
+      for (let run = 0; run < 6; run++) {
+        const next = switcher.newProgression(before, 4, 1, false, rng);
+        const step = up(before.key, next.key);
+        const close =
+          next.key.mode === before.key.mode
+            ? [0, 5, 7].includes(step)
+            : step === (before.key.mode === "major" ? 9 : 3);
+        expect(
+          close,
+          `${before.key.tonic} ${before.key.mode} → ${next.key.tonic} ${next.key.mode}`,
+        ).toBe(true);
+        const bars = parseChart(next.text).bars;
+        expect(bars).toHaveLength(4);
+        for (const symbol of next.symbols)
+          expect(theory.Chord.get(symbol).empty, symbol).toBe(false);
+        before = next;
+      }
+    }
+  });
+
+  it("changes chord as often as the written one, keeps sevenths, and repeats a short progression through a long one", () => {
+    const rng = createRandom(mulberry32(7));
+    const two = switcher.newProgression(written("C G"), 4, 2, false, rng);
+    const bars = two.text.split(" | ");
+    expect(bars).toHaveLength(4);
+    expect(bars[0]).toBe(bars[1]);
+    expect(bars[2]).toBe(bars[3]);
+    const jazz = switcher.newProgression(
+      written("Dm7 G7 Cmaj7 Cmaj7"),
+      4,
+      1,
+      true,
+      rng,
+    );
+    for (const symbol of jazz.symbols) expect(symbol).toMatch(/7|9|11|13|6/);
+    const long = switcher.newProgression(
+      written("C G Am F"),
+      32,
+      1,
+      false,
+      rng,
+    );
+    expect(long.symbols).toHaveLength(16);
+    const longBars = long.text.split(" | ");
+    expect(longBars).toHaveLength(32);
+    expect(longBars.slice(16)).toEqual(longBars.slice(0, 16));
   });
 });

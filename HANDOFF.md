@@ -55,6 +55,7 @@ item 1 is live.
 
 ## Recent
 
+- 21 Dec — Admin dashboard directory and navigation (Codex), live on app `d58ae3d7`, landed as `49352163`. Next: check the workspace in Modal → Usage and billing on a signed-in Admin → System visit. Detail in `d865cd55`.
 - 21 Dec — My files as the hub, the matching-file chooser and `lab.files` (`357a8d6e`). Desktop folder and Safari checks in `a6219ac0`.
 
 - 20 Dec — Subtle page glow (`PageHeader glow=…`, `.page-glow` in `global.css`) on the main pages, live (app, `a737e870`). Next: a real-iPhone look in dark mode. Detail in the commit before `a737e870`.
@@ -96,23 +97,27 @@ item 1 is live.
 
 ## Latest
 
-### 21 December 2026 UTC — Admin dashboard directory and navigation (Codex)
+### 21 December 2026 — Chord Play-Along: Next chord, extension buttons, Random progressions (Claude Opus)
 
-- `codex/admin-refresh`, app only. System opens on 25 dashboards, with Modal apps and usage first.
-  Search by provider, task or app name. The full services grid is folded underneath. The Worker offer
-  shows Song Studio daily account limits. Remaining budget and GPU health stay in Modal. The Google Ads
-  snapshot reflects the recorded December 10 pause.
-- Home has shortcuts to account search, dashboards and Ask AI. Alerts and the sticky Jump menu link
-  to sections, including individual payment tables. Old section links still work. No access or billing
-  changes. E14's separate policy questions are untouched.
-- Branch checks and 135 affected browser tests passed. Sign-in stays at the providers. No private
-  consoles were opened. For the next integration, update `apps/web/src/admin/services.ts` as described
-  in [Integrated services](docs/code-architecture/13-integrated-services.md).
+Bryan's notes from a voice call, all done on `claude/chord-playalong-picker` (template version 13), app only:
 
-**Live** on app `d58ae3d7`, landed as `49352163`. Release checks passed (229 browser tests, 3 skipped).
-The first build stopped because the worktree lacked Firebase config. Copied the web config unread,
-then ran the app deploy again from the same commit. Verified the live bundle, including both Modal
-links, and the golden path passed 21/21. WebKit skips online video playback as usual.
+- **Picker:** a note adds a chord and the picker keeps shaping it (another note changes its root) until
+  **Next chord**; a chord pressed in the chart ends with **Done**. While a chord is shaped, Remove and Next
+  chord take Clear and Type's place in the head row, so the tool still fits one phone screen (phone-fit).
+  Before, notes pressed in a row added a chord each; now it's note, Next chord, note.
+- **Extensions** are a row of buttons named as the chords they make (Dm, Dm6, Dm7 …), one row that scrolls
+  sideways so the height never changes; the bass note menu sits at its end. On a phone the head shows only
+  the chord's name (`.what` hidden).
+- **Ready-made** shows the one playing ("Your own chords" once edited, no "Choose…"); order Ready-made,
+  Show, Band, with Band beside Show on a phone (the shared odd-last-field stretch is overridden).
+- **Random progressions** (Settings › Each time through, `switch` + `switchEvery` 2/4/8): the written
+  progression, then a new one every N times through, same bars and chord rate, made by
+  `lab.randomizer.progression` in the same key or a close one (relative, 4th or 5th up), sevenths when the
+  written one mostly has them. Versions are keyed "progression:semitones" (`chartFor`, `versionAt`), so it
+  works with Change key and Loop bars. Unit tests cut `progression-switch` out of the template.
 
-**Next step** on the next signed-in visit to Admin → System is to check the workspace shown in
-Modal → Usage and billing. No further code or deployment is pending for this refresh.
+Checks and the 155 browser tests this change reaches passed on the branch; landing as "Chord Play-Along:
+Next chord, extension buttons, Ready-made shows its pick, Random progressions" (app).
+
+**Next step:** Bryan tries it on his phone. Not done: the AI builder's one-tool copy
+(`packages/generator/examples/chord-play-along.html`) is still the old picker, as before.
