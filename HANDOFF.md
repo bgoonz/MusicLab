@@ -69,6 +69,12 @@ item 1 is live.
 - 21 Dec — Song Studio: a separated song's band written part by part (`takes=`, one ticket), landed (app); Modal notes service redeployed. Next: check a separated song writes its band part by part.
 - 21 Dec — `land` rides a merge train and merges HANDOFF.md and rollback-row conflicts itself (`scripts/land*.mjs`). Next: watch `land.jsonl` for the first `train` lines.
 - 20 Dec — Page shimmer (`app/PageShimmer.tsx`): a faint band every 5 minutes, none on a page with an iframe (Chromium misrouted clicks). Nothing left.
+- 21 Dec — Chord Play-Along picker (Next chord, extension buttons, Ready-made shows its pick, Random progressions), template v13, live (app). AI builder's one-tool copy still has the old picker. Detail in `8fdf6554`.
+- 20 Dec — My files: the account remembers the website's folder (`UserSettings.filesFolder`) and offers it again after a cache clear; app gaps (New folder, Add to calendar) listed in `4b626649`. Sync plan: [my-files-sync](docs/plans/my-files-sync.md).
+- 21 Dec — Song Studio separation is BS-RoFormer (Modal `practice-lab-stems` v8), Demucs gone; next is Bryan separating a real song signed in. Detail in `6bc8f406`.
+- 21 Dec — Song Studio: a separated song's band written part by part (`takes=`), landed (app), Modal notes redeployed. Detail in `f171c4d6`.
+- 21 Dec — `land` rides a merge train and resolves HANDOFF.md/rollback-row conflicts; watch `land.jsonl` for the first `train` lines. Detail in `64a859a3`.
+- 20 Dec — Page shimmer (`PageShimmer.tsx`), none on pages with a frame; live (app). Detail in `d783e721`.
 - 20 Dec — About page wider on desktop: from 861px up /about is 1120px wide (hero beside a bigger drawing, cards in rows of three), CSS only in global.css (`.about-wide`), landed with the app part. Nothing left.
 - 21 Dec — Agensi developer skills (Codex, `codex/agensi-docs`): three free developer skills submitted for review; next, check Creator Studio after moderation.
 - 20 Dec — Song Studio: separate first, then notes? Measured on the eight band songs (bass and drums out is best; keys F1 0.63 → 0.80); Bryan decides whether to build it, after BS-RoFormer goes live. See tests/bench/band/README.md.
@@ -107,10 +113,6 @@ item 1 is live.
 - 19 Dec: Song Studio release B live on `ef0219b3` (T3 Code): one chord namer for the SDK, one instrument written
   as held chords, Play plays the page. [Feature note](docs/features/song-studio.md),
   [note-model research](docs/proposals/note-models.md).
-- 19 Dec — Codex checked the live release `ebb83871` (startup priority for the tool, selected click samples,
-  one Library query: 705–857 ms sooner on a first visit). Next there: a smaller app shell for practice links.
-- 19 Dec — Cursor shipped the Polyrhythm Trainer microphone default on phones and fixed the Tuner hold test.
-  Timing Trainer and Groove Pads still mention Space on phones. Rhythm Reading and Trade Fours open on tap.
 
 ## Latest
 
@@ -277,3 +279,27 @@ that stop is now transparent. Nothing left.
 **Next step:** Bryan listens to the strings, horns and winds in any tool or band that plays them. For the Clean electric guitar, decide whether to search for another recorded set.
 **Next step:** none; landing as "My files: the chooser names media types, and a case-only rename keeps the
 file" (app).
+### 21 December 2026 — Phone and iOS app check of the last days' work; Chord Play-Along chart on phones (Claude Opus)
+
+Bryan asked for a check that the recent work is still viewable, usable and intuitive on phone-sized screens and in
+the iOS app. Branch `claude/mobile-ios-responsiveness-8eeeb2`.
+
+- **Checked on the live site** in muted headless WebKit at 375×667 and 390×844: Library, Your tools, My files,
+  About, Community, Templates, Pricing, Settings, /new, Chord Play-Along, Song Studio, Polyrhythm Trainer, Key
+  Signatures. No page or tool scrolls sideways; everything fits.
+- **Fixed, Chord Play-Along (template v14):** on a phone, a fifth chord (or any ready-made longer than four bars)
+  added a second row to the chart, so the tool grew 48px mid-use and the picker's bottom row went below a
+  393×659 iPhone screen. The phone chart is now one strip of four bars that slides sideways
+  (`grid-auto-flow: column`, snap): a chord being shaped comes in at the right with the three before it
+  (`markPicked` calls `keepInView` when stopped); while the band plays, the bar played moves to the left edge
+  so the next bars can be read ahead (`keepInView(cell, true)`). New e2e test for both; unit checks and the
+  156 browser tests this change reaches passed.
+- **iOS app:** a local Simulator build (placeholder Firebase values, never shipped; the guard blocks copying
+  `.env.local`) showed Chord Play-Along fitting with the strip sliding to G Am F D. Pressing a note there made a
+  short sound once; don't press sound-making controls in the Simulator.
+- **Found, not fixed (pre-existing):** at 375px the website's tool bar leaves the name about 80px beside five
+  buttons: "Key S…", "Chord Play-…", and "Polyrhyth/m Trainer" broken mid-word. The app's bar has room.
+- **Not covered:** signed-in screens (My files' remembered folder, Admin), Song Studio's stems and parts views
+  (need a real song and the paid services), the shimmer on a real phone.
+
+**Next step:** Bryan tries Chord Play-Along on his phone: add chords past four and watch the strip slide.

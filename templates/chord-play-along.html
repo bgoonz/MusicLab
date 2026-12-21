@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-play-along",
-    "version": 13,
+    "version": 14,
     "sdkVersion": "0",
     "title": "Chord Play-Along",
     "description": "Build a chord progression by pressing notes: root, kind and extension. A band plays it with you. Loop the hard bars, take it through the keys, see each chord's shape on guitar, ukulele or keyboard, or see the scale to improvise with.",
@@ -381,17 +381,24 @@
       max-height: 132px;
       overflow-y: auto;
     }
+    /* One strip of four bars, always: a fifth chord or a longer ready-made slides the strip sideways
+       (following the bar played or the chord shaped, with the bars before it still in view) instead of
+       making the tool taller mid-use. */
     .grid {
       gap: 4px;
-      max-height: 92px;
-      overflow-y: auto;
-      overscroll-behavior: contain;
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: calc((100% - 12px) / 4);
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
     }
     #scale-view lab-keyboard .lab-keys {
       height: 78px;
     }
     .grid .cell {
       min-height: 44px;
+      scroll-snap-align: start;
       padding: 10px 2px 6px;
       gap: 6px;
       font-size: var(--lab-text-md);
@@ -1732,19 +1739,19 @@ C G Am F</textarea
     persist();
   });
 
-  /** Phones: a long chart scrolls inside its box; keep the bar being played in it (not the page). */
-  function keepInView(cell) {
+  /**
+   * Phones: a long chart slides sideways inside its strip; keep the bar played or shaped in it (not the page).
+   * A chord being shaped comes in at the right, after the bars before it; a bar being played goes to the
+   * left, so the bars coming up are there to read ahead.
+   */
+  function keepInView(cell, ahead = false) {
     const grid = $("grid");
-    if (!cell || grid.scrollHeight <= grid.clientHeight) return;
-    const top =
-      cell.getBoundingClientRect().top -
-      grid.getBoundingClientRect().top +
-      grid.scrollTop;
-    if (
-      top < grid.scrollTop ||
-      top + cell.offsetHeight > grid.scrollTop + grid.clientHeight
-    )
-      grid.scrollTop = top - 4;
+    if (!cell || grid.scrollWidth <= grid.clientWidth) return;
+    const box = grid.getBoundingClientRect();
+    const { left, right } = cell.getBoundingClientRect();
+    if (left < box.left || (ahead && right > box.right))
+      grid.scrollLeft -= box.left - left;
+    else if (right > box.right) grid.scrollLeft += right - box.right;
   }
 
   function renderGrid(shown) {
@@ -2251,11 +2258,11 @@ C G Am F</textarea
     const tokens = typedChords();
     const index = $("typed").hidden && changing ? chosenIndex(tokens) : -1;
     const per = isChart ? 1 : Number($("barsPerChord").value);
-    for (const name of $("grid").querySelectorAll("[data-chord]"))
-      name.classList.toggle(
-        "picked",
-        Math.floor(Number(name.dataset.chord) / per) === index,
-      );
+    for (const name of $("grid").querySelectorAll("[data-chord]")) {
+      const picked = Math.floor(Number(name.dataset.chord) / per) === index;
+      name.classList.toggle("picked", picked);
+      if (picked && !lab.clock.running) keepInView(name.closest(".cell"));
+    }
   }
 
   /** The picker shows the chord it shapes: its kind, its extensions and its bass note. */
@@ -2455,7 +2462,7 @@ C G Am F</textarea
             i === upcomingBar && upcomingBar !== index,
           );
         });
-        keepInView($("grid").children[index]);
+        keepInView($("grid").children[index], true);
         $("current").classList.remove("count");
         $("current").textContent = asWritten(now) || "N.C.";
         showScale(now);
