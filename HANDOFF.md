@@ -15,7 +15,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Now
 
-- **Live** before this app release: My files (`357a8d6e`, app, Worker, sandbox), including the page glow and Song Studio notes. Check [the rollback log](docs/rollback.md) for later releases.
+- **Live** (21 Dec, 00:30 UTC) — App `d58ae3d7` includes the admin directory. Worker and sandbox are on My files (`a6219ac0`). See [rollback](docs/rollback.md).
 - **Who is on what** (one line each; add yours before you start, remove it when you stop). All paused on 19 Dec,
   about 22:20 local, when Bryan switched Claude accounts. State and order are in
   [Pick up here](#pick-up-here-19-december-2026-2220-local).
@@ -109,6 +109,10 @@ item 1 is live.
   consoles were opened. For the next integration, update `apps/web/src/admin/services.ts` as described
   in [Integrated services](docs/code-architecture/13-integrated-services.md).
 
-**Release:** app via `npm run land`. See [rollback](docs/rollback.md) for the shipped commit.
-**Next step:** verify the deployed admin bundle for this release, then check Modal → Usage and billing
-on the next signed-in visit to Admin → System.
+**Live** on app `d58ae3d7`, landed as `49352163`. Release checks passed (229 browser tests, 3 skipped).
+The first build stopped because the worktree lacked Firebase config. Copied the web config unread,
+then ran the app deploy again from the same commit. Verified the live bundle, including both Modal
+links, and the golden path passed 21/21. WebKit skips online video playback as usual.
+
+**Next step** on the next signed-in visit to Admin → System is to check the workspace shown in
+Modal → Usage and billing. No further code or deployment is pending for this refresh.
