@@ -41,6 +41,7 @@ import { MarkerList, MarkerTicks } from "./MarkerList";
 import { LinkCapture } from "./LinkCapture";
 import { RecordingNow } from "./RecordingNow";
 import { SavedRecordingsDialog } from "./SavedRecordingsDialog";
+import { FromMyFiles } from "../files/pick";
 import type { SavedSources } from "../services/saved-recordings";
 import {
   loadMarkers,
@@ -506,9 +507,7 @@ export function MediaPanel({
         buffer.getChannelData(i),
       );
       wholePower.current = meanPower(channels);
-      setPeaks(
-        waveformPeaks(channels, AUDIO_PEAKS).map((p) => Math.min(1, p)),
-      );
+      setPeaks(waveformPeaks(channels, AUDIO_PEAKS).map((p) => Math.min(1, p)));
     } catch {
       // Some videos' sound can't be decoded here; they still play, just without a waveform.
     }
@@ -590,7 +589,12 @@ export function MediaPanel({
   const canSeparateSongs = Boolean(separator);
   useEffect(() => {
     const l = latest.current;
-    if (canSeparateSongs && l.duration && l.stemStatus === "off" && !l.stemMessage)
+    if (
+      canSeparateSongs &&
+      l.duration &&
+      l.stemStatus === "off" &&
+      !l.stemMessage
+    )
       void findStems(l.duration);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- findStems reads the open song from refs
   }, [canSeparateSongs]);
@@ -1228,6 +1232,12 @@ export function MediaPanel({
                   ? t("Open a video")
                   : t("Open audio or video")}
           </button>
+          <FromMyFiles
+            accept={MEDIA_ACCEPT[kind]}
+            plainClassName={c("button small-button media-open")}
+            testId="media-panel-my-files"
+            onFile={(chosen) => void open(chosen, "saved")}
+          />
           <button
             type="button"
             className={c("button small-button media-open")}

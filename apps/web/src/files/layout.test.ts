@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   folderFor,
   kindOf,
+  placeAdded,
   placeFile,
   safeFileName,
   safeName,
@@ -95,5 +96,29 @@ describe("kindOf", () => {
     expect(kindOf("tool.html")).toBe("tool");
     expect(kindOf("groove.mid")).toBe("other");
     expect(kindOf("log.csv")).toBe("other");
+  });
+});
+
+describe("where a file added on My files goes", () => {
+  it("files it by kind from the top: audio in Recordings, scores and tabs in Sheet music & MIDI", () => {
+    expect(placeAdded("Groove at 92 BPM.wav", "audio/wav")).toEqual({
+      folder: ["Recordings"],
+      name: "Groove at 92 BPM.wav",
+    });
+    expect(placeAdded("Autumn Leaves.mxl").folder).toEqual([
+      "Sheet music & MIDI",
+    ]);
+    expect(placeAdded("Riff.gp5").folder).toEqual(["Sheet music & MIDI"]);
+    expect(placeAdded("Score.xml").folder).toEqual(["Sheet music & MIDI"]);
+    expect(placeAdded("Log.csv").folder).toEqual(["Notes & data"]);
+    expect(placeAdded("My tool.html").folder).toEqual(["Tools"]);
+    expect(placeAdded("mystery.bin").folder).toEqual(["Other"]);
+  });
+
+  it("puts it in the folder it was dropped on or added in, with a safe name", () => {
+    expect(placeAdded("a/b:c.wav", "audio/wav", ["Gigs", "Spring"])).toEqual({
+      folder: ["Gigs", "Spring"],
+      name: "a b c.wav",
+    });
   });
 });

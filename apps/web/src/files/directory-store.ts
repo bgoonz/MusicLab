@@ -138,6 +138,12 @@ export class DirectoryStore implements FileStore {
     return files;
   }
 
+  makeFolder(path: readonly string[]): Promise<void> {
+    return this.#serial(async () => {
+      await this.#dir(path, true);
+    });
+  }
+
   save(path: readonly string[], name: string, blob: Blob): Promise<FileEntry> {
     return this.#serial(async () => {
       const dir = (await this.#dir(path, true))!;
