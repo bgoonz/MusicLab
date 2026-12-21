@@ -384,7 +384,15 @@ export function AboutPage() {
             >
               Rubner double bass
             </a>{" "}
-            by D. Smolken. Violin, viola, cello, string ensemble, bowed
+            by D. Smolken. Clean electric guitar:{" "}
+            <a
+              href="https://github.com/sfzinstruments/karoryfer.black-and-green-guitars"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Black And Green Guitars
+            </a>{" "}
+            by Karoryfer Samples. Violin, viola, cello, string ensemble, bowed
             double bass, flute, piccolo, oboe, clarinet, bassoon, French horn,
             trombone and tuba: the{" "}
             <a

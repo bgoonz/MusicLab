@@ -527,6 +527,16 @@ takes of each sampled note, shortened with a fade, levelled, encoded as mono MP3
 
 ---
 
+# Clean electric guitar: Black And Green Guitars
+
+The clean electric guitar samples (electric-guitar/) are the green Gretsch Anniversary from **Black And
+Green Guitars** by **Karoryfer Samples**, recorded by Brian Wood
+(https://github.com/sfzinstruments/karoryfer.black-and-green-guitars), released under **CC0 1.0**
+(public domain; no credit required, given anyway). Changes: two layers of every minor third (two takes
+of the softer one), shortened with a fade, levelled, encoded as mono MP3.
+
+---
+
 # Comping rhythms: GuitarSet
 
 The strumming in comping/\*.json (twelve bars a style: when each strum falls, how long it rings, how
@@ -570,8 +580,8 @@ so each note sounds at the pitch its file name says (measured by the listening b
 - **Retuned** (resampled by the measured amount, so the note is also up to 3.5% shorter or longer):
   grand piano (Salamander Grand Piano, CC BY 3.0) A0, C1, D#1, F#1, F#6, A6, C7, D#7, F#7, A7 and C8,
   which followed a piano's stretch tuning (up to 100 cents at the top); upright bass (D. Smolken) D#1, A#1
-  and C1; electric bass (Fashionbass, 12 December) soft F1 and G#1;
-  banjo F#3 and A3 and bassoon A#1 and C#2 (MuseScore_General).
+  and C1; electric bass (Fashionbass, 12 December) soft F1 and G#1; clean electric guitar (Black And Green Guitars) A#2 and
+  A#5; banjo F#3 and A3 and bassoon A#1 and C#2 (MuseScore_General).
 - **A lower line taken out:** every organ note (MuseScore_General) and the grand piano's C8 carried a
   line halfway between their partials, so they also sounded an octave lower; fainter lines of the same
   kind (within 27 dB of the partials) were on the tuba's B1 and D2 and the trombone's E3 and E4

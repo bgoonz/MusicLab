@@ -222,6 +222,7 @@ describe("the layered instruments", () => {
       "acoustic-bass",
       "bassoon",
       "electric-bass",
+      "electric-guitar",
       "flute",
       "french-horn",
       "oboe",

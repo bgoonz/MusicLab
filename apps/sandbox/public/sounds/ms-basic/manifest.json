@@ -1,6 +1,6 @@
 {
-  "source": "MuseScore \"MS Basic\" SoundFont (MuseScore_General by S. Christian Collins), rendered dry and mono; acoustic kit from FreePats' MuldjordKit (Lars Muldjord), three velocity layers; grand piano from the Salamander Grand Piano (Alexander Holm); drum grooves played by the drummers of Google Magenta's Groove MIDI Dataset; electric bass from Karoryfer's Fashionbass, upright bass from D. Smolken's double bass, each with velocity layers and two takes; cello, double bass and clarinet from the Versilian Community Sample Library (VSCO 2 CE); nylon guitar from FreePats' Spanish classical guitar; steel-string guitar from a Martin HD28 sampled for the Discord SFZ GM Bank; trumpet from the Versilian Community Sample Library (VSCO 2 CE); violin, viola, string ensemble, French horn, trombone, tuba, bassoon, flute, oboe and piccolo from VSCO 2 CE with soft and loud layers",
-  "license": "MIT — see LICENSE.md; MuldjordKit CC-BY 4.0; Salamander Grand Piano CC-BY 3.0; Groove MIDI Dataset CC-BY 4.0; Fashionbass and D. Smolken double bass CC0; comping rhythms played by the guitarists of GuitarSet (CC BY 4.0); walking-bass phrases from JJazzLab (LGPL 2.1, see bass-phrases/); VSCO 2 CE CC0; FreePats Spanish classical guitar CC0; Martin HD28 (Jeff Learman) CC0; VSCO 2 CE trumpet CC0; VSCO 2 CE orchestra CC0",
+  "source": "MuseScore \"MS Basic\" SoundFont (MuseScore_General by S. Christian Collins), rendered dry and mono; acoustic kit from FreePats' MuldjordKit (Lars Muldjord), three velocity layers; grand piano from the Salamander Grand Piano (Alexander Holm); drum grooves played by the drummers of Google Magenta's Groove MIDI Dataset; electric bass from Karoryfer's Fashionbass, upright bass from D. Smolken's double bass, clean electric guitar from Karoryfer's Black And Green Guitars, each with velocity layers and two takes; cello, double bass and clarinet from the Versilian Community Sample Library (VSCO 2 CE); nylon guitar from FreePats' Spanish classical guitar; steel-string guitar from a Martin HD28 sampled for the Discord SFZ GM Bank; trumpet from the Versilian Community Sample Library (VSCO 2 CE); violin, viola, string ensemble, French horn, trombone, tuba, bassoon, flute, oboe and piccolo from VSCO 2 CE with soft and loud layers",
+  "license": "MIT — see LICENSE.md; MuldjordKit CC-BY 4.0; Salamander Grand Piano CC-BY 3.0; Groove MIDI Dataset CC-BY 4.0; Fashionbass, D. Smolken double bass and Black And Green Guitars CC0; comping rhythms played by the guitarists of GuitarSet (CC BY 4.0); walking-bass phrases from JJazzLab (LGPL 2.1, see bass-phrases/); VSCO 2 CE CC0; FreePats Spanish classical guitar CC0; Martin HD28 (Jeff Learman) CC0; VSCO 2 CE trumpet CC0; VSCO 2 CE orchestra CC0",
   "instruments": {
     "piano": {
       "name": "Grand piano",
@@ -197,8 +197,131 @@
         76,
         79,
         82,
-        85,
-        86
+        85
+      ],
+      "layers": [
+        {
+          "velocity": 0.6,
+          "files": {
+            "40": [
+              "electric-guitar/soft/40-1.mp3",
+              "electric-guitar/soft/40-2.mp3"
+            ],
+            "43": [
+              "electric-guitar/soft/43-1.mp3",
+              "electric-guitar/soft/43-2.mp3"
+            ],
+            "46": [
+              "electric-guitar/soft/46-1.mp3",
+              "electric-guitar/soft/46-2.mp3"
+            ],
+            "49": [
+              "electric-guitar/soft/49-1.mp3",
+              "electric-guitar/soft/49-2.mp3"
+            ],
+            "52": [
+              "electric-guitar/soft/52-1.mp3",
+              "electric-guitar/soft/52-2.mp3"
+            ],
+            "55": [
+              "electric-guitar/soft/55-1.mp3",
+              "electric-guitar/soft/55-2.mp3"
+            ],
+            "58": [
+              "electric-guitar/soft/58-1.mp3",
+              "electric-guitar/soft/58-2.mp3"
+            ],
+            "61": [
+              "electric-guitar/soft/61-1.mp3",
+              "electric-guitar/soft/61-2.mp3"
+            ],
+            "64": [
+              "electric-guitar/soft/64-1.mp3",
+              "electric-guitar/soft/64-2.mp3"
+            ],
+            "67": [
+              "electric-guitar/soft/67-1.mp3",
+              "electric-guitar/soft/67-2.mp3"
+            ],
+            "70": [
+              "electric-guitar/soft/70-1.mp3",
+              "electric-guitar/soft/70-2.mp3"
+            ],
+            "73": [
+              "electric-guitar/soft/73-1.mp3",
+              "electric-guitar/soft/73-2.mp3"
+            ],
+            "76": [
+              "electric-guitar/soft/76-1.mp3",
+              "electric-guitar/soft/76-2.mp3"
+            ],
+            "79": [
+              "electric-guitar/soft/79-1.mp3",
+              "electric-guitar/soft/79-2.mp3"
+            ],
+            "82": [
+              "electric-guitar/soft/82-1.mp3",
+              "electric-guitar/soft/82-2.mp3"
+            ],
+            "85": [
+              "electric-guitar/soft/85-1.mp3",
+              "electric-guitar/soft/85-2.mp3"
+            ]
+          }
+        },
+        {
+          "velocity": 0.95,
+          "files": {
+            "40": [
+              "electric-guitar/40.mp3"
+            ],
+            "43": [
+              "electric-guitar/43.mp3"
+            ],
+            "46": [
+              "electric-guitar/46.mp3"
+            ],
+            "49": [
+              "electric-guitar/49.mp3"
+            ],
+            "52": [
+              "electric-guitar/52.mp3"
+            ],
+            "55": [
+              "electric-guitar/55.mp3"
+            ],
+            "58": [
+              "electric-guitar/58.mp3"
+            ],
+            "61": [
+              "electric-guitar/61.mp3"
+            ],
+            "64": [
+              "electric-guitar/64.mp3"
+            ],
+            "67": [
+              "electric-guitar/67.mp3"
+            ],
+            "70": [
+              "electric-guitar/70.mp3"
+            ],
+            "73": [
+              "electric-guitar/73.mp3"
+            ],
+            "76": [
+              "electric-guitar/76.mp3"
+            ],
+            "79": [
+              "electric-guitar/79.mp3"
+            ],
+            "82": [
+              "electric-guitar/82.mp3"
+            ],
+            "85": [
+              "electric-guitar/85.mp3"
+            ]
+          }
+        }
       ]
     },
     "acoustic-bass": {
