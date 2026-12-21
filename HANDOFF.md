@@ -55,6 +55,8 @@ item 1 is live.
 
 ## Recent
 
+- 21 Dec — Admin directory and navigation live on app `d58ae3d7` (merged `49352163`). Next signed-in check is the workspace in Modal → Usage and billing. Details in `d865cd55`.
+
 - 21 Dec — My files as the hub, the matching-file chooser and `lab.files` (`357a8d6e`). Desktop folder and Safari checks in `a6219ac0`.
 
 - 20 Dec — Subtle page glow (`PageHeader glow=…`, `.page-glow` in `global.css`) on the main pages, live (app, `a737e870`). Next: a real-iPhone look in dark mode. Detail in the commit before `a737e870`.
@@ -96,23 +98,13 @@ item 1 is live.
 
 ## Latest
 
-### 21 December 2026 UTC — Admin dashboard directory and navigation (Codex)
+### 21 December 2026 UTC — Agensi developer skills (Codex)
 
-- `codex/admin-refresh`, app only. System opens on 25 dashboards, with Modal apps and usage first.
-  Search by provider, task or app name. The full services grid is folded underneath. The Worker offer
-  shows Song Studio daily account limits. Remaining budget and GPU health stay in Modal. The Google Ads
-  snapshot reflects the recorded December 10 pause.
-- Home has shortcuts to account search, dashboards and Ask AI. Alerts and the sticky Jump menu link
-  to sections, including individual payment tables. Old section links still work. No access or billing
-  changes. E14's separate policy questions are untouched.
-- Branch checks and 135 affected browser tests passed. Sign-in stays at the providers. No private
-  consoles were opened. For the next integration, update `apps/web/src/admin/services.ts` as described
-  in [Integrated services](docs/code-architecture/13-integrated-services.md).
-
-**Live** on app `d58ae3d7`, landed as `49352163`. Release checks passed (229 browser tests, 3 skipped).
-The first build stopped because the worktree lacked Firebase config. Copied the web config unread,
-then ran the app deploy again from the same commit. Verified the live bundle, including both Modal
-links, and the golden path passed 21/21. WebKit skips online video playback as usual.
-
-**Next step** on the next signed-in visit to Admin → System is to check the workspace shown in
-Modal → Usage and billing. No further code or deployment is pending for this refresh.
+- `codex/agensi-docs` adds three [standalone uploads](docs/agensi/README.md) for people building music
+  apps. Song Lab illustrates app architecture, browser audio timing and lesson import. Ordinary Markdown
+  keeps these out of the project skill directories. The packaging command writes outside the checkout.
+- The creator profile links to Practice Lab. Agensi requires plain product names in listings. Three
+  free developer skills were submitted for review. Two earlier musician drills were withdrawn to drafts.
+  No app changes, paid tools or deployments.
+- Checked ZIP contents, validated each skill and exercised the TypeScript examples. Next, check Creator
+  Studio after moderation and address any feedback on the three developer listings.
