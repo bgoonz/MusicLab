@@ -39,7 +39,7 @@ export function AboutPage() {
   const aiOff = useAiOff();
 
   return (
-    <main className={c("page narrow about")}>
+    <main className={`${c("page narrow about")} about-wide`}>
       <PageHeader
         glow="marigold"
         art={aboutScene}

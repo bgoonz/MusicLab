@@ -2281,6 +2281,27 @@ progress {
     grid-row: 1 / span 2;
   }
 }
+/* The About page on a wide screen (Bryan, 20 December): a wider column like the Library's, the hero text
+   (short enough that the drawing sets the header's height, so the web font's late swap moves nothing) beside a bigger drawing with the buttons in a row, the six tool cards in two rows of three, running text
+   at a readable length. Here, not in AboutPage.module.css: that file arrives after the first paint, and
+   the column would jump wide. Text from the top, so the header doesn't re-centre on the drawing. */
+@media (min-width: 861px) {
+  .page.narrow.about-wide {
+    max-width: 1120px;
+  }
+  .about-wide > .page-header:has(> .page-header-art) {
+    grid-template-columns: minmax(0, 1fr) min(36%, 400px);
+    align-items: start;
+  }
+  .about-wide p,
+  .about-wide li,
+  .about-wide h3 {
+    max-width: 72ch;
+  }
+  .about-wide.about-wide [data-testid="about-popular"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 /* A fold: a heading that opens to its words (details.fold > summary > h2). For what people look up, not read. */
 .folds {
   border-top: 1px solid var(--line);

@@ -55,6 +55,7 @@ item 1 is live.
 
 ## Recent
 
+- 20 Dec — About page wider on desktop: from 861px up /about is 1120px wide (hero beside a bigger drawing, cards in rows of three), CSS only in global.css (`.about-wide`), landed with the app part. Nothing left.
 - 20 Dec — Song Studio bench, separate first then write the notes (landed `e4739c5a`, no product change): best is taking out only bass and drums (mix note F1 0.73 → 0.85), with a clean-up for zero-length bass notes (`score_clean.py`); [results](tests/bench/band/README.md#separated-first-then-each-part-named-20-december-bryans-question). Next: Bryan decides whether to build it, after BS-RoFormer separation is live.
 - 21 Dec — Admin directory and navigation live on app `d58ae3d7` (merged `49352163`). Next signed-in check is the workspace in Modal → Usage and billing. Details in `d865cd55`.
 
