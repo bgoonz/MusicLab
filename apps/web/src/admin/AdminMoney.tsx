@@ -162,7 +162,7 @@ export function AdminMoneySection() {
 
   if (money === "staff")
     return (
-      <Card as="section" pad="lg" className={c("admin-card")}>
+      <Card as="section" id="payments" pad="lg" className={c("admin-card")}>
         <p className={c("muted small")}>
           Only staff accounts (STAFF_UIDS on the Worker) can see payments.
         </p>
@@ -170,7 +170,7 @@ export function AdminMoneySection() {
     );
   if (money === "none")
     return (
-      <Card as="section" pad="lg" className={c("admin-card")}>
+      <Card as="section" id="payments" pad="lg" className={c("admin-card")}>
         <p className={c("muted small")}>
           Payments aren't available (no Worker configured here).
         </p>
@@ -485,7 +485,7 @@ export function MoneyView({
           {message}
         </p>
       )}
-      <h3>
+      <h3 id="refunds">
         Refund requests{" "}
         {openRefunds > 0 && <Badge tone="bad">{openRefunds} open</Badge>}
       </h3>
@@ -497,7 +497,7 @@ export function MoneyView({
         testId="money-refunds"
         empty="No refund requests."
       />
-      <h3>
+      <h3 id="disputes">
         Card disputes{" "}
         {openDisputes > 0 && <Badge tone="bad">{openDisputes} open</Badge>}
       </h3>
@@ -513,7 +513,7 @@ export function MoneyView({
         testId="money-disputes"
         empty="No disputes."
       />
-      <h3>Purchases</h3>
+      <h3 id="purchases">Purchases</h3>
       <DataGrid
         rows={money?.purchases ?? null}
         columns={purchaseColumns}
@@ -523,7 +523,7 @@ export function MoneyView({
         empty="No purchases yet."
         pageSize={10}
       />
-      <h3>Credit shortfalls</h3>
+      <h3 id="shortfalls">Credit shortfalls</h3>
       <DataGrid
         rows={money?.shortfalls ?? null}
         columns={shortfallColumns}
@@ -532,7 +532,7 @@ export function MoneyView({
         testId="money-shortfalls"
         empty="None. (A shortfall is a refund or dispute for credit that was already spent.)"
       />
-      <h3>Credit given</h3>
+      <h3 id="grants">Credit given</h3>
       <DataGrid
         rows={money?.grants ?? null}
         columns={grantColumns}

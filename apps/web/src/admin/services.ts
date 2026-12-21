@@ -1,4 +1,4 @@
-import { ADS_LINKS } from "./advertising";
+import { ADS_LINKS, ADS_REVIEW } from "./advertising";
 
 /**
  * Every outside service, tool and library Practice Lab is built and run with, for the admin
@@ -23,16 +23,27 @@ export interface Service {
   configured?: boolean;
   /** A public address to check from the browser (it should answer). */
   ping?: string;
-  /** Set when it's only on an unmerged branch. */
-  branch?: string;
+  /** The first link opens the dashboard. Omit for reference-only entries. */
+  dashboard?: DashboardGroup;
 }
+
+export const DASHBOARD_GROUPS = [
+  "Song Studio and AI",
+  "Payments and accounts",
+  "App releases",
+  "Email and feedback",
+  "Cloudflare",
+  "Traffic and ads",
+] as const;
+type DashboardGroup = (typeof DASHBOARD_GROUPS)[number];
 
 export const SERVICE_GROUPS = [
   "Hosting and data",
-  "AI",
+  "AI and audio",
   "Analytics and search",
   "Messages and code",
   "Payments",
+  "App distribution",
   "Content and assets",
   "Libraries",
   "Building and testing",
@@ -47,6 +58,7 @@ export interface ServiceConfig {
   freeApi: string;
   formspreeForm: string;
   cloudflareAnalytics: boolean;
+  appCheck: boolean;
   repo: string;
 }
 
@@ -55,7 +67,9 @@ const enc = encodeURIComponent;
 export function servicesFor(config: ServiceConfig): Service[] {
   const p = config.firebaseProject;
   const fb = (path: string) =>
-    `https://console.firebase.google.com/project/${p}/${path}`;
+    p
+      ? `https://console.firebase.google.com/project/${p}/${path}`
+      : "https://console.firebase.google.com/";
   const cf = (path: string) =>
     `https://dash.cloudflare.com/?to=/:account/${path}`;
   const site = config.siteUrl.replace(/\/$/, "");
@@ -73,6 +87,7 @@ export function servicesFor(config: ServiceConfig): Service[] {
     // ---------- hosting and data ----------
     {
       name: "Firebase Hosting",
+      dashboard: "App releases",
       group: "Hosting and data",
       usedFor:
         "Serves the app and its pre-rendered public pages at the live domain.",
@@ -85,8 +100,9 @@ export function servicesFor(config: ServiceConfig): Service[] {
     },
     {
       name: "Firebase Authentication",
+      dashboard: "Payments and accounts",
       group: "Hosting and data",
-      usedFor: "Google sign-in for accounts.",
+      usedFor: "Google and Apple sign-in, account access and approved domains.",
       links: [
         { label: "Users", url: fb("authentication/users") },
         { label: "Sign-in methods", url: fb("authentication/providers") },
@@ -96,6 +112,7 @@ export function servicesFor(config: ServiceConfig): Service[] {
     },
     {
       name: "Cloud Firestore",
+      dashboard: "Payments and accounts",
       group: "Hosting and data",
       usedFor:
         "Accounts' tools, lessons, routines, calendar and settings, plus the community, reviews, reports and usage counters.",
@@ -108,7 +125,8 @@ export function servicesFor(config: ServiceConfig): Service[] {
       configured: Boolean(p),
     },
     {
-      name: "Google Cloud (billing for the Firebase project)",
+      name: "Google Cloud",
+      dashboard: "Payments and accounts",
       group: "Hosting and data",
       usedFor: "The billing account, budgets and quotas behind Firebase.",
       links: [
@@ -125,6 +143,7 @@ export function servicesFor(config: ServiceConfig): Service[] {
     },
     {
       name: "Cloudflare Pages",
+      dashboard: "Cloudflare",
       group: "Hosting and data",
       usedFor:
         "Serves the tool sandbox and the sampled sound library from a separate site, so tools are isolated from the app.",
@@ -138,9 +157,10 @@ export function servicesFor(config: ServiceConfig): Service[] {
     },
     {
       name: "Cloudflare Workers",
+      dashboard: "Cloudflare",
       group: "Hosting and data",
       usedFor:
-        "The free-AI API (allowances, budget, streaming builds) and feedback issues.",
+        "API logs for AI builds, payments, Song Studio tickets, live lessons and feedback.",
       links: [
         {
           label: "Worker",
@@ -159,28 +179,77 @@ export function servicesFor(config: ServiceConfig): Service[] {
     },
     {
       name: "Cloudflare D1",
+      dashboard: "Cloudflare",
       group: "Hosting and data",
       usedFor:
-        "The Worker's database: free-AI usage, budgets, runs and feedback rate limits (and credits, on the payments branch).",
+        "Stores AI usage, credits, payments, Song Studio allowances and email delivery records.",
       links: [{ label: "Databases", url: cf("workers/d1") }],
       details: ["Database: practice-lab-free"],
       configured: Boolean(config.freeApi),
     },
     {
       name: "Cloudflare Realtime (TURN)",
+      dashboard: "Cloudflare",
       group: "Hosting and data",
       usedFor:
         "Relays live-lesson calls on networks that block direct peer-to-peer connections.",
-      links: [{ label: "Realtime", url: cf("calls") }],
-      branch: "feature/live-lessons",
+      links: [{ label: "Realtime", url: cf("realtime/turn") }],
+      details: ["Check relay configuration in Setup."],
     },
 
-    // ---------- AI ----------
+    {
+      name: "Firebase App Check",
+      dashboard: "Payments and accounts",
+      group: "Hosting and data",
+      usedFor:
+        "Checks requests for paid AI, checkout and Song Studio with reCAPTCHA Enterprise.",
+      links: [
+        { label: "App Check", url: fb("appcheck") },
+        {
+          label: "reCAPTCHA",
+          url: `https://console.cloud.google.com/security/recaptcha?project=${enc(p)}`,
+        },
+      ],
+      configured: config.appCheck,
+    },
+    {
+      name: "Cloudflare DNS",
+      dashboard: "Cloudflare",
+      group: "Hosting and data",
+      usedFor: "Domain records, email verification and the www redirect.",
+      links: [
+        { label: "DNS records", url: cf(":zone/dns/records") },
+        {
+          label: "Redirect Worker",
+          url: cf("workers/services/view/practice-lab-www-redirect/production"),
+        },
+      ],
+      details: [site],
+    },
+
+    // ---------- AI and audio ----------
+    {
+      name: "Modal",
+      dashboard: "Song Studio and AI",
+      group: "AI and audio",
+      usedFor:
+        "Song Studio stem separation and note transcription with MuScriptor.",
+      links: [
+        { label: "Apps", url: "https://modal.com/apps" },
+        { label: "Usage and billing", url: "https://modal.com/settings/usage" },
+      ],
+      details: [
+        "Workspace: bryan-guner",
+        "practice-lab-stems",
+        "practice-lab-notes",
+      ],
+    },
     {
       name: "OpenRouter",
-      group: "AI",
+      dashboard: "Song Studio and AI",
+      group: "AI and audio",
       usedFor:
-        "Every AI request (building tools, lesson cleanup, the planner), with the app's key for free AI or the musician's own key.",
+        "Free and paid AI, tool pictures, page help, admin chat and requests using a musician’s own key.",
       links: [
         { label: "Activity", url: "https://openrouter.ai/activity" },
         { label: "Credits", url: "https://openrouter.ai/settings/credits" },
@@ -193,6 +262,7 @@ export function servicesFor(config: ServiceConfig): Service[] {
     // ---------- analytics and search ----------
     {
       name: "Google Analytics",
+      dashboard: "Traffic and ads",
       group: "Analytics and search",
       usedFor:
         "Web traffic reporting on the live site (through Firebase), without ad signals.",
@@ -210,6 +280,7 @@ export function servicesFor(config: ServiceConfig): Service[] {
     },
     {
       name: "Google Search Console",
+      dashboard: "Traffic and ads",
       group: "Analytics and search",
       usedFor:
         "Search indexing, the sitemap and search performance for the public pages.",
@@ -229,6 +300,7 @@ export function servicesFor(config: ServiceConfig): Service[] {
     },
     {
       name: "Bing Webmaster Tools",
+      dashboard: "Traffic and ads",
       group: "Analytics and search",
       usedFor:
         "Check Bing crawl and indexing status, search performance, and citations across Microsoft Copilot and supported partners.",
@@ -268,6 +340,7 @@ export function servicesFor(config: ServiceConfig): Service[] {
     },
     {
       name: "Cloudflare Web Analytics",
+      dashboard: "Cloudflare",
       group: "Analytics and search",
       usedFor:
         "Cookie-free page counts on the website, added when a token is set. The phone apps leave it out.",
@@ -276,6 +349,7 @@ export function servicesFor(config: ServiceConfig): Service[] {
     },
     {
       name: "Reddit Ads",
+      dashboard: "Traffic and ads",
       group: "Analytics and search",
       usedFor:
         "The owner's Reddit Ads account for Practice Lab campaigns. Opening it is not approval to spend.",
@@ -293,22 +367,45 @@ export function servicesFor(config: ServiceConfig): Service[] {
     },
     {
       name: "Google Ads",
+      dashboard: "Traffic and ads",
       group: "Analytics and search",
       usedFor:
-        "Whole-site Practice Lab Campaign: published and enabled, $50 campaign total for Dec 5–30, 2026. Billing blocker cleared on recheck; ad review still pending. See Advertising for the dated manual review and management steps.",
+        "Search campaign, billing and ad review. Check Google Ads for current spend.",
       links: ADS_LINKS,
       details: [
-        "Account: 541-016-8637",
-        "Checked Dec 5, 2026; not live API data",
-        "Postpay; $10 manual payment Dec 5; $0 balance; no upcoming payment at recheck",
-        "Search partners, Display and AI Max on; Target ROAS 200%; Page views goal",
-        "Linked Cloud balance and payments profile isolation unverified",
+        `Account: ${ADS_REVIEW.account}`,
+        `${ADS_REVIEW.checked}: ${ADS_REVIEW.status}`,
       ],
     },
 
     // ---------- messages and code ----------
     {
+      name: "Resend",
+      dashboard: "Email and feedback",
+      group: "Messages and code",
+      usedFor:
+        "Welcome email delivery, bounces and sending domain verification.",
+      links: [
+        { label: "Emails", url: "https://resend.com/emails" },
+        { label: "Domains", url: "https://resend.com/domains" },
+      ],
+    },
+    {
+      name: "Cloudflare Email Routing",
+      dashboard: "Email and feedback",
+      group: "Messages and code",
+      usedFor:
+        "Daily admin alerts and immediate community report notifications.",
+      links: [
+        {
+          label: "Email Routing",
+          url: cf("email-service/routing"),
+        },
+      ],
+    },
+    {
       name: "Formspree",
+      dashboard: "Email and feedback",
       group: "Messages and code",
       usedFor:
         "The feedback and About-page contact forms, emailed to the maintainer.",
@@ -331,6 +428,7 @@ export function servicesFor(config: ServiceConfig): Service[] {
     },
     {
       name: "GitHub",
+      dashboard: "App releases",
       group: "Messages and code",
       usedFor:
         "The code, and the issue queue the feedback page files into (label: feedback).",
@@ -350,18 +448,39 @@ export function servicesFor(config: ServiceConfig): Service[] {
     // ---------- payments ----------
     {
       name: "Stripe",
+      dashboard: "Payments and accounts",
       group: "Payments",
       usedFor:
-        "Selling AI credit packs through Checkout, with a webhook that adds credit (switched off until billing goes live).",
+        "Credit packs, Checkout, refunds, disputes, tax and webhook deliveries.",
       links: [
         { label: "Dashboard", url: "https://dashboard.stripe.com/" },
+        { label: "Payments", url: "https://dashboard.stripe.com/payments" },
+        { label: "Disputes", url: "https://dashboard.stripe.com/disputes" },
         { label: "Webhooks", url: "https://dashboard.stripe.com/webhooks" },
         {
           label: "Test mode",
           url: "https://dashboard.stripe.com/test/dashboard",
         },
       ],
-      branch: "phase-19-payments",
+    },
+
+    {
+      name: "App Store Connect",
+      dashboard: "App releases",
+      group: "App distribution",
+      usedFor:
+        "Practice Lab Music on iOS, TestFlight builds, App Review and releases.",
+      links: [{ label: "Apps", url: "https://appstoreconnect.apple.com/apps" }],
+    },
+    {
+      name: "Apple Developer",
+      dashboard: "App releases",
+      group: "App distribution",
+      usedFor:
+        "iOS signing certificates, app identifiers, provisioning and membership.",
+      links: [
+        { label: "Account", url: "https://developer.apple.com/account/" },
+      ],
     },
 
     // ---------- content and assets ----------

@@ -238,7 +238,7 @@ export function HomeView({
                       ? "Soon"
                       : "To do"}
                 </Badge>
-                <Link to={`/admin/${item.group}`}>{item.text}</Link>
+                <Link to={item.href}>{item.text}</Link>
               </li>
             ))}
           </ul>

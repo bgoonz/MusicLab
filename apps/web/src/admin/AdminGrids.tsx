@@ -664,12 +664,13 @@ export function ServicesGrid({
         flex: 1.2,
         sortable: false,
         ...wrap,
-        getQuickFilterText: () => "",
+        getQuickFilterText: (p) =>
+          p.data?.links.map((link) => link.label).join(" ") ?? "",
         cellRenderer: (p: Cell<Service>) => (
           <div className="grid-actions small">
             {p.data!.links.map((link) => (
               <a
-                key={link.url}
+                key={link.label}
                 href={link.url}
                 target="_blank"
                 rel="noreferrer"

@@ -30,7 +30,7 @@ test("admin Home shows what needs attention and the limits, and its change log i
     page
       .getByTestId("admin-attention")
       .getByRole("link", { name: /open reports/ }),
-  ).toHaveAttribute("href", "/admin/people");
+  ).toHaveAttribute("href", "/admin/people#moderation");
   await expect(page.getByTestId("admin-limits")).toContainText(
     "$300.00 total limit, expires 2027-05-31",
   );
@@ -136,3 +136,59 @@ for (const [name, size] of [
     });
   }
 }
+
+test("System opens with searchable dashboards and jumps directly to Setup", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/dev/admin");
+  await expect(page.getByRole("link", { name: "Dashboards" })).toHaveAttribute(
+    "href",
+    "/admin/system#services",
+  );
+  await expect(
+    page.getByRole("link", { name: /1 card dispute/ }),
+  ).toHaveAttribute("href", "/admin/money#disputes");
+  await page.getByRole("link", { name: "System", exact: true }).click();
+  const dashboards = page.getByRole("region", { name: "Dashboards" });
+  const modal = dashboards.getByRole("link", { name: "Modal", exact: true });
+  await expect(modal).toBeInViewport();
+  await expect(modal).toHaveAttribute("href", "https://modal.com/apps");
+  await expect(modal).toHaveAttribute("rel", "noreferrer");
+  await expect(modal).toHaveAttribute("target", "_blank");
+  await expect(
+    dashboards.getByRole("link", { name: "Usage and billing" }),
+  ).toHaveAttribute("href", "https://modal.com/settings/usage");
+  await expect(dashboards).toContainText("Notes 15/day");
+  const search = dashboards.getByRole("searchbox");
+  await search.fill("MuScriptor");
+  await expect(modal).toBeVisible();
+  await expect(dashboards).toContainText("practice-lab-notes");
+  await expect(dashboards.getByRole("link", { name: "Stripe" })).toHaveCount(0);
+  await search.fill("testflight");
+  await expect(
+    dashboards.getByRole("link", { name: "App Store Connect" }),
+  ).toHaveAttribute("href", "https://appstoreconnect.apple.com/apps");
+  await search.fill("webhooks");
+  await expect(
+    dashboards.getByRole("link", { name: "Webhooks" }),
+  ).toHaveAttribute("href", "https://dashboard.stripe.com/webhooks");
+  await search.fill("unknown service");
+  await dashboards.getByRole("button", { name: "Clear search" }).click();
+  await expect(modal).toBeVisible();
+  const jump = page.getByRole("combobox", { name: "Jump to section" });
+  await jump.selectOption("setup");
+  await expect(page.getByTestId("admin-setup")).toBeFocused();
+  await expect(
+    page.getByRole("heading", { name: "Setup", exact: true }),
+  ).toBeInViewport();
+  const bar = page.getByRole("navigation", { name: "Admin sections" });
+  const header = await page.getByTestId("app-header").boundingBox();
+  const nav = await bar.boundingBox();
+  expect(nav!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
+  const heading = await page.locator("#setup-title").boundingBox();
+  expect(heading!.y).toBeGreaterThanOrEqual(nav!.y + nav!.height);
+  await jump.selectOption("services");
+  await expect(modal).toBeInViewport();
+  await noSidewaysScroll(page);
+});
