@@ -31,7 +31,7 @@
     transparent 55%
   );
   transform: translate(-33.34%, -33.34%);
-  animation: sweep 3.5s ease-in-out forwards;
+  animation: sweep 1.8s ease-in-out forwards;
   will-change: transform;
 }
 
