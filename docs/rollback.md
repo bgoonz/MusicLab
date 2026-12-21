@@ -46,6 +46,8 @@ updated stays updated after a rollback, and that's harmless.
 
 | When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
 |---|---|---|---|---|---|
+| 21 Dec 03:39 UTC | About page: wider desktop layout | app | `b407faa1` + this row | app `29cfe881` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
+| 21 Dec 02:30 UTC | Clean electric guitar back to MS Basic; /files and /tools return 200; land deploys from pl-release-main; notes-only landings skip the full suite | sandbox, app | `fe708f48` + this row | sandbox `a6219ac0`, app `d58ae3d7` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
 | 21 Dec 00:27 UTC | Admin: searchable dashboards including Modal, section shortcuts and direct links from alerts | app | `49352163` + this row | app `a6219ac0` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
 | 21 Dec 00:17 UTC | My files: add files, open from and save to My files in every tool, only matching file types | sandbox, worker, app | `357a8d6e` + this row | sandbox `7145e705`, worker `7145e705`, app `deced19a` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
 | 20 Dec 23:04 UTC | Subtle top-of-page colour glow across the site | app | `a737e870` + this row | app `7145e705` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |

@@ -39,6 +39,14 @@ the work, using the next free id in the right section. Put only that id in the t
 
 ## A. Quick and high impact (15 minutes or less each): do these first
 
+<a id="a33"></a>
+
+- [ ] **A33. Show Song Studio to everyone again** (1 min; added 20 December). Song Studio is on the admin "hidden"
+  list of the live template catalog (Firestore `templateCatalog/status`, set 17 December), so only admins see it in
+  Templates; signed-out visitors don't. You decided on 20 December it should be listed for everyone, with only
+  separating the instruments behind the paywall (as it already is). Open practicelabmusic.com/admin, find the
+  Templates list, and press **Restore** beside Song Studio. Only an admin account can write it.
+
 <a id="a29"></a>
 
 - [x] **A29. Turn on sign-in links from the app to the website** (~10 min, free; added 16 December; **wait until a session says the sign-in links code is live**). Someone signed in inside the iPhone app (Apple or Google) who taps "Build your own on the website" then arrives signed in. The Worker needs a key that can sign people in; only you can make it. [The plan](plans/app-to-web-sign-in.md#what-bryan-does).

@@ -39,7 +39,7 @@ export function AboutPage() {
   const aiOff = useAiOff();
 
   return (
-    <main className={c("page narrow about")}>
+    <main className={`${c("page narrow about")} about-wide`}>
       <PageHeader
         glow="marigold"
         art={aboutScene}
@@ -384,15 +384,7 @@ export function AboutPage() {
             >
               Rubner double bass
             </a>{" "}
-            by D. Smolken. Clean electric guitar:{" "}
-            <a
-              href="https://github.com/sfzinstruments/karoryfer.black-and-green-guitars"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Black And Green Guitars
-            </a>{" "}
-            by Karoryfer Samples. Cello, bowed double bass and clarinet: the{" "}
+            by D. Smolken. Cello, bowed double bass and clarinet: the{" "}
             <a
               href="https://github.com/sgossner/VSCO-2-CE"
               target="_blank"

@@ -118,3 +118,34 @@ item 1 is live.
   saves the .ics into My files › Calendar instead of opening the phone's Calendar; drag and drop is
   computer-only.
 - Next: watch for Bryan's report after a cache clear on the live site.
+
+### 20 December 2026 — About page wider on desktop (Claude Opus, side session)
+Bryan found /about a squeezed 540px column on a wide screen. From 861px up it is now 1120px wide (still
+`page narrow` on a phone): hero text beside a bigger drawing (up to 400px), the three buttons in one row at
+1440 (two plus one at 1024), the six tool cards in two rows of three, running text capped at 72ch. CSS only,
+in global.css (`.about-wide`, so it is there at first paint), with the drawing setting the header's height so the
+late font swap moves nothing (layout-shift test); checked headless at 1440, 1024 and 375 (375 unchanged). Landed with
+the app part. Nothing left.
+
+### 20 December 2026 — Song Studio: separate first, then write the notes? Measured (Claude Opus, main chat)
+
+Bryan asked whether splitting a song into stems first and sending each to MuScriptor with its instrument's name
+would write better notes. Measured on the eight band songs; results and commands in
+[tests/bench/band/README.md](tests/bench/band/README.md#separated-first-then-each-part-named-20-december-bryans-question).
+Nothing in the product changed.
+
+- **Best: take out only bass and drums**, send the bass part named, and the rest of the song once with keys and
+  melody named. Mix note F1 0.73 → 0.85, keys part 0.63 → 0.80 (better on all eight songs), bass 0.94 and
+  melody 0.75 unchanged, note ends 0.28 → 0.39. Splitting every instrument out is worse: electric piano and organ
+  don't land in BS-RoFormer's piano stem, so they go to a near-empty part.
+- **Needs a clean-up:** on a separated bass part MuScriptor adds zero-length high notes (pop: 447 beside the 112
+  true ones). Dropping notes under 30 ms and bass notes above G4 removes them (`score_clean.py`).
+- **Cost if built:** only for songs already separated (paid): two more MuScriptor calls, about 3 cents of notes a
+  song instead of 1. Synthetic General MIDI songs only; real recordings will score lower.
+- **Song Studio hidden signed out:** it is on the admin hidden list in Firestore (17 Dec), not hidden by code.
+  Bryan decided it should be listed for everyone, with only separation behind the paywall: [A33](docs/human-tasks.md#a33).
+- New scripts: `tests/bench/band/separate_songs.py` (needs `separator.py` from `claude/muscriptor-local`),
+  `run_stems_notes.py`, `score_clean.py`.
+
+**Next step:** Bryan decides whether to build it (separated songs get their notes from the bass part and the rest,
+with the clean-up). It depends on the BS-RoFormer separation going live first (its Modal deploy waits on him).

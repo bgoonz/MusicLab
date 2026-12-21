@@ -1,18 +1,30 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { BROWSER, STANDARD } from "./checks.mjs";
 import { checkParts, partsFor } from "./deploy-parts.mjs";
-import { parseArgs, passedRelease } from "./land.mjs";
+import { deployDir, parseArgs, passedRelease } from "./land.mjs";
 
 const sources = new Map([
-  ["apps/web/src/main.tsx", 'import { styles } from "@practice-lab/sdk/styles";'],
+  [
+    "apps/web/src/main.tsx",
+    'import { styles } from "@practice-lab/sdk/styles";',
+  ],
   ["apps/sandbox/src/run.ts", 'import { clock } from "@practice-lab/sdk";'],
   [
     "packages/sdk/package.json",
-    JSON.stringify({ name: "@practice-lab/sdk", exports: { ".": "./src/index.ts", "./styles": "./src/styles.ts" } }),
+    JSON.stringify({
+      name: "@practice-lab/sdk",
+      exports: { ".": "./src/index.ts", "./styles": "./src/styles.ts" },
+    }),
   ],
   ["packages/sdk/src/index.ts", 'export * from "./clock";'],
   ["packages/sdk/src/clock.ts", "export const clock = 1;"],
@@ -40,20 +52,39 @@ describe("partsFor", () => {
 
   it("ships nothing for notes, tests and tooling", () => {
     expect(
-      parts(["docs/rules.md", "HANDOFF.md", "scripts/land.mjs", "tests/e2e/home.spec.ts", "apps/web/src/x.test.ts"]),
+      parts([
+        "docs/rules.md",
+        "HANDOFF.md",
+        "scripts/land.mjs",
+        "tests/e2e/home.spec.ts",
+        "apps/web/src/x.test.ts",
+      ]),
     ).toEqual([]);
   });
 
   it("marks live data and paid services as Bryan's", () => {
-    const r = partsFor(["apps/worker/migrations/0025_x.sql", "services/stems/app.py", "apps/worker/src/a.ts"], sources);
-    expect(r.needsBryan).toEqual(["apps/worker/migrations/0025_x.sql", "services/stems/app.py"]);
+    const r = partsFor(
+      [
+        "apps/worker/migrations/0025_x.sql",
+        "services/stems/app.py",
+        "apps/worker/src/a.ts",
+      ],
+      sources,
+    );
+    expect(r.needsBryan).toEqual([
+      "apps/worker/migrations/0025_x.sql",
+      "services/stems/app.py",
+    ]);
     expect(r.parts).toEqual(["worker"]);
   });
 });
 
 describe("checkParts", () => {
   it("accepts named parts that cover the change, in any order", () => {
-    expect(checkParts("app,sandbox", ["sandbox", "app"])).toEqual({ parts: ["sandbox", "app"], missing: [] });
+    expect(checkParts("app,sandbox", ["sandbox", "app"])).toEqual({
+      parts: ["sandbox", "app"],
+      missing: [],
+    });
     expect(checkParts("none", [])).toEqual({ parts: [], missing: [] });
   });
 
@@ -66,8 +97,13 @@ describe("checkParts", () => {
 
 describe("land's arguments", () => {
   it("takes the parts, what goes out and Bryan's words", () => {
-    expect(parseArgs(["app", "Card fix"])).toEqual({ parts: "app", what: "Card fix" });
-    expect(parseArgs(["worker", "Notes", "--bryan-ok", "yes, apply 0025"])).toEqual({
+    expect(parseArgs(["app", "Card fix"])).toEqual({
+      parts: "app",
+      what: "Card fix",
+    });
+    expect(
+      parseArgs(["worker", "Notes", "--bryan-ok", "yes, apply 0025"]),
+    ).toEqual({
       parts: "worker",
       what: "Notes",
       bryanOk: "yes, apply 0025",
@@ -78,17 +114,41 @@ describe("land's arguments", () => {
 });
 
 describe("passedRelease", () => {
-  const key = (c: { name: string }) => "k:" + (c.name.startsWith("browser") ? "browser" : c.name);
-  const pass = (name: string, k = key({ name })) => ({ name, ok: true, key: k });
-  const standard = Object.fromEntries(STANDARD.map((c) => [c.name, pass(c.name)]));
+  const key = (c: { name: string }) =>
+    "k:" + (c.name.startsWith("browser") ? "browser" : c.name);
+  const pass = (name: string, k = key({ name })) => ({
+    name,
+    ok: true,
+    key: k,
+  });
+  const standard = Object.fromEntries(
+    STANDARD.map((c) => [c.name, pass(c.name)]),
+  );
 
   it("needs the four standard checks and a browser run, full or affected, with today's tools", () => {
-    expect(passedRelease({ ...standard, [BROWSER.name]: pass(BROWSER.name) }, key)).toBe(true);
-    expect(passedRelease({ ...standard, "browser-affected": pass("browser-affected", "k:browser") }, key)).toBe(true);
+    expect(
+      passedRelease({ ...standard, [BROWSER.name]: pass(BROWSER.name) }, key),
+    ).toBe(true);
+    expect(
+      passedRelease(
+        {
+          ...standard,
+          "browser-affected": pass("browser-affected", "k:browser"),
+        },
+        key,
+      ),
+    ).toBe(true);
     expect(passedRelease(standard, key)).toBe(false);
-    expect(passedRelease({ ...standard, [BROWSER.name]: pass(BROWSER.name, "old tools") }, key)).toBe(false);
+    expect(
+      passedRelease(
+        { ...standard, [BROWSER.name]: pass(BROWSER.name, "old tools") },
+        key,
+      ),
+    ).toBe(false);
     const { lint: _lint, ...noLint } = standard;
-    expect(passedRelease({ ...noLint, [BROWSER.name]: pass(BROWSER.name) }, key)).toBe(false);
+    expect(
+      passedRelease({ ...noLint, [BROWSER.name]: pass(BROWSER.name) }, key),
+    ).toBe(false);
   });
 });
 
@@ -100,23 +160,46 @@ describe("npm run land, end to end in a scratch repository", () => {
     const wt = join(base, "wt");
     const shared = join(base, "shared");
     const git = (cwd: string, ...args: string[]) =>
-      execFileSync("git", ["-c", "user.name=fixture", "-c", "user.email=test@example.invalid", "-c", "commit.gpgSign=false", ...args], {
-        cwd,
-        encoding: "utf8",
-      }).trim();
+      execFileSync(
+        "git",
+        [
+          "-c",
+          "user.name=fixture",
+          "-c",
+          "user.email=test@example.invalid",
+          "-c",
+          "commit.gpgSign=false",
+          ...args,
+        ],
+        {
+          cwd,
+          encoding: "utf8",
+        },
+      ).trim();
     mkdirSync(join(main, "scripts"), { recursive: true });
     git(base, "init", "-q", "-b", "main", main);
-    writeFileSync(join(main, "scripts/checks.mjs"), 'import { existsSync } from "node:fs";\nprocess.exit(existsSync("FAIL") ? 1 : 0);\n');
+    writeFileSync(
+      join(main, "scripts/checks.mjs"),
+      'import { existsSync } from "node:fs";\nprocess.exit(existsSync("FAIL") ? 1 : 0);\n',
+    );
     writeFileSync(join(main, "a.txt"), "a\n");
     git(main, "add", ".");
     git(main, "commit", "-qm", "start");
     git(main, "worktree", "add", "-q", "-b", "feat", wt);
     const land = (...args: string[]) =>
-      spawnSync(process.execPath, [join(import.meta.dirname, "land.mjs"), ...args], {
-        cwd: wt,
-        encoding: "utf8",
-        env: { ...process.env, PRACTICE_LAB_SHARED_DIR: shared, PL_LAND_HELD: "" },
-      });
+      spawnSync(
+        process.execPath,
+        [join(import.meta.dirname, "land.mjs"), ...args],
+        {
+          cwd: wt,
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            PRACTICE_LAB_SHARED_DIR: shared,
+            PL_LAND_HELD: "",
+          },
+        },
+      );
     return { base, main, wt, git, land };
   };
   const made: string[] = [];
@@ -147,12 +230,17 @@ describe("npm run land, end to end in a scratch repository", () => {
     const ok = r.land("none", "Notes");
     expect(ok.status, ok.stdout + ok.stderr).toBe(0);
     const head = r.git(r.main, "rev-parse", "HEAD");
-    expect(r.git(r.main, "log", "-1", "--format=%s")).toBe("Merge branch 'feat': Notes");
+    expect(r.git(r.main, "log", "-1", "--format=%s")).toBe(
+      "Merge branch 'feat': Notes",
+    );
     expect(r.git(r.main, "rev-parse", "HEAD^1")).toBe(mainBefore);
     expect(r.git(r.wt, "rev-parse", "HEAD")).toBe(head);
     expect(r.git(r.main, "status", "--porcelain")).toBe("");
     expect(readFileSync(join(r.main, "b.txt"), "utf8")).toBe("b\n");
-    const logged = readFileSync(join(r.base, "shared/land.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+    const logged = readFileSync(join(r.base, "shared/land.jsonl"), "utf8")
+      .trim()
+      .split("\n")
+      .map((l) => JSON.parse(l));
     expect(logged.map((l) => l.result)).toEqual(["checks-failed", "landed"]);
   });
 
@@ -175,5 +263,21 @@ describe("npm run land, end to end in a scratch repository", () => {
     expect(conflict.status).toBe(1);
     expect(conflict.stderr).toContain("conflict");
     expect(r.git(r.main, "rev-parse", "HEAD")).toBe(mainBefore);
+  });
+});
+
+describe("deployDir", () => {
+  it("deploys from a folder holding the env files, else from the branch's worktree", () => {
+    const dir = mkdtempSync(join(tmpdir(), "land-deploy-"));
+    try {
+      expect(deployDir("/branch", { PL_DEPLOY_DIR: dir })).toBe("/branch");
+      writeFileSync(join(dir, ".env"), "");
+      mkdirSync(join(dir, "apps/web"), { recursive: true });
+      expect(deployDir("/branch", { PL_DEPLOY_DIR: dir })).toBe("/branch");
+      writeFileSync(join(dir, "apps/web/.env.local"), "");
+      expect(deployDir("/branch", { PL_DEPLOY_DIR: dir })).toBe(dir);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
