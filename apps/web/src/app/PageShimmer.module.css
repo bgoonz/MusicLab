@@ -1,0 +1,49 @@
+/* A faint silver band that crosses the page once, top left to bottom right (PageShimmer.tsx).
+   Decoration only: it takes no clicks and no space. It is behind everything on the page (z-index -1),
+   so it shows only where the page's own background shows: never over a tool, a card or text. */
+.shimmer {
+  --shimmer-peak: rgb(140 148 162 / 0.1);
+  --shimmer-edge: rgb(140 148 162 / 0.03);
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+:global(:root[data-theme="dark"]) .shimmer {
+  --shimmer-peak: rgb(220 226 235 / 0.12);
+  --shimmer-edge: rgb(160 170 185 / 0.04);
+  mix-blend-mode: screen;
+}
+
+/* The band is the middle of a layer three times the page's size. Moving the layer by a third of
+   itself (one page) each way carries the band from beyond one corner to beyond the other; only
+   the transform changes, so nothing is repainted on the way. */
+.band {
+  position: absolute;
+  inset: -100%;
+  background-image: linear-gradient(
+    135deg,
+    transparent 45%,
+    var(--shimmer-edge) 48%,
+    var(--shimmer-peak) 50%,
+    var(--shimmer-edge) 52%,
+    transparent 55%
+  );
+  transform: translate(-33.34%, -33.34%);
+  animation: sweep 1.8s ease-in-out forwards;
+  will-change: transform;
+}
+
+@keyframes sweep {
+  to {
+    transform: translate(33.34%, 33.34%);
+  }
+}
+
+/* global.css cuts every animation to an instant for reduced motion; here there is nothing to show. */
+@media (prefers-reduced-motion: reduce) {
+  .shimmer {
+    display: none;
+  }
+}
