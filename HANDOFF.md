@@ -221,4 +221,6 @@ silver with `screen` on dark; none for reduced motion; a hidden tab skips its tu
 iframe** (tool, video, score): while it animated, Chromium routed clicks meant for the tool's frame to the
 host page (3 specs failed in the first landing, 21 Dec). The sweep takes 1.8 s. Brightness is
 `--shimmer-peak` in PageShimmer.module.css (Bryan tuned it down twice). Spec: tests/e2e/page-shimmer.spec.ts.
-Landed with the app part; the iPhone app gets it with its next build. Nothing left.
+Landed with the app part; the iPhone app gets it with its next build. 21 Dec follow-up: on wide screens
+(over 960 px) `.app`'s rail gradient (App.module.css) still painted `--bg` beside the rail and hid the band;
+that stop is now transparent. Nothing left.

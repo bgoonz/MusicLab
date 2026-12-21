@@ -11,7 +11,8 @@
     padding-top: var(--safe-top);
   }
 }
-/* The rail's colour runs the full height of long pages, below the sticky sidebar. */
+/* The rail's colour runs the full height of long pages, below the sticky sidebar. Beside it stays clear, so
+   the body's colour and the page shimmer (PageShimmer, z-index -1) show through. */
 @media (min-width: 961px) and (min-height: 501px) {
   .app {
     background: linear-gradient(
@@ -19,7 +20,7 @@
       var(--side-bg) 235px,
       var(--side-line) 235px,
       var(--side-line) 236px,
-      var(--bg) 236px
+      transparent 236px
     );
   }
 }

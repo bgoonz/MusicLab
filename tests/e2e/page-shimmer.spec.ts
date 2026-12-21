@@ -31,6 +31,18 @@ test("the shimmer sweeps when a page opens, again on the next page, and every fi
   await expect(shimmer).not.toHaveAttribute("data-seen");
 });
 
+test("on a wide screen the page area has no colour of its own over the shimmer", async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto("/");
+  await expect(page.getByTestId("page-shimmer")).toBeVisible();
+  // The rail's colour is painted by .app; beside the rail it must stay clear, or it hides the shimmer.
+  const appBackground = await page
+    .locator(".app")
+    .first()
+    .evaluate((el) => getComputedStyle(el).backgroundImage);
+  expect(appBackground).toMatch(/rgba\(0, 0, 0, 0\) 236px\)$/);
+});
+
 test("reduced motion shows no shimmer", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
