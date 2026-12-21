@@ -148,6 +148,54 @@ test("the folder is remembered, and Stop using goes back to downloads", async ({
   );
 });
 
+test("after the browser forgets the folder, My files offers the same one again in one press", async ({
+  page,
+}) => {
+  await page.addInitScript(PICK_DOCUMENTS);
+  await page.goto("/files");
+  await page.getByTestId("choose-folder").click();
+  await expect(page.getByTestId("folder-bar")).toBeVisible();
+  // Sorting by name is kept with the folder.
+  await putFiles(page, { "Notes & data/a.txt": "a" });
+  await page.reload();
+  const byName = page
+    .getByRole("group", { name: "Sort" })
+    .getByRole("button", { name: "Name" });
+  await byName.click();
+  await expect(byName).toHaveAttribute("aria-pressed", "true");
+
+  // What clearing browsing data does to the folder: the handle and the flag go; the settings stay
+  // (an account keeps them on the server; this guest keeps them on the device, so they stand in).
+  await page.evaluate(async () => {
+    localStorage.removeItem("practice-lab:files-folder");
+    await new Promise((done) => {
+      const request = indexedDB.deleteDatabase("practice-lab-files");
+      request.onsuccess = request.onerror = request.onblocked = done;
+    });
+  });
+  await page.reload();
+  const card = page.getByTestId("choose-again-card");
+  await expect(card).toContainText(
+    "You saved to Documents › Practice Lab before",
+  );
+  await card.getByRole("button", { name: "Choose Documents again" }).click();
+  await expect(page.getByTestId("folder-bar")).toContainText(
+    "Documents › Practice Lab",
+  );
+  await expect(byName).toHaveAttribute("aria-pressed", "true");
+
+  // "Use a different folder" goes back to the plain card.
+  await page.evaluate(async () => {
+    await new Promise((done) => {
+      const request = indexedDB.deleteDatabase("practice-lab-files");
+      request.onsuccess = request.onerror = request.onblocked = done;
+    });
+  });
+  await page.reload();
+  await page.getByTestId("choose-fresh").click();
+  await expect(page.getByTestId("choose-folder-card")).toBeVisible();
+});
+
 // ---------- My files as the hub (20 December): add files, open them in tools, saves from tools ----------
 
 const fixture = (name: string) =>

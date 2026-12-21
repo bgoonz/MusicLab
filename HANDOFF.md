@@ -56,6 +56,7 @@ item 1 is live.
 ## Recent
 
 - 20 Dec — About page wider on desktop: from 861px up /about is 1120px wide (hero beside a bigger drawing, cards in rows of three), CSS only in global.css (`.about-wide`), landed with the app part. Nothing left.
+- 21 Dec — Agensi developer skills (Codex, `codex/agensi-docs`): three free developer skills submitted for review; next, check Creator Studio after moderation.
 - 20 Dec — Song Studio: separate first, then notes? Measured on the eight band songs (bass and drums out is best; keys F1 0.63 → 0.80); Bryan decides whether to build it, after BS-RoFormer goes live. See tests/bench/band/README.md.
 - 21 Dec — Admin directory and navigation live on app `d58ae3d7` (merged `49352163`). Next signed-in check is the workspace in Modal → Usage and billing. Details in `d865cd55`.
 
@@ -124,6 +125,34 @@ Next chord, extension buttons, Ready-made shows its pick, Random progressions" (
 
 **Next step:** Bryan tries it on his phone. Not done: the AI builder's one-tool copy
 (`packages/generator/examples/chord-play-along.html`) is still the old picker, as before.
+### 20 December 2026 — My files: the account remembers the website's folder (Claude)
+
+- **Why:** Bryan cleared his browser cache and /files forgot his folder. A browser keeps the picked folder
+  (a `FileSystemDirectoryHandle`) only in its own IndexedDB: it can't go to a server or another browser,
+  and clearing browsing data deletes it. So the account now keeps what it can, `UserSettings.filesFolder`
+  (name, the folder it is in, sort order, when picked; `users/{uid}/settings/prefs`, the 19th of the 20
+  keys the rules allow, no rules change). On a browser without the folder, My files says "You saved to
+  Documents › Practice Lab before" with one press, "Choose Documents again" (the picker opens in
+  Documents and reuses the Practice Lab folder inside), plus "Use a different folder". Where the handle is
+  still there but needs permission, the existing "Allow access" card already does it in one press.
+  Stop using clears the account's note. Code: `apps/web/src/files/remembered.ts`, `MyFilesPage.tsx`.
+- **Mobile (read and tested with the app build):** My files there is the app's own folder (iOS
+  Documents, also in the Files app; Android private storage), never the folder picker. Recordings, Sheet
+  music & MIDI, Notes & data, Tools, Backups and Calendar files all land in their folders (new test in
+  `tests/app/app-build.spec.ts`). Gaps, not built: **New folder** is hidden in the app (the native
+  plugins have no `makeFolder`; needs Swift + Java and an app release); **Add to calendar** in the app
+  saves the .ics into My files › Calendar instead of opening the phone's Calendar; drag and drop is
+  computer-only.
+- Next: watch for Bryan's report after a cache clear on the live site. Files on every device (website and apps) without paying to host them: plan in
+  [docs/plans/my-files-sync.md](docs/plans/my-files-sync.md); Bryan picks the steps.
+
+### 20 December 2026 — About page wider on desktop (Claude Opus, side session)
+Bryan found /about a squeezed 540px column on a wide screen. From 861px up it is now 1120px wide (still
+`page narrow` on a phone): hero text beside a bigger drawing (up to 400px), the three buttons in one row at
+1440 (two plus one at 1024), the six tool cards in two rows of three, running text capped at 72ch. CSS only,
+in global.css (`.about-wide`, so it is there at first paint), with the drawing setting the header's height so the
+late font swap moves nothing (layout-shift test); checked headless at 1440, 1024 and 375 (375 unchanged). Landed with
+the app part. Nothing left.
 
 ### 21 December 2026 — `land` rides a merge train and resolves HANDOFF.md and rollback-row conflicts (Claude Opus)
 
