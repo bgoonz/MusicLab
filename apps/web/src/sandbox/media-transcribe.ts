@@ -9,7 +9,12 @@ import {
   type Transcription,
 } from "@practice-lab/protocol";
 import { CANCELLED_MESSAGE, MEMORY_MESSAGE } from "./chord-analysis";
-import type { HeardParts } from "./local-parts";
+import {
+  namedOf,
+  type HeardParts,
+  type PartsRange,
+  type Take,
+} from "./local-parts";
 
 /** Mono samples of a stem of the open song, or null when it isn't separated (stems.ts). */
 export type StemReader = () =>
@@ -60,7 +65,7 @@ export interface MediaTranscribeEnv {
   parts?: (
     samples: Float32Array,
     rate: number,
-    range: { from: number; to: number; instruments: readonly string[] },
+    range: PartsRange,
   ) => Promise<HeardParts>;
   /** The rate `decode` gives (Basic Pitch's). */
   rate?: number;
@@ -68,6 +73,60 @@ export interface MediaTranscribeEnv {
 
 export const NO_PARTS_MESSAGE =
   "Writing each instrument apart isn't available here.";
+
+const BASS_PARTS: readonly string[] = [
+  "electric_bass",
+  "acoustic_bass",
+  "contrabass",
+];
+
+/**
+ * How a separated song's band is written (tests/bench/band/README.md, 20 December 2026): the bass part with the
+ * basses named, everything else but the drums (vocals and other) with the other instruments named, and the drums
+ * part with the drums, or for the beat only when the drums weren't named. On the eight test songs this made the
+ * keys far better than the whole song (note F1 0.63 to 0.80), and the musician heard it on their own song. Null
+ * when the band has no bass or nothing but a bass: then the whole song is written, as before.
+ */
+export function separatedTakes(
+  instruments: readonly string[],
+): { stems: StemSource[]; instruments: Take["instruments"] }[] | null {
+  const named = namedOf(instruments);
+  const basses = named.filter((n) => BASS_PARTS.includes(n));
+  const others = named.filter((n) => n !== "drums" && !BASS_PARTS.includes(n));
+  if (!basses.length || !others.length) return null;
+  return [
+    { stems: ["bass"], instruments: basses },
+    { stems: ["vocals", "other"], instruments: others },
+    { stems: ["drums"], instruments: named.includes("drums") ? ["drums"] : [] },
+  ];
+}
+
+/** A separated song's takes from its stems, or null when it isn't separated, the band isn't one, or a stem won't read. */
+async function readTakes(
+  stems: StemReader,
+  instruments: readonly string[],
+): Promise<Take[] | null> {
+  const read = stems();
+  const plan = read && separatedTakes(instruments);
+  if (!read || !plan) return null;
+  try {
+    return await Promise.all(
+      plan.map(async (take) => {
+        const parts = await Promise.all(take.stems.map((stem) => read(stem)));
+        let samples = parts[0]!;
+        if (parts.length > 1) {
+          samples = new Float32Array(Math.max(...parts.map((p) => p.length)));
+          for (const part of parts)
+            for (let i = 0; i < part.length; i++) samples[i]! += part[i]!;
+        }
+        return { samples, instruments: take.instruments };
+      }),
+    );
+  } catch {
+    // The whole song then, as for a song not separated.
+    return null;
+  }
+}
 
 export function createMediaTranscriber(
   file: () => Blob | null,
@@ -126,10 +185,13 @@ export function createMediaTranscriber(
         throw new Error("This browser can't read the sound in this file.");
       }
       onProgress?.(0);
+      // A separated song: each part written with the instruments it holds.
+      const takes = await readTakes(stems, range.instruments);
       const heard = await env.parts(samples, env.rate ?? 22_050, {
         from,
         to,
         instruments: range.instruments,
+        ...(takes ? { takes } : {}),
       });
       onProgress?.(1);
       const all = heard.parts

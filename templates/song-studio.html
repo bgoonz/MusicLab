@@ -1441,6 +1441,17 @@
       ? all
       : null;
   };
+  /**
+   * What MuScriptor's notes for this band are kept by: its instruments, and whether the app writes them from a
+   * separated song's parts (a bass and something else named), which it does with each part on its own.
+   */
+  const namedKey = (band) =>
+    band.join(",") +
+    (lab.media.stems.status === "ready" &&
+    band.some((id) => BASSES.includes(id)) &&
+    band.some((id) => id !== "drums" && !BASSES.includes(id))
+      ? "|parts"
+      : "");
   if (canName) {
     // Made here, not in the page: where the app can't, there is no trace of it.
     const set = document.createElement("section");
@@ -1726,10 +1737,18 @@
   /** How the page is laid out: the musician's choice, or one instrument playing chords when a separation found one. */
   const laidOut = () =>
     single && $("layout").value === "auto" ? "chords" : $("layout").value;
-  /** The notes must be heard again for the page chosen: the whole recording for one instrument, each part for a band. */
+  /**
+   * The notes must be heard again for the page chosen: the whole recording for one instrument, each part for a
+   * band, and a band MuScriptor wrote from the whole song again from its parts.
+   */
   const hearAgain = () =>
     lab.media.stems.status === "ready" &&
-    (chosenOne() ? !whole : !stemLines && !single);
+    (chosenOne()
+      ? !whole
+      : (!stemLines && !single) ||
+        (!!namedHeard &&
+          !!namedBand() &&
+          namedKey(namedBand()) !== namedHeard));
 
   // ---------- What is kept: the page as this musician likes it, and each song's own fixes ----------
   const KEPT = ["chord-style", "paper-size"];
@@ -2096,14 +2115,31 @@
 
   /** The song written from the instruments named, by MuScriptor: true when it is, false to go the usual way. */
   async function hearNamed(band, to, late, at, troubles) {
-    const key = band.join(",");
+    const key = namedKey(band);
     if (namedHeard === key && stemLines) return true;
-    progress(at(0), "Writing down each instrument (MuScriptor)…");
+    progress(
+      at(0),
+      key.endsWith("|parts")
+        ? "Writing down each instrument from its separated part (MuScriptor)…"
+        : "Writing down each instrument (MuScriptor)…",
+    );
+    // Written from the whole song already: if the parts fail, those notes stay and the parts aren't asked again.
+    const kept = stemLines && namedHeard === band.join(",");
+    const keep = (why) => {
+      partsTrouble = `${why} The notes from the whole song stay.`;
+      troubles.push(partsTrouble);
+      namedHeard = key;
+      return true;
+    };
     let heard;
     try {
       heard = await lab.media.transcribe({ from: 0, to, instruments: band });
     } catch (error) {
       if (late()) return true;
+      if (kept)
+        return keep(
+          message(error, "MuScriptor couldn't write the separated parts."),
+        );
       partsTrouble = `${message(error, "MuScriptor couldn't write it.")} Written the usual way instead.`;
       troubles.push(partsTrouble);
       return false;
@@ -2111,6 +2147,8 @@
     if (late()) return true;
     const parted = namedLines(heard);
     if (!parted.melody.length && !parted.bass.length && !parted.other.length) {
+      if (kept)
+        return keep("MuScriptor heard no notes in the separated parts.");
       partsTrouble =
         "MuScriptor heard no notes of the instruments named. Written the usual way instead.";
       troubles.push(partsTrouble);

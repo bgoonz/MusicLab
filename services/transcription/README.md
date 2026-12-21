@@ -62,6 +62,29 @@ why it is a job the app asks after, not one long request (Modal's web limit is 1
 
 Every ticket counts, failed songs too (the GPU's time costs the same).
 
+## A separated song: each part on its own
+
+When the musician has separated the song and named a band with a bass and something else, the app sends the song
+as **takes**: one WAV with a channel per part, and `takes=electric_bass|acoustic_piano,organ|drums` saying which
+instruments each holds (`apps/web/src/sandbox/media-transcribe.ts`, `separatedTakes`):
+
+| Channel | Separated parts | Instruments |
+|---|---|---|
+| 1 | bass | the basses named |
+| 2 | vocals and other | every other instrument named but the drums |
+| 3 | drums | `drums`, or `-` (heard for the beat only) when the drums weren't named |
+
+`notes.py` writes each channel on its own, finds the beats in the three together, and leaves out a separated part's
+stray notes (under 30 ms, and bass notes above G4). On the eight test songs the keys went from note F1 0.63 to 0.80
+and the whole band from 0.73 to 0.85 ([bench](../../tests/bench/band/README.md#separated-first-then-each-part-named-20-december-bryans-question)),
+and on 20 December Bryan heard the same on his own neo-soul track. It is still one song and one ticket; the GPU time
+is about a quarter more (a 2-minute song: 20.7 s against 16.6 s on a Mac). Any other band, or a song not separated,
+is sent whole as before. A service from before takes reads only `instruments` and mixes the channels back into the
+song, so the app and the service can be deployed in either order. Song Studio writes a band's notes again from its
+parts once the song is separated; if that fails, the notes it wrote from the whole song stay.
+
+The numbers were measured with BS-RoFormer's parts (services/stems), not Demucs's.
+
 ## Changing it, turning it off
 
 - **Deploy the service**: `~/.local/bin/modal deploy services/transcription/app.py` (from the repo root). Its

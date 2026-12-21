@@ -6,6 +6,7 @@ import {
   createMediaAnalyser,
   createMediaTranscriber,
   decodeOnce,
+  separatedTakes,
 } from "./media-transcribe";
 
 const player = (over: Partial<MediaState> = {}): MediaState => ({
@@ -65,32 +66,140 @@ describe("lab.media.transcribe with the instruments named (MuScriptor on this co
   it("sends the whole song once, and answers every part, the drums and the grid", async () => {
     const decode = vi.fn(async () => new Float32Array(22_050 * 10));
     const transcribe = vi.fn();
-    const parts = vi.fn(async (_samples: Float32Array, _rate: number, _range: { from: number; to: number; instruments: readonly string[] }) => ({
-      parts: [
-        { instrument: "flutes", notes: [{ midi: 72, time: 2, duration: 0.5, velocity: 0.8 }] },
-        { instrument: "electric_bass", notes: [{ midi: 40, time: 1, duration: 1, velocity: 0.8 }] },
-      ],
-      drums: [{ drum: "kick" as const, time: 1, strength: 1 }],
-      beats: [1, 1.5],
-      downbeats: [1],
-      meter: 4,
-      seconds: 200,
-    }));
+    const parts = vi.fn(
+      async (
+        _samples: Float32Array,
+        _rate: number,
+        _range: { from: number; to: number; instruments: readonly string[] },
+      ) => ({
+        parts: [
+          {
+            instrument: "flutes",
+            notes: [{ midi: 72, time: 2, duration: 0.5, velocity: 0.8 }],
+          },
+          {
+            instrument: "electric_bass",
+            notes: [{ midi: 40, time: 1, duration: 1, velocity: 0.8 }],
+          },
+        ],
+        drums: [{ drum: "kick" as const, time: 1, strength: 1 }],
+        beats: [1, 1.5],
+        downbeats: [1],
+        meter: 4,
+        seconds: 200,
+      }),
+    );
     const run = createMediaTranscriber(
       () => new Blob(["x"]),
       () => player({ start: 10, end: 20 }),
       { decode, transcribe, parts, rate: 22_050 },
     );
-    const heard = await run({ from: 0, to: 200, instruments: ["flutes", "electric_bass", "drums"] });
+    const heard = await run({
+      from: 0,
+      to: 200,
+      instruments: ["flutes", "electric_bass", "drums"],
+    });
     expect(transcribe).not.toHaveBeenCalled();
     expect(parts.mock.calls[0]![1]).toBe(22_050);
-    expect(parts.mock.calls[0]![2]).toEqual({ from: 0, to: 200, instruments: ["flutes", "electric_bass", "drums"] });
+    expect(parts.mock.calls[0]![2]).toEqual({
+      from: 0,
+      to: 200,
+      instruments: ["flutes", "electric_bass", "drums"],
+    });
     expect(heard.notes.map((n) => n.midi)).toEqual([40, 72]);
-    expect(heard.parts!.map((p) => p.instrument)).toEqual(["flutes", "electric_bass"]);
+    expect(heard.parts!.map((p) => p.instrument)).toEqual([
+      "flutes",
+      "electric_bass",
+    ]);
     expect(heard.drums).toHaveLength(1);
     expect(heard.grid).toEqual({ beats: [1, 1.5], downbeats: [1], meter: 4 });
     // More than six minutes at once is refused.
-    await expect(run({ from: 0, to: 400, instruments: ["flutes"] })).rejects.toThrow("6 minutes");
+    await expect(
+      run({ from: 0, to: 400, instruments: ["flutes"] }),
+    ).rejects.toThrow("6 minutes");
+  });
+});
+
+describe("lab.media.transcribe with the instruments named, on a separated song", () => {
+  const heardNothing = async () => ({
+    parts: [],
+    drums: [],
+    beats: [],
+    downbeats: [],
+    meter: null,
+    seconds: 200,
+  });
+  const setupParts = (
+    stems: Record<string, Float32Array> | null,
+    fail = false,
+  ) => {
+    const parts = vi.fn(heardNothing);
+    const read = vi.fn(async (stem: string) => {
+      if (fail) throw new Error("gone");
+      return stems![stem]!;
+    });
+    const run = createMediaTranscriber(
+      () => new Blob(["x"]),
+      () => player(),
+      {
+        decode: async () => new Float32Array(8),
+        transcribe: vi.fn(),
+        parts,
+        rate: 22_050,
+      },
+      () => (stems ? read : null),
+    );
+    return { run, parts, read };
+  };
+  const stems = {
+    bass: new Float32Array([1, 1, 1, 1]),
+    vocals: new Float32Array([0.5, 0.5]),
+    other: new Float32Array([0.25, 0.25, 0.25]),
+    drums: new Float32Array([2, 2, 2, 2]),
+  };
+
+  it("writes the bass part with the bass, the rest with the others, and the drums part with the drums", async () => {
+    const { run, parts } = setupParts(stems);
+    await run({
+      from: 0,
+      to: 200,
+      instruments: ["electric_piano", "electric_bass", "drums", "voice"],
+    });
+    const takes = parts.mock.calls[0]![2].takes!;
+    expect(takes.map((t) => t.instruments)).toEqual([
+      ["electric_bass"],
+      ["electric_piano", "voice"],
+      ["drums"],
+    ]);
+    expect([...takes[0]!.samples]).toEqual([1, 1, 1, 1]);
+    expect([...takes[1]!.samples]).toEqual([0.75, 0.75, 0.25]); // vocals and other together
+    expect([...takes[2]!.samples]).toEqual([2, 2, 2, 2]);
+  });
+
+  it("hears the drums part for the beat only when the drums weren't named", async () => {
+    expect(
+      separatedTakes(["acoustic_bass", "organ"])!.map((t) => t.instruments),
+    ).toEqual([["acoustic_bass"], ["organ"], []]);
+  });
+
+  it("writes the whole song, as before, without a bass and something else, unseparated, or when a part won't read", async () => {
+    expect(separatedTakes(["electric_piano", "drums"])).toBeNull();
+    expect(separatedTakes(["electric_bass", "drums"])).toBeNull();
+    for (const [stemSet, fail] of [
+      [stems, false],
+      [null, false],
+      [stems, true],
+    ] as const) {
+      const { run, parts } = setupParts(stemSet, fail);
+      const band =
+        stemSet && !fail ? ["electric_bass"] : ["electric_bass", "organ"];
+      await run({ from: 0, to: 200, instruments: band });
+      expect(parts.mock.calls[0]![2]).toEqual({
+        from: 0,
+        to: 200,
+        instruments: band,
+      });
+    }
   });
 });
 
@@ -108,7 +217,10 @@ describe("lab.media.transcribe on the app's side", () => {
 
   it("says how loud a separated part is against the whole recording: an empty part is near nothing", async () => {
     // One guitar, separated: nothing under vocals, the low strings under bass.
-    const whole = Float32Array.from({ length: 4000 }, (_, i) => 0.5 * Math.sin(i / 7));
+    const whole = Float32Array.from(
+      { length: 4000 },
+      (_, i) => 0.5 * Math.sin(i / 7),
+    );
     const parts = {
       vocals: Float32Array.from(whole, (v) => v * 0.001),
       bass: Float32Array.from(whole, (v) => v * 0.7),

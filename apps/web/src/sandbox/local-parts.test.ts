@@ -4,7 +4,9 @@ import {
   LOCAL_PARTS_DEFAULT,
   LOCAL_PARTS_DOWN,
   localPartsOrigin,
+  partsQuery,
   passageWav,
+  passageWavOf,
 } from "./local-parts";
 
 describe("localPartsOrigin: MuScriptor stays off unless a developer turns it on", () => {
@@ -39,6 +41,47 @@ describe("passageWav", () => {
     expect(bytes.getUint32(40, true)).toBe(20 * 2); // 20 samples
     expect(bytes.getInt16(44, true)).toBe(Math.round(0.5 * 32767));
     expect(bytes.getInt16(44 + 19 * 2, true)).toBe(-32767); // clipped
+  });
+});
+
+describe("a separated song's takes", () => {
+  it("are one WAV with a channel per part, a short part silent past its end", async () => {
+    const bass = new Float32Array(100).fill(0.25);
+    const rest = new Float32Array(55).fill(-0.5);
+    const wav = passageWavOf([bass, rest], 10, 4, 6);
+    const bytes = new DataView(await wav.arrayBuffer());
+    expect(bytes.getUint16(22, true)).toBe(2); // two channels
+    expect(bytes.getUint16(32, true)).toBe(4); // a frame is two 16-bit samples
+    expect(bytes.getUint32(40, true)).toBe(20 * 2 * 2);
+    const at = (frame: number, channel: number) =>
+      bytes.getInt16(44 + (frame * 2 + channel) * 2, true);
+    expect([at(0, 0), at(0, 1)]).toEqual([
+      Math.round(0.25 * 32767),
+      Math.round(-0.5 * 32767),
+    ]);
+    expect(at(14, 1)).toBe(Math.round(-0.5 * 32767)); // sample 54, the part's last
+    expect(at(15, 1)).toBe(0);
+    expect(at(19, 0)).toBe(Math.round(0.25 * 32767));
+  });
+
+  it("name each part's instruments in the query, `-` for a part heard for the beat only", () => {
+    const part = new Float32Array(1);
+    expect(partsQuery(["electric_bass", "electric_piano"])).toBe(
+      "?instruments=electric_bass%2Celectric_piano",
+    );
+    expect(
+      partsQuery(
+        ["electric_bass", "electric_piano", "organ"],
+        [
+          { samples: part, instruments: ["electric_bass"] },
+          { samples: part, instruments: ["electric_piano", "organ"] },
+          { samples: part, instruments: [] },
+        ],
+      ),
+    ).toBe(
+      "?instruments=electric_bass%2Celectric_piano%2Corgan&takes=electric_bass%7Celectric_piano%2Corgan%7C-",
+    );
+    expect(partsQuery([])).toBe("");
   });
 });
 

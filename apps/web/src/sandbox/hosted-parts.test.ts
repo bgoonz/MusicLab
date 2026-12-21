@@ -94,6 +94,26 @@ describe("createHostedParts", () => {
     expect(heard.meter).toBe(4);
   });
 
+  it("sends a separated song as one WAV with a channel per part, and each part's instruments", async () => {
+    const t = setup();
+    const part = new Float32Array(22_050 * 4);
+    await t.hear(samples, 22_050, {
+      ...range,
+      takes: [
+        { samples: part, instruments: ["electric_bass"] },
+        { samples: part, instruments: ["electric_piano"] },
+        { samples: part, instruments: ["drums"] },
+      ],
+    });
+    const [post] = t.sent;
+    expect(post!.url).toBe(
+      "https://notes.test/transcribe?instruments=electric_bass%2Cdrums&takes=electric_bass%7Celectric_piano%7Cdrums",
+    );
+    // Two seconds of three 16-bit channels: still one song, one ticket.
+    expect((post!.init.body as Blob).size).toBe(44 + 3 * 2 * 22_050 * 2);
+    expect(t.asked).toHaveLength(1);
+  });
+
   it("says why when the Worker gives no ticket (the month's budget spent), and sends nothing", async () => {
     const t = setup({
       ticket: json(

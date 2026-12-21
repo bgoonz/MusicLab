@@ -57,7 +57,6 @@ item 1 is live.
 
 - 20 Dec — Song Studio: separate first, then notes? Measured on the eight band songs (bass and drums out is best; keys F1 0.63 → 0.80); Bryan decides whether to build it, after BS-RoFormer goes live. See tests/bench/band/README.md.
 - 21 Dec — Admin directory and navigation live on app `d58ae3d7` (merged `49352163`). Next signed-in check is the workspace in Modal → Usage and billing. Details in `d865cd55`.
-
 - 21 Dec — My files as the hub, the matching-file chooser and `lab.files` (`357a8d6e`). Desktop folder and Safari checks in `a6219ac0`.
 
 - 20 Dec — Subtle page glow (`PageHeader glow=…`, `.page-glow` in `global.css`) on the main pages, live (app, `a737e870`). Next: a real-iPhone look in dark mode. Detail in the commit before `a737e870`.
@@ -99,6 +98,22 @@ item 1 is live.
 
 ## Latest
 
+### 21 December 2026 UTC — Song Studio: a separated song's band written part by part (Claude, Opus)
+
+- Branch `claude/separate-first-notes` (worktree `~/Developer/pl-separate-notes`), landed with `npm run land` (app). Bryan heard
+  MuScriptor's notes written after separating sound better than those from the whole song (his neo-soul track;
+  the eight test songs agree: keys F1 0.63 → 0.80) and said "Build it".
+- When a song is separated and the band named has a bass and something else, the app sends one WAV with a channel
+  per part: the bass part with the basses, vocals + other with the other instruments, the drums part with the drums
+  (or `-`, for the beat only), as `takes=` ([services/transcription/README.md](services/transcription/README.md#a-separated-song-each-part-on-its-own)).
+  Still one ticket; about a quarter more GPU time. Song Studio writes a band again from its parts once separated,
+  and keeps the whole-song notes if that fails. A service from before takes mixes the channels back into the song.
+- Checked: unit checks (4,135), 121 browser tests the change reaches, two new Song Studio e2e tests, and the new
+  `notes.transcribe` with the real model on the neo-soul stems (276 bass, 261 keys, 569 drum hits, 91 BPM).
+
+**Modal notes service redeployed** from this branch on Bryan's OK ("Yes, redeploy it", 21 Dec); it still takes
+whole songs. **Next step:** none for this change; check a separated song in Song Studio writes its band part by part.
+
 ### 20 December 2026 — About page wider on desktop (Claude Opus, side session)
 Bryan found /about a squeezed 540px column on a wide screen. From 861px up it is now 1120px wide (still
 `page narrow` on a phone): hero text beside a bigger drawing (up to 400px), the three buttons in one row at
@@ -107,7 +122,6 @@ in global.css (`.about-wide`, so it is there at first paint), with the drawing s
 late font swap moves nothing (layout-shift test); checked headless at 1440, 1024 and 375 (375 unchanged). Landed with
 the app part. Nothing left.
 
-### 20 December 2026 — Song Studio: separate first, then write the notes? Measured (Claude Opus, main chat)
 ### 21 December 2026 — `land` rides a merge train and resolves HANDOFF.md and rollback-row conflicts (Claude Opus)
 
 Five app releases one after another took about 2.5 hours on 20–21 Dec (each `checks -- release` 1,100–2,200 s),
