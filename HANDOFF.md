@@ -55,8 +55,8 @@ item 1 is live.
 
 ## Recent
 
-- 21 Dec UTC — Admin dashboard directory and navigation (Codex), live on app `d58ae3d7` (landed `49352163`). Next: on
-  the next signed-in visit to Admin › System, check the workspace shown in Modal › Usage and billing.
+- 21 Dec — Admin directory and navigation live on app `d58ae3d7` (merged `49352163`). Next signed-in check is the workspace in Modal → Usage and billing. Details in `d865cd55`.
+
 - 21 Dec — My files as the hub, the matching-file chooser and `lab.files` (`357a8d6e`). Desktop folder and Safari checks in `a6219ac0`.
 
 - 20 Dec — Subtle page glow (`PageHeader glow=…`, `.page-glow` in `global.css`) on the main pages, live (app, `a737e870`). Next: a real-iPhone look in dark mode. Detail in the commit before `a737e870`.
@@ -97,6 +97,17 @@ item 1 is live.
   Timing Trainer and Groove Pads still mention Space on phones. Rhythm Reading and Trade Fours open on tap.
 
 ## Latest
+
+### 21 December 2026 UTC — Agensi developer skills (Codex)
+
+- `codex/agensi-docs` adds three [standalone uploads](docs/agensi/README.md) for people building music
+  apps. Song Lab illustrates app architecture, browser audio timing and lesson import. Ordinary Markdown
+  keeps these out of the project skill directories. The packaging command writes outside the checkout.
+- The creator profile links to Practice Lab. Agensi requires plain product names in listings. Three
+  free developer skills were submitted for review. Two earlier musician drills were withdrawn to drafts.
+  No app changes, paid tools or deployments.
+- Checked ZIP contents, validated each skill and exercised the TypeScript examples. Next, check Creator
+  Studio after moderation and address any feedback on the three developer listings.
 
 ### 20 December 2026 — Song Studio: separate first, then write the notes? Measured (Claude Opus, main chat)
 
