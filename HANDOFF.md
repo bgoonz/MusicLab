@@ -100,7 +100,7 @@ item 1 is live.
 
 ### 21 December 2026 UTC — Song Studio: a separated song's band written part by part (Claude, Opus)
 
-- Branch `claude/separate-first-notes` (worktree `~/Developer/pl-separate-notes`), **not landed**. Bryan heard
+- Branch `claude/separate-first-notes` (worktree `~/Developer/pl-separate-notes`), landed with `npm run land` (app). Bryan heard
   MuScriptor's notes written after separating sound better than those from the whole song (his neo-soul track;
   the eight test songs agree: keys F1 0.63 → 0.80) and said "Build it".
 - When a song is separated and the band named has a bass and something else, the app sends one WAV with a channel
@@ -112,6 +112,38 @@ item 1 is live.
   `notes.transcribe` with the real model on the neo-soul stems (276 bass, 261 keys, 569 drum hits, 91 BPM).
 
 **Modal notes service redeployed** from this branch on Bryan's OK ("Yes, redeploy it", 21 Dec); it still takes
-whole songs. **Next step:** `npm run land -- app "Song Studio: a separated song's band written part by part"`.
-Landing the app before the service deploy only wastes a ticket per separated song.
+whole songs. **Next step:** none for this change; check a separated song in Song Studio writes its band part by part.
 
+### 21 December 2026 UTC — Agensi developer skills (Codex)
+
+- `codex/agensi-docs` adds three [standalone uploads](docs/agensi/README.md) for people building music
+  apps. Song Lab illustrates app architecture, browser audio timing and lesson import. Ordinary Markdown
+  keeps these out of the project skill directories. The packaging command writes outside the checkout.
+- The creator profile links to Practice Lab. Agensi requires plain product names in listings. Three
+  free developer skills were submitted for review. Two earlier musician drills were withdrawn to drafts.
+  No app changes, paid tools or deployments.
+- Checked ZIP contents, validated each skill and exercised the TypeScript examples. Next, check Creator
+  Studio after moderation and address any feedback on the three developer listings.
+
+### 20 December 2026 — Song Studio: separate first, then write the notes? Measured (Claude Opus, main chat)
+
+Bryan asked whether splitting a song into stems first and sending each to MuScriptor with its instrument's name
+would write better notes. Measured on the eight band songs; results and commands in
+[tests/bench/band/README.md](tests/bench/band/README.md#separated-first-then-each-part-named-20-december-bryans-question).
+Nothing in the product changed.
+
+- **Best: take out only bass and drums**, send the bass part named, and the rest of the song once with keys and
+  melody named. Mix note F1 0.73 → 0.85, keys part 0.63 → 0.80 (better on all eight songs), bass 0.94 and
+  melody 0.75 unchanged, note ends 0.28 → 0.39. Splitting every instrument out is worse: electric piano and organ
+  don't land in BS-RoFormer's piano stem, so they go to a near-empty part.
+- **Needs a clean-up:** on a separated bass part MuScriptor adds zero-length high notes (pop: 447 beside the 112
+  true ones). Dropping notes under 30 ms and bass notes above G4 removes them (`score_clean.py`).
+- **Cost if built:** only for songs already separated (paid): two more MuScriptor calls, about 3 cents of notes a
+  song instead of 1. Synthetic General MIDI songs only; real recordings will score lower.
+- **Song Studio hidden signed out:** it is on the admin hidden list in Firestore (17 Dec), not hidden by code.
+  Bryan decided it should be listed for everyone, with only separation behind the paywall: [A33](docs/human-tasks.md#a33).
+- New scripts: `tests/bench/band/separate_songs.py` (needs `separator.py` from `claude/muscriptor-local`),
+  `run_stems_notes.py`, `score_clean.py`.
+
+**Next step:** Bryan decides whether to build it (separated songs get their notes from the bass part and the rest,
+with the clean-up). It depends on the BS-RoFormer separation going live first (its Modal deploy waits on him).
