@@ -56,6 +56,12 @@ item 1 is live.
 
 ## Recent
 
+- 20 Dec — Song Studio's Notes by MuScriptor live on `7145e705` (Modal `practice-lab-notes`, free up to 2,000 songs a
+  month, a part per instrument). Bryan's own live test with a real song not reported yet. Detail in `9ea7e802`.
+- 20 Dec — Subtle top-of-page glow on the main pages (`PageHeader glow=`), landed app-only; wants a real-iPhone look
+  in dark mode. Detail in `a737e870`.
+- 20 Dec — Test-trim tool bugs (Timing Trainer listeners, Loop a Passage keyboard, phone fit) live on `7145e705`.
+  Next there: Song Studio's test cut (`docs/proposals/test-trim.md` Next 1). Detail in `42379d25`.
 - 20 Dec — Bryan's decisions on section E of the task list, written under each item in
   [docs/human-tasks.md](docs/human-tasks.md); eight items queued for their own branches. Detail in `4e040510`.
 - 21 Dec — Land queue, landed as `4ae8851f`: `npm run land -- <parts|none> "<what>"` is the only way onto main (one
@@ -92,93 +98,27 @@ item 1 is live.
 
 ## Latest
 
-### 20 December 2026 — Song Studio: Notes by MuScriptor live, a part per instrument (Claude Opus, T3 Code)
+### 20 December 2026 — Song Studio: BS-RoFormer separation committed, and a local switch in the dev app (Claude Opus, side session)
 
-Kyutai gave permission to use MuScriptor's weights on 20 December (a plain yes with no conditions, Bryan); the page
-credits "Notes by MuScriptor (Kyutai, Mirelo)". Merged as `0f163762`; the release checks passed on it (1,049 browser
-tests; three flaky under load passed alone). The orchestrator deployed it on `7145e705` (sandbox, Worker with
-migration 0024, app). How it works, its cost and the off switch:
-[services/transcription/README.md](services/transcription/README.md) and
-[docs/features/song-studio.md](docs/features/song-studio.md) (Notes by MuScriptor).
+Picked up the work the MuScriptor session left uncommitted in `~/Developer/pl-stems-view`. Branch
+`claude/muscriptor-local`, **not landed, not deployed.**
 
-- **The service:** Modal app `practice-lab-notes` (`services/transcription/app.py`, `notes.py`), deployed. A T4 in
-  float16: a 2-minute song is 36 s of work, 50 s with a cold start, about a cent. The app sends the song as a job and
-  asks after it every few seconds (Modal's web limit is 150 s). Weights on the Modal volume
-  `practice-lab-notes-weights`. Tickets are signed with a key made from the stems secret: no new secret, and neither
-  service takes the other's tickets.
-- **The Worker:** `apps/worker/src/notes.ts`, table `notes_uses`. Free for everyone, signed in or not: 2,000 songs a
-  month (Bryan's budget, about $30), 200 a day for everyone, 15 per account or browser, 30 per network. Turn it off
-  with `NOTES_MONTHLY_MAX = "0"` in `apps/worker/wrangler.toml`.
-- **Song Studio:**
-  - It asks "What's playing in this song?" as a song opens; the notes wait for the answer.
-  - A part per instrument named (`song/instruments.ts`): guitar and bass written an octave up, keys on two staves, a
-    guitar's line over its held notes as two voices, the drums' hands over the kick.
-  - Settings lists the staves by instrument. Tapping a staff shows it alone and plays it alone.
-  - Beams, and a "Swung 16ths" mark. Every part plays on its own sound and drum staves on the kit, in every tool
-    (`sheet-sounds.ts`).
-  - The site's spinner wherever it waits (`.lab-spinner`). The privacy policy now names Modal.
-- **Checked live:** the offer has notes, the status route works (the table is there), tickets without App Check are
-  refused, unsigned reports are refused, and Song Studio asks and falls back cleanly. A headless browser can't pass
-  App Check, so a real song through MuScriptor on the live site is Bryan's browser test: asked for, not yet reported.
-- **Left uncommitted on `claude/muscriptor-local`** (`~/Developer/pl-stems-view`): BS-RoFormer-SW in place of
-  Demucs for separation (Bryan accepted that its weights state no licence). `services/stems/separator.py`,
-  `roformer/` (MIT), `app.py` switched to it, and `local_server.py` for a developer's Mac. On the eight band songs
-  it measured far above the stored Demucs outputs (bass 7–17 dB SDR against 1–5; worth re-checking). Not on Modal
-  (deploying it replaces live separation), and not wired into the dev app.
-- **Not done:** MuScriptor's own beat grid for the bars, a tab from its guitar part, staccato marks, and benchmarks
-  on real recordings. MuseScore doesn't shrink a long title (our page does).
+- **The separation** (`bc4a4a61`, committed as it was): BS-RoFormer-SW (six sources) in place of Demucs in
+  `services/stems/` (`separator.py`, MIT model code in `roformer/`, `app.py` switched, `test_ticket.py`), and
+  `local_server.py` for a developer's Mac. Weights state no licence; Bryan accepted that on 20 Dec.
+  [services/stems/README.md](services/stems/README.md) is new: the Mac setup, the switch, deploying, going back.
+- **Checked:** `test_ticket.py` ok. On this Mac (MPS) `jazzy-dm-132` (75 s) separated in 41 s, seven files; bass
+  and drums 16.0 dB SDR against the true parts (the earlier 7–17 dB claim holds on this song).
+- **The dev app:** `apps/web/src/sandbox/local-stems.ts`: with `localStorage["practice-lab:local-stems"] = "1"`
+  in a development build, Song Studio's Separate decodes the song in the browser, sends a WAV to
+  `127.0.0.1:8791/separate` and takes the zip; no ticket, Worker or price (`ToolFrame.tsx`). Unit tests in
+  `local-stems.test.ts`; a browser test in `song-studio.spec.ts` ("with the local switch on…"). The test zip
+  builder moved to `stored-zip.test-helper.ts`. `npm run checks` passed; `npm run e2e:changed` 726 passed, 0 failed.
+  Not tried by hand in a browser with the real local server (the server and the app were each checked on their own).
+- **Found:** live separation at Modal is still the **four-part Demucs from 17 Dec** (`practice-lab-stems` v6).
+  The six-part Demucs of 20 Dec was never deployed, so the live site gets four files, not seven.
 
-**Next step:** hear Bryan's live test. Then the BS-RoFormer separation: run it on Modal, wire its local server into
-the dev app, and land it with a stems deploy.
-
-### 20 December 2026 — A subtle glow at the top of the main pages (Claude Opus, side session)
-
-Bryan, pointing at the Library: "a little color gradient at the top … on other places on the site but be subtle
-about it". Branch `claude/page-glow-09be07`, landed with `npm run land -- app` (app only).
-
-- **One piece:** `.page-glow` and `--glow-image` in `global.css`; `PageHeader glow="marigold" | "peach" | "violet"`
-  (the drawings' hues). The Library uses it as the layer behind its `<main>` and renders pixel for pixel as before.
-  Other pages get 0.75 of its strength; dark paper takes about a third; off with `prefers-contrast: more`,
-  `prefers-reduced-transparency` and forced colours. Written up in [design-system.md](docs/design-system.md) and a
-  gotcha in [app-sdk-tools.md](docs/gotchas/app-sdk-tools.md).
-- **Pages:** Community, Lessons, Live lessons, Guides (violet); My files, Calendar, YouTube library, Your audio
-  (peach); Templates, Your tools, Settings, About, Pricing (marigold). Not on tool or template pages (the tool
-  frame fills the top), Feedback, legal pages, dialogs or the sandbox.
-- **How:** the header's own background, with `padding-bottom` of the glow's height and an equal negative
-  `margin-bottom`. A `::before` layer either painted over the cards below or vanished under `.app`'s background.
-- **Checked:** before/after at 1280 × 800 and 393 × 659, light and dark, 16 pages (shared notes folder,
-  `page-glow-shots/`). With the glow switched off by CSS every page matches the old one pixel for pixel, and scroll
-  heights don't change. `npm run checks` passed; `npm run checks -- release` passed on `42fe64e1` with the full
-  browser suite (1,044 passed, 8 skipped, 38.6 min); `land` ran the release checks again on the landed commit.
-- **Rollback:** revert the merge of `claude/page-glow-09be07` (CSS and one prop; no data).
-
-**Next step:** a look on a real iPhone in dark mode, where the glow is faintest. E7 (retiring Your audio) takes its
-`glow="peach"` with it.
-### 20 December 2026 — The test-trim tool bugs and the two phone-height gaps (Claude Opus, side session)
-
-Branch `claude/trim-tool-bugs`, on `main` as `a0a7d4b2` (the fixes plus a merge of the Song Studio release
-`80db9eb3`). Each bug was reproduced in a headless spec first, and the spec kept.
-
-- **Timing Trainer** (`gap-click-ramp`): a drill's `lab.clock.on("start"/"stop")` listeners outlived the drill
-  and threw "Cannot set properties of null (setting 'hidden')" once another drill played. The mode harness's
-  `tracked()` now drops `on` listeners as well as `on…` and `every`, in all six merged tools and
-  `scripts/merges/merge_template.py`. Interval Ear and Play It as Written had the same leak. `gap-click-ramp.spec.ts`
-  checks the console at the end of the drills test.
-- **Loop a Passage:** `<lab-keyboard>` fitted itself inside its ResizeObserver callback, changing its own height
-  (the octave buttons): a ResizeObserver loop error when a hidden keyboard first showed (My recording, file
-  opened). It now fits on the next frame (`packages/sdk/src/ui/elements/keyboard.ts`).
-- **Rhythm Reading:** 1 px too wide at 360 px in WebKit; the Play/tempo/New rhythm row tightens under 340 px of
-  frame. `STILL_TOO_WIDE_AT_360` is empty.
-- **Chord Play-Along: not a product bug.** On the spec's phone-sized page the Settings summary sits in the
-  panel, so its Enter went to the still-focused Play button and started the band; a 3/4 groove picked while
-  playing waits for the bar's end by design. The spec now picks the ready-mades after Play and Stop.
-- **Phone fit, now in `phone-fit.spec.ts`:** Polyrhythm Trainer in Tap (+52 → −6 px): its choices name themselves
-  on a phone ("Play low voice", "Tap the pads", "Moderate timing"), labels visually hidden. Staff Reader's
-  Intervals after a wrong answer (+65 → −10 px): clef and direction wait in the Settings panel on a phone, the
-  ✓/✗ sits on the short name's line, and the bracketed counts give way to the hint.
-- **Tested:** `npm run checks`; `npm run checks -- release` on `a0a7d4b2` with the full suite (1,051 passed;
-  `song-studio.spec.ts:711` flaky under load, passed alone). Versions raised for the seven templates changed
-  in behaviour.
-
-**Live:** the orchestrator deployed them with the Song Studio release as `7145e705` (worker, sandbox, app; golden
-path 21/21). **Next step:** Song Studio's test cut (`docs/proposals/test-trim.md` Next 1).
+**Next step (Bryan's OK first):** `~/.local/bin/modal deploy services/stems/app.py` replaces live separation
+(four files to seven, a larger model). Time a 6.5-minute song first: Demucs took 121 s from cold against the front
+door's 140 s limit, and RoFormer is heavier, so a T4 may be too slow (README, Deploying). Then land the branch
+with `npm run land -- app "..."` (the app change is dev-only, so it can land before the deploy).

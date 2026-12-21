@@ -289,6 +289,14 @@ song's name, size and length, so the next visit uploads nothing (and works signe
   arriving then doesn't write the page again or stop what plays.
 - Older phone apps: every field is optional on the wire; they have no stems and behave as before.
 
+**BS-RoFormer-SW in place of Demucs** (on branch `claude/muscriptor-local`, **not deployed**; live is still the
+four-part Demucs, app v6 of 17 December). Bryan, 20 December 2026: "I'm willing to tolerate the risk on the unclear
+licensing": the model code is MIT but the community weights state no licence. Same seven files as below; bass 7–17 dB
+SDR on the band songs against Demucs's 1–5. The model, its setup on a developer's Mac and the deploy:
+[services/stems/README.md](../../services/stems/README.md). A development build can separate on the Mac instead of
+the service: `localStorage["practice-lab:local-stems"] = "1"` with `services/stems/local_server.py` running
+(`apps/web/src/sandbox/local-stems.ts`).
+
 **Six parts** (Bryan, 20 December 2026: "one for guitar, one for bass, one for piano, one for each of the
 instruments"). The service runs Demucs `htdemucs_6s` (drums, bass, other, vocals, guitar, piano) and sends seven
 files: `vocals`, `drums`, `bass` and `other` as always, where `other` is the model's guitar + piano + other
@@ -313,8 +321,8 @@ measured yet. The seven AAC files are encoded side by side (the GPU container ha
   `Stems.run` (0.25 to 0.1) or go back with `git revert` of the service commit and deploy again; the app handles
   both four and seven files.
 
-**The service** ([E27](../human-tasks.md#e27), [log](../log/2026-12-17-e27-stems.md)). Demucs htdemucs (htdemucs_6s
-since 20 December, once deployed) on one T4 GPU
+**The service** ([E27](../human-tasks.md#e27), [log](../log/2026-12-17-e27-stems.md)). Demucs htdemucs (BS-RoFormer-SW
+once deployed, above; the six-part Demucs was never deployed) on one T4 GPU
 at Modal, app `practice-lab-stems` in Bryan's workspace `bryan-guner`, at
 `https://bryan-guner--practice-lab-stems-stems-web.us-east.modal.run/separate` (also `stemsOrigin` in `deploy.json`
 and the site's CSP `connect-src`). It scales to zero, waits 30 s after a song for the next one, runs at most two
