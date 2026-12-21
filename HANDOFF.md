@@ -114,6 +114,14 @@ item 1 is live.
 **Modal notes service redeployed** from this branch on Bryan's OK ("Yes, redeploy it", 21 Dec); it still takes
 whole songs. **Next step:** none for this change; check a separated song in Song Studio writes its band part by part.
 
+### 20 December 2026 — About page wider on desktop (Claude Opus, side session)
+Bryan found /about a squeezed 540px column on a wide screen. From 861px up it is now 1120px wide (still
+`page narrow` on a phone): hero text beside a bigger drawing (up to 400px), the three buttons in one row at
+1440 (two plus one at 1024), the six tool cards in two rows of three, running text capped at 72ch. CSS only,
+in global.css (`.about-wide`, so it is there at first paint), with the drawing setting the header's height so the
+late font swap moves nothing (layout-shift test); checked headless at 1440, 1024 and 375 (375 unchanged). Landed with
+the app part. Nothing left.
+
 ### 20 December 2026 — Song Studio: separate first, then write the notes? Measured (Claude Opus, main chat)
 
 Bryan asked whether splitting a song into stems first and sending each to MuScriptor with its instrument's name
