@@ -122,17 +122,6 @@ and asked for Demucs to go entirely. Branch `claude/muscriptor-local` (worktree 
 **Next step:** Bryan separates a real song on the live site (signed in) to see the guitar and piano parts arrive.
 Not done: quality on real recordings beyond his one listen; the full-score benchmark with the new parts.
 
-### 21 December 2026 UTC — Agensi developer skills (Codex)
-
-- `codex/agensi-docs` adds three [standalone uploads](docs/agensi/README.md) for people building music
-  apps. Song Lab illustrates app architecture, browser audio timing and lesson import. Ordinary Markdown
-  keeps these out of the project skill directories. The packaging command writes outside the checkout.
-- The creator profile links to Practice Lab. Agensi requires plain product names in listings. Three
-  free developer skills were submitted for review. Two earlier musician drills were withdrawn to drafts.
-  No app changes, paid tools or deployments.
-- Checked ZIP contents, validated each skill and exercised the TypeScript examples. Next, check Creator
-  Studio after moderation and address any feedback on the three developer listings.
-
 ### 20 December 2026 — Song Studio: separate first, then write the notes? Measured (Claude Opus, main chat)
 
 Bryan asked whether splitting a song into stems first and sending each to MuScriptor with its instrument's name
