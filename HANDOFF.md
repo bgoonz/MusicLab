@@ -55,7 +55,9 @@ item 1 is live.
 
 ## Recent
 
-- 21 Dec — Admin dashboard directory and navigation (Codex), live on app `d58ae3d7`, landed as `49352163`. Next: check the workspace in Modal → Usage and billing on a signed-in Admin → System visit. Detail in `d865cd55`.
+- 21 Dec — Agensi developer skills (Codex, `codex/agensi-docs`, landed `66cc9497`): three free developer skills submitted for review ([uploads](docs/agensi/README.md)); no app change. Next: check Creator Studio after moderation.
+- 21 Dec — Admin directory and navigation live on app `d58ae3d7` (merged `49352163`). Next signed-in check is the workspace in Modal → Usage and billing. Details in `d865cd55`.
+
 - 21 Dec — My files as the hub, the matching-file chooser and `lab.files` (`357a8d6e`). Desktop folder and Safari checks in `a6219ac0`.
 
 - 20 Dec — Subtle page glow (`PageHeader glow=…`, `.page-glow` in `global.css`) on the main pages, live (app, `a737e870`). Next: a real-iPhone look in dark mode. Detail in the commit before `a737e870`.
