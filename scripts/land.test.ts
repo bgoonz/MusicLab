@@ -264,6 +264,159 @@ describe("npm run land, end to end in a scratch repository", () => {
     expect(conflict.stderr).toContain("conflict");
     expect(r.git(r.main, "rev-parse", "HEAD")).toBe(mainBefore);
   });
+
+  it("resolves a HANDOFF.md conflict itself, keeping both sides", () => {
+    const r = setup();
+    made.push(r.base);
+    writeFileSync(join(r.main, "HANDOFF.md"), "# Handoff\n- main's note\n");
+    r.git(r.main, "add", "HANDOFF.md");
+    r.git(r.main, "commit", "-qm", "main handoff");
+    r.git(r.wt, "merge", "-q", "main");
+    writeFileSync(join(r.main, "HANDOFF.md"), "# Handoff\n- main again\n");
+    r.git(r.main, "commit", "-qam", "main handoff 2");
+    writeFileSync(join(r.wt, "HANDOFF.md"), "# Handoff\n- feat's note\n");
+    r.git(r.wt, "commit", "-qam", "feat handoff");
+    const ok = r.land("none", "Notes");
+    expect(ok.status, ok.stdout + ok.stderr).toBe(0);
+    expect(ok.stdout).toContain("kept both sides");
+    expect(readFileSync(join(r.main, "HANDOFF.md"), "utf8")).toBe(
+      "# Handoff\n- main again\n- feat's note\n",
+    );
+  });
+
+  // A second worktree on feat2, signed up as waiting (its pid: this test process, which is alive).
+  const addWaiter = (
+    r: ReturnType<typeof setup>,
+    files: Record<string, string>,
+  ) => {
+    const wt2 = join(r.base, "wt2");
+    r.git(r.main, "worktree", "add", "-q", "-b", "feat2", wt2);
+    for (const [f, t] of Object.entries(files)) writeFileSync(join(wt2, f), t);
+    r.git(wt2, "add", ...Object.keys(files));
+    r.git(wt2, "commit", "-qm", "feat2 work");
+    mkdirSync(join(r.base, "shared/land-queue"), { recursive: true });
+    writeFileSync(
+      join(r.base, "shared/land-queue/feat2.json"),
+      JSON.stringify({
+        branch: "feat2",
+        parts: "none",
+        what: "Second",
+        worktree: wt2,
+        head: r.git(wt2, "rev-parse", "HEAD"),
+        pid: process.pid,
+        since: new Date().toISOString(),
+      }),
+    );
+    // What feat2's own process does once it gets the lock.
+    const wake = () =>
+      spawnSync(
+        process.execPath,
+        [join(import.meta.dirname, "land.mjs"), "none", "Second"],
+        {
+          cwd: wt2,
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            PRACTICE_LAB_SHARED_DIR: join(r.base, "shared"),
+            PL_LAND_HELD: "1",
+            PL_LAND_PID: String(process.pid),
+          },
+        },
+      );
+    return { wt2, wake };
+  };
+  const results = (r: ReturnType<typeof setup>) =>
+    readFileSync(join(r.base, "shared/land.jsonl"), "utf8")
+      .trim()
+      .split("\n")
+      .map((l) => JSON.parse(l));
+
+  it("lands the waiting branches with it in one train: one check run, each its own result", () => {
+    const r = setup();
+    made.push(r.base);
+    const w = addWaiter(r, { "c.txt": "c\n" });
+    writeFileSync(join(r.wt, "b.txt"), "b\n");
+    r.git(r.wt, "add", "b.txt");
+    r.git(r.wt, "commit", "-qm", "work");
+    const mainBefore = r.git(r.main, "rev-parse", "HEAD");
+
+    const ok = r.land("none", "First");
+    expect(ok.status, ok.stdout + ok.stderr).toBe(0);
+    expect(ok.stdout).toContain("taking 1 waiting landing along: feat2");
+    expect(
+      r
+        .git(
+          r.main,
+          "log",
+          "--first-parent",
+          "--format=%s",
+          `${mainBefore}..main`,
+        )
+        .split("\n"),
+    ).toEqual(["Merge branch 'feat2': Second", "Merge branch 'feat': First"]);
+    expect(readFileSync(join(r.main, "c.txt"), "utf8")).toBe("c\n");
+    expect(r.git(r.wt, "rev-parse", "HEAD")).toBe(
+      r.git(r.main, "rev-parse", "HEAD^1"),
+    );
+    expect(results(r).map((l) => [l.branch, l.result])).toEqual([
+      ["feat", "landed"],
+      ["feat2", "landed"],
+    ]);
+
+    // feat2's process gets the lock, finds its result, moves its branch and exits without landing again.
+    const woke = w.wake();
+    expect(woke.status, woke.stdout + woke.stderr).toBe(0);
+    expect(woke.stdout).toContain("landed");
+    expect(r.git(w.wt2, "rev-parse", "HEAD")).toBe(
+      r.git(r.main, "rev-parse", "HEAD"),
+    );
+    expect(results(r)).toHaveLength(2);
+  });
+
+  it("falls back to one at a time when the train's checks fail", () => {
+    const r = setup();
+    made.push(r.base);
+    const w = addWaiter(r, { FAIL: "" });
+    writeFileSync(join(r.wt, "b.txt"), "b\n");
+    r.git(r.wt, "add", "b.txt");
+    r.git(r.wt, "commit", "-qm", "work");
+
+    const ok = r.land("none", "First");
+    expect(ok.status, ok.stdout + ok.stderr).toBe(0);
+    expect(r.git(r.main, "log", "-1", "--format=%s")).toBe(
+      "Merge branch 'feat': First",
+    );
+    expect(results(r).map((l) => l.result)).toEqual(["train-failed", "landed"]);
+    expect(r.git(r.wt, "rev-parse", "--abbrev-ref", "HEAD")).toBe("feat");
+
+    // feat2 then lands alone, takes nobody, and fails on its own.
+    const alone = w.wake();
+    expect(alone.status).toBe(1);
+    expect(alone.stderr).toContain("main is untouched");
+    expect(results(r).map((l) => l.result)).toEqual([
+      "train-failed",
+      "landed",
+      "checks-failed",
+    ]);
+  });
+
+  it("never takes a landing that didn't sign up, or one whose branch moved since", () => {
+    const r = setup();
+    made.push(r.base);
+    const w = addWaiter(r, { "c.txt": "c\n" });
+    writeFileSync(join(w.wt2, "d.txt"), "d\n");
+    r.git(w.wt2, "add", "d.txt");
+    r.git(w.wt2, "commit", "-qm", "more");
+    writeFileSync(join(r.wt, "b.txt"), "b\n");
+    r.git(r.wt, "add", "b.txt");
+    r.git(r.wt, "commit", "-qm", "work");
+    const ok = r.land("none", "First");
+    expect(ok.status, ok.stdout + ok.stderr).toBe(0);
+    expect(r.git(r.main, "log", "-1", "--format=%s")).toBe(
+      "Merge branch 'feat': First",
+    );
+    expect(results(r).map((l) => l.branch)).toEqual(["feat"]);
+  });
 });
 
 describe("deployDir", () => {
