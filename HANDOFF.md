@@ -114,10 +114,15 @@ Picked up the work the MuScriptor session left uncommitted in `~/Developer/pl-st
 - **Found:** live separation at Modal is still the **four-part Demucs from 17 Dec** (`practice-lab-stems` v6).
   The six-part Demucs of 20 Dec was never deployed, so the live site gets four files, not seven.
 
-**Next step (Bryan's OK first):** `~/.local/bin/modal deploy services/stems/app.py` replaces live separation
-(four files to seven, a larger model). Time a 6.5-minute song first: Demucs took 121 s from cold against the front
-door's 140 s limit, and RoFormer is heavier, so a T4 may be too slow (README, Deploying). Then land the branch
-with `npm run land -- app "..."` (the app change is dev-only, so it can land before the deploy).
+- **Timed on Modal's T4** (Bryan: "Time it first"; a temporary `modal run` app, live untouched, about 4 cents): a
+  6.5-minute song took 105 s from cold, 88 s warm (57 s separating, 22 s encoding seven files), under the front
+  door's 140 s. `Stems.run` now logs both times.
+- **A side-by-side page** for Bryan: `~/Downloads/Neo Soul Backing Track Cm 91BPM/Compare stems/index.html`
+  (served with `python3 -m http.server 8792 --bind 127.0.0.1` in that folder): live's Demucs (`htdemucs`, run on
+  the Mac in `~/.cache/practice-lab-stems/demucs-env`) against BS-RoFormer, A/B at the same moment, per part.
+
+**Next step (Bryan's OK first):** after his listen, `~/.local/bin/modal deploy services/stems/app.py` replaces
+live separation (four files to seven, the larger model), then land the branch with `npm run land -- app "..."`.
 
 ### 20 December 2026 — My files as the hub (Claude Opus, side session)
 

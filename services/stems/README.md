@@ -73,9 +73,20 @@ The first deploy builds a new image (torch 2.6 and the 700 MB weights baked in: 
 cost in `~/.local/bin/modal billing report --for today --show-resources`. The front door gives up at 140 s
 (`ANSWER_WITHIN`): if a long song comes close, lower `BATCH` or `separator.OVERLAP`, or move to an L4.
 
-Not measured yet: the T4's time on a long song. Demucs (four parts) took 121 s from cold for 6.5 minutes;
-BS-RoFormer is a larger model, so a long song may pass the 140 s limit on a T4. Time it before the app relies on
-it.
+**Timed on Modal's T4 on 20 December 2026** (a temporary `modal run` app calling `Stems.run` directly, no front
+door; the live app untouched): a 6.5-minute song (390 s, AAC) took **105 s from cold and 88 s warm**, round trip
+to the Mac, of which 57 s separating and 22 s encoding the seven files (both logged by `Stems.run`). That is under
+the front door's 140 s with about 35 s to spare. The zip was 41 MB. Demucs (four parts) took 121 s from cold.
+About 4 cents for both runs. To time it again, a local entrypoint like this, run with `modal run`:
+
+```python
+from app import Stems, app
+@app.local_entrypoint()
+def main(song: str):
+    import pathlib, time
+    t = time.time(); status, body = Stems.with_options(timeout=900)().run.remote(pathlib.Path(song).read_bytes())
+    print(status, f"{time.time() - t:.1f}s")
+```
 
 ## Going back to Demucs
 

@@ -198,8 +198,13 @@ class Stems:
                 return 415, "That file has no sound to separate."
             # Each file is its sources summed (`other` is guitar + piano + the model's other), at the same
             # gain as the parts, so vocals + drums + bass + other is still the whole song.
+            started = time.time()
             waves = separator.stem_waves(separator.separate(self.model, wave, "cuda", batch=BATCH))
+            separated = time.time()
             paths = encode_all(waves, rate, folder)
+            # The time to read in `modal app logs practice-lab-stems` (README, Deploying).
+            print(f"{wave.shape[1] / rate:.0f}s of audio: separated in {separated - started:.1f}s, "
+                  f"encoded in {time.time() - separated:.1f}s", flush=True)
             buffer = io.BytesIO()
             with zipfile.ZipFile(buffer, "w", zipfile.ZIP_STORED) as archive:
                 for name in separator.STEMS:
