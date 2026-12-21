@@ -55,7 +55,8 @@ item 1 is live.
 
 ## Recent
 
-- 21 Dec — Admin dashboard directory (Codex): System opens on 25 searchable dashboards, Modal first; live on app `d58ae3d7`. Next: check Modal → Usage and billing on a signed-in visit.
+- 21 Dec — Agensi developer skills (Codex, `codex/agensi-docs`): three free developer skills in [docs/agensi](docs/agensi/README.md) submitted for review; no app change. Next: check Creator Studio after moderation.
+- 21 Dec — Admin directory and navigation live on app `d58ae3d7` (merged `49352163`). Next signed-in check is the workspace in Modal → Usage and billing. Details in `d865cd55`.
 - 21 Dec — My files as the hub, the matching-file chooser and `lab.files` (`357a8d6e`). Desktop folder and Safari checks in `a6219ac0`.
 
 - 20 Dec — Subtle page glow (`PageHeader glow=…`, `.page-glow` in `global.css`) on the main pages, live (app, `a737e870`). Next: a real-iPhone look in dark mode. Detail in the commit before `a737e870`.
@@ -110,8 +111,7 @@ item 1 is live.
 - Checked: unit checks (4,135), 121 browser tests the change reaches, two new Song Studio e2e tests, and the new
   `notes.transcribe` with the real model on the neo-soul stems (276 bass, 261 keys, 569 drum hits, 91 BPM).
 
-**Next step:** Bryan's OK for the Modal deploy (the permission check refused it): from the worktree,
-`~/.local/bin/modal deploy services/transcription/app.py` (rollback row already in `docs/rollback.md`). Then
-merge main into the branch and `npm run land -- app "Song Studio: a separated song's band written part by part"`.
+**Modal notes service redeployed** from this branch on Bryan's OK ("Yes, redeploy it", 21 Dec); it still takes
+whole songs. **Next step:** `npm run land -- app "Song Studio: a separated song's band written part by part"`.
 Landing the app before the service deploy only wastes a ticket per separated song.
 
