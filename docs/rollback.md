@@ -46,6 +46,7 @@ updated stays updated after a rollback, and that's harmless.
 
 | When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
 |---|---|---|---|---|---|
+| 21 Dec 05:07 UTC | Song Studio: a separated song's band written part by part | app | `93e47899` + this row | app `fcc3fd34` | Bryan: Yes, redeploy it |
 | 21 Dec 04:26 UTC | Chord Play-Along: Next chord, extension buttons, Ready-made shows its pick, Random progressions; My files remembers the website's folder per account; plan for files on every device; Song Studio: separate on the developer's Mac in a development build; BS-RoFormer separation docs | sandbox, worker, app | `71929652` + this row | sandbox `29cfe881`, worker `a6219ac0`, app `d9e8644c` | Bryan (claude/muscriptor-local): way, way better; Time it first |
 | 21 Dec 03:39 UTC | About page: wider desktop layout | app | `b407faa1` + this row | app `29cfe881` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
 | 21 Dec 02:30 UTC | Clean electric guitar back to MS Basic; /files and /tools return 200; land deploys from pl-release-main; notes-only landings skip the full suite | sandbox, app | `fe708f48` + this row | sandbox `a6219ac0`, app `d58ae3d7` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
