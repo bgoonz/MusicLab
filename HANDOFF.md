@@ -15,7 +15,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Now
 
-- **Live** (20 Dec, 21:37 UTC): sandbox, Worker and app `7145e705`: Song Studio's Notes by MuScriptor (free up to 2,000 songs a month), a part per instrument, the loading spinner, and the four test-trim tool fixes (see Latest). Before it, template round 4 on `62f462fd`, golden path 21 of 21. Also live: card fix, page-reload fix, Song Studio transcription, Your tools from the Library, metronome with no flashing, mic on AI prompts. Every deploy has a row in [docs/rollback.md](docs/rollback.md).
+- **Live** (21 Dec, 00:30 UTC) — App `d58ae3d7` includes the admin directory. Worker and sandbox are on My files (`a6219ac0`). See [rollback](docs/rollback.md).
 - **Who is on what** (one line each; add yours before you start, remove it when you stop). All paused on 19 Dec,
   about 22:20 local, when Bryan switched Claude accounts. State and order are in
   [Pick up here](#pick-up-here-19-december-2026-2220-local).
@@ -54,6 +54,8 @@ Bryan's OK to stop. Archived and done: guitar chord shapes (live on `0822a9e0`).
 item 1 is live.
 
 ## Recent
+
+- 21 Dec — My files as the hub, the matching-file chooser and `lab.files` (`357a8d6e`). Desktop folder and Safari checks in `a6219ac0`.
 
 - 20 Dec — Subtle page glow (`PageHeader glow=…`, `.page-glow` in `global.css`) on the main pages, live (app, `a737e870`). Next: a real-iPhone look in dark mode. Detail in the commit before `a737e870`.
 - 20 Dec — Test-trim tool bugs (Timing Trainer listener leak, Loop a Passage keyboard resize loop, Rhythm Reading 1 px) and Polyrhythm Tap / Staff Reader phone fit, live on `7145e705`. Next: Song Studio's test cut. Detail in `c47090dd`.
@@ -124,29 +126,23 @@ Picked up the work the MuScriptor session left uncommitted in `~/Developer/pl-st
 **Next step (Bryan's OK first):** after his listen, `~/.local/bin/modal deploy services/stems/app.py` replaces
 live separation (four files to seven, the larger model), then land the branch with `npm run land -- app "..."`.
 
-### 20 December 2026 — My files as the hub (Claude Opus, side session)
+### 21 December 2026 UTC — Admin dashboard directory and navigation (Codex)
 
-Branch `claude/my-files-hub` (worktree `~/Developer/pl-my-files`): feature `28f86dc6`, full release checks
-passed on `af89c7a5`; landed with `npm run land -- sandbox,worker,app` (the Worker ships too: it uses the
-protocol and the SDK names, so the AI builder knows `lab.files`). No data or migration.
+- `codex/admin-refresh`, app only. System opens on 25 dashboards, with Modal apps and usage first.
+  Search by provider, task or app name. The full services grid is folded underneath. The Worker offer
+  shows Song Studio daily account limits. Remaining budget and GPU health stay in Modal. The Google Ads
+  snapshot reflects the recorded December 10 pause.
+- Home has shortcuts to account search, dashboards and Ask AI. Alerts and the sticky Jump menu link
+  to sections, including individual payment tables. Old section links still work. No access or billing
+  changes. E14's separate policy questions are untouched.
+- Branch checks and 135 affected browser tests passed. Sign-in stays at the providers. No private
+  consoles were opened. For the next integration, update `apps/web/src/admin/services.ts` as described
+  in [Integrated services](docs/code-architecture/13-integrated-services.md).
 
-- **My files page:** Add files and drag-and-drop onto the page (each file goes to the folder for its kind,
-  `placeAdded` in `files/layout.ts`) or onto a folder card (into that folder); New folder (inline name form,
-  `FileStore.makeFolder`, folder-picker store only). Empty folders show as "Empty".
-- **One chooser for tools:** `files/pick.tsx` (`PickFileDialog`, `usePickFile`, `FromMyFiles`). It lists only
-  the files the tool's own `accept` takes (`acceptsFile` in `packages/protocol/src/file-pick.ts`), with "From
-  this device…" beside them. Used by every sandbox tool's file input, the media panel, Audio practice, Your
-  tools import, the excerpt picker, lesson scores and Settings backup import.
-- **SDK `lab.files`** (`available`, `pick`, `save`) and a new `file.pick` request: the host shows the chooser
-  after a press in the tool and sends back only the picked file's bytes (≤128 MB). The SDK also answers plain
-  `<input type="file">` clicks with the chooser, so existing and AI-built tools get it untouched. Saves
-  already landed in My files; covered by a test now.
-- **Phones:** the native apps and phone browsers without the folder API keep today's behaviour (no chooser).
-- **Checks:** `npm run checks -- release` on `af89c7a5` passed (full suite, 1053 + 3 flaky under load that
-  passed alone). Screenshots and notes in the orchestrator's notes folder (`my-files-hub.md`, `my-files-shots/`).
-- **Also fixed:** `usability.spec.ts`'s one-press Save failed 6 of 16 runs alone on main (a click right after a scroll
-  missed the tool frame); it now uses a viewport where Save needs no scroll. Gotcha in `docs/gotchas/testing.md`.
-- **Rollback:** revert the merge of `claude/my-files-hub` and redeploy sandbox, Worker and app (code only).
-- **Next:** after `land` deploys, check live on desktop Chrome with a folder picked: Add files and drop on
-  /files, a new folder, Score Player's file button listing only score files, a Groove Pads MIDI save landing in
-  My files. Not yet tried by hand in Safari.
+**Live** on app `d58ae3d7`, landed as `49352163`. Release checks passed (229 browser tests, 3 skipped).
+The first build stopped because the worktree lacked Firebase config. Copied the web config unread,
+then ran the app deploy again from the same commit. Verified the live bundle, including both Modal
+links, and the golden path passed 21/21. WebKit skips online video playback as usual.
+
+**Next step** on the next signed-in visit to Admin → System is to check the workspace shown in
+Modal → Usage and billing. No further code or deployment is pending for this refresh.

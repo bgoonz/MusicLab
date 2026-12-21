@@ -36,10 +36,8 @@ export function Advertising() {
         </div>
       </div>
       <p>
-        <strong>The campaign is enabled and not serving yet.</strong> The
-        billing blocker cleared on the December 5 recheck. The ad is still under
-        review. Once it is approved, this campaign can start spending. The $50
-        total applies to this campaign only, not the whole account.
+        Bryan paused the campaign on December 10. Check with him before
+        restarting it. The budget applies to this campaign alone.
       </p>
       <ul className={c("admin-links")}>
         {ADS_LINKS.map((link) => (
@@ -50,7 +48,7 @@ export function Advertising() {
           </li>
         ))}
       </ul>
-      <h3>Issues to review</h3>
+      <h3>Notes from the December 7 review</h3>
       <ul className={c("admin-list")}>
         {ADS_ISSUES.map((issue) => (
           <li key={issue.title}>

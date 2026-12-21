@@ -147,7 +147,7 @@ export const MANUAL_CHECKS = [
     id: "ttl",
     label:
       "Firestore 30-day deletion (TTL) on liveLessons, transcript, signals",
-    how: "Google Cloud Shell: see handoff open task 2",
+    how: "Google Cloud → Firestore → Time to live (A6 in human tasks)",
   },
   {
     id: "topup",
@@ -158,6 +158,11 @@ export const MANUAL_CHECKS = [
     id: "paidKeyLimit",
     label: "Paid key's $300 limit and 31 May 2027 expiry still right",
     how: "OpenRouter → Keys → MusicLabPaidAutoTopUp",
+  },
+  {
+    id: "modal",
+    label: "Song Studio spend and monthly limit",
+    how: "Modal → Usage and billing → practice-lab-stems and practice-lab-notes",
   },
   {
     id: "bing",
@@ -176,7 +181,7 @@ export interface AttentionItem {
   id: string;
   tone: Tone;
   text: string;
-  group: GroupId;
+  href: string;
 }
 
 const DAY = 86_400_000;
@@ -198,7 +203,7 @@ export interface AttentionInput {
 }
 
 /**
- * Everything waiting on an admin, worst first. Each line links to its group. Unknowns (a count that
+ * Everything waiting on an admin, worst first. Each line links to its section. Unknowns (a count that
  * didn't load) are left out rather than guessed.
  */
 export function attentionItems({
@@ -209,8 +214,8 @@ export function attentionItems({
   now,
 }: AttentionInput): AttentionItem[] {
   const items: AttentionItem[] = [];
-  const add = (id: string, tone: Tone, text: string, group: GroupId) =>
-    items.push({ id, tone, text, group });
+  const add = (id: string, tone: Tone, text: string, href: string) =>
+    items.push({ id, tone, text, href });
   const plural = (n: number, one: string, many = `${one}s`) =>
     `${n} ${n === 1 ? one : many}`;
 
@@ -219,7 +224,7 @@ export function attentionItems({
       "sandbox",
       "danger",
       "The sandbox isn't responding: tools can't open.",
-      "system",
+      "/admin/system#health",
     );
   if (overview) {
     const r = overview.reports;
@@ -228,21 +233,21 @@ export function attentionItems({
         "refunds",
         "danger",
         `${plural(r.refunds.open, "refund request")} to make by hand in Stripe (${usd(r.refunds.openMicro)} of credit).`,
-        "money",
+        "/admin/money#refunds",
       );
     if (r?.disputes?.open)
       add(
         "disputes",
         "danger",
         `${plural(r.disputes.open, "card dispute")} open: answer in Stripe before its deadline.`,
-        "money",
+        "/admin/money#disputes",
       );
     if (r?.shortfalls.open)
       add(
         "shortfalls",
         "danger",
         `${plural(r.shortfalls.open, "credit shortfall")} to resolve (${usd(r.shortfalls.openMicro)}).`,
-        "money",
+        "/admin/money#shortfalls",
       );
 
     const { spentMicro, reservedMicro, capMicro } = overview.freeBudget;
@@ -252,14 +257,14 @@ export function attentionItems({
         "free",
         "danger",
         `Free AI is used up for ${overview.freeBudget.period}: new people are refused until it resets.`,
-        "money",
+        "/admin/money#limits",
       );
     else if (used >= 0.8)
       add(
         "free",
         "warning",
         `Free AI is ${Math.round(used * 100)}% used (${usd(spentMicro + reservedMicro)} of ${usd(capMicro)}).`,
-        "money",
+        "/admin/money#limits",
       );
 
     const days = daysUntil(overview.paidKey.expiresOn, now);
@@ -268,14 +273,14 @@ export function attentionItems({
         "paidKey",
         "danger",
         "The paid OpenRouter key has expired: paid AI stops. Renew it on OpenRouter.",
-        "money",
+        "/admin/money#limits",
       );
     else if (days <= 60)
       add(
         "paidKey",
         days <= 14 ? "danger" : "warning",
         `The paid OpenRouter key expires in ${plural(days, "day")} (${overview.paidKey.expiresOn}). Renew or raise it.`,
-        "money",
+        "/admin/money#limits",
       );
 
     if (overview.upstream.level === "out")
@@ -283,14 +288,14 @@ export function attentionItems({
         "upstream",
         "danger",
         "OpenRouter credit is out: paid AI is paused. Add credit on OpenRouter.",
-        "money",
+        "/admin/money#limits",
       );
     else if (overview.upstream.level === "low")
       add(
         "upstream",
         "warning",
         "OpenRouter credit is running low. Check auto top-up.",
-        "money",
+        "/admin/money#limits",
       );
     // 8 December 2026: without the management key only the paid key's own limit was visible, and
     // the shared account ran dry unseen.
@@ -301,7 +306,7 @@ export function attentionItems({
         overview.upstream.accountProblem === "read_failed"
           ? "OpenRouter account balance couldn't be read just now: paid AI can't pause before the account runs out."
           : "OpenRouter account balance not visible: add OPENROUTER_MANAGEMENT_KEY, or paid AI can't pause before the account runs out.",
-        "money",
+        "/admin/money#limits",
       );
 
     if (r?.rewardFeedback.new)
@@ -309,7 +314,7 @@ export function attentionItems({
         "rewards",
         "info",
         `${plural(r.rewardFeedback.new, "feedback message")} waiting for an award decision.`,
-        "money",
+        "/admin/money#rewards",
       );
     const missing = SETUP_ITEMS.filter(
       (item) => overview.setup[item.key] === false,
@@ -319,7 +324,7 @@ export function attentionItems({
         "setup",
         "info",
         `${plural(missing, "Worker setting")} not set up.`,
-        "system",
+        "/admin/system#setup",
       );
   }
   if (openReports)
@@ -327,14 +332,14 @@ export function attentionItems({
       "reports",
       "warning",
       `${plural(openReports, "open report")} on community tools.`,
-      "people",
+      "/admin/people#moderation",
     );
   if (adsCheckedAt !== null && now - adsCheckedAt > 7 * DAY)
     add(
       "ads",
       "info",
       `The Advertising snapshot is ${Math.floor((now - adsCheckedAt) / DAY)} days old: recheck Google Ads.`,
-      "growth",
+      "/admin/growth#advertising",
     );
 
   const rank: Record<Tone, number> = { danger: 0, warning: 1, info: 2 };

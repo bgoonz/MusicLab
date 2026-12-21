@@ -1,6 +1,7 @@
 /* Each admin section is a Card pad="lg" (.admin-card); its h2 is the card title. Fields are the shared .field. */
-.admin-card {
-  scroll-margin-top: 80px;
+.admin-card,
+.admin-card h3[id] {
+  scroll-margin-top: 108px;
 }
 .admin-card h2 {
   font-size: var(--text-xl);
@@ -12,7 +13,7 @@
 .admin-card input[type="email"] {
   min-width: 240px;
 }
-/* The groups: one row that stays under the header while scrolling, and scrolls sideways on a narrow phone. */
+/* The group links and jump menu stay below the app header on upright phones. */
 .admin-groups {
   position: sticky;
   top: 0;
@@ -44,12 +45,30 @@
 .admin-groups a:hover {
   color: var(--ink);
 }
-/* On a phone all seven fit as a 4 + 3 grid, so none is hidden off the edge. */
-@media (max-width: 520px) {
+.admin-groups .jump {
+  margin-left: auto;
+  width: 8rem;
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+@media (max-width: 960px) and (min-height: 501px) {
+  .admin-groups {
+    top: calc(61px + env(safe-area-inset-top));
+  }
+  .admin-card,
+  .admin-card h3[id] {
+    scroll-margin-top: calc(164px + env(safe-area-inset-top));
+  }
+}
+@media (max-width: 800px), (min-width: 961px) and (max-width: 1080px) {
   .admin-groups {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     overflow: visible;
+  }
+  .admin-groups .jump {
+    width: 100%;
+    padding: var(--space-1);
   }
   .admin-groups a {
     justify-content: center;
@@ -206,4 +225,54 @@
   white-space: pre-wrap;
   font-size: var(--text-base);
   line-height: 1.5;
+}
+
+.dashboard-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.dashboard-head input[type="search"] {
+  width: min(100%, 21rem);
+}
+.directory {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, max(26%, 17rem)), 1fr)
+  );
+  gap: var(--space-5);
+}
+.directory h3 {
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+.directory ul {
+  list-style: none;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+}
+.dashboard-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 40px;
+  font-size: var(--text-md);
+  color: var(--ink);
+  text-decoration: none;
+}
+.dashboard-link span {
+  color: var(--muted);
+}
+.dashboard-link:hover {
+  text-decoration: underline;
+}
+.dashboard-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  padding-bottom: var(--space-2);
 }

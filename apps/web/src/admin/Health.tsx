@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { SANDBOX_ORIGIN } from "../config";
 import { HealthGrid } from "./AdminGrids";
-import { firebaseConfig } from "../services/firebase";
 import { classes } from "../app/classes";
 import { Card } from "../ui";
 import styles from "./AdminPage.module.css";
@@ -17,7 +16,6 @@ export function Health() {
   const [sandbox, setSandbox] = useState<{ ok: boolean; ms: number } | null>(
     null,
   );
-  const project = firebaseConfig()?.projectId ?? "";
 
   useEffect(() => {
     fetch("/deploy-meta.json", { cache: "no-store" })
@@ -71,57 +69,6 @@ export function Health() {
           },
         ]}
       />
-      <ul className={c("admin-links")}>
-        {project && (
-          <li>
-            <a
-              href={`https://console.firebase.google.com/project/${project}/overview`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Firebase console
-            </a>
-          </li>
-        )}
-        {project && (
-          <li>
-            <a
-              href={`https://console.firebase.google.com/project/${project}/firestore/databases/-default-/usage`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Firestore usage (free plan limits)
-            </a>
-          </li>
-        )}
-        <li>
-          <a
-            href="https://dash.cloudflare.com/?to=/:account/pages"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Cloudflare Pages (sandbox)
-          </a>
-        </li>
-        <li>
-          <a
-            href="https://search.google.com/search-console"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Google Search Console
-          </a>
-        </li>
-        <li>
-          <a
-            href="https://ads.reddit.com/account/k4qec00ld4x1/dashboard?context_business_id=7c8a9d42-e4a4-4dbe-9a4f-db95a4361544"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Reddit Ads
-          </a>
-        </li>
-      </ul>
     </Card>
   );
 }
