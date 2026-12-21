@@ -12,7 +12,7 @@
  *                d1 f1 ab1 b1 d2 f2 ab2 b2 d3 f3 ab3 b3 d4 from its notes/ folder (58 MB). It replaced
  *                Growlybass (sound review round 1: "Weird fret buzz on this... replace it").
  *   doublebass/  D. Smolken's 1958 Otto Rubner double bass, pizzicato, CC0
- *   gretsch/     Karoryfer Samples "Black And Green Guitars" (the green Gretsch Anniversary), CC0
+ *   (gretsch/, Black And Green Guitars, retired 21 Dec 2026: docs/archive/sounds/electric-guitar-black-and-green)
  * Run it after render-sounds.ts (that script rewrites the manifest and these folders) and before
  * build-grooves.ts. --probe only prints each source note's measured pitch; --only builds one instrument
  * (the others keep their files, retuned since by retune-samples.ts).
@@ -138,36 +138,6 @@ The upright bass samples (acoustic-bass/) are pizzicato notes of a 1958 Otto Rub
 and recorded by **D. Smolken** (https://github.com/sfzinstruments/dsmolken.double-bass), released under
 **CC0 1.0** (public domain; no credit required, given anyway). Changes: a soft and a loud layer and two
 takes of each sampled note, shortened with a fade, levelled, encoded as mono MP3.`,
-  },
-  {
-    id: "electric-guitar",
-    folder: "gretsch",
-    notes: "e3 g3 bb3 db4 e4 g4 bb4 db5 e5 g5 bb5 db6 e6 g6 bb6 db7".split(" "),
-    namedAbove: 12,
-    layers: [
-      {
-        velocity: 0.6,
-        dir: "soft",
-        takes: 2,
-        file: (note, take) => `twang_${note}_mf_rr${take}.wav`,
-      },
-      {
-        velocity: 0.95,
-        dir: "loud",
-        takes: 1,
-        file: (note, take) => `twang_${note}_f_rr${take}.wav`,
-      },
-    ],
-    seconds: 3.2,
-    kbps: 80,
-    reference: 0.141,
-    credit: `# Clean electric guitar: Black And Green Guitars
-
-The clean electric guitar samples (electric-guitar/) are the green Gretsch Anniversary from **Black And
-Green Guitars** by **Karoryfer Samples**, recorded by Brian Wood
-(https://github.com/sfzinstruments/karoryfer.black-and-green-guitars), released under **CC0 1.0**
-(public domain; no credit required, given anyway). Changes: two layers of every minor third (two takes
-of the softer one), shortened with a fade, levelled, encoded as mono MP3.`,
   },
 ];
 
@@ -406,9 +376,8 @@ async function main() {
   );
   if (!manifest.source.includes("Fashionbass")) {
     manifest.source +=
-      "; electric bass from Karoryfer's Fashionbass, upright bass from D. Smolken's double bass, clean electric guitar from Karoryfer's Black And Green Guitars, each with velocity layers and two takes";
-    manifest.license +=
-      "; Fashionbass, D. Smolken double bass and Black And Green Guitars CC0";
+      "; electric bass from Karoryfer's Fashionbass, upright bass from D. Smolken's double bass, each with velocity layers and two takes";
+    manifest.license += "; Fashionbass and D. Smolken double bass CC0";
   }
   await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
   await writeFile(`${OUT}LICENSE.md`, license);
