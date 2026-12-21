@@ -644,10 +644,8 @@ export function createFreeApp(deps: FreeAppDeps) {
       ...(deps.stems
         ? {
             stems: {
-              perDay: deps.stems.limits.perDay,
-              visitorFree: deps.stems.limits.visitorFree,
-              accountFree: deps.stems.limits.accountFree,
-              priceMicro: deps.stems.limits.priceMicro,
+              perDay: deps.stems.limits.accountDaily,
+              visitorPerDay: deps.stems.limits.visitorDaily,
             },
           }
         : {}),
@@ -674,7 +672,7 @@ export function createFreeApp(deps: FreeAppDeps) {
     )?.[1];
     // Free AI is for signed-in accounts only (Bryan, 8 December 2026). The signed-out visitor trial
     // build is gone: without an account, people build with their own OpenRouter key.
-    // The one exception is Song Studio stems (Bryan, 17 December 2026): a few free songs signed out.
+    // The one exception is Song Studio stems (Bryan, 17 and 21 December 2026): a few free songs a day signed out.
     // Those two routes go on with no uid when no account is sent; a token that fails is still refused.
     // And Song Studio notes (Bryan, 20 December 2026): free for everyone up to a monthly budget.
     if (
@@ -3044,26 +3042,14 @@ export function createFreeApp(deps: FreeAppDeps) {
   // Completion codes for shared routines (decision 8): see codes.ts.
   // Song Studio stems (stems.ts): what the next song costs, a ticket to the separation service, and
   // the service's report. The song itself goes from the app straight to that service.
-  /** 50,000 millionths of a dollar → "5 cents"; a dollar or more → "$1.20". */
-  const formatCents = (micro: number) =>
-    micro < 1_000_000
-      ? `${Math.round(micro / 10_000)} cents`
-      : `$${(micro / 1_000_000).toFixed(2)}`;
   const stemsWords = (limits: StemsLimits, code: string): string => {
-    const price = formatCents(limits.priceMicro);
     switch (code) {
       case "stems_sign_in":
-        return `You've used the ${limits.visitorFree} free separations without an account. Sign in for ${limits.accountFree} more.`;
-      case "stems_pool":
-        return `Free separations without an account are used up for today. Sign in for ${limits.accountFree} more.`;
-      case "stems_monthly":
-        return "Free separations have run out for everyone this month. Sign in to separate with credits.";
+        return `You've used today's ${limits.visitorDaily} free separations without an account. Sign in for ${limits.accountDaily} a day, or try again tomorrow.`;
       case "stems_daily":
-        return `You can separate ${limits.perDay} songs a day. Try again tomorrow.`;
-      case "stems_price":
-        return `Your free separations are used up: each song now takes ${price} of credit.`;
-      case "credits_short":
-        return `Separating a song takes ${price} of credit, and you don't have enough.`;
+        return `You've used today's ${limits.accountDaily} free separations. Try again tomorrow.`;
+      case "stems_all":
+        return "Free separations are used up for today. Try again tomorrow.";
       default:
         return "Separating isn't available right now.";
     }
@@ -3109,13 +3095,6 @@ export function createFreeApp(deps: FreeAppDeps) {
         const keys = await visitorKeys(c, secret, device);
         quote = await uses.visitorQuote(keys.device, keys.network, at, limits);
       }
-      if (quote.pay === "credits") {
-        const balance = deps.ledger ? await deps.ledger.balance(uid) : null;
-        return c.json({
-          ...quote,
-          availableMicro: balance?.availableMicro ?? 0,
-        });
-      }
       if (quote.pay === "none")
         return c.json({ ...quote, error: stemsWords(limits, quote.code) });
       return c.json(quote);
@@ -3136,25 +3115,15 @@ export function createFreeApp(deps: FreeAppDeps) {
         return c.json({ error: APP_CHECK_FAILED, code: "app_check" }, 403);
       const { url, secret, uses, limits } = deps.stems;
       const input = (await c.req.json().catch(() => null)) as {
-        expect?: unknown;
-        price?: unknown;
         device?: unknown;
       } | null;
-      // What the musician agreed to before sending: "credits" at the price they saw (which also allows
-      // a free song). An app from before the paywall sends nothing and is never charged; nor is one
-      // that saw a lower price than today's.
-      const agreed =
-        input?.expect === "credits" &&
-        typeof input.price === "number" &&
-        input.price >= limits.priceMicro
-          ? "credits"
-          : "free";
-      const refuse = (code: string, status: 402 | 409 | 429) =>
-        c.json({ error: stemsWords(limits, code), code }, status);
+      // An app from before 21 December may also send what it agreed to pay: nothing is charged now.
+      const refuse = (code: string) =>
+        c.json({ error: stemsWords(limits, code), code }, 429);
       const at = now().getTime();
       const nonce = newId();
-      const ticket = async (pay: "free" | "credits") =>
-        c.json({ url, pay, ...(await stemsToken(secret, at, nonce)) });
+      const ticket = async () =>
+        c.json({ url, pay: "free", ...(await stemsToken(secret, at, nonce)) });
       const uid = c.get("uid");
 
       if (!uid) {
@@ -3172,39 +3141,15 @@ export function createFreeApp(deps: FreeAppDeps) {
           at,
           limits,
         );
-        return took === "ok" ? ticket("free") : refuse(took, 429);
+        return took === "ok" ? ticket() : refuse(took);
       }
-
-      if (await uses.takeFree(nonce, uid, at, limits)) return ticket("free");
-      const quote = await uses.accountQuote(uid, at, limits);
-      if (quote.pay === "none") return refuse(quote.code, 429);
-      if (quote.pay === "free") return refuse("stems_daily", 429); // a race: try again
-      if (agreed !== "credits") return refuse("stems_price", 409);
-      if (!deps.ledger) return refuse("credits_short", 402);
-      const holdId = `${STEMS_HOLD_PREFIX}${nonce}`;
-      const held = await deps.ledger.hold({
-        id: holdId,
-        uid,
-        amountMicro: limits.priceMicro,
-        now: at,
-      });
-      if (!held.ok) return refuse("credits_short", 402);
-      if (!(await uses.takePaid(nonce, uid, at, limits))) {
-        await deps.ledger.settle({
-          id: holdId,
-          costMicro: 0,
-          ok: false,
-          now: at,
-        });
-        return refuse("stems_daily", 429);
-      }
-      return ticket("credits");
+      const took = await uses.takeAccount(nonce, uid, at, limits);
+      return took === "ok" ? ticket() : refuse(took);
     },
   );
 
   // The separation service's report on one ticket (services/stems/app.py), signed with the shared
-  // secret. Not under /free: no account, no browser. A paid song is charged only on "ok"; a free try
-  // or the credit comes back on "failed". Repeats change nothing.
+  // secret. Not under /free: no account, no browser. A try comes back on "failed". Repeats change nothing.
   app.post("/stems/settle", bodyLimit({ maxSize: 1024 }), async (c) => {
     if (!deps.stems) return c.json({ error: "not set up" }, 404);
     const body = await c.req.text();
@@ -3233,17 +3178,16 @@ export function createFreeApp(deps: FreeAppDeps) {
       return c.json({ error: "bad report" }, 400);
     const row = await deps.stems.uses.report(input.nonce, input.ok);
     if (!row) return c.json({ error: "unknown ticket" }, 404);
-    // From the kept outcome, every time: a retry after a charge that failed half-way still charges.
-    if (row.kind === "paid" && deps.ledger) {
-      const ok = row.outcome === "ok";
+    // A song paid for before 21 December 2026 still has its credit held: it goes back, since nothing is
+    // charged now.
+    if (row.kind === "paid" && deps.ledger)
       await deps.ledger.settle({
         id: `${STEMS_HOLD_PREFIX}${input.nonce}`,
-        costMicro: ok ? deps.stems.limits.priceMicro : 0,
-        ok,
+        costMicro: 0,
+        ok: false,
         now: at,
         late: true,
       });
-    }
     return c.json({ settled: row.first });
   });
 

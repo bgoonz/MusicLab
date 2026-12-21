@@ -43,8 +43,8 @@ the work, using the next free id in the right section. Put only that id in the t
 
 - [ ] **A33. Show Song Studio to everyone again** (1 min; added 20 December). Song Studio is on the admin "hidden"
   list of the live template catalog (Firestore `templateCatalog/status`, set 17 December), so only admins see it in
-  Templates; signed-out visitors don't. You decided on 20 December it should be listed for everyone, with only
-  separating the instruments behind the paywall (as it already is). Open practicelabmusic.com/admin, find the
+  Templates; signed-out visitors don't. You decided on 20 December it should be listed for everyone (since
+  21 December nothing in it is paid: separating has daily limits only). Open practicelabmusic.com/admin, find the
   Templates list, and press **Restore** beside Song Studio. Only an admin account can write it.
 
 <a id="a29"></a>
@@ -122,10 +122,10 @@ the work, using the next free id in the right section. Put only that id in the t
 
 - [x] **A32. Yes or no to a capped paid test of AI builds** (~2 min to decide; added 17 December). **Decided 20 December: no, skipped.** Bryan: skip all the AI comparisons; he has done many already and is happy with how builds work now. The free dry runs of the acceptance corpus are done. The next step builds the 8 test requests with real models (Opus and Sonnet) and grades them, so we learn how often a build does the musical job. Suggested: a pilot of 16 builds with a **$15 cap** (typical about $7), then maybe 48 builds with a $40 cap. Say "yes, pilot, $15 cap" (or another cap) to the orchestrator. Afterwards, about 45 minutes of blind listening to judge the 16 tools. [Proposal](plans/build-reliability.md#proposal-a-capped-paid-run).
 
-- [ ] **A33. Raise Modal's $20 spend limit once people pay for song separation** (~2 min; added 17 December).
-  Separated instruments are behind credits now: free songs are capped at about 2,000 a month, but paid songs (5 cents
-  each) also run on Modal and aren't capped by it. At about half a cent a song, $20 covers roughly 4,000 songs a
-  month; when the limit is reached, separating stops for everyone until the next month. On modal.com, Usage &
+- [ ] **A33. Raise Modal's $20 spend limit only if separating often stops for the month** (~2 min; added 17 December,
+  changed 21 December). Since 21 December separating is free with no credits: 2 songs a day signed out, 10 per
+  account, at most 50 a day for everyone (about $30 a month at 2 cents a song, inside Modal's $30 monthly credit plus
+  the $20 limit). When the limit is reached, separating stops for everyone until the next month. On modal.com, Usage &
   Billing (`/settings/usage`). [Log](log/2026-12-17-stems-paywall.md)
 
 - [ ] **A13. Narrow the GitHub feedback token** (~10 min).
@@ -360,8 +360,8 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   4. `modal deploy services/stems/app.py` and tell the Song Studio session the address it prints. The session then
      tests it, and you run `npx wrangler secret put STEMS_URL` (that address plus `/separate`) and
      `npx wrangler secret put STEMS_SECRET` (the same secret) in `apps/worker`.
-  - Limits you can change (Worker variables): 5 songs a day per account (`STEMS_PER_DAY`) and 2,000 a month for
-    everyone (`STEMS_MONTHLY_MAX`, about $11). Until the two Worker secrets exist the route answers "not set up" and
+  - Limits you can change (Worker variables, since 21 December): 2 songs a day signed out
+    (`STEMS_VISITOR_PER_DAY`), 10 per account (`STEMS_ACCOUNT_PER_DAY`) and 50 a day for everyone (`STEMS_ALL_DAILY`). Until the two Worker secrets exist the route answers "not set up" and
     nothing is spent.
   - [Findings](plans/song-studio.md#findings-stems-16-december-2026),
     [design](plans/song-studio.md#design-stems-on-a-server-17-december-2026-not-built).
