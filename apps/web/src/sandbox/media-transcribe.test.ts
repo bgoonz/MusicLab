@@ -7,6 +7,7 @@ import {
   createMediaTranscriber,
   decodeOnce,
   separatedTakes,
+  type MediaTranscribeEnv,
 } from "./media-transcribe";
 
 const player = (over: Partial<MediaState> = {}): MediaState => ({
@@ -133,7 +134,7 @@ describe("lab.media.transcribe with the instruments named, on a separated song",
     stems: Record<string, Float32Array> | null,
     fail = false,
   ) => {
-    const parts = vi.fn(heardNothing);
+    const parts = vi.fn<NonNullable<MediaTranscribeEnv["parts"]>>(heardNothing);
     const read = vi.fn(async (stem: string) => {
       if (fail) throw new Error("gone");
       return stems![stem]!;
