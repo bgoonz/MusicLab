@@ -38,3 +38,6 @@ secrets.md
 
 # TypeScript build caches (tsc -b); generated, never committed.
 *.tsbuildinfo
+
+# Python bytecode (services/)
+__pycache__/

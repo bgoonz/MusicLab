@@ -21,47 +21,7 @@ import {
   wavBlob,
   type StemSet,
 } from "./stems";
-
-/** A zip with stored entries, as Python's zipfile writes with ZIP_STORED. */
-export function storedZip(files: Record<string, Uint8Array>): ArrayBuffer {
-  const text = new TextEncoder();
-  const locals: Uint8Array[] = [];
-  const central: Uint8Array[] = [];
-  let offset = 0;
-  for (const [name, data] of Object.entries(files)) {
-    const n = text.encode(name);
-    const local = new DataView(new ArrayBuffer(30));
-    local.setUint32(0, 0x04034b50, true);
-    local.setUint16(4, 20, true);
-    local.setUint32(18, data.length, true);
-    local.setUint32(22, data.length, true);
-    local.setUint16(26, n.length, true);
-    const entry = new DataView(new ArrayBuffer(46));
-    entry.setUint32(0, 0x02014b50, true);
-    entry.setUint32(20, data.length, true);
-    entry.setUint32(24, data.length, true);
-    entry.setUint16(28, n.length, true);
-    entry.setUint32(42, offset, true);
-    locals.push(new Uint8Array(local.buffer), n, data);
-    central.push(new Uint8Array(entry.buffer), n);
-    offset += 30 + n.length + data.length;
-  }
-  const size = central.reduce((s, c) => s + c.length, 0);
-  const end = new DataView(new ArrayBuffer(22));
-  end.setUint32(0, 0x06054b50, true);
-  end.setUint16(8, Object.keys(files).length, true);
-  end.setUint16(10, Object.keys(files).length, true);
-  end.setUint32(12, size, true);
-  end.setUint32(16, offset, true);
-  const all = [...locals, ...central, new Uint8Array(end.buffer)];
-  const out = new Uint8Array(all.reduce((s, c) => s + c.length, 0));
-  let at = 0;
-  for (const chunk of all) {
-    out.set(chunk, at);
-    at += chunk.length;
-  }
-  return out.buffer;
-}
+import { storedZip } from "./stored-zip.test-helper";
 
 const bytes = (...values: number[]) => new Uint8Array(values);
 const zip = () =>
@@ -314,7 +274,9 @@ describe("stems", () => {
     const kept = new Blob([await wav.arrayBuffer()]);
     expect((await playableStem(kept)).type).toBe("audio/wav");
     expect((await playableStem(kept)).size).toBe(wav.size);
-    expect((await playableStem(new Blob(["\0\0\0 ftypM4A "]))).type).toBe("audio/mp4");
+    expect((await playableStem(new Blob(["\0\0\0 ftypM4A "]))).type).toBe(
+      "audio/mp4",
+    );
     const typed = new Blob(["x"], { type: "audio/mp4" });
     expect(await playableStem(typed)).toBe(typed);
   });
@@ -401,7 +363,9 @@ describe("stems", () => {
     }
     // A set without the pieces plays other whole, whatever the pieces' levels say.
     expect(
-      await firstSample(await mixStems(set, { ...FULL, guitar: 0 }, fineDecode)),
+      await firstSample(
+        await mixStems(set, { ...FULL, guitar: 0 }, fineDecode),
+      ),
     ).toBeCloseTo(1, 3);
   });
 
@@ -441,7 +405,10 @@ describe("stems", () => {
     expect(silent.peaks.drums).toBeUndefined();
     expect(Object.keys(silent.peaks)).toEqual(["vocals", "bass", "other"]);
     // No whole given: the four parts' powers added stand in for it.
-    expect(silent.levels.other).toBeCloseTo(0.4 / Math.sqrt(0.3 ** 2 + 0.4 ** 2), 3);
+    expect(silent.levels.other).toBeCloseTo(
+      0.4 / Math.sqrt(0.3 ** 2 + 0.4 ** 2),
+      3,
+    );
   });
 
   it("names a saved part for the song and the part", async () => {
@@ -452,10 +419,12 @@ describe("stems", () => {
     expect((await stemFile("Take 1", "rest", aac)).name).toBe(
       "Take 1 - Other instruments.m4a",
     );
-    expect((await stemFile('a/b:c?.wav', "piano", aac)).name).toBe(
+    expect((await stemFile("a/b:c?.wav", "piano", aac)).name).toBe(
       "a b c - Piano.m4a",
     );
-    const wav = new Blob([await wavBlob(new Int16Array(4), 2, 8000).arrayBuffer()]);
+    const wav = new Blob([
+      await wavBlob(new Int16Array(4), 2, 8000).arrayBuffer(),
+    ]);
     const saved = await stemFile("Song", "vocals", wav);
     expect(saved.name).toBe("Song - Vocals.wav");
     expect(saved.blob.type).toBe("audio/wav");
