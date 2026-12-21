@@ -56,6 +56,12 @@ item 1 is live.
 
 ## Recent
 
+- 21 Dec — Chord Play-Along: Next chord, extension buttons, Ready-made shows its pick, Random progressions (template 13, app). Next: Bryan on his phone; the AI builder's copy is still the old picker.
+- 20 Dec — My files: the account remembers the website's folder (`UserSettings.filesFolder`, `files/remembered.ts`). Next: Bryan's report after a cache clear.
+- 21 Dec — Song Studio separation is BS-RoFormer only, Demucs gone (Modal `practice-lab-stems` v8). Next: Bryan separates a real song signed in.
+- 21 Dec — Song Studio writes a separated song's band part by part (`takes=`), Modal notes redeployed. Nothing left.
+- 21 Dec — `land` rides a merge train and resolves HANDOFF.md/rollback-row conflicts. Next: watch `land.jsonl` for `train` lines.
+- 20 Dec — Page shimmer (`PageShimmer.tsx`), none on pages with a frame. Nothing left.
 - 20 Dec — About page wider on desktop: from 861px up /about is 1120px wide (hero beside a bigger drawing, cards in rows of three), CSS only in global.css (`.about-wide`), landed with the app part. Nothing left.
 - 21 Dec — Agensi developer skills (Codex, `codex/agensi-docs`): three free developer skills submitted for review; next, check Creator Studio after moderation.
 - 20 Dec — Song Studio: separate first, then notes? Measured on the eight band songs (bass and drums out is best; keys F1 0.63 → 0.80); Bryan decides whether to build it, after BS-RoFormer goes live. See tests/bench/band/README.md.
@@ -101,124 +107,27 @@ item 1 is live.
 
 ## Latest
 
-### 21 December 2026 — Chord Play-Along: Next chord, extension buttons, Random progressions (Claude Opus)
+### 21 December 2026 — Band sound: ten orchestral instruments from VSCO 2 CE with soft and loud layers (Claude Opus, side session)
 
-Bryan's notes from a voice call, all done on `claude/chord-playalong-picker` (template version 13), app only:
+Bryan chose to re-render the band from a fuller MuseScore sound set (option B, 20 Dec), then left the route to
+this session. **Why not MuseScore:** MuseScore_General-HQ differs from MS Basic only in its string ensembles,
+and every MS Basic preset has one loudness layer and 6–18 samples, so a re-render adds bytes, not recordings.
+Muse Sounds can't ship. Nine of the 30 instruments were already recorded sets (piano, basses, cello, bowed
+bass, clarinet, nylon and steel guitar, trumpet) and are unchanged.
 
-- **Picker:** a note adds a chord and the picker keeps shaping it (another note changes its root) until
-  **Next chord**; a chord pressed in the chart ends with **Done**. While a chord is shaped, Remove and Next
-  chord take Clear and Type's place in the head row, so the tool still fits one phone screen (phone-fit).
-  Before, notes pressed in a row added a chord each; now it's note, Next chord, note.
-- **Extensions** are a row of buttons named as the chords they make (Dm, Dm6, Dm7 …), one row that scrolls
-  sideways so the height never changes; the bass note menu sits at its end. On a phone the head shows only
-  the chord's name (`.what` hidden).
-- **Ready-made** shows the one playing ("Your own chords" once edited, no "Choose…"); order Ready-made,
-  Show, Band, with Band beside Show on a phone (the shared odd-last-field stretch is overridden).
-- **Random progressions** (Settings › Each time through, `switch` + `switchEvery` 2/4/8): the written
-  progression, then a new one every N times through, same bars and chord rate, made by
-  `lab.randomizer.progression` in the same key or a close one (relative, 4th or 5th up), sevenths when the
-  written one mostly has them. Versions are keyed "progression:semitones" (`chartFor`, `versionAt`), so it
-  works with Change key and Loop bars. Unit tests cut `progression-switch` out of the template.
+- **New:** `scripts/render-vsco-samples.ts` renders violin, viola, string ensemble (cello, viola and violin
+  sections by range), French horn, trombone, tuba, bassoon, flute, oboe and piccolo from VSCO 2 CE (CC0), each
+  with a soft (0.5) and loud (0.9) layer for `LayeredSampler` (piccolo: one). Sources in
+  `~/.cache/practice-lab-band-sound/src/vsco/` (510 MB, not committed). Notes past the library's range stay MS
+  Basic (violin 100; strings 90–96; trombone 70–77; tuba 26, 65; piccolo 74, 107, 108).
+- **Checked:** each source's pitch (four files named an octave off left out), then the listening bench's
+  reference through `retune-samples.ts` (seven notes retuned; `--dry` now flags none of the new files). Loudness
+  against the MS Basic instruments they replace: within 1.4 dB at velocity 0.8 and 0.4 (tuba's loud layer uses
+  the middle takes; the loudest capped at the peak limit). Sounds folder 20 → 24 MB. /about and
+  [band-sound.md](docs/features/band-sound.md) credit and describe it. `recorded.test.ts` lists the layered
+  instruments. `npm run checks` passed (`land.test.ts` timed out under load, passes alone); `e2e:changed` see the
+  commit.
+- **Still MS Basic:** saxes, electric piano, organ, choir, banjo, vibraphone, marimba and the Clean electric
+  guitar. No VSCO recording for them; a free, shippable set for each needs its own search and licence check.
 
-Checks and the 155 browser tests this change reaches passed on the branch; landing as "Chord Play-Along:
-Next chord, extension buttons, Ready-made shows its pick, Random progressions" (app).
-
-**Next step:** Bryan tries it on his phone. Not done: the AI builder's one-tool copy
-(`packages/generator/examples/chord-play-along.html`) is still the old picker, as before.
-### 20 December 2026 — My files: the account remembers the website's folder (Claude)
-
-- **Why:** Bryan cleared his browser cache and /files forgot his folder. A browser keeps the picked folder
-  (a `FileSystemDirectoryHandle`) only in its own IndexedDB: it can't go to a server or another browser,
-  and clearing browsing data deletes it. So the account now keeps what it can, `UserSettings.filesFolder`
-  (name, the folder it is in, sort order, when picked; `users/{uid}/settings/prefs`, the 19th of the 20
-  keys the rules allow, no rules change). On a browser without the folder, My files says "You saved to
-  Documents › Practice Lab before" with one press, "Choose Documents again" (the picker opens in
-  Documents and reuses the Practice Lab folder inside), plus "Use a different folder". Where the handle is
-  still there but needs permission, the existing "Allow access" card already does it in one press.
-  Stop using clears the account's note. Code: `apps/web/src/files/remembered.ts`, `MyFilesPage.tsx`.
-- **Mobile (read and tested with the app build):** My files there is the app's own folder (iOS
-  Documents, also in the Files app; Android private storage), never the folder picker. Recordings, Sheet
-  music & MIDI, Notes & data, Tools, Backups and Calendar files all land in their folders (new test in
-  `tests/app/app-build.spec.ts`). Gaps, not built: **New folder** is hidden in the app (the native
-  plugins have no `makeFolder`; needs Swift + Java and an app release); **Add to calendar** in the app
-  saves the .ics into My files › Calendar instead of opening the phone's Calendar; drag and drop is
-  computer-only.
-- Next: watch for Bryan's report after a cache clear on the live site. Files on every device (website and apps) without paying to host them: plan in
-  [docs/plans/my-files-sync.md](docs/plans/my-files-sync.md); Bryan picks the steps.
-### 21 December 2026 — Song Studio separation is BS-RoFormer, Demucs gone (Claude Opus, side session)
-
-Bryan heard Demucs and BS-RoFormer side by side on his neo-soul backing track, found BS-RoFormer "way, way better"
-and asked for Demucs to go entirely. Branch `claude/muscriptor-local` (worktree `~/Developer/pl-stems-view`).
-
-- **Live on Modal** since 21 Dec 00:45 UTC: `practice-lab-stems` v8 (`c27dcded`), BS-RoFormer-SW, seven files
-  (vocals, drums, bass, other, then guitar, piano, rest). Same address, secret and tickets; no Worker change.
-  Checked live: no ticket and a fake ticket get 401; the deployed GPU separated a 2-minute song from cold in 43–45 s
-  with all seven parts. Not checked: a song through the Worker's ticket from a real browser (App Check).
-  Rollback row in [docs/rollback.md](docs/rollback.md) (`modal app rollback practice-lab-stems v6`).
-- **Timed on the T4** first (Bryan: "Time it first"): a 6.5-minute song 105 s from cold, 88 s warm (57 s separating,
-  22 s encoding), under the front door's 140 s. `Stems.run` logs both times.
-- **Demucs removed:** `separator.py`'s four-source fallback and every doc that described Demucs as current
-  ([feature doc](docs/features/song-studio.md), [services/stems/README.md](services/stems/README.md), E31.3). The app
-  still reads four-file sets: browsers keep sets separated before 21 Dec.
-- **The dev app:** `localStorage["practice-lab:local-stems"] = "1"` in a development build separates on the Mac
-  (`apps/web/src/sandbox/local-stems.ts`, `services/stems/local_server.py`, Mac setup in the README). Unit tests and
-  a browser test; `npm run checks` passed, `npm run e2e:changed` 726 passed.
-- **Bryan's comparison page:** `~/Downloads/Neo Soul Backing Track Cm 91BPM/Compare stems/index.html` (serve it
-  with `python3 -m http.server 8792 --bind 127.0.0.1` in that folder).
-
-**Next step:** Bryan separates a real song on the live site (signed in) to see the guitar and piano parts arrive.
-Not done: quality on real recordings beyond his one listen; the full-score benchmark with the new parts.
-### 21 December 2026 UTC — Song Studio: a separated song's band written part by part (Claude, Opus)
-
-- Branch `claude/separate-first-notes` (worktree `~/Developer/pl-separate-notes`), landed with `npm run land` (app). Bryan heard
-  MuScriptor's notes written after separating sound better than those from the whole song (his neo-soul track;
-  the eight test songs agree: keys F1 0.63 → 0.80) and said "Build it".
-- When a song is separated and the band named has a bass and something else, the app sends one WAV with a channel
-  per part: the bass part with the basses, vocals + other with the other instruments, the drums part with the drums
-  (or `-`, for the beat only), as `takes=` ([services/transcription/README.md](services/transcription/README.md#a-separated-song-each-part-on-its-own)).
-  Still one ticket; about a quarter more GPU time. Song Studio writes a band again from its parts once separated,
-  and keeps the whole-song notes if that fails. A service from before takes mixes the channels back into the song.
-- Checked: unit checks (4,135), 121 browser tests the change reaches, two new Song Studio e2e tests, and the new
-  `notes.transcribe` with the real model on the neo-soul stems (276 bass, 261 keys, 569 drum hits, 91 BPM).
-
-**Modal notes service redeployed** from this branch on Bryan's OK ("Yes, redeploy it", 21 Dec); it still takes
-whole songs. **Next step:** none for this change; check a separated song in Song Studio writes its band part by part.
-
-### 20 December 2026 — About page wider on desktop (Claude Opus, side session)
-Bryan found /about a squeezed 540px column on a wide screen. From 861px up it is now 1120px wide (still
-`page narrow` on a phone): hero text beside a bigger drawing (up to 400px), the three buttons in one row at
-1440 (two plus one at 1024), the six tool cards in two rows of three, running text capped at 72ch. CSS only,
-in global.css (`.about-wide`, so it is there at first paint), with the drawing setting the header's height so the
-late font swap moves nothing (layout-shift test); checked headless at 1440, 1024 and 375 (375 unchanged). Landed with
-the app part. Nothing left.
-
-### 21 December 2026 — `land` rides a merge train and resolves HANDOFF.md and rollback-row conflicts (Claude Opus)
-
-Five app releases one after another took about 2.5 hours on 20–21 Dec (each `checks -- release` 1,100–2,200 s),
-and 12 landings stopped on a conflict, almost all in HANDOFF.md and docs/rollback.md.
-
-- **Merge train** (`scripts/land.mjs`, `scripts/land-queue.mjs`): a landing signs up in `land-queue/` in the
-  shared folder; whoever takes the land lock merges every signed-up branch onto main in turn, runs the release
-  checks once, moves main, writes one rollback row and deploys the union of the parts once. Each waiting process
-  then exits with its own result. Parts and `--bryan-ok` are still checked per branch. If the train's checks
-  fail, the holder lands alone and the others land alone in turn. Older land processes never sign up and land
-  alone, so tonight's line keeps working. `PL_LAND_TRAIN=0` opts out.
-- **Automatic merging** (`scripts/land-merge.mjs`): conflicts only in HANDOFF.md or docs/rollback.md keep both
-  sides (rollback rows newest first, the table checked); `.gitattributes` unions rollback.md for hand merges too.
-  Any other conflict stops that branch as before.
-- **Expected:** five branches waiting together take one release run plus one deploy, about 25–45 minutes instead
-  of about 2.5 hours. Branches that arrive while a train is running ride the next one.
-
-**Next step:** watch `land.jsonl` for the first real train (lines with `train`). If trains often fail, bisecting
-the train instead of falling back to one at a time is the next speed-up.
-
-### 20 December 2026 — Page shimmer (Claude Fable, human-tasks chat)
-Bryan asked for a faint silver band that crosses the page background, top left to bottom right: once when a
-page opens and every 5 minutes while it stays open (`apps/web/src/app/PageShimmer.tsx`, mounted in App.tsx).
-It sits at z-index -1, and `.app` no longer paints its own background (global.css) so the body's shows
-through: the band shows only on bare background, never over a tool, a card or text. Grey on the light theme,
-silver with `screen` on dark; none for reduced motion; a hidden tab skips its turn. **None on a page with an
-iframe** (tool, video, score): while it animated, Chromium routed clicks meant for the tool's frame to the
-host page (3 specs failed in the first landing, 21 Dec). The sweep takes 1.8 s. Brightness is
-`--shimmer-peak` in PageShimmer.module.css (Bryan tuned it down twice). Spec: tests/e2e/page-shimmer.spec.ts.
-Landed with the app part; the iPhone app gets it with its next build. Nothing left.
+**Next step:** Bryan listens to the strings, horns and winds in any tool or band that plays them. For the Clean electric guitar, decide whether to search for another recorded set.
