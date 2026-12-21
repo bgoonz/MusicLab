@@ -368,6 +368,9 @@
       min-height: 44px;
       padding: 0 6px;
     }
+    .picker-head .what {
+      display: none;
+    }
     .more select {
       padding-inline: 8px 22px;
       background-position: right 6px center;
@@ -2264,13 +2267,21 @@ C G Am F</textarea
     // Nothing is shaped until a note adds a chord or a chord in the chart is pressed.
     const token = changing ? last : null;
     const parts = token ? chordParts(token.text) : null;
-    $("picking").textContent = adding
-      ? `New chord: ${SHOW(token.text)}`
-      : changing
-        ? `Change ${SHOW(token.text)}`
-        : $("typed").hidden
-          ? "Add a chord"
-          : "Type the chords";
+    // On a phone only the chord's name shows (it's outlined in the chart too), so the buttons fit beside it.
+    const what = (words) =>
+      Object.assign(document.createElement("span"), {
+        className: "what",
+        textContent: words,
+      });
+    if (changing)
+      $("picking").replaceChildren(
+        what(adding ? "New chord: " : "Change "),
+        SHOW(token.text),
+      );
+    else
+      $("picking").textContent = $("typed").hidden
+        ? "Add a chord"
+        : "Type the chords";
     $("done").textContent = changing && !adding ? "Done" : "Next chord";
     $("done").hidden = $("remove").hidden = !changing;
     $("clear").hidden = $("type").hidden = changing;
