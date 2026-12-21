@@ -55,7 +55,7 @@ item 1 is live.
 
 ## Recent
 
-- 21 Dec — Agensi developer skills (Codex, `codex/agensi-docs`): three free developer skills in [docs/agensi](docs/agensi/README.md) submitted for review; no app change. Next: check Creator Studio after moderation.
+- 20 Dec — Song Studio: separate first, then notes? Measured on the eight band songs (bass and drums out is best; keys F1 0.63 → 0.80); Bryan decides whether to build it, after BS-RoFormer goes live. See tests/bench/band/README.md.
 - 21 Dec — Admin directory and navigation live on app `d58ae3d7` (merged `49352163`). Next signed-in check is the workspace in Modal → Usage and billing. Details in `d865cd55`.
 - 21 Dec — My files as the hub, the matching-file chooser and `lab.files` (`357a8d6e`). Desktop folder and Safari checks in `a6219ac0`.
 
@@ -122,25 +122,22 @@ in global.css (`.about-wide`, so it is there at first paint), with the drawing s
 late font swap moves nothing (layout-shift test); checked headless at 1440, 1024 and 375 (375 unchanged). Landed with
 the app part. Nothing left.
 
-### 20 December 2026 — Song Studio: separate first, then write the notes? Measured (Claude Opus, main chat)
+### 21 December 2026 — `land` rides a merge train and resolves HANDOFF.md and rollback-row conflicts (Claude Opus)
 
-Bryan asked whether splitting a song into stems first and sending each to MuScriptor with its instrument's name
-would write better notes. Measured on the eight band songs; results and commands in
-[tests/bench/band/README.md](tests/bench/band/README.md#separated-first-then-each-part-named-20-december-bryans-question).
-Nothing in the product changed.
+Five app releases one after another took about 2.5 hours on 20–21 Dec (each `checks -- release` 1,100–2,200 s),
+and 12 landings stopped on a conflict, almost all in HANDOFF.md and docs/rollback.md.
 
-- **Best: take out only bass and drums**, send the bass part named, and the rest of the song once with keys and
-  melody named. Mix note F1 0.73 → 0.85, keys part 0.63 → 0.80 (better on all eight songs), bass 0.94 and
-  melody 0.75 unchanged, note ends 0.28 → 0.39. Splitting every instrument out is worse: electric piano and organ
-  don't land in BS-RoFormer's piano stem, so they go to a near-empty part.
-- **Needs a clean-up:** on a separated bass part MuScriptor adds zero-length high notes (pop: 447 beside the 112
-  true ones). Dropping notes under 30 ms and bass notes above G4 removes them (`score_clean.py`).
-- **Cost if built:** only for songs already separated (paid): two more MuScriptor calls, about 3 cents of notes a
-  song instead of 1. Synthetic General MIDI songs only; real recordings will score lower.
-- **Song Studio hidden signed out:** it is on the admin hidden list in Firestore (17 Dec), not hidden by code.
-  Bryan decided it should be listed for everyone, with only separation behind the paywall: [A33](docs/human-tasks.md#a33).
-- New scripts: `tests/bench/band/separate_songs.py` (needs `separator.py` from `claude/muscriptor-local`),
-  `run_stems_notes.py`, `score_clean.py`.
+- **Merge train** (`scripts/land.mjs`, `scripts/land-queue.mjs`): a landing signs up in `land-queue/` in the
+  shared folder; whoever takes the land lock merges every signed-up branch onto main in turn, runs the release
+  checks once, moves main, writes one rollback row and deploys the union of the parts once. Each waiting process
+  then exits with its own result. Parts and `--bryan-ok` are still checked per branch. If the train's checks
+  fail, the holder lands alone and the others land alone in turn. Older land processes never sign up and land
+  alone, so tonight's line keeps working. `PL_LAND_TRAIN=0` opts out.
+- **Automatic merging** (`scripts/land-merge.mjs`): conflicts only in HANDOFF.md or docs/rollback.md keep both
+  sides (rollback rows newest first, the table checked); `.gitattributes` unions rollback.md for hand merges too.
+  Any other conflict stops that branch as before.
+- **Expected:** five branches waiting together take one release run plus one deploy, about 25–45 minutes instead
+  of about 2.5 hours. Branches that arrive while a train is running ride the next one.
 
-**Next step:** Bryan decides whether to build it (separated songs get their notes from the bass part and the rest,
-with the clean-up). It depends on the BS-RoFormer separation going live first (its Modal deploy waits on him).
+**Next step:** watch `land.jsonl` for the first real train (lines with `train`). If trains often fail, bisecting
+the train instead of falling back to one at a time is the next speed-up.

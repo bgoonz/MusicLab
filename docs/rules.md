@@ -51,7 +51,7 @@ and in [docs/archive](archive/README.md).
 - **Up to three heavy runs at once** (Bryan, 20 December). A run starts when one of three slots is free, at
   least 25% of memory is free, and the 1-minute load average is at most 1.5 × the cores (18 on this Mac;
   `PRACTICE_LAB_HEAVY_MAX_LOAD`). heavy.sh says which one it waits on.
-- **One release browser run at a time** (21 December). `npm run land` lands one branch at a time, and the
+- **One release browser run at a time** (21 December). `npm run land` runs one landing (one train) at a time, and the
   release checks' browser stage takes `release-suite.lock` in the shared folder, so a hand-run
   `checks -- release` waits for it too. On 19–20 December two or three release suites at once pushed the load
   to 20–115: of 48 browser runs over 10 minutes, 9 passed, and 18 of their 22 hours went on runs that failed
@@ -106,20 +106,27 @@ and in [docs/archive](archive/README.md).
      routes, what's public), anything that could hide or break content for everyone, and that tests and docs
      came with it. Runs the rules suite itself when `firestore.rules` changed.
   2. Runs, in its own worktree on its branch with everything committed:
-     `npm run land -- <parts|none> "<what goes out>"` (`scripts/land.mjs`). It waits in line for the landing
-     before it, then: merges the branch onto `main` as one commit, "Merge branch '<branch>': <what>", with
-     main as its first parent, and moves the branch to it (a conflict stops it: merge `main` into your branch,
-     resolve, land again); refuses parts that don't cover the change (`scripts/deploy-parts.mjs`: an SDK change ships the
+     `npm run land -- <parts|none> "<what goes out>"` (`scripts/land.mjs`). It signs up in `land-queue/` in
+     the shared folder and waits for the land lock. Whoever takes the lock lands a **merge train**: its own
+     branch and every landing signed up behind it, all checked by one release run (21 December: five app
+     releases one after another took about 2.5 hours). For each branch it: merges it onto `main` (then onto
+     the train) as one commit, "Merge branch '<branch>': <what>", with main as its first parent, and moves
+     the holder's branch to it. A conflict only in `HANDOFF.md` or `docs/rollback.md` is resolved by keeping
+     both sides' lines (rollback rows newest first, the table checked; `scripts/land-merge.mjs`); any other
+     conflict drops that branch out (merge `main` into your branch, resolve, land again). It refuses parts that don't cover the change (`scripts/deploy-parts.mjs`: an SDK change ships the
      sandbox, a generator or protocol change the Worker, and so on); refuses a D1 migration or a `services/`
-     change without `--bryan-ok "<his words>"`; runs `npm run checks -- release` on that exact commit (not
-     again if it already passed there); fast-forwards `main` in the main checkout to it; writes the rollback
-     row; deploys the parts through heavy.sh, with the golden path after, from `~/Developer/pl-release-main`
+     change without `--bryan-ok "<his words>"`, each branch on its own; runs `npm run checks -- release` once on
+     the train's commit (not again if it already passed there); fast-forwards `main` in the main checkout to
+     it; writes one rollback row for the train; deploys the union of its parts once through heavy.sh, with the golden path after, from `~/Developer/pl-release-main`
      (or `PL_DEPLOY_DIR`), the worktree of main that holds the env files, so a branch worktree never needs
      them. `none` is for docs, tests and tooling. Each landing is a line in `land.jsonl` in the shared folder.
      A change that reaches no browser spec (notes, docs) runs none, however stale the last full pass.
      The browser stage reruns its failures alone by itself (The Mac): a test it lists as flaky under load is
      not an issue; a test that fails alone is: fix it on the branch and land again. Main is untouched until
-     the checks pass.
+     the checks pass. If a train of several fails, the holder lands alone and each of the others lands alone
+     when its turn comes (marked `.solo`), so nothing ships that hasn't passed. Each waiting landing exits with
+     its own result (`land.jsonl` has a line per branch, with `train`). A landing started by an older
+     `land.mjs` never signs up and lands alone; `PL_LAND_TRAIN=0` does the same.
 - **Never merge into `main` by hand**, and never merge work that can't go live now (it waits on Bryan, a
   paid service, a migration): it stays on its branch, listed under **Parked branches**, until it can. That
   is what held every other change behind Song Studio on 20 December. You don't need to merge `main` into
