@@ -1783,13 +1783,13 @@
       if (!lab.clock.running) drawBeats(count.beats);
       for (let k = 0; k < count.beats; k++) {
         const time = plan.countFrom + k * count.beat;
-        // Handed to the audio clock a little ahead, so it's on time; never late (a click past its
-        // time would sound on top of the next).
+        // Handed to the audio clock a little ahead, so it's on time; never once its time has gone by
+        // (lab.clock.now() is 0.1 s ahead of the audio clock: a late click would sound on the next).
         steps.push({
           time: time - CLICK_AHEAD_S,
           heard: false,
           run: (scheduled) => {
-            if (scheduled <= time + 0.02)
+            if (scheduled <= time + 0.08)
               lab.sound.click(time, { accent: k === 0 });
           },
         });
