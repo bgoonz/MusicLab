@@ -1,7 +1,8 @@
 # Handoff
 
 The one running note for whoever works on Practice Lab next (1 to 3 agents at a time). Read it top to bottom
-before you start.
+before you start. Switching accounts or agent providers? The snapshot of work in flight is
+[docs/agent-handoff.md](docs/agent-handoff.md).
 
 **How to update it** when you finish a stretch of work, in the same commit as the work:
 
