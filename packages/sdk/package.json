@@ -12,7 +12,8 @@
     "./wav": "./src/wav.ts",
     "./spaced": "./src/spaced.ts",
     "./zip": "./src/zip.ts",
-    "./sheet": "./src/sheet.ts"
+    "./sheet": "./src/sheet.ts",
+    "./sound-sets": "./src/sound-sets.ts"
   },
   "dependencies": {
     "@practice-lab/protocol": "workspace:*",

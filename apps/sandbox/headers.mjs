@@ -178,6 +178,9 @@ export function cloudflareHeadersFile(origins) {
  */
 export function shipsOffline(path) {
   if (path === "run.html" || path === "score.html") return true;
+  // The other sound sets a musician can choose under Settings (sounds/ms-basic/sets/) stay online: offline,
+  // an instrument plays its default set, which ships.
+  if (path.startsWith("sounds/ms-basic/sets/")) return false;
   if (path.startsWith("sounds/") || path.startsWith("scores/")) return true;
   if (!path.startsWith("assets/") || path.endsWith(".map")) return false;
   return !PLAYERS.some((provider) => path.startsWith(`assets/${provider}-`));
