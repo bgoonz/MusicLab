@@ -597,7 +597,7 @@ test("pressing notes builds the progression: the next chord, its kind, extension
   await cells.nth(1).press("Enter");
   await expect(frame.locator("#picking")).toHaveText("Change G7♭9");
   await expect(
-    frame.getByRole("button", { name: "G", exact: true }),
+    frame.locator("#roots").getByRole("button", { name: "G", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   await press("A");
   await expect(cells).toHaveText(["Dm7", "A7b9", "Bbmaj7/D"]);
@@ -859,9 +859,9 @@ test("random progressions: a new progression every few times through, the same l
     `/practice/chord-progression-play-along?settings=${settingsParam({ progression: "C G", bpm: 280, switch: true, switchEvery: "2" })}`,
   );
   const frame = toolFrame(page);
-  const sandbox = sandboxFrame(page);
   const cells = frame.locator("#grid .cell");
   await expect(cells).toHaveText(["C", "G"], { timeout: 20_000 });
+  const sandbox = sandboxFrame(page);
   await openDetails(frame, "#advanced");
   await expect(frame.locator("#switch")).toBeChecked();
   await expect(frame.locator("#switchEvery")).toHaveValue("2");

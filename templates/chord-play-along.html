@@ -313,7 +313,9 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 6px 8px;
     }
-    .setup.lab-settings > label {
+    /* Not the shared rule that stretches an odd last field across: Band stays beside Show. */
+    .setup.lab-settings > label,
+    .setup.lab-settings > label:last-child:nth-child(odd) {
       gap: 2px;
       grid-column: auto;
     }
@@ -869,14 +871,6 @@ C G Am F</textarea
             </select>
           </label>
           <label
-            ><span class="lab-label">New progression after</span>
-            <select id="switchEvery" aria-describedby="switch-hint">
-              <option value="2">2 times through</option>
-              <option value="4" selected>4 times through</option>
-              <option value="8">8 times through</option>
-            </select>
-          </label>
-          <label
             ><span class="lab-label">Play a loop</span>
             <select id="loopRepeat">
               <option value="2">2 times</option>
@@ -909,6 +903,16 @@ C G Am F</textarea
             />
             Random progressions</label
           >
+        </div>
+        <div class="options lab-settings">
+          <label
+            ><span class="lab-label">New progression after</span>
+            <select id="switchEvery" aria-describedby="switch-hint">
+              <option value="2">2 times through</option>
+              <option value="4" selected>4 times through</option>
+              <option value="8">8 times through</option>
+            </select>
+          </label>
         </div>
         <span class="lab-muted" id="switch-hint"
           >Plays your progression, then a new one, each as many times as you
