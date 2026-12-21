@@ -406,6 +406,35 @@ export function stemAlone(
   return on.length === 1 && on[0]![1] === 1 ? on[0]![0] : null;
 }
 
+const fades = new WeakMap<HTMLMediaElement, number>();
+
+/**
+ * Moves a media element's volume to `to` over `ms`, in small steps, so a change of mix mid-song dips
+ * instead of cutting off with a click. It is the element's volume, not a Web Audio gain, so a timer steps
+ * it; an iPhone ignores element volume and just swaps. A newer fade on the same element stops this one:
+ * the promise then gives false.
+ */
+export function fadeVolume(
+  el: HTMLMediaElement,
+  to: number,
+  ms: number,
+): Promise<boolean> {
+  const id = (fades.get(el) ?? 0) + 1;
+  fades.set(el, id);
+  return new Promise((done) => {
+    const from = el.volume;
+    const start = performance.now();
+    const step = () => {
+      if (fades.get(el) !== id) return done(false);
+      const k = ms > 0 ? Math.min(1, (performance.now() - start) / ms) : 1;
+      el.volume = Math.min(1, Math.max(0, from + (to - from) * k));
+      if (k < 1) setTimeout(step, 4);
+      else done(true);
+    };
+    step();
+  });
+}
+
 /** A stem as a file the player's element can open: one kept on the device has lost its type. */
 export async function playableStem(blob: Blob): Promise<Blob> {
   if (blob.type) return blob;

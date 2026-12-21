@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  fadeVolume,
   formatPrice,
   hasFineStems,
   mixStems,
@@ -440,5 +441,24 @@ describe("stems", () => {
     expect((await samples("no-drums"))[0]).toBeCloseTo(0.8);
     await samples("vocals");
     expect(decodes).toBe(3);
+  });
+});
+
+describe("fadeVolume", () => {
+  const element = () => ({ volume: 1 }) as HTMLMediaElement;
+  it("moves the volume to where it was asked, at once when given no time", async () => {
+    const el = element();
+    expect(await fadeVolume(el, 0, 20)).toBe(true);
+    expect(el.volume).toBe(0);
+    expect(await fadeVolume(el, 0.8, 0)).toBe(true);
+    expect(el.volume).toBe(0.8);
+  });
+  it("gives way to a newer fade on the same element", async () => {
+    const el = element();
+    const out = fadeVolume(el, 0, 40);
+    const back = fadeVolume(el, 1, 10);
+    expect(await out).toBe(false);
+    expect(await back).toBe(true);
+    expect(el.volume).toBe(1);
   });
 });

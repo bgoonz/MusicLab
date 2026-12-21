@@ -52,6 +52,7 @@ import {
 import { showUndo } from "../app/undo";
 import { msg, t, tn } from "../i18n";
 import {
+  fadeVolume,
   formatPrice,
   hasFineStems,
   loadStems,
@@ -247,7 +248,13 @@ export function MediaPanel({
   const wholePower = useRef<number | null>(null);
   const sentPictures = useRef<object | null>(null);
   const [mixUrl, setMixUrl] = useState<string | null>(null);
-  const swapping = useRef<{ time: number; playing: boolean } | null>(null);
+  const swapping = useRef<{
+    time: number;
+    playing: boolean;
+    volume: number;
+  } | null>(null);
+  /** The player's volume before a change of mix dipped it, until it is back. */
+  const mixVolume = useRef<number | null>(null);
   const stemsChanged = useRef(onStems);
   stemsChanged.current = onStems;
   const applied = useRef(0);
@@ -482,6 +489,11 @@ export function MediaPanel({
     sentPictures.current = null;
     setMixUrl(null);
     swapping.current = null;
+    // A new song plays at the volume a change of mix had dipped.
+    if (mixVolume.current !== null && media.current) {
+      void fadeVolume(media.current, mixVolume.current, 0);
+      mixVolume.current = null;
+    }
     setFile({
       url: URL.createObjectURL(chosen),
       name: chosen.name.slice(0, 200),
@@ -521,7 +533,23 @@ export function MediaPanel({
     if (swap) {
       swapping.current = null;
       el.currentTime = Math.min(swap.time, el.duration || swap.time);
-      if (swap.playing) void el.play().catch(() => {});
+      // It went quiet for the change (see the mix below): it comes back in as it starts again.
+      if (swap.playing)
+        void el
+          .play()
+          .then(() => fadeVolume(el, swap.volume, 40))
+          .catch(() => {
+            el.volume = swap.volume;
+            return true;
+          })
+          // Back at its volume, unless another change has started to dip it again.
+          .then((back) => {
+            if (back) mixVolume.current = null;
+          });
+      else {
+        el.volume = swap.volume;
+        mixVolume.current = null;
+      }
       return;
     }
     // A recording made in the browser (MediaRecorder's WebM) has no length written in it: Chrome says
@@ -669,15 +697,37 @@ export function MediaPanel({
     const fine = hasFineStems(stems);
     const full = stemsAtFull(levels, fine);
     let stale = false;
+    // A new mix while the song plays: the sound dips out over 30 ms, the new mix takes over at the same
+    // place and comes back in, so a Solo or Mute mid-song neither starts the song again nor clicks.
     const swap = (next: string | null) => {
       const el = media.current;
-      if (el && el.readyState > 0)
-        swapping.current = { time: el.currentTime, playing: !el.paused };
-      setMixUrl(next);
+      if (!el || el.readyState === 0) {
+        setMixUrl(next);
+        return;
+      }
+      const playing = !el.paused;
+      const volume = (mixVolume.current ??= el.volume);
+      const change = (dipped = true) => {
+        if (stale || !dipped) {
+          if (next) URL.revokeObjectURL(next);
+          // Changed again while it dipped: it comes back in, unless a newer mix dips it first.
+          if (dipped && playing)
+            void fadeVolume(el, volume, 40).then((back) => {
+              if (back) mixVolume.current = null;
+            });
+          return;
+        }
+        swapping.current = { time: el.currentTime, playing, volume };
+        setMixUrl(next);
+      };
+      if (playing) void fadeVolume(el, 0, 30).then(change);
+      else change();
     };
     if (full) {
       if (latest.current.file && mixUrlRef.current) swap(null);
-      return;
+      return () => {
+        stale = true;
+      };
     }
     // One part alone is its own file: no mixing, so it plays at once.
     const alone = stemAlone(levels, fine);

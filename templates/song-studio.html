@@ -931,8 +931,8 @@
               >
             </p>
             <p class="lab-muted" id="mixer-help">
-              Solo plays one part alone. Mute leaves a part out, so you can play
-              it yourself.<span id="save-help">
+              Solo plays just the parts soloed, one or more. Mute leaves a part
+              out, so you can play it yourself.<span id="save-help">
                 Save keeps a part as a file.</span
               >
             </p>
@@ -1625,7 +1625,7 @@
     if (!isolated) {
       if (soloFromSheet) {
         soloFromSheet = false;
-        alone = "";
+        soloed.clear();
         if (stems.status === "ready") mix();
       }
       return;
@@ -1636,7 +1636,8 @@
     const separated =
       stems.status === "ready" && stem && trackNames().includes(stem);
     if (separated) {
-      alone = stem;
+      soloed.clear();
+      soloed.add(stem);
       soloFromSheet = true;
       mix();
     }
@@ -1687,7 +1688,7 @@
   let run = null; // the taps along with the song in this go: { base, taps, last }
   const songClock = positionClock(); // where the song is, between the player's answers
   let setAt = 0; // when the musician last chose a speed or key here
-  let alone = ""; // the separated part that plays alone (Solo)
+  const soloed = new Set(); // the separated parts soloed: when any are, only they play (Solo), as on a mixer
   const off = new Set(); // the parts left out (Mute)
   let mixedAt = 0; // when the musician last chose them here
 
@@ -3922,24 +3923,22 @@
     }
   }
 
-  /** What each track plays as the musician chose: one alone, or all but those left out. */
-  const plays = (name) => (alone ? name === alone : !off.has(name));
+  /**
+   * What each track plays as the musician chose, as on a mixer: the soloed ones together (any number), or
+   * with none soloed everything not muted.
+   */
+  const plays = (name) => (soloed.size ? soloed.has(name) : !off.has(name));
   /**
    * The levels for the player. Guitar, piano and the rest are pieces of "other": each plays at other times
-   * its own level, so one of them alone is other at full with the other two silent, and one left out is the
-   * whole song without it.
+   * its own level, so with guitar and piano shown "other" stays at full and each piece is on or off.
    */
   function chosenLevels() {
-    const fine = hasFine();
     const levels = {};
-    if (alone && FINE.includes(alone)) {
-      for (const name of MIXED) levels[name] = name === "other" ? 1 : 0;
-      for (const name of FINE) levels[name] = name === alone ? 1 : 0;
-      return levels;
-    }
     for (const name of MIXED) levels[name] = plays(name) ? 1 : 0;
-    if (fine)
-      for (const name of FINE) levels[name] = alone ? 1 : plays(name) ? 1 : 0;
+    if (hasFine()) {
+      levels.other = 1;
+      for (const name of FINE) levels[name] = plays(name) ? 1 : 0;
+    }
     return levels;
   }
   /** How loud a track plays at the player's levels. */
@@ -3977,7 +3976,7 @@
       performance.now() - mixedAt > 900 &&
       names.some((name) => trackGain(stems.levels, name) > 0 !== plays(name))
     ) {
-      alone = "";
+      soloed.clear();
       off.clear();
       for (const name of names)
         if (!(trackGain(stems.levels, name) > 0)) off.add(name);
@@ -3995,20 +3994,24 @@
       track.classList.toggle("silent", !plays(name));
       track
         .querySelector("[data-solo]")
-        .setAttribute("aria-pressed", String(alone === name));
+        .setAttribute("aria-pressed", String(soloed.has(name)));
       track
         .querySelector("[data-mute]")
         .setAttribute("aria-pressed", String(off.has(name)));
     }
     const out = names.filter((name) => !plays(name));
-    $("hearing").textContent = alone
-      ? `Playing the ${PARTS[alone]} alone.`
-      : out.length === names.length
+    const on = names.filter((name) => soloed.has(name));
+    $("hearing").textContent =
+      on.length === 1
+        ? `Playing the ${PARTS[on[0]]} alone.`
+        : on.length
+          ? `Playing only the ${on.map((name) => PARTS[name]).join(" and the ")}.`
+          : out.length === names.length
         ? "Every part is muted."
         : out.length
           ? `Playing everything but the ${out.map((name) => PARTS[name]).join(" and the ")}.`
           : "Playing every part.";
-    $("hear-all").disabled = !alone && !out.length;
+    $("hear-all").disabled = !soloed.size && !out.length;
     $("to-score").hidden = !pitched();
   }
   /** The parts as chosen, to the player. */
@@ -4016,7 +4019,7 @@
     mixedAt = performance.now();
     settled = true;
     const levels = chosenLevels();
-    // A part muted while another plays alone changes nothing yet: the player isn't asked for the same mix.
+    // A part muted while others are soloed changes nothing yet: the player isn't asked for the same mix.
     const now = lab.media.stems.levels;
     if (Object.keys(levels).some((name) => (now[name] ?? 1) !== levels[name]))
       Promise.resolve(lab.media.setStems(levels)).catch((error) =>
@@ -4046,17 +4049,24 @@
       );
       return;
     }
-    if ("solo" in button.dataset) alone = alone === name ? "" : name;
-    else {
-      // Muting the part that plays alone ends the solo: everything else then plays without it.
-      if (alone === name) alone = "";
+    // Solo adds a part to the ones playing, as on a mixer; pressed again it takes it out.
+    soloFromSheet = false;
+    if ("solo" in button.dataset) {
+      if (soloed.has(name)) soloed.delete(name);
+      else {
+        soloed.add(name);
+        off.delete(name); // a soloed part is heard, so it isn't muted too
+      }
+    } else {
+      // Muting a soloed part ends its solo.
+      soloed.delete(name);
       if (off.has(name)) off.delete(name);
       else off.add(name);
     }
     mix();
   });
   $("hear-all").addEventListener("click", () => {
-    alone = "";
+    soloed.clear();
     off.clear();
     mix();
   });
@@ -4115,7 +4125,7 @@
       quickTaps = [];
       $("choose-meter").value = "";
       loopFrom = loopTo = -1;
-      alone = "";
+      soloed.clear();
       off.clear();
       pageAsNew();
       namedOff.clear();
