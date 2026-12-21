@@ -30,6 +30,14 @@ export function localPartsOrigin(
 export const LOCAL_PARTS_DOWN =
   "MuScriptor isn't running on this computer. Start it with services/transcription/local_server.py.";
 
+/** What to write: the passage, the song's instruments, and a separated song's takes. */
+export interface PartsRange {
+  from: number;
+  to: number;
+  instruments: readonly string[];
+  takes?: readonly Take[];
+}
+
 /** What the private model answers, in the file's timeline. */
 export interface HeardParts {
   parts: TranscribedPart[];
@@ -60,14 +68,78 @@ export function passageWav(
   from: number,
   to: number,
 ): Blob {
+  return passageWavOf([samples], rate, from, to);
+}
+
+/**
+ * Several mono parts at `rate`, from `from` to `to` seconds, as one 16-bit WAV with a channel each (a separated
+ * song's takes). A part shorter than the passage is silent past its end.
+ */
+export function passageWavOf(
+  channels: readonly Float32Array[],
+  rate: number,
+  from: number,
+  to: number,
+): Blob {
   const a = Math.max(0, Math.floor(from * rate));
-  const b = Math.min(samples.length, Math.ceil(to * rate));
-  const pcm = new Int16Array(Math.max(0, b - a));
-  for (let i = 0; i < pcm.length; i++) {
-    const s = Math.max(-1, Math.min(1, samples[a + i]!));
-    pcm[i] = Math.round(s * 32767);
-  }
-  return wavBlob(pcm, 1, rate);
+  const longest = Math.max(0, ...channels.map((c) => c.length));
+  const frames = Math.max(0, Math.min(longest, Math.ceil(to * rate)) - a);
+  const count = channels.length;
+  const pcm = new Int16Array(frames * count);
+  channels.forEach((samples, c) => {
+    const end = Math.min(frames, samples.length - a);
+    for (let i = 0; i < end; i++) {
+      const s = Math.max(-1, Math.min(1, samples[a + i]!));
+      pcm[i * count + c] = Math.round(s * 32767);
+    }
+  });
+  return wavBlob(pcm, count, rate);
+}
+
+/**
+ * One part of a separated song, written on its own with the instruments it holds (an empty list: heard only for
+ * the beat). services/transcription/notes.py takes 2 or 3.
+ */
+export interface Take {
+  samples: Float32Array;
+  instruments: readonly MediaPartInstrument[];
+}
+
+/**
+ * The query for MuScriptor: the instruments named and, for a separated song, each take's. A service from before
+ * takes reads only `instruments` and hears the channels together, which is the whole song.
+ */
+export function partsQuery(
+  named: readonly MediaPartInstrument[],
+  takes?: readonly Take[],
+): string {
+  const query = new URLSearchParams();
+  if (named.length) query.set("instruments", named.join(","));
+  if (takes?.length)
+    query.set(
+      "takes",
+      takes
+        .map((t) => (t.instruments.length ? t.instruments.join(",") : "-"))
+        .join("|"),
+    );
+  const text = query.toString();
+  return text ? `?${text}` : "";
+}
+
+/** The WAV MuScriptor is sent: the passage, or each take's part of it as a channel. */
+export function partsWav(
+  samples: Float32Array,
+  rate: number,
+  range: { from: number; to: number; takes?: readonly Take[] },
+): Blob {
+  return range.takes?.length
+    ? passageWavOf(
+        range.takes.map((t) => t.samples),
+        rate,
+        range.from,
+        range.to,
+      )
+    : passageWav(samples, rate, range.from, range.to);
 }
 
 /** The instruments named that MuScriptor knows (MEDIA_PART_INSTRUMENTS), in the order named. */
@@ -157,19 +229,19 @@ export function createLocalParts(
   return async function hear(
     samples: Float32Array,
     rate: number,
-    range: { from: number; to: number; instruments: readonly string[] },
+    range: PartsRange,
   ): Promise<HeardParts> {
     const named = namedOf(range.instruments);
-    const query = named.length
-      ? `?instruments=${encodeURIComponent(named.join(","))}`
-      : "";
     let response: Response;
     try {
-      response = await send(`${origin}/transcribe${query}`, {
-        method: "POST",
-        headers: { "Content-Type": "audio/wav" },
-        body: passageWav(samples, rate, range.from, range.to),
-      });
+      response = await send(
+        `${origin}/transcribe${partsQuery(named, range.takes)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "audio/wav" },
+          body: partsWav(samples, rate, range),
+        },
+      );
     } catch {
       throw new Error(LOCAL_PARTS_DOWN);
     }

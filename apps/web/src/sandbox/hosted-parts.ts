@@ -1,6 +1,13 @@
 import { fetchFreeOffer } from "../services/generation";
 import { workerFetch } from "../services/worker-request";
-import { namedOf, passageWav, readHeard, type HeardParts } from "./local-parts";
+import {
+  namedOf,
+  partsQuery,
+  partsWav,
+  readHeard,
+  type HeardParts,
+  type PartsRange,
+} from "./local-parts";
 import { stemsDevice } from "./stems";
 
 /**
@@ -54,7 +61,7 @@ export function createHostedParts(env: NotesEnv) {
   return async function hear(
     samples: Float32Array,
     rate: number,
-    range: { from: number; to: number; instruments: readonly string[] },
+    range: PartsRange,
   ): Promise<HeardParts> {
     const named = namedOf(range.instruments);
     const idToken = await env.idToken().catch(() => null);
@@ -78,16 +85,13 @@ export function createHostedParts(env: NotesEnv) {
         typeof ticket?.error === "string" ? ticket.error : UNAVAILABLE,
       );
     const url = ticket.url;
-    const query = named.length
-      ? `?instruments=${encodeURIComponent(named.join(","))}`
-      : "";
-    const started = await send(`${url}${query}`, {
+    const started = await send(`${url}${partsQuery(named, range.takes)}`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${ticket.token}`,
         "Content-Type": "audio/wav",
       },
-      body: passageWav(samples, rate, range.from, range.to),
+      body: partsWav(samples, rate, range),
     }).catch(() => null);
     const job = (await started?.json().catch(() => null)) as {
       job?: unknown;

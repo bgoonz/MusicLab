@@ -59,7 +59,6 @@ item 1 is live.
 - 21 Dec — Agensi developer skills (Codex, `codex/agensi-docs`): three free developer skills submitted for review; next, check Creator Studio after moderation.
 - 20 Dec — Song Studio: separate first, then notes? Measured on the eight band songs (bass and drums out is best; keys F1 0.63 → 0.80); Bryan decides whether to build it, after BS-RoFormer goes live. See tests/bench/band/README.md.
 - 21 Dec — Admin directory and navigation live on app `d58ae3d7` (merged `49352163`). Next signed-in check is the workspace in Modal → Usage and billing. Details in `d865cd55`.
-
 - 21 Dec — My files as the hub, the matching-file chooser and `lab.files` (`357a8d6e`). Desktop folder and Safari checks in `a6219ac0`.
 
 - 20 Dec — Subtle page glow (`PageHeader glow=…`, `.page-glow` in `global.css`) on the main pages, live (app, `a737e870`). Next: a real-iPhone look in dark mode. Detail in the commit before `a737e870`.
@@ -168,6 +167,21 @@ and asked for Demucs to go entirely. Branch `claude/muscriptor-local` (worktree 
 
 **Next step:** Bryan separates a real song on the live site (signed in) to see the guitar and piano parts arrive.
 Not done: quality on real recordings beyond his one listen; the full-score benchmark with the new parts.
+### 21 December 2026 UTC — Song Studio: a separated song's band written part by part (Claude, Opus)
+
+- Branch `claude/separate-first-notes` (worktree `~/Developer/pl-separate-notes`), landed with `npm run land` (app). Bryan heard
+  MuScriptor's notes written after separating sound better than those from the whole song (his neo-soul track;
+  the eight test songs agree: keys F1 0.63 → 0.80) and said "Build it".
+- When a song is separated and the band named has a bass and something else, the app sends one WAV with a channel
+  per part: the bass part with the basses, vocals + other with the other instruments, the drums part with the drums
+  (or `-`, for the beat only), as `takes=` ([services/transcription/README.md](services/transcription/README.md#a-separated-song-each-part-on-its-own)).
+  Still one ticket; about a quarter more GPU time. Song Studio writes a band again from its parts once separated,
+  and keeps the whole-song notes if that fails. A service from before takes mixes the channels back into the song.
+- Checked: unit checks (4,135), 121 browser tests the change reaches, two new Song Studio e2e tests, and the new
+  `notes.transcribe` with the real model on the neo-soul stems (276 bass, 261 keys, 569 drum hits, 91 BPM).
+
+**Modal notes service redeployed** from this branch on Bryan's OK ("Yes, redeploy it", 21 Dec); it still takes
+whole songs. **Next step:** none for this change; check a separated song in Song Studio writes its band part by part.
 
 ### 20 December 2026 — About page wider on desktop (Claude Opus, side session)
 Bryan found /about a squeezed 540px column on a wide screen. From 861px up it is now 1120px wide (still
