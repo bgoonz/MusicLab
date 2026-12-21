@@ -439,9 +439,10 @@ a.button.primary.disabled {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+/* No background of its own: the body's shows through, and the page shimmer (PageShimmer.module.css,
+   z-index -1) crosses between that background and everything drawn on it. */
 .app {
   min-height: 100vh;
-  background: var(--bg);
   color: var(--ink);
 }
 a {

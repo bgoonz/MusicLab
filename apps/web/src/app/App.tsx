@@ -62,6 +62,7 @@ import { GetAppBanner } from "./GetAppBanner";
 import { OfflineNote, OnlineOnlyGate } from "./OfflineNote";
 import { PageTip } from "./PageTip";
 import { PageShare } from "./PageShare";
+import { PageShimmer } from "./PageShimmer";
 import { useHelp } from "../help/store";
 import { IS_NATIVE } from "../platform";
 import { t } from "../i18n";
@@ -529,6 +530,7 @@ export function App({ platform }: { platform: Platform }) {
                 {!appBlocked && (
                   <div className={`${c("app")} app`}>
                     <SkipLink />
+                    <PageShimmer />
                     <Sidebar />
                     <div className={c("app-main")}>
                       {!IS_NATIVE && <UpdateBanner />}

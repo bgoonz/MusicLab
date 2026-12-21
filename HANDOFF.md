@@ -210,3 +210,14 @@ and 12 landings stopped on a conflict, almost all in HANDOFF.md and docs/rollbac
 
 **Next step:** watch `land.jsonl` for the first real train (lines with `train`). If trains often fail, bisecting
 the train instead of falling back to one at a time is the next speed-up.
+
+### 20 December 2026 — Page shimmer (Claude Fable, human-tasks chat)
+Bryan asked for a faint silver band that crosses the page background, top left to bottom right: once when a
+page opens and every 5 minutes while it stays open (`apps/web/src/app/PageShimmer.tsx`, mounted in App.tsx).
+It sits at z-index -1, and `.app` no longer paints its own background (global.css) so the body's shows
+through: the band shows only on bare background, never over a tool, a card or text. Grey on the light theme,
+silver with `screen` on dark; none for reduced motion; a hidden tab skips its turn. **None on a page with an
+iframe** (tool, video, score): while it animated, Chromium routed clicks meant for the tool's frame to the
+host page (3 specs failed in the first landing, 21 Dec). The sweep takes 1.8 s. Brightness is
+`--shimmer-peak` in PageShimmer.module.css (Bryan tuned it down twice). Spec: tests/e2e/page-shimmer.spec.ts.
+Landed with the app part; the iPhone app gets it with its next build. Nothing left.
