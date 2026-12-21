@@ -114,17 +114,6 @@ item 1 is live.
 **Modal notes service redeployed** from this branch on Bryan's OK ("Yes, redeploy it", 21 Dec); it still takes
 whole songs. **Next step:** none for this change; check a separated song in Song Studio writes its band part by part.
 
-### 21 December 2026 UTC — Agensi developer skills (Codex)
-
-- `codex/agensi-docs` adds three [standalone uploads](docs/agensi/README.md) for people building music
-  apps. Song Lab illustrates app architecture, browser audio timing and lesson import. Ordinary Markdown
-  keeps these out of the project skill directories. The packaging command writes outside the checkout.
-- The creator profile links to Practice Lab. Agensi requires plain product names in listings. Three
-  free developer skills were submitted for review. Two earlier musician drills were withdrawn to drafts.
-  No app changes, paid tools or deployments.
-- Checked ZIP contents, validated each skill and exercised the TypeScript examples. Next, check Creator
-  Studio after moderation and address any feedback on the three developer listings.
-
 ### 20 December 2026 — Song Studio: separate first, then write the notes? Measured (Claude Opus, main chat)
 
 Bryan asked whether splitting a song into stems first and sending each to MuScriptor with its instrument's name
