@@ -19,7 +19,6 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **Who is on what** (one line each; add yours before you start, remove it when you stop). All paused on 19 Dec,
   about 22:20 local, when Bryan switched Claude accounts. State and order are in
   [Pick up here](#pick-up-here-19-december-2026-2220-local).
-  - Claude Opus (side session, 20 Dec): About page wider desktop layout, `claude/about-wide`.
   - Orchestrator (Claude Opus, main chat, 20 Dec): everything finished is live (`62f462fd`). The Song Studio stems stack was merged by the Song Studio session (`0f163762`) and is live on `7145e705`.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
@@ -96,6 +95,13 @@ item 1 is live.
   Timing Trainer and Groove Pads still mention Space on phones. Rhythm Reading and Trade Fours open on tap.
 
 ## Latest
+
+### 20 December 2026 — About page wider on desktop (Claude Opus, side session)
+Bryan found /about a squeezed 540px column on a wide screen. From 861px up it is now 1120px wide (still
+`page narrow` on a phone): hero text beside a bigger drawing (up to 400px), the three buttons in one row at
+1440 (two plus one at 1024), the six tool cards in two rows of three, running text capped at 72ch. CSS only,
+in `apps/web/src/app/AboutPage.module.css`; checked headless at 1440, 1024 and 375 (375 unchanged). Ready on
+`claude/about-wide`; next step: `npm run land -- web "About page: wider desktop layout"` in that worktree.
 
 ### 21 December 2026 UTC — Admin dashboard directory and navigation (Codex)
 
