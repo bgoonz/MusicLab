@@ -60,6 +60,46 @@ labelled with that part's instrument, against that track's truth.
 | bass   | 1.00 FiloBass   | 0.83             | 0.96   | 0.94 (7 songs) |
 | melody | 0.70 YourMT3+   | 0.79             | 0.75   | not run        |
 
+## Separated first, then each part named (20 December, Bryan's question)
+
+"Split the tracks into stems first, then send each to the transcriber with a label for what instrument it is."
+The eight mixes through BS-RoFormer-SW (Song Studio's separator on `claude/muscriptor-local`; `separate_songs.py`,
+about 45 s a song on this Mac), then MuScriptor medium on the parts (`run_stems_notes.py`), each part with only
+the instruments routed to it named. Three routings, all knowing only what the musician named:
+
+- **split**: each instrument to its own stem by a fixed rule (basses to bass, guitars to guitar, piano,
+  electric piano and organ to piano, the rest to vocals + other).
+- **split-lite**: only bass and drums taken out; the rest of the song sent once, keys and melody named.
+- **split-oracle**: each part to the stem that holds most of it on that song: a ceiling, since it needs the answers.
+
+Scores with one clean-up for every run (`score_clean.py`: notes under 30 ms dropped, and notes above G4 from the
+bass part). Without it the separated bass part scores 0.86, not 0.94: on pop-c-92 MuScriptor wrote all 112 true
+bass notes plus 447 zero-length high ones from what little else was left in the part. The clean-up changes
+nothing in the whole-song run.
+
+| Run (cleaned)                              | Mix F1   | F1 with note ends | Keys part | Bass part | Melody part | MuScriptor calls | s per audio min |
+| ------------------------------------------ | -------- | ----------------- | --------- | --------- | ----------- | ---------------- | --------------- |
+| Whole song, instruments named (live today) | 0.73     | 0.28              | 0.63      | 0.94      | 0.75        | 1                | 13              |
+| split                                      | 0.82     | 0.36              | 0.55      | 0.94      | 0.66        | 3–4              | 18              |
+| **split-lite**                             | **0.85** | **0.39**          | **0.80**  | **0.94**  | **0.75**    | 3                | 18              |
+| split-oracle                               | 0.82     | 0.37              | 0.75      | 0.94      | 0.71        | 3–4              | 18              |
+
+(Times are MuScriptor's alone, the calls one after another; separation is extra.)
+
+- **Taking out bass and drums is the whole gain.** The keys part goes from 0.63 to 0.80 and the mix from 0.73 to
+  0.85; bass and melody hold. Splitting further hurts: electric piano and organ don't land in the piano stem
+  (jazzy and soul keys 0.00 with the fixed rule, the part sent to a near-empty stem), and even with the right
+  stem (oracle) keys and melody sharing "other" do better sent together.
+- **Where the parts landed** (`separate_songs.py`'s report): bass and drums cleanly every time (bass 7–17.5 dB SDR,
+  drums 12–17 dB; the ballad has none). Every melody instrument (flute, violin, sax, trumpet, vibraphone) went to
+  "other", never "vocals". Piano went to "piano" and guitars to "guitar", but the electric piano and organ to
+  "other" or spread thin.
+- **Per song, keys part, whole song → split-lite:** better on all eight: folk 0.53 → 0.87, jazzy 0.49 → 0.80,
+  rock 0.66 → 0.87, ballad 0.40 → 0.58, drive 0.61 → 0.78, pop 0.87 → 0.99, slow 0.73 → 0.78, soul 0.73 → 0.76.
+  The fixed-rule split lost the ballad's keys (0.12) and the jazzy and soul keys (0.00) to near-empty stems.
+- **Cost if shipped:** only for songs already separated (a paid feature): two more MuScriptor calls (bass part,
+  the rest; drums can stay on the whole song), so about 3 cents of notes a song instead of 1, plus the separation.
+
 ## Caveats
 
 - **Synthetic songs in General MIDI sounds**, MuScriptor's home ground: it trained on about 1.45 M MIDI files
@@ -102,6 +142,10 @@ scripts/heavy.sh $PY -I tests/bench/band/run_hinted.py medium exact 1.0 $B/hinte
 # scores (any Python with mir_eval and numpy; BAND_SONGS when the songs are in another checkout)
 python -I tests/bench/band/score_band.py basic-pitch yourmt3plus guitar-fl muscriptor-small muscriptor-medium muscriptor-large
 python -I tests/bench/band/score_parts.py muscriptor-medium hinted-medium-exact-cfg1.0
+# separated first (20 Dec): the stems env and a checkout with separator.py (claude/muscriptor-local), then MuScriptor
+STEMS_CODE=<checkout>/services/stems scripts/heavy.sh ~/.cache/practice-lab-stems/env/bin/python -I tests/bench/band/separate_songs.py
+for v in split split-lite split-oracle; do scripts/heavy.sh $PY -I tests/bench/band/run_stems_notes.py $v; done
+python -I tests/bench/band/score_clean.py hinted-medium-exact-cfg1.0 split-medium split-lite-medium split-oracle-medium
 ```
 
 The 19 December models' notes are read from `~/.cache/practice-lab-note-models/out/<model>/<song>/<part>.json`.
