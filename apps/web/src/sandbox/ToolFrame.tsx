@@ -1,4 +1,6 @@
 import { msg, t } from "../i18n";
+import { canPickFromMyFiles, usePickFile } from "../files/pick";
+import { useFilesState } from "../files/useFiles";
 import { dismissUndo, showUndo } from "../app/undo";
 import { createScreenAwake } from "./wake-lock";
 import { passPageKeys } from "./page-keys";
@@ -573,6 +575,14 @@ export function ToolFrame({
   const [askingRecord, setAskingRecord] = useState(false);
   // lab.export: the app's own "Save Groove 3.mid?" before any file reaches the musician's device.
   const { confirm, dialog: saveDialog } = useConfirm();
+  // lab.files.pick and the tool's own file inputs: the app's chooser, with My files' files it can open.
+  const { pick: pickFile, dialog: pickDialog } = usePickFile(
+    t("Open a file in {tool}", { tool: tool.manifest.title }),
+  );
+  const myFilesHere = canPickFromMyFiles(useFilesState());
+  useEffect(() => {
+    controller.current?.sendMyFiles(myFilesHere);
+  }, [myFilesHere]);
   // Space, K and 1–9 pressed on the page (nothing focused) go to the tool, not to scrolling. Only the
   // page's main tool (the one with the app's bar) takes them.
   useEffect(() => {
@@ -773,6 +783,7 @@ export function ToolFrame({
       excerpt: excerptKey ? (JSON.parse(excerptKey) as Excerpt) : null,
       defaults: JSON.parse(defaultsKey) as SettingValues,
       saveFile: saveGate(),
+      pickFile: { available: () => canPickFromMyFiles(), pick: pickFile },
       ...(tool.manifest.permissions.includes("media") && linkAvailableNow()
         ? { mediaLink: true }
         : {}),
@@ -1628,6 +1639,7 @@ export function ToolFrame({
           />
         )}
         {saveDialog}
+        {pickDialog}
         {failure && (
           <div className={c("tool-frame-failure")} role="alert">
             <strong>

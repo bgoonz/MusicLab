@@ -19,7 +19,6 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **Who is on what** (one line each; add yours before you start, remove it when you stop). All paused on 19 Dec,
   about 22:20 local, when Bryan switched Claude accounts. State and order are in
   [Pick up here](#pick-up-here-19-december-2026-2220-local).
-  - Claude Opus (side session, 20 Dec): My files as the hub (add files, From My files picker, saves land in My files, `lab.files`); branch `claude/my-files-hub`, worktree `~/Developer/pl-my-files`.
   - Orchestrator (Claude Opus, main chat, 20 Dec): everything finished is live (`62f462fd`). The Song Studio stems stack was merged by the Song Studio session (`0f163762`) and is live on `7145e705`.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
@@ -56,12 +55,9 @@ item 1 is live.
 
 ## Recent
 
-- 20 Dec — Song Studio's Notes by MuScriptor live on `7145e705` (Modal `practice-lab-notes`, free up to 2,000 songs a
-  month, a part per instrument). Bryan's own live test with a real song not reported yet. Detail in `9ea7e802`.
-- 20 Dec — Subtle top-of-page glow on the main pages (`PageHeader glow=`), landed app-only; wants a real-iPhone look
-  in dark mode. Detail in `a737e870`.
-- 20 Dec — Test-trim tool bugs (Timing Trainer listeners, Loop a Passage keyboard, phone fit) live on `7145e705`.
-  Next there: Song Studio's test cut (`docs/proposals/test-trim.md` Next 1). Detail in `42379d25`.
+- 20 Dec — Subtle page glow (`PageHeader glow=…`, `.page-glow` in `global.css`) on the main pages, live (app, `a737e870`). Next: a real-iPhone look in dark mode. Detail in the commit before `a737e870`.
+- 20 Dec — Test-trim tool bugs (Timing Trainer listener leak, Loop a Passage keyboard resize loop, Rhythm Reading 1 px) and Polyrhythm Tap / Staff Reader phone fit, live on `7145e705`. Next: Song Studio's test cut. Detail in `c47090dd`.
+- 20 Dec — Song Studio: Notes by MuScriptor live on `7145e705` (merged `0f163762`; Modal `practice-lab-notes`, free with caps, off switch `NOTES_MONTHLY_MAX`). Waiting for Bryan's live test; BS-RoFormer separation left uncommitted on `claude/muscriptor-local`. Detail in `9ea7e802`.
 - 20 Dec — Bryan's decisions on section E of the task list, written under each item in
   [docs/human-tasks.md](docs/human-tasks.md); eight items queued for their own branches. Detail in `4e040510`.
 - 21 Dec — Land queue, landed as `4ae8851f`: `npm run land -- <parts|none> "<what>"` is the only way onto main (one
@@ -122,3 +118,30 @@ Picked up the work the MuScriptor session left uncommitted in `~/Developer/pl-st
 (four files to seven, a larger model). Time a 6.5-minute song first: Demucs took 121 s from cold against the front
 door's 140 s limit, and RoFormer is heavier, so a T4 may be too slow (README, Deploying). Then land the branch
 with `npm run land -- app "..."` (the app change is dev-only, so it can land before the deploy).
+
+### 20 December 2026 — My files as the hub (Claude Opus, side session)
+
+Branch `claude/my-files-hub` (worktree `~/Developer/pl-my-files`): feature `28f86dc6`, full release checks
+passed on `af89c7a5`; landed with `npm run land -- sandbox,worker,app` (the Worker ships too: it uses the
+protocol and the SDK names, so the AI builder knows `lab.files`). No data or migration.
+
+- **My files page:** Add files and drag-and-drop onto the page (each file goes to the folder for its kind,
+  `placeAdded` in `files/layout.ts`) or onto a folder card (into that folder); New folder (inline name form,
+  `FileStore.makeFolder`, folder-picker store only). Empty folders show as "Empty".
+- **One chooser for tools:** `files/pick.tsx` (`PickFileDialog`, `usePickFile`, `FromMyFiles`). It lists only
+  the files the tool's own `accept` takes (`acceptsFile` in `packages/protocol/src/file-pick.ts`), with "From
+  this device…" beside them. Used by every sandbox tool's file input, the media panel, Audio practice, Your
+  tools import, the excerpt picker, lesson scores and Settings backup import.
+- **SDK `lab.files`** (`available`, `pick`, `save`) and a new `file.pick` request: the host shows the chooser
+  after a press in the tool and sends back only the picked file's bytes (≤128 MB). The SDK also answers plain
+  `<input type="file">` clicks with the chooser, so existing and AI-built tools get it untouched. Saves
+  already landed in My files; covered by a test now.
+- **Phones:** the native apps and phone browsers without the folder API keep today's behaviour (no chooser).
+- **Checks:** `npm run checks -- release` on `af89c7a5` passed (full suite, 1053 + 3 flaky under load that
+  passed alone). Screenshots and notes in the orchestrator's notes folder (`my-files-hub.md`, `my-files-shots/`).
+- **Also fixed:** `usability.spec.ts`'s one-press Save failed 6 of 16 runs alone on main (a click right after a scroll
+  missed the tool frame); it now uses a viewport where Save needs no scroll. Gotcha in `docs/gotchas/testing.md`.
+- **Rollback:** revert the merge of `claude/my-files-hub` and redeploy sandbox, Worker and app (code only).
+- **Next:** after `land` deploys, check live on desktop Chrome with a folder picked: Add files and drop on
+  /files, a new folder, Score Player's file button listing only score files, a Groove Pads MIDI save landing in
+  My files. Not yet tried by hand in Safari.

@@ -40,6 +40,19 @@ in place:
   in a new tab, as plain text; HTML and SVG never do;
 - Rename (the extension stays), Move to another folder, Delete (asks first).
 
+**Adding files** (20 December): **Add files**, or drop files on the page or on a folder card. From the top of
+My files each file goes in the folder for its kind (audio in Recordings, scores, tabs and MIDI in Sheet music &
+MIDI, text and CSV in Notes & data, tool files in Tools); inside a folder, or dropped on one, it goes there.
+**New folder** makes a folder of the musician's own (the website's folder only; the phone apps can't hold an
+empty one), shown as Empty until something is in it.
+
+**Opening a file in a tool** (20 December): wherever a tool opens a file, the app's chooser offers **From My
+files**, listing only the files that tool can open (a score player sees MusicXML, a player sees sound, Tab Riff
+sees Guitar Pro, MusicXML and text tab; MIDI is never "audio"), beside **From this device**. The tool gets only
+the file picked. App pages with their own Open button (the media player, Your audio, Import tool file, the
+passage picker, a lesson's scores, Import a backup) get a From My files button beside it. Website with a folder
+only; the phone apps and Safari keep their own choosers.
+
 The toast after a save says where the file went, with **Show** (opens My files at that file) and, in the app,
 **Share**. If My files can't take a file, it is downloaded or shared instead, and the toast says why.
 
@@ -53,6 +66,10 @@ The toast after a save says where the file went, with **Show** (opens My files a
   before. A localStorage flag (`files/flags.ts`) tells it a folder is picked without loading My files.
 - `files/store.ts` is the interface. It has two backings: `directory-store.ts` (a File System Access handle)
   and `native-store.ts` (`FileLibraryPlugin.swift`). Both check every name, so a path can't leave My files.
+- Opening: `files/pick.tsx` (`PickFileDialog`, `usePickFile` for tools, `FromMyFiles` for pages) and
+  `files/eligible.ts`; matching is `acceptsFile` in `packages/protocol/src/file-pick.ts`. Pass the same
+  `accept` constant to your `<input type="file">` and to `FromMyFiles`; never a separate list. Tools: the
+  SDK's `lab.files` (`packages/sdk/src/files.ts`) and the `file.pick` request (`sandbox/controller.ts`).
 - Tests: `files/*.test.ts` (layout, and the folder store over an in-memory folder),
   `tests/e2e/my-files.spec.ts` (Chromium's private folder stands in for the picker),
   `tests/app/app-build.spec.ts` (the fake `FileLibrary` in `fake-capacitor.ts`).

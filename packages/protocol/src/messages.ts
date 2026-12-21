@@ -63,6 +63,8 @@ export const REQUEST_METHODS = [
   "media.analyze",
   /** After 1.0: only asked of a host whose init says `pickPassage` (lab.reading.pickPassage). */
   "excerpt.open",
+  /** After 1.0: only asked of a host whose init says `myFiles` (lab.files.pick, file-pick.ts). */
+  "file.pick",
 ] as const;
 export type RequestMethod = (typeof REQUEST_METHODS)[number];
 
@@ -204,6 +206,11 @@ export const InputEventSchema = z.discriminatedUnion("kind", [
    * new offset from now on. Sandboxes from before it drop the message and keep the browser's own figure.
    */
   z.object({ kind: z.literal("output"), output: OutputSchema }),
+  /**
+   * Whether My files can be chosen from now (lab.files.pick, init's `myFiles`): the musician picked or
+   * stopped using a folder. Sandboxes from before it drop the message.
+   */
+  z.object({ kind: z.literal("my-files"), available: z.boolean() }),
   /** The app's "Measure" (its notice after the output changed): the tool opens its tap measurement. */
   z.object({ kind: z.literal("timing-measure") }),
   /**
@@ -301,6 +308,14 @@ export const InitMessage = z.object({
    * lock-screen controls (lockScreen above), and the 1.0 app knows nothing of it.
    */
   mediaSession: z.boolean().optional(),
+  /**
+   * The app answers lab.files.pick, with My files to choose from right now (file-pick.ts): the SDK then
+   * answers a tool's own `<input type="file">` with the app's chooser, which lists only the files the
+   * input's `accept` takes, beside "From this device". Changes later come as a "my-files" input event.
+   * Hosts from before it, the phone apps and browsers without My files leave it out: the tool's own
+   * chooser opens as before.
+   */
+  myFiles: z.boolean().optional(),
 });
 
 export const PingMessage = z.object({
