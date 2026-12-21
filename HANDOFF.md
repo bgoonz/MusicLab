@@ -101,6 +101,19 @@ item 1 is live.
 
 ## Latest
 
+### 21 December 2026 — Clean electric guitar: the recorded guitar is back (Claude Opus, orchestrator)
+
+Bryan heard the recorded Black And Green guitar and MS Basic side by side (a scratch page, not in the repo)
+and chose the recording: "the originals actually sound way better". Branch `claude/guitar-recorded-back`
+reverts `3aef53d2` (manifest, credits in LICENSE.md and About, band-sound.md, the render script, sustain
+shaping, the layered-instruments test); the archive copy in `docs/archive/sounds/` goes, since the files are
+live again. Tuning dry run: 0 of 16 to change. The thin guitar he disliked was most likely Song Studio's
+score playback, which plays a guitar part on the Clean electric guitar sound (`packages/sdk/src/sheet-sounds.ts`
+`instrumentFor`), then MS Basic; nothing there sends a guitar to another instrument.
+
+**Next step:** the band branch (`claude/inspiring-bell-2d9f4f`, VSCO orchestra) also changes the manifest and
+credits: merge main into it before it lands. Bryan listens to a guitar part in Song Studio again.
+
 ### 21 December 2026 — Chord Play-Along: Next chord, extension buttons, Random progressions (Claude Opus)
 
 Bryan's notes from a voice call, all done on `claude/chord-playalong-picker` (template version 13), app only:
