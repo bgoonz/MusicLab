@@ -22,7 +22,7 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
   work. [Setup](setup.md) · [rules](rules.md#the-shared-checkout-and-worktrees)
 - **iOS.** 1.0 (29) is on the App Store. [**1.0.2 (38) submitted for App Review**](log/2026-12-18-ios-1-0-2-submitted.md)
   (18 Dec, "Waiting for Review", manual release after approval). [**TestFlight 1.0.2 (42)**](log/2026-12-21-ios-build-42.md)
-  (uploaded 21 Dec, from `12d698d4`) has the Score Player phone fixes and everything live up to 21 Dec.
+  (uploaded 21 Dec, from `12d698d4`) has the Score Player phone fixes (Bryan checked them on his phone: all three pass) and everything live up to 21 Dec.
   [Build 41](log/2026-12-19-ios-build-41.md) (19 Dec) added the [Looper fixes](log/2026-12-18-looper-countin-phone-mic.md) (count-in,
   the phone's mic with headphones, one Free mode at 3 s), [tool navigation and phone swipes](log/2026-12-18-tool-navigation.md)
   and Song Studio 3 to [build 40](log/2026-12-17-ios-build-40.md) (Settings › Practice Lab) and

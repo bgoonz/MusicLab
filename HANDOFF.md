@@ -209,7 +209,7 @@ Uploaded 19:40 UTC from `12d698d4` (bundle and archive), live markers past the S
 no stray lines with one stave, the playing notes coloured, the highlight on every note; plus everything live
 up to 21 Dec. Not submitted for App Review (1.0.2 (38) is in review). [Log](docs/log/2026-12-21-ios-build-42.md).
 
-**Next step:** once Apple finishes processing (10–30 minutes), Bryan checks Score Player on his phone.
+Bryan checked Score Player on 42 on his phone: "All three pass". Nothing left.
 
 ### 21 December 2026 — Chord Play-Along: Next chord, extension buttons, Random progressions (Claude Opus)
 
