@@ -1,0 +1,411 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { acceptWords } from "@practice-lab/protocol";
+import { Modal } from "../app/Modal";
+import { classes } from "../app/classes";
+import { Icon } from "../app/icons";
+import { t } from "../i18n";
+import { timeAgo } from "../library/files";
+import { IS_NATIVE } from "../platform";
+import { Button, EmptyState } from "../ui";
+import { sizeText } from "./FileList";
+import { isKnownFolder } from "./layout";
+import {
+  allowAccess,
+  filesState,
+  loadFiles,
+  type FilesState,
+} from "./location";
+import { eligibleFiles } from "./eligible";
+import type { FileEntry, FileStore } from "./store";
+import { useAllFiles, useFilesState } from "./useFiles";
+import styles from "./pick.module.css";
+
+const c = classes(styles);
+
+/**
+ * Opening a file from My files (docs/plans/my-files.md): one chooser for every tool and page that opens
+ * a file. It lists only the files the opener's `accept` takes (an `<input type="file">` accept, matched
+ * by `acceptsFile`), newest first, beside "From this device". A tool in the sandbox reaches it through
+ * lab.files.pick; the tool then gets the one file picked, never the list.
+ */
+
+/** Where a pick came from. */
+export interface Picked {
+  file: File;
+  from: "my-files" | "device";
+}
+
+/** A list in My files only works on the website with a folder (the phone apps keep their own chooser). */
+function storeOf(state: FilesState): FileStore | null {
+  if (IS_NATIVE) return null;
+  return state.status === "ready" ? state.store : null;
+}
+
+/** True where My files can be chosen from now: a folder picked on the website, allowed or waiting for an OK. */
+export function canPickFromMyFiles(state: FilesState = filesState()): boolean {
+  return !IS_NATIVE && (state.status === "ready" || state.status === "locked");
+}
+
+/** A file in My files as a File the opener reads like one from the browser's chooser. */
+export async function readEntry(
+  store: FileStore,
+  entry: FileEntry,
+): Promise<File> {
+  const blob = await store.read(entry);
+  return new File([blob], entry.name, {
+    type: blob.type,
+    lastModified: entry.modified,
+  });
+}
+
+/**
+ * The browser's own chooser, from this page: needs a press that is still fresh. Null when the musician
+ * closes it. `doc` for tests.
+ */
+export function chooseFromDevice(
+  accept: string,
+  doc: Document = document,
+): Promise<File | null> {
+  return new Promise((resolve) => {
+    const input = doc.createElement("input");
+    input.type = "file";
+    input.accept = accept;
+    input.hidden = true;
+    input.dataset.testid = "pick-file-input";
+    let settled = false;
+    const done = (file: File | null) => {
+      if (settled) return;
+      settled = true;
+      input.remove();
+      resolve(file);
+    };
+    input.addEventListener("change", () => done(input.files?.[0] ?? null));
+    input.addEventListener("cancel", () => done(null));
+    doc.body.appendChild(input);
+    input.click();
+  });
+}
+
+const placeText = (path: readonly string[]) =>
+  path.map((part) => (isKnownFolder(part) ? t(part) : part)).join(" › ");
+
+/** A search box shows once the list is longer than this. */
+const SEARCH_FROM = 8;
+
+/**
+ * The chooser itself. `onDevice` adds "From this device" (a tool's chooser); without it the dialog is
+ * only My files (a page that already has its own Open button).
+ */
+export function PickFileDialog({
+  accept,
+  title,
+  onPick,
+  onDevice,
+  onClose,
+}: {
+  accept: string;
+  /** Who is asking, for the heading: "Open a file in Score Player". */
+  title?: string;
+  onPick: (file: File) => void;
+  onDevice?: () => void;
+  onClose: () => void;
+}) {
+  const state = useFilesState();
+  const store = storeOf(state);
+  const { files, error } = useAllFiles(store);
+  const [query, setQuery] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [problem, setProblem] = useState("");
+  const [refused, setRefused] = useState(false);
+  const eligible = useMemo(
+    () => (files ? eligibleFiles(files, accept) : null),
+    [files, accept],
+  );
+  const words = acceptWords(accept);
+  const shown = useMemo(() => {
+    if (!eligible) return [];
+    const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!terms.length) return eligible;
+    return eligible.filter((file) => {
+      const text = `${file.name} ${placeText(file.path)}`.toLowerCase();
+      return terms.every((term) => text.includes(term));
+    });
+  }, [eligible, query]);
+
+  async function choose(entry: FileEntry) {
+    if (!store) return;
+    const key = [...entry.path, entry.name].join("/");
+    setBusy(key);
+    setProblem("");
+    try {
+      onPick(await readEntry(store, entry));
+    } catch {
+      setProblem(
+        t("“{name}” couldn't be opened. It may have been moved.", {
+          name: entry.name,
+        }),
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <Modal
+      className={c("pick-dialog")}
+      aria-labelledby="pick-file-title"
+      data-testid="pick-file-dialog"
+      onClose={onClose}
+    >
+      <div className={c("pick-bar")}>
+        <h2 id="pick-file-title">{title ?? t("Open a file")}</h2>
+        <Button size="sm" variant="ghost" onClick={onClose}>
+          {t("Close")}
+        </Button>
+      </div>
+      {words.length > 0 && (
+        <p className={c("muted", "pick-takes")} data-testid="pick-file-takes">
+          {t("Opens {types}", { types: words.join(", ") })}
+        </p>
+      )}
+      {onDevice && (
+        <Button
+          className={c("pick-device")}
+          icon={<Icon name="upload" size={18} />}
+          data-testid="pick-file-device"
+          onClick={onDevice}
+        >
+          {t("From this device…")}
+        </Button>
+      )}
+      <h3 className={c("pick-section")}>{t("From My files")}</h3>
+      {state.status === "locked" ? (
+        <div className={c("pick-locked")}>
+          <p>
+            {t(
+              "Your browser wants your OK again before Practice Lab opens {folder}.",
+              { folder: state.folder.name },
+            )}
+          </p>
+          <Button
+            size="sm"
+            data-testid="pick-file-allow"
+            onClick={() => void allowAccess().then((ok) => setRefused(!ok))}
+          >
+            {t("Allow access")}
+          </Button>
+          {refused && (
+            <p className={c("muted")} role="status">
+              {t("The browser didn't allow it. Try again.")}
+            </p>
+          )}
+        </div>
+      ) : !store ? (
+        <p className={c("muted")}>
+          {t("My files isn't set up in this browser.")}
+        </p>
+      ) : error ? (
+        <p className={c("error")} role="alert">
+          {t("Your files couldn't be listed. Try again.")}
+        </p>
+      ) : eligible === null ? (
+        <p className={c("muted")} role="status">
+          {t("Opening your files…")}
+        </p>
+      ) : eligible.length === 0 ? (
+        <EmptyState title={t("No files this can open yet")}>
+          {words.length
+            ? t(
+                "Nothing in My files is a kind this opens ({types}). Add one on the My files page, or open one from this device.",
+                { types: words.join(", ") },
+              )
+            : t("My files is empty. Add files on the My files page.")}
+        </EmptyState>
+      ) : (
+        <>
+          {eligible.length > SEARCH_FROM && (
+            <input
+              type="search"
+              className={c("pick-search")}
+              placeholder={t("Search your files")}
+              aria-label={t("Search your files")}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          )}
+          {problem && (
+            <p className={c("error")} role="alert">
+              {problem}
+            </p>
+          )}
+          {shown.length === 0 ? (
+            <p className={c("muted")} role="status">
+              {t("No file matches that.")}
+            </p>
+          ) : (
+            <ul className={c("pick-list")} aria-label={t("Files you can open")}>
+              {shown.map((file) => {
+                const key = [...file.path, file.name].join("/");
+                return (
+                  <li key={key}>
+                    <button
+                      type="button"
+                      className={c("pick-row")}
+                      data-testid="pick-file-row"
+                      aria-busy={busy === key || undefined}
+                      disabled={busy !== null}
+                      onClick={() => void choose(file)}
+                    >
+                      <strong className={c("pick-name")}>{file.name}</strong>
+                      <span className={c("muted", "pick-meta")}>
+                        {file.path.length > 0 && `${placeText(file.path)} · `}
+                        {sizeText(file.size)} · {timeAgo(file.modified)}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
+      )}
+    </Modal>
+  );
+}
+
+/**
+ * The chooser for a tool (lab.files.pick, and its own `<input type="file">`): `pick(accept)` shows it and
+ * resolves to the file picked and where from, or null. With nothing in My files the tool could open, it
+ * goes straight to the browser's chooser while the press is fresh. Render `dialog`.
+ */
+export function usePickFile(title?: string) {
+  const [asking, setAsking] = useState<{
+    accept: string;
+    resolve: (picked: Picked | null) => void;
+  } | null>(null);
+  const live = useRef(true);
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
+  // Leaving the page answers "nothing" to a chooser still open.
+  useEffect(
+    () => () => {
+      asking?.resolve(null);
+    },
+    [asking],
+  );
+
+  const pick = useCallback(async (accept: string): Promise<Picked | null> => {
+    await loadFiles();
+    const state = filesState();
+    const store = storeOf(state);
+    if (store) {
+      const all = await store.all().catch(() => null);
+      const fresh = (
+        navigator as Navigator & { userActivation?: { isActive: boolean } }
+      ).userActivation?.isActive;
+      if (all && eligibleFiles(all, accept).length === 0 && fresh) {
+        const file = await chooseFromDevice(accept);
+        return file ? { file, from: "device" } : null;
+      }
+    }
+    if (!live.current) return null;
+    return new Promise<Picked | null>((resolve) =>
+      setAsking({ accept, resolve }),
+    );
+  }, []);
+
+  const finish = (picked: Picked | null) => {
+    asking?.resolve(picked);
+    setAsking(null);
+  };
+
+  const dialog = asking ? (
+    <PickFileDialog
+      accept={asking.accept}
+      {...(title ? { title } : {})}
+      onPick={(file) => finish({ file, from: "my-files" })}
+      onDevice={() => {
+        void chooseFromDevice(asking.accept).then((file) => {
+          if (file) finish({ file, from: "device" });
+        });
+      }}
+      onClose={() => finish(null)}
+    />
+  ) : null;
+  return { pick, dialog };
+}
+
+/**
+ * "From My files" beside a page's own Open button: shown where My files is set up and holds a file
+ * `accept` takes (or is waiting for the browser's OK, when it can't tell). Opens the chooser with My
+ * files only; `onFile` gets the File picked.
+ */
+export function FromMyFiles({
+  accept,
+  onFile,
+  title,
+  size = "sm",
+  className,
+  disabled,
+  plainClassName,
+  testId = "from-my-files",
+}: {
+  accept: string;
+  onFile: (file: File) => void;
+  title?: string;
+  size?: "sm" | "md";
+  className?: string;
+  disabled?: boolean;
+  /** A plain <button> with these classes, for a panel with its own button look (the media player). */
+  plainClassName?: string;
+  testId?: string;
+}) {
+  const state = useFilesState();
+  const store = storeOf(state);
+  const { files } = useAllFiles(store);
+  const [open, setOpen] = useState(false);
+  const any = files ? eligibleFiles(files, accept).length > 0 : false;
+  if (!canPickFromMyFiles(state)) return null;
+  if (state.status === "ready" && !any) return null;
+  return (
+    <>
+      {plainClassName ? (
+        <button
+          type="button"
+          className={plainClassName}
+          data-testid={testId}
+          disabled={disabled}
+          onClick={() => setOpen(true)}
+        >
+          {t("From My files")}
+        </button>
+      ) : (
+        <Button
+          size={size}
+          {...(className ? { className } : {})}
+          icon={<Icon name="folder" size={16} />}
+          data-testid={testId}
+          disabled={disabled}
+          onClick={() => setOpen(true)}
+        >
+          {t("From My files")}
+        </Button>
+      )}
+      {open && (
+        <PickFileDialog
+          accept={accept}
+          {...(title ? { title } : {})}
+          onPick={(file) => {
+            setOpen(false);
+            onFile(file);
+          }}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </>
+  );
+}

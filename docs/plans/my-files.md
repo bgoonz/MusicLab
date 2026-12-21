@@ -12,6 +12,24 @@ that will store your exports from using the website. In either case it should be
 intuitive ui experience." Then: "You might not want to add it to app navigation... but if not... then it
 should still be very very easy to find."
 
+**20 December: My files is the hub** (Bryan: "You should be able to add to your files from this interface… pull
+files and store files from any tool that uses files… not show ineligible options"). Branch `claude/my-files-hub`:
+
+- **Add files** on `/files`: a button and drag-and-drop onto the page or a folder card. From the top each file
+  goes in the folder for its kind (`placeAdded`, layout.ts); inside a folder, or dropped on one, into it. **New
+  folder** (inline name field) where the store can hold an empty folder (`FileStore.makeFolder`: the website's
+  folder; not the phone apps' plugin). Folders the musician made show while empty; the app's own top folders
+  show only while they hold files.
+- **One chooser for opening** (`files/pick.tsx`): `PickFileDialog` lists only the files an opener's `accept`
+  takes (`acceptsFile` in `packages/protocol/src/file-pick.ts`, by extension and media type; "audio/*" never
+  takes MIDI), newest first, with search past eight. Tools get it through `lab.files.pick({ accept })` and their
+  own `<input type="file">` (the SDK answers it while the app says My files is there), with From this device
+  beside it; the tool gets only the file picked. App pages get a **From My files** button beside their own Open
+  (`FromMyFiles`): the media player, Your audio, Import tool file, the passage picker, lesson scores, Import a
+  backup. Website with a folder only (`canPickFromMyFiles`); the phone apps and Safari keep their own choosers.
+- **Saving** was already routed (every save through `downloadBlob` with its folder); `lab.files.save` is
+  `lab.export`, and the ask-before-saving rule is unchanged.
+
 ## Bryan's decisions (16 December, a short question form)
 
 | Question | Decision |

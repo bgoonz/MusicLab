@@ -1,0 +1,87 @@
+/* The chooser for opening a file from My files (pick.tsx). Layout only; the look comes from the design system. */
+.pick-dialog {
+  width: min(560px, calc(100% - 24px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: var(--space-4) var(--space-4) var(--space-5);
+}
+.pick-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.pick-bar h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: var(--text-xl);
+  overflow-wrap: anywhere;
+}
+.muted {
+  color: var(--muted);
+}
+.error {
+  color: var(--bad);
+}
+.pick-takes {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+}
+.pick-device {
+  margin-top: var(--space-3);
+}
+.pick-section {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--text-md);
+}
+.pick-locked {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+.pick-locked p {
+  margin: 0;
+}
+.pick-search {
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: var(--space-2);
+}
+.pick-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+.pick-row {
+  width: 100%;
+  min-height: 44px;
+  display: grid;
+  justify-items: start;
+  text-align: start;
+  gap: var(--space-0);
+  padding: var(--space-1h) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+.pick-row:hover {
+  border-color: var(--line-strong);
+}
+.pick-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.pick-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pick-meta {
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}

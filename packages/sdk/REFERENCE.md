@@ -32,6 +32,7 @@ own: the SDK pieces share one clock, one audio engine and one look, and they wor
 | Saving progress | `lab.save`, `lab.load` | — |
 | **Keeping things the musician makes or opens** (saved riffs, scores, logs, their files), kept between visits and listed for them | `lab.memory`, `<lab-shelf>` | — |
 | **Giving the musician a file**: MIDI, WAV audio of a passage, MusicXML, ABC, SVG, PNG, a PDF to print, CSV, text | `lab.export`, `lab.notation.toMidi`, `lab.render.wav`, `lab.pdf` | `"export"` |
+| **Opening one of the musician's files** (a score, a tab, a MIDI file, a CSV) from My files or this device | `lab.files.pick`, or a plain `<input type="file" accept>` | — |
 | Ready-made controls: play button, tempo, slider, beats, pads, keyboard, fretboard, staff, score, tuner, pitch trace, falling notes over a keyboard or fretboard, timed lanes of chords or lyrics | `<lab-*>` elements, `<lab-note-highway>`, `<lab-lanes>` | — |
 | A musician's own MusicXML score (from MuseScore, Sibelius, Finale, Dorico) that draws whole and plays with a cursor | `<lab-sheet>` | — |
 | Showing the tool over the whole window (phones too), with the app's Exit bar on top | `lab.view` | — |
@@ -1583,6 +1584,38 @@ status.textContent = saved ? `Saved ${name}.` : "Not saved.";
   extension, so `"Groove 3"` becomes `Groove 3.mid`. `name` in the result is what it was saved as.
 - One question at a time; `saved` is `false` when the musician cancels. Errors (a wrong type, an
   empty or oversized file) reject with a message you can show.
+- Where the musician keeps My files (a folder they picked on the website, or the phone app's), the file
+  lands there, in the folder for its type (MIDI and scores in Sheet music & MIDI, WAV in Recordings,
+  CSV and text in Notes & data), inside a folder named after the tool. Otherwise it is a download.
+  `lab.files.save` is the same call.
+
+## `lab.files`: opening the musician's files
+
+A tool that reads a file the musician has (a MusicXML score, a Guitar Pro or text tab, a MIDI file, a
+CSV) asks for one with `lab.files.pick`, from a button they press. Say what it opens in `accept`, as an
+`<input type="file">` would: extensions (`.mxl`) and media types (`audio/*`, `text/plain`). The app shows
+its own chooser: **From My files**, listing only the files `accept` takes (a file of any other kind
+never shows), and **From this device**. The tool gets the one file picked, never the folder or the
+list. No permission needed.
+
+```js
+openButton.addEventListener("click", async () => {
+  const file = await lab.files.pick({ accept: ".musicxml,.mxl,.mid,.midi" });
+  if (!file) return; // they picked nothing
+  const opened = await lab.reading.open(file);
+});
+```
+
+- Resolves to a `File` (`name`, `type`, `size`, `text()`, `arrayBuffer()`), or `null`.
+- A plain `<input type="file" accept="…">` in the tool gets the same chooser by itself: clicking it (or
+  its label, or calling `input.click()` from a button) opens the app's chooser, and the file picked
+  arrives as the input's `files` with `input` and `change` events, as from the browser. So **always give a
+  file input an `accept`**, or every file shows. `data-lab-device-only` on an input keeps the browser's
+  own chooser.
+- `lab.files.available` is `true` while My files can be chosen from (Chrome or Edge on a computer, with
+  a folder picked). Elsewhere `pick` opens the browser's own chooser, with the same `accept`.
+- `"audio/*"` doesn't match MIDI files: MIDI is notes, not sound a player can play. Name `.mid` too.
+- To save, use `lab.export` (or `lab.files.save`, the same): the file goes into My files.
 
 ### `lab.notation.toMidi(notes, options)`
 

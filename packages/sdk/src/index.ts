@@ -102,6 +102,7 @@ import { createVideo } from "./video";
 import { createMedia } from "./media";
 import { createTakes } from "./takes";
 import { createMemory } from "./memory";
+import { createFiles, type Files } from "./files";
 import { createLooper } from "./looper";
 import { createView } from "./view";
 import { audioTimeToWallClock, wallClockToAudioTime } from "./input/time";
@@ -276,6 +277,8 @@ export interface LabHost {
   mediaParts?: boolean | null;
   /** The page's passage picker takes a file from the tool (lab.reading.pickPassage). */
   pickPassage?: boolean | null;
+  /** The app answers lab.files.pick, with My files to choose from now (later changes come as input). */
+  myFiles?: boolean | null;
   /**
    * A browser: headset, remote and lock-screen Play and Stop come through `navigator.mediaSession`
    * (remote.ts). The website and downloaded tool files say so; the phone app, which has its own lock
@@ -395,6 +398,10 @@ function createLab(host: LabHost) {
       announce("Your progress couldn't be saved on this device.");
     },
   });
+  // lab.files.save is lab.export, which is defined on lab below.
+  const files = createFiles(host, (file) =>
+    lab.export(file as unknown as ExportRequest),
+  );
   const lab = {
     version: SDK_VERSION,
     /** The running tool's manifest. */
@@ -776,6 +783,19 @@ function createLab(host: LabHost) {
     /** A printable PDF to draw on and save with lab.export({ type: "pdf" }): lab.pdf({ size: "a4" }). */
     pdf: createPdf,
 
+    /**
+     * The musician's files: lab.files.pick({ accept: ".musicxml,.mxl" }) opens one, from My files (only
+     * files `accept` takes) or this device, from a click; null when none was picked. A tool's own
+     * <input type="file"> gets the same chooser by itself. lab.files.save is lab.export.
+     */
+    files: Object.freeze({
+      get available() {
+        return files.available;
+      },
+      pick: files.pick,
+      save: files.save,
+    }) as Files,
+
     async export(file: ExportRequest): Promise<ExportResult> {
       if (!host.manifest.permissions.includes("export"))
         throw new Error(
@@ -891,6 +911,7 @@ function createLab(host: LabHost) {
     }
   pageShownFor.set(lab, recovery.pageShown);
   saverFor.set(lab, saver);
+  filesFor.set(lab, files);
   return lab;
 }
 
@@ -939,6 +960,8 @@ export type Lab = ReturnType<typeof createLab>;
 
 /** Each lab's "the page is back" handler (sound-recovery.ts), for installLab's listeners. */
 const pageShownFor = new WeakMap<object, () => void>();
+/** Each lab's file-input chooser (files.ts), installed with the lab. */
+const filesFor = new WeakMap<object, { install(): void }>();
 /** Each lab's lab.save queue, sent at once when the page is hidden or closed. */
 const saverFor = new WeakMap<object, { flush(): Promise<void> }>();
 
@@ -959,6 +982,7 @@ export function installLab(host: LabHost): Lab {
   installStyles();
   defineComponents(lab);
   installShortcuts();
+  filesFor.get(lab)?.install();
 
   // Browsers only start audio after a user gesture; resume on each one. On a touch screen a finger
   // going down doesn't count as one (Safari waits for it to lift), so the lift and the click also

@@ -18,6 +18,7 @@ Every system outside the repository, what it is for, and what goes quiet when it
 | Cloudflare Email Routing | The daily admin alert | The `send_email` binding, `ALERT_TO`, `ALERT_FROM` |
 | A second Worker | `www` → apex | `infra/www-redirect`. No shared secret with the API |
 | OpenRouter | All hosted and own-key model calls | `OPENROUTER_API_KEY`, `OPENROUTER_PAID_KEY` |
+| Modal | Song Studio stem separation and MuScriptor transcription | `STEMS_URL`, `NOTES_URL` and `STEMS_SECRET` on the Worker. [Song Studio](../features/song-studio.md) |
 | Stripe | Credit packs | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `BILLING_LIVE` |
 | Cloudflare Realtime (TURN) | Live-lesson relay when a direct call fails | `TURN_KEY_ID`, `TURN_KEY_API_TOKEN` |
 | GitHub | Feedback becomes an issue | `GITHUB_TOKEN`, `FEEDBACK_REPO` |
@@ -127,3 +128,4 @@ No API key. The sandbox serves one HTML file per site, each with a CSP that name
 2. If the Worker calls it, read the secret in `index.ts` and omit the dependency when the secret is absent. Add a route only behind the existing origin and token checks, plus App Check if it spends.
 3. If the browser calls it, add the origin to the website CSP and to `hosting-csp.test.ts`.
 4. Document the secret's name in this chapter and, if a person has to click through a dashboard, add a line to [human-tasks.md](../human-tasks.md). If the service can charge the owners or maintainers, add a row to [spend.md](../spend.md) in the same commit.
+5. Add its dashboard to [the admin directory](../../apps/web/src/admin/services.ts). Pick a dashboard group and put the sign-in destination first. Search includes the service description, identifiers and action labels. Leave the group unset for reference material like SDK docs. Check the result in Admin → System.

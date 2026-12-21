@@ -21,7 +21,8 @@ import { TemplatesAdmin } from "./TemplatesAdmin";
 import { AccountPage, AccountSearch } from "./AdminAccount";
 import { SearchEngines } from "./SearchEngines";
 import { recentAdminLog, type AdminLogEntry } from "./audit-log";
-import { GROUPS, groupOf, type GroupId } from "./home";
+import { groupOf } from "./home";
+import { AdminNav, AdminShortcuts, sectionGroup } from "./AdminNav";
 import { AdminDocsSection } from "./AdminDocs";
 import styles from "./AdminPage.module.css";
 import { Admins } from "./Admins";
@@ -35,35 +36,6 @@ import { Health } from "./Health";
 import { Services } from "./ServicesSection";
 
 const c = classes(styles);
-
-/**
- * Owner-only dashboard in seven groups (Docs added 8 December) (docs/proposals/admin-panel.md), each at its own address
- * (/admin, /admin/people, …). Only the open group's sections mount, so only they read Firestore.
- */
-const SECTION_GROUP: Record<string, GroupId> = {
-  attention: "home",
-  numbers: "home",
-  recent: "home",
-  changes: "home",
-  users: "people",
-  moderation: "people",
-  admins: "people",
-  limits: "money",
-  payments: "money",
-  rewards: "money",
-  announcements: "messages",
-  flags: "messages",
-  usage: "growth",
-  analytics: "growth",
-  advertising: "growth",
-  setup: "system",
-  health: "system",
-  services: "system",
-  models: "system",
-  sounds: "system",
-  chat: "system",
-  log: "system",
-};
 
 export function AdminPage() {
   const { db } = useServices();
@@ -96,15 +68,19 @@ export function AdminPage() {
     );
   }
   // Old links (/admin#flags) go to the section's group.
-  const old = hash.slice(1);
-  if (!param && old && SECTION_GROUP[old] && SECTION_GROUP[old] !== "home")
-    return <Navigate replace to={`/admin/${SECTION_GROUP[old]}${hash}`} />;
+  const old = sectionGroup(hash.slice(1));
+  if (!param && old && old !== "home")
+    return <Navigate replace to={`/admin/${old}${hash}`} />;
   if (!group || (uid && group !== "people"))
     return <Navigate replace to="/admin" />;
   return (
     <main className={c("page admin-page")} data-help-private>
-      <PageHeader size="small" title="Admin" />
-      <GroupBar group={group} />
+      <PageHeader
+        size="small"
+        title="Admin"
+        actions={group === "home" && <AdminShortcuts />}
+      />
+      <AdminNav group={group} account={Boolean(uid)} />
       {group === "home" && <AdminHome db={db} />}
       {group === "people" && uid && <AccountPage key={uid} db={db} uid={uid} />}
       {group === "people" && !uid && (
@@ -139,36 +115,19 @@ export function AdminPage() {
       )}
       {group === "system" && (
         <>
-          <SetupStatus db={db} />
-          <Health />
-          <AdminLog db={db} />
           <Services />
+          <Health />
+          <SetupStatus db={db} />
+          <BuildUsage />
+          <AdminLog db={db} />
+          <AdminChat />
           <ModelLab db={db} />
           <PromptComparison db={db} />
           <SoundReview db={db} />
-          <BuildUsage />
-          <AdminChat />
         </>
       )}
       {group === "docs" && <AdminDocsSection />}
     </main>
-  );
-}
-
-/** The groups: a sticky segmented bar (it scrolls sideways on a narrow phone). */
-function GroupBar({ group }: { group: GroupId }) {
-  return (
-    <nav className={c("admin-groups")} aria-label="Admin sections">
-      {GROUPS.map((g) => (
-        <Link
-          key={g.id}
-          to={g.id === "home" ? "/admin" : `/admin/${g.id}`}
-          aria-current={g.id === group ? "page" : undefined}
-        >
-          {g.label}
-        </Link>
-      ))}
-    </nav>
   );
 }
 
@@ -180,7 +139,17 @@ function MoneyLimits() {
         <LoadingStatus>Loading…</LoadingStatus>
       </Card>
     );
-  if (typeof overview !== "object") return null;
+  if (typeof overview !== "object")
+    return (
+      <Card as="section" id="limits" pad="lg" className={c("admin-card")}>
+        <h2>AI keys and limits</h2>
+        <p className={c("muted")}>
+          {overview === "staff"
+            ? "Only Worker staff can see the limits."
+            : "Limits unavailable."}
+        </p>
+      </Card>
+    );
   return <LimitsCard overview={overview} now={Date.now()} />;
 }
 
