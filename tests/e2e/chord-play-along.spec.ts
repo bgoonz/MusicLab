@@ -567,7 +567,7 @@ test("pressing notes builds the progression: the next chord, its kind, extension
     "Press a note to add the first chord, or pick a ready-made one.",
   );
   // A note is a major chord at once, and it's heard; the rest shapes that chord, until Next chord.
-  await expect(frame.locator("#done")).toBeDisabled();
+  await expect(frame.locator("#done")).toBeHidden();
   await press("D");
   await expect(cells).toHaveText(["D"]);
   await expect(frame.locator("#picking")).toHaveText("New chord: D");
@@ -605,9 +605,11 @@ test("pressing notes builds the progression: the next chord, its kind, extension
   await expect(cells).toHaveText(["Dm7", "Am", "Bbmaj7/D"]);
   await press("Done");
   await expect(frame.locator("#picking")).toHaveText("Add a chord");
-  // Remove takes the last chord off; Undo brings back each step.
+  // Remove takes off the chord being shaped; Undo brings back each step.
+  await cells.nth(2).press("Enter");
   await press("Remove");
   await expect(cells).toHaveText(["Dm7", "Am"]);
+  await expect(frame.locator("#picking")).toHaveText("Add a chord");
   await press("Undo");
   await expect(cells).toHaveText(["Dm7", "Am", "Bbmaj7/D"]);
   // While the band plays, a new chord joins in at the end and only the band is heard.
@@ -617,6 +619,7 @@ test("pressing notes builds the progression: the next chord, its kind, extension
   await press("C");
   await expect(cells).toHaveText(["Dm7", "Am", "Bbmaj7/D", "C"]);
   expect(await sandbox.evaluate("heard.length")).toBe(before);
+  await press("Next chord");
   await expect(frame.locator("lab-play-button button")).toHaveAttribute(
     "data-playing",
     "true",
@@ -638,6 +641,7 @@ test("pressing notes builds the progression: the next chord, its kind, extension
   await frame.getByRole("button", { name: "C", exact: true }).press("Enter");
   await expect(cells).toHaveText(["Dm7", "G7", "C"]);
   await expect(frame.locator("#progression")).toHaveValue("| Dm7 | G7 | C |");
+  await press("Next chord");
   await typeChords(frame, "|: Dm7 | G7 :| C |");
   await frame.locator("#type").press("Enter");
   await expect(frame.locator("#progression")).toBeHidden();

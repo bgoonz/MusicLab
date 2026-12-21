@@ -78,6 +78,12 @@
   .picker-head strong {
     flex: 1;
     min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .picker-head button {
+    flex: none;
   }
   #build {
     display: grid;
@@ -131,12 +137,13 @@
   }
   .more {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--lab-space-2);
+    align-items: center;
   }
   .more select {
     min-width: 0;
-    width: 100%;
+    width: auto;
   }
   #typed label {
     display: grid;
@@ -358,15 +365,12 @@
       gap: 4px;
     }
     #extensions button {
-      min-height: 36px;
+      min-height: 44px;
+      padding: 0 6px;
     }
     .more select {
       padding-inline: 8px 22px;
       background-position: right 6px center;
-    }
-    .more button {
-      padding-inline: 8px;
-      font-size: var(--lab-text-sm);
     }
     /* A whole chart scrolls inside the box rather than growing it. */
     #progression {
@@ -731,18 +735,19 @@
       <button type="button" id="undo" disabled>Undo</button>
       <button type="button" id="clear">Clear</button>
       <button type="button" id="type" aria-pressed="false">Type</button>
+      <!-- While a chord is shaped, these two take Clear and Type's place, so the picker keeps its height. -->
+      <button type="button" id="remove" hidden>Remove</button>
+      <button type="button" class="lab-primary" id="done" hidden>
+        Next chord
+      </button>
     </div>
     <div id="build">
       <div id="roots" role="group" aria-label="Root note"></div>
       <div id="kinds" role="group" aria-label="Kind of chord"></div>
-      <!-- One row that scrolls sideways, so the picker keeps its height whichever kind is chosen. -->
-      <div id="extensions" role="group" aria-label="Extension"></div>
       <div class="more">
+        <!-- One row that scrolls sideways, so the picker keeps its height whichever kind is chosen. -->
+        <div id="extensions" role="group" aria-label="Extension"></div>
         <select id="slash" aria-label="Bass note"></select>
-        <button type="button" id="remove">Remove</button>
-        <button type="button" class="lab-primary" id="done" disabled>
-          Next chord
-        </button>
       </div>
     </div>
     <div id="typed" hidden>
@@ -2267,11 +2272,11 @@ C G Am F</textarea
           ? "Add a chord"
           : "Type the chords";
     $("done").textContent = changing && !adding ? "Done" : "Next chord";
-    $("done").disabled = !changing;
+    $("done").hidden = $("remove").hidden = !changing;
+    $("clear").hidden = $("type").hidden = changing;
     $("clear").disabled = !$("progression").value.trim();
     $("undo").disabled = !undoTexts.length;
-    // Remove takes off the chord being shaped, or else the last one.
-    $("remove").disabled = !last;
+
     [...$("roots").children].forEach((b, i) => {
       if (i < 7)
         b.setAttribute(
