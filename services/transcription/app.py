@@ -4,8 +4,8 @@ budget (Bryan, 20 December 2026; Kyutai's permission the same day, README.md).
 The app posts one recording (a WAV the app decoded, at most MAX_SECONDS long) and the instruments the musician
 named, with a ticket the Worker signed (apps/worker/src/notes.ts). A separated song comes as takes, a channel per
 part with the instruments each holds (`takes=electric_bass|electric_piano,organ|drums`, notes.py): still one song
-and one ticket, about a quarter more GPU time than the whole song. A service from before takes mixes the channels back into the
-song and writes the instruments named, as for any song. Two parts, as the separation service has
+and one ticket, about a quarter more GPU time than the whole song. A service from before takes mixes the channels
+back into the song and writes the instruments named, as for any song. Two parts, as the separation service has
 (services/stems/app.py), so nothing reaches the paid GPU that isn't a real, counted song:
 
 - `notes_web`, the front door, on a small CPU: answers the browser's CORS preflight, checks the ticket's signature
