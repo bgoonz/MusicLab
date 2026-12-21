@@ -51,9 +51,10 @@ export class FakeDirectory implements DirHandle {
   }
 
   async removeEntry(name: string): Promise<void> {
-    for (const key of this.entries.keys())
+    for (const [key, value] of this.entries)
       if (key.toLowerCase() === name.toLowerCase()) {
         this.entries.delete(key);
+        if (value instanceof FakeFile && !value.moving) value.removed = true;
         return;
       }
     throw Object.assign(new Error("Missing"), { name: "NotFoundError" });
@@ -79,10 +80,17 @@ export class FakeDirectory implements DirHandle {
 
 let clock = 1_000;
 
+/** The handle each File from getFile came from: as in Chrome, it can't be read once that file is deleted. */
+const snapshots = new WeakMap<Blob, FakeFile>();
+
 export class FakeFile implements FileHandle {
   readonly kind = "file" as const;
   bytes: Blob = new Blob([]);
   modified = clock;
+  /** Deleted: Files read from it before can't be read now. */
+  removed = false;
+  /** Inside its own move(), which removes the entry without deleting the file. */
+  moving = false;
   declare move?: (parent: DirHandle, name: string) => Promise<void>;
 
   constructor(
@@ -92,7 +100,10 @@ export class FakeFile implements FileHandle {
     if (parent.withMove)
       this.move = async (to, name) => {
         const target = to as FakeDirectory;
-        await this.parent.removeEntry(this.name);
+        this.moving = true;
+        await this.parent.removeEntry(this.name).finally(() => {
+          this.moving = false;
+        });
         this.name = name;
         this.parent = target;
         target.entries.set(name, this);
@@ -100,13 +111,23 @@ export class FakeFile implements FileHandle {
   }
 
   async getFile(): Promise<File> {
-    return new File([this.bytes], this.name, { lastModified: this.modified });
+    const file = new File([this.bytes], this.name, {
+      lastModified: this.modified,
+    });
+    snapshots.set(file, this);
+    return file;
   }
 
   async createWritable() {
     const parts: Blob[] = [];
     return {
-      write: async (data: Blob) => void parts.push(data),
+      write: async (data: Blob) => {
+        if (snapshots.get(data)?.removed)
+          throw Object.assign(new Error("The file was deleted"), {
+            name: "NotReadableError",
+          });
+        parts.push(data);
+      },
       close: async () => {
         this.bytes = new Blob(parts);
         this.modified = clock += 1_000;

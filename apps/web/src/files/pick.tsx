@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { acceptWords } from "@practice-lab/protocol";
+import { acceptParts, acceptWords } from "@practice-lab/protocol";
 import { Modal } from "../app/Modal";
 import { classes } from "../app/classes";
 import { Icon } from "../app/icons";
@@ -89,6 +89,17 @@ export function chooseFromDevice(
 const placeText = (path: readonly string[]) =>
   path.map((part) => (isKnownFolder(part) ? t(part) : part)).join(" › ");
 
+/** What an `accept` opens, in the page's language: ".mxl, audio files" (acceptWords). */
+function openWords(accept: string): string[] {
+  const groups: Record<string, string> = {
+    "audio files": t("audio files"),
+    "video files": t("video files"),
+    "image files": t("image files"),
+    "text files": t("text files"),
+  };
+  return acceptWords(accept).map((word) => groups[word] ?? word);
+}
+
 /** A search box shows once the list is longer than this. */
 const SEARCH_FROM = 8;
 
@@ -121,7 +132,9 @@ export function PickFileDialog({
     () => (files ? eligibleFiles(files, accept) : null),
     [files, accept],
   );
-  const words = acceptWords(accept);
+  const words = openWords(accept);
+  // Takes only some kinds, even when none of them has a name to show.
+  const choosy = acceptParts(accept).length > 0;
   const shown = useMemo(() => {
     if (!eligible) return [];
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -219,7 +232,11 @@ export function PickFileDialog({
                 "Nothing in My files is a kind this opens ({types}). Add one on the My files page, or open one from this device.",
                 { types: words.join(", ") },
               )
-            : t("My files is empty. Add files on the My files page.")}
+            : choosy
+              ? t(
+                  "Nothing in My files is a kind this opens. Add one on the My files page, or open one from this device.",
+                )
+              : t("My files is empty. Add files on the My files page.")}
         </EmptyState>
       ) : (
         <>
