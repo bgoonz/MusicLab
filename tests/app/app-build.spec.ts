@@ -642,6 +642,42 @@ test.describe("the app's own build", () => {
     );
   });
 
+  // Each of My files' folders on a phone (20 December): a file of every kind goes through the app's own
+  // file library into its folder, and the website's folder cards never show.
+  test("My files sorts a file of each kind into its folder in the app", async ({
+    page,
+  }) => {
+    await open(page, "/files");
+    await expect(page.getByTestId("choose-folder-card")).toHaveCount(0);
+    await expect(page.getByTestId("choose-again-card")).toHaveCount(0);
+    const files = [
+      ["Take.wav", "audio/wav", "Recordings"],
+      ["Song.mid", "audio/midi", "Sheet music & MIDI"],
+      ["Notes.txt", "text/plain", "Notes & data"],
+      ["my-tool.html", "text/html", "Tools"],
+      ["practice-lab-2026-12-20.json", "application/json", "Backups"],
+      ["practice.ics", "text/calendar", "Calendar"],
+    ] as const;
+    await page.getByTestId("add-files-input").setInputFiles(
+      files.map(([name, mimeType]) => ({
+        name,
+        mimeType,
+        buffer: Buffer.from("x"),
+      })),
+    );
+    await expect
+      .poll(async () =>
+        (await nativeCalls(page))
+          .filter(
+            (call) => call.plugin === "FileLibrary" && call.method === "begin",
+          )
+          .map((call) => (call.options as { path: string[] }).path.join("/")),
+      )
+      .toEqual(files.map(([, , folder]) => folder));
+    for (const [, , folder] of files)
+      await expect(page.getByTestId("folder-list")).toContainText(folder);
+  });
+
   // My files has no tab of its own (Bryan, 16 December): a row on Library and one in Settings lead there.
   test("Library and Settings lead to My files", async ({ page }) => {
     await open(page, "/");

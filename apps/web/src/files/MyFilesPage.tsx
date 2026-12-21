@@ -28,6 +28,13 @@ import {
   type FileStore,
 } from "./store";
 import { useAllFiles, useFilesState } from "./useFiles";
+import { useUserSettings } from "../app/settings";
+import {
+  folderToOffer,
+  folderToPick,
+  folderToRemember,
+  type RememberedFolder,
+} from "./remembered";
 import styles from "./MyFilesPage.module.css";
 import { filesScene } from "../art/pages";
 
@@ -59,6 +66,7 @@ export function MyFilesPage() {
     { index: false },
   );
   const state = useFilesState();
+  useRememberFolder(state);
   return (
     <main className={c("page files-page")} data-testid="my-files">
       <Header state={state} />
@@ -74,7 +82,14 @@ function Header({ state }: { state: FilesState }) {
           "Everything you save from Practice Lab, sorted into folders. They're also in the Files app, under Practice Lab.",
         )
       : t("Everything you save from Practice Lab, sorted into folders.");
-  return <PageHeader glow="peach" art={filesScene} title={t("My files")} lede={lede} />;
+  return (
+    <PageHeader
+      glow="peach"
+      art={filesScene}
+      title={t("My files")}
+      lede={lede}
+    />
+  );
 }
 
 function Body({ state }: { state: FilesState }) {
@@ -116,8 +131,96 @@ function LayoutPreview() {
   );
 }
 
+/** Keeps the account's note of the picked folder (remembered.ts) in step with this browser's. */
+function useRememberFolder(state: FilesState) {
+  const { settings, loaded, update } = useUserSettings();
+  const change = loaded ? folderToRemember(state, settings.filesFolder) : null;
+  useEffect(() => {
+    if (change) update(change);
+    // The change is worked out from these; comparing its folder is enough.
+  }, [change?.filesFolder?.name, change?.filesFolder?.parent]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 function ChooseFolder() {
+  const { settings, loaded } = useUserSettings();
+  // Wait for the account's settings, so the card doesn't change under the musician's finger.
+  if (!loaded) return <LoadingStatus>{t("Opening your files…")}</LoadingStatus>;
+  const offer = folderToOffer({ status: "none" }, settings.filesFolder);
+  return offer ? <ChooseAgain folder={offer} /> : <ChooseNew />;
+}
+
+/** Picks a folder from a click; says why when it couldn't be used. */
+function usePick() {
   const [problem, setProblem] = useState("");
+  const pick = () => {
+    setProblem("");
+    chooseFolder().catch((error: unknown) =>
+      setProblem(
+        error instanceof Error
+          ? error.message
+          : t("That folder couldn't be used. Try another one."),
+      ),
+    );
+  };
+  return { pick, problem };
+}
+
+/**
+ * A signed-in musician on a browser that lost the folder (cleared browsing data, another computer): the
+ * account remembers its name, but only the musician can hand the browser the folder again.
+ */
+function ChooseAgain({ folder }: { folder: RememberedFolder }) {
+  const { pick, problem } = usePick();
+  const { update } = useUserSettings();
+  const where = folderToPick(folder);
+  return (
+    <Card pad="lg" className={c("intro")} data-testid="choose-again-card">
+      <div className={c("intro-text")}>
+        <h2>
+          {t("You saved to {folder} before", {
+            folder: folderText(folder),
+          })}
+        </h2>
+        <p>
+          {t(
+            "This browser has forgotten the folder, for example after clearing browsing data or on another computer. Browsers don't let a website keep a folder for you, so choose it again: pick {folder} in the window that opens, and Practice Lab carries on saving into the same Practice Lab folder.",
+            { folder: where },
+          )}
+        </p>
+        <p className={c("muted")}>
+          {t("Until you choose it, saves go to your Downloads folder.")}
+        </p>
+        <div className={c("intro-actions")}>
+          <Button
+            variant="primary"
+            size="lg"
+            icon={<Icon name="folder" size={20} />}
+            data-testid="choose-folder"
+            onClick={pick}
+          >
+            {t("Choose {folder} again", { folder: where })}
+          </Button>
+          <Button
+            variant="ghost"
+            data-testid="choose-fresh"
+            onClick={() => update({ filesFolder: null })}
+          >
+            {t("Use a different folder")}
+          </Button>
+        </div>
+        {problem && (
+          <Notice tone="bad" role="alert">
+            {problem}
+          </Notice>
+        )}
+      </div>
+      <LayoutPreview />
+    </Card>
+  );
+}
+
+function ChooseNew() {
+  const { pick, problem } = usePick();
   return (
     <Card pad="lg" className={c("intro")} data-testid="choose-folder-card">
       <div className={c("intro-text")}>
@@ -138,16 +241,7 @@ function ChooseFolder() {
             size="lg"
             icon={<Icon name="folder" size={20} />}
             data-testid="choose-folder"
-            onClick={() => {
-              setProblem("");
-              chooseFolder().catch((error: unknown) =>
-                setProblem(
-                  error instanceof Error
-                    ? error.message
-                    : t("That folder couldn't be used. Try another one."),
-                ),
-              );
-            }}
+            onClick={pick}
           >
             {t("Choose a folder")}
           </Button>
@@ -235,6 +329,7 @@ function Unavailable({ why }: { why: "browser" | "app" }) {
 
 /** The website's folder, with Change and Stop using. */
 function FolderBar({ folder }: { folder: FolderName }) {
+  const { update } = useUserSettings();
   return (
     <Card
       tone="sunken"
@@ -268,14 +363,16 @@ function FolderBar({ folder }: { folder: FolderName }) {
           // stops at once and says what happens next.
           onClick={() => {
             const text = folderText(folder);
-            void forgetFolder().then(() =>
+            // After the folder is gone, or the page would note the still-picked folder again.
+            void forgetFolder().then(() => {
+              update({ filesFolder: null });
               showNotice(
                 t(
                   "The files stay in {folder} on this computer. New saves go to your Downloads folder until you choose a folder again.",
                   { folder: text },
                 ),
-              ),
-            );
+              );
+            });
           }}
         >
           {t("Stop using")}
@@ -359,7 +456,19 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
   );
   const picked = params.get("file");
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<Sort>("newest");
+  const { settings, update } = useUserSettings();
+  const remembered = settings.filesFolder;
+  const [sort, setSortHere] = useState<Sort>(remembered?.sort ?? "newest");
+  const setSort = (next: Sort) => {
+    setSortHere(next);
+    // The website's folder keeps its sort order with the account; the app's own folder just here.
+    if (folder && remembered)
+      update({ filesFolder: { ...remembered, sort: next } });
+  };
+  // The account's sort order arrives after the page opens.
+  useEffect(() => {
+    if (folder && remembered) setSortHere(remembered.sort);
+  }, [folder, remembered?.sort]); // eslint-disable-line react-hooks/exhaustive-deps
   const { files, error, refresh } = useAllFiles(store);
   const empty = useEmptyFolders(store, path, files);
   const { add, busy } = useAddFiles(store, refresh);

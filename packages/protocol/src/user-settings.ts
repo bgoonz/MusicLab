@@ -102,6 +102,23 @@ export const UserSettingsSchema = z.object({
   pageTips: z.boolean().catch(true),
   /** Tips the musician hid one by one (tip ids from the app's tour). */
   hiddenTips: z.array(z.string().max(40)).max(60).catch([]),
+
+  // My files
+  /**
+   * The website's My files folder, as far as an account can keep it. A browser can't carry the folder
+   * itself to another browser or past a cleared cache, so this is its name, the folder it is in, the sort
+   * order and when it was picked: enough for My files to say "You saved to … before" and pick it again.
+   * This is the 19th field; firestore.rules allows at most 20 in users/{uid}/settings/prefs.
+   */
+  filesFolder: z
+    .object({
+      name: z.string().max(120),
+      parent: z.string().max(120).catch(""),
+      sort: z.enum(["newest", "name"]).catch("newest"),
+      chosenAt: z.number().int().nonnegative().catch(0),
+    })
+    .nullable()
+    .catch(null),
 });
 export type UserSettings = z.infer<typeof UserSettingsSchema>;
 

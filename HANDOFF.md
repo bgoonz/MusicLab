@@ -55,6 +55,7 @@ item 1 is live.
 
 ## Recent
 
+- 21 Dec — Agensi developer skills (Codex, `codex/agensi-docs`): three free developer skills submitted for review; next, check Creator Studio after moderation.
 - 21 Dec — Admin directory and navigation live on app `d58ae3d7` (merged `49352163`). Next signed-in check is the workspace in Modal → Usage and billing. Details in `d865cd55`.
 
 - 21 Dec — My files as the hub, the matching-file chooser and `lab.files` (`357a8d6e`). Desktop folder and Safari checks in `a6219ac0`.
@@ -98,13 +99,22 @@ item 1 is live.
 
 ## Latest
 
-### 21 December 2026 UTC — Agensi developer skills (Codex)
+### 20 December 2026 — My files: the account remembers the website's folder (Claude)
 
-- `codex/agensi-docs` adds three [standalone uploads](docs/agensi/README.md) for people building music
-  apps. Song Lab illustrates app architecture, browser audio timing and lesson import. Ordinary Markdown
-  keeps these out of the project skill directories. The packaging command writes outside the checkout.
-- The creator profile links to Practice Lab. Agensi requires plain product names in listings. Three
-  free developer skills were submitted for review. Two earlier musician drills were withdrawn to drafts.
-  No app changes, paid tools or deployments.
-- Checked ZIP contents, validated each skill and exercised the TypeScript examples. Next, check Creator
-  Studio after moderation and address any feedback on the three developer listings.
+- **Why:** Bryan cleared his browser cache and /files forgot his folder. A browser keeps the picked folder
+  (a `FileSystemDirectoryHandle`) only in its own IndexedDB: it can't go to a server or another browser,
+  and clearing browsing data deletes it. So the account now keeps what it can, `UserSettings.filesFolder`
+  (name, the folder it is in, sort order, when picked; `users/{uid}/settings/prefs`, the 19th of the 20
+  keys the rules allow, no rules change). On a browser without the folder, My files says "You saved to
+  Documents › Practice Lab before" with one press, "Choose Documents again" (the picker opens in
+  Documents and reuses the Practice Lab folder inside), plus "Use a different folder". Where the handle is
+  still there but needs permission, the existing "Allow access" card already does it in one press.
+  Stop using clears the account's note. Code: `apps/web/src/files/remembered.ts`, `MyFilesPage.tsx`.
+- **Mobile (read and tested with the app build):** My files there is the app's own folder (iOS
+  Documents, also in the Files app; Android private storage), never the folder picker. Recordings, Sheet
+  music & MIDI, Notes & data, Tools, Backups and Calendar files all land in their folders (new test in
+  `tests/app/app-build.spec.ts`). Gaps, not built: **New folder** is hidden in the app (the native
+  plugins have no `makeFolder`; needs Swift + Java and an app release); **Add to calendar** in the app
+  saves the .ics into My files › Calendar instead of opening the phone's Calendar; drag and drop is
+  computer-only.
+- Next: watch for Bryan's report after a cache clear on the live site.
