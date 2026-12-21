@@ -201,14 +201,30 @@ describe("planBrowser falls back to the full suite", () => {
 
   it("without a recent full pass, after a few affected releases, or with other test tools", () => {
     expect(full([], { baseline: null })).toContain("no passing browser-full");
+    const code = ["apps/web/src/library/LibraryPage.tsx"];
     const old = { ...baseline, at: "2026-12-19T11:00:00Z" };
-    expect(full([], { baseline: old })).toContain("hours old");
+    expect(full(code, { baseline: old })).toContain("hours old");
     const far = { ...baseline, commits: LIMITS.commits + 1 };
-    expect(full([], { baseline: far })).toContain("commits back");
+    expect(full(code, { baseline: far })).toContain("commits back");
     const many = { ...baseline, affected: LIMITS.affected };
-    expect(full([], { baseline: many })).toContain("affected releases");
+    expect(full(code, { baseline: many })).toContain("affected releases");
     expect(full([], { key: "new tools" })).toContain("test tools");
     expect(full([], { full: true })).toContain("--full");
+  });
+
+  it("but a stale full pass alone doesn't send notes to the full suite", () => {
+    const stale = {
+      ...baseline,
+      at: "2026-12-18T00:00:00Z",
+      commits: LIMITS.commits + 1,
+      affected: LIMITS.affected,
+    };
+    const p = plan(["HANDOFF.md", "docs/rules.md"], { baseline: stale });
+    expect(p.mode).toBe("affected");
+    expect(p.specs).toEqual([]);
+    expect(
+      full(["HANDOFF.md"], { baseline: stale, key: "new tools" }),
+    ).toContain("test tools");
   });
 
   it("but not when the last full pass is just inside the limits", () => {
@@ -226,13 +242,28 @@ describe("planBrowser follows package code through the import graph", () => {
   // The sandbox runs every tool; the app's builder page uses the generator, which reads the SDK reference.
   const withPackages = new Map([
     ...sources,
-    ["packages/sdk/package.json", JSON.stringify({ name: "@practice-lab/sdk", exports: { ".": "./src/index.ts", "./sheet": "./src/sheet.ts" } })],
-    ["packages/sdk/src/index.ts", 'export * from "./clock";\nexport const later = () => import("./heavy");'],
+    [
+      "packages/sdk/package.json",
+      JSON.stringify({
+        name: "@practice-lab/sdk",
+        exports: { ".": "./src/index.ts", "./sheet": "./src/sheet.ts" },
+      }),
+    ],
+    [
+      "packages/sdk/src/index.ts",
+      'export * from "./clock";\nexport const later = () => import("./heavy");',
+    ],
     ["packages/sdk/src/clock.ts", "export const clock = 1;"],
     ["packages/sdk/src/heavy.ts", "export const heavy = 1;"],
     ["packages/sdk/src/sheet.ts", "export const sheet = 1;"],
     ["packages/sdk/REFERENCE.md", "# lab"],
-    ["packages/generator/package.json", JSON.stringify({ name: "@practice-lab/generator", exports: { ".": "./src/index.ts" } })],
+    [
+      "packages/generator/package.json",
+      JSON.stringify({
+        name: "@practice-lab/generator",
+        exports: { ".": "./src/index.ts" },
+      }),
+    ],
     ["packages/generator/src/index.ts", 'export { prompt } from "./prompt";'],
     ["packages/generator/src/prompt.ts", "export const prompt = 1;"],
     ["packages/generator/examples/quiz.html", "<p>quiz</p>"],
@@ -248,10 +279,15 @@ describe("planBrowser follows package code through the import graph", () => {
       ].join("\n"),
     ],
   ]);
-  const pkgPlan = (changed: string[]) => plan(changed, { sources: withPackages });
+  const pkgPlan = (changed: string[]) =>
+    plan(changed, { sources: withPackages });
 
   it("runs the suite for what the sandbox can load, statically or on demand", () => {
-    for (const file of ["packages/sdk/src/clock.ts", "packages/sdk/src/heavy.ts", "packages/sdk/src/index.ts"]) {
+    for (const file of [
+      "packages/sdk/src/clock.ts",
+      "packages/sdk/src/heavy.ts",
+      "packages/sdk/src/index.ts",
+    ]) {
       const p = pkgPlan([file]);
       expect(p.mode).toBe("full");
       expect(p.reasons.join()).toContain("sandbox loads for every tool");
@@ -278,7 +314,10 @@ describe("planBrowser follows package code through the import graph", () => {
   });
 
   it("runs nothing for package unit tests and deleted specs", () => {
-    const p = pkgPlan(["packages/sdk/src/clock.test.ts", "tests/e2e/gone.spec.ts"]);
+    const p = pkgPlan([
+      "packages/sdk/src/clock.test.ts",
+      "tests/e2e/gone.spec.ts",
+    ]);
     expect(p).toMatchObject({ mode: "affected", specs: [] });
   });
 });
