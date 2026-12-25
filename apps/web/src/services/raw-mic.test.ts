@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { audioConstraints } from "../live/useCall";
+import { audioConstraints } from "../live/open-media";
 import {
   NO_MICROPHONE,
   addWorklet,

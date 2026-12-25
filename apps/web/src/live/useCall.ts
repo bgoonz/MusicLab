@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { IS_NATIVE } from "../platform";
 import type { Firestore } from "firebase/firestore";
 import { micProblem, micProblemKind } from "../services/mic-access";
-import { rawAudio } from "../services/raw-mic";
 import {
   addSignal,
   clearSignals,
@@ -19,6 +18,8 @@ import {
   sameStats,
   type CallStats,
 } from "./call-stats";
+
+import { audioConstraints, openMedia, videoConstraints } from "./open-media";
 
 export type { CallStats } from "./call-stats";
 
@@ -61,41 +62,6 @@ export type CallStatus =
   | "left"
   | "failed"
   | "ended";
-
-/**
- * Music mode turns off the browser's speech processing (echo cancellation, noise suppression and
- * automatic gain), which otherwise mutes sustained notes, pumps the volume and dulls the tone.
- * Without echo cancellation both people need headphones.
- */
-export function audioConstraints(
-  music: boolean,
-  deviceId?: string | null,
-): MediaTrackConstraints {
-  const device = deviceId ? { deviceId: { exact: deviceId } } : {};
-  return music
-    ? rawAudio({
-        channelCount: { ideal: 2 },
-        sampleRate: { ideal: 48_000 },
-        ...device,
-      })
-    : {
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true,
-        ...device,
-      };
-}
-
-export function videoConstraints(
-  deviceId?: string | null,
-): MediaTrackConstraints {
-  return {
-    width: { ideal: 1280 },
-    height: { ideal: 720 },
-    frameRate: { ideal: 30 },
-    ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
-  };
-}
 
 /** Messages the call itself sends on the data channel (the metronome sends its own). */
 type CallMessage = { t: "bye" };
@@ -374,21 +340,12 @@ export function useCall({
     let live = true;
     setMediaError("");
     musicRef.current = music;
-    const audio = audioConstraints(music, audioInputRef.current);
-    const video = videoConstraints(videoInputRef.current);
-    const devices = navigator.mediaDevices;
-    devices
-      .getUserMedia({ audio, video })
-      // A saved device that's been unplugged, then no camera at all.
-      .catch(() =>
-        devices.getUserMedia({
-          audio: audioConstraints(music),
-          video: videoConstraints(),
-        }),
-      )
-      .catch(() =>
-        devices.getUserMedia({ audio: audioConstraints(music), video: false }),
-      )
+    openMedia(
+      navigator.mediaDevices,
+      music,
+      audioInputRef.current,
+      videoInputRef.current,
+    )
       .then((stream) => {
         if (!live) {
           for (const track of stream.getTracks()) track.stop();

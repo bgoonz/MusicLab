@@ -2,12 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { classes } from "../app/classes";
 import { Button, Notice } from "../ui";
 import type { LiveRoom, Role } from "../services/live";
-import {
-  audioConstraints,
-  mediaProblem,
-  videoConstraints,
-  type Devices,
-} from "./useCall";
+import { openMedia } from "./open-media";
+import { mediaProblem, type Devices } from "./useCall";
 import { DevicePicker, LevelMeter } from "./MicLevel";
 import { liveAudio, resumeLiveAudio } from "./audio";
 import styles from "./Live.module.css";
@@ -59,20 +55,7 @@ export function PreCallCheck({
       setError("This browser can't use a camera or microphone here.");
       return;
     }
-    media
-      .getUserMedia({
-        audio: audioConstraints(music, audioInput),
-        video: videoConstraints(videoInput),
-      })
-      .catch(() =>
-        media.getUserMedia({
-          audio: audioConstraints(music),
-          video: videoConstraints(),
-        }),
-      )
-      .catch(() =>
-        media.getUserMedia({ audio: audioConstraints(music), video: false }),
-      )
+    openMedia(media, music, audioInput, videoInput)
       .then(async (next) => {
         if (!live) {
           for (const track of next.getTracks()) track.stop();
