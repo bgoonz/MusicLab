@@ -72,18 +72,14 @@ import soundfile as sf
 
 if system == "guitar-gaps":
     import librosa
-    from piano_transcription_inference import PianoTranscription, sample_rate
-    ckpt = os.path.expanduser("~/.cache/practice-lab-note-models/dl/hfmt/guitar-gaps.pth")
-    tr = PianoTranscription("Regress_onset_offset_frame_velocity_CRNN", device=device, checkpoint_path=ckpt,
-                            segment_samples=10 * sample_rate, batch_size=8)
+    # The code the localhost experiment runs (it also stops the package overwriting the checkpoint).
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../services/transcription"))
+    import guitar
+    tr = guitar.load(device)
 
     def run(path):
-        audio, _ = librosa.load(path, sr=sample_rate, mono=True)
-        est = tr.transcribe(audio, None)
-        return {"notes": sorted(({"midi": int(e["midi_note"]), "time": float(e["onset_time"]),
-                                  "duration": float(e["offset_time"] - e["onset_time"]),
-                                  "velocity": int(e["velocity"]) / 127} for e in est["est_note_events"]),
-                                key=lambda n: (n["time"], n["midi"]))}
+        audio, _ = librosa.load(path, sr=guitar.RATE, mono=True)
+        return {"notes": guitar.transcribe(tr, audio)}
 elif system == "dettato":
     from dettato import audio as A
     from dettato.pipeline import Dettato

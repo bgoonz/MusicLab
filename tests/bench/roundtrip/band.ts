@@ -755,7 +755,7 @@ export interface WrittenBand {
 }
 
 /** The score Song Studio writes, as its template asks for it (templates/song-studio.html `write`). */
-export function writeBand(heard: BandHeard, source: Source, timing: Timing, shift = 0): WrittenBand {
+export function writeBand(heard: BandHeard, source: Source, timing: Timing, shift = 0, extra: ScoreOptions = {}): WrittenBand {
   const truth = heard.rendered.truth.score;
   const base = timing === "true beats" ? withTrueBeats(heard.mix) : heard.mix;
   const hints: ScoreOptions =
@@ -772,7 +772,7 @@ export function writeBand(heard: BandHeard, source: Source, timing: Timing, shif
     notes = [...melody, ...bass];
     options = { melodyNotes: melody, bassNotes: bass, drums: heard.drums };
   }
-  const score = songScore(notes, base.analysis, base.map, { title: truth.title, layout: "auto", melody: true, bass: true, ...options, ...hints }) as SongScore & {
+  const score = songScore(notes, base.analysis, base.map, { title: truth.title, layout: "auto", melody: true, bass: true, ...options, ...hints, ...extra }) as SongScore & {
     timeOf?: (tick: number) => number;
   };
   return { score, timeOf: typeof score.timeOf === "function" ? score.timeOf : fitTimeOf(score, [...notes]) };

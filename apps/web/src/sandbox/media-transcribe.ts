@@ -67,6 +67,15 @@ export interface MediaTranscribeEnv {
     rate: number,
     range: PartsRange,
   ) => Promise<HeardParts>;
+  /**
+   * One guitar alone heard by a guitar model (local-guitar.ts: an experiment, development only). Left out
+   * everywhere else, and then `alone` changes nothing.
+   */
+  guitar?: (
+    samples: Float32Array,
+    rate: number,
+    range: { from: number; to: number },
+  ) => Promise<Transcription>;
   /** The rate `decode` gives (Basic Pitch's). */
   rate?: number;
 }
@@ -153,6 +162,7 @@ export function createMediaTranscriber(
       stem?: StemSource;
       lines?: boolean;
       instruments?: readonly string[];
+      alone?: "guitar";
     },
     onProgress?: (fraction: number) => void,
   ): Promise<Transcription> {
@@ -241,6 +251,8 @@ export function createMediaTranscriber(
     } catch {
       throw new Error("This browser can't read the sound in this file.");
     }
+    if (range.alone === "guitar" && range.lines && env.guitar)
+      return env.guitar(samples, env.rate ?? 22_050, { from, to });
     return env.transcribe(samples, options);
   };
 }

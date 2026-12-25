@@ -279,6 +279,7 @@ export interface SandboxOptions {
       stem?: StemSource;
       lines?: boolean;
       instruments?: readonly string[];
+      alone?: "guitar";
     },
     onProgress: (fraction: number) => void,
   ) => Promise<Transcription>;

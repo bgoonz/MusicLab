@@ -146,6 +146,11 @@ export const TranscribeRangeSchema = z
      * Only where the app's init says `mediaParts` (lab.media only).
      */
     instruments: z.array(z.enum(MEDIA_PART_INSTRUMENTS)).max(16).optional(),
+    /**
+     * The musician says the recording is this one instrument and nothing else. Only a hint: a development
+     * build trying a guitar model uses it (apps/web local-guitar.ts); every other app hears it as usual.
+     */
+    alone: z.enum(["guitar"]).optional(),
   })
   .refine(
     ({ from, to }) => from === undefined || to === undefined || to > from,

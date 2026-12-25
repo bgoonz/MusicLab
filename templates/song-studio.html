@@ -1441,6 +1441,11 @@
       ? all
       : null;
   };
+  /** One guitar named and nothing else: said to the app, which hears it as usual unless it has a guitar model. */
+  const guitarAlone = () => {
+    const all = named();
+    return all.length === 1 && all[0].endsWith("_guitar");
+  };
   /**
    * What MuScriptor's notes for this band are kept by: its instruments, and whether the app writes them from a
    * separated song's parts (a bass and something else named), which it does with each part on its own.
@@ -2187,6 +2192,7 @@
         from: 0,
         to,
         lines: true,
+        ...(guitarAlone() ? { alone: "guitar" } : {}),
         onProgress: step(0, 1, "Writing down the notes…"),
       });
       if (late()) return;

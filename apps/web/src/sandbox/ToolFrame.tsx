@@ -65,6 +65,7 @@ import {
   decodeOnce,
 } from "./media-transcribe";
 import { SAMPLE_RATE, monoSamples, transcribeSamples } from "./transcribe";
+import { createLocalGuitar, localGuitarOrigin } from "./local-guitar";
 import { createLocalParts, localPartsOrigin } from "./local-parts";
 import { createLocalSeparator, localStemsOrigin } from "./local-stems";
 import {
@@ -797,6 +798,8 @@ export function ToolFrame({
             // runs, else on the app's service when the Worker offers it (asked as the tool starts).
             const local = localPartsOrigin();
             if (!local) void notesAreOffered();
+            // The one-guitar experiment (local-guitar.ts): development only, null everywhere else.
+            const guitar = localGuitarOrigin();
             const hearParts = local
               ? createLocalParts(local)
               : createHostedParts({
@@ -812,11 +815,13 @@ export function ToolFrame({
                   transcribe: (samples, range) =>
                     transcribeSamples(samples, range),
                   parts: hearParts,
+                  ...(guitar ? { guitar: createLocalGuitar(guitar) } : {}),
                   rate: SAMPLE_RATE,
                 },
                 () => mediaStems.current,
               ),
-              partsMedia: () => local !== null || notesOfferedNow() === true,
+              partsMedia: () =>
+                local !== null || guitar !== null || notesOfferedNow() === true,
               analyzeMedia: createMediaAnalyser(
                 () => mediaFile.current,
                 () => mediaState.current,

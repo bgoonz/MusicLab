@@ -272,6 +272,8 @@ export function createMedia(
         lines?: boolean;
         /** The recording's instruments (MEDIA_PART_INSTRUMENTS), where canHearParts: each one's notes apart. */
         instruments?: readonly MediaPartInstrument[];
+        /** The recording is this one instrument alone: a hint an app may use, and most don't. */
+        alone?: "guitar";
         onProgress?: (fraction: number) => void;
       } = {},
     ): Promise<Transcription> {
