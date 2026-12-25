@@ -85,6 +85,8 @@ export interface SheetPosition {
   pass: number;
   /** Speed of this pass (1 is the marked tempo). */
   rate: number;
+  /** Quarter notes a minute written at the cursor: times `rate` is the tempo heard. 0 in wait mode. */
+  bpm: number;
   /** MIDI notes that start at the cursor, every part (muted ones too). */
   notes: number[];
   /** Index of the step (each moment a note starts, repeats unrolled) from the start of the score. */
@@ -200,6 +202,8 @@ export interface Sheet {
     clientX: number,
     clientY: number,
   ): { part: number; staff: number } | null;
+  /** Quarter notes a minute written where bar `bar` (from 1) starts. */
+  bpmAt(bar: number): number;
   /** Where every bar is drawn, in order. */
   drawnBars(): SheetBar[];
   /** The bar drawn at a point on the screen (client pixels), or null off the music. */
@@ -654,6 +658,7 @@ export function createSheet(
           bar: (step?.measure ?? 0) + 1,
           pass: waitState?.pass ?? segments[0]?.pass ?? 0,
           rate: waitState ? 0 : (segments[0]?.rate ?? 1),
+          bpm: waitState ? 0 : (step?.bpm ?? 0),
           notes: step?.notes.map((n) => n.midi) ?? [],
           step: index,
         },
@@ -1073,6 +1078,8 @@ export function createSheet(
       }
       return null;
     },
+    bpmAt: (bar) =>
+      steps.find((step) => step.measure === bar - 1)?.bpm ?? info?.bpm ?? 0,
     drawnBars,
     barAt(clientX, clientY) {
       const outer = container.getBoundingClientRect();

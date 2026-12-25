@@ -381,6 +381,10 @@ export function sheet({
     get info(): SheetInfo | null {
       return this.#sheet?.info ?? null;
     }
+    /** The tempo written where bar `bar` (from 1) starts, in quarter notes a minute; 0 before a score is loaded. */
+    bpmAt(bar: number) {
+      return this.#sheet?.bpmAt(bar) ?? 0;
+    }
     /** The MusicXML text shown (unzipped), "" before a score is loaded. */
     get xml() {
       return this.#xml;

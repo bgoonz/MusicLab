@@ -865,7 +865,7 @@
   /** Everything the controls say, from the state above. */
   function render() {
     if (!sheet.info) return;
-    const { bars, bpm, staves } = sheet.info;
+    const { bars, staves } = sheet.info;
     $("play").playing = running;
     $("loop").setAttribute("aria-pressed", String(!!loop));
     $("position").hidden = !!loop;
@@ -884,7 +884,7 @@
     $("rate").value = percent;
     if (!running)
       $("now").textContent =
-        `Bar ${start} of ${bars} · ♩ = ${Math.round(bpm * rate)}`;
+        `Bar ${start} of ${bars} · ${tempo(sheet.bpmAt(start), rate)}`;
     const marked =
       drill ??
       loop ??
@@ -910,6 +910,8 @@
                 : "",
     );
   }
+  /** The tempo heard: the one written there at the speed it plays. */
+  const tempo = (bpm, speed) => `♩ = ${Math.round(bpm * speed)}`;
   function hint(text) {
     if ($("hint").textContent !== text) $("hint").textContent = text;
   }
@@ -1066,7 +1068,7 @@
     played = false,
     bestSpeed = 0;
   sheet.addEventListener("move", (event) => {
-    const { bar, pass, rate: speed, notes } = event.detail;
+    const { bar, pass, rate: speed, bpm, notes } = event.detail;
     played = true;
     passes = Math.max(passes, pass);
     bestSpeed = Math.max(bestSpeed, Math.round(speed * 100));
@@ -1077,10 +1079,8 @@
     $("now").textContent = [
       pass ? `Bar ${bar}` : `Bar ${bar} of ${sheet.info.bars}`,
       pass && `pass ${pass + 1}`,
-      speed &&
-        (pass
-          ? `${Math.round(speed * 100)}%`
-          : `♩ = ${Math.round(sheet.info.bpm * speed)}`),
+      pass && speed && `${Math.round(speed * 100)}%`,
+      speed && tempo(bpm ?? sheet.info.bpm, speed), // no running tempo while it waits for you
     ]
       .filter(Boolean)
       .join(" · ");
