@@ -102,12 +102,12 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
 The owner doesn't want free AI to cost more than a little each month, and paid AI must never stop for
 paying customers. So:
 
-- **Two OpenRouter keys.** `OPENROUTER_API_KEY` ("MusicLab", **$20/month** limit in OpenRouter) pays for free
+- **Two OpenRouter keys.** `OPENROUTER_API_KEY` ("MusicLab", **$35/month** limit in OpenRouter) pays for free
   AI and the publish-time check. `OPENROUTER_PAID_KEY` ("MusicLabPaidAutoTopUp") pays for requests paid with
   credits (`paidChat` in `app.ts`), so the free key's tight limit can't stop paid AI. The credit check
   (`/free/upstream`) reads the paid key when there's no management key.
-- **Free caps: $15** for the launch period (to 31 December) and **$15 every month** after (`LAUNCH_CAP_USD`,
-  `MONTHLY_CAP_USD`; raised from $10 on 4 December), below the free key's $20 so people see "budget used up"
+- **Free caps: $30** for the launch period (to 31 December) and **$30 every month** after (`LAUNCH_CAP_USD`,
+  `MONTHLY_CAP_USD`; raised from $15 on Bryan's OK of 20 December), below the free key's $35 with the $4 for pictures added, so people see "budget used up"
   before OpenRouter refuses. (Visitor trial builds, one per network signed out, shared it until they were removed on 8 December.) (30 November said
   $10; 1 December's "decision 16" had raised it to $100.)
 - **Paid AI is prepaid:** credit is held before each request and packs are cost + 40%, so it can't lose money;
@@ -230,7 +230,7 @@ and cost and make a decision."
   use the auto picker."): `FREE_AUTO_MODELS` lists the six models, and `FREE_ASSISTS` (10 requests at medium)
   gives the count, the effort and the fallback (DeepSeek). A fix of a free build keeps the model that made
   it. Each pick costs roughly $0.01–0.03 (Opus 5.5 low, ≤1,200 tokens), which can be more than a DeepSeek
-  request itself, so the $15 free budget runs out a little sooner; it can't be overspent.
+  request itself, so the $30 free budget runs out a little sooner; it can't be overspent.
 - **The app shows the pick** in one line ("Auto chose Claude Sonnet 5.5: …") with "Choose a model", which opens
   Options.
 
@@ -269,7 +269,7 @@ Bryan's answers to the questions in [build reliability](../archive/archive-build
 |---|---|---|
 | Paid build hold | "About $2" | `PAID_BUILD_HOLD_USD = 2` for builds and fixes (`buildHold` → `paidRun` `holdUpToUsd`). With less available, the hold is what's available, down to `PAID_HOLD_USD` ($1). Lesson notes and the planner still hold $1. New calls stop at half the hold, so an Opus build ($0.60–0.85 a call) can now retry a file that failed the checks. |
 | Paid retry after a dropped connection | "Yes, within the hold" | `metered()` counts an unreported call at a quarter of the hold instead of refusing every further call. With $2 held, a dropped call leaves room for one retry; two drops stop the request. |
-| Full hold charge | "Charge only the known cost" | `respond()` charges a paid request the cost OpenRouter reported, never the whole hold. Free runs still count the whole reservation against the free budget when a cost is unknown, to stay under the $15 cap. |
+| Full hold charge | "Charge only the known cost" | `respond()` charges a paid request the cost OpenRouter reported, never the whole hold. Free runs still count the whole reservation against the free budget when a cost is unknown, to stay under the $30 cap. |
 | Visitor fixes count | "Count builds only" | `VISITOR_DAILY_BUILDS` counts visitor builds only (`store.ts`), and a visitor's fix isn't checked against it. The shared free budget still caps visitor spending. |
 
 Tests: `apps/worker/src/app.test.ts` "paid hold decisions".

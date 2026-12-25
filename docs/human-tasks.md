@@ -27,7 +27,7 @@ the work, using the next free id in the right section. Put only that id in the t
 | ----------------------------- | ----------------------------------------------------------------------------------------------------- | --------- |
 | **paused 10 Dec** | Google Ads: paused by Bryan until the product is better; recheck when he turns it back on                     | [A5](#a5) |
 | **before 21 Dec**             | Search Console: which page brand searches land on (two weeks after the domain move)                   | [D3](#d3) |
-| **31 Dec 2026**               | Free AI launch period ends; the cap becomes $15/month automatically (no action expected, just glance) | [G9](#g9) |
+| **31 Dec 2026**               | Free AI launch period ends; the cap becomes $30/month automatically ($15 if A30's Worker deploy hasn't gone out) (no action expected, just glance) | [G9](#g9) |
 | **1 Jan 2027**                | Download the NJ Business Registration and Sales Tax Certificate (not mailed)                          | [A3](#a3) |
 | **20 Jan 2027**               | First NJ ST-50 sales tax return (Q4 2026), even if $0                                                 | [B1](#b1) |
 | **1 Feb 2027**                | Google Play trader status (only if you go ahead with Android)                                         | [F6](#f6) |
@@ -73,7 +73,7 @@ the work, using the next free id in the right section. Put only that id in the t
 <a id="a3"></a>
 
 - [ ] **A30. Raise the free OpenRouter key's monthly limit above $30** (~2 min; added 16 December). You chose a $30 a month free AI budget ([E3](#e3)), but the free key "MusicLab" stops at $20 a month. OpenRouter › Keys › MusicLab: set the monthly limit to about $35 (it may email a code). Then give the orchestrator your OK for the $30 cap, which a session builds and deploys. Until both are done the cap stays $15. Since 19 December tool pictures use up to $4 more of that key ([tool pictures](features/tool-pictures.md)), so $15 + $4 = $19 of its $20: raise the key's limit before the cap.
-  - **20 December: step 1 done.** Bryan raised the MusicLab key's monthly limit on OpenRouter to $35, and gave his OK for the $30 cap ("Yes, I approve it"). Left: a session builds and deploys the $30 cap.
+  - **20 December: step 1 done.** Bryan raised the MusicLab key's monthly limit on OpenRouter to $35, and gave his OK for the $30 cap ("Yes, I approve it"). **Built 25 December, not live** (branch `claude/security-accounts-5f59cf`): both caps are $30, December's and the monthly one that takes over on 1 January, so with $4 of pictures the most is $34 of the key's $35. Left: the Worker deploy.
 
 - [ ] **A3. Download the two NJ documents** (Business Registration, Sales Tax Certificate of Authority) from the NJ portal (~10 min).
   - Deadline: before **1 January 2027**. They aren't mailed, and may not be retrievable later.
@@ -540,7 +540,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 - [ ] **G2. Weekly, about 15 min: money.** Stripe payments, webhook deliveries, `refund_requests` and `credit_shortfalls`.
 - [ ] **G3. Weekly, about 15 min: search.** Search Console impressions and queries, Bing Search and AI Performance, and the weekly scorecard (Ads, GA4, Stripe, admin counters).
 - [ ] **G4. Every few weeks, about 15 min: ask Google AI mode, ChatGPT and Perplexity** about "practice lab music" plus a feature, and keep a dated log.
-- [ ] **G5. Monthly, about 5 min: OpenRouter.** The paid key's total and expiry, and the free key's $20/month limit staying above the $15 cap.
+- [ ] **G5. Monthly, about 5 min: OpenRouter.** The paid key's total and expiry, and the free key's $35/month limit staying above the $30 cap plus $4 of pictures.
 - [ ] **G6. Quarterly: NJ ST-50** ([B1](#b1)).
 - [ ] **G7. As alerts arrive**:
   - refund requests: refund in Stripe, then Admin › Money › Mark refunded;
@@ -550,7 +550,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - community reports: Admin › Moderation, within 24 hours (also an App Store rule if the app ships).
 - [ ] **G8. Daily while posts are live, about 15 min:** reply to comments on Reddit and forums, and update the posting log.
       <a id="g9"></a>
-- [ ] **G9. 31 Dec, 2 min:** glance that the free AI cap moved from the launch counter to $15/month.
+- [ ] **G9. 31 Dec, 2 min:** glance that the free AI cap moved from the launch counter to $30/month.
 - [ ] **G10. As sales grow:** register with Stripe Tax in new jurisdictions when you cross their thresholds.
 
 ## Release authority and approvals

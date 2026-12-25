@@ -9,7 +9,7 @@ examples to 13 and is live. This plan covers what that work left: the price of a
 cold, the time a build and a change take, and how to check that tools still work the first time.
 
 **Money reminder.** Paid AI runs on a key with $300 in total that expires on 31 May 2027. Free AI is capped
-at $15 a month. Every paid test below needs Bryan's OK and its own cap.
+at $30 a month. Every paid test below needs Bryan's OK and its own cap.
 
 ## Status, 11 December
 
