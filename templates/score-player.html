@@ -463,9 +463,13 @@
     <label
       ><input type="checkbox" id="ramp" /> A little faster each loop
       <span class="lab-muted"
-        >5% each time round, up to full speed.</span
+        >5% each time round, up to the speed below.</span
       ></label
     >
+    <label
+      ><span class="lab-label">Stop getting faster at</span>
+      <select id="rampTo"></select
+    ></label>
     <label
       ><input type="checkbox" id="wait" /> Wait for me
       <span class="lab-muted"
@@ -744,17 +748,23 @@
   }
   // ---- Practice: what Play plays ----
   for (let percent = 25; percent <= 200; percent += 5)
-    $("rate").append(new Option(`${percent}%`, percent));
+    for (const id of ["rate", "rampTo"])
+      $(id).append(new Option(`${percent}%`, percent));
   const toEnd = (bar) =>
     Math.min(sheet.info.bars, Math.max(1, Math.round(bar) || 1));
 
+  /** A little faster each loop: how much, and the speed it stops at. */
+  const speedTrainer = () => ({
+    ramp: $("ramp").checked ? 0.05 : 0,
+    rampTo: Number($("rampTo").value) / 100,
+  });
   /** A score's own practice, kept with it. */
   const practice = () => ({
     kept: true,
     rate,
     loop: !!loop,
     ...loop,
-    ramp: $("ramp").checked ? 0.05 : 0,
+    ...speedTrainer(),
     isolate: sheet.isolated,
     silent,
     ...(open?.credit ? { credit: open.credit } : {}),
@@ -770,6 +780,7 @@
     start = loop?.from ?? 1;
     once = null;
     $("ramp").checked = data.ramp > 0;
+    $("rampTo").value = Math.round((data.rampTo ?? 1) * 100); // kept since version 12; 100% before
     if (preset) {
       const { from, to } = range(Number(preset.from), Number(preset.to));
       rate = Number(preset.speed) / 100;
@@ -777,6 +788,7 @@
       once = !loop && to - from < sheet.info.bars - 1 ? { from, to } : null;
       start = from;
       $("ramp").checked = preset.ramp === "on";
+      $("rampTo").value = 100;
     }
     firstTap = null;
     listParts(data.silent ?? []);
@@ -933,7 +945,7 @@
       rate,
       countIn: Number($("countIn").value),
       click: $("click").checked,
-      ramp: loop && $("ramp").checked ? 0.05 : 0,
+      ...(loop ? speedTrainer() : {}),
     });
   }
   function stop() {
@@ -1012,7 +1024,7 @@
     sheet.adjust({
       rate,
       click: $("click").checked,
-      ramp: $("ramp").checked ? 0.05 : 0,
+      ...(drill ? {} : speedTrainer()), // the weakest bars climb to a speed of their own
     });
     render();
     persist();
@@ -1027,7 +1039,8 @@
     rate = Math.min(2, Math.max(0.25, Math.round(rate * 100 + step) / 100));
     adjust();
   });
-  for (const id of ["click", "ramp"]) $(id).addEventListener("change", adjust);
+  for (const id of ["click", "ramp", "rampTo"])
+    $(id).addEventListener("change", adjust);
   $("countIn").addEventListener("change", persist);
   $("wait").addEventListener("change", () => change(() => {}));
   $("size").addEventListener("change", () => {
