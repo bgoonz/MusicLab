@@ -1877,6 +1877,7 @@ C G Am F</textarea
     );
   }
 
+  let startTempo = 70; // the tempo a loop starts from (while one plays, the clock's tempo climbs)
   function applyLoop() {
     const on = $("loop").checked && Boolean(chart);
     markLoop();
@@ -1897,15 +1898,18 @@ C G Am F</textarea
     const repeat = Number($("loopRepeat").value);
     const step = Number($("rampStep").value);
     const target = Math.max(40, Math.min(280, Number($("rampTo").value) || 95));
+    if (!lab.clock.running || !lab.clock.range) startTempo = lab.clock.bpm;
+    // Already past "Up to": play at the tempo chosen, rather than drop to it.
+    const climbs = step > 0 && target > startTempo;
     // Bars count from 0 in the SDK; people count from 1.
     setRange({
       from: from - 1,
       bars: to - from + 1,
       ...(repeat ? { repeat } : {}),
-      ...(step ? { tempo: { step, to: target } } : {}),
+      ...(climbs ? { tempo: { step, to: target } } : {}),
     });
     $("loop-line").textContent =
-      `${from === to ? `Looping bar ${from}` : `Looping bars ${from}–${to}`}${repeat ? ` ${repeat} times` : ""}${step ? `, +${step} BPM each time up to ${target}` : ""}. Press the first and last bar.`;
+      `${from === to ? `Looping bar ${from}` : `Looping bars ${from}–${to}`}${repeat ? ` ${repeat} times` : ""}${climbs ? `, +${step} BPM each time up to ${target}` : ""}. Press the first and last bar.`;
   }
 
   /** With Loop bars on, the first and the last bar pressed are the loop. Otherwise a press picks a chord. */
@@ -2624,7 +2628,10 @@ C G Am F</textarea
       persist();
     });
   }
-  document.querySelector("lab-tempo").addEventListener("change", persist);
+  document.querySelector("lab-tempo").addEventListener("change", () => {
+    if (!lab.clock.running) applyLoop(); // whether there is any speeding up to do
+    persist();
+  });
 
   /** Count-in (Settings): the bars Play counts before the band comes in. */
   const applyCountIn = () =>
