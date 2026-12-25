@@ -3,7 +3,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
 import { addSlot, emptyWeek, withDay, type CalendarWeek } from "./calendar";
 import type { CommunityRepository } from "./community";
+import type { ExcerptRecord } from "./excerpts";
 import {
+  clearGuestData,
+  countAll,
   deleteAllLessons,
   deleteAllTools,
   deleteEverything,
@@ -474,6 +477,25 @@ describe("export and import", () => {
     expect(await source.lessons.list()).toEqual([]);
     expect(await source.routines.list()).toEqual([]);
     expect(await source.progress.list()).toEqual([]);
+  });
+
+  it("clearing this device takes the passages too, and the confirmation counts them", async () => {
+    const excerpts = new IndexedDbRecords<ExcerptRecord>(
+      "a",
+      "excerpts",
+      `data-excerpts-${n}`,
+    );
+    await excerpts.save({ id: "passage-1" } as ExcerptRecord);
+    const device = { ...source, excerpts };
+    expect(await countAll(device)).toMatchObject({ passages: 1, tools: 1 });
+    await clearGuestData(device);
+    expect(await excerpts.list()).toEqual([]);
+    expect(await countAll(device)).toMatchObject({
+      passages: 0,
+      tools: 0,
+      lessons: 0,
+      routines: 0,
+    });
   });
 
   it("deletes lesson scores with the lessons, and stops shared routines before deleting routines", async () => {

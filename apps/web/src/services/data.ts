@@ -750,6 +750,20 @@ export async function deleteAllRoutines(
     await stores.calendar!.remove(week.id);
 }
 
+/** Everything a guest made on this device, but not its settings (Settings → Clear this device). */
+export async function clearGuestData(device: DataStores) {
+  await deleteAllTools(device);
+  await deleteAllLessons(device);
+  await deleteAllRoutines(device);
+  await deleteAllVideos(device);
+  await deleteAllExcerpts(device);
+}
+
+async function deleteAllExcerpts({ excerpts }: Pick<DataStores, "excerpts">) {
+  for (const excerpt of (await excerpts?.list()) ?? [])
+    await excerpts!.remove(excerpt.id);
+}
+
 /**
  * Everything stored for this person: tools, progress, lessons and their scores, routines (and the links
  * shared from them, through `account.unshare`), history and settings.
@@ -767,14 +781,13 @@ export async function deleteEverything(
   await deleteAllLessons(stores);
   await deleteAllRoutines(stores, account?.unshare);
   await deleteAllVideos(stores);
-  for (const excerpt of (await stores.excerpts?.list()) ?? [])
-    await stores.excerpts!.remove(excerpt.id);
+  await deleteAllExcerpts(stores);
   await stores.settings.clear();
 }
 
 /** How much there is, for confirmation messages. */
 export async function countAll(stores: DataStores) {
-  const [tools, lessons, routines, sessions, videos, playlists] =
+  const [tools, lessons, routines, sessions, videos, playlists, passages] =
     await Promise.all([
       stores.tools.list(),
       stores.lessons.list(),
@@ -782,6 +795,7 @@ export async function countAll(stores: DataStores) {
       stores.sessions.list(),
       stores.videos?.list(),
       stores.playlists?.list(),
+      stores.excerpts?.list(),
     ]);
   return {
     tools: tools.length,
@@ -790,5 +804,6 @@ export async function countAll(stores: DataStores) {
     sessions: sessions.length,
     videos: videos?.length ?? 0,
     playlists: playlists?.length ?? 0,
+    passages: passages?.length ?? 0,
   };
 }

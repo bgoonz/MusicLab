@@ -257,13 +257,15 @@ export const SETTINGS = {
         routines: number;
         videos: number;
         playlists: number;
+        passages: number;
       }) =>
         t(
-          "This removes {tools} tools, {lessons} lessons, {routines} routines, {videos} YouTube videos and {playlists} playlists that this browser kept before you signed in.",
+          "This removes {tools} tools, {lessons} lessons, {routines} routines, {passages} saved passages, {videos} YouTube videos and {playlists} playlists that this browser kept before you signed in.",
           {
             tools: n.tools,
             lessons: n.lessons,
             routines: n.routines,
+            passages: n.passages,
             videos: n.videos,
             playlists: n.playlists,
           },
