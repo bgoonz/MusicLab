@@ -163,6 +163,7 @@ test.describe("more instruments than fit (A01)", () => {
     await expect(row).toHaveClass(/more/);
     // A tap where the arrow is reaches the switch under it.
     const under = await row.evaluate((el) => {
+      el.scrollIntoView({ block: "center" });
       const { right, top, height } = el.getBoundingClientRect();
       return !!document
         .elementFromPoint(right - 12, top + height / 2)
@@ -579,13 +580,12 @@ test.describe("looking ahead (A09)", () => {
       await finger("touchMove", y - 3);
       await finger("touchEnd");
       await expect(back(frame)).toBeHidden();
-      await touch.send("Input.synthesizeScrollGesture", {
-        x,
-        y,
-        yDistance: -150,
-        gestureSourceType: "touch",
-        preventFling: true,
-      });
+      await finger("touchStart", y);
+      for (let up = 10; up <= 150; up += 10) {
+        await finger("touchMove", y - up);
+        await page.waitForTimeout(16);
+      }
+      await finger("touchEnd");
       await expect(back(frame)).toBeVisible();
       expect((await back(frame).boundingBox())!.height).toBeGreaterThanOrEqual(
         44,

@@ -79,6 +79,7 @@ export function sheet({
     }
 
     #following = true;
+    #handled = -Infinity; // when the musician last scrolled the music
     /**
      * Whether the view keeps up with the music (where the score scrolls in its own box). False leaves it where
      * the musician put it while the notes go on lighting; true brings the bar playing back to the top. Playing
@@ -93,6 +94,7 @@ export function sheet({
       if (on && this.playing) this.showBar(Number(this.dataset.bar), true);
     }
     #follows(on: boolean) {
+      if (on) this.#handled = -Infinity;
       if (on === this.#following) return;
       this.#following = on;
       this.#back.hidden = on;
@@ -107,17 +109,20 @@ export function sheet({
       box.tabIndex = 0;
       box.setAttribute("role", "region");
       box.setAttribute("aria-label", "The music");
-      const moved = (by: number) => {
-        const room = box.scrollHeight - box.clientHeight;
-        const can = by < 0 ? box.scrollTop > 0 : box.scrollTop < room - 1;
-        if (room > 1 && can && this.playing) this.following = false;
-      };
+      // A wheel, a finger or a key counts once the music has moved, which its scroll event says: a busy browser
+      // may have scrolled before it tells of the wheel, and the button, shown any sooner, could come up under
+      // the finger before the browser has chosen what to scroll.
+      const handled = () => (this.#handled = performance.now());
+      box.addEventListener("scroll", () => {
+        if (this.playing && performance.now() - this.#handled < 300)
+          this.following = false;
+      });
       box.addEventListener(
         "wheel",
         (event) => {
           if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY))
             return;
-          if (event.deltaY) moved(event.deltaY);
+          if (event.deltaY) handled();
         },
         { passive: true },
       );
@@ -138,7 +143,7 @@ export function sheet({
           if (!from || touches.length !== 1) return;
           const by = from.y - touches[0]!.clientY;
           const across = Math.abs(from.x - touches[0]!.clientX);
-          if (Math.abs(by) > 8 && Math.abs(by) > across) moved(by);
+          if (Math.abs(by) > 8 && Math.abs(by) > across) handled();
         },
         { passive: true },
       );
@@ -146,11 +151,20 @@ export function sheet({
       box.addEventListener("pointerdown", (event) => {
         const x = event.clientX - box.getBoundingClientRect().left;
         if (event.target === box && x > box.clientLeft + box.clientWidth)
-          moved(box.scrollTop > 0 ? -1 : 1);
+          this.following = !this.playing;
       });
       box.addEventListener("keydown", (event) => {
-        if (["ArrowUp", "PageUp", "Home"].includes(event.key)) moved(-1);
-        else if (["ArrowDown", "PageDown", "End"].includes(event.key)) moved(1);
+        if (
+          [
+            "ArrowUp",
+            "ArrowDown",
+            "PageUp",
+            "PageDown",
+            "Home",
+            "End",
+          ].includes(event.key)
+        )
+          handled();
       });
     }
 

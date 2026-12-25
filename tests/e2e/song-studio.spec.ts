@@ -931,11 +931,22 @@ test.describe("on a phone", () => {
       ).toBeVisible();
     await expect(frame.getByLabel("Speed")).toBeVisible();
     await expect(frame.getByLabel("Loop")).toBeVisible();
+  });
+});
 
-    // Reading ahead (docs/plans/aria-sheet-music.md, A05): scrolled by hand while the song plays, the chords
-    // stay there, the bar playing still marked, until Back to playing.
-    await expect(frame.locator("#status")).toContainText("Written down", {
-      timeout: 200_000,
+test.describe("reading ahead on a phone", () => {
+  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true });
+  // docs/plans/aria-sheet-music.md, A05.
+  test("chords scrolled by hand while the song plays stay there, the bar playing still marked, until Back to playing", async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    await page.goto("/templates/song-studio");
+    const frame = toolFrame(page);
+    await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+    await page.getByTestId("media-panel-file").setInputFiles(song());
+    await expect(frame.locator("#grid .bar").first()).toBeVisible({
+      timeout: 120_000,
     });
     await frame.getByRole("button", { name: "Chords" }).press("Enter");
     const pane = frame.locator("#pane");
@@ -953,6 +964,7 @@ test.describe("on a phone", () => {
     await expect(back).toBeHidden(); // nothing plays yet
     await frame.locator("#grid .bar").first().press("Enter");
     await frame.locator("#play button").press("Enter");
+    await expect(frame.locator("#time-now")).not.toHaveText("0:00", { timeout: 30_000 });
     await expect.poll(marked).toBeGreaterThanOrEqual(0);
     await expect(back).toBeHidden(); // a press on a chord is no scroll
     const height = await frame
@@ -992,10 +1004,24 @@ test.describe("on a phone", () => {
     const later = seconds(await frame.locator("#time-now").textContent());
     expect(later - seconds(time)).toBeGreaterThanOrEqual(0);
     expect(later - seconds(time)).toBeLessThan(4);
-    // A stop ends it.
-    await pane.hover();
-    await page.mouse.wheel(0, (await top()) > 20 ? -2000 : 2000);
+    // With a finger too, from where the button comes up: the chords move, not the page. A stop ends it.
+    await page.waitForTimeout(400);
+    const from = await top();
+    const box = (await pane.boundingBox())!;
+    const x = box.x + box.width / 2;
+    const foot = box.y + box.height - 24;
+    const [start, way] = from > 20 ? [foot - 120, 1] : [foot, -1];
+    const touch = await page.context().newCDPSession(page);
+    const finger = (type: "touchStart" | "touchMove" | "touchEnd", y?: number) =>
+      touch.send("Input.dispatchTouchEvent", { type, touchPoints: y === undefined ? [] : [{ x, y }] });
+    await finger("touchStart", start);
+    for (let by = 10; by <= 100; by += 10) {
+      await finger("touchMove", start + way * by);
+      await page.waitForTimeout(16);
+    }
+    await finger("touchEnd");
     await expect(back).toBeVisible();
+    expect(await top()).not.toBe(from);
     await frame.locator("#play button").press("Enter");
     await expect(back).toBeHidden();
   });

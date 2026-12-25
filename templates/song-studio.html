@@ -1688,6 +1688,7 @@
   let loopFrom = -1; // the bars this tool loops: from, up to and not including loopTo
   let loopTo = -1;
   let loopSetAt = 0;
+  let handled = -Infinity; // when the musician last scrolled the chord chart
   let ahead = false; // the musician moved the chord chart by hand while the song plays: it stays there
   let playerShown = false;
   let saved = { songs: {} }; // lab.load's: how this musician likes the page, and each song's fixes
@@ -3082,23 +3083,24 @@
   // Reading ahead: once the musician scrolls the chord chart while the song plays, it stays where they put it
   // (the bar playing is still marked) until Back to playing, a jump in the song, or a stop.
   function readAhead(on) {
+    if (!on) handled = -Infinity;
     ahead = on;
     $("resume").hidden = !on;
   }
-  /** The musician scrolling the page by `by`: not a tap on a chord, a pinch, or the page following the song. */
-  function scrolled(by) {
-    const pane = $("pane");
-    const room = pane.scrollHeight - pane.clientHeight;
-    const can = by < 0 ? pane.scrollTop > 0 : pane.scrollTop < room - 1;
-    if (state.playing && !screen && view === "chords" && room > 1 && can)
-      readAhead(true);
-  }
+  // A wheel, a finger or a key counts once the page has moved, which its scroll event says: a busy browser may
+  // have scrolled before it tells of the wheel, and the button, shown any sooner, could come up under the finger
+  // before the browser has chosen what to scroll.
+  const scrolled = () => (handled = performance.now());
+  const canReadAhead = () => state.playing && !screen && view === "chords";
+  $("pane").addEventListener("scroll", () => {
+    if (performance.now() - handled < 300 && canReadAhead()) readAhead(true);
+  });
   let finger = null; // where one finger went down on the page
   $("pane").addEventListener(
     "wheel",
     (event) => {
       if (!event.ctrlKey && Math.abs(event.deltaY) > Math.abs(event.deltaX))
-        scrolled(event.deltaY);
+        scrolled();
     },
     { passive: true },
   );
@@ -3117,7 +3119,7 @@
       if (!finger || touches.length !== 1) return;
       const by = finger.clientY - touches[0].clientY;
       const across = Math.abs(finger.clientX - touches[0].clientX);
-      if (Math.abs(by) > 8 && Math.abs(by) > across) scrolled(by);
+      if (Math.abs(by) > 8 && Math.abs(by) > across) scrolled();
     },
     { passive: true },
   );
@@ -3126,12 +3128,16 @@
     const pane = $("pane");
     const x = event.clientX - pane.getBoundingClientRect().left;
     if (event.target === pane && x > pane.clientLeft + pane.clientWidth)
-      scrolled(pane.scrollTop > 0 ? -1 : 1);
+      readAhead(canReadAhead() && pane.scrollHeight > pane.clientHeight + 1);
   });
   $("pane").addEventListener("keydown", (event) => {
     if (event.target.matches("input, select, textarea")) return;
-    if (["ArrowUp", "PageUp", "Home"].includes(event.key)) scrolled(-1);
-    if (["ArrowDown", "PageDown", "End"].includes(event.key)) scrolled(1);
+    if (
+      ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"].includes(
+        event.key,
+      )
+    )
+      scrolled();
   });
   $("resume").addEventListener("click", () => {
     readAhead(false);
