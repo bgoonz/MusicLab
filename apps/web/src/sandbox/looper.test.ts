@@ -1843,6 +1843,30 @@ describe("the app's looper", () => {
     await expect(record()).rejects.toThrow(/was refused a moment ago/);
   });
 
+  it("puts a stopped loop back as it was when an overdub's microphone won't open", async () => {
+    const { host, env, advance, gains, sources } = setup({
+      signal: () => 0.6,
+    });
+    await host.handle(
+      { action: "record", bars: 1, bpm: 120, beatsPerBar: 4, playAfter: false },
+      true,
+    );
+    advance(2_600);
+    expect(host.state.status).toBe("stopped");
+    env.openMic = async () => {
+      throw Object.assign(new Error("Requested device not found"), {
+        name: "NotFoundError",
+      });
+    };
+    await expect(
+      host.handle({ action: "record", passes: 1, louder: 2 }, true),
+    ).rejects.toThrow(/No microphone was found/);
+    // Not left playing, nor at the overdub's raised level.
+    expect(host.state.status).toBe("stopped");
+    expect(playing(sources)).toHaveLength(0);
+    expect(gains[0]!.schedule.at(-1)!.value).toBe(1);
+  });
+
   it("adds an audio file as the loop, then a shorter file as another layer", async () => {
     const { host, chosen, sources } = setup();
     await expect(host.handle({ action: "file" }, false)).rejects.toThrow(

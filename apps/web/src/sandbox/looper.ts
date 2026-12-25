@@ -890,7 +890,14 @@ export class LooperHost {
         }
       }
     } catch (error) {
-      this.#recording = null;
+      // Undone while the input was opening (and perhaps recording again): nothing left to put back.
+      if (this.#recording === recording) {
+        this.#recording = null;
+        this.#loud();
+        this.#lower();
+        // The loop as it was: stopped, if this overdub started it.
+        if (recording.startedLoop) this.#stopPlaying();
+      }
       if (this.#source === "midi") {
         this.#emit();
         throw error instanceof Error
