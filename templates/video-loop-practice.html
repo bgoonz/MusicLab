@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "video-loop-practice",
-    "version": 11,
+    "version": 12,
     "sdkVersion": "0",
     "title": "Loop a Passage",
     "description": "Play it, get the chords: record yourself or open a song and get a chord chart with the key and tempo. Or loop a passage of a YouTube, TikTok or Facebook video or your own recording, count clean reps, speed up each pass and mark the phrases.",
@@ -1835,9 +1835,7 @@
         passesSeen = next.passes;
         if (next.trainer) {
           // The pass that just finished was played at the speed before this step.
-          const played = Math.round(
-            Math.max(next.trainer.from, next.rate - next.trainer.step) * 100,
-          );
+          const played = Math.round(before.rate * 100);
           best = Math.max(best, played);
           entry().best = best;
           if (next.rate >= next.trainer.to)
