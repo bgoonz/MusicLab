@@ -119,9 +119,10 @@ is a useful example of showing the estimate before starting.
   outlines the music, says “Tap the bar you want to start from.” and becomes Cancel; one tap chooses the bar.
   It isn't called “Start here” because before the tap nothing says where “here” is.
 - **A08.** **Play once** takes the same place while Loop bars is on, so nothing changes height.
-- **A09.** `<lab-sheet look-ahead>` (`.following`): the same Back to playing button, over the music.
+- **A09.** `<lab-sheet look-ahead>` (`.following`): the same Back to playing button, over the music. A wheel, finger
+  or key counts once the music has scrolled, never before.
 - **A12.** A 2:1 sixteenth direction swings each pair of sixteenths; triplets, bar lines and loops are unmoved.
-- **Tests:** `tests/e2e/score-player-practice.spec.ts`, the phone test in `song-studio.spec.ts` and
+- **Tests:** `tests/e2e/score-player-practice.spec.ts`, "reading ahead on a phone" in `song-studio.spec.ts` and
   `sheet-timing.test.ts`.
 
 <a id="phase-3"></a>

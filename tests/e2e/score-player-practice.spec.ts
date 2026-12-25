@@ -67,7 +67,7 @@ const realm = (page: Page) =>
 /** Open the tool on a file, recording what it plays and where the cursor goes. */
 async function open(page: Page, file: string | { name: string; xml: string }) {
   await page.goto("/templates/score-player/edit");
-  await expect(status(page)).toHaveText("running", { timeout: 20_000 });
+  await expect(status(page)).toHaveText("running", { timeout: 40_000 });
   const frame = toolFrame(page);
   await expect(frame.locator("#open")).toBeVisible({ timeout: 20_000 });
   await listen(page);
@@ -150,6 +150,22 @@ const toolHeight = (page: Page) =>
   page
     .locator('iframe[data-testid="tool-iframe"]')
     .evaluate((iframe) => iframe.getBoundingClientRect().height);
+
+/** The tool's height once it has stopped changing: the line that says it is drawing goes as a score opens. */
+async function settledHeight(page: Page) {
+  let last = -1;
+  await expect
+    .poll(
+      async () => {
+        const before = last;
+        last = await toolHeight(page);
+        return last === before;
+      },
+      { intervals: [500] },
+    )
+    .toBe(true);
+  return last;
+}
 
 test.describe("more instruments than fit (A01)", () => {
   test.use({ viewport: { width: 360, height: 659 }, hasTouch: true });
@@ -339,7 +355,7 @@ test("Pick start bar: the next tap on the music starts there, a joined rest too,
   const pick = frame.locator("#pick");
   const hint = frame.locator("#hint");
   const now = frame.locator("#now");
-  const height = await toolHeight(page);
+  const height = await settledHeight(page);
   await pick.press("Enter");
   await expect(pick).toHaveText("Cancel");
   await expect(hint).toHaveText("Tap the bar you want to start from.");
@@ -396,7 +412,7 @@ test("Play once plays the chosen bars one time and goes back to the first; Play 
   await settings(frame);
   await frame.getByLabel("Count-in").selectOption("0");
   await frame.locator("#rate").selectOption("200");
-  const height = await toolHeight(page);
+  const height = await settledHeight(page);
   await frame.getByRole("button", { name: "Loop bars" }).press("Enter");
   await frame.locator("#from").fill("8");
   await frame.locator("#from").press("Enter");
@@ -465,7 +481,7 @@ test.describe("looking ahead (A09)", () => {
     await expect(back(frame)).toBeHidden();
     await play(frame).press("Enter");
     await expect.poll(() => scrollTop(frame)).toBeLessThan(60);
-    const height = await toolHeight(page);
+    const height = await settledHeight(page);
     await view(frame).hover();
     await page.mouse.wheel(0, 900);
     await expect(back(frame)).toBeVisible();
@@ -585,6 +601,8 @@ test.describe("looking ahead (A09)", () => {
         await finger("touchMove", y - up);
         await page.waitForTimeout(16);
       }
+      // Still when it lifts: a tap that stops a flick isn't a press.
+      await page.waitForTimeout(200);
       await finger("touchEnd");
       await expect(back(frame)).toBeVisible();
       expect((await back(frame).boundingBox())!.height).toBeGreaterThanOrEqual(

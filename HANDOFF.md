@@ -129,11 +129,25 @@ Branch `claude/sheet-music-cca09f`, **not landed and nothing live**: every appro
   `bpmAt` and `bpm` on `move`. The template still works with the reader that is live now.
 - **Song Studio** (template 6): the chord chart waits where you scrolled it until Back to playing (A05).
 
-**Checks:** see the note under the plan's "Built". WebKit isn't on the Windows PC, so the Safari specs
-(`score-player-cursor.spec.ts`) have to run when it lands.
+- **Older bugs fixed too** (found by the bug hunt, one commit and one test each): Loop weakest bars waited for both
+  hands when only one was being played; the click after a pickup bar ran on into bar 1; a file that can't be drawn
+  left the score before it half alive.
 
-**Next step:** with Bryan's OK, `npm run land -- sandbox,app,worker "Score Player and Song Studio: nine sheet music
-improvements"` (the Worker only for the builder's copy of REFERENCE.md). Then the next wave: A17 first, by itself.
+**Checks (Windows PC, one worker):** typecheck, lint and translations clean. Unit tests of the packages, templates
+and sandbox pass; five in `scripts/release-select.test.ts` and the Worker's "bundles every Markdown file" fail there
+only for `\` in paths (the bug hunt's `c9100886` fixes the five). Browser, Chromium: the last whole run of the
+Score Player, stave and stop specs passed 38 of 42; the other four were timing on that PC (three waits fixed in the
+test, Rhythm Reading's Stop untouched) and then passed three times each. Song Studio: three separated-song tests ran out of their 200 seconds on that PC
+(`song-studio.spec.ts` "MuScriptor and a separated song", "a separated song plays one part", "the page as chosen"),
+and "MuScriptor on this computer: asked" fails there on the old code too. **Not run:** Safari (WebKit isn't on that
+PC, so `score-player-cursor.spec.ts`), a real phone, and nobody has listened.
+
+**Seen, not changed:** on a touch screen Song Studio is 604 px tall against its test's 600 (the old code too); a
+count-in before a pickup counts whole bars, then the pickup.
+
+**Next step:** with Bryan's OK, from a Mac (`land` needs `lockf`; the branch is only on the Windows PC, not pushed):
+`npm run land -- sandbox,worker,app "Score Player and Song Studio: nine sheet music improvements"`. The Worker is
+only for the AI builder's copy of REFERENCE.md. Then the next wave: A17 first, by itself.
 
 ### 21 December 2026 — Band sound: ten orchestral instruments from VSCO 2 CE with soft and loud layers (Claude Opus, side session)
 
