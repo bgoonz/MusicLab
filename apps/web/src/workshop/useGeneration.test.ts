@@ -226,6 +226,24 @@ it("a Continue that fails keeps the paused build, its draft included", async () 
   expect(loadPausedBuild("u1", "/new")).toBeNull();
 });
 
+it("replacing the build that was in the way of a Continue still carries on from the draft", async () => {
+  savePausedBuild("u1", ranShort);
+  const { generation, generator } = setup();
+  generation.continuePaused();
+  calls[0]!.reject(
+    new ServerError("You already have one running.", undefined, true),
+  );
+  await flush();
+  // Replace is offered (the paused build's bar has no Replace), and nothing is lost by a reload.
+  expect(state()).toMatchObject({ replaceable: true });
+  expect(state()).not.toHaveProperty("paused");
+  expect(loadPausedBuild("u1", "/new")).toEqual(ranShort);
+  generation.replaceRunning();
+  expect(generator.generate.mock.calls[1]![0]).toMatchObject({
+    resume: "run-1",
+  });
+});
+
 it("a Continue the musician cancels isn't offered again", async () => {
   savePausedBuild("u1", ranShort);
   const { generation } = setup();
