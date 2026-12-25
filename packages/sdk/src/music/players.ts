@@ -1,5 +1,10 @@
 import { walkingBass } from "../bass";
-import { chordParts, nearestInBass, type BassNote } from "./bass-lines";
+import {
+  answerBelow,
+  chordParts,
+  nearestInBass,
+  type BassNote,
+} from "./bass-lines";
 import type { DrumHit } from "./drummer";
 import type { BassStyle } from "./feel";
 
@@ -388,10 +393,7 @@ export function walkingLine(
 
   if (options.twoFeel && beats >= 4) {
     const root = line[0]!;
-    const chord = chordParts(symbol);
-    const fifth = chord?.semis.has(6) && !chord.semis.has(7) ? 6 : 7;
-    const other =
-      root - (12 - fifth) >= LOW ? root - (12 - fifth) : root + fifth;
+    const other = answerBelow(symbol, root);
     const changes = Boolean(nextSymbol) && nextSymbol !== symbol;
     const notes: BassNote[] = [
       { beat: 0, midi: root, duration: 1.85, velocity: 0.78 },

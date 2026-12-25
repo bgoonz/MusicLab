@@ -44,6 +44,33 @@ describe("lab.music voicings", () => {
     expect(voicingDegrees("G13b9", "rootless")).toContain(9);
   });
 
+  it("keeps sus, augmented and power chords what they are", () => {
+    const set = (symbol: string, style: "rootless" | "quartal") =>
+      new Set(voicingDegrees(symbol, style).map((s) => s % 12));
+    expect(set("G7sus4", "rootless")).toEqual(new Set([5, 7, 10, 2]));
+    expect(set("Csus4", "rootless")).toEqual(new Set([5, 7, 0, 2]));
+    expect(set("Csus2", "rootless")).toEqual(new Set([2, 7, 0]));
+    expect(set("Caug", "rootless")).toEqual(new Set([4, 8, 0, 2]));
+    expect(set("C5", "rootless")).toEqual(new Set([0, 7]));
+    for (const style of ["rootless", "quartal"] as const) {
+      // No third in a sus or power chord, no natural fifth in an augmented one.
+      for (const symbol of ["G7sus4", "Csus4", "Csus2", "C5"])
+        for (const third of [3, 4])
+          expect(set(symbol, style)).not.toContain(third);
+      expect(set("Caug", style)).not.toContain(7);
+      for (const symbol of ["G7sus4", "Csus4", "Csus2", "Caug", "C5"])
+        expect(voiceFor(symbol, { style }).length).toBeGreaterThan(2);
+    }
+  });
+
+  it("answers a two-beat bass with a note of the chord", () => {
+    const second = (symbol: string) =>
+      pcs([bassLine("two-beat", symbol, symbol)[1]!.midi])[0];
+    expect(second("C")).toBe("G");
+    expect(second("Bm7b5")).toBe("F");
+    expect(second("A7/C#")).toBe("A");
+  });
+
   it("moves a ii–V–I by small steps (voice leading)", () => {
     const [dm, g, c] = voiceProgression(["Dm7", "G7", "Cmaj7"], {
       style: "rootless",
@@ -298,6 +325,35 @@ describe("lab.music arrange", () => {
       humanize: 0,
     });
     expect(result.events.map((e) => e.beat)).toEqual([0, 1, 2, 3]);
+  });
+
+  it("changes chord where the chart does, and rests through N.C.", () => {
+    const comp = (second: string) =>
+      arrangeBar({
+        bar: 0,
+        beats: 4,
+        segments: [
+          { symbol: "C", beat: 0, beats: 2 },
+          { symbol: second, beat: 2, beats: 2 },
+        ],
+        next: "C",
+        feel: { ...FEELS.pop!, varyComping: false },
+        groove: null,
+        comping: COMPING.sustain!,
+        bass: "roots",
+        humanize: 0,
+      }).events;
+    const chords = comp("G").filter((e) => e.role === "comp");
+    expect(chords.map((e) => [e.chord, e.beat])).toEqual([
+      ["C", 0],
+      ["G", 2],
+    ]);
+    // The held C stops where G arrives.
+    expect(chords[0]!.duration).toBeLessThanOrEqual(2);
+    const rest = comp("");
+    expect(rest.length).toBeGreaterThan(0);
+    for (const event of rest)
+      expect(event.beat + event.duration).toBeLessThanOrEqual(2);
   });
 });
 

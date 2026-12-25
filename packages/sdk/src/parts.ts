@@ -23,6 +23,7 @@ import {
   type ArrangedEvent,
   type ArrangeState,
 } from "./music/arrange";
+import { answerBelow } from "./music/bass-lines";
 import { feelFor, type BassStyle, type Feel } from "./music/feel";
 import type { RecordedGroove } from "./music/recorded";
 import { compNameFor, type RecordedComp } from "./music/recorded-comp";
@@ -704,22 +705,25 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
             Math.floor(Math.max(0, bar) / options.barsPerChord) %
               options.chords.length
           ]!;
-    /** The chord segments of a bar, scaled to the bar's beats (a meter change can shorten a chart bar). */
+    /** The beats a chart bar is written in: its own time signature's. */
+    const writtenBeats = (chart: Chart, bar: number) =>
+      chart.meterAt(barIndex(bar)).beats;
+    /** The chord segments of a bar, scaled to the bar's beats when the clock isn't in the bar's own meter. */
     const segments = (bar: number, beats: number) => {
       if (!options.chart) return [{ symbol: chordAt(bar), beat: 0, beats }];
-      const scale = beats / options.chart.beatsPerBar;
+      const scale = beats / writtenBeats(options.chart, bar);
       return options.chart.bars[barIndex(bar)]!.chords.map((c) => ({
         symbol: c.symbol,
         beat: c.beat * scale,
         beats: c.beats * scale,
       }));
     };
-    /** The chord at a beat of a bar with `beats` beats (charts are written in their own beats per bar). */
+    /** The chord at a beat of a bar with `beats` beats (chart bars are written in their own meter). */
     const chordAtBeat = (bar: number, beat: number, beats: number) =>
       options.chart
         ? options.chart.chordAt(
             Math.max(0, bar),
-            (beat * options.chart.beatsPerBar) / beats,
+            (beat * writtenBeats(options.chart, bar)) / beats,
           )
         : chordAt(bar, beat);
     const passBars = () =>
@@ -773,7 +777,8 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
         bar,
         beats,
         feel,
-        segments: segments(bar, beats).filter((s) => s.symbol),
+        // N.C. stays in, as a segment with no chord: the players rest through it.
+        segments: segments(bar, beats),
         next: chordAtBeat(bar + 1, 0, beats),
         swing:
           typeof clockSwing === "number" && clockSwing > 0
@@ -796,9 +801,7 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
           typeof settings.comping === "string" ? settings.comping : undefined,
         bass,
         bassPhrases: options.players !== "written" ? bassPhrases : undefined,
-        upcoming: [1, 2, 3].map((k) =>
-          segments(bar + k, beats).filter((s) => s.symbol),
-        ),
+        upcoming: [1, 2, 3].map((k) => segments(bar + k, beats)),
         crash: Boolean(
           options.crash && groove && (bar % passBars() === 0 || sectionStart),
         ),
@@ -1049,11 +1052,13 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
         if (comping) {
           for (const segment of segments(bar, beats)) {
             if (!segment.symbol) continue;
+            const own = comping.slice(
+              segment.beat,
+              Math.min(beats, segment.beat + segment.beats),
+            );
             named.chords.play(
-              comping.slice(
-                segment.beat,
-                Math.min(beats, segment.beat + segment.beats),
-              ),
+              // A rhythm with nothing under this chord (one held for the bar) starts again for it.
+              own.events.length ? own : comping.slice(0, segment.beats),
               time + segment.beat * perBeat,
               bpm,
               { chord: segment.symbol, instrument: settings.instrument },
@@ -1105,9 +1110,7 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
         // "two-beat" answers the root with the fifth below (above when that's too low).
         const note =
           settings.bass === "two-beat" && beat !== 0
-            ? rootMidi - 5 >= 28
-              ? rootMidi - 5
-              : rootMidi + 7
+            ? answerBelow(symbol, rootMidi, 28)
             : rootMidi;
         named.bass.note(note, "4n", time, {
           instrument: settings.bassInstrument,
