@@ -237,6 +237,14 @@ interface Recording {
   first: boolean;
   /** An overdub pressed while the loop was stopped: it started the loop (at its own start). */
   startedLoop?: boolean;
+  /** The length of the undone loop this first layer replaces, for redo if nothing is recorded after all. */
+  undone?: {
+    frames: number;
+    bars: number | null;
+    bpm: number | null;
+    beatsPerBar: number | null;
+    numbered: number;
+  };
   /** Heard-aligned frames: the first frame recorded, and the end (exclusive; null until "finish" for a free loop). */
   startFrame: number;
   endFrame: number | null;
@@ -714,7 +722,7 @@ export class LooperHost {
       throw new Error(
         `A loop holds ${LOOPER_LIMITS.maxLayers} layers. Undo or delete one first.`,
       );
-    if (this.#frames && (this.#speed !== 1 || this.#reverse))
+    if (this.#layers.length && (this.#speed !== 1 || this.#reverse))
       throw new Error("Overdub at normal speed, forwards.");
     const now = env.now();
     if (now - (this.#starts.at(-1) ?? -Infinity) < START_GAP_MS)
@@ -733,9 +741,19 @@ export class LooperHost {
       throw new Error(
         `Recording must begin within ${LOOPER_LIMITS.maxLeadMs / 1000} seconds.`,
       );
-    const first = this.#frames === 0;
+    const first = !this.#layers.length;
     if (first && options.bars != null && !options.bpm)
       throw new Error("A loop set in bars needs its tempo.");
+    const seconds =
+      first && options.bars != null
+        ? barsToSeconds(options.bars, options.bpm!, options.beatsPerBar ?? 4)
+        : null;
+    if (seconds !== null && seconds > LOOPER_LIMITS.maxSeconds)
+      throw new Error(
+        `A loop is at most ${LOOPER_LIMITS.maxSeconds} seconds: use fewer bars or a faster tempo.`,
+      );
+    if (seconds !== null && seconds < LOOPER_LIMITS.minSeconds)
+      throw new Error("That loop is too short.");
     if (options.startOn === "sound" && !first)
       throw new Error(
         "Only the first layer can wait for you to play; overdubs line up with the loop.",
@@ -747,6 +765,17 @@ export class LooperHost {
 
     const ctx = await this.#context();
     const rate = ctx.sampleRate;
+    const undone =
+      first && this.#redo.length
+        ? {
+            frames: this.#frames,
+            bars: this.#bars,
+            bpm: this.#bpm,
+            beatsPerBar: this.#beatsPerBar,
+            numbered: this.#numbered,
+          }
+        : undefined;
+    if (first) this.#reset();
     const layer = this.#newLayer(first ? 0 : this.#frames);
     const startTime = Math.max(
       ctx.currentTime + LEAD,
@@ -756,6 +785,7 @@ export class LooperHost {
     const recording: Recording = {
       layer,
       first,
+      undone,
       startFrame,
       endFrame: null,
       anchorFrame: startFrame,
@@ -789,18 +819,7 @@ export class LooperHost {
     if (first) {
       this.#stopSources(ctx.currentTime);
       this.#play = null;
-      if (options.bars != null) {
-        const seconds = barsToSeconds(
-          options.bars,
-          options.bpm!,
-          options.beatsPerBar ?? 4,
-        );
-        if (seconds > LOOPER_LIMITS.maxSeconds)
-          throw new Error(
-            `A loop is at most ${LOOPER_LIMITS.maxSeconds} seconds: use fewer bars or a faster tempo.`,
-          );
-        if (seconds < LOOPER_LIMITS.minSeconds)
-          throw new Error("That loop is too short.");
+      if (options.bars != null && seconds !== null) {
         recording.bars = options.bars;
         layer.data = new Float32Array(Math.round(seconds * rate));
         recording.endFrame = startFrame + layer.data.length;
@@ -897,6 +916,7 @@ export class LooperHost {
         this.#lower();
         // The loop as it was: stopped, if this overdub started it.
         if (recording.startedLoop) this.#stopPlaying();
+        this.#lengthBefore(recording);
       }
       if (this.#source === "midi") {
         this.#emit();
@@ -1088,7 +1108,7 @@ export class LooperHost {
       throw new Error(
         `A loop holds ${LOOPER_LIMITS.maxLayers} layers. Undo or delete one first.`,
       );
-    if (this.#frames && (this.#speed !== 1 || this.#reverse))
+    if (this.#layers.length && (this.#speed !== 1 || this.#reverse))
       throw new Error("Add a file at normal speed, forwards.");
     const picked = await this.#o.env.pickFile();
     if (!picked) return null;
@@ -1114,6 +1134,8 @@ export class LooperHost {
     const trimmed =
       picked.samples.length / picked.sampleRate >
       LOOPER_LIMITS.maxSeconds + 0.05;
+    // With every layer undone, the file sets a new loop's length.
+    if (!this.#layers.length) this.#reset();
     const data = this.#frames ? fitToLoop(samples, this.#frames) : samples;
     const layer = this.#newLayer(0);
     layer.data = data;
@@ -1674,8 +1696,17 @@ export class LooperHost {
       ctx !== null && ctx.currentTime < recording.startFrame / ctx.sampleRate;
     if (!this.#layers.length || (recording.startedLoop && before))
       this.#stopPlaying();
-    if (!this.#layers.length && !this.#redo.length) this.#reset();
+    this.#lengthBefore(recording);
     this.#emit({ stopped: reason });
+  }
+
+  /** A first layer that came to nothing leaves no length, or the undone loop's (its layers can come back). */
+  #lengthBefore({ undone }: Recording) {
+    if (this.#layers.length) return;
+    this.#reset();
+    if (!undone) return;
+    this.#setLength(undone.frames, undone.bars, undone.bpm, undone.beatsPerBar);
+    this.#numbered = undone.numbered;
   }
 
   // ---------- playing ----------

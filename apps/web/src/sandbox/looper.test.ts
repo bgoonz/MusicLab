@@ -1843,6 +1843,62 @@ describe("the app's looper", () => {
     await expect(record()).rejects.toThrow(/was refused a moment ago/);
   });
 
+  it("starts a new loop once every layer is undone or cleared, at its own length", async () => {
+    const { host, advance, chosen } = setup();
+    await host.handle({ action: "record", bars: 1, bpm: 120 }, true);
+    advance(2_600);
+    expect(host.state.length).toBe(2);
+    host.undo();
+    expect(host.state).toMatchObject({ status: "empty", redo: 1 });
+    await host.handle({ action: "record", bars: 1, bpm: 240 }, true);
+    advance(1_600);
+    expect(host.state).toMatchObject({
+      status: "playing",
+      length: 1,
+      bpm: 240,
+      redo: 0,
+      layers: [{ number: 1 }],
+    });
+    // Clear loop, then waiting for the first note (which an overdub can't).
+    host.clearKeeping();
+    await host.handle({ action: "record", startOn: "sound" }, true);
+    host.undo();
+    // A file sets the length too.
+    const tone = new Float32Array(RATE * 3).fill(0.4);
+    chosen.file = { samples: tone, sampleRate: RATE };
+    await host.handle({ action: "file" }, true);
+    expect(host.state).toMatchObject({ length: 3, layers: [{ number: 1 }] });
+  });
+
+  it("can still bring an undone layer back, at its length, when the recording after it came to nothing", async () => {
+    const { host, env, advance } = setup();
+    await host.handle({ action: "record", bars: 1, bpm: 120 }, true);
+    advance(2_600);
+    const [layer] = host.state.layers;
+    host.undo();
+    await host.handle({ action: "record", bars: 1, bpm: 240 }, true);
+    host.undo();
+    expect(host.state).toMatchObject({ status: "empty", redo: 1 });
+    advance(300);
+    const { openMic } = env;
+    env.openMic = async () => {
+      throw Object.assign(new Error("Requested device not found"), {
+        name: "NotFoundError",
+      });
+    };
+    await expect(
+      host.handle({ action: "record", bars: 1, bpm: 240 }, true),
+    ).rejects.toThrow(/No microphone was found/);
+    env.openMic = openMic;
+    host.redo();
+    expect(host.state).toMatchObject({
+      status: "playing",
+      length: 2,
+      bpm: 120,
+      layers: [{ id: layer!.id }],
+    });
+  });
+
   it("puts a stopped loop back as it was when an overdub's microphone won't open", async () => {
     const { host, env, advance, gains, sources } = setup({
       signal: () => 0.6,
