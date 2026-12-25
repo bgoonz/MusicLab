@@ -14,7 +14,8 @@
 //    change to a shared foundation (FOUNDATIONS, code every page loads at startup, or code the sandbox can
 //    load, which every tool runs), a changed file no spec reaches, or --full. Every reason is printed.
 import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, normalize } from "node:path";
+// Repository paths have "/" on every system; Windows's own join would write "\" and match nothing.
+import { dirname, join, normalize } from "node:path/posix";
 import { specsFor } from "./e2e-changed.mjs";
 import { readResults } from "./checks.mjs";
 import { git } from "./shared-dir.mjs";
