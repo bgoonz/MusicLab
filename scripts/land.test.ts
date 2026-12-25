@@ -42,6 +42,16 @@ describe("partsFor", () => {
     expect(parts(["firestore.rules"])).toEqual(["rules"]);
   });
 
+  it("ships what the templates folder shares with the app and the builder to both", () => {
+    for (const file of [
+      "templates/feature-flags.ts",
+      "templates/catalog-status.ts",
+      "templates/README.md",
+    ])
+      expect(parts([file]), file).toEqual(["worker", "app"]);
+    expect(parts(["templates/templates.test.ts"])).toEqual([]);
+  });
+
   it("ships package code to whichever bundles hold it, and the builder's sources to the Worker", () => {
     expect(parts(["packages/sdk/src/clock.ts"])).toEqual(["sandbox"]);
     expect(parts(["packages/sdk/src/styles.ts"])).toEqual(["app"]);
