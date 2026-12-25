@@ -190,9 +190,29 @@
     align-items: center;
     gap: var(--lab-space-2);
     overflow-x: auto;
+    /* A switch reached with the keyboard stops clear of the fade. */
+    scroll-padding-inline-end: 3.5rem;
   }
   #parts .lab-chips {
+    flex: none;
     flex-wrap: nowrap;
+  }
+  /* More parts past the edge: the row fades out under an arrow. Taps go through it to the switch below. */
+  #parts.more::after {
+    content: "›";
+    content: "›" / "";
+    position: sticky;
+    inset-inline-end: 0;
+    flex: none;
+    display: grid;
+    place-items: center end;
+    align-self: stretch;
+    width: 3rem;
+    margin-inline-start: calc(-3rem - var(--lab-space-2));
+    font-size: var(--lab-text-3xl);
+    line-height: 1;
+    pointer-events: none;
+    background: linear-gradient(to right, transparent, var(--lab-bg) 65%);
   }
   #parts label {
     min-height: 44px;
@@ -801,6 +821,8 @@
         return label;
       }),
     );
+    $("parts").scrollLeft = 0;
+    moreParts();
     $("showField").hidden = staves.length < 2;
     $("show").replaceChildren(
       new Option("All staves", ""),
@@ -809,6 +831,17 @@
       ),
     );
   }
+
+  /** Show the fade and arrow at the end of the Hear row while there are parts past it. */
+  function moreParts() {
+    const row = $("parts");
+    row.classList.toggle(
+      "more",
+      row.scrollWidth - row.clientWidth - row.scrollLeft > 4,
+    );
+  }
+  $("parts").addEventListener("scroll", moreParts, { passive: true });
+  new ResizeObserver(moreParts).observe($("parts"));
 
   /** Everything the controls say, from the state above. */
   function render() {
