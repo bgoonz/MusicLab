@@ -191,6 +191,38 @@ describe("moveDeviceTools", () => {
     expect((await account.tools.current("drill"))?.tool.html).toContain("v1");
   });
 
+  it("resumes a move that stopped after a deleted tool reached the account's Recently deleted", async () => {
+    const device = store("guest-6");
+    const account = store("uid-6");
+    for (const body of ["v1", "v2"])
+      await device.tools.addVersion({
+        tool: tool("drill", "Drill", body),
+        label: body,
+        kind: "created",
+      });
+    const [first] = await device.tools.versions("drill");
+    await device.tools.setCurrent("drill", first!.id);
+    await device.tools.trash("drill", 4_000);
+    // The account's store (Firestore) refuses to change the version of a deleted tool.
+    const setCurrent = account.tools.setCurrent.bind(account.tools);
+    account.tools.setCurrent = async (id, versionId) => {
+      if (!(await account.tools.get(id))) throw new Error("Version not found.");
+      return setCurrent(id, versionId);
+    };
+    const remove = device.tools.remove.bind(device.tools);
+    device.tools.remove = async () => {
+      throw new Error("network");
+    };
+    await expect(moveDeviceTools(device, account)).rejects.toThrow("network");
+    device.tools.remove = remove;
+    expect(await moveDeviceTools(device, account)).toBe(1);
+    expect(await device.tools.listDeleted()).toEqual([]);
+    const [moved] = await account.tools.listDeleted();
+    const versions = await account.tools.versions("drill");
+    expect(versions).toHaveLength(2);
+    expect(moved?.currentVersionId).toBe(versions[0]!.id);
+  });
+
   it("recognizes a copy under the same id from an earlier attempt", async () => {
     const device = store("guest-4");
     const account = store("uid-4");

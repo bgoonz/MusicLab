@@ -79,7 +79,11 @@ export async function moveDeviceTools(
     // Keep showing the version the guest had selected.
     const moved = await to.tools.versions(id);
     const current = moved.find((v) => v.number === currentNumber);
-    if (current && current.number !== moved.length)
+    // An earlier attempt may have selected it already and then put the tool in Recently deleted, where
+    // its version can't be changed: asking again would fail every retry.
+    const shown = (await to.tools.get(id, { includeDeleted: true }))
+      ?.currentVersionId;
+    if (current && current.id !== shown)
       await to.tools.setCurrent(id, current.id);
     if (record.deletedAt !== undefined)
       await to.tools.trash(id, record.deletedAt);
