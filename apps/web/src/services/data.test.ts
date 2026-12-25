@@ -151,6 +151,20 @@ describe("export and import", () => {
     expect(await target.progress.load("drill")).toEqual({ best: 3 });
   });
 
+  it("brings a tool back showing the version it showed, not the newest", async () => {
+    const [first] = await source.tools.versions("drill");
+    await source.tools.setCurrent("drill", first!.id);
+    const data = parseExport(JSON.stringify(await exportAll(source)));
+    const target = stores("b");
+    await importAll(target, data);
+    expect((await target.tools.current("drill"))?.tool.html).toContain("v1");
+    expect(await target.tools.versions("drill")).toHaveLength(2);
+    // A copy under a new id too.
+    await importAll(target, data);
+    const copy = (await target.tools.list()).find((t) => t.id !== "drill")!;
+    expect((await target.tools.current(copy.id))?.tool.html).toContain("v1");
+  });
+
   it("exports lesson scores and brings them back with their lesson (bug hunt B)", async () => {
     const score = (owner: string) =>
       new IndexedDbRecords<ScoreRecord>(

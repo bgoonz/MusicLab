@@ -477,8 +477,11 @@ export async function importAll(
       (await stores.tools.get(record.id, { includeDeleted: true })) !== null;
     const id = taken ? newToolId(record.title) : record.id;
     if (taken) renamed.set(record.id, id);
+    // Saved versions get new ids: the newest is shown, unless the tool showed another one.
+    let newest: string | undefined;
+    let shown: string | undefined;
     for (const version of [...versions].sort((a, b) => a.number - b.number)) {
-      await stores.tools.addVersion({
+      const { version: saved } = await stores.tools.addVersion({
         tool: { ...version.tool, manifest: { ...version.tool.manifest, id } },
         label: version.label,
         kind: version.kind,
@@ -488,7 +491,10 @@ export async function importAll(
           ? { basedOnVersion: record.basedOnVersion }
           : {}),
       });
+      newest = saved.id;
+      if (version.id === record.currentVersionId) shown = saved.id;
     }
+    if (shown && shown !== newest) await stores.tools.setCurrent(id, shown);
     counts.tools += 1;
   }
 
