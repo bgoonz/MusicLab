@@ -451,7 +451,14 @@
   ></lab-keyboard>
   <p class="lab-muted" id="creditText"></p>
   <lab-settings-section>
-    <label><input type="checkbox" id="countIn" checked /> Count-in</label>
+    <label
+      ><span class="lab-label">Count-in</span>
+      <select id="countIn">
+        <option value="0">Off</option>
+        <option value="1" selected>1 bar</option>
+        <option value="2">2 bars</option>
+      </select></label
+    >
     <label><input type="checkbox" id="click" /> Click on every beat</label>
     <label
       ><input type="checkbox" id="ramp" /> A little faster each loop
@@ -924,7 +931,7 @@
     await sheet.play({
       ...range,
       rate,
-      countIn: $("countIn").checked ? 1 : 0,
+      countIn: Number($("countIn").value),
       click: $("click").checked,
       ramp: loop && $("ramp").checked ? 0.05 : 0,
     });
@@ -1263,7 +1270,7 @@
     if (open?.id) saved.last = open.id;
     else if (open?.sample) saved.samples[open.sample] = practice();
     saved.settings = {
-      countIn: $("countIn").checked,
+      countIn: Number($("countIn").value),
       click: $("click").checked,
       keyboard: $("keyboard").checked,
       size: $("size").value,
@@ -1296,12 +1303,13 @@
   lab.load().then(async (before) => {
     saved = { ...saved, ...before };
     const {
-      countIn = true,
+      countIn = 1,
       click = false,
       keyboard = false,
       size = "1",
     } = saved.settings ?? {};
-    $("countIn").checked = countIn;
+    // Until version 12 this was a switch: true is one bar, false is none.
+    $("countIn").value = Math.min(2, Number(countIn) || 0);
     $("click").checked = click;
     $("keyboard").checked = preset ? preset.keyboard === "on" : keyboard;
     keys.hidden = !$("keyboard").checked;
