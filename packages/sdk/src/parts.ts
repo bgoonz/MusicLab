@@ -15,6 +15,7 @@ import {
   type Sound,
   type SoundInternal,
 } from "./sound";
+import { onSoundRenew } from "./sound-renew";
 import { Chord, Note } from "tonal";
 import {
   arrangeBar,
@@ -60,6 +61,12 @@ export function stateAt<T>(
 
 export function createParts(sound: Sound, clock: Clock) {
   const parts = new Map<string, ReturnType<typeof makePart>>();
+  // A fresh audio context (after a phone call, say) counts time from 0 again, so every mute and solo
+  // made on the old one would lie in its future: each part starts it as it was last set.
+  const settle: (() => void)[] = [];
+  onSoundRenew(sound, () => () => {
+    for (const run of settle) run();
+  });
 
   /** When a change made now takes effect: the next downbeat while the clock runs, else now. */
   const changeTime = (now: boolean) =>
@@ -77,6 +84,7 @@ export function createParts(sound: Sound, clock: Clock) {
     ];
     let volume = Math.min(1, Math.max(0, options.volume ?? 1));
     const current = () => history[history.length - 1]!.state;
+    settle.push(() => (history = [{ at: -Infinity, state: current() }]));
     const set = (next: Partial<PartState>, now: boolean) => {
       const at = changeTime(now);
       // Keep the starting state and the last half minute (sounds are scheduled moments ahead);
