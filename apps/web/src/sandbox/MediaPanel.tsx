@@ -35,7 +35,7 @@ import { createPassGap } from "./pass-gap";
 import {
   RECORD_MAX_SECONDS,
   recordError,
-  startRecording,
+  recordingStarter,
   type Recording,
 } from "./media-recorder";
 import { MarkerList, MarkerTicks } from "./MarkerList";
@@ -392,7 +392,7 @@ export function MediaPanel({
   }, []);
   // A recording still running when the panel closes is thrown away, and the microphone let go.
   // One still waiting for the permission prompt is thrown away when the answer comes (record).
-  const starting = useRef(false);
+  const starter = useRef(recordingStarter());
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -416,14 +416,14 @@ export function MediaPanel({
 
   async function record() {
     // A second press while the browser asks for the microphone must not start a second recording.
-    if (recorder.current || starting.current) return;
-    starting.current = true;
+    if (recorder.current) return;
     setError("");
     setHint("");
     setNoLink(false);
     setLinkMode(null);
     try {
-      const started = await startRecording();
+      const started = await starter.current.begin();
+      if (!started) return;
       if (!mounted.current) {
         started.cancel();
         return;
@@ -434,8 +434,6 @@ export function MediaPanel({
     } catch (error) {
       recorder.current = null;
       setError(recordError(error));
-    } finally {
-      starting.current = false;
     }
   }
 
@@ -879,7 +877,11 @@ export function MediaPanel({
       applied.current = id;
       if (command.action === "stop-recording") {
         if (recorder.current) void stopRecording();
-        else if (linkMode) setLinkStop((n) => n + 1);
+        else {
+          // The browser may still be asking for the microphone.
+          starter.current.stop();
+          if (linkMode) setLinkStop((n) => n + 1);
+        }
         continue;
       }
       if (!el || !file) continue;
