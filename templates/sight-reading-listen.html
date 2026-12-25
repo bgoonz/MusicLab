@@ -1131,18 +1131,54 @@
     // Start, then Stop (or Done, in your own time) in the same spot: the SDK's shared play button.
     $("start").addEventListener("toggle", start);
 
+    /* pickup-clock:start */
+    /** How many beats of a bar shorter than its meter are played: a tune's pickup. 0 for a whole bar. */
+    function pickupBeats(length, meter) {
+      const beats = (length * meter.unit) / 4;
+      return beats < meter.beats - 1e-6 ? beats : 0;
+    }
+    /** Where the clock's nth beat (from 0) falls in the bars shown, when the first is a pickup. */
+    function musicBeat(n, beats, pickup) {
+      const after = n - Math.ceil(pickup - 1e-6);
+      return {
+        bar: Math.floor(after / beats) + (pickup ? 1 : 0),
+        accent: after % beats === 0,
+      };
+    }
+    /* pickup-clock:end */
+
     lab.clock.onBeat(
       ({ time, bar, beat, bpm, countingIn, ui }) => {
         if (!listening) return;
-        const accent = beat === 0;
         if (countingIn) {
+          const accent = beat === 0;
           // The clock plays the count-in's clicks; remember them, so their echo is learned.
           clicks.push({ time, accent, velocity: accent ? 1 : 0.6 });
           ui(() => ($("feedback").textContent = `Count-in: ${beat + 1}`));
           return;
         }
-        if (bar === 0 && beat === 0) {
-          firstBeat = time;
+        // The clock counts whole bars from the first note. A pickup's beats come before the first bar line.
+        const { beats, unit } = lab.clock.meter;
+        const next = passage.measures[from + 1];
+        const pickup =
+          next && from < to
+            ? pickupBeats(next.start - passage.measures[from].start, {
+                beats,
+                unit,
+              })
+            : 0;
+        const n = bar * beats + beat;
+        const { bar: shown, accent } = musicBeat(n, beats, pickup);
+        if (shown > to - from) {
+          // The music is over before the clock's last bar is.
+          ui(() => listening && lab.clock.stop());
+          return;
+        }
+        if (n === 0) {
+          // A pickup that isn't whole beats starts partway through one, so the clicks stay on the beat.
+          firstBeat =
+            time +
+            ((Math.ceil(pickup - 1e-6) - pickup) * (4 / unit) * 60) / bpm;
           playedBpm = bpm;
         }
         // The metronome keeps going the whole time you play (Settings turns it off).
@@ -1150,11 +1186,10 @@
           lab.sound.click(time, { accent });
           clicks.push({ time, accent, velocity: accent ? 1 : 0.6 });
         }
-        if (bar === to - from && beat === lab.clock.meter.beats - 1)
-          reachedEnd = true;
+        if (musicBeat(n + 1, beats, pickup).bar > to - from) reachedEnd = true;
         ui(
           () =>
-            ($("feedback").textContent = `Bar ${bar + 1} of ${to - from + 1}`),
+            ($("feedback").textContent = `Bar ${shown + 1} of ${to - from + 1}`),
         );
       },
       { duringCountIn: true },
