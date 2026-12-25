@@ -87,25 +87,30 @@ export function voicingDegrees(symbol: string, style: VoicingStyle): number[] {
       return [d.third, d.fifth ?? 7, d.sixth ? 9 : 12];
     }
     case "rootless": {
-      if (d.third === null)
-        return [5, 7, 10, 14].map((s, i) =>
-          i === 0 && d.tones.includes(2) && !d.tones.includes(5) ? 2 : s,
-        );
+      // A power chord has no third to choose: it stays a power chord.
+      if (d.third === null) return [0, d.fifth ?? 7, 12];
+      // Sus chords: the fourth or second stands where the third would be.
+      if (d.third === 2) return [2, d.fifth ?? 7, d.seventh ?? 12];
+      if (d.third === 5)
+        return [5, t(9) ? 9 : (d.fifth ?? 7), d.seventh ?? 12, t(1) ? 1 : 2];
       if (d.third === 3 && d.fifth === 6)
         return d.seventh === 9 ? [3, 6, 9, 12] : [3, 6, 10, 12];
       if (d.dominant) return [4, fifthOr13, 10, ninth];
-      if (d.seventh === 11)
-        return d.minor
-          ? [3, 7, 11, 2]
-          : [4, d.fifth === 7 ? 7 : (d.fifth ?? 7), 11, 2];
-      if (d.seventh === 10) return [3, 7, 10, 2];
+      if (d.seventh === 11) return [d.third, d.fifth ?? 7, 11, 2];
+      if (d.seventh === 10) return [3, d.fifth ?? 7, 10, 2];
       if (d.sixth) return [d.third, 7, 9, 2];
       // A plain triad: add the ninth (and the sixth on major), colours a jazz pianist adds anyway.
+      if (d.fifth !== null && d.fifth !== 7) return [d.third, d.fifth, 12, 2];
       return d.minor ? [3, 7, 12, 2] : [4, 7, 9, 2];
     }
     case "quartal": {
       if (d.third === 3 && d.fifth === 6)
         return voicingDegrees(symbol, "rootless");
+      if (d.third === null) return [0, d.fifth ?? 7, 12];
+      // Sus chords are fourths already: D G C is Csus2, G C F is Csus4.
+      if (d.third === 2) return [2, 7, 12];
+      if (d.third === 5 && d.seventh !== 10) return [7, 12, 17];
+      if (d.third === 4 && d.fifth === 8 && !d.dominant) return [4, 8, 12, 14];
       if (d.dominant || d.third === 5)
         return [10, 4 + 12, 9 + 12, 2 + 24].map((s) =>
           d.third === 5 && s === 16 ? 17 : s,
