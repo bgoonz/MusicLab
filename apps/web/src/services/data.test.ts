@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
 import { addSlot, emptyWeek, withDay, type CalendarWeek } from "./calendar";
 import type { CommunityRepository } from "./community";
@@ -11,6 +11,7 @@ import {
   deleteAllTools,
   deleteEverything,
   exportAll,
+  exportFileName,
   importAll,
   parseExport,
 } from "./data";
@@ -66,6 +67,8 @@ class MemorySettings implements SettingsRepository {
     this.value = null;
   }
 }
+
+afterEach(() => vi.unstubAllEnvs());
 
 let n = 0;
 const stores = (owner: string) => {
@@ -223,6 +226,13 @@ describe("export and import", () => {
     await expect(
       importAll(stores("c"), parseExport(JSON.stringify(older))),
     ).resolves.toBeTruthy();
+  });
+
+  it("names an evening's export with that day, not the next one's", () => {
+    vi.stubEnv("TZ", "America/New_York");
+    expect(exportFileName("2026-12-26T01:30:00.000Z")).toBe(
+      "practice-lab-2026-12-25.json",
+    );
   });
 
   it("imports a tool whose id is taken as a copy, and skips what's already there", async () => {

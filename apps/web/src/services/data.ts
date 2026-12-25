@@ -8,7 +8,7 @@ import {
   type MemoryRecord,
   type UserSettings,
 } from "@practice-lab/protocol";
-import type { CalendarWeek } from "./calendar";
+import { toDateKey, type CalendarWeek } from "./calendar";
 import { unpublishTool, type CommunityRepository } from "./community";
 import { downloadBlob } from "./download";
 import type { ExcerptRecord } from "./excerpts";
@@ -166,11 +166,15 @@ export async function exportAll(stores: DataStores): Promise<DataExport> {
   };
 }
 
+/** The export's file name, dated by this device's calendar (an evening's isn't tomorrow's). */
+export const exportFileName = (exportedAt: string) =>
+  `practice-lab-${toDateKey(new Date(exportedAt))}.json`;
+
 export function downloadExport(data: DataExport) {
   const blob = new Blob([JSON.stringify(data, null, 2)], {
     type: "application/json",
   });
-  downloadBlob(`practice-lab-${data.exportedAt.slice(0, 10)}.json`, blob);
+  downloadBlob(exportFileName(data.exportedAt), blob);
 }
 
 export interface ImportCounts {
