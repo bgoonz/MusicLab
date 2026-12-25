@@ -232,6 +232,14 @@ E|-0---------------|-----------------|
     });
   });
 
+  it("never takes the capo's fret from the line below", () => {
+    const tab = "e|--0--|\nB|-----|\nG|-----|\nD|-----|\nA|-----|\nE|-----|";
+    const plain = notes(only(tab));
+    for (const header of ["No capo\n120 bpm", "Capo: no capo\n4/4", "Capo:\n3"])
+      expect(notes(only(`${header}\n\n${tab}`)), header).toEqual(plain);
+    expect(notes(only(`Capo: 3\n\n${tab}`))).not.toEqual(plain);
+  });
+
   it("reads every technique", () => {
     const part = only(` PM-
 e|-------------------------|
