@@ -1,13 +1,13 @@
 import type { ZipBlobEntry } from "../library/zip";
 import type { MemoryFileStore, MemoryRepository } from "./memory";
 import { extensionFor, finishedRecordings, recordingBlob } from "./recordings";
-import { allTakes } from "./takes";
+import { allLoops, allTakes, type SavedLoop } from "./takes";
 import { deviceTakeStore, type TakeStore } from "./tool-takes";
 import type { ToolRepository } from "./tools";
 
 /**
  * The files Practice Lab keeps on this device, which the JSON export can't carry: files tools kept
- * with lab.memory (this person's), takes recorded in tools and on the Audio page, and finished
+ * with lab.memory (this person's), takes recorded in tools, the retired Audio page's takes and saved sections, and finished
  * lesson recordings. Settings → Your data downloads them as one zip; import doesn't read it back.
  */
 export interface DeviceFile extends ZipBlobEntry {
@@ -20,6 +20,7 @@ export interface DeviceFileSources {
   tools: Pick<ToolRepository, "get">;
   toolTakes?: TakeStore;
   audioTakes?: () => Promise<{ id: string; createdAt: number; blob: Blob }[]>;
+  audioLoops?: () => Promise<SavedLoop[]>;
   recordings?: () => Promise<
     { id: string; title: string; mimeType: string; bytes: number }[]
   >;
@@ -76,6 +77,7 @@ export async function deviceFiles(
     tools,
     toolTakes = deviceTakeStore,
     audioTakes = allTakes,
+    audioLoops = allLoops,
     recordings = finishedRecordings,
     recording = recordingBlob,
   } = sources;
@@ -137,6 +139,27 @@ export async function deviceFiles(
       ),
       size: take.blob.size,
       blob: take.blob,
+    });
+  }
+
+  // Saved sections have no screen of their own any more: this file is how they're got back.
+  const loops = await audioLoops();
+  if (loops.length) {
+    const sections = loops.map((loop) => ({
+      file: loop.fileKey.split("::")[0],
+      name: loop.name,
+      startSeconds: loop.start,
+      endSeconds: loop.end,
+      speed: loop.rate,
+      note: loop.note,
+    }));
+    const json = new Blob([JSON.stringify(sections, null, 2)], {
+      type: "application/json",
+    });
+    files.push({
+      path: "Audio page takes/Saved sections.json",
+      size: json.size,
+      blob: json,
     });
   }
 

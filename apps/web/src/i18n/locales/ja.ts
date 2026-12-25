@@ -721,8 +721,6 @@ const catalog: Catalog = {
   "This address isn't allowed to sign in. Add it under Authentication → Settings → Authorized domains.": "このアドレスはログインを許可されていません。Authentication → Settings → Authorized domains で追加してください。",
   "Sign-in didn't work. Please try again.": "ログインできませんでした。もう一度お試しください。",
 
-  // audio/AudioPracticePage.tsx
-  "Bars at {time}": "{time} からの小節",
   "Name": "名前",
 
   // calendar/CalendarPage.tsx

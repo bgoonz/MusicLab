@@ -82,7 +82,6 @@ apps/web/
     ├── lessons/
     ├── live/
     ├── videos/
-    ├── audio/              Your audio (feature flag)
     ├── community/
     ├── profiles/           Discover (feature flag)
     ├── guides/

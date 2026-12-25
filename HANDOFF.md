@@ -113,6 +113,18 @@ item 1 is live.
 
 ## Latest
 
+### 25 December 2026 — "Your audio" retired (Claude Sonnet, side session, Windows)
+
+E7: the `/audio` page and the `audio` flag are gone; the code is in `docs/archive/retired-pages/`. `/audio` goes
+to My files (Hosting 301 and an app route). Saved takes stay in the browser and are still in the media player's
+**Your saved recordings** and the **Settings → Your data** download, which now also carries the page's saved
+sections (`Saved sections.json`). Those takes can no longer be deleted one by one in the app.
+
+Branch `claude/retire-your-audio-3fdd2d`, **not landed**. Typecheck, lint and translations pass; the redirect
+browser test passed in installed Chrome. On this Windows PC some unit files fail (line endings, backslash
+paths, `spawn pnpm`, timeouts). **Next:** Bryan OKs landing: parts `app` and `worker` (the page help's site
+guide is in `packages/protocol`).
+
 ### 21 December 2026 — Clean electric guitar: the recorded guitar is back (Claude Opus, orchestrator)
 
 Bryan heard the recorded Black And Green guitar and MS Basic side by side (a scratch page, not in the repo)
