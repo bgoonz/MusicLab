@@ -129,6 +129,13 @@ describe("lessons", () => {
     expect(moved).toMatchObject({ ownerId: "uid" });
     expect(moved?.plan[0]?.toolId).toBe("drill-abc123");
     expect(await device.list()).toEqual([]);
+
+    // An old copy still on the device never goes over the account's.
+    await account.save({ ...moved!, notes: "Edited in the account" });
+    await device.save(lesson);
+    await moveDeviceLessons(device, account);
+    expect((await account.get(lesson.id))?.notes).toBe("Edited in the account");
+    expect(await device.list()).toEqual([]);
   });
 });
 

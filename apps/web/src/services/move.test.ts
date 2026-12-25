@@ -343,6 +343,34 @@ describe("moving the rest of a guest's progress and scores", () => {
 });
 
 describe("bestOfBoth (C-1)", () => {
+  it("keeps the account's copy of a record it already has (an interrupted move, edited since)", async () => {
+    const records = (owner: string) =>
+      new IndexedDbRecords<ScoreRecord>(
+        owner,
+        "scores",
+        `move-twice-${owner}-${++n}`,
+      );
+    const device = records("guest");
+    const account = records("uid-1");
+    const score = (id: string, title: string): ScoreRecord => ({
+      id,
+      ownerId: "guest",
+      updatedAt: 0,
+      createdAt: 0,
+      lessonId: "lesson-1",
+      title,
+      fileName: "etude.musicxml",
+      xml: "<score-partwise/>",
+    });
+    await account.save(score("a", "Edited in the account"));
+    await device.save(score("a", "Old copy"));
+    await device.save(score("b", "Only here"));
+    expect(await moveRecords(device, account)).toBe(2);
+    expect((await account.get("a"))?.title).toBe("Edited in the account");
+    expect((await account.get("b"))?.title).toBe("Only here");
+    expect(await device.list()).toEqual([]);
+  });
+
   it("keeps the higher best… numbers and the device's settings", () => {
     expect(
       bestOfBoth(

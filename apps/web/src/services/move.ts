@@ -221,7 +221,8 @@ export async function otherProgressCount(
 
 /**
  * Move the lessons saved on this device into the account, pointing plan items at the tools'
- * new ids where a tool was renamed while moving. Returns how many were moved.
+ * new ids where a tool was renamed while moving. A lesson the account already has is kept as the
+ * account has it. Returns how many were moved.
  */
 export async function moveDeviceLessons(
   from: LessonRepository,
@@ -235,7 +236,7 @@ export async function moveDeviceLessons(
         ? { ...item, toolId: renamed.get(item.toolId)! }
         : item,
     );
-    await to.save({ ...lesson, plan });
+    if (!(await to.get(lesson.id))) await to.save({ ...lesson, plan });
     await from.remove(lesson.id);
   }
   return lessons.length;
