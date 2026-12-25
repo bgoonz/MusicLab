@@ -684,17 +684,24 @@
   }
 
   async function next() {
+    const turn = ++asked;
     $("next").disabled = true;
     $("start").playing = true;
     try {
       await lab.mic.start();
       micError = "";
     } catch (error) {
+      if (turn !== asked) return;
       if (micError !== error.message)
         lab.announce(
           `${error.message} You can still listen and ${verb()} along.`,
         );
       micError = error.message;
+    }
+    // Stop was pressed while the browser asked for the microphone (or Start again since).
+    if (turn !== asked) {
+      if (!$("start").playing) lab.mic.stop();
+      return;
     }
     const mode = select.mode.value;
     current =

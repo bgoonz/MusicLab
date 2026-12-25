@@ -546,6 +546,7 @@
       passes = 0,
       missedTunes = [];
     let listening = false;
+    let asking = null; // the press of Start waiting for the microphone or MIDI, until it's called off
     let heard = []; // MIDI and on-screen keys
     let firstBeat = 0,
       playedBpm = 0,
@@ -1080,6 +1081,9 @@
       // not scored, as a passage stopped halfway says little).
       if (listening)
         return setting.timing.value === "free" ? finish() : lab.clock.stop();
+      // Pressed again while the browser asks for the microphone: called off.
+      if (asking) return void stopListening();
+      const ask = (asking = {});
       stopReplay();
       $("use-keys").hidden = true;
       $("start").toggleAttribute("stop-label", false);
@@ -1094,6 +1098,8 @@
             throw new Error("No MIDI keyboard found: plug one in.");
         }
       } catch (error) {
+        if (asking !== ask) return;
+        asking = null;
         say(
           `${error.message} You can play it on screen instead, at your own pace.`,
           "bad",
@@ -1103,6 +1109,11 @@
         $("start").playing = false;
         return;
       }
+      if (asking !== ask) {
+        if (!asking && !listening) lab.mic.stop();
+        return;
+      }
+      asking = null;
       heard = [];
       clicks = [];
       echo = null;
@@ -1297,6 +1308,7 @@
       clearInterval(liveTimer);
       const was = listening;
       listening = false;
+      asking = null;
       $("from").disabled = $("to").disabled = false;
       $("locked").hidden = true;
       if (lab.clock.running) lab.clock.stop();
@@ -1555,6 +1567,7 @@
       choose();
     }
     __mode.stop = () => {
+      asking = null;
       listener.stop();
       lab.clock.speed = 1; // the other mode plays at the tempo it shows
     };
@@ -1728,6 +1741,8 @@
       listening = false,
       reachedEnd = false,
       passageEnd = 0;
+    // Bumped by every Start and Stop, so a Start still waiting for the microphone knows it was called off.
+    let asked = 0;
     let runs = 0,
       lastRun = null;
 
@@ -2030,14 +2045,24 @@
       }
     }
 
+    /** Opens the input; false when Stop was pressed meanwhile (the microphone goes off again). */
+    async function connected() {
+      const turn = ++asked;
+      await connectInput();
+      if (turn === asked) return true;
+      if (!$("go").playing && micInput()) lab.mic.stop();
+      return false;
+    }
+
     async function start() {
       if (lab.clock.running) return;
       running = false;
       reset();
-      await connectInput();
+      if (!(await connected())) return;
       if (!steps.length) {
         $("phase").textContent =
           "The music is still loading: press Start again in a moment.";
+        if (micInput()) lab.mic.stop();
         transport(false);
         return;
       }
@@ -2064,6 +2089,7 @@
     }
 
     function stopAll() {
+      asked += 1;
       running = false;
       listening = false;
       if (lab.clock.running) lab.clock.stop();
@@ -2080,7 +2106,7 @@
 
     /** Wait mode, stopped part-way: carry on from the same step. */
     async function resume() {
-      await connectInput();
+      if (!(await connected())) return;
       paused = false;
       running = true;
       startedAt = performance.now();
@@ -2496,7 +2522,10 @@
       hearing = setTimeout(stopHearing, (end - lab.clock.now()) * 1000);
       $("hear").textContent = "Stop";
     });
-    __mode.stop = () => listener.stop();
+    __mode.stop = () => {
+      asked += 1;
+      listener.stop();
+    };
     __mode.expose = {
       steps: () => steps,
       clicks: () => clicks,
