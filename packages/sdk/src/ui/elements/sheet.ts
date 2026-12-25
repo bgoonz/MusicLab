@@ -459,7 +459,14 @@ export function sheet({
         this.dispatchEvent(new CustomEvent("load", { detail: info }));
         return info;
       } catch (error) {
+        // Nothing of the score before is left to play, save or count bars in.
         this.#view.replaceChildren();
+        this.#xml = this.#fileName = "";
+        this.#bar
+          ?.querySelectorAll<HTMLElement>("[data-needs-score]")
+          .forEach((element) => {
+            element.hidden = true;
+          });
         const inside =
           error instanceof Error &&
           error.message.includes("inside Practice Lab");

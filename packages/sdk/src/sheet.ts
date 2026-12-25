@@ -931,49 +931,66 @@ export function createSheet(
     }
   }
 
-  return {
-    async load(input) {
-      stop();
-      waitState = null;
-      marked = null;
-      marks?.remove();
-      marks = null;
-      const xml = await sheetText(input);
-      const view = await ensure();
-      await view.load(xml);
-      sounds = partSounds(xml);
-      // A long title is set smaller, so it stays on the page (OpenSheetMusicDisplay doesn't wrap it).
-      view.EngravingRules.SheetTitleHeight = titleHeight(
-        view.Sheet.TitleString ?? "",
-      );
-      isolated = null;
-      shownAsLoaded = view.Sheet.Instruments.map((instrument) => ({
-        voices: instrument.Voices.map((voice) => voice.Visible),
-        staves: instrument.Staves.map((staff) => staff.Visible),
-      }));
-      drawnWidth = container.clientWidth;
-      view.zoom = zoom * sheetScale(layout, drawnWidth);
-      view.render();
-      litNotes = [];
-      lit = -1;
-      const sheet = view.Sheet;
-      steps = timeSteps(collect(view), swingOf(xml));
-      const parts = sheet.Instruments.map(
-        (instrument, i) => instrument.Name || `Part ${i + 1}`,
-      );
-      const firstBpm = steps[0]?.bpm ?? (sheet.DefaultStartTempoInBpm || 100);
-      info = {
-        title: sheet.TitleString ?? "",
-        bars: sheet.SourceMeasures.length,
+  let loads = 0;
+  /** A score that can't be drawn leaves nothing behind: the one before is off the page, so it can't be played. */
+  async function load(input: Parameters<Sheet["load"]>[0]) {
+    const mine = ++loads;
+    try {
+      return await read(input);
+    } catch (error) {
+      if (mine === loads) {
+        info = null;
+        steps = [];
+        range = null;
+      }
+      throw error;
+    }
+  }
+  async function read(input: Parameters<Sheet["load"]>[0]) {
+    stop();
+    waitState = null;
+    marked = null;
+    marks?.remove();
+    marks = null;
+    const xml = await sheetText(input);
+    const view = await ensure();
+    await view.load(xml);
+    sounds = partSounds(xml);
+    // A long title is set smaller, so it stays on the page (OpenSheetMusicDisplay doesn't wrap it).
+    view.EngravingRules.SheetTitleHeight = titleHeight(
+      view.Sheet.TitleString ?? "",
+    );
+    isolated = null;
+    shownAsLoaded = view.Sheet.Instruments.map((instrument) => ({
+      voices: instrument.Voices.map((voice) => voice.Visible),
+      staves: instrument.Staves.map((staff) => staff.Visible),
+    }));
+    drawnWidth = container.clientWidth;
+    view.zoom = zoom * sheetScale(layout, drawnWidth);
+    view.render();
+    litNotes = [];
+    lit = -1;
+    const sheet = view.Sheet;
+    steps = timeSteps(collect(view), swingOf(xml));
+    const parts = sheet.Instruments.map(
+      (instrument, i) => instrument.Name || `Part ${i + 1}`,
+    );
+    const firstBpm = steps[0]?.bpm ?? (sheet.DefaultStartTempoInBpm || 100);
+    info = {
+      title: sheet.TitleString ?? "",
+      bars: sheet.SourceMeasures.length,
+      parts,
+      staves: staveList(
         parts,
-        staves: staveList(
-          parts,
-          sheet.Instruments.map((instrument) => instrument.Staves.length),
-        ),
-        bpm: Math.round(firstBpm),
-      };
-      return info;
-    },
+        sheet.Instruments.map((instrument) => instrument.Staves.length),
+      ),
+      bpm: Math.round(firstBpm),
+    };
+    return info;
+  }
+
+  return {
+    load,
     get info() {
       return info;
     },

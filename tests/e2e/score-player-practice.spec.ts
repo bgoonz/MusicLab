@@ -598,6 +598,37 @@ test.describe("looking ahead (A09)", () => {
   });
 });
 
+test("a file that can't be drawn leaves nothing of the score before it, and the next one opens", async ({
+  page,
+}) => {
+  const frame = await open(page, { name: "Good", xml: eightBars });
+  await frame.locator("#file").setInputFiles({
+    name: "Broken.musicxml",
+    mimeType: "",
+    buffer: Buffer.from("<score-partwise><part"),
+  });
+  await expect(frame.locator("#problem")).toContainText("couldn't be opened");
+  await clear(page);
+  // The reader itself: asked to play, it has nothing to play.
+  const left = await frame.locator("lab-sheet").evaluate(async (el) => {
+    const sheet = el as HTMLElement & {
+      info: unknown;
+      xml: string;
+      playing: boolean;
+      play(): Promise<void>;
+    };
+    await sheet.play();
+    return { info: sheet.info, xml: sheet.xml, playing: sheet.playing };
+  });
+  expect(left).toEqual({ info: null, xml: "", playing: false });
+  expect(await log(page, "notes")).toEqual([]);
+  await frame.locator("#scores .lab-shelf-open").press("Enter");
+  await expect(frame.locator("#sheet svg").first()).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(frame.locator("#now")).toContainText("of 8");
+});
+
 test("after a pickup the click falls on the beats, and only a downbeat is accented", async ({
   page,
 }) => {
