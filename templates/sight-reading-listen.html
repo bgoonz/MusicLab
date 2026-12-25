@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "sight-reading-listen",
-    "version": 13,
+    "version": 14,
     "sdkVersion": "0",
     "title": "Play It as Written",
     "description": "Play from the music on your instrument or voice. Tunes: a short tune with a metronome, each note turning green as you play it right. Wait for me: the music waits until you play the right note, one hand or both.",
@@ -1519,7 +1519,10 @@
       $("tune").value = "mine";
       choose();
     }
-    __mode.stop = () => listener.stop();
+    __mode.stop = () => {
+      listener.stop();
+      lab.clock.speed = 1; // the other mode plays at the tempo it shows
+    };
     __mode.expose = {
       written: () => written,
       lastResult: () => lastResult,

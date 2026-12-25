@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { cutScript, runScript } from "./cut-script";
 import { parseToolFile } from "../packages/protocol/src/index";
 import { parseAbc } from "../packages/sdk/src/reading/abc";
 import { barQuarters, melodyPassage } from "../packages/sdk/src/reading/passage";
@@ -177,5 +178,22 @@ describe("Play It as Written: looping the weakest bars", () => {
     const { drill: up, step } = drillNext(drill, true);
     expect([up.speed, step]).toEqual([50, "faster"]);
     expect(drillNext(drillNext(up, true).drill, true).step).toBe("done");
+  });
+});
+
+describe("Play It as Written: leaving it", () => {
+  it("puts the practice speed back, so Wait for Me plays at the tempo it shows", () => {
+    const lab = { clock: { speed: 0.6 } };
+    const scope: Record<string, any> = { __mode: {}, lab };
+    runScript(
+      cutScript(
+        "sight-reading-listen.html",
+        "__mode.stop =",
+        "function tunesMode(",
+      ),
+      scope,
+    );
+    scope.__mode.stop();
+    expect(lab.clock.speed).toBe(1);
   });
 });
