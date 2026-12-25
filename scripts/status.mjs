@@ -28,6 +28,7 @@ import {
   markerUrl,
   readLock,
 } from "./deploy-guard.mjs";
+import { heavyDir, lockHeld } from "./lockf.mjs";
 import { commonDir, git, sharedDir, topLevel } from "./shared-dir.mjs";
 
 /** @typedef {{ path: string, head: string, branch: string | null, locked: boolean, prunable: boolean }} Worktree */
@@ -119,17 +120,9 @@ function heavySlotsBusy() {
   const slots = Number(process.env.PRACTICE_LAB_HEAVY_SLOTS) || 3;
   let busy = 0;
   for (let i = 1; i <= slots; i++) {
-    const file =
-      i === 1
-        ? "/tmp/practice-lab-heavy.lock"
-        : `/tmp/practice-lab-heavy-${i}.lock`;
-    if (!existsSync(file)) continue;
-    if (
-      spawnSync("lockf", ["-k", "-s", "-t", "0", file, "true"], {
-        stdio: "ignore",
-      }).status !== 0
-    )
-      busy++;
+    const name =
+      i === 1 ? "practice-lab-heavy.lock" : `practice-lab-heavy-${i}.lock`;
+    if (lockHeld(join(heavyDir(), name))) busy++;
   }
   return { busy, slots };
 }

@@ -52,8 +52,10 @@ import { runRelease } from "./deploy-release.mjs";
 import { checkAfterDeploy } from "./golden-path/after-deploy.mjs";
 import { writeRollbackRow } from "./rollback-row.mjs";
 import { warmSandbox } from "./warm-sandbox.mjs";
+import { useReleaseTools } from "./windows.mjs";
 
 const root = join(import.meta.dirname, "..");
+useReleaseTools(root);
 const config = JSON.parse(readFileSync(join(root, "deploy.json"), "utf8"));
 if (process.argv[2] === "row")
   process.exit(await writeRollbackRow(process.argv.slice(3), root, config));
