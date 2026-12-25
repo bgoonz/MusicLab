@@ -206,7 +206,7 @@ export function ShareMenu({
             )}
           </div>
           <span role="status">{message}</span>
-          {message === "Couldn’t copy automatically" && (
+          {message === t("Couldn’t copy automatically") && (
             <input
               readOnly
               aria-label={t("Page link")}
