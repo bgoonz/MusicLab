@@ -31,6 +31,7 @@ import { clampLoop, formatTime, waveformPeaks } from "../services/takes";
 import { decodeAudio } from "../services/decode-audio";
 import { classes } from "../app/classes";
 import { createMediaGraph, type MediaGraph } from "./mediaGraph";
+import { createPassGap } from "./pass-gap";
 import {
   RECORD_MAX_SECONDS,
   recordError,
@@ -252,8 +253,7 @@ export function MediaPanel({
   stemsChanged.current = onStems;
   const applied = useRef(0);
   const sentPeaks = useRef(false);
-  const gapTimer = useRef(0);
-  const finishing = useRef(false);
+  const passGap = useRef(createPassGap());
   const latest = useRef({
     file,
     range,
@@ -386,7 +386,10 @@ export function MediaPanel({
     },
     [url],
   );
-  useEffect(() => () => clearTimeout(gapTimer.current), []);
+  useEffect(() => {
+    const gap = passGap.current;
+    return () => gap.cancel();
+  }, []);
   // A recording still running when the panel closes is thrown away, and the microphone let go.
   // One still waiting for the permission prompt is thrown away when the answer comes (record).
   const starting = useRef(false);
@@ -469,6 +472,8 @@ export function MediaPanel({
       setError(t("This tool plays audio files. Try an MP3, M4A, WAV or OGG."));
       return;
     }
+    // The last song's gap: it would start this one by itself.
+    passGap.current.cancel();
     onFile?.(chosen);
     opened.current = chosen;
     setStems(null);
@@ -763,8 +768,7 @@ export function MediaPanel({
   function playFrom(start: number) {
     const el = media.current;
     if (!el) return;
-    clearTimeout(gapTimer.current);
-    gapTimer.current = 0;
+    passGap.current.cancel();
     el.currentTime = start;
     void graph.current?.resume();
     void el.play().catch(() => {
@@ -802,8 +806,7 @@ export function MediaPanel({
   function finishPass() {
     const el = media.current;
     const l = latest.current;
-    if (!el || finishing.current) return;
-    finishing.current = true;
+    if (!el || passGap.current.waiting) return;
     setPasses((n) => n + 1);
     if (l.trainer)
       setRate((r) => clampRate(Math.min(l.trainer!.to, r + l.trainer!.step)));
@@ -811,20 +814,13 @@ export function MediaPanel({
     if (!l.loop) {
       ownPause.current?.();
       el.pause();
-      finishing.current = false;
       return;
     }
     if (l.gap > 0) {
       ownPause.current?.();
       el.pause();
-      gapTimer.current = window.setTimeout(() => {
-        finishing.current = false;
-        playFrom(start);
-      }, l.gap * 1000);
-    } else {
-      finishing.current = false;
-      playFrom(start);
-    }
+      passGap.current.wait(() => playFrom(start), l.gap);
+    } else playFrom(start);
   }
 
   // While recording, the tool hears the time about once a second.
@@ -891,7 +887,7 @@ export function MediaPanel({
           playAsAsked();
           break;
         case "pause":
-          clearTimeout(gapTimer.current);
+          passGap.current.cancel();
           ownPause.current?.();
           el.pause();
           break;
