@@ -967,6 +967,15 @@
     sheet.stop();
     lab.sound.cancelScheduled();
   }
+  /** Wait on what isn't heard: the parts, or the one hand, the musician plays. */
+  const waitFor = (range) =>
+    sheet.wait({
+      ...range,
+      parts: silent
+        .filter((one) => one.staff === undefined)
+        .map((one) => one.part),
+      staves: silent.filter((one) => one.staff !== undefined),
+    });
   async function play(single = false) {
     onePass = single && !!loop;
     hideDrill();
@@ -979,13 +988,7 @@
       : (once ?? { from: start, to: sheet.info.bars });
     if ($("wait").checked) {
       wrongBars = new Map();
-      running = await sheet.wait({
-        ...range,
-        parts: silent
-          .filter((one) => one.staff === undefined)
-          .map((one) => one.part),
-        staves: silent.filter((one) => one.staff !== undefined),
-      });
+      running = await waitFor(range);
       return render();
     }
     await sheet.play({
@@ -1279,7 +1282,7 @@
       top: null,
     };
     wrongBars = new Map();
-    running = await sheet.wait({ from: bars.from, to: bars.to, loop: true });
+    running = await waitFor({ from: bars.from, to: bars.to, loop: true });
     if (!running) {
       drill = null;
       return showDrill("Wait for me needs a MIDI keyboard.");
