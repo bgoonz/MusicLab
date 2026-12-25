@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { cutScript, runScript, standIn } from "./cut-script";
 import { parseToolFile } from "../packages/protocol/src/index";
 import { OnsetDetector } from "../packages/sdk/src/input/analysis";
 import {
@@ -222,7 +223,7 @@ function simulate(run: Run) {
 describe("Polyrhythm Trainer manifest", () => {
   it("offers the microphone for clapping, with its permission", () => {
     const { manifest } = parseToolFile(source);
-    expect(manifest.version).toBe(11);
+    expect(manifest.version).toBe(12);
     expect(manifest.permissions).toContain("microphone");
     const input = manifest.settings!.find((s) => s.key === "input")!;
     expect(
@@ -498,5 +499,77 @@ describe("Polyrhythm Trainer: the count under the grid and speeding up when clea
     expect(cleanSpeed(4, 60)).toBe(64);
     expect(cleanSpeed(4, 158)).toBe(160);
     expect(cleanSpeed(4, 160)).toBeNull();
+  });
+});
+
+describe("Polyrhythm Trainer: changing You play while it plays", () => {
+  const code = [
+    cutScript("polyrhythm-trainer.html", "lab.clock.onBeat("),
+    cutScript("polyrhythm-trainer.html", "function scoreCycle(pass) {"),
+  ].join("\n");
+  /** Plays a cycle as `before`, then another as `after`, and scores the first. */
+  function scored(before: Voice[], after: Voice[]) {
+    let onBeat: (event: Record<string, unknown>) => void = () => {};
+    let voices = before;
+    const line = { textContent: "" };
+    const scores: number[] = [];
+    const expected = { a: [], b: [] } as Record<Voice, unknown[]>;
+    const scope: Record<string, any> = {
+      a: 3,
+      b: 2,
+      ratio: "3:2",
+      expected,
+      played: { a: [0, 1 / 3, 2 / 3].map((t) => 10 + 2 * t), b: [] },
+      starts: new Map(),
+      scores,
+      hits: [],
+      sounds: [],
+      best: {},
+      listening: false,
+      current: null,
+      pendingRatio: null,
+      fasterBpm: null,
+      speedUp: { checked: false },
+      guide: { checked: false },
+      count: (voice: Voice) => (voice === "a" ? 3 : 2),
+      yours: () => voices,
+      windows: () => ({ missMs: 100 }),
+      signed: String,
+      summarise: () => {},
+      $: (id: string) => (id === "cycle" ? line : standIn()),
+      lab: standIn({
+        clock: standIn({
+          bpm: 60,
+          speed: 1,
+          inputTime: () => 13,
+          onBeat: (handler: typeof onBeat) => (onBeat = handler),
+        }),
+        score: { match: matchPerformance },
+      }),
+    };
+    runScript(code, scope);
+    const beat = (bar: number, at: number) =>
+      onBeat({
+        time: 10 + bar * 2 + at,
+        bar,
+        beat: at,
+        bpm: 60,
+        countingIn: false,
+        ui: (draw: () => void) => at && draw(),
+      });
+    beat(0, 0);
+    voices = after;
+    beat(1, 0);
+    beat(1, 1);
+    return { line: line.textContent, scores };
+  }
+
+  it("scores the cycle before with the voice played in it", () => {
+    expect(scored(["a"], ["a"]).line).toContain("3 of 3");
+    expect(scored(["a"], ["b"]).line).toContain("3 of 3");
+    expect(scored(["a"], ["b"]).scores).toEqual(scored(["a"], ["a"]).scores);
+  });
+  it("doesn't score a cycle that was only listened to", () => {
+    expect(scored([], ["a"]).scores).toEqual([]);
   });
 });
