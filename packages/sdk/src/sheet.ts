@@ -1,9 +1,9 @@
 import type { Note, OpenSheetMusicDisplay } from "opensheetmusicdisplay";
 import {
-  hasSwing,
   noteSeconds,
   stepAt,
   stepRange,
+  swingOf,
   timeSteps,
   type Step,
   type StepNote,
@@ -938,7 +938,7 @@ export function createSheet(
       litNotes = [];
       lit = -1;
       const sheet = view.Sheet;
-      steps = timeSteps(collect(view), hasSwing(xml));
+      steps = timeSteps(collect(view), swingOf(xml));
       const parts = sheet.Instruments.map(
         (instrument, i) => instrument.Name || `Part ${i + 1}`,
       );
