@@ -58,7 +58,7 @@ function useState<T>(initial?: T | (() => T)): [T, SetState<T>] {
   return [kept.value, kept.set];
 }
 
-function useMemo<T>(make: () => T, deps?: readonly unknown[]): T {
+function memo<T>(make: () => T, deps?: readonly unknown[]): T {
   const kept = slot<{ value?: T; deps?: readonly unknown[] }>(() => ({}));
   if (!same(kept.deps, deps)) {
     kept.value = make();
@@ -79,12 +79,12 @@ function useEffect(effect: () => Cleanup, deps?: readonly unknown[]) {
 
 export const hooks = {
   useState,
-  useMemo,
+  useMemo: memo,
   useEffect,
   useLayoutEffect: useEffect,
   useRef: <T>(current: T) => slot(() => ({ current })),
   useCallback: <T>(callback: T, deps?: readonly unknown[]) =>
-    useMemo(() => callback, deps),
+    memo(() => callback, deps),
   useId: () => slot(() => `id-${at}`),
   useContext: <T>(context: unknown) =>
     (context as { _currentValue: T })._currentValue,
