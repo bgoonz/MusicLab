@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "groove-pads",
-    "version": 9,
+    "version": 10,
     "sdkVersion": "0",
     "title": "Groove Pads",
     "description": "A drum machine to practice along with. Start from one of 14 grooves (rock, funk, disco, reggae, samba, Motown and more), make it 1, 2 or 4 bars long, edit it, add swing, and let the band drop out for a few bars to check your inner time.",
@@ -604,19 +604,28 @@
   const swing = document.getElementById("swing");
   const $dropout = document.getElementById("dropout");
   let saveTimer;
+  // What the musician had saved, and whether the pattern on screen is theirs (not a routine's groove).
+  let kept = null,
+    ownPattern = true;
   const persist = () => {
     markDrums();
     clearTimeout(saveTimer);
     saveTimer = setTimeout(
       () =>
         lab.save({
+          ...(lab.settings.preset && kept),
           // Bar 1 is kept where a one-bar pattern always was, the rest beside it.
-          pattern: pattern[0],
-          moreBars: pattern.slice(1, barCount()),
-          bars: $bars.value,
-          swing: swing.value,
-          bpm: Math.round(lab.clock.bpm),
-          dropout: $dropout.value,
+          ...(ownPattern && {
+            pattern: pattern[0],
+            moreBars: pattern.slice(1, barCount()),
+            bars: $bars.value,
+          }),
+          // A routine's own settings never replace the musician's.
+          ...(!lab.settings.preset && {
+            swing: swing.value,
+            bpm: Math.round(lab.clock.bpm),
+            dropout: $dropout.value,
+          }),
         }),
       400,
     );
@@ -629,6 +638,8 @@
       ? lab.settings.values
       : { ...lab.settings.values, ...saved };
     const preset = lab.settings.preset ? grooveRows(start.groove) : null;
+    kept = saved;
+    ownPattern = !preset;
     // A saved pattern keeps its own length; one from before version 9 is a single bar.
     const bars = preset ? start.bars : (saved?.bars ?? start.bars);
     if (preset) pattern = [preset];

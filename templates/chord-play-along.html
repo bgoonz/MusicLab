@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-play-along",
-    "version": 13,
+    "version": 14,
     "sdkVersion": "0",
     "title": "Chord Play-Along",
     "description": "Build a chord progression by pressing notes: root, kind and extension. A band plays it with you. Loop the hard bars, take it through the keys, see each chord's shape on guitar, ukulele or keyboard, or see the scale to improvise with.",
@@ -2525,8 +2525,9 @@ C G Am F</textarea
     });
   });
 
+  let kept = null; // what the musician had saved
   function persist() {
-    lab.save({
+    const now = {
       progression: $("progression").value,
       barsPerChord: Number($("barsPerChord").value),
       sound: $("sound").value,
@@ -2553,7 +2554,11 @@ C G Am F</textarea
       scale: scaleKind(),
       pentatonic: $("pentatonic").checked,
       shapes: shapeKind(),
-    });
+    };
+    // A routine's own settings never replace the musician's: only what a routine can't set is saved then.
+    if (lab.settings.preset)
+      for (const key of Object.keys(lab.settings.values)) delete now[key];
+    lab.save(lab.settings.preset ? { ...kept, ...now } : now);
   }
 
   $("progression").addEventListener("input", () => {
@@ -2687,6 +2692,7 @@ C G Am F</textarea
   // A routine opens the play-along with its own chords, tempo and groove; otherwise the last ones.
   lab.load().then(async (saved) => {
     saved ??= await carriedStart();
+    kept = saved;
     const start = lab.settings.preset
       ? { ...saved, ...lab.settings.values }
       : { ...lab.settings.values, ...saved };
