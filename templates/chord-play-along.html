@@ -1334,7 +1334,8 @@ C G Am F</textarea
   }
 
   // The scale to improvise with over a chord, from its third, fifth and seventh. The simpler
-  // (pentatonic) scale keeps the major or minor sound; diminished and whole-tone chords keep their own.
+  // (pentatonic) scale keeps the major or minor sound; diminished, whole-tone and altered chords keep
+  // their own.
   function scaleFor(symbol) {
     const chord = lab.theory.Chord.get(symbol);
     if (chord.empty || !chord.tonic) return null;
@@ -1345,10 +1346,17 @@ C G Am F</textarea
       else if (has("7M")) name = "melodic minor";
       else if (has("7m") || has("6M") || has("9M")) name = "dorian";
       else name = "aeolian";
-    } else if (has("5A") && !has("7M")) name = "whole tone";
+    } else if (has("5A")) name = has("7M") ? "lydian augmented" : "whole tone";
+    else if (has("9A") || (has("9m") && has("13M")))
+      name = "half-whole diminished";
+    else if (has("9m")) name = "phrygian dominant";
+    else if (has("11A")) name = has("7m") ? "lydian dominant" : "lydian";
     else name = has("7m") ? "mixolydian" : "major";
     if ($("pentatonic").checked) {
-      if (["major", "mixolydian"].includes(name)) name = "major pentatonic";
+      if (
+        ["major", "mixolydian", "lydian", "lydian dominant"].includes(name)
+      )
+        name = "major pentatonic";
       else if (["dorian", "aeolian", "melodic minor"].includes(name))
         name = "minor pentatonic";
     }
