@@ -228,6 +228,8 @@ export function useCall({
   micOnRef.current = micOn;
   const cameraOnRef = useRef(cameraOn);
   cameraOnRef.current = cameraOn;
+  /** They turned the camera off themselves (`cameraOn` is also false when there is no camera). */
+  const cameraOffRef = useRef(false);
   const audioInputRef = useRef(audioInput);
   const videoInputRef = useRef(videoInput);
   const detailRef = useRef(detail);
@@ -397,9 +399,13 @@ export function useCall({
         hintVideo(camera, detailRef.current);
         cameraTrackRef.current = camera;
         for (const track of stream.getTracks()) watchEnded(track);
+        // Muted or camera off while this was opening, or before a rejoin: the new tracks stay off.
+        for (const track of stream.getAudioTracks())
+          track.enabled = micOnRef.current;
+        if (camera) camera.enabled = !cameraOffRef.current;
         localRef.current = stream;
         setLocal(stream);
-        setCameraOn(Boolean(camera));
+        setCameraOn(Boolean(camera?.enabled));
         refreshDevices();
       })
       .catch((error: unknown) => {
@@ -828,6 +834,7 @@ export function useCall({
     for (const track of localRef.current?.getVideoTracks() ?? [])
       track.enabled = next;
     if (cameraTrackRef.current) cameraTrackRef.current.enabled = next;
+    cameraOffRef.current = !next;
     setCameraOn(next);
   }, []);
 
