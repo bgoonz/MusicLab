@@ -457,6 +457,7 @@
     <div id="touch">
       <p class="lab-muted" id="hint" role="status"></p>
       <button type="button" id="pick">Pick start bar</button>
+      <button type="button" id="playOnce" hidden>Play once</button>
     </div>
     <div id="parts" hidden>
       <span class="lab-muted">Hear</span>
@@ -541,6 +542,7 @@
   let firstTap = null; // the first bar of a new loop, waiting for the last
   let silent = []; // the parts or hands switched off: { part, staff? }
   let running = false;
+  let onePass = false; // Play once: the bars of the loop, without going round again
   let saved = { last: null, samples: {} };
 
   // ---- The three views ----
@@ -923,7 +925,8 @@
     $("reader").classList.toggle("picking", picking);
     $("pick").textContent = picking ? "Cancel" : "Pick start bar";
     $("pick").hidden = !!loop;
-    $("pick").disabled = !!drill;
+    $("playOnce").hidden = !loop;
+    $("pick").disabled = $("playOnce").disabled = !!drill;
     if (loop || picking) sheet.setAttribute("tap", "bars");
     else sheet.removeAttribute("tap");
     $("show").value = sheet.isolated
@@ -933,7 +936,9 @@
       firstTap
         ? `From bar ${firstTap}. Now tap the last bar.`
         : loop
-          ? "Tap the first and the last bar to loop."
+          ? running && onePass
+            ? `Plays ${barLabel(loop)} once.`
+            : "Tap the first and the last bar to loop."
           : picking
             ? "Tap the bar you want to start from."
             : once
@@ -960,14 +965,15 @@
     sheet.stop();
     lab.sound.cancelScheduled();
   }
-  async function play() {
+  async function play(single = false) {
+    onePass = single && !!loop;
     hideDrill();
     firstTap = null;
     picking = false;
     running = true;
     render();
     const range = loop
-      ? { ...loop, loop: true }
+      ? { ...loop, loop: !onePass }
       : (once ?? { from: start, to: sheet.info.bars });
     if ($("wait").checked) {
       wrongBars = new Map();
@@ -985,7 +991,7 @@
       rate,
       countIn: Number($("countIn").value),
       click: $("click").checked,
-      ...(loop ? speedTrainer() : {}),
+      ...(loop && !onePass ? speedTrainer() : {}),
     });
   }
   function stop() {
@@ -1007,7 +1013,7 @@
       switching = false;
     }
     apply();
-    if (restart) play();
+    if (restart) play(onePass);
     else render();
     persist();
   }
@@ -1065,6 +1071,11 @@
     const first = firstTap;
     firstTap = null;
     setLoop(Math.min(first, bar), Math.max(first, to));
+  });
+  // The same bars one time through, then back at the first of them. Play still loops.
+  $("playOnce").addEventListener("click", () => {
+    if (running) pause();
+    play(true);
   });
   function setLoop(from, to) {
     change(() => {
@@ -1150,7 +1161,10 @@
     if (switching) return;
     // It came to the end by itself: next time from the top again.
     if (once) start = once.from;
-    else if (running && !loop) start = 1;
+    else if (running && onePass) {
+      start = loop.from;
+      sheet.showBar(start);
+    } else if (running && !loop) start = 1;
     running = false;
     report(event.detail);
     afterRun(event.detail);
