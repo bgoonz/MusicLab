@@ -234,10 +234,18 @@ export function installCaptureTracking(
   return true;
 }
 
-/** Set by the iPhone app's shell. */
+/**
+ * Set by the iPhone app's shell. The app hears at once whether a microphone is open: it outlives the page, so
+ * after a reload (or iOS restarting the page) with the microphone on, it would stay in microphone mode.
+ */
 export function setNativeAudioSession(session: NativeAudioSession | null) {
   native = session;
-  if (native && open > 0) changed(true);
+  if (native && open > 0) return changed(true);
+  try {
+    void Promise.resolve(native?.setCapturing(false)).catch(() => {});
+  } catch {
+    /* the native side is a nicety */
+  }
 }
 
 /**
