@@ -102,11 +102,15 @@ export function stemsFromZip(bytes: ArrayBuffer): StemSet {
 }
 
 let offered: Promise<boolean> | null = null;
-/** Whether the separation service is set up, asked once a visit (the Worker's public offer). */
+/** Whether the separation service is set up (the Worker's public offer), asked until it answers. */
 export function stemsAreOffered(): Promise<boolean> {
   offered ??= fetchFreeOffer()
-    .then((offer) => Boolean(offer?.stems))
-    .catch(() => false);
+    .catch(() => null)
+    .then((offer) => {
+      // No answer (offline, a passing error) isn't a no: ask again next time.
+      if (!offer) offered = null;
+      return Boolean(offer?.stems);
+    });
   return offered;
 }
 
