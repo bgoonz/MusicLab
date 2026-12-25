@@ -21,6 +21,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
   [Pick up here](#pick-up-here-19-december-2026-2220-local).
   - Orchestrator (Claude Opus, main chat, 20 Dec): everything finished is live (`62f462fd`). The Song Studio stems stack was merged by the Song Studio session (`0f163762`) and is live on `7145e705`.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
+  - `claude/sheet-music-cca09f` (25 Dec, on the Windows PC only): nine sheet music improvements, finished and
+    waiting for Bryan's OK to land. See Latest.
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
 - **Waiting on Bryan:** his ranked list, [docs/human-tasks.md](docs/human-tasks.md). E30, E31, A32 and most of section E
@@ -56,6 +58,7 @@ item 1 is live.
 
 ## Recent
 
+- 21 Dec — Clean electric guitar plays the recorded Black And Green guitar again (`claude/guitar-recorded-back`, Bryan's choice by ear). Next: `claude/sound-choices`, and Bryan listens to a guitar part in Song Studio.
 - 21 Dec — Chord Play-Along: Next chord, extension buttons, Ready-made shows its pick, Random progressions (template 13, app). Next: Bryan on his phone; the AI builder's copy is still the old picker.
 - 20 Dec — My files: the account remembers the website's folder (`UserSettings.filesFolder`, `files/remembered.ts`). Next: Bryan's report after a cache clear.
 - 21 Dec — Song Studio separation is BS-RoFormer only, Demucs gone (Modal `practice-lab-stems` v8). Next: Bryan separates a real song signed in.
@@ -113,20 +116,24 @@ item 1 is live.
 
 ## Latest
 
-### 21 December 2026 — Clean electric guitar: the recorded guitar is back (Claude Opus, orchestrator)
+### 25 December 2026 — Sheet music, first wave of the Aria plan (Claude Opus, side session)
 
-Bryan heard the recorded Black And Green guitar and MS Basic side by side (a scratch page, not in the repo)
-and chose the recording: "the originals actually sound way better". Branch `claude/guitar-recorded-back`
-reverts `3aef53d2` (manifest, credits in LICENSE.md and About, band-sound.md, the render script, sustain
-shaping, the layered-instruments test); the archive copy in `docs/archive/sounds/` goes, since the files are
-live again. Tuning dry run: 0 of 16 to change. The thin guitar he disliked was most likely Song Studio's
-score playback, which plays a guitar part on the Clean electric guitar sound (`packages/sdk/src/sheet-sounds.ts`
-`instrumentFor`), then MS Basic; nothing there sends a guitar to another instrument.
+Branch `claude/sheet-music-cca09f`, **not landed and nothing live**: every approved row of sections 1 and 2 of
+[the plan](docs/plans/aria-sheet-music.md#built-first-wave), one commit each.
 
-Merged with the band sound (VSCO orchestra, `f69e2fcb`): both kept in the manifest, credits and tests.
+- **Score Player** (template 12): an arrow and fade while more instruments are past the edge of Hear (A01);
+  Settings › Count-in Off, 1 bar or 2 bars (A02) and Stop getting faster at (A03); the tempo playing now, tempo
+  changes included (A06); **Pick start bar** (A07) and, with Loop bars on, **Play once** (A08), in a new 44 px row
+  that never changes height; scroll ahead while it plays, then **Back to playing** (A09).
+- **The score reader:** a swung sixteenths direction plays swung (A12); `<lab-sheet look-ahead>`, `.following`,
+  `bpmAt` and `bpm` on `move`. The template still works with the reader that is live now.
+- **Song Studio** (template 6): the chord chart waits where you scrolled it until Back to playing (A05).
 
-**Next step:** `claude/sound-choices` (Settings › Instrument sounds, default guitar = these recordings' soft
-takes) lands next. Bryan listens to a guitar part in Song Studio again.
+**Checks:** see the note under the plan's "Built". WebKit isn't on the Windows PC, so the Safari specs
+(`score-player-cursor.spec.ts`) have to run when it lands.
+
+**Next step:** with Bryan's OK, `npm run land -- sandbox,app,worker "Score Player and Song Studio: nine sheet music
+improvements"` (the Worker only for the builder's copy of REFERENCE.md). Then the next wave: A17 first, by itself.
 
 ### 21 December 2026 — Band sound: ten orchestral instruments from VSCO 2 CE with soft and loud layers (Claude Opus, side session)
 

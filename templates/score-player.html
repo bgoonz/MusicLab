@@ -1,13 +1,13 @@
 <script type="application/lab-manifest">
   {
     "id": "score-player",
-    "version": 11,
+    "version": 12,
     "sdkVersion": "0",
     "title": "Score Player",
     "description": "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: the notes light up as they sound, and you can slow it down, loop the bars you tap, and silence a part or a hand to play it yourself.",
     "category": "Play-along",
     "permissions": ["midi"],
-    "instructions": "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML), or press Try a sample and pick one. Play, Stop and the speed are under the music; drag the slider to start from another bar. Press Loop bars, then tap the first and the last bar of the passage. Under Hear, switch off the part or hand you want to play yourself. Tap a stave to see it on its own while everything still plays. Settings has the count-in, a click, a little faster each loop, the note size, and Wait for me, which holds the music until you play each note on a MIDI keyboard; after a run with wrong notes it offers to loop the bars you slipped on. Every score you open is kept under Your scores with its own speed and loop.",
+    "instructions": "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML), or press Try a sample and pick one. Play, Stop and the speed are under the music; drag the slider to start from another bar, or press Pick start bar and tap that bar on the music. Press Loop bars, then tap the first and the last bar of the passage; Play once plays it a single time. Scroll the music to look ahead while it plays, and press Back to playing to follow it again. Under Hear, switch off the part or hand you want to play yourself. Tap a stave to see it on its own while everything still plays. Settings has the count-in, a click, a little faster each loop, the note size, and Wait for me, which holds the music until you play each note on a MIDI keyboard; after a run with wrong notes it offers to loop the bars you slipped on. Every score you open is kept under Your scores with its own speed and loop.",
     "settings": [
       { "key": "speed", "label": "Speed", "type": "number", "default": 100, "min": 25, "max": 200, "unit": "%" },
       { "key": "loop", "label": "Loop", "type": "select", "default": "off",
@@ -915,7 +915,7 @@
     $("rate").value = percent;
     if (!running)
       $("now").textContent =
-        `Bar ${start} of ${bars} · ${tempo(sheet.bpmAt(start), rate)}`;
+        `Bar ${start} of ${bars} · ${tempo(writtenAt(start), rate)}`;
     const marked =
       drill ??
       loop ??
@@ -952,6 +952,8 @@
                     : "",
     );
   }
+  /** The tempo written where a bar starts (an older reader knows only the opening one). */
+  const writtenAt = (bar) => sheet.bpmAt?.(bar) || sheet.info.bpm;
   /** The tempo heard: the one written there at the speed it plays. */
   const tempo = (bpm, speed) => `♩ = ${Math.round(bpm * speed)}`;
   function hint(text) {
