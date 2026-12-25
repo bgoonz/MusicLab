@@ -59,6 +59,7 @@ import { useSharedMetronome } from "./useSharedMetronome";
 import { useFullScreen } from "./useFullScreen";
 import { useRecorder } from "./useRecorder";
 import { Button, ButtonLink, Card, Notice, PageHeader } from "../ui";
+import { BoundedNumber } from "../ui/BoundedNumber";
 import { shouldAutoSave } from "./auto-save";
 import { ActionError, useSignOut } from "../app/action";
 import { NotFoundPage, PageLoadFailed, pageRead } from "../app/load";
@@ -926,21 +927,13 @@ function Room({
                   </div>
                   <div className={c("controls")} data-testid="shared-metronome">
                     <span className={c("small")}>Shared metronome</span>
-                    <input
-                      type="number"
+                    <BoundedNumber
                       min={30}
                       max={260}
                       value={metroBpm}
                       aria-label="Metronome tempo in BPM"
                       className={c("bpm")}
-                      onChange={(event) =>
-                        setMetroBpm(
-                          Math.max(
-                            30,
-                            Math.min(260, Number(event.target.value) || 80),
-                          ),
-                        )
-                      }
+                      onCommit={setMetroBpm}
                     />
                     <span className={c("small")}>BPM</span>
                     {metronome.running ? (
