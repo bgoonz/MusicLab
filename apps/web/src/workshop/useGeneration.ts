@@ -124,6 +124,7 @@ export function useGeneration(deps: GenerationDeps) {
     basedOn?: string;
     review: boolean;
     step: DeliveryStep;
+    carryOn?: PausedBuild;
   } | null>(null);
 
   async function generate(
@@ -138,7 +139,7 @@ export function useGeneration(deps: GenerationDeps) {
     carryOn?: PausedBuild,
   ) {
     const resume = carryOn?.resumeRunId;
-    last.current = { request, label, attempt, basedOn, review, step };
+    last.current = { request, label, attempt, basedOn, review, step, carryOn };
     // Where the build was started. It can end after the musician has gone to another page, and a
     // paused build is offered again only on the page it belongs to.
     const startedOn = location.pathname;
@@ -314,15 +315,17 @@ export function useGeneration(deps: GenerationDeps) {
             ? carryOn
             : null;
       if (stopped) savePausedBuild(owner, stopped);
+      const replaceable =
+        !controller.signal.aborted &&
+        error instanceof ServerError &&
+        error.replaceable;
       if (!replaced)
         setState({
           busy: false,
           error: controller.signal.aborted ? "Cancelled." : message,
-          replaceable:
-            !controller.signal.aborted &&
-            error instanceof ServerError &&
-            error.replaceable,
-          ...(stopped ? { paused: true } : {}),
+          replaceable,
+          // Another build in the way of a Continue: Replace is the way on, and the paused bar hides it.
+          ...(stopped && !replaceable ? { paused: true } : {}),
           ...(pick ? { pick } : {}),
         });
     } finally {
@@ -741,6 +744,7 @@ export function useGeneration(deps: GenerationDeps) {
           saved.review,
           true,
           saved.step,
+          saved.carryOn,
         );
     },
   };
