@@ -59,7 +59,7 @@ import {
   meanPower,
   mixStems,
   playableStem,
-  saveStems,
+  separateAndKeep,
   stemAlone,
   stemFile,
   stemParts,
@@ -623,12 +623,15 @@ export function MediaPanel({
     setStemStatus("working");
     setStemMessage("");
     try {
-      const set = await separator(blob, pay);
+      // Kept even when another song was opened meanwhile: it was a free song or credits.
+      const set = await separateAndKeep(
+        () => separator(blob, pay),
+        mediaMarkerKey(f, latest.current.duration),
+      );
       if (opened.current !== blob) return;
       setStems(set);
       stemsChanged.current?.(set);
       setStemStatus("ready");
-      void saveStems(mediaMarkerKey(f, latest.current.duration), set);
     } catch (error) {
       if (opened.current !== blob) return;
       setStemStatus("ready-to-ask");

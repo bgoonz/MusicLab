@@ -318,6 +318,17 @@ export async function saveStems(key: string, set: StemSet): Promise<void> {
   }
 }
 
+/** Separate a song and keep its stems under `key`, whatever the player has open by then: they were paid for. */
+export async function separateAndKeep(
+  run: () => Promise<StemSet>,
+  key: string,
+  keep = saveStems,
+): Promise<StemSet> {
+  const set = await run();
+  void keep(key, set);
+  return set;
+}
+
 export async function loadStems(key: string): Promise<StemSet | null> {
   try {
     const dir = await folder(key, false);
