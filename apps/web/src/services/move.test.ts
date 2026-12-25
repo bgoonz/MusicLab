@@ -7,6 +7,7 @@ import {
   moveDeviceTools,
   otherProgressCount,
 } from "./move";
+import { OfflineFirstProgressRepository } from "./offline-progress";
 import type { ProgressRepository } from "./progress";
 import { IndexedDbRecords, moveRecords } from "./records";
 import type { ScoreRecord } from "./scores";
@@ -297,6 +298,28 @@ describe("moving the rest of a guest's progress and scores", () => {
     ).rejects.toThrow("offline");
     expect(await device.load("gap-click-ramp")).toEqual({ best: 96 });
   });
+  it("leaves the score on the device when neither its storage nor the account can take the copy", async () => {
+    const device = new MemoryProgress();
+    const account = new MemoryProgress();
+    account.save = async () => {
+      throw new Error("network");
+    };
+    const signedIn = new OfflineFirstProgressRepository(account, "uid-full", {
+      store: {
+        length: 0,
+        key: () => null,
+        getItem: () => null,
+        removeItem: () => {},
+        setItem: () => {
+          throw new DOMException("full", "QuotaExceededError");
+        },
+      },
+    });
+    await device.save("gap-click-ramp", { best: 140 });
+    await expect(moveDeviceProgress(device, signedIn)).rejects.toThrow();
+    expect(await device.load("gap-click-ramp")).toEqual({ best: 140 });
+  });
+
   it("re-owns a guest's lesson scores so they show on the moved lessons", async () => {
     const name = `move-scores-${++n}`;
     const guest = new IndexedDbRecords<ScoreRecord>("guest-s", "scores", name);
