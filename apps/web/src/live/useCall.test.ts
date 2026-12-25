@@ -116,3 +116,19 @@ it("a camera that was only missing is on once a rejoin finds one", async () => {
   expect(call.result.cameraOn).toBe(true);
   expect(again.getVideoTracks()[0]!.enabled).toBe(true);
 });
+
+it("a microphone error goes away once another one opens", async () => {
+  const call = join();
+  asked[0]!.open(stream());
+  await call.settle();
+  call.result.setAudioInput("broken");
+  asked[1]!.fail(new Error("no"));
+  await call.settle();
+  asked[2]!.fail(new Error("no"));
+  await call.settle();
+  expect(call.result.mediaError).toContain("Couldn't open that microphone");
+  call.result.setAudioInput("good");
+  asked[3]!.open(new FakeStream([track("audio")]));
+  await call.settle();
+  expect(call.result.mediaError).toBe("");
+});

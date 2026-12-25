@@ -441,12 +441,14 @@ export function useCall({
       audioInputRef.current = id;
       setAudioInputState(id);
       saveDevice("audio", id);
-      if (localRef.current)
-        void reopenMic().catch((error: unknown) =>
-          setMediaError(
-            `Couldn't open that microphone: ${(error as Error).message}`,
-          ),
-        );
+      if (!localRef.current) return;
+      // What went wrong with the last choice isn't true of this one.
+      setMediaError("");
+      void reopenMic().catch((error: unknown) =>
+        setMediaError(
+          `Couldn't open that microphone: ${(error as Error).message}`,
+        ),
+      );
     },
     [reopenMic],
   );
@@ -456,12 +458,11 @@ export function useCall({
       videoInputRef.current = id;
       setVideoInputState(id);
       saveDevice("video", id);
-      if (localRef.current)
-        void reopenCamera().catch((error: unknown) =>
-          setMediaError(
-            `Couldn't open that camera: ${(error as Error).message}`,
-          ),
-        );
+      if (!localRef.current) return;
+      setMediaError("");
+      void reopenCamera().catch((error: unknown) =>
+        setMediaError(`Couldn't open that camera: ${(error as Error).message}`),
+      );
     },
     [reopenCamera],
   );
