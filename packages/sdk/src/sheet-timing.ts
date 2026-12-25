@@ -56,6 +56,24 @@ export function swingOf(xml: string): Swing | null {
 }
 
 /**
+ * Where the click falls in a bar, in beats from its first note. A bar shorter than its meter only clicks the
+ * beats it has; one that leads into a bar line (a pickup, or the second half of a bar split by a repeat) is
+ * counted back from that line, so its beats are the meter's last ones and none is accented.
+ */
+export function clicksIn(
+  beats: number,
+  { meter, pickup }: { meter: number; pickup: boolean },
+) {
+  if (beats >= meter - EPS)
+    return Array.from({ length: meter }, (_, at) => ({ at, accent: at === 0 }));
+  const clicks: { at: number; accent: boolean }[] = [];
+  const first = pickup ? beats - Math.floor(beats + EPS) : 0;
+  for (let at = first; at < beats - EPS; at++)
+    clicks.push({ at: Math.max(0, at), accent: !pickup && at === 0 });
+  return clicks;
+}
+
+/**
  * Swung pairs. Inside each pair (a quarter-note beat of eighths, or half of one for sixteenths) the first half
  * is played over two thirds of it and the second half over one third (piecewise linear, so the off-beat note
  * lands at 2/3). Only a pair whose notes all start and end on halves or quarters of it is touched: one with

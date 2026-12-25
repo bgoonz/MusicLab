@@ -1,5 +1,6 @@
 import type { Note, OpenSheetMusicDisplay } from "opensheetmusicdisplay";
 import {
+  clicksIn,
   noteSeconds,
   stepAt,
   stepRange,
@@ -770,6 +771,20 @@ export function createSheet(
     return (4 / unit) * (60 / bpm);
   }
 
+  /** The beats a bar really holds: fewer than `beatsIn` in a pickup, or a bar split by a repeat. */
+  function beatsLong(measure: number) {
+    const signature = osmd?.Sheet.SourceMeasures[measure]?.ActiveTimeSignature;
+    return measureLength(measure) * (signature?.Denominator || 4);
+  }
+  /** Does a short bar lead into the next bar line: the first bar, or the rest of one cut short before it? */
+  function isPickup(measure: number): boolean {
+    const short = (m: number) => beatsLong(m) < beatsIn(m) - 1e-4;
+    return (
+      short(measure) &&
+      (measure === 0 || (short(measure - 1) && !isPickup(measure - 1)))
+    );
+  }
+
   function beatsIn(measure: number) {
     return (
       osmd?.Sheet.SourceMeasures[measure]?.ActiveTimeSignature?.Numerator || 4
@@ -817,8 +832,12 @@ export function createSheet(
       }
       if (current.click && barStart) {
         const beat = secondsPerBeat(step.measure, step.bpm) / rate;
-        const beats = beatsIn(step.measure);
-        for (let b = 0; b < beats; b++) voice.click(at + b * beat, b === 0);
+        const clicks = clicksIn(beatsLong(step.measure), {
+          meter: beatsIn(step.measure),
+          pickup: isPickup(step.measure),
+        });
+        for (const click of clicks)
+          voice.click(at + click.at * beat, click.accent);
       }
       for (const note of step.notes) {
         if (hasNote(muted, note)) continue;

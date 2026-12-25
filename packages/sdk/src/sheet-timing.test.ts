@@ -4,6 +4,7 @@ import {
   stepAt,
   stepRange,
   swingOf,
+  clicksIn,
   timeSteps,
   type Step,
 } from "./sheet-timing";
@@ -69,6 +70,26 @@ describe("sheet timing", () => {
     expect(stepAt(steps, 1.5, 1)).toBe(3);
     expect(stepAt(steps, 0.2, 5)).toBe(0);
     expect(stepAt(steps, 99)).toBe(7);
+  });
+});
+
+describe("the click in a bar", () => {
+  const at = (beats: number, meter: number, pickup = false) =>
+    clicksIn(beats, { meter, pickup }).map(
+      ({ at, accent }) => `${at}${accent ? "!" : ""}`,
+    );
+  it("clicks every beat of a full bar, the first one accented", () => {
+    expect(at(4, 4)).toEqual(["0!", "1", "2", "3"]);
+    expect(at(6, 6)).toEqual(["0!", "1", "2", "3", "4", "5"]);
+  });
+  it("clicks only a pickup's own beats, with no accent, counted back from the bar line", () => {
+    expect(at(1, 3, true)).toEqual(["0"]);
+    expect(at(1.5, 4, true)).toEqual(["0.5"]);
+    expect(at(0.5, 4, true)).toEqual([]);
+    expect(at(2, 4, true)).toEqual(["0", "1"]);
+  });
+  it("ends a short last bar where the music ends", () => {
+    expect(at(3, 4)).toEqual(["0!", "1", "2"]);
   });
 });
 

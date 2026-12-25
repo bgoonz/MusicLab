@@ -92,6 +92,7 @@ async function listen(page: Page) {
       moves: [] as unknown[],
       notes: [] as { midi: number; time: number; seconds: number }[],
       clicks: [] as number[],
+      accents: [] as boolean[],
     };
     Object.assign(window, { log });
     document
@@ -110,11 +111,12 @@ async function listen(page: Page) {
     };
     window.lab.sound.click = (time, options) => {
       log.clicks.push(Number(time));
+      log.accents.push(!!options?.accent);
       return click(time, options);
     };
   });
 }
-const log = <T>(page: Page, what: "moves" | "notes" | "clicks") =>
+const log = <T>(page: Page, what: "moves" | "notes" | "clicks" | "accents") =>
   realm(page).evaluate<T[]>(`window.log.${what}`);
 const clear = (page: Page) =>
   realm(page).evaluate(
@@ -594,6 +596,44 @@ test.describe("looking ahead (A09)", () => {
       await expect.poll(() => scrollTop(frame)).toBeLessThan(50);
     });
   });
+});
+
+test("after a pickup the click falls on the beats, and only a downbeat is accented", async ({
+  page,
+}) => {
+  // One beat, then two bars of three, at 120: a click every half second, seven in all.
+  const frame = await open(page, {
+    name: "Pickup",
+    xml: score(
+      [
+        { notes: "G4", before: at(120) },
+        { notes: "C5 B4 A4" },
+        { notes: "G4 F4 E4" },
+      ],
+      { beats: 3 },
+    ),
+  });
+  await settings(frame);
+  await frame.getByLabel("Count-in").selectOption("0");
+  await frame.locator("#click").press("Space");
+  await play(frame).press("Enter");
+  await expect(frame.locator("lab-sheet")).toHaveAttribute("playing", "");
+  await expect(frame.locator("lab-sheet")).not.toHaveAttribute("playing", "", {
+    timeout: 20_000,
+  });
+  const clicks = await log<number>(page, "clicks");
+  const notes = await log<{ time: number }>(page, "notes");
+  expect(clicks).toHaveLength(7);
+  clicks.forEach((time, i) => expect(time).toBeCloseTo(notes[i]!.time, 2));
+  expect(await log<boolean>(page, "accents")).toEqual([
+    false,
+    true,
+    false,
+    false,
+    true,
+    false,
+    false,
+  ]);
 });
 
 test("sixteenths under a swing direction play long and short; the bar lasts as long (A12)", async ({
