@@ -931,6 +931,73 @@ test.describe("on a phone", () => {
       ).toBeVisible();
     await expect(frame.getByLabel("Speed")).toBeVisible();
     await expect(frame.getByLabel("Loop")).toBeVisible();
+
+    // Reading ahead (docs/plans/aria-sheet-music.md, A05): scrolled by hand while the song plays, the chords
+    // stay there, the bar playing still marked, until Back to playing.
+    await expect(frame.locator("#status")).toContainText("Written down", {
+      timeout: 200_000,
+    });
+    await frame.getByRole("button", { name: "Chords" }).press("Enter");
+    const pane = frame.locator("#pane");
+    const top = () => pane.evaluate((el) => el.scrollTop);
+    const back = frame.getByRole("button", { name: "Back to playing" });
+    const marked = () =>
+      frame.locator("#grid .bar").evaluateAll((all) =>
+        all.findIndex((bar) => bar.getAttribute("aria-current") === "true"),
+      );
+    expect(
+      await pane.evaluate((el) => el.scrollHeight - el.clientHeight),
+    ).toBeGreaterThan(40);
+    await pane.hover();
+    await page.mouse.wheel(0, 40);
+    await expect(back).toBeHidden(); // nothing plays yet
+    await frame.locator("#grid .bar").first().press("Enter");
+    await frame.locator("#play button").press("Enter");
+    await expect.poll(marked).toBeGreaterThanOrEqual(0);
+    await expect(back).toBeHidden(); // a press on a chord is no scroll
+    const height = await frame
+      .locator("#stage")
+      .evaluate((el) => el.getBoundingClientRect().height);
+    await pane.evaluate((el) => (el.scrollTop = 0));
+    await pane.hover();
+    await page.mouse.wheel(0, 2000);
+    await expect(back).toBeVisible();
+    expect(
+      await frame
+        .locator("#stage")
+        .evaluate((el) => el.getBoundingClientRect().height),
+    ).toBe(height);
+    await page.waitForTimeout(300);
+    const there = await top();
+    const bar = await marked();
+    // Longer than the four seconds it used to wait.
+    await page.waitForTimeout(5_000);
+    expect(await marked()).toBeGreaterThan(bar);
+    expect(await top()).toBe(there);
+    const time = await frame.locator("#time-now").textContent();
+    await back.press("Enter");
+    await expect(back).toBeHidden();
+    await expect
+      .poll(() =>
+        frame.locator("#grid .bar[aria-current]").evaluate((bar) => {
+          const box = document.getElementById("pane")!.getBoundingClientRect();
+          const at = bar.getBoundingClientRect();
+          return at.top >= box.top && at.bottom <= box.bottom;
+        }),
+      )
+      .toBe(true);
+    // It went on from where it was: no jump in the song.
+    const seconds = (text: string | null) =>
+      Number(text!.split(":")[0]) * 60 + Number(text!.split(":")[1]);
+    const later = seconds(await frame.locator("#time-now").textContent());
+    expect(later - seconds(time)).toBeGreaterThanOrEqual(0);
+    expect(later - seconds(time)).toBeLessThan(4);
+    // A stop ends it.
+    await pane.hover();
+    await page.mouse.wheel(0, (await top()) > 20 ? -2000 : 2000);
+    await expect(back).toBeVisible();
+    await frame.locator("#play button").press("Enter");
+    await expect(back).toBeHidden();
   });
 });
 
