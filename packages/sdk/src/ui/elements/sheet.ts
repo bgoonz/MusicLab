@@ -21,6 +21,7 @@ import { isolationFromKey, isolationKey } from "../../sheet-staves";
  * Full page (the app covers its window with the tool) makes the score fill the screen and scroll with
  * the cursor. In a score with several staves, tapping one shows it alone (every part still plays); a
  * "Show all staves" button, a second tap or the Show list under Practice options brings the rest back.
+ * With `look-ahead`, scrolling the music by hand while it plays stops it following until Back to playing.
  */
 export function sheet({
   clock,
@@ -35,6 +36,7 @@ export function sheet({
     #fileName = "";
     #view!: HTMLDivElement;
     #showAll!: HTMLButtonElement;
+    #back!: HTMLButtonElement;
     #status!: HTMLParagraphElement;
     #bar: HTMLDivElement | null = null;
     #fields: Record<string, HTMLInputElement> = {};
@@ -61,7 +63,95 @@ export function sheet({
       this.#showAll.addEventListener("click", () => this.isolate(null));
       overlay.append(this.#showAll);
       this.#view.addEventListener("click", (event) => this.#tapped(event));
-      this.append(this.#status, overlay, this.#view);
+      const below = document.createElement("div");
+      below.className = "lab-sheet-isolate lab-sheet-back";
+      this.#back = document.createElement("button");
+      this.#back.type = "button";
+      this.#back.textContent = "Back to playing";
+      this.#back.hidden = true;
+      this.#back.addEventListener("click", () => {
+        this.following = true;
+        this.#view.focus({ preventScroll: true });
+      });
+      below.append(this.#back);
+      this.append(this.#status, overlay, this.#view, below);
+      if (this.hasAttribute("look-ahead")) this.#watchScrolling();
+    }
+
+    #following = true;
+    /**
+     * Whether the view keeps up with the music (where the score scrolls in its own box). False leaves it where
+     * the musician put it while the notes go on lighting; true brings the bar playing back to the top. Playing
+     * and stopping set it back to true. Fires "follow" with { following }.
+     */
+    get following() {
+      return this.#following;
+    }
+    set following(on: boolean) {
+      if (on === this.#following) return;
+      this.#follows(on);
+      if (on && this.playing) this.showBar(Number(this.dataset.bar), true);
+    }
+    #follows(on: boolean) {
+      if (on === this.#following) return;
+      this.#following = on;
+      this.#back.hidden = on;
+      this.dispatchEvent(
+        new CustomEvent("follow", { detail: { following: on } }),
+      );
+    }
+
+    /** The musician scrolling the music (never a tap, a pinch, or the view following by itself). */
+    #watchScrolling() {
+      const box = this.#view;
+      box.tabIndex = 0;
+      box.setAttribute("role", "region");
+      box.setAttribute("aria-label", "The music");
+      const moved = (by: number) => {
+        const room = box.scrollHeight - box.clientHeight;
+        const can = by < 0 ? box.scrollTop > 0 : box.scrollTop < room - 1;
+        if (room > 1 && can && this.playing) this.following = false;
+      };
+      box.addEventListener(
+        "wheel",
+        (event) => {
+          if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY))
+            return;
+          if (event.deltaY) moved(event.deltaY);
+        },
+        { passive: true },
+      );
+      let from: { x: number; y: number } | null = null;
+      box.addEventListener(
+        "touchstart",
+        ({ touches }) => {
+          from =
+            touches.length === 1
+              ? { x: touches[0]!.clientX, y: touches[0]!.clientY }
+              : null;
+        },
+        { passive: true },
+      );
+      box.addEventListener(
+        "touchmove",
+        ({ touches }) => {
+          if (!from || touches.length !== 1) return;
+          const by = from.y - touches[0]!.clientY;
+          const across = Math.abs(from.x - touches[0]!.clientX);
+          if (Math.abs(by) > 8 && Math.abs(by) > across) moved(by);
+        },
+        { passive: true },
+      );
+      // The scroll bar, pressed with a mouse.
+      box.addEventListener("pointerdown", (event) => {
+        const x = event.clientX - box.getBoundingClientRect().left;
+        if (event.target === box && x > box.clientLeft + box.clientWidth)
+          moved(box.scrollTop > 0 ? -1 : 1);
+      });
+      box.addEventListener("keydown", (event) => {
+        if (["ArrowUp", "PageUp", "Home"].includes(event.key)) moved(-1);
+        else if (["ArrowDown", "PageDown", "End"].includes(event.key)) moved(1);
+      });
     }
 
     /** A tap on a stave (or its name) shows it alone; on the stave shown alone, shows them all again. */
@@ -216,6 +306,7 @@ export function sheet({
      * `box` is where the notes are now, from the top of what shows.
      */
     #follow(bar: number, box: { top: number; bottom: number }) {
+      if (!this.#following) return;
       if (this.hasAttribute("scrolls")) return this.showBar(bar);
       if (!this.hasAttribute("full-page")) return;
       const room = this.#view.clientHeight;
@@ -235,19 +326,23 @@ export function sheet({
     #line = -1;
     /**
      * With `scrolls`: bring the line of music holding `bar` into view, with the line after it where there
-     * is room, so the eye can read ahead. Does nothing while the music stays on the same line.
+     * is room, so the eye can read ahead. Does nothing while the music stays on the same line, unless `always`.
      */
-    showBar(bar: number) {
+    showBar(bar: number, always = false) {
       const engine = this.#sheet;
       if (!engine?.info) return;
       const bars = engine.drawnBars();
       const here = bars.find((one) => bar >= one.from && bar <= one.to);
-      if (!here || here.line === this.#line) return;
+      if (!here || (here.line === this.#line && !always)) return;
       this.#line = here.line;
       const { scrollTop, clientHeight } = this.#view;
       const after = bars.find((one) => one.line === here.line + 1);
       const bottom = (after ?? here).lineBottom;
-      if (here.lineTop < scrollTop || bottom > scrollTop + clientHeight)
+      if (
+        always ||
+        here.lineTop < scrollTop ||
+        bottom > scrollTop + clientHeight
+      )
         this.#scrollTo(here.lineTop - 8);
     }
     /** The MusicXML text of a file (.mxl too) without drawing it: what `.xml` would be once loaded. */
@@ -428,6 +523,7 @@ export function sheet({
         return false;
       }
       this.#line = -1;
+      this.#follows(true);
       const values = this.#controlValues();
       const unticked = engine.info.parts
         .map((_, i) => i)
@@ -468,6 +564,7 @@ export function sheet({
       await sound.unlock();
       if (run !== this.#run) return;
       this.#line = -1;
+      this.#follows(true);
       await engine.play({ ...this.#controlValues(), ...options });
       this.#setPlaying(engine.playing);
     }
@@ -524,6 +621,7 @@ export function sheet({
 
     #setPlaying(on: boolean) {
       this.toggleAttribute("playing", on);
+      if (!on) this.#follows(true);
       if (!on) this.toggleAttribute("waiting", false);
       if (!on && this.#status.textContent?.startsWith("Waiting for your notes"))
         this.#status.textContent = "";
