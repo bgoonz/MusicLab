@@ -21,16 +21,18 @@ beforeEach(() => {
   vi.stubGlobal("__APP_ORIGINS__", ["https://app.example"]);
   vi.stubGlobal("document", {
     getElementById(id: string) {
-      if (!elements.has(id))
-        elements.set(id, {
+      if (!elements.has(id)) {
+        const element = {
           value: "",
           checked: false,
           addEventListener() {},
           replaceChildren() {},
           get valueAsNumber(): number {
-            return Number(this.value);
+            return Number(element.value);
           },
-        });
+        };
+        elements.set(id, element);
+      }
       return elements.get(id);
     },
   });

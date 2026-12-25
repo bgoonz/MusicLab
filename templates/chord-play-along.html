@@ -1353,9 +1353,7 @@ C G Am F</textarea
     else if (has("11A")) name = has("7m") ? "lydian dominant" : "lydian";
     else name = has("7m") ? "mixolydian" : "major";
     if ($("pentatonic").checked) {
-      if (
-        ["major", "mixolydian", "lydian", "lydian dominant"].includes(name)
-      )
+      if (["major", "mixolydian", "lydian", "lydian dominant"].includes(name))
         name = "major pentatonic";
       else if (["dorian", "aeolian", "melodic minor"].includes(name))
         name = "minor pentatonic";

@@ -1200,7 +1200,8 @@
         if (musicBeat(n + 1, beats, pickup).bar > to - from) reachedEnd = true;
         ui(
           () =>
-            ($("feedback").textContent = `Bar ${shown + 1} of ${to - from + 1}`),
+            ($("feedback").textContent =
+              `Bar ${shown + 1} of ${to - from + 1}`),
         );
       },
       { duringCountIn: true },
