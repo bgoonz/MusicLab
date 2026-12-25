@@ -91,6 +91,8 @@ export interface AudioLike {
 export interface TakeHostOptions {
   /** The tool's storage key: takes are its own by this. */
   owner: string;
+  /** A copy of someone else's Community tool: it sees only its own takes, as on its Community page. */
+  fromCommunity?(): boolean;
   toolTitle: string;
   store: TakeStore;
   env: TakeEnv;
@@ -195,7 +197,10 @@ export class TakeHost {
   }
 
   get community() {
-    return this.#o.owner.startsWith("community:");
+    return (
+      this.#o.owner.startsWith("community:") ||
+      this.#o.fromCommunity?.() === true
+    );
   }
 
   /** Handle a validated request from the tool. `activated`: the musician pressed something just now. */
@@ -637,7 +642,7 @@ export class TakeHost {
 
   // ---------- the list ----------
 
-  /** This tool's takes, or every take on the device (community tools only ever see their own). */
+  /** This tool's takes, or every take on the device (community tools and copies of them only ever see their own). */
   async list(all = false): Promise<TakeSummary[]> {
     const takes = await this.#o.store.all();
     return takes

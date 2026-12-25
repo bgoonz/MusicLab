@@ -65,7 +65,7 @@ These were left because they need a product decision, the person's account, a mi
 
 - **Library and template progress** still defaults to the tool's manifest id when the frame is not given a `storageKey`. Community previews pass `community:{publication id}`, which is the 1 December fix. Keying the library by record id without copying old progress would hide what people have already saved.
 - **Admin chat and the publish check** look at the budget, call OpenRouter, then add the cost. Two requests at once can pass the same check. The free-AI run path is already atomic. These two are not. Changing them means touching the spend ledger.
-- **App Check** runs on checkout, paid AI, the relay, and admin chat. Signed-in free AI and the publish check do not send it. Adding it to free AI changes every free build.
+- **App Check** runs on checkout, paid AI, the relay, and admin chat, with a limited-use token per request since 25 December (the Worker has no replay check, and still takes ordinary tokens from older phone builds). Signed-in free AI and the publish check do not send it; the publish check has a limit per account instead. Adding it to free AI changes every free build.
 - **Sandbox gaps** in [sandbox-security.md](sandbox-security.md#known-gaps): a tool can navigate its frame before the host removes it; WebRTC and DNS can leave traces the CSP does not cover; Safari shares a process with the page. Do not widen `sandbox` or `allow-same-origin`.
 - **npm advisories** (re-checked 9 December):
   - Two are high, and neither is reachable from the site: `websocket-driver`, a server-side issue reached through

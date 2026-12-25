@@ -210,6 +210,7 @@ export async function importShared(
         label: `From ${shared.ownerName}'s shared routine "${shared.title}"`,
         kind: "copied",
         basedOn: entry.id,
+        fromCommunity: true,
       });
       drill = newDrill(
         { kind: "tool", id: record.id },

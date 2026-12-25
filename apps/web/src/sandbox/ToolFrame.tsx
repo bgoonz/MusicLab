@@ -208,6 +208,8 @@ interface ToolFrameProps {
   progress: ProgressRepository;
   /** Where its progress is saved, if not under its manifest id (see SandboxOptions.storageKey). */
   storageKey?: string;
+  /** The tool is a copy of someone else's Community tool (ToolRecord.fromCommunity). */
+  fromCommunity?: boolean;
   /** Preset values for the tool's declared settings. Changing them restarts the tool. */
   settings?: SettingValues | null;
   /** Items to bring back (for tools with "review": true), as words or with review boxes. Changing them restarts the tool. */
@@ -345,6 +347,7 @@ export function ToolFrame({
   theme,
   progress,
   storageKey,
+  fromCommunity = false,
   settings,
   review,
   excerpt,
@@ -386,6 +389,7 @@ export function ToolFrame({
   );
   const latest = useRef({
     theme,
+    fromCommunity,
     onEvent,
     onActivity,
     onSnapshot,
@@ -400,6 +404,7 @@ export function ToolFrame({
   } | null>(null);
   latest.current = {
     theme,
+    fromCommunity,
     onEvent,
     onActivity,
     onSnapshot,
@@ -701,6 +706,7 @@ export function ToolFrame({
     const createRecorders = (kit: RecordKit) => {
       takes = new kit.TakeHost({
         owner: storageKey ?? tool.manifest.id,
+        fromCommunity: () => latest.current.fromCommunity,
         toolTitle: tool.manifest.title,
         store: kit.deviceTakeStore,
         env: kit.browserTakeEnv(

@@ -28,6 +28,8 @@ export interface FreeConfig {
   buildFallbackModel?: string;
   /** The low-cost model for the publish-time check, as model:effort (MODERATION_MODEL). */
   moderation: { model: string; effort: FreeTier["effort"] };
+  /** Publish-time checks one account may ask for in 24 hours (MODERATIONS_PER_DAY). */
+  moderationsPerDay: number;
   firebaseProjectId: string;
   appOrigins: string[];
   /** Paid credits (phase 19). Off unless BILLING_LIVE is "true" and Stripe secrets are set. */
@@ -149,6 +151,7 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
       String(env.MODERATION_MODEL ?? ""),
       assists[0]!.model,
     ),
+    moderationsPerDay: number("MODERATIONS_PER_DAY", 30),
     firebaseProjectId: projectId,
     appOrigins: String(env.APP_ORIGINS ?? "")
       .split(",")

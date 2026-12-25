@@ -78,6 +78,7 @@ import {
   type WelcomeConfig,
   type WelcomeEmailStore,
 } from "./welcome-email";
+import type { ModerationUses } from "./moderation-uses";
 import { budgetPeriod, tierFor, toMicro, type FreeConfig } from "./config";
 import type { FreeStore, RunKind } from "./store";
 import {
@@ -180,6 +181,8 @@ export interface FreeAppDeps {
     uses: PictureUses;
     draw(request: PictureRequest, paid: boolean): Promise<DrawOutcome>;
   };
+  /** Counts each account's publish-time checks (moderation-uses.ts); without it none is made. */
+  moderationUses?: ModerationUses;
   /** Paid generation credits (phase 17); absent until billing is set up. */
   ledger?: CreditLedger;
   /**
@@ -2908,7 +2911,8 @@ export function createFreeApp(deps: FreeAppDeps) {
 
   // The publish-time check (decision 7): a low-cost model reads a tool before it's published. Paid
   // from the free budget, not the user's allowance; when the budget is spent it says "unchecked"
-  // and the app publishes anyway.
+  // and the app publishes anyway. Past the account's daily limit it answers 429, which every version of
+  // the app also takes as "unchecked".
   app.post("/free/moderate", bodyLimit({ maxSize: 64 * 1024 }), async (c) => {
     const input = (await c.req.json().catch(() => null)) as {
       title?: unknown;
@@ -2923,6 +2927,20 @@ export function createFreeApp(deps: FreeAppDeps) {
     const { period, capMicro } = budgetPeriod(config, now());
     if (!(await store.hasBudget(period, capMicro)))
       return c.json({ verdict: "unchecked", reason: "" });
+    const allowed = await deps.moderationUses?.take({
+      id: newId(),
+      uid: c.get("uid"),
+      now: now().getTime(),
+      perDay: config.moderationsPerDay,
+    });
+    if (!allowed)
+      return c.json(
+        {
+          error: "You've checked a lot of tools today. Try again tomorrow.",
+          code: "moderation_limit",
+        },
+        429,
+      );
     try {
       const result = await deps.chat.complete({
         model: config.moderation.model,

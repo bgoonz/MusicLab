@@ -374,12 +374,12 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 <a id="e1"></a>
 
-- [ ] **E1. Bug-hunt items still open (6 December):** **Decided 20 December:** fix the three that touch security or cost now (copied takes losing their restriction, App Check tokens not limited-use, no per-user rate limit on `/free/moderate`); takes keyed by device and the cut-off replies wait until later. Queued; not started.
-  - takes copied from the community lose their restriction;
+- [ ] **E1. Bug-hunt items still open (6 December):** **Decided 20 December:** fix the three that touch security or cost now (copied takes losing their restriction, App Check tokens not limited-use, no per-user rate limit on `/free/moderate`); takes keyed by device and the cut-off replies wait until later. **Built 25 December, not live** (branch `claude/security-accounts-5f59cf`; the Worker needs D1 migration 0025, so its landing needs your OK).
+  - ~~takes copied from the community lose their restriction~~ (built; copies made earlier stay unrestricted);
   - takes are keyed by device, not account;
-  - App Check tokens aren't limited-use;
+  - ~~App Check tokens aren't limited-use~~ (built);
   - planner and page help accept a cut-off reply;
-  - `/free/moderate` has no per-user rate limit.
+  - ~~`/free/moderate` has no per-user rate limit~~ (built: 30 a day per account).
   - Source: [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md).
 - [ ] **E2. Security product calls:**
   - a non-AI publish gate, and mandatory vs advisory moderation; **Decided 20 December: yes, if it is an easy change.** Do the small part (size limits and a valid tool file, checked where the publish is written; the AI check stays advisory and No AI still skips it). If the exact-version record turns out bigger than a small change, stop and bring it back to Bryan. Queued; not started.

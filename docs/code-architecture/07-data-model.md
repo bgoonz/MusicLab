@@ -119,7 +119,7 @@ The catalog lives in Firestore, not D1, because "admin" here is `isAdmin()` in t
 
 ## Cloudflare D1
 
-The Worker database `practice-lab-free`. Schema history is `apps/worker/migrations/`, `0001` through `0020`. Money is integer micro-dollars. Conditional `UPDATE`s take a slot; two requests cannot both see "one left" and both succeed.
+The Worker database `practice-lab-free`. Schema history is `apps/worker/migrations/`, `0001` through `0025`. Money is integer micro-dollars. Conditional `UPDATE`s take a slot; two requests cannot both see "one left" and both succeed.
 
 | Tables | Role |
 |---|---|
@@ -131,6 +131,7 @@ The Worker database `practice-lab-free`. Schema history is `apps/worker/migratio
 | `welcome_emails`, `worker_settings` | The one welcome email, and staff switches |
 | `build_calls`, `run_results` | Per-call usage and a build's outcome, kept briefly, without the tool's source |
 | `feedback_sends` | Rate limit for GitHub issue reports |
+| `moderation_uses` | Checks per account a day for `POST /free/moderate`; rows go after a day |
 | `sign_in_handoffs` | One-time app → website sign-in codes |
 
 `0012` added `free_users.busy_run` so an account has one hosted build at a time. `0020` added the handoff table. Read the migration you are touching. The prose above will lag a new migration; the SQL file will not.

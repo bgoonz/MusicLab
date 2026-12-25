@@ -487,6 +487,7 @@ export async function importAll(
         ...(record.basedOnVersion !== undefined
           ? { basedOnVersion: record.basedOnVersion }
           : {}),
+        ...(record.fromCommunity ? { fromCommunity: true as const } : {}),
       });
     }
     counts.tools += 1;

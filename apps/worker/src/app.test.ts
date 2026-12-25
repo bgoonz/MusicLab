@@ -1,4 +1,5 @@
 import { BuildCallStore, type BuildCallSummary } from "./build-calls";
+import { ModerationUses } from "./moderation-uses";
 import { NotesUses, notesKey, type NotesLimits } from "./notes";
 import { StemsUses, stemsToken, type StemsLimits } from "./stems";
 import { PictureUses, type DrawOutcome, type PictureRequest } from "./picture";
@@ -179,6 +180,7 @@ function setup(
           },
         }
       : {}),
+    moderationUses: new ModerationUses(db),
     ...(options.draw
       ? { pictures: { uses: new PictureUses(db), draw: options.draw } }
       : {}),
@@ -3640,6 +3642,38 @@ describe("publish-time check (decision 7)", () => {
     });
     expect(await response.json()).toMatchObject({ verdict: "unchecked" });
     expect(t.calls.length).toBe(0);
+  });
+  it("lets one account check only so many tools a day, however fast it asks (E1)", async () => {
+    const t = setup({
+      reply: '{"verdict":"ok","reason":""}',
+      cost: 0.0004,
+      config: { moderationsPerDay: 3 },
+    });
+    const check = (user: string) =>
+      t.request("/free/moderate", { user, body: { title: "Scales" } });
+    const answers = await Promise.all(
+      Array.from({ length: 5 }, () => check("ann")),
+    );
+    expect(answers.map((a) => a.status).sort()).toEqual([
+      200, 200, 200, 429, 429,
+    ]);
+    expect(t.calls.length).toBe(3);
+    expect(await (await check("ann")).json()).toMatchObject({
+      code: "moderation_limit",
+    });
+    expect((await check("bob")).status).toBe(200);
+  });
+  it("counts the last 24 hours, and forgets older checks", async () => {
+    const db = d1();
+    const uses = new ModerationUses(db);
+    const day = 24 * 60 * 60 * 1000;
+    const take = (id: string, now: number) =>
+      uses.take({ id, uid: "ann", now, perDay: 1 });
+    expect(await take("a", day)).toBe(true);
+    expect(await take("b", 2 * day - 1)).toBe(false);
+    expect(await take("c", 2 * day)).toBe(true);
+    const rows = await db.prepare("SELECT id FROM moderation_uses").all();
+    expect(rows.results).toEqual([{ id: "c" }]);
   });
 });
 

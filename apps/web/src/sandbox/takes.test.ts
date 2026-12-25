@@ -140,6 +140,7 @@ function fakeEnv(options: { refuseMic?: boolean } = {}) {
 function setup(
   options: {
     owner?: string;
+    fromCommunity?: boolean;
     refuseMic?: boolean;
     answer?: boolean;
     takes?: StoredTake[];
@@ -157,6 +158,7 @@ function setup(
   };
   const host = new TakeHost({
     owner: options.owner ?? "sing-back",
+    ...(options.fromCommunity ? { fromCommunity: () => true } : {}),
     toolTitle: "Sing-Back",
     store,
     env: fake.env,
@@ -454,12 +456,35 @@ describe("the app's take recorder", () => {
     ).rejects.toThrow(/no take/);
   });
 
+  it("keeps a copy of a community tool to its own takes, under its new id (E1)", async () => {
+    const takes = [
+      stored("take-mine0001", "drone-a1b2c3"),
+      stored("take-othr0001", "sing-back"),
+    ];
+    const { host } = setup({
+      owner: "drone-a1b2c3",
+      fromCommunity: true,
+      takes,
+    });
+    expect((await host.list(true)).map((t) => t.id)).toEqual(["take-mine0001"]);
+    for (const action of [
+      "play",
+      "peaks",
+      "get",
+      "transcribe",
+      "save",
+    ] as const)
+      await expect(
+        host.handle({ action, id: "take-othr0001" }, true),
+      ).rejects.toThrow(/no take/);
+  });
+
   it("saves on one press in the app's own templates, and still asks a tool it didn't write", async () => {
     const take = stored("take-mine0001", "sing-back", { name: "Verse" });
     const own = setup({ takes: [take], onePress: true });
-    expect(await own.host.handle({ action: "save", id: take.id }, true)).toEqual(
-      { saved: true, name: "Verse.webm" },
-    );
+    expect(
+      await own.host.handle({ action: "save", id: take.id }, true),
+    ).toEqual({ saved: true, name: "Verse.webm" });
     expect(own.questions).toEqual([]);
     expect(own.downloads).toEqual(["Verse.webm"]);
     // No press just now: the app asks, even in its own template.
