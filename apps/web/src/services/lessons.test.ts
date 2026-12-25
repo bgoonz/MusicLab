@@ -1,7 +1,13 @@
 import "fake-indexeddb/auto";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { LessonDigest } from "@practice-lab/protocol";
-import { IndexedDbLessonRepository, applyDigest, newLesson } from "./lessons";
+import {
+  IndexedDbLessonRepository,
+  applyDigest,
+  applyLessonEdit,
+  changeLesson,
+  newLesson,
+} from "./lessons";
 import { moveDeviceLessons } from "./move";
 import { FirestoreLessonRepository, FirestoreRecords } from "./firestore";
 import { IndexedDbRecords } from "./records";
@@ -123,6 +129,100 @@ describe("lessons", () => {
     expect(moved).toMatchObject({ ownerId: "uid" });
     expect(moved?.plan[0]?.toolId).toBe("drill-abc123");
     expect(await device.list()).toEqual([]);
+  });
+});
+
+describe("a lesson open in two places", () => {
+  const start = async () => {
+    const lessons = repo("g");
+    const opened = await lessons.save(
+      newLesson({
+        ownerId: "g",
+        transcript: "x",
+        lessonDate: "2026-11-20",
+        digest,
+      }),
+    );
+    return { lessons, opened };
+  };
+  const linkFirst = (lesson: LessonRecord): LessonRecord => ({
+    ...lesson,
+    plan: lesson.plan.map((item, i) =>
+      i === 0 ? { ...item, toolId: "bossa-tool" } : item,
+    ),
+  });
+
+  it("a check-off keeps the tool another tab linked since this page read the lesson", async () => {
+    const { lessons, opened } = await start();
+    await changeLesson(lessons, opened, linkFirst);
+    const saved = await changeLesson(lessons, opened, (current) => ({
+      ...current,
+      plan: current.plan.map((item, i) =>
+        i === 1 ? { ...item, done: true } : item,
+      ),
+    }));
+    expect(saved.plan.map((p) => [p.toolId, p.done])).toEqual([
+      ["bossa-tool", false],
+      [null, true],
+    ]);
+    expect(await lessons.get(opened.id)).toEqual(saved);
+  });
+
+  it("a lesson deleted elsewhere stays deleted", async () => {
+    const { lessons, opened } = await start();
+    await lessons.remove(opened.id);
+    await expect(changeLesson(lessons, opened, linkFirst)).rejects.toThrow(
+      /no longer available/,
+    );
+    expect(await lessons.get(opened.id)).toBeNull();
+  });
+
+  it("offline, sends only the fields that changed", async () => {
+    const { lessons, opened } = await start();
+    const update = vi
+      .spyOn(lessons, "update")
+      .mockRejectedValue(
+        Object.assign(new Error("client is offline"), { code: "unavailable" }),
+      );
+    const patch = vi.spyOn(lessons, "patch").mockResolvedValue();
+    const change = (l: LessonRecord) => ({ ...l, notes: "New" });
+    expect(await changeLesson(lessons, opened, change)).toMatchObject({
+      notes: "New",
+      title: opened.title,
+    });
+    expect(update).toHaveBeenCalledOnce();
+    expect(patch).toHaveBeenCalledWith(opened.id, { notes: "New" });
+  });
+
+  it("Edit saves what was edited and keeps the rest of the plan as it is now", async () => {
+    const { opened } = await start();
+    const [first, second] = opened.plan;
+    const extra = { ...second!, id: "extra", title: "Added elsewhere" };
+    const now = {
+      ...linkFirst(opened),
+      title: "Renamed elsewhere",
+      plan: [...linkFirst(opened).plan, extra],
+    };
+    const mine = { ...second!, id: "mine", title: "Added here" };
+    const edited = applyLessonEdit(now, opened, {
+      title: opened.title,
+      lessonDate: opened.lessonDate,
+      notes: "My notes",
+      // Renamed the first item, removed the second, added one.
+      plan: [{ ...first!, title: "Comping at 90" }, mine],
+    });
+    expect(edited.title).toBe("Renamed elsewhere");
+    expect(edited.notes).toBe("My notes");
+    expect(edited.plan.map((p) => [p.title, p.toolId])).toEqual([
+      ["Comping at 90", "bossa-tool"],
+      ["Added here", null],
+      ["Added elsewhere", null],
+    ]);
+    // An item removed elsewhere stays removed unless it was edited here.
+    const shorter = { ...opened, plan: [first!] };
+    expect(
+      applyLessonEdit(shorter, opened, opened).plan.map((p) => p.id),
+    ).toEqual([first!.id]);
   });
 });
 
