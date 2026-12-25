@@ -75,6 +75,9 @@ export class NoteTracker {
     if (open && last && time - last.time > this.gap) this.#close(last.time + 0.025);
     const reading = { time, pitch };
     if (!this.#open) {
+      // The microphone gives a pitch some 85 ms after the moment it describes, but an attack at once:
+      // readings from before the attack are still the note it ended, not a new one.
+      if (this.#attack !== null && time < this.#attack) return;
       const attack = this.#attack !== null && time - this.#attack < 0.2 ? this.#attack : null;
       this.#attack = null;
       this.#open = { start: attack ?? time, attack: attack !== null, readings: [reading], candidate: [] };
@@ -94,7 +97,9 @@ export class NoteTracker {
     if (current.candidate.length >= this.steady) {
       const fresh = current.candidate;
       current.candidate = [];
-      const attack = this.#attack !== null && fresh[0]!.time - this.#attack < 0.2 ? this.#attack : null;
+      // One last reading of the old pitch at the attack isn't a note: the attack is this one's.
+      const struck = this.#attack ?? (current.attack && current.readings.length < 2 ? current.start : null);
+      const attack = struck !== null && fresh[0]!.time - struck < 0.2 ? struck : null;
       this.#close(fresh[0]!.time);
       this.#attack = null;
       this.#open = { start: attack ?? fresh[0]!.time, attack: attack !== null, readings: fresh, candidate: [] };
