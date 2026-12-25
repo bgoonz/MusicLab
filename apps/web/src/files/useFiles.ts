@@ -11,10 +11,14 @@ export function useFilesState(): FilesState {
 /**
  * Every file in a store, newest first, read again after a save, after `refresh()`, and when the page
  * comes back into view (the musician may have changed the folder in Finder or the Files app meanwhile).
+ * `null` until this store has been read: another folder's files are never shown as this one's.
  */
 export function useAllFiles(store: FileStore | null) {
-  const [files, setFiles] = useState<FileEntry[] | null>(null);
-  const [error, setError] = useState<unknown>(null);
+  const [read, setRead] = useState<{
+    store: FileStore;
+    files: FileEntry[] | null;
+    error: unknown;
+  } | null>(null);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
@@ -23,11 +27,15 @@ export function useAllFiles(store: FileStore | null) {
     store.all().then(
       (all) => {
         if (!live) return;
-        setFiles([...all].sort(byNewest));
-        setError(null);
+        setRead({ store, files: [...all].sort(byNewest), error: null });
       },
       (problem: unknown) => {
-        if (live) setError(problem);
+        if (!live) return;
+        setRead((was) => ({
+          store,
+          files: was?.store === store ? was.files : null,
+          error: problem,
+        }));
       },
     );
     return () => {
@@ -50,5 +58,10 @@ export function useAllFiles(store: FileStore | null) {
     };
   }, []);
 
-  return { files, error, refresh: () => setVersion((v) => v + 1) };
+  const current = read?.store === store ? read : null;
+  return {
+    files: current?.files ?? null,
+    error: current?.error ?? null,
+    refresh: () => setVersion((v) => v + 1),
+  };
 }
