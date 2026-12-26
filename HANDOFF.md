@@ -113,6 +113,25 @@ item 1 is live.
 
 ## Latest
 
+### 25 December 2026 — Windows PC set up for releases (Claude Opus, side session)
+
+Branch `claude/windows-release-setup-2e7296` (part: none), not landed. Nothing was deployed or pushed.
+
+- **On Windows** `land`, `checks`, `heavy.sh` and `deploy` now run behind a real lock (`scripts/lockf.mjs`), with the
+  pinned pnpm and Node (`scripts/windows.mjs`). The Mac still uses `lockf`. Text files are LF in every checkout
+  (`.gitattributes`).
+- **Bug fixed:** after a landing was interrupted past the merge, or its deploy failed, the next `land` said "nothing to
+  land" and exited 0 with nothing live. `land-pending.json` now keeps the parts still to deploy
+  (`scripts/land-pending.mjs`).
+- **The release folder** is `~/Developer/pl-release-main` on the PC, on `main`, installed, without its env files.
+- **Blocked:** the live commit `fd9f5aa6` was never pushed, so the PC's deploys are refused until Bryan pushes `main`
+  from the Mac ([D13](docs/human-tasks.md)).
+- **Not tested:** `scripts/land.test.ts`'s scratch landings (they need the Git update), the full unit and browser
+  suites on Windows, and a real deploy.
+
+**Next step:** Bryan's D13, the Git update, then `npx vitest run scripts/land.test.ts` and
+`npm run land -- none "Releases from Windows"`. Steps: [setup](docs/setup.md#releasing-from-windows).
+
 ### 21 December 2026 — Clean electric guitar: the recorded guitar is back (Claude Opus, orchestrator)
 
 Bryan heard the recorded Black And Green guitar and MS Basic side by side (a scratch page, not in the repo)

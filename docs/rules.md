@@ -118,7 +118,7 @@ and in [docs/archive](archive/README.md).
      change without `--bryan-ok "<his words>"`, each branch on its own; runs `npm run checks -- release` once on
      the train's commit (not again if it already passed there); fast-forwards `main` in the main checkout to
      it; writes one rollback row for the train; deploys the union of its parts once through heavy.sh, with the golden path after, from `~/Developer/pl-release-main`
-     (or `PL_DEPLOY_DIR`), the worktree of main that holds the env files, so a branch worktree never needs
+     (or `PL_DEPLOY_DIR`; on Windows see [setup](setup.md#releasing-from-windows)), the worktree of main that holds the env files, so a branch worktree never needs
      them. `none` is for docs, tests and tooling. Each landing is a line in `land.jsonl` in the shared folder.
      A change that reaches no browser spec (notes, docs) runs none, however stale the last full pass.
      The browser stage reruns its failures alone by itself (The Mac): a test it lists as flaky under load is
@@ -152,8 +152,10 @@ and in [docs/archive](archive/README.md).
   Unit tests and deleted specs reach no spec. The limits count from the last passing `browser-full`, so a
   map mistake is caught by the full run within a day or four releases.
   `scripts/deploy.mjs` doesn't read check results: a passing release check of either kind is the go-ahead.
-  3. After `land`: verifies live, updates HANDOFF.md and tells Bryan what went out. A failed deploy leaves
-     main ahead of live: fix forward and land the fix, or deploy main again.
+  3. After `land`: verifies live, updates HANDOFF.md and tells Bryan what went out. A failed deploy, or a
+     landing interrupted after main moved, leaves main ahead of live: fix forward and land the fix, or run the
+     same `land` again. What still has to go live is kept in `land-pending.json` in the shared folder, and the
+     next landing deploys it with its own parts.
 - **By hand** (a redeploy, a rollback, a deploy `land` couldn't finish): re-check what's live first
   (`git fetch && git log --oneline -5 origin/main main`, the top of [rollback.md](rollback.md),
   `npm run status`); write the rollback row with `node scripts/deploy.mjs row <part[,part...]> "<what goes
