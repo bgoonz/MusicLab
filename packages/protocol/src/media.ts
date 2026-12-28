@@ -277,7 +277,7 @@ export const MediaControlSchema = z.union([
   z.object({ action: z.literal("mirror"), mirror: z.boolean() }),
   /**
    * Separate the song into stems: at once in the app's own templates when the musician just pressed in
-   * the tool and can (a free song, or credit with the price shown); otherwise the player opens its
+   * the tool and can (a free song left today); otherwise the player opens its
    * Instruments to ask or say why.
    */
   z.object({ action: z.literal("separate") }),

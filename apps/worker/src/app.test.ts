@@ -4964,12 +4964,9 @@ describe('a request survives its stream breaking (9 December: "Load failed" on i
 });
 
 const STEMS_LIMITS: StemsLimits = {
-  perDay: 20,
-  monthlyAll: 2000,
-  visitorFree: 5,
-  visitorDaily: 30,
-  accountFree: 10,
-  priceMicro: 50_000,
+  visitorDaily: 2,
+  accountDaily: 10,
+  allDaily: 50,
 };
 
 const NOTES_LIMITS: NotesLimits = {
@@ -5180,7 +5177,7 @@ describe("Song Studio notes: MuScriptor free for everyone up to the month's budg
   });
 });
 
-describe("Song Studio stems: free tries, then credits", () => {
+describe("Song Studio stems: free a day at a time, no credits", () => {
   const DEVICE = "device-0123456789abcdef";
   const signedReport = async (body: object, secret = "stems-secret") => {
     const text = JSON.stringify(body);
@@ -5263,7 +5260,7 @@ describe("Song Studio stems: free tries, then credits", () => {
 
   it("gives a signed ticket that names nobody", async () => {
     const t = stems();
-    const first = await t.ticket({ user: "ann", body: { expect: "free" } });
+    const first = await t.ticket({ user: "ann" });
     expect(first.status).toBe(200);
     expect(first.json.url).toBe("https://stems.example/separate");
     expect(first.json.pay).toBe("free");
@@ -5276,44 +5273,8 @@ describe("Song Studio stems: free tries, then credits", () => {
     expect(claims.exp).toBe(first.json.expires);
   });
 
-  it("gives a browser 5 free songs signed out, then asks it to sign in", async () => {
-    const t = stems();
-    expect(await t.quote({ body: { device: DEVICE } })).toEqual({
-      pay: "free",
-      left: 5,
-      of: 5,
-      signedIn: false,
-    });
-    for (let i = 0; i < 5; i++)
-      expect((await t.ticket({ body: { device: DEVICE } })).status).toBe(200);
-    const sixth = await t.ticket({ body: { device: DEVICE } });
-    expect(sixth.status).toBe(429);
-    expect(sixth.json.code).toBe("stems_sign_in");
-    expect(sixth.json.error).toContain("Sign in for 10 more");
-    // A new browser on the same network doesn't start over (private mode, another browser)…
-    const sameNetwork = await t.ticket({
-      body: { device: "device-another-browser-1" },
-    });
-    expect(sameNetwork.json.code).toBe("stems_sign_in");
-    // …nor the same browser on another network (a VPN).
-    const sameBrowser = await t.ticket({
-      body: { device: DEVICE },
-      ip: "198.51.100.9",
-    });
-    expect(sameBrowser.json.code).toBe("stems_sign_in");
-    // Someone else, elsewhere, has theirs.
-    expect(
-      (
-        await t.ticket({
-          body: { device: "device-someone-else-12" },
-          ip: "198.51.100.10",
-        })
-      ).status,
-    ).toBe(200);
-  });
-
   it("counts an IPv6 visitor by the /56 their address is in", async () => {
-    const t = stems({ stems: { visitorFree: 1 } });
+    const t = stems({ stems: { visitorDaily: 1 } });
     expect(
       (
         await t.ticket({
@@ -5339,34 +5300,6 @@ describe("Song Studio stems: free tries, then credits", () => {
         await t.ticket({
           body: { device: "device-v6-four-0000004" },
           ip: "2001:db8:1:100::5",
-        })
-      ).status,
-    ).toBe(200);
-  });
-
-  it("caps free songs for all signed-out visitors together each day", async () => {
-    const t = stems({ stems: { visitorDaily: 2 } });
-    for (const n of [1, 2])
-      expect(
-        (
-          await t.ticket({
-            body: { device: `device-visitor-0000${n}` },
-            ip: `192.0.2.${n}`,
-          })
-        ).status,
-      ).toBe(200);
-    const third = await t.ticket({
-      body: { device: "device-visitor-00003" },
-      ip: "192.0.2.3",
-    });
-    expect(third.json.code).toBe("stems_pool");
-    // The next day the pool is open again.
-    t.setClock(new Date(t.now() + 25 * 60 * 60 * 1000));
-    expect(
-      (
-        await t.ticket({
-          body: { device: "device-visitor-00003" },
-          ip: "192.0.2.3",
         })
       ).status,
     ).toBe(200);
@@ -5411,165 +5344,6 @@ describe("Song Studio stems: free tries, then credits", () => {
     expect(response.json.code).toBe("app_check");
   });
 
-  it("gives an account 10 free songs, then asks before using credits", async () => {
-    const t = stems();
-    expect(await t.quote({ user: "ann" })).toEqual({
-      pay: "free",
-      left: 10,
-      of: 10,
-      signedIn: true,
-    });
-    for (let i = 0; i < 10; i++)
-      expect(
-        (await t.ticket({ user: "ann", body: { expect: "free" } })).json.pay,
-      ).toBe("free");
-    expect(await t.quote({ user: "ann" })).toEqual({
-      pay: "credits",
-      priceMicro: 50_000,
-      poolEmpty: false,
-      availableMicro: 0,
-    });
-    // An app that agreed to a free song is never charged: it is told the price instead.
-    const unasked = await t.ticket({ user: "ann", body: { expect: "free" } });
-    expect(unasked.status).toBe(409);
-    expect(unasked.json.code).toBe("stems_price");
-    expect(unasked.json.error).toContain("5 cents");
-    // So is an app from before the paywall, which sends nothing, and one that saw a lower price.
-    expect((await t.ticket({ user: "ann", body: {} })).status).toBe(409);
-    expect(
-      (
-        await t.ticket({
-          user: "ann",
-          body: { expect: "credits", price: 40_000 },
-        })
-      ).json.code,
-    ).toBe("stems_price");
-    expect(
-      (await t.ticket({ user: "ann", body: { expect: "credits" } })).json.code,
-    ).toBe("stems_price");
-    // Agreed to pay, with no ledger here: not enough credit.
-    const broke = await t.ticket({
-      user: "ann",
-      body: { expect: "credits", price: 50_000 },
-    });
-    expect(broke.status).toBe(402);
-    expect(broke.json.code).toBe("credits_short");
-  });
-
-  it("holds 5 cents for a paid song and charges it only when the service says it was separated", async () => {
-    const ledger = new CreditLedger(d1());
-    await ledger.credit({
-      uid: "ann",
-      kind: "grant",
-      amountMicro: 120_000,
-      now: 1,
-    });
-    const t = stems({ ledger, stems: { accountFree: 0 } });
-    const paid = await t.ticket({
-      user: "ann",
-      body: { expect: "credits", price: 50_000 },
-    });
-    expect(paid.status).toBe(200);
-    expect(paid.json.pay).toBe("credits");
-    expect(await ledger.balance("ann")).toMatchObject({
-      reservedMicro: 50_000,
-      availableMicro: 70_000,
-    });
-    const nonce = nonceOf(String(paid.json.token));
-    expect(await (await t.report(nonce, true)).json()).toEqual({
-      settled: true,
-    });
-    expect(await ledger.balance("ann")).toEqual({
-      balanceMicro: 70_000,
-      reservedMicro: 0,
-      availableMicro: 70_000,
-    });
-    // A repeated report charges nothing more, nor can it turn the outcome round.
-    expect(await (await t.report(nonce, true)).json()).toEqual({
-      settled: false,
-    });
-    expect(await (await t.report(nonce, false)).json()).toEqual({
-      settled: false,
-    });
-    expect((await ledger.balance("ann")).balanceMicro).toBe(70_000);
-
-    // A failed separation costs nothing.
-    const second = await t.ticket({
-      user: "ann",
-      body: { expect: "credits", price: 50_000 },
-    });
-    await t.report(nonceOf(String(second.json.token)), false);
-    expect(await ledger.balance("ann")).toEqual({
-      balanceMicro: 70_000,
-      reservedMicro: 0,
-      availableMicro: 70_000,
-    });
-    // 20 cents left after one more: with 2 held, a third can't be held.
-    await t.ticket({ user: "ann", body: { expect: "credits", price: 50_000 } });
-    const short = await t.ticket({
-      user: "ann",
-      body: { expect: "credits", price: 50_000 },
-    });
-    expect(short.json.code).toBe("credits_short");
-  });
-
-  it("uses a free song before credits even when the app agreed to pay", async () => {
-    const ledger = new CreditLedger(d1());
-    await ledger.credit({
-      uid: "ann",
-      kind: "grant",
-      amountMicro: 120_000,
-      now: 1,
-    });
-    const t = stems({ ledger });
-    expect(
-      (
-        await t.ticket({
-          user: "ann",
-          body: { expect: "credits", price: 50_000 },
-        })
-      ).json.pay,
-    ).toBe("free");
-    expect((await ledger.balance("ann")).reservedMicro).toBe(0);
-  });
-
-  it("gives a free song back only on the service's report of a failure", async () => {
-    const t = stems({ stems: { accountFree: 1 } });
-    const first = await t.ticket({ user: "ann", body: { expect: "free" } });
-    // While the song is at the service, it counts.
-    expect((await t.quote({ user: "ann" })).pay).toBe("credits");
-    await t.report(nonceOf(String(first.json.token)), false);
-    expect((await t.quote({ user: "ann" })).pay).toBe("free");
-    const second = await t.ticket({ user: "ann", body: { expect: "free" } });
-    await t.report(nonceOf(String(second.json.token)), true);
-    expect((await t.quote({ user: "ann" })).pay).toBe("credits");
-  });
-
-  it("still counts failed songs toward the day, so failing on purpose can't run the GPU for free", async () => {
-    const t = stems({ stems: { perDay: 2 } });
-    for (let i = 0; i < 2; i++) {
-      const one = await t.ticket({ user: "ann", body: { expect: "free" } });
-      await t.report(nonceOf(String(one.json.token)), false);
-    }
-    expect(await t.quote({ user: "ann" })).toMatchObject({
-      pay: "none",
-      code: "stems_daily",
-    });
-    // The free songs themselves are all still there tomorrow.
-    t.setClock(new Date(t.now() + 25 * 60 * 60 * 1000));
-    expect(await t.quote({ user: "ann" })).toMatchObject({
-      pay: "free",
-      left: 10,
-    });
-    // Signed out, failures fill the day's shared pool the same way.
-    const v = stems({ stems: { visitorDaily: 1 } });
-    const first = await v.ticket({ body: { device: DEVICE } });
-    await v.report(nonceOf(String(first.json.token)), false);
-    expect((await v.ticket({ body: { device: DEVICE } })).json.code).toBe(
-      "stems_pool",
-    );
-  });
-
   it("checks the service's signature the way the service makes it (services/stems/test_ticket.py)", async () => {
     const { reportSignatureOk } = await import("./stems");
     expect(
@@ -5581,65 +5355,161 @@ describe("Song Studio stems: free tries, then credits", () => {
     ).toBe(true);
   });
 
-  it("keeps counting a ticket the service never reported toward the day and the pool", async () => {
-    // As if the service's reports stopped arriving: the person's own try comes back, the brakes hold.
-    const t = stems({ stems: { visitorDaily: 1 } });
-    await t.ticket({ body: { device: DEVICE } });
-    t.setClock(new Date(t.now() + 11 * 60 * 1000));
-    expect((await t.ticket({ body: { device: DEVICE } })).json.code).toBe(
-      "stems_pool",
+  it("gives a browser 2 free songs a day signed out, then asks it to sign in or come back tomorrow", async () => {
+    const t = stems();
+    expect(await t.quote({ body: { device: DEVICE } })).toEqual({
+      pay: "free",
+      left: 2,
+      of: 2,
+      signedIn: false,
+    });
+    for (let i = 0; i < 2; i++)
+      expect((await t.ticket({ body: { device: DEVICE } })).status).toBe(200);
+    const third = await t.ticket({ body: { device: DEVICE } });
+    expect(third.status).toBe(429);
+    expect(third.json.code).toBe("stems_sign_in");
+    expect(third.json.error).toBe(
+      "You've used today's 2 free separations without an account. Sign in for 10 a day, or try again tomorrow.",
     );
-    const a = stems({ stems: { perDay: 1 } });
-    await a.ticket({ user: "ann", body: { expect: "free" } });
-    a.setClock(new Date(a.now() + 11 * 60 * 1000));
-    expect(await a.quote({ user: "ann" })).toMatchObject({
-      pay: "none",
-      code: "stems_daily",
+    expect(third.json.error).not.toMatch(/credit|cent|\$/);
+    // Clearing the browser's storage (a new id) on the same network doesn't start over…
+    const cleared = await t.ticket({
+      body: { device: "device-another-browser-1" },
+    });
+    expect(cleared.json.code).toBe("stems_sign_in");
+    // …nor the same browser on another network (a VPN).
+    const sameBrowser = await t.ticket({
+      body: { device: DEVICE },
+      ip: "198.51.100.9",
+    });
+    expect(sameBrowser.json.code).toBe("stems_sign_in");
+    // Someone else, elsewhere, has theirs.
+    expect(
+      (
+        await t.ticket({
+          body: { device: "device-someone-else-12" },
+          ip: "198.51.100.10",
+        })
+      ).status,
+    ).toBe(200);
+  });
+
+  it("starts each count again at midnight UTC, not 24 hours after the first song", async () => {
+    const t = stems({ now: new Date("2026-12-05T23:50:00Z") });
+    for (let i = 0; i < 2; i++)
+      expect((await t.ticket({ body: { device: DEVICE } })).status).toBe(200);
+    for (let i = 0; i < 10; i++)
+      expect((await t.ticket({ user: "ann" })).status).toBe(200);
+    expect((await t.ticket({ body: { device: DEVICE } })).json.code).toBe(
+      "stems_sign_in",
+    );
+    expect((await t.ticket({ user: "ann" })).json.code).toBe("stems_daily");
+    t.setClock(new Date("2026-12-06T00:05:00Z"));
+    expect(await t.quote({ body: { device: DEVICE } })).toMatchObject({
+      pay: "free",
+      left: 2,
+    });
+    expect(await t.quote({ user: "ann" })).toMatchObject({
+      pay: "free",
+      left: 10,
     });
   });
 
-  it("charges a paid song on the service's retry when the first report's charge failed", async () => {
+  it("gives an account 10 free songs a day, and never charges credit", async () => {
     const ledger = new CreditLedger(d1());
     await ledger.credit({
       uid: "ann",
       kind: "grant",
-      amountMicro: 120_000,
+      amountMicro: 1_000_000,
       now: 1,
     });
-    const t = stems({ ledger, stems: { accountFree: 0 } });
-    const paid = await t.ticket({
+    const t = stems({ ledger });
+    expect(await t.quote({ user: "ann" })).toEqual({
+      pay: "free",
+      left: 10,
+      of: 10,
+      signedIn: true,
+    });
+    for (let i = 0; i < 10; i++) {
+      // An app from before 21 December may still say it agreed to pay: it is free all the same.
+      const one = await t.ticket({
+        user: "ann",
+        body: { expect: "credits", price: 50_000 },
+      });
+      expect(one.status).toBe(200);
+      expect(one.json.pay).toBe("free");
+      await t.report(nonceOf(String(one.json.token)), true);
+    }
+    const eleventh = await t.ticket({
       user: "ann",
       body: { expect: "credits", price: 50_000 },
     });
-    const nonce = nonceOf(String(paid.json.token));
-    const settle = ledger.settle.bind(ledger);
-    ledger.settle = async () => {
-      throw new Error("D1 hiccup");
-    };
-    expect((await t.report(nonce, true)).status).toBe(500);
-    ledger.settle = settle;
-    expect(await (await t.report(nonce, true)).json()).toEqual({
-      settled: false,
+    expect(eleventh.status).toBe(429);
+    expect(eleventh.json.code).toBe("stems_daily");
+    expect(eleventh.json.error).toBe(
+      "You've used today's 10 free separations. Try again tomorrow.",
+    );
+    expect(await t.quote({ user: "ann" })).toMatchObject({
+      pay: "none",
+      code: "stems_daily",
     });
     expect(await ledger.balance("ann")).toEqual({
-      balanceMicro: 70_000,
+      balanceMicro: 1_000_000,
       reservedMicro: 0,
-      availableMicro: 70_000,
+      availableMicro: 1_000_000,
     });
+    // Signing in after the signed-out songs gives the account's own 10.
+    for (let i = 0; i < 2; i++) await t.ticket({ body: { device: DEVICE } });
+    expect((await t.quote({ user: "bob" })).pay).toBe("free");
   });
 
-  it("gives a ticket that was never used back after 10 minutes, not before", async () => {
-    const t = stems({ stems: { accountFree: 1 } });
-    await t.ticket({ user: "ann", body: { expect: "free" } });
-    t.setClock(new Date(t.now() + 9 * 60 * 1000));
-    expect((await t.quote({ user: "ann" })).pay).toBe("credits");
-    t.setClock(new Date(t.now() + 2 * 60 * 1000));
+  it("stops everyone at 50 songs a day together, signed in and out, and says to try tomorrow", async () => {
+    const t = stems({ stems: { allDaily: 3 } });
+    expect((await t.ticket({ user: "ann" })).status).toBe(200);
+    expect((await t.ticket({ body: { device: DEVICE } })).status).toBe(200);
+    // A failed song still counts toward everyone's day: failing on purpose can't run the GPU.
+    const failed = await t.ticket({ user: "bob" });
+    await t.report(nonceOf(String(failed.json.token)), false);
+    for (const asked of [
+      await t.ticket({ user: "cy" }),
+      await t.ticket({ body: { device: "device-someone-else-12" }, ip: "198.51.100.10" }),
+    ]) {
+      expect(asked.status).toBe(429);
+      expect(asked.json.code).toBe("stems_all");
+      expect(asked.json.error).toBe(
+        "Free separations are used up for today. Try again tomorrow.",
+      );
+    }
+    expect(await t.quote({ user: "cy" })).toMatchObject({
+      pay: "none",
+      code: "stems_all",
+    });
+    t.setClock(new Date(t.now() + 13 * 60 * 60 * 1000));
+    expect((await t.ticket({ user: "cy" })).status).toBe(200);
+  });
+
+  it("gives a song back on the service's report of a failure, and after 10 minutes unused", async () => {
+    const t = stems({ stems: { accountDaily: 1 } });
+    const first = await t.ticket({ user: "ann" });
+    // While the song is at the service, it counts.
+    expect((await t.quote({ user: "ann" })).pay).toBe("none");
+    await t.report(nonceOf(String(first.json.token)), false);
     expect((await t.quote({ user: "ann" })).pay).toBe("free");
+    const second = await t.ticket({ user: "ann" });
+    await t.report(nonceOf(String(second.json.token)), true);
+    expect((await t.quote({ user: "ann" })).pay).toBe("none");
+    // A ticket never used comes back after 10 minutes, not before.
+    const v = stems({ stems: { visitorDaily: 1 } });
+    await v.ticket({ body: { device: DEVICE } });
+    v.setClock(new Date(v.now() + 9 * 60 * 1000));
+    expect((await v.quote({ body: { device: DEVICE } })).pay).toBe("none");
+    v.setClock(new Date(v.now() + 2 * 60 * 1000));
+    expect((await v.quote({ body: { device: DEVICE } })).pay).toBe("free");
   });
 
   it("refuses a report that isn't signed with the secret, or is old", async () => {
-    const t = stems({ stems: { accountFree: 1 } });
-    const first = await t.ticket({ user: "ann", body: { expect: "free" } });
+    const t = stems({ stems: { accountDaily: 1 } });
+    const first = await t.ticket({ user: "ann" });
     const nonce = nonceOf(String(first.json.token));
     const { text } = await signedReport({
       nonce,
@@ -5656,89 +5526,45 @@ describe("Song Studio stems: free tries, then credits", () => {
     expect(
       (await t.report(nonce, false, Math.floor(t.now() / 1000) - 3600)).status,
     ).toBe(400);
-    // The free song is still taken: neither report counted.
-    expect((await t.quote({ user: "ann" })).pay).toBe("credits");
+    // The song is still taken: neither report counted.
+    expect((await t.quote({ user: "ann" })).pay).toBe("none");
   });
 
-  it("brakes an account at its songs a day, free or paid", async () => {
+  it("gives back the credit held for a song paid for before 21 December", async () => {
     const ledger = new CreditLedger(d1());
     await ledger.credit({
       uid: "ann",
       kind: "grant",
-      amountMicro: 1_000_000,
+      amountMicro: 120_000,
       now: 1,
     });
-    const t = stems({ ledger, stems: { perDay: 2, accountFree: 1 } });
-    expect(
-      (
-        await t.ticket({
-          user: "ann",
-          body: { expect: "credits", price: 50_000 },
-        })
-      ).json.pay,
-    ).toBe("free");
-    expect(
-      (
-        await t.ticket({
-          user: "ann",
-          body: { expect: "credits", price: 50_000 },
-        })
-      ).json.pay,
-    ).toBe("credits");
-    const third = await t.ticket({
-      user: "ann",
-      body: { expect: "credits", price: 50_000 },
+    const t = stems({ ledger });
+    await ledger.hold({
+      id: "stems:old-paid-song",
+      uid: "ann",
+      amountMicro: 50_000,
+      now: t.now(),
     });
-    expect(third.json.code).toBe("stems_daily");
-    // Nothing is left held for the refused one.
-    expect((await ledger.balance("ann")).reservedMicro).toBe(50_000);
+    await t.db
+      .prepare(
+        "INSERT INTO stems_uses (id, kind, uid, created_at) VALUES (?, 'paid', ?, ?)",
+      )
+      .bind("old-paid-song", "ann", t.now())
+      .run();
+    expect(await (await t.report("old-paid-song", true)).json()).toEqual({
+      settled: true,
+    });
+    expect(await ledger.balance("ann")).toEqual({
+      balanceMicro: 120_000,
+      reservedMicro: 0,
+      availableMicro: 120_000,
+    });
   });
 
-  it("stops free songs for everyone at the monthly pool; credits still work", async () => {
-    const ledger = new CreditLedger(d1());
-    await ledger.credit({
-      uid: "cy",
-      kind: "grant",
-      amountMicro: 100_000,
-      now: 1,
-    });
-    const t = stems({ ledger, stems: { monthlyAll: 2 } });
-    await t.ticket({ user: "ann", body: { expect: "free" } });
-    await t.ticket({ body: { device: DEVICE } });
-    expect(
-      (await t.ticket({ user: "bob", body: { expect: "free" } })).json.code,
-    ).toBe("stems_price");
-    expect(
-      (
-        await t.ticket({
-          body: { device: "device-someone-else-12" },
-          ip: "198.51.100.10",
-        })
-      ).json.code,
-    ).toBe("stems_monthly");
-    expect(await t.quote({ user: "cy" })).toMatchObject({
-      pay: "credits",
-      poolEmpty: true,
-    });
-    expect(
-      (
-        await t.ticket({
-          user: "cy",
-          body: { expect: "credits", price: 50_000 },
-        })
-      ).json.pay,
-    ).toBe("credits");
-  });
-
-  it("offers the prices in the public offer", async () => {
+  it("says the day's songs in the public offer, and no price", async () => {
     const t = stems();
     const offer = (await (await t.request("/free/offer")).json()) as FreeOffer;
-    expect(offer.stems).toEqual({
-      perDay: 20,
-      visitorFree: 5,
-      accountFree: 10,
-      priceMicro: 50_000,
-    });
+    expect(offer.stems).toEqual({ perDay: 10, visitorPerDay: 2 });
   });
 });
 

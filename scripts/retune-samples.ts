@@ -104,7 +104,8 @@ async function main() {
   const delay = DRY ? 0 : codecDelay();
   if (!DRY) console.log(`codec delay ${delay} samples`);
   let changed = 0;
-  for (const note of recordedNotes()) {
+  // Every set a musician can choose, not only the defaults (Settings › Instrument sounds).
+  for (const note of recordedNotes({ sets: true })) {
     if (ONLY && note.file !== ONLY) continue;
     const ref = measureReference(loadNote(note.file), BENCH_RATE, note.named);
     if (!ref) continue;
