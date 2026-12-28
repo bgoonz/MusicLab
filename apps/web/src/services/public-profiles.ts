@@ -363,9 +363,27 @@ export function threadComments(
   }));
 }
 
+/** Someone wrote without a public profile, which is where the name on a post or a comment comes from. */
+export class NoProfileError extends Error {
+  constructor() {
+    super("Make a public profile first: its name goes on what you write.");
+  }
+}
+
+/** The writer's profile, read now: the rules refuse any other name (E2, 20 December 2026). */
+async function writerProfile(db: Firestore, uid: string) {
+  const profile = await getProfileByUid(db, uid);
+  if (!profile) throw new NoProfileError();
+  return profile;
+}
+
+/** Save a post under the names its writer's public profile has now, whatever names it came with. */
 export async function savePost(db: Firestore, post: Post): Promise<Post> {
+  const writer = await writerProfile(db, post.uid);
   const clean: Post = {
     ...post,
+    username: writer.username,
+    displayName: writer.displayName,
     title: post.title.trim().slice(0, POST_LIMITS.title) || "Untitled",
     body: post.body.slice(0, POST_LIMITS.body),
     toolIds: [...new Set(post.toolIds)].slice(0, POST_LIMITS.tools),
@@ -453,13 +471,16 @@ export async function listComments(
   );
 }
 
+/** Add a comment under the name on the writer's public profile. */
 export async function addComment(
   db: Firestore,
   postId: string,
-  comment: Omit<PostComment, "id" | "createdAt">,
+  comment: Omit<PostComment, "id" | "createdAt" | "name">,
 ): Promise<PostComment> {
+  const writer = await writerProfile(db, comment.uid);
   const full: PostComment = {
     ...comment,
+    name: writer.displayName,
     text: comment.text.trim().slice(0, POST_LIMITS.comment),
     id: crypto.randomUUID().slice(0, 12),
     createdAt: Date.now(),

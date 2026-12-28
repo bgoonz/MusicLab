@@ -25,6 +25,7 @@ import {
   type PublicProfile,
 } from "../services/public-profiles";
 import { classes } from "../app/classes";
+import { Text } from "../app/RichText";
 import { useConfirm } from "../app/ConfirmDialog";
 import { Button, ButtonLink, Field, PageHeader } from "../ui";
 import styles from "./Profiles.module.css";
@@ -59,6 +60,9 @@ export function PostPage() {
   const removing = useAction();
   const { signIn, error: signInError } = useSignIn();
   const [draft, setDraft] = useState("");
+  // Whether you have a public profile: a comment carries its name (undefined while it's being read).
+  const [hasProfile, setHasProfile] = useState<boolean | undefined>(undefined);
+  const commenting = useAction();
   const [replyTo, setReplyTo] = useState<string | null>(null);
   // People you blocked: their post, and their comments, are hidden from you (blocking.tsx).
   const { isBlocked, unblock } = useBlocking();
@@ -70,6 +74,19 @@ export function PostPage() {
     post?.body.slice(0, 150) ?? "",
     { index: post?.status === "published" },
   );
+
+  useEffect(() => {
+    let live = true;
+    setHasProfile(undefined);
+    if (db && !user.isGuest)
+      // A failed read leaves the form up: sending says what went wrong.
+      void getProfileByUid(db, user.id)
+        .then((found) => live && setHasProfile(Boolean(found)))
+        .catch(() => live && setHasProfile(true));
+    return () => {
+      live = false;
+    };
+  }, [db, user]);
 
   const shownPost = useRef<string | undefined>(undefined);
   useEffect(() => {
@@ -147,7 +164,6 @@ export function PostPage() {
     if (!db || !draft.trim()) return;
     const added = await addComment(db, postId, {
       uid: user.id,
-      name: user.name.slice(0, 40),
       text: draft,
       parentId: replyTo,
     });
@@ -264,12 +280,20 @@ export function PostPage() {
             </li>
           ))}
         </ul>
-        {!user.isGuest ? (
+        {!user.isGuest && hasProfile === false ? (
+          <p data-testid="comment-needs-profile">
+            <Text>
+              {t(
+                "[Make a public profile](/profile) to comment: its name goes on your comments.",
+              )}
+            </Text>
+          </p>
+        ) : !user.isGuest ? (
           <form
             className={c("comment-form")}
             onSubmit={(event) => {
               event.preventDefault();
-              void comment();
+              void commenting.run(comment, t("Couldn't send the comment."));
             }}
           >
             {replyTo && (
@@ -291,7 +315,7 @@ export function PostPage() {
             />
             <Button
               type="submit"
-              disabled={!draft.trim()}
+              disabled={!draft.trim() || !hasProfile || commenting.busy}
               data-testid="comment-send"
             >
               Comment
@@ -305,6 +329,7 @@ export function PostPage() {
             to comment.
           </p>
         ) : null}
+        <ActionError error={commenting.error} />
         <ActionError error={signInError} />
       </section>
     </main>
@@ -449,8 +474,6 @@ export function PostEditorPage() {
       const saved = await savePost(db, {
         ...post,
         status,
-        username: profile!.username,
-        displayName: profile!.displayName,
       });
       navigate(`/posts/${saved.id}`);
     } catch (e) {

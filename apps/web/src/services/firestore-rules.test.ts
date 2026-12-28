@@ -943,15 +943,18 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
 
       it("comments: the app's addComment works; extra fields and long parent ids don't", async () => {
         await seed("posts/p1", { id: "p1", uid: OTHER, status: "published" });
+        await seed(`publicProfiles/${OWNER}`, {
+          uid: OWNER,
+          username: "alice-plays",
+          displayName: "Alice",
+        });
         const added = await addComment(alice, "p1", {
           uid: OWNER,
-          name: "Alice",
           text: "Nice",
           parentId: null,
         });
         await addComment(alice, "p1", {
           uid: OWNER,
-          name: "Alice",
           text: "Also",
           parentId: added.id,
         });
@@ -978,6 +981,31 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
             parentId: "x".repeat(101),
           }),
         );
+        await setDoc(doc(alice, "posts", "p1", "comments", "c9"), comment);
+      });
+
+      it("comments: the name is the one on the writer's profile, and there is none without a profile (E2)", async () => {
+        await seed("posts/p1", { id: "p1", uid: OTHER, status: "published" });
+        const at = (db: Firestore) => doc(db, "posts", "p1", "comments", "c1");
+        const comment = {
+          id: "c1",
+          uid: OWNER,
+          name: "Alice",
+          text: "Hi",
+          parentId: null,
+          createdAt: 1,
+        };
+        await denied(setDoc(at(alice), comment));
+        await expect(
+          addComment(alice, "p1", { uid: OWNER, text: "Hi", parentId: null }),
+        ).rejects.toThrow(/public profile/);
+        await seed(`publicProfiles/${OWNER}`, {
+          uid: OWNER,
+          username: "alice-plays",
+          displayName: "Alice",
+        });
+        await denied(setDoc(at(alice), { ...comment, name: "Practice Lab" }));
+        await setDoc(at(alice), comment);
       });
     });
 
@@ -1129,6 +1157,18 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
         );
         await denied(setDoc(ref, { ...post({ id: "post-2" }), pinned: true }));
         await denied(setDoc(ref, { ...post({ id: "post-2" }), username: 7 }));
+        // The names are the profile's, not the browser's (E2).
+        await denied(setDoc(ref, post({ id: "post-2", username: "bob" })));
+        await denied(setDoc(ref, post({ id: "post-2", displayName: "Bob" })));
+        await setDoc(ref, post({ id: "post-2" }));
+        const renamed = await savePost(
+          alice,
+          post({ id: "post-3", username: "bob", displayName: "Bob" }),
+        );
+        expect(renamed).toMatchObject({
+          username: "alice-plays",
+          displayName: "Alice",
+        });
         const first = (await getDoc(doc(alice, "posts", "post-1"))).data()!;
         await denied(
           setDoc(doc(alice, "posts", "post-1"), { ...first, createdAt: 1 }),
@@ -1142,27 +1182,32 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
         await saveProfile(alice, input("alice-plays"));
         await savePost(alice, post());
         const carol = as("carol");
+        for (const [uid, displayName] of [
+          [OTHER, "Bob"],
+          ["carol", "Carol"],
+        ] as const)
+          await seed(`publicProfiles/${uid}`, {
+            uid,
+            username: displayName.toLowerCase(),
+            displayName,
+          });
         const top = await addComment(bob, "post-1", {
           uid: OTHER,
-          name: "Bob",
           text: "Nice",
           parentId: null,
         });
         await addComment(alice, "post-1", {
           uid: OWNER,
-          name: "Alice",
           text: "Thanks",
           parentId: top.id,
         });
         const other = await addComment(carol, "post-1", {
           uid: "carol",
-          name: "Carol",
           text: "Agreed",
           parentId: null,
         });
         const reply = await addComment(alice, "post-1", {
           uid: OWNER,
-          name: "Alice",
           text: "Yes",
           parentId: other.id,
         });

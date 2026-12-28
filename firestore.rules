@@ -478,6 +478,12 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // E2 (Bryan, 20 December 2026): the name on a post or a comment is the one on the writer's public
+    // profile, never whatever the browser sends. No profile, no post or comment.
+    function myPublicProfile() {
+      return get(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data;
+    }
+
     // Posts on profiles: drafts only for their author; likes one per person; comments one level
     // deep, removable by their author, the post's author, or an admin.
     match /posts/{postId} {
@@ -492,12 +498,11 @@ service cloud.firestore {
         && request.resource.data.title is string && request.resource.data.title.size() <= 120
         && request.resource.data.body is string && request.resource.data.body.size() <= 10000
         && shortStrings(request.resource.data.toolIds, 100)
-        && request.resource.data.username is string && request.resource.data.username.size() <= 24
-        && request.resource.data.displayName is string && request.resource.data.displayName.size() <= 60
+        && request.resource.data.username == myPublicProfile().username
+        && request.resource.data.displayName == myPublicProfile().displayName
         && request.resource.data.youtube is string && request.resource.data.youtube.size() <= 500
         && notFuture(request.resource.data.createdAt) && createdKept()
-        && notFuture(request.resource.data.updatedAt)
-        && exists(/databases/$(database)/documents/publicProfiles/$(request.auth.uid));
+        && notFuture(request.resource.data.updatedAt);
 
       function postAuthor() {
         return get(/databases/$(database)/documents/posts/$(postId)).data.uid;
@@ -530,7 +535,7 @@ service cloud.firestore {
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.id == commentId
           && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
-          && request.resource.data.name is string && request.resource.data.name.size() <= 40
+          && request.resource.data.name == myPublicProfile().displayName
           && notFuture(request.resource.data.createdAt);
         // F-4: a comment's author may also delete the replies to it, so they go with it.
         allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || postAuthor() == request.auth.uid || isAdmin()
