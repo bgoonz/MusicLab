@@ -146,7 +146,7 @@ item 1 is live.
   sheet-music, phone and retire-audio chats. They are in the report and were not edited here.
 - **Open, for a Mac session:** `scripts/land.mjs`: a landing interrupted after the merge later reports success
   with nothing deployed.
-- **For Bryan:** [C27](docs/human-tasks.md) (five things to try by hand) and [E33](docs/human-tasks.md) (three decisions).
+- **For Bryan:** [C28](docs/human-tasks.md#c28) (five things to try by hand) and [E33](docs/human-tasks.md) (three decisions).
 - **Next step:** on the Mac, `git diff main...claude/bug-hunt-wide-e9730c`, then land with `app sandbox`.
 
 ### 21 December 2026 — Instrument sounds: every sound each instrument has had, chosen under Settings (Claude Opus, side session)
@@ -424,3 +424,25 @@ the iOS app. Branch `claude/mobile-ios-responsiveness-8eeeb2`.
   (need a real song and the paid services), the shimmer on a real phone.
 
 **Next step:** Bryan tries Chord Play-Along on his phone: add chords past four and watch the strip slide.
+### 21 December 2026 — Looper: four fixes from Bryan's phone test of 1.0.2 (42) (Claude Opus, side session)
+
+Free mode, headphones in. The phone microphone with headphones (18 Dec) passed and stays. On
+`claude/looper-four-fixes`, template v12; details in
+[looper-flow.md](docs/features/looper-flow.md#testflight-102-42-fixes-21-december-branch-claudelooper-four-fixes)
+and the [log](docs/log/2026-12-21-looper-four-fixes.md).
+
+- **False "phone needed the sound", then it recorded anyway:** `AudioSessionPlugin.swift` sends
+  `sinceChangeMs` (its own or the route's last session change) with each interruption; `stopsTheTool`
+  ignores a "began" within 2 s of one, or a route gone. ToolFrame calls `LooperHost.interrupt()`, which drops
+  a recording still opening its microphone or waiting for the first note (its state said "empty", so it was
+  never stopped before).
+- **Count-in:** an overdub's clicks and numbers both go by `lab.clock`, polled (numbers on `heardNow()`), so
+  the phone pausing its sound as the mic opens holds both; it starts 0.5 s later. New stall test in
+  `looper-overdub.spec.ts` (the old template showed "4" 1.19 s before its click).
+- **Ring:** `lab.looper.position()` follows the app's `state.position` on the frame's own clock (not
+  `state.start` against another document's wall clock); the app sends the heard position; one turn per loop
+  in multi-pass overdubs too.
+- **Layer names:** numbered by place, renumbered on delete, undo and redo.
+
+**Next step:** after it is live, iOS build 43 (build 42 is on `claude/great-lichterman-0751fb`), then Bryan's
+[C27](docs/human-tasks.md#c27). The interruption half needs the build (Swift).

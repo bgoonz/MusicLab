@@ -57,6 +57,29 @@ public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
     private var lastError: String?
     /// The app muted the web view's microphone when it went to the background (on the main thread).
     private var mutedMicrophone = false
+    /// When the session last changed by the app's own doing or the route's (a category set here, the
+    /// built-in microphone preferred, headphones' profile moving): see `noteSessionChange`.
+    private var lastSessionChange: Date?
+    private let changeLock = NSLock()
+
+    /// Note that the session is changing for a reason of the app's own or the route's, not a call. iOS can
+    /// answer such a change with an "interruption began" of its own: TestFlight 1.0.2 (42), with AirPods in,
+    /// the Looper's first recording stopped "because the phone needed the sound" with nothing on the phone,
+    /// then recorded anyway. Each interruption tells the page how long ago this was (`sinceChangeMs`), and
+    /// the page doesn't take one that close for a call (apps/web/src/services/phone-sound.ts).
+    private func noteSessionChange() {
+        changeLock.lock()
+        lastSessionChange = Date()
+        changeLock.unlock()
+    }
+
+    /// Milliseconds since `noteSessionChange`, or nil if it never happened.
+    private func msSinceSessionChange() -> Double? {
+        changeLock.lock()
+        defer { changeLock.unlock() }
+        guard let at = lastSessionChange else { return nil }
+        return (Date().timeIntervalSince(at) * 1000).rounded()
+    }
 
     static let playbackOptions: AVAudioSession.CategoryOptions = [.mixWithOthers]
     static let captureOptions: AVAudioSession.CategoryOptions = [
@@ -88,6 +111,7 @@ public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
     /// Set the category this moment needs. Called on `queue` only.
     private func apply() {
         let session = AVAudioSession.sharedInstance()
+        noteSessionChange()
         do {
             if capturing {
                 try session.setCategory(.playAndRecord, mode: .measurement, options: Self.captureOptions)
@@ -164,7 +188,9 @@ public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
         guard let info = notification.userInfo,
               let raw = info[AVAudioSessionInterruptionTypeKey] as? UInt,
               let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
-        notifyListeners("interruption", data: Self.interruptionData(type: type, info: info))
+        var data = Self.interruptionData(type: type, info: info)
+        if let since = msSinceSessionChange() { data["sinceChangeMs"] = since }
+        notifyListeners("interruption", data: data)
         if type == .ended { queue.async { self.apply() } }
     }
 
@@ -187,6 +213,7 @@ public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc private func routeChanged(_ notification: Notification) {
         guard let raw = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
               let reason = AVAudioSession.RouteChangeReason(rawValue: raw) else { return }
+        noteSessionChange()
         if reason == .categoryChange {
             queue.async {
                 self.restoreIfSilenced()
@@ -222,6 +249,7 @@ public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
         guard Self.isHandsFree(inputs),
               let builtIn = session.availableInputs?.first(where: { $0.portType == .builtInMic })
         else { return }
+        noteSessionChange()
         do {
             try session.setPreferredInput(builtIn)
         } catch {

@@ -260,14 +260,26 @@ pay for or land on.
 
 <a id="c25"></a>
 
-- [ ] **C25. Looper count-in and the phone's microphone with headphones, about 10 minutes** (the TestFlight build after 1.0.2 (40); on the website after the 18 December release). [Log](log/2026-12-18-looper-countin-phone-mic.md)
+- [x] **C25. Looper count-in and the phone's microphone with headphones, about 10 minutes** (the TestFlight build after 1.0.2 (40); on the website after the 18 December release). [Log](log/2026-12-18-looper-countin-phone-mic.md)
+  - **21 December, on 1.0.2 (42):** the phone's microphone with headphones passes (recording from the phone, playback in the headphones, "much better quality"). The count-in was still out of step, now the other way, with three more problems: follow-up in [C27](#c27).
   1. Speaker, no headphones: record a 1-bar loop, press Play, then "Count in, add a layer". Each number (4, 3, 2, 1) should change on its click, not before. Also Record with "Count in one bar" on: the same.
   2. AirPods in: the same two count-ins. If the numbers still lead, run Measure (Timing Trainer or the Looper's Settings) with the AirPods and try again.
   3. AirPods in: record a take, then an overdub, playing along with clear notes (claps are fine). The playback in the AirPods should stay full quality (not phone-call sound) while it records, and the new layer should sit on the beat with the first, not late.
   4. Wired headphones with a microphone (if you have them): the same take and overdub. To tell which microphone recorded, tap the phone near its bottom microphone while recording: it should be loud in the layer; tapping the headset's microphone should be faint.
   Say which step, if any, was wrong, and on what (speaker, AirPods, wired).
 
-- [ ] **C27. Bug hunt of 25 December: five things to try by hand, about 15 minutes** (after the branch `claude/bug-hunt-wide-e9730c` is live). [Report](plans/bug-hunt-2026-12-25.md)
+<a id="c27"></a>
+
+- [ ] **C27. Looper fixes from your 21 December test, about 10 minutes** (the TestFlight build after 1.0.2 (42); the website after the 21 December release). Free mode, headphones in, as you tested. [Log](log/2026-12-21-looper-four-fixes.md)
+  1. A fresh start of the app, then Record on the very first recording: no "Stopped because the phone needed the sound" note, and it starts on your first note. Also: press Record, then before playing let a real interruption happen (Siri, or an alarm): the note shows, and nothing records afterwards until you press Record again.
+  2. Record a loop, Play, then "Count in, add a layer": each number (4, 3, 2, 1) changes as its click is heard, with and without headphones; the layer starts right after "1".
+  3. While it plays, and during an overdub: the ring goes once round per loop and is back at the top just as the loop starts again.
+  4. Record two layers, delete Layer 2, record again: the new one is "Layer 2", not "Layer 3". With three, deleting Layer 2 makes the old Layer 3 "Layer 2".
+  Say which step, if any, was wrong, and on what (speaker, AirPods, wired).
+
+<a id="c28"></a>
+
+- [ ] **C28. Bug hunt of 25 December: five things to try by hand, about 15 minutes** (after the branch `claude/bug-hunt-wide-e9730c` is live). [Report](plans/bug-hunt-2026-12-25.md)
   1. Live lesson, two devices: press Mute while the page is still opening the microphone, and again before Rejoin. The other side should hear nothing.
   2. Any tool with a backing band: press Stop, then Play straight away. The first notes should sound, and nothing of the old music should come back.
   3. Play It as Written with a tune that starts on a pickup: the click and bar numbers should fit from the first bar line.

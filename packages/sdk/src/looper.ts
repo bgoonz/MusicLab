@@ -97,6 +97,11 @@ export function createLooper(
   deps: LooperDeps,
 ) {
   let state: LooperState = LOOPER_EMPTY;
+  /**
+   * Where the loop was (seconds into it, as heard) at this frame's wall-clock `at`, from the app's
+   * `state.position`; null when it isn't playing. See `follow`.
+   */
+  let heard: { at: number; pos: number; key: string } | null = null;
   const listeners = new Set<(state: LooperState) => void>();
   const peaks = new Map<string, Promise<number[]>>();
   if (allowed) {
@@ -108,6 +113,7 @@ export function createLooper(
           event.state.layers.map((layer) => Object.freeze({ ...layer })),
         ),
       }) as LooperState;
+      follow(state);
       for (const listener of listeners) listener(state);
     });
   }
@@ -128,6 +134,45 @@ export function createLooper(
       );
     }
     return request("looper", parsed.data);
+  }
+
+  /** The loop position (s) at this frame's wall-clock `ms`, from the last `heard`. */
+  function heardAt(ms: number): number {
+    if (!heard || !state.length) return 0;
+    const moved = ((ms - heard.at) / 1000) * state.speed;
+    const pos = heard.pos + (state.reverse ? -moved : moved);
+    return ((pos % state.length) + state.length) % state.length;
+  }
+
+  /**
+   * Keep the loop's place from the app's `state.position` and this frame's own clock. It used to be
+   * worked out from `state.start`, a wall-clock time from the app's page, against this frame's wall
+   * clock: two documents whose clocks need not agree (on an iPhone `performance.now()` stops while the
+   * phone sleeps, so a page opened before a sleep runs behind one opened after it). The ring then came
+   * round out of step with the loop (Bryan, TestFlight 1.0.2 (42): the loop restarted about a quarter
+   * turn past the top). Messages arrive a few ms late and unevenly, so the place is only moved back a
+   * little at a time (0.1 ms a message), forward at once, and anew when it is far out (a new play).
+   */
+  function follow(next: LooperState) {
+    if (next.start === null || !next.length) {
+      heard = null;
+      return;
+    }
+    const now = deps.wallNow();
+    // A new speed, direction or length starts afresh.
+    const key = `${next.speed}/${next.reverse}/${next.length}`;
+    if (heard && heard.key === key) {
+      const predicted = heardAt(now);
+      let behind = predicted - next.position;
+      if (next.reverse) behind = -behind;
+      behind -= Math.round(behind / next.length) * next.length;
+      if (behind >= 0 && behind < 0.05) {
+        const back = Math.min(behind, 0.0001) * (next.reverse ? -1 : 1);
+        heard = { at: now, pos: predicted - back, key };
+        return;
+      }
+    }
+    heard = { at: now, pos: next.position, key };
   }
 
   /** Wall-clock ms of the loop's next start at or after `after`, or null when it isn't playing. */
@@ -407,10 +452,7 @@ export function createLooper(
     /** Seconds into the loop now, as heard (0 when it isn't playing). */
     position(): number {
       if (state.start === null || !state.length) return 0;
-      const elapsed =
-        (((deps.wallNow() - state.start) / 1000) * state.speed) % state.length;
-      const forward = elapsed < 0 ? elapsed + state.length : elapsed;
-      return state.reverse ? (state.length - forward) % state.length : forward;
+      return heardAt(deps.wallNow());
     },
     /** The audio-clock time of the loop's next start, to line up lab.sound with it; null when it isn't playing. */
     nextLoopStart(): number | null {

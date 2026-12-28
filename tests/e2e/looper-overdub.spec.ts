@@ -417,6 +417,96 @@ test("the overdub's count-in numbers change as each click is heard, after the ou
   }
 });
 
+// Bryan, 21 December (TestFlight 1.0.2 (42)): "the visual count-in finishes before the metronome clicks
+// even start". When the microphone opens, the phone pauses its sound a moment and the audio clock stands
+// still; the numbers ran on their own timers and finished first. Here every audio context (the tool's
+// and the app's looper, one audio session on a phone) is held suspended for 1.2 s just after the press:
+// the numbers must still change only as each click is heard.
+test("the overdub's count-in numbers wait with the clicks while the phone pauses the sound", async ({
+  page,
+}) => {
+  test.setTimeout(45_000);
+  await page.addInitScript(() => {
+    const contexts = new Set<BaseAudioContext>();
+    (window as unknown as { __contexts: typeof contexts }).__contexts =
+      contexts;
+    const connect = AudioNode.prototype.connect as (
+      ...args: unknown[]
+    ) => unknown;
+    AudioNode.prototype.connect = function (
+      this: AudioNode,
+      ...args: unknown[]
+    ) {
+      if (args[0] instanceof AudioDestinationNode)
+        contexts.add(args[0].context);
+      return connect.apply(this, args);
+    } as typeof AudioNode.prototype.connect;
+  });
+  await open(page, false, 90);
+  const frame = await firstLayer(page);
+  await toolRealm(page).evaluate(() => {
+    const clock = window.lab.clock as unknown as { inputTime(): number };
+    const shown: { left: number; at: number }[] = [];
+    (window as unknown as { __shown: typeof shown }).__shown = shown;
+    const status = document.getElementById("status")!;
+    new MutationObserver(() => {
+      const match = /Overdub in (\d)/.exec(status.textContent ?? "");
+      const left = match ? Number(match[1]) : null;
+      if (left !== null && shown.at(-1)?.left !== left)
+        shown.push({ left, at: clock.inputTime() });
+    }).observe(status, { childList: true, characterData: true, subtree: true });
+  });
+  await page.waitForTimeout(800);
+  await frame.locator("#pedal").click();
+  // The phone pauses the sound as the microphone opens: the audio clocks stand still for 1.2 s.
+  const hold = async () => {
+    const contexts = [
+      ...(window as unknown as { __contexts: Set<AudioContext> }).__contexts,
+    ].filter((context) => context.state === "running");
+    await Promise.all(
+      contexts.map(async (context) => {
+        const resume = context.resume.bind(context);
+        context.resume = () => Promise.resolve();
+        await context.suspend();
+        setTimeout(() => {
+          context.resume = resume;
+          void resume();
+        }, 1_200);
+      }),
+    );
+    return contexts.length;
+  };
+  const held = await Promise.all([
+    toolRealm(page).evaluate(hold),
+    page.evaluate(hold),
+  ]);
+  expect(held[0]).toBeGreaterThan(0);
+  expect(held[1]).toBeGreaterThan(0);
+  await expect(frame.locator("#status")).toHaveText("Overdubbing", {
+    timeout: 10_000,
+  });
+  const { clicks, overdub } = await log(page);
+  const shown = await toolRealm(page).evaluate(
+    () =>
+      (window as unknown as { __shown: { left: number; at: number }[] })
+        .__shown,
+  );
+  const beat = 60 / 90;
+  const at = overdub!.at;
+  const countIn = clicks.filter(
+    (c) => c.time >= at - 4.5 * beat && c.time < at - 0.03,
+  );
+  expect(countIn).toHaveLength(4);
+  expect(shown.map((s) => s.left)).toEqual([4, 3, 2, 1]);
+  for (const [i, { at: heardAt }] of shown.entries()) {
+    const late = heardAt - countIn[i]!.time;
+    expect(late, `"${shown[i]!.left}" against its click`).toBeGreaterThan(
+      -0.03,
+    );
+    expect(late, `"${shown[i]!.left}" against its click`).toBeLessThan(0.12);
+  }
+});
+
 test("pressing again during the count-in cancels the overdub", async ({
   page,
 }) => {
