@@ -325,9 +325,9 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 <a id="e34"></a>
 
-- [ ] **E34. Image style test: three things from you** (15 min; 28 December). Send 3 to 10 images whose style you like,
-  connect Recraft yourself (`https://mcp.recraft.ai/mcp`), and say yes or no to $12 for one month of Recraft Basic, plus
-  any tax. Nothing is generated or bought before that. [Plan](plans/image-style-test.md#what-bryan-needs-to-do).
+- [ ] **E34. Image style test: two things from you** (15 min; 28 December). Send 3 to 10 images whose style you like, and
+  connect Recraft yourself (`https://mcp.recraft.ai/mcp`), subscribing to Basic monthly. You said yes to the $12, plus any
+  tax, on 28 December. [Plan](plans/image-style-test.md#what-bryan-needs-to-do).
 
 <a id="e32"></a>
 

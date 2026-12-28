@@ -1,7 +1,8 @@
 # Image style test: replacing the AI-looking artwork
 
-**Status:** waiting on Bryan, 28 December 2026. The preparation is written; nothing has been generated, bought or
-connected. The next step is his three items under [What Bryan needs to do](#what-bryan-needs-to-do).
+**Status:** cost approved, waiting on Bryan's reference images and the Recraft connection. On 28 December 2026 he said
+yes to $12, plus any tax, for one month of Recraft Basic. Nothing has been generated, bought or connected. The next step
+is items 1 and 2 under [What Bryan needs to do](#what-bryan-needs-to-do).
 
 This is a test only. It ends in a page comparing new pictures with today's, and the live art stays as it is.
 
@@ -163,7 +164,7 @@ From Recraft's own documentation, read on 28 December 2026:
    Recraft, so choose ones you're happy to upload. A mix of artists is better than several by one living artist.
 2. **Connect Recraft yourself:** in Claude, open Customize › Connectors, add a custom connector named Recraft with
    `https://mcp.recraft.ai/mcp`, and sign in. Subscribe to Basic, monthly, only if you agree to the cost.
-3. **Say yes to the cost:** $12 for one month, plus any tax, with a stop at 300 credits.
+3. ~~**Say yes to the cost.**~~ **Yes, 28 December:** $12 for one month, plus any tax, with a stop at 300 credits.
 
 ## After his yes
 
