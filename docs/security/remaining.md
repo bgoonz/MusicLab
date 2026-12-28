@@ -48,7 +48,7 @@ These were left because they need a product decision, the person's account, a mi
 
 - **Publishing.** The AI check is advisory, and **No AI skips it** (`PublishPanel`). Firestore still lets the owner publish without a server verdict. Do not "fix" that by calling the model while No AI is on. If publication must be reviewed, add a non-AI gate (size, manifest, and an authoritative record of the exact version) and keep the model optional.
 - **Feedback review.** Ordinary Send feedback messages are still published immediately. Review-before-publish is a decision. The private path for security reports exists.
-- **Author names** on posts and comments are still whatever the client sends. Profiles stay hidden until names come from the profile.
+- **Author names** on posts and comments come from the writer's public profile since 28 December (the rules compare them; no profile, no post or comment). Goes live with the next rules deploy.
 - **Admin access** is one email list that can read across accounts and edit the list. Still open: separate roles, an audit log, and a fresh sign-in for sensitive actions. Hiding the admin page is not the control; the rules are.
 - **Account deletion** can report success while live rooms, shared routines, recaps, comments, and likes remain. It should reauthenticate first, then run a job that retries. This changes deletion, so it was not done in passing.
 - **Analytics counters** can still be incremented by anyone, within the per-write caps in the rules. They must stay out of billing decisions.

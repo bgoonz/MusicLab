@@ -987,12 +987,12 @@ const catalog: Catalog = {
   "That file couldn't be read.": "Diese Datei ließ sich nicht lesen.",
 
   // files/pick.tsx
-  "“{name}” couldn't be opened. It may have been moved.": "„{name}“ konnte nicht geöffnet werden. Vielleicht wurde die Datei verschoben.",
-  "Open a file": "Datei öffnen",
   "audio files": "Audiodateien",
   "video files": "Videodateien",
   "image files": "Bilddateien",
   "text files": "Textdateien",
+  "“{name}” couldn't be opened. It may have been moved.": "„{name}“ konnte nicht geöffnet werden. Vielleicht wurde die Datei verschoben.",
+  "Open a file": "Datei öffnen",
   "Opens {types}": "Öffnet {types}",
   "From this device…": "Von diesem Gerät…",
   "From My files": "Aus Meine Dateien",
@@ -1348,6 +1348,8 @@ const catalog: Catalog = {
   "Discover musicians": "Musiker entdecken",
   "This post may have been deleted, or it isn't public.": "Dieser Beitrag wurde vielleicht gelöscht oder ist nicht öffentlich.",
   "Couldn't delete the post.": "Der Beitrag konnte nicht gelöscht werden.",
+  "[Make a public profile](/profile) to comment: its name goes on your comments.": "[Lege ein öffentliches Profil an](/profile), um zu kommentieren: Sein Name steht bei deinen Kommentaren.",
+  "Couldn't send the comment.": "Kommentar konnte nicht gesendet werden.",
   "Couldn't save the post.": "Der Beitrag konnte nicht gespeichert werden.",
 
   // profiles/ProfilePages.tsx

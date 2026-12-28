@@ -987,12 +987,12 @@ const catalog: Catalog = {
   "That file couldn't be read.": "そのファイルを読み込めませんでした。",
 
   // files/pick.tsx
-  "“{name}” couldn't be opened. It may have been moved.": "「{name}」を開けませんでした。移動された可能性があります。",
-  "Open a file": "ファイルを開く",
   "audio files": "音声ファイル",
   "video files": "動画ファイル",
   "image files": "画像ファイル",
   "text files": "テキストファイル",
+  "“{name}” couldn't be opened. It may have been moved.": "「{name}」を開けませんでした。移動された可能性があります。",
+  "Open a file": "ファイルを開く",
   "Opens {types}": "開ける形式: {types}",
   "From this device…": "このデバイスから…",
   "From My files": "マイファイルから",
@@ -1348,6 +1348,8 @@ const catalog: Catalog = {
   "Discover musicians": "ミュージシャンを探す",
   "This post may have been deleted, or it isn't public.": "この投稿は削除されたか、公開されていない可能性があります。",
   "Couldn't delete the post.": "投稿を削除できませんでした。",
+  "[Make a public profile](/profile) to comment: its name goes on your comments.": "コメントするには[公開プロフィールを作成](/profile)してください。コメントにはその名前が表示されます。",
+  "Couldn't send the comment.": "コメントを送信できませんでした。",
   "Couldn't save the post.": "投稿を保存できませんでした。",
 
   // profiles/ProfilePages.tsx
