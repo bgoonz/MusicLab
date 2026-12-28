@@ -8,9 +8,11 @@ sessions. Each works on a `claude/...` branch on GitHub; one chat on the Mac fet
 them. Landing, deploys, env files, the iPhone app and listening checks stay on the Mac. Start with two tasks,
 one research and one small fix, before moving more.
 
-**One decision holds it up.** This repository tells Claude never to run `git push`, and that rule travels to
-the cloud with the code. Until Bryan changes where the rule lives, a cloud session can do work but can't
-hand it back ([below](#the-push-rule)).
+**The push rule is decided; two edits are left.** This repository tells Claude never to run `git push`, and that
+rule travels to the cloud with the code, so a cloud session couldn't hand its work back. On 28 December Bryan
+was asked by voice, in the orchestrator chat, whether cloud chats may push their own `claude/...` branches
+without asking each time, with `main` still blocked and unfinished work public. He said "That's fine." He makes
+the two settings edits himself ([below](#the-push-rule)).
 
 ## Bryan's steps
 
@@ -24,9 +26,8 @@ One time, in this order:
    git push origin main
    ```
 
-2. **Decide the push rule** ([below](#the-push-rule)). A yes means: a cloud session may push its own
-   `claude/...` branch without asking each time, and the "never push" rule moves to the Mac's own settings.
-   A no means the cloud is for research only, with the answer read in the chat.
+2. **Move the push rule** with the two commands [below](#the-push-rule). Cloud sessions can then push their own
+   branches; Claude on the Mac still can't push at all.
 3. **Connect GitHub.** Open [claude.ai/code](https://claude.ai/code), sign in and approve GitHub when asked.
    If it offers the Claude GitHub App, install it for this repository only. This lets cloud sessions copy the
    code and push branches. Prefer it to `/web-setup`, which hands over a token that reaches every repository
@@ -97,19 +98,59 @@ session started with one repository
 and pushing is how a session hands work back
 ([how sessions run](https://code.claude.com/docs/en/web-quickstart#how-sessions-run)).
 
-The proposal keeps the Mac exactly as strict:
+The change keeps Claude on the Mac exactly as strict. Order matters: the Mac's own rule goes in before the
+repository's comes out, so there is never a gap. No agent makes these edits.
 
-1. In `~/.claude/settings.json` on the Mac, which never reaches the cloud, add `Bash(git push*)` to
-   `permissions.deny`. Any other computer that works on this project needs the same line.
-2. Remove the same line from the repository's `.claude/settings.json`, and say so in `docs/rules.md`.
-3. `.githooks/pre-push`, on this branch, makes a cloud session's Git refuse every branch except `claude/...`,
-   so never `main`. It does nothing on other computers. It is a guard against mistakes, not a lock.
-4. Worth doing too: a GitHub rule set that blocks force pushes to `main` and deleting it, whichever computer
-   asks. Anthropic's connection doesn't limit branches itself
-   ([GitHub proxy](https://code.claude.com/docs/en/cloud-environments#github-proxy)).
+**1. Add the rule to the Mac's own settings.** `~/.claude/settings.json` never reaches the cloud. This keeps
+everything else in the file, saves a dated copy beside it, and doesn't show its contents:
 
-Step 1 comes before step 2, so there is never a gap. Nothing in steps 1, 2 or 4 has been done: loosening a
-guard is Bryan's call. Even a wrong push to `main` would not go live, because only the Mac deploys.
+```bash
+node -e 'const fs=require("fs"),f=require("os").homedir()+"/.claude/settings.json",r="Bash(git push*)",has=fs.existsSync(f),s=has?JSON.parse(fs.readFileSync(f,"utf8")):{},p=s.permissions??={},d=p.deny??=[];if(d.includes(r))console.log("Already there. Nothing changed.");else{if(has)fs.copyFileSync(f,f+".backup-"+Date.now());d.push(r);fs.writeFileSync(f,JSON.stringify(s,null,2)+"\n");console.log("Added.")}' 2>/dev/null || echo "Stopped: could not read or write that file. Tell Claude."
+```
+
+Check it. This must say `Mac rule: present` before going on:
+
+```bash
+node -e 'const s=JSON.parse(require("fs").readFileSync(require("os").homedir()+"/.claude/settings.json","utf8"));console.log("Mac rule:",s.permissions?.deny?.includes("Bash(git push*)")?"present":"MISSING")' 2>/dev/null || echo "Mac rule: MISSING (or the file could not be read)"
+```
+
+Any other computer where Claude works on this project needs step 1 too.
+
+**2. Take the rule out of the repository.** Run it in the worktree of the branch that will carry the change. It
+refuses to do anything if step 1 isn't in place:
+
+```bash
+node -e 'const fs=require("fs"),r="Bash(git push*)",m=JSON.parse(fs.readFileSync(require("os").homedir()+"/.claude/settings.json","utf8")),f=".claude/settings.json",t=fs.readFileSync(f,"utf8"),line="      \""+r+"\",\n";if(m.permissions?.deny?.includes(r)){if(t.includes(line)){fs.writeFileSync(f,t.replace(line,""));console.log("Removed.")}else console.log("Not there. Nothing changed.")}else{console.log("Stopped: do step 1 first. Nothing changed.")}' 2>/dev/null || echo "Stopped: do step 1 first, and run this in the worktree."
+```
+
+Check it. This should say `Repository rule: removed`:
+
+```bash
+node -e 'const s=JSON.parse(require("fs").readFileSync(".claude/settings.json","utf8"));console.log("Repository rule:",s.permissions.deny.includes("Bash(git push*)")?"still present":"removed")' 2>/dev/null || echo "Could not read it: run this in the worktree."
+```
+
+Claude Code picks up both edits in chats that are already open
+([docs](https://code.claude.com/docs/en/settings#when-edits-take-effect)). The `$comment` line at the top of the
+repository's file still lists push among the refused commands; it is only a note. The change reaches the cloud once that branch has landed and Bryan has pushed `main`.
+
+**3. The words for `docs/rules.md`,** to land together with step 2. In **Guards**, the Claude line becomes:
+
+> - **Claude** (`.claude/settings.json`, deny rules only; never loosen them): reading or editing the env files;
+>   `git add -A`, `--all` or `.`; `git commit -a`; `git stash`; raw `wrangler`/`firebase` deploys. `git push` is
+>   denied in each computer's own `~/.claude/settings.json` instead, so that cloud sessions can push.
+> - **Cloud sessions** (Bryan, 28 December): may push their own `claude/...` branch without asking.
+>   `.githooks/pre-push` refuses every other branch there. Never `main`; every other push is still Bryan's.
+
+And in **Secrets, money and live data**, "pushing to GitHub" becomes "pushing to GitHub (except a cloud session's
+own `claude/...` branch)". The same exception goes in `AGENTS.md`, and `CLAUDE.md`'s note says where the push
+rule now lives.
+
+**What still protects `main`:** `.githooks/pre-push`, on this branch, makes a cloud session's Git refuse every
+branch except `claude/...`. It is a guard against mistakes, not a lock, and `ready.sh` has to switch it on.
+Worth adding: a GitHub rule set that blocks force pushes to `main` and deleting it, whichever computer asks.
+Anthropic's connection doesn't limit branches itself
+([GitHub proxy](https://code.claude.com/docs/en/cloud-environments#github-proxy)). Even a wrong push to `main`
+would not go live, because only the Mac deploys.
 
 ## The "moved or replaced" error
 
