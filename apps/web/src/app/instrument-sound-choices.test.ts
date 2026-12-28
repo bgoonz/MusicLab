@@ -19,13 +19,26 @@ describe("Settings › Instrument sounds", () => {
     const ids = choices.map((choice) => choice.id);
     expect(ids).toContain("electric-guitar");
     expect(ids).toContain("violin");
-    expect(ids).not.toContain("organ");
+    expect(ids).toContain("organ");
+    expect(ids).toContain("electric-piano");
+    // Choir has only MS Basic, so it isn't listed.
+    expect(ids).not.toContain("choir");
     const guitar = choices.find((choice) => choice.id === "electric-guitar")!;
     expect(guitar.defaultSet).toBe("recorded-soft");
     expect(guitar.sets.map((set) => set.id)).toEqual([
       "recorded-soft",
       "recorded",
       "ms-basic",
+      "fsbs-jazz",
+      "emilyguitar",
+      "shinyguitar",
+    ]);
+    // An instrument that had only MS Basic lists it first, as its default.
+    const keys = choices.find((choice) => choice.id === "electric-piano")!;
+    expect(keys.sets.map((set) => set.id)).toEqual([
+      "ms-basic",
+      "jrhodes3d",
+      "wurlitzer-ep200",
     ]);
     for (const choice of choices)
       for (const set of choice.sets) expect(set.label, choice.id).not.toBe("");
