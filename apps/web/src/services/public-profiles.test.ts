@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   cleanProfile,
@@ -161,5 +162,25 @@ describe("renameProblem", () => {
         now,
       ),
     ).toBeNull();
+  });
+});
+
+describe("recentPosts", () => {
+  // The emulator answers without indexes; the live database refuses the query.
+  it("has the index its query needs", () => {
+    const { indexes } = JSON.parse(
+      readFileSync(
+        new URL("../../../../firestore.indexes.json", import.meta.url),
+        "utf8",
+      ),
+    ) as { indexes: unknown[] };
+    expect(indexes).toContainEqual({
+      collectionGroup: "posts",
+      queryScope: "COLLECTION",
+      fields: [
+        { fieldPath: "status", order: "ASCENDING" },
+        { fieldPath: "createdAt", order: "DESCENDING" },
+      ],
+    });
   });
 });
