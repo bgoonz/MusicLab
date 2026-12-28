@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 import { HSTS } from "../sandbox/headers.mjs";
 
 /**
- * The live site's Content-Security-Policy (firebase.json) is report-only for now: the browser logs
- * what it would block. These checks keep it in step with the page and deploy.json, so turning it
- * on later doesn't break the theme script, the sandbox, sign-in or the Worker.
+ * The live site's Content-Security-Policy (firebase.json) is enforced: the browser blocks whatever it
+ * doesn't list. These checks keep it in step with the page and deploy.json, so a change there doesn't
+ * break the theme script, the sandbox, sign-in or the Worker.
  */
 const root = new URL("../../", import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), "utf8");
@@ -27,7 +27,7 @@ const headers = hosting.headers.flatMap((rule) =>
   rule.headers.map((header) => ({ ...header, source: rule.source })),
 );
 const policy = headers.find(
-  (header) => header.key === "Content-Security-Policy-Report-Only",
+  (header) => header.key === "Content-Security-Policy",
 );
 const directives = new Map(
   (policy?.value ?? "")
@@ -39,10 +39,12 @@ const directives = new Map(
 const sources = (name: string) => directives.get(name) ?? [];
 
 describe("the app's Content-Security-Policy", () => {
-  it("is report-only and covers every page", () => {
+  it("is enforced on every page", () => {
     expect(policy?.source).toBe("**");
     expect(
-      headers.some((header) => header.key === "Content-Security-Policy"),
+      headers.some(
+        (header) => header.key === "Content-Security-Policy-Report-Only",
+      ),
     ).toBe(false);
   });
 
@@ -64,7 +66,9 @@ describe("the app's Content-Security-Policy", () => {
     expect(sources("connect-src")).toContain(deploy.sandboxOrigin);
     expect(sources("connect-src")).toContain(new URL(deploy.freeApi).origin);
     // Song Studio posts a song straight to the stems service (services/stems/app.py, E27).
-    expect(sources("connect-src")).toContain(new URL(deploy.stemsOrigin).origin);
+    expect(sources("connect-src")).toContain(
+      new URL(deploy.stemsOrigin).origin,
+    );
     // Google sign-in runs its helper frame on the auth domain, one of the app's hosts.
     // The iOS and Android apps' origins (capacitor://localhost, https://localhost) are also in appOrigins, so the
     // sandbox lets them frame it, but they aren't website hosts and the website never frames them.

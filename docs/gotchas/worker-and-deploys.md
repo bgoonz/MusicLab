@@ -36,8 +36,9 @@ starts enforcing one with a clear failure message, delete its bullet. All areas:
   `overrides` in `pnpm-workspace.yaml` hold `@grpc/grpc-js`, `tar` and `ws` above their advisories; to move a
   package, use `pnpm update <name>` rather than editing the lockfile.
 - **Wrangler outside `apps/worker`** needs `--name practice-lab-free`, or it can't find the Worker.
-- **The app has a report-only CSP** (`firebase.json`). After a deploy, violations show in the browser console
-  as "[Report Only]"; a new outside origin (script, frame, fetch) needs adding there and in
-  `apps/web/hosting-csp.test.ts` before the CSP is enforced. `scripts/heavy.sh npx tsx scripts/csp-sweep.ts`
+- **The app's CSP is enforced** (`firebase.json`): the browser blocks an outside origin (script, frame, fetch) that
+  isn't listed there and in `apps/web/hosting-csp.test.ts`, and says so in the console. The dev server sends no
+  CSP, so a new origin works there and fails live. To go back to report-only, rename the header to
+  `Content-Security-Policy-Report-Only` and deploy the app. `scripts/heavy.sh npx tsx scripts/csp-sweep.ts`
   sweeps the public pages in three browsers (`--policy firebase.json` tries this checkout's list on live
   pages first). GA4 sends each hit to three hosts besides `*.google-analytics.com` (17 December, I1).
