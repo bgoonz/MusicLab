@@ -323,6 +323,12 @@ pay for or land on.
 
 Quick yes/no calls a session can act on straight away. Sessions can bring these to you as a form.
 
+<a id="e34"></a>
+
+- [ ] **E34. Image style test: three things from you** (15 min; 28 December). Send 3 to 10 images whose style you like,
+  connect Recraft yourself (`https://mcp.recraft.ai/mcp`), and say yes or no to $12 for one month of Recraft Basic, plus
+  any tax. Nothing is generated or bought before that. [Plan](plans/image-style-test.md#what-bryan-needs-to-do).
+
 <a id="e32"></a>
 
 - [ ] **E32. Choose which sheet music ideas to pursue.** Review the [Aria plan](plans/aria-sheet-music.md)

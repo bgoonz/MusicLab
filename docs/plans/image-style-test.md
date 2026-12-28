@@ -1,0 +1,182 @@
+# Image style test: replacing the AI-looking artwork
+
+**Status:** waiting on Bryan, 28 December 2026. The preparation is written; nothing has been generated, bought or
+connected. The next step is his three items under [What Bryan needs to do](#what-bryan-needs-to-do).
+
+This is a test only. It ends in a page comparing new pictures with today's, and the live art stays as it is.
+
+## Today's artwork
+
+There are two sets, and they don't look like the same product.
+
+| Set                  | What it is                                                                                                                  | Where people see it                                                                              |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| **Line drawings**    | 59 SVG drawings written in code: 19 in `scenes.ts`, 14 in `pages.ts`, 26 in `tools.ts` (`apps/web/src/art/`)                | Page headers, Library, Templates, Community, Guides, Pricing. Hidden on phones (720px and below) |
+| **Painted pictures** | 11 oil-style desk scenes, 1200×630 JPG (`apps/web/public/social/`: `home`, `about`, `guides`, `templates`, seven `guide-*`) | Link previews and search results only. `templates.jpg` has no use in the code                    |
+
+`social/community.jpg` is a third style: hands on six instruments in black and marigold print. The other pictures in
+`social/` are captures of the real tools. They stay out of this test, and so do the logo and app icons.
+
+**What makes the painted pictures look AI-made**
+
+- The same desk, window, plant and metronome return in nearly every one, with only the props changed.
+- The "oil paint" is an even texture over a photo-like scene. Real brushwork changes with the shape it describes.
+- Everything is golden brown and softly lit, with no person and nothing being played.
+- The details fail up close. `home.jpg` has scribbles for notation and a metronome rod floating beside its case.
+
+**What makes the line drawings look AI-made**
+
+- One recipe is used 59 times: a rounded object, an even outline, a yellow fill, a pastel blob behind and three "shine" ticks.
+- The subjects are stock symbols: laptop, cloud, folder, coins, speech bubbles, people with no faces.
+- Every line has the same weight and every corner the same radius, so nothing looks drawn by a hand.
+- Few of them show music being made. Most would suit any app with a note added.
+
+## Three directions
+
+All three keep the app's paper, ink and marigold, and all avoid laptops, blobs, shine ticks, faces and fake notation.
+
+### A. Two-ink gig poster (recommended first)
+
+- **Palette:** ink `#1D1F25` and marigold `#FFC24B` on paper `#FFFDF8`. Nothing else.
+- **Line:** almost none; shapes are cut by light and shadow, with rough edges.
+- **Texture:** coarse print wear and a slightly misplaced second ink.
+- **Subject:** hands playing, cropped close.
+- **Avoid:** fine grain (it makes a huge SVG), distressed lettering, whole figures.
+- **Why:** it grows from `community.jpg`, the most distinctive picture we have, and shows people practicing.
+
+### B. Method-book engraving
+
+- **Palette:** ink on paper, with one marigold part in each picture.
+- **Line:** fine and varied, with hatching for shade, like a plate in an old instrument manual.
+- **Texture:** only the hatching.
+- **Subject:** one real instrument or device, accurately built.
+- **Avoid:** steampunk, ornament, parchment, labels.
+- **Risk:** hatching can blur at 130px wide and makes larger files.
+
+### C. Cut-paper record sleeve
+
+- **Palette:** ink, marigold, warm grey `#CFC6B8` and one new colour, brick `#B5482F`.
+- **Line:** none; big flat shapes with slightly uneven scissor edges.
+- **Texture:** none.
+- **Subject:** the musical idea (pulse, layers, distance between notes) more than the object.
+- **Avoid:** gradients, drop shadows, random confetti shapes, copies of a known designer.
+- **Risk:** brick breaks the design system's "marigold is the only colour" rule, so choosing C means changing that rule.
+  It is the lightest file and the easiest to turn dark.
+
+Bryan's reference images outrank these descriptions. If they point elsewhere, they replace the nearest direction.
+
+## The six test pictures
+
+Together they cover a large picture, a header, a card, a body part, a very small size and a share picture.
+
+| #   | Today's picture                                  | Where it shows                                                                                                  | Size and format today                             | Ask Recraft for                                    |
+| --- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | -------------------------------------------------- |
+| 1   | `buildScene` in `apps/web/src/art/scenes.ts`     | Library, beside "Build your own" (1000px and wider); also some full-page notices, such as the page-error screen | SVG, 320×200 box, up to 340px wide                | SVG, 3:2                                           |
+| 2   | `communityScene` in `apps/web/src/art/scenes.ts` | Community page header                                                                                           | SVG, 320×200 box, up to 340px wide                | SVG, 3:2                                           |
+| 3   | `metronome` in `apps/web/src/art/tools.ts`       | Library daily tools, Templates card, and any Metronome tool without a picture                                   | SVG, 160×100 box, up to 168px wide on the Library | SVG, 3:2                                           |
+| 4   | `earTrainer` in `apps/web/src/art/tools.ts`      | Library daily tools, Popular tools, Templates card, and any Ear training tool without a picture                 | SVG, 160×100 box, 132px wide in Popular tools     | SVG, 3:2                                           |
+| 5   | `timerArt` in `apps/web/src/art/scenes.ts`       | "Practice with a gap click": its card in Guides and its page header; also a step on the Start page              | SVG, 120×72 box, the smallest set                 | SVG, 3:2                                           |
+| 6   | `apps/web/public/social/home.jpg`                | Link previews and search results for the home page                                                              | JPG, 1200×630, 191 KB                             | SVG, 2:1, then cropped and saved as a 1200×630 JPG |
+
+SVG sizes are set by shape only. Recraft has no 8:5, so Claude fits 3:2 art into the existing boxes.
+
+## Draft prompts
+
+Each prompt is the direction's style text followed by the picture's scene. V4.1 has no separate "avoid" field, so the
+limits are written into the text.
+
+**Style A**
+
+> Two-colour screen print on warm off-white paper, using only near-black ink #1D1F25 and marigold #FFC24B. Bold shapes
+> cut from light and shadow, rough hand-cut edges, a slight misregistration between the inks, a few large areas of
+> print wear. Flat colour, no gradients, no outlines, no lettering. Plain paper background. One clear focal point.
+
+**Style B**
+
+> Fine pen-and-ink engraving in the manner of a plate from an old instrument method book. Near-black ink #1D1F25 on
+> plain warm off-white, line weight that swells and thins, sparse parallel hatching for shade, mechanically accurate
+> construction. Exactly one part filled in flat marigold #FFC24B. No ornament, no labels, no lettering, no border.
+
+**Style C**
+
+> Cut-paper collage for a mid-century record sleeve. Large flat shapes with slightly uneven scissor edges, in near-black
+> #1D1F25, marigold #FFC24B, warm grey #CFC6B8 and brick #B5482F on warm off-white. Generous empty space, an off-centre
+> composition, strong rhythm. No outlines, gradients, shadows, texture or lettering.
+
+| #             | Scene for A                                                                                                                                     | Scene for B                                                                                                                                    | Scene for C                                                                                                                     |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| 1 Build       | Two hands fitting a large dial onto a half-built wooden practice box, a small screwdriver beside it, seen from above.                           | A wind-up metronome taken apart in an exploded view: case, spring, gear, rod and weight in line. The weight is marigold.                       | Five simple shapes, a wedge, disc, bar, half circle and square, coming together to form a metronome.                            |
+| 2 Community   | Three pairs of hands from different edges, each playing: piano keys, a guitar neck, a snare drum. They nearly meet in the centre.               | A violin, a trumpet and a pair of drumsticks laid side by side as on a specimen plate. The trumpet's valve caps are marigold.                  | Three overlapping shapes suggesting a guitar body, a drum and a row of piano keys, sharing one marigold overlap.                |
+| 3 Metronome   | A pyramid metronome in hard side light, its rod caught at the far end of the swing. A thumb and finger slide the weight.                        | A pyramid metronome with its front door off, seen straight on, the rod leaning right from its pivot. The weight is marigold.                   | A tall black wedge with one marigold bar leaning across it, and the bar's earlier positions as two grey bars.                   |
+| 4 Ear trainer | A head in close profile from cheek to crown, a hand cupped behind the ear, the ear lit in marigold. No facial features.                         | A human ear drawn with anatomical care, a struck tuning fork beside it. The fork is marigold.                                                  | A large ear built from three nested curved shapes, facing two discs set at different heights.                                   |
+| 5 Gap click   | A drumstick tip stopped just above a practice pad, the gap between them bright marigold. Very simple; it must read at 130 pixels wide.          | One drumstick above a round practice pad with a clear gap. The pad's centre is marigold. Few lines; it must read at 130 pixels wide.           | A row of four equal upright bars with the third missing, its place marked by a marigold disc. Very simple.                      |
+| 6 Home share  | Wide view: hands on piano keys from the left, a guitarist's fretting hand from the right, a metronome between them. Keep the outer edges clear. | Wide view: an upright piano's open action, hammers and strings, with one hammer striking. That hammer is marigold. Keep the outer edges clear. | Wide view: a long run of piano-key shapes turning into a beat of discs and bars from left to right. Keep the outer edges clear. |
+
+**Claude's part after each picture:** remove the background and stray paths, simplify, crop, map each flat colour to the
+drawings' own colours so dark mode works, and check that keys, strings, valves and fingers are right. A picture with a
+wrong instrument fails, however good it looks.
+
+## What Recraft offers
+
+From Recraft's own documentation, read on 28 December 2026:
+
+- **SVG:** `recraftv4_1_vector` returns editable SVG
+  ([V4.1](https://www.recraft.ai/docs/api-reference/models/recraft-v4-1)). It sets shape, not pixel size
+  ([sizes](https://www.recraft.ai/docs/api-reference/appendix)).
+- **Reference images:** 1 to 10 PNG, JPG or WebP images make a custom style, with no training. "Precise" follows it
+  closely and "flexible" loosely ([styles](https://www.recraft.ai/docs/api-reference/styles)).
+- **Through the connector:** `create_style` makes the style, and `generate_image` accepts it with V4.1. A style works
+  only with the model it was made for, so each is made for V4.1 Vector
+  ([tools](https://www.recraft.ai/docs/mcp-reference/tools)).
+- **Newer option:** V4 Styles, from August 2026, is built for matching references
+  ([V4 Styles](https://www.recraft.ai/docs/api-reference/models/recraft-v4-styles)). The connector page doesn't list
+  it, so the plan stays on V4.1. Check once connected.
+
+## Cost
+
+**$12, once: one month of Recraft Basic, plus any sales tax.** It includes 1,000 credits; no top-up is needed.
+
+| Item                                                       | Credits                         |
+| ---------------------------------------------------------- | ------------------------------- |
+| 6 pictures × 3 directions × 2 tries = 36 SVGs at 4 credits | 144                             |
+| One round of fixes: 12 more SVGs                           | 48                              |
+| **Expected**                                               | **192**, plus making the styles |
+| **Claude stops and asks at**                               | **300**                         |
+
+- Sources: [4 credits per V4.1 Vector picture](https://www.recraft.ai/docs/plans-and-billing/credits),
+  [Basic at $12 a month](https://www.recraft.ai/docs/plans-and-billing/paid-plans), and
+  [the connector uses plan credits](https://www.recraft.ai/docs/mcp-reference/remote-server). The credit price of making
+  a style isn't listed; Claude checks the balance after the first one.
+- **Choose monthly, not annual** ($120 at once), and cancel after the test. The plan runs to the end of the month, and
+  the pictures stay ours.
+- **Not the free plan.** Its 100 credits a month would cover 25 pictures, but they are public, belong to Recraft and
+  can't be used commercially ([ownership](https://www.recraft.ai/docs/trust-and-security/ownership)).
+- **The API would cost about $3** (36 at [$0.08](https://www.recraft.ai/docs/api-reference/pricing), $2.88, plus styles;
+  about $4 with fixes). It needs a separate key that Bryan would have to create and paste, and units aren't refundable.
+  The connector is simpler.
+- If a direction wins, redrawing all 59 drawings with two tries each is about 472 credits, so it could fit in the same
+  paid month.
+
+## What Bryan needs to do
+
+1. **Send 3 to 10 images whose style you like** (PNG, JPG or WebP), with a few words on what you like in each. They go to
+   Recraft, so choose ones you're happy to upload. A mix of artists is better than several by one living artist.
+2. **Connect Recraft yourself:** in Claude, open Customize › Connectors, add a custom connector named Recraft with
+   `https://mcp.recraft.ai/mcp`, and sign in. Subscribe to Basic, monthly, only if you agree to the cost.
+3. **Say yes to the cost:** $12 for one month, plus any tax, with a stop at 300 credits.
+
+## After his yes
+
+1. Check the balance and the model list. Make one private style per direction from his references.
+2. Generate picture 3 in all three directions first. If the SVGs are unusable, stop and tell Bryan, having spent
+   about 12 credits plus the styles.
+3. Generate the rest, download at once (links last about 24 hours), and clean them up on this branch.
+4. Build the comparison page: today's picture beside A, B and C at real size, light and dark, with file sizes and the
+   credits used. The share picture is also shown at link-preview size.
+5. Bryan picks one direction, a mix, or none.
+
+**A direction passes** when instruments and hands are correct, pictures 3 to 5 read at real size, all six look like one
+set, dark mode works, and a small drawing stays under about 15 KB and a large one under 40 KB.
+
+Replacing the live art would be separate work. It would also cover the style sheet that pictures of people's own tools
+copy (`apps/worker/src/picture-style.ts`), or those would keep today's look.
