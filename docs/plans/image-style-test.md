@@ -1,6 +1,7 @@
 # Image style test: replacing the AI-looking artwork
 
-**Status:** Bryan picked **A, the two-ink gig poster**, on 28 December 2026. Nothing live has changed.
+**Status:** Bryan picked **B, the method-book engraving**, on 28 December 2026
+(he first said A, then changed to B). Nothing live has changed.
 Compare: [private page](https://claude.ai/artifact/6hY32r4kTEtZeQXaW2gwRf), or
 [the same page in the repository](../proposals/image-style-test/index.html) with the 18 SVGs beside it.
 
@@ -22,13 +23,14 @@ Compare: [private page](https://claude.ai/artifact/6hY32r4kTEtZeQXaW2gwRf), or
 
 This is a test only. It ends in a page comparing new pictures with today's, and the live art stays as it is.
 
-## Next: the full template set in style A
+## Next: the full template set in style B
 
-- `templates.ts` maps 26 template cards to drawings. Six are drawn in A; **20 are left**. Ship all 26 together, so the
+- `templates.ts` maps 26 template cards to drawings. Six are drawn in B; **20 are left**. Ship all 26 together, so the
   Templates page never mixes two styles.
 - Estimate: 160 to 320 credits, at two to four tries each. 822 are left on the paid month, so no new spending. The approved
   stop is 300 credits in total and 208 are used, so **Bryan has to raise it first**.
-- Redraw the blunt guitar neck, and get the looper under 15 KB.
+- Redraw the tuning fork and guitar neck with bolder lines: they look thin at 132px. Use fewer, thicker hatching lines
+  throughout, which also helps file size (five of the six are over the 15 KB goal).
 - Before going live, Bryan decides whether the files keep Recraft's AI-made mark.
 - Page headers and the painted link-preview pictures come after the cards.
 

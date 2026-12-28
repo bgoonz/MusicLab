@@ -325,8 +325,8 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 <a id="e34"></a>
 
-- [x] **E34. Image style test: pick a direction.** **Decided 28 December: A, the two-ink gig poster.**
-  [What comes next](plans/image-style-test.md#next-the-full-template-set-in-style-a).
+- [x] **E34. Image style test: pick a direction.** **Decided 28 December: B, the method-book engraving.**
+  [What comes next](plans/image-style-test.md#next-the-full-template-set-in-style-b).
 
 <a id="e32"></a>
 
