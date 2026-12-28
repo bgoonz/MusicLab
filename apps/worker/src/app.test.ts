@@ -5656,6 +5656,25 @@ describe("drawn pictures of tools (picture.ts)", () => {
     expect(draw).not.toHaveBeenCalled();
   });
 
+  it("carries on when the app goes away before the drawing is done", async () => {
+    let finish = (_: DrawOutcome) => {};
+    const kept: Promise<unknown>[] = [];
+    const t = setup({
+      draw: () => new Promise<DrawOutcome>((resolve) => (finish = resolve)),
+      config: on(),
+      waitUntil: (promise) => void kept.push(promise),
+    });
+    const answer = ask(t);
+    await vi.waitFor(() => expect(kept).toHaveLength(1));
+    let ended = false;
+    void kept[0]!.then(() => (ended = true));
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(ended).toBe(false);
+    finish({ ok: true, image: "data:image/jpeg;base64,AAAA", costUsd: 0.01 });
+    await kept[0];
+    expect(await answer).toMatchObject({ status: "drawn" });
+  });
+
   it("limits each account a day, and lets staff draw more", async () => {
     const t = setup({
       draw: async () => ({

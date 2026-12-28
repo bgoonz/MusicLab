@@ -3036,6 +3036,16 @@ export function createFreeApp(deps: FreeAppDeps) {
     const request = pictureRequest(await c.req.json().catch(() => null));
     if (!request)
       return c.json({ error: "Send the tool's title and screenshot." }, 400);
+    // Kept going if the app leaves, so the drawing is always settled (never a hold left open).
+    return keepAlive(drawPicture(c, deps.pictures, request));
+  });
+
+  async function drawPicture(
+    c: Context<Env>,
+    pictures: NonNullable<FreeAppDeps["pictures"]>,
+    request: PictureRequest,
+  ): Promise<Response> {
+    const limits = config.pictures;
     const uid = c.get("uid");
     const id = crypto.randomUUID();
     // Who paid for the build is read from its own record, never taken from the app.
@@ -3069,7 +3079,7 @@ export function createFreeApp(deps: FreeAppDeps) {
         // Asked twice at once: the other one has it.
         .catch(() => ({ ok: false }));
       if (!paid.ok) return c.json({ status: "none", reason: "credits" });
-      const drawn = await deps.pictures.draw(request, true);
+      const drawn = await pictures.draw(request, true);
       // Charged only for a picture they get, and only what OpenRouter says it cost.
       const settled = await deps.ledger.settle({
         id: holdId,
@@ -3098,7 +3108,7 @@ export function createFreeApp(deps: FreeAppDeps) {
         } satisfies RunCost,
       });
     }
-    const held = await deps.pictures.uses.begin({
+    const held = await pictures.uses.begin({
       id,
       uid,
       now: now(),
@@ -3107,15 +3117,15 @@ export function createFreeApp(deps: FreeAppDeps) {
       perDay: deps.staff?.includes(uid) ? limits.staffPerDay : limits.perDay,
     });
     if (!held) return c.json({ status: "none", reason: "limit" });
-    const drawn = await deps.pictures.draw(request, false);
+    const drawn = await pictures.draw(request, false);
     if (!drawn.ok) {
-      if (drawn.free) await deps.pictures.uses.settle(id, 0);
+      if (drawn.free) await pictures.uses.settle(id, 0);
       return c.json({ status: "none", reason: "failed" });
     }
     if (drawn.costUsd !== undefined)
-      await deps.pictures.uses.settle(id, toMicro(drawn.costUsd));
+      await pictures.uses.settle(id, toMicro(drawn.costUsd));
     return c.json({ status: "drawn", image: drawn.image });
-  });
+  }
 
   // Completion codes for shared routines (decision 8): see codes.ts.
   // Song Studio stems (stems.ts): what the next song costs, a ticket to the separation service, and
