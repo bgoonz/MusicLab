@@ -59,6 +59,7 @@ item 1 is live.
 
 ## Recent
 
+- 21 Dec — Instrument sounds: choose each instrument's sound under Settings (`claude/sound-choices`, live): every past sound kept in `sets/`, guitar defaults to the recorded soft takes. See [band-sound.md](docs/features/band-sound.md#instrument-sounds-settings).
 - 21 Dec — Chord Play-Along: Next chord, extension buttons, Ready-made shows its pick, Random progressions (template 13, app). Next: Bryan on his phone; the AI builder's copy is still the old picker.
 - 20 Dec — My files: the account remembers the website's folder (`UserSettings.filesFolder`, `files/remembered.ts`). Next: Bryan's report after a cache clear.
 - 21 Dec — Song Studio separation is BS-RoFormer only, Demucs gone (Modal `practice-lab-stems` v8). Next: Bryan separates a real song signed in.
@@ -125,38 +126,28 @@ item 1 is live.
 
 ## Latest
 
-### 21 December 2026 — Instrument sounds: every sound each instrument has had, chosen under Settings (Claude Opus, side session)
+### 21 December 2026 — Instrument sounds: 16 new free sounds (Claude Opus, side session)
 
-Bryan (voice, 21 Dec): keep all the alternatives for each instrument and let the musician choose one per
-instrument in Settings, over a site default. Branch `claude/sound-choices`, built on
-`claude/guitar-recorded-back` with `claude/inspiring-bell-2d9f4f` (VSCO orchestra) merged in; **not landed**.
+Branch `claude/alt-sounds-in-settings` (with `claude/alt-sound-sets` merged in for
+`scripts/render-alt-samples.ts`). Parts sandbox and app (the manifest, sets and LICENSE.md are the
+sandbox's; /about is the app's).
 
-- **Defaults:** clean electric guitar = the recorded Black And Green guitar from its **soft takes** at every
-  velocity (Bryan's later pick; "Recorded (loud and soft)" and MuseScore Basic stay choices); the ten
-  orchestral instruments = VSCO 2; everything else as live.
-- **Recovered from git** (`sounds/ms-basic/sets/<instrument>/<set>/`, 13 MB, 21 sets): MS Basic renders of
-  piano, upright and electric bass, cello, bowed bass, clarinet, nylon and steel guitar, trumpet, the ten
-  orchestral instruments and the clean guitar (its 20 Dec render); Karoryfer's Growlybass (CC0, the electric
-  bass of 10–12 Dec). MS Basic piano, cello and clarinet retuned (22 notes); `retune-samples --dry` now covers
-  every set and flags only `acoustic-bass/loud/27-2.mp3` (default set, already flagged before). Drums' old MS
-  Basic kit not offered. Table and design in [band-sound.md](docs/features/band-sound.md#instrument-sounds-settings).
-- **Code:** manifest entries keep their default set plus `set`, `label`, `sets`; `packages/sdk/src/sound-sets.ts`
-  (pure, also used by the app) and `samples.ts` load only the chosen set, fall back to the default when it
-  can't be fetched, and move a loaded instrument over live. `instrumentSounds` user setting (the 20th field,
-  firestore.rules' limit), sent in `init.sounds` and a `sounds` input (`services/instrument-sounds.ts`,
-  `sandbox/controller.ts`). Settings › Instrument sounds (`InstrumentSounds.tsx`): closed list, fetched when
-  opened; a select and ▶ per instrument (preview fetches only that set's 5 samples). `sets/` stays out of the
-  apps' offline copy. Credits: LICENSE.md, /about.
-- **Download size:** no service worker exists. A page fetches only the chosen set's samples for the
-  instruments it plays, as before; the manifest every tool fetches grows 39 → 58 KB (4.3 → 5.6 KB gzipped);
-  the default guitar is lighter (1.0 MB for all of it, was 1.5 MB).
+- **New choices** under Settings › Instrument sounds, files in `sounds/ms-basic/sets/<instrument>/<set>/`
+  (358 MP3s, 14 MB; `sets/` is now 27 MB): electric piano Rhodes (jRhodes3d, CC BY 4.0) and Wurlitzer EP200
+  (Greg Sullivan, CC BY 3.0); alto Weresax, baritone Bear Sax, tenor VCSL, soprano VCSL saxello; clean guitar
+  FSBS jazz, Emilyguitar, Shinyguitar; organ FreePats drawbar, percussive, rock and VCSL pipe organ; VCSL
+  vibraphone and marimba; ganjo banjo (all CC0). The Kay 5-string banjo is GPL and left out.
+- **Defaults unchanged:** the guitar stays "Recorded, soft takes"; the nine instruments that had only MS
+  Basic keep it, now named (`set: "ms-basic"`, "MuseScore Basic") so Settings lists them. Only the choir is
+  still unlisted. Manifest 58 → 99 KB (6 → 9 KB gzipped); no set downloads unless chosen, `sets/` stays out
+  of the offline copy.
+- **Pitch:** `retune-samples --dry --only` on every new file: one note to change, the percussive organ's
+  E3 (a lower line left after the render's one comb), retuned; then nothing.
+- **Credits:** LICENSE.md ("More sounds to choose") and /about, with the exact CC BY lines for jRhodes3d and
+  the Wurlitzer. Tests: `recorded.test.ts` (sets, files, labels), `instrument-sound-choices.test.ts`, a new
+  Settings spec in `instrument-sounds.spec.ts` (the Rhodes and Wurlitzer in the list).
 
-**Tested:** `npm run checks` passed on `bceb3015`; browser specs instrument-sounds (new), settings,
-settings-layout, settings-link, plain-ai-settings, sandbox, offline, about, metronome-samples, chord-play-along,
-templates: 114 passed. Not heard by a person yet.
-
-Main merged in after the guitar and band landed (both live 21 Dec). **Next step:** add the 16 rendered free sets
-(`~/.cache/practice-lab-band-sound/alt/`, branch `claude/alt-sound-sets`) as choices; Bryan listens.
+Not heard by a person yet. **Next step:** Bryan listens to the new choices under Settings (▶ beside each).
 
 ### 21 December 2026 — Clean electric guitar: the recorded guitar is back (Claude Opus, orchestrator)
 ### 21 December 2026 — Song Studio: separating is free with daily limits, no credits (Claude Opus, side session)
