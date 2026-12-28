@@ -770,6 +770,28 @@ service cloud.firestore {
       return data.ownerId == request.auth.uid && data.ownerId != 'former-member';
     }
 
+    // A valid tool file (E2, Bryan 20 December 2026): the shape of ToolSchema and ToolManifestSchema in
+    // packages/protocol/src/manifest.ts. Each setting's own shape is checked by the app, which leaves out
+    // an entry that doesn't pass.
+    function validTool(tool) {
+      let m = tool.manifest;
+      return tool is map && tool.keys().hasOnly(['manifest', 'html'])
+        && tool.html is string && tool.html.size() > 0 && tool.html.size() <= 256000
+        && m is map
+        && m.keys().hasOnly(['id', 'version', 'sdkVersion', 'title', 'description', 'category', 'instructions', 'permissions', 'settings', 'review', 'excerpt'])
+        && m.id is string && m.id.matches('^[a-z0-9][a-z0-9-]{1,79}$')
+        && m.version is int && m.version >= 1
+        && m.sdkVersion == '0'
+        && m.title is string && m.title.size() > 0 && m.title.size() <= 80
+        && m.get('description', '') is string && m.get('description', '').size() <= 300
+        && m.category in ['Metronome', 'Play-along', 'Rhythm', 'Ear training', 'Technique', 'Sight-reading', 'Theory']
+        && m.get('instructions', '') is string && m.get('instructions', '').size() <= 1000
+        && m.get('permissions', []) is list && m.get('permissions', []).size() <= 8
+        && m.get('permissions', []).hasOnly(['microphone', 'midi', 'youtube', 'audio', 'video', 'media', 'export', 'record'])
+        && m.get('settings', []) is list && m.get('settings', []).size() <= 24
+        && m.get('review', false) is bool && m.get('excerpt', false) is bool;
+    }
+
     // Matches publishVersion and PublishedTool in apps/web/src/services/community.ts. The lists are
     // CATEGORIES (packages/protocol/src/manifest.ts), INSTRUMENTS and LEVELS (community.ts).
     function validPublished(data, publishedId, uid) {
@@ -794,8 +816,7 @@ service cloud.firestore {
         && data.category in ['Metronome', 'Play-along', 'Rhythm', 'Ear training', 'Technique', 'Sight-reading', 'Theory']
         && (!('instrument' in data) || data.instrument in ['piano and keys', 'guitar', 'bass', 'voice', 'strings', 'winds and brass', 'drums and percussion'])
         && (!('level' in data) || data.level in ['beginner', 'intermediate', 'advanced'])
-        && data.tool is map && data.tool.manifest is map
-        && data.tool.html is string && data.tool.html.size() <= 256000
+        && validTool(data.tool)
         // The device's clock: at most an hour ahead, so nobody can pin an entry to the top of the list
         // (sorted by updatedAt) for long; any amount behind, so a wrong clock can still publish.
         && data.updatedAt is int && data.updatedAt > 0 && data.updatedAt <= now + 3600000

@@ -113,6 +113,15 @@ async function listedAdmin(minutesAgo = 0) {
   return as("the-admin", email, minutesAgo);
 }
 
+/** The least a published tool's manifest holds. */
+const MANIFEST = {
+  id: "drill-abc",
+  version: 1,
+  sdkVersion: "0",
+  title: "Drill",
+  category: "Rhythm",
+};
+
 /** Writes a document past the rules (the emulator's owner token), for set-up only. */
 async function seed(path: string, fields: Record<string, string>) {
   const response = await fetch(
@@ -555,12 +564,51 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
       category: "Rhythm",
       instrument: "guitar",
       image: "data:image/jpeg;base64,AAAA",
-      tool: { manifest: { id: "drill-abc" }, html: "<p>x</p>" },
+      tool: { manifest: MANIFEST, html: "<p>x</p>" },
       publishedAt: Date.now() - 1000,
       updatedAt: Date.now() - 1000,
       ...overrides,
     });
     const former = { ownerId: "former-member", ownerName: "Former member" };
+
+    it("only a valid tool file within the limits is published (E2)", async () => {
+      const tool = (manifest: object, html = "<p>x</p>") =>
+        entry({ tool: { manifest: { ...MANIFEST, ...manifest }, html } });
+      await setDoc(at(alice), tool({}));
+      await setDoc(
+        at(alice),
+        tool({
+          description: "d".repeat(300),
+          instructions: "i".repeat(1000),
+          permissions: ["microphone", "midi"],
+          settings: [{ key: "bpm", type: "number", label: "Tempo" }],
+          review: true,
+          excerpt: false,
+        }),
+      );
+      await setDoc(at(alice), tool({}, "x".repeat(256_000)));
+      for (const bad of [
+        tool({}, "x".repeat(256_001)),
+        tool({}, ""),
+        tool({ id: "Bad ID" }),
+        tool({ version: 0 }),
+        tool({ sdkVersion: "9" }),
+        tool({ title: "" }),
+        tool({ title: "t".repeat(81) }),
+        tool({ description: "d".repeat(301) }),
+        tool({ category: "Polka" }),
+        tool({ instructions: "i".repeat(1001) }),
+        tool({ permissions: ["camera"] }),
+        tool({ permissions: "microphone" }),
+        tool({ settings: Array.from({ length: 25 }, (_, i) => i) }),
+        tool({ review: "yes" }),
+        tool({ padding: "x" }),
+        entry({ tool: { manifest: MANIFEST, html: "<p>x</p>", more: 1 } }),
+        entry({ tool: { html: "<p>x</p>" } }),
+        entry({ tool: "<p>x</p>" }),
+      ])
+        await denied(setDoc(at(alice), bad));
+    });
     const at = (db: Firestore) => doc(db, "community", ENTRY);
 
     it("the publisher can put a drawing on an entry, and an admin on anyone's, changing nothing else", async () => {
