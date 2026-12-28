@@ -82,6 +82,21 @@ describe("what the phone does to the sound, for the page (M7)", () => {
     );
   });
 
+  it("reads a route gone, and how long ago the session changed (after 1.0.2 (42))", () => {
+    expect(
+      interruptionEvent({ type: "began", reason: 4, sinceChangeMs: 350 }),
+    ).toEqual({
+      kind: "interruption",
+      began: true,
+      suspended: false,
+      routeGone: true,
+      sinceChangeMs: 350,
+    });
+    expect(
+      interruptionEvent({ type: "began", reason: 0, sinceChangeMs: "x" }),
+    ).toEqual({ kind: "interruption", began: true, suspended: false });
+  });
+
   it("drops what makes no sense", () => {
     expect(interruptionEvent({ type: "paused" })).toBeNull();
     expect(interruptionEvent(null)).toBeNull();
