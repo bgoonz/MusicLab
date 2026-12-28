@@ -16,6 +16,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Now
 
+- **Moving computers (28 Dec): start with [the pickup note](docs/plans/pickup-2026-12-28.md).** Ten tasks, their
+  branches and order, and joining the two copies of `main` first.
 - **Live** (21 Dec, 00:30 UTC) — App `d58ae3d7` includes the admin directory. Worker and sandbox are on My files (`a6219ac0`). See [rollback](docs/rollback.md).
 - **Who is on what** (one line each; add yours before you start, remove it when you stop). All paused on 19 Dec,
   about 22:20 local, when Bryan switched Claude accounts. State and order are in
