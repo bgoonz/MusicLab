@@ -43,6 +43,9 @@ const {
   nearestSample,
   onSampleFailure,
   resetSampleFailure,
+  resolveSoundSet,
+  samplePath,
+  setSoundChoices,
   versioned,
 } = await import("./samples");
 
@@ -322,6 +325,114 @@ describe("samples that can't be fetched (E-12 of professionalization pass 3)", (
     );
     expect(await offline.loadDrums(["kick"])).toBe(false);
     expect(told).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+});
+
+describe("instrument sounds (Settings › Instrument sounds)", () => {
+  const violin = {
+    name: "Violin",
+    release: 0.4,
+    notes: [55, 58, 61],
+    set: "vsco",
+    label: "Recorded (VSCO 2)",
+    sets: {
+      "ms-basic": {
+        label: "MuseScore Basic",
+        release: 0.3,
+        notes: [55, 60],
+        dir: "sets/violin/ms-basic",
+      },
+      gone: {
+        label: "A set whose files are missing",
+        release: 0.3,
+        notes: [55],
+        dir: "sets/violin/broken",
+      },
+    },
+  };
+  afterEach(() => setSoundChoices({}));
+
+  it("picks the chosen set, else the default, and finds each set's files", () => {
+    expect(resolveSoundSet(violin, undefined).id).toBe("vsco");
+    expect(resolveSoundSet(violin, "vsco").id).toBe("vsco");
+    expect(resolveSoundSet(violin, "nothing-like-it").id).toBe("vsco");
+    expect(resolveSoundSet(violin, "ms-basic").id).toBe("ms-basic");
+    expect(resolveSoundSet(violin, "ms-basic", () => true).id).toBe("vsco");
+    // A manifest from before sets: its one set is the default.
+    expect(
+      resolveSoundSet(
+        { ...violin, sets: undefined, set: undefined },
+        "ms-basic",
+      ).id,
+    ).toBe("default");
+    expect(samplePath("violin", violin, 58)).toBe("violin/58.mp3");
+    expect(samplePath("violin", violin.sets["ms-basic"], 60)).toBe(
+      "sets/violin/ms-basic/60.mp3",
+    );
+    expect(
+      samplePath(
+        "guitar",
+        { ...violin, files: { "55": "guitar/soft/55-1.mp3" } },
+        55,
+      ),
+    ).toBe("guitar/soft/55-1.mp3");
+  });
+
+  it("fetches only the chosen set's samples", async () => {
+    serve({ instruments: { violin }, drums: {} });
+    setSoundChoices({ violin: "ms-basic" });
+    const library = createSampleLibrary(
+      () => ({}) as never,
+      new URL("https://sandbox.test/chosen/"),
+    );
+    expect(await library.loadNotes("violin", [59])).toBe(true);
+    const fetched = (await fetchedSamples()).filter((url) =>
+      url.includes("/chosen/"),
+    );
+    expect(fetched).toEqual([
+      "https://sandbox.test/chosen/sets/violin/ms-basic/60.mp3",
+    ]);
+  });
+
+  it("moves a loaded instrument over to a new choice the next time it plays", async () => {
+    serve({ instruments: { violin }, drums: {} });
+    const library = createSampleLibrary(
+      () => ({}) as never,
+      new URL("https://sandbox.test/switch/"),
+    );
+    await library.loadNotes("violin", [58]);
+    const sampler = library.sampler("violin")!;
+    setSoundChoices({ violin: "ms-basic" });
+    // The same sampler keeps playing (the old samples until the new ones are in).
+    expect(library.sampler("violin")).toBe(sampler);
+    await vi.waitFor(async () =>
+      expect(await fetchedSamples()).toContain(
+        "https://sandbox.test/switch/sets/violin/ms-basic/60.mp3",
+      ),
+    );
+    await vi.waitFor(() =>
+      expect(
+        (sampler as unknown as { _buffers?: unknown })._buffers,
+      ).toBeDefined(),
+    );
+    expect(library.sampler("violin")).toBe(sampler);
+    expect(library.hasNote("violin", 60)).toBe(true);
+  });
+
+  it("plays the default when the chosen set can't be fetched", async () => {
+    serve({ instruments: { violin }, drums: {} });
+    setSoundChoices({ violin: "gone" });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const library = createSampleLibrary(
+      () => ({}) as never,
+      new URL("https://sandbox.test/fallback/"),
+    );
+    expect(await library.loadNotes("violin", [55])).toBe(true);
+    expect(await fetchedSamples()).toContain(
+      "https://sandbox.test/fallback/violin/55.mp3",
+    );
+    expect(library.sampler("violin")).toBeDefined();
     warn.mockRestore();
   });
 });

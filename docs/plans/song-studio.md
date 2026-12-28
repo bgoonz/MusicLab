@@ -213,6 +213,10 @@ notes heard an octave up.
 
 ## Decided: stems behind credits (Bryan, 17 December 2026)
 
+**Replaced 21 December 2026** (Bryan: no Song Studio feature is paywalled any more): free for everyone, 2 songs a
+day signed out, 10 a day per account, 50 a day for everyone together, nothing charged
+([feature](../features/song-studio.md#stems-live-17-december-2026)). The rest of this section is the old rule.
+
 **Built 17 December** as decided, with the daily brake per account at 20 songs (free or paid) and failed songs
 counted toward the brakes and the free pool (so failing on purpose can't run the GPU for free). How it works:
 [feature](../features/song-studio.md#stems-live-17-december-2026); the build: [log](../log/2026-12-17-stems-paywall.md).

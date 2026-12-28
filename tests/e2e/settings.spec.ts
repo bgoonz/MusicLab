@@ -277,7 +277,7 @@ test("More is always in the sidebar and leads to Beta features while they're off
 });
 
 // Settings in a sensible order (U1, docs/plans/intuitive-app.md).
-test("sections run Account, Practice, Appearance, AI, Timing, Your data, Beta features, Delete, and the side list's Timing link lands on Timing", async ({
+test("sections run Account, Practice, Appearance, AI, Instrument sounds, Timing, Your data, Beta features, Delete, and the side list's Timing link lands on Timing", async ({
   page,
 }) => {
   await page.goto("/settings");
@@ -290,6 +290,7 @@ test("sections run Account, Practice, Appearance, AI, Timing, Your data, Beta fe
     "practice",
     "appearance",
     "ai",
+    "sounds",
     "timing",
     "data",
     "beta",
@@ -303,6 +304,7 @@ test("sections run Account, Practice, Appearance, AI, Timing, Your data, Beta fe
     "Practice",
     "Appearance",
     "AI",
+    "Instrument sounds",
     "Timing",
     "Your data",
     "Beta features",

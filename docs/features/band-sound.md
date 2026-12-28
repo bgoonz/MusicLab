@@ -6,20 +6,23 @@ the basses and guitar are ordinary sampled instruments.
 
 ## What is recorded
 
-| Part                                                                                                                                 | Source                                                                                                                                                               | Licence   | Credit needed                      |
-| ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ---------------------------------- |
-| Drum grooves and fills for `rock`, `pop`, `ballad`, `funk`, `fusion`, `hip-hop`, `shuffle`, `12/8 blues`, `gospel`, `disco`, `samba` | [Groove MIDI Dataset](https://magenta.tensorflow.org/datasets/groove) (Google Magenta): real drummers playing to a click                                             | CC BY 4.0 | Yes: on /about and in `LICENSE.md` |
-| Drum kit                                                                                                                             | MuldjordKit, FreePats version (three velocity layers)                                                                                                                | CC BY 4.0 | Yes (already there)                |
-| Grand piano                                                                                                                          | Salamander Grand Piano                                                                                                                                               | CC BY 3.0 | Yes (already there)                |
-| Electric bass                                                                                                                        | [Fashionbass](https://github.com/sfzinstruments/karoryfer.fashionbass), Karoryfer Samples (Jazz-style bass, direct; since 12 December 2026)                          | CC0       | No; given anyway                   |
-| Cello, bowed double bass, clarinet (also the drone's)                                                                                | [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE), Versilian Studios (cello section, solo double bass, clarinet; held notes); `scripts/render-orchestra-samples.ts` | CC0       | No; given anyway                   |
-| Violin, viola, string ensemble, flute, piccolo, oboe, bassoon, French horn, trombone, tuba (since 21 Dec 2026) | [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE), Versilian Studios: held notes, a soft and a loud layer (piccolo: one); `scripts/render-vsco-samples.ts`. The ensemble is the cello, viola and violin sections by range. The few notes past the library's range stay MS Basic | CC0 | No; given anyway |
-| Upright bass                                                                                                                         | [D. Smolken's Rubner double bass](https://github.com/sfzinstruments/dsmolken.double-bass), pizzicato                                                                 | CC0       | No; given anyway                   |
-| Clean electric guitar                                                                                                                | [Black And Green Guitars](https://github.com/sfzinstruments/karoryfer.black-and-green-guitars), Karoryfer Samples (the green Gretsch)                                | CC0       | No; given anyway                   |
-| Nylon-string guitar                                                                                                                  | [Spanish classical guitar](https://freepats.zenvoid.org/Guitar/acoustic-guitar.html), FreePats; `scripts/render-new-samples.ts`                                      | CC0       | No; given anyway                   |
-| Steel-string guitar                                                                                                                  | Martin HD28 by Jeff Learman, [Discord SFZ GM Bank](https://github.com/sfzinstruments/Discord-SFZ-GM-Bank); `scripts/render-new-samples.ts`                           | CC0       | No; given anyway                   |
-| Trumpet                                                                                                                              | [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE), Versilian Studios (trumpet, sustained, loud); `scripts/render-new-samples.ts`                                    | CC0       | No; given anyway                   |
-| Everything else (electric piano, organ, winds, strings…)                                                                             | MuseScore's MS Basic SoundFont (FluidR3)                                                                                                                             | MIT       | Notice in `LICENSE.md`             |
+| Part                                                                                                                                 | Source                                                                                                                                                                                                                                                                           | Licence   | Credit needed                      |
+| ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ---------------------------------- |
+| Drum grooves and fills for `rock`, `pop`, `ballad`, `funk`, `fusion`, `hip-hop`, `shuffle`, `12/8 blues`, `gospel`, `disco`, `samba` | [Groove MIDI Dataset](https://magenta.tensorflow.org/datasets/groove) (Google Magenta): real drummers playing to a click                                                                                                                                                         | CC BY 4.0 | Yes: on /about and in `LICENSE.md` |
+| Drum kit                                                                                                                             | MuldjordKit, FreePats version (three velocity layers)                                                                                                                                                                                                                            | CC BY 4.0 | Yes (already there)                |
+| Grand piano                                                                                                                          | Salamander Grand Piano                                                                                                                                                                                                                                                           | CC BY 3.0 | Yes (already there)                |
+| Electric bass                                                                                                                        | [Fashionbass](https://github.com/sfzinstruments/karoryfer.fashionbass), Karoryfer Samples (Jazz-style bass, direct; since 12 December 2026)                                                                                                                                      | CC0       | No; given anyway                   |
+| Cello, bowed double bass, clarinet (also the drone's)                                                                                | [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE), Versilian Studios (cello section, solo double bass, clarinet; held notes); `scripts/render-orchestra-samples.ts`                                                                                                             | CC0       | No; given anyway                   |
+| Violin, viola, string ensemble, flute, piccolo, oboe, bassoon, French horn, trombone, tuba (since 21 Dec 2026)                       | [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE), Versilian Studios: held notes, a soft and a loud layer (piccolo: one); `scripts/render-vsco-samples.ts`. The ensemble is the cello, viola and violin sections by range. The few notes past the library's range stay MS Basic | CC0       | No; given anyway                   |
+| Upright bass                                                                                                                         | [D. Smolken's Rubner double bass](https://github.com/sfzinstruments/dsmolken.double-bass), pizzicato                                                                                                                                                                             | CC0       | No; given anyway                   |
+| Clean electric guitar                                                                                                                | [Black And Green Guitars](https://github.com/sfzinstruments/karoryfer.black-and-green-guitars), Karoryfer Samples (the green Gretsch). By default only its soft takes play, at every velocity (Bryan, 21 Dec 2026)                                                               | CC0       | No; given anyway                   |
+| Nylon-string guitar                                                                                                                  | [Spanish classical guitar](https://freepats.zenvoid.org/Guitar/acoustic-guitar.html), FreePats; `scripts/render-new-samples.ts`                                                                                                                                                  | CC0       | No; given anyway                   |
+| Steel-string guitar                                                                                                                  | Martin HD28 by Jeff Learman, [Discord SFZ GM Bank](https://github.com/sfzinstruments/Discord-SFZ-GM-Bank); `scripts/render-new-samples.ts`                                                                                                                                       | CC0       | No; given anyway                   |
+| Trumpet                                                                                                                              | [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE), Versilian Studios (trumpet, sustained, loud); `scripts/render-new-samples.ts`                                                                                                                                                | CC0       | No; given anyway                   |
+| Everything else (electric piano, organ, vibraphone, marimba, saxes, choir, banjo)                                                    | MuseScore's MS Basic SoundFont (FluidR3)                                                                                                                                                                                                                                         | MIT       | Notice in `LICENSE.md`             |
+
+These are the defaults. Every sound an instrument has had is kept as a choice: see
+[Instrument sounds](#instrument-sounds-settings) below.
 
 Credits are shown under **Sound credits** on /about (`apps/web/src/app/AboutPage.tsx`) and in
 `apps/sandbox/public/sounds/ms-basic/LICENSE.md`, which the build scripts write.
@@ -41,6 +44,50 @@ Credits are shown under **Sound credits** on /about (`apps/web/src/app/AboutPage
   its velocity, at a gain that keeps loudness proportional to velocity, and takes turns between the
   takes. The loud layer's first take is also the plain sample set, which is what plays if the layers
   fail to load; until anything loads, the synth stand-in plays, as for every sampled instrument.
+
+## Instrument sounds (Settings)
+
+Since 21 December 2026 (Bryan: "all the alternatives for different sounds for each instrument rather than
+one default for the entire website"), an instrument can have more than one set of samples, and the
+musician picks one under **Settings › Instrument sounds**; the site's default plays otherwise.
+
+| Instrument                                                                                                                              | Default                                   | Also to choose                                    |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------- |
+| Clean electric guitar                                                                                                                   | Recorded, soft takes (Black And Green)    | Recorded (loud and soft); MuseScore Basic         |
+| Electric bass                                                                                                                           | Recorded (Fashionbass)                    | Recorded (Growlybass, 10–12 Dec); MuseScore Basic |
+| Grand piano                                                                                                                             | Recorded (Salamander Grand)               | MuseScore Basic                                   |
+| Upright bass                                                                                                                            | Recorded (Rubner double bass)             | MuseScore Basic                                   |
+| Nylon-string guitar, steel-string guitar                                                                                                | Recorded (Spanish classical; Martin HD28) | MuseScore Basic                                   |
+| Violin, viola, string ensemble, cello, bowed double bass, French horn, trombone, tuba, trumpet, bassoon, clarinet, flute, oboe, piccolo | Recorded (VSCO 2)                         | MuseScore Basic                                   |
+
+The other nine instruments (electric piano, organ, vibraphone, marimba, choir, the four saxes, banjo) have
+only MS Basic and aren't listed. The drum kit (MS Basic until 9 Dec) isn't a choice yet.
+
+- **Manifest.** An instrument's entry is its default set, as before (`notes`, `layers`, `release`), plus
+  `set` (the default's id), `label` and `sets`: the other sets by id, each with its own `label`, `notes`,
+  `release`, `layers` and `dir`. A set's plain sample of a note is `files[note]` if given, else
+  `<dir>/<note>.mp3` (`samplePath` in `packages/sdk/src/sound-sets.ts`). The guitar's default uses
+  `files` to make its soft first takes the plain samples.
+- **Files.** Every other set is under `sounds/ms-basic/sets/<instrument>/<set>/`, recovered from git at
+  the commit before it was replaced (MS Basic renders, Growlybass) and retuned like the rest (`retune-samples
+--dry` covers every set). The default sets' paths are unchanged. `sets/` is 13 MB in the repository and the
+  sandbox, and stays out of the apps' offline copy (`shipsOffline` in `apps/sandbox/headers.mjs`): offline,
+  an instrument plays its default.
+- **Only the chosen set downloads.** A tool fetches the samples of the set chosen for the instruments it
+  plays, note by note as before; no other set is ever fetched. The manifest that lists the sets is 58 KB
+  (6 KB gzipped), up from 39 KB (5 KB). The Settings list fetches only the manifest, when the musician opens
+  it, and a set's few samples when its ▶ is pressed.
+- **Reaching tools.** The choice is a user setting (`instrumentSounds`, synced to the account; it is the
+  20th field, the most `firestore.rules` allows). The app hands it to each tool in `init` (`sounds`) and
+  sends a `sounds` input when it changes (`apps/web/src/services/instrument-sounds.ts`,
+  `sandbox/controller.ts`); the SDK keeps it with `setSoundChoices`.
+- **Changing over.** A loaded instrument moves to the new set the next time it plays: the same notes load
+  from the new set while the old samples keep playing, then every sampler of it (effect buses' copies too)
+  swaps over. A set that can't be fetched gives way to the default for the rest of the page, with a warning
+  in the console; the synth stand-in plays only when nothing can.
+- **Adding a set.** Put its files under `sets/<instrument>/<id>/`, add it to the instrument's `sets` with a
+  label, credit it in `LICENSE.md` and on /about. `recorded.test.ts` checks every set's files exist.
+  `scripts/render-sounds.ts` rewrites the whole manifest and would drop the sets: re-add them after running it.
 
 ## What the players play
 

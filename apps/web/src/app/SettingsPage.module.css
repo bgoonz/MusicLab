@@ -295,3 +295,30 @@
 .own-key-body h3 {
   margin: 0;
 }
+
+/* Settings › Instrument sounds: name, choice and a button to hear it, one row per instrument. */
+.sound-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.sound-list li {
+  display: grid;
+  grid-template-columns: minmax(8rem, 1fr) minmax(0, 2fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+}
+.sound-list select {
+  min-width: 0;
+}
+@media (max-width: 560px) {
+  .sound-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-1) var(--space-2);
+  }
+  .sound-list label {
+    grid-column: 1 / -1;
+  }
+}

@@ -227,15 +227,12 @@ export interface FreeOffer {
   /** Credit packs on sale to everyone, for the public pricing page; empty or missing when sales are closed. */
   packs?: { id: string; priceCents: number; creditMicro: number }[];
   /**
-   * Song separation is set up (Song Studio stems): songs free signed out and with an account, then
-   * the credit a song takes (millionths of a dollar), and how many an account may start a day.
-   * Fields after perDay were added 17 December 2026; an older Worker sends only perDay.
+   * Song separation is set up (Song Studio stems): free, `perDay` songs a day with an account and
+   * `visitorPerDay` signed out (21 December 2026; before, free tries then credits).
    */
   stems?: {
     perDay: number;
-    visitorFree?: number;
-    accountFree?: number;
-    priceMicro?: number;
+    visitorPerDay?: number;
   };
   /**
    * Song Studio can have MuScriptor write each instrument the musician names (20 December 2026): free for
