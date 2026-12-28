@@ -10,7 +10,8 @@ One to three agents (Claude, Codex, Cursor) work on this project at a time. This
    else's work.
 2. Add one line under **Now › Who is on what** in HANDOFF.md: who you are, the area, the branch. Pick an area
    nobody else is on. That line is the whole coordination: there are no claims or owners.
-3. Work in your own worktree on your own branch, then `pnpm install` in it. Only if your work needs them,
+3. Work in your own worktree on your own branch, both named after the work (`bug-hunt-looper`, never
+   `kind-moore` or `agent-a1fa4769`; [how](docs/rules.md#the-shared-checkout-and-worktrees)), then `pnpm install` in it. Only if your work needs them,
    copy `.env` and `apps/web/.env.local` in from the main checkout with `cp`, never opening them (Claude's
    guard refuses this: give Bryan the two `cp` lines in [docs/rules.md](docs/rules.md#the-shared-checkout-and-worktrees)).
 4. Touching an area? Read its file in [docs/gotchas/](docs/gotchas/README.md), only that one.
