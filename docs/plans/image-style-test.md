@@ -34,6 +34,21 @@ This is a test only. It ends in a page comparing new pictures with today's, and 
 - Before going live, Bryan decides whether the files keep Recraft's AI-made mark.
 - Page headers and the painted link-preview pictures come after the cards.
 
+### Tools people made (Community and Your tools)
+
+Bryan asked on 28 December 2026 whether these can change too. They can, after the 26 cards are drawn, because
+[tool pictures](../features/tool-pictures.md) copies its style from a sheet of the site's own drawings:
+
+1. **New tools:** remake the style sheet from the new cards and rewrite the style words in `picturePrompt`
+   (`apps/worker/src/picture.ts`), which today ask for flat shapes, a soft blob and no texture. Try it on a few tools
+   first (about $0.05 each): it's a different image model from Recraft, so the match isn't proven.
+2. **Published tools:** Admin's "Draw N missing pictures" only fills gaps. It needs a "redraw all" that keeps each old
+   picture until the new one arrives. Changing live data needs Bryan's OK.
+3. **Private tools:** nobody but the owner can write to them, so each would be redrawn when its owner next opens it.
+
+Cost: about $0.05 a tool, on the free AI key, not Recraft. The $4 monthly cap covers about 75, shared with new tools.
+Pictures already kept are one JPEG each, so unlike the cards they don't change colour in dark mode.
+
 ## Today's artwork
 
 There are two sets, and they don't look like the same product.
