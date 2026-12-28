@@ -32,6 +32,7 @@ export const SETTINGS = {
       practice: msg("Practice"),
       appearance: msg("Appearance"),
       ai: msg("AI"),
+      sounds: msg("Instrument sounds"),
       timing: msg("Timing"),
       data: msg("Your data"),
       beta: msg("Beta features"),
@@ -178,6 +179,20 @@ export const SETTINGS = {
     showHidden: (count: number) =>
       t("Show the {count} you hid again", { count }),
     guides: msg("[How Practice Lab fits together](/guides)"),
+  },
+
+  sounds: {
+    title: msg("Instrument sounds"),
+    intro: msg(
+      "Which recording each instrument plays in every tool. Only the one you pick is downloaded, the first time a tool plays that instrument.",
+    ),
+    show: msg("Choose the sounds"),
+    loading: msg("Loading the sounds…"),
+    failed: msg(
+      "The list of sounds couldn't be loaded. Check your connection, then close and open this list again.",
+    ),
+    byDefault: (label: string) => t("{label} (default)", { label }),
+    hear: (name: string) => t("Hear the {name}", { name }),
   },
 
   timing: {

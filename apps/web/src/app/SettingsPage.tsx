@@ -28,6 +28,7 @@ import { AiUsage } from "./free-ai";
 import { BillingPanel, requestCreditRefund } from "./Credits";
 import { KeySettings } from "./KeySettings";
 import { OutputTimings } from "./OutputTimings";
+import { InstrumentSounds } from "./InstrumentSounds";
 import { ToolMemoryPanel } from "./ToolMemory";
 import { deviceFiles } from "../services/device-files";
 import { zipBlobs } from "../library/zip";
@@ -743,6 +744,16 @@ export function SettingsPage() {
                   )}
                 </Card>
               )}
+
+              <Card
+                as="section"
+                id="sounds"
+                className={c("settings-section")}
+                aria-labelledby="sounds-title"
+              >
+                <h2 id="sounds-title">{T.sounds.title}</h2>
+                <InstrumentSounds />
+              </Card>
 
               <Card
                 as="section"

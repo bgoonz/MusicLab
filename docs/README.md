@@ -5,6 +5,7 @@ Which file to open for what. Every kind of document has one home.
 | You want to know… | Open |
 |---|---|
 | What's live, who is on what, parked branches, the last session's handoff | [HANDOFF.md](../HANDOFF.md), before you start; `npm run status` for live commits and worktrees |
+| What was in flight before an account or provider switch (Claude ↔ Claude, Claude ↔ Codex), and where to pick it up | [agent-handoff.md](agent-handoff.md). Overwrite its snapshot before a switch. |
 | A gotcha in the area you're touching | [gotchas/](gotchas/README.md), one file per area |
 | What a session did | [HANDOFF.md](../HANDOFF.md)'s Recent and Latest; before 19 December 2026, [log/](log/README.md) |
 | What only Bryan can do (dashboards, secrets, decisions, real-device tests, outreach), ranked | [human-tasks.md](human-tasks.md). Add the item there when the work needs him. |

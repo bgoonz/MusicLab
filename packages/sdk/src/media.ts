@@ -390,9 +390,9 @@ export function createMedia(
      * Separate the song into vocals, drums, bass and other. Call it from the musician's press (a
      * "Separate the instruments" button). In the app's own templates the song then goes to the app's
      * service at once; in other tools, without a press, or when the song can't go yet (no free
-     * separations left, not enough credit), the player opens its Instruments, whose button sends it.
-     * Show lab.media.stems.message beside the button: before a song is sent it says what separating
-     * costs. Watch lab.media.stems.status. Resolves false where separating isn't possible.
+     * separations left today), the player opens its Instruments, whose button sends it.
+     * Show lab.media.stems.message beside the button: before a song is sent it says how many free
+     * separations are left today, or why not. Watch lab.media.stems.status. Resolves false where separating isn't possible.
      */
     async separate(): Promise<boolean> {
       check();

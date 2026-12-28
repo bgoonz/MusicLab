@@ -85,6 +85,10 @@ import { InputBroker } from "./input";
 import { cancelSongTranscription } from "./transcribe";
 import { sandboxPage } from "./offline-sandbox";
 import { IS_NATIVE } from "../platform";
+import {
+  instrumentSounds,
+  onInstrumentSoundsChange,
+} from "../services/instrument-sounds";
 import styles from "./controller.module.css";
 
 /**
@@ -404,6 +408,12 @@ export class SandboxController {
       });
   });
 
+  /** Settings › Instrument sounds changed: a running tool's instruments change over as they next play. */
+  #stopSoundsWatch = onInstrumentSoundsChange((sounds) => {
+    if (this.#ready && this.#status === "running")
+      this.#post({ type: "input", event: { kind: "sounds", sounds } });
+  });
+
   /**
    * The speakers or headphones in use changed, or a tool measured their timing: every running tool's
    * clock uses the new offset at once (lab.timing).
@@ -674,6 +684,7 @@ export class SandboxController {
     this.#calibrating?.abort();
     this.#stopLatencyWatch();
     this.#stopOutputWatch();
+    this.#stopSoundsWatch();
     this.#stopCaptureWatch();
     this.#input?.dispose();
     this.#input = null;
@@ -1024,6 +1035,9 @@ export class SandboxController {
           ...(this.#initMyFiles() ? { myFiles: true } : {}),
           // Headset and lock-screen Play and Stop through the browser (pass 3 H2); the phone app has its own.
           ...(IS_NATIVE ? {} : { mediaSession: true }),
+          ...(Object.keys(instrumentSounds()).length
+            ? { sounds: { ...instrumentSounds() } }
+            : {}),
         });
         // A microphone already open on the page (another tool's, the tuner popup): play-and-record.
         if (isCapturing())

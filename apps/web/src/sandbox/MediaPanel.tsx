@@ -53,7 +53,7 @@ import {
 import { showUndo } from "../app/undo";
 import { msg, t, tn } from "../i18n";
 import {
-  formatPrice,
+  fadeVolume,
   hasFineStems,
   loadStems,
   meanPower,
@@ -68,7 +68,6 @@ import {
   type StemSet,
   type StemsQuote,
 } from "./stems";
-import { IS_NATIVE } from "../platform";
 import styles from "./ToolFrame.module.css";
 
 const c = classes(styles);
@@ -144,15 +143,12 @@ export function MediaPanel({
   /**
    * Separates a song into stems at the app's service (stems.ts); absent where that isn't set up.
    * Used only when the tool's offer asks for stems, and only on the musician's press: the player's
-   * button, or a press in a built-in template (one press does it). `pay` is the price once it was shown.
+   * button, or a press in a built-in template (one press does it).
    */
-  separator?: (
-    file: Blob,
-    pay: "free" | { priceMicro: number },
-  ) => Promise<StemSet>;
-  /** What separating the next song costs (free songs left, or the price), shown before the press. */
+  separator?: (file: Blob) => Promise<StemSet>;
+  /** Whether the next song can be separated (free songs left today), shown before the press. */
   stemsQuote?: () => Promise<StemsQuote | null>;
-  /** The app's sign-in, offered when the free songs without an account are used up. */
+  /** The app's sign-in, offered when today's free songs without an account are used up. */
   onSignIn?: () => Promise<void>;
   /** The open song's stems, or null when it has none (for lab.media.analyze and transcribe). */
   onStems?: (set: StemSet | null) => void;
@@ -248,7 +244,13 @@ export function MediaPanel({
   const wholePower = useRef<number | null>(null);
   const sentPictures = useRef<object | null>(null);
   const [mixUrl, setMixUrl] = useState<string | null>(null);
-  const swapping = useRef<{ time: number; playing: boolean } | null>(null);
+  const swapping = useRef<{
+    time: number;
+    playing: boolean;
+    volume: number;
+  } | null>(null);
+  /** The player's volume before a change of mix dipped it, until it is back. */
+  const mixVolume = useRef<number | null>(null);
   const stemsChanged = useRef(onStems);
   stemsChanged.current = onStems;
   const applied = useRef(0);
@@ -485,6 +487,11 @@ export function MediaPanel({
     sentPictures.current = null;
     setMixUrl(null);
     swapping.current = null;
+    // A new song plays at the volume a change of mix had dipped.
+    if (mixVolume.current !== null && media.current) {
+      void fadeVolume(media.current, mixVolume.current, 0);
+      mixVolume.current = null;
+    }
     setFile({
       url: URL.createObjectURL(chosen),
       name: chosen.name.slice(0, 200),
@@ -524,7 +531,23 @@ export function MediaPanel({
     if (swap) {
       swapping.current = null;
       el.currentTime = Math.min(swap.time, el.duration || swap.time);
-      if (swap.playing) void el.play().catch(() => {});
+      // It went quiet for the change (see the mix below): it comes back in as it starts again.
+      if (swap.playing)
+        void el
+          .play()
+          .then(() => fadeVolume(el, swap.volume, 40))
+          .catch(() => {
+            el.volume = swap.volume;
+            return true;
+          })
+          // Back at its volume, unless another change has started to dip it again.
+          .then((back) => {
+            if (back) mixVolume.current = null;
+          });
+      else {
+        el.volume = swap.volume;
+        mixVolume.current = null;
+      }
       return;
     }
     // A recording made in the browser (MediaRecorder's WebM) has no length written in it: Chrome says
@@ -614,16 +637,12 @@ export function MediaPanel({
     const f = latest.current.file;
     const blob = opened.current;
     if (!separator || !f || !blob) return;
-    // Credits only at the price that was on screen; the Worker uses a free song first either way.
-    const shown = latest.current.quote;
-    const pay =
-      shown?.pay === "credits" ? { priceMicro: shown.priceMicro } : "free";
     setStemStatus("working");
     setStemMessage("");
     try {
       // Kept even when another song was opened meanwhile: it was a free song or credits.
       const set = await separateAndKeep(
-        () => separator(blob, pay),
+        () => separator(blob),
         mediaMarkerKey(f, latest.current.duration),
       );
       if (opened.current !== blob) return;
@@ -642,7 +661,7 @@ export function MediaPanel({
     }
   }
 
-  // Back from buying credits or signing in in another tab: the price and the button follow.
+  // Back from signing in in another tab: the count and the button follow.
   useEffect(() => {
     if (stemStatus !== "ready-to-ask" && stemStatus !== "asking") return;
     const again = () => void refreshQuote();
@@ -675,15 +694,37 @@ export function MediaPanel({
     const fine = hasFineStems(stems);
     const full = stemsAtFull(levels, fine);
     let stale = false;
+    // A new mix while the song plays: the sound dips out over 30 ms, the new mix takes over at the same
+    // place and comes back in, so a Solo or Mute mid-song neither starts the song again nor clicks.
     const swap = (next: string | null) => {
       const el = media.current;
-      if (el && el.readyState > 0)
-        swapping.current = { time: el.currentTime, playing: !el.paused };
-      setMixUrl(next);
+      if (!el || el.readyState === 0) {
+        setMixUrl(next);
+        return;
+      }
+      const playing = !el.paused;
+      const volume = (mixVolume.current ??= el.volume);
+      const change = (dipped = true) => {
+        if (stale || !dipped) {
+          if (next) URL.revokeObjectURL(next);
+          // Changed again while it dipped: it comes back in, unless a newer mix dips it first.
+          if (dipped && playing)
+            void fadeVolume(el, volume, 40).then((back) => {
+              if (back) mixVolume.current = null;
+            });
+          return;
+        }
+        swapping.current = { time: el.currentTime, playing, volume };
+        setMixUrl(next);
+      };
+      if (playing) void fadeVolume(el, 0, 30).then(change);
+      else change();
     };
     if (full) {
       if (latest.current.file && mixUrlRef.current) swap(null);
-      return;
+      return () => {
+        stale = true;
+      };
     }
     // One part alone is its own file: no mixing, so it plays at once.
     const alone = stemAlone(levels, fine);
@@ -1611,7 +1652,7 @@ export function MediaPanel({
                           data-testid="media-stems-separate"
                           onClick={() => void separateNow()}
                         >
-                          {separateLabel(quote)}
+                          {t("Separate the instruments")}
                         </button>
                       )}
                       {quote?.pay === "none" &&
@@ -1626,18 +1667,6 @@ export function MediaPanel({
                           >
                             {t("Sign in")}
                           </button>
-                        )}
-                      {quote?.pay === "credits" &&
-                        !canSeparate(quote) &&
-                        !IS_NATIVE && (
-                          <a
-                            href="/settings#billing"
-                            target="_blank"
-                            rel="noopener"
-                            data-testid="media-stems-buy"
-                          >
-                            {t("Buy credits")}
-                          </a>
                         )}
                     </>
                   )
@@ -1727,66 +1756,30 @@ export function MediaPanel({
   );
 }
 
-/** Refusals that signing in answers: the free songs without an account, or today's share of them. */
-const SIGN_IN_CODES = new Set(["stems_sign_in", "stems_pool", "stems_monthly"]);
+/** Refusals that signing in answers: today's free songs without an account. */
+const SIGN_IN_CODES = new Set(["stems_sign_in"]);
 
 /** Whether a press can send the song now. Unknown (an older Worker): try, and the Worker decides. */
 function canSeparate(quote: StemsQuote | null): boolean {
-  if (!quote) return true;
-  if (quote.pay === "free") return true;
-  if (quote.pay === "credits") return quote.availableMicro >= quote.priceMicro;
-  return false;
-}
-
-/** The player's button: it says what the press costs. */
-function separateLabel(quote: StemsQuote | null): string {
-  return quote?.pay === "credits"
-    ? t("Separate for {price}", { price: formatPrice(quote.priceMicro) })
-    : t("Separate the instruments");
+  return !quote || quote.pay === "free";
 }
 
 /** The sentence beside the button (and the tool's lab.media.stems.message) before a song is sent. */
 function quoteNote(quote: StemsQuote | null, asking: boolean): string {
   const press = asking
     ? t("To send the song, press {button} in the player's Instruments.", {
-        button: separateLabel(quote),
+        button: t("Separate the instruments"),
       })
     : "";
   if (!quote) return press;
   if (quote.pay === "none") return quote.error;
-  const after = press ? ` ${press}` : "";
-  if (quote.pay === "free") {
-    const counts = { left: quote.left, of: quote.of };
-    return (
-      (quote.signedIn
-        ? t("{left} of {of} free separations left.", counts)
-        : t(
-            "{left} of {of} free separations left without an account.",
-            counts,
-          )) + after
-    );
-  }
-  const price = formatPrice(quote.priceMicro);
-  const enough = quote.availableMicro >= quote.priceMicro;
-  if (quote.poolEmpty)
-    return enough
-      ? t(
-          "Free separations have run out for everyone this month: each song takes {price} of credit.",
-          { price },
-        ) + after
+  const counts = { left: quote.left, of: quote.of };
+  return (
+    (quote.signedIn
+      ? t("{left} of {of} free separations left today.", counts)
       : t(
-          "Free separations have run out for everyone this month: each song takes {price} of credit, and you don't have enough.",
-          { price },
-        );
-  return enough
-    ? t(
-        "Your free separations are used up: each song takes {price} of credit.",
-        {
-          price,
-        },
-      ) + after
-    : t(
-        "Your free separations are used up: each song takes {price} of credit, and you don't have enough.",
-        { price },
-      );
+          "{left} of {of} free separations left today without an account.",
+          counts,
+        )) + (press ? ` ${press}` : "")
+  );
 }
