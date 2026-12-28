@@ -325,9 +325,8 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 <a id="e34"></a>
 
-- [ ] **E34. Image style test: pick a direction** (5 min; 28 December). Look at the
-  [comparison page](https://claude.ai/artifact/6hY32r4kTEtZeQXaW2gwRf) and say A, B, C, a mix, or none. Claude suggests A.
-  [Results](plans/image-style-test.md#results).
+- [x] **E34. Image style test: pick a direction.** **Decided 28 December: A, the two-ink gig poster.**
+  [What comes next](plans/image-style-test.md#next-the-full-template-set-in-style-a).
 
 <a id="e32"></a>
 
