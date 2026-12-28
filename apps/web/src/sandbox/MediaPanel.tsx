@@ -640,7 +640,7 @@ export function MediaPanel({
     setStemStatus("working");
     setStemMessage("");
     try {
-      // Kept even when another song was opened meanwhile: it was a free song or credits.
+      // Kept even when another song was opened meanwhile: it used one of the day's free songs.
       const set = await separateAndKeep(
         () => separator(blob),
         mediaMarkerKey(f, latest.current.duration),

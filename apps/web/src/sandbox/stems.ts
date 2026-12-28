@@ -290,7 +290,7 @@ export async function saveStems(key: string, set: StemSet): Promise<void> {
   }
 }
 
-/** Separate a song and keep its stems under `key`, whatever the player has open by then: they were paid for. */
+/** Separate a song and keep its stems under `key`, whatever the player has open by then: it used one of the day's songs. */
 export async function separateAndKeep(
   run: () => Promise<StemSet>,
   key: string,
