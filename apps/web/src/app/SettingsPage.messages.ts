@@ -355,10 +355,15 @@ export const SETTINGS = {
         t(
           "Routines you shared with students (their links stop working) and the recaps sent back",
         ),
+        t("Recaps you sent to a teacher, and live lessons you hosted"),
+        t("Your public profile and posts, with the comments on them"),
       ],
       after: [
         msg(
           "Tools you published to the Community stay up, shown as by a “Former member”: your name and account are taken off them. To take a tool down, unpublish it before you delete your account.",
+        ),
+        msg(
+          "Comments you wrote on other people's posts stay, shown as by a “Deleted user”.",
         ),
         msg(
           "Google may ask you to sign in again first. Nothing is deleted until you do.",
@@ -374,6 +379,9 @@ export const SETTINGS = {
       afterApp: [
         msg(
           "Tools you published to the Community stay up, shown as by a “Former member”: your name and account are taken off them. To take a tool down, unpublish it before you delete your account.",
+        ),
+        msg(
+          "Comments you wrote on other people's posts stay, shown as by a “Deleted user”.",
         ),
         msg(
           "You'll be asked to sign in again first. Nothing is deleted until you do.",

@@ -39,6 +39,7 @@ import { deleteEverything } from "./data";
 import { freePlayRecord } from "./free-play";
 import {
   addComment,
+  anonymizeComments,
   deleteComment,
   deletePost,
   deletePublicProfile,
@@ -47,6 +48,14 @@ import {
   type Post,
 } from "./public-profiles";
 import { createAccountStorage } from "./firestore";
+import {
+  addSegment,
+  addSignal,
+  createRoom,
+  deleteMyRooms,
+  joinRoom,
+} from "./live";
+import { deleteSentRecaps } from "./shared-routines";
 
 const HOST = process.env.FIRESTORE_EMULATOR_HOST;
 const PROJECT = process.env.GCLOUD_PROJECT ?? "demo-practice-lab";
@@ -1281,15 +1290,137 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
           [other.id, reply.id].sort(),
         );
 
-        await setDoc(doc(bob, "posts", "post-1", "likes", OTHER), {});
-        await setDoc(doc(carol, "posts", "post-1", "likes", "carol"), {
-          createdAt: Date.now(),
-        });
+        // The app has no likes, so none can be added; one from before still goes with its post.
+        await denied(setDoc(doc(bob, "posts", "post-1", "likes", OTHER), {}));
+        await seed("posts/post-1/likes/carol", {});
         await deletePost(alice, "post-1");
         expect(await pastRules("posts/post-1/comments")).toBe(0);
         expect(await pastRules("posts/post-1/likes")).toBe(0);
         expect(await pastRules("posts")).toBe(0);
       });
+
+      it("deleting an account takes the name off its comments elsewhere and keeps the words (E2)", async () => {
+        await saveProfile(alice, input("alice-plays"));
+        await savePost(alice, post());
+        await seed(`publicProfiles/${OTHER}`, {
+          uid: OTHER,
+          username: "bob",
+          displayName: "Bob",
+        });
+        const said = await addComment(bob, "post-1", {
+          uid: OTHER,
+          text: "Nice",
+          parentId: null,
+        });
+        const own = await addComment(alice, "post-1", {
+          uid: OWNER,
+          text: "Thanks",
+          parentId: said.id,
+        });
+        const at = (db: Firestore, id = said.id) =>
+          doc(db, "posts", "post-1", "comments", id);
+        const gone = { uid: "former-member", name: "Deleted user" };
+        await denied(updateDoc(at(bob), { ...gone, text: "Changed" }));
+        await denied(updateDoc(at(bob), { ...gone, name: "Someone" }));
+        await denied(updateDoc(at(bob), { ...gone, uid: OWNER }));
+        await denied(updateDoc(at(alice), gone));
+        // Everyone's comments, or someone else's, can't be listed across posts.
+        await denied(getDocs(collectionGroup(alice, "comments")));
+        await denied(
+          getDocs(
+            query(
+              collectionGroup(alice, "comments"),
+              where("uid", "==", OTHER),
+            ),
+          ),
+        );
+
+        await deletePublicProfile(bob, OTHER);
+        await anonymizeComments(bob, OTHER);
+        await anonymizeComments(bob, OTHER);
+        expect((await getDoc(at(guest))).data()).toEqual({ ...said, ...gone });
+        expect((await getDoc(at(guest, own.id))).data()).toEqual(own);
+        // It is nobody's now: its writer can't change or delete it, the post's author still can.
+        await denied(deleteDoc(at(bob)));
+        await deleteComment(alice, "post-1", said.id);
+      });
+    });
+
+    it("deleting an account takes the recaps it sent, and nobody else's (E2)", async () => {
+      await setDoc(doc(alice, "sharedRoutines", "share-1"), {
+        id: "share-1",
+        ownerId: OWNER,
+        ownerName: "Alice",
+        title: "Scales",
+        note: "",
+        drills: [],
+      });
+      const send = (db: Firestore, uid: string) =>
+        setDoc(doc(db, "sharedRoutines", "share-1", "recaps", `${uid}_s1`), {
+          uid,
+          name: uid,
+          drills: [],
+          pickUp: "",
+        });
+      await send(bob, OTHER);
+      await send(as("carol"), "carol");
+      await denied(
+        getDocs(
+          query(collectionGroup(bob, "recaps"), where("uid", "==", "carol")),
+        ),
+      );
+      await deleteSentRecaps(bob, OTHER);
+      expect(
+        (
+          await getDocs(
+            collection(alice, "sharedRoutines", "share-1", "recaps"),
+          )
+        ).docs.map((d) => d.id),
+      ).toEqual(["carol_s1"]);
+    });
+
+    it("deleting an account takes its live lessons, and its words and name in someone else's (E2)", async () => {
+      const person = (id: string, name: string) =>
+        ({ id, name, isGuest: false }) as AppUser;
+      const teacher = person(OWNER, "Alice");
+      const student = person(OTHER, "Bob");
+      const hosted = await createRoom(alice, teacher, "Lesson");
+      await joinRoom(bob, hosted.id, student);
+      await addSegment(alice, hosted.id, teacher, "Hello");
+      await addSegment(bob, hosted.id, student, "Hi");
+      const signal = { key: "a:b", candidate: { candidate: "x" } };
+      await addSignal(alice, hosted.id, {
+        ...signal,
+        from: "host",
+        uid: OWNER,
+      });
+      await addSignal(bob, hosted.id, { ...signal, from: "guest", uid: OTHER });
+      const lines = collection(alice, "liveLessons", hosted.id, "transcript");
+      const theirs = (await getDocs(lines)).docs.find(
+        (d) => d.data().speakerId === OWNER,
+      )!;
+      await denied(
+        deleteDoc(doc(bob, "liveLessons", hosted.id, "transcript", theirs.id)),
+      );
+
+      await deleteMyRooms(bob, OTHER);
+      expect((await getDocs(lines)).docs.map((d) => d.data().text)).toEqual([
+        "Hello",
+      ]);
+      expect(
+        (await getDoc(doc(alice, "liveLessons", hosted.id))).data(),
+      ).toMatchObject({ guestId: "former-member", guestName: "Former member" });
+      // The seat stays taken: the student is out, and nobody else can take it.
+      await denied(getDoc(doc(bob, "liveLessons", hosted.id)));
+      await denied(getDoc(doc(as("carol"), "liveLessons", hosted.id)));
+
+      await deleteMyRooms(alice, OWNER);
+      for (const path of [
+        "",
+        `/${hosted.id}/transcript`,
+        `/${hosted.id}/signals`,
+      ])
+        expect(await pastRules(`liveLessons${path}`)).toBe(0);
     });
 
     it("anything not named in the rules is closed", async () => {

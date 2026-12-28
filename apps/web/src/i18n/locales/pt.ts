@@ -505,7 +505,10 @@ const catalog: Catalog = {
   "{videos} saved YouTube videos and {playlists} playlists": "{videos} vídeos do YouTube salvos e {playlists} playlists",
   "Your settings, and the ratings and reviews you wrote in the Community": "Suas configurações, e as notas e avaliações que você escreveu na comunidade",
   "Routines you shared with students (their links stop working) and the recaps sent back": "As rotinas que você compartilhou com alunos (os links deixam de funcionar) e os resumos enviados de volta",
+  "Recaps you sent to a teacher, and live lessons you hosted": "Os resumos que você enviou a um professor e as aulas ao vivo que você organizou",
+  "Your public profile and posts, with the comments on them": "Seu perfil público e suas publicações, com os comentários nelas",
   "Tools you published to the Community stay up, shown as by a “Former member”: your name and account are taken off them. To take a tool down, unpublish it before you delete your account.": "As ferramentas que você publicou na comunidade continuam lá, como de um “Ex-membro”: seu nome e sua conta são removidos delas. Para tirar uma ferramenta do ar, cancele a publicação antes de apagar sua conta.",
+  "Comments you wrote on other people's posts stay, shown as by a “Deleted user”.": "Os comentários que você escreveu em publicações de outras pessoas ficam, como de um “Usuário excluído”.",
   "Google may ask you to sign in again first. Nothing is deleted until you do.": "O Google pode pedir que você entre de novo primeiro. Nada é apagado até você fazer isso.",
   "It can't be undone. Your OpenRouter key stays in this browser until you remove it.": "Não é possível desfazer. Sua chave do OpenRouter fica neste navegador até você removê-la.",
   "Any unused credits you bought are refunded to the card you paid with.": "Os créditos comprados e não usados são reembolsados no cartão usado no pagamento.",
@@ -1350,6 +1353,7 @@ const catalog: Catalog = {
   "Couldn't delete the post.": "Não foi possível excluir a publicação.",
   "[Make a public profile](/profile) to comment: its name goes on your comments.": "[Crie um perfil público](/profile) para comentar: o nome dele aparece nos seus comentários.",
   "Couldn't send the comment.": "Não foi possível enviar o comentário.",
+  "Deleted user": "Usuário excluído",
   "Couldn't save the post.": "Não foi possível salvar a publicação.",
 
   // profiles/ProfilePages.tsx
@@ -1573,6 +1577,9 @@ const catalog: Catalog = {
   "beginner": "iniciante",
   "intermediate": "intermediário",
   "advanced": "avançado",
+
+  // services/delete-account.ts
+  "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.": "Sua conta ainda não foi excluída: parte do conteúdo não pôde ser removida. Verifique sua conexão e exclua a conta de novo para terminar.",
 
   // services/download.ts
   "{name} couldn't be saved.": "Não foi possível salvar {name}.",

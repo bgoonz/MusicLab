@@ -63,6 +63,14 @@ service cloud.firestore {
     match /{path=**}/sessions/{sessionId} { allow read: if isAdmin(); }
     match /{path=**}/calendar/{weekId} { allow read: if isAdmin(); }
 
+    // Deleting an account finds what it left with other people: its own comments and the recaps it sent.
+    match /{path=**}/comments/{commentId} {
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+    match /{path=**}/recaps/{recapId} {
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
     // Model comparison runs (admin dashboard): one document per run, one per generated tool.
     match /bench/{runId} {
       allow read, write: if isAdmin();
@@ -340,6 +348,11 @@ service cloud.firestore {
         // The guest: their side of the call.
         || (resource.data.guestId == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['guestName', 'guestSession', 'answer', 'recordingBy']))
+        // The guest, deleting their account: their name and id go, and the seat stays taken.
+        || (resource.data.guestId == request.auth.uid
+          && request.resource.data.guestId == 'former-member' && request.resource.data.guestName == 'Former member'
+          && request.resource.data.guestSession == null && request.resource.data.answer == null
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['guestId', 'guestName', 'guestSession', 'answer', 'recordingBy']))
         // Taking the empty guest seat, only in an open room that hasn't expired.
         || (resource.data.guestId == null && resource.data.hostId != request.auth.uid
           && resource.data.status == 'open' && resource.data.expiresAt > request.time
@@ -358,7 +371,8 @@ service cloud.firestore {
           && request.resource.data.from == (liveRoom(roomId).hostId == request.auth.uid ? 'host' : 'guest')
           && liveExpiryOk(request.resource.data)
           && request.resource.data.candidate is string && request.resource.data.candidate.size() <= 2000;
-        allow delete: if request.auth != null && liveRoom(roomId).hostId == request.auth.uid;
+        allow delete: if request.auth != null
+          && (resource.data.uid == request.auth.uid || liveRoom(roomId).hostId == request.auth.uid);
       }
 
       // One document per finished phrase, written by the person who said it.
@@ -371,7 +385,8 @@ service cloud.firestore {
           && request.resource.data.speakerName is string && request.resource.data.speakerName.size() <= 80
           && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000
           && request.resource.data.at is int;
-        allow delete: if request.auth != null && liveRoom(roomId).hostId == request.auth.uid;
+        allow delete: if request.auth != null
+          && (resource.data.speakerId == request.auth.uid || liveRoom(roomId).hostId == request.auth.uid);
       }
     }
 
@@ -527,9 +542,8 @@ service cloud.firestore {
 
       match /likes/{uid} {
         allow read: if postVisible();
-        allow create: if isOwner(uid) && postPublic()
-          && request.resource.data.keys().hasOnly(['createdAt'])
-          && (!('createdAt' in request.resource.data) || notFuture(request.resource.data.createdAt));
+        // The app has no likes. Until it does, none can be added, so deleting an account has none to find.
+        allow create: if false;
         // F-4 (16 December 2026): the post's author and an admin too, so deleting a post takes them.
         allow delete: if isOwner(uid) || (request.auth != null && postAuthor() == request.auth.uid) || freshAdmin();
       }
@@ -547,6 +561,12 @@ service cloud.firestore {
           && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
           && request.resource.data.name == myPublicProfile().displayName
           && notFuture(request.resource.data.createdAt);
+        // E2: deleting an account takes its name and id off its comments and keeps the words
+        // (FORMER_OWNER_ID in community.ts, DELETED_USER_NAME in public-profiles.ts).
+        allow update: if request.auth != null && resource.data.uid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'name'])
+          && request.resource.data.uid == 'former-member'
+          && request.resource.data.name == 'Deleted user';
         // F-4: a comment's author may also delete the replies to it, so they go with it.
         allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || postAuthor() == request.auth.uid || freshAdmin()
           || (resource.data.get('parentId', null) is string

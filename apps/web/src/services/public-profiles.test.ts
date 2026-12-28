@@ -184,3 +184,27 @@ describe("recentPosts", () => {
     });
   });
 });
+
+describe("deleting an account", () => {
+  // As above: only the live database refuses a collection-group query without its index.
+  it("has the indexes that find its comments and recaps", () => {
+    const { fieldOverrides } = JSON.parse(
+      readFileSync(
+        new URL("../../../../firestore.indexes.json", import.meta.url),
+        "utf8",
+      ),
+    ) as {
+      fieldOverrides: {
+        collectionGroup: string;
+        fieldPath: string;
+        indexes: unknown[];
+      }[];
+    };
+    for (const group of ["comments", "recaps"])
+      expect(
+        fieldOverrides.find(
+          (f) => f.collectionGroup === group && f.fieldPath === "uid",
+        )?.indexes,
+      ).toContainEqual({ order: "ASCENDING", queryScope: "COLLECTION_GROUP" });
+  });
+});

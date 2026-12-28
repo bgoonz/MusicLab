@@ -64,7 +64,7 @@ Publishing writes `community/{publishedId}`. The id is `{first10AlnumOfOwnerId}-
 
 ### Deleting an account keeps its Community tools
 
-Account deletion sets `ownerId` to `former-member` and `ownerName` to `Former member` on that person's community entries, and deletes their reviews. The rules allow only that update. Afterwards only an admin can delete the entry. Code that treats `ownerId` as a uid checks `isFormerMember` first (`services/community.ts`).
+Account deletion sets `ownerId` to `former-member` and `ownerName` to `Former member` on that person's community entries, and deletes their reviews. The rules allow only that update. Afterwards only an admin can delete the entry. Their comments on other people's posts keep the words and become `uid: former-member`, `name: Deleted user`; the recaps they sent and the live lessons they hosted are deleted, and in someone else's live lesson their words go and the guest seat becomes `former-member` (`SettingsPage.tsx`, `services/delete-account.ts`; each step is retried, and the account is kept if one still fails). Finding comments and recaps needs the collection-group indexes on `uid` in `firestore.indexes.json`. Code that treats `ownerId` as a uid checks `isFormerMember` first (`services/community.ts`).
 
 ## Routines, sessions, calendar
 

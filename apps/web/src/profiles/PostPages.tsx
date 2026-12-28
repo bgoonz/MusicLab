@@ -4,7 +4,7 @@ import { useServices } from "../app/services";
 import { Ratings } from "../community/Ratings";
 import { CommunityToolCards } from "./CommunityToolCards";
 import { canBlock, useBlockPerson, useBlocking } from "../community/blocking";
-import { postKey } from "../services/community";
+import { FORMER_OWNER_ID, postKey } from "../services/community";
 import { usePageMeta } from "../app/page-meta";
 import type { PublishedTool } from "../services/community";
 import {
@@ -352,7 +352,9 @@ function CommentLine({
 }) {
   return (
     <div>
-      <strong>{comment.name}</strong>{" "}
+      <strong>
+        {comment.uid === FORMER_OWNER_ID ? t("Deleted user") : comment.name}
+      </strong>{" "}
       <span className={c("muted small")}>
         {new Date(comment.createdAt).toLocaleDateString()}
       </span>

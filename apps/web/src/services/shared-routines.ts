@@ -1,6 +1,7 @@
 import type { SettingValues } from "@practice-lab/protocol";
 import {
   collection,
+  collectionGroup,
   deleteDoc,
   doc,
   getDoc,
@@ -11,6 +12,7 @@ import {
   type Firestore,
 } from "firebase/firestore";
 import type { AppUser } from "./auth";
+import { deleteInBatches } from "./batch-writes";
 import { publishedId, type CommunityRepository } from "./community";
 import {
   newDrill,
@@ -259,6 +261,17 @@ export async function sendRecap(
   recap: SharedRecap,
 ) {
   await setDoc(doc(db, "sharedRoutines", shareId, "recaps", recap.id), recap);
+}
+
+/** Delete every recap this student sent to a teacher (when their account is deleted). */
+export async function deleteSentRecaps(db: Firestore, uid: string) {
+  const sent = await getDocs(
+    query(collectionGroup(db, "recaps"), where("uid", "==", uid)),
+  );
+  await deleteInBatches(
+    db,
+    sent.docs.map((d) => d.ref),
+  );
 }
 
 /** What stopping a share needs from the database; Firestore in the app (firestoreShares), a small fake in tests. */
