@@ -113,6 +113,8 @@ function setup(
     indexNow?: { key: string; fetch?: typeof fetch };
     waitUntil?: (promise: Promise<unknown>) => void;
     upstream?: () => Promise<UpstreamCredit>;
+    /** How long ago everyone signed in (just now, unless said). */
+    signedInAgoMs?: number;
   } = {},
 ) {
   const config: FreeConfig = {
@@ -151,7 +153,12 @@ function setup(
     config,
     store,
     verify: async (token) =>
-      token.startsWith("good-") ? { uid: token.slice(5) } : null,
+      token.startsWith("good-")
+        ? {
+            uid: token.slice(5),
+            authTimeMs: clock.getTime() - (options.signedInAgoMs ?? 0),
+          }
+        : null,
     verifyAppCheck: async (token) => token === "visitor-check",
     chat,
     sources: { reference: "ref", conventions: "conv", templates: [] },
@@ -4069,6 +4076,23 @@ describe("admin overview and money (staff only, read only)", () => {
     expect(money).toMatchObject({ enabled: true, purchases: [] });
   });
 
+  it("asks staff to sign in again before a refund is marked done", async () => {
+    const minutes = (n: number) =>
+      setup({
+        staff: ["boss"],
+        adminReports: true,
+        signedInAgoMs: n * 60_000,
+      }).request("/free/admin/refunds/done", {
+        user: "boss",
+        body: { id: "r1" },
+      });
+    const old = await minutes(11);
+    expect(old.status).toBe(403);
+    expect(await old.json()).toMatchObject({ code: "sign_in_again" });
+    // Fresh: past the check, there is just no such request here.
+    expect((await minutes(9)).status).toBe(409);
+  });
+
   it("lets staff mark a refund done once, read one account, and tell search engines", async () => {
     const t = setup({ staff: ["bryan"], adminReports: true });
     await t.db
@@ -5505,7 +5529,10 @@ describe("Song Studio stems: free a day at a time, no credits", () => {
     await t.report(nonceOf(String(failed.json.token)), false);
     for (const asked of [
       await t.ticket({ user: "cy" }),
-      await t.ticket({ body: { device: "device-someone-else-12" }, ip: "198.51.100.10" }),
+      await t.ticket({
+        body: { device: "device-someone-else-12" },
+        ip: "198.51.100.10",
+      }),
     ]) {
       expect(asked.status).toBe(429);
       expect(asked.json.code).toBe("stems_all");

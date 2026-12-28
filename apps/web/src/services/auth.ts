@@ -37,12 +37,15 @@ export interface AuthService {
   signIn(method?: SignInMethod): Promise<void>;
   signOut(): Promise<void>;
   /**
-   * Make sure the sign-in is recent enough to delete the account, asking Google again (a popup) when it
-   * isn't. Call it first in the click that deletes, before any other await: phones and Safari block a
+   * Make sure the sign-in is recent enough to delete the account, or for a sensitive admin action, asking
+   * Google again (a popup) when it isn't. Call it first in the click that does it, before any other await: phones and Safari block a
    * popup that opens later. Throws when the person cancels or the popup is blocked.
    */
   confirmRecentSignIn(): Promise<void>;
-  /** Set up the sign-in popup ahead of a click that may need it (does nothing without accounts). */
+  /**
+   * Set up the sign-in popup ahead of a click that may need it, and learn when this browser signed in
+   * (does nothing without accounts).
+   */
   preparePopup(): void;
   /** Delete the signed-in account itself (its data is deleted first by the caller). */
   deleteAccount(): Promise<void>;
@@ -299,7 +302,8 @@ export class DeferredAuthService implements AuthService {
     ask: (current: AppUser) => boolean | Promise<boolean>,
   ): Promise<HandoffResult> {
     const auth = await this.#auth();
-    if (!auth.signInWithHandoff) throw new Error("Sign-in links aren't set up.");
+    if (!auth.signInWithHandoff)
+      throw new Error("Sign-in links aren't set up.");
     return auth.signInWithHandoff(customToken, ask);
   }
 }

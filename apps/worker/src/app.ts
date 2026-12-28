@@ -596,6 +596,9 @@ async function relayCredential(
  *   POST /free/lesson    → DigestLessonEvent JSON lines, like /api/lesson
  *   POST /free/plan      → PlannerEvent JSON lines, like /api/plan
  */
+/** How long a sign-in counts as fresh for staff's money actions; firestore.rules' freshAdmin() says the same. */
+export const FRESH_SIGN_IN_MS = 10 * 60_000;
+
 export function createFreeApp(deps: FreeAppDeps) {
   const { config, store } = deps;
   const now = deps.now ?? (() => new Date());
@@ -2463,6 +2466,20 @@ export function createFreeApp(deps: FreeAppDeps) {
       ? null
       : c.json({ error: "Staff only.", code: "staff_only" }, 403);
 
+  // What touches money also needs a sign-in from the last few minutes (E2, Bryan 20 December 2026), so a
+  // browser left signed in isn't enough. The admin page asks for it first (admin/fresh-sign-in.ts).
+  const freshStaffOnly = (c: Context<Env>) => {
+    const refused = staffOnly(c);
+    if (refused) return refused;
+    const age = now().getTime() - (c.get("user").authTimeMs ?? 0);
+    return age <= FRESH_SIGN_IN_MS
+      ? null
+      : c.json(
+          { error: "Sign in again to do this.", code: "sign_in_again" },
+          403,
+        );
+  };
+
   // The admin page's Home and Money (docs/proposals/admin-panel.md): counts and lists, read only.
   app.get("/free/admin/overview", async (c) => {
     c.header("Cache-Control", "no-store");
@@ -2544,7 +2561,7 @@ export function createFreeApp(deps: FreeAppDeps) {
     "/free/admin/refunds/done",
     bodyLimit({ maxSize: 4 * 1024 }),
     async (c) => {
-      const refused = staffOnly(c);
+      const refused = freshStaffOnly(c);
       if (refused) return refused;
       if (!deps.adminReports) return c.json({ error: "Not set up." }, 503);
       const input = (await c.req.json().catch(() => null)) as {
@@ -2862,7 +2879,7 @@ export function createFreeApp(deps: FreeAppDeps) {
     "/free/admin/reward-feedback/award",
     bodyLimit({ maxSize: 4 * 1024 }),
     async (c) => {
-      const refused = staffOnly(c);
+      const refused = freshStaffOnly(c);
       if (refused) return refused;
       if (!deps.rewardFeedback || !deps.ledger)
         return c.json({ error: "Credits aren't set up on the Worker." }, 503);

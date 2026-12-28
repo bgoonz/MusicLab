@@ -55,7 +55,8 @@ const apps: FirebaseApp[] = [];
 const dbs: Firestore[] = [];
 
 /** A Firestore client as `uid` (signed in), or as a guest (null). */
-function as(uid: string | null, email?: string): Firestore {
+/** Signed in just now, unless `minutesAgo` says otherwise. */
+function as(uid: string | null, email?: string, minutesAgo = 0): Firestore {
   const app = initializeApp(
     { projectId: PROJECT, apiKey: "demo-key" },
     `rules-${uid ?? "guest"}-${apps.length}`,
@@ -71,6 +72,7 @@ function as(uid: string | null, email?: string): Firestore {
       ? {
           mockUserToken: {
             user_id: uid,
+            auth_time: Math.floor(Date.now() / 1000) - minutesAgo * 60,
             ...(email ? { email, email_verified: true } : {}),
           },
         }
@@ -81,7 +83,7 @@ function as(uid: string | null, email?: string): Firestore {
 }
 
 /** An admin added on the admin page (admin/config.adminEmails), seeded past the rules. */
-async function listedAdmin() {
+async function listedAdmin(minutesAgo = 0) {
   const email = "admin@example.test";
   const response = await fetch(
     `http://${HOST}/v1/projects/${PROJECT}/databases/(default)/documents/admin/config`,
@@ -99,7 +101,7 @@ async function listedAdmin() {
     },
   );
   expect(response.ok).toBe(true);
-  return as("the-admin", email);
+  return as("the-admin", email, minutesAgo);
 }
 
 /** Writes a document past the rules (the emulator's owner token), for set-up only. */
@@ -499,6 +501,36 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
         setDoc(ref(alice), setup({ tool: { kind: "saved", id: "tool-abc" } })),
       );
     });
+  });
+
+  it("an admin's sensitive writes need a sign-in from the last few minutes", async () => {
+    const stale = await listedAdmin(11);
+    const fresh = await listedAdmin(9);
+    const config = (db: Firestore) => doc(db, "admin", "config");
+    const standing = (db: Firestore) => doc(db, "moderation", OTHER);
+    const entry = (db: Firestore) => doc(db, "community", "bob-drill");
+    const banned = {
+      uid: OTHER,
+      status: "banned",
+      note: "Spam",
+      by: "admin@example.test",
+      at: Date.now(),
+    };
+    await seed("community/bob-drill", { ownerId: OTHER, title: "Drill" });
+    const admins = { adminEmails: ["admin@example.test", "b@example.test"] };
+
+    await denied(setDoc(config(stale), admins, { merge: true }));
+    await denied(deleteDoc(config(stale)));
+    await denied(setDoc(standing(stale), banned));
+    await denied(deleteDoc(entry(stale)));
+    // Reading needs no fresh sign-in.
+    expect((await getDoc(config(stale))).exists()).toBe(true);
+
+    await setDoc(config(fresh), admins, { merge: true });
+    await setDoc(standing(fresh), banned);
+    await denied(deleteDoc(standing(stale)));
+    await deleteDoc(standing(fresh));
+    await deleteDoc(entry(fresh));
   });
 
   describe("community entries after their publisher deletes the account", () => {
