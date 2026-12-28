@@ -23,31 +23,43 @@ Compare: [private page](https://claude.ai/artifact/6hY32r4kTEtZeQXaW2gwRf), or
 
 This is a test only. It ends in a page comparing new pictures with today's, and the live art stays as it is.
 
-## Next: the full template set in style B
+## The full template set in style B
 
-- `templates.ts` maps 26 template cards to drawings. Six are drawn in B; **20 are left**. Ship all 26 together, so the
-  Templates page never mixes two styles.
-- Estimate: 160 to 320 credits, at two to four tries each. 822 are left on the paid month, so no new spending. The approved
-  stop is 300 credits in total and 208 are used, so **Bryan has to raise it first**.
-- Redraw the tuning fork and guitar neck with bolder lines: they look thin at 132px. Use fewer, thicker hatching lines
-  throughout, which also helps file size (five of the six are over the 15 KB goal).
-- Before going live, Bryan decides whether the files keep Recraft's AI-made mark.
-- Page headers and the painted link-preview pictures come after the cards.
+All 26 template cards are drawn, 28 December 2026: [private review page](https://claude.ai/artifact/3R3H5h6wgU8gJQ3uqzeaeK),
+or [the page and its 26 SVGs](../proposals/template-cards-engraving/index.html), named by template file. **Not in the app yet.**
+
+- **Cost:** 52 more pictures, 208 credits, inside the 320 Bryan allowed ("as long as it doesn't lead to another charge").
+  Balance 822 to 614. 416 credits used in all.
+- **AI mark:** Bryan wants it removed. The cleaned files carry none of Recraft's C2PA metadata.
+- **Size:** 13 KB on average, 109 KB compressed for all 26 (today's average under 1 KB). Seven are over 15 KB. Load them with the
+  Templates page, not in the app's first download.
+- **Objects, not notation**, because Recraft gets notation wrong. The staff lines, the sharp and the C chord's dots were
+  placed by hand; the two trumpets are one drawing, mirrored.
+- **Prompt that worked:** "Pen-and-ink engraving like a plate in an old instrument method book. Solid near-black #1D1F25 on plain
+  off-white. Thick confident outlines that swell and thin, a few thick parallel hatching strokes on the right side only,
+  no fine detail, no grey, no lettering, no border, no ornament. Bold enough to read at thumbnail size. Subject: ... filled flat
+  marigold #FFC24B, the only colour in the picture."
+
+**Next:** Bryan looks at the set. Then wire all 26 into `templates.ts` together (one style on the page at a time), check that
+other pages using the same drawings in `tools.ts` still match, and land it. Page headers and link-preview pictures come later.
 
 ### Tools people made (Community and Your tools)
 
-Bryan asked on 28 December 2026 whether these can change too. They can, after the 26 cards are drawn, because
-[tool pictures](../features/tool-pictures.md) copies its style from a sheet of the site's own drawings:
+Bryan asked on 28 December 2026 whether these can change too, and whether OpenRouter can do it. Yes to both.
+[Tool pictures](../features/tool-pictures.md) already come from OpenRouter (GPT Image Sunburst).
 
-1. **New tools:** remake the style sheet from the new cards and rewrite the style words in `picturePrompt`
-   (`apps/worker/src/picture.ts`), which today ask for flat shapes, a soft blob and no texture. Try it on a few tools
-   first (about $0.05 each): it's a different image model from Recraft, so the match isn't proven.
-2. **Published tools:** Admin's "Draw N missing pictures" only fills gaps. It needs a "redraw all" that keeps each old
+1. **Model:** OpenRouter also lists Recraft. `recraft/recraft-v4-styles-vector` takes 1 to 10 of our own drawings as the style and
+   returns SVG, so it should match the cards better than Sunburst. Not tried yet. About $0.05 a picture, worked out from
+   OpenRouter's listed rates on 28 December 2026 (`recraft-v4.1-vector`, which made the cards, about $0.08); check the
+   real charge on the first one. It has no way to be shown the tool's screenshot as the subject, so the title and description
+   must say what to draw. Its SVGs need the same cleaning, or saving as a JPEG as today.
+2. **New tools:** switch the model, send a few engraved cards as the style, and rewrite `picturePrompt`
+   (`apps/worker/src/picture.ts`). Try it on a few tools first.
+3. **Published tools:** Admin's "Draw N missing pictures" only fills gaps. It needs a "redraw all" that keeps each old
    picture until the new one arrives. Changing live data needs Bryan's OK.
-3. **Private tools:** nobody but the owner can write to them, so each would be redrawn when its owner next opens it.
+4. **Private tools:** only the owner can write to them, so each is redrawn when its owner next opens it.
 
-Cost: about $0.05 a tool, on the free AI key, not Recraft. The $4 monthly cap covers about 75, shared with new tools.
-Pictures already kept are one JPEG each, so unlike the cards they don't change colour in dark mode.
+This is paid from OpenRouter, not the Recraft plan. The $4 monthly cap covers about 75 pictures, shared with new tools.
 
 ## Today's artwork
 
