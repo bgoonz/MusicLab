@@ -22,7 +22,11 @@ const looperState = (page: Page) =>
       length: state.length,
       bars: state.bars,
       recording: state.recording,
-      layers: state.layers.map((l) => ({ muted: l.muted, peak: l.peak })),
+      layers: state.layers.map((l) => ({
+        muted: l.muted,
+        peak: l.peak,
+        number: l.number,
+      })),
       redo: state.redo,
       speed: state.speed,
       reverse: state.reverse,
@@ -483,6 +487,14 @@ test("Looper Pedal records a loop in bars, overdubs, mutes, undoes, saves a WAV 
   // these two from the keyboard rather than at a position.
   await frame.getByRole("button", { name: "Delete Layer 1" }).press("Enter");
   await expect(frame.getByRole("listitem")).toHaveCount(1);
+  // Layers are named by what is there (Bryan, 21 December): the one left is now Layer 1.
+  await expect(frame.getByRole("listitem").locator("strong")).toHaveText(
+    "Layer 1",
+  );
+  await expect(
+    frame.getByRole("button", { name: "Delete Layer 1" }),
+  ).toHaveCount(1);
+  expect((await looperState(page)).layers.map((l) => l.number)).toEqual([1]);
   await frame.getByRole("button", { name: "Clear" }).press("Enter");
   await expect(frame.locator("#status")).toHaveText("Ready to record");
   await expect(page.getByTestId("looper-panel")).toHaveCount(0);
