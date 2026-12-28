@@ -376,7 +376,15 @@ export function AboutPage() {
             >
               Fashionbass
             </a>{" "}
-            by Karoryfer Samples. Upright bass: the{" "}
+            by Karoryfer Samples (and their{" "}
+            <a
+              href="https://github.com/sfzinstruments/karoryfer.growlybass"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Growlybass
+            </a>
+            , to choose under Settings). Upright bass: the{" "}
             <a
               href="https://github.com/sfzinstruments/dsmolken.double-bass"
               target="_blank"
@@ -431,8 +439,9 @@ export function AboutPage() {
             ).
           </li>
           <li>
-            Other instruments and percussion: MuseScore's MS Basic SoundFont,
-            from FluidR3 by Frank Wen (MIT).
+            Other instruments and percussion, and the MuseScore Basic sounds to
+            choose under Settings: MuseScore's MS Basic SoundFont, from FluidR3
+            by Frank Wen (MIT).
           </li>
         </ul>
         <p className={c("muted small")}>

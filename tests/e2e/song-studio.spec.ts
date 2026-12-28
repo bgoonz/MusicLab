@@ -1234,7 +1234,7 @@ async function keepStems(
   );
 }
 
-test("a separated song plays one part alone or without one, and gets a drum part in its score", async ({ page }) => {
+test("a separated song plays any parts together, one alone or all but one, and gets a drum part in its score", async ({ page }) => {
   test.setTimeout(240_000);
   const recording = song();
   const set = stems(43, true);
@@ -1301,16 +1301,50 @@ test("a separated song plays one part alone or without one, and gets a drum part
   await expect
     .poll(() => player.evaluate((el: HTMLVideoElement) => Math.round(el.duration)))
     .toBeGreaterThan(40);
-  // Another Solo takes over: one part at a time.
+  // Solo adds up, as on a mixer: drums and bass together, everything else silent. Pressed while the song
+  // plays, the new mix carries on from the same place, and the sound comes back to full after its dip.
+  const bassAlone = await player.getAttribute("src");
+  await player.evaluate(async (el: HTMLVideoElement) => {
+    el.currentTime = 5;
+    await el.play();
+  });
   const soloDrums = frame.getByRole("button", { name: "Solo drums" });
   await soloDrums.press("Enter");
+  await expect(soloBass).toHaveAttribute("aria-pressed", "true");
+  await expect(soloDrums).toHaveAttribute("aria-pressed", "true");
+  await expect(frame.locator("#hearing")).toHaveText("Playing only the drums and the bass.");
+  const silent = () =>
+    frame
+      .locator("#hear .track")
+      .evaluateAll((rows) =>
+        rows.filter((row) => row.classList.contains("silent")).map((row) => (row as HTMLElement).dataset.stem),
+      );
+  expect(await silent()).toEqual(["vocals", "other"]);
+  // A mix of the two: neither part's own file nor the recording.
+  await expect.poll(() => player.getAttribute("src"), { timeout: 30_000 }).not.toBe(bassAlone);
+  expect(await player.getAttribute("src")).not.toBe(whole);
+  expect(await playing()).not.toBe(wav(set.bass, set.rate).length);
+  await expect
+    .poll(() =>
+      player.evaluate((el: HTMLVideoElement) => ({
+        playing: !el.paused,
+        fromWhereItWas: el.currentTime >= 5,
+        volume: el.volume,
+      })),
+    )
+    .toEqual({ playing: true, fromWhereItWas: true, volume: 1 });
+  await player.evaluate((el: HTMLVideoElement) => el.pause());
+  // Solo again on bass takes it out: the drums alone, from their own file.
+  await soloBass.press("Enter");
   await expect(soloBass).toHaveAttribute("aria-pressed", "false");
   await expect(frame.locator("#hearing")).toHaveText("Playing the drums alone.");
-  await expect.poll(playing).toBe(wav(set.drums, set.rate).length);
-  // The same Solo again: everything.
+  await expect.poll(playing, { timeout: 30_000 }).toBe(wav(set.drums, set.rate).length);
+  expect(await silent()).toEqual(["vocals", "bass", "other"]);
+  // The last Solo off: everything.
   const alone = await player.getAttribute("src");
   await soloDrums.press("Enter");
   await expect(frame.locator("#hearing")).toHaveText("Playing every part.");
+  expect(await silent()).toEqual([]);
   await expect.poll(() => player.getAttribute("src"), { timeout: 30_000 }).toBe(whole);
 
   // Mute: everything but that part, to play it yourself.
@@ -1638,16 +1672,11 @@ async function standInStems(
         builds: 10,
       },
       packs: [],
-      stems: {
-        perDay: 20,
-        visitorFree: 5,
-        accountFree: 10,
-        priceMicro: 50_000,
-      },
+      stems: { perDay: 10, visitorPerDay: 2 },
     });
   });
   await page.route("**/free/stems/status", (route) =>
-    answer(route, { pay: "free", left: 5, of: 5, signedIn: false }),
+    answer(route, { pay: "free", left: 2, of: 2, signedIn: false }),
   );
   const sent = { tickets: [] as unknown[], uploads: 0 };
   await page.route("**/free/stems/ticket", (route) => {
@@ -1724,7 +1753,7 @@ test("one press on Separate the instruments separates the song, signed out, with
     .press("Enter");
   await expect(separateButton).toBeVisible();
   await expect(frame.locator("#parts-help")).toContainText("deleted there straight after");
-  await expect(frame.locator("#parts-status")).toHaveText("5 of 5 free separations left without an account.");
+  await expect(frame.locator("#parts-status")).toHaveText("2 of 2 free separations left today without an account.");
   expect(sent.tickets).toEqual([]);
 
   // One press: the song goes at once, and the parts come back.
@@ -1732,7 +1761,7 @@ test("one press on Separate the instruments separates the song, signed out, with
   await expect(frame.locator("#hear")).toBeVisible({ timeout: 60_000 });
   expect(sent.uploads).toBe(1);
   expect(sent.tickets).toEqual([
-    { expect: "free", device: expect.stringMatching(/^[\w-]{16,64}$/) },
+    { device: expect.stringMatching(/^[\w-]{16,64}$/) },
   ]);
   await expect(page.getByTestId("media-stems-separate")).toHaveCount(0);
 
@@ -1821,7 +1850,7 @@ test("a song opened before the app knows it can separate songs still gets the of
     .getByRole("button", { name: "Stems", exact: true })
     .press("Enter", { timeout: 60_000 });
   await expect(frame.getByRole("button", { name: "Separate the instruments" })).toBeVisible({ timeout: 30_000 });
-  await expect(frame.locator("#parts-status")).toHaveText("5 of 5 free separations left without an account.");
+  await expect(frame.locator("#parts-status")).toHaveText("2 of 2 free separations left today without an account.");
 });
 
 // A tool the app didn't write (here the Workshop's copy, which AI can change) can't send a song on a press
@@ -1881,7 +1910,7 @@ test("Stems: one press splits the song into six tracks, each heard alone, left o
   );
   await expect(frame.locator("#parts-help")).toContainText("deleted there straight after");
   await expect(frame.locator("#parts-status")).toHaveText(
-    "5 of 5 free separations left without an account.",
+    "2 of 2 free separations left today without an account.",
     {
       timeout: 30_000,
     },
@@ -2020,7 +2049,7 @@ test("a recorded take gets Stems and the offer to separate it", async ({
     .getByRole("button", { name: "Stems", exact: true })
     .press("Enter", { timeout: 60_000 });
   await expect(frame.getByRole("button", { name: "Separate the instruments" })).toBeVisible({ timeout: 30_000 });
-  await expect(frame.locator("#parts-status")).toHaveText("5 of 5 free separations left without an account.");
+  await expect(frame.locator("#parts-status")).toHaveText("2 of 2 free separations left today without an account.");
 });
 
 // Where the app can't separate at all, the screen says so instead of showing nothing.

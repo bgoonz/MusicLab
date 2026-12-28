@@ -1,7 +1,8 @@
 # Handoff
 
 The one running note for whoever works on Practice Lab next (1 to 3 agents at a time). Read it top to bottom
-before you start.
+before you start. Switching accounts or agent providers? The snapshot of work in flight is
+[docs/agent-handoff.md](docs/agent-handoff.md).
 
 **How to update it** when you finish a stretch of work, in the same commit as the work:
 
@@ -15,14 +16,15 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Now
 
+- **Moving computers (28 Dec): start with [the pickup note](docs/plans/pickup-2026-12-28.md).** Ten tasks, their
+  branches and order, and joining the two copies of `main` first.
 - **Live** (21 Dec, 00:30 UTC) — App `d58ae3d7` includes the admin directory. Worker and sandbox are on My files (`a6219ac0`). See [rollback](docs/rollback.md).
 - **Who is on what** (one line each; add yours before you start, remove it when you stop). All paused on 19 Dec,
   about 22:20 local, when Bryan switched Claude accounts. State and order are in
   [Pick up here](#pick-up-here-19-december-2026-2220-local).
+  - Sheet music, finishing on the Mac (Claude Opus, 28 Dec): `claude/sheet-music-mac-a11f71`.
   - Orchestrator (Claude Opus, main chat, 20 Dec): everything finished is live (`62f462fd`). The Song Studio stems stack was merged by the Song Studio session (`0f163762`) and is live on `7145e705`.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
-  - `claude/sheet-music-cca09f` (25 Dec, on the Windows PC only): nine sheet music improvements, finished and
-    waiting for Bryan's OK to land. See Latest.
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
 - **Waiting on Bryan:** his ranked list, [docs/human-tasks.md](docs/human-tasks.md). E30, E31, A32 and most of section E
@@ -58,7 +60,6 @@ item 1 is live.
 
 ## Recent
 
-- 21 Dec — Clean electric guitar plays the recorded Black And Green guitar again (`claude/guitar-recorded-back`, Bryan's choice by ear). Next: `claude/sound-choices`, and Bryan listens to a guitar part in Song Studio.
 - 21 Dec — Chord Play-Along: Next chord, extension buttons, Ready-made shows its pick, Random progressions (template 13, app). Next: Bryan on his phone; the AI builder's copy is still the old picker.
 - 20 Dec — My files: the account remembers the website's folder (`UserSettings.filesFolder`, `files/remembered.ts`). Next: Bryan's report after a cache clear.
 - 21 Dec — Song Studio separation is BS-RoFormer only, Demucs gone (Modal `practice-lab-stems` v8). Next: Bryan separates a real song signed in.
@@ -71,6 +72,19 @@ item 1 is live.
 - 21 Dec — Song Studio: a separated song's band written part by part (`takes=`, one ticket), landed (app); Modal notes service redeployed. Next: check a separated song writes its band part by part.
 - 21 Dec — `land` rides a merge train and merges HANDOFF.md and rollback-row conflicts itself (`scripts/land*.mjs`). Next: watch `land.jsonl` for the first `train` lines.
 - 20 Dec — Page shimmer (`app/PageShimmer.tsx`): a faint band every 5 minutes, none on a page with an iframe (Chromium misrouted clicks). Nothing left.
+- 21 Dec — Chord Play-Along picker (Next chord, extension buttons, Ready-made shows its pick, Random progressions), template v13, live (app). AI builder's one-tool copy still has the old picker. Detail in `8fdf6554`.
+- 20 Dec — My files: the account remembers the website's folder (`UserSettings.filesFolder`) and offers it again after a cache clear; app gaps (New folder, Add to calendar) listed in `4b626649`. Sync plan: [my-files-sync](docs/plans/my-files-sync.md).
+- 21 Dec — Song Studio separation is BS-RoFormer (Modal `practice-lab-stems` v8), Demucs gone; next is Bryan separating a real song signed in. Detail in `6bc8f406`.
+- 21 Dec — Song Studio: a separated song's band written part by part (`takes=`), landed (app), Modal notes redeployed. Detail in `f171c4d6`.
+- 21 Dec — `land` rides a merge train and resolves HANDOFF.md/rollback-row conflicts; watch `land.jsonl` for the first `train` lines. Detail in `64a859a3`.
+- 20 Dec — Page shimmer (`PageShimmer.tsx`), none on pages with a frame; live (app). Detail in `d783e721`.
+- 21 Dec — Page shimmer (`PageShimmer.tsx`): a faint band across bare page background on open and every 5 min, none on pages with an iframe; wide-screen fix landed. Nothing left.
+- 21 Dec — `land` merge train (`land.mjs`, `land-queue.mjs`, `land-merge.mjs`): waiting branches land as one release run; HANDOFF.md/rollback.md conflicts keep both sides. Next: watch `land.jsonl` for `train` lines.
+- 21 Dec — Song Studio: a separated song's band written part by part (`takes=`, keys F1 0.63 → 0.80), landed; Modal notes redeployed. Next: check a separated song writes its band part by part.
+- 21 Dec — Song Studio separation is BS-RoFormer on Modal (`practice-lab-stems` v8, seven parts), Demucs removed. Next: Bryan separates a real song on the live site.
+- 20 Dec — My files: the account remembers the website's folder (`UserSettings.filesFolder`, "Choose Documents again"); app gaps: New folder, Add to calendar. Next: Bryan's report after a cache clear.
+
+- 21 Dec — U8 one press does it: live since the 19 Dec 21:19 UTC release (`ebb83871`); its missing log written ([2026-12-18-u8-one-press](docs/log/2026-12-18-u8-one-press.md)), resume file moved to done. Nothing left.
 - 20 Dec — About page wider on desktop: from 861px up /about is 1120px wide (hero beside a bigger drawing, cards in rows of three), CSS only in global.css (`.about-wide`), landed with the app part. Nothing left.
 - 21 Dec — Agensi developer skills (Codex, `codex/agensi-docs`): three free developer skills submitted for review; next, check Creator Studio after moderation.
 - 20 Dec — Song Studio: separate first, then notes? Measured on the eight band songs (bass and drums out is best; keys F1 0.63 → 0.80); Bryan decides whether to build it, after BS-RoFormer goes live. See tests/bench/band/README.md.
@@ -109,10 +123,6 @@ item 1 is live.
 - 19 Dec: Song Studio release B live on `ef0219b3` (T3 Code): one chord namer for the SDK, one instrument written
   as held chords, Play plays the page. [Feature note](docs/features/song-studio.md),
   [note-model research](docs/proposals/note-models.md).
-- 19 Dec — Codex checked the live release `ebb83871` (startup priority for the tool, selected click samples,
-  one Library query: 705–857 ms sooner on a first visit). Next there: a smaller app shell for practice links.
-- 19 Dec — Cursor shipped the Polyrhythm Trainer microphone default on phones and fixed the Tuner hold test.
-  Timing Trainer and Groove Pads still mention Space on phones. Rhythm Reading and Trade Fours open on tap.
 
 ## Latest
 
@@ -148,6 +158,109 @@ count-in before a pickup counts whole bars, then the pickup.
 **Next step:** with Bryan's OK, from a Mac (`land` needs `lockf`; the branch is only on the Windows PC, not pushed):
 `npm run land -- sandbox,worker,app "Score Player and Song Studio: nine sheet music improvements"`. The Worker is
 only for the AI builder's copy of REFERENCE.md. Then the next wave: A17 first, by itself.
+
+### 21 December 2026 — Instrument sounds: every sound each instrument has had, chosen under Settings (Claude Opus, side session)
+
+Bryan (voice, 21 Dec): keep all the alternatives for each instrument and let the musician choose one per
+instrument in Settings, over a site default. Branch `claude/sound-choices`, built on
+`claude/guitar-recorded-back` with `claude/inspiring-bell-2d9f4f` (VSCO orchestra) merged in; **not landed**.
+
+- **Defaults:** clean electric guitar = the recorded Black And Green guitar from its **soft takes** at every
+  velocity (Bryan's later pick; "Recorded (loud and soft)" and MuseScore Basic stay choices); the ten
+  orchestral instruments = VSCO 2; everything else as live.
+- **Recovered from git** (`sounds/ms-basic/sets/<instrument>/<set>/`, 13 MB, 21 sets): MS Basic renders of
+  piano, upright and electric bass, cello, bowed bass, clarinet, nylon and steel guitar, trumpet, the ten
+  orchestral instruments and the clean guitar (its 20 Dec render); Karoryfer's Growlybass (CC0, the electric
+  bass of 10–12 Dec). MS Basic piano, cello and clarinet retuned (22 notes); `retune-samples --dry` now covers
+  every set and flags only `acoustic-bass/loud/27-2.mp3` (default set, already flagged before). Drums' old MS
+  Basic kit not offered. Table and design in [band-sound.md](docs/features/band-sound.md#instrument-sounds-settings).
+- **Code:** manifest entries keep their default set plus `set`, `label`, `sets`; `packages/sdk/src/sound-sets.ts`
+  (pure, also used by the app) and `samples.ts` load only the chosen set, fall back to the default when it
+  can't be fetched, and move a loaded instrument over live. `instrumentSounds` user setting (the 20th field,
+  firestore.rules' limit), sent in `init.sounds` and a `sounds` input (`services/instrument-sounds.ts`,
+  `sandbox/controller.ts`). Settings › Instrument sounds (`InstrumentSounds.tsx`): closed list, fetched when
+  opened; a select and ▶ per instrument (preview fetches only that set's 5 samples). `sets/` stays out of the
+  apps' offline copy. Credits: LICENSE.md, /about.
+- **Download size:** no service worker exists. A page fetches only the chosen set's samples for the
+  instruments it plays, as before; the manifest every tool fetches grows 39 → 58 KB (4.3 → 5.6 KB gzipped);
+  the default guitar is lighter (1.0 MB for all of it, was 1.5 MB).
+
+**Tested:** `npm run checks` passed on `bceb3015`; browser specs instrument-sounds (new), settings,
+settings-layout, settings-link, plain-ai-settings, sandbox, offline, about, metronome-samples, chord-play-along,
+templates: 114 passed. Not heard by a person yet.
+
+Main merged in after the guitar and band landed (both live 21 Dec). **Next step:** add the 16 rendered free sets
+(`~/.cache/practice-lab-band-sound/alt/`, branch `claude/alt-sound-sets`) as choices; Bryan listens.
+
+### 21 December 2026 — Clean electric guitar: the recorded guitar is back (Claude Opus, orchestrator)
+### 21 December 2026 — Song Studio: separating is free with daily limits, no credits (Claude Opus, side session)
+
+Bryan (voice call, 21 Dec): no Song Studio feature is paywalled any more. Same branch as the Stems solo change
+below, its own commit; parts worker and app.
+
+- **Worker** (`apps/worker/src/stems.ts`, `app.ts`, `config.ts`): a use is one song separated (a ticket, the step
+  that costs Modal time); notes written on the device don't count. Per UTC day: signed out 2 per browser id and 2
+  per network (IPv4 or IPv6 /56), so clearing localStorage on the same network doesn't start over; signed in 10 per
+  account; everyone together 50 (failed songs too), refused with "Free separations are used up for today. Try
+  again tomorrow." Each check is one `INSERT … SELECT … WHERE` so two requests can't both pass. A failure reported
+  by the service gives the person's try back; an unreported ticket after 10 minutes. Nothing is charged: an old
+  app's `expect: "credits"` is ignored, and a song paid for before the change gets its held credit back on its
+  report. Settings `STEMS_VISITOR_PER_DAY`, `STEMS_ACCOUNT_PER_DAY`, `STEMS_ALL_DAILY` (new names, so an old
+  `STEMS_*` value can't change meaning). No D1 migration, no Firestore change. `/free/offer` stems is now
+  `{ perDay: 10, visitorPerDay: 2 }`.
+- **App:** the player says "N of M free separations left today (without an account)"; the credit price, "Separate
+  for 5 cents" and Buy credits are gone (`MediaPanel.tsx`, `stems.ts`, translations in five languages).
+- **Docs:** feature doc's limits table, the plan's old rule marked replaced, spend.md, human-tasks A33.
+- Tests: worker "Song Studio stems: free a day at a time, no credits" (14: the 2 and 10 a day, clearing the id,
+  midnight UTC, the 50 for everyone, failures, old paid holds given back, the public offer), `stems.test.ts`, the
+  Song Studio e2e mocks.
+
+**Next step:** after it is live, separate a song signed out on the live site and read the count.
+
+### 21 December 2026 — Song Studio: solo any combination of stems (Claude Opus, side session)
+
+Bryan (voice call, 21 Dec) wanted drums and bass together with everything else silent. Solo was exclusive
+(one `alone` string). Branch `claude/distracted-brattain-3702d0`, app only.
+
+- **Solo adds up, as on a mixer** (`templates/song-studio.html`): `soloed` is a set; Solo adds a track,
+  pressed again takes it out; with none soloed everything not muted plays. Solo on a muted track unmutes it;
+  Mute on a soloed track ends its solo. The status line says "Playing only the drums and the bass."; one
+  soloed is still "Playing the bass alone." (its own file, no mixing). `chosenLevels` keeps "other" at full
+  when guitar/piano/rest are shown and turns each piece on or off. No new buttons (no Drums + Bass preset),
+  so the height is unchanged.
+- **Mid-song changes** (`MediaPanel.tsx`, `fadeVolume` in `stems.ts`): a new mix still swaps the player's
+  file at the same place, but the element's volume now dips out over 30 ms first and back in over 40 ms
+  after, so no click and no restart. A newer fade cancels an older one; the volume before the dip is kept
+  in `mixVolume`. An iPhone ignores element volume, so there it is the plain swap as before (a short gap).
+  Truly gapless changes would need the stems played in Web Audio with a gain each, not built.
+- Tests: `song-studio.spec.ts` solos bass then drums while playing (both pressed, vocals and other silent,
+  a mix file, playback carries on from where it was at full volume), un-solos one at a time. Unit tests
+  for `fadeVolume`.
+
+**Next step:** Bryan tries drums + bass on the live site.
+
+### 21 December 2026 — iOS 1.0.2 (42) in TestFlight: Score Player phone fixes (Claude Opus, side session)
+
+Uploaded 19:40 UTC from `12d698d4` (bundle and archive), live markers past the Score Player fix `f4726369`:
+no stray lines with one stave, the playing notes coloured, the highlight on every note; plus everything live
+up to 21 Dec. Not submitted for App Review (1.0.2 (38) is in review). [Log](docs/log/2026-12-21-ios-build-42.md).
+
+Bryan checked Score Player on 42 on his phone: "All three pass". Nothing left.
+
+### 21 December 2026 — Chord Play-Along: Next chord, extension buttons, Random progressions (Claude Opus)
+
+Bryan heard the recorded Black And Green guitar and MS Basic side by side (a scratch page, not in the repo)
+and chose the recording: "the originals actually sound way better". Branch `claude/guitar-recorded-back`
+reverts `3aef53d2` (manifest, credits in LICENSE.md and About, band-sound.md, the render script, sustain
+shaping, the layered-instruments test); the archive copy in `docs/archive/sounds/` goes, since the files are
+live again. Tuning dry run: 0 of 16 to change. The thin guitar he disliked was most likely Song Studio's
+score playback, which plays a guitar part on the Clean electric guitar sound (`packages/sdk/src/sheet-sounds.ts`
+`instrumentFor`), then MS Basic; nothing there sends a guitar to another instrument.
+
+Merged with the band sound (VSCO orchestra, `f69e2fcb`): both kept in the manifest, credits and tests.
+
+**Next step:** `claude/sound-choices` (Settings › Instrument sounds, default guitar = these recordings' soft
+takes) lands next. Bryan listens to a guitar part in Song Studio again.
 
 ### 21 December 2026 — Band sound: ten orchestral instruments from VSCO 2 CE with soft and loud layers (Claude Opus, side session)
 
@@ -297,3 +410,27 @@ that stop is now transparent. Nothing left.
 **Next step:** Bryan listens to the strings, horns and winds in any tool or band that plays them. For the Clean electric guitar, decide whether to search for another recorded set.
 **Next step:** none; landing as "My files: the chooser names media types, and a case-only rename keeps the
 file" (app).
+### 21 December 2026 — Phone and iOS app check of the last days' work; Chord Play-Along chart on phones (Claude Opus)
+
+Bryan asked for a check that the recent work is still viewable, usable and intuitive on phone-sized screens and in
+the iOS app. Branch `claude/mobile-ios-responsiveness-8eeeb2`.
+
+- **Checked on the live site** in muted headless WebKit at 375×667 and 390×844: Library, Your tools, My files,
+  About, Community, Templates, Pricing, Settings, /new, Chord Play-Along, Song Studio, Polyrhythm Trainer, Key
+  Signatures. No page or tool scrolls sideways; everything fits.
+- **Fixed, Chord Play-Along (template v14):** on a phone, a fifth chord (or any ready-made longer than four bars)
+  added a second row to the chart, so the tool grew 48px mid-use and the picker's bottom row went below a
+  393×659 iPhone screen. The phone chart is now one strip of four bars that slides sideways
+  (`grid-auto-flow: column`, snap): a chord being shaped comes in at the right with the three before it
+  (`markPicked` calls `keepInView` when stopped); while the band plays, the bar played moves to the left edge
+  so the next bars can be read ahead (`keepInView(cell, true)`). New e2e test for both; unit checks and the
+  156 browser tests this change reaches passed.
+- **iOS app:** a local Simulator build (placeholder Firebase values, never shipped; the guard blocks copying
+  `.env.local`) showed Chord Play-Along fitting with the strip sliding to G Am F D. Pressing a note there made a
+  short sound once; don't press sound-making controls in the Simulator.
+- **Found, not fixed (pre-existing):** at 375px the website's tool bar leaves the name about 80px beside five
+  buttons: "Key S…", "Chord Play-…", and "Polyrhyth/m Trainer" broken mid-word. The app's bar has room.
+- **Not covered:** signed-in screens (My files' remembered folder, Admin), Song Studio's stems and parts views
+  (need a real song and the paid services), the shimmer on a real phone.
+
+**Next step:** Bryan tries Chord Play-Along on his phone: add chords past four and watch the strip slide.

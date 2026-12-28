@@ -231,40 +231,38 @@ happened in the tool, not on which button, so community, AI-built and edited too
 service and gets the parts back (seven since 20 December, below), kept in the browser's private files under the
 song's name, size and length, so the next visit uploads nothing (and works signed out or offline). Until then nothing about stems shows anywhere.
 
-**Who pays** (Bryan, 17 December 2026, [plan](../plans/song-studio.md#decided-stems-behind-credits-bryan-17-december-2026)):
+**Limits, no paywall** (Bryan, 21 December 2026; before, 5 free signed out, 10 per account, then 5 cents of credit
+a song, [plan](../plans/song-studio.md#decided-stems-behind-credits-bryan-17-december-2026)). Free for everyone, a
+UTC day at a time, nothing charged:
 
-| Who | Free songs | Then |
+| Who | Songs a day (UTC) | Then |
 | --- | --- | --- |
-| Signed out | 5 per browser (a random id in localStorage) and per network (IPv4 address or IPv6 /56, 30 days); all signed-out visitors together 30 a day | "Sign in for 10 more" |
-| Account | 10, once | 5 cents of credit a song (50,000 micro, a ledger hold `stems:<ticket>`), shown on the button: "Separate for 5 cents" |
-| Everyone | 2,000 free songs a month together; 20 songs a day per account, free or paid | Paid songs still go when the free pool is empty |
+| Signed out | 2 per browser (a random id in localStorage) and per network (IPv4 address or IPv6 /56): clearing the id on the same network doesn't start over | "Sign in for 10 a day, or try again tomorrow" |
+| Account | 10 | "Try again tomorrow" |
+| Everyone together | 50, signed in and out, failed songs too: what bounds the Modal bill | "Free separations are used up for today. Try again tomorrow." |
 
-- `POST /free/stems/status` says what the next song costs (`free` with how many left, `credits` with the price and
-  the balance, or `none` with the sentence why); the player shows it beside the button and passes it to the tool as
-  `lab.media.stems.message`. The ticket request says what the musician saw (`expect: "credits"` only after the
-  price was on screen); the Worker uses a free song first either way and answers 409 `stems_price` rather than
-  charge someone who saw "free".
-- Each ticket is a row in `stems_uses` (migration 0022: kind visitor/free/paid, hashed browser id and network, never
-  the address). The service reports how each spent ticket ended to `POST /stems/settle` (HMAC of the body with
-  the stems secret, within 10 minutes; the first report per ticket is kept): separated charges a paid song; not
-  separated gives the free try or the credit back. Only the service's report does that, never the browser. A
-  repeated report settles a paid hold again from the kept outcome (the ledger charges once), so a charge that failed
-  half-way is made on the service's retry. A ticket with no report gives the person's own free try back after 10
-  minutes (it was never used, or the report was lost; a paid hold expires uncharged after 15).
-- The brakes count every ticket given, whatever came of it: the account's 20 a day, the visitors' 30 a day and
-  the monthly pool. So failing on purpose doesn't run the GPU for free, and if the service's reports ever stop
-  arriving (an old service, a changed Worker address) the cost stays bounded. The service logs a report the Worker
-  refuses. Deploy the service before the Worker when both change.
-- The ticket request carries the price the musician saw (`expect: "credits", price`); a higher price today is
-  refused (409 `stems_price`), not charged.
+- `POST /free/stems/status` says whether the next song can go (`free` with how many are left today, or `none` with
+  the sentence why); the player shows it beside the button and passes it to the tool as `lab.media.stems.message`.
+  An app from before 21 December may still send `expect: "credits"` with a ticket request: it is ignored.
+- A use is one song separated (a ticket), the step that costs Modal time. Notes written on the device don't count;
+  MuScriptor's notes have their own limits.
+- Each ticket is a row in `stems_uses` (migration 0022: kind visitor/free, `paid` before 21 Dec; hashed browser id
+  and network, never the address). The service reports how each spent ticket ended to `POST /stems/settle` (HMAC of
+  the body with the stems secret, within 10 minutes; the first report per ticket is kept): not separated gives the
+  person's try back. Only the service's report does that, never the browser. A ticket with no report gives the
+  person's own try back after 10 minutes (it was never used, or the report was lost). A song paid for before
+  21 December gets its held credit back when reported.
+- Everyone's 50 a day counts every ticket given, whatever came of it. So failing on purpose doesn't run the GPU for
+  free, and if the service's reports ever stop arriving (an old service, a changed Worker address) the cost stays
+  bounded. The service logs a report the Worker refuses. Deploy the service before the Worker when both change.
 - Only a built-in template can start a separation from a press in it, at most one per song the musician opened
-  (a song already separated isn't sent again), with the price on the player and in the tool before it. Any
-  other tool gets the player's own button, so it can't upload a song or spend credit on a press of its own.
-- The limits are Worker settings (`STEMS_VISITOR_FREE`, `STEMS_VISITOR_DAILY`, `STEMS_ACCOUNT_FREE`,
-  `STEMS_PRICE_MICRO`, `STEMS_PER_DAY`, `STEMS_MONTHLY_MAX`; `apps/worker/src/config.ts`).
+  (a song already separated isn't sent again), with today's count on the player and in the tool before it. Any
+  other tool gets the player's own button, so it can't upload a song on a press of its own.
+- The limits are Worker settings (`STEMS_VISITOR_PER_DAY`, `STEMS_ACCOUNT_PER_DAY`, `STEMS_ALL_DAILY`;
+  `apps/worker/src/config.ts`).
 
 - Code: `apps/web/src/sandbox/stems.ts` (ticket, upload, zip, keeping, mixing), `MediaPanel.tsx` (Instruments),
-  `media-transcribe.ts` (one stem for `analyze` and `transcribe`), `apps/worker/src/stems.ts` (who pays),
+  `media-transcribe.ts` (one stem for `analyze` and `transcribe`), `apps/worker/src/stems.ts` (the daily limits),
   `services/stems/app.py`. Tests: `apps/worker/src/app.test.ts` ("Song Studio stems"), `stems.test.ts` (seven
   files, four, a missing one of the four; a piece of other left out is the whole less it; waveforms and levels;
   the saved file's name), `packages/protocol/src/media.test.ts`, `packages/sdk/src/media.test.ts`,
@@ -330,10 +328,8 @@ five such requests the only container running had no GPU). Big WAVs on slow conn
 - Cost: about half a cent for a short song, about 2 cents for a typical 3 to 4 minute one (GPU time plus the 30 s
   wait); at most about 3 cents for the longest (worked out for Demucs; BS-RoFormer's 6.5-minute song is about 105 s
   of T4, about the same). Modal's Starter plan gives $30 credit a month and the account's spend
-  limit is $20 a month, so the service can never cost more than $20 a month out of pocket. `STEMS_MONTHLY_MAX`
-  (2,000 free songs) at 2 cents is about $40, inside credit plus limit. Paid songs (5 cents against about 2 of GPU)
-  add to Modal's bill too: raise the $20 limit before paid use grows, or separating stops for everyone when it is
-  reached.
+  limit is $20 a month, so the service can never cost more than $20 a month out of pocket. `STEMS_ALL_DAILY`
+  (50 songs a day, about 1,500 a month) at 2 cents is about $30 a month, inside the credit plus the limit.
 - Change it: edit `services/stems/app.py`, `modal deploy services/stems/app.py` (the CLI is `~/.local/bin/modal`;
   see [setup](../setup.md#stems-service-modal)). Cost: `modal billing report --for today --show-resources`.
 - Turn it off for everyone: `npx wrangler secret delete STEMS_URL` in `apps/worker` (the Worker then offers no stems);

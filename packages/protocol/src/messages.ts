@@ -7,6 +7,7 @@ import { MediaStateSchema } from "./media";
 import { VideoStateSchema } from "./video";
 import { TakesStateSchema } from "./takes";
 import { LooperStateSchema } from "./looper";
+import { InstrumentSoundsSchema } from "./user-settings";
 import {
   ReviewItemsSchema,
   ReviewScheduleSchema,
@@ -211,6 +212,11 @@ export const InputEventSchema = z.discriminatedUnion("kind", [
    * stopped using a folder. Sandboxes from before it drop the message.
    */
   z.object({ kind: z.literal("my-files"), available: z.boolean() }),
+  /**
+   * The musician chose other instrument sounds under Settings (init's `sounds`): instruments change over
+   * the next time they play. Sandboxes from before it drop the message.
+   */
+  z.object({ kind: z.literal("sounds"), sounds: InstrumentSoundsSchema }),
   /** The app's "Measure" (its notice after the output changed): the tool opens its tap measurement. */
   z.object({ kind: z.literal("timing-measure") }),
   /**
@@ -316,6 +322,11 @@ export const InitMessage = z.object({
    * chooser opens as before.
    */
   myFiles: z.boolean().optional(),
+  /**
+   * Instrument id → the sound set the musician chose (Settings › Instrument sounds). Left out, or from
+   * hosts before it, every instrument plays its default.
+   */
+  sounds: InstrumentSoundsSchema.optional(),
 });
 
 export const PingMessage = z.object({

@@ -8,24 +8,39 @@ import {
 import { parseRecordedGroove, type RecordedGroove } from "./music/recorded";
 import { parseRecordedComp, type RecordedComp } from "./music/recorded-comp";
 import { parseBassPhrases, type BassPhrases } from "./music/walking-phrases";
+import {
+  DEFAULT_SOUND_SET,
+  nearestSample,
+  resolveSoundSet,
+  samplePath,
+  type ManifestInstrument,
+  type SoundSet,
+} from "./sound-sets";
 
-/** One velocity layer of an instrument: MIDI note → the paths of its takes. */
-interface InstrumentLayer {
-  velocity: number;
-  files: Record<string, string[]>;
+export {
+  DEFAULT_SOUND_SET,
+  nearestSample,
+  resolveSoundSet,
+  samplePath,
+  type ManifestInstrument,
+  type SoundSet,
+};
+
+/** Instrument id → the set the musician chose (Settings › Instrument sounds), for every library on the page. */
+let soundChoices: Readonly<Record<string, string>> = {};
+
+/**
+ * Play these sets instead of the defaults (instrument id → set id; unknown ones are ignored). A
+ * loaded instrument changes over the next time it plays, keeping its old samples until the new ones are in.
+ */
+export function setSoundChoices(
+  choices: Readonly<Record<string, string>> | null | undefined,
+) {
+  soundChoices = Object.freeze({ ...(choices ?? {}) });
 }
 
 interface Manifest {
-  instruments: Record<
-    string,
-    {
-      name: string;
-      release: number;
-      notes: number[];
-      /** Optional velocity layers with several takes of each note; `notes` stays the fallback. */
-      layers?: InstrumentLayer[];
-    }
-  >;
+  instruments: Record<string, ManifestInstrument>;
   drums: Record<string, string>;
   /** Optional velocity layers per drum (velocity 0–1, nearest wins); `drums` stays the fallback. */
   drumLayers?: Record<string, { velocity: number; path: string }[]>;
@@ -155,6 +170,23 @@ export class LayeredSampler extends Tone.Sampler {
 
   setLayers(layers: LoadedLayer[]) {
     this.layers = layers.filter((layer) => layer.takes.length);
+  }
+
+  /**
+   * Play from these samples from now on (another set of the instrument). Notes sounding play on; the
+   * old buffers are shared with other samplers, so they are let go, not disposed.
+   */
+  replaceSamples(
+    urls: Record<number, Tone.ToneAudioBuffer>,
+    release: number,
+    layers: LoadedLayer[],
+  ) {
+    (this as unknown as { _buffers: Tone.ToneAudioBuffers })._buffers =
+      new Tone.ToneAudioBuffers({ urls: {} });
+    for (const [note, buffer] of Object.entries(urls))
+      this.add(Number(note) as Tone.Unit.MidiNote, buffer);
+    this.release = release;
+    this.setLayers(layers);
   }
 
   get layered() {
@@ -347,26 +379,6 @@ export function loadRecordedComp(
 }
 
 /**
- * The sample a sampler plays `midi` from: the nearest of `notes`, the higher one on a tie (as
- * Tone.Sampler picks). Pure.
- */
-export function nearestSample(
-  notes: readonly number[],
-  midi: number,
-): number | undefined {
-  let best: number | undefined;
-  for (const note of notes) {
-    if (
-      best === undefined ||
-      Math.abs(note - midi) < Math.abs(best - midi) ||
-      (Math.abs(note - midi) === Math.abs(best - midi) && note > best)
-    )
-      best = note;
-  }
-  return best;
-}
-
-/**
  * What a sample library has loaded or asked for: whole instruments, and the sample notes and drums
  * already in (`notes`, `drums`) or still on their way (`pendingNotes`, `pendingDrums`).
  */
@@ -423,6 +435,53 @@ export function createSampleLibrary(
     return buffer;
   };
 
+  /** The set each instrument's samples are from (Settings › Instrument sounds), once one was loaded. */
+  const active = new Map<string, string>();
+  /** The set each sampler plays from: one still on an older set is moved over once the new one is in. */
+  const samplerSet = new WeakMap<LayeredSampler, string>();
+  /** Sets that couldn't be loaded on this page ("violin/ms-basic"): the default plays instead. */
+  const failedSets = new Set<string>();
+  /** A change of set on its way, by instrument, so it is started once. */
+  const switching = new Map<string, string>();
+  /** The manifest, once read, so a change of set can be noticed without waiting. */
+  let manifestRead: Manifest | null = null;
+
+  const setFor = (id: string, entry: ManifestInstrument) =>
+    resolveSoundSet(entry, soundChoices[id], (set) =>
+      failedSets.has(`${id}/${set}`),
+    );
+
+  /**
+   * From now on `id` loads from `set`. What was asked of the old set is forgotten (its samplers keep
+   * playing it until the new samples are in: see moveSamplers).
+   */
+  const useSet = (id: string, set: string) => {
+    const before = active.get(id);
+    active.set(id, set);
+    if (before === undefined || before === set) return;
+    notesLoading.delete(id);
+    layerNotes.delete(id);
+    layersOf.delete(id);
+    made.delete(id);
+    manifestNotes.delete(id);
+  };
+
+  /** Move every sampler of `id` still on an older set onto the samples loaded now. */
+  const moveSamplers = (id: string) => {
+    const set = active.get(id);
+    const source = made.get(id);
+    if (set === undefined || !source) return;
+    for (const sampler of copies.get(id) ?? [])
+      if (samplerSet.get(sampler) !== set) {
+        sampler.replaceSamples(
+          source.urls,
+          source.release,
+          layersOf.get(id) ?? [],
+        );
+        samplerSet.set(sampler, set);
+      }
+  };
+
   const make = (id: string, destination: Tone.InputNode) => {
     const source = made.get(id)!;
     const sampler = new LayeredSampler({
@@ -436,6 +495,7 @@ export function createSampleLibrary(
     }).connect(destination);
     const layers = layersOf.get(id);
     if (layers) sampler.setLayers(layers);
+    samplerSet.set(sampler, active.get(id) ?? DEFAULT_SOUND_SET);
     let all = copies.get(id);
     if (!all) copies.set(id, (all = new Set()));
     all.add(sampler);
@@ -444,9 +504,10 @@ export function createSampleLibrary(
 
   /**
    * Load the plain samples of `id` that `midis` play from (all of its notes when `midis` is
-   * undefined), and make or grow its samplers. Resolves false when the instrument isn't in the
-   * library; rejects when a sample can't be fetched. The velocity layers for these notes follow:
-   * awaited with `withLayers`, else in the background.
+   * undefined), from the set the musician chose, and make or grow its samplers. Resolves false when
+   * the instrument isn't in the library; rejects when a sample can't be fetched. A chosen set that
+   * can't be fetched gives way to the default. The velocity layers for these notes follow: awaited
+   * with `withLayers`, else in the background.
    */
   async function loadNotes(
     id: SampledInstrumentId,
@@ -456,16 +517,39 @@ export function createSampleLibrary(
     const manifest = await getManifest();
     // No manifest is a failed fetch (offline, say), not an instrument the library lacks.
     if (!manifest) throw new Error("The sound library couldn't be fetched.");
+    manifestRead = manifest;
     const entry = manifest.instruments[id];
     if (!entry) return false;
-    manifestNotes.set(id, entry.notes);
+    const chosen = setFor(id, entry);
+    try {
+      return await loadSet(id, chosen.id, chosen.set, midis, withLayers);
+    } catch (error) {
+      if (chosen.id === (entry.set ?? DEFAULT_SOUND_SET)) throw error;
+      failedSets.add(`${id}/${chosen.id}`);
+      console.warn(
+        `Couldn't load the ${id} sound "${chosen.id}"; playing its default instead.`,
+        error,
+      );
+      return loadNotes(id, midis, withLayers);
+    }
+  }
+
+  async function loadSet(
+    id: SampledInstrumentId,
+    setId: string,
+    set: SoundSet,
+    midis: readonly number[] | undefined,
+    withLayers: boolean,
+  ): Promise<boolean> {
+    useSet(id, setId);
+    manifestNotes.set(id, set.notes);
     const wanted = [
       ...new Set(
         midis === undefined
-          ? entry.notes
+          ? set.notes
           : midis
               .filter(Number.isFinite)
-              .map((midi) => nearestSample(entry.notes, Math.round(midi)))
+              .map((midi) => nearestSample(set.notes, Math.round(midi)))
               .filter((note): note is number => note !== undefined),
       ),
     ];
@@ -474,13 +558,16 @@ export function createSampleLibrary(
     const waits = wanted.map((note) => {
       let pending = asked.get(note);
       if (!pending) {
-        pending = fetchBuffer(`${id}/${note}.mp3`).then((buffer) => {
+        pending = fetchBuffer(samplePath(id, set, note)).then((buffer) => {
+          // Another set took over while this one was on its way.
+          if (active.get(id) !== setId) return true;
           let source = made.get(id);
           if (!source)
-            made.set(id, (source = { urls: {}, release: entry.release }));
+            made.set(id, (source = { urls: {}, release: set.release }));
           source.urls[note] = buffer;
           for (const sampler of copies.get(id) ?? [])
-            sampler.add(note as Tone.Unit.MidiNote, buffer);
+            if (samplerSet.get(sampler) === setId)
+              sampler.add(note as Tone.Unit.MidiNote, buffer);
           return true;
         });
         asked.set(note, pending);
@@ -490,9 +577,11 @@ export function createSampleLibrary(
       return pending;
     });
     await Promise.all(waits);
+    if (active.get(id) !== setId) return true;
     // Playable from here on; the layers only make it sound better.
+    moveSamplers(id);
     if (!samplers.has(id) && made.has(id)) samplers.set(id, make(id, output()));
-    const layers = loadLayers(id, entry, wanted);
+    const layers = loadLayers(id, setId, set, wanted);
     if (withLayers) await layers;
     return true;
   }
@@ -500,22 +589,23 @@ export function createSampleLibrary(
   /** The velocity layers of these sample notes, as a bonus: a file that fails leaves them plain. */
   async function loadLayers(
     id: SampledInstrumentId,
-    entry: Manifest["instruments"][string],
+    setId: string,
+    set: SoundSet,
     notes: readonly number[],
   ) {
-    if (!entry.layers?.length) return;
+    if (!set.layers?.length) return;
     let asked = layerNotes.get(id);
     if (!asked) layerNotes.set(id, (asked = new Set()));
     const fresh = notes.filter(
       (note) =>
-        !asked.has(note) && entry.layers!.some((layer) => layer.files[note]),
+        !asked.has(note) && set.layers!.some((layer) => layer.files[note]),
     );
     if (!fresh.length) return;
     for (const note of fresh) asked.add(note);
     // One set of buffers per take of each layer, filled note by note as files arrive.
     let loaded = layersOf.get(id);
     if (!loaded) {
-      loaded = entry.layers.map((layer) => {
+      loaded = set.layers.map((layer) => {
         const count = Math.max(
           1,
           ...Object.values(layer.files).map((paths) => paths.length),
@@ -533,7 +623,7 @@ export function createSampleLibrary(
     const layers = loaded;
     try {
       const files = await Promise.all(
-        entry.layers.map((layer) =>
+        set.layers.map((layer) =>
           Promise.all(
             fresh.map(async (note) => {
               const paths = layer.files[note] ?? [];
@@ -547,6 +637,7 @@ export function createSampleLibrary(
           ),
         ),
       );
+      if (active.get(id) !== setId) return;
       files.forEach((layerFiles, index) => {
         const takes = layers[index]!.takes;
         for (const { note, takes: buffers } of layerFiles) {
@@ -557,7 +648,8 @@ export function createSampleLibrary(
           );
         }
       });
-      for (const sampler of copies.get(id) ?? []) sampler.setLayers(layers);
+      for (const sampler of copies.get(id) ?? [])
+        if (samplerSet.get(sampler) === setId) sampler.setLayers(layers);
     } catch (error) {
       for (const note of fresh) asked.delete(note);
       console.warn(
@@ -648,7 +740,33 @@ export function createSampleLibrary(
         return ok;
       });
 
-  return {
+  /**
+   * When the musician chose another set for a loaded instrument (setSoundChoices), start loading it:
+   * the same notes from the new set, or all of it when all was asked for. The old samples play until then.
+   */
+  const followChoice = (id: SampledInstrumentId) => {
+    const entry = manifestRead?.instruments[id];
+    const now = active.get(id);
+    if (!entry || now === undefined) return;
+    const wanted = setFor(id, entry).id;
+    if (wanted === now) {
+      switching.delete(id);
+      return;
+    }
+    if (switching.get(id) === wanted) return;
+    switching.set(id, wanted);
+    const notes = [...(notesLoading.get(id)?.keys() ?? [])];
+    let work: Promise<boolean>;
+    if (loading.has(id)) {
+      loading.delete(id);
+      work = api.load(id);
+    } else work = softly(id, loadNotes(id, notes, false));
+    void work.finally(() => {
+      if (switching.get(id) === wanted) switching.delete(id);
+    });
+  };
+
+  const api = {
     /**
      * Start (or join) loading a whole instrument or the whole drum kit, velocity layers included.
      * Resolves to whether it's available.
@@ -700,6 +818,7 @@ export function createSampleLibrary(
       return name === undefined ? requested.size > 0 : requested.has(name);
     },
     sampler(id: SampledInstrumentId) {
+      followChoice(id);
       return samplers.get(id);
     },
     /** What this library has loaded or asked for (see restore). */
@@ -761,6 +880,7 @@ export function createSampleLibrary(
     },
     /** A new sampler for a loaded instrument (sharing its decoded samples), or undefined if not loaded. */
     copy(id: SampledInstrumentId, destination: Tone.InputNode) {
+      followChoice(id);
       return made.has(id) ? make(id, destination) : undefined;
     },
     drum(name: SampledDrum) {
@@ -799,6 +919,7 @@ export function createSampleLibrary(
       for (const sampler of samplers.values()) sampler.releaseAll();
     },
   };
+  return api;
 }
 
 export type SampleLibrary = ReturnType<typeof createSampleLibrary>;
