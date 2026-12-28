@@ -126,8 +126,9 @@ export interface Memory {
 /**
  * The app answers at most a few requests a second. Keeping things should never fail for that, so a
  * memory request turned away as "Too many requests" waits a moment and goes again (up to ~2 s).
+ * <lab-sheet> starts MIDI the same way: opening a score has just used most of that second.
  */
-async function askWithRetry<T>(
+export async function askWithRetry<T>(
   send: () => Promise<T>,
   waits = [250, 500, 1_000],
 ): Promise<T> {

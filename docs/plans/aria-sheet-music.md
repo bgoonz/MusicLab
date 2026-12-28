@@ -4,7 +4,7 @@
 This is a feasibility review of Practice Lab at `cd4b335c` and [Aria at `2a60ff2`](https://github.com/hdi200/aria/tree/2a60ff2a6b4be0ec6881b38336c498ce5ee67f5f).
 A row's **Yes** or **No** is his decision; no spending or model distribution has been approved.
 
-**Built on 25 December 2026** (branch `claude/sheet-music-cca09f`, not live yet): every approved row of sections 1 and 2,
+**Built on 25 December 2026** (finished 28 December on `claude/sheet-music-mac-a11f71`): every approved row of sections 1 and 2,
 A01, A02, A03, A05, A06, A07, A08, A09 and A12, marked **Built** below. [How they work](#built-first-wave).
 
 **Start with the parts row, count-in and speed target.** Each makes an existing control more useful

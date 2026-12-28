@@ -7,6 +7,7 @@ import {
   type SheetLayout,
   type SheetPlayOptions,
 } from "../../sheet";
+import { askWithRetry } from "../../memory";
 import type { Instrument } from "../../sound";
 import { drumAt, instrumentFor } from "../../sheet-sounds";
 import { LabElement, type Deps } from "./shared";
@@ -539,7 +540,7 @@ export function sheet({
       if (!engine?.info) return false;
       const run = ++this.#run;
       try {
-        await midi.start();
+        await askWithRetry(() => midi.start());
         if (run !== this.#run) return false;
       } catch (error) {
         this.#status.textContent =
