@@ -1,8 +1,24 @@
 # Image style test: replacing the AI-looking artwork
 
-**Status:** waiting on Bryan's reference images. On 28 December 2026 he said yes to $12, plus any tax, and connected
-Recraft: Basic plan, 1,030 credits. Nothing has been generated. The next step is item 1 under
-[What Bryan needs to do](#what-bryan-needs-to-do).
+**Status:** the test is made, 28 December 2026; waiting for Bryan to pick a direction. Nothing live has changed.
+Compare: [private page](https://claude.ai/artifact/6hY32r4kTEtZeQXaW2gwRf), or
+[the same page in the repository](../proposals/image-style-test/index.html) with the 18 SVGs beside it.
+
+## Results
+
+- **Starting point.** Bryan (28 December, by voice to the orchestrator chat) wanted better versions of the live site's own
+  pictures, so no outside references were used. The six became template cards: Metronome, Tuner and Drone,
+  Chord Play-Along, Ear Trainer, Looper Pedal and Groove Pads. This replaces the list of six and the draft scenes below.
+- **Claude's pick is A, the gig poster:** strongest when small, good in dark, no new colour. Its weakest picture is the
+  guitar neck. B is the most characterful but thin at 132px. C needs the brick colour, and its looper and pads are abstract.
+- **Cost:** 52 pictures, 208 credits; the balance went from 1,030 to 822. No custom style was made and nothing uploaded.
+- **Recraft's SVGs need cleaning.** They arrive as tracings of 15 to 875 KB with specks and stray shades. After snapping
+  colours to the palette and dropping specks, the averages are A 11.6 KB, B 18.3 KB and C 7.6 KB (compressed 3.9, 6.7 and
+  2.4). Today's drawings average 0.6 KB. Over the 15 KB goal: one of six in A (the looper), five of six in B, none in C.
+- **It gets instruments wrong.** Guitar necks came with four or five strings and wrong dots, and forks with a ball on the
+  prongs. Someone who plays must check every picture. The C chord dots were placed in code, and B's fork was turned over.
+- **Provenance:** Recraft marks its files as AI-made (C2PA metadata). Cleaning removes that mark, so decide on it before
+  any of this ships.
 
 This is a test only. It ends in a page comparing new pictures with today's, and the live art stays as it is.
 
@@ -159,8 +175,8 @@ From Recraft's own documentation, read on 28 December 2026:
 
 ## What Bryan needs to do
 
-1. **Send 3 to 10 images whose style you like** (PNG, JPG or WebP), with a few words on what you like in each. They go to
-   Recraft, so choose ones you're happy to upload. A mix of artists is better than several by one living artist.
+1. **Pick a direction:** A, B, C, a mix, or none. (Reference images were dropped: he wanted the site's own pictures
+   improved.)
 2. ~~**Connect Recraft yourself.**~~ **Done, 28 December:** Basic plan.
 3. ~~**Say yes to the cost.**~~ **Yes, 28 December:** $12 for one month, plus any tax, with a stop at 300 credits.
 

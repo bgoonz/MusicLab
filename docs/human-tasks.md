@@ -325,9 +325,9 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 <a id="e34"></a>
 
-- [ ] **E34. Image style test: send your reference images** (10 min; 28 December). Add 3 to 10 images whose style you
-  like to the image test chat, with a few words on each. Recraft is connected and paid.
-  [Plan](plans/image-style-test.md#what-bryan-needs-to-do).
+- [ ] **E34. Image style test: pick a direction** (5 min; 28 December). Look at the
+  [comparison page](https://claude.ai/artifact/6hY32r4kTEtZeQXaW2gwRf) and say A, B, C, a mix, or none. Claude suggests A.
+  [Results](plans/image-style-test.md#results).
 
 <a id="e32"></a>
 
