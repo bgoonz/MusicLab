@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "groove-pads",
-    "version": 9,
+    "version": 10,
     "sdkVersion": "0",
     "title": "Groove Pads",
     "description": "A drum machine to practice along with. Start from one of 14 grooves (rock, funk, disco, reggae, samba, Motown and more), make it 1, 2 or 4 bars long, edit it, add swing, and let the band drop out for a few bars to check your inner time.",
@@ -697,12 +697,10 @@
     dropouts += 1;
     drifts.push(result.meanOffsetMs);
     const last = result.results.filter((r) => r.offsetMs !== null).at(-1);
-    const where = (ms) =>
-      Math.abs(ms) < 10
-        ? "right on it"
-        : `${Math.abs(ms)} ms ${ms < 0 ? "early" : "late"}`;
+    // "you got it" within match's good window, "42 ms late" only further off.
+    const where = (ms) => lab.score.words(ms).replace("You", "you");
     $("drift").textContent =
-      `While silent: ${result.matched} of ${result.notes} beats, ${where(result.meanOffsetMs)}. On its return: ${where(Math.round(last.offsetMs))}.`;
+      `While silent: ${result.matched} of ${result.notes} beats, ${where(result.meanOffsetMs)}. On its return: ${where(last.offsetMs)}.`;
   }
 
   function tap(time = lab.clock.inputTime()) {

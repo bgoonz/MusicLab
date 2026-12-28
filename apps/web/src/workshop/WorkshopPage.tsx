@@ -59,6 +59,8 @@ import { t } from "../i18n";
 const c = classes(styles);
 
 const CODE_KEY = "practice-lab:workshop-code";
+/** Where the AI panel stands beside the tool instead of under it (WorkshopPage.module.css). */
+const BESIDE = "(min-width: 1200px)";
 /** The run status badge: green while running, red when the sandbox had to stop it. */
 const STATUS_TONES: Record<string, "good" | "bad"> = {
   running: "good",
@@ -255,6 +257,24 @@ function Workshop() {
     return () => clearTimeout(timer);
   }, [costRun, costPending, setGen]);
 
+  const top = useRef<HTMLDivElement>(null);
+  /** On a phone the prompt is below the tool: this goes to it, ready to type. */
+  function toPrompt() {
+    const box = document.querySelector<HTMLTextAreaElement>(
+      "[data-ai-bar] textarea",
+    );
+    box?.focus({ preventScroll: true });
+    box?.scrollIntoView({ block: "center" });
+  }
+  // A change asked for below the tool, now ready: bring the tool back into view, where Keep and Undo are.
+  const wasBusy = useRef(false);
+  useEffect(() => {
+    const finished = wasBusy.current && !gen.busy && !gen.error;
+    wasBusy.current = gen.busy;
+    if (finished && !window.matchMedia(BESIDE).matches)
+      top.current?.scrollIntoView({ block: "start" });
+  }, [gen.busy, gen.error]);
+
   /** Run what's in the editor, saving it as a version if it changed. */
   async function runSource(text = source) {
     let parsed: Tool;
@@ -319,50 +339,9 @@ function Workshop() {
     crumbs.push({ label: "Open tool", to: `/t/${subject.record.id}` });
 
   return (
-    <main className={c("page workshop")}>
+    <main className={c("page workshop", !tool && !gen.busy && "empty-shop")}>
       {deleteDialog}
       {leaveDialog}
-      {aiOff ? (
-        <Notice data-testid="ai-off-note">
-          AI is off
-          {tool
-            ? ": change this tool by editing its code (Show code), or export it."
-            : ". Start from a ready-made tool in the Library or import a tool file there."}{" "}
-          <Link to="/settings#ai">Turn AI back on</Link>
-        </Notice>
-      ) : (
-        <AiBar
-          initialPrompt={pendingPrompt.current ?? undefined}
-          initialLesson={pendingLesson.current ?? undefined}
-          savedLessons={savedLessons}
-          hasTool={tool !== null}
-          state={gen}
-          model={ai.model}
-          models={models}
-          keySource={ai.toolSource}
-          onNeedAi={ai.askForAi}
-          pictures={pictures}
-          onCreate={(prompt, lesson, images) =>
-            generation.create(prompt, lesson.trim() || undefined, images)
-          }
-          onRefine={(prompt, images) => {
-            const target = editable(tool);
-            if (target) generation.refine(prompt, target, images);
-          }}
-          onCancel={generation.cancel}
-          onReplace={generation.replaceRunning}
-          onContinue={generation.continuePaused}
-          onDiscardPaused={generation.discardPaused}
-          onSaveAgain={generation.saveAgain}
-          onDiscardUnsaved={generation.discardUnsaved}
-          publish={
-            subject.kind === "saved" && version
-              ? { record: subject.record, version }
-              : null
-          }
-        />
-      )}
-
       {lessonLink && (
         <Notice data-testid="lesson-banner">
           Building a tool for your lesson{" "}
@@ -448,7 +427,7 @@ function Workshop() {
         </Notice>
       )}
 
-      <div className={c("pg-toolbar")}>
+      <div className={c("pg-toolbar")} ref={top}>
         <PageHeader
           size="tool"
           crumbs={crumbs}
@@ -474,6 +453,16 @@ function Workshop() {
             >
               {statusLabel}
             </Badge>
+          )}
+          {tool && !aiOff && (
+            <button
+              type="button"
+              className={c("to-prompt")}
+              data-testid="to-prompt"
+              onClick={toPrompt}
+            >
+              {t("Describe a change")}
+            </button>
           )}
           {tool && (
             <button type="button" onClick={() => startRun(tool)}>
@@ -560,6 +549,7 @@ function Workshop() {
           "pg-stage",
           !previewing && "idle",
           !previewing && !showCode && "tall",
+          !tool && "waiting",
         )}
       >
         {previewing ? (
@@ -600,6 +590,48 @@ function Workshop() {
           </div>
         )}
       </div>
+
+      {/* After the tool, so a phone shows the tool first (Bryan, 20 December); wide screens put it beside. */}
+      {aiOff ? (
+        <Notice data-testid="ai-off-note">
+          AI is off
+          {tool
+            ? ": change this tool by editing its code (Show code), or export it."
+            : ". Start from a ready-made tool in the Library or import a tool file there."}{" "}
+          <Link to="/settings#ai">Turn AI back on</Link>
+        </Notice>
+      ) : (
+        <AiBar
+          initialPrompt={pendingPrompt.current ?? undefined}
+          initialLesson={pendingLesson.current ?? undefined}
+          savedLessons={savedLessons}
+          hasTool={tool !== null}
+          state={gen}
+          model={ai.model}
+          models={models}
+          keySource={ai.toolSource}
+          onNeedAi={ai.askForAi}
+          pictures={pictures}
+          onCreate={(prompt, lesson, images) =>
+            generation.create(prompt, lesson.trim() || undefined, images)
+          }
+          onRefine={(prompt, images) => {
+            const target = editable(tool);
+            if (target) generation.refine(prompt, target, images);
+          }}
+          onCancel={generation.cancel}
+          onReplace={generation.replaceRunning}
+          onContinue={generation.continuePaused}
+          onDiscardPaused={generation.discardPaused}
+          onSaveAgain={generation.saveAgain}
+          onDiscardUnsaved={generation.discardUnsaved}
+          publish={
+            subject.kind === "saved" && version
+              ? { record: subject.record, version }
+              : null
+          }
+        />
+      )}
 
       {showCode && (
         <div className={c("pg-panels")}>

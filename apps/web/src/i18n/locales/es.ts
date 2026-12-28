@@ -980,12 +980,12 @@ const catalog: Catalog = {
   "That file couldn't be read.": "No se pudo leer ese archivo.",
 
   // files/pick.tsx
-  "“{name}” couldn't be opened. It may have been moved.": "No se pudo abrir «{name}». Puede que se haya movido.",
-  "Open a file": "Abrir un archivo",
   "audio files": "archivos de audio",
   "video files": "archivos de vídeo",
   "image files": "archivos de imagen",
   "text files": "archivos de texto",
+  "“{name}” couldn't be opened. It may have been moved.": "No se pudo abrir «{name}». Puede que se haya movido.",
+  "Open a file": "Abrir un archivo",
   "Opens {types}": "Abre {types}",
   "From this device…": "Desde este dispositivo…",
   "From My files": "Desde Mis archivos",
@@ -1148,6 +1148,7 @@ const catalog: Catalog = {
   "Search templates": "Buscar plantillas",
   "Search: metronome, ear training, theory…": "Buscar: metrónomo, entrenamiento auditivo, teoría…",
   "Categories": "Categorías",
+  "Recently opened": "Abiertas recientemente",
   "No templates match “{query}”.": "Ninguna plantilla coincide con «{query}».",
   "New": "Nueva",
   "Practiced {when}": "Practicada {when}",
@@ -1784,6 +1785,9 @@ const catalog: Catalog = {
   "Auto-advance": "Avance automático",
   "Watch on YouTube": "Ver en YouTube",
 
+  // workshop/AiBar.tsx
+  "Request and plan": "Petición y plan",
+
   // workshop/ModelPicker.tsx
   "Search models": "Buscar modelos",
   "Use {id}": "Usar {id}",
@@ -1797,6 +1801,9 @@ const catalog: Catalog = {
   "Add another picture": "Añadir otra imagen",
   "Add a picture": "Añadir una imagen",
   "Paste a picture of a tool into the box. The AI can see it.": "Pega una imagen de una herramienta en el cuadro. La IA puede verla.",
+
+  // workshop/WorkshopPage.tsx
+  "Describe a change": "Describe un cambio",
 
   // workshop/model-choices.ts
   "Auto: picks a model for each request": "Auto: elige un modelo para cada petición",
@@ -2070,7 +2077,7 @@ const catalog: Catalog = {
 
   // templates/rhythm-reading.html
   "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.": "Lee ritmos y márcalos con toques, palmas o tu instrumento junto al clic: practica un compás hasta que salga limpio, o lee a primera vista un pasaje nuevo de cuatro compases en una sola toma. Cada nota se puntúa como adelantada o atrasada en milisegundos, y puedes volver a escuchar tu tiempo.",
-  "Press Play: after a bar of count-in the rhythm plays once as a warm-up. Tap along with it, then keep tapping for four bars, which are scored; tap the pad, or Space, F or J on a computer (two hands, if you like). Each dot shows where your note landed (left is early, right is late); aim for under 30 ms average, then raise the tempo. The choices at the top set a harder level, the microphone instead of taps, and sight-reading: four new bars in one take, or a passage you import from MusicXML above the tool.": "Pulsa «Play»: después de un compás de cuenta inicial, el ritmo suena una vez como calentamiento. Tócalo junto con él y luego sigue tocando durante cuatro compases, que se puntúan; toca en el pad, o con la barra espaciadora, F o J en un ordenador (con las dos manos, si quieres). Cada punto muestra dónde cayó tu nota (a la izquierda es antes, a la derecha es después); apunta a menos de 30 ms de media y luego sube el tempo. Las opciones de arriba ajustan un nivel más difícil, el micrófono en lugar de toques y la lectura a primera vista: cuatro compases nuevos en una sola toma, o un pasaje que importes de MusicXML encima de la herramienta.",
+  "Press Play: after a bar of count-in the rhythm plays once as a warm-up. Tap along with it, then keep tapping for four bars, which are scored; tap the pad, or Space, F or J on a computer (two hands, if you like). A green circle around a written note means you got it; a dot shows a note that landed early (left) or late (right). When the circles come easily, raise the tempo. Your latest take stays on screen, and Earlier takes keeps the ones before it. The choices at the top set a harder level, the microphone instead of taps, and sight-reading: four new bars in one take, or a passage you import from MusicXML above the tool.": "Pulsa «Play»: después de un compás de cuenta inicial, el ritmo suena una vez como calentamiento. Tócalo junto con él y luego sigue tocando durante cuatro compases, que se puntúan; toca en el pad, o con la barra espaciadora, F o J en un ordenador (con las dos manos, si quieres). Un círculo verde alrededor de una nota escrita significa que la clavaste; un punto muestra una nota que cayó antes (a la izquierda) o después (a la derecha). Cuando los círculos salgan con facilidad, sube el tempo. Tu última toma se queda en pantalla y las tomas anteriores se guardan en «Earlier takes». Las opciones de arriba ajustan un nivel más difícil, el micrófono en lugar de toques y la lectura a primera vista: cuatro compases nuevos en una sola toma, o un pasaje que importes de MusicXML encima de la herramienta.",
 
   // templates/score-player.html
   "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: the notes light up as they sound, and you can slow it down, loop the bars you tap, and silence a part or a hand to play it yourself.": "Abre una partitura MusicXML de MuseScore, Sibelius, Finale o Dorico y toca encima: las notas se iluminan al sonar, y puedes ralentizarla, repetir los compases que toques en la pantalla y silenciar una parte o una mano para tocarla tú.",

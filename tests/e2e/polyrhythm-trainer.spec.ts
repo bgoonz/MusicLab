@@ -79,9 +79,9 @@ test("polyrhythm first screen: Play, tempo, polyrhythm and your voice up top; th
   await sandbox.evaluate(
     "for (const e of expected.b.filter((e) => e.pass === 1)) tap(e.time + 0.02, 'b')",
   );
-  await expect(frame.locator("#last")).toHaveText("20 ms late");
+  await expect(frame.locator("#last")).toHaveText("You got it");
   await expect(frame.locator("#cycle")).toHaveText(
-    "Cycle 2: score 100 (2 of 2, 20 ms late on average)",
+    "Cycle 2: score 100 (2 of 2, on time)",
     { timeout: 6_000 },
   );
   await frame.locator("lab-play-button button").click();
@@ -152,9 +152,9 @@ test("the polyrhythm trainer lays out 3 against 2 and scores the voice you play"
   await sandbox.evaluate(
     "for (const e of expected.a.filter((e) => e.pass === 0)) tap(e.time + 0.02, 'a')",
   );
-  await expect(frame.locator("#last")).toHaveText("20 ms late");
+  await expect(frame.locator("#last")).toHaveText("You got it");
   await expect(frame.locator("#cycle")).toHaveText(
-    "Cycle 1: score 100 (3 of 3, 20 ms late on average)",
+    "Cycle 1: score 100 (3 of 3, on time)",
     { timeout: 6_000 },
   );
   await expect(frame.locator("#session")).toContainText("1 cycle, average 100");
@@ -191,7 +191,7 @@ test("polyrhythm Space presses receive timing scores without stopping playback",
     );
     await page.keyboard.press("Space");
   }
-  await expect(frame.locator("#last")).toHaveText(/ms (early|late)|dead on/);
+  await expect(frame.locator("#last")).toHaveText(/ms (early|late)|You got it/);
   await expect(frame.locator("#cycle")).toHaveText(
     /Cycle 2: score [1-9]\d* \(3 of 3,/,
     { timeout: 6_000 },

@@ -28,6 +28,32 @@
 .ai-status > :is(:global(.busy), :global(.notice)) {
   width: 100%;
 }
+.build-panel {
+  flex-basis: 100%;
+  min-width: 0;
+}
+.build-panel summary {
+  cursor: pointer;
+  min-height: 32px;
+  align-content: center;
+  font-weight: 600;
+}
+.build-panel > :not(summary) {
+  display: block;
+  margin: 0 0 var(--space-2);
+}
+/* The musician's own words, as typed; a long request scrolls here. */
+.build-request {
+  max-height: 9.5em;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (pointer: coarse) {
+  .build-panel summary {
+    min-height: 44px;
+  }
+}
 .ai-status .usage {
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;

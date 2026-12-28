@@ -54,7 +54,7 @@ test("groove pads drop out for a bar and report how far your taps drifted", asyn
   await frame.locator("lab-tempo input[type=range]").fill("180");
   await frame.locator("lab-play-button button").click();
   const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
-  // The fourth bar is silent; tap its beats (and the band's return) 30 ms late.
+  // The fourth bar is silent; tap its beats (and the band's return) 30 ms late: close, so no figure.
   // As soon as the first silent beat is queued, queue taps for it, the next three and the return.
   await expect
     .poll(() => sandbox.evaluate("silent.length"), {
@@ -69,7 +69,7 @@ test("groove pads drop out for a bar and report how far your taps drifted", asyn
     timeout: 4_000,
   });
   await expect(frame.locator("#drift")).toHaveText(
-    /5 of 5 beats, 30 ms late\. On its return: 30 ms late/,
+    /5 of 5 beats, you got it\. On its return: you got it/,
     { timeout: 6_000 },
   );
   await expect(frame.locator("#state")).toHaveText("Band playing");
@@ -124,7 +124,7 @@ test("rhythm reading renders the bar, plays it, and scores taps", async ({
   await expect(async () => {
     await frame.locator("#pad").dispatchEvent("pointerdown");
     await expect(frame.locator("#last")).toHaveText(
-      /ms|dead on|no note there/,
+      /ms|You got it|no note there/,
       { timeout: 400 },
     );
   }).toPass({ timeout: 8_000 });
@@ -150,13 +150,14 @@ test("rhythm reading marks each note early or late, bar by bar", async ({
     timeout: 8_000,
   });
   const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
-  // Simulated input at known offsets from the first two written notes: 20 ms late, then 45 ms early.
+  // Simulated input at known offsets from the first two written notes: 20 ms late (close: praised, with no
+  // figure), then 45 ms early.
   // The tool's top-level `expected` and `tap` are script globals.
   await expect
     .poll(() => sandbox.evaluate("expected.length"), { timeout: 4_000 })
     .toBeGreaterThan(1);
   await sandbox.evaluate("tap(expected[0].time + 0.02)");
-  await expect(frame.locator("#last")).toHaveText("20 ms late");
+  await expect(frame.locator("#last")).toHaveText("You got it");
   await sandbox.evaluate("tap(expected[1].time - 0.045)");
   await expect(frame.locator("#last")).toHaveText("45 ms early");
   // The rhythm is random, so a bar can hold a single note (a quarter and three rests) and the second
@@ -170,7 +171,19 @@ test("rhythm reading marks each note early or late, bar by bar", async ({
   await expect(
     frame.locator(`.tl-row[data-bar="${secondBar}"] .tl-dot.ok`),
   ).toHaveCount(1);
-  await expect(frame.locator(".tl-ms")).toHaveText(["+20", "−45"]);
+  await expect(frame.locator(".tl-ms")).toHaveText(["−45"]);
+  // The green circle is around the written note's line, not where the tap fell.
+  const middle = (selector: string) =>
+    frame
+      .locator(`.tl-row[data-bar="${firstBar}"] ${selector}`)
+      .first()
+      .evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        return box.left + box.width / 2;
+      });
+  expect(
+    Math.abs((await middle(".tl-dot.good")) - (await middle(".tl-tick"))),
+  ).toBeLessThan(1);
   // Nothing else is played, so the rest turn into misses and the run ends with a summary.
   await expect(frame.locator("#phase")).toHaveText(
     /2 hits, \d+ missed or extra/,
@@ -206,7 +219,7 @@ test("trade fours: the bandmate plays a phrase, you echo it, and the trade is sc
   );
   await expect(frame.locator("#trades li")).toHaveCount(1, { timeout: 6_000 });
   await expect(frame.locator("#trades li").first()).toContainText(
-    /^Trade 1Got it: (\d+) of \1 notes, 20 ms late/,
+    /^Trade 1Got it: (\d+) of \1 notes, on time/,
   );
   await expect(frame.locator("#trades li .bar-score").first()).toHaveText(
     /^(100|9\d)$/,
@@ -965,7 +978,7 @@ test("the wait-mode play-along waits for each note and chord, then scores playin
     "for (const e of expected) press(e.pitch, e.time + 0.02)",
   );
   await expect(frame.locator("#verdict")).toHaveText(
-    /^Score \d+: 15 of 15 notes right, 20 ms off on average/,
+    /^Score \d+: 15 of 15 notes right, on time, evenly placed\./,
     { timeout: 10_000 },
   );
   await expect(frame.locator("#rh .lab-score-good")).not.toHaveCount(0);

@@ -134,6 +134,24 @@
   color: var(--bad);
 }
 
+/* Narrower screens: the tool, then the AI panel under it. With no tool yet the panel comes first, and while the
+   first one is built its place is only as tall as the progress line, so the request and plan are in view. */
+@media (max-width: 1199px) {
+  .empty-shop > :global([data-ai-bar]) {
+    order: -1;
+  }
+  .pg-stage.idle.waiting {
+    height: auto;
+    min-height: 140px;
+  }
+}
+/* Goes to the prompt under the tool; beside the tool it is already in view. */
+@media (min-width: 1200px) {
+  .pg-actions > .to-prompt {
+    display: none;
+  }
+}
+
 /* Wide screens: the tool on the left, the AI panel on the right and in view while you scroll. */
 @media (min-width: 1200px) {
   :global(.page.workshop) {

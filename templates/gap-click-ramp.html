@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "gap-click-ramp",
-    "version": 9,
+    "version": 10,
     "sdkVersion": "0",
     "title": "Timing Trainer",
     "description": "Three timing drills: a click that drops out for a few bars, a click that moves to the offbeats, and one phrase at three shuffled tempos. Tap or play along and see whether you rushed or dragged.",
@@ -106,6 +106,16 @@
     right: 20%;
     background: var(--lab-accent);
     border-radius: var(--lab-space-0);
+  }
+  /* A beat you got: a green circle on the line, no bar. */
+  :root[data-drill="gaps"] .col.good .bar {
+    inset: 50% auto auto 50%;
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    border: 3px solid var(--lab-good);
+    border-radius: 50%;
+    background: none;
   }
   :root[data-drill="gaps"] .col.none .bar {
     display: none;
@@ -656,8 +666,9 @@
     let pending = null;
 
     const ms = (n) => `${Math.abs(n)} ms`;
-    const signed = (n) =>
-      n > 0 ? `${n} ms late` : n < 0 ? `${-n} ms early` : "dead on";
+    // Close enough to say "You got it" rather than a figure: lab.score.match's own good window.
+    const { goodMs } = lab.score.windows;
+    const gotIt = (n) => Math.abs(n) <= goodMs;
 
     /** How the tapped cycles went this session, or null if nothing was measured. */
     function drift() {
@@ -682,7 +693,9 @@
       `${d.count} ${d.count === 1 ? "cycle" : "cycles"}, ${d.steady} steady.` +
       (d.avgReturn === null
         ? ""
-        : ` Average ${d.avgReturn} ms off when the click returns; you lean ${d.lean}.`);
+        : gotIt(d.avgReturn)
+          ? ` You land with the click when it returns${d.lean === "steady" ? "" : `, but lean ${d.lean}`}.`
+          : ` Average ${d.avgReturn} ms off when the click returns; you lean ${d.lean}.`);
 
     // "silent-bar cycle" (0 once playback starts, 1 after a whole gap) is what the public page counts.
     const report = () => {
@@ -924,7 +937,9 @@
       const back =
         result.returnMs === null
           ? "you missed the beat the click came back on"
-          : `and were ${signed(result.returnMs)} when the click came back`;
+          : gotIt(result.returnMs)
+            ? "and you got it when the click came back"
+            : `and were ${lab.score.words(result.returnMs)} when the click came back`;
       verdict.textContent = `${moved}, ${back}.`;
       summary.textContent = driftLine(drift());
       report();
@@ -934,17 +949,20 @@
       chart.replaceChildren(
         ...result.beats.map((beat) => {
           const col = document.createElement("div");
-          col.className = `col${beat.silent ? " silent" : ""}${beat.offsetMs === null ? " none" : ""}`;
+          const good = beat.offsetMs !== null && gotIt(beat.offsetMs);
+          col.className = `col${beat.silent ? " silent" : ""}${beat.offsetMs === null ? " none" : good ? " good" : ""}`;
           const bar = document.createElement("div");
           bar.className = "bar";
-          if (beat.offsetMs !== null) {
+          if (beat.offsetMs !== null && !good) {
             // ±100 ms fills half the height.
             const h = Math.min(50, (Math.abs(beat.offsetMs) / 100) * 50);
             bar.style.height = `${Math.max(2, h)}%`;
             bar.style[beat.offsetMs > 0 ? "bottom" : "top"] = "50%";
           }
           col.title =
-            beat.offsetMs === null ? "not played" : signed(beat.offsetMs);
+            beat.offsetMs === null
+              ? "not played"
+              : lab.score.words(beat.offsetMs);
           col.append(bar);
           return col;
         }),

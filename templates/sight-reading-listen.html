@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "sight-reading-listen",
-    "version": 13,
+    "version": 14,
     "sdkVersion": "0",
     "title": "Play It as Written",
     "description": "Play from the music on your instrument or voice. Tunes: a short tune with a metronome, each note turning green as you play it right. Wait for me: the music waits until you play the right note, one hand or both.",
@@ -2095,8 +2095,8 @@
         $("last").textContent = !note
           ? `${pretty(midi)}: not in the music here`
           : note.pitchOk === false
-            ? `Wrong note (${pretty(midi)}), ${signed(Math.round(note.offsetMs))}`
-            : signed(Math.round(note.offsetMs));
+            ? `Wrong note (${pretty(midi)})${Math.abs(note.offsetMs) <= goodMs ? "" : `, ${lab.score.words(note.offsetMs)}`}`
+            : lab.score.words(note.offsetMs);
       }
     }
 
@@ -2206,8 +2206,8 @@
       const gaps = steps.slice(1).map((s, i) => s.beat - steps[i].beat);
       return Math.min(150, (Math.min(1, ...gaps) * perBeat * 1000) / 2);
     };
-    const signed = (ms) =>
-      ms > 0 ? `${ms} ms late` : ms < 0 ? `${-ms} ms early` : "dead on";
+    // "You got it" within match's good window; "42 ms late" only further off.
+    const { goodMs } = lab.score.windows;
 
     lab.clock.onBeat(
       ({ time, bar, beat, bpm, countingIn, ui }) => {
@@ -2319,7 +2319,7 @@
             ? "wrong note"
             : offsetMs === null
               ? "missed"
-              : signed(Math.round(offsetMs));
+              : lab.score.words(offsetMs);
         scoreFor(ref.hand).highlight(
           ref.index,
           rating === "good" ? "good" : rating === "ok" ? "ok" : "bad",
@@ -2347,8 +2347,14 @@
           : result.tendency === "late"
             ? ", dragging a little"
             : "";
+      // Close on average, or evenly placed: said without a figure.
+      const off = Math.round(result.meanAbsOffsetMs ?? 0);
+      const timing = [
+        off <= goodMs ? "on time" : `${off} ms off on average${tendency}`,
+        evenness <= goodMs ? "evenly placed" : `timing spread ±${evenness} ms`,
+      ].join(", ");
       $("verdict").textContent =
-        `Score ${result.score}: ${result.matched - result.wrongPitch} of ${result.notes} notes right${result.missed ? `, ${result.missed} missed` : ""}${result.wrongPitch ? `, ${result.wrongPitch} wrong` : ""}${result.matched ? `, ${Math.round(result.meanAbsOffsetMs)} ms off on average${tendency}, timing spread ±${evenness} ms` : ""}.${best ? " A new best!" : ""}`;
+        `Score ${result.score}: ${result.matched - result.wrongPitch} of ${result.notes} notes right${result.missed ? `, ${result.missed} missed` : ""}${result.wrongPitch ? `, ${result.wrongPitch} wrong` : ""}${result.matched ? `, ${timing}` : ""}.${best ? " A new best!" : ""}`;
       $("last").textContent = "";
       lab.announce($("verdict").textContent);
       showBest();

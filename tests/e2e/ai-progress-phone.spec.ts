@@ -118,6 +118,10 @@ test("the line keeps changing: thinking, then characters, the time so far, and a
   await expect(detail).toHaveText(/^Thinking before writing · 0:0\d$/);
   // On a phone the same line shows where the tool will appear.
   await expect(page.getByTestId("stage-progress-detail")).toBeVisible();
+  // The request and its plan are open while the tool builds (Bryan, 20 December).
+  const panel = page.getByTestId("build-panel");
+  await expect(panel).toHaveAttribute("open", "");
+  await expect(page.getByTestId("build-request")).toHaveText("a tapping game");
   await page.clock.fastForward(5_000);
   await expect(detail).toHaveText(/Thinking before writing · 0:0[5-9]/);
 
@@ -151,4 +155,22 @@ test("the line keeps changing: thinking, then characters, the time so far, and a
     timeout: 15_000,
   });
   await expect(page.getByTestId("ai-progress")).toHaveCount(0);
+
+  // Ready: the panel folds itself, and a press opens it again.
+  await expect(panel).not.toHaveAttribute("open", "");
+  await expect(page.getByTestId("build-request")).toBeHidden();
+  await panel.locator("summary").click();
+  await expect(page.getByTestId("build-request")).toHaveText("a tapping game");
+
+  // The tool comes first on a phone, the prompt under it; the button at the top goes to the prompt.
+  const top = async (selector: string) =>
+    (await page.locator(selector).first().boundingBox())!.y;
+  expect(await top('iframe[data-testid="tool-iframe"]')).toBeLessThan(
+    await top("[data-ai-bar]"),
+  );
+  await page.getByTestId("to-prompt").click();
+  await expect(page.locator("[data-ai-bar] textarea").first()).toBeFocused();
+  await expect(
+    page.locator("[data-ai-bar] textarea").first(),
+  ).toBeInViewport();
 });

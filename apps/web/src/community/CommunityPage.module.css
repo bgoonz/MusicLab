@@ -357,6 +357,42 @@
   .finder-filters {
     grid-template-columns: 1fr 1fr;
   }
+  /* Two compact cards across, from 360px up. Measured in rem: at a large phone text size they go back to one. */
+  .grid {
+    gap: var(--space-2);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  }
+  .tool:global(.ui-card) {
+    padding: var(--space-3);
+    gap: var(--space-2);
+  }
+  .tool-top {
+    gap: var(--space-1);
+  }
+  .score-value {
+    font-size: var(--text-lg);
+  }
+  .tool-text {
+    gap: var(--space-1);
+  }
+  .tool-text h3 {
+    font-size: var(--text-lg);
+  }
+  .tool-text p {
+    font-size: var(--text-sm);
+    line-height: 1.4;
+  }
+  .byline {
+    font-family: inherit;
+  }
+  .foot {
+    gap: var(--space-1);
+    padding-top: var(--space-2);
+  }
+  /* The name opens the tool: the arrow beside it is a second way there, and there is no room for it. */
+  .foot > :global(.go) {
+    display: none;
+  }
   .published-head h2 {
     font-size: var(--text-2xl);
   }
