@@ -590,6 +590,8 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
         name: uid,
         rating: 8,
         text: "",
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
       });
       const bobsKey = "community:bob-riffs";
       await setDoc(
@@ -909,6 +911,29 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
             padding: "x".repeat(10_000),
           }),
         );
+      });
+
+      it("reviews: the times are about now, and the first one stays", async () => {
+        const now = Date.now();
+        const day = 86_400_000;
+        const at = doc(alice, "reviews", `template:looper__${OWNER}`);
+        const review = {
+          id: `template:looper__${OWNER}`,
+          toolKey: "template:looper",
+          uid: OWNER,
+          name: "Alice",
+          rating: 7,
+          text: "good",
+          createdAt: now,
+          updatedAt: now,
+        };
+        await denied(setDoc(at, { ...review, updatedAt: now + day }));
+        await denied(setDoc(at, { ...review, createdAt: now + day }));
+        await denied(setDoc(at, { ...review, updatedAt: "9999" }));
+        // A device's clock may run a little fast, or any amount slow.
+        await setDoc(at, { ...review, updatedAt: now + 20 * 60_000 });
+        await setDoc(at, { ...review, updatedAt: now - day });
+        await denied(setDoc(at, { ...review, createdAt: now - day }));
       });
 
       it("reports: the app's report works; a report can't start resolved or carry extra fields", async () => {

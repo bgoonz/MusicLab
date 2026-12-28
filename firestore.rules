@@ -789,7 +789,12 @@ service cloud.firestore {
         && request.resource.data.rating is int
         && request.resource.data.rating >= 1 && request.resource.data.rating <= 10
         && request.resource.data.text is string && request.resource.data.text.size() <= 1000
-        && request.resource.data.name is string && request.resource.data.name.size() <= 40;
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        // Sorted by updatedAt. The device's clock: at most an hour ahead, as for community entries.
+        && request.resource.data.updatedAt is int
+        && request.resource.data.updatedAt <= request.time.toMillis() + 3600000
+        && request.resource.data.createdAt is int && createdKept()
+        && (resource != null || request.resource.data.createdAt <= request.time.toMillis() + 3600000);
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
 
