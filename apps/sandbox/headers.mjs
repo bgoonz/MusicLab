@@ -159,6 +159,8 @@ export function cloudflareHeadersFile(origins) {
       ...assets,
       "Cache-Control": "public, max-age=31536000, immutable",
     }),
+    // The runtime's file names, which the app reads to fetch them early: asked for again every time.
+    rule("/runtime.json", assets),
     // The SDK asks for every sound with its folder's version on it (sound-versions.mjs): a changed
     // sound is a new address, so browsers may keep them for a year without asking again.
     rule("/sounds/*", {

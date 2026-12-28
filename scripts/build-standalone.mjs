@@ -41,6 +41,8 @@ if (fresh) {
     {
       cwd: root,
       stdio: "inherit",
+      // pnpm is a .cmd file on Windows, which only a shell runs. The arguments are fixed.
+      shell: process.platform === "win32",
     },
   );
   if (result.status !== 0) process.exit(result.status ?? 1);

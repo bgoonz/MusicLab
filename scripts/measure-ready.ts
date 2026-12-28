@@ -16,15 +16,25 @@
  *
  * --warm first opens the same page in a separate tab in the same context, then measures a
  * repeat visit with the HTTP cache intact. --trace lists local resources by completion time.
+ * --against <folder> also measures an earlier build, turn about with this one, so both meet the same load on
+ * the machine: the folder holds copies of the two built folders, named web and sandbox. Only this build is judged.
+ *
  * --transfer-only checks bytes through readiness independently of the longer-term time goal.
  *
  * The build step makes the two production builds into their own folders (the app into
  * apps/web/dist-e2e-speed, the sandbox into apps/sandbox/dist-e2e-speed), so it never replaces the
  * apps/web/dist that deploys and other checks use. Ports: SPEED_APP_PORT (5455) and SPEED_SANDBOX_PORT (5456).
  */
+import type { Server } from "node:http";
 import { chromium, devices, type Browser } from "@playwright/test";
 import { CHROMIUM_MUTE } from "../tests/mute";
-import { READY_BUDGET_MS, judgeReady, judgeTransfer } from "./speed-budget.mjs";
+import { join, resolve } from "node:path";
+import {
+  READY_BUDGET_MS,
+  judgeReady,
+  judgeTransfer,
+  median,
+} from "./speed-budget.mjs";
 import { DAILY_FIVE, readyAt, type DailyPage } from "./daily-five";
 import {
   APP_ORIGIN,
@@ -39,7 +49,13 @@ import {
 async function oneRun(
   browser: Browser,
   page: DailyPage,
-  { inspect = false, throttle = true, warm = false, trace = false } = {},
+  {
+    inspect = false,
+    throttle = true,
+    warm = false,
+    trace = false,
+    cpuRate = PHONE_PROFILE.cpuRate as number,
+  } = {},
 ): Promise<{
   readyMs: number | null;
   fcpMs: number | null;
@@ -87,7 +103,7 @@ async function oneRun(
         uploadThroughput: PHONE_PROFILE.uploadBytesPerSecond,
       });
       await cdp.send("Emulation.setCPUThrottlingRate", {
-        rate: PHONE_PROFILE.cpuRate,
+        rate: cpuRate,
       });
     }
     await tab.goto(APP_ORIGIN + page.path, { waitUntil: "commit" });
@@ -141,15 +157,36 @@ async function main() {
   const inspect = args.includes("--inspect");
   // For comparison only: the same load with no slowdown (the verdict is then meaningless).
   const throttle = !args.includes("--no-throttle");
+  // A busy or slow computer is already slower than the profile assumes: --cpu 1 slows only the network.
+  const cpuRate = Number(flag("--cpu") ?? PHONE_PROFILE.cpuRate);
+  if (!(cpuRate >= 1)) throw new Error("--cpu needs a number from 1 up");
   if (!args.includes("--no-build")) build();
   await checkBuilt();
-  const servers = await startServers();
+  const against = flag("--against");
+  const earlier = against
+    ? ([
+        resolve(join(against, "web")),
+        resolve(join(against, "sandbox")),
+      ] as const)
+    : null;
+  let servers: Server[] = [];
+  const stop = async () => {
+    for (const server of servers) {
+      server.closeAllConnections();
+      await new Promise((done) => server.close(done));
+    }
+    servers = [];
+  };
+  if (!earlier) servers = await startServers();
   const browser = await chromium.launch({
     args: [
       CHROMIUM_MUTE,
       "--autoplay-policy=no-user-gesture-required",
       "--disable-site-isolation-trials",
       "--disable-features=IsolateOrigins,site-per-process",
+      // As in the Chrome people have (off in Playwright's build): the cache is kept apart per site, and a
+      // frame with an opaque origin, like the tool's, gets none. Without it repeat visits look far too fast.
+      "--enable-features=SplitCacheByNetworkIsolationKey",
       // Nothing outside this machine: Firebase's stand-in config and fonts fail at once.
       "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1",
     ],
@@ -163,9 +200,30 @@ async function main() {
     }[] = [];
     for (const page of pages) {
       const results = [];
-      for (let i = 0; i < runs; i += 1)
+      const before = [];
+      for (let i = 0; i < runs; i += 1) {
+        if (earlier) {
+          await stop();
+          servers = await startServers(...earlier);
+          before.push(
+            await oneRun(browser, page, { throttle, warm, cpuRate }),
+          );
+          await stop();
+          servers = await startServers();
+        }
         results.push(
-          await oneRun(browser, page, { inspect, throttle, warm, trace }),
+          await oneRun(browser, page, {
+            inspect,
+            throttle,
+            warm,
+            trace,
+            cpuRate,
+          }),
+        );
+      }
+      if (earlier)
+        console.log(
+          `${page.name.padEnd(22)} earlier build: median ${Math.round(median(before.map((r) => r.readyMs ?? 30_000)))} ms (${before.map((r) => r.readyMs ?? "never").join(", ")}); ${before.map((r) => Math.round(r.transferBytes / 1024)).join(", ")} KiB`,
         );
       const transfer = judgeTransfer(results, warm);
       if (!transfer.ok) {
@@ -185,7 +243,7 @@ async function main() {
     }
     const verdict = judgeReady(measured, READY_BUDGET_MS);
     console.log(
-      `\nTime to ready on a slowed phone (Pixel 7, ${PHONE_PROFILE.cpuRate}x CPU, Slow 4G, ${warm ? "warm" : "cold"} cache), median of ${runs}:`,
+      `\nTime to ready on a slowed phone (Pixel 7, ${cpuRate}x CPU, Slow 4G, ${warm ? "warm" : "cold"} cache), median of ${runs}:`,
     );
     for (const result of verdict.results)
       console.log(
@@ -206,7 +264,7 @@ async function main() {
       process.exitCode = 1;
   } finally {
     await browser.close();
-    for (const server of servers) server.close();
+    await stop();
   }
 }
 

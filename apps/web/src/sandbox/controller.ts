@@ -84,6 +84,7 @@ import {
 import { InputBroker } from "./input";
 import { cancelSongTranscription } from "./transcribe";
 import { sandboxPage } from "./offline-sandbox";
+import { RUNTIME_FRAME_NAME, runtimeFiles, runtimeSources } from "./runtime";
 import { IS_NATIVE } from "../platform";
 import styles from "./controller.module.css";
 
@@ -363,6 +364,8 @@ export class SandboxController {
   #src = "";
   /** Whether the page was loaded again after it loaded without saying ready. */
   #retried = false;
+  /** The page asked the app for the runtime (runtime.ts): it can't be ready before the answer. */
+  #runtime: "no" | "asked" | "sent" = "no";
   #bootTimer = 0;
   /** When the tool said it had loaded (performance.now()), or null before. */
   #loadedAt: number | null = null;
@@ -448,6 +451,8 @@ export class SandboxController {
     iframe.title = tool.manifest.title;
     iframe.className = styles["tool-iframe"] ?? "tool-iframe";
     iframe.dataset.testid = "tool-iframe";
+    // The website hands the frame its runtime; the phone apps' frames load it themselves.
+    if (!IS_NATIVE) iframe.name = RUNTIME_FRAME_NAME;
     this.#iframe = iframe;
 
     window.addEventListener("message", this.#onMessage);
@@ -483,6 +488,8 @@ export class SandboxController {
     if (this.#ready || this.#status !== "booting" || this.#retried) return;
     this.#retried = true;
     this.#loads = 0;
+    // This time the page gets everything itself, whatever went wrong with the app's copy.
+    this.#iframe.name = "";
     this.#startBootTimer();
     this.#iframe.src = this.#src;
   }
@@ -875,11 +882,31 @@ export class SandboxController {
       );
       return;
     }
+    // Waiting for the app to send the runtime: the time starts then.
+    if (this.#runtime !== "asked") this.#expectReady();
+  };
+
+  /** Everything the page needs has arrived: if it doesn't say ready soon, load it once more. */
+  #expectReady() {
     if (this.#options.retryStart !== false && !this.#retried && !this.#ready)
       this.#timers.push(
         window.setTimeout(() => this.#retryStart(), READY_AFTER_LOAD_MS),
       );
-  };
+  }
+
+  /** The sandbox page asked for the runtime, before any tool code is in it (once per start). */
+  async #sendRuntime(files: string[]) {
+    if (this.#retried || this.#runtime !== "no") return;
+    this.#runtime = "asked";
+    const sources = await runtimeSources(this.#options.sandboxOrigin, files);
+    if (this.#ready || this.#retried || this.#status !== "booting") return;
+    this.#runtime = "sent";
+    // An opaque-origin frame can only be addressed with "*" (#post). These are public files.
+    this.#iframe.contentWindow?.postMessage({ type: "runtime", sources }, "*");
+    // With its scripts in hand nothing can be missing, only slow to start: a second load would double the
+    // wait on the phones that are slow. Without them the page loads its own, which may fail as before.
+    if (!sources) this.#expectReady();
+  }
 
   #startWatchdog() {
     const { intervalMs, timeoutMs } = this.#options.watchdog;
@@ -967,6 +994,12 @@ export class SandboxController {
           ? `The sandbox is not isolated (origin ${event.origin}). Check the iframe sandbox attribute.`
           : "Check your internet connection, then press Restart tool.",
       );
+      return;
+    }
+
+    const wanted = this.#ready ? null : runtimeFiles(event.data);
+    if (wanted) {
+      void this.#sendRuntime(wanted);
       return;
     }
 

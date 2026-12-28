@@ -1,8 +1,10 @@
 import { defineConfig } from "vite";
 import { APP_ORIGINS } from "./config.mjs";
+import { runtimeBoot } from "./runtime-plugin.ts";
 import { soundVersions } from "./sound-versions.mjs";
 
 export default defineConfig({
+  plugins: [runtimeBoot()],
   define: {
     __APP_ORIGINS__: JSON.stringify(APP_ORIGINS),
     // Each sample's address carries its folder's version, so sounds can be cached for a year.

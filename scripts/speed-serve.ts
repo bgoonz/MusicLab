@@ -136,6 +136,8 @@ export function build() {
     execFileSync(command[0]!, command.slice(1), {
       env: { ...process.env, ...env },
       stdio: ["ignore", "ignore", "inherit"],
+      // pnpm is a .cmd file on Windows, which only a shell runs. The arguments are fixed.
+      shell: process.platform === "win32",
     });
   };
   run(
@@ -185,18 +187,21 @@ export async function checkBuilt() {
 }
 
 /** The app and the sandbox, served with the hosts' headers. Close them when done. */
-export async function startServers(): Promise<Server[]> {
+export async function startServers(
+  appDist = APP_DIST,
+  sandboxDist = SANDBOX_DIST,
+): Promise<Server[]> {
   // Mirror Firebase Hosting and the sandbox _headers for repeat visits.
   const immutable = "public, max-age=31536000, immutable";
   const origins = { sandboxOrigin: SANDBOX_ORIGIN, appOrigins: [APP_ORIGIN] };
   return [
-    await serve(APP_DIST, APP_PORT, {
+    await serve(appDist, APP_PORT, {
       fallback: "/index.html",
       headers: (path) => ({
         "Cache-Control": path.startsWith("/assets/") ? immutable : "no-cache",
       }),
     }),
-    await serve(SANDBOX_DIST, SANDBOX_PORT, {
+    await serve(sandboxDist, SANDBOX_PORT, {
       extensionless: true,
       headers: (path) =>
         path === "/run.html" || path === "/run"

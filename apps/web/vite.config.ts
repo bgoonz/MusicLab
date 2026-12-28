@@ -7,6 +7,7 @@ import { templateManifests } from "./template-manifests.ts";
 import { changelog } from "./changelog-plugin.ts";
 import { repoFiles } from "../worker/repo-files-plugin.ts";
 import { templateAdded } from "./template-added-plugin.ts";
+import { runtimePreload } from "./runtime-preload.ts";
 import { armTotals, normalizePromptRun } from "./src/admin/prompt-bench.ts";
 
 const TEMPLATES = fileURLToPath(new URL("../../templates", import.meta.url));
@@ -253,6 +254,12 @@ export default defineConfig({
     templateAdded(),
     watchTemplates(),
     benchFiles(),
+    // The phone apps keep loading the runtime in the frame: they may run their own copy of the sandbox.
+    runtimePreload(
+      process.env.VITE_TARGET === "native"
+        ? undefined
+        : process.env.VITE_SANDBOX_ORIGIN,
+    ),
     // Set by scripts/build-prod.mjs from deploy.json.
     publicPages({
       templatesDir: TEMPLATES,
