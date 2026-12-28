@@ -10,20 +10,21 @@ option 2 from that plan: a copy of the sandbox ships inside the app, on an origi
 
 ## What works offline
 
-| What                             | Offline        | How                                                                                          |
-| -------------------------------- | -------------- | -------------------------------------------------------------------------------------------- |
-| App shell, every page's code     | Yes            | Already bundled (`apps/web/dist-native`)                                                     |
-| Templates                        | Yes            | Template code is in the bundle; the sandbox that runs it is now bundled too                  |
-| Sounds and samples               | Yes            | The whole `ms-basic` sample library ships in the bundled sandbox                             |
-| Your saved tools (guest)         | Yes            | IndexedDB on the phone, as before                                                            |
-| Your saved tools (signed in)     | Yes, once seen | Firestore's persistent cache (`services/firebase.ts`), as before                             |
-| Practice progress (`lab.save`)   | Yes            | Signed in: saved on the phone at once, sent to Firestore when the connection is back (below) |
-| Community, sign-in, Live lessons | No             | The page says "needs a connection" instead of an error                                       |
+| What                             | Offline        | How                                                                                              |
+| -------------------------------- | -------------- | ------------------------------------------------------------------------------------------------ |
+| App shell, every page's code     | Yes            | Already bundled (`apps/web/dist-native`)                                                         |
+| Templates                        | Yes            | Template code is in the bundle; the sandbox that runs it is now bundled too                      |
+| Sounds and samples               | Yes            | The `ms-basic` sample library ships, without `sets/` (sounds to choose in Settings, online only) |
+| Your saved tools (guest)         | Yes            | IndexedDB on the phone, as before                                                                |
+| Your saved tools (signed in)     | Yes, once seen | Firestore's persistent cache (`services/firebase.ts`), as before                                 |
+| Practice progress (`lab.save`)   | Yes            | Signed in: saved on the phone at once, sent to Firestore when the connection is back (below)     |
+| Community, sign-in, Live lessons | No             | The page says "needs a connection" instead of an error                                           |
 
 ## The bundled sandbox
 
 - **What:** `run.html`, `score.html`, the SDK's `assets/` (no source maps, no player pages: YouTube and the
-  other players are online-only) and `sounds/`. Built by `node scripts/build-prod.mjs native` into
+  other players are online-only) and `sounds/` (not `sounds/ms-basic/sets/`, the other sounds a musician can choose: offline an instrument
+  plays its default). Built by `node scripts/build-prod.mjs native` into
   `apps/web/dist-native/offline-sandbox/`, which `npx cap sync` copies into both apps.
 - **How big:** about **21 MB** (3.2 MB of code and fonts, 18.2 MB of samples, 502 files), well under the
   100 MB limit. The build prints the exact size every time.

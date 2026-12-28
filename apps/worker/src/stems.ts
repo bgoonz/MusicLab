@@ -4,14 +4,14 @@
  * the ticket with the same secret (services/stems/app.py), keeps nothing, and reports back to
  * `POST /stems/settle` whether the song was separated.
  *
- * Who pays (Bryan, 17 December 2026): 5 free songs signed out (per browser, and per network over 30
- * days, inside a daily pool shared by every signed-out visitor), 10 more free with an account, then
- * credits at `priceMicro` a song. The Worker decides when it gives the ticket; only the service's
- * report gives a free try or the credit back, never the browser.
+ * No paywall (Bryan, 21 December 2026): free for everyone, counted per UTC day. Signed out, 2 songs a
+ * day per browser and per network (so clearing the browser's id doesn't start the count again); signed
+ * in, 10 a day per account; and 50 a day for everyone together, so a burst of sign-ups can't run up the
+ * GPU bill. Nothing is charged. The Worker decides when it gives the ticket; only the service's report
+ * gives a try back, never the browser.
  */
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-const MONTH_MS = 30 * DAY_MS;
+export const DAY_MS = 24 * 60 * 60 * 1000;
 /** How long a ticket can start an upload. */
 export const TICKET_SECONDS = 120;
 /**
@@ -19,32 +19,22 @@ export const TICKET_SECONDS = 120;
  * take under 3 minutes). After it, a ticket never used, or one whose report was lost, is given back.
  */
 export const PENDING_MS = 10 * 60 * 1000;
-/** The ledger hold for a paid song: `stems:<nonce>`. */
+/** The ledger hold of a song paid for before 21 December 2026: `stems:<nonce>`. */
 export const STEMS_HOLD_PREFIX = "stems:";
 
 export interface StemsLimits {
-  /** Songs one account may start in 24 hours, free or paid, failed ones too: a brake on runaway use. */
-  perDay: number;
-  /** Free songs (signed out and account, failed ones too) for everyone in 30 days. Paid songs pay their way. */
-  monthlyAll: number;
-  /** Free songs for a browser signed out (and per network in 30 days). */
-  visitorFree: number;
-  /** Free songs for all signed-out visitors together in 24 hours, failed ones too: the most they cost a day. */
+  /** Songs a signed-out browser (and its network) may separate a UTC day. */
   visitorDaily: number;
-  /** Free songs for an account, once. */
-  accountFree: number;
-  /** Credit a paid song takes, in millionths of a dollar. */
-  priceMicro: number;
+  /** Songs an account may separate a UTC day. */
+  accountDaily: number;
+  /** Songs everyone together may start a UTC day, failed ones too: the most separating costs a day. */
+  allDaily: number;
 }
 
-/** What separating the next song costs this person, before they send it. */
+/** Whether this person can separate a song now, before they send it. */
 export type StemsQuote =
   | { pay: "free"; left: number; of: number; signedIn: boolean }
-  | { pay: "credits"; priceMicro: number; poolEmpty: boolean }
-  | {
-      pay: "none";
-      code: "stems_sign_in" | "stems_pool" | "stems_monthly" | "stems_daily";
-    };
+  | { pay: "none"; code: "stems_sign_in" | "stems_daily" | "stems_all" };
 
 type D1 = {
   prepare(sql: string): {
@@ -55,22 +45,17 @@ type D1 = {
   };
 };
 
+/** The start of the UTC day `now` is in, in ms. */
+export const dayStart = (now: number) => Math.floor(now / DAY_MS) * DAY_MS;
+
 /**
- * A song that uses up a free try: separated, or not reported yet and young enough to be running. The
- * bind parameter is the cut-off (now - PENDING_MS).
+ * A song that uses up a try: separated, or not reported yet and young enough to be running. The bind
+ * parameter is the cut-off (now - PENDING_MS).
  */
 const used = (cutoff: string) =>
   `(outcome = 'ok' OR (outcome IS NULL AND created_at > ${cutoff}))`;
-/**
- * Every ticket given, whatever came of it: the daily brakes and the free pool count these. A song that
- * fails (or is dropped on purpose) over and over is still limited, and so is everything if the
- * service's reports ever stop arriving (an old service, the Worker's address changed, D1 down): only
- * the person's own free count (`used`) ever gives a try back. The cut-off is unused; it keeps the bind
- * numbers the same in every statement.
- */
-const started = (cutoff: string) => `(${cutoff} IS NOT NULL)`;
 
-/** The stems_uses table (migration 0022): one row per ticket, kind `visitor`, `free` or `paid`. */
+/** The stems_uses table (migration 0022): one row per ticket, kind `visitor` or `free` (`paid` before 21 Dec). */
 export class StemsUses {
   constructor(private readonly db: D1) {}
 
@@ -82,49 +67,12 @@ export class StemsUses {
     return row?.n ?? 0;
   }
 
-  private visitorCounts(device: string, network: string, now: number) {
-    const pending = now - PENDING_MS;
-    return Promise.all([
-      this.count(
-        `kind = 'visitor' AND device = ? AND ${used("?")}`,
-        device,
-        pending,
-      ),
-      this.count(
-        `kind = 'visitor' AND network = ? AND created_at > ? AND ${used("?")}`,
-        network,
-        now - MONTH_MS,
-        pending,
-      ),
-      this.count(
-        `kind = 'visitor' AND created_at > ? AND ${started("?")}`,
-        now - DAY_MS,
-        pending,
-      ),
-      this.freePool(now),
-    ]);
-  }
-
-  private freePool(now: number) {
-    return this.count(
-      `kind IN ('visitor', 'free') AND created_at > ? AND ${started("?")}`,
-      now - MONTH_MS,
-      now - PENDING_MS,
-    );
-  }
-
-  private accountCounts(uid: string, now: number) {
-    const pending = now - PENDING_MS;
-    return Promise.all([
-      this.count(
-        `uid = ? AND created_at > ? AND ${started("?")}`,
-        uid,
-        now - DAY_MS,
-        pending,
-      ),
-      this.count(`uid = ? AND kind = 'free' AND ${used("?")}`, uid, pending),
-      this.freePool(now),
-    ]);
+  /**
+   * Every ticket given today, whatever came of it. A song that fails over and over still counts here,
+   * and so does everything if the service's reports ever stop arriving.
+   */
+  private everyone(now: number) {
+    return this.count("created_at >= ?", dayStart(now));
   }
 
   async visitorQuote(
@@ -133,19 +81,30 @@ export class StemsUses {
     now: number,
     limits: StemsLimits,
   ): Promise<StemsQuote> {
-    const [mine, net, today, pool] = await this.visitorCounts(
-      device,
-      network,
-      now,
-    );
-    const used = Math.max(mine, net);
-    if (used >= limits.visitorFree) return { pay: "none", code: "stems_sign_in" };
-    if (pool >= limits.monthlyAll) return { pay: "none", code: "stems_monthly" };
-    if (today >= limits.visitorDaily) return { pay: "none", code: "stems_pool" };
+    const today = dayStart(now);
+    const pending = now - PENDING_MS;
+    const [mine, net, all] = await Promise.all([
+      this.count(
+        `kind = 'visitor' AND device = ? AND created_at >= ? AND ${used("?")}`,
+        device,
+        today,
+        pending,
+      ),
+      this.count(
+        `kind = 'visitor' AND network = ? AND created_at >= ? AND ${used("?")}`,
+        network,
+        today,
+        pending,
+      ),
+      this.everyone(now),
+    ]);
+    const taken = Math.max(mine, net);
+    if (taken >= limits.visitorDaily) return { pay: "none", code: "stems_sign_in" };
+    if (all >= limits.allDaily) return { pay: "none", code: "stems_all" };
     return {
       pay: "free",
-      left: limits.visitorFree - used,
-      of: limits.visitorFree,
+      left: limits.visitorDaily - taken,
+      of: limits.visitorDaily,
       signedIn: false,
     };
   }
@@ -155,25 +114,28 @@ export class StemsUses {
     now: number,
     limits: StemsLimits,
   ): Promise<StemsQuote> {
-    const [today, free, pool] = await this.accountCounts(uid, now);
-    if (today >= limits.perDay) return { pay: "none", code: "stems_daily" };
-    if (free < limits.accountFree && pool < limits.monthlyAll)
-      return {
-        pay: "free",
-        left: limits.accountFree - free,
-        of: limits.accountFree,
-        signedIn: true,
-      };
+    const [mine, all] = await Promise.all([
+      this.count(
+        `uid = ? AND created_at >= ? AND ${used("?")}`,
+        uid,
+        dayStart(now),
+        now - PENDING_MS,
+      ),
+      this.everyone(now),
+    ]);
+    if (mine >= limits.accountDaily) return { pay: "none", code: "stems_daily" };
+    if (all >= limits.allDaily) return { pay: "none", code: "stems_all" };
     return {
-      pay: "credits",
-      priceMicro: limits.priceMicro,
-      poolEmpty: free < limits.accountFree,
+      pay: "free",
+      left: limits.accountDaily - mine,
+      of: limits.accountDaily,
+      signedIn: true,
     };
   }
 
   /**
-   * One free song for a signed-out browser, if every limit allows it, in one statement so two
-   * requests can't both pass. Else why not.
+   * One song for a signed-out browser, if every limit allows it, in one statement so two requests
+   * can't both pass. Else why not.
    */
   async takeVisitor(
     nonce: string,
@@ -181,28 +143,24 @@ export class StemsUses {
     network: string,
     now: number,
     limits: StemsLimits,
-  ): Promise<"ok" | Exclude<StemsQuote, { pay: "free" | "credits" }>["code"]> {
-    const pending = now - PENDING_MS;
+  ): Promise<"ok" | Extract<StemsQuote, { pay: "none" }>["code"]> {
     const took = await this.db
       .prepare(
         `INSERT INTO stems_uses (id, kind, device, network, created_at)
          SELECT ?1, 'visitor', ?2, ?3, ?4
-         WHERE (SELECT COUNT(*) FROM stems_uses WHERE kind = 'visitor' AND device = ?2 AND ${used("?5")}) < ?6
-           AND (SELECT COUNT(*) FROM stems_uses WHERE kind = 'visitor' AND network = ?3 AND created_at > ?7 AND ${used("?5")}) < ?6
-           AND (SELECT COUNT(*) FROM stems_uses WHERE kind = 'visitor' AND created_at > ?8 AND ${started("?5")}) < ?9
-           AND (SELECT COUNT(*) FROM stems_uses WHERE kind IN ('visitor', 'free') AND created_at > ?7 AND ${started("?5")}) < ?10`,
+         WHERE (SELECT COUNT(*) FROM stems_uses WHERE kind = 'visitor' AND device = ?2 AND created_at >= ?5 AND ${used("?6")}) < ?7
+           AND (SELECT COUNT(*) FROM stems_uses WHERE kind = 'visitor' AND network = ?3 AND created_at >= ?5 AND ${used("?6")}) < ?7
+           AND (SELECT COUNT(*) FROM stems_uses WHERE created_at >= ?5) < ?8`,
       )
       .bind(
         nonce,
         device,
         network,
         now,
-        pending,
-        limits.visitorFree,
-        now - MONTH_MS,
-        now - DAY_MS,
+        dayStart(now),
+        now - PENDING_MS,
         limits.visitorDaily,
-        limits.monthlyAll,
+        limits.allDaily,
       )
       .run();
     if (took.meta.changes === 1) return "ok";
@@ -210,52 +168,33 @@ export class StemsUses {
     return quote.pay === "none" ? quote.code : "stems_sign_in";
   }
 
-  /** One of the account's free songs, if it has one left and the day and the free pool allow it. */
-  async takeFree(
+  /** One of the account's songs for today, if it has one left and everyone's day allows it. Else why not. */
+  async takeAccount(
     nonce: string,
     uid: string,
     now: number,
     limits: StemsLimits,
-  ): Promise<boolean> {
+  ): Promise<"ok" | Extract<StemsQuote, { pay: "none" }>["code"]> {
     const took = await this.db
       .prepare(
         `INSERT INTO stems_uses (id, kind, uid, created_at)
          SELECT ?1, 'free', ?2, ?3
-         WHERE (SELECT COUNT(*) FROM stems_uses WHERE uid = ?2 AND created_at > ?4 AND ${started("?5")}) < ?6
-           AND (SELECT COUNT(*) FROM stems_uses WHERE uid = ?2 AND kind = 'free' AND ${used("?5")}) < ?7
-           AND (SELECT COUNT(*) FROM stems_uses WHERE kind IN ('visitor', 'free') AND created_at > ?8 AND ${started("?5")}) < ?9`,
+         WHERE (SELECT COUNT(*) FROM stems_uses WHERE uid = ?2 AND created_at >= ?4 AND ${used("?5")}) < ?6
+           AND (SELECT COUNT(*) FROM stems_uses WHERE created_at >= ?4) < ?7`,
       )
       .bind(
         nonce,
         uid,
         now,
-        now - DAY_MS,
+        dayStart(now),
         now - PENDING_MS,
-        limits.perDay,
-        limits.accountFree,
-        now - MONTH_MS,
-        limits.monthlyAll,
+        limits.accountDaily,
+        limits.allDaily,
       )
       .run();
-    return took.meta.changes === 1;
-  }
-
-  /** A paid song (its credit is already held), if the account's day allows it. */
-  async takePaid(
-    nonce: string,
-    uid: string,
-    now: number,
-    limits: StemsLimits,
-  ): Promise<boolean> {
-    const took = await this.db
-      .prepare(
-        `INSERT INTO stems_uses (id, kind, uid, created_at)
-         SELECT ?1, 'paid', ?2, ?3
-         WHERE (SELECT COUNT(*) FROM stems_uses WHERE uid = ?2 AND created_at > ?4 AND ${started("?5")}) < ?6`,
-      )
-      .bind(nonce, uid, now, now - DAY_MS, now - PENDING_MS, limits.perDay)
-      .run();
-    return took.meta.changes === 1;
+    if (took.meta.changes === 1) return "ok";
+    const quote = await this.accountQuote(uid, now, limits);
+    return quote.pay === "none" ? quote.code : "stems_daily";
   }
 
   /**

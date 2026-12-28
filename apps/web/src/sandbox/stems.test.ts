@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  formatPrice,
+  fadeVolume,
   hasFineStems,
   mixStems,
   playableStem,
@@ -126,7 +126,7 @@ describe("stems", () => {
     ).toBe("Bearer t");
   });
 
-  it("asks signed out with this browser's id, and signed in with what the musician agreed to pay", async () => {
+  it("asks signed out with this browser's id, and signed in with nothing to agree to", async () => {
     const bodies: unknown[] = [];
     const tokens: (string | null)[] = [];
     const kept = new Map<string, string>();
@@ -154,23 +154,21 @@ describe("stems", () => {
     await separate(file, { idToken: async () => null, ticket, storage }).catch(
       () => {},
     );
-    await separate(
-      file,
-      { idToken: async () => "id", ticket, storage },
-      { priceMicro: 50_000 },
-    ).catch(() => {});
+    await separate(file, { idToken: async () => "id", ticket, storage }).catch(
+      () => {},
+    );
     const device = [...kept.values()][0]!;
     expect(device).toMatch(/^[\w-]{16,64}$/);
     expect(stemsDevice(storage)).toBe(device);
     expect(bodies).toEqual([
-      { expect: "free", device },
-      { expect: "free", device },
-      { expect: "credits", price: 50_000 },
+      { device },
+      { device },
+      {},
     ]);
     expect(tokens).toEqual([null, null, "id"]);
   });
 
-  it("reads what the next song costs, and nothing it doesn't understand", async () => {
+  it("reads how many songs are left today, and nothing it doesn't understand", async () => {
     const quoteOf = (json: unknown, ok = true) =>
       stemsQuote({
         idToken: async () => "id",
@@ -183,27 +181,15 @@ describe("stems", () => {
     expect(
       await quoteOf({ pay: "free", left: 3, of: 10, signedIn: true }),
     ).toEqual({ pay: "free", left: 3, of: 10, signedIn: true });
+    // A price from a Worker before 21 December is not understood: the press is tried, the Worker decides.
     expect(
-      await quoteOf({
-        pay: "credits",
-        priceMicro: 50_000,
-        availableMicro: 7,
-        poolEmpty: true,
-      }),
-    ).toEqual({
-      pay: "credits",
-      priceMicro: 50_000,
-      availableMicro: 7,
-      poolEmpty: true,
-    });
+      await quoteOf({ pay: "credits", priceMicro: 50_000, availableMicro: 7 }),
+    ).toBeNull();
     expect(
       await quoteOf({ pay: "none", code: "stems_daily", error: "Tomorrow." }),
     ).toEqual({ pay: "none", code: "stems_daily", error: "Tomorrow." });
     expect(await quoteOf({ pay: "free" })).toBeNull();
     expect(await quoteOf({}, false)).toBeNull();
-    expect(formatPrice(50_000)).toBe("5 cents");
-    expect(formatPrice(10_000)).toBe("1 cent");
-    expect(formatPrice(1_200_000)).toBe("$1.20");
   });
 
   it("says why it can't: the daily limit, the service down", async () => {
@@ -440,5 +426,24 @@ describe("stems", () => {
     expect((await samples("no-drums"))[0]).toBeCloseTo(0.8);
     await samples("vocals");
     expect(decodes).toBe(3);
+  });
+});
+
+describe("fadeVolume", () => {
+  const element = () => ({ volume: 1 }) as HTMLMediaElement;
+  it("moves the volume to where it was asked, at once when given no time", async () => {
+    const el = element();
+    expect(await fadeVolume(el, 0, 20)).toBe(true);
+    expect(el.volume).toBe(0);
+    expect(await fadeVolume(el, 0.8, 0)).toBe(true);
+    expect(el.volume).toBe(0.8);
+  });
+  it("gives way to a newer fade on the same element", async () => {
+    const el = element();
+    const out = fadeVolume(el, 0, 40);
+    const back = fadeVolume(el, 1, 10);
+    expect(await out).toBe(false);
+    expect(await back).toBe(true);
+    expect(el.volume).toBe(1);
   });
 });

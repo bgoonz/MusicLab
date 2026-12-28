@@ -73,7 +73,7 @@ export interface FreeConfig {
    * Page help (docs/plans/page-help-chat.md): the "?" chat, paid with credits only. One fixed model
    * chosen here, a small hold per question, and a daily limit per account.
    */
-  /** Song Studio stems: free tries, the price after them, and the brakes (stems.ts). */
+  /** Song Studio stems: free songs a day signed out, signed in, and for everyone (stems.ts). */
   stems: StemsLimits;
   /** Song Studio notes: the monthly budget in songs and the brakes (notes.ts). */
   notes: NotesLimits;
@@ -184,15 +184,12 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
       .split(",")
       .map((m) => m.trim())
       .filter(Boolean),
-    // Song Studio stems: each ticket is one song on the GPU service (about 2 cents, 3 at most). Free
-    // tries, then credits (Bryan, 17 December 2026; docs/plans/song-studio.md).
+    // Song Studio stems: each ticket is one song on the GPU service (about 2 cents, 3 at most). Free for
+    // everyone, a day at a time, nothing charged (Bryan, 21 December 2026; stems.ts).
     stems: {
-      perDay: number("STEMS_PER_DAY", 20),
-      monthlyAll: number("STEMS_MONTHLY_MAX", 2000),
-      visitorFree: number("STEMS_VISITOR_FREE", 5),
-      visitorDaily: number("STEMS_VISITOR_DAILY", 30),
-      accountFree: number("STEMS_ACCOUNT_FREE", 10),
-      priceMicro: number("STEMS_PRICE_MICRO", 50_000),
+      visitorDaily: number("STEMS_VISITOR_PER_DAY", 2),
+      accountDaily: number("STEMS_ACCOUNT_PER_DAY", 10),
+      allDaily: number("STEMS_ALL_DAILY", 50),
     },
     // Song Studio notes: MuScriptor on a T4 at Modal, about a cent a song (20 December 2026: a 2-minute song
     // 36 s of GPU work, 50 s from a cold start). Free for everyone up to the month's budget (Bryan, 20 December).

@@ -67,4 +67,22 @@ describe("user settings", () => {
       aboutTheMusician({ instrument: "", generationInstructions: "  " }),
     ).toBeUndefined();
   });
+
+  it("keeps the instrument sounds chosen, dropping only what isn't an id", () => {
+    expect(DEFAULT_USER_SETTINGS.instrumentSounds).toEqual({});
+    expect(
+      parseUserSettings({
+        instrumentSounds: {
+          "electric-guitar": "ms-basic",
+          violin: "ms-basic",
+          "Bad Id": "ms-basic",
+          piano: 3,
+          cello: "<script>",
+        },
+      }).instrumentSounds,
+    ).toEqual({ "electric-guitar": "ms-basic", violin: "ms-basic" });
+    expect(
+      parseUserSettings({ instrumentSounds: "violin" }).instrumentSounds,
+    ).toEqual({});
+  });
 });

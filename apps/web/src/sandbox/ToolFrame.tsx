@@ -1314,15 +1314,8 @@ export function ToolFrame({
             ? { separator: (file: Blob) => localStems(file) }
             : stemsOffered && services
               ? {
-                  separator: (
-                    file: Blob,
-                    pay: "free" | { priceMicro: number },
-                  ) =>
-                    separate(
-                      file,
-                      { idToken: () => services.auth.idToken() },
-                      pay,
-                    ),
+                  separator: (file: Blob) =>
+                    separate(file, { idToken: () => services.auth.idToken() }),
                   stemsQuote: () =>
                     stemsQuote({ idToken: () => services.auth.idToken() }),
                   onSignIn: () => services.auth.signIn().then(() => undefined),

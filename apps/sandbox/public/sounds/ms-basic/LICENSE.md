@@ -518,6 +518,30 @@ onto the click, loudness set per drum, crashes removed, stored as JSON. Takes us
 
 ---
 
+# Electric bass: Growlybass (a choice under Settings)
+
+The electric bass samples in sets/electric-bass/growlybass/ (the band's electric bass from 10 to 12 December
+2026, now a sound a musician can choose) are from **Growlybass** by **Karoryfer Samples** (a Squier Jazz
+Bass, recorded direct; https://github.com/sfzinstruments/karoryfer.growlybass), released under **CC0 1.0**
+(public domain; no credit required, given anyway). Changes: a soft and a loud layer and two takes of every
+minor third, shortened with a fade, levelled, encoded as mono MP3.
+
+---
+
+# Other sounds to choose (sets/)
+
+Everything under sets/ is a sound a musician can pick instead of an instrument's default under Settings ›
+Instrument sounds. Apart from Growlybass (above), every set there is named ms-basic and was rendered from
+MuseScore_General (MS Basic) under the MIT notice at the top of this file, the way the instruments it once
+played were: the grand piano (until 9 December 2026), the upright and electric basses (until 10 December),
+cello, bowed double bass and clarinet (until 11 December), nylon and steel-string guitars and trumpet (until
+12 December), violin, viola, string ensemble, French horn, trombone, tuba, bassoon, flute, oboe and piccolo
+(until 21 December) and the clean electric guitar (its 20 December rendering, with the sustain shaping).
+The MS Basic grand piano, cello and clarinet were retuned and had lower lines taken out on 21 December, as
+described below for the others.
+
+---
+
 # Upright bass: D. Smolken's double bass
 
 The upright bass samples (acoustic-bass/) are pizzicato notes of a 1958 Otto Rubner double bass played
@@ -529,7 +553,7 @@ takes of each sampled note, shortened with a fade, levelled, encoded as mono MP3
 
 # Clean electric guitar: Black And Green Guitars
 
-The clean electric guitar samples (electric-guitar/) are the green Gretsch Anniversary from **Black And
+The clean electric guitar samples (electric-guitar/; by default only the soft takes play) are the green Gretsch Anniversary from **Black And
 Green Guitars** by **Karoryfer Samples**, recorded by Brian Wood
 (https://github.com/sfzinstruments/karoryfer.black-and-green-guitars), released under **CC0 1.0**
 (public domain; no credit required, given anyway). Changes: two layers of every minor third (two takes

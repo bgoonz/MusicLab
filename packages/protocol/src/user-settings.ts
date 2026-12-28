@@ -33,6 +33,30 @@ export const PREFERRED_SOUNDS = [
   "alto-sax",
 ] as const;
 
+/** An instrument's or a sound set's id in the sound library's manifest ("electric-guitar", "ms-basic"). */
+const SOUND_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
+
+/**
+ * Instrument id → the sound set the musician chose for it (Settings › Instrument sounds); an
+ * instrument left out plays its default. Entries that aren't ids are dropped, never the whole choice.
+ */
+export const InstrumentSoundsSchema = z
+  .record(z.string(), z.unknown())
+  .catch({})
+  .transform((raw) =>
+    Object.fromEntries(
+      Object.entries(raw)
+        .filter(
+          (entry): entry is [string, string] =>
+            SOUND_ID.test(entry[0]) &&
+            typeof entry[1] === "string" &&
+            SOUND_ID.test(entry[1]),
+        )
+        .slice(0, 60),
+    ),
+  );
+export type InstrumentSounds = Record<string, string>;
+
 /**
  * Pages that are switched off until the musician turns them on under Settings → Beta features.
  * Off, they're left out of the sidebar (the pages still open from a link).
@@ -58,6 +82,11 @@ export const UserSettingsSchema = z.object({
   sound: z.enum(PREFERRED_SOUNDS).nullable().catch(null),
   /** What the musician plays, e.g. "guitar". Given to the AI. */
   instrument: z.string().trim().max(40).catch(""),
+  /**
+   * The sound set each instrument plays (Settings › Instrument sounds), where the musician chose one
+   * other than the site's default. Instruments left out play the default.
+   */
+  instrumentSounds: InstrumentSoundsSchema,
   /** Routine drill timers count down to zero or up from zero. */
   timerMode: z.enum(["count-down", "count-up"]).catch("count-down"),
 
@@ -108,7 +137,8 @@ export const UserSettingsSchema = z.object({
    * The website's My files folder, as far as an account can keep it. A browser can't carry the folder
    * itself to another browser or past a cleared cache, so this is its name, the folder it is in, the sort
    * order and when it was picked: enough for My files to say "You saved to … before" and pick it again.
-   * This is the 19th field; firestore.rules allows at most 20 in users/{uid}/settings/prefs.
+   * This and instrumentSounds make 20 fields, the most firestore.rules allows in users/{uid}/settings/prefs:
+   * a new setting needs the rule raised first.
    */
   filesFolder: z
     .object({

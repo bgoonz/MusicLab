@@ -5,7 +5,8 @@ One to three agents (Claude, Codex, Cursor) work on this project at a time. This
 
 ## Start
 
-1. Read [HANDOFF.md](HANDOFF.md). Then `git fetch` and `git log --oneline -10`: newer commits are someone
+1. Read [HANDOFF.md](HANDOFF.md). Picking up after an account or provider switch? Start with
+   [docs/agent-handoff.md](docs/agent-handoff.md). Then `git fetch` and `git log --oneline -10`: newer commits are someone
    else's work.
 2. Add one line under **Now › Who is on what** in HANDOFF.md: who you are, the area, the branch. Pick an area
    nobody else is on. That line is the whole coordination: there are no claims or owners.
