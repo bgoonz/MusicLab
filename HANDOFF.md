@@ -125,17 +125,22 @@ item 1 is live.
 
 ## Latest
 
-### 25 December 2026 — "Your audio" retired (Claude Sonnet, side session, Windows)
+### 28 December 2026 — "Your audio" retired (Claude, side sessions; built 25 Dec on Windows, finished on the Mac)
 
-E7: the `/audio` page and the `audio` flag are gone; the code is in `docs/archive/retired-pages/`. `/audio` goes
-to My files (Hosting 301 and an app route). Saved takes stay in the browser and are still in the media player's
-**Your saved recordings** and the **Settings → Your data** download, which now also carries the page's saved
-sections (`Saved sections.json`). Those takes can no longer be deleted one by one in the app.
+E7: the `/audio` page and the `audio` flag are gone; the code is in
+[docs/archive/retired-pages](docs/archive/retired-pages/README.md). `/audio` goes to My files (Hosting 301 and an app
+route). What people saved stays in their browser: takes play from the media player's **Your saved recordings**, and
+**Settings → Your data** downloads them with two lists, `About the takes.json` (song, place, speed, note) and
+`Saved sections.json`.
 
-Branch `claude/retire-your-audio-3fdd2d`, **not landed**. Typecheck, lint and translations pass; the redirect
-browser test passed in installed Chrome. On this Windows PC some unit files fail (line endings, backslash
-paths, `spawn pnpm`, timeouts). **Next:** Bryan OKs landing: parts `app` and `worker` (the page help's site
-guide is in `packages/protocol`).
+**No home now:** recording a take over a song after a count-in and switching between the two at the same spot; and
+deleting an old take (only clearing the site's data does it). Opening, looping and slowing a song is Song Studio.
+
+The unit files that failed on the Windows PC all pass on the Mac, on the page's commit (`e33a7d91`) and the one
+before it (`fd8e2e08`): the failures were the PC's. Branch `claude/retire-audio-mac-f0644d` (replaces
+`claude/retire-your-audio-3fdd2d`), main of 28 Dec merged in, **not landed**. **Next:**
+`npm run land -- sandbox,worker,app "Your audio retired: /audio goes to My files"` (the page help's site guide is in
+`packages/protocol`, so all three).
 
 ### 21 December 2026 — Instrument sounds: every sound each instrument has had, chosen under Settings (Claude Opus, side session)
 
