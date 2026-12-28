@@ -24,6 +24,12 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
   [Pick up here](#pick-up-here-19-december-2026-2220-local).
   - Orchestrator (Claude Opus, main chat, 20 Dec): everything finished is live (`62f462fd`). The Song Studio stems stack was merged by the Song Studio session (`0f163762`) and is live on `7145e705`.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
+  - `claude/security-accounts-mac-419cf4`: the 28 December security and account work, finished; waits for Bryan's OK
+    (migration 0025, a stems redeploy). [His steps](docs/human-tasks.md#e2-live).
+  - `claude/owner-email-419cf4` (on top of it, one commit): **must not land before Bryan's address is in the live
+    `admin/config.adminEmails`** (E18 in [human-tasks](docs/human-tasks.md)).
+  - `claude/csp-enforce-419cf4` (on top of it, one commit): the site's security policy enforced; waits for Bryan's check
+    of the signed-in pages.
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
 - **Waiting on Bryan:** his ranked list, [docs/human-tasks.md](docs/human-tasks.md). E30, E31, A32 and most of section E
@@ -124,6 +130,31 @@ item 1 is live.
   [note-model research](docs/proposals/note-models.md).
 
 ## Latest
+
+### 28 December 2026 — Security and account fixes, task 6 of the pickup note (Claude Opus 5.6, side session)
+
+Branch `claude/security-accounts-mac-419cf4`, **not landed**; nothing in it is live. One commit per item:
+
+- **Credits:** refunds, disputes and abandoned holds are settled exactly ([credits.md](docs/features/credits.md)); a
+  refund that didn't arrive reaches a person once Stripe sends `refund.failed`.
+- **Pictures** finish if the app leaves; **reviews'** times are checked; **recent posts** has its index; the **stems**
+  time limit counts the upload (needs a Modal redeploy).
+- **Names** on posts and comments come from the public profile.
+- **Admin:** refunds, awards, the admin list, warnings, bans and take-downs need a sign-in from the last 10 minutes.
+- **Deleting an account** also removes sent recaps and live lessons, takes the name off comments elsewhere, retries each
+  step and keeps the account if one fails. Terms, privacy policy and Settings say so. The app has no likes, so the
+  rules refuse them.
+- **Publishing:** the app and the rules refuse a tool that isn't a valid file or is too big.
+
+**Two commits wait on their own branches** (Parked branches, above): the owner's email out of the code, and the
+enforced security policy.
+
+**Order to go live:** parts `rules,worker,app` in one landing with Bryan's OK for migration 0025 and `services/`; then
+the stems redeploy; then the policy; the email whenever step 1 of E18 is done. After the landing, rebase the two
+branches on main.
+
+**Next step:** Bryan's yes on [his steps](docs/human-tasks.md#e2-live). Open: the notes service drops its answer when
+the download breaks off, so the app's retry finds nothing (`services/transcription/app.py`).
 
 ### 21 December 2026 — Instrument sounds: every sound each instrument has had, chosen under Settings (Claude Opus, side session)
 
