@@ -44,6 +44,15 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
   `npx wrangler d1 execute practice-lab-free --remote --command "SELECT * FROM refund_requests WHERE status = 'open'"`
   `npx wrangler d1 execute practice-lab-free --remote --command "UPDATE refund_requests SET status = 'done', done_at = unixepoch() * 1000 WHERE id = '…'"`
   Credit from a `grant` isn't money, so it isn't refunded. Used credit isn't refundable.
+- **One refund of an account at a time** (28 December): the request takes the account's lock (`accountLock` in
+  `payments.ts`, a row in `payment_locks`), and gives back the credit of requests that never ended first. A second
+  request meanwhile is answered 409 `busy`.
+- **When Stripe doesn't answer** (28 December), the refund is asked for once more with the same idempotency key. If
+  Stripe still hasn't said, the credit stays off the balance and an open request says which payment to check: refund
+  it in Stripe only if the refund isn't there. The `charge.refunded` webhook closes that request, and the set-aside
+  ones it settles, so **Mark refunded** is only for a refund made some other way.
+- **A refund that couldn't be delivered** (`refund.failed`) opens a request too; the credit stays off. A dispute
+  takes back what the refunds before it left, and a won dispute also clears the shortfall it recorded.
 - **Paid credit is spent first (decided 7 December, bug hunt A).** When an account has both purchased and
   granted credit (staff awards, feedback rewards), spending uses the purchased credit first, and only
   purchased credit is refunded. A refund is capped at what was bought, less what was already refunded, less
@@ -193,7 +202,7 @@ expires 31 May 2027). Like every grant, it isn't refundable.
 **Done 2 December 2026:** all steps below, live keys in, `BILLING_LIVE = "true"`, a real $5 purchase and refund checked.
 
 1. Apply the migrations: `npx wrangler d1 migrations apply practice-lab-free --remote` (0005 to 0009).
-2. Stripe, in test mode first: Developers → API keys, then `npx wrangler secret put STRIPE_SECRET_KEY`. Developers → Webhooks → add an endpoint at `<worker URL>/stripe/webhook` with the events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`, `charge.dispute.created` and `charge.dispute.closed`; put its signing secret in `npx wrangler secret put STRIPE_WEBHOOK_SECRET`.
+2. Stripe, in test mode first: Developers → API keys, then `npx wrangler secret put STRIPE_SECRET_KEY`. Developers → Webhooks → add an endpoint at `<worker URL>/stripe/webhook` with the events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`, `refund.failed` (or `charge.refund.updated`), `charge.dispute.created` and `charge.dispute.closed`; put its signing secret in `npx wrangler secret put STRIPE_WEBHOOK_SECRET`.
 3. Stripe Tax: turn it on and add your registrations, then set `STRIPE_TAX = "true"`.
 4. App Check (above), then `APP_CHECK = "true"`.
 5. OpenRouter: auto top-up on, a spending limit on the API key, and the management key secret.
