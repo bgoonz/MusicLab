@@ -2,7 +2,8 @@ import { test } from "@playwright/test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { LoadError, loadTool, stubMidi } from "./probes";
+import { soundsAhead } from "../../scripts/bench-score";
+import { fitsCheck, LoadError, loadTool, stubMidi } from "./probes";
 
 /**
  * The automatic first-run check for a prompt-comparison run (docs/plans/ai-build-cost-and-speed.md, "How
@@ -16,7 +17,8 @@ import { LoadError, loadTool, stubMidi } from "./probes";
  *
  * Writes bench/results/first-run/<run>.json (not beside the run: the comparison page reads every file in
  * bench/results/prompt/ as a run): per result, whether it loaded, started (the clock ran or a sound
- * played) and how many error lines it logged.
+ * played), how many error lines it logged, how many of its sounds were asked for ahead of time, whether
+ * Stop stopped it and whether it fits a phone (`npm run bench -- --suite score` reads them).
  */
 
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -50,16 +52,34 @@ for (const result of run?.results.filter((r) => r.tool) ?? []) {
       started: boolean | null;
       errors: number;
       firstError?: string;
+      scheduled?: { sounds: number; ahead: number } | null;
+      stopped?: boolean | null;
+      fitsPhone?: boolean | null;
     };
     try {
       const probe = await loadTool(page, toolFile(result.tool!));
       const started = await probe.start();
       await page.waitForTimeout(2_000);
       const errors = await probe.noErrors();
+      const offset = await probe.eval<number>(
+        "lab.clock.now() - performance.now() / 1000",
+      );
+      const scheduled = started
+        ? soundsAhead((await probe.recorded()).sounds, offset)
+        : null;
+      const passOf = (id: string) =>
+        probe.checks.find((c) => c.id === id)?.pass ?? null;
+      if (started) await probe.stop();
+      await page.setViewportSize({ width: 393, height: 852 });
+      await page.waitForTimeout(500);
+      await fitsCheck(probe);
       record = {
         loaded: true,
         started,
         errors: errors.length,
+        scheduled,
+        stopped: passOf("stop"),
+        fitsPhone: passOf("fits"),
         ...(errors[0] ? { firstError: String(errors[0]).slice(0, 300) } : {}),
       };
     } catch (error) {

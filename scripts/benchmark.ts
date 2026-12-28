@@ -29,10 +29,27 @@
 // Model comparison (the older suite, shown at /dev/models):
 //   npm run bench -- --suite models [--only opus-medium,kimi-k3] [--prompts 1,3] [--prompt "…"] [--dry]
 //
+// Savings comparison (docs/proposals/ai-call-savings.md): today's live settings beside cheaper or faster ones.
+//   npm run bench -- --suite savings --plan          the arms, what a build costs in each, the run's price
+//   npm run bench -- --suite savings --dry           the whole run through a fake model
+//   npm run bench -- --suite savings --cap-usd 25    the paid run: only with Bryan's OK for that cap
+//   options: --arms a,b  --fixtures id,id (default: the 13 "novel" requests)
+//   npm run bench -- --suite score --run <id> [--results <dir>]
+//                                             checks, cost and time per arm (free; judge verdicts join in)
+//   npm run bench -- --suite judge --calibrate [--dry | --cap-usd 5]   can the model judge be trusted?
+//   npm run bench -- --suite judge --run <id>  [--dry | --cap-usd 6]   blind pairs, and the close calls
+//   options for score and judge: --baseline live-free (default live-auto); judge also --arms a,b
+//
 // Results go to bench/results/ (models) and bench/results/prompt/ (prompts), written after each
 // generation so a stopped run keeps what it has. Fixtures are synthetic; nothing personal is sent.
 import { execSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import {
   changedLines,
@@ -86,6 +103,41 @@ import {
   type ModelPrice,
   type PilotSettings,
 } from "./bench-plan";
+import {
+  armByLabel,
+  armChat,
+  armSources,
+  GUARD_CHARS_PER_TOKEN,
+  GUARD_MAX_TOKENS,
+  planArms,
+  SAVINGS_ARMS,
+  type CallTiming,
+  type SavingsArm,
+} from "./bench-arms";
+import {
+  armScores,
+  cascade,
+  scoreRun,
+  verdict,
+  type ArmScore,
+  type FirstRun,
+  type SavingsResult,
+  type Scored,
+} from "./bench-score";
+import {
+  calibrate,
+  calibrationPairs,
+  closeCallAnswers,
+  closeCallRun,
+  JUDGE_MAX_TOKENS,
+  judgePair,
+  pairsAgainst,
+  tallies,
+  type Calibration,
+  type CloseCallRun,
+  type Judged,
+  type JudgePair,
+} from "./bench-judge";
 
 function argument(name: string): string | undefined {
   const index = process.argv.indexOf(`--${name}`);
@@ -533,6 +585,400 @@ async function promptSuite(dry: boolean) {
   );
 }
 
+// ---------------------------------------------------------------- savings suite
+
+const BASELINE = "live-auto";
+const JUDGE_MODEL = "openai/gpt-6.2-sol";
+const guardSettings = {
+  maxTokens: GUARD_MAX_TOKENS,
+  worstCharsPerToken: GUARD_CHARS_PER_TOKEN,
+};
+
+/** Live prices for every model named, as a lookup that refuses any other. */
+async function pricesFor(models: readonly string[], dry: boolean) {
+  const prices = new Map<string, ModelPrice>();
+  for (const model of new Set(models))
+    prices.set(model, await modelPrice(model, dry));
+  const rates = (model: string) => {
+    const price = prices.get(model);
+    if (!price) throw new Error(`No price was read for ${model}.`);
+    return price.rates;
+  };
+  return { prices, rates };
+}
+
+/** The capped, paid (or fake) model every savings and judge call goes through. */
+async function paidOrFake(
+  dry: boolean,
+  fake: ChatModel,
+  rates: (model: string) => ReturnType<typeof ratesFor>,
+) {
+  const capArg = argument("cap-usd");
+  const capUsd = capArg === undefined ? null : Number(capArg);
+  if (!dry && (capUsd === null || !(capUsd > 0)))
+    throw new Error(
+      "A paid run needs --cap-usd <dollars> (approved by Bryan). Use --dry to try it free.",
+    );
+  const key = apiKey(dry, true);
+  if (key) {
+    const problem = paidKeyProblem(await keyInfo(key), capUsd!);
+    if (problem) throw new Error(`Not running: ${problem}.`);
+  }
+  const guarded = capChat(
+    key
+      ? createOpenRouterModel({
+          apiKey: key,
+          appTitle: "Practice Lab benchmark",
+        })
+      : fake,
+    {
+      capUsd: capUsd ?? Number.POSITIVE_INFINITY,
+      settings: guardSettings,
+      rates,
+    },
+  );
+  return { ...guarded, capUsd };
+}
+
+async function savingsSuite(dry: boolean) {
+  const planOnly = flag("plan");
+  const labels = argument("arms")?.split(",");
+  const arms: SavingsArm[] = labels
+    ? labels.map((label) => {
+        const arm = armByLabel(label.trim());
+        if (!arm)
+          throw new Error(
+            `Unknown arm ${label}. Arms: ${SAVINGS_ARMS.map((a) => a.label).join(", ")}.`,
+          );
+        return arm;
+      })
+    : [...SAVINGS_ARMS];
+  const ids = argument("fixtures")?.split(",");
+  const fixtures = ids
+    ? BENCH_FIXTURES.filter((f) => ids.includes(f.id))
+    : NOVEL;
+  if (!fixtures.length) throw new Error("No fixtures with those ids.");
+  const { prices, rates } = await pricesFor(
+    arms.flatMap((a) => [a.model, a.briefModel]),
+    dry || planOnly,
+  );
+  const sources = await loadSources();
+  const plan = planArms(fixtures, arms, sources, rates);
+  console.log(
+    `\n${arms.length} arms × ${fixtures.length} requests = ${arms.length * fixtures.length} builds`,
+  );
+  for (const [i, p] of plan.entries())
+    console.log(
+      `  ${p.arm.padEnd(13)} ${usd(p.runUsd).padStart(6)} this run  $${p.coldUsd.toFixed(3)} a build with nothing cached  prompt ~${k(p.coreTokens + p.blockTokens)} tokens  ${arms[i]!.what}`,
+    );
+  const sum = (pick: (p: (typeof plan)[number]) => number) =>
+    plan.reduce((n, p) => n + pick(p), 0);
+  console.log(
+    `  estimate ${usd(sum((p) => p.runUsd))}; the most it could cost without a cap ${usd(sum((p) => p.worstUsd))}`,
+  );
+  if (planOnly) return;
+
+  const { model, state, capUsd } = await paidOrFake(dry, fakeChat(0), rates);
+  const startedAt = new Date();
+  const id = runId(startedAt, `-savings${dry ? "-dry" : ""}`);
+  const dir = join(RESULTS, "prompt");
+  mkdirSync(dir, { recursive: true });
+  const run: SharedPromptRun & {
+    results: SavingsResult[];
+    savingsArms: SavingsArm[];
+    prices: ModelPrice[];
+  } = {
+    id,
+    suite: "prompt",
+    commit: commit(),
+    startedAt: startedAt.toISOString(),
+    dry,
+    capUsd,
+    settings: { model: "several models", effort: "medium", maxAttempts: 2 },
+    arms: arms.map((a) => ({
+      variant: a.label,
+      sha256: "",
+      chars: 0,
+      examples: [],
+    })),
+    savingsArms: arms,
+    prices: [...prices.values()],
+    fixtures: fixtures.map((f) => f.id),
+    fixtureInfo: fixtures.map(fixtureInfo),
+    results: [],
+  };
+  const save = () =>
+    writeFileSync(join(dir, `${id}.json`), JSON.stringify(run, null, 2));
+  let stop = "";
+  // The starting arm rotates per request, so a slow hour or a cap never falls on one arm alone.
+  for (const [i, fixture] of fixtures.entries()) {
+    for (let n = 0; n < arms.length && !stop; n++) {
+      const arm = arms[(i + n) % arms.length]!;
+      const attempts: AttemptRecord[] = [];
+      const timings: CallTiming[] = [];
+      const started = performance.now();
+      const common = { fixtureId: fixture.id, arm: arm.label, rep: 1 };
+      const request = fixtureRequest(fixture, fixtureBases(sources), arm);
+      try {
+        const result = await generateTool(request, {
+          chat: armChat(model, arm, timings),
+          sources: armSources(sources, arm),
+          promptVariant: "lean-v1",
+          brief: true,
+          edits: true,
+          maxAttempts: 2,
+          transientRetries: 1,
+          auto: false,
+          onAttempt: (a) => attempts.push(a),
+        });
+        run.results.push({
+          ...common,
+          ok: true,
+          seconds: (performance.now() - started) / 1000,
+          attempts,
+          timings,
+          ...(result.usage ? { usage: result.usage } : {}),
+          summary: result.summary,
+          tool: result.tool,
+        });
+        console.log(
+          `✓ ${arm.label.padEnd(13)} ${fixture.id.padEnd(22)} ${usd(state.spentUsd)} so far`,
+        );
+      } catch (error) {
+        if (error instanceof CapReached) stop = error.message;
+        // A build the cap cut short says nothing about the arm.
+        else
+          run.results.push({
+            ...common,
+            ok: false,
+            error: (error as Error).message,
+            seconds: (performance.now() - started) / 1000,
+            attempts,
+            timings,
+          });
+        console.log(
+          `✗ ${arm.label.padEnd(13)} ${fixture.id.padEnd(22)} ${(error as Error).message.slice(0, 120)}`,
+        );
+      }
+      save();
+    }
+  }
+  if (stop) run.stoppedBecause = stop;
+  save();
+  console.log(
+    `\n${stop ? `${stop}\n` : ""}Counted spend ${usd(state.spentUsd)} over ${state.calls} calls. Next: the browser check, then npm run bench -- --suite score --run ${id}`,
+  );
+}
+
+const resultsDir = () => argument("results") ?? RESULTS;
+const readJson = (path: string) =>
+  JSON.parse(readFileSync(path, "utf8")) as unknown;
+
+function readRun() {
+  const id = argument("run");
+  if (!id) throw new Error("Name the run: --run <id>.");
+  const run = readJson(
+    join(resultsDir(), "prompt", `${id}.json`),
+  ) as SharedPromptRun & { results: SavingsResult[]; prices?: ModelPrice[] };
+  const firstPath = join(resultsDir(), "first-run", `${id}.json`);
+  const first = existsSync(firstPath)
+    ? (readJson(firstPath) as { results: FirstRun[] }).results
+    : [];
+  const table = new Map(run.prices?.map((p) => [p.model, p.rates]));
+  const rates = (model: string) => {
+    const found = table.get(model) ?? knownPrice(model)?.rates;
+    if (!found) throw new Error(`No price for ${model}.`);
+    return found;
+  };
+  const scored = scoreRun(run.results, first, BENCH_FIXTURES, rates);
+  const baseline =
+    argument("baseline") ??
+    (run.arms.some((a) => a.variant === BASELINE)
+      ? BASELINE
+      : run.arms[0]!.variant);
+  // One file of verdicts per baseline: the same run can be judged against either of today's settings.
+  const judgePath = join(
+    resultsDir(),
+    "judge",
+    `${run.id}--${baseline.replace(/[^a-z0-9.+-]+/gi, "-")}.json`,
+  );
+  const closeId = `${run.id}-vs-${baseline.replace(/[^a-z0-9]+/gi, "-")}-close-calls`;
+  return { run, scored, baseline, judgePath, closeId };
+}
+
+const scoreLine = (a: ArmScore) =>
+  `  ${a.arm.padEnd(26)} pass ${`${a.passed}/${a.tools}`.padEnd(6)} corrected ${a.corrected}  $${a.costPerTool.toFixed(3)} a tool, $${a.coldPerTool.toFixed(3)} nothing cached${a.coldPerPass === null ? "" : `, $${a.coldPerPass.toFixed(3)} a passing tool`}  ${Math.round(a.medianSeconds)} s${a.medianFirstSeconds === null ? "" : ` (${a.medianFirstSeconds.toFixed(1)} s to first text)`}`;
+
+interface JudgeFile {
+  judged: Judged[];
+  calibration: Calibration | null;
+}
+
+function scoreSuite() {
+  const { run, scored, baseline, judgePath, closeId } = readRun();
+  const judge = existsSync(judgePath)
+    ? (readJson(judgePath) as JudgeFile)
+    : null;
+  const closePath = join(resultsDir(), "prompt", `${closeId}.json`);
+  const bryan = existsSync(closePath)
+    ? closeCallAnswers(readJson(closePath) as CloseCallRun)
+    : {};
+  // An untrusted judge's word is left out; Bryan's answers and the checks still count.
+  const judged = judge?.calibration?.trusted ? judge.judged : [];
+  const compared = judged.length || Object.keys(bryan).length;
+  const tally = tallies(scored, baseline, judged, bryan);
+  const arms = armScores(scored);
+  const base = arms.find((a) => a.arm === baseline)!;
+  const noBrowser = scored.filter((s) => !s.browser && s.pass).length;
+  console.log(`\n${run.id} (today's: ${baseline})`);
+  if (noBrowser)
+    console.log(
+      `  ${noBrowser} passing tools have no browser check, so only their code was read.`,
+    );
+  for (const a of arms) {
+    console.log(scoreLine(a));
+    if (a.arm === baseline) continue;
+    const v = verdict(
+      a,
+      base,
+      compared ? tally.find((t) => t.arm === a.arm) : undefined,
+    );
+    console.log(`    ${v.verdict}: ${v.why}`);
+  }
+  console.log("\nCheaper one first, today's when the checks fail:");
+  for (const a of arms.filter(
+    (x) => x.arm !== baseline && x.coldPerTool < base.coldPerTool,
+  )) {
+    const both = cascade(scored, a.arm, baseline);
+    if (both) console.log(scoreLine(both));
+  }
+  console.log("\nFailed checks:");
+  for (const s of scored.filter((x: Scored) => x.fails.length))
+    console.log(`  ${s.arm} ${s.fixtureId}: ${s.fails.join(", ")}`);
+}
+
+/** For a dry judge: reads both tools' length and prefers the longer, whatever the order. */
+const fakeJudge: ChatModel = {
+  complete(request) {
+    const text = String(request.messages[0]!.content);
+    const part = (name: string) =>
+      text.split(`<${name}>`)[1]!.split(`</${name}>`)[0]!.length;
+    const [x, y] = [part("first_tool"), part("second_tool")];
+    return Promise.resolve({
+      text: JSON.stringify({
+        better: x === y ? "same" : x > y ? "first" : "second",
+        why: "Dry run.",
+      }),
+      finishReason: "stop",
+      usage: {
+        model: request.model,
+        promptTokens: 0,
+        completionTokens: 0,
+        cachedTokens: 0,
+        cost: 0,
+      },
+    });
+  },
+};
+
+async function judgeSuite(dry: boolean) {
+  const judgeModel = argument("model") ?? JUDGE_MODEL;
+  const dir = join(resultsDir(), "judge");
+  const calibrationPath = join(
+    dir,
+    `calibration-${judgeModel.replace(/[^a-z0-9.]+/gi, "-")}${dry ? "-dry" : ""}.json`,
+  );
+  const { rates } = await pricesFor([judgeModel], dry);
+  const { model, state } = await paidOrFake(dry, fakeJudge, rates);
+  const judgeAll = async (pairs: readonly JudgePair[], saveTo: string) => {
+    const judged: Judged[] = [];
+    mkdirSync(dir, { recursive: true });
+    for (const pair of pairs) {
+      try {
+        judged.push(await judgePair(pair, model, judgeModel));
+      } catch (error) {
+        console.log(`Stopped: ${(error as Error).message}`);
+        break;
+      }
+      writeFileSync(saveTo, JSON.stringify({ judged }, null, 2));
+    }
+    return judged;
+  };
+  const chars = (pairs: readonly JudgePair[]) =>
+    pairs.reduce(
+      (n, p) => n + 2 * (p.a.html.length + p.b.html.length + 2500),
+      0,
+    );
+  const price = (pairs: readonly JudgePair[]) => {
+    const r = rates(judgeModel);
+    return (
+      ((chars(pairs) / 2.3) * r.input + pairs.length * 2 * 2_500 * r.output) /
+      1e6
+    );
+  };
+  if (flag("calibrate")) {
+    const files = join(resultsDir(), "prompt");
+    // The rated copies end in "-local"; a run without ratings adds nothing.
+    const rated = readdirSync(files)
+      .filter((f) => f.endsWith(".json") && !f.includes("close-calls"))
+      .map((f) => readJson(join(files, f)) as SharedPromptRun)
+      .filter((r) => Object.keys(r.ratings ?? {}).length);
+    const pairs = calibrationPairs(rated);
+    console.log(
+      `${pairs.length} pairs with a known answer, two calls each, about ${usd(price(pairs))} (at most ${JUDGE_MAX_TOKENS} output tokens a call).`,
+    );
+    const judged = await judgeAll(pairs, calibrationPath);
+    const calibration = calibrate(pairs, judged);
+    writeFileSync(
+      calibrationPath,
+      JSON.stringify({ judged, calibration }, null, 2),
+    );
+    console.log(calibration);
+  } else {
+    const { run, scored, baseline, judgePath: path, closeId } = readRun();
+    const only = argument("arms")?.split(",");
+    const pairs = pairsAgainst(run, baseline, scored).filter(
+      (p) => !only || only.includes(p.arm),
+    );
+    console.log(`${pairs.length} pairs, about ${usd(price(pairs))}.`);
+    const judged = await judgeAll(pairs, path);
+    const calibration = existsSync(calibrationPath)
+      ? ((readJson(calibrationPath) as JudgeFile).calibration ?? null)
+      : null;
+    if (!calibration?.trusted)
+      console.log(
+        `The judge hasn't earned trust (${calibration?.why ?? "not calibrated yet"}): its verdicts won't count.`,
+      );
+    writeFileSync(path, JSON.stringify({ judged, calibration }, null, 2));
+    const arms = armScores(scored);
+    const base = arms.find((a) => a.arm === baseline)!;
+    const tally = tallies(scored, baseline, judged);
+    const undecided = arms
+      .filter(
+        (a) =>
+          a.arm !== baseline &&
+          (!only || only.includes(a.arm)) &&
+          verdict(
+            a,
+            base,
+            tally.find((t) => t.arm === a.arm),
+          ).verdict === "undecided",
+      )
+      .map((a) => a.arm);
+    const close = closeCallRun(run, pairs, judged, undecided, closeId);
+    if (close) {
+      writeFileSync(
+        join(resultsDir(), "prompt", `${close.id}.json`),
+        JSON.stringify(close, null, 2),
+      );
+      console.log(
+        `${close.fixtures.length} close calls for Bryan: npm run dev, then Admin → System → Prompt comparison.`,
+      );
+    } else console.log("No close calls: nothing for Bryan to compare.");
+  }
+  console.log(`Counted spend ${usd(state.spentUsd)}.`);
+}
+
 // ---------------------------------------------------------------- model suite (unchanged)
 
 async function modelSuite(dry: boolean) {
@@ -690,7 +1136,12 @@ async function main() {
   const suite = argument("suite") ?? (legacy ? "models" : "prompt");
   if (suite === "models") return modelSuite(dry);
   if (suite === "prompt") return promptSuite(dry);
-  throw new Error(`Unknown suite ${suite}: prompt or models.`);
+  if (suite === "savings") return savingsSuite(dry);
+  if (suite === "score") return scoreSuite();
+  if (suite === "judge") return judgeSuite(dry);
+  throw new Error(
+    `Unknown suite ${suite}: prompt, savings, score, judge or models.`,
+  );
 }
 
 main().catch((error: unknown) => {
