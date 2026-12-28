@@ -59,7 +59,7 @@ item 1 is live.
 
 ## Recent
 
-- 28 Dec — Image style test prepared ([plan](docs/plans/image-style-test.md)), nothing generated or bought. Bryan OKd $12 on 28 Dec. Next: he sends reference images and connects Recraft (E34).
+- 28 Dec — Image style test prepared ([plan](docs/plans/image-style-test.md)), nothing generated. Recraft is connected and paid (1,030 credits). Next: Bryan sends reference images (E34).
 - 21 Dec — Chord Play-Along: Next chord, extension buttons, Ready-made shows its pick, Random progressions (template 13, app). Next: Bryan on his phone; the AI builder's copy is still the old picker.
 - 20 Dec — My files: the account remembers the website's folder (`UserSettings.filesFolder`, `files/remembered.ts`). Next: Bryan's report after a cache clear.
 - 21 Dec — Song Studio separation is BS-RoFormer only, Demucs gone (Modal `practice-lab-stems` v8). Next: Bryan separates a real song signed in.

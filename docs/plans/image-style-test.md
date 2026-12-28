@@ -1,8 +1,8 @@
 # Image style test: replacing the AI-looking artwork
 
-**Status:** cost approved, waiting on Bryan's reference images and the Recraft connection. On 28 December 2026 he said
-yes to $12, plus any tax, for one month of Recraft Basic. Nothing has been generated, bought or connected. The next step
-is items 1 and 2 under [What Bryan needs to do](#what-bryan-needs-to-do).
+**Status:** waiting on Bryan's reference images. On 28 December 2026 he said yes to $12, plus any tax, and connected
+Recraft: Basic plan, 1,030 credits. Nothing has been generated. The next step is item 1 under
+[What Bryan needs to do](#what-bryan-needs-to-do).
 
 This is a test only. It ends in a page comparing new pictures with today's, and the live art stays as it is.
 
@@ -126,9 +126,8 @@ From Recraft's own documentation, read on 28 December 2026:
   ([sizes](https://www.recraft.ai/docs/api-reference/appendix)).
 - **Reference images:** 1 to 10 PNG, JPG or WebP images make a custom style, with no training. "Precise" follows it
   closely and "flexible" loosely ([styles](https://www.recraft.ai/docs/api-reference/styles)).
-- **Through the connector:** `create_style` makes the style, and `generate_image` accepts it with V4.1. A style works
-  only with the model it was made for, so each is made for V4.1 Vector
-  ([tools](https://www.recraft.ai/docs/mcp-reference/tools)).
+- **Through the connector:** `create_style` takes 1 to 5 images and is free. A style made for `recraftv4_vector` also
+  works with V4.1 Vector, `recraftv4_1_vector`, in `generate_image` (the connector's own tool descriptions, 28 December).
 - **Newer option:** V4 Styles, from August 2026, is built for matching references
   ([V4 Styles](https://www.recraft.ai/docs/api-reference/models/recraft-v4-styles)). The connector page doesn't list
   it, so the plan stays on V4.1. Check once connected.
@@ -137,17 +136,17 @@ From Recraft's own documentation, read on 28 December 2026:
 
 **$12, once: one month of Recraft Basic, plus any sales tax.** It includes 1,000 credits; no top-up is needed.
 
-| Item                                                       | Credits                         |
-| ---------------------------------------------------------- | ------------------------------- |
-| 6 pictures × 3 directions × 2 tries = 36 SVGs at 4 credits | 144                             |
-| One round of fixes: 12 more SVGs                           | 48                              |
-| **Expected**                                               | **192**, plus making the styles |
-| **Claude stops and asks at**                               | **300**                         |
+| Item                                                       | Credits |
+| ---------------------------------------------------------- | ------- |
+| 6 pictures × 3 directions × 2 tries = 36 SVGs at 4 credits | 144     |
+| One round of fixes: 12 more SVGs                           | 48      |
+| **Expected**                                               | **192** |
+| **Claude stops and asks at**                               | **300** |
 
 - Sources: [4 credits per V4.1 Vector picture](https://www.recraft.ai/docs/plans-and-billing/credits),
   [Basic at $12 a month](https://www.recraft.ai/docs/plans-and-billing/paid-plans), and
-  [the connector uses plan credits](https://www.recraft.ai/docs/mcp-reference/remote-server). The credit price of making
-  a style isn't listed; Claude checks the balance after the first one.
+  [the connector uses plan credits](https://www.recraft.ai/docs/mcp-reference/remote-server). Making a style is free, by the connector's own
+  description.
 - **Choose monthly, not annual** ($120 at once), and cancel after the test. The plan runs to the end of the month, and
   the pictures stay ours.
 - **Not the free plan.** Its 100 credits a month would cover 25 pictures, but they are public, belong to Recraft and
@@ -162,15 +161,14 @@ From Recraft's own documentation, read on 28 December 2026:
 
 1. **Send 3 to 10 images whose style you like** (PNG, JPG or WebP), with a few words on what you like in each. They go to
    Recraft, so choose ones you're happy to upload. A mix of artists is better than several by one living artist.
-2. **Connect Recraft yourself:** in Claude, open Customize › Connectors, add a custom connector named Recraft with
-   `https://mcp.recraft.ai/mcp`, and sign in. Subscribe to Basic, monthly, only if you agree to the cost.
+2. ~~**Connect Recraft yourself.**~~ **Done, 28 December:** Basic plan.
 3. ~~**Say yes to the cost.**~~ **Yes, 28 December:** $12 for one month, plus any tax, with a stop at 300 credits.
 
 ## After his yes
 
 1. Check the balance and the model list. Make one private style per direction from his references.
 2. Generate picture 3 in all three directions first. If the SVGs are unusable, stop and tell Bryan, having spent
-   about 12 credits plus the styles.
+   about 12 credits.
 3. Generate the rest, download at once (links last about 24 hours), and clean them up on this branch.
 4. Build the comparison page: today's picture beside A, B and C at real size, light and dark, with file sizes and the
    credits used. The share picture is also shown at link-preview size.
