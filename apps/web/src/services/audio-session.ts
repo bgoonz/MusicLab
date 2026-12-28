@@ -8,7 +8,7 @@
  * Click Ramp went silent. So:
  *
  * - every getUserMedia with audio on this page is counted (installCaptureTracking wraps it once, so
- *   the tools' broker, calibration, the looper, takes, /audio and live lessons are all covered);
+ *   the tools' broker, calibration, the looper, takes and live lessons are all covered);
  * - while any is open, this page asks for play-and-record, the native app sets its AVAudioSession
  *   to match (native/audio-session.ts), and listeners hear about it, so the sandbox controller can
  *   tell the tool's SDK (the "capture" input event);

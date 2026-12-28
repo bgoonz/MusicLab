@@ -1,14 +1,14 @@
 import type { ZipBlobEntry } from "../library/zip";
 import type { MemoryFileStore, MemoryRepository } from "./memory";
 import { extensionFor, finishedRecordings, recordingBlob } from "./recordings";
-import { allLoops, allTakes, type SavedLoop } from "./takes";
+import { allLoops, allTakes, type SavedLoop, type Take } from "./takes";
 import { deviceTakeStore, type TakeStore } from "./tool-takes";
 import type { ToolRepository } from "./tools";
 
 /**
  * The files Practice Lab keeps on this device, which the JSON export can't carry: files tools kept
- * with lab.memory (this person's), takes recorded in tools, the retired Audio page's takes and saved sections, and finished
- * lesson recordings. Settings → Your data downloads them as one zip; import doesn't read it back.
+ * with lab.memory (this person's), takes recorded in tools, the retired Audio page's takes and saved
+ * sections, and finished lesson recordings. Settings → Your data downloads them as one zip; import doesn't read it back.
  */
 export interface DeviceFile extends ZipBlobEntry {
   size: number;
@@ -19,7 +19,9 @@ export interface DeviceFileSources {
   memoryFiles?: MemoryFileStore;
   tools: Pick<ToolRepository, "get">;
   toolTakes?: TakeStore;
-  audioTakes?: () => Promise<{ id: string; createdAt: number; blob: Blob }[]>;
+  audioTakes?: () => Promise<
+    (Pick<Take, "id" | "createdAt" | "blob"> & Partial<Take>)[]
+  >;
   audioLoops?: () => Promise<SavedLoop[]>;
   recordings?: () => Promise<
     { id: string; title: string; mimeType: string; bytes: number }[]
@@ -64,6 +66,14 @@ export function audioExtension(type: string) {
 }
 
 const day = (time: number) => new Date(time).toISOString().slice(0, 10);
+
+/** A list that goes with the retired Audio page's takes. */
+function jsonFile(name: string, list: object[]): DeviceFile {
+  const blob = new Blob([JSON.stringify(list, null, 2)], {
+    type: "application/json",
+  });
+  return { path: `Audio page takes/${name}.json`, size: blob.size, blob };
+}
 
 /** Every file to download, with its place in the zip; nothing is read until the zip asks for it. */
 export async function deviceFiles(
@@ -129,20 +139,28 @@ export async function deviceFiles(
     });
   }
 
+  // The Audio page is gone, so what it showed beside each take (its song, place, speed and note) and the
+  // saved sections go in two lists next to the takes.
+  const about: object[] = [];
   for (const take of await audioTakes()) {
-    files.push({
-      path: unique(
-        used,
-        "Audio page takes",
-        `Take ${day(take.createdAt)}`,
-        audioExtension(take.blob.type),
-      ),
-      size: take.blob.size,
-      blob: take.blob,
-    });
+    const path = unique(
+      used,
+      "Audio page takes",
+      `Take ${day(take.createdAt)}`,
+      audioExtension(take.blob.type),
+    );
+    files.push({ path, size: take.blob.size, blob: take.blob });
+    if (take.fileKey)
+      about.push({
+        take: path.split("/")[1],
+        file: take.fileKey.split("::")[0],
+        startSeconds: take.refStart,
+        speed: take.rate,
+        note: take.note,
+      });
   }
+  if (about.length) files.push(jsonFile("About the takes", about));
 
-  // Saved sections have no screen of their own any more: this file is how they're got back.
   const loops = await audioLoops();
   if (loops.length) {
     const sections = loops.map((loop) => ({
@@ -153,14 +171,7 @@ export async function deviceFiles(
       speed: loop.rate,
       note: loop.note,
     }));
-    const json = new Blob([JSON.stringify(sections, null, 2)], {
-      type: "application/json",
-    });
-    files.push({
-      path: "Audio page takes/Saved sections.json",
-      size: json.size,
-      blob: json,
-    });
+    files.push(jsonFile("Saved sections", sections));
   }
 
   for (const info of await recordings()) {

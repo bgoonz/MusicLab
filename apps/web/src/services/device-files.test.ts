@@ -124,6 +124,31 @@ describe("the files download (bug hunt B)", () => {
     });
   });
 
+  it("keeps the song, place, speed and note of each Audio page take", async () => {
+    const files = await deviceFiles({
+      tools: { get: async () => null },
+      toolTakes: memoryTakeStore(),
+      audioTakes: async () =>
+        ["a1", "a2"].map((id) => ({
+          id,
+          createdAt: Date.UTC(1970, 0, 1, 12),
+          blob: new Blob([id], { type: "audio/webm" }),
+          fileKey: "song.mp3::10::5",
+          refStart: 12.5,
+          rate: 0.75,
+          note: `Note of ${id}`,
+        })),
+      audioLoops: async () => [],
+      recordings: async () => [],
+    });
+    const about = files.find((f) => f.path.endsWith("About the takes.json"));
+    const place = { file: "song.mp3", startSeconds: 12.5, speed: 0.75 };
+    expect(JSON.parse(await (about!.blob as Blob).text())).toEqual([
+      { take: "Take 1970-01-01.webm", ...place, note: "Note of a1" },
+      { take: "Take 1970-01-01 (2).webm", ...place, note: "Note of a2" },
+    ]);
+  });
+
   it("has nothing to offer on a device without files", async () => {
     const files = await deviceFiles({
       tools: { get: async () => null },

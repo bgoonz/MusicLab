@@ -12,7 +12,8 @@ saved named sections and recorded takes over it. It was public for part of 1 Dec
   inside the site).
 - **What people saved** stays in their browser's IndexedDB (`practice-lab-takes`), untouched:
   - takes are listed in the media player's **Your saved recordings**;
-  - **Settings → Your data** downloads the takes and the saved sections (`Saved sections.json`).
+  - **Settings → Your data** downloads the takes, what the page showed beside each (`About the takes.json`:
+    song, place, speed, note) and the saved sections (`Saved sections.json`).
 - The files opened on the page were never stored or uploaded.
 
 The code is in [your-audio/](your-audio/): the page, its recorder and tests, the header picture
