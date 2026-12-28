@@ -448,11 +448,13 @@ export function sheet({
     /** What each part plays on while playing: an instrument, or the drum kit. */
     #sounds: (Instrument | "drums")[] = [];
 
+    #loads = 0;
     /** Show a score: MusicXML text, or an .musicxml/.mxl file's bytes or Blob. Resolves with its title, bars, parts and tempo. */
     async load(
       input: string | Blob | ArrayBuffer | Uint8Array,
       name = input instanceof File ? input.name : "",
     ) {
+      const mine = ++this.#loads;
       // The website's spinner beside the words, while the score is drawn (the first time, its drawing code loads).
       const spinner = document.createElement("span");
       spinner.className = "lab-spinner";
@@ -473,6 +475,7 @@ export function sheet({
         this.dispatchEvent(new CustomEvent("load", { detail: info }));
         return info;
       } catch (error) {
+        if (mine !== this.#loads) throw error; // a newer score is on the page, or on its way
         // Nothing of the score before is left to play, save or count bars in.
         this.#view.replaceChildren();
         this.#xml = this.#fileName = "";

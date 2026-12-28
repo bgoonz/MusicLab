@@ -647,6 +647,45 @@ test("a file that can't be drawn leaves nothing of the score before it, and the 
   await expect(frame.locator("#now")).toContainText("of 8");
 });
 
+test("a slow file that fails after a newer score has opened leaves the newer one alone", async ({
+  page,
+}) => {
+  const frame = await open(page, { name: "Good", xml: eightBars });
+  const after = await frame.locator("lab-sheet").evaluate(async (el, xml) => {
+    const sheet = el as HTMLElement & {
+      info: { bars: number } | null;
+      xml: string;
+      load(input: string | Blob): Promise<unknown>;
+    };
+    let fail = (_: Error) => {};
+    const slow = new Blob([""]);
+    slow.arrayBuffer = () =>
+      new Promise((_, reject) => {
+        fail = reject;
+      });
+    const failed = sheet.load(slow).then(
+      () => "opened",
+      () => "failed",
+    );
+    await sheet.load(xml);
+    fail(new Error("unreadable"));
+    return {
+      slow: await failed,
+      bars: sheet.info?.bars,
+      kept: sheet.xml === xml,
+      drawn: !!sheet.querySelector("svg"),
+      bad: !!sheet.querySelector(".lab-bad"),
+    };
+  }, eightBars);
+  expect(after).toEqual({
+    slow: "failed",
+    bars: 8,
+    kept: true,
+    drawn: true,
+    bad: false,
+  });
+});
+
 test("after a pickup the click falls on the beats, and only a downbeat is accented", async ({
   page,
 }) => {
