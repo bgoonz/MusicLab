@@ -126,7 +126,11 @@ Bryan, on a call: every API call that may fail should have a sensible retry, thr
   want the retry message and automatic retries to go live on the website in an upcoming release?", he said "Yes." "Those" are the
   browser tests. He also said the message looks right. A change to what musicians see, or to payments or refunds, needs a new yes.
 
-**Next step:** once the orchestrator says the phone interface round is live, merge `main` and run the browser specs. If they pass, send the
+- **`split-song-once` goes first,** and its `cd75c9f3` is already merged here (`070d6eff`). If it fails its own tests, take it out
+  before anything else (`git revert -m 1 070d6eff`), or the retries carry it live.
+
+**Next step:** wait for the "Show who is working on what" chat's message with that branch's final commit, then merge `main` and that commit
+(or `main` alone, after the revert), and run the browser specs. If they pass, send the
 commit and its parts (`sandbox,worker,app`) to the Handoff chat, which signs it up. After it, his [try-again](docs/test-later.md#try-again).
 
 ### 29 December 2026 — Admin › Docs says how old its docs are (Claude Opus, side session)
