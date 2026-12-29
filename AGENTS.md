@@ -41,8 +41,8 @@ the parts ([how](docs/rules.md#deploying)). Only `land` puts work on `main`: nev
 that can't go live yet (waiting on Bryan, a migration, a paid service) stays on its branch. Checks failed?
 Main is untouched: fix it and land again.
 
-**Still Bryan's OK every time:** changing live data, secrets, spending money, pushing to GitHub, deleting an
-unmerged branch, and anything that can't be undone.
+**Still Bryan's OK every time:** changing live data, secrets, spending money, pushing to GitHub (except a
+cloud session's own `claude/...` branch), deleting an unmerged branch, and anything that can't be undone.
 
 ## When you stop
 
