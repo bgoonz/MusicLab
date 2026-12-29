@@ -1,7 +1,7 @@
 # Image style test: replacing the AI-looking artwork
 
 **Status:** Bryan picked **B, the method-book engraving**, on 28 December 2026
-(he first said A, then changed to B). Nothing live has changed.
+(he first said A, then changed to B). All 26 template cards use it.
 Compare: [private page](https://claude.ai/artifact/6hY32r4kTEtZeQXaW2gwRf), or
 [the same page in the repository](../proposals/image-style-test/index.html) with the 18 SVGs beside it.
 
@@ -26,13 +26,13 @@ This is a test only. It ends in a page comparing new pictures with today's, and 
 ## The full template set in style B
 
 All 26 template cards are drawn, 28 December 2026: [private review page](https://claude.ai/artifact/3R3H5h6wgU8gJQ3uqzeaeK),
-or [the page and its 26 SVGs](../proposals/template-cards-engraving/index.html), named by template file. **Not in the app yet.**
+or [the page and its 26 SVGs](../proposals/template-cards-engraving/index.html), named by template file. Bryan approved them for the live site the same day.
 
 - **Cost:** 52 more pictures, 208 credits, inside the 320 Bryan allowed ("as long as it doesn't lead to another charge").
   Balance 822 to 614. 416 credits used in all.
 - **AI mark:** Bryan wants it removed. The cleaned files carry none of Recraft's C2PA metadata.
-- **Size:** 13 KB on average, 109 KB compressed for all 26 (today's average under 1 KB). Seven are over 15 KB. Load them with the
-  Templates page, not in the app's first download.
+- **Size:** 13 KB on average, 109 KB compressed for all 26 (today's average under 1 KB). Seven are over 15 KB. They are
+  separate files, not part of the app's first download.
 - **Objects, not notation**, because Recraft gets notation wrong. The staff lines, the sharp and the C chord's dots were
   placed by hand; the two trumpets are one drawing, mirrored.
 - **Prompt that worked:** "Pen-and-ink engraving like a plate in an old instrument method book. Solid near-black #1D1F25 on plain
@@ -40,8 +40,10 @@ or [the page and its 26 SVGs](../proposals/template-cards-engraving/index.html),
   no fine detail, no grey, no lettering, no border, no ornament. Bold enough to read at thumbnail size. Subject: ... filled flat
   marigold #FFC24B, the only colour in the picture."
 
-**Next:** Bryan looks at the set. Then wire all 26 into `templates.ts` together (one style on the page at a time), check that
-other pages using the same drawings in `tools.ts` still match, and land it. Page headers and link-preview pictures come later.
+**In the app:** `apps/web/src/art/engraved.ts`, one file per template in `art/engraved/`, on the Templates page, the home
+page's five cards, the practice-page lists and tools made from a template. Colours follow the theme. Phones show no
+drawings, so they download none. The old drawings in `tools.ts` stay for the category cards, page headers and the
+Community picture style sheet; redrawing those comes later.
 
 ### Tools people made (Community and Your tools)
 
