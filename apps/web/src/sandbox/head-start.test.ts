@@ -1,5 +1,6 @@
 // Taking over a frame the page started before the app (head-start.ts), without a browser.
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { canHeadStart } from "../../prerender.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Tool } from "@practice-lab/protocol";
@@ -201,4 +202,14 @@ describe("a tool the page started before the app", () => {
     expect(early.remove).toHaveBeenCalled();
     expect(controller.status).toBe("booting");
   });
+});
+
+it("a first visit's own fonts are the page's, less the ones that download", () => {
+  const css = readFileSync(join(__dirname, "../global.css"), "utf8");
+  const rule = css.slice(css.indexOf(":root[data-head-start],"));
+  const held = rule.slice(0, rule.indexOf("}")).replace(/\s+/g, " ");
+  // Without the stand-ins, the lines move when the real fonts come.
+  expect(held).toContain('--display: "Space Grotesk Stand-in",');
+  expect(held).toContain('font-family: "Inter Stand-in",');
+  expect(held).not.toMatch(/"(Inter|Inter Variable|Space Grotesk)"/);
 });

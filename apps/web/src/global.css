@@ -2432,12 +2432,14 @@ a:hover > .go,
 }
 
 /* A first visit whose tool starts before the app (apps/web/head-start.js): the page keeps to the device's own
-   fonts until the tool can be played, so their 80 KB don't come before its code. The script takes the mark off. */
+   fonts until the tool can be played, so their 80 KB don't come before its code. The stand-ins (top of this file)
+   are on the device, and keep the lines where the real fonts will have them. The script takes the mark off. */
 :root[data-head-start],
 :root[data-head-start] body {
-  --display: ui-sans-serif, system-ui, sans-serif;
+  --display: "Space Grotesk Stand-in", ui-sans-serif, system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", Consolas, monospace;
   font-family:
+    "Inter Stand-in",
     ui-sans-serif,
     system-ui,
     -apple-system,
