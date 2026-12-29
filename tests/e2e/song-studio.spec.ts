@@ -670,7 +670,7 @@ test("MuScriptor on the app's service: free, a ticket from the Worker, the song 
   page,
 }) => {
   // Bryan, 20 December 2026: Kyutai's permission, so MuScriptor goes live on Modal, free for everyone up to a
-  // monthly budget (services/transcription/app.py, apps/worker/src/notes.ts). No developer switch here.
+  // monthly budget (services/transcription/app.py, apps/worker/src/song-studio/notes.ts). No developer switch here.
   test.setTimeout(300_000);
   const cors = {
     "Access-Control-Allow-Origin": "*",

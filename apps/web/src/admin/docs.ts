@@ -1,6 +1,6 @@
 import { Marked, type Tokens } from "marked";
 
-/** What GET /free/admin/docs lists (apps/worker/src/docs-library.ts). */
+/** What GET /free/admin/docs lists (apps/worker/src/admin/docs-library.ts). */
 export interface DocEntry {
   path: string;
   title: string;
