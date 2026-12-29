@@ -9,7 +9,7 @@ result. All of it is on the website, and in the phone app from TestFlight **1.0.
 ## Start here (about 30 minutes)
 
 1. iPhone: [C26, Song Studio's Play](#c26), 3 minutes.
-2. iPhone: [C27, the Looper fixes](#c27), 5 minutes. In the phone app, step 2 needs 1.0.2 (44).
+2. iPhone: [C27, the Looper fixes](#c27), 4 minutes. Step 2 has passed; steps 1, 3 and 4 are left.
 3. iPhone: [C28, the bug hunt's fixes](#c28), 10 minutes. Step 4 needs the phone app 1.0.2 (44).
 4. iPhone: [C29, sheet music](#c29), 8 minutes.
 5. Computer: [new-sounds](#new-sounds), 6 minutes.
@@ -23,7 +23,7 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   2. **Phone app, TestFlight 1.0.2 (44):** "Count in, add a layer". Each number changes as its click is heard, with and without headphones, and the layer starts right after "1".
   3. While the loop plays: the ring goes round once per loop and is back at the top just as the loop starts again, also while you add a layer.
   4. Record two layers, delete Layer 2, record again: the new one is "Layer 2", not "Layer 3". With three, deleting Layer 2 makes the old Layer 3 "Layer 2".
-  - Result (C27), and on what (speaker, AirPods, wired): step 2 wrong on build 43, changed in 1.0.2 (44): try it again there. The Looper itself [passed on it](#c30), but Bryan didn't mention the numbers.
+  - Result (C27), and on what (speaker, AirPods, wired): **step 2 works** on 1.0.2 (44), Bryan, 29 December: "The numbers changed perfectly in time with the clicks." Steps 1, 3 and 4 to do.
 - [ ] <a id="sound-check"></a>**sound-check. The app checks your headphones by itself** · live 20 December · 4 min · [Play It as Written](https://practicelabmusic.com/practice/sight-reading-practice)
   1. AirPods in, start the tool and allow the microphone. "Checking your sound" shows, with a few chirps.
   2. If it asks, hold one side against the phone's microphone. It should say "All set" and go on by itself.
