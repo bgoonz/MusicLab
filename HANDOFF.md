@@ -59,6 +59,7 @@ item 1 is live.
 
 ## Recent
 
+- 28 Dec — Release scripts work on Windows, and an interrupted landing is finished by the next one (`land-pending.json`), landed 29 Dec (`02684f38`). Next: the PC's own steps ([setup](docs/setup.md#releasing-from-windows), [D13](docs/human-tasks.md)); the first real deploy with these scripts.
 - 28 Dec — Image style: Bryan picked B, the method-book engraving, and all 26 template cards are drawn ([plan](docs/plans/image-style-test.md#the-full-template-set-in-style-b)), 416 of 1,030 Recraft credits. Live since 29 Dec 00:50 UTC: on the Templates page, home cards and practice pages (`art/engraved.ts`). Next: Community tool pictures, with his OK.
 - 21 Dec — Instrument sounds: choose each instrument's sound under Settings (`claude/sound-choices`, live): every past sound kept in `sets/`, guitar defaults to the recorded soft takes. See [band-sound.md](docs/features/band-sound.md#instrument-sounds-settings).
 - 21 Dec — Chord Play-Along: Next chord, extension buttons, Ready-made shows its pick, Random progressions (template 13, app). Next: Bryan on his phone; the AI builder's copy is still the old picker.
@@ -127,29 +128,28 @@ item 1 is live.
 
 ## Latest
 
+### 29 December 2026 — Everything for this project stays inside its folder (Claude Opus, side session)
+
+Bryan found folders agents had made beside the project in `~/Developer` and wants none outside it. Branch
+`claude/scratch-folder`, part none.
+
+- **The rule:** worktrees in `.claude/worktrees/`, everything else uncommitted in the main checkout's git-ignored
+  `scratch/` ([Where files go](docs/rules.md#where-files-go), AGENTS.md). The `post-checkout` hook warns about a
+  worktree made outside the project.
+- **`land` deploys from `scratch/release`,** else from `~/Developer/pl-release-main` while that still exists.
+- **Moved to `scratch/old/`:** `~/Documents/Music-Tool-backups`, `~/Developer/RESUME-2026-12-21.md` and
+  `pl-stems-view.leftover`. The empty `pl-stems-notes-bench` is deleted.
+- **Left alone:** `~/Developer/MusicLabFiles` (looks like the folder Bryan's browser saves My files to),
+  `agensi-skills` (its own GitHub repository), `~/Documents/Practice Lab - Agensi`, and the 9.5 GB of bench data in
+  `~/.cache/practice-lab-*`, which scripts name and the looper bleed bench was writing to.
+
+**Next step:** move the release folder, once no landing is running or waiting and every branch still to land has this
+change (an older `land.mjs` only knows the old place, and without it deploys from a folder with no env files):
+`git worktree move ~/Developer/pl-release-main scratch/release` in the main checkout, `pnpm install
+--frozen-lockfile` in it, then `node scripts/deploy.mjs all --check`. Also run `pnpm install` in the main checkout: its
+`node_modules` still holds hundreds of packages from npm days, which could hide an undeclared import.
+
 ### 21 December 2026 — Instrument sounds: 16 new free sounds (Claude Opus, side session)
-### 28 December 2026 — Release scripts work on Windows; an interrupted landing is finished by the next one (Claude Opus, side session)
-
-Branch `claude/windows-release-mac-d850bd` (part: none), the PC's `claude/windows-release-setup-2e7296` with main
-merged in. Reviewed and tested on the Mac, **not landed**; nothing was deployed or pushed.
-
-- **Bug fixed, on every computer:** after a landing was interrupted past the merge, or its deploy failed, the next
-  `land` said "nothing to land" and exited 0 with nothing live. `land-pending.json` in the shared folder now keeps the
-  parts still to deploy (`scripts/land-pending.mjs`), and the next landing deploys them. Its tests fail against the
-  old `land.mjs`.
-- **On Windows** `land`, `checks`, `heavy.sh` and `deploy` run behind a real lock (`scripts/lockf.mjs`), with the
-  pinned pnpm and Node (`scripts/windows.mjs`). The Mac still uses its own `lockf`. Text files are LF in every
-  checkout (`.gitattributes`).
-- **Tested on the Mac (Git 2.54):** all six scratch landings in `scripts/land.test.ts`, and the full unit suite
-  (4,232 passed, 59 skipped; the Windows-only tests are among the skipped).
-- **Not tested:** the browser suite, a real deploy with these scripts, and on the PC the scratch landings and the
-  full unit suite.
-- **The PC** has its release folder at `~/Developer/pl-release-main`, without env files. Its deploys are refused until
-  the live commit `fd9f5aa6` is on GitHub ([D13](docs/human-tasks.md)).
-
-**Next step:** in this branch's worktree, `npm run land -- none "Releases from Windows"`. It goes before the bug hunt,
-which also changes `scripts/status.mjs`. The PC's own steps: [setup](docs/setup.md#releasing-from-windows).
-
 ### 21 December 2026 — Instrument sounds: every sound each instrument has had, chosen under Settings (Claude Opus, side session)
 
 Branch `claude/alt-sounds-in-settings` (with `claude/alt-sound-sets` merged in for

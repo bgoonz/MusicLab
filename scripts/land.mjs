@@ -27,7 +27,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { homedir, hostname } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { BROWSER, identity, readResults, STANDARD } from "./checks.mjs";
 import { checkParts, PARTS, partsFor } from "./deploy-parts.mjs";
@@ -44,23 +44,31 @@ import {
 } from "./land-queue.mjs";
 import { lockCommand, lockHeld } from "./lockf.mjs";
 import { readSources } from "./release-select.mjs";
-import { git, sharedDir, topLevel } from "./shared-dir.mjs";
+import { commonDir, git, sharedDir, topLevel } from "./shared-dir.mjs";
 import { samePath, shellScript, useReleaseTools } from "./windows.mjs";
 
 /**
  * Where the deploy runs: a worktree of main that holds the env files the live build needs. Branch worktrees
  * don't have them (agents never copy them; 20 Dec: page glow landed, then its deploy stopped). Set
- * PL_DEPLOY_DIR, else ~/Developer/pl-release-main; only its files' presence is checked, never their contents.
- * Without one, the deploy runs in the branch's worktree as before.
- * @param {string} fallback
+ * PL_DEPLOY_DIR, else scratch/release in the main checkout, else ~/Developer/pl-release-main (its place until
+ * 29 Dec 2026); only its files' presence is checked, never their contents. Without one, the deploy runs in the
+ * branch's worktree as before.
+ * @param {string} fallback the branch's worktree
  */
-export function deployDir(fallback, env = process.env) {
-  const dir =
-    env.PL_DEPLOY_DIR || join(homedir(), "Developer", "pl-release-main");
-  return existsSync(join(dir, ".env")) &&
-    existsSync(join(dir, "apps/web/.env.local"))
-    ? dir
-    : fallback;
+export function deployDir(fallback, env = process.env, home = homedir()) {
+  const dirs = env.PL_DEPLOY_DIR
+    ? [env.PL_DEPLOY_DIR]
+    : [
+        join(dirname(commonDir(fallback)), "scratch", "release"),
+        join(home, "Developer", "pl-release-main"),
+      ];
+  return (
+    dirs.find(
+      (dir) =>
+        existsSync(join(dir, ".env")) &&
+        existsSync(join(dir, "apps/web/.env.local")),
+    ) ?? fallback
+  );
 }
 
 /** How long a landing waits in line for the one before it (seconds). */

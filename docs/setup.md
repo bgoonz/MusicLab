@@ -87,8 +87,9 @@ the PATH of everything a release starts. Set up once:
    (`npx --yes pnpm@<version> install --frozen-lockfile`). An older pnpm ignores the lockfile and rewrites it.
 3. **Browsers:** `npx playwright install` for the versions this repository uses, WebKit and Firefox included. Ten
    specs open WebKit, and the check after a deploy opens all three. `npx playwright install --dry-run` lists them.
-4. **The release folder,** a worktree with `main` checked out, at `~/Developer/pl-release-main` (or set
-   `PL_DEPLOY_DIR`): `git worktree add ~/Developer/pl-release-main main`, then install. Where the main checkout is
+4. **The release folder,** a worktree with `main` checked out, at `scratch/release` in the main checkout (or set
+   `PL_DEPLOY_DIR`; one already at `~/Developer/pl-release-main` still works): `git worktree add scratch/release main`,
+   then install. Where the main checkout is
    on another branch, this folder is also the one `land` moves `main` in. Leave it on `main` with nothing
    uncommitted.
 5. **The two env files in the release folder.** Bryan copies them; nobody prints them. Without both, `land` deploys

@@ -19,6 +19,9 @@ One to three agents (Claude, Codex, Cursor) work on this project at a time. This
 
 - **Git:** stage your files by name. Never `git add -A`/`.`, `git commit -a`, `git stash`, or switch, reset or
   discard anything in the main checkout (`/Users/bryan/Developer/Music Tool`, always on `main`).
+- **Files stay in this folder** (Bryan, 29 December): never make a folder or file for this project anywhere else
+  on the Mac, `~/Developer` included. Worktrees go in `.claude/worktrees/`, everything else that isn't committed in the
+  main checkout's git-ignored `scratch/` ([where](docs/rules.md#where-files-go)).
 - **Secrets:** never open `.env`, `apps/web/.env.local` or `apps/worker/.dev.vars`; never handle keys,
   passwords or sign-ins. Bryan pastes secrets himself.
 - **The Mac:** full test suites, builds and deploys go through `scripts/heavy.sh`. Tests make no sound (every
