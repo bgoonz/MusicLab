@@ -117,6 +117,9 @@ live, and **not confirmed on a phone**: the speaker numbers are from simulated p
   buttons' words again 20 times a second while the loop played, and WebKit sends no click when the text pressed on
   has been replaced: a press held 150 ms on the word Overdub or Mute did nothing. Written only when they change now;
   the test holds its presses. Whether a finger on an iPhone lost any isn't known.
+- **Count-in lights, fixed:** in an overdub's count-in the beat lights went by the click's own times and the numbers
+  and clicks by the loop's, lined up once through wall time, so audio that ran slow or paused left the lights late.
+  All three go by one time now. Not the fault Bryan heard: the numbers were already on their clicks.
 - **WebKit tests are muted** from the Playwright configs (`tests/mute-webkit.ts`), so a new spec needs nothing.
 - **Next:** land, then a TestFlight build with Bryan's OK, then [C30](docs/test-later.md#c30) with its report
   and, if the old loop is still heard, its "overdub for checking" file.

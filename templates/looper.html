@@ -1590,7 +1590,7 @@
    * Whether this beat clicks. The count-in always does (when the click or the count-in is on). While
    * the microphone records (a first layer after its count-in, or an overdub), the loop keeps time and
    * the click would be recorded through the speaker, so it's silent unless the musician wears
-   * headphones. An overdub's count-in plays its own clicks. The beat lights carry on either way.
+   * headphones. An overdub's count-in plays its own clicks, and lights its own beats (countsItself).
    */
   function clickSounds(bar, time) {
     // From half a beat before: the tool's clock runs a few hundredths off the loop's grid, so its beat
@@ -1638,12 +1638,24 @@
     });
   }
 
+  /**
+   * Whether this beat of the clock falls in an overdub's own count-in, whose lights come with its clicks and
+   * numbers (armOverdub). The clock's beats go by when Play started them and the count-in by the loop's top,
+   * lined up once through wall time: audio that ran slow or paused meanwhile left them apart, and the
+   * numbers ran up to half a second ahead of the lights (29 December 2026).
+   */
+  const countsItself = (time) =>
+    Boolean(overdub) &&
+    !overdub.clock &&
+    time >= overdub.countFrom - overdub.guard &&
+    time < overdub.at - overdub.guard;
+
   let countLeft = null;
   lab.clock.onBeat(
     ({ time, bar, beat, meter, ui }) => {
       if (clickSounds(bar, time)) lab.sound.click(time, { accent: beat === 0 });
       ui(() => {
-        lightBeat(beat, bar < 0);
+        if (!countsItself(time)) lightBeat(beat, bar < 0);
         if (bar < 0) counted(time, overdub ? "overdub" : "first", meter.beats);
         countLeft = bar < 0 ? meter.beats - beat : null;
         if (overdub && overdub.clock && bar < 0) {
@@ -1981,7 +1993,7 @@
           run: () => {
             counted(time, "overdub", count.beats);
             plan.left = count.beats - k;
-            if (!lab.clock.running) lightBeat(k, true);
+            lightBeat(k, true);
             render(lab.looper.state);
           },
         });
