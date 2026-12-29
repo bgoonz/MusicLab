@@ -90,7 +90,7 @@ Bryan asked for the docs to be reorganized and brought up to date. Branch `claud
 chat's bundle). Nothing was thrown away: finished docs moved, and stubs whose write-up was already archived went.
 
 - **One archive.** `docs/history/`, `docs/resume/` and `docs/status.md` are in [docs/archive](docs/archive/README.md).
-  [docs/plans](docs/plans/README.md) went from 70 files to about 35, all with work left; small leftovers are one list,
+  [docs/plans](docs/plans/README.md) went from 76 files to 39, nearly all with work left; small leftovers are one list,
   [follow-ups](docs/plans/follow-ups.md). A code comment naming a plan that moved means the same name in `docs/archive/plans/`.
 - **Statuses checked** against git, the Worker config and the code. The MuScriptor service's limits and cost were
   missing from [spend](docs/spend.md) and [Song Studio](docs/features/song-studio.md); they are there now.

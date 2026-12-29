@@ -119,7 +119,7 @@ The catalog lives in Firestore, not D1, because "admin" here is `isAdmin()` in t
 
 ## Cloudflare D1
 
-The Worker database `practice-lab-free`. Schema history is `apps/worker/migrations/`, `0001` through `0024`. Money is integer micro-dollars. Conditional `UPDATE`s take a slot; two requests cannot both see "one left" and both succeed.
+The Worker database `practice-lab-free`. Schema history is `apps/worker/migrations/`, `0001` through `0020`. Money is integer micro-dollars. Conditional `UPDATE`s take a slot; two requests cannot both see "one left" and both succeed.
 
 | Tables | Role |
 |---|---|
