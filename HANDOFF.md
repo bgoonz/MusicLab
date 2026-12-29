@@ -171,7 +171,8 @@ Its MuScriptor test can lose a checkbox click, the known fault; it passed run ag
 
 ### 29 December 2026 — A release waits for room for its browsers (Claude Opus, side session)
 
-Branch `claude/release-browser-count`, part none. Measured, ready to land; not landed.
+`claude/release-browser-count` is on `main` since `5f410e9d`. Its follow-up, `claude/release-light-neighbours`, part none, is
+ready to land; not landed.
 
 - **Why:** a browser suite keeps the count it starts with. Eight releases since 21 December began beside another heavy run,
   kept 2 browsers and took 33 to 40 minutes instead of 17 to 23. In five of them the neighbours were gone within 6 minutes.
@@ -190,6 +191,15 @@ Branch `claude/release-browser-count`, part none. Measured, ready to land; not l
 
 **Next step:** `npm run land -- none "A release waits for room for its browsers"`. After it, look for `checks: waited` and
 `Browser workers: 5` in the output of the next release that starts beside other work.
+- **The first release with it** (`677d3880`, 29 December 15:58, 1,118 tests): the browser stage took 24.2 minutes, 7.9 waiting and
+  16.4 testing with 6 browsers on a quiet Mac, nothing flaky. T3's layout-shift suite held a slot for the whole wait while the load
+  fell to 4. Starting at once with 3 browsers would have taken about 25.
+- **The follow-up:** when the load alone leaves room for 5 browsers for 90 seconds, the release starts with 5 beside the light run
+  (`LIGHT_RUNS`). That release would have waited about 2.5 minutes, not 8. `heavy.sh` now counts `test:layout-shift`, `test:app`,
+  `test:acceptance` and `test:e2e` as browser suites, so a release holds them back. Unit tests only; not seen in a real release yet.
+
+**Next step:** `npm run land -- none "A release goes ahead beside a run that barely uses the Mac"`. Then look for `the runs beside this
+one are light` and `Browser workers: 5` in the next release that starts beside a small run.
 
 ### 29 December 2026 — The phone items from the iPhone review, E12 (Claude Opus, side session)
 
