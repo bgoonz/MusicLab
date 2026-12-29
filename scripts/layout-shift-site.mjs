@@ -53,6 +53,8 @@ run(["--filter", "@practice-lab/web", "run", "build"], {
 });
 run(["exec", "tsx", "apps/web/prerender-snapshots.ts", dist, site], {
   PRERENDER_FIREBASE_PROJECT: "",
+  // Practice pages get their head start only when the build knows where tools run, as the live one does.
+  VITE_SANDBOX_ORIGIN: sandboxOrigin,
 });
 
 const TYPES = {

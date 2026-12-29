@@ -104,6 +104,19 @@ async function oneRun(
     const frame = await toolFrame(tab, 30_000);
     const ready = await readyAt(frame, page.ready, 30_000);
     const transferBytes = transferred;
+    // A tool can play before the app is there (apps/web/head-start.js): the app must still come, and take it over.
+    await tab.waitForFunction(
+      () => {
+        const box = document.querySelector(
+          '[data-testid="tool-iframe"]',
+        )?.parentElement;
+        return Boolean(
+          box && Object.keys(box).some((key) => key.startsWith("__react")),
+        );
+      },
+      undefined,
+      { timeout: 30_000 },
+    );
     if (inspect) {
       await tab.waitForTimeout(1500);
       console.log(

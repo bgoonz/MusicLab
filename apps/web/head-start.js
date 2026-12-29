@@ -12,7 +12,7 @@
 (function () {
   var facts = JSON.parse(document.getElementById("head-start").textContent);
   var started = false;
-  function early(rel, href) {
+  function ask(rel, href) {
     var link = document.createElement("link");
     link.rel = rel;
     if (rel === "preload") link.as = "font";
@@ -23,13 +23,13 @@
   /** The page's own fonts, which a first visit leaves until the tool can be played (global.css). */
   function fonts() {
     delete document.documentElement.dataset.headStart;
-    facts.fonts.forEach(early.bind(null, "preload"));
+    facts.fonts.forEach(ask.bind(null, "preload"));
   }
   /** Load the app: its entry, and the files this page is known to need beside it. */
   function app() {
     if (started) return;
     started = true;
-    facts.scripts.forEach(early.bind(null, "modulepreload"));
+    facts.scripts.forEach(ask.bind(null, "modulepreload"));
     var script = document.createElement("script");
     script.type = "module";
     script.crossOrigin = "";
@@ -146,6 +146,18 @@
   function send(message, ports) {
     frame.contentWindow.postMessage(message, "*", ports || []);
   }
+  /** As ToolFrame does: grow at once, shrink once the reports settle, and only then show what is under the tool. */
+  var settling;
+  function size(height) {
+    function apply() {
+      outer.style.setProperty("--content-height", height + "px");
+      delete outer.dataset.heightPending;
+    }
+    clearTimeout(settling);
+    if (height < place.parentNode.clientHeight)
+      settling = setTimeout(apply, 400);
+    else apply();
+  }
   function hear(event) {
     if (event.source !== frame.contentWindow) return;
     var message = event.data || {};
@@ -190,11 +202,7 @@
         result: message.method === "storage.load" ? null : {},
       });
     early.messages.push({ data: message, origin: event.origin });
-    if (message.type === "size" && outer)
-      outer.style.setProperty(
-        "--content-height",
-        Math.min(3000, message.height) + "px",
-      );
+    if (message.type === "size" && outer) size(Math.min(3000, message.height));
     if (message.type === "loaded") {
       place.style.display = "none";
       // After the tool has drawn itself.
@@ -211,6 +219,7 @@
     place = document.querySelector('[data-testid="tool-placeholder"]');
     if (!place) return false;
     outer = place.closest('[data-testid="tool-frame"]');
+    outer.dataset.heightPending = "";
     place.parentNode.appendChild(frame);
     return true;
   }

@@ -92,7 +92,7 @@ test("the tool plays before the app is there, and plays on evenly as the app tak
   test.skip(!movesFrames(browserName), "this browser reloads a moved frame");
   await page.addInitScript(WATCH_SOUND);
   const release = await holdApp(page);
-  await page.goto("/practice/online-metronome");
+  await page.goto("/practice/online-metronome", { waitUntil: "commit" });
   const sandbox = await sandboxOf(page);
   await sandbox.getByRole("button", { name: "Play", exact: true }).click();
   await markFrame(page);
@@ -161,7 +161,7 @@ for (const [slug, what, button] of FIRST_PRESSES)
     await page.addInitScript(WATCH_SOUND);
     // The hardest moment: pressed as soon as it can be, before the app has loaded where the browser allows it.
     const release = movesFrames(browserName) ? await holdApp(page) : () => {};
-    await page.goto(`/practice/${slug}`);
+    await page.goto(`/practice/${slug}`, { waitUntil: "commit" });
     const sandbox = await sandboxOf(page);
     await sandbox.getByRole("button", { name: button }).first().click();
     const heard = () =>
@@ -217,7 +217,7 @@ test("a tool the app would start another way is started again by the app", async
       );
   });
   const release = await holdApp(page);
-  await page.goto("/practice/chromatic-tuner");
+  await page.goto("/practice/chromatic-tuner", { waitUntil: "commit" });
   const early = await sandboxOf(page);
   await expect(
     early.getByRole("button", { name: "Start listening" }),
