@@ -191,6 +191,46 @@ none), docs only; nothing built, no money spent. The list, recommendations and d
 - **Left out,** as other branches have them: Looper bleed, cheaper builds, My files sync, security, Song Studio experiments.
 
 **Next step:** the rest of TE1 (share and recap repairs) once the bug hunt and security branches land.
+### 25 December 2026 — Sheet music, first wave of the Aria plan (Claude Opus, side session)
+
+Branch `claude/sheet-music-mac-a11f71` (cut from `claude/sheet-music-cca09f`), **ready to land, nothing live**: every approved row of sections 1 and 2 of
+[the plan](docs/plans/aria-sheet-music.md#built-first-wave), one commit each.
+
+- **Score Player** (template 12): an arrow and fade while more instruments are past the edge of Hear (A01);
+  Settings › Count-in Off, 1 bar or 2 bars (A02) and Stop getting faster at (A03); the tempo playing now, tempo
+  changes included (A06); **Pick start bar** (A07) and, with Loop bars on, **Play once** (A08), in a new 44 px row
+  that never changes height; scroll ahead while it plays, then **Back to playing** (A09).
+- **The score reader:** a swung sixteenths direction plays swung (A12); `<lab-sheet look-ahead>`, `.following`,
+  `bpmAt` and `bpm` on `move`. The template still works with the reader that is live now.
+- **Song Studio** (template 6): the chord chart waits where you scrolled it until Back to playing (A05).
+
+- **Older bugs fixed too** (found by the bug hunt, one commit and one test each): Loop weakest bars waited for both
+  hands when only one was being played; the click after a pickup bar ran on into bar 1; a file that can't be drawn
+  left the score before it half alive.
+
+**Finished on the Mac, 28 December** (`main` at `8ee63198` merged in). Two more faults fixed:
+
+- An older file that failed late wiped the newer score off the page (`ui/elements/sheet.ts`; one new test).
+- Wait for me, played within about a second of opening a score, could stop at "Too many requests": tools get about
+  ten requests a second and opening a score uses most of them. `<lab-sheet>` now waits a moment and asks again,
+  as `lab.memory` does. The fault was there before this branch; the loop test failed 6 of 16 times on it, then
+  passed 24 of 24.
+
+**Checks:** 334 Worker tests and all unit tests pass, the six that failed on the PC included (Windows paths).
+Browser: the score, Song Studio, Stop and shelf specs, with `score-player-cursor` in WebKit, 68 passed and 7
+skipped (they need a local Worker). `e2e:changed` widens to 1,094 tests because the SDK changed; it was stopped at
+544 passed, none failed, to leave the Mac to a landing. The three separated-song tests pass here, so on the PC it was
+time. "MuScriptor on this computer: asked" passes too (6 s, and with the browser slowed 6 times); slowed 25 times it
+fails because the app stops a tool that hasn't answered for 4 seconds. That is the likely cause on the PC, not proven.
+
+**Not proven:** a real phone, and nobody has listened ([C29](docs/human-tasks.md#c29)).
+
+**Seen, not changed:** on a touch screen Song Studio is 604 px tall against its test's 600 (the old code too); a
+count-in before a pickup counts whole bars, then the pickup.
+
+**Next step:** land it: `npm run land -- sandbox,worker,app "Score Player and Song Studio: nine sheet music
+improvements"` (the Worker only for the AI builder's copy of REFERENCE.md and the template list). Then Bryan does
+C29. Then the next wave: A17 first, by itself.
 
 ### 21 December 2026 — Instrument sounds: 16 new free sounds (Claude Opus, side session)
 ### 21 December 2026 — Instrument sounds: every sound each instrument has had, chosen under Settings (Claude Opus, side session)

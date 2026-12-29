@@ -251,6 +251,15 @@ pay for or land on.
   - Bluetooth and MIDI disconnects.
   - Sources: [ux-and-accessibility.md](proposals/ux-and-accessibility.md), history/pending-work-branches.md (phase 20 checklist).
 
+<a id="c29"></a>
+
+- [ ] **C29. Sheet music, first wave, about 10 minutes on your phone** (once it is live; [what was built](plans/aria-sheet-music.md#built-first-wave)). Only you can judge the feel and the sound: the checks run muted, at phone size.
+  1. Score Player, a sample with several instruments: is it clear from the arrow at the end of the Hear row that there are more? Swipe the row, and tap a switch under the arrow.
+  2. Pick start bar, then tap a bar: is it obvious without reading anything? Then Loop bars, two taps, and Play once.
+  3. While it plays, scroll the music ahead with a finger, then Back to playing. The same on Song Studio's Chords.
+  4. Settings: the count-in at 2 bars, and Stop getting faster at 80% with a loop started at 60%.
+  5. By ear, with the click on: a score that starts with a pickup (the first accent should land on bar 1), and one marked swung sixteenths, such as a Song Studio score with that feel.
+
 <a id="c26"></a>
 
 - [ ] **C26. Song Studio's Play on your iPhone, about 3 minutes** (18 December; the website now, the app from its next build). In Safari open Song Studio, open any song, and press the tool's big Play once. Does the song start on that first press? If a second Play button and "Press Play to start" appear instead, say so: that fallback works, but the first press should do it. Then, with a song you have separated, open Instruments and press Solo on a part while it plays: does it carry on from the same place with only that part? Then open Lead sheet and press Play: the chart should play (a piano: the tune over its chords), not your recording. Repeat in the phone app once a build has the new Song Studio. Only you can check this: the test browser's Safari engine ends this kind of file at once in a hidden player, so no machine check proves it. [Plan](plans/song-studio-3.md#checked)
