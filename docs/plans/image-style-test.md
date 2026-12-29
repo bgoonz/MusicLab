@@ -3,7 +3,7 @@
 **Status:** Bryan picked **B, the method-book engraving**, on 28 December 2026
 (he first said A, then changed to B). All 26 template cards use it.
 Compare: [private page](https://claude.ai/artifact/6hY32r4kTEtZeQXaW2gwRf), or
-[the same page in the repository](../proposals/image-style-test/index.html) with the 18 SVGs beside it.
+[the same page in the repository](../proposals/image-style-test/index.html) (its 18 SVGs are in commit `8068ee7f`).
 
 ## Results
 
