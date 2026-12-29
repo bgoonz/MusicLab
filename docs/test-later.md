@@ -48,6 +48,9 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   2. With a song you have separated, open Stems and press Solo on a part while it plays. It carries on from the same place with only that part.
   3. Open Lead sheet and press Play. You hear a piano playing the tune and chords, not your recording.
   - Result (C26), Safari and app:
+- [ ] <a id="held-stop"></a>**held-stop. Stop answers a finger while a recording plays** · live after its landing · 2 min · iPhone Safari: [Loop a Passage](https://practicelabmusic.com/practice/loop-tiktok-instagram-video)
+  1. Choose My recording, open any recording and press Play. While it plays, press the word Stop with a normal, slightly slow press. It stops on that press. Play and stop it five times.
+  - Result (held-stop), and how many of the five stopped:
 - [ ] <a id="c28"></a>**C28. The bug hunt's fixes** · live 29 December · 10 min · iPhone Safari, then the app for step 4
   1. In [Chord Play-Along](https://practicelabmusic.com/practice/chord-progression-play-along), press Stop, then Play straight away. The first notes sound, and nothing of the old music comes back.
   2. In [Play It as Written](https://practicelabmusic.com/practice/sight-reading-practice), choose Amazing Grace, which starts on a single note before the first full bar. The loud click and the bar numbers fit from the first bar line.

@@ -45,6 +45,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
   1 min 23 s). The `git push` rule moved from the repository to the Mac's own settings (`~/.claude` and `~/.claude-t3`), so
   cloud chats can push their own `claude/...` branch; it works there once Bryan pushes `main`. The landing tests are skipped
   on Linux. Still failing in GitHub's own checks, not in the cloud: 3 tests in `scripts/cloud.test.ts`, 1 in `land-merge.test.ts`.
+- 29 Dec — Looper live (`3a709363`): AirPods microphone, count-in on one clock, the loop taken out of speaker overdubs, presses lost in Safari ([AirPods](docs/log/2026-12-28-looper-airpods.md), [speaker](docs/log/2026-12-28-looper-speaker-bleed.md)). Not confirmed on a phone. Open fault: if the sound pauses while the app answers Play, the click stays apart from the loop until Stop. Next: a TestFlight build with Bryan's OK, then [C30](docs/test-later.md#c30). Detail in `98973c3a`.
 - 29 Dec — Bug hunt of 25 December live (`f7e1e338`): about 65 fixes, Looper v13, Chord Play-Along v15 ([report](docs/plans/bug-hunt-2026-12-25.md)). Nothing tried on a phone, by ear or on a real call. Next: Bryan's [C28](docs/human-tasks.md#c28) and E33. Known: `song-studio.spec.ts:534` can lose a checkbox click, on old code too.
 - 29 Dec — Sheet music, first wave of the Aria plan, landed (`9f2e33c0`): Score Player v12, Song Studio v6 ([what was built](docs/plans/aria-sheet-music.md#built-first-wave)). Nobody has listened. Next: Bryan's [C29](docs/human-tasks.md#c29), then A17 by itself. A count-in before a pickup still counts whole bars, then the pickup.
 - 29 Dec — Eleven open topics researched, and the common-sense decisions made ([list](docs/proposals/README.md#researched-and-decided-29-december-2026)); packs sold in the US only (`SELL_COUNTRIES`), honest pack estimates, inquiry credit fix (`d11c5bc5`). Known, not fixed: an inquiry holds the credit until it closes (needs `charge.dispute.funds_withdrawn` on the live webhook first); refunds of payments the app didn't start get a 503, fix before the teacher pilot. Next: the rest of TE1 once the security branch lands. Bryan: [E35](docs/human-tasks.md#e35), one date, 12 January.
@@ -115,6 +116,37 @@ Branch `claude/looper-bleed-research-62fae6`; docs and bench only, parts none.
   It now loads the app's own files; it wasn't rerun after that change or on the final Looper commit.
 
 **Next step:** when Bryan sends the silent overdub of [C30](docs/test-later.md#c30), run `phone.mjs` on it to judge the louder loop.
+### 29 December 2026 — Presses lost in Safari: every tool but the Looper checked (Claude Opus, side session)
+
+Branch `safari-lost-presses`, after the Looper's fix (`8452a636`). WebKit sends no click when what was pressed on is
+replaced before the button is let go. All 25 other tools were run in WebKit, with presses held 150 ms on the words.
+
+- **Had it, fixed:** the shared `<lab-play-button>`, in the SDK, so saved copies have the fix too. Stop answered
+  0 of 20 presses in **Loop a Passage** (My recording) and in **Song Studio** (playing the recording), as each player update
+  wrote the button again. In a **count-in** it lost 6 to 8 of 20 (Chord Play-Along, Polyrhythm Trainer, Gap Click, Standard
+  Metronome with its count-in on, Trade Fours, Rhythm Reading). **Tuner** (v12): Play A4 lost 9 of 20 while listening. **Chord Play-Along** (v16): a
+  bar pressed as the key changes, 4 of 4. `<lab-beats clock editable>`: a dot in a count-in; no template uses the pair.
+- **Didn't:** the other 16 tools, and the app's pages: React changes words in place, which loses nothing (20 of 20 in a
+  test page, and 20 of 20 on the app's own media Pause). Start then Stop, held, worked 5 of 5 in every tool and mode with one.
+- **Not checked:** a finger on an iPhone ([held-stop](docs/test-later.md#held-stop)); a separated song's Mute and Solo in
+  WebKit, whose test browser can't store the parts (10 of 10 in Chromium, and nothing writes them again while it plays).
+- **Not the same thing:** `templates.spec.ts:261` (chord shapes), about 1 failure in 10. Chromium, a plain button: the
+  test's click right after a scroll landed on the app's `<iframe>` (4 of 60; 0 of 60 once scrolled earlier). It presses a key now.
+- **Test:** `held-presses-webkit.spec.ts`; each of its four tests failed on the old code.
+
+**Proposal: how the AI builder should carry this rule** (its prompt is another chat's, so nothing there is changed):
+
+1. **One line in the prompt,** where it says how to show state: "Use `<lab-play-button>` for Play and Stop. Never set a
+   button's textContent or innerHTML from a beat, timer or onChange unless the words changed: Safari loses the press."
+2. **Count it in the first-run check** (`tests/acceptance/first-run.spec.ts`, being changed on `claude/ai-call-savings-326e94`):
+   a MutationObserver for 5 s after Start, reporting any button whose contents were replaced more than twice. It sees the
+   cause, so Chromium will do. A static check can't: the same line is harmless in a click handler.
+3. **Fix the curated examples** that show the habit: `packages/generator/examples/chromatic-tuner.html` and
+   `transcribe-helper.html` (`$("play").textContent = running ? …`).
+4. **Perhaps later, for tools already built:** the sandbox could notice a press whose text was replaced and send the click
+   itself. It would reach every old tool, but it makes up clicks in all of them, so it needs its own testing.
+
+**Next step:** Bryan's held-stop; then whoever has the builder's prompt takes 1 to 3.
 
 ### 29 December 2026 — Security and account fixes, task 6 of the pickup note (Claude Opus 5.6, side session)
 
