@@ -34,6 +34,9 @@ files is taken as written, except those below.
   recording waits for Allow; OP3, the golden path before release; LI1, vibrato; TR3, AI-built tools in the
   musician's language. Everything else waits for a focus slot.
 
+**A trial, not a decision yet:** [release browser tests on GitHub's machines](release-tests-on-github.md) (29 December):
+measured on the Mac, built, waiting to run.
+
 | Proposal | Recommendation | Decisions |
 |---|---|---|
 | [Policies: minors, tax, email, recordings](policies-minors-and-tax.md) | Dated items first (Apple's questions by 12 January). Pause non-US packs, then Stripe Managed Payments; recording waits for Allow | PO1–PO7 |

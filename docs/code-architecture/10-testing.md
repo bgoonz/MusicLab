@@ -18,7 +18,7 @@ First-time browser setup: `pnpm exec playwright install chromium --only-shell`.
 
 The Library's "newest template" dates come from git history (`apps/web/template-added-plugin.ts`). A one-commit clone makes every template look added at the same moment, which is why the workflow fetches the full history. The unit test feeds that parser a fake log, so it does not need the history itself.
 
-The workflow does not run browser tests. It does not run the format check until `npm run format:check` is clean. It does not run the emulator tests (`npm run test:rules`, `npm run test:tool-edit`). Those skip in a plain `npx vitest run` too.
+The workflow does not run browser tests; a [trial](../proposals/release-tests-on-github.md) of that is `browser-trial.yml`, and decides nothing. It does not run the format check until `npm run format:check` is clean. It does not run the emulator tests (`npm run test:rules`, `npm run test:tool-edit`). Those skip in a plain `npx vitest run` too.
 
 The repository is public, so a run can be read without signing in:
 

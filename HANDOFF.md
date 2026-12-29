@@ -23,6 +23,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **Live:** the top rows of [rollback](docs/rollback.md); `land` writes one for each deploy.
 - **Who is on what** (one line each; add yours before you start, remove it when you stop). Every unfinished branch is
   in [focus and parked work](docs/focus-and-parked-work.md).
+  - Claude (side session), release browser tests on GitHub, `claude/release-tests-on-github-e588e2`: planned and built,
+    [waiting to run](docs/proposals/release-tests-on-github.md) until the Looper release is live. Not to be landed yet.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.

@@ -1,0 +1,65 @@
+# A trial (docs/proposals/release-tests-on-github.md): the browser tests on GitHub's machines, to compare with
+# the Mac's run of the same commit. Nothing reads its result: `npm run land` still decides on the Mac.
+#
+# It runs only when asked: a push of the trial branch, which only Bryan makes, or "Re-run all jobs" on a run.
+# "Run workflow" on the Actions page works once this file is on main.
+#
+# Costs nothing: the repository is public, and GitHub's standard machines are free for public repositories
+# (docs.github.com, checked 29 December 2026). Never name a larger machine here: those are always billed.
+# It uploads no artifacts and keeps no cache, whose storage has limits. No secrets and no env files.
+name: Browser trial
+
+on:
+  push:
+    branches: [claude/release-tests-on-github-e588e2]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-trial-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    name: ${{ matrix.group }} ${{ matrix.share }}
+    runs-on: ubuntu-24.04 # 4 cores, 16 GB
+    timeout-minutes: 30
+    strategy:
+      # Every machine finishes, so one run shows every failure.
+      fail-fast: false
+      matrix:
+        # 13 machines: a Free account runs 20 jobs at once, and the push starts the Checks workflow too.
+        # "plain" is expected to pass. "sound" is here to learn whether it can: until it does, it stays on the Mac.
+        include:
+          - { group: plain, share: 1/3 }
+          - { group: plain, share: 2/3 }
+          - { group: plain, share: 3/3 }
+          - { group: sound, share: 1/10 }
+          - { group: sound, share: 2/10 }
+          - { group: sound, share: 3/10 }
+          - { group: sound, share: 4/10 }
+          - { group: sound, share: 5/10 }
+          - { group: sound, share: 6/10 }
+          - { group: sound, share: 7/10 }
+          - { group: sound, share: 8/10 }
+          - { group: sound, share: 9/10 }
+          - { group: sound, share: 10/10 }
+    steps:
+      # The same pinned actions and install as checks.yml.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # "newest template" and the admin change log read the history
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm install -g pnpm@12.29.0
+      - run: pnpm install --frozen-lockfile
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+      - name: Browser tests
+        run: node scripts/github-browser.mjs run ${{ matrix.group }} ${{ matrix.share }}
+        env:
+          PW_WORKERS: "2" # two browsers beside the app's server, on 4 cores
