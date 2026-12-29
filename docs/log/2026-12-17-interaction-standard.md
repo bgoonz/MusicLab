@@ -2,7 +2,7 @@
 
 Bryan / Mac, desktop app (Claude Opus 5.5, U0 interaction standard). Branch `claude/hopeful-bohr-8febe1`.
 
-- **Asked:** U0 of [the intuitive app plan](../plans/intuitive-app.md): write the behaviour standard down and test
+- **Asked:** U0 of [the intuitive app plan](../archive/plans/intuitive-app.md): write the behaviour standard down and test
   what can be read from a template's file.
 - **Changed:** [docs/interaction-standard.md](../interaction-standard.md) now owns the standard (the plan points to
   it; the friction review's eight rules are marked replaced). Linked from the [design system](../design-system.md)

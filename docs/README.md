@@ -17,89 +17,16 @@ Which file to open for what. Every kind of document has one home.
 | How to set up a computer and publish | [setup.md](setup.md) |
 | How the code fits together | [code-architecture/](code-architecture/README.md), and the SDK's [REFERENCE.md](../packages/sdk/REFERENCE.md) |
 | What to build next | [proposals/](proposals/README.md): one ranked list of open proposals, then the docs by area |
-| A piece of work with steps | [plans/](#plans), below |
-| Research findings and study designs | [Investigations](investigations/README.md) |
+| A piece of work with steps | [plans/](plans/README.md). A short session: [follow-ups](plans/follow-ups.md) |
+| Research findings and study designs | [investigations/](investigations/README.md) |
 | How a feature works, or a runbook | [features/](#features-and-runbooks), below |
 | Security | [security/](#security), below |
-| What happened before | [history/](history/README.md): old log entries and retired gotchas, the archived roadmap, finished plans, the original idea docs; [archive/](archive/README.md): the finished parts of plans still in progress |
+| What happened before | [archive/](archive/README.md): finished plans and research, old logs, retired templates and sounds, the original ideas. Nothing in it is a task list. |
 
 ## Plans
 
-Work with steps left. A plan's status lives in one place: the first paragraph under its title (date and where it
-stands). This index lists plans without status, so it never goes stale. Never archive a plan with unfinished work;
-if in doubt, keep it here as in progress. When a plan is finished, move it to [history/plans](history/README.md#finished-plans)
-with a line saying how it ended.
-
-**In progress** (each plan's status is the first paragraph under its title, and only there; `npm run plans` lists them all with it)
-
-- [Sheet music and practice ideas from Aria](plans/aria-sheet-music.md)
-- [Song Studio transcription for practice](plans/song-studio-transcription.md)
-- [Practice improvements for returning musicians](plans/practice-improvements.md)
-- [My files: every save in one organized folder](plans/my-files.md)
-- [My files sync through the musician's Google Drive or Dropbox](plans/my-files-sync.md)
-- [Image style test: replacing the AI-looking artwork](plans/image-style-test.md)
-- [AI search discoverability](plans/ai-search-discoverability.md)
-- [Latency and accuracy](plans/latency-and-accuracy.md)
-- [Looper: a loop that comes round perfectly](plans/looper-seamless.md)
-- [Remaining worktrees](plans/remaining-worktrees.md)
-- [Band players](plans/band-players.md)
-- [Template quality](plans/template-quality.md)
-- [Template reduction, round 3](plans/template-reduction-3.md)
-- [Template reduction, round 2](plans/template-reduction-2.md)
-- [Template reduction](plans/template-reduction.md)
-- [AI build reliability and quality](plans/build-reliability.md)
-- [Credit reconciliation](plans/credit-reconciliation.md)
-- [First practice and retention](plans/first-practice-and-retention.md)
-- [Offline practice and physical device checks](plans/mobile-offline.md)
-- [Capacitor app](plans/capacitor-app.md)
-- [App Review risks](plans/app-review-risks.md)
-- [iPhone mic and sound checklist](plans/iphone-mic-audio-checklist.md)
-- [iPhone calls, Siri and headphones check](plans/iphone-interruptions-check.md)
-- [iPhone text size check](plans/iphone-text-size-check.md)
-- [iPhone small finish check](plans/iphone-small-finish-check.md)
-- [App Store listing](plans/app-store-listing.md)
-- [iPhone review](plans/iphone-review.md)
-- [Template competitor research](plans/template-competitor-research.md)
-- [Intuitive app: one way to do each thing](plans/intuitive-app.md)
-- [Friction review](plans/friction-review.md)
-- [Score library](plans/score-library.md)
-- [Sight-reading by ear](plans/sight-reading-listen.md)
-- [Score Player](plans/score-player.md)
-- [Tab Riff Trainer](plans/tab-riff-trainer.md)
-- [Bug hunt, 15 December](plans/bug-hunt-2026-12-15.md)
-- [Bug hunt follow-ups](plans/bug-hunt-2026-12-06.md)
-- [Mobile performance](plans/mobile-performance.md)
-- [Page help](plans/page-help-chat.md)
-- [Faster loading](plans/performance-next.md)
-- [Shared code](plans/reuse-next.md)
-- [Reach and sales conversion](plans/exposure-plan.md#reach-and-sales-priorities--7-december-2026)
-- [Professional tool plan](plans/professional-tool.md)
-- [Template polish](plans/template-polish.md)
-- [Layout shift under 0.1 (E1)](plans/layout-shift-e1.md)
-- [Professionalization, pass 3](plans/professionalization-pass-3.md)
-- [Professional phone app plan](plans/professional-phone-app.md)
-- [Cheaper and faster AI builds](plans/ai-build-cost-and-speed.md)
-- [Refactor plan](plans/refactor-plan.md)
-- [Code reuse](plans/code-reuse-2026-12-15.md)
-- [Agent coordination: what is left](plans/agent-coordination.md)
-- [Multi-agent workflow and verification](plans/workflow.md)
-
-**Not started**
-
-| Plan | What it is |
-|---|---|
-| [Routine editor and lesson context](plans/routine-editor-and-lesson-context.md) | A cleaner routine editor, and the lesson's notes beside a routine started from it. |
-| [Song Chord Map, more robust](plans/song-chord-map-robust.md) | Improve beat, key and tempo detection in Transcribe by Ear’s Find the chords mode. The two modes shipped together in the template dedupe. |
-| [Home page simplification](plans/home-page-simplification.md) | A friction pass over the Library without losing anything. |
-| [Splitting the large modules](plans/large-modules.md) | `AdminPage.tsx`, `LiveRoomPage.tsx` and others, one file per commit. |
-| [Dev environment](plans/dev-environment.md) | A second, complete copy of the site to deploy and test against. |
-
-**Research behind decisions**
-
-| Doc | What it is |
-|---|---|
-| [Outreach posting log](plans/outreach-posting-log.md) | Published outreach and its URLs. The [Reddit draft](plans/reddit-post.md) is available for a future post. |
-| [Competition and monetization](plans/competition-and-monetization.md) | Similar products, proposed Pro and Teacher prices, margins. Billing status is in the [billing proposal](proposals/billing-and-plans.md). |
+Work with steps left is in [plans/](plans/README.md), grouped by area. A plan's status is the first paragraph under its
+title and only there; `npm run plans` prints them all. Finished plans are in [archive/plans](archive/README.md#plans).
 
 ## Features and runbooks
 
@@ -107,6 +34,13 @@ with a line saying how it ended.
 |---|---|
 | [Credits](features/credits.md) | The credit ledger, packs, refunds, tax, App Check, feedback rewards, the paid TURN relay, and the two OpenRouter keys. |
 | [Spend](spend.md) | Every source that can charge owners or maintainers: caps, dashboards, paused ads, and free plans that bill if they change. |
+| [Song Studio](features/song-studio.md) | From a recording to its chords, lead sheet, full score and separated instruments; the benchmarks and limits. |
+| [Play It as Written](features/play-it-as-written.md) | How the sight-reading tool judges playing, when the on-screen keys count, and looping the weakest bars. |
+| [Tab Riff Trainer](features/tab-riff-trainer.md) | Its two sides, Practice and Write my own, and what was left out on purpose. |
+| [Score library](features/score-library.md) | The bundled scores and tabs, and what they don't cover. |
+| [My files](features/my-files.md) | Where every save goes, on the website and the phones. |
+| [Named setups](features/setups.md) | Saving a tool's settings under a name. |
+| [iOS Settings page](features/ios-settings.md) | The app's own page in the iPhone's Settings. |
 | [Live lessons](features/live-lessons.md) | The video lesson room: calls, transcripts, recording, relay, and who can start and pay. |
 | [Looper flow](features/looper-flow.md) | Layer recording, count-in, playback, overdub and the speaker echo checks. |
 | [Search and indexing](features/search-and-indexing.md) | Public pages, Search Console, Bing, sitemaps, and checking a deploy. |
@@ -138,8 +72,9 @@ with a line saying how it ended.
 |---|---|
 | [Design system](design-system.md) | Theme tokens, reusable components and tool styling. |
 | [Interaction standard](interaction-standard.md) | How every page and tool behaves: one bright button, Start and Settings, Undo, the words to use. |
-| [Interview guide](reference/practice-lab-music-interview-guide.pdf) | A study guide to the product, code, services, billing and policies, with practice questions. Its GitHub links predate this reorganization. |
-| [Bryan's notes](reference/bryan-notes.md) | Console links (Firebase, Search Console). |
+| [Interview guide](reference/practice-lab-music-interview-guide.pdf) | A study guide to the product, code, services, billing and policies, with practice questions. A snapshot: its GitHub links and file names are from before the docs moved. |
+| [Console links](reference/bryan-notes.md) | Firebase and Search Console. |
+| [App Store screenshots](app-store/screenshots/) | The images uploaded with the listing. |
 
 Business details stay in `docs/notes/`, which git ignores.
 
@@ -147,8 +82,7 @@ Business details stay in `docs/notes/`, which git ignores.
 
 Admin → Docs serves the Markdown, images and PDFs under `docs/` from the staff-only Worker (the App Store screenshots are listed by name only, "not bundled"). `apps/worker/src/docs-library.ts` also includes tracked repository Markdown such as the root README and SDK reference. A Worker deploy refreshes the library.
 
-A smaller set is bundled for the admin chat (`apps/worker/src/admin-docs.ts`): `status.md`, `rules.md`, `setup.md`, this index, `proposals/README.md`, `code-architecture/*.md`,
+A smaller set is bundled for the admin chat (`apps/worker/src/admin-docs.ts`): `HANDOFF.md`, `rules.md`, `setup.md`, this index, `proposals/README.md`, `code-architecture/*.md`,
 `features/credits.md`, `features/live-lessons.md`, `features/search-and-indexing.md` and
-`security/sandbox-security.md`. Moving or renaming one of those means editing that file. The short resume
-rules travel inside `rules.md`. The full steps in `resume/README.md` stay out of that bundle. The admin page links to
+`security/sandbox-security.md`. Moving or renaming one of those means editing that file. The admin page links to
 `features/search-and-indexing.md` and `features/google-ads.md` on GitHub.

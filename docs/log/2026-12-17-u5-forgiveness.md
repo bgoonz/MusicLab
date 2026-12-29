@@ -1,7 +1,7 @@
 # U5 Forgiveness (17 December 2026)
 
 Branch `claude/wonderful-mestorf-7b50c7`, Sonnet 5.5. Opus review passed. Merged into main and **live in app `5bfb3f8a`** (17 Dec 22:52 UTC; rollback row first; golden path 21 of 21). Not pushed.
-Package U5 of the [intuitive app plan](../plans/intuitive-app.md) and rule 5 and 6 of the
+Package U5 of the [intuitive app plan](../archive/plans/intuitive-app.md) and rule 5 and 6 of the
 [interaction standard](../interaction-standard.md).
 
 ## What changed

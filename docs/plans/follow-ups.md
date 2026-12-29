@@ -1,0 +1,55 @@
+# Small follow-ups from finished work
+
+**In progress: a menu, not a queue.** Each item was left over when its plan finished and is too small for a plan of
+its own. Take one when you're in its area, then delete its line here. Collected on 29 December 2026; check an item
+against the code before building it.
+
+## Practice tools
+
+From [template quality](../archive/plans/template-quality.md) (which also has the
+[rival comparison](../archive/plans/template-quality.md#rival-research-16-december-2026), tool by tool):
+
+- **Looper:** 1 px too wide on a 320 px screen.
+- **Rhythm Reading:** the millisecond figures under the dots are about 10 px.
+- **Play It as Written:** My instrument reads, and the reason a note was missed, are in Tunes but not in Wait for me.
+- **SDK:** `lab.tuning.transposition("Bb")` isn't exposed. The tempo slider is 36 px tall on phones. `lab.media` and
+  `lab.video` setters don't wait and retry when the app turns a request away, as `lab.save` does.
+
+From the [competitor research](../archive/plans/template-competitor-research.md):
+
+- **Tuner and Drone:** a sampled cello drone (it needs a long sustained sample).
+- **Standard Metronome:** the tempo changing by itself over time.
+- **Groove Pads:** fills, humanize, and a 12-step grid for shuffle and 12/8.
+- **Fretboard Shapes:** a heatmap by fret; accuracy is kept by string only.
+
+From [latency and accuracy](../archive/plans/latency-and-accuracy.md):
+
+- How strict Play It as Written's Wait for me is, as a setting.
+- Real devices on the accuracy page, once a few phones are measured.
+- A latency measurement remembered in exported tools.
+
+From the [iPhone review](../archive/plans/iphone-review.md):
+
+- **Timing Trainer:** the tap pad is below the fold while playing on small phones (Full screen shows it).
+- Pitch-trace labels are cut off at the edges.
+
+## Search
+
+From [AI search](../archive/plans/ai-search-discoverability.md), on our own pages:
+
+- Show each tool's long description (`detail` in `search-details.ts`) on its practice page. It is only in the
+  structured data today, and AI crawlers that skip scripts never see it.
+- Open each practice page with one sentence of the form "X is a free online Y that…".
+- One or two careful comparison guides, only where musicians really ask. Bryan's call.
+- Date Home, About, Pricing, Community and Templates by their own files in the sitemap. Any commit under
+  `apps/web/src` changes their `lastmod` today. Change `scripts/indexnow-changes.mjs` and the daily sitemap job with it.
+
+## Speed
+
+- Once Search Console or PageSpeed has enough visits, follow the mobile 75th percentile: LCP 2.5 s or less, INP
+  200 ms or less, CLS 0.10 or less ([how to measure](../archive/plans/mobile-performance-follow-up.md#release-checks)).
+
+## Parked until Bryan asks
+
+- **Our own recorded bass and keyboard parts** ([band players](../archive/plans/band-players.md)): a page to capture
+  MIDI phrases, then about an hour of someone playing 8 to 16 bars per style. No free, commercially usable set turned up.

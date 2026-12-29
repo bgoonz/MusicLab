@@ -21,7 +21,7 @@ Timing Trainer, Polyrhythm Trainer, Rhythm Reading and Trade Fours use the same 
 
 | Rank | Improvement | First useful change and how to check it |
 | --- | --- | --- |
-| 2 | [Adaptive practice](score-player.md#phase-5-practising-against-it) | In Play It as Written, offer to loop the weakest bars at a slower speed after a scored attempt. Raise tempo after clean repeats and return to the whole piece. Test a scripted sequence of misses, clean passes and a retry. Extend to Score Player and Tab Riff Trainer after that. |
+| 2 | [Adaptive practice](score-player.md#phase-5-practising-against-it-medium) | In Play It as Written, offer to loop the weakest bars at a slower speed after a scored attempt. Raise tempo after clean repeats and return to the whole piece. Test a scripted sequence of misses, clean passes and a retry. Extend to Score Player and Tab Riff Trainer after that. |
 | 3 | [Named setups](professional-tool.md) | Save two named settings and state snapshots of one tool, reopen either from the Library and verify independent edits. Start private. Keep media local and check what a share link would disclose before adding sharing. |
 | 4 | [Recovery and data safety](professionalization-pass-3.md#data-that-can-be-lost) | Protect existing tools on import, block settings overwrites after failed reads and restore interrupted drills. Exercise refresh, quota errors, account switches, export round trips and late AI edits. |
 | 5 | [Faster startup](performance-next.md) | Measure which parts of the sandbox can load on demand without delaying the first sound or changing tool APIs. Keep the 300 KiB homepage and 2.5 s practice goals. Check cold and repeat visits separately. |

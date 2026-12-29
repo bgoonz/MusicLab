@@ -1,6 +1,6 @@
 # Pad (retired 12 December 2026)
 
-Cut in [sound review round 1](../../features/sound-review-round-1.md). It was `lab.sound`'s fourth synthesized
+Cut in [sound review round 1](../records/sound-review-round-1.md). It was `lab.sound`'s fourth synthesized
 instrument, `instrument: "pad"`.
 
 - **Still in the SDK, not offered:** the same synth remains the stand-in that plays a bowed or blown

@@ -212,7 +212,7 @@ Built, but not live yet. No need to test; each gets its entry above when it goes
 
 - 21 December, build 42: Score Player on the phone ("All three pass"); the phone's microphone with headphones in the Looper.
 - 18 December, build 1.0.2: ending a Free loop, adding a layer, the app in another language, the app's sign-in link to the website.
-- What Bryan said about C20 and C25, in full: [finished tasks](history/completed-owner-tasks-2026-12-16.md#c20).
+- What Bryan said about C20 and C25, in full: [finished tasks](archive/completed-owner-tasks-2026-12-16.md#c20).
 
 ## For the chats that edit this file
 

@@ -1,13 +1,12 @@
 # Practice Lab Music on iOS and Android with Capacitor: build plan
 
-How the iPhone app is built, and what is left before it is in the store. Written 6 December 2026
-and updated as it shipped: the iOS and Android projects are in `apps/mobile`, and the iPhone app is on
-TestFlight, waiting to be submitted ([A24](../human-tasks.md#a24)). Android has not been released. The
-sections below are the reference for the app that exists. Where they differ from the code, the code wins.
-The original phase-by-phase build list is archived. It goes deeper than the
-[mobile app plan](../history/plans/mobile-app.md), which compared Capacitor with React Native, and settles that choice in
-favour of Capacitor. The store-rule background is in the [research notes](../history/plans/mobile-app-research.md). This
-plan re-checks those rules as of today and grounds each technical claim in the code (`file:line`).
+How the phone apps are built, and the reference for the app that exists. **The iPhone app is on the App Store**
+(1.0 (29), 16 December 2026) and 1.0.2 is in review and TestFlight. **Android has not been released**: a guest preview
+builds and runs ([build and test](../../apps/mobile/README.md#android-guest-build-17-december)). Written 6 December and
+updated as it shipped. Where this file and the code differ, the code wins.
+The original phase-by-phase build list is [archived](../archive/plans/capacitor-phases.md). This plan goes deeper than the
+[mobile app plan](../archive/plans/mobile-app.md), which compared Capacitor with React Native, and settles that choice in
+favour of Capacitor. The store-rule background is in the [research notes](../archive/plans/mobile-app-research.md).
 
 > ⚠️ **Paid AI key.** Paid AI runs on its own OpenRouter key: a **$300 total** limit that **expires 31 May
 > 2027**. Free AI is capped at $15 a month. The apps below leave AI out, so they don't spend either key. But
@@ -91,7 +90,7 @@ plan re-checks those rules as of today and grounds each technical claim in the c
   - a daily practice reminder.
 - **Individual developer accounts** (Bryan, 6 December). Google Play therefore needs a closed test with
   **12+ testers for 14 days in a row** before release: recruit them now.
-- **Spike first, on real devices**, with ten pass/fail checks ([below](../archive/archive-capacitor-phases.md#the-spike-what-to-prove-first)).
+- **Spike first, on real devices**, with ten pass/fail checks ([below](../archive/plans/capacitor-phases.md#the-spike-what-to-prove-first)).
   The sandbox, the bridge and iOS audio decide whether this design holds.
 
 ## What the app ships (Bryan's scope, 6 December)
@@ -618,7 +617,7 @@ The plugin also sends the page an `interruption` event (`began` or `ended`) and 
   and then pulling the headphones out stays paused.
 - **Old apps and old sandboxes:** a sandbox from before drops the new input event (its schema doesn't parse
   it), and the phone's own interruption still silences it. 1.0 (29) never sends it.
-- Bryan's check on the phone: [iphone-interruptions-check.md](iphone-interruptions-check.md).
+- Bryan's check on the phone: [iphone-interruptions-check.md](../archive/plans/iphone-interruptions-check.md).
 
 **What to watch:**
 
@@ -633,8 +632,7 @@ The plugin also sends the page an `interruption` event (`began` or `ended`) and 
 
 ### Background audio (metronome and backing tracks)
 
-**Since phone app task M12 (15 December, built on `worktree-agent-a78b54239727ab11b`, waiting for Apple's
-verdict on 1.0 (29) before it merges): a tool's sound plays on with the screen locked, on iPhone.** It replaces
+**Since phone app task M12 (built 15 December; Bryan's iPhone check passed 16 December on TestFlight 1.0.1 (37)): a tool's sound plays on with the screen locked, on iPhone.** It replaces
 v1's "pause in the background, keep the screen on".
 
 - **What makes it work.** Info.plist declares `UIBackgroundModes` `audio` (only that mode). WebKit lets a
@@ -663,9 +661,8 @@ v1's "pause in the background, keep the screen on".
   1.0 (29) behave as before (the frame's `allow`, the `lockScreen` field and the `route-lost` input are app-only
   and old sandboxes ignore them); Android declares nothing new, and its web view goes on as before when the app
   leaves the screen (no background handling there was added or measured).
-- **Not measured on a phone yet:** whether a real iPhone keeps the web view's process running while it plays
-  (the Simulator doesn't suspend apps), whether Music keeps playing beside a tool, and the lock screen's look.
-  [iphone-lock-screen-check.md](iphone-lock-screen-check.md) ([C17](../human-tasks.md#c17)).
+- **Checked on a real iPhone, 16 December:** a locked metronome, a drone, his own file, the lock screen card and its
+  Pause, and Music beside a tool all worked ([C17](../archive/completed-owner-tasks-2026-12-16.md#c17), [the check](../archive/plans/iphone-lock-screen-check.md)).
 - **Fallback, if a phone shows WebKit can't:** a native metronome and backing-track player (AVAudioEngine,
   `MPNowPlayingInfoCenter`). It would only cover the app's own metronome and `lab.media` files, not arbitrary
   tools. A separate project.
@@ -748,7 +745,7 @@ Add a speech purpose string only if the transcript stays in the app.
 - **4.7** permits "HTML5 and JavaScript mini apps … not embedded in the binary" if the developer meets
   4.7.1–4.7.5 ([guidelines](https://developer.apple.com/app-store/review/guidelines/)).
 - Apple froze Replit and Vibecode in March 2026 because they **generated** and ran apps in a web view
-  ([research notes](../history/plans/mobile-app-research.md#the-march-2026-freeze-on-ai-app-builders)).
+  ([research notes](../archive/plans/mobile-app-research.md#the-march-2026-freeze-on-ai-app-builders)).
 - With the builder left out, the app generates nothing. It runs single-page practice exercises inside a
   fixed SDK, which is 4.7's case. The checklist:
 
@@ -809,7 +806,7 @@ a build-time choice made before resubmitting, never a remote switch.
 
   It passes the bytes to the same import functions.
 
-- **Guitar Pro:** not in the app yet. The [alphaTab spike](../history/plans/alphatab-spike.md) recommends alphaTab as a file
+- **Guitar Pro:** not in the app yet. The [alphaTab spike](../archive/plans/alphatab-spike.md) recommends alphaTab as a file
   reader in the host, which runs unchanged in a web view. Add `.gp*` document types when that ships.
 - **Saving files.** `services/download.ts` (`downloadBlob` via `<a download>`, 11 callers) does nothing
   useful in a web view. Natively, the file is written to the cache with `Filesystem` and the **share sheet**
@@ -1040,7 +1037,7 @@ for v1 as scoped (no AI, no ads, no tracking):
 
 - **State laws.** Texas SB 2420 is in force: the stores share an age range, and developers must use it.
   Apple serves it through the Declared Age Range API and Google through Play Age Signals. This is the same
-  signal the 4.7.5 gate uses ([research notes](../history/plans/mobile-app-research.md#age-ratings-and-state-laws)).
+  signal the 4.7.5 gate uses ([research notes](../archive/plans/mobile-app-research.md#age-ratings-and-state-laws)).
 - **Not the Kids Category.**
 
 ### Review notes (2.3.1), drafted at submission
@@ -1056,7 +1053,7 @@ for v1 as scoped (no AI, no ads, no tracking):
 
 ## What's left
 
-The phases that built the app (the spike, website groundwork, v1, TestFlight) are in [the archive](../archive/archive-capacitor-phases.md). Don't start them again.
+The phases that built the app (the spike, website groundwork, v1, TestFlight) are in [the archive](../archive/plans/capacitor-phases.md). Don't start them again.
 
 - **Submit the iPhone app** ([A24](../human-tasks.md#a24)). Listing text is in [app-store-listing.md](app-store-listing.md). The real-phone checks are in [app-review-risks.md](app-review-risks.md).
 - **Android** has a project and has not been released. Sign-in there is not built (it needs Credential Manager; the iOS client can't be used). Play's 12-tester, 14-day closed test applies to a personal account ([F6](../human-tasks.md#f6)).

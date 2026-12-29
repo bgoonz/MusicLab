@@ -1,8 +1,6 @@
-<!-- Research for Song Studio, 19 December 2026. Written by a Claude Sonnet research agent for the session that
-shipped Song Studio's chord names and one-instrument score; kept as it was written, with local paths taken out.
-The decision it asks for is E31 in docs/human-tasks.md. -->
-
 # Better notes for Song Studio: what to put beside (or in place of) Basic Pitch
+
+_Research for Song Studio, 19 December 2026. Written by a Claude Sonnet research agent for the session that shipped Song Studio's chord names and one-instrument score; kept as it was written, with local paths taken out. The decision it asks for is E31 in docs/human-tasks.md._
 
 Written 19 December 2026. Everything marked **measured** was run on this Mac by me or by the first agent. Everything marked **cited** comes from a paper or web page, with the link. Nothing was sent off this Mac, nothing was paid for, and the git repository was only read.
 

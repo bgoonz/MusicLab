@@ -124,7 +124,7 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
 Copy its last version to [docs/archive/retired-templates/](../docs/archive/retired-templates/README.md)
 and add a row there, in the same commit as the `git rm`. Nothing is thrown away
 ([rules.md](../docs/rules.md#retiring-a-template)). The rest of the checklist is in
-[the template reduction archive](../docs/archive/archive-template-reduction.md#the-checklist-for-taking-one-template-out).
+[the template reduction archive](../docs/archive/plans/template-reduction-tasks-1-12.md#the-checklist-for-taking-one-template-out).
 
 ## Improving a template
 

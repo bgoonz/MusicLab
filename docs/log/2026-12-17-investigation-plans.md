@@ -11,7 +11,7 @@ the same exercise or that every paid order reached the right account.
   01 and 05 into [first practice and retention](../plans/first-practice-and-retention.md).
   Updated the study materials for the three merged tools. Teacher recruitment remains deferred.
 - Filed 07–09, their notes, the 10 December review, preflight, microphone inventory and eight U1
-  screenshots in the [archive](../archive/README.md#investigation-evidence). Updated document links
+  screenshots in the [archive](../archive/README.md#research). Updated document links
   and two source comments. No executable change, deployment, live data access or outreach.
 
 Commit `64aef032`. Checked the links, ran the eight read-only queries against the local schema

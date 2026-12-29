@@ -1,6 +1,6 @@
 # Usability investigation, 17 December 2026: the evidence
 
-Working notes behind [the intuitive app plan](../../plans/intuitive-app.md). Written by three Sonnet subagents, so treat
+Working notes behind [the intuitive app plan](../plans/intuitive-app.md). Written by three Sonnet subagents, so treat
 each line as a lead to check, not a fact. The plan says which ones were checked by hand.
 
 - [App patterns](app-patterns.md): words, navigation, overlays, saving, step counts, the Settings and tool page order.
