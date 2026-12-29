@@ -1,5 +1,41 @@
 import { describe, expect, it } from "vitest";
-import { shouldAutoSave } from "./auto-save";
+import { newLesson } from "../services/lessons";
+import { shouldAutoSave, withWholeTranscript } from "./auto-save";
+
+describe("withWholeTranscript", () => {
+  const early = "Ana: Play it slowly.";
+  const whole = `${early}\nBen: Now with the click.`;
+  const saved = newLesson({
+    ownerId: "u1",
+    transcript: early,
+    lessonDate: "2026-12-25",
+  });
+
+  it("adds what was said after a lesson was saved partway", () => {
+    expect(withWholeTranscript(saved, whole)).toEqual({
+      ...saved,
+      transcript: whole,
+      notes: whole,
+    });
+  });
+
+  it("leaves notes the AI or the musician wrote", () => {
+    const cleaned = { ...saved, cleaned: true, notes: "## Slow practice" };
+    expect(withWholeTranscript(cleaned, whole)).toMatchObject({
+      transcript: whole,
+      notes: "## Slow practice",
+    });
+    const edited = { ...saved, notes: "My own words" };
+    expect(withWholeTranscript(edited, whole)?.notes).toBe("My own words");
+  });
+
+  it("changes nothing when the lesson has it all, or the room has only loaded part of it", () => {
+    expect(withWholeTranscript(saved, early)).toBeNull();
+    expect(
+      withWholeTranscript({ ...saved, transcript: whole }, early),
+    ).toBeNull();
+  });
+});
 
 describe("shouldAutoSave (bug hunt F)", () => {
   const base = {

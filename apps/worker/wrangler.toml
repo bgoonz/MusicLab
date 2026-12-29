@@ -114,6 +114,9 @@ ADMIN_CHAT_MONTHLY_USD = "10"
 # Sales tax and VAT by Stripe Tax (decision 15). Turn Stripe Tax on and add your registrations in
 # the Stripe dashboard first, or checkout fails.
 STRIPE_TAX = "true"
+# Credit packs are sold only in these countries, by Cloudflare's country code. The US only since 29 December
+# 2026, until VAT elsewhere is handled (docs/proposals/policies-minors-and-tax.md, PO2). "" sells everywhere.
+SELL_COUNTRIES = "US"
 # Require a Firebase App Check token on paid requests and checkout (decision 15: before billing goes
 # live). Needs the app built with VITE_APP_CHECK_SITE_KEY (reCAPTCHA Enterprise); see docs/features/credits.md.
 APP_CHECK = "true"

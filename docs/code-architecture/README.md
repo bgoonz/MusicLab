@@ -2,7 +2,7 @@
 
 How the code fits together. Feature runbooks (what a person can do, and how to operate it) live in [docs/features](../README.md#features-and-runbooks). This folder is the map of the programs: where a request goes, which store holds the data, and which rule must stay true.
 
-Checked against `main` at `38a9f123` on 16 December 2026. Chapter 16 was added on 17 December 2026 from a dependency review; it does not re-check the other chapters. What is deployed right now is in [status.md](../status.md) and `npm run status`.
+Checked against `main` at `38a9f123` on 16 December 2026. Chapter 16 was added on 17 December 2026 from a dependency review; it does not re-check the other chapters. What is deployed right now is in [HANDOFF.md](../../HANDOFF.md) and `npm run status`.
 
 ## If you are new here
 
@@ -38,7 +38,7 @@ This folder explains how the code is organised. These explain what the product p
 
 - [README.md](../../README.md) — setup and a short feature tour
 - [docs/setup.md](../setup.md) — a new computer, and publishing
-- [docs/rules.md](../rules.md) — claims, commits, deploys
+- [docs/rules.md](../rules.md) — worktrees, commits, deploys
 - [docs/security/sandbox-security.md](../security/sandbox-security.md) — the threat model for tool isolation
 - [packages/sdk/REFERENCE.md](../../packages/sdk/REFERENCE.md) — the complete `lab` API, for people and for the AI
 - [templates/README.md](../../templates/README.md) — what each starter tool shows

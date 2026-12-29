@@ -4,7 +4,7 @@ Bryan / Mac, desktop app (Claude Fable 5.2). Research and docs only: no code cha
 
 - **Asked:** look at the usability of the whole app against principles like Apple's, reduce friction, make it
   standardized, write a plan on `main` and hand it to the main chat for Opus 5.5 sessions.
-- **Result:** [the plan](../plans/intuitive-app.md): twelve ranked findings, a behaviour standard, eight work packages (U0
+- **Result:** [the plan](../archive/plans/intuitive-app.md): twelve ranked findings, a behaviour standard, eight work packages (U0
   to U7), five decisions for Bryan ([E28](../human-tasks.md#e28)).
 - **How:** three Sonnet subagents (words and steps, tool inventory, page measurements); Fable walked the live site signed
   out and checked the main claims in the code. [Evidence](../archive/usability-2026-12-17-evidence/README.md).

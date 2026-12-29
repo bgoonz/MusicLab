@@ -538,6 +538,47 @@ const EPS = 1e-6;
 const chordAt = (segments: Segment[], beat: number) =>
   segments.findLast((s) => s.beat <= beat + EPS)?.symbol ?? "";
 
+/** The beat after `beat` where the chord changes (or stops, at N.C.), or the bar's end. */
+const changeAfter = (segments: Segment[], beat: number, beats: number) => {
+  const now = chordAt(segments, beat);
+  return (
+    segments.find((s) => s.beat > beat + EPS && s.symbol !== now)?.beat ?? beats
+  );
+};
+
+/**
+ * A comping rhythm fitted to the bar's chords: a hit held over a chord change ends there, and a chord
+ * no hit falls on is struck where it arrives. A bar of one chord keeps its rhythm as written.
+ */
+function fitToChords(
+  cells: readonly CompCell[],
+  segments: Segment[],
+  beats: number,
+): CompCell[] {
+  if (!cells.length) return [];
+  const fitted = cells.map(([beat, duration, velocity, part]): CompCell => {
+    const change = changeAfter(segments, beat, beats);
+    const length =
+      change < beats ? Math.min(duration, change - beat) : duration;
+    return part ? [beat, length, velocity, part] : [beat, length, velocity];
+  });
+  const loudest = Math.max(...cells.map(([, , velocity]) => velocity));
+  const longest = Math.max(...cells.map(([, duration]) => duration));
+  segments.forEach((segment, i) => {
+    if (!i || !segment.symbol || segment.symbol === segments[i - 1]!.symbol)
+      return;
+    const end = changeAfter(segments, segment.beat, beats);
+    if (cells.some(([beat]) => beat >= segment.beat - EPS && beat < end - EPS))
+      return;
+    fitted.push([
+      segment.beat,
+      Math.min(longest, (end - segment.beat) * 0.95),
+      loudest * 0.95,
+    ]);
+  });
+  return fitted.sort((a, b) => a[0] - b[0]);
+}
+
 export function arrangeBar(
   input: ArrangeBarInput,
   state: ArrangeState = initialArrangeState(),
@@ -681,6 +722,8 @@ export function arrangeBar(
       style === "walking" &&
       beats === 4 &&
       !locked.length &&
+      // A recorded phrase covers the whole bar, so a bar with N.C. in it is walked by rule.
+      named.length === segments.length &&
       input.bassPhrases
     ) {
       const form = input.form;
@@ -706,7 +749,12 @@ export function arrangeBar(
         const bars: { symbol: string; beat: number }[][] = [named];
         for (const upcoming of input.upcoming ?? []) {
           const known = upcoming.filter((s) => s.symbol);
-          if (!known.length || known[0]!.beat > EPS || bars.length >= 4) break;
+          if (
+            !known.length ||
+            known.length !== upcoming.length ||
+            bars.length >= 4
+          )
+            break;
           // A two-feel phrase stops where the band starts walking.
           if (twoFeel && form && form.index + bars.length >= form.length - 2)
             break;
@@ -848,6 +896,7 @@ export function arrangeBar(
       if (!voicing.length) continue;
       next.voicing = voicing;
       if (anticipates) pushedOut = true;
+      const change = changeAfter(segments, at, beats);
       const notes =
         strum.part === "low"
           ? voicing.slice(0, 1)
@@ -860,7 +909,11 @@ export function arrangeBar(
         role: "comp",
         beat: bar === 0 ? at : strum.beat,
         nudge: (random() * 2 - 1) * 0.004,
-        duration: anticipates ? Math.max(strum.duration, 1) : strum.duration,
+        duration: anticipates
+          ? Math.max(strum.duration, 1)
+          : change < beats
+            ? Math.min(strum.duration, change - at)
+            : strum.duration,
         velocity: Math.min(
           0.85,
           Math.max(
@@ -957,7 +1010,11 @@ export function arrangeBar(
         });
     }
     let pushedOut = false;
-    for (const [beat, duration, v, part] of cells) {
+    for (const [beat, duration, v, part] of fitToChords(
+      cells,
+      segments,
+      beats,
+    )) {
       if (beat < EPS && state.pushed) continue; // the chord came early, at the end of last bar
       const anticipates =
         beat >= beats - 0.5 - EPS &&

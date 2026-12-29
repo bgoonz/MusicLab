@@ -2,7 +2,7 @@
 
 Everything a musician saves from Practice Lab lands in one place, sorted into folders: takes and looper
 bounces, a tool's MIDI, MusicXML, PDF or picture, tool files, backups and calendar files. Built 16 December
-2026 on `claude/my-files` ([plan and Bryan's decisions](../plans/my-files.md)); not merged or live yet.
+2026 and live ([plan and Bryan's decisions](../plans/my-files.md)).
 
 ## Where it is
 

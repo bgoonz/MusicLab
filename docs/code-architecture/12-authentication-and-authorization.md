@@ -35,7 +35,7 @@ Signing out clears the in-memory account cache (`services/account-cache.ts`) and
 
 ### Guest → account
 
-[Flow 8](03-runtime-architecture.md#flow-8-guest-account). The rename map in localStorage is what makes a half-finished move safe to retry.
+[Flow 8](03-runtime-architecture.md#flow-8-guest--account). The rename map in localStorage is what makes a half-finished move safe to retry.
 
 ## 2. Authorization in Firestore
 

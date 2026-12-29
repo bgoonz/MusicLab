@@ -272,7 +272,7 @@ the paid-build rules (they don't make a build busy and don't count as failed bui
 
 ## Paid hold decisions (7 December 2026)
 
-Bryan's answers to the questions in [build reliability](../archive/archive-build-reliability.md#paid-hold-findings-and-decisions):
+Bryan's answers to the questions in [build reliability](../archive/plans/build-reliability.md#paid-hold-findings-and-decisions):
 
 | Question | Answer | What it does (`apps/worker/src/app.ts`) |
 |---|---|---|

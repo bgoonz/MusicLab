@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "polyrhythm-trainer",
-    "version": 11,
+    "version": 12,
     "sdkVersion": "0",
     "title": "Polyrhythm Trainer",
     "description": "Two voices play a polyrhythm such as 3 against 2 or 4 against 3. Mute one and play it yourself, or play both with two hands, tapping or clapping into the microphone, and every note is scored early or late.",
@@ -689,7 +689,7 @@
   let hits = [];
   let sounds = [];
   let echo = null;
-  const starts = new Map(); // cycle → { start, length }, for placing a clap's mark
+  const starts = new Map(); // cycle → { start, length, mine }, for placing a clap's mark and scoring
   const credited = new Map(); // "voice@note time" → the clap counted for it: { time, bright, mark }
   // Session totals, across every time play is pressed: for the practice recap.
   const scores = [];
@@ -1043,7 +1043,8 @@
 
   /** Score one finished cycle: each voice you play, from lab.score.match's per-pass tally. */
   function scoreCycle(pass) {
-    const mine = yours();
+    // The voices played in that cycle: You play may have changed since.
+    const mine = starts.get(pass)?.mine ?? [];
     if (!mine.length || (listening && pass === 0)) return;
     const parts = mine.map((voice) => {
       const result = lab.score.match(expected[voice], played[voice], {
@@ -1193,6 +1194,7 @@
               (t) => t >= time - missMs() / 1000,
             );
         const mine = listen ? [] : yours();
+        current.mine = mine;
         // Clapping by microphone, your clap carries the shared downbeat and the other voice plays it
         // softly: a clap and a loud note at the same moment can't be told apart by ear or microphone.
         const clapping = inputSelect.value === "mic" && mine.length > 0;

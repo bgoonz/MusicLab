@@ -1,10 +1,8 @@
 # Cheaper and faster AI builds, without losing quality
 
-**Steps 1 to 4 on (11 December); watching live for a week.** Bryan answered the decisions in a form; step 1
-and the SDK-name check went on first, then steps 2 to 4 after their test runs on 11 December
-([results](#status-11-december)). Left: a week on Build usage (rollout, below), then step 5.
-[Status](#status-11-december). Written 11 December 2026.
-It follows the [token-spend proposal](../proposals/reduce-ai-token-spend.md), which cut the prompt from 52
+**Status, checked 29 December 2026: steps 1 to 4 are live** (11 December; [results](#status-11-december)). Left: step 5, and
+the next round of savings, which is being measured on `claude/ai-call-savings-326e94`. Written 11 December 2026.
+It follows the [token-spend proposal](../archive/plans/reduce-ai-token-spend.md), which cut the prompt from 52
 examples to 13 and is live. This plan covers what that work left: the price of a build when the cache is
 cold, the time a build and a change take, and how to check that tools still work the first time.
 
@@ -371,7 +369,7 @@ match only, never in the way.
   `openrouter.ts`, `pick-model.ts`), `apps/worker/src/app.ts`, `apps/worker/src/build-calls.ts`,
   `apps/worker/wrangler.toml`, `apps/web/src/workshop/useGeneration.ts`.
 - Measurements: `bench/results/prompt/` (10 December); the prompt's size measured on this branch on
-  11 December with the script in [Investigation 07](../archive/07-token-spend.md).
+  11 December with the script in [Investigation 07](../archive/research/07-token-spend.md).
 - Prices and providers: OpenRouter's public model list and per-model endpoints, read 11 December.
 - [OpenRouter prompt caching](https://openrouter.ai/docs/guides/best-practices/prompt-caching) ·
   [OpenRouter provider routing](https://openrouter.ai/docs/guides/routing/provider-selection) ·

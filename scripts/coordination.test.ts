@@ -1,10 +1,13 @@
+import { execFileSync } from "node:child_process";
 import {
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
   realpathSync,
   rmSync,
   statSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -30,7 +33,7 @@ import {
   subjectPart,
   whenCell,
 } from "./rollback-row.mjs";
-import { parseWorktrees } from "./status.mjs";
+import { ignoredWork, parseWorktrees } from "./status.mjs";
 
 const root = join(import.meta.dirname, "..");
 const dirs: string[] = [];
@@ -98,21 +101,16 @@ describe("agent skills", () => {
   });
 });
 
-describe("the docs layout (docs/status.md and the split handoff)", () => {
-  it("keeps docs/status.md under 10 KB", () => {
-    const size = statSync(join(root, "docs/status.md")).size;
-    expect(
-      size,
-      `docs/status.md is ${size} bytes; keep it under 10 KB: replace stale lines, move detail to a plan, the log or docs/gotchas`,
-    ).toBeLessThanOrEqual(10 * 1024);
-  });
-
-  it("keeps the old handoff a short pointer", () => {
-    const text = readFileSync(join(root, "docs/session-handoff.md"), "utf8");
-    expect(
-      text.length,
-      "docs/session-handoff.md is retired: status goes in docs/status.md, gotchas in docs/gotchas/, log entries in docs/log/",
-    ).toBeLessThan(2000);
+describe("the docs layout", () => {
+  it("keeps retired docs retired", () => {
+    // Their work moved to HANDOFF.md and docs/archive (Bryan, 19 December 2026).
+    const back = [
+      "docs/status.md",
+      "docs/session-handoff.md",
+      "docs/resume",
+      "docs/history",
+    ].filter((path) => statSync(join(root, path), { throwIfNoEntry: false }));
+    expect(back, "status goes in HANDOFF.md, finished docs in docs/archive").toEqual([]);
   });
 
   it("names log files by date and topic", () => {
@@ -321,6 +319,27 @@ describe("status and plans", () => {
       },
     ]);
   });
+
+  it(
+    "finds the ignored work that removing a worktree would delete",
+    { timeout: 30_000 },
+    () => {
+      const dir = temp();
+      execFileSync("git", ["init", "-q", dir]);
+      writeFileSync(
+        join(dir, ".gitignore"),
+        "dist/\n.tool-edits/\nbench/results/\n",
+      );
+      mkdirSync(join(dir, "dist"));
+      writeFileSync(join(dir, "dist/app.js"), "");
+      mkdirSync(join(dir, ".tool-edits"));
+      expect(ignoredWork(dir)).toEqual([]);
+      writeFileSync(join(dir, ".tool-edits/looper.html"), "edited");
+      mkdirSync(join(dir, "bench/results"), { recursive: true });
+      writeFileSync(join(dir, "bench/results/run.json"), "{}");
+      expect(ignoredWork(dir)).toEqual([".tool-edits", "bench/results"]);
+    },
+  );
 
   it("reads a plan's status from the paragraph under its title", () => {
     expect(

@@ -12,11 +12,11 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { usePageMeta } from "./page-meta";
 import {
+  clearGuestData,
   countAll,
   deleteAllLessons,
   deleteAllRoutines,
   deleteAllTools,
-  deleteAllVideos,
   deleteEverything,
   downloadExport,
   exportAll,
@@ -275,10 +275,7 @@ export function SettingsPage() {
     });
     if (!ok) return;
     await run(T.data.clearing, async () => {
-      await deleteAllTools(device);
-      await deleteAllLessons(device);
-      await deleteAllRoutines(device);
-      await deleteAllVideos(device);
+      await clearGuestData(device);
       return T.data.cleared;
     });
   }

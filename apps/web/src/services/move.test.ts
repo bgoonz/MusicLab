@@ -7,6 +7,7 @@ import {
   moveDeviceTools,
   otherProgressCount,
 } from "./move";
+import { OfflineFirstProgressRepository } from "./offline-progress";
 import type { ProgressRepository } from "./progress";
 import { IndexedDbRecords, moveRecords } from "./records";
 import type { ScoreRecord } from "./scores";
@@ -204,6 +205,38 @@ describe("moveDeviceTools", () => {
     expect((await account.tools.current("drill"))?.tool.html).toContain("v1");
   });
 
+  it("resumes a move that stopped after a deleted tool reached the account's Recently deleted", async () => {
+    const device = store("guest-6");
+    const account = store("uid-6");
+    for (const body of ["v1", "v2"])
+      await device.tools.addVersion({
+        tool: tool("drill", "Drill", body),
+        label: body,
+        kind: "created",
+      });
+    const [first] = await device.tools.versions("drill");
+    await device.tools.setCurrent("drill", first!.id);
+    await device.tools.trash("drill", 4_000);
+    // The account's store (Firestore) refuses to change the version of a deleted tool.
+    const setCurrent = account.tools.setCurrent.bind(account.tools);
+    account.tools.setCurrent = async (id, versionId) => {
+      if (!(await account.tools.get(id))) throw new Error("Version not found.");
+      return setCurrent(id, versionId);
+    };
+    const remove = device.tools.remove.bind(device.tools);
+    device.tools.remove = async () => {
+      throw new Error("network");
+    };
+    await expect(moveDeviceTools(device, account)).rejects.toThrow("network");
+    device.tools.remove = remove;
+    expect(await moveDeviceTools(device, account)).toBe(1);
+    expect(await device.tools.listDeleted()).toEqual([]);
+    const [moved] = await account.tools.listDeleted();
+    const versions = await account.tools.versions("drill");
+    expect(versions).toHaveLength(2);
+    expect(moved?.currentVersionId).toBe(versions[0]!.id);
+  });
+
   it("recognizes a copy under the same id from an earlier attempt", async () => {
     const device = store("guest-4");
     const account = store("uid-4");
@@ -311,6 +344,28 @@ describe("moving the rest of a guest's progress and scores", () => {
     ).rejects.toThrow("offline");
     expect(await device.load("gap-click-ramp")).toEqual({ best: 96 });
   });
+  it("leaves the score on the device when neither its storage nor the account can take the copy", async () => {
+    const device = new MemoryProgress();
+    const account = new MemoryProgress();
+    account.save = async () => {
+      throw new Error("network");
+    };
+    const signedIn = new OfflineFirstProgressRepository(account, "uid-full", {
+      store: {
+        length: 0,
+        key: () => null,
+        getItem: () => null,
+        removeItem: () => {},
+        setItem: () => {
+          throw new DOMException("full", "QuotaExceededError");
+        },
+      },
+    });
+    await device.save("gap-click-ramp", { best: 140 });
+    await expect(moveDeviceProgress(device, signedIn)).rejects.toThrow();
+    expect(await device.load("gap-click-ramp")).toEqual({ best: 140 });
+  });
+
   it("re-owns a guest's lesson scores so they show on the moved lessons", async () => {
     const name = `move-scores-${++n}`;
     const guest = new IndexedDbRecords<ScoreRecord>("guest-s", "scores", name);
@@ -334,6 +389,34 @@ describe("moving the rest of a guest's progress and scores", () => {
 });
 
 describe("bestOfBoth (C-1)", () => {
+  it("keeps the account's copy of a record it already has (an interrupted move, edited since)", async () => {
+    const records = (owner: string) =>
+      new IndexedDbRecords<ScoreRecord>(
+        owner,
+        "scores",
+        `move-twice-${owner}-${++n}`,
+      );
+    const device = records("guest");
+    const account = records("uid-1");
+    const score = (id: string, title: string): ScoreRecord => ({
+      id,
+      ownerId: "guest",
+      updatedAt: 0,
+      createdAt: 0,
+      lessonId: "lesson-1",
+      title,
+      fileName: "etude.musicxml",
+      xml: "<score-partwise/>",
+    });
+    await account.save(score("a", "Edited in the account"));
+    await device.save(score("a", "Old copy"));
+    await device.save(score("b", "Only here"));
+    expect(await moveRecords(device, account)).toBe(2);
+    expect((await account.get("a"))?.title).toBe("Edited in the account");
+    expect((await account.get("b"))?.title).toBe("Only here");
+    expect(await device.list()).toEqual([]);
+  });
+
   it("keeps the higher best… numbers and the device's settings", () => {
     expect(
       bestOfBoth(

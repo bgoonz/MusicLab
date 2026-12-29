@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { cutScript } from "./cut-script";
 
 /**
  * Loop a Passage (My recording): where Play starts, from the block between `rate-math:start` and
@@ -123,5 +124,29 @@ describe("Loop a Passage: moving the loop's ends", () => {
     expect(nextRate(0.72, 1)).toBe(0.75);
     expect(nextRate(0.25, -1)).toBe(0.25);
     expect(nextRate(2, 1)).toBe(2);
+  });
+});
+
+describe("Loop a Passage: best full pass", () => {
+  /** The speed of the pass that just ended: the player steps up as it ends, in the same message. */
+  const played = (before: number, after: number) =>
+    new Function(
+      "before",
+      "next",
+      `${cutScript("video-loop-practice.html", "const played = Math.round(")} return played;`,
+    )(
+      { rate: before },
+      { rate: after, trainer: { from: 0.7, to: 1, step: 0.05 } },
+    );
+
+  it("is the speed the pass was played at", () => {
+    expect(played(0.7, 0.75)).toBe(70);
+    expect(played(0.95, 1)).toBe(95);
+  });
+  it("reaches the target once a pass is played there", () => {
+    expect(played(1, 1)).toBe(100);
+  });
+  it("is right when the last step is a short one", () => {
+    expect(played(0.98, 1)).toBe(98);
   });
 });

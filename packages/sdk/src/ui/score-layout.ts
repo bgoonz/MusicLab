@@ -21,6 +21,28 @@ export function measureHidden(
   return hide === "current" ? measure === playing : measure <= playing;
 }
 
+/**
+ * Where the clock is in a score, in the score's own beats from its first measure. abcjs counts a compound
+ * meter in dotted beats (6/8 is two), the clock in the meter's written ones (six), so the place inside the
+ * bar goes over as a fraction of the bar.
+ */
+export function scorePosition(
+  at: { bar: number; beat: number; beats: number },
+  startBar: number,
+  scoreBeats: number,
+) {
+  return (at.bar - startBar + at.beat / at.beats) * scoreBeats;
+}
+
+/** Seconds one of a score's beats lasts at `bpm` quarter notes a minute (lab.clock.bpm): 6/8's is dotted. */
+export function scoreBeatSeconds(
+  bpm: number,
+  meter: { num: number; den: number },
+  scoreBeats: number,
+) {
+  return ((60 / bpm) * ((4 * meter.num) / meter.den)) / scoreBeats;
+}
+
 /** Fields that can sit inside a line of music as [K:G] and still mean the same. */
 const INLINE_FIELDS = new Set(["K", "L", "M", "P", "Q", "R", "N"]);
 

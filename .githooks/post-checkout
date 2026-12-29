@@ -1,11 +1,26 @@
 #!/bin/sh
 # Practice Lab: the main checkout stays on main (docs/rules.md); many sessions share it. Warn loudly when a
-# checkout there leaves main. Worktrees (their git dir differs from the common dir) are free to switch.
+# checkout there leaves main. Worktrees (their git dir differs from the common dir) are free to switch, but one
+# made outside the project folder gets a warning.
 # $3 is 1 for a branch checkout, 0 for a file checkout.
 [ "$3" = "1" ] || exit 0
 git_dir=$(git rev-parse --absolute-git-dir 2>/dev/null)
 common=$(cd "$(git rev-parse --git-common-dir 2>/dev/null)" 2>/dev/null && pwd -P)
-[ -n "$git_dir" ] && [ "$(cd "$git_dir" && pwd -P)" = "$common" ] || exit 0
+[ -n "$git_dir" ] || exit 0
+if [ "$(cd "$git_dir" && pwd -P)" != "$common" ]; then
+  # A worktree (`git worktree add` runs this hook too): it lives inside the project folder. A session's own
+  # temporary folder is fine, since the Mac clears it.
+  top=$(cd "$(git rev-parse --show-toplevel)" && pwd -P)
+  case "$top/" in
+    "$(dirname "$common")"/*|/private/tmp/*|/tmp/*|/private/var/folders/*) ;;
+    *)
+      echo "" >&2
+      echo "post-checkout: WARNING: this worktree is outside the project folder: $top" >&2
+      echo "Move it in: git worktree move \"$top\" \"$(dirname "$common")/.claude/worktrees/<name>\"" >&2
+      echo "Nothing for this project goes beside it (docs/rules.md, Where files go)." >&2 ;;
+  esac
+  exit 0
+fi
 branch=$(git symbolic-ref --short -q HEAD)
 if [ "$branch" != "main" ]; then
   echo "" >&2

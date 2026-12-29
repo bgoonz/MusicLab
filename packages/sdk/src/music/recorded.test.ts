@@ -263,7 +263,13 @@ describe("the layered instruments", () => {
     const guitar = manifest.instruments["electric-guitar"]!;
     expect(guitar.set).toBe("recorded-soft");
     expect(guitar.layers!.map((layer) => layer.velocity)).toEqual([0.6]);
-    expect(Object.keys(guitar.sets!).sort()).toEqual(["ms-basic", "recorded"]);
+    expect(Object.keys(guitar.sets!).sort()).toEqual([
+      "emilyguitar",
+      "fsbs-jazz",
+      "ms-basic",
+      "recorded",
+      "shinyguitar",
+    ]);
     expect(guitar.sets!.recorded!.layers!.length).toBe(2);
     // The ten orchestral instruments play VSCO 2 by default, with MS Basic to choose.
     for (const id of [
@@ -286,5 +292,52 @@ describe("the layered instruments", () => {
     // Every other set lives under sets/, which the apps leave out of their offline copy.
     for (const [, set, entry] of sets)
       if (entry.dir) expect(entry.dir, set).toMatch(/^sets\//);
+  });
+
+  it("offer the free sets of 21 December, labelled, beside the defaults kept as they were", () => {
+    const added: Record<string, string[]> = {
+      "electric-piano": ["jrhodes3d", "wurlitzer-ep200"],
+      "alto-sax": ["weresax"],
+      "baritone-sax": ["bear-sax"],
+      "tenor-sax": ["vcsl-tenor"],
+      "soprano-sax": ["vcsl-saxello"],
+      "electric-guitar": ["fsbs-jazz", "emilyguitar", "shinyguitar"],
+      organ: [
+        "freepats-drawbar",
+        "freepats-percussive",
+        "freepats-rock",
+        "vcsl-pipe-organ",
+      ],
+      vibraphone: ["vcsl-vibraphone"],
+      marimba: ["vcsl-marimba"],
+      banjo: ["ganjo"],
+    };
+    for (const [id, ids] of Object.entries(added)) {
+      const entry = manifest.instruments[id]!;
+      for (const set of ids) {
+        const value = entry.sets?.[set];
+        expect(value, `${id}/${set}`).toBeDefined();
+        expect(value!.label, `${id}/${set}`).toMatch(/\S/);
+        expect(value!.dir, `${id}/${set}`).toBe(`sets/${id}/${set}`);
+      }
+      // The instruments that had only MS Basic keep it as their default, now named so Settings lists it.
+      if (id !== "electric-guitar") {
+        expect(entry.set, id).toBe("ms-basic");
+        expect(entry.label, id).toBe("MuseScore Basic");
+        expect(entry.dir, id).toBeUndefined();
+        expect(Object.keys(entry.sets!), id).toEqual(ids);
+      }
+    }
+    expect(
+      manifest.instruments["electric-piano"]!.sets!.jrhodes3d!.label,
+    ).toMatch(/Rhodes/);
+    // The Kay 5-string banjo is GPL (no App Store): never shipped.
+    expect(Object.keys(manifest.instruments.banjo!.sets!)).not.toContain(
+      "kay-5-string",
+    );
+    // Every set a musician can choose has a label to show.
+    for (const entry of Object.values(manifest.instruments))
+      for (const [set, value] of Object.entries(entry.sets ?? {}))
+        expect(value.label, set).toMatch(/\S/);
   });
 });

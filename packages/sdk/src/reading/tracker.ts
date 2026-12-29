@@ -36,6 +36,9 @@ interface Open {
   candidate: Reading[];
 }
 
+/** Seconds two times of the same moment can differ once each is converted to the audio clock. */
+const CLOCK_SLACK = 0.01;
+
 const median = (values: number[]) => {
   const s = [...values].sort((a, b) => a - b);
   const m = Math.floor(s.length / 2);
@@ -75,6 +78,11 @@ export class NoteTracker {
     if (open && last && time - last.time > this.gap) this.#close(last.time + 0.025);
     const reading = { time, pitch };
     if (!this.#open) {
+      // The microphone gives a pitch some 85 ms after the moment it describes, but an attack at once:
+      // readings from before the attack are still the note it ended, not a new one. One taken with the
+      // attack counts, though converting both to the audio clock can put it a moment earlier: losing it
+      // finds the note 25 ms late (Wait for me then took the next one for the tool's own left hand).
+      if (this.#attack !== null && time < this.#attack - CLOCK_SLACK) return;
       const attack = this.#attack !== null && time - this.#attack < 0.2 ? this.#attack : null;
       this.#attack = null;
       this.#open = { start: attack ?? time, attack: attack !== null, readings: [reading], candidate: [] };
@@ -94,7 +102,9 @@ export class NoteTracker {
     if (current.candidate.length >= this.steady) {
       const fresh = current.candidate;
       current.candidate = [];
-      const attack = this.#attack !== null && fresh[0]!.time - this.#attack < 0.2 ? this.#attack : null;
+      // One last reading of the old pitch at the attack isn't a note: the attack is this one's.
+      const struck = this.#attack ?? (current.attack && current.readings.length < 2 ? current.start : null);
+      const attack = struck !== null && fresh[0]!.time - struck < 0.2 ? struck : null;
       this.#close(fresh[0]!.time);
       this.#attack = null;
       this.#open = { start: attack ?? fresh[0]!.time, attack: attack !== null, readings: fresh, candidate: [] };

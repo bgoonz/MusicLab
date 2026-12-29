@@ -2,7 +2,7 @@
 
 Combined on 4 December 2026 from three reviews, then checked against the source:
 
-- [Security audit, 1 December](audit-2026-12-01.md) (white-box, snapshot `30bb90e`). Status of each fix is [roadmap phase 21](../history/roadmap.md#phase-21--security-audit-fixes).
+- [Security audit, 1 December](audit-2026-12-01.md) (white-box, snapshot `30bb90e`). Status of each fix is [roadmap phase 21](../archive/records/roadmap.md#phase-21--security-audit-fixes).
 - [Security audit, 9 December](audit-2026-12-09.md) (white-box, `main` at `2dd757cd`): its fixes and open items are folded in below.
 - [GitHub issue 18](https://github.com/bgoonz/MusicLab/issues/18) (public-site review the same day, no source access). It asked for a white-box pass. It did not demonstrate an exploit.
 - A source pass the same day over the sandbox frame, Worker routes, Firestore rules, feedback, profile links, page-text links, and hosting headers.
@@ -37,7 +37,7 @@ These were left because they need a product decision, the person's account, a mi
 
 ### Needs the person
 
-- **Turn on 30-day deletion** for live lessons (Firestore TTL on `liveLessons`, `transcript`, and `signals`). TTL does not cascade. The command is open task 2 in the [former handoff queue](../history/handoff-snapshot-2026-12-10.md). The rules already require an expiry no more than 31 days out.
+- **Turn on 30-day deletion** for live lessons (Firestore TTL on `liveLessons`, `transcript`, and `signals`). TTL does not cascade. The command is open task 2 in the [former handoff queue](../archive/records/handoff-snapshot-2026-12-10.md). The rules already require an expiry no more than 31 days out.
 - **OpenRouter:** auto top-up, a spending limit on the key, and `OPENROUTER_MANAGEMENT_KEY` so the admin page can show the balance.
 - **TURN secrets** (`TURN_KEY_ID`, `TURN_KEY_API_TOKEN`) are unset, so the paid relay is not in use. The lesson check is written in `fa59b15` (the Worker reads the room with the caller's own token, and Firestore's rules decide if they can see it) and is not in the Worker deployed from `5823a1f`.
 - **Watch the live console** for Content-Security-Policy reports, then enforce the policy. It is report-only on purpose. Enforcing it now can break sign-in, the sandbox frame, or analytics.
