@@ -123,6 +123,7 @@ Branch `claude/awesome-johnson-0pdgmq`, part app. Not landed.
 - **Checked:** `npm run checks` passes. Real mouse presses in an unpatched WebKit: old code 0 of 3, new code 5 of 5. Not tried
   in Safari itself. All 774 reachable specs ran before `main` was merged; 9 of the 15 failures were this change's and are
   fixed, 4 fail on the old code here too (offline, clock-start, hands-free twice), 2 pass alone (looper-overdub, tapping).
+  After the merge the 97 tests around the player ran again: one failed, a metronome count-in (`held-presses-webkit:64`); alone it passes.
 
 **Next step:** merge `main` once `split-song-once` is on it (it changes `MediaPanel.tsx`), land (`app`), then Bryan's [open-song](docs/test-later.md#open-song) on a Mac and an iPhone.
 
