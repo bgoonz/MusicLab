@@ -6,7 +6,7 @@ call open but that are already done are listed at the bottom, so they don't come
 
 **How it's ordered:** quick, high-impact things come first, and effort wins when impact and effort pull apart.
 Anything with a deadline is in the dates table first. Testing that needs a real phone, two devices or your ears
-is grouped into sittings, so one session clears many items. Tick items off here (`[x]`), or tell a session and
+is in its own list, [Test later](test-later.md). Tick items off here (`[x]`), or tell a session and
 it will.
 
 **Sessions:** add a human-only item here as soon as you know Bryan has to do it, in the same commit as
@@ -152,149 +152,7 @@ When he finishes one, tick it here.
 
 ## C. Test sittings: batch these (real phones, two devices, ears)
 
-Each sitting clears many items. Do them in this order, since earlier sittings cover the parts of the site people
-pay for or land on.
-
-
-- [ ] **C1. Phone sitting, about 1 hour, with an iPhone (Safari) and an Android phone (Chrome).** Use the live site, signed out first, then signed in.
-  - The silent-bar drill, opened the way the ads open it: hear the click drop out and come back, then stop and start again. Note the phone model and browser.
-  - Google sign-in as the first tap of a fresh visit, and again on a returning visit.
-  - **"Sign in to keep your score"**: finish a scored run signed out, sign in from the card, and check the score carried over.
-  - Re-sign-in before deleting an account (use a throwaway account), Stop sharing, and the Share sheet.
-  - The record gate and first take on a slow connection, and the Looper with headphones.
-  - The inline Buy button, and checkout with App Check. A real purchase also confirms the GA4/Ads `purchase` event.
-  - Score Player pinch zoom, the Tab Riff Trainer editor, wake lock, typing a tempo, taps not registering as swipes, full screen, Reset, `.ics` import, and YouTube, TikTok and Facebook links.
-  - Sources: [performance-next.md](plans/performance-next.md), [mobile-performance.md](plans/mobile-performance.md), [exposure-plan.md](plans/exposure-plan.md), [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), tasks 8, 10 and 12.
-<a id="c20"></a>
-
-- [x] **C20. Try TestFlight 1.0.2 (39) on your iPhone** ([upload log](log/2026-12-17-ios-build-39.md)). After testing, say “submit 1.0.2 for review” if you want it submitted. The Looper checks below and [C22](#c22) can be done together.
-  - **Done 18 December: iOS 1.0.2 (38) submitted for App Review**, "Waiting for Review", manual release after approval ([log](log/2026-12-18-ios-1-0-2-submitted.md)). Build 39's extras (My files, the old practice links) and the Looper count-in and phone-microphone changes ([C25](#c25)) follow in a later build.
-  - **18 December, on 1.0.2:** the Free-mode trim passes ("Yes this works") and so does the app in another language ("Yes this works"). Overdub passes too: "It works and it works with headphones too." **Every C20 check now passes. Bryan, 18 December: "Submit 1.0.2 now"; passed to the orchestrator to route (the Apple Store deployment session is archived). Tick this when a session confirms it is submitted.** Two new Looper requests from the same sitting, for a session (not blockers he named): the on-screen 4, 3, 2, 1 count-in starts before the metronome's count-in ("They should be in sync"); and with headphones in, the phone's own microphone should record while the headphones only play ("The headphones should just handle playback"), with the take lined up to what he heard.
-  - **Both Looper faults are fixed (16 December), live on the website (app `bb008d10`) and in the iPhone app from build 1.0.2** ([log](log/2026-12-16-looper-iphone-overdub-trim.md)). **Your check on 1.0.2, then say "submit":** press Overdub (it should record, with no "phone needed the sound" note), and in Free mode end a take with a press after about 3 seconds of quiet (Play should come round straight after the last note). The trim can be tried today in Safari on the iPhone; the Overdub fault was in the app only, so it needs 1.0.2.
-  - **Sitting of 16 December on 1.0.1 (37): submission on hold for 1.0.2.** Passed: sound on the first tap in the app ("Yes it does"); Community and a Community tool signed in ("the pages do not go blank"); a Looper take with Pause then Play ("It does"). Timing Trainer's Measure also passed, with AirPods ([C19](#c19)). The first tap in Safari makes sound too ("Both worked"). Every C20 check passes except the Looper's overdub, below.
-  - **Looper overdub is broken, every time, even after force quitting** (blocks submitting). Bryan: "When I click overdub it gets ready to record and then says stopped because phone needed sound even though no event took place that would require it." and "the overdub is still not working even after force quitting the app." Output device not yet known.
-  - **Looper silence at the end of a take.** Bryan: "it doesn't trim silence off the end of the recording which was a requested feature", then "it trims the silence off if I wait for 5 seconds... but it should do that even if I stop the recording after 3 seconds".
-  - **Beat flash.** Bryan: "I don't want the screen to flash for each beat." Standard Metronome v8 defaults Flash to Off (website with the next release; the app from the build after 1.0.1). In 37: the Metronome's Settings › Flash › Off.
-
-<a id="c22"></a>
-
-- [ ] **C22. My files on the iPhone, about 5 minutes** (TestFlight 1.0.2 build 39 or later). [Feature](features/my-files.md)
-  1. Library: is the **My files** row easy to see, under Start from a template? Tap it: is the page clear?
-  2. Record a take in the Looper and save it, then Settings › Your data › Export. Does a toast say **Saved to My files** each time? Does **Show** open the right file? Does **Share** open the share sheet?
-  3. Open the **Files** app › On My iPhone: is there a **Practice Lab** folder with Recordings and Backups inside? Does the take play from there?
-  4. Back in My files: rename the take, move it to another folder, delete it. Does the Files app show the same?
-  Tell a session yes or no for each, and anything that felt hard to find.
-
-<a id="c23"></a>
-
-- [ ] **C23. Language and settings in iOS Settings, about 5 minutes** (TestFlight 1.0.2 (40), uploaded 17 December). [Feature](features/ios-settings.md)
-  1. Open **Settings › Apps › Practice Lab**. Is there a **Language** row, and rows for Usual tempo, Clef, Sound, Routine timer, Theme, Compact templates, Page tips, the three beta features and Version? (No Language row: add a second language under General › Language & Region; iOS shows it only then.)
-  2. Change **Theme** there, switch back to Practice Lab: has the app changed?
-  3. Set **Language** to another language: does the app restart in it, with its tab bar and Settings page in that language?
-  4. In the app's own Settings, pick **Same as my device** and another theme. Back in iOS Settings, do the rows show the same?
-  Tell a session yes or no for each.
-
-<a id="c21"></a>
-
-- [ ] **C21. Headset and lock-screen Play and Stop, about 5 minutes** (16 December, pass 3 package H2; needs the sandbox and app deploy of its branch). On the website, not the app (the app has its own lock-screen controls).
-  1. **iPhone Safari, AirPods or wired earbuds in:** open the Metronome, press Play. Squeeze the AirPods stem (or press the earbuds' button): **does it stop?** Again: **does it start?** Lock the phone: **does the lock screen show "Standard Metronome" with a working Pause?** Does the metronome keep clicking while locked (it may or may not; say which)?
-  2. Same on the iPhone with the **Tuner and Drone** set to Drone, and with the tuner listening (the button should stop listening). Note anything odd with the microphone or the sound coming from the earpiece.
-  3. **Mac, Chrome and Safari:** press the keyboard's ⏯ key while the Metronome plays, and again. Then press **?** on the page: a list of the tool's keys should open.
-  Tell a session yes or no for each. If iPhone Safari misbehaves (sound from the earpiece, the click stopping when it shouldn't), say so: the silent loop that makes this work can be switched off for Safari only.
-
-<a id="c11"></a>
-
-- [ ] **C11. The Looper on a phone, about 30 minutes, ** (11 December. Part A, the first four checks and the no-count-in check, is in TestFlight 1.0 (31); the press, the lines under the pedal, Measure and the wireless line (Part B, branch `claude/looper-seamless-9011e1`) need the next build; [the plan, Part C](archive/plans/looper-seamless.md)). Nothing here can be checked headless.
-  - **Your complaint:** With a click, 2 bars, 90 BPM. Strum from the count-in to past the end, then Play: no pause and no tick at the restart.
-  - **Free:** play a phrase, wait a second, press. Play: it comes round straight after the last note rings.
-  - **Free, "As soon as I press Record"** (Advanced): press, wait, play, press. The quiet at both ends is gone.
-  - **An overdub ended by a press** (Overdub length "Until I press again"): no tick each pass.
-  - **No count-in** (Advanced): the first note of the loop and of an overdub are there, or the line under the pedal says the microphone opened late.
-  - **Speaker, then wired headphones, then AirPods:** one overdub each. Does it sit in time? With AirPods, does the "Wireless headphones" line show (it may not on an iPhone)? Try **Measure** under Advanced on the speaker.
-  - **The loop's volume while overdubbing on the speaker:** does it drop when recording starts? (iOS halves the output while the microphone is open; if it bothers you, the fix is a native audio-session change, not in this plan.)
-  - **The screen** stays on for 2 minutes while a loop plays with the click off.
-
-- [ ] **C2. Two-device live lesson, about 45 minutes: two Google accounts, ideally a computer and a phone on two different networks.**
-  - Camera, mic, the pre-call check, and "Play a test sound" (it should come through the headphones, not the room).
-  - The shared metronome in time on both ends.
-  - Transcript opt-in, the recording notice, and recording in Chrome and Safari, including closing the tab mid-recording.
-  - **The new pop-out window**: browse to another page mid-call, drag the window, use Back to lesson, and End.
-  - Reload each side mid-call, and screen share.
-  - An iPhone or iPad in full screen, and desktop Safari with a real camera.
-  - Source: [live-lessons.md](features/live-lessons.md), its manual checklist and "still for a person" list.
-- [ ] **C3. Listening sitting, about 1–2 hours, on headphones or speakers.**
-  - Backing styles: country, funk, two-beat bass, Jam Tracks feel, and the Chart Play-Along examples.
-  - Practice-speed presets at half speed, SDK effects (balance, drive loudness) and Vocal Warm-Ups with a real voice.
-  - The vibrato coach sung live, and the tuner on a real instrument.
-  - **The changed band samples (11 December, about 10 minutes, once branch `claude/lucid-gauss-a67699` is live):** the organ from C2 to C4 and the Intonation Drone on organ. The organ's sub-octave and fifth drawbars were taken out so each note sounds at its key, which makes the low notes lighter. Does it still sound like a good organ, and should organ be the drone's default again? Also the piano's lowest (A0 to F#1) and highest (F#6 to C8) notes, moved from stretch tuning to exact pitch. The full list is in the [listening bench](features/listening-bench.md#what-the-bench-found-in-the-samples-themselves).
-  - Strum a real chord into "Check my chord" and Transcribe by Ear's **Find the chords**.
-  - The competitor-research templates: pure vs equal drones, subdivisions, and interval and chord ear v4.
-  - Group D templates (polyrhythm, functional ear, chord-change minute, sight-reading).
-  - Sources: [former queue](archive/records/handoff-snapshot-2026-12-10.md#open-tasks), tasks 15 and 17; [template-competitor-research.md](archive/plans/template-competitor-research.md), history/autonomous-tasks.md.
-- [ ] **C4. Hardware and files sitting, about 45 minutes.**
-  - A USB MIDI keyboard in wait mode.
-  - Real Guitar Pro files (GP3/4/5/GPX/GP8) and text tabs.
-  - A teacher's real `.mxl` file.
-  - About 10 of your own recordings with chords marked by hand, for Find the chords.
-  - The Looper and takes through a real audio interface.
-  - Sources: [song-chord-map-robust.md](plans/song-chord-map-robust.md), history/plans/alphatab-spike.md.
-- [ ] **C5. Staff sitting, about 30 minutes, signed in as staff.**
-  - Admin Home, Money, People and Growth; the AG Grid tables with real rows; the billing history panel.
-  - The Page help table, and one real admin-chat question (it spends up to $10 a month).
-  - Press Admin › Growth › "Tell search engines" once, then check Bing's IndexNow report the next day.
-  - Send one real feedback message, to check the email and GitHub-issue split.
-  - Feedback rewards end to end, with a second account.
-  - Sources: [ag-grid-tables.md](archive/plans/ag-grid-tables.md), [admin-and-operations.md](proposals/admin-and-operations.md), [former queue](archive/records/handoff-snapshot-2026-12-10.md#open-tasks), task 16.
-- [ ] **C6. Accessibility sitting, about 1 hour, on a phone with VoiceOver.**
-  - `<lab-staff-input>`, the lyrics lanes and the staff.
-  - Routine Play scrolling, export and save, and markers on real video embeds.
-  - Bluetooth and MIDI disconnects.
-  - Sources: [ux-and-accessibility.md](proposals/ux-and-accessibility.md), history/pending-work-branches.md (phase 20 checklist).
-
-<a id="c29"></a>
-
-- [ ] **C29. Sheet music, first wave, about 10 minutes on your phone** (live since 29 December; [what was built](plans/aria-sheet-music.md#built-first-wave)). Only you can judge the feel and the sound: the checks run muted, at phone size.
-  1. Score Player, a sample with several instruments: is it clear from the arrow at the end of the Hear row that there are more? Swipe the row, and tap a switch under the arrow.
-  2. Pick start bar, then tap a bar: is it obvious without reading anything? Then Loop bars, two taps, and Play once.
-  3. While it plays, scroll the music ahead with a finger, then Back to playing. The same on Song Studio's Chords.
-  4. Settings: the count-in at 2 bars, and Stop getting faster at 80% with a loop started at 60%.
-  5. By ear, with the click on: a score that starts with a pickup (the first accent should land on bar 1), and one marked swung sixteenths, such as a Song Studio score with that feel.
-
-<a id="c26"></a>
-
-- [ ] **C26. Song Studio's Play on your iPhone, about 3 minutes** (18 December; the website now, the app from its next build). In Safari open Song Studio, open any song, and press the tool's big Play once. Does the song start on that first press? If a second Play button and "Press Play to start" appear instead, say so: that fallback works, but the first press should do it. Then, with a song you have separated, open Instruments and press Solo on a part while it plays: does it carry on from the same place with only that part? Then open Lead sheet and press Play: the chart should play (a piano: the tune over its chords), not your recording. Repeat in the phone app once a build has the new Song Studio. Only you can check this: the test browser's Safari engine ends this kind of file at once in a hidden player, so no machine check proves it. [Plan](archive/plans/song-studio-3.md#checked)
-
-<a id="c24"></a>
-
-- [ ] **C24. Offline and audio checks on real phones** (next iPhone test build, Android as available). Run the [physical device checks](plans/mobile-offline.md#physical-device-checks) for sound, mic recovery, cold launch and reconnect. Record the build and first failing step. Keep unsupported Android cases separate.
-
-<a id="c25"></a>
-
-- [x] **C25. Looper count-in and the phone's microphone with headphones, about 10 minutes** (the TestFlight build after 1.0.2 (40); on the website after the 18 December release). [Log](log/2026-12-18-looper-countin-phone-mic.md)
-  - **21 December, on 1.0.2 (42):** the phone's microphone with headphones passes (recording from the phone, playback in the headphones, "much better quality"). The count-in was still out of step, now the other way, with three more problems: follow-up in [C27](#c27).
-  1. Speaker, no headphones: record a 1-bar loop, press Play, then "Count in, add a layer". Each number (4, 3, 2, 1) should change on its click, not before. Also Record with "Count in one bar" on: the same.
-  2. AirPods in: the same two count-ins. If the numbers still lead, run Measure (Timing Trainer or the Looper's Settings) with the AirPods and try again.
-  3. AirPods in: record a take, then an overdub, playing along with clear notes (claps are fine). The playback in the AirPods should stay full quality (not phone-call sound) while it records, and the new layer should sit on the beat with the first, not late.
-  4. Wired headphones with a microphone (if you have them): the same take and overdub. To tell which microphone recorded, tap the phone near its bottom microphone while recording: it should be loud in the layer; tapping the headset's microphone should be faint.
-  Say which step, if any, was wrong, and on what (speaker, AirPods, wired).
-
-<a id="c27"></a>
-
-- [ ] **C27. Looper fixes from your 21 December test, about 10 minutes** (TestFlight 1.0.2 (43), uploaded 28 December; the website since 28 December). Free mode, headphones in, as you tested. [Log](log/2026-12-21-looper-four-fixes.md)
-  1. A fresh start of the app, then Record on the very first recording: no "Stopped because the phone needed the sound" note, and it starts on your first note. Also: press Record, then before playing let a real interruption happen (Siri, or an alarm): the note shows, and nothing records afterwards until you press Record again.
-  2. Record a loop, Play, then "Count in, add a layer": each number (4, 3, 2, 1) changes as its click is heard, with and without headphones; the layer starts right after "1".
-  3. While it plays, and during an overdub: the ring goes once round per loop and is back at the top just as the loop starts again.
-  4. Record two layers, delete Layer 2, record again: the new one is "Layer 2", not "Layer 3". With three, deleting Layer 2 makes the old Layer 3 "Layer 2".
-  Say which step, if any, was wrong, and on what (speaker, AirPods, wired).
-
-<a id="c28"></a>
-
-- [ ] **C28. Bug hunt of 25 December: five things to try by hand, about 15 minutes** (live on the website since 29 December). [Report](plans/bug-hunt-2026-12-25.md)
-  1. Live lesson, two devices: press Mute while the page is still opening the microphone, and again before Rejoin. The other side should hear nothing.
-  2. Any tool with a backing band: press Stop, then Play straight away. The first notes should sound, and nothing of the old music should come back.
-  3. Play It as Written with a tune that starts on a pickup: the click and bar numbers should fit from the first bar line.
-  4. iPhone app: open a tool that listens, reload the page, then play music from another app. It should sound normal, not like a phone call.
-  5. A routine offline (airplane mode): Save and finish should end within a few seconds, and the session should be in History once back online, once.
+<a id="c1"></a><a id="c2"></a><a id="c3"></a><a id="c4"></a><a id="c5"></a><a id="c6"></a><a id="c11"></a><a id="c21"></a><a id="c22"></a><a id="c23"></a><a id="c24"></a><a id="c26"></a><a id="c27"></a><a id="c28"></a><a id="c29"></a><a id="c30"></a>**Every testing check (C1 to C6, C11, C21 to C24 and C26 to C30) is now in [Test later](test-later.md)**, in plain steps, with a 30-minute "Start here". Add new ones there, not here.
 
 <a id="c8"></a>
 
@@ -423,7 +281,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 <a id="e26"></a>
 
 - [x] **E26. Path claims at edit time: two yeses and one choice.** **Obsolete since 19 December:** Bryan's simpler workflow dropped path claims altogether ([rules](rules.md)), so there is nothing left to decide. (5 min.) Today, Cursor and Codex sessions, and Claude sessions too until you say yes, only meet another session's claim when they commit, after both may have edited the same file. (1) Say yes to adding the Claude hook entries from the setup page (removed 25 December) to `.claude/settings.json`. (2) Say yes to a session building the same check for Cursor and Codex. (3) Say whether you want a phone alert when an edit is refused or a session needs you, and through which channel (ntfy's public server lets anyone who knows the topic name read it).
-  - Source: [agent-coordination.md](plans/agent-coordination.md), from the [16 December research](archive/08-agent-coordination.md).
+  - Source: [agent-coordination.md](archive/plans/agent-coordination.md), from the [16 December research](archive/research/08-agent-coordination.md).
 
 
 <a id="e1"></a>
@@ -443,7 +301,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - an account-deletion job that removes rooms, recaps, comments and likes; **Decided 20 December (Bryan, the rule):** a tool that only exists in the account is deleted with it. A tool the person published to Community stays in Community, and copies or remixes other people added to their own accounts stay theirs. Comments stay, shown as "deleted user"; likes, live-lesson recaps and live rooms are deleted. Update the privacy policy to say so, and build the deletion job (sign in again first, retries) to match. Queued; not started.
   - session-only OpenRouter keys; **Decided 20 December: keep as it is** (keys stay encrypted in the browser between visits); enforcing the CSP is the protection.
   - when to **enforce the CSP** (someone watches the live console first). **Decided 20 December: enforce it.** First check the signed-in pages in report-only (sign-in, building, Song Studio, checkout), then deploy with a docs/rollback.md row ready and watch the live console. Queued; not started.
-  - Sources: [security/remaining.md](security/remaining.md), history/roadmap.md.
+  - Sources: [security/remaining.md](security/remaining.md), archive/records/roadmap.md.
 - [ ] **E4. More ad spend.** **Waits (Bryan, 17 December):** ads and outreach wait until the app is greatly improved, so nothing to decide now. The $150 Google Search pilot (plus a $150 reserve) is unfunded, and Reddit Ads is linked but has no approved spend. The current budget is about $50 to 5 January.
   - The pilot's gate: the real-phone sitting C1 and GA4 attribution pass first.
   - Sources: [exposure-plan.md](plans/exposure-plan.md), [growth-and-search.md](proposals/growth-and-search.md).
@@ -655,6 +513,8 @@ Archived 16 December ([full text](archive/completed-owner-tasks-2026-12-16.md)):
 - <a id="a11"></a>**A11.** Say when and where the build-reliability check may read D1. [Details](archive/completed-owner-tasks-2026-12-16.md#a11)
 - <a id="a12"></a>**A12.** Give four tools their picture. [Details](archive/completed-owner-tasks-2026-12-16.md#a12)
 - <a id="a14"></a>**A14.** Close GitHub issue #12. [Details](archive/completed-owner-tasks-2026-12-16.md#a14)
+- <a id="c25"></a>**C25.** Looper count-in and the phone's microphone with headphones. [Details](archive/completed-owner-tasks-2026-12-16.md#c25)
+- <a id="c20"></a>**C20.** TestFlight 1.0.2 on your iPhone. [Details](archive/completed-owner-tasks-2026-12-16.md#c20)
 - <a id="c9"></a>**C9.** Blind-rate the AI build tests. [Details](archive/completed-owner-tasks-2026-12-16.md#c9)
 - <a id="c19"></a>**C19.** Timing with AirPods on your iPhone, about 5 minutes. [Details](archive/completed-owner-tasks-2026-12-16.md#c19)
 - <a id="c18"></a>**C18.** Sound with the silent switch on, in the app, about 5 minutes. [Details](archive/completed-owner-tasks-2026-12-16.md#c18)

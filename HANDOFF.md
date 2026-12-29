@@ -95,6 +95,47 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 28 December 2026 — Looper: AirPods microphone and count-in; the loop out of overdubs on the speaker (Claude Opus, side session)
+
+Branch `claude/looper-airpods-mic-countin-10cf04`. Parts app, sandbox and worker (the SDK's name list). Not
+live, and **not confirmed on a phone**: the speaker numbers are from simulated phones.
+
+- **AirPods** ([log](docs/log/2026-12-28-looper-airpods.md)): the overdub opened "the default" microphone,
+  which lets iOS pick the AirPods; the count-in trusted a delay from WebKit that can be old or tiny. Now the
+  microphone is asked for by id with any headset, one delay rule serves the numbers and the layers, and the
+  microphone opens before the count-in. A Looper sound report is in Settings.
+- **Phone alone** ([log](docs/log/2026-12-28-looper-speaker-bleed.md)): the first recording was heard again,
+  late, in overdubs. The old removal gave up when the playing was louder than the loop. `looper-bleed.ts`
+  follows the loop through the take, fits and subtracts it (about 4 dB before, 21 now, with the playing 10 dB
+  over it), and moves the layer into time. The loop also plays louder while overdubbing. A headphones line is on
+  the main screen, in the app's language. The "Looper bleed research"
+  session (branch `claude/looper-bleed-research-62fae6`) measured it on seven real recordings of Bryan's, which led
+  to two fixes: the loop is taken out above 16 kHz too, and a 12 ms tick of it at the layer's start is gone.
+- **Weak spots:** a part that doubles the loop, and 2 s loops.
+- **Lost presses in Safari, fixed:** `clock-start-webkit.spec.ts:184` failed in the 21 and 29 December releases
+  and passed alone. On the 29th the Overdub press did nothing (the 21st's reason wasn't kept). The Looper wrote its
+  buttons' words again 20 times a second while the loop played, and WebKit sends no click when the text pressed on
+  has been replaced: a press held 150 ms on the word Overdub or Mute did nothing. Written only when they change now;
+  the test holds its presses. Whether a finger on an iPhone lost any isn't known.
+- **Count-in lights, fixed:** in an overdub's count-in the beat lights went by the click's own times and the numbers
+  and clicks by the loop's, lined up once through wall time, so audio that ran slow or paused left the lights late.
+  All three go by one time now. Not the fault Bryan heard: the numbers were already on their clicks.
+- **Open fault, older than this branch:** if the sound slows or pauses while the app answers Play, the click stays apart
+  from the loop until the loop is stopped (0.3 s for a 0.3 s pause, in a model). The click keeps the beats
+  `startClock` gave it (`play()` and the `lab.clock.onBeat` callback in `templates/looper.html`), while the app places
+  the loop from a wall time worked out before the pause (`play` in `apps/web/src/sandbox/looper.ts`). Not seen on a phone.
+- **WebKit tests are muted** from the Playwright configs (`tests/mute-webkit.ts`), so a new spec needs nothing.
+- **Next:** land, then a TestFlight build with Bryan's OK, then [C30](docs/test-later.md#c30) with its report
+  and, if the old loop is still heard, its "overdub for checking" file.
+
+### 29 December 2026 — Test later: one list of what a person should try (Claude Opus, side session)
+
+[docs/test-later.md](docs/test-later.md) lists what went live since 16 December and needs Bryan's ears, hands or
+phone, with a 30-minute "Start here". Section C of the task list moved there, same ids, C28 and C29 included. Add an
+entry with any change a person would notice ([rule](docs/rules.md#deploying)). Docs only, parts none.
+
+**Next step:** Bryan starts at "Start here". It landed with the Looper, whose C30 is in it.
+
 ### 29 December 2026 — Docs: one archive, true statuses, shorter indexes (Claude Opus, side session)
 
 Bryan asked for the docs to be reorganized and brought up to date. Branch `claude/docs-cleanup`, parts worker and app (the admin
@@ -106,11 +147,8 @@ chat's bundle, and a link in `templates/README.md`). Nothing was thrown away: fi
 - **Statuses checked** against git, the Worker config and the code. The MuScriptor service's limits and cost were
   missing from [spend](docs/spend.md) and [Song Studio](docs/features/song-studio.md); they are there now.
 - **Admin chat** was told what is live by the retired `status.md` of 18 December. It reads this file now.
-- **Open branches:** tested with `git merge-tree`. Only `claude/test-later-list-19c8b9` gains a conflict, in
-  `docs/human-tasks.md`: keep its version, with `history/` in the links changed to `archive/`.
 
-**Next step:** once that branch lands, fix the few links in `docs/human-tasks.md` and `docs/test-later.md` that still say
-`history/` (they were left alone so its landing stays easy).
+**Next step:** none; the test-later list landed with the Looper, and its `history/` links were fixed there.
 
 ### 29 December 2026 — Everything for this project stays inside its folder (Claude Opus, side session)
 

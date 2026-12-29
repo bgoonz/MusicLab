@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 import { CHROMIUM_MUTE, FIREFOX_MUTE } from "./tests/mute";
+import { muteWebKit } from "./tests/mute-webkit";
+
+muteWebKit();
 
 /**
  * Live lessons end to end: two people in two browser contexts, each signed in to the Firebase
