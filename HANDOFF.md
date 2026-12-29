@@ -134,7 +134,7 @@ Branch `claude/looper-bleed-research-62fae6`; docs, bench and prototypes only, n
   Looper chat's round 4 about 27, choosing the room's length 28, a "listening pass" 35. Nothing checked on a real phone.
 - [The bench](tests/bench/bleed/README.md), with `real.mjs` for files saved on a phone.
 
-**Next step:** the Looper chat takes ideas 2 and 3; Bryan does [C29](docs/human-tasks.md#c29); then run `real.mjs` on
+**Next step:** the Looper chat takes ideas 2 and 3; Bryan does [C29](docs/human-tasks.md#c29) on the build he has; then run `real.mjs` on
 the two quiet files and decide on the listening pass.
 
 ### 21 December 2026 — Instrument sounds: 16 new free sounds (Claude Opus, side session)
