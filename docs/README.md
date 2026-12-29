@@ -4,7 +4,8 @@ Which file to open for what. Every kind of document has one home.
 
 | You want to know… | Open |
 |---|---|
-| What's live, who is on what, parked branches, the last session's handoff | [HANDOFF.md](../HANDOFF.md), before you start; `npm run status` for live commits and worktrees |
+| Who is on what: the unfinished work on this Mac, in either Claude account | `npm run who`, before you start |
+| What's live, parked branches, the last session's handoff | [HANDOFF.md](../HANDOFF.md), before you start; `npm run status` for live commits and worktrees |
 | What is in focus (three things at most), and every unfinished branch with its next step | [focus-and-parked-work.md](focus-and-parked-work.md) |
 | What was in flight before an account or provider switch (Claude ↔ Claude, Claude ↔ Codex), and where to pick it up | [agent-handoff.md](agent-handoff.md). Overwrite its snapshot before a switch. |
 | A gotcha in the area you're touching | [gotchas/](gotchas/README.md), one file per area |

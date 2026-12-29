@@ -21,8 +21,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **The batch being landed: [the pickup note](docs/plans/pickup-2026-12-28.md).** Ten tasks and their branches; what is left
   of them is in the focus list above.
 - **Live:** the top rows of [rollback](docs/rollback.md); `land` writes one for each deploy.
-- **Who is on what** (one line each; add yours before you start, remove it when you stop). Every unfinished branch is
-  in [focus and parked work](docs/focus-and-parked-work.md).
+- **Who is on what:** run `npm run who`. A line here is only for work it can't see, such as on another computer. What
+  each unfinished branch waits on is in [focus and parked work](docs/focus-and-parked-work.md).
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
@@ -40,6 +40,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - 29 Dec — Bug hunt of 25 December live (`f7e1e338`): about 65 fixes, Looper v13, Chord Play-Along v15 ([report](docs/plans/bug-hunt-2026-12-25.md)). Nothing tried on a phone, by ear or on a real call. Next: Bryan's [C28](docs/human-tasks.md#c28) and E33. Known: `song-studio.spec.ts:534` can lose a checkbox click, on old code too.
 - 29 Dec — Sheet music, first wave of the Aria plan, landed (`9f2e33c0`): Score Player v12, Song Studio v6 ([what was built](docs/plans/aria-sheet-music.md#built-first-wave)). Nobody has listened. Next: Bryan's [C29](docs/human-tasks.md#c29), then A17 by itself. A count-in before a pickup still counts whole bars, then the pickup.
 - 29 Dec — Eleven open topics researched, and the common-sense decisions made ([list](docs/proposals/README.md#researched-and-decided-29-december-2026)); packs sold in the US only (`SELL_COUNTRIES`), honest pack estimates, inquiry credit fix (`d11c5bc5`). Known, not fixed: an inquiry holds the credit until it closes (needs `charge.dispute.funds_withdrawn` on the live webhook first); refunds of payments the app didn't start get a 503, fix before the teacher pilot. Next: the rest of TE1 once the security branch lands. Bryan: [E35](docs/human-tasks.md#e35), one date, 12 January.
+- 29 Dec — Docs reorganized: one archive ([docs/archive](docs/archive/README.md)), plans cut to those with work left, small leftovers in [follow-ups](docs/plans/follow-ups.md), and the admin chat reads this file. Live (`c9193c07`). Next: once `claude/test-later-list-19c8b9` lands (keep its `docs/human-tasks.md`), change `history/` to `archive/` in the links there and in `docs/test-later.md`.
+- 29 Dec — Everything for the project stays in its folder ([where](docs/rules.md#where-files-go)); `land` deploys from `scratch/release`. Next: once every branch still to land has this, `rm ~/Developer/pl-release-main` (a shortcut, no trailing slash); when nothing is running, `pnpm install` in the main checkout. Left alone: `~/Developer/MusicLabFiles`, `agensi-skills`, `~/.cache/practice-lab-*`.
 - 28 Dec — Release scripts work on Windows, and an interrupted landing is finished by the next one (`land-pending.json`), landed 29 Dec (`02684f38`). Next: the PC's own steps ([setup](docs/setup.md#releasing-from-windows), [D13](docs/human-tasks.md)); the first real deploy with these scripts.
 - 28 Dec — Image style: Bryan picked B, the method-book engraving, and all 26 template cards are drawn ([plan](docs/plans/image-style-test.md#the-full-template-set-in-style-b)), 416 of 1,030 Recraft credits. Live since 29 Dec 00:50 UTC: on the Templates page, home cards and practice pages (`art/engraved.ts`). Next: Community tool pictures, with his OK.
 - 21 Dec — Full entries for 20 and 21 December are in the [archive](docs/archive/records/handoff-entries-2026-12-21.md).
@@ -95,40 +97,17 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
-### 29 December 2026 — Docs: one archive, true statuses, shorter indexes (Claude Opus, side session)
+### 29 December 2026 — `npm run who`: each Claude account sees the other's work (Claude Opus, side session)
 
-Bryan asked for the docs to be reorganized and brought up to date. Branch `claude/docs-cleanup`, parts worker and app (the admin
-chat's bundle, and a link in `templates/README.md`). Nothing was thrown away: finished docs moved, and stubs whose write-up was already archived went.
+Bryan runs two Claude accounts here, the desktop app and T3, whose chats can't see each other. Branch
+`claude/who-is-on-what-29c3bb`, part none. Not landed.
 
-- **One archive.** `docs/history/`, `docs/resume/` and `docs/status.md` are in [docs/archive](docs/archive/README.md).
-  [docs/plans](docs/plans/README.md) went from 76 files to 39, nearly all with work left; small leftovers are one list,
-  [follow-ups](docs/plans/follow-ups.md). A code comment naming a plan that moved means the same name in `docs/archive/plans/`.
-- **Statuses checked** against git, the Worker config and the code. The MuScriptor service's limits and cost were
-  missing from [spend](docs/spend.md) and [Song Studio](docs/features/song-studio.md); they are there now.
-- **Admin chat** was told what is live by the retired `status.md` of 18 December. It reads this file now.
-- **Open branches:** tested with `git merge-tree`. Only `claude/test-later-list-19c8b9` gains a conflict, in
-  `docs/human-tasks.md`: keep its version, with `history/` in the links changed to `archive/`.
+- **The command** (`scripts/who.mjs`, read only, about 2 s): every unfinished branch and worktree on this Mac, newest
+  first, with the account on it, when it was touched, commits ahead, uncommitted changes, what it is about, and its place in
+  the land line. It keeps no list, and looks only at names and times in the accounts' folders.
+- **The Who is on what line is retired** ([why](docs/rules.md#starting-and-finishing)); the script still shows one if a
+  branch adds it.
+- **It can't tell** which worktree a chat that runs in the main checkout is using, which is how every T3 chat works today.
+  Those worktrees say `unknown`, and the last lines count such chats for each account.
 
-**Next step:** once that branch lands, fix the few links in `docs/human-tasks.md` and `docs/test-later.md` that still say
-`history/` (they were left alone so its landing stays easy).
-
-### 29 December 2026 — Everything for this project stays inside its folder (Claude Opus, side session)
-
-Bryan found folders agents had made beside the project in `~/Developer` and wants none outside it. Branch
-`claude/scratch-folder`, part none.
-
-- **The rule:** worktrees in `.claude/worktrees/`, everything else uncommitted in the main checkout's git-ignored
-  `scratch/` ([Where files go](docs/rules.md#where-files-go), AGENTS.md). The `post-checkout` hook warns about a
-  worktree made outside the project.
-- **`land` deploys from `scratch/release`,** else from `~/Developer/pl-release-main` (still the PC's place).
-- **Moved to `scratch/old/`:** `~/Documents/Music-Tool-backups`, `~/Developer/RESUME-2026-12-21.md` and
-  `pl-stems-view.leftover`. The empty `pl-stems-notes-bench` is deleted.
-- **Left alone:** `~/Developer/MusicLabFiles` (looks like the folder Bryan's browser saves My files to),
-  `agensi-skills` (its own GitHub repository), `~/Documents/Practice Lab - Agensi`, and the 9.5 GB of bench data in
-  `~/.cache/practice-lab-*`, which scripts name and the looper bleed bench was writing to.
-- **The release folder is moved** (29 Dec, 07:40 UTC): it is `scratch/release`, and `deploy.mjs all --check` passed
-  there. `~/Developer/pl-release-main` is only a shortcut to it, for branches whose `land.mjs` predates this change.
-
-**Next step:** once every branch still to land has this change, delete the shortcut (`rm ~/Developer/pl-release-main`, no
-trailing slash). When nothing is running, `pnpm install` in the main checkout: its `node_modules` still holds hundreds
-of packages from npm days, which could hide an undeclared import.
+**Next step:** land it. For T3's work to show as T3's, its chats would have to start in their worktree.
