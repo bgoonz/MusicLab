@@ -71,6 +71,69 @@ describe("the parts of lab a tool names", () => {
     expect(parts(merged)).toEqual(["pdf", "voicings"]);
   });
 
+  it("reads past comments, and leaves strings that look like them alone", () => {
+    expect(
+      parts(`const { clock, // the beat
+        notation } = lab; notation.staff([]);`),
+    ).toEqual(["notation"]);
+    expect(parts(`const { clock, /* the beat, */ pdf } = lab;`)).toEqual([
+      "pdf",
+    ]);
+    expect(parts(`const { /* all of it */ pdf } = lab;`)).toEqual(["pdf"]);
+    expect(parts(`lab /* the tool's */ . /* its */ pdf()`)).toEqual(["pdf"]);
+    expect(parts(`lab. // printed\n pdf()`)).toEqual(["pdf"]);
+    expect(
+      parts(`const { a = "http://x.test/", b = '/*', pdf, c = "*/" } = lab;`),
+    ).toEqual(["pdf"]);
+    expect(parts("const { a = `//${lab.pdf()}`, charts } = lab;")).toEqual([
+      "charts",
+      "pdf",
+    ]);
+    expect(parts(`const re = /[/"']\\/\\/*/; lab.pdf();`)).toEqual(["pdf"]);
+    expect(parts(`const half = a / 2; lab.pdf(); // "half`)).toEqual(["pdf"]);
+    expect(parts(`lab /* c */ [name]()`)).toEqual(ALL);
+    // Never closed: something was misread, so everything.
+    expect(parts("lab.pdf(); /* and then")).toEqual(ALL);
+    expect(parts("lab.pdf(); const t = `never closed")).toEqual(ALL);
+  });
+
+  it.each([
+    ["a copy", `const L = { ...lab }; for (const k of wanted) L[k]();`],
+    ["a copy with more", `const L = { extra: 1, ...lab }; L[k]();`],
+    ["an assigned copy", `const L = Object.assign({}, lab); L[k]();`],
+    ["another name", `const L = lab; const k = "p" + "df"; L[k]();`],
+    ["another name's other name", `const L = lab; const M = L; M?.[k]?.();`],
+    ["a function that gives it", `const api = () => lab; api()[k]();`],
+    [
+      "a function's parameter",
+      `function run(x, api) { api[k](); } run(1, lab);`,
+    ],
+    ["an arrow's parameter", `const run = (api) => api[k](); run(lab);`],
+    ["a rest parameter", `function run(...all) { all[0][k](); } run(lab);`],
+    ["a property", `tool.api = lab; tool.api[k]();`],
+    ["an array", `const [api] = [lab]; api[k]();`],
+    ["a returned value", `function api() { return lab; } api()[k]();`],
+    ["a function that isn't here", `connect(lab); made[k]();`],
+    ["reading its names", `for (const n of Object.keys(lab)) use(found[n]);`],
+    [
+      "a key set again",
+      `const L = lab; for (let k of ["mic"]) { k = other; L[k](); }`,
+    ],
+  ])("loads everything for lab under %s, indexed by a key", (_what, script) => {
+    expect(parts(script)).toEqual(ALL);
+  });
+
+  it("stays light where lab goes nowhere", () => {
+    expect(parts(`if (typeof lab !== "undefined") cells[i] = 1;`)).toEqual([]);
+    expect(parts(`const L = lab; L.sound.click(); cells[i + 1] = 0;`)).toEqual(
+      [],
+    );
+    expect(parts(`const { sound } = lab; notes[i]();`)).toEqual([]);
+    expect(
+      parts(`// give lab to someone\nnotes[i] = "a lab of its own";`),
+    ).toEqual([]);
+  });
+
   it("keeps the daily tools light", () => {
     const root = fileURLToPath(new URL("../../../templates/", import.meta.url));
     const of = (file: string) =>

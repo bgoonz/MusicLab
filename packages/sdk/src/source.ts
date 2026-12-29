@@ -1,3 +1,5 @@
+import { hidesNames, scriptsOf, withoutComments } from "./source-scan";
+
 /** The optional parts of the SDK (optional.ts has how each is loaded). */
 export const PART_NAMES = [
   "theory",
@@ -60,8 +62,8 @@ const WORDS: Record<string, PartName> = {
   VoicingDictionary: "rare-tonal",
 };
 /**
- * Common words (lab.parts is empty until a part is made, so nothing but create needs the module): the part counts as used only where one of its own members is named too, since nothing can be
- * done with lab.parts or lab.music otherwise.
+ * Common words: the part counts as used only where one of its own members is named too, since nothing can be done with
+ * it otherwise. lab.parts is empty until a part is made, so nothing but create needs the module.
  */
 const COMMON: Record<string, { part: PartName; members: readonly string[] }> = {
   parts: {
@@ -104,7 +106,8 @@ const NAMED = new RegExp(
   `\\.\\s*(${NAME})|\\[\\s*["'\`](${NAME})["'\`]\\s*\\]|[{,]\\s*(${NAME})(?=\\s*[,}:=])`,
   "g",
 );
-/** Any whole string that is a name: a key, where lab goes by another name and is indexed with a variable. */
+/** lab under another name is indexed with one of a list of names: then any whole string may be one. */
+const INDEXED = /\bconst\s+realLab\s*=\s*lab\b|\bof\s*\[\s*["'`]/;
 const QUOTED = new RegExp(`(["'\`])(${NAME})\\1`, "g");
 /**
  * lab[key], lab.notation[key] or lab.theory[key], where the key isn't in the source as it stands (lab["pdf"] is, and is found
@@ -112,12 +115,6 @@ const QUOTED = new RegExp(`(["'\`])(${NAME})\\1`, "g");
  */
 const COMPUTED =
   /\blab\b(?:\s*\??\.\s*(?:notation|theory))?\s*(?:\?\.\s*)?\[(?!\s*(["'`])[\w$]+\1\s*\])/;
-/** lab under another name: a merged tool's own lab, say. */
-const PASSED =
-  /[=(,:]\s*(?:(?:window|self|globalThis)\s*\.\s*)?lab\b(?!\s*(?:\??\.|-|:))/;
-/** x["to" + name], x[`to${name}`]: a key put together from pieces that could spell a part's name. */
-const PIECED =
-  /[\w$)\]]\s*\[\s*(?:[^\]\n]*(?:["'`][\w$]*["'`]\s*\+|\+\s*["'`][\w$]*["'`])[^\]\n]*|`(?:[\w$]|\$\{[^}`]*\})*\$\{[^}`]*\}(?:[\w$]|\$\{[^}`]*\})*`\s*)\]/;
 /** window["l" + "ab"] and the like. */
 const HIDDEN = /\b(?:window|self|globalThis)\s*\[(?!\s*(["'`])[\w$]+\1\s*\])/;
 /** "lab-" + kind, `lab-${kind}`: perhaps an element, where the tool makes elements by a name it works out. */
@@ -130,20 +127,25 @@ const MADE_BY_NAME =
  * read off the source. Naming one by accident (a class called "parts") only loads something unused.
  */
 export function partsNamedIn(source: string): Set<PartName> {
-  const passed = PASSED.test(source);
+  const read = withoutComments(scriptsOf(source));
+  // Scripts can also be in attributes (onclick), which are only in the source as it stands.
+  const texts = [source, read?.code ?? ""];
   if (
-    COMPUTED.test(source) ||
-    HIDDEN.test(source) ||
-    (passed && PIECED.test(source))
+    !read ||
+    texts.some((text) => COMPUTED.test(text) || HIDDEN.test(text)) ||
+    hidesNames(read.bare)
   )
     return new Set(PART_NAMES);
   const named = new Set<PartName>();
   const known = new Set<string>(PART_NAMES);
   const words = new Set<string>();
-  // Object.create(null) isn't lab.parts.create.
-  for (const match of source.replace(/\bObject\s*\./g, " ").matchAll(NAMED))
-    words.add(match[1] ?? match[2] ?? match[3]!);
-  if (passed) for (const match of source.matchAll(QUOTED)) words.add(match[2]!);
+  for (const text of texts) {
+    // Object.create(null) isn't lab.parts.create.
+    for (const match of text.replace(/\bObject\s*\./g, " ").matchAll(NAMED))
+      words.add(match[1] ?? match[2] ?? match[3]!);
+    if (INDEXED.test(text))
+      for (const match of text.matchAll(QUOTED)) words.add(match[2]!);
+  }
   for (const word of words) {
     if (known.has(word)) named.add(word as PartName);
     else if (Object.hasOwn(WORDS, word)) named.add(WORDS[word]!);

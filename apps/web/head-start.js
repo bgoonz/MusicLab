@@ -25,16 +25,23 @@
     delete document.documentElement.dataset.headStart;
     facts.fonts.forEach(ask.bind(null, "preload"));
   }
-  /** Load the app: its entry, and the files this page is known to need beside it. */
-  function app() {
-    if (started) return;
-    started = true;
-    facts.scripts.forEach(ask.bind(null, "modulepreload"));
+  function run() {
     var script = document.createElement("script");
     script.type = "module";
     script.crossOrigin = "";
     script.src = facts.app;
     document.head.appendChild(script);
+  }
+  /** Load the app: its entry, and the files this page is known to need beside it. */
+  function app() {
+    if (started) return;
+    started = true;
+    facts.scripts.forEach(ask.bind(null, "modulepreload"));
+    // The app draws into #root, so it runs once the page is parsed, as the page's own module script would. With its
+    // files cached it could otherwise run before a slow page has sent that far, and nothing would start it again.
+    if (document.readyState === "loading")
+      document.addEventListener("DOMContentLoaded", run);
+    else run();
     // Safari can't move a frame yet, but shares what one frame downloaded with the next: fetch the tool's code
     // beside the app's (apps/sandbox/parts-plugin.ts, warm.html). Chrome shares nothing between such frames.
     if (!document.head.moveBefore && !window.__headStart) {
@@ -122,6 +129,7 @@
     frame: frame,
     init: null,
     port: null,
+    saved: null,
     messages: [],
     loads: 0,
     stop: function () {
@@ -189,18 +197,23 @@
       });
       return;
     }
-    // Nothing is saved on this device, so what the tool saved last time has its answer already.
-    if (
-      message.type === "request" &&
-      (message.method === "storage.load" ||
-        message.method === "storage.carried")
-    )
+    // Nothing is saved on this device but what the tool saves now. Answered here, or the SDK would hold every
+    // later save back until the app is there; the app keeps the newest (src/sandbox/head-start.ts).
+    if (message.type === "request" && /^storage\./.test(message.method)) {
+      if (message.method === "storage.save")
+        early.saved = { data: message.params };
       return send({
         type: "response",
         id: message.id,
         ok: true,
-        result: message.method === "storage.load" ? null : {},
+        result:
+          message.method === "storage.carried"
+            ? {}
+            : message.method === "storage.load" && early.saved
+              ? early.saved.data
+              : null,
       });
+    }
     early.messages.push({ data: message, origin: event.origin });
     if (message.type === "size" && outer) size(Math.min(3000, message.height));
     if (message.type === "loaded") {

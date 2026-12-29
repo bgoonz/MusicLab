@@ -14,7 +14,9 @@ The SDK is TypeScript imported straight from `src/`. The sandbox bundle compiles
 
 Everything before a tool can be played is downloaded on a first visit, so the sandbox loads the smaller half of the SDK (`lean.ts`) and then only what the tool uses. `optional.ts` lists the parts: theory, notation, voicings, the band, PDF, each larger `<lab-*>` element and so on. `source.ts` reads the tool's source for their names before the tool runs. A tool still finds the same `lab` as ever, whole, from its first line.
 
-- **It errs towards loading.** A part counts as used when its name appears as `.name`, `["name"]` or `{ name }`. `lab[key]`, `window[…]`, or a `lab` passed on together with a key built from pieces, loads everything.
+- **It errs towards loading.** A part counts as used when its name appears as `.name`, `["name"]` or `{ name }`, comments
+  aside. `source-scan.ts` also follows `lab` under other names: a copy, an alias, a function that gives it, a parameter.
+  Indexed there by anything the source doesn't spell out, or handed on in a way it can't follow, the tool gets everything.
 - **What a tool never named arrives a moment after it starts.** Until then a stand-in (`stand-in.ts`) of the same type is there, which can be copied, bound and passed on.
 - **The app names the parts in the frame's address** (`run.html#theory,lab-tuner`, `withPartsHint`), so they download beside the runtime. The sandbox says `ready` when they are there. The app's reload-once covers one that didn't come.
 - **`index.ts` has it all at once**, for downloaded tool files and the tests.

@@ -41,6 +41,8 @@ Every page is `lazyRoute` (`app/lazy-route.tsx`). A chunk that 404s after a depl
 - The browser can move a frame without reloading it (`moveBefore`: Chrome 133, Firefox 144; not Safari yet).
 - The message the app would start the tool with is the one the tool got. `prerender-snapshots.ts` records it from the app itself at build time, so the two can't drift.
 
+What the tool saves before the app is there is kept: the script answers each save, and the app stores the newest as it takes the tool over, or before it starts the tool again. If the visitor follows a link first, the frame goes.
+
 In Safari the page downloads the tool's code beside the app's instead, through a hidden `warm.html` frame.
 
 `preloadPage(pathname)` starts the matching chunk before render, and the template HTML when the route is a practice page. Public pages are also pre-rendered to static HTML ([chapter 9](09-build-deploy-and-config.md)), so the first paint has real text before React loads.

@@ -366,7 +366,7 @@ test("results are announced politely and answers are marked with more than color
     .locator("#choices .lab-correct")
     .evaluate((button) => getComputedStyle(button, "::before").content);
   expect(mark).toContain("✓");
-  const tool = page.frames().find((f) => f.url().endsWith("/run.html"))!;
+  const tool = page.frames().find((f) => f.url().includes("/run.html"))!;
   await tool.evaluate(() => window.lab.announce("Session done"));
   await expect(frame.locator(".lab-announcer[role=status]")).toHaveText(
     "Session done",

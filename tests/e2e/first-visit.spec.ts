@@ -1,4 +1,6 @@
 import type {} from "../../packages/sdk/src/index"; // window.lab typing
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { expect, test, type Frame, type Page } from "@playwright/test";
 
 /**
@@ -75,6 +77,14 @@ async function appHasTool(page: Page) {
     )
     .toBe(true);
 }
+/** Save as a held button does: faster than one save can follow another, so the last ones wait inside the tool. */
+const saveOften = (sandbox: Frame) =>
+  sandbox.evaluate(() => {
+    for (let step = 1; step <= 12; step += 1) void window.lab.save({ step });
+  });
+const load = (sandbox: Frame) =>
+  sandbox.evaluate(() => window.lab.load()).catch(() => "not there yet");
+
 const sameFrame = (page: Page) =>
   page.evaluate(
     () =>
@@ -85,7 +95,7 @@ const sameFrame = (page: Page) =>
       ).__first === true,
   );
 
-test("the tool plays before the app is there, and plays on evenly as the app takes it over", async ({
+test("the tool plays before the app is there, and plays on evenly as the app takes it over @release", async ({
   page,
   browserName,
 }) => {
@@ -203,7 +213,7 @@ test("a device that has opened the app gets the app at once", async ({
   await appHasTool(page);
 });
 
-test("a tool the app would start another way is started again by the app", async ({
+test("a tool the app would start another way is started again by the app, from what it saved @release", async ({
   page,
   browserName,
 }) => {
@@ -223,9 +233,13 @@ test("a tool the app would start another way is started again by the app", async
     early.getByRole("button", { name: "Start listening" }),
   ).toBeVisible();
   await markFrame(page);
+  await saveOften(early);
   release();
   await appHasTool(page);
   expect(await sameFrame(page)).toBe(false);
+  await expect
+    .poll(async () => load(await sandboxOf(page)))
+    .toEqual({ step: 12 });
   await expect(
     (await sandboxOf(page)).getByRole("button", { name: "Start listening" }),
   ).toBeEnabled();
@@ -251,4 +265,123 @@ test("a part of the SDK that doesn't download at first is asked for again", asyn
     )
     .toBe(true);
   expect(refused).toBeGreaterThan(1);
+});
+
+test("what a tool saved before the app came is kept as the app takes it over @release", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(!movesFrames(browserName), "this browser reloads a moved frame");
+  const release = await holdApp(page);
+  await page.goto("/practice/online-metronome", { waitUntil: "commit" });
+  const sandbox = await sandboxOf(page);
+  await sandbox
+    .getByRole("button", { name: "Play", exact: true })
+    .waitFor({ state: "visible" });
+  await markFrame(page);
+  await saveOften(sandbox);
+  // The tool reads back its own save meanwhile.
+  await expect.poll(() => load(sandbox)).toEqual({ step: 12 });
+  release();
+  await appHasTool(page);
+  expect(await sameFrame(page)).toBe(true);
+  await page.reload();
+  await appHasTool(page);
+  await expect
+    .poll(async () => load(await sandboxOf(page)))
+    .toEqual({ step: 12 });
+});
+
+test("a phone turned before the app comes keeps its running tool @release", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(!movesFrames(browserName), "this browser reloads a moved frame");
+  await page.setViewportSize({ width: 390, height: 844 });
+  const release = await holdApp(page);
+  await page.goto("/practice/online-metronome", { waitUntil: "commit" });
+  const sandbox = await sandboxOf(page);
+  await sandbox.getByRole("button", { name: "Play", exact: true }).waitFor();
+  await markFrame(page);
+  await page.setViewportSize({ width: 844, height: 390 });
+  release();
+  await appHasTool(page);
+  expect(await sameFrame(page)).toBe(true);
+});
+
+test("a link followed before the app takes the tool leaves no tool behind @release", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(!movesFrames(browserName), "this browser reloads a moved frame");
+  // The page's own code never comes, so nothing takes the frame; the app draws without it after a few seconds.
+  await page.route(/\/assets\/PracticePage-[\w-]+\.js$/, () => {});
+  await page.goto("/practice/online-metronome", { waitUntil: "commit" });
+  await sandboxOf(page);
+  const link = page.getByRole("link", { name: "Templates" }).first();
+  await expect
+    .poll(
+      () =>
+        link.evaluate((element) =>
+          Object.keys(element).some((key) => key.startsWith("__reactFiber")),
+        ),
+      { timeout: 15_000 },
+    )
+    .toBe(true);
+  await expect(page.getByTestId("tool-iframe")).toHaveCount(1);
+  await link.press("Enter");
+  await expect(page).toHaveURL(/\/templates$/);
+  await expect(page.getByTestId("tool-iframe")).toHaveCount(0, {
+    timeout: 1_000,
+  });
+});
+
+test("the app starts on a page that arrives slowly while its own files are cached @release", async ({
+  page,
+  baseURL,
+}) => {
+  // The site, passed on: scripts may be kept, and from the second visit the page stops just before #root.
+  let stall = false;
+  const server = createServer(async (request, response) => {
+    const answer = await fetch(new URL(request.url ?? "/", baseURL), {
+      headers: { accept: request.headers.accept ?? "*/*" },
+    });
+    const body = Buffer.from(await answer.arrayBuffer());
+    const type = answer.headers.get("content-type") ?? "";
+    response.writeHead(answer.status, {
+      "Content-Type": type,
+      "Cache-Control": request.url?.startsWith("/assets/")
+        ? "public, max-age=31536000, immutable"
+        : "no-cache",
+    });
+    const root = type.includes("html") ? body.indexOf('<div id="root"') : -1;
+    if (!stall || root < 0) return void response.end(body);
+    response.write(body.subarray(0, root));
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    response.end(body.subarray(root));
+  });
+  await new Promise<void>((done) => server.listen(0, "localhost", done));
+  try {
+    const site = `http://localhost:${(server.address() as AddressInfo).port}`;
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    const drawn = () =>
+      page.evaluate(() => {
+        const bar = document.querySelector('[data-testid="tool-bar"]');
+        return (
+          !!bar && Object.keys(bar).some((key) => key.startsWith("__react"))
+        );
+      });
+    await page.goto(`${site}/practice/online-metronome`);
+    await expect.poll(drawn).toBe(true);
+    stall = true;
+    await page.goto(`${site}/practice/online-metronome`, {
+      waitUntil: "commit",
+    });
+    await expect.poll(drawn, { timeout: 15_000 }).toBe(true);
+    expect(errors).toEqual([]);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
 });

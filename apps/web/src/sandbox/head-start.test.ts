@@ -18,6 +18,7 @@ function start(change: (init: Record<string, unknown>) => void = () => {}) {
     removeAttribute: vi.fn(),
     addEventListener: () => {},
     removeEventListener: () => {},
+    remove: vi.fn(),
     dataset: {} as Record<string, string>,
     contentWindow: {
       postMessage: (message: { type: string }) => posted.push(message),
@@ -41,6 +42,7 @@ function start(change: (init: Record<string, unknown>) => void = () => {}) {
     frame: early,
     init,
     port: null,
+    saved: null,
     loads: 1,
     stop,
     messages: [
@@ -126,10 +128,11 @@ describe("a tool the page started before the app", () => {
       (init: Record<string, unknown>) => delete init.mediaSession,
     ],
   ])("starts again when %s", (_why, change) => {
-    const { container, made, page, controller } = start(change);
+    const { container, early, made, page, controller } = start(change);
     expect(container.moveBefore).not.toHaveBeenCalled();
     expect(container.appendChild).toHaveBeenCalledWith(made);
     expect(page.__headStart).toBeUndefined();
+    expect(early.remove).toHaveBeenCalled();
     expect(controller.status).toBe("booting");
   });
 });

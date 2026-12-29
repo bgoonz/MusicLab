@@ -347,6 +347,8 @@ export function didNotStartReason(
 }
 /** A phone-sized window: only there do tools put their settings in the Settings panel (the SDK's ui/panel.ts). */
 const PANEL_PHONE = "(max-width: 520px)";
+/** The number of the request that keeps what a tool saved before the app was there (head-start.ts). */
+const SAVED_EARLY_ID = Number.MAX_SAFE_INTEGER;
 const MAX_REQUESTS_PER_SECOND = 10;
 const MAX_SIZES_PER_SECOND = 30;
 /** Every message of any kind, counted before it's even parsed, so a flood can't keep the app busy. */
@@ -491,6 +493,17 @@ export class SandboxController {
       this.#afterInit();
       // What the tool said meanwhile, once the page has this controller.
       queueMicrotask(() => {
+        // Told it was kept, so not answered again: the tool's page knows no request by this number.
+        if (early.saved)
+          this.#receive(
+            {
+              type: "request",
+              id: SAVED_EARLY_ID,
+              method: "storage.save",
+              params: early.saved.data,
+            },
+            "null",
+          );
         for (const { data, origin } of early.messages)
           this.#receive(data, origin);
         this.setTheme(this.#options.theme);

@@ -23,7 +23,9 @@ const OFFLINE = "http://offline-sandbox.test";
 const SANDBOX_DIST = join(
   import.meta.dirname,
   "../../apps/sandbox",
-  process.env.PL_E2E_ID || SPARE_PORTS ? `dist-e2e-${process.env.PL_E2E_ID ?? SANDBOX_PORT}` : "dist",
+  process.env.PL_E2E_ID || SPARE_PORTS
+    ? `dist-e2e-${process.env.PL_E2E_ID ?? SANDBOX_PORT}`
+    : "dist",
 );
 const HEADERS = offlineSandboxHeaders({
   sandboxOrigin: OFFLINE,
@@ -75,8 +77,12 @@ async function serveAppCopy(context: BrowserContext) {
   return served;
 }
 
-const iframeSrc = (page: Page) =>
-  page.getByTestId("tool-iframe").getAttribute("src");
+/** The sandbox page the tool runs in, without the parts of the SDK named after its # (withPartsHint). */
+const iframeSrc = async (page: Page) =>
+  (await page.getByTestId("tool-iframe").getAttribute("src"))?.replace(
+    /#[\w,-]*$/,
+    "",
+  );
 
 /** Leaves the page in the app, without a page load (none is possible offline). */
 async function leaveToLibrary(page: Page, name = "Library") {

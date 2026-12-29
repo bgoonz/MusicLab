@@ -39,11 +39,11 @@ included: 360.7 KiB before, 212.5 KiB after (its entry 203.7 and 166.2).
 The plan named two: a smaller app shell for direct links, and optional SDK code split out of the sandbox runtime. Both
 were prototyped, and a third came out of the timeline. (These three were timed before the check served pre-rendered pages.)
 
-|                                             | What a metronome visit downloads          | Metronome, first visit |
-| ------------------------------------------- | ----------------------------------------- | ---------------------: |
-| Before                                      | app over 321 KiB of scripts, runtime about 330|                   5390 |
-| Split SDK and smaller shell                 | app 264, runtime 184                      |                   4570 |
-| Those, with the tool started before the app | 235 in all before it plays                |                   1780 |
+|                                             | What a metronome visit downloads               | Metronome, first visit |
+| ------------------------------------------- | ---------------------------------------------- | ---------------------: |
+| Before                                      | app over 321 KiB of scripts, runtime about 330 |                   5390 |
+| Split SDK and smaller shell                 | app 264, runtime 184                           |                   4570 |
+| Those, with the tool started before the app | 235 in all before it plays                     |                   1780 |
 
 The first two took 230 KiB off and won 0.8 s. The timeline showed why it was not more: everything ran in a row. The page
 fetched the app, then thirty small files, then the tool's page, then its runtime. So the third design changes the order.
@@ -70,9 +70,10 @@ The page's own fonts (82 KiB) also wait until the tool can be played, on a first
 
 ### Keeping it
 
-`npm run checks -- release` holds the built site to download limits (`npm run speed:check`, `scripts/speed-budget.mjs`; about a
-minute): bytes, because they are the same on a busy Mac. It also waits for the app to take each tool over. Times are measured
-by hand against 2.4 s. `npm run test:layout-shift` has the browser tests of the hand-over, in three browsers.
+`npm run checks -- release` has two stages for it, on the built and pre-rendered site: `speed` holds each page to download limits
+(`npm run speed:check`, `scripts/speed-budget.mjs`; bytes, because they are the same on a busy Mac) and waits for the app to take each
+tool over; `first-visit` checks in three browsers that a running tool goes over whole (`npm run test:first-visit`). All the
+tests of the hand-over: `npm run test:layout-shift`. Times are measured by hand against 2.4 s.
 
 ## Speed as a test (11 December, task 0.9 of the [professional tool plan](professional-tool.md))
 

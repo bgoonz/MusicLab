@@ -1,4 +1,10 @@
-import type { HostToSandbox } from "@practice-lab/protocol";
+import {
+  LIMITS,
+  SandboxToHostSchema,
+  jsonByteLength,
+  type HostToSandbox,
+} from "@practice-lab/protocol";
+import { LocalProgressRepository } from "../services/progress";
 
 /**
  * A tool the page's own HTML started before the app loaded (apps/web/head-start.js), on a first visit. The app
@@ -12,6 +18,8 @@ export interface HeadStart {
   init: Record<string, unknown> | null;
   /** The app's end of the swipe channel (SandboxController), on a touch screen. */
   port: MessagePort | null;
+  /** The newest data the tool saved, told it was kept: it isn't yet. */
+  saved: { data: unknown } | null;
   messages: { data: unknown; origin: string }[];
   loads: number;
   stop(): void;
@@ -44,13 +52,60 @@ export function keepHeadStart() {
   document.body.append(shelf);
   shelf.moveBefore(early.frame, null);
   window.setTimeout(dropHeadStart, TAKEN_BY_MS);
+  // A link followed before the tool's page took it: it mustn't lie over the page that opens. The router changes the
+  // address without an event of its own.
+  const path = location.pathname;
+  const watch = () => {
+    if (!shelf) return;
+    if (location.pathname !== path) dropHeadStart();
+    else requestAnimationFrame(watch);
+  };
+  requestAnimationFrame(watch);
 }
 
+/**
+ * Take the frame away. The tool may be in use, so what it saved is kept, also the save it sends as its page
+ * closes: the app starts the tool again from it. Nobody is signed in on a device that gets a head start.
+ */
 function dropHeadStart() {
-  window.__headStart?.stop();
+  const early = window.__headStart;
   window.__headStart = undefined;
+  if (early) {
+    early.stop();
+    const id = (early.init?.tool as { manifest: { id: string } } | undefined)
+      ?.manifest.id;
+    const source = early.frame.contentWindow;
+    if (id) {
+      if (early.saved) keep(id, early.saved.data);
+      const last = (event: MessageEvent<unknown>) => {
+        if (event.source === null || event.source !== source) return;
+        const parsed = SandboxToHostSchema.safeParse(event.data);
+        if (
+          event.origin === "null" &&
+          parsed.success &&
+          parsed.data.type === "request" &&
+          parsed.data.method === "storage.save"
+        )
+          keep(id, parsed.data.params ?? null);
+      };
+      window.addEventListener("message", last);
+      window.setTimeout(
+        () => window.removeEventListener("message", last),
+        1_000,
+      );
+    }
+    early.frame.remove();
+  }
   shelf?.remove();
   shelf = null;
+}
+
+/** Where the app reads it as the tool starts again (services/progress.ts). */
+function keep(toolId: string, data: unknown) {
+  if (jsonByteLength(data) > LIMITS.stateBytes) return;
+  void new LocalProgressRepository().save(toolId, data).catch(() => {
+    // Full or blocked storage: the tool's next save says so (controller.ts).
+  });
 }
 
 /** The same message, whatever order its parts are in. */
@@ -64,12 +119,14 @@ function same(a: unknown, b: unknown): boolean {
 }
 
 /**
- * What may differ: the app sends the theme and the output again as they change, and whether the note service is there
+ * What may differ: the app sends the theme and the output again as they change, a phone may have been turned (the app
+ * says so as it takes the tool, as when one is turned later: #watchPhone in controller.ts), and whether the note service is there
  * matters to no tool that gets a head start (canHeadStart in apps/web/prerender.ts).
  */
 const MAY_DIFFER = {
   theme: undefined,
   output: undefined,
+  phone: undefined,
   mediaParts: undefined,
 };
 
