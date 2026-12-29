@@ -10,11 +10,20 @@ and in [docs/archive](archive/README.md).
 
 ## Starting and finishing
 
-- **HANDOFF.md is the only shared note.** **Now** is the current picture: what's live, who is on what, parked
+- **HANDOFF.md is the only shared note.** **Now** is the current picture: what's live, parked
   branches, what waits on Bryan. **Recent** is one or two lines a stretch of work. **Latest** is the last
   stretch in full: what changed and why, what's live, what's left, the exact next step.
-- **Before you start,** add your line under **Who is on what**. Two agents on the same files is the one thing
-  to avoid; when you need a file another agent's line covers, ask them or Bryan.
+- **Before you start,** run `npm run who` (`scripts/who.mjs`, read only). It works out the unfinished branches and
+  worktrees on this Mac each time: the account on each (`app`, `T3`, or `unknown` when nothing shows it), when it was
+  last touched, commits ahead, uncommitted changes, what it is about, and whether it is signed up to land. Two agents
+  on the same files is the one thing to avoid; `git diff --stat main...<branch>` shows a branch's files. When you need
+  one of them, ask that agent or Bryan.
+- **Commit as you go, with a subject that says what the work is,** and keep the next step current in your branch's
+  **Latest**, with Bryan's yes to it going live, or that it still needs one. That is how the others see it, and an
+  account can run out without warning: [the next chat](agent-handoff.md) has only what is on the branch.
+- **The hand-written Who is on what line is no longer asked for** (29 December): it sat on each chat's own branch, unseen
+  until that landed, and none of the 23 unfinished branches had one. Add one only for work `npm run who` can't see, such
+  as on another computer.
 - **When you stop,** squeeze the old **Latest** into **Recent** and write yours, in your last commit, on your
   branch. Unfinished work is fine: say so in **Latest** and list the branch under **Parked branches**.
 - **Things only Bryan can do** go in [human-tasks.md](human-tasks.md), in its existing shape (an id, a
@@ -88,13 +97,18 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
   capacity under the gate's ceiling, (1.5 × cores − load) ÷ 2, at most an equal share of 6 with the other held
   heavy slots, 2 to 6 workers. WebKit
   specs run in their own project capped at 2 (`PW_WEBKIT_WORKERS`). `--workers` or `PW_WORKERS` wins.
+- **A release waits for room, and other browser suites wait for it** (29 December). A suite keeps the count it
+  starts with, so releases that began beside other heavy runs kept 2 browsers and took 37–41 minutes, not 18. Now a
+  release's browser stage waits up to 8 minutes for room for 5 (or a steady 4), then goes with what there is. From
+  its start, heavy.sh starts no other browser suite, for up to 40 minutes each. Checks, deploys and runs of
+  under four specs aren't held.
 - **Failures are rerun alone automatically.** When a `browser-full` or `browser-affected` run fails only on
   tests (at most 30), `checks.mjs` reruns just those, one worker, no retries. Each passes alone: the check
   passes and lists them as flaky under load (in the result, the output and `checks/flaky.log` in the shared
   folder). One fails alone: the check fails. Playwright itself never retries, so nothing runs twice under load.
 - **Deploys still go out one at a time:** they ship `main`, and `deploy.mjs` refuses two deploys of a part.
 - **Tests make no sound.** Bryan uses the site while tests run. Every browser test launches muted through
-  `tests/mute.ts`; a new `chromium.launch()`, script or config uses it too.
+  `tests/mute.ts`; a new `chromium.launch()`, script or config uses it too, and a config calls `muteWebKit()` for WebKit.
 - **Stop the dev servers, watchers and background runs you started.**
 - **Many WebKit tests timing out at once** usually means the display went to sleep: run
   `caffeinate -u -d -t <seconds>` beside the run.
@@ -105,8 +119,8 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
   or sign-ins. Bryan pastes secrets into `wrangler secret put` and signs in to every console himself.
 - **Bryan's OK each time:** live database changes (D1 or Firestore; write them to apply once, with a `WHERE`
   on the current state), payments and refunds, spending (ads, `npm run bench`, anything paid), pushing to
-  GitHub, and anything irreversible. An approval relayed by another agent doesn't count.
-- **Key reminders.** Paid AI: **$300 total, expires 31 May 2027**. Free AI: **$15 a month**. Remind Bryan only
+  GitHub (except a cloud session's own `claude/...` branch), and anything irreversible. An approval relayed by another agent doesn't count.
+- **Key reminders.** Paid AI: **$300 total, expires 31 May 2027**. Free AI: **$30 a month**. Remind Bryan only
   when one is close (spend near the cap, or the paid key within two months of expiry).
 - **No dollar values for credits in the UI.**
 
@@ -132,7 +146,9 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
   `main`** (21 December). The agent that built it:
   1. Reviews its committed code (`git diff main...<branch>`): correctness, security (rules, auth, staff-only
      routes, what's public), anything that could hide or break content for everyone, and that tests and docs
-     came with it. Runs the rules suite itself when `firestore.rules` changed.
+     came with it. Runs the rules suite itself when `firestore.rules` changed. If a person would notice the
+     change, it adds or updates its entry in [test-later.md](test-later.md) on the same branch; if not, it says
+     "nothing for a person to test". Bryan says it works: remove the entry. He says it's wrong: that is work.
   2. Runs, in its own worktree on its branch with everything committed:
      `npm run land -- <parts|none> "<what goes out>"` (`scripts/land.mjs`). It signs up in `land-queue/` in
      the shared folder and waits for the land lock. Whoever takes the lock lands a **merge train**: its own
@@ -155,6 +171,18 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
      when its turn comes (marked `.solo`), so nothing ships that hasn't passed. Each waiting landing exits with
      its own result (`land.jsonl` has a line per branch, with `train`). A landing started by an older
      `land.mjs` never signs up and lands alone; `PL_LAND_TRAIN=0` does the same.
+- **Docs-only branches don't wait for a release** (29 December). The command is the same, with `none`. A branch that
+  changes only `HANDOFF.md` and Markdown under `docs/` is merged onto `main`, gets the quick checks
+  (typecheck, lint, unit, Worker) and lands, in about a minute, while a release is still testing
+  (`scripts/land-docs.mjs`).
+  - Everything else stands in line: code, scripts, hooks, `.claude/`, `AGENTS.md`, `CLAUDE.md`, pictures and
+    `packages/sdk/REFERENCE.md` (the AI builder's). So does a docs branch that conflicts with the release being tested
+    outside `HANDOFF.md` and `docs/rollback.md`, or meets one started by an older `land.mjs`. `land` says why.
+  - The release then merges that `main` into the commit it tested. If only docs differ, it repeats the quick checks,
+    once, and goes on; otherwise it tests everything again. It deploys an exact commit, so docs that land
+    during the deploy aren't in it.
+  - Nothing is deployed for docs: Admin › Docs and the admin chat show them from the next release that ships the
+    Worker, however long that takes.
 - **Never merge into `main` by hand**, and never merge work that can't go live now (it waits on Bryan, a
   paid service, a migration): it stays on its branch, listed under **Parked branches**, until it can. That
   is what held every other change behind Song Studio on 20 December. You don't need to merge `main` into
@@ -216,7 +244,13 @@ commit as the `git rm`. Any other discarded tool worth a second look gets its ow
 The "never" rules a tool can enforce are enforced:
 
 - **Claude** (`.claude/settings.json`, deny rules only; never loosen them): reading or editing the env files;
-  `git add -A`, `--all` or `.`; `git commit -a`; `git stash`; `git push`; raw `wrangler`/`firebase` deploys.
+  `git add -A`, `--all` or `.`; `git commit -a`; `git stash`; raw `wrangler`/`firebase` deploys. `git push` is
+  denied in each computer's own Claude settings instead (`~/.claude/settings.json`, and
+  `~/.claude-t3/settings.json` for the T3 chats), so that cloud sessions can push.
+- **Cloud first** (Bryan, 29 December): new work that can safely run in the cloud goes there
+  ([which work, and how to start it](cloud-sessions.md)). Landing, deploys, keys, iPhone and sound stay on the Mac.
+- **Cloud sessions** (Bryan, 28 December): may push their own `claude/...` branch without asking.
+  `.githooks/pre-push` refuses every other branch there. Never `main`; every other push is still Bryan's.
 - **Every tool** (git hooks in `.githooks/`, on through `core.hooksPath`): a commit that stages a `.env`,
   `.dev.vars` or key file, or conflict markers, is refused; a checkout that moves the main checkout off
   `main` warns, and so does a worktree made outside the project folder.

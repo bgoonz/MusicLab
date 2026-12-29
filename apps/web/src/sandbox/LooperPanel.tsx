@@ -3,8 +3,9 @@ import type { LooperState } from "@practice-lab/protocol";
 import { currentOutputRoute, type OutputRoute } from "../services/output-route";
 import { classes } from "../app/classes";
 import { formatTime } from "../services/takes";
-import { msg, t, tn } from "../i18n";
+import { t, tn } from "../i18n";
 import { Button } from "../ui";
+import { HEADPHONES_TIP } from "./looper-tip";
 import { StatusPill, StatusPillButton, StatusPillLabel } from "./StatusPill";
 import styles from "./LooperPanel.module.css";
 
@@ -77,9 +78,6 @@ function statusLabel(status: LooperState["status"]): string {
 }
 
 const TIP_KEY = "practice-lab:looper-headphones-tip";
-export const HEADPHONES_TIP = msg(
-  "Use headphones for clean overdubs: the speaker's sound gets into the microphone.",
-);
 
 function tipDismissed(): boolean {
   try {
@@ -91,7 +89,7 @@ function tipDismissed(): boolean {
 
 /**
  * The route, looked up again whenever the loop's status or layer count changes (a recording starts,
- * headphones may have gone in since). `lookup` is for tests.
+ * headphones may have gone in since) or the app's looper sees another. `lookup` is for tests.
  */
 function useOutputRoute(
   state: LooperState,
@@ -108,7 +106,7 @@ function useOutputRoute(
     return () => {
       live = false;
     };
-  }, [state.status, layers, lookup]);
+  }, [state.status, state.route, layers, lookup]);
   return route;
 }
 
@@ -133,10 +131,11 @@ export function LooperPanel({
   if (!state.layers.length && state.status === "empty") return null;
   // Once there's a layer to overdub on, and only on the speaker: the tip goes at the end of the strip,
   // so nothing in the tool or the strip moves when it comes or goes.
-  // Not when the musician says (in the tool's settings) they're wearing headphones.
+  // Not when the musician says (in the tool's settings) they're wearing headphones, or the tool says it itself.
   const tip =
     route === "speaker" &&
     state.headphones !== true &&
+    !state.headphonesShown &&
     !dismissed &&
     state.layers.length > 0;
   const layers = state.layers.length;

@@ -1,4 +1,5 @@
 import { BuildCallStore } from "./build-calls";
+import { ModerationUses } from "./moderation-uses";
 import { NotesUses } from "./notes";
 import { StemsUses } from "./stems";
 import { drawPicture, PictureUses } from "./picture";
@@ -197,11 +198,12 @@ export default {
             },
           }
         : {}),
+      moderationUses: new ModerationUses(env.DB),
       pictures: {
         uses: new PictureUses(env.DB),
         // Paid with credits, it is drawn on the paid key, so the free key's limit stays for free AI.
-        draw: (request, paid) =>
-          drawPicture(request, {
+        draw: (prompt, paid) =>
+          drawPicture(prompt, {
             apiKey:
               (paid && env.OPENROUTER_PAID_KEY) || env.OPENROUTER_API_KEY!,
             model: config.pictures.model,

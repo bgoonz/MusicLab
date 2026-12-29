@@ -4,12 +4,14 @@ Which file to open for what. Every kind of document has one home.
 
 | You want to know… | Open |
 |---|---|
-| What's live, who is on what, parked branches, the last session's handoff | [HANDOFF.md](../HANDOFF.md), before you start; `npm run status` for live commits and worktrees |
+| Who is on what: the unfinished work on this Mac, in either Claude account | `npm run who`, before you start |
+| What's live, parked branches, the last session's handoff | [HANDOFF.md](../HANDOFF.md), before you start; `npm run status` for live commits and worktrees |
 | What is in focus (three things at most), and every unfinished branch with its next step | [focus-and-parked-work.md](focus-and-parked-work.md) |
-| What was in flight before an account or provider switch (Claude ↔ Claude, Claude ↔ Codex), and where to pick it up | [agent-handoff.md](agent-handoff.md). Overwrite its snapshot before a switch. |
+| How to pick up where the last chat left off, on either Claude account or another agent | [agent-handoff.md](agent-handoff.md) |
 | A gotcha in the area you're touching | [gotchas/](gotchas/README.md), one file per area |
 | What a session did | [HANDOFF.md](../HANDOFF.md)'s Recent and Latest; before 19 December 2026, [log/](log/README.md) |
-| What only Bryan can do (dashboards, secrets, decisions, real-device tests, outreach), ranked | [human-tasks.md](human-tasks.md). Add the item there when the work needs him. |
+| What only Bryan can do (dashboards, secrets, decisions, outreach), ranked | [human-tasks.md](human-tasks.md). Add the item there when the work needs him. |
+| What changed that a person should try, with steps (phones, headphones, listening) | [test-later.md](test-later.md). Add an entry with any change a person would notice. |
 | What can charge the owners or maintainers | [spend.md](spend.md): usage, renewals, fees, free-plan cliffs, paused ads, and commands that spend. |
 | How to work here: starting, committing, deploying | [AGENTS.md](../AGENTS.md), then [rules.md](rules.md) |
 | What was live before each deploy, and how to roll back | [rollback.md](rollback.md). `node scripts/deploy.mjs row …` adds the row before a deploy. |
@@ -79,7 +81,7 @@ Business details stay in `docs/notes/`, which git ignores.
 
 ## Read by code
 
-Admin → Docs serves the Markdown, images and PDFs under `docs/` from the staff-only Worker (the App Store screenshots are listed by name only, "not bundled"). `apps/worker/src/docs-library.ts` also includes tracked repository Markdown such as the root README and SDK reference. A Worker deploy refreshes the library.
+Admin → Docs serves the Markdown, images and PDFs under `docs/` from the staff-only Worker (the App Store screenshots are listed by name only, "not bundled"). `apps/worker/src/docs-library.ts` also includes tracked repository Markdown such as the root README and SDK reference. A Worker deploy refreshes the library; "Docs as of <date>" over the contents is the date of the commit it was built from.
 
 A smaller set is bundled for the admin chat (`apps/worker/src/admin-docs.ts`): `HANDOFF.md`, `rules.md`, `setup.md`, this index, `proposals/README.md`, `code-architecture/*.md`,
 `features/credits.md`, `features/live-lessons.md`, `features/search-and-indexing.md` and

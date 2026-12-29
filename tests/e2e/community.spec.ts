@@ -771,7 +771,7 @@ test("Unpublish and Delete are in the card's ⋯, Delete last; Delete is last an
     "Published (version 1)",
   );
 
-  for (const width of [1280, 390]) {
+  for (const width of [1280, 390, 360]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/community");
     const card = page
@@ -783,6 +783,8 @@ test("Unpublish and Delete are in the card's ⋯, Delete last; Delete is last an
     expect(del.y).toBeGreaterThanOrEqual(unpublish.y + unpublish.height);
     // The whole menu is on the screen, also on a phone.
     expect(del.x).toBeGreaterThanOrEqual(0);
+    const menu = (await card.locator("[class*=owner-links]").boundingBox())!;
+    expect(menu.x).toBeGreaterThanOrEqual(0);
     expect(del.x + del.width).toBeLessThanOrEqual(width);
     if (process.env.SHOT_DIR)
       await card.screenshot({
@@ -851,7 +853,7 @@ async function seedCommunity(
                 },
                 html: `<p id="ok">${row.title}</p>`,
               },
-              ...(row.drawing ? { drawing: row.drawing } : {}),
+              ...(row.drawing === undefined ? {} : { drawing: row.drawing }),
               publishedAt: 1_700_000_000_000 + i,
               // Newest first: the first row is the newest.
               updatedAt: 1_700_000_000_000 + rows.length - i,
@@ -899,6 +901,39 @@ test("the Community list shows 24 cards at a time, with the pictures of those on
   // A card has no tool: adding one to your library reads the whole entry then.
   await cards.first().getByTestId("card-add").click();
   await expect(page.getByTestId("tool-title")).toHaveText("Paged Drill 29");
+});
+
+test("a card shows its tool's engraving, and a phone doesn't fetch it until it is turned", async ({
+  page,
+}) => {
+  await seedCommunity(page, [
+    {
+      id: "someone-engraved-drill",
+      title: "Engraved Drill",
+      drawing:
+        "engraving1;640 328;iM8 8L632 8L632 320Z;gM200 100L400 100L400 200Z",
+    },
+    {
+      id: "someone-bare-drill",
+      title: "Bare Drill",
+      // Its owner took the picture off: the category's drawing shows.
+      drawing: "",
+    },
+  ]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/community");
+  await expect(page.getByTestId("community-card")).toHaveCount(2);
+  await expect(page.getByTestId("community-picture")).toHaveCount(0);
+  await page.setViewportSize({ width: 1000, height: 800 });
+  const picture = page.getByTestId("community-picture");
+  await expect(picture).toBeVisible();
+  await expect(picture.locator("path")).toHaveCount(2);
+  await expect(
+    page
+      .getByTestId("community-card")
+      .filter({ hasText: "Bare Drill" })
+      .locator("svg.art"),
+  ).toBeVisible();
 });
 
 /**

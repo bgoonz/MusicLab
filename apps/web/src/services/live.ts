@@ -18,6 +18,8 @@ import {
   type Firestore,
 } from "firebase/firestore";
 import type { AppUser } from "./auth";
+import { deleteInBatches } from "./batch-writes";
+import { FORMER_OWNER_ID, FORMER_OWNER_NAME } from "./community";
 
 /**
  * Live lessons: a one-to-one video call between a teacher and a student, with a transcript that
@@ -124,7 +126,8 @@ export async function createRoom(
 }
 
 export type JoinResult =
-  { room: LiveRoom; role: Role } | { error: "not-found" | "full" };
+  | { room: LiveRoom; role: Role }
+  | { error: "not-found" | "full" };
 
 const permissionDenied = (error: unknown) =>
   (error as { code?: string })?.code === "permission-denied";
@@ -362,6 +365,41 @@ export async function listMyRooms(
   for (const snapshot of [...hosted.docs, ...joined.docs])
     rooms.set(snapshot.id, toRoom(snapshot.id, snapshot.data()));
   return [...rooms.values()].sort((a, b) => b.createdAt - a.createdAt);
+}
+
+/**
+ * Leave no live lesson behind when an account is deleted: the rooms this person hosted go, with their
+ * transcripts. In someone else's room, only what this person said and their name go; the seat stays
+ * taken, so nobody new can open the room.
+ */
+export async function deleteMyRooms(db: Firestore, userId: string) {
+  for (const room of await listMyRooms(db, userId)) {
+    const ref = roomDoc(db, room.id);
+    const signals = collection(ref, "signals");
+    const transcript = collection(ref, "transcript");
+    const hosted = room.hostId === userId;
+    const found = await Promise.all(
+      hosted
+        ? [getDocs(signals), getDocs(transcript)]
+        : [
+            getDocs(query(signals, where("uid", "==", userId))),
+            getDocs(query(transcript, where("speakerId", "==", userId))),
+          ],
+    );
+    await deleteInBatches(
+      db,
+      found.flatMap((snapshot) => snapshot.docs.map((d) => d.ref)),
+      hosted ? ref : undefined,
+    );
+    if (!hosted)
+      await updateDoc(ref, {
+        guestId: FORMER_OWNER_ID,
+        guestName: FORMER_OWNER_NAME,
+        guestSession: null,
+        answer: null,
+        ...(room.recordingBy === room.guestName ? { recordingBy: null } : {}),
+      });
+  }
 }
 
 export function sortSegments(

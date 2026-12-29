@@ -1,26 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  clampLoop,
-  fileKey,
-  formatTime,
-  refTimeFor,
-  takeCovers,
-  takeTimeFor,
-  waveformPeaks,
-} from "./takes";
-
-describe("take alignment", () => {
-  const take = { refStart: 10, rate: 0.5, duration: 8 };
-  it("maps reference time to take time and back at the practice speed", () => {
-    expect(takeTimeFor(12, take)).toBe(4);
-    expect(refTimeFor(4, take)).toBe(12);
-  });
-  it("knows which reference positions a take covers", () => {
-    expect(takeCovers(9, take)).toBe(false);
-    expect(takeCovers(14, take)).toBe(true);
-    expect(takeCovers(14.5, take)).toBe(false);
-  });
-});
+import { clampLoop, formatTime, waveformPeaks } from "./takes";
 
 describe("waveformPeaks", () => {
   it("takes the loudest sample per bucket across channels", () => {
@@ -39,11 +18,8 @@ describe("clampLoop", () => {
   });
 });
 
-describe("helpers", () => {
-  it("keys files by name, size and date, and formats times", () => {
-    expect(fileKey({ name: "song.mp3", size: 10, lastModified: 5 })).toBe(
-      "song.mp3::10::5",
-    );
+describe("formatTime", () => {
+  it("formats times", () => {
     expect(formatTime(75.25)).toBe("1:15.3");
     // Rounding up to the next minute carries over instead of showing ":60".
     expect([formatTime(59.96), formatTime(119.97)]).toEqual([

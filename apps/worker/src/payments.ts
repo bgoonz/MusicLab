@@ -3,6 +3,12 @@ import type { D1Database } from "./store";
 /** How long a payment stays locked if a webhook dies mid-change; then the next one may take over. */
 export const LOCK_MS = 60_000;
 
+/**
+ * An account's own lock, in the same table as the payments': what may be refunded is worked out from the whole
+ * account, so its refunds happen one at a time.
+ */
+export const accountLock = (uid: string) => `account:${uid}`;
+
 export interface CheckoutRecord {
   id: string;
   uid: string;
@@ -24,7 +30,8 @@ export function checkoutPlacement(value: unknown): CheckoutPlacement {
 }
 
 /** An analytics order id: what the Worker makes, so anything else is refused before a lookup. */
-export const ANALYTICS_ORDER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+export const ANALYTICS_ORDER_ID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /**
  * A buyer's own order as the app may see it, for the confirmed GA4 `purchase` event
@@ -77,7 +84,10 @@ export class PaymentRecords {
    * The signed-in buyer's order by its analytics id, or null when there is none or it is someone
    * else's (the two look the same, so an id can't be probed across accounts).
    */
-  async buyerOrder(uid: string, analyticsId: string): Promise<BuyerOrder | null> {
+  async buyerOrder(
+    uid: string,
+    analyticsId: string,
+  ): Promise<BuyerOrder | null> {
     if (!ANALYTICS_ORDER_ID.test(analyticsId)) return null;
     const row = await this.db
       .prepare(
@@ -184,6 +194,16 @@ export class PaymentRecords {
     return taken?.meta.changes === 1;
   }
 
+  /** Keep a lock this request holds from running out while it works through several payments. */
+  async renewLock(paymentIntent: string, now: number) {
+    await this.db
+      .prepare(
+        "UPDATE payment_locks SET locked_at = ? WHERE payment_intent = ?",
+      )
+      .bind(now, paymentIntent)
+      .run();
+  }
+
   async unlock(paymentIntent: string) {
     await this.db
       .prepare("DELETE FROM payment_locks WHERE payment_intent = ?")
@@ -191,8 +211,10 @@ export class PaymentRecords {
       .run();
   }
 
+  /** With an `id`, the same shortfall told again is recorded once. */
   async recordShortfall(
     shortfall: {
+      id?: string;
       uid: string;
       paymentIntent: string;
       amountMicro: number;
@@ -202,16 +224,26 @@ export class PaymentRecords {
   ) {
     await this.db
       .prepare(
-        "INSERT INTO credit_shortfalls (id, uid, payment_intent, amount_micro, reason, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+        "INSERT OR IGNORE INTO credit_shortfalls (id, uid, payment_intent, amount_micro, reason, created_at) VALUES (?, ?, ?, ?, ?, ?)",
       )
       .bind(
-        this.newId(),
+        shortfall.id ?? this.newId(),
         shortfall.uid,
         shortfall.paymentIntent,
         shortfall.amountMicro,
         shortfall.reason.slice(0, 300),
         now,
       )
+      .run();
+  }
+
+  /** A dispute decided for us: what it couldn't take back is no longer owed. */
+  async clearDisputeShortfall(paymentIntent: string, now: number) {
+    await this.db
+      .prepare(
+        "UPDATE credit_shortfalls SET resolved_at = ? WHERE payment_intent = ? AND resolved_at IS NULL AND reason LIKE 'Dispute:%'",
+      )
+      .bind(now, paymentIntent)
       .run();
   }
 

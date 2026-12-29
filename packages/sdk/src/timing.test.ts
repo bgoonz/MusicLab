@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { InputEvent } from "@practice-lab/protocol";
+import { BLUETOOTH_USUAL_S } from "./input/calibration";
 
 // A stand-in audio context whose clock and latency figures the test sets. Nothing plays.
 const context = {
@@ -93,24 +94,45 @@ describe("lab.timing before anything is measured", () => {
     expect(timing.kind).toBe("unknown");
   });
 
-  it("uses the phone's guess only where the browser reports no outputLatency", () => {
+  it("on Bluetooth takes the later of the browser's figure and the phone's: an old or tiny one can't win", () => {
     const { timing } = setup({ kind: "bluetooth", guessMs: 180 });
     context.baseLatency = 0.005;
     expect(timing.offset).toBeCloseTo(0.18);
+    // What iOS WebKit gave in the Simulator (4 frames), and a figure kept from before the AirPods.
+    context.outputLatency = 4 / 48_000;
+    expect(timing.offset).toBeCloseTo(0.18);
     context.outputLatency = 0.03;
-    expect(timing.offset).toBe(0.03);
+    expect(timing.offset).toBeCloseTo(0.18);
+    context.outputLatency = 0.22;
+    expect(timing.offset).toBeCloseTo(0.22);
     expect(timing.measured).toBe(false);
     expect(timing.kind).toBe("bluetooth");
   });
 
-  it("reads outputLatency from the native context behind Tone's wrapper, ahead of the phone's guess", () => {
-    const { timing } = setup({ kind: "bluetooth", guessMs: 180 });
+  it("on Bluetooth with no believable figure, uses a usual one; a measurement always wins", () => {
+    const { timing } = setup({ kind: "bluetooth" });
+    context.outputLatency = 0.01;
+    expect(timing.offset).toBeCloseTo(BLUETOOTH_USUAL_S);
+    const measured = setup({ kind: "bluetooth", guessMs: 180, offsetMs: 90 });
+    expect(measured.timing.offset).toBeCloseTo(0.09);
+  });
+
+  it("on a speaker keeps the browser's figure, unless it is left over from Bluetooth headphones", () => {
+    const { timing } = setup({ kind: "speaker", guessMs: 12 });
+    context.outputLatency = 0.03;
+    expect(timing.offset).toBe(0.03);
+    context.outputLatency = 0.19;
+    expect(timing.offset).toBeCloseTo(0.012);
+  });
+
+  it("reads outputLatency from the native context behind Tone's wrapper", () => {
+    const { timing } = setup({ kind: "speaker", guessMs: 18 });
     const wrapped = context as unknown as {
       _nativeContext?: { outputLatency: number };
     };
     context.baseLatency = 0.005;
     wrapped._nativeContext = { outputLatency: 0 };
-    expect(timing.offset).toBeCloseTo(0.18);
+    expect(timing.offset).toBeCloseTo(0.018);
     wrapped._nativeContext = { outputLatency: 0.016 };
     expect(timing.offset).toBe(0.016);
     delete wrapped._nativeContext;
@@ -127,7 +149,7 @@ describe("lab.timing before anything is measured", () => {
     expect(changed).toHaveBeenCalledTimes(1);
     // The app forgot it: back to the browser's figure.
     context.outputLatency = 0.02;
-    t.send({ kind: "output", output: { kind: "bluetooth" } });
+    t.send({ kind: "output", output: { kind: "wired" } });
     expect(t.timing.offset).toBe(0.02);
     expect(t.timing.measured).toBe(false);
     expect(changed).toHaveBeenCalledTimes(2);

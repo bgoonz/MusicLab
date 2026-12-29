@@ -1,6 +1,7 @@
 import {
   clampOutputOffsetMs,
   OUTPUT_KINDS,
+  outputDelay,
   type OutputKind,
 } from "@practice-lab/sdk/calibration";
 import { msg } from "../i18n";
@@ -44,6 +45,8 @@ export interface OutputOffset {
    * this less the microphone's part, worked out again when that is measured on a speaker.
    */
   totalMs?: number;
+  /** The sound check listened through a microphone that isn't the headphones' own (see `usable`). */
+  phoneMic?: boolean;
   /** How much the measurement varied (median absolute deviation, ms). */
   spreadMs: number;
   taps: number;
@@ -163,6 +166,19 @@ function chosenOutput(): OutputDevice {
 
 // ---------- stored measurements ----------
 
+/**
+ * A sound check of Bluetooth headphones in the iPhone app from before 28 December 2026 opened the default
+ * microphone, which with AirPods in could be the AirPods' own: iOS then plays through the hands-free
+ * profile, whose delay isn't the full-quality one tools play with. Those are not used; it checks again.
+ */
+const usable = (key: string, entry: Partial<OutputOffset>) =>
+  !(
+    key.startsWith("ios:") &&
+    entry.kind === "bluetooth" &&
+    typeof entry.totalMs === "number" &&
+    entry.phoneMic !== true
+  );
+
 function loadAll(): Record<string, OutputOffset> {
   try {
     const raw = JSON.parse(storage()?.getItem(OFFSETS_KEY) ?? "{}") as unknown;
@@ -171,10 +187,11 @@ function loadAll(): Record<string, OutputOffset> {
     for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
       const entry = value as Partial<OutputOffset> | null;
       const offsetMs = clampOutputOffsetMs(entry?.offsetMs);
-      if (!entry || offsetMs === null) continue;
+      if (!entry || offsetMs === null || !usable(key, entry)) continue;
       all[key] = {
         offsetMs,
         ...(typeof entry.totalMs === "number" ? { totalMs: entry.totalMs } : {}),
+        ...(entry.phoneMic === true ? { phoneMic: true } : {}),
         spreadMs: typeof entry.spreadMs === "number" ? entry.spreadMs : 0,
         taps: typeof entry.taps === "number" ? entry.taps : 0,
         kind: isKind(entry.kind) ? entry.kind : "unknown",
@@ -295,9 +312,10 @@ export function outputForTool(): Output {
  * With headphones, how much later (seconds) a recording hears what was played than the stored
  * microphone latency allows for: the headphones' output delay less what the browser reports
  * (`reportedSeconds`, already counted) and less the speaker's own unreported delay, which the
- * microphone measurement (`micLatencySeconds`, made on the speaker) already holds. 0 on a speaker or an output of unknown
- * kind. The headphones' delay is their tap measurement (lab.timing), else the phone's own figure for
- * the route (the iPhone app), else what the browser reports (so nothing is added).
+ * microphone measurement (`micLatencySeconds`, made on the speaker) already holds. The headphones' delay is
+ * their measurement (lab.timing), else worked out from the browser's and the phone's figures by the same
+ * rule as the count-in's numbers (the SDK's `outputDelay`). 0 on a speaker or an output of unknown kind,
+ * except where the browser still reports Bluetooth headphones that are gone: then less than 0.
  *
  * A looper layer recorded on the phone's microphone while the loop plays in AirPods was late by the
  * AirPods' delay, 0.15–0.25 s (Bryan, 18 December): this is what moves it back.
@@ -308,17 +326,19 @@ export function headphoneDelay(
   output: OutputDevice = current,
   offsets: (OutputOffset & { key: string })[] = listOutputOffsets(),
 ): number {
-  if (output.kind !== "wired" && output.kind !== "bluetooth") return 0;
   const reported =
     Number.isFinite(reportedSeconds) && reportedSeconds > 0
       ? reportedSeconds
       : 0;
+  const believed = outputDelay({
+    kind: output.kind,
+    browser: reported,
+    phone: (output.guessMs ?? 0) / 1000,
+  });
+  if (output.kind !== "wired" && output.kind !== "bluetooth")
+    return Math.min(0, reported > 0 ? believed - reported : 0);
   const mine = offsets.find((entry) => entry.key === output.key);
-  const heard = mine
-    ? mine.offsetMs / 1000
-    : reported > 0
-      ? reported
-      : (output.guessMs ?? 0) / 1000;
+  const heard = mine ? mine.offsetMs / 1000 : believed;
   // The newest speaker tap measurement on this device: its unreported part is in the microphone's latency.
   // The sound check's (with `totalMs`) is the browser's own figure, and its headphones already leave the
   // microphone's part out.
@@ -386,6 +406,7 @@ export async function refreshOutput(hint = false): Promise<OutputDevice> {
 export function saveOutputOffset(measurement: {
   offsetMs: number;
   totalMs?: number;
+  phoneMic?: boolean;
   spreadMs: number;
   taps: number;
   kind: OutputKind;
@@ -413,6 +434,7 @@ export function saveOutputOffset(measurement: {
     ...(measurement.totalMs === undefined
       ? {}
       : { totalMs: Math.round(measurement.totalMs) }),
+    ...(measurement.phoneMic ? { phoneMic: true } : {}),
     spreadMs: Math.max(0, Math.round(measurement.spreadMs * 10) / 10),
     taps: Math.max(0, Math.round(measurement.taps)),
     kind: current.kind === "unknown" ? measurement.kind : current.kind,

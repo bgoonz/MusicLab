@@ -135,6 +135,7 @@ export async function paymentCharge(options: {
     `https://api.stripe.com/v1/charges?payment_intent=${encodeURIComponent(options.paymentIntent)}&limit=10`,
     {
       headers: { Authorization: `Bearer ${options.secretKey}` },
+      signal: AbortSignal.timeout(STRIPE_TIMEOUT_MS),
     },
   );
   type Charge = {
@@ -163,9 +164,16 @@ export async function paymentCharge(options: {
   };
 }
 
+/** How long one call about a refund may take: a payment's charge and two tries fit inside its lock (LOCK_MS). */
+export const STRIPE_TIMEOUT_MS = 15_000;
+
+/** Stripe never said whether it made a refund: it may have, so it must not be made again another way. */
+export class RefundUnknownError extends Error {}
+
 /**
- * Refund part of a payment to the card that paid. The idempotency key makes a repeated call (a retry
- * after a timeout) the same refund, not a second one.
+ * Refund part of a payment to the card that paid. An answer that never came, or a fault on Stripe's side,
+ * is asked for once more with the same idempotency key, so it is still one refund. Throws
+ * RefundUnknownError when Stripe still hasn't said, and an ordinary Error when it refused.
  */
 export async function createRefund(options: {
   fetch: typeof fetch;
@@ -176,37 +184,55 @@ export async function createRefund(options: {
   metadata: Record<string, string>;
 }): Promise<{ id: string }> {
   const send = options.fetch;
-  const response = await send("https://api.stripe.com/v1/refunds", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${options.secretKey}`,
-      "Content-Type": "application/x-www-form-urlencoded",
-      "Idempotency-Key": options.idempotencyKey,
-    },
-    body: formEncode({
-      payment_intent: options.paymentIntent,
-      amount: options.amountCents,
-      reason: "requested_by_customer",
-      ...Object.fromEntries(
-        Object.entries(options.metadata).map(([k, v]) => [`metadata[${k}]`, v]),
-      ),
-    }),
-  });
-  const json = (await response.json()) as {
-    id?: string;
-    status?: string;
-    error?: { message?: string };
-  };
-  if (
-    !response.ok ||
-    !json.id ||
-    json.status === "failed" ||
-    json.status === "canceled"
-  )
-    throw new Error(
-      json.error?.message ?? `Stripe answered ${response.status}`,
-    );
-  return { id: json.id };
+  let unsure = false;
+  let why = "";
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let response: Response;
+    let json: { id?: string; status?: string; error?: { message?: string } };
+    try {
+      response = await send("https://api.stripe.com/v1/refunds", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${options.secretKey}`,
+          "Content-Type": "application/x-www-form-urlencoded",
+          "Idempotency-Key": options.idempotencyKey,
+        },
+        body: formEncode({
+          payment_intent: options.paymentIntent,
+          amount: options.amountCents,
+          reason: "requested_by_customer",
+          ...Object.fromEntries(
+            Object.entries(options.metadata).map(([k, v]) => [
+              `metadata[${k}]`,
+              v,
+            ]),
+          ),
+        }),
+        signal: AbortSignal.timeout(STRIPE_TIMEOUT_MS),
+      });
+      json = (await response.json()) as typeof json;
+    } catch (error) {
+      unsure = true;
+      why = (error as Error).message;
+      continue;
+    }
+    why = json.error?.message ?? `Stripe answered ${response.status}`;
+    // 409: the first try is still being worked on. 429: this try wasn't looked at.
+    if (response.status >= 500 || response.status === 409) {
+      unsure = true;
+      continue;
+    }
+    if (response.status === 429) continue;
+    if (
+      !response.ok ||
+      !json.id ||
+      json.status === "failed" ||
+      json.status === "canceled"
+    )
+      throw new Error(why);
+    return { id: json.id };
+  }
+  throw unsure ? new RefundUnknownError(why) : new Error(why);
 }
 
 const hex = (buffer: ArrayBuffer) =>

@@ -156,6 +156,7 @@ Built 3 December and already marked built in the README table: markers `ec388cc`
 | [Timing, sound and devices](sdk-timing-and-sound.md) | The clock, a clock that follows the player, backing styles, MIDI output, haptics, pedals |
 | [Media and recording](sdk-media-and-recording.md) | Takes, markers, the audio library, timed lanes, bars on a recording, analysis of the musician's file, effects |
 | [A browser DAW](browser-daw.md) | Open-source browser DAWs, their licences, and why to grow a host timeline instead of embedding one |
+| [Looper speaker bleed](looper-bleed.md) | Taking the loop's own sound out of an overdub without headphones: what was measured, the ranked ideas, and the phone recordings that settle it |
 | [Notation, scores and imported music](sdk-notation-and-scores.md) | Staff note entry, tab, a falling-note view, MIDI and Guitar Pro import, score display options, PDFs |
 | [Tool data and the bridge to the app](sdk-tool-data-and-host-bridge.md) | Export and printing, share links, progress across tools, spaced repetition, start signals, main knobs |
 

@@ -14,7 +14,8 @@ export interface RefundResult {
 
 /**
  * Refund all unused credit you paid for, straight back to the card(s) that paid (decision 13; no
- * approval needed). Null when there was nothing to refund or the request failed.
+ * approval needed). Null when there was nothing to refund; throws when the Worker couldn't do it, so the
+ * caller can try again (deleting an account waits for it).
  */
 export async function requestCreditRefund(
   idToken: string | null,
@@ -27,7 +28,14 @@ export async function requestCreditRefund(
     body: { reason, note },
     appCheck: true,
   });
-  if (!response.ok) return null;
+  if (!response.ok) {
+    const refused = (await response.json().catch(() => null)) as {
+      error?: string;
+      code?: string;
+    } | null;
+    if (response.status === 400 && refused?.code === "nothing") return null;
+    throw new Error(refused?.error ?? `Refund: HTTP ${response.status}`);
+  }
   const json = (await response.json()) as Partial<RefundResult>;
   return {
     amountMicro: json.amountMicro ?? 0,
@@ -70,11 +78,16 @@ export async function startCheckout(
     },
     appCheck: true,
   });
-  const json = (await response
-    .json()
-    .catch(() => ({}))) as { url?: string; error?: string; order?: string };
+  const json = (await response.json().catch(() => ({}))) as {
+    url?: string;
+    error?: string;
+    order?: string;
+  };
   if (!response.ok || !json.url)
-    throw new CheckoutError(json.error ?? failed(response.status), response.status);
+    throw new CheckoutError(
+      json.error ?? failed(response.status),
+      response.status,
+    );
   return {
     url: json.url,
     ...(typeof json.order === "string" ? { order: json.order } : {}),

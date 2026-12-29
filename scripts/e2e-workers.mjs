@@ -75,6 +75,60 @@ export function otherHeldSlots(env = process.env) {
   return held;
 }
 
+/** This Mac now, for chooseWorkers. */
+const machineNow = (env = process.env) => ({
+  cores: availableParallelism(),
+  load: loadavg()[0],
+  others: otherHeldSlots(env),
+  maxLoad: Number(env.PRACTICE_LAB_HEAVY_MAX_LOAD) || MAX_LOAD,
+});
+
+/** The most a release waits for a clearer Mac, how long it looks for one browser more, and between looks (ms). */
+export const ROOM = { most: 8 * 60_000, settle: 90_000, every: 10_000 };
+
+/**
+ * A release's browser run keeps the count it starts with, so it waits for a good one (29 Dec): releases that
+ * began beside other heavy runs got 2 browsers and took 37-41 minutes instead of 18, though most of those runs
+ * ended within minutes. It goes at 5 browsers, or at 4 when the load has had time to settle, or after
+ * ROOM.most whatever the count. It only waits: the count itself is still suiteWorkers', with the same limits.
+ * @param {{ look?: () => { workers: number, note: string }, now?: () => number, sleep?: (ms: number) => Promise<unknown>, say?: (line: string) => void }} [on]
+ *   stand-ins for the tests
+ * @returns {Promise<{ waited: number, workers: number }>} waited in ms
+ */
+export async function waitForRoom({
+  look = () => {
+    const machine = machineNow();
+    return {
+      workers: chooseWorkers(machine),
+      note: `load ${machine.load.toFixed(1)}, ${machine.others} other heavy run${machine.others === 1 ? "" : "s"}`,
+    };
+  },
+  now = Date.now,
+  sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  say = console.log,
+} = {}) {
+  const started = now();
+  /** @type {number | undefined} */
+  let fourSince;
+  for (let first = true; ; first = false) {
+    const { workers, note } = look();
+    const waited = now() - started;
+    if (workers < 4) fourSince = undefined;
+    else fourSince ??= now();
+    const go =
+      workers >= 5 ||
+      (fourSince !== undefined && now() - fourSince >= ROOM.settle) ||
+      waited >= ROOM.most;
+    if (go) {
+      if (!first) say(`checks: waited ${Math.round(waited / 1000)}s for the Mac; room for ${workers} browsers (${note}).`);
+      return { waited, workers };
+    }
+    if (first)
+      say(`checks: room for only ${workers} browsers now (${note}); waiting up to ${ROOM.most / 60_000} minutes for more.`);
+    await sleep(ROOM.every);
+  }
+}
+
 /**
  * The suite's worker count, or undefined when the command line gives one (Playwright uses that). Worked out
  * once, in the runner: the result is kept in PL_E2E_WORKERS_CHOSEN, which the test workers inherit.
@@ -94,8 +148,7 @@ export function suiteWorkers(argv = process.argv, env = process.env) {
     env.PL_E2E_WORKERS_CHOSEN = String(fixed);
     return { workers: fixed, note: `PW_WORKERS=${fixed}` };
   }
-  const maxLoad = Number(env.PRACTICE_LAB_HEAVY_MAX_LOAD) || MAX_LOAD;
-  const machine = { cores: availableParallelism(), load: loadavg()[0], others: otherHeldSlots(env), maxLoad };
+  const machine = machineNow(env);
   const workers = chooseWorkers(machine);
   env.PL_E2E_WORKERS_CHOSEN = String(workers);
   return {

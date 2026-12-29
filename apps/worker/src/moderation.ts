@@ -26,6 +26,12 @@ export const MODERATION_LIMITS = {
   text: 8000,
 } as const;
 
+/**
+ * Room for a one-line answer from a model that reasons first. Reasoning counts toward the limit: with 200, DeepSeek
+ * could use it all and answer nothing (29 December 2026). 2,000 cost well under a tenth of a cent.
+ */
+export const SHORT_ANSWER_TOKENS = 2_000;
+
 export function moderationPrompt(
   input: ModerationInput,
 ): { role: "system" | "user"; content: string }[] {

@@ -312,6 +312,7 @@ export function CommunityToolPage() {
         label: addedFromCommunityLabel(entry),
         kind: "copied",
         basedOn: entry.id,
+        fromCommunity: true,
       });
       await keepDrawing(tools, record.id, entry);
       navigate(`/t/${record.id}`);
