@@ -7,7 +7,7 @@ On TestFlight 1.0 (2), Bryan found two problems:
 - Calibration said "The microphone didn't hear the clicks… (Heard 2 of 8 clicks clearly.)"
 - Gap Click Ramp in microphone mode played no count-in and no sound.
 
-The audit is in [ios-mic-audio-inventory-2026-12-10.md](../archive/ios-mic-audio-inventory-2026-12-10.md). This page covers what changed on branch `claude/app-final-review-9f4a59` and what to check on the phone.
+The audit is in [ios-mic-audio-inventory-2026-12-10.md](../archive/research/ios-mic-audio-inventory-2026-12-10.md). This page covers what changed on branch `claude/app-final-review-9f4a59` and what to check on the phone.
 
 ## No sound with the silent switch on (15 December)
 

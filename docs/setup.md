@@ -1,12 +1,12 @@
 # Setting up a machine
 
-How to get a copy of Practice Lab running, and how to publish. What is deployed and the open tasks are in [status.md](status.md) and `npm run status`; who is editing what, in `node scripts/claim.mjs`. Build scripts, env vars, and the deploy order are in [chapter 9](code-architecture/09-build-deploy-and-config.md).
+How to get a copy of Practice Lab running, and how to publish. What is deployed and the open tasks are in [status.md](archive/records/status-2026-12-19.md) and `npm run status`; who is editing what, in `node scripts/claim.mjs`. Build scripts, env vars, and the deploy order are in [chapter 9](code-architecture/09-build-deploy-and-config.md).
 
 Follow the [working rules](rules.md): don't open env files or handle sign-ins, commit only your own files by name, and use a branch worktree for larger changes. Reviewed work ships from `main` after the required checks. Pushing to GitHub needs Bryan’s approval each time.
 
 ## Setting up
 
-1. `git clone https://github.com/bgoonz/MusicLab.git`. In an existing shared checkout, fetch and compare [status.md](status.md) with `git status -sb` and `git log --oneline -15` before starting.
+1. `git clone https://github.com/bgoonz/MusicLab.git`. In an existing shared checkout, fetch and compare [status.md](archive/records/status-2026-12-19.md) with `git status -sb` and `git log --oneline -15` before starting.
 2. Node 26 (`.nvmrc`; at least 22.12) and pnpm (`brew install pnpm`, once per computer; the version is in
    `package.json` `packageManager`). Run `pnpm install` in a fresh checkout or worktree. pnpm installs this
    repository since 17 December 2026: `npm install` and `npm ci` refuse it (the `workspace:*` versions and no

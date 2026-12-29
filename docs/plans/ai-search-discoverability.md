@@ -1,6 +1,6 @@
 # Being found and recommended by AI search
 
-**Status, 16 December 2026:** the on-site part is live (merged `5a002475`; the iPhone app line in `f2c7c867`). The research, what shipped and the decisions are in [the archive](../archive/archive-ai-search-discoverability.md).
+**Status, 16 December 2026:** the on-site part is live (merged `5a002475`; the iPhone app line in `f2c7c867`). The research, what shipped and the decisions are in [the archive](../archive/plans/ai-search-discoverability.md).
 
 Training crawlers stay allowed. Cloudflare is unchanged. Search Console's generative AI switch is Bryan's, next time he is signed in. Off-site mentions wait for the adoption pause.
 

@@ -1,6 +1,6 @@
 # Shared code still to fold together
 
-[Completed work](../archive/archive-reuse-next.md)
+[Completed work](../archive/plans/reuse-next.md)
 
 ## 6. One JSON request to the Worker
 

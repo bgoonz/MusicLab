@@ -1,6 +1,6 @@
 # Score Player: interactive notation synced to playback and recordings
 
-[Completed work](../archive/archive-score-player.md)
+[Completed work](../archive/plans/score-player.md)
 
 For the smaller improvements and feasibility studies, see [Sheet music and practice ideas from Aria](aria-sheet-music.md).
 

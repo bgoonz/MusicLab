@@ -1,6 +1,6 @@
 # Tab Riff Trainer
 
-[Completed work](../archive/archive-tab-riff-trainer.md)
+[Completed work](../archive/plans/tab-riff-trainer.md)
 
 Version 11 (19 December 2026, Bryan's feedback) has two sides, **Practice** and **Write my own**, and one way to open a file.
 

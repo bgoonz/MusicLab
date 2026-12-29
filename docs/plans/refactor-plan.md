@@ -3,7 +3,7 @@
 The A group is in progress (see Decisions for Bryan). [C1 shipped on 19 December](performance-next.md#practice-startup-on-19-december-2026).
 
 It starts from a written review of the codebase (11 December) and checks each of its claims against
-`main` at `31011f0d`. It replaces the order and line counts in [large-modules.md](large-modules.md) and
+`main` at `31011f0d`. It replaces the order and line counts in [large-modules.md](../archive/plans/large-modules.md) and
 carries forward item 5 of [performance-next.md](performance-next.md) and item 7 of
 [reuse-next.md](reuse-next.md).
 
@@ -197,7 +197,7 @@ parts are where the bytes are.
 
 ### D. Later
 
-- **Host `looper.ts`.** The three moves from [large-modules.md](large-modules.md): the injected browser
+- **Host `looper.ts`.** The three moves from [large-modules.md](../archive/plans/large-modules.md): the injected browser
   types, the audio helpers, and `browserLooperEnv` with the worklet. That is about 700 lines out, and
   `LooperHost` (1,785 lines, about 60 methods) stays whole on one audio graph. Waits for decision 3.
   Checks: `looper.test.ts`, the `looper*` specs, then Bryan with headphones on a real phone.

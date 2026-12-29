@@ -3,7 +3,7 @@
 How every page and tool behaves, so a musician learns it once. The [design system](design-system.md) says how
 things look; this file says how they work. Both apply to the app, the templates and the tools the AI builds.
 
-Written 17 December 2026 (U0 of the [intuitive app plan](plans/intuitive-app.md), which has the findings behind
+Written 17 December 2026 (U0 of the [intuitive app plan](archive/plans/intuitive-app.md), which has the findings behind
 it). It is drawn from Apple's Human Interface Guidelines (clarity, consistency, feedback, direct manipulation,
 forgiveness), applied to a practice tool. It replaces the
 [friction review's eight rules](plans/friction-review.md#the-rules-were-designing-to) and keeps their content.

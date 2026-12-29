@@ -36,7 +36,7 @@ introduce a universal upload, replace the player or put MusicXML behind a subscr
 
 ### What works now
 
-The [current feature description](../features/song-studio.md), [score experiment](song-studio-3.md)
+The [current feature description](../features/song-studio.md), [score experiment](../archive/plans/song-studio-3.md)
 and [six-model investigation](../proposals/note-models.md) measure different things. These are existing
 results. The two small timing probes below are new. None estimates accuracy for arbitrary recordings.
 

@@ -19,13 +19,13 @@ Which file to open for what. Every kind of document has one home.
 | Research findings and study designs | [Investigations](investigations/README.md) |
 | How a feature works, or a runbook | [features/](#features-and-runbooks), below |
 | Security | [security/](#security), below |
-| What happened before | [history/](history/README.md): old log entries and retired gotchas, the archived roadmap, finished plans, the original idea docs; [archive/](archive/README.md): the finished parts of plans still in progress |
+| What happened before | [history/](archive/README.md): old log entries and retired gotchas, the archived roadmap, finished plans, the original idea docs; [archive/](archive/README.md): the finished parts of plans still in progress |
 
 ## Plans
 
 Work with steps left. A plan's status lives in one place: the first paragraph under its title (date and where it
 stands). This index lists plans without status, so it never goes stale. Never archive a plan with unfinished work;
-if in doubt, keep it here as in progress. When a plan is finished, move it to [history/plans](history/README.md#finished-plans)
+if in doubt, keep it here as in progress. When a plan is finished, move it to [history/plans](archive/README.md#finished-plans)
 with a line saying how it ended.
 
 **In progress** (each plan's status is the first paragraph under its title, and only there; `npm run plans` lists them all with it)
@@ -38,13 +38,13 @@ with a line saying how it ended.
 - [Image style test: replacing the AI-looking artwork](plans/image-style-test.md)
 - [AI search discoverability](plans/ai-search-discoverability.md)
 - [Latency and accuracy](plans/latency-and-accuracy.md)
-- [Looper: a loop that comes round perfectly](plans/looper-seamless.md)
-- [Remaining worktrees](plans/remaining-worktrees.md)
+- [Looper: a loop that comes round perfectly](archive/plans/looper-seamless.md)
+- [Remaining worktrees](archive/records/remaining-worktrees-2026-12-15.md)
 - [Band players](plans/band-players.md)
 - [Template quality](plans/template-quality.md)
-- [Template reduction, round 3](plans/template-reduction-3.md)
-- [Template reduction, round 2](plans/template-reduction-2.md)
-- [Template reduction](plans/template-reduction.md)
+- [Template reduction, round 3](archive/plans/template-reduction-3.md)
+- [Template reduction, round 2](archive/plans/template-reduction-2.md)
+- [Template reduction](archive/plans/template-reduction.md)
 - [AI build reliability and quality](plans/build-reliability.md)
 - [Credit reconciliation](plans/credit-reconciliation.md)
 - [First practice and retention](plans/first-practice-and-retention.md)
@@ -52,13 +52,13 @@ with a line saying how it ended.
 - [Capacitor app](plans/capacitor-app.md)
 - [App Review risks](plans/app-review-risks.md)
 - [iPhone mic and sound checklist](plans/iphone-mic-audio-checklist.md)
-- [iPhone calls, Siri and headphones check](plans/iphone-interruptions-check.md)
-- [iPhone text size check](plans/iphone-text-size-check.md)
-- [iPhone small finish check](plans/iphone-small-finish-check.md)
+- [iPhone calls, Siri and headphones check](archive/plans/iphone-interruptions-check.md)
+- [iPhone text size check](archive/plans/iphone-text-size-check.md)
+- [iPhone small finish check](archive/plans/iphone-small-finish-check.md)
 - [App Store listing](plans/app-store-listing.md)
-- [iPhone review](plans/iphone-review.md)
+- [iPhone review](archive/plans/iphone-review.md)
 - [Template competitor research](plans/template-competitor-research.md)
-- [Intuitive app: one way to do each thing](plans/intuitive-app.md)
+- [Intuitive app: one way to do each thing](archive/plans/intuitive-app.md)
 - [Friction review](plans/friction-review.md)
 - [Score library](plans/score-library.md)
 - [Sight-reading by ear](plans/sight-reading-listen.md)
@@ -72,15 +72,15 @@ with a line saying how it ended.
 - [Shared code](plans/reuse-next.md)
 - [Reach and sales conversion](plans/exposure-plan.md#reach-and-sales-priorities--7-december-2026)
 - [Professional tool plan](plans/professional-tool.md)
-- [Template polish](plans/template-polish.md)
-- [Layout shift under 0.1 (E1)](plans/layout-shift-e1.md)
+- [Template polish](archive/plans/template-polish.md)
+- [Layout shift under 0.1 (E1)](archive/plans/layout-shift-e1.md)
 - [Professionalization, pass 3](plans/professionalization-pass-3.md)
 - [Professional phone app plan](plans/professional-phone-app.md)
 - [Cheaper and faster AI builds](plans/ai-build-cost-and-speed.md)
 - [Refactor plan](plans/refactor-plan.md)
 - [Code reuse](plans/code-reuse-2026-12-15.md)
-- [Agent coordination: what is left](plans/agent-coordination.md)
-- [Multi-agent workflow and verification](plans/workflow.md)
+- [Agent coordination: what is left](archive/plans/agent-coordination.md)
+- [Multi-agent workflow and verification](archive/plans/workflow.md)
 
 **Not started**
 
@@ -89,7 +89,7 @@ with a line saying how it ended.
 | [Routine editor and lesson context](plans/routine-editor-and-lesson-context.md) | A cleaner routine editor, and the lesson's notes beside a routine started from it. |
 | [Song Chord Map, more robust](plans/song-chord-map-robust.md) | Improve beat, key and tempo detection in Transcribe by Ear’s Find the chords mode. The two modes shipped together in the template dedupe. |
 | [Home page simplification](plans/home-page-simplification.md) | A friction pass over the Library without losing anything. |
-| [Splitting the large modules](plans/large-modules.md) | `AdminPage.tsx`, `LiveRoomPage.tsx` and others, one file per commit. |
+| [Splitting the large modules](archive/plans/large-modules.md) | `AdminPage.tsx`, `LiveRoomPage.tsx` and others, one file per commit. |
 | [Dev environment](plans/dev-environment.md) | A second, complete copy of the site to deploy and test against. |
 
 **Research behind decisions**

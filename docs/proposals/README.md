@@ -3,7 +3,7 @@
 What to build next. The ranked list below is the one status list; the docs by area hold each idea's
 detail and where it came from. When an idea ships, move its row from **Ranked** to **Built**, with the
 commit. Plans with steps are in [plans](../README.md#plans); the original idea docs are in
-[history/ideation](../history/ideation/README.md).
+[history/ideation](../archive/ideation/README.md).
 
 Ranked on 6 December 2026 against `main` (`44ec3f6`) and the code: **value to musicians** first (how much
 practice it unlocks; numbers in brackets are how many of the 115 surveyed rival tools rely on it), then

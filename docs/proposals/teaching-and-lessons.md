@@ -8,10 +8,10 @@ live lessons. Shipped so far: Lessons (notes or transcripts turned into a plan),
 at `/shared/:id` with recaps sent back, sharing one drill, completion codes signed by the Worker, and
 one-to-one live video lessons with transcripts and recording consent.
 
-Sources: [platform ideas](../history/ideation/ideas.md) (P), [custom tool ideas](../history/ideation/custom-tool-ideas.md) (C),
-[roadmap](../history/roadmap.md) (R), [competition and monetization](../plans/competition-and-monetization.md) (M),
-[practice tools survey](../history/ideation/reports/Music%20practice%20tools%20survey.md) (S),
-[pending work](../history/pending-work-branches.md) (D, decisions). Status: **Open** unless marked.
+Sources: [platform ideas](../archive/ideation/ideas.md) (P), [custom tool ideas](../archive/ideation/custom-tool-ideas.md) (C),
+[roadmap](../archive/records/roadmap.md) (R), [competition and monetization](../plans/competition-and-monetization.md) (M),
+[practice tools survey](../archive/ideation/reports/Music%20practice%20tools%20survey.md) (S),
+[pending work](../archive/records/pending-work-branches.md) (D, decisions). Status: **Open** unless marked.
 
 ## Assignments, submissions and grading (19 surveyed tools)
 
@@ -35,14 +35,14 @@ private teacher is the proposed first paying customer (M), and these are the Tea
 
 - **Completion codes** (C, R14): **built and merged** as Worker-signed codes capped at real elapsed time
   (decision 8). They need the `PRACTICE_CODE_SECRET` Worker secret; whether it's set isn't recorded, so
-  they're unverified live ([setup](../history/pending-work-branches.md#setup-these-need-by-hand)). Still open: describe them as a signed time report everywhere (security hardening, R21).
+  they're unverified live ([setup](../archive/records/pending-work-branches.md#setup-these-need-by-hand)). Still open: describe them as a signed time report everywhere (security hardening, R21).
 - **Configured drill links** (C): **shipped** (sharing one drill from the share panel).
 
 ## Live lessons
 
 - **One-to-one lesson room** (R backlog): **shipped**. Open: tests on the live site with two accounts,
   the 30-day deletion (Firestore TTL), and the TURN relay keys (see the
-  [session handoff](../session-handoff.md) open tasks).
+  [session handoff](../../HANDOFF.md) open tasks).
 - **Screen or tool sharing in a lesson** (R backlog): show a practice tool to both people at once.
   Sharing note events (like Google Shared Piano) is much lighter than streaming audio.
 - **Group lessons:** not now (decision 17).

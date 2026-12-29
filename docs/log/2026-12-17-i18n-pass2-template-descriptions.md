@@ -18,4 +18,4 @@ an older flaky test). It went live with U3 stage B's release (app, sandbox and W
 translated badges and descriptions once the app has started; the pre-rendered HTML is still English until
 pages are pre-rendered per language (plan step 3). The phone app gets it with the next TestFlight build Bryan
 asks for. Next is group 2, the tool-page chrome in `apps/web/src/sandbox/`
-([resume file](../resume/i18n-pass2.md)).
+([resume file](../archive/resume/i18n-pass2.md)).

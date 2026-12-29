@@ -1,6 +1,6 @@
 # Band players: what is left
 
-The bass, chords and walking lines were built and went live on 11 December (`c1781ca2`). How they play now is [band sound](../features/band-sound.md). The research and the steps that shipped are in [the archive](../archive/archive-band-players.md). Don't rebuild them. The archive's opening ("nothing is built", "where we stand") describes the day the research was written.
+The bass, chords and walking lines were built and went live on 11 December (`c1781ca2`). How they play now is [band sound](../features/band-sound.md). The research and the steps that shipped are in [the archive](../archive/plans/band-players.md). Don't rebuild them. The archive's opening ("nothing is built", "where we stand") describes the day the research was written.
 
 ## Still open: step 5, parked
 

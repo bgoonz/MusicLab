@@ -123,4 +123,4 @@ These are true on purpose, or true until someone does the work. They are not lef
 - **Discover, Your audio, and page help** ship behind flags that default off (`app/features.ts`).
 - **The pre-rendered HTML is English.** The in-app catalogs translate after JavaScript loads. Hosting is not configured to serve a per-language HTML file.
 
-Open product work is in [status.md](../status.md) and [proposals](../proposals/README.md).
+Open product work is in [status.md](../archive/records/status-2026-12-19.md) and [proposals](../proposals/README.md).

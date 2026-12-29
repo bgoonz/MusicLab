@@ -60,7 +60,7 @@ style from an image model: [tool pictures](features/tool-pictures.md).
 Tool screens keep only what you play with, and the buttons stay put when you press Start. Level meters, input
 gain or trim, and mixing controls belong in the tool's settings, never on its main screen; anything that can be
 automatic (like the Looper's make-up gain) is, by default. Bryan's decisions:
-[UX decisions](archive/ux-decisions-2026-12-07.md).
+[UX decisions](archive/plans/ux-decisions-2026-12-07.md).
 
 ## Components (`apps/web/src/ui/`)
 
@@ -77,7 +77,7 @@ automatic (like the Looper's make-up gain) is, by default. Bryan's decisions:
 | `EmptyState` (`title`, `action`, `art`)                                                                  | nothing here yet                                                                                                                                                                                                                                                                                             | `.empty-state`                                                                                    |
 | `Segmented` (`label`, `options`, `value`, `onChange`)                                                    | one-of-a-few choices                                                                                                                                                                                                                                                                                         | `.segmented`                                                                                      |
 | `Dictation` / `MicButton` (`value`, `onChange`, `label`)                                                 | every box where people talk to the AI: wrap the textarea in `Dictation` (mic in its corner) or put `MicButton` beside an input. Speech appears as it is heard; hidden in Firefox and the phone apps                                                                                                          | `.dictation .mic-button .listening`                                                               |
-| `DataGrid` (`ui/DataGrid.tsx`: `rows`, `columns`, `rowId`, `label`, `search`, `pageSize`, `empty`)       | any list of records with columns. AG Grid Community, lazy-loaded (its own ~240 kB gzip chunk), themed from the tokens in `ui/data-grid.ts`; columns can `hideBelow` a width and the first one pins on phones. Import it from `ui/DataGrid`, not `ui/index`. See [ag-grid-tables](archive/ag-grid-tables.md). | `.data-grid .grid-actions .grid-stack .grid-detail`                                               |
+| `DataGrid` (`ui/DataGrid.tsx`: `rows`, `columns`, `rowId`, `label`, `search`, `pageSize`, `empty`)       | any list of records with columns. AG Grid Community, lazy-loaded (its own ~240 kB gzip chunk), themed from the tokens in `ui/data-grid.ts`; columns can `hideBelow` a width and the first one pins on phones. Import it from `ui/DataGrid`, not `ui/index`. See [ag-grid-tables](archive/plans/ag-grid-tables.md). | `.data-grid .grid-actions .grid-stack .grid-detail`                                               |
 
 Dialogs use `app/Modal.tsx` and get the shared box, shadow and backdrop from `global.css`; their module
 sets only width and layout. Pop-ups use `app/Popover.tsx` and the `.pop-surface` class.

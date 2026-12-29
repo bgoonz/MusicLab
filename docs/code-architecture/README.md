@@ -2,7 +2,7 @@
 
 How the code fits together. Feature runbooks (what a person can do, and how to operate it) live in [docs/features](../README.md#features-and-runbooks). This folder is the map of the programs: where a request goes, which store holds the data, and which rule must stay true.
 
-Checked against `main` at `38a9f123` on 16 December 2026. Chapter 16 was added on 17 December 2026 from a dependency review; it does not re-check the other chapters. What is deployed right now is in [status.md](../status.md) and `npm run status`.
+Checked against `main` at `38a9f123` on 16 December 2026. Chapter 16 was added on 17 December 2026 from a dependency review; it does not re-check the other chapters. What is deployed right now is in [status.md](../archive/records/status-2026-12-19.md) and `npm run status`.
 
 ## If you are new here
 

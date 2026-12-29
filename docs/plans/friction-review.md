@@ -1,6 +1,6 @@
 # Friction review: what's left
 
-[Completed work](../archive/archive-friction-review.md). The page shell and the 33-template pass are live (`a8be41b`, `d5a60e5`). The archive's per-tool list is that pass, not a new queue. This file is only what was not done.
+[Completed work](../archive/plans/friction-review.md). The page shell and the 33-template pass are live (`a8be41b`, `d5a60e5`). The archive's per-tool list is that pass, not a new queue. This file is only what was not done.
 
 Page-shell items that were never marked done:
 

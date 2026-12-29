@@ -1,6 +1,6 @@
 # Template competitor research: what's left
 
-The SDK pieces (`lab.tally`, `<lab-accuracy>`, editable `<lab-beats>`) and the eight template changes merged. The triage, the research and the list of what changed are in [the archive](../archive/archive-template-competitor-research.md).
+The SDK pieces (`lab.tally`, `<lab-accuracy>`, editable `<lab-beats>`) and the eight template changes merged. The triage, the research and the list of what changed are in [the archive](../archive/plans/template-competitor-research.md).
 
 ## Not checked
 

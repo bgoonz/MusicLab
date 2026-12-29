@@ -1,6 +1,6 @@
 # Faster loading: next steps
 
-[Completed work](../archive/archive-performance-next.md)
+[Completed work](../archive/plans/performance-next.md)
 
 Written 5 December 2026. Continues the [mobile performance plan](mobile-performance.md), which owns the
 open fallback-font LCP on `/` and loading Firestore on demand. Sizes below are from local builds with a

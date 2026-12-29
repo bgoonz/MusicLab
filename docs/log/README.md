@@ -10,4 +10,4 @@ line), what wasn't checked, and anything left for the next session or for Bryan 
 
 Read them only when you need the history of something: `ls docs/log | tail` shows the newest. The log from
 before the split (10 to 16 December) is [archive-to-2026-12-16.md](archive-to-2026-12-16.md); older logs are
-in [history](../history/README.md).
+in [history](../archive/README.md).
