@@ -1,11 +1,11 @@
 # Release browser tests on GitHub's machines
 
-Asked for by Bryan on 29 December 2026 ("Yes, try it then"). **Status: planned and built, not run.** No browser test has
+Asked for by Bryan on 29 December 2026 ("Yes, try it then"). **Status: built, waiting for Bryan's push.** No browser test has
 run on GitHub yet. Nothing here changes how `npm run land` decides a release passed.
 
 **Short answer.** GitHub alone won't do it if every sound and timing test stays on the Mac: that moves 12 of the 77
 minutes of test time and saves about 2 minutes. It pays only if most of the sound tests also pass on GitHub, which the
-trial finds out. The 37-to-44-minute releases have another cause, on the Mac, and a cheaper fix.
+trial finds out. The 37-to-44-minute releases had another cause, on the Mac, fixed separately on 29 December.
 
 ## Where the time goes (measured)
 
@@ -46,7 +46,8 @@ that uses none of the words would slip into `plain`; the trial would show it as 
 | `sound` | names audio, the clock, the microphone, a timer or the looper: stays until the trial says otherwise | 77 | 57.8 min |
 | `plain` | everything else | 67 | 12.0 min |
 
-Counts are for `b223a25c`. No env file or secret is needed: that release ran from a worktree without `.env.local`, and
+Counts are for `b223a25c`. With `main` at `729d0164` merged in they are 13, 77 and 67 specs, and 147, 683 and 288 tests: all 1,118, each
+dealt out exactly once. No env file or secret is needed: that release ran from a worktree without `.env.local`, and
 passed with 12 tests skipped. Seven of those are Song Studio's separating tests, which need `E2E_FREE_API` set to a
 stand-in address, so releases don't run them today.
 
@@ -71,12 +72,11 @@ Read from GitHub's documentation on 29 December 2026:
 for `sound`. `scripts/github-browser.mjs` deals the tests out by length, checks that each share ran exactly what it was
 dealt, and reruns failures alone, as the Mac does. Each machine writes its failures and their errors on the run's page.
 
-1. **After the Looper is live:** merge `main` and run one `plain` and one `sound` share on the Mac, to check the script before
-   anyone pushes. Only its listing and sorting have been run.
-2. **Bryan pushes the branch** (one command, given then). That is GitHub's first run. "Re-run all jobs" gives the
-   second and third, on the same commit.
-3. **On the Mac, the same commit:** the full suite as it is; then WebKit first; then 8 browsers with WebKit first.
-4. **Compare test by test:** time, failures, tests that pass only alone, and tests skipped on one side only.
+1. **Bryan pushes the branch.** That is GitHub's first run, and the first time the script runs a test anywhere: only its listing,
+   sorting and dealing have been checked. "Re-run all jobs" gives the second and third runs, on the same commit.
+2. **The Mac's side** is the release of 29 December, 15:58 (`677d3880`): 1,118 tests, 6 browsers, 16.4 minutes, none flaky. The
+   trial's app, tools and tests are the same, apart from three test titles.
+3. **Compare test by test:** time, failures, tests that pass only alone, and tests skipped on one side only.
 
 **What counts as good:** three GitHub runs in which `plain` never fails; a list of `sound` specs that never needed a
 rerun; and a time from push to last result under 10 minutes.
@@ -100,9 +100,8 @@ Checkout and install take 17 seconds today; installing Chromium there hasn't bee
 
 ## Recommendation
 
-1. **Now, without GitHub:** put WebKit first, and stop a release keeping 2 browsers for its whole run. The second is the
-   bigger one, about 20 minutes on the releases it hits. The simplest way is for the release to wait for the other
-   suites, or for them to wait for it. Both touch the release tools, so they are their own change, after step 3's numbers.
+1. **Done, without GitHub:** a release waits for room for its browsers, and other browser suites wait for it (on `main` since
+   `5f410e9d`). WebKit first was left out: it would put WebKit beside three more browsers than now.
 2. **Run the trial** for the `sound` answer.
 3. **Only if it's good, propose the switch,** as its own decision for Bryan.
 
