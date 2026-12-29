@@ -31,8 +31,7 @@ adds columns or actions to it, not a second table component.
 
 **Live since 7 December:** ideas 1, 2, 4 (then without the paid key's dollars), 5, 6, 8 and 3 read-only.
 
-**On branch `claude/admin-decisions`** (7 December, not merged or deployed; Bryan reviews first), the
-decisions below: bug-hunt fixes M and N (the paid key's remaining dollars now shown), **Mark refunded** plus
+**On `main` since then** (built 7 December), the decisions below: bug-hunt fixes M and N (the paid key's remaining dollars now shown), **Mark refunded** plus
 **Refund in Stripe** on open refund requests, card disputes on Money and Home, the Worker's staff list on the
 Admins card, **Tell search engines** (IndexNow) under Growth, account search and the account page
 (`/admin/people/<id>`), and the daily alert cron ([admin-alerts.md](../features/admin-alerts.md); the email

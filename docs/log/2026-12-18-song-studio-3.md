@@ -5,7 +5,7 @@ instruments including drums and convert that to audio, then feed it into song la
 score". Later: "Isn't 55% not good enough?" Two sessions did the work: the first (Claude Fable) built it and ran
 out of usage (handoff `docs/resume/song-studio-3.md`, search term SONG-STUDIO-3-HANDOFF); the second (Claude
 Opus 5.5) finished it, had a Fable 5.2 subagent review the whole branch, fixed what it found and shipped it.
-[Plan and findings](../plans/song-studio-3.md) · [feature](../features/song-studio.md)
+[Plan and findings](../archive/plans/song-studio-3.md) · [feature](../features/song-studio.md)
 
 **What went out.** Song Studio version 4: one card, one view at a time (Chords, Lead sheet, Full score,
 Instruments), its own Play and waveform, Fix timing and Save as panels that open on a press, the rest in

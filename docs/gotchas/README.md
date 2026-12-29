@@ -18,7 +18,7 @@ with a failure message that says what to do, delete the bullet; the test is the 
 the old session handoff on 16 December 2026; five bullets that tests already enforce were dropped then
 (regenerating `sdk-names.ts`, card thumbnails, `cap sync`'s `Package.swift`, `npm ci` in a worktree, which
 [rules.md](../rules.md) also says, and the `Rollback row` subject rule, which the change log no longer needs).
-Older retired gotchas are in [history](../history/README.md).
+Older retired gotchas are in [history](../archive/README.md).
 
 Code-level invariants (things that must stay true in the code) are in
 [conventions and invariants](../code-architecture/11-conventions-and-invariants.md).

@@ -98,7 +98,7 @@ still has MS Basic alone and isn't listed. The drum kit (MS Basic until 9 Dec) i
 
 ## What the players play
 
-Added 10 December 2026 from the [band players plan](../plans/band-players.md). All of it is in
+Added 10 December 2026 from the [band players plan](../archive/plans/band-players.md). All of it is in
 `packages/sdk/src/music/players.ts` and `arrange.ts`, applies with `feel: "human"` and `humanize` of 0.5
 or more, and is turned off by `players: "written"` (one written pattern per bar, as before).
 
@@ -214,7 +214,7 @@ notes came from layered samples. `--written` renders the parts as they were befo
 
 - **Real electric bass and keyboard performances.** No free, commercially usable set exists. The
   non-walking bass is rules on top of a real drummer's kick, and keys comping is written rhythms;
-  recording our own parts is "maybe later" ([plan](../plans/band-players.md)).
+  recording our own parts is "maybe later" ([plan](../archive/plans/band-players.md)).
 - **Rhodes.** jRhodes3d was relicensed to CC BY 4.0 on 22 Nov 2026 and is a choice under Settings since
   21 Dec, as is Greg Sullivan's Wurlitzer EP200 (CC BY 3.0; few notes, short recordings). The default
   electric piano and organ are still MS Basic.

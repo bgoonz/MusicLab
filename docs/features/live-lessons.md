@@ -1,6 +1,6 @@
-# Live lessons (prototype)
+# Live lessons (beta)
 
-A one-to-one video lesson inside Practice Lab, on the `feature/live-lessons` branch. Sign-up and billing are out of scope: anyone signed in can start a lesson, and anyone signed in with its link can join.
+A one-to-one video lesson inside Practice Lab, live on the website as a beta (Settings › Beta features). Anyone signed in can start a lesson, and anyone signed in with its link can join. Direct calls are free; the relay is paid with credits.
 
 ## What it does
 

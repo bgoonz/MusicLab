@@ -40,7 +40,7 @@ All **Checked** in code.
 | A tool link with settings | [SettingsLink.tsx](../../apps/web/src/tool/SettingsLink.tsx), [settings-link.ts](../../apps/web/src/tool/settings-link.ts) | Built. No account at either end. Carries settings only: no goal, minutes or note |
 | A shared routine or one drill at `/shared/:id` | [SharePanel.tsx](../../apps/web/src/practice/SharePanel.tsx), [shared-routines.ts](../../apps/web/src/services/shared-routines.ts) | Built. Teacher signs in; a guest student can add and play a copy |
 | Recap sent back | [PlayRoutinePage.tsx](../../apps/web/src/practice/PlayRoutinePage.tsx), [firestore.rules](../../firestore.rules) | Built. Student must sign in and tick a box, off by default |
-| Signed completion code | [codes.ts](../../apps/worker/src/codes.ts), [completion-codes.ts](../../apps/web/src/services/completion-codes.ts) | Built; needs sign-in. The secret was set on [16 December](../history/completed-owner-tasks-2026-12-16.md#a9) |
+| Signed completion code | [codes.ts](../../apps/worker/src/codes.ts), [completion-codes.ts](../../apps/web/src/services/completion-codes.ts) | Built; needs sign-in. The secret was set on [16 December](../archive/completed-owner-tasks-2026-12-16.md#a9) |
 | Named setups | [setups.ts](../../apps/web/src/services/setups.ts), [feature note](../features/setups.md) | Built and private. Sharing one is not built |
 | Takes | [tool-takes.ts](../../apps/web/src/services/tool-takes.ts) | On the student's device only: 10 minutes, 25 MB and 60 takes at most. Four of 26 templates ask to record |
 | Routines on the Library home | [HomeSections.tsx](../../apps/web/src/library/home/HomeSections.tsx) | Built for everyone since 17 December. Calendar and Lessons are still Beta |
@@ -256,7 +256,7 @@ payment terms for step 6; approve privacy wording; release the app.
 ## Costs and risks
 
 - **Money:** steps 1 to 5 and 7 add no vendor bill. R2 has no spending stop in what I read, so step 6 needs our own total cap
-  ahead of the free 10 GB. Firestore is on the free plan and has shown "Quota exceeded" ([D6](../human-tasks.md#d6)).
+  ahead of the free 10 GB. Firestore is on the free plan and has shown "Quota exceeded" ([D6](../human-tasks.md)).
 - **Privacy:** the share sheet hands the text or file to whichever app the student picks. Say so in one line. A hosted
   take is the first student audio on our servers; get the student-data research answered before it.
 - **False confidence:** a signed code proves time with the page open, not practice. Keep today's careful wording.

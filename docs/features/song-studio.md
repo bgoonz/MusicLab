@@ -1,8 +1,8 @@
 # Song Studio
 
-A tool for learning a song from a recording the musician has: `templates/song-studio.html` (version 5). Plans and
-research: [song-studio.md](../plans/song-studio.md) (16 to 17 December) and
-[song-studio-3.md](../plans/song-studio-3.md) (the one-surface layout and the full-score benchmark, 18 December).
+A tool for learning a song from a recording the musician has: `templates/song-studio.html` (current version in its manifest). Plans and
+research: [song-studio.md](../archive/plans/song-studio.md) (16 to 17 December) and
+[song-studio-3.md](../archive/plans/song-studio-3.md) (the one-surface layout and the full-score benchmark, 18 December).
 Version 5 is the [audit of 18 December](../log/2026-12-18-song-lab-audit.md): audio in, full score out.
 
 ## What it does today
@@ -179,7 +179,7 @@ Three benches, all silent, all with known answers:
   66 %** with tempo, meter and bar lines right on four of four (the parts are perfect ones, so 66 % is a ceiling
   until [E30](../human-tasks.md#e30)). By line when separated: tune 38 %, bass 77 %, drums 84 %.
   `scripts/heavy.sh npx tsx tests/bench/roundtrip/band-report.ts` (minutes the first time, seconds after);
-  [results and what they say](../plans/song-studio-3.md#since-then-18-december-later).
+  [results and what they say](../archive/plans/song-studio-3.md#since-then-18-december-later).
 - **Written tunes and small pieces** (`tests/bench/roundtrip/report.ts`, 36 clips): 53 % of notes exactly right on
   exact performances, 59 % on human-like ones; a single line's pitches are heard right 96 % of the time. The
   misses are half or double tempo and bar lines, which Fix timing is for. `learn.ts` fits the weights in
@@ -232,7 +232,7 @@ service and gets the parts back (seven since 20 December, below), kept in the br
 song's name, size and length, so the next visit uploads nothing (and works signed out or offline). Until then nothing about stems shows anywhere.
 
 **Limits, no paywall** (Bryan, 21 December 2026; before, 5 free signed out, 10 per account, then 5 cents of credit
-a song, [plan](../plans/song-studio.md#decided-stems-behind-credits-bryan-17-december-2026)). Free for everyone, a
+a song, [plan](../archive/plans/song-studio.md#decided-stems-behind-credits-bryan-17-december-2026)). Free for everyone, a
 UTC day at a time, nothing charged:
 
 | Who | Songs a day (UTC) | Then |
@@ -355,6 +355,10 @@ unchanged: it gives the sound of each part (Stems: Solo, Mute, Save, slowed down
   `notes.ts`), with brakes: songs a day for everyone together, per account or browser, and per network. When the
   Worker says no, the song is written the usual way and the status says why. A development build can use MuScriptor
   on the developer's own computer instead (`localStorage["practice-lab:local-parts"]`, `local-parts.ts`).
+- **Limits** (`apps/worker/wrangler.toml`, 0 in the first turns the service off): 2,000 songs in 30 days for everyone
+  (`NOTES_MONTHLY_MAX`), 200 in 24 hours for everyone (`NOTES_DAILY_MAX`), 15 per account or signed-out browser
+  (`NOTES_PER_DAY`) and 30 per network signed out (`NOTES_NETWORK_DAILY`). Each ticket is a row in D1 `notes_uses`
+  (hashes only, nothing about the song); the service reports how it ended to `POST /notes/settle`.
 - **Asked as a song opens:** "What's playing in this song?" lists the instruments; **Write it down** has MuScriptor
   write them, **Not sure: the usual way** (or Escape) doesn't. The beat and chords are found meanwhile; the notes
   wait for the answer. Asked once a song (kept with it); Settings' **Instruments in the song** changes it after.

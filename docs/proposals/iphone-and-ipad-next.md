@@ -186,7 +186,7 @@ about and couldn't confirm is Voice Memos. Step 5 tests it. A musician can also 
 
 **This is done. No native audio engine is needed.** Bryan ran the ten-minute check on TestFlight 1.0.1 (37): locked
 metronome, drone, his own file, the lock-screen Pause, Music beside it, headphones out. "Yea it all works."
-([C17](../history/completed-owner-tasks-2026-12-16.md#c17)).
+([C17](../archive/completed-owner-tasks-2026-12-16.md#c17)).
 
 - **Why it works (Checked in WebKit's current source).** WebKit lets Web Audio carry on in the background only when
   that frame's audio session is a playback one
@@ -308,7 +308,7 @@ switch already silences our taps. **Recommendation: no**, until such a slider is
 | Step | What | Files | Tested by | Effort | Depends on |
 | --- | --- | --- | --- | --- | --- |
 | 0 | Release 1.0.2 after approval | None | Lookup shows 1.0.2 | Minutes | **Bryan** and Apple |
-| 1 | Windows check in a muted Simulator: half, third, small window, both directions, playing; iPhone Duo open and closed. Never press Play unmuted. | Notes in [ipad-check.md](../plans/ipad-check.md); CSS only if needed | Screenshots; add any failing size to `app-build.spec.ts` | S, half a day | Nothing |
+| 1 | Windows check in a muted Simulator: half, third, small window, both directions, playing; iPhone Duo open and closed. Never press Play unmuted. | Notes in [ipad-check.md](../archive/plans/ipad-check.md); CSS only if needed | Screenshots; add any failing size to `app-build.spec.ts` | S, half a day | Nothing |
 | 2 | "Open in…" on My files rows, `open-file` event, audio into the media panel. **Useful on the website by itself.** | `files/FileList.tsx`, a new kind-to-tool list, `protocol/messages.ts`, `sdk/files.ts`, `sandbox/controller.ts`, `ToolFrame.tsx`, `MediaPanel.tsx` | Unit tests, the 1.0 message test, `my-files.spec.ts` | S, 2 days | Nothing |
 | 3 | Document types and `IncomingFilePlugin.swift`: access, copy, Inbox clean-up, same-file check, one-time event | `Info.plist`, new Swift file, `CapacitorView.swift`, `native/shell.ts`, `fake-capacitor.ts` | `ios-project.test.ts`; app test for cold start, running app, reload, too big, unsupported | S, 2 days | 2 |
 | 4 | New folder; rating prompt with its rules as one pure function | `FileLibraryPlugin.swift` and `.java`, `native-store.ts`, new `ReviewPlugin.swift`, `services/review.ts` | Unit tests for every rule; a development build shows the prompt | S, 1 to 2 days | Can go beside 3 |
