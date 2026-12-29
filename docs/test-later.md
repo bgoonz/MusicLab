@@ -122,9 +122,9 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
 
 ## Computer
 
-- [ ] <a id="security-round"></a>**security-round. Admin's fresh sign-in, and separating a song** · live after its landing · 5 min · the website in Chrome
+- [ ] <a id="security-round"></a>**security-round. Admin's fresh sign-in, and separating a song** · live 29 December · 5 min · the website in Chrome
   1. Signed in for more than 10 minutes, open Admin, add a made-up admin address and remove it. It asks you to sign in again first, then does it.
-  2. After the separation service is redeployed: separate a song of about 30 seconds in [Song Studio](https://practicelabmusic.com/practice/song-chords-tempo-key-score). The parts come back as before.
+  2. Separate a song of about 30 seconds in [Song Studio](https://practicelabmusic.com/practice/song-chords-tempo-key-score). The parts come back as before.
   - Result (security-round), and which step:
 - [ ] <a id="song-parts"></a>**song-parts. Song Studio takes a song apart, free** · live 21 December · 6 min, plus waiting · [Song Studio](https://practicelabmusic.com/practice/song-chords-tempo-key-score)
   1. Signed in, open a real song you know and press "Separate the instruments". It costs nothing and says how many are left today, out of 10. Signed out it is out of 2.

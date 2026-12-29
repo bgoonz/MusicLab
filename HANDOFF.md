@@ -107,7 +107,7 @@ parts rules, worker and app ([rollback](docs/rollback.md) has the row once it is
 - **Credits:** refunds, disputes and abandoned holds are settled exactly ([credits.md](docs/features/credits.md)); a
   refund that didn't arrive reaches a person once Stripe sends `refund.failed`.
 - **Pictures** finish if the app leaves; **reviews'** times are checked; **recent posts** has its index; the **stems**
-  time limit counts the upload (needs a Modal redeploy).
+  time limit counts the upload (live, Modal v9).
 - **Names** on posts and comments come from the public profile.
 - **Admin:** refunds, awards, the admin list, warnings, bans and take-downs need a sign-in from the last 10 minutes.
 - **Deleting an account** also removes sent recaps and live lessons, takes the name off comments elsewhere, retries each
@@ -118,7 +118,7 @@ parts rules, worker and app ([rollback](docs/rollback.md) has the row once it is
 **Two commits wait on their own branches** (Parked branches, above): the owner's email out of the code, and the
 enforced security policy.
 
-**Next step:** the one stems redeploy (Bryan, 29 December: "Yes to Modal"), then his Stripe event and Admin check ([his steps](docs/human-tasks.md#e2-live)).
+**Next step:** Bryan separates one short song, then his Stripe event and Admin check ([his steps](docs/human-tasks.md#e2-live)).
 Then the policy; the email whenever step 1 of E18 is done. Open: the notes service drops its answer when the download
 breaks off, so the app's retry finds nothing (`services/transcription/app.py`).
 
