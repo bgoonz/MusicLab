@@ -30,6 +30,11 @@ Community's times include two made-up database answers of 200 ms each, so they s
 
 ### 1. Fetch the pressed note first
 
+**Built 29 December, not live** (same branch as this file). Measured the same way: the first key went from 8,963 to **779 ms** on
+the phone and from 210 to **60 ms** on desktop. The whole piano is in after 9.4 s instead of 8.9 s, because it now comes in
+three steps: the pressed note, an octave either side, the rest. A key more than half an octave from anything loaded keeps the
+stand-in sound until its own sample is in.
+
 - **Cause:** `voice()` in `packages/sdk/src/sound.ts` calls `library.load(name)` when an instrument hasn't been asked for.
   `loadSet` in `samples.ts` makes the sampler only after all its files are in. A search of the ready-made tools found
   only Keyboard and Scales doing this; so does any tool the AI builds that plays a note without loading it first.

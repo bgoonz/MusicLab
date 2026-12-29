@@ -106,18 +106,24 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
-### 29 December 2026 — Speed after the first load, measured (Claude Opus, cloud session)
+### 29 December 2026 — The first key plays the real piano sooner; speed after the first load measured (Claude Opus, cloud session)
 
-Branch `claude/vibrant-cannon-1wjxs7`; docs and a measuring script only, parts none. Not landed.
+Branch `claude/vibrant-cannon-1wjxs7`, parts sandbox. **Not landed: going live needs Bryan's yes.**
 
-- [The findings](docs/proposals/speed-after-first-load.md): pages and typing are quick; the waits are in the tools. A tool's code
-  downloads again at every opening (Chrome keeps nothing for a sealed frame), a first piano note waits for the whole piano
-  (9 s on a slow phone), and Song Studio hears a song again from the start each time.
-- `scripts/measure-journeys.ts` times these; it needs no key and reaches no live data.
-- **Not measured:** real Safari or iPhone, signed-in pages, server times, separated parts, AI builds.
+- **What changed:** a note played on an instrument nobody loaded beforehand is fetched first, then an octave either side, then
+  the rest (`playedFirst` in `packages/sdk/src/samples.ts`; `voice` in `sound.ts`). Keyboard and Scales does this, and AI-built
+  tools that play without loading. A far-off key keeps the stand-in sound until its sample is in (`reaches`).
+- **Measured** (`scripts/measure-journeys.ts --only notes`, new): first key 8,963 to 779 ms on an imitated slow phone, 210 to 60 ms
+  on desktop. The whole piano takes 0.45 s longer (9.4 s).
+- **Tested:** a unit test and a browser test, both failing on the old code. In the cloud, Chromium only: 377 of the browser specs
+  this can reach pass. `offline.spec.ts:200` (Community offline) fails there on the old code too. WebKit isn't installed there, so the
+  release checks are its first run. `scripts/cloud.test.ts` fails on and off there, before this change as well.
+- **The research behind it:** [speed after the first load](docs/proposals/speed-after-first-load.md). Pages and typing are quick; the
+  waits are in the tools. Next there: a tool's code downloads again at every opening (after `faster-first-visit` lands), and
+  Song Studio hears a song again from the start each time.
 
-**Next step:** Bryan picks. First is the pressed note (small, in `packages/sdk/src/sound.ts`); the tool downloads wait for
-`faster-first-visit` to land.
+**Next step:** with Bryan's yes, `npm run land -- sandbox "The first key plays the real piano sooner"`. Then he tries
+[first-key](docs/test-later.md#first-key).
 
 ### 29 December 2026 — Docs-only branches land beside a running release (Claude Opus, side session)
 

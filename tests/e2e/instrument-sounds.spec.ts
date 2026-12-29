@@ -91,3 +91,29 @@ test("Settings › Instrument sounds: the electric piano offers the Rhodes and t
   // Listing them downloads none of their sounds.
   expect(asked).toEqual([]);
 });
+
+test("the first key plays the real piano from its own sample, without waiting for the other files", async ({
+  page,
+}) => {
+  // Only the first piano file gets through; the others wait until let in, as on a slow connection.
+  const asked: string[] = [];
+  let letIn = () => {};
+  const open = new Promise<void>((done) => (letIn = done));
+  await page.route(/\/sounds\/.*piano.*\.mp3/, async (route) => {
+    asked.push(route.request().url());
+    if (asked.length > 1) await open;
+    await route.continue().catch(() => {});
+  });
+  await page.goto("/templates/keyboard-shapes");
+  const key = toolFrame(page).locator("lab-keyboard .lab-key").first();
+  await expect(key).toBeVisible();
+  const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
+  const loaded = () => sandbox.evaluate(`lab.sound.isLoaded("piano")`);
+  expect(await loaded()).toBe(false);
+  await key.click();
+  await expect.poll(loaded).toBe(true);
+  // The rest still comes, once it can.
+  const before = asked.length;
+  letIn();
+  await expect.poll(() => asked.length).toBeGreaterThan(before);
+});

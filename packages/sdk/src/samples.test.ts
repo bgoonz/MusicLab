@@ -199,6 +199,60 @@ describe("loading only the notes asked for (S-1 of professionalization pass 3)",
     expect(sampler.notes.sort((a, b) => a - b)).toEqual(bass.notes);
   });
 
+  it("a note played on an instrument nobody loaded comes first, then its octave, then the rest", async () => {
+    // Every file waits until it is let through, so what was asked for when can be seen.
+    const { ToneAudioBuffer } = await import("tone");
+    const fromUrl = vi.mocked(ToneAudioBuffer.fromUrl);
+    const before = fromUrl.getMockImplementation()!;
+    const held = new Map<number, () => void>();
+    fromUrl.mockImplementation(
+      (url: string) =>
+        new Promise((done) =>
+          held.set(Number(/(\d+)\.mp3/.exec(url)![1]), () =>
+            done(before(url) as never),
+          ),
+        ),
+    );
+    const letIn = () => {
+      for (const go of held.values()) go();
+      held.clear();
+    };
+    const asked = () => [...held.keys()].sort((a, b) => a - b);
+    try {
+      const notes = [24, 36, 48, 54, 60, 66, 72, 84, 96];
+      serve({
+        instruments: {
+          piano: { release: 1, range: [21, 108], notes },
+        },
+        drums: {},
+      });
+      const library = createSampleLibrary(
+        () => ({}) as never,
+        new URL("https://sandbox.test/first/"),
+      );
+      const whole = library.load("piano", [61]);
+      await vi.waitFor(() => expect(asked()).toEqual([60]));
+      expect(library.sampler("piano")).toBeUndefined();
+      letIn();
+      await vi.waitFor(() => expect(library.sampler("piano")).toBeDefined());
+      // Near notes play from it; a far one would be stretched, so it keeps the stand-in.
+      expect(library.reaches("piano", 64)).toBe(true);
+      expect(library.reaches("piano", 90)).toBe(false);
+      await vi.waitFor(() => expect(asked()).toEqual([48, 54, 66, 72]));
+      letIn();
+      await vi.waitFor(() => expect(asked()).toEqual([24, 36, 84, 96]));
+      letIn();
+      expect(await whole).toBe(true);
+      expect(library.reaches("piano", 90)).toBe(true);
+      const sampler = library.sampler("piano") as unknown as {
+        notes: number[];
+      };
+      expect(sampler.notes.sort((a, b) => a - b)).toEqual(notes);
+    } finally {
+      fromUrl.mockImplementation(before);
+    }
+  });
+
   it("loads only the drums asked for, and says the drums are loaded only when none is on its way", async () => {
     serve({
       instruments: {},

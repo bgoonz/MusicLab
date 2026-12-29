@@ -766,12 +766,40 @@ export function createSampleLibrary(
     });
   };
 
+  /** Instruments being loaded from the note that was played outwards (see playedFirst). */
+  const filling = new Set<string>();
+
+  /**
+   * A whole instrument, the notes being played first: waiting for every file before any could sound
+   * took 9 s on a slow phone. Then an octave either side, where the next notes likely are, then the rest.
+   */
+  async function playedFirst(
+    id: SampledInstrumentId,
+    midis: readonly number[],
+  ) {
+    filling.add(id);
+    try {
+      if (!(await loadNotes(id, midis, false))) return false;
+      const around = midis.flatMap((midi) =>
+        Array.from({ length: 25 }, (_, i) => midi - 12 + i),
+      );
+      await loadNotes(id, around, false);
+      return await loadNotes(id, undefined, true);
+    } finally {
+      filling.delete(id);
+    }
+  }
+
   const api = {
     /**
-     * Start (or join) loading a whole instrument or the whole drum kit, velocity layers included.
+     * Start (or join) loading a whole instrument or the whole drum kit, velocity layers included; the
+     * samples `first` plays from come before the others, and can be played as soon as they are in.
      * Resolves to whether it's available.
      */
-    load(name: SampledInstrumentId | "drums"): Promise<boolean> {
+    load(
+      name: SampledInstrumentId | "drums",
+      first: readonly number[] = [],
+    ): Promise<boolean> {
       requested.add(name);
       let pending = loading.get(name);
       if (!pending) {
@@ -779,7 +807,9 @@ export function createSampleLibrary(
           name,
           name === "drums"
             ? loadDrums(undefined, true)
-            : loadNotes(name, undefined, true),
+            : first.length
+              ? playedFirst(name, first)
+              : loadNotes(name, undefined, true),
         );
         loading.set(name, pending);
         void pending.then((ok) => {
@@ -814,6 +844,20 @@ export function createSampleLibrary(
       if (!asked || !all) return true;
       const note = nearestSample(all, Math.round(midi));
       return note === undefined || asked.has(note);
+    },
+    /**
+     * Whether `midi` sounds right from what is loaded. False only while an instrument is filling up from
+     * the first note played and this one would be another note's sample, stretched over half an octave.
+     */
+    reaches(id: SampledInstrumentId, midi: number) {
+      const source = made.get(id);
+      if (!filling.has(id) || !source) return true;
+      const loaded = nearestSample(Object.keys(source.urls).map(Number), midi);
+      return (
+        loaded === undefined ||
+        Math.abs(loaded - midi) <= 6 ||
+        loaded === nearestSample(manifestNotes.get(id) ?? [], midi)
+      );
     },
     /** Whether any load (of any part) of an instrument or the drums has been asked for. */
     asked(name?: SampledInstrumentId | "drums") {
