@@ -132,6 +132,20 @@ describe("moveDeviceTools", () => {
     expect(copy.basedOn).toBe("drill");
   });
 
+  it("keeps a community copy marked as one in the account (E1)", async () => {
+    const device = store("guest-copy");
+    const account = store("uid-copy");
+    await device.tools.addVersion({
+      tool: tool("drone", "Drone"),
+      label: "Added from the community (Drone)",
+      kind: "copied",
+      basedOn: "abcdefghij-drone",
+      fromCommunity: true,
+    });
+    await moveDeviceTools(device, account);
+    expect((await account.tools.get("drone"))?.fromCommunity).toBe(true);
+  });
+
   it("resumes an interrupted move without copying a tool twice", async () => {
     const device = store("guest-3");
     const account = store("uid-3");

@@ -277,6 +277,8 @@ lab-play-button .lab-play { border-radius: 50%;
   background: var(--lab-highlight); color: var(--lab-highlight-ink); border: none;
   box-shadow: 0 6px 18px color-mix(in srgb, var(--lab-highlight) 40%, transparent);
 }
+/* The press is the button's, never the icon's or the count's: Safari loses it if they change under a finger. */
+lab-play-button .lab-play > * { pointer-events: none; }
 lab-play-button .lab-play svg { width: 26px; height: 26px; fill: currentColor; }
 lab-play-button .lab-play-loading { display: block; width: 24px; height: 24px; border-radius: 50%; border: 3px solid currentColor; border-right-color: transparent; animation: lab-play-turn 0.8s linear infinite; }
 @keyframes lab-play-turn { to { transform: rotate(360deg); } }

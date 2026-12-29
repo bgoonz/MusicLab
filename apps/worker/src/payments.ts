@@ -3,6 +3,12 @@ import type { D1Database } from "./store";
 /** How long a payment stays locked if a webhook dies mid-change; then the next one may take over. */
 export const LOCK_MS = 60_000;
 
+/**
+ * An account's own lock, in the same table as the payments': what may be refunded is worked out from the whole
+ * account, so its refunds happen one at a time.
+ */
+export const accountLock = (uid: string) => `account:${uid}`;
+
 export interface CheckoutRecord {
   id: string;
   uid: string;
@@ -184,6 +190,14 @@ export class PaymentRecords {
     return taken?.meta.changes === 1;
   }
 
+  /** Keep a lock this request holds from running out while it works through several payments. */
+  async renewLock(paymentIntent: string, now: number) {
+    await this.db
+      .prepare("UPDATE payment_locks SET locked_at = ? WHERE payment_intent = ?")
+      .bind(now, paymentIntent)
+      .run();
+  }
+
   async unlock(paymentIntent: string) {
     await this.db
       .prepare("DELETE FROM payment_locks WHERE payment_intent = ?")
@@ -212,6 +226,16 @@ export class PaymentRecords {
         shortfall.reason.slice(0, 300),
         now,
       )
+      .run();
+  }
+
+  /** A dispute decided for us: what it couldn't take back is no longer owed. */
+  async clearDisputeShortfall(paymentIntent: string, now: number) {
+    await this.db
+      .prepare(
+        "UPDATE credit_shortfalls SET resolved_at = ? WHERE payment_intent = ? AND resolved_at IS NULL AND reason LIKE 'Dispute:%'",
+      )
+      .bind(now, paymentIntent)
       .run();
   }
 

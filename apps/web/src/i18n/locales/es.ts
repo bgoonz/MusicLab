@@ -513,7 +513,10 @@ const catalog: Catalog = {
   "{videos} saved YouTube videos and {playlists} playlists": "{videos} videos de YouTube guardados y {playlists} listas",
   "Your settings, and the ratings and reviews you wrote in the Community": "Tus ajustes, y las valoraciones y reseñas que escribiste en la comunidad",
   "Routines you shared with students (their links stop working) and the recaps sent back": "Las rutinas que compartiste con alumnos (sus enlaces dejan de funcionar) y los resúmenes que te enviaron",
+  "Recaps you sent to a teacher, and live lessons you hosted": "Los resúmenes que enviaste a un profesor y las clases en vivo que organizaste",
+  "Your public profile and posts, with the comments on them": "Tu perfil público y tus publicaciones, con sus comentarios",
   "Tools you published to the Community stay up, shown as by a “Former member”: your name and account are taken off them. To take a tool down, unpublish it before you delete your account.": "Las herramientas que publicaste en la comunidad siguen disponibles, como de un «Antiguo miembro»: se les quitan tu nombre y tu cuenta. Para retirar una herramienta, despublícala antes de borrar tu cuenta.",
+  "Comments you wrote on other people's posts stay, shown as by a “Deleted user”.": "Los comentarios que escribiste en publicaciones de otras personas se quedan, como de un «Usuario eliminado».",
   "Google may ask you to sign in again first. Nothing is deleted until you do.": "Puede que Google te pida volver a iniciar sesión primero. No se borra nada hasta que lo hagas.",
   "It can't be undone. Your OpenRouter key stays in this browser until you remove it.": "No se puede deshacer. Tu clave de OpenRouter se queda en este navegador hasta que la quites.",
   "Any unused credits you bought are refunded to the card you paid with.": "Los créditos que compraste y no usaste se reembolsan a la tarjeta con la que pagaste.",
@@ -993,12 +996,12 @@ const catalog: Catalog = {
   "That file couldn't be read.": "No se pudo leer ese archivo.",
 
   // files/pick.tsx
-  "“{name}” couldn't be opened. It may have been moved.": "No se pudo abrir «{name}». Puede que se haya movido.",
-  "Open a file": "Abrir un archivo",
   "audio files": "archivos de audio",
   "video files": "archivos de vídeo",
   "image files": "archivos de imagen",
   "text files": "archivos de texto",
+  "“{name}” couldn't be opened. It may have been moved.": "No se pudo abrir «{name}». Puede que se haya movido.",
+  "Open a file": "Abrir un archivo",
   "Opens {types}": "Abre {types}",
   "From this device…": "Desde este dispositivo…",
   "From My files": "Desde Mis archivos",
@@ -1354,6 +1357,9 @@ const catalog: Catalog = {
   "Discover musicians": "Descubrir músicos",
   "This post may have been deleted, or it isn't public.": "Puede que esta publicación se haya eliminado o que no sea pública.",
   "Couldn't delete the post.": "No se pudo eliminar la publicación.",
+  "[Make a public profile](/profile) to comment: its name goes on your comments.": "[Crea un perfil público](/profile) para comentar: su nombre aparece en tus comentarios.",
+  "Couldn't send the comment.": "No se pudo enviar el comentario.",
+  "Deleted user": "Usuario eliminado",
   "Couldn't save the post.": "No se pudo guardar la publicación.",
 
   // profiles/ProfilePages.tsx
@@ -1578,6 +1584,10 @@ const catalog: Catalog = {
   "beginner": "principiante",
   "intermediate": "intermedio",
   "advanced": "avanzado",
+  "This tool can't be published: its file isn't valid or is too big. Open it in the workshop, fix it and try again.": "Esta herramienta no se puede publicar: su archivo no es válido o es demasiado grande. Ábrela en el taller, corrígela e inténtalo de nuevo.",
+
+  // services/delete-account.ts
+  "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.": "Tu cuenta aún no se ha eliminado: parte de su contenido no se pudo borrar. Comprueba tu conexión y vuelve a eliminar la cuenta para terminar.",
 
   // services/download.ts
   "{name} couldn't be saved.": "No se pudo guardar {name}.",
@@ -2129,6 +2139,15 @@ const catalog: Catalog = {
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "Para cantantes: sirenas, escalas de cinco notas y trinos de labios en tu propio registro cómodo, subiendo de semitono en semitono hasta arriba y volviendo a bajar.",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "Elige tu voz, o pulsa «Find my range» y canta una nota grave cómoda y luego una aguda cómoda. Elige un ejercicio y pulsa «Start»: oyes la tonalidad y el patrón, y lo cantas después, o cantas junto con el piano. La tonalidad sube un semitono cada vez hasta lo alto de tu rango y luego vuelve a bajar. Las flechas junto a la tonalidad te llevan más grave o más agudo. Nunca fuerces: si una tonalidad te resulta tensa, baja o para.",
+  "Pictures aren't available right now.": "Las imágenes no están disponibles en este momento.",
+  "No more pictures for now. Try again later.": "No hay más imágenes por ahora. Inténtalo más tarde.",
+  "Can't draw a picture for this tool.": "No se puede dibujar una imagen para esta herramienta.",
+  "Couldn't draw a picture. Try again.": "No se pudo dibujar la imagen. Inténtalo de nuevo.",
+  "Drawing a picture…": "Dibujando una imagen…",
+  "Couldn't remove the picture. Try again.": "No se pudo quitar la imagen. Inténtalo de nuevo.",
+  "Draw a different picture": "Dibujar otra imagen",
+  "Draw a picture": "Dibujar una imagen",
+  "Remove the picture": "Quitar la imagen",
 };
 
 export default catalog;

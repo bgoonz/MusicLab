@@ -3,8 +3,8 @@
 Bryan, recording with only the phone: "I'm hearing a lot of … the signal from the original recording kind of
 playing in the background delayed." He asked for it to be taken out of overdubs and the overdubs after them,
 and for the loop to play at "kind of full volume" while overdubbing. Branch
-`claude/looper-airpods-mic-countin-10cf04`. Every number here is from **simulated phones; nothing is
-confirmed on a real one yet** ([C30](../test-later.md#c30)).
+`claude/looper-airpods-mic-countin-10cf04`. It **passed on Bryan's phone** on 29 December
+([C30](../test-later.md#c30)), with [one thing accepted](#the-first-chord-doubled). The numbers are from simulated phones unless a line says otherwise.
 
 ## Why it was still there
 
@@ -86,11 +86,11 @@ After a count-in, the loop 330 ms late: 22.7 dB (15.5 when fitted as if it had b
 (11.4). At 45 ms the difference is 0 to 4 dB on these loops, which fade before their end, and 5 to 11 dB on the
 research session's, which ring to theirs.
 
-The bleed research session (its write-up, `docs/proposals/looper-bleed.md`, lands with its own branch) measured this
+The bleed research session ([its write-up](../proposals/looper-bleed.md)) measured this
 on scenes of its own: 27 dB removed on average, 16 before. Taken from it: `suppressResidual`'s `most` at 0.01 instead
 of 0.05, half a dB better here for a part that doubles the loop, nothing lost where there is a loop to remove. Not yet: choosing the length of
 the room's tail per take (up to 7 dB in an echoing room, 1 to 1.5 s more work), and learning the speaker from a round
-nobody plays in. Real recordings come first (its C31).
+nobody plays in. Bryan's recordings of 29 December ruled both out: [results](../proposals/looper-bleed.md#on-bryans-phone).
 
 ## How loud
 
@@ -192,7 +192,7 @@ So on his phone it is cleaner under a solo and does the playing much less harm; 
 nobody playing level to 2 dB behind. The playing was mixed in afterwards; the loop's sound is real.
 
 Not covered: the louder loop. These files were recorded at the old level, so whether the louder one distorts more on his
-phone is open (C30 asks for that recording). Tried on them and left out: `chooseFit` (under 0.2 dB), fitting again in
+phone is open (never recorded; Bryan heard nothing wrong with it). Tried on them and left out: `chooseFit` (under 0.2 dB), fitting again in
 short stretches (up to 3 dB better, up to 5 worse under a loud solo), and a listening pass (nothing gained).
 
 Here, two new scenes with hi-hats up to 24 kHz: 10.0 and 9.8 dB out before, 29.3 and 22.4 after. The fit takes
@@ -212,3 +212,39 @@ taken out), fixed too; no real recording covers that one.
   the tick 30 dB lower. Two takes whose loop ends quietly: no change to speak of.
 - Simulated, in those 12 ms alone: 0 dB out before and 19 to 23 after; while the loop played, 15 and 23.
 - Not covered: takes ended early, and sound on sound.
+
+<a id="the-first-chord-doubled"></a>
+
+## 29 December, build 44: the first chord doubled, then clean (accepted)
+
+**Known and accepted by Bryan, 29 December: no fix.** "I don't think this is a big enough problem to even spend time
+addressing. I think we can just accept this."
+
+Bryan, no headphones: in an overdub "the first like chord of what I was playing, you can hear some weird duplication.
+And then very quickly it sounds clean." It comes the first time a new layer is heard; paused and replayed, with several
+overdubs, "Everything sounds great".
+
+**Why, from the code: the uncleaned layer is heard until the clean one is ready.** When an overdub ends, `#progress` and
+`#keepLayer` (`looper.ts`) play the take as recorded straight away, and `#clean` swaps the clean one in when the worker is
+done. Measured with the app's code on Bryan's silent takes (files 1, 2, 6, 7: 7 to 11 s, build 43):
+
+| | Old loop in the first 4 s, against the loop itself |
+| --- | --- |
+| Uncleaned layer | 5 to 9 dB under it, 47 ms late: easily heard as a double |
+| Clean layer | 22 to 28 dB under it |
+
+The clean-up took 2.2 to 5.3 s on a busy Mac (all seven takes); not measured on an iPhone. That fits what
+Bryan heard: the first pass only. If the next overdub starts before the swap, it lasts until that one ends.
+
+**Checked and unlikely:**
+
+- *The clean-up settling at the start:* it fits the whole take at once. The clean takes' first second is about as quiet as the
+  rest (−48 to −54 dB), except the first 10 ms of files 6 and 7 (−32 to −36): a tick each round when a loop ends loudly.
+  A real fault, not fixed, but far shorter than a chord.
+- *A first chord that doubles the loop* (made up, mixed into files 1 and 2): 15 to 20 dB under the chord once clean.
+- *A layer started twice:* the old source stops at the moment the new one starts. Nothing in the code overlaps.
+- *The count-in's click:* it is over a beat before, and is a click, not a chord.
+
+**If it is ever taken up:** begin cleaning before the take ends. From only its first half, the first 3 s came out as clean as from
+all of it (0 to 3 dB better) on the four silent takes. The clean start would play at once and the whole take follow. Short loops
+leave too little time for that and need another answer.

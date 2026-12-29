@@ -46,6 +46,8 @@ Signing out clears the in-memory account cache (`services/account-cache.ts`) and
 - **`isOwner(uid)`** — `request.auth.uid == uid`.
 - **`isAdmin()`** — the token's email is verified, and it is either the owner's email or one of `admin/config.adminEmails` (the list is capped).
 
+`freshAdmin()` is `isAdmin()` with a sign-in from the last 10 minutes, for the sensitive actions (the admin list, warnings and bans, removing someone's work). The admin page asks for it right after the click (`admin/fresh-sign-in.ts`); the Worker's `freshStaffOnly` does the same for refunds and awards.
+
 Staff on the Worker is not `isAdmin()`. A person can be one and not the other. Features that need both (an admin button that calls a staff route) have to tolerate either check failing.
 
 ### The collection map

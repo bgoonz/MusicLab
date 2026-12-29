@@ -513,7 +513,10 @@ const catalog: Catalog = {
   "{videos} saved YouTube videos and {playlists} playlists": "{videos} vidéos YouTube enregistrées et {playlists} playlists",
   "Your settings, and the ratings and reviews you wrote in the Community": "Vos réglages, ainsi que les notes et avis que vous avez écrits dans la communauté",
   "Routines you shared with students (their links stop working) and the recaps sent back": "Les routines partagées avec vos élèves (leurs liens ne fonctionneront plus) et les bilans qu'ils vous ont renvoyés",
+  "Recaps you sent to a teacher, and live lessons you hosted": "Les bilans envoyés à un professeur et les cours en direct que vous avez organisés",
+  "Your public profile and posts, with the comments on them": "Votre profil public et vos publications, avec leurs commentaires",
   "Tools you published to the Community stay up, shown as by a “Former member”: your name and account are taken off them. To take a tool down, unpublish it before you delete your account.": "Les outils que vous avez publiés dans la communauté restent en ligne, attribués à un «\u00a0Ancien membre\u00a0»\u00a0: votre nom et votre compte en sont retirés. Pour retirer un outil, dépubliez-le avant de supprimer votre compte.",
+  "Comments you wrote on other people's posts stay, shown as by a “Deleted user”.": "Les commentaires que vous avez écrits sous les publications d'autres personnes restent, au nom d'un « Utilisateur supprimé ».",
   "Google may ask you to sign in again first. Nothing is deleted until you do.": "Google peut d'abord vous demander de vous reconnecter. Rien n'est supprimé tant que vous ne l'avez pas fait.",
   "It can't be undone. Your OpenRouter key stays in this browser until you remove it.": "C'est irréversible. Votre clé OpenRouter reste dans ce navigateur jusqu'à ce que vous la retiriez.",
   "Any unused credits you bought are refunded to the card you paid with.": "Les crédits achetés et non utilisés sont remboursés sur la carte utilisée pour payer.",
@@ -993,12 +996,12 @@ const catalog: Catalog = {
   "That file couldn't be read.": "Ce fichier n'a pas pu être lu.",
 
   // files/pick.tsx
-  "“{name}” couldn't be opened. It may have been moved.": "« {name} » n'a pas pu être ouvert. Il a peut-être été déplacé.",
-  "Open a file": "Ouvrir un fichier",
   "audio files": "fichiers audio",
   "video files": "fichiers vidéo",
   "image files": "fichiers d'image",
   "text files": "fichiers texte",
+  "“{name}” couldn't be opened. It may have been moved.": "« {name} » n'a pas pu être ouvert. Il a peut-être été déplacé.",
+  "Open a file": "Ouvrir un fichier",
   "Opens {types}": "Ouvre {types}",
   "From this device…": "Depuis cet appareil…",
   "From My files": "Depuis Mes fichiers",
@@ -1354,6 +1357,9 @@ const catalog: Catalog = {
   "Discover musicians": "Découvrir des musiciens",
   "This post may have been deleted, or it isn't public.": "Cette publication a peut-être été supprimée, ou elle n'est pas publique.",
   "Couldn't delete the post.": "Impossible de supprimer la publication.",
+  "[Make a public profile](/profile) to comment: its name goes on your comments.": "[Créez un profil public](/profile) pour commenter\u00a0: son nom figure sur vos commentaires.",
+  "Couldn't send the comment.": "Impossible d'envoyer le commentaire.",
+  "Deleted user": "Utilisateur supprimé",
   "Couldn't save the post.": "Impossible d'enregistrer la publication.",
 
   // profiles/ProfilePages.tsx
@@ -1578,6 +1584,10 @@ const catalog: Catalog = {
   "beginner": "débutant",
   "intermediate": "intermédiaire",
   "advanced": "avancé",
+  "This tool can't be published: its file isn't valid or is too big. Open it in the workshop, fix it and try again.": "Cet outil ne peut pas être publié : son fichier n'est pas valide ou est trop volumineux. Ouvrez-le dans l'atelier, corrigez-le et réessayez.",
+
+  // services/delete-account.ts
+  "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.": "Votre compte n'est pas encore supprimé : une partie de son contenu n'a pas pu être effacée. Vérifiez votre connexion et supprimez de nouveau votre compte pour terminer.",
 
   // services/download.ts
   "{name} couldn't be saved.": "{name} n'a pas pu être enregistré.",
@@ -2129,6 +2139,15 @@ const catalog: Catalog = {
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "Pour les chanteurs\u00a0: sirènes, gammes de cinq notes et trilles des lèvres dans votre propre tessiture confortable, en montant d'un demi-ton à la fois jusqu'en haut, puis en redescendant.",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "Choisissez votre voix, ou appuyez sur «\u00a0Find my range\u00a0» et chantez une note grave facile, puis une aiguë facile. Choisissez un exercice et appuyez sur «\u00a0Start\u00a0»\u00a0: vous entendez la tonalité et le motif, puis vous le chantez à votre tour, ou vous chantez avec le piano. La tonalité monte d'un demi-ton à chaque fois jusqu'en haut de votre tessiture, puis redescend. Les flèches à côté de la tonalité vous mènent plus bas ou plus haut. Ne forcez jamais\u00a0: si une tonalité vous fatigue, descendez ou arrêtez.",
+  "Pictures aren't available right now.": "Les images ne sont pas disponibles pour le moment.",
+  "No more pictures for now. Try again later.": "Plus d'images pour le moment. Réessayez plus tard.",
+  "Can't draw a picture for this tool.": "Impossible de dessiner une image pour cet outil.",
+  "Couldn't draw a picture. Try again.": "L'image n'a pas pu être dessinée. Réessayez.",
+  "Drawing a picture…": "Dessin de l'image en cours…",
+  "Couldn't remove the picture. Try again.": "L'image n'a pas pu être retirée. Réessayez.",
+  "Draw a different picture": "Dessiner une autre image",
+  "Draw a picture": "Dessiner une image",
+  "Remove the picture": "Retirer l'image",
 };
 
 export default catalog;

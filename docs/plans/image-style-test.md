@@ -49,20 +49,27 @@ Community picture style sheet; redrawing those comes later.
 ### Tools people made (Community and Your tools)
 
 Bryan asked on 28 December 2026 whether these can change too, and whether OpenRouter can do it. Yes to both.
-[Tool pictures](../features/tool-pictures.md) already come from OpenRouter (GPT Image Sunburst).
+[Tool pictures](../features/tool-pictures.md) came from OpenRouter already (GPT Image Sunburst).
 
-1. **Model:** OpenRouter also lists Recraft. `recraft/recraft-v4-styles-vector` takes 1 to 10 of our own drawings as the style and
-   returns SVG, so it should match the cards better than Sunburst. Not tried yet. About $0.05 a picture, worked out from
-   OpenRouter's listed rates on 28 December 2026 (`recraft-v4.1-vector`, which made the cards, about $0.08); check the
-   real charge on the first one. It has no way to be shown the tool's screenshot as the subject, so the title and description
-   must say what to draw. Its SVGs need the same cleaning, or saving as a JPEG as today.
-2. **New tools:** switch the model, send a few engraved cards as the style, and rewrite `picturePrompt`
-   (`apps/worker/src/picture.ts`). Try it on a few tools first.
+1. **Model:** `recraft/recraft-v4-styles-vector` on OpenRouter, tried on 29 December 2026 with eight of our cards as the style
+   ([before and after](../proposals/community-engraving/index.html)). It matches the cards closely and costs **$0.055** a
+   picture (nine drawn, $0.495, on the free AI key). `POST /api/v1/images`, PNG references in `input_references`,
+   `aspect_ratio: "3:2"`, `output_format: "svg"`; about 13 to 71 KB cleaned. Strip `<metadata>`: it holds an AI-content label.
+   - With subjects written by hand, four of five were right. The guitar neck failed twice (three notes, then too few strings),
+     so avoid fretboards or keep today's picture for them.
+   - With only the name, category and description, one of three was right; the YouTube looper became a metronome. So a
+     **text model must choose the subject first**: one or two real objects, one marigold part.
+2. **New tools:** built on `claude/community-engravings` (29 December 2026): how it works is in
+   [tool pictures](../features/tool-pictures.md). Bryan kept the limit at $4 a month (29 December). He asked for tests on his Recraft
+   credits and OpenRouter on the live site. Six objects drawn from the list's own prompts ([light and dark](../proposals/community-engraving/list-objects-test.png)):
+   8 pictures, 32 credits, 582 left. The guitar took three tries (blank, neck cut off, right) and its wording on the list is
+   now the one that worked; a small metronome came out odd. The connector has V4.1 Vector, not the live site's V4 Styles, so
+   the OpenRouter call and the text model's choice were still untried together when this went live (his OK, 29 December).
 3. **Published tools:** Admin's "Draw N missing pictures" only fills gaps. It needs a "redraw all" that keeps each old
-   picture until the new one arrives. Changing live data needs Bryan's OK.
+   picture until the new one arrives (`redrawTool` does that for one tool). Changing live data needs Bryan's OK.
 4. **Private tools:** only the owner can write to them, so each is redrawn when its owner next opens it.
 
-This is paid from OpenRouter, not the Recraft plan. The $4 monthly cap covers about 75 pictures, shared with new tools.
+This is paid from OpenRouter, not the Recraft plan. The $4 monthly cap covers about 65 pictures, shared with new tools.
 
 ## Today's artwork
 
