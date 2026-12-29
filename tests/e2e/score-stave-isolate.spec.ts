@@ -100,7 +100,7 @@ test("a quartet: tap a stave to show it alone while all four parts play on, then
 
   // Play two bars round and round, quickly.
   await view.locator("#advanced summary").press("Enter");
-  await view.getByLabel("Count-in").uncheck();
+  await view.getByLabel("Count-in").selectOption("0");
   await view.getByRole("button", { name: "Loop bars" }).press("Enter");
   await view.getByLabel("Last bar").fill("2");
   await view.getByLabel("Last bar").press("Enter");

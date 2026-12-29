@@ -1,4 +1,5 @@
 import { BuildCallStore, type BuildCallSummary } from "./build-calls";
+import { ModerationUses } from "./moderation-uses";
 import { NotesUses, notesKey, type NotesLimits } from "./notes";
 import { StemsUses, stemsToken, type StemsLimits } from "./stems";
 import { PictureUses, type DrawOutcome, type PictureRequest } from "./picture";
@@ -112,6 +113,8 @@ function setup(
     indexNow?: { key: string; fetch?: typeof fetch };
     waitUntil?: (promise: Promise<unknown>) => void;
     upstream?: () => Promise<UpstreamCredit>;
+    /** How long ago everyone signed in (just now, unless said). */
+    signedInAgoMs?: number;
   } = {},
 ) {
   const config: FreeConfig = {
@@ -150,7 +153,12 @@ function setup(
     config,
     store,
     verify: async (token) =>
-      token.startsWith("good-") ? { uid: token.slice(5) } : null,
+      token.startsWith("good-")
+        ? {
+            uid: token.slice(5),
+            authTimeMs: clock.getTime() - (options.signedInAgoMs ?? 0),
+          }
+        : null,
     verifyAppCheck: async (token) => token === "visitor-check",
     chat,
     sources: { reference: "ref", conventions: "conv", templates: [] },
@@ -179,6 +187,7 @@ function setup(
           },
         }
       : {}),
+    moderationUses: new ModerationUses(db),
     ...(options.draw
       ? { pictures: { uses: new PictureUses(db), draw: options.draw } }
       : {}),
@@ -1622,6 +1631,36 @@ describe("buying and spending credits", () => {
     },
   );
 
+  it("sells packs only in the countries set, by Cloudflare's country code", async () => {
+    const { ledger, payments } = books();
+    const { app } = setup({
+      ledger,
+      payments,
+      config: { billing: { ...BILLING, sellCountries: ["US"] } },
+      stripe: {
+        secretKey: "sk_test",
+        webhookSecret: "whsec_test",
+        fetch: checkoutFetch,
+      },
+    });
+    const buy = async (country?: string) =>
+      (
+        await app.request("/free/checkout", {
+          method: "POST",
+          headers: {
+            origin: APP,
+            authorization: "Bearer good-a",
+            "content-type": "application/json",
+            ...(country ? { "cf-ipcountry": country } : {}),
+          },
+          body: JSON.stringify({ pack: "small" }),
+        })
+      ).status;
+    expect(await buy("US")).toBe(200);
+    expect(await buy("GB")).toBe(403);
+    expect(await buy()).toBe(403);
+  });
+
   it("starts a Stripe Checkout for a known pack", async () => {
     const t = live(new CreditLedger(d1()), checkoutFetch);
     const credits = await t.request("/free/credits", { user: "a" });
@@ -2279,6 +2318,29 @@ describe("buying and spending credits", () => {
     };
     expect((await webhook(t.app, won)).status).toBe(200);
     expect((await ledger.balance("a")).balanceMicro).toBe(1_500_000);
+  });
+
+  it("gives the credit back when a bank's inquiry closes without a dispute", async () => {
+    const { ledger, payments } = books();
+    const t = live(ledger, checkoutFetch, payments);
+    await t.request("/free/checkout", { user: "a", body: { pack: "small" } });
+    await webhook(t.app, paid());
+    const before = (await ledger.balance("a")).balanceMicro;
+    const event = (id: string, type: string, status: string) => ({
+      id,
+      type,
+      data: { object: { payment_intent: "pi_1", amount: 500, status } },
+    });
+    await webhook(
+      t.app,
+      event("evt_i", "charge.dispute.created", "warning_needs_response"),
+    );
+    const closed = event("evt_c", "charge.dispute.closed", "warning_closed");
+    expect((await webhook(t.app, closed)).status).toBe(200);
+    expect((await webhook(t.app, { ...closed, id: "evt_c2" })).status).toBe(
+      200,
+    );
+    expect((await ledger.balance("a")).balanceMicro).toBe(before);
   });
 
   describe("refunds pay back only purchased credit; paid credit is spent first (bug hunt A, B)", () => {
@@ -3641,6 +3703,38 @@ describe("publish-time check (decision 7)", () => {
     expect(await response.json()).toMatchObject({ verdict: "unchecked" });
     expect(t.calls.length).toBe(0);
   });
+  it("lets one account check only so many tools a day, however fast it asks (E1)", async () => {
+    const t = setup({
+      reply: '{"verdict":"ok","reason":""}',
+      cost: 0.0004,
+      config: { moderationsPerDay: 3 },
+    });
+    const check = (user: string) =>
+      t.request("/free/moderate", { user, body: { title: "Scales" } });
+    const answers = await Promise.all(
+      Array.from({ length: 5 }, () => check("ann")),
+    );
+    expect(answers.map((a) => a.status).sort()).toEqual([
+      200, 200, 200, 429, 429,
+    ]);
+    expect(t.calls.length).toBe(3);
+    expect(await (await check("ann")).json()).toMatchObject({
+      code: "moderation_limit",
+    });
+    expect((await check("bob")).status).toBe(200);
+  });
+  it("counts the last 24 hours, and forgets older checks", async () => {
+    const db = d1();
+    const uses = new ModerationUses(db);
+    const day = 24 * 60 * 60 * 1000;
+    const take = (id: string, now: number) =>
+      uses.take({ id, uid: "ann", now, perDay: 1 });
+    expect(await take("a", day)).toBe(true);
+    expect(await take("b", 2 * day - 1)).toBe(false);
+    expect(await take("c", 2 * day)).toBe(true);
+    const rows = await db.prepare("SELECT id FROM moderation_uses").all();
+    expect(rows.results).toEqual([{ id: "c" }]);
+  });
 });
 
 describe("the free pool's figures (security audit, 9 December)", () => {
@@ -3974,7 +4068,8 @@ describe("admin docs (staff only)", () => {
       recursive: true,
     }) as string[]) {
       if (/\.(md|png|jpe?g|gif|webp|svg|pdf)$/.test(file))
-        expect(paths, file).toContain(`docs/${file}`);
+        // Windows lists them with "\\".
+        expect(paths, file).toContain(`docs/${file.replaceAll("\\", "/")}`);
     }
     expect(list.find((d) => d.path === "docs/rules.md")?.kind).toBe("markdown");
     expect(docsLibrary.text("docs/rules.md")).toContain(
@@ -4033,6 +4128,23 @@ describe("admin overview and money (staff only, read only)", () => {
       await t.request("/free/admin/money", { user: "bryan" })
     ).json()) as { enabled: boolean; purchases: unknown[] };
     expect(money).toMatchObject({ enabled: true, purchases: [] });
+  });
+
+  it("asks staff to sign in again before a refund is marked done", async () => {
+    const minutes = (n: number) =>
+      setup({
+        staff: ["boss"],
+        adminReports: true,
+        signedInAgoMs: n * 60_000,
+      }).request("/free/admin/refunds/done", {
+        user: "boss",
+        body: { id: "r1" },
+      });
+    const old = await minutes(11);
+    expect(old.status).toBe(403);
+    expect(await old.json()).toMatchObject({ code: "sign_in_again" });
+    // Fresh: past the check, there is just no such request here.
+    expect((await minutes(9)).status).toBe(409);
   });
 
   it("lets staff mark a refund done once, read one account, and tell search engines", async () => {
@@ -5471,7 +5583,10 @@ describe("Song Studio stems: free a day at a time, no credits", () => {
     await t.report(nonceOf(String(failed.json.token)), false);
     for (const asked of [
       await t.ticket({ user: "cy" }),
-      await t.ticket({ body: { device: "device-someone-else-12" }, ip: "198.51.100.10" }),
+      await t.ticket({
+        body: { device: "device-someone-else-12" },
+        ip: "198.51.100.10",
+      }),
     ]) {
       expect(asked.status).toBe(429);
       expect(asked.json.code).toBe("stems_all");
@@ -5620,6 +5735,25 @@ describe("drawn pictures of tools (picture.ts)", () => {
         ).status,
       ).toBe(400);
     expect(draw).not.toHaveBeenCalled();
+  });
+
+  it("carries on when the app goes away before the drawing is done", async () => {
+    let finish = (_: DrawOutcome) => {};
+    const kept: Promise<unknown>[] = [];
+    const t = setup({
+      draw: () => new Promise<DrawOutcome>((resolve) => (finish = resolve)),
+      config: on(),
+      waitUntil: (promise) => void kept.push(promise),
+    });
+    const answer = ask(t);
+    await vi.waitFor(() => expect(kept).toHaveLength(1));
+    let ended = false;
+    void kept[0]!.then(() => (ended = true));
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(ended).toBe(false);
+    finish({ ok: true, image: "data:image/jpeg;base64,AAAA", costUsd: 0.01 });
+    await kept[0];
+    expect(await answer).toMatchObject({ status: "drawn" });
   });
 
   it("limits each account a day, and lets staff draw more", async () => {

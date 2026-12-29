@@ -1,23 +1,23 @@
 # Templates and tool ideas
 
-> **12 December 2026.** Round 3 merged Video Loop Practice and Transcribe by Ear (Loop a Passage), Chromatic Tuner and Intonation Drone (Tuner and Drone), and Chord Voicing Lab into Chord Play-Along (its chord shapes), and retired the Spaced-Repetition Theory Quiz ([plan](../plans/template-reduction-3.md)); don't propose them again as separate tools. **11 December 2026.** Retired names (Tuner Long Tones, Pitch Match, Media Speed Trainer, YouTube Passage Practice, Chart Play-Along, Silent-Bar Drift, Note Reading Race) were merged into the tools that remain. Vocal warm-ups are live. Echo a Phrase, Accidental Helper and Keyboard Note Finder's "Name the key" are committed. Takes exist, so "record, listen, retry" does not wait on recording. Don't propose those again.
+> **12 December 2026.** Round 3 merged Video Loop Practice and Transcribe by Ear (Loop a Passage), Chromatic Tuner and Intonation Drone (Tuner and Drone), and Chord Voicing Lab into Chord Play-Along (its chord shapes), and retired the Spaced-Repetition Theory Quiz ([plan](../archive/plans/template-reduction-3.md)); don't propose them again as separate tools. **11 December 2026.** Retired names (Tuner Long Tones, Pitch Match, Media Speed Trainer, YouTube Passage Practice, Chart Play-Along, Silent-Bar Drift, Note Reading Race) were merged into the tools that remain. Vocal warm-ups are live. Echo a Phrase, Accidental Helper and Keyboard Note Finder's "Name the key" are committed. Takes exist, so "record, listen, retry" does not wait on recording. Don't propose those again.
 
 
 Ideas for practice tools: new built-in templates, upgrades to existing ones, and community starters.
 These are tools built **with** the SDK; anything a tool can't do yet is in the SDK docs and linked
-below. Templates today: 29, listed in the [template README](../../templates/README.md). The
-[template reduction](../plans/template-reduction.md) of 10 December 2026 removed Keyboard Note Finder,
+below. Templates today: 26 files, listed in the [template README](../../templates/README.md). The
+[template reduction](../archive/plans/template-reduction.md) of 10 December 2026 removed Keyboard Note Finder,
 Practice Timer, Roman Numeral Decoder, Functional Ear, Echo a Phrase, Vibrato & Range Coach and four
 others, folded Jam Tracks into Chord Play-Along, and merged the readers (Note, Interval and Chord
-Reader) and the key signature tools (Key Signatures: Read and Write). [Round 2](../plans/template-reduction-2.md)
+Reader) and the key signature tools (Key Signatures: Read and Write). [Round 2](../archive/plans/template-reduction-2.md)
 (11 December, in progress) folds tools into others: Fretboard Finder into Fretboard Shapes (Find
 notes); Scale Reader into the Staff Reader; the Chord Quality, Scale & Mode and Chord Progression Ear
 Trainers into the Ear Trainer (once Interval Ear Trainer); Offbeat Click Ladder and Tempo Switch
 Practice into the Timing Trainer (once Gap Click Ramp); Wait-Mode Play-Along into Play It as Written
 (Wait for me). Names below are as they were when each idea was written.
 
-Sources: [custom tool ideas](../history/ideation/custom-tool-ideas.md) (C),
-[practice tools survey](../history/ideation/reports/Music%20practice%20tools%20survey.md) (S).
+Sources: [custom tool ideas](../archive/ideation/custom-tool-ideas.md) (C),
+[practice tools survey](../archive/ideation/reports/Music%20practice%20tools%20survey.md) (S).
 Status: **Open** unless marked.
 
 ## Buildable with the SDK today
@@ -45,7 +45,7 @@ to them or played a real instrument or voice into them.
 
 1. **Loop the hard part** in Chord Play-Along: **shipped** (ranges, count-in, tempo plan).
 2. **Follow the music by ear**: the small version (no microphone) was built as Echo a Phrase and
-   removed 10 December 2026 (template reduction). See the [easy leftovers plan](../history/plans/easy-wins.md).
+   removed 10 December 2026 (template reduction). See the [easy leftovers plan](../archive/plans/easy-wins.md).
 3. **Play your instrument and get feedback** (MIDI timing, singing against a drone): **shipped** in
    Rhythm Reading, Pitch Match and Intonation Drone.
 4. **The band drops out**: **shipped** in Groove Pads (parts mute on the downbeat).

@@ -12,7 +12,7 @@ the dry half is done ([results](#dry-run-results-17-december-2026)); a capped pa
 
 1. Use the [aggregate queries and event breakdowns](../investigations/03-build-quality.md#3-what-i-need-from-bryan-aggregates-only-nothing-here-has-been-read).
    Record the reporting timezone, dates, missing dimensions and sample sizes. Compare full days after
-   the 7 December release with the [baseline](../archive/archive-build-reliability.md) of 14 failures
+   the 7 December release with the [baseline](../archive/plans/build-reliability.md) of 14 failures
    and 8 unresolved starts in 48 browser starts, plus 7 stranded runs in 37 server runs. Below 5%
    browser failures was an estimate. Keep the browser and server denominators separate.
 2. For full days after delivery tracking shipped, report starts, model completions, saved previews

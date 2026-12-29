@@ -70,7 +70,6 @@ export const MORE_NAV: readonly NavItem[] = [
     beta: "videos",
   },
   { to: "/live", label: msg("Live lessons"), icon: "live", beta: "live" },
-  { to: "/audio", label: msg("Your audio"), icon: "audio" },
   { to: "/discover", label: msg("Discover"), icon: "discover" },
 ];
 

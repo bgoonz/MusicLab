@@ -1,6 +1,8 @@
 # Arriving signed in: from the iPhone app to the website
 
-**Status, 16 December 2026:** live on main, switch off (`SIGN_IN_HANDOFF = "false"`). `POST /handoff/create` and `POST /handoff/redeem` answer `{"status":"off"}`. D1 migration 0020 added the empty `sign_in_handoffs` table. Bryan's [A29](../human-tasks.md#a29) turns it on; the app's JavaScript part waits for TestFlight 38.
+**Status: live** since 16 December 2026 (`SIGN_IN_HANDOFF = "true"`), and Bryan confirmed it on TestFlight 1.0.2 on
+18 December ([A29](../human-tasks.md#a29)). Kept here as the reference for how it works. Parts below that say the
+switch is off or the key is missing describe the day it was planned.
 
 Bryan (16 December): "When a user creates an account on the app... with apple. And then they click the link
 to go to the website... is there any way we can transfer them as signed into that account?"

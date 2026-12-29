@@ -22,11 +22,15 @@ import { stemsDevice } from "./stems";
 let offered: Promise<boolean> | null = null;
 let known: boolean | null = null;
 
-/** Whether the service is set up and has budget this month (the Worker's public offer), asked once a visit. */
+/** Whether the service is set up and has budget this month (the Worker's public offer), asked until it answers. */
 export function notesAreOffered(): Promise<boolean> {
   offered ??= fetchFreeOffer()
-    .then((offer) => (known = Boolean(offer?.notes)))
-    .catch(() => (known = false));
+    .catch(() => null)
+    .then((offer) => {
+      // No answer (offline, a passing error) isn't a no: ask again next time.
+      if (!offer) offered = null;
+      return (known = Boolean(offer?.notes));
+    });
   return offered;
 }
 

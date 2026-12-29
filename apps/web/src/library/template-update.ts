@@ -130,6 +130,7 @@ export async function updateToLatest(
         ...(record.basedOnVersion !== undefined
           ? { basedOnVersion: record.basedOnVersion }
           : {}),
+        ...(record.fromCommunity ? { fromCommunity: true as const } : {}),
       })
     ).record;
     // The old copy keeps the settings it ran with.

@@ -84,8 +84,7 @@ export function Analytics({ db }: { db: Firestore }) {
               everyone who already practiced starts over.
             </p>
             <p className={c("muted small")}>
-              Failures: each kind is counted at most once per run of a tool (or
-              visit to the audio page). Sound didn&apos;t start counts only a
+              Failures: each kind is counted at most once per run of a tool. Sound didn&apos;t start counts only a
               start that gave up, not a first Play that stays silent; a tool
               that doesn&apos;t catch that failure shows a tool error as well. A
               refused microphone is the musician&apos;s choice, listed apart.

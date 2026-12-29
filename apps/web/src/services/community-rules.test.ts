@@ -1,6 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CATEGORIES } from "@practice-lab/protocol";
+import {
+  CATEGORIES,
+  LIMITS,
+  PERMISSIONS,
+  SDK_VERSION,
+  ToolManifestSchema,
+} from "@practice-lab/protocol";
 import { INSTRUMENTS, LEVELS } from "./community";
 
 /**
@@ -26,6 +32,23 @@ describe("community rules (bug hunt AG)", () => {
     expect(list("category")).toEqual([...CATEGORIES]);
     expect(list("instrument")).toEqual([...INSTRUMENTS]);
     expect(list("level")).toEqual([...LEVELS]);
+  });
+
+  it("allow exactly the tool files the app does (validTool)", () => {
+    const tool = rules.slice(
+      rules.indexOf("function validTool("),
+      rules.indexOf("function validPublished("),
+    );
+    const found = (pattern: RegExp) => quoted(tool.match(pattern)?.[1]);
+    expect(found(/m\.category in \[([^\]]*)\]/)).toEqual([...CATEGORIES]);
+    expect(
+      found(/m\.get\('permissions', \[\]\)\.hasOnly\(\[([^\]]*)\]\)/),
+    ).toEqual([...PERMISSIONS]);
+    expect(found(/m\.keys\(\)\.hasOnly\(\[([^\]]*)\]\)/).sort()).toEqual(
+      Object.keys(ToolManifestSchema.shape).sort(),
+    );
+    expect(tool).toContain(`m.sdkVersion == '${SDK_VERSION}'`);
+    expect(tool).toContain(`tool.html.size() <= ${LIMITS.toolHtmlBytes}`);
   });
 
   it("allow only the fields the app writes", () => {

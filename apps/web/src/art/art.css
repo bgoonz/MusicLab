@@ -6,6 +6,8 @@
   --art-gold: #ffc24b;
   --art-soft: #fdecc8;
   --art-grey: #cfc6b8;
+  /* The white parts of an engraving (engraved.ts): the card shows through them. */
+  --art-cut: var(--surface);
 }
 :root[data-theme="dark"] {
   --art-ink: #ece8df;
@@ -96,7 +98,7 @@
   text-anchor: middle;
 }
 /* Phones show no drawings and no tool pictures: the words and buttons get the room (Bryan, 19 December).
-   .art-box is a tile that holds nothing but one. */
+   .art-box is a tile that holds nothing but one. Art.tsx has the same query, to skip the engravings' files. */
 @media (max-width: 720px), (max-height: 500px) {
   .art,
   .art-box {

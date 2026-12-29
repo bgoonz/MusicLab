@@ -8,14 +8,15 @@ TikTok, Facebook and Instagram videos with passage looping where the site allows
 plays the musician's own audio or video in a host player with pitch-kept speed, transpose, a low, mid
 or high band focus, one A–B loop, markers and named loops, a gap, a speed trainer, mirroring and waveform peaks. The host's
 hidden `/audio` page (roadmap phase 16) already records takes and saves named sections. Tools record with `lab.takes` and `lab.looper` (live). They still can't pick a file from `/audio`.
+**The page was [retired](../archive/retired-pages/README.md) on 25 December;** read `/audio` below as history.
 
 As with the microphone, **the file and any recording stay with the host**: tools get control and
 derived data, never the audio itself.
 
-Sources: [practice tools survey](../history/ideation/reports/Music%20practice%20tools%20survey.md) (S),
-[SDK expansion](../history/ideation/sdk-expansion.md) (X), [custom tool ideas](../history/ideation/custom-tool-ideas.md) (C),
-[roadmap phase 16](../history/roadmap.md#phase-16--personal-recordings-and-takes),
-[Apple design report, bet 3](../history/ideation/reports/Apple%20intuitive%20design%20principles.md).
+Sources: [practice tools survey](../archive/ideation/reports/Music%20practice%20tools%20survey.md) (S),
+[SDK expansion](../archive/ideation/sdk-expansion.md) (X), [custom tool ideas](../archive/ideation/custom-tool-ideas.md) (C),
+[roadmap phase 16](../archive/records/roadmap.md#phase-16--personal-recordings-and-takes),
+[Apple design report, bet 3](../archive/ideation/reports/Apple%20intuitive%20design%20principles.md).
 Status: **Open** unless marked.
 
 ## From the practice tools survey (December 2026)
@@ -139,7 +140,7 @@ consent questions as live lessons.
 - **User-selected audio** (X9, C10): **shipped** as `lab.media` (and the older `lab.audio`).
 - **Video passage practice:** **shipped** as `lab.video` (YouTube, TikTok, Facebook, Instagram). TikTok
   control still doesn't work from localhost (see the media SDK log entry in the
-  [session handoff](../session-handoff.md)).
+  the retired session handoff).
 - **Take capture and aligned playback** (X10, C11): proposal 1 above.
 - **A Learn-to-Play looper** (Apple report bet 3): section markers (proposal 2), one-tap section loops,
   a count-in before each repeat, and "Add this section to a routine", which saves the loop and speed

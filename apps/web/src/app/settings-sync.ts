@@ -9,6 +9,8 @@ import type { SettingsRepository } from "../services/user-settings";
  * back. The page runs on this device's settings, and every change made meanwhile is remembered; the
  * next save reads again first, and once that works the changes are laid over what the account has, so a
  * failed read can never put this device's settings over the account's.
+ *
+ * A save writes only the fields changed here, so another tab's or device's changes to the rest stay.
  */
 export class SettingsSync {
   readonly #repository: SettingsRepository;
@@ -18,8 +20,10 @@ export class SettingsSync {
   #latest: UserSettings;
   /** True once the stored settings were read (or there were none): saving is safe. */
   #readOk = false;
-  /** The changes made while the read had failed, to lay over the account's once it's read. */
+  /** The changes not stored yet; after a failed read, laid over the account's once it's read. */
   #unsaved: Partial<UserSettings> = {};
+  /** False while nothing is stored yet: the first save then writes every field. */
+  #stored = false;
   #loading: Promise<boolean> | null = null;
   #disposed = false;
 
@@ -75,19 +79,35 @@ export class SettingsSync {
     if (this.#disposed) return false;
     const changed = Object.keys(this.#unsaved).length > 0;
     this.#readOk = true;
+    this.#stored = stored !== null;
     this.#set(
       changed ? parseUserSettings({ ...base, ...this.#unsaved }) : base,
     );
-    this.#unsaved = {};
     // Changes made while the read had failed go to the account now.
-    if (changed) await this.#repository.save(this.#latest).catch(() => {});
+    if (changed) await this.#store();
     return true;
+  }
+
+  /** Write the changed fields (every field when nothing is stored yet); a failed write keeps them for the next. */
+  async #store(): Promise<void> {
+    const changes = this.#unsaved;
+    const whole = !this.#stored;
+    const keys = Object.keys(changes) as (keyof UserSettings)[];
+    if (!whole && keys.length === 0) return;
+    this.#unsaved = {};
+    this.#stored = true;
+    try {
+      await this.#repository.save(this.#latest, whole ? undefined : keys);
+    } catch {
+      this.#unsaved = { ...changes, ...this.#unsaved };
+      if (whole) this.#stored = false;
+    }
   }
 
   /** Apply a change on screen at once; `save()` stores it. */
   update(change: Partial<UserSettings>): UserSettings {
     this.#latest = parseUserSettings({ ...this.#latest, ...change });
-    if (!this.#readOk) this.#unsaved = { ...this.#unsaved, ...change };
+    this.#unsaved = { ...this.#unsaved, ...change };
     this.#onChange(this.#latest);
     return this.#latest;
   }
@@ -99,7 +119,7 @@ export class SettingsSync {
       await this.load();
       return;
     }
-    await this.#repository.save(this.#latest).catch(() => {});
+    await this.#store();
   }
 
   /** This account is no longer the one shown: nothing more is read into the page or saved. */

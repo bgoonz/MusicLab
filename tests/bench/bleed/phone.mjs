@@ -3,7 +3,7 @@
  * Clean recorded playing is mixed into it, so both halves are known and the clean-ups can be scored exactly.
  * Rumble under 80 Hz and everything over 15.5 kHz, which few adults hear, are left out.
  *
- *   node tests/bench/bleed/phone.mjs quiet.wav ["today;with the seam"]
+ *   node tests/bench/bleed/phone.mjs quiet.wav ["before;app"]
  */
 import { biquad, power, stft, istft } from "./dsp.mjs";
 import { METHODS } from "./methods.mjs";
@@ -18,7 +18,7 @@ const hearable = (x) => {
   return istft({ ...s, n: x.length });
 };
 
-const [path, names = "today;Looper chat, now;with the seam"] = process.argv.slice(2);
+const [path, names = "before;app"] = process.argv.slice(2);
 const { take: quiet, reference, rate } = stereo(path);
 if (rate !== 48_000) throw new Error(`Saved at ${rate} Hz; the bench works at 48000.`);
 const echo = hearable(quiet);

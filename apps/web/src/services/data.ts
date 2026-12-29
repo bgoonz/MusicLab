@@ -8,7 +8,7 @@ import {
   type MemoryRecord,
   type UserSettings,
 } from "@practice-lab/protocol";
-import type { CalendarWeek } from "./calendar";
+import { toDateKey, type CalendarWeek } from "./calendar";
 import { unpublishTool, type CommunityRepository } from "./community";
 import { downloadBlob } from "./download";
 import type { ExcerptRecord } from "./excerpts";
@@ -166,11 +166,15 @@ export async function exportAll(stores: DataStores): Promise<DataExport> {
   };
 }
 
+/** The export's file name, dated by this device's calendar (an evening's isn't tomorrow's). */
+export const exportFileName = (exportedAt: string) =>
+  `practice-lab-${toDateKey(new Date(exportedAt))}.json`;
+
 export function downloadExport(data: DataExport) {
   const blob = new Blob([JSON.stringify(data, null, 2)], {
     type: "application/json",
   });
-  downloadBlob(`practice-lab-${data.exportedAt.slice(0, 10)}.json`, blob);
+  downloadBlob(exportFileName(data.exportedAt), blob);
 }
 
 export interface ImportCounts {
@@ -477,8 +481,11 @@ export async function importAll(
       (await stores.tools.get(record.id, { includeDeleted: true })) !== null;
     const id = taken ? newToolId(record.title) : record.id;
     if (taken) renamed.set(record.id, id);
+    // Saved versions get new ids: the newest is shown, unless the tool showed another one.
+    let newest: string | undefined;
+    let shown: string | undefined;
     for (const version of [...versions].sort((a, b) => a.number - b.number)) {
-      await stores.tools.addVersion({
+      const { version: saved } = await stores.tools.addVersion({
         tool: { ...version.tool, manifest: { ...version.tool.manifest, id } },
         label: version.label,
         kind: version.kind,
@@ -487,8 +494,12 @@ export async function importAll(
         ...(record.basedOnVersion !== undefined
           ? { basedOnVersion: record.basedOnVersion }
           : {}),
+        ...(record.fromCommunity ? { fromCommunity: true as const } : {}),
       });
+      newest = saved.id;
+      if (version.id === record.currentVersionId) shown = saved.id;
     }
+    if (shown && shown !== newest) await stores.tools.setCurrent(id, shown);
     counts.tools += 1;
   }
 
@@ -744,6 +755,20 @@ export async function deleteAllRoutines(
     await stores.calendar!.remove(week.id);
 }
 
+/** Everything a guest made on this device, but not its settings (Settings → Clear this device). */
+export async function clearGuestData(device: DataStores) {
+  await deleteAllTools(device);
+  await deleteAllLessons(device);
+  await deleteAllRoutines(device);
+  await deleteAllVideos(device);
+  await deleteAllExcerpts(device);
+}
+
+async function deleteAllExcerpts({ excerpts }: Pick<DataStores, "excerpts">) {
+  for (const excerpt of (await excerpts?.list()) ?? [])
+    await excerpts!.remove(excerpt.id);
+}
+
 /**
  * Everything stored for this person: tools, progress, lessons and their scores, routines (and the links
  * shared from them, through `account.unshare`), history and settings.
@@ -761,14 +786,13 @@ export async function deleteEverything(
   await deleteAllLessons(stores);
   await deleteAllRoutines(stores, account?.unshare);
   await deleteAllVideos(stores);
-  for (const excerpt of (await stores.excerpts?.list()) ?? [])
-    await stores.excerpts!.remove(excerpt.id);
+  await deleteAllExcerpts(stores);
   await stores.settings.clear();
 }
 
 /** How much there is, for confirmation messages. */
 export async function countAll(stores: DataStores) {
-  const [tools, lessons, routines, sessions, videos, playlists] =
+  const [tools, lessons, routines, sessions, videos, playlists, passages] =
     await Promise.all([
       stores.tools.list(),
       stores.lessons.list(),
@@ -776,6 +800,7 @@ export async function countAll(stores: DataStores) {
       stores.sessions.list(),
       stores.videos?.list(),
       stores.playlists?.list(),
+      stores.excerpts?.list(),
     ]);
   return {
     tools: tools.length,
@@ -784,5 +809,6 @@ export async function countAll(stores: DataStores) {
     sessions: sessions.length,
     videos: videos?.length ?? 0,
     playlists: playlists?.length ?? 0,
+    passages: passages?.length ?? 0,
   };
 }

@@ -10,7 +10,8 @@ One to three agents (Claude, Codex, Cursor) work on this project at a time. This
    else's work.
 2. Add one line under **Now › Who is on what** in HANDOFF.md: who you are, the area, the branch. Pick an area
    nobody else is on. That line is the whole coordination: there are no claims or owners.
-3. Work in your own worktree on your own branch, then `pnpm install` in it. Only if your work needs them,
+3. Work in your own worktree on your own branch, both named after the work (`bug-hunt-looper`, never
+   `kind-moore` or `agent-a1fa4769`; [how](docs/rules.md#the-shared-checkout-and-worktrees)), then `pnpm install` in it. Only if your work needs them,
    copy `.env` and `apps/web/.env.local` in from the main checkout with `cp`, never opening them (Claude's
    guard refuses this: give Bryan the two `cp` lines in [docs/rules.md](docs/rules.md#the-shared-checkout-and-worktrees)).
 4. Touching an area? Read its file in [docs/gotchas/](docs/gotchas/README.md), only that one.
@@ -19,6 +20,9 @@ One to three agents (Claude, Codex, Cursor) work on this project at a time. This
 
 - **Git:** stage your files by name. Never `git add -A`/`.`, `git commit -a`, `git stash`, or switch, reset or
   discard anything in the main checkout (`/Users/bryan/Developer/Music Tool`, always on `main`).
+- **Files stay in this folder** (Bryan, 29 December): never make a folder or file for this project anywhere else
+  on the Mac, `~/Developer` included. Worktrees go in `.claude/worktrees/`, everything else that isn't committed in the
+  main checkout's git-ignored `scratch/` ([where](docs/rules.md#where-files-go)).
 - **Secrets:** never open `.env`, `apps/web/.env.local` or `apps/worker/.dev.vars`; never handle keys,
   passwords or sign-ins. Bryan pastes secrets himself.
 - **The Mac:** full test suites, builds and deploys go through `scripts/heavy.sh`. Tests make no sound (every
@@ -48,7 +52,7 @@ what** line. Anything only Bryan can do goes in [docs/human-tasks.md](docs/human
 a branch, tag it `archive/<branch>`; a retired template goes to [docs/archive](docs/archive/README.md).
 
 **Paid AI key:** remind Bryan only when the paid OpenRouter key ($300 total, expires 31 May 2027) or free AI
-($15/month) is close to its limit; `/health-check` tracks both.
+($30/month) is close to its limit; `/health-check` tracks both.
 
 Skills live in `.claude/skills/<name>/SKILL.md`, linked from `.agents/skills/`. Which doc to open for what:
 [docs/README.md](docs/README.md). Setting up a computer: [docs/setup.md](docs/setup.md). How the code fits

@@ -12,6 +12,7 @@ import {
   LEVELS,
   communityKey,
   publicName,
+  InvalidPublishError,
   publishVersion,
   publishedId,
   tagLabel,
@@ -93,10 +94,16 @@ export function PublishPanel({
       .then((entry) => {
         if (!live) return;
         setPublished(entry);
-        if (entry)
+        // "Publish version N instead" sends these too: what was chosen last time stays.
+        if (entry) {
+          setName(entry.ownerName);
+          setCategory(entry.category);
+          setInstrument(entry.instrument ?? "");
+          setLevel(entry.level ?? "");
           void community
             .summary(communityKey(entry.id))
             .then((s) => live && setSummary(s));
+        }
       })
       .catch(() => live && setPublished(null));
     return () => {
@@ -226,7 +233,10 @@ export function PublishPanel({
     } catch (error) {
       setState({
         kind: "error",
-        message: explainActionError(t("Couldn't publish it."), error),
+        message:
+          error instanceof InvalidPublishError
+            ? error.message
+            : explainActionError(t("Couldn't publish it."), error),
       });
     }
   }

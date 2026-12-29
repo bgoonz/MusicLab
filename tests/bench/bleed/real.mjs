@@ -96,7 +96,7 @@ if (process.argv[1]?.endsWith("real.mjs")) {
     const s = stereo(one);
     if (s.rate !== 48_000) console.log(`Saved at ${s.rate} Hz: the clean-ups run, but their settings were chosen at 48000.`);
     if (two) s.before = Float32Array.from(stereo(two).take);
-    for (const name of ["today", "Looper chat, now", "tail chosen, leftover capped", ...(two ? ["listening pass"] : [])]) {
+    for (const name of ["before", "app", "tail chosen, leftover capped", ...(two ? ["listening pass"] : [])]) {
       // On the phone the loop starts from silence, in the quiet take too.
       const did = METHODS[name]({ ...s, fromSilence: true, seam: Math.round(0.012 * s.rate) });
       let out = Float64Array.from(s.take, (v, i) => v - (did.subtracted?.[i] ?? 0));

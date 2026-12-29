@@ -9,7 +9,9 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { biquad, convolve, power, random } from "./dsp.mjs";
 import { GUITARSET, HOME, mat, resample, SONGS, wav } from "./files.mjs";
-import { softClip, speakerFeed } from "../../../apps/web/src/sandbox/looper-dsp.ts";
+import { before } from "./versions.mjs";
+
+const { softClip, speakerFeed } = before;
 
 export const RATE = 48_000;
 const cache = new Map();

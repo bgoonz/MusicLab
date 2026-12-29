@@ -53,7 +53,7 @@ If a site needs Bryan to allow it for Claude in Chrome, tell him and go on with 
 - Call `tabs_context_mcp` again for fresh tab ids.
 - `get_page_text` first. Take a screenshot (`computer` screenshot) only if the text doesn't hold the number (charts, canvas meters). One retry at most per tab; then mark it "couldn't read" and move on.
 - A tab still on a sign-in page: mark it "not signed in", don't retry.
-- Practice Lab's Admin Home holds rows 1 to 5 (Needs attention; AI keys and limits: free AI, paid key, OpenRouter credit; Welcome email). Read the numbers as shown, e.g. "$3.10 of $15.00".
+- Practice Lab's Admin Home holds rows 1 to 5 (Needs attention; AI keys and limits: free AI, paid key, OpenRouter credit; Welcome email). Read the numbers as shown, e.g. "$3.10 of $30.00".
 - For pace on free AI: share of the month gone = today's day of month ÷ days in the month.
 - Compare every reading with its row in the doc. Where the doc leaves a judgement open ("in line with the past week"), say what you compared with.
 
@@ -64,7 +64,7 @@ One table, **Problem** rows first, then **Look**, then **OK**:
 | Status | Item | Reading | Link |
 | ------ | ---- | ------- | ---- |
 
-- Reading: the number that decided it ("$4.12 of $15 (27 %), day 12 of 31"), short.
+- Reading: the number that decided it ("$8.24 of $30 (27 %), day 12 of 31"), short.
 - Link: the dashboard or marker address.
 - Under the table, at most a few lines: what needs Bryan's action (and only his, per [human-tasks.md](../../../docs/human-tasks.md)), what couldn't be read or wasn't signed in, and the "Not checked" items the doc lists.
 - Always mention the key reminder when it applies: the paid key's dollars left and days to 31 May 2027, and the free AI month so far.

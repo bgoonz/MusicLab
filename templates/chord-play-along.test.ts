@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { runScript } from "./cut-script";
 import { createTheory } from "../packages/sdk/src/theory";
 import { parseChart } from "../packages/sdk/src/charts";
 import { guitar, keyboardVoicings } from "../packages/sdk/src/voicings";
@@ -293,5 +294,43 @@ describe("Chord Play-Along: random progressions", () => {
     const longBars = long.text.split(" | ");
     expect(longBars).toHaveLength(32);
     expect(longBars.slice(16)).toEqual(longBars.slice(0, 16));
+  });
+});
+
+describe("Chord Play-Along: speeding up a loop", () => {
+  const range = (bpm: number, top: number) => {
+    let set: Record<string, unknown> | null = null;
+    const line = { textContent: "" };
+    const values: Record<string, unknown> = {
+      loop: { checked: true },
+      loopRepeat: { value: "0" },
+      rampStep: { value: "5" },
+      rampTo: { value: String(top) },
+      "loop-line": line,
+    };
+    runScript(`${cut("function applyLoop(")} applyLoop();`, {
+      $: (id: string) => values[id],
+      chart: [{}],
+      markLoop: () => {},
+      loopBars: () => ({ from: 1, to: 2 }),
+      lab: {
+        clock: {
+          bpm,
+          running: false,
+          range: null,
+          setRange: (next: typeof set) => (set = next),
+        },
+      },
+    });
+    return { set, line: line.textContent };
+  };
+
+  it("climbs to Up to", () => {
+    expect(range(70, 95).set).toMatchObject({ tempo: { step: 5, to: 95 } });
+    expect(range(70, 95).line).toContain("+5 BPM each time up to 95");
+  });
+  it("plays at the tempo chosen when that is already past Up to", () => {
+    expect(range(120, 95).set).toEqual({ from: 0, bars: 2 });
+    expect(range(120, 95).line).not.toContain("BPM");
   });
 });

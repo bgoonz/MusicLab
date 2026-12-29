@@ -30,6 +30,11 @@ and in [docs/archive](archive/README.md).
   restore or discard files you didn't change.
 - **Each agent works in its own worktree on its own branch.** When it's done, `npm run land` from there
   puts it on `main` and live (Deploying).
+- **Name the worktree folder and its branch after the work** (Bryan, 28 December): two to four words anyone would
+  recognise, such as `.claude/worktrees/sheet-music` on `claude/sheet-music`. The app may add a short code at the
+  end; that's fine. If it opened you in a random name (`kind-moore-3250ac`), make a named worktree before your
+  first edit and work there. New work gets a new worktree, never an old one under another task's name. When you
+  start a chat, give its branch a name; a subagent's `agent-…` worktree is for throwaway work only.
 - **`pnpm install` in every new worktree.** Without its own `node_modules`, imports resolve to the main
   checkout's, so tests and builds quietly use the wrong code. Every package imports only what its own
   `package.json` declares: add one with `pnpm add <name> --filter <workspace>`. After someone adds a
@@ -42,6 +47,29 @@ and in [docs/archive](archive/README.md).
 - **Deleting:** a worktree whose branch is merged, with nothing uncommitted, can go after tagging its branch
   `archive/<branch>` (`npm run status -- --tidy` lists them). An unmerged branch, a dirty worktree or a stash
   needs Bryan's OK. Restore an archived branch with `git branch <branch> archive/<branch>`.
+
+## Where files go
+
+Bryan, 29 December: nothing for this project is created outside `/Users/bryan/Developer/Music Tool`. No folders
+beside it in `~/Developer`, and none in the home folder, Documents, Downloads or Desktop.
+
+| What | Where |
+| --- | --- |
+| A worktree | `.claude/worktrees/<name>` |
+| The release folder `land` deploys from | `scratch/release` |
+| Downloads, datasets, models, Python environments, bench output worth keeping | `scratch/<topic>/` |
+| Notes to the next session | HANDOFF.md, never a loose file |
+| Old spillover, kept in case | `scratch/old/` |
+| Throwaway files | the session's own temporary folder, or `.cache/` in your worktree |
+
+- **`scratch/` means the main checkout's,** `/Users/bryan/Developer/Music Tool/scratch/`. It is git-ignored, so it never
+  reaches GitHub, and there is no other copy. One in a worktree goes when the worktree does.
+- **Delete what you put there** when the work is done. Anything you didn't make needs Bryan's OK.
+- **A tool that writes elsewhere by default** (a clone, a Python environment, a cache) gets a path in `scratch/`.
+  Shared tool caches (pnpm, Playwright, Hugging Face, Xcode) and an app's own settings stay where the tool puts them.
+- **Not moved yet:** the sound and model benches still read and write `~/.cache/practice-lab-*`, which their scripts
+  name. Use those as they are; add no new ones.
+- The `post-checkout` hook warns about a worktree made outside the project.
 
 ## The Mac
 
@@ -66,7 +94,7 @@ and in [docs/archive](archive/README.md).
   folder). One fails alone: the check fails. Playwright itself never retries, so nothing runs twice under load.
 - **Deploys still go out one at a time:** they ship `main`, and `deploy.mjs` refuses two deploys of a part.
 - **Tests make no sound.** Bryan uses the site while tests run. Every browser test launches muted through
-  `tests/mute.ts`; a new `chromium.launch()`, script or config uses it too.
+  `tests/mute.ts`; a new `chromium.launch()`, script or config uses it too, and a config calls `muteWebKit()` for WebKit.
 - **Stop the dev servers, watchers and background runs you started.**
 - **Many WebKit tests timing out at once** usually means the display went to sleep: run
   `caffeinate -u -d -t <seconds>` beside the run.
@@ -78,7 +106,7 @@ and in [docs/archive](archive/README.md).
 - **Bryan's OK each time:** live database changes (D1 or Firestore; write them to apply once, with a `WHERE`
   on the current state), payments and refunds, spending (ads, `npm run bench`, anything paid), pushing to
   GitHub, and anything irreversible. An approval relayed by another agent doesn't count.
-- **Key reminders.** Paid AI: **$300 total, expires 31 May 2027**. Free AI: **$15 a month**. Remind Bryan only
+- **Key reminders.** Paid AI: **$300 total, expires 31 May 2027**. Free AI: **$30 a month**. Remind Bryan only
   when one is close (spend near the cap, or the paid key within two months of expiry).
 - **No dollar values for credits in the UI.**
 
@@ -104,7 +132,9 @@ and in [docs/archive](archive/README.md).
   `main`** (21 December). The agent that built it:
   1. Reviews its committed code (`git diff main...<branch>`): correctness, security (rules, auth, staff-only
      routes, what's public), anything that could hide or break content for everyone, and that tests and docs
-     came with it. Runs the rules suite itself when `firestore.rules` changed.
+     came with it. Runs the rules suite itself when `firestore.rules` changed. If a person would notice the
+     change, it adds or updates its entry in [test-later.md](test-later.md) on the same branch; if not, it says
+     "nothing for a person to test". Bryan says it works: remove the entry. He says it's wrong: that is work.
   2. Runs, in its own worktree on its branch with everything committed:
      `npm run land -- <parts|none> "<what goes out>"` (`scripts/land.mjs`). It signs up in `land-queue/` in
      the shared folder and waits for the land lock. Whoever takes the lock lands a **merge train**: its own
@@ -117,8 +147,8 @@ and in [docs/archive](archive/README.md).
      sandbox, a generator or protocol change the Worker, and so on); refuses a D1 migration or a `services/`
      change without `--bryan-ok "<his words>"`, each branch on its own; runs `npm run checks -- release` once on
      the train's commit (not again if it already passed there); fast-forwards `main` in the main checkout to
-     it; writes one rollback row for the train; deploys the union of its parts once through heavy.sh, with the golden path after, from `~/Developer/pl-release-main`
-     (or `PL_DEPLOY_DIR`), the worktree of main that holds the env files, so a branch worktree never needs
+     it; writes one rollback row for the train; deploys the union of its parts once through heavy.sh, with the golden path after, from `scratch/release` in the main checkout
+     (or `PL_DEPLOY_DIR`; on Windows see [setup](setup.md#releasing-from-windows)), the worktree of main that holds the env files, so a branch worktree never needs
      them. `none` is for docs, tests and tooling. Each landing is a line in `land.jsonl` in the shared folder.
      A change that reaches no browser spec (notes, docs) runs none, however stale the last full pass.
      The browser stage reruns its failures alone by itself (The Mac): a test it lists as flaky under load is
@@ -152,14 +182,16 @@ and in [docs/archive](archive/README.md).
   Unit tests and deleted specs reach no spec. The limits count from the last passing `browser-full`, so a
   map mistake is caught by the full run within a day or four releases.
   `scripts/deploy.mjs` doesn't read check results: a passing release check of either kind is the go-ahead.
-  3. After `land`: verifies live, updates HANDOFF.md and tells Bryan what went out. A failed deploy leaves
-     main ahead of live: fix forward and land the fix, or deploy main again.
+  3. After `land`: verifies live, updates HANDOFF.md and tells Bryan what went out. A failed deploy, or a
+     landing interrupted after main moved, leaves main ahead of live: fix forward and land the fix, or run the
+     same `land` again. What still has to go live is kept in `land-pending.json` in the shared folder, and the
+     next landing deploys it with its own parts.
 - **By hand** (a redeploy, a rollback, a deploy `land` couldn't finish): re-check what's live first
   (`git fetch && git log --oneline -5 origin/main main`, the top of [rollback.md](rollback.md),
   `npm run status`); write the rollback row with `node scripts/deploy.mjs row <part[,part...]> "<what goes
   out>" [--notes "…"]` in the main checkout; then use the script,
-  from a clean worktree of `main`'s commit (`git worktree add --detach <folder outside
-  the repo> <commit>`, then `pnpm install --frozen-lockfile --offline`): `node scripts/deploy.mjs
+  from a clean worktree of `main`'s commit (the release folder, or `git worktree add --detach
+  .claude/worktrees/<name> <commit>`, then `pnpm install --frozen-lockfile --offline`): `node scripts/deploy.mjs
   <app|sandbox|worker|rules>`, or `release <part,part...>` for several in order (rules, sandbox, Worker,
   app) with one golden-path check at the end. Never `wrangler … deploy` or `firebase deploy` directly. The
   script refuses uncommitted changes, a commit not on `main`, one that would drop live work, and two deploys
@@ -189,7 +221,7 @@ The "never" rules a tool can enforce are enforced:
   `git add -A`, `--all` or `.`; `git commit -a`; `git stash`; `git push`; raw `wrangler`/`firebase` deploys.
 - **Every tool** (git hooks in `.githooks/`, on through `core.hooksPath`): a commit that stages a `.env`,
   `.dev.vars` or key file, or conflict markers, is refused; a checkout that moves the main checkout off
-  `main` warns.
+  `main` warns, and so does a worktree made outside the project folder.
 - **Deploys:** `scripts/deploy.mjs` (above).
 
 Technical gotchas are in [docs/gotchas/](gotchas/README.md) by area; the invariants are in

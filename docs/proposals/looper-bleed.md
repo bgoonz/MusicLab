@@ -2,21 +2,21 @@
 
 Bryan, 28 December 2026: without headphones the earlier recording is heard behind every overdub, worse than
 before; can research make it "almost magically" work? Research and measurements by a side session, on branch
-`claude/looper-bleed-research-62fae6`. The Looper chat is building the fix on
-`claude/looper-airpods-mic-countin-10cf04` ("round 4" below). The [bench](../../tests/bench/bleed/README.md)
+`claude/looper-bleed-research-62fae6`. The fix it fed, "round 4" below, is **live since 29 December 2026**.
+"Before" is the version it replaced. The [bench](../../tests/bench/bleed/README.md)
 and the prototypes are in the repo. Bryan's own phone recordings came on 29 December and changed the advice: they come first.
 
 ## Short answer
 
 - **Not magic, but clearly better.** On sound from Bryan's phone, round 4 takes out 21 to 26 dB of the old loop whatever is
-  played over it, 23 to 26 with the fix below. The version live today comes near that only when little is played: under a loud solo it drops to 14 or 15, and damages the solo.
+  played over it, 23 to 26 with the fix below. The version before it comes near that only when little is played: under a loud solo it drops to 14 to 16, and damages the solo.
 - **The recordings exposed a bug worth more than any new idea.** The app fades the 12 ms after a take's end into its start.
-  On a speaker that carries the loop's ending, which no version removes: a small tick of the old loop, once a round, when
+  On a speaker that carries the loop's ending, which no version removed: a small tick of the old loop, once a round, when
   the loop ends loudly. Modelling that seam took a matched pair of silent takes from 21 to 26 dB, down to the room's noise at the tick.
 - **The listening pass is off.** It looked best on simulated phones. On the real one it gains less than 3 dB, and
   nothing over the whole take.
 - **Dynamic time warping isn't the missing piece for room echo**, but it earns its place: in the hand-held take the sound
-  really did slip 2.7 ms partway through. Round 4 follows that. Today's version gave up on subtracting in that take.
+  really did slip 2.7 ms partway through. Round 4 follows that. The earlier version gave up on subtracting in that take.
 - **What limits it now** is mostly sound the phone makes differently each time, and room noise, some 25 dB under the loop. No
   clean-up that knows only the loop can find it. Beyond that: headphones, or a quieter speaker.
 
@@ -37,7 +37,7 @@ Files 1, 2, 6 and 7 are the phone's real bleed alone. Clean recorded playing mix
 (`phone.mjs`). Each cell is **loop taken out / how far under the playing any harm to it is**, in dB, for file 1 and file 2.
 Sound over 15.5 kHz isn't counted.
 
-| Playing | Live today | Round 4 (`135c7aee`) |
+| Playing | Before | Round 4 (`135c7aee`) |
 |---|---|---|
 | Nobody | 26 and 25 | 26 and 23 |
 | Solo as loud as the bleed | 19 / 27 and 20 / 30 | **26 / 39 and 23 / 39** |
@@ -47,7 +47,7 @@ Sound over 15.5 kHz isn't counted.
 
 The same for file 6, whose loop ends loudly (file 7 is within half a dB of it):
 
-| Playing | Live today | Round 4 | With the seam, below |
+| Playing | Before | Round 4 | With the seam, below |
 |---|---|---|---|
 | Nobody | 17 | 21 | **25** |
 | Solo as loud as the bleed | 19 / 13 | 21 / 42 | **25 / 42** |
@@ -67,8 +67,8 @@ still arriving then (it is 47 ms late), but the fit assumes silence there. Round
 | 2 | 23.4 | 23.5 | −48 → −59 dB |
 | 1 | 26.2 | 26.2 | −54 → −58 dB |
 
-A seam of 6 or 24 ms instead leaves most of it, so it is the seam. The change went to the Looper chat as a patch against `5082afee`.
-It covers a take of one round from silence. A take over a loop already playing has a smaller fault of the same kind, not fixed or measured.
+A seam of 6 or 24 ms instead leaves most of it, so it is the seam. The fix is live (`0fc14ec0`). The table is from the patch it came from;
+the final commit wasn't rerun on the recordings. It also covers a take over a loop already playing, tested on simulated phones only.
 
 **Does the speaker repeat itself?** Only partly. File 6, moved 1.1 samples, cancels file 7 by 23 dB. Given to the fit as a listening
 pass, with the seam handled:
@@ -91,10 +91,9 @@ from the 6 dB set beforehand as worth a round of waiting. Across takes with play
 - *Fitting up to 24 kHz instead of 16* (`FIT_DEFAULTS.top`): this phone sends loop into the microphone above 16 kHz, and `135c7aee`
   left it all. No difference under 15.5 kHz, 17 to 20 dB more out above 17. Few adults hear that; harmless, and in since `5082afee`.
 
-**Not covered:** the new, louder loop. These takes used the old level. The Looper chat's phone check (C30, on its branch) asks for one
-silent overdub on the new build; `phone.mjs` on it shows whether the louder loop costs anything.
+**Not covered:** the new, louder loop. These takes used the old level. [C30](../test-later.md#c30) asks for one silent overdub on the new build; `phone.mjs` on it shows whether the louder loop costs anything.
 
-**What the simulation got wrong:** it said today's version takes out 16 to 18 dB (really up to 26 when little is played), and that the speaker repeats
+**What the simulation got wrong:** it said the earlier version takes out 16 to 18 dB (really up to 26 when little is played), and that the speaker repeats
 itself exactly. It was about 5 dB too hopeful about round 4 (30 for an ordinary solo, really 23 to 26). It had the order of the two right whenever somebody plays.
 
 ## The table: simulated phones
@@ -103,7 +102,7 @@ Made before the real recordings, which overrule it. Held-out scenes (players, so
 **loop taken out / how far under your playing what's left sounds / how far under your playing any harm to it is**, all in
 dB, higher is better. "Sounds" allows for your playing covering quiet things up. Every 10 dB is about half as loud.
 
-| Scene | Live today | Round 4 | + tail chosen, leftover stage capped | + listening pass | Kalman filter |
+| Scene | Before | Round 4 | + tail chosen, leftover stage capped | + listening pass | Kalman filter |
 |---|---|---|---|---|---|
 | Solo over strumming, equally loud | 17 / 18 / 30 | 30 / 31 / 43 | 31 / 32 / 44 | **39 / 45 / 45** | 22 / 23 |
 | Loop 10 dB louder than the playing | 18 / 8 / 23 | 30 / 21 / 37 | 31 / 21 / 38 | **42 / 36 / 39** | 24 / 14 |
@@ -144,7 +143,7 @@ Gains are simulated unless they say otherwise.
 
 | # | Idea | Measured gain | Risk | Effort |
 |---|---|---|---|---|
-| 1 | **Finish round 4 with its start fix.** After a count-in the loop reaches the microphone some 45 ms into the take. The code wrapped round and subtracted a copy of the loop's *end* there. | 18 → 30 dB on most scenes: that one fault hid most of round 4's gain | Low | Done by the Looper chat |
+| 1 | **Finish round 4 with its start fix.** After a count-in the loop reaches the microphone some 45 ms into the take. The code wrapped round and subtracted a copy of the loop's *end* there. | 18 → 30 dB on most scenes: that one fault hid most of round 4's gain | Low | Live |
 | 2 | *Only for echoing rooms; nothing gained on Bryan's phone.* **Choose the room's length for each take** (`chooseFit`): try 45, 200 and 450 ms, fit half the take, keep what best predicts the other half | +7 dB in the echoing room, +2 for long loops and bands, −1 for a 2.5 s loop, otherwise under 1 | Low. Adds 1 to 1.5 s | Small |
 | 3 | **Cap the last stage** at 1% (`most: 0.01`, was 0.05; in `135c7aee`): it may only remove what is nearly all loop | Up to 2 dB less harm on doubled chords, costs up to 1 dB of loop there | Low | One number |
 | 4 | **Real recordings** ([results](#on-bryans-phone)) | Ruled out 5, confirmed 1, found the seam (+5 dB real, when a loop ends loudly) | None | Done; one more after the new build |
@@ -238,8 +237,8 @@ instruments is weeks of work. **On a server:** [Modal's price](https://modal.com
 
 [`fit.ts`](../../tests/bench/bleed/prototypes/fit.ts) is round 4's `looper-bleed.ts` with additions marked "NEW". Same shapes as now:
 
-1. `const options = chooseFit(take, loop, rate, base)`, then `fitEcho(take, loop, rate, options)`. `base` holds today's `passes` and `silentBefore`.
+1. `const options = chooseFit(take, loop, rate, base)`, then `fitEcho(take, loop, rate, options)`. `base` holds the app's `passes` and `silentBefore`.
 2. `suppressResidual(…, { most: 0.01 })`: in already.
 3. The listening pass (`heardBefore`, `heardAlone`) is in the prototype only as a record. Its guard also refused Bryan's truly silent takes, so it would need work.
-4. The seam: `seam` in `FitOptions`, with `silentBefore`.
+4. The seam: `seam` in `FitOptions`, with `silentBefore`: live.
 5. Don't widen `followDelay`'s `latest` to 0.6 s: it looks at 0.34 s at a time and picks a wrong repeat. Search later windows in turn, as `SEARCHES` does.

@@ -9,7 +9,7 @@ import {
   toMusicXML,
   toMidiTracks,
 } from "./score";
-import { hasSwing } from "../sheet-timing";
+import { swingOf } from "../sheet-timing";
 import { joinNotes } from "./lines";
 import { reduceChords } from "./reduce";
 import { findRhythm } from "./rhythm";
@@ -618,6 +618,7 @@ describe("songScore with the instruments named", () => {
       0, 3, 6, 9,
     ]);
     expect(toMusicXML(swung)).toContain("<words>Swung 16ths</words>");
+    expect(swingOf(toMusicXML(swung))).toBe("16th"); // and played so by <lab-sheet>
     expect(toMusicXML(swung)).not.toContain("<time-modification>");
     const straight = songScore([], analysis, map, {
       drums,
@@ -1086,7 +1087,7 @@ describe("transcription plan baseline", () => {
       expect(xml).toContain(
         "<sound><swing><first>2</first><second>1</second><swing-type>eighth</swing-type></swing></sound>",
       );
-      expect(hasSwing(xml)).toBe(true);
+      expect(swingOf(xml)).toBe("eighth");
       const straight = toMusicXML({ ...score, swing: false });
       expect(straight).not.toContain("<swing>");
       expect(straight).not.toContain("Swing");
