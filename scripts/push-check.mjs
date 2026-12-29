@@ -5,7 +5,8 @@
 //   Where:  Practice Lab's own GitHub address; one branch at a time: main, or a claude/... branch under its own name.
 //           Never a tag, a delete or a forced push.
 //   main:   this computer's main, ending in a landing (land.jsonl), with nothing still waiting to go live
-//           (land-pending.json). A record that can't be read counts as waiting.
+//           (land-pending.json). A record that can't be read counts as waiting. A claude/ branch cut from main waits too,
+//           as long as it holds what isn't live.
 //   What:   every commit GitHub doesn't have yet, whoever made it and even if a later one undoes it: no private file,
 //           nothing that looks like a key, and nothing marked Keep-Private. GitHub itself is asked what it has.
 //
@@ -118,6 +119,21 @@ const BEARER = /\bbearer[ \t]{1,20}([A-Za-z0-9+/_=.~-]{20,})/gi;
 /** postgres://name:password@host */
 const IN_ADDRESS = /:\/\/[^\s:/@"'`]{0,80}:([^\s@/"'`]{6,200})@/g;
 
+/**
+ * A name for a thing, under plain "key" (key="MusicXMLPart1Voice2"): nothing but words, notes and small numbers. Only for
+ * "key" by itself: under apiKey or NAME_KEY such a value still counts.
+ * @param {RegExpMatchArray} m a match of NAMED
+ */
+const isPlainName = (m) =>
+  m[0].startsWith("key") &&
+  !/[A-Za-z0-9_-]/.test(m.input?.[(m.index ?? 0) - 1] ?? "") &&
+  !/[A-Za-z0-9]/.test(
+    (m[1] ?? "").replace(
+      /[A-Z]{0,5}[a-z]{3,}[0-9]{0,2}|(?<![A-Za-z0-9])(?:[A-G][0-9]|[0-9]{1,2})(?![A-Za-z0-9])/g,
+      "",
+    ),
+  );
+
 /** Letters and figures mixed the way a key mixes them, unlike a name such as "practice-lab-tools-v1". */
 function looksRandom(value) {
   const flips = (value.match(/[A-Za-z](?=[0-9])|[0-9](?=[A-Za-z])/g) ?? [])
@@ -159,7 +175,10 @@ export const keysIn = (text) =>
   (text.includes("\0") ? [text, text.replaceAll("\0", "")] : [text]).flatMap(
     (t) => [
       ...KEYS.flatMap((r) => t.match(r) ?? []),
-      ...[...t.matchAll(NAMED), ...t.matchAll(BEARER)]
+      ...[
+        ...[...t.matchAll(NAMED)].filter((m) => !isPlainName(m)),
+        ...t.matchAll(BEARER),
+      ]
         .map((m) => m[1] ?? "")
         .filter(looksRandom),
       ...[...t.matchAll(IN_ADDRESS)]
@@ -323,9 +342,11 @@ function textOf(file) {
   }
 }
 
-/** Why main isn't ready to be public, or undefined. @param {string} sha */
-function notReady(sha) {
-  const text = textOf(sharedFile("land-pending.json"));
+const PENDING = "land-pending.json";
+
+/** Why this commit holds landed work that isn't live yet, or undefined. @param {string} sha @param {string} name */
+function notLive(sha, name) {
+  const text = textOf(sharedFile(PENDING));
   if (text !== null) {
     let record;
     try {
@@ -339,13 +360,17 @@ function notReady(sha) {
         !Array.isArray(record.parts) ||
         !has(record.commit)
       )
-        return "The record of what still has to go live can't be read (land-pending.json), so main may hold work that isn't live. Land again to finish the release.";
+        return `The record of what still has to go live can't be read (land-pending.json), so ${name} may hold work that isn't live. Land again to finish the release.`;
       if (isAncestor(record.commit, sha))
-        return `main holds work that isn't live yet (${record.what}: ${record.parts.join(", ")}). Wait for the release to finish; if it stopped, land again to finish it.`;
+        return `${name} holds work that isn't live yet (${record.what}: ${record.parts.join(", ")}). Wait for the release to finish; if it stopped, land again to finish it.`;
       // That landing stopped before main moved: what was waiting before it still counts.
       record = record.before;
     } while (record !== undefined && record !== null);
   }
+}
+
+/** Why main doesn't end in a landing, or undefined. @param {string} sha */
+function notLanded(sha) {
   // The landing's own commit, under the rollback rows a release writes on top.
   let tip = sha;
   for (;;) {
@@ -486,27 +511,33 @@ export function problems({ url, refs, cloud }) {
   const fresh = [sha, ...not];
   const commits = commitsIn(fresh);
   if (!commits.length) return [];
-  const why = name === "main" ? notReady(sha) : undefined;
+  const why =
+    notLive(sha, name) ?? (name === "main" ? notLanded(sha) : undefined);
   if (why) return [why];
 
   /** @type {string[]} */
   const wrong = [];
 
   const here = new Set(commits.map((c) => c.sha));
-  // What must stay: private/ branches, but for what has landed from them, and marked commits, wherever they are.
+  // What must stay: marked commits, wherever they are, and private/ branches, but for what is live from them. That is what
+  // main holds, unless something still waits to go live. When main itself is pushed, notLive has just said it's all live.
   const secret = git(
     "for-each-ref",
     "--format=%(objectname)",
     "refs/heads/private/",
   );
-  const landed = quiet(["rev-parse", "--verify", "--quiet", "refs/heads/main"]);
+  const isLive =
+    name === "main" || textOf(sharedFile(PENDING)) === null
+      ? quiet([
+          "rev-parse",
+          "--verify",
+          "--quiet",
+          "refs/heads/main",
+        ]).stdout.toString()
+      : "";
   const stays = new Map([
     ...(secret
-      ? commitsIn([
-          ...lines(secret),
-          ...not,
-          ...lines(landed.stdout.toString()),
-        ])
+      ? commitsIn([...lines(secret), ...not, ...lines(isLive)])
       : []
     ).map(
       (c) =>

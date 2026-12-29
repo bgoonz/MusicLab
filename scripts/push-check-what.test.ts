@@ -1,4 +1,5 @@
 // What a push may hold (scripts/push-check.mjs), through the real hook.
+import { rmSync } from "node:fs";
 import { describe, expect, it, beforeEach } from "vitest";
 import {
   KEY,
@@ -13,7 +14,10 @@ import {
   onGitHub,
   onBranch,
   freshRepos,
+  pending,
+  record,
 } from "./test-kit/push-repo.ts";
+import { keysIn } from "./push-check.mjs";
 
 // Each test runs git and the hook many times; a busy Mac needs longer than 5 s.
 const SLOW = { timeout: 30_000 };
@@ -44,6 +48,22 @@ describe("what is in it", SLOW, () => {
     onBranch();
     commit("Add", { "wide.txt": Buffer.from(KEY, "utf16le") });
     expect(push(BRANCH).out).toContain("wide.txt has text");
+  });
+  it('lets a plain name under "key" go, but not a real key there, nor a name under another kind of key', () => {
+    const names = ["chord.C4.E4.G4.inversion.2", "MusicXMLPart1Voice2Staff3"];
+    for (const name of names)
+      expect(keysIn(`key: "${name}"\nkey=${name}`)).toEqual([]);
+    const made = "q7Rw2Kd9" + "Zx4Lm1Tn8Vb3";
+    for (const text of [
+      `key: "${made}"`,
+      `key=${made}`,
+      `{"key":"${made}.C4.inversion"}`,
+      `api_key: "${names[1]}"`,
+      `apiKey=${names[1]}`,
+      `"x-api-key": "${names[1]}"`,
+      `STRIPE_KEY=${names[1]}`,
+    ])
+      expect(keysIn(text), text).not.toEqual([]);
   });
   it("stops private files, even deleted later or renamed", () => {
     commit("Add", {
@@ -180,7 +200,7 @@ describe("Keep-Private", SLOW, () => {
   });
 });
 
-describe("a private/ branch", () => {
+describe("a private/ branch", SLOW, () => {
   it("never goes out: not itself, not under another name, not as a copy", () => {
     onBranch("private/hole");
     const hole = commit("Fix the hole", { "hole.ts": "check the owner\n" });
@@ -219,5 +239,35 @@ describe("a private/ branch", () => {
     );
     landed(git("rev-parse", "HEAD"), "live");
     expect(push(MAIN, { was: first })).toEqual(GOES);
+  });
+  it("stays in after landing until it is live, on a claude/ branch cut from main or a copy made elsewhere", () => {
+    onBranch("private/hole");
+    commit("Fix the hole", { "hole.ts": "check the owner" });
+    git("checkout", "-q", "main");
+    git("merge", "-q", "--no-ff", "-m", "Merge the hole", "private/hole");
+    const tip = git("rev-parse", "HEAD");
+    // As after a deploy that failed.
+    const file = record("land-pending.json", pending(tip));
+    onBranch("claude/tuner", "main");
+    commit("Tuner", { "b.ts": "b" });
+    expect(push(BRANCH).out).toContain("claude/tuner holds work that isn't");
+    onBranch("claude/other", "private/hole");
+    expect(push("refs/heads/claude/other").out).toContain("private/ branch");
+    onBranch("claude/copy");
+    commit("Copy", { "c.ts": "first\ncheck the owner\n" });
+    expect(push("refs/heads/claude/copy").out).toContain("holds text from");
+    onBranch("claude/apart");
+    commit("Nothing to do with it", { "d.ts": "d" });
+    expect(push("refs/heads/claude/apart")).toEqual(GOES);
+
+    record("land-pending.json", "{");
+    expect(push("refs/heads/claude/apart").out).toContain("can't be read");
+
+    rmSync(file);
+    landed(tip, "live");
+    for (const b of ["tuner", "other", "copy"]) {
+      git("checkout", "-q", `claude/${b}`);
+      expect(push(`refs/heads/claude/${b}`), b).toEqual(GOES);
+    }
   });
 });

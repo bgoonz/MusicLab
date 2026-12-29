@@ -12,6 +12,7 @@ Such as the fix for a security hole, while the hole is still open on the live si
 
 1. **Do it on a branch called `private/<name>`.** That is the rule. The check never lets such a branch out, nor its commits or added lines under
    another name. Land it like any other branch: once it has landed and is live, it goes out with `main`.
+   Until then a `claude/...` branch cut from `main` waits too, if it holds that work.
 2. **`Keep-Private: <why>`, starting a line of the commit message, is the backup,** for work already on another branch. It holds the commit back even
    after it is live, until Bryan says it may go.
 
