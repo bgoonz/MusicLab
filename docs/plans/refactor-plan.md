@@ -1,9 +1,8 @@
 # Refactor plan (11 December 2026)
 
 **Status, checked 29 December 2026: in progress.** Done: A1 to A6 (the Worker's pictures, `noUnusedLocals`, the hooks lint,
-the Admin and Calendar splits, the live room's components), C0 and
-[C1](../archive/plans/performance-next.md#practice-startup-on-19-december-2026). **Left:** A7 (`LiveRoomPage.tsx`, 1,243 lines), group B (the
-Worker's `app.ts` has grown to 3,618 lines and its test file to 5,794), C2, C3, and the host `looper.ts` (2,999 lines). Line
+the Admin and Calendar splits, the live room's components), B1 to B3 (the Worker's `app.ts` and its tests, 29 December), C0 and
+[C1](../archive/plans/performance-next.md#practice-startup-on-19-december-2026). **Left:** A7 (`LiveRoomPage.tsx`, 1,243 lines), B4, C2, C3, and the host `looper.ts` (2,999 lines). Line
 counts further down are from 11 December. "Claim the files" in the rules below is retired: add your line in
 [HANDOFF.md](../../HANDOFF.md) instead.
 
@@ -150,9 +149,9 @@ recording notices are in there and signed-in calls are covered only by the live 
 
 | #   | Task                                                                                                                         | Size       | Who    |
 | --- | ---------------------------------------------------------------------------------------------------------------------------- | ---------- | ------ |
-| B1  | Split `app.test.ts` by `describe` block; `setup()` into a shared helper                                                      | Half a day | Small  |
-| B2  | Move the run engine (`run`, `paidRun`, `buildHold`, `respond`) into its own module                                           | One day    | Strong |
-| B3  | Route groups that take a shared context: relay, billing and the Stripe webhook, AI, admin, reward feedback, completion codes | Two days   | Strong |
+| B1  | ✅ Split `app.test.ts` by `describe` block; `setup()` into a shared helper                                                      | Half a day | Small  |
+| B2  | ✅ Move the run engine (`run`, `paidRun`, `buildHold`, `respond`) into its own module                                           | One day    | Strong |
+| B3  | ✅ Route groups that take a shared context: relay, billing and the Stripe webhook, AI, admin, reward feedback, completion codes | Two days   | Strong |
 | B4  | Read wrangler's upload size and start-up time from the deploy output; decide on lazy docs and templates                      | An hour    | Mid    |
 
 B1 comes first on purpose. Once the tests are in files by area and passing, B2 and B3 move code while

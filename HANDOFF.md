@@ -41,6 +41,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 - **29 Dec, cloud first** (Bryan): new work that can safely run in the cloud goes there; the rule is in AGENTS.md and
   [cloud-sessions.md](docs/cloud-sessions.md). It needs `main` pushed to GitHub regularly, which only Bryan does.
+- 29 Dec — Admin › Docs says how old its docs are, live (`bd405f05`). Next: Bryan looks at [docs-date](docs/test-later.md#docs-date).
 - **29 Dec, cloud sessions:** the `Music Lab` environment is saved on claude.ai and its first test passed (checks in
   1 min 23 s). The `git push` rule moved from the repository to the Mac's own settings (`~/.claude` and `~/.claude-t3`), so
   cloud chats can push their own `claude/...` branch; it works there once Bryan pushes `main`. The landing tests are skipped
@@ -105,24 +106,44 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
-### 29 December 2026 — First visits: a practice tool plays in about 2 seconds, not 5.6 (Claude Opus, T3)
+### 29 December 2026 — First visits: a practice tool plays in about 2 seconds, not 5.6 (Claude Opus, side session)
 
-Branch `faster-first-visit`, parts sandbox, Worker and app. Numbers, the designs compared and what is left:
-[performance-next.md](docs/plans/performance-next.md).
+Branch `claude/faster-first-visit-8bab11` (from T3's `faster-first-visit`), parts sandbox, Worker and app. Numbers, the designs
+compared and what is left: [performance-next.md](docs/plans/performance-next.md).
 
 - **Slowed phone profile, cold:** the seven daily entries 5.55–5.74 s → 1.74–2.30 s; repeat visits about 1.0 → 0.7 s. The
   homepage's scripts 360.7 → 212.5 KiB. In Safari, which can't hand a running tool over, about 3.7–4.2 s (imitated in Chromium).
 - **The tool starts before the app** (`apps/web/head-start.js`, in each pre-rendered practice page), on a device that never opened
   the app; `SandboxController` takes the running frame over. Not Song Studio.
 - **The sandbox loads only the parts of the SDK a tool names** (`packages/sdk/src/optional.ts`, `source.ts`), the rest just after.
-  `lab` is the same to a tool. `lab.ts` is the old `index.ts`.
+  A tool that hides which parts it uses gets them all. `lab` is the same to a tool. `lab.ts` is the old `index.ts`.
 - **Signed out, no Firestore client** for banners, flags, hidden templates and the visit count: small REST requests, read again every
   five minutes and on coming back (`services/public-docs.ts`). Signed in, as before.
-- **The release checks hold it there:** a `speed` stage, about a minute (`npm run speed:check`).
-- **Fixed on the way:** `npm run test:layout-shift` couldn't build on main (no sitemap).
+- **Fixed in the review:** what a visitor saves is kept when they leave before the app comes; the passage picker no longer pushes a
+  running tool down 95 px (layout shift 0.46 → 0.03 on the tab page).
+- **The security policy:** `head-start.js` is inline, so its hash is in `firebase.json`. Change the script and `hosting-csp.test.ts`
+  names the new hash. Without it no practice page opened directly gets its tool, in any browser. The built-site tests now run under
+  the live policy.
+- **The release checks hold it there:** a `speed` stage, about a minute (`npm run speed:check`), and `first-visit` in three browsers.
 
-**Next step:** Bryan's [first-visit](docs/test-later.md#first-visit). Then, if wanted, repeat visits in real Chrome, which
-downloads a tool's runtime every time.
+**Next step:** the Handoff chat's review, then it lands alone. After that Bryan's [first-visit](docs/test-later.md#first-visit). Then,
+if wanted, repeat visits in real Chrome, which downloads a tool's runtime every time.
+
+### 29 December 2026 — The Worker's app.ts and its tests split by area (Claude Opus, cloud session)
+
+Bryan asked for this as top-priority work, so several agents can change the Worker at once. Branch `claude/split-worker-app`, part `worker`.
+**Not landed.** Code moved, nothing rewritten: B1 to B3 of the [refactor plan](docs/plans/refactor-plan.md).
+
+- **Where things are now:** a route is in its area's file in `apps/worker/src/routes/`, its tests in `app-<area>.test.ts`, their
+  `setup()` in `test-app.ts`. `run-engine.ts` has `run`, `paidRun` and `respond`. `app.ts` (231 lines, was 3,827) keeps the setup,
+  middleware and the order routes register in; `app-context.ts` is what they share. Imports from `./app` still work.
+- **Proof:** the Worker's 386 test names are the same before and after, and no test file changed once B1 was done. The 76 registered
+  handlers and middleware are the same, in the same order, with the same source.
+- **A branch that changes the old files:** put its change in the new file by hand. `claude/my-files-sync-215bb3` has one, two lines
+  in "free builds", now in `app-builds.test.ts`.
+- **Left:** B4 (the upload size and start-up time).
+
+**Next step:** on the Mac, review, then `npm run land -- worker "The Worker's app.ts split by area"`, then one free build.
 
 ### 29 December 2026 — A pushed branch gets its browser tests on GitHub (Claude Opus, side session)
 
@@ -265,11 +286,16 @@ Bryan tries [C32](docs/test-later.md#c32), about 8 minutes on his iPhone.
 
 Docs land without a deploy, so Admin › Docs can lag `main` until the next release that ships the Worker. Bryan asked for the
 date. Branch `claude/admin-docs-date`, parts worker and app. Live since 29 December, 20:09 UTC.
+### 29 December 2026 — The modern web in 2027, researched (Claude Opus, cloud session)
 
-- **What changed:** "Docs as of <date>" over the contents: the date of the commit the Worker was built from (`builtFrom` in
-  `apps/worker/repo-files-plugin.ts`, `asOf` in `GET /free/admin/docs`). An older Worker sends none, and no line shows.
-- **Checked:** `tests/e2e/admin-docs.spec.ts` passes (9 of 9, muted Chromium), with the date shown and with none sent
-  (`/dev/admin?docs=undated`), and it looks right wide and on a phone.
+Branch `claude/practical-goodall-i9aj4b`, docs only, parts none. Not landed.
+
+- [The proposal](docs/proposals/modern-web-2027.md): ten ideas ranked by what a musician would notice, three small ones to
+  try first, browser support, what to skip and why, and what couldn't be confirmed. Nothing is built or decided.
+- **Found on the way, not fixed:** the security policy's reports go nowhere (report-only, with no address); Safari 27.3's
+  automatic dark mode may darken our light theme; Safari's sound timing stamp may leave out the output delay (needs an iPhone).
+
+**Next step:** Bryan picks ideas when one of the three focus slots is free. Landing it is `npm run land -- none`.
 
 **Next step:** Bryan looks at
 [docs-date](docs/test-later.md#docs-date).
