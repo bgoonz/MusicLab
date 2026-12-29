@@ -246,6 +246,28 @@ test("tools deleted 30 days ago are purged when the library loads", async ({
   await page.goto("/");
   await expect(page.getByTestId("daily-five")).toBeVisible();
   await page.goto("/tools");
+  // The section is hidden until it has loaded too, so wait for the tool itself to go before leaving the page.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          new Promise((resolve, reject) => {
+            const open = indexedDB.open("practice-lab");
+            open.onerror = () => reject(open.error);
+            open.onsuccess = () => {
+              const all = open.result
+                .transaction("tools")
+                .objectStore("tools")
+                .getAllKeys();
+              all.onsuccess = () => {
+                open.result.close();
+                resolve(all.result.includes("old-gone-abc123"));
+              };
+            };
+          }),
+      ),
+    )
+    .toBe(false);
   await expect(page.getByTestId("recently-deleted")).toHaveCount(0);
   await page.goto("/t/old-gone-abc123");
   await expect(page.getByRole("heading", { name: "Not found" })).toBeVisible();

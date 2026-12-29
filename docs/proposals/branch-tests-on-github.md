@@ -1,11 +1,25 @@
 # A branch's own browser tests on GitHub
 
 Asked for on 29 December 2026: chats queue for one Mac before they can land. This is the step after
-the trial on `claude/release-tests-on-github-e588e2` (its plan is `docs/proposals/release-tests-on-github.md` there). **Status: a design, nothing built.** The full suite before a release stays on the Mac.
+[the trial](release-tests-on-github.md#the-trial). **Status: built 29 December, not yet run on GitHub.** The full suite before a
+release stays on the Mac.
 
-**Short answer.** Every push of a `claude/...` branch runs `e2e:changed` on up to six of GitHub's free machines, and the Mac
-runs only what they can't. Cloud chats already push their own branch, so it works for them without a new rule. A Mac branch still
-needs Bryan's push, or the Mac. Separately, a safe fix to how `e2e:changed` picks its specs stops 5 of the 25 branches that ran everything from doing so.
+## How a chat uses it
+
+A `claude/...` branch that has the workflow gets the browser specs its changes reach run on each push. Wait for the answer in the
+background, on the Mac or in the cloud:
+
+```bash
+node scripts/github-browser.mjs answer
+```
+
+It reads the answer for the commit you're on: exit 0 passed, 1 failed or not tested, 2 no answer. `gh run view <run id>` shows the same
+text under Annotations. Expect about 4 minutes for a small change and about 10 for everything.
+
+- **It names what it didn't run:** WebKit specs, and the few tests GitHub's machines can't judge, each with why
+  (`scripts/github-browser-limits.json`). A test goes on that list only when it fails there twice and passes on the Mac, for a reason in
+  the machine and not in the app.
+- **It decides nothing about a release.** The release checks on the Mac still decide what goes live.
 
 ## What the Mac spends on it (measured)
 
@@ -20,20 +34,18 @@ From `heavy.jsonl`: finished browser runs that went through `heavy.sh`, releases
 
 The queue itself is short. The larger cost is suites running side by side: each gets fewer browsers and slows the others.
 
-## What a push would do
+## What a push does
 
-One workflow, `branch-browser.yml`, on a push to `claude/**`:
+`.github/workflows/branch-browser.yml`, on a push to `claude/**`, with `scripts/github-browser.mjs`:
 
-1. **Plan** (one machine, no browser): `e2e:changed` against `origin/main` picks the specs. WebKit specs and any spec the trial didn't
-   clear go on a "for the Mac" list. The rest are dealt out by length, about 5 minutes of test time to a machine, six machines at most.
-2. **Run**: each machine runs its share with `scripts/github-browser.mjs`, which already reruns failures alone and fails a share that
-   ran fewer tests than it was dealt.
-3. **Result**: one line on the run's page: passed or failed for this commit, and the list left for the Mac.
+1. **Plan** (one machine, no browser): `e2e:changed`'s map against `origin/main` picks the specs. WebKit specs and the listed tests
+   are left for the Mac. The rest are dealt out by how long they take on GitHub, about 10 minutes of test time to a machine
+   that runs two at once, nine machines at most.
+2. **Run:** each machine runs its share, reruns failures alone, and fails if it ran fewer tests than it was dealt.
+3. **Result:** one answer for the commit, with the failures, what passed only when rerun, and what was left for the Mac.
 
-On the Mac, `npm run e2e:changed` would look for a finished result for the exact commit, with a clean worktree, and run only the
-"for the Mac" list. No result, a failed one, or no network: it runs everything, as now. `land` never reads it.
-
-- **Limits.** A Free account runs 20 machines at once, so three branches fit. A newer push to a branch stops its older run.
+- **Limits.** A Free account runs 20 machines at once, so two branches that run everything fit, or many small ones. More wait their
+  turn. A newer push to a branch stops its older run.
 - **Cost.** None: standard machines on a public repository. The workflow names no larger machine, uploads nothing and keeps no cache.
 - **Safety.** It runs on a push only, never on a pull request from someone else's copy. It can only read the code, and has no secrets.
 - **What it can't tell us.** GitHub tests the branch as pushed. The release checks still test the merged result on the Mac.
@@ -77,9 +89,8 @@ days), with today's map and spec list. Test time is from the release of 29 Decem
 
 A and B change only `e2e:changed`. The release's own map (`release-select.mjs`) already skips unit tests, and keeps `package.json` as a reason for a full run.
 
-## Order
+## Next
 
-1. A and B, with unit tests, on their own branch.
-2. The trial's three runs, which say which specs GitHub can be trusted with.
-3. This workflow, for the trusted specs only. For its first ten branches the Mac still runs everything, and the two are compared.
-4. Then the Mac runs only its own list.
+1. The first run on GitHub, from a push of the branch that built this.
+2. A and B above, with unit tests, once agreed.
+3. Letting a release use GitHub's result for its Chromium tests: Bryan's decision, with the trial's three runs.

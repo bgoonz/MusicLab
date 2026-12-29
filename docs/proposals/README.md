@@ -34,8 +34,8 @@ files is taken as written, except those below.
   recording waits for Allow; OP3, the golden path before release; LI1, vibrato; TR3, AI-built tools in the
   musician's language. Everything else waits for a focus slot.
 
-**A design, nothing built:** [a branch's own browser tests on GitHub](branch-tests-on-github.md) (29 December), so chats stop
-sharing one Mac before they land.
+**Built 29 December:** [a branch's own browser tests on GitHub](branch-tests-on-github.md), so chats stop sharing one Mac before they
+land. It grew out of [the trial of the release's tests there](release-tests-on-github.md); a release still tests on the Mac.
 
 | Proposal | Recommendation | Decisions |
 |---|---|---|

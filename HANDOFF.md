@@ -106,6 +106,21 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 29 December 2026 — A pushed branch gets its browser tests on GitHub (Claude Opus, side session)
+
+Branch `claude/branch-tests-on-github`, part none. Built, not landed, and the workflow has not run on GitHub yet.
+
+- **What:** a push of a `claude/...` branch runs the browser specs its changes reach on GitHub's free machines, nine at most
+  (`.github/workflows/branch-browser.yml`, `scripts/github-browser.mjs`). `node scripts/github-browser.mjs answer` waits for the one
+  answer. WebKit specs and four tests GitHub's machines can't judge are named in it as left for the Mac. `land` never reads
+  it ([how it works](docs/proposals/branch-tests-on-github.md)).
+- **Also here:** the race in `delete-restore.spec.ts:225` fixed, `layout-shift.spec.ts` says what moved, the four unit tests that fail
+  on GitHub's Checks (also on `claude/checks-green-on-linux`), and three test titles without a `›`. The two spec changes haven't been run.
+- **Left:** `docs/rules.md` and `docs/cloud-sessions.md` don't mention it yet; that edit was refused here and waits for Bryan's yes.
+
+**Next step:** Bryan pushes the branch once for its first real run; read the answer, then land with
+`npm run land -- none "A pushed branch gets its browser tests on GitHub"`.
+
 ### 29 December 2026 — Docs-only branches land beside a running release (Claude Opus, side session)
 
 Bryan asked whether docs changes could skip the line: a docs branch waited 30 to 45 minutes behind a code release, or
