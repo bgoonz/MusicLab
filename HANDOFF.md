@@ -106,7 +106,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ### 29 December 2026 — A release waits for room for its browsers (Claude Opus, side session)
 
-Branch `claude/release-browser-count`, part none. Not landed: it lands by itself, after a measured run in a quiet window.
+Branch `claude/release-browser-count`, part none. Measured, ready to land; not landed.
 
 - **Why:** a browser suite keeps the count it starts with. Eight releases since 21 December began beside another heavy run,
   kept 2 browsers and took 33 to 40 minutes instead of 17 to 23. In five of them the neighbours were gone within 6 minutes.
@@ -116,8 +116,15 @@ Branch `claude/release-browser-count`, part none. Not landed: it lands by itself
 - **Left out:** running WebKit first. It would save about 2 minutes, but put WebKit beside 3 more browsers than now.
 - **Worktrees from before this change** don't hold their suites back until they merge `main`.
 
-**Next step:** the measured run, then `npm run land -- none "A release waits for room for its browsers"`. After it, look for
-`checks: waited` and `Browser workers: 5` in the landing's output.
+- **Measured** (`852837e5`, 29 December 15:24, started beside another browser run): room for 2 browsers at first, 5 after 190 s.
+  26.1 minutes in all: the wait, 22.8 minutes of tests and 9 s of reruns, against 36 to 41 at 2 browsers. 3 flaky tests, all while
+  a transcription bench and other checks had the load at 30 to 38, so a quiet run is not measured.
+- **Where it doesn't help:** a release that would get 3 browsers takes about 25 minutes either way. One whose neighbours outlast
+  the 8 minutes loses them: 3 of the 8 slow starts, and the Safari release of 29 December (neighbours for 9 and 12 minutes).
+  Benches and other work that isn't a browser suite are not held back.
+
+**Next step:** `npm run land -- none "A release waits for room for its browsers"`. After it, look for `checks: waited` and
+`Browser workers: 5` in the output of the next release that starts beside other work.
 
 ### 29 December 2026 — Admin › Docs says how old its docs are (Claude Opus, side session)
 
