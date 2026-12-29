@@ -114,8 +114,8 @@ Bryan runs two Claude accounts here, the desktop app and T3, whose chats can't s
 
 ### 28 December 2026 — Looper: AirPods microphone and count-in; the loop out of overdubs on the speaker (Claude Opus, side session)
 
-Branch `claude/looper-airpods-mic-countin-10cf04`. Parts app, sandbox and worker (the SDK's name list). Not
-live, and **not confirmed on a phone**: the speaker numbers are from simulated phones.
+**Live 29 December** (`7d7f8941`: app, sandbox and worker), **not confirmed on a phone**: the speaker numbers are from
+simulated phones. The iPhone app gets all of it only with the TestFlight build after 43.
 
 - **AirPods** ([log](docs/log/2026-12-28-looper-airpods.md)): the overdub opened "the default" microphone,
   which lets iOS pick the AirPods; the count-in trusted a delay from WebKit that can be old or tiny. Now the
@@ -142,7 +142,7 @@ live, and **not confirmed on a phone**: the speaker numbers are from simulated p
   `startClock` gave it (`play()` and the `lab.clock.onBeat` callback in `templates/looper.html`), while the app places
   the loop from a wall time worked out before the pause (`play` in `apps/web/src/sandbox/looper.ts`). Not seen on a phone.
 - **WebKit tests are muted** from the Playwright configs (`tests/mute-webkit.ts`), so a new spec needs nothing.
-- **Next:** land, then a TestFlight build with Bryan's OK, then [C30](docs/test-later.md#c30) with its report
+- **Next:** upload iPhone build 44 (`claude/ios-build-44`; needs Bryan's OK), then [C30](docs/test-later.md#c30) with its report
   and, if the old loop is still heard, its "overdub for checking" file.
 
 ### 29 December 2026 — Test later: one list of what a person should try (Claude Opus, side session)

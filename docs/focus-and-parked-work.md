@@ -28,8 +28,7 @@ the branch's own `HANDOFF.md`. Start with `git log --oneline main..<branch>`.
 
 | Work                                    | Branch                                  | State on 28 December                          | Next step                                                              | Focus             |
 | --------------------------------------- | --------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------- | ----------------- |
-| Bug hunt, about 65 fixes                | `claude/bug-hunt-mac-176a78`            | Built, main merged in, browser tests running  | Land                                                                   | 1                 |
-| Looper: AirPods microphone and count-in | `claude/looper-airpods-mic-countin*`    | Built and tested here, not on a phone         | Land, iPhone build 44 (Bryan's OK), then his AirPods test, C30         | 1                 |
+| Looper: AirPods microphone and count-in | `claude/looper-airpods-mic-countin*`    | Live 29 December, not confirmed on a phone    | iPhone build 44 (`claude/ios-build-44`, Bryan's OK), then his C30      | 1                 |
 | Phone interface, nine items             | `claude/phone-interface-nine-items-bf4833` | Built, tests cleared, not live               | Bryan's yes to it going live, then land; then his C32                  | 1, 3              |
 | Cheaper AI builds                       | `claude/ai-call-savings-326e94`         | Report and benchmark written                  | Free trial, then Bryan's yes to the paid test (about $26, $32 at most) | 2                 |
 | Drawn tool pictures                     | `claude/image-style-test-d3ccf4`        | All 26 drawn, with a review page              | Bryan looks at the review page                                         | 3                 |
@@ -39,8 +38,7 @@ the branch's own `HANDOFF.md`. Start with `git log --oneline main..<branch>`.
 | Enforced content policy                 | `claude/csp-enforce-419cf4`             | On hold                                       | Bryan's own yes                                                        | –                 |
 | Owner email out of the code             | `claude/owner-email-419cf4`             | On hold                                       | Only after Bryan is in `admin/config.adminEmails`, and a yes           | –                 |
 | My files sync (Drive, Dropbox)          | `claude/my-files-sync*`                 | Improving the plan, then step 1, switched off | Finish step 1, then park                                               | Parked after that |
-| List of things to test later            | `claude/test-later-list*`               | Ready, landing with the Looper                | Land                                                                   | –                 |
-| Naming rule for worktrees               | `claude/worktree-naming-rule`           | Written                                       | Bryan confirms the AGENTS.md line                                      | –                 |
+| List of things to test later            | `claude/test-later-list*`               | Live 29 December, with the Looper             | None                                                                   | –                 |
 | Faster practice startup                 | `claude/performance-startup-cc93f8`     | Interrupted experiment, not measured          | Measure on a quiet Mac                                                 | Parked            |
 | Song Studio beat and guitar experiments | `claude/song-studio-experiments-2aaa42` | Test harness done, no results                 | Run it on a quiet Mac                                                  | Parked            |
 | Chord Play-Along chart, an earlier fix  | `claude/chord-chart-overflow`           | Uncommitted; another fix went live instead    | Bryan's OK to delete it and worktree `agent-a42b47b5449dbe75d`         | –                 |
@@ -49,8 +47,8 @@ the branch's own `HANDOFF.md`. Start with `git log --oneline main..<branch>`.
 **Next to land,** through the "Musiclab handoff resume" chat: security and accounts, alone; then `claude/community-engravings`
 and `claude/admin-docs-date` (Admin › Docs says how old its docs are).
 
-**Live, rows still to remove** (29 December): the bug hunt, sheet music's first wave, Your audio retired, the worktree naming
-rule. Their neighbours' rows are being changed on branches about to land.
+**Live, rows still to remove** (29 December): sheet music's first wave and Your audio retired. The rows beside them are being
+changed on branches about to land.
 
 `*` the app adds a suffix to the name; `git branch --list '<name>*'` finds it.
 
