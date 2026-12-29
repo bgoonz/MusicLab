@@ -137,7 +137,7 @@ Page help is `help/`, loaded on first open, behind the `help` flag ([flow 9](03-
 | App → website | A one-time code, redeemed by the Worker | `services/sign-in-handoff.ts` |
 | No Firebase config | A local guest, everything on device | `services/auth.ts` |
 
-Android does not have the native sign-in plugin yet. Guests are a `guest-…` id in localStorage. The move into an account is [flow 8](03-runtime-architecture.md#flow-8-guest-account).
+Android does not have the native sign-in plugin yet. Guests are a `guest-…` id in localStorage. The move into an account is [flow 8](03-runtime-architecture.md#flow-8-guest--account).
 
 ## Conventions in this app
 
