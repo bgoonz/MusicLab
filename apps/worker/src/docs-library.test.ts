@@ -38,6 +38,10 @@ describe("the docs library's repository files", () => {
   });
 });
 
+it("knows the date of the commit the docs were bundled from", () => {
+  expect(docsLibrary.asOf).toMatch(/^\d{4}-\d\d-\d\dT/);
+});
+
 describe("the pictures and PDFs bundled into the Worker", () => {
   const pictures = () =>
     docsLibrary.list().filter((doc) => doc.kind !== "markdown");

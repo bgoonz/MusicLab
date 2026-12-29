@@ -10,11 +10,20 @@ and in [docs/archive](archive/README.md).
 
 ## Starting and finishing
 
-- **HANDOFF.md is the only shared note.** **Now** is the current picture: what's live, who is on what, parked
+- **HANDOFF.md is the only shared note.** **Now** is the current picture: what's live, parked
   branches, what waits on Bryan. **Recent** is one or two lines a stretch of work. **Latest** is the last
   stretch in full: what changed and why, what's live, what's left, the exact next step.
-- **Before you start,** add your line under **Who is on what**. Two agents on the same files is the one thing
-  to avoid; when you need a file another agent's line covers, ask them or Bryan.
+- **Before you start,** run `npm run who` (`scripts/who.mjs`, read only). It works out the unfinished branches and
+  worktrees on this Mac each time: the account on each (`app`, `T3`, or `unknown` when nothing shows it), when it was
+  last touched, commits ahead, uncommitted changes, what it is about, and whether it is signed up to land. Two agents
+  on the same files is the one thing to avoid; `git diff --stat main...<branch>` shows a branch's files. When you need
+  one of them, ask that agent or Bryan.
+- **Commit as you go, with a subject that says what the work is,** and keep the next step current in your branch's
+  **Latest**, with Bryan's yes to it going live, or that it still needs one. That is how the others see it, and an
+  account can run out without warning: [the next chat](agent-handoff.md) has only what is on the branch.
+- **The hand-written Who is on what line is no longer asked for** (29 December): it sat on each chat's own branch, unseen
+  until that landed, and none of the 23 unfinished branches had one. Add one only for work `npm run who` can't see, such
+  as on another computer.
 - **When you stop,** squeeze the old **Latest** into **Recent** and write yours, in your last commit, on your
   branch. Unfinished work is fine: say so in **Latest** and list the branch under **Parked branches**.
 - **Things only Bryan can do** go in [human-tasks.md](human-tasks.md), in its existing shape (an id, a

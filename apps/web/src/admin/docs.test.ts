@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  asOfLabel,
   contentsTree,
   filterDocs,
   findMentions,
@@ -21,6 +22,16 @@ import {
   slug,
   type DocEntry,
 } from "./docs";
+
+describe("how old the docs are", () => {
+  it("says the date they come from, and nothing without one", () => {
+    expect(asOfLabel("2026-12-21T12:00:00+00:00")).toMatch(
+      /^Docs as of .*2026/,
+    );
+    expect(asOfLabel("")).toBeNull();
+    expect(asOfLabel("not a date")).toBeNull();
+  });
+});
 
 const doc = (path: string, title = path): DocEntry => ({
   path,

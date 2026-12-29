@@ -19,6 +19,7 @@ import {
   type NotesWho,
 } from "./notes";
 import {
+  makePicture,
   PICTURE_HOLD_PREFIX,
   pictureRequest,
   type DrawOutcome,
@@ -184,7 +185,7 @@ export interface FreeAppDeps {
   /** Drawn pictures of the tools people build (picture.ts); absent, or a monthly cap of 0, turns them off. */
   pictures?: {
     uses: PictureUses;
-    draw(request: PictureRequest, paid: boolean): Promise<DrawOutcome>;
+    draw(prompt: string, paid: boolean): Promise<DrawOutcome>;
   };
   /** Counts each account's publish-time checks (moderation-uses.ts); without it none is made. */
   moderationUses?: ModerationUses;
@@ -2627,7 +2628,12 @@ export function createFreeApp(deps: FreeAppDeps) {
     if (!deps.docs)
       return c.json({ error: "Docs aren't bundled in this Worker." }, 503);
     // `repo`: the names of the files git tracks, so a doc's mention of a code file can link to it.
-    return c.json({ docs: deps.docs.list(), repo: deps.docs.repoFiles() });
+    // `asOf`: the date of the commit they were bundled from, since docs land without a Worker deploy.
+    return c.json({
+      docs: deps.docs.list(),
+      repo: deps.docs.repoFiles(),
+      asOf: deps.docs.asOf,
+    });
   });
 
   app.get("/free/admin/docs/file", (c) => {
@@ -3065,8 +3071,7 @@ export function createFreeApp(deps: FreeAppDeps) {
     if (!(await appChecked(c)))
       return c.json({ status: "none", reason: "app_check" }, 403);
     const request = pictureRequest(await c.req.json().catch(() => null));
-    if (!request)
-      return c.json({ error: "Send the tool's title and screenshot." }, 400);
+    if (!request) return c.json({ error: "Send the tool's title." }, 400);
     // Kept going if the app leaves, so the drawing is always settled (never a hold left open).
     return keepAlive(drawPicture(c, deps.pictures, request));
   });
@@ -3077,6 +3082,15 @@ export function createFreeApp(deps: FreeAppDeps) {
     request: PictureRequest,
   ): Promise<Response> {
     const limits = config.pictures;
+    /** Whoever pays for the drawing pays for the check and the choice before it. */
+    const make = (paid: boolean) =>
+      makePicture(request, {
+        chat: (paid && deps.paidChat) || deps.chat,
+        text: config.moderation,
+        draw: (prompt) => pictures.draw(prompt, paid),
+      });
+    const none = (drawn: { blocked?: boolean }) =>
+      c.json({ status: "none", reason: drawn.blocked ? "blocked" : "failed" });
     const uid = c.get("uid");
     const id = crypto.randomUUID();
     // Who paid for the build is read from its own record, never taken from the app.
@@ -3110,7 +3124,7 @@ export function createFreeApp(deps: FreeAppDeps) {
         // Asked twice at once: the other one has it.
         .catch(() => ({ ok: false }));
       if (!paid.ok) return c.json({ status: "none", reason: "credits" });
-      const drawn = await pictures.draw(request, true);
+      const drawn = await make(true);
       // Charged only for a picture they get, and only what OpenRouter says it cost.
       const settled = await deps.ledger.settle({
         id: holdId,
@@ -3119,7 +3133,7 @@ export function createFreeApp(deps: FreeAppDeps) {
         now: now().getTime(),
         late: true,
       });
-      if (!drawn.ok) return c.json({ status: "none", reason: "failed" });
+      if (!drawn.ok) return none(drawn);
       // What the build cost in all, for the app's one cost line.
       const chargedMicro = build.chargedMicro + (settled?.chargedMicro ?? 0);
       const balance = await deps.ledger.balance(uid).catch(() => null);
@@ -3148,13 +3162,10 @@ export function createFreeApp(deps: FreeAppDeps) {
       perDay: deps.staff?.includes(uid) ? limits.staffPerDay : limits.perDay,
     });
     if (!held) return c.json({ status: "none", reason: "limit" });
-    const drawn = await pictures.draw(request, false);
-    if (!drawn.ok) {
-      if (drawn.free) await pictures.uses.settle(id, 0);
-      return c.json({ status: "none", reason: "failed" });
-    }
+    const drawn = await make(false);
     if (drawn.costUsd !== undefined)
       await pictures.uses.settle(id, toMicro(drawn.costUsd));
+    if (!drawn.ok) return none(drawn);
     return c.json({ status: "drawn", image: drawn.image });
   }
 

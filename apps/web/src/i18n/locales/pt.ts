@@ -2146,6 +2146,15 @@ const catalog: Catalog = {
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "Para cantores: sirenes, escalas de cinco notas e vibração de lábios na sua própria extensão confortável, subindo meio tom de cada vez até o topo e descendo de volta.",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "Escolha sua voz, ou toque em “Find my range” e cante uma nota grave confortável, depois uma aguda confortável. Escolha um exercício e toque em “Start”: você ouve o tom e o padrão e canta em seguida, ou canta junto com o piano. O tom sobe meio tom a cada vez até o topo da sua extensão e depois desce de novo. As setas ao lado do tom levam você mais para baixo ou para cima. Nunca force: se um tom parecer cansativo, desça ou pare.",
+  "Pictures aren't available right now.": "As imagens não estão disponíveis no momento.",
+  "No more pictures for now. Try again later.": "Não há mais imagens por enquanto. Tente de novo mais tarde.",
+  "Can't draw a picture for this tool.": "Não é possível desenhar uma imagem para esta ferramenta.",
+  "Couldn't draw a picture. Try again.": "Não foi possível desenhar a imagem. Tente de novo.",
+  "Drawing a picture…": "Desenhando uma imagem…",
+  "Couldn't remove the picture. Try again.": "Não foi possível remover a imagem. Tente de novo.",
+  "Draw a different picture": "Desenhar outra imagem",
+  "Draw a picture": "Desenhar uma imagem",
+  "Remove the picture": "Remover a imagem",
 };
 
 export default catalog;

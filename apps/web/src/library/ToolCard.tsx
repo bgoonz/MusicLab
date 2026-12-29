@@ -4,6 +4,7 @@ import { useEffect, useState, type HTMLAttributes } from "react";
 import { IS_NATIVE } from "../platform";
 import { Link, useNavigate } from "react-router";
 import { useServices } from "../app/services";
+import { useAiOff } from "../app/settings";
 import { Menu, MenuItem } from "../calendar/Menu";
 import { RatingBadge } from "../community/RatingBadge";
 import {
@@ -11,13 +12,11 @@ import {
   publishedId,
   type RatingSummary,
 } from "../services/community";
-import {
-  DRAWING_HEIGHT,
-  DRAWING_WIDTH,
-  showableImage,
-  type ToolRecord,
-} from "../services/tools";
-import { Art } from "../art/Art";
+import { redrawTool, replaceDrawing } from "../services/drawings";
+import { FREE_API } from "../services/generation";
+import { showableDrawing, type ToolRecord } from "../services/tools";
+import { useNoDrawings } from "../art/Art";
+import { ToolPicture } from "../art/ToolPicture";
 import { categoryArt } from "../art/categories";
 import { TEMPLATE_ART } from "../art/templates";
 import { publishedIds } from "./published-ids";
@@ -57,6 +56,14 @@ export const tagFor = (category: string | undefined) => {
     .toUpperCase();
 };
 
+/** Why a new picture didn't come. The card keeps what it had. */
+const NO_PICTURE = {
+  off: msg("Pictures aren't available right now."),
+  limit: msg("No more pictures for now. Try again later."),
+  blocked: msg("Can't draw a picture for this tool."),
+  failed: msg("Couldn't draw a picture. Try again."),
+};
+
 /** "Dec 2" this year, "Dec 2, 2025" before it. */
 const day = (timestamp: number) => {
   const date = new Date(timestamp);
@@ -92,12 +99,53 @@ export function ToolCard({
   variant?: "row" | "card";
 }) {
   const { deleteTool, dialog: deleteDialog } = useDeleteTool();
-  const { community, user, tools } = useServices();
+  const { community, user, tools, auth } = useServices();
   const navigate = useNavigate();
   const id = publishedId(user.id, tool.id);
   const [published, setPublished] = useState<boolean | null>(null);
   const [rating, setRating] = useState<RatingSummary | null>(null);
   const { signIn, error: signInError } = useSignIn();
+
+  const aiOff = useAiOff();
+  const noPictures = useNoDrawings();
+  /** Its picture since this card was drawn, once it was changed here. */
+  const [changed, setChanged] = useState<string | undefined>(undefined);
+  const drawing = changed ?? tool.drawing;
+  const hasPicture = showableDrawing(drawing);
+  const [drawingNow, setDrawingNow] = useState(false);
+  const [pictureNote, setPictureNote] = useState("");
+  const pictureDeps = {
+    api: FREE_API,
+    idToken: () => auth.idToken(),
+    tools,
+    community,
+    user,
+  };
+
+  /** The picture is wrong, or missing: one press draws another. The old one stays until it arrives. */
+  async function redraw() {
+    setDrawingNow(true);
+    setPictureNote(t("Drawing a picture…"));
+    try {
+      const answer = await redrawTool(pictureDeps, { ...tool, drawing });
+      if ("image" in answer) setChanged(answer.image);
+      setPictureNote("image" in answer ? "" : t(NO_PICTURE[answer.none]));
+    } catch {
+      setPictureNote(t(NO_PICTURE.failed));
+    } finally {
+      setDrawingNow(false);
+    }
+  }
+
+  async function removePicture() {
+    try {
+      await replaceDrawing(pictureDeps, tool.id, "");
+      setChanged("");
+      setPictureNote("");
+    } catch {
+      setPictureNote(t("Couldn't remove the picture. Try again."));
+    }
+  }
 
   useEffect(() => {
     let live = true;
@@ -160,10 +208,6 @@ export function ToolCard({
       ? t("Practiced {when}", { when: timeAgo(use.at) })
       : t("Opened {when}", { when: timeAgo(use.at) });
 
-  // One style on every card (Bryan, 19 December): the tool's own drawing, else its template's, else its
-  // category's. The screenshot is only what the drawing is made from.
-  const picture = showableImage(tool.drawing) ? tool.drawing : null;
-
   const menu = (
     <Menu
       label="⋯"
@@ -187,6 +231,30 @@ export function ToolCard({
           {t("Open in the community")}
         </MenuItem>
       )}
+      {/* Only where the card shows its picture, on a tool you made: a template's copy has the template's. */}
+      {variant === "card" &&
+        source === "yours" &&
+        !IS_NATIVE &&
+        !noPictures &&
+        !user.isGuest &&
+        !aiOff &&
+        !drawingNow && (
+          <MenuItem testId="card-redraw" onSelect={() => void redraw()}>
+            {hasPicture ? t("Draw a different picture") : t("Draw a picture")}
+          </MenuItem>
+        )}
+      {variant === "card" &&
+        !IS_NATIVE &&
+        !noPictures &&
+        hasPicture &&
+        !drawingNow && (
+          <MenuItem
+            testId="card-remove-picture"
+            onSelect={() => void removePicture()}
+          >
+            {t("Remove the picture")}
+          </MenuItem>
+        )}
       <MenuItem onSelect={() => void exportFile()}>
         {t("Export tool file")}
       </MenuItem>
@@ -212,23 +280,13 @@ export function ToolCard({
           title={tool.title}
         >
           <span className={c("tile-art", "art-box")} aria-hidden="true">
-            {picture ? (
-              <img
-                src={picture}
-                alt=""
-                width={DRAWING_WIDTH}
-                height={DRAWING_HEIGHT}
-                decoding="async"
-                loading="lazy"
-                data-testid="card-picture"
-              />
-            ) : (
-              <Art
-                drawing={
-                  TEMPLATE_ART[tool.basedOn ?? ""] ?? categoryArt(tool.category)
-                }
-              />
-            )}
+            <ToolPicture
+              drawing={drawing}
+              fallback={
+                TEMPLATE_ART[tool.basedOn ?? ""] ?? categoryArt(tool.category)
+              }
+              testId="card-picture"
+            />
           </span>
           <strong className={c("tile-title")}>{tool.title}</strong>
         </Link>
@@ -265,6 +323,11 @@ export function ToolCard({
             </Badge>
           ) : null}
         </div>
+        {pictureNote && (
+          <p className={c("tile-note")} role="status">
+            {pictureNote}
+          </p>
+        )}
         <div className={c("tile-foot")}>
           <span className={c("tile-meta")}>
             <span data-testid="card-practiced">{practiced}</span>

@@ -1,7 +1,7 @@
 # Handoff
 
 The one running note for whoever works on Practice Lab next (1 to 3 agents at a time). Read it top to bottom
-before you start. Switching accounts or agent providers? The snapshot of work in flight is
+before you start. Asked to "pick up where we left off", or taking over from another account or agent? Follow
 [docs/agent-handoff.md](docs/agent-handoff.md).
 
 **How to update it** when you finish a stretch of work, in the same commit as the work:
@@ -21,8 +21,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **The batch being landed: [the pickup note](docs/plans/pickup-2026-12-28.md).** Ten tasks and their branches; what is left
   of them is in the focus list above.
 - **Live:** the top rows of [rollback](docs/rollback.md); `land` writes one for each deploy.
-- **Who is on what** (one line each; add yours before you start, remove it when you stop). Every unfinished branch is
-  in [focus and parked work](docs/focus-and-parked-work.md).
+- **Who is on what**: run `npm run who`. A line here is only for work it can't see, such as on another computer. What
+  each unfinished branch waits on is in [focus and parked work](docs/focus-and-parked-work.md).
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `claude/owner-email-419cf4` (one commit, after the security work of 29 December): **must not land before Bryan's address is in the live
     `admin/config.adminEmails`** (E18 in [human-tasks](docs/human-tasks.md)).
@@ -50,7 +50,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - 29 Dec — Sheet music, first wave of the Aria plan, landed (`9f2e33c0`): Score Player v12, Song Studio v6 ([what was built](docs/plans/aria-sheet-music.md#built-first-wave)). Nobody has listened. Next: Bryan's [C29](docs/human-tasks.md#c29), then A17 by itself. A count-in before a pickup still counts whole bars, then the pickup.
 - 29 Dec — Eleven open topics researched, and the common-sense decisions made ([list](docs/proposals/README.md#researched-and-decided-29-december-2026)); packs sold in the US only (`SELL_COUNTRIES`), honest pack estimates, inquiry credit fix (`d11c5bc5`). Known, not fixed: an inquiry holds the credit until it closes (needs `charge.dispute.funds_withdrawn` on the live webhook first); refunds of payments the app didn't start get a 503, fix before the teacher pilot. Next: the rest of TE1 once the security branch lands. Bryan: [E35](docs/human-tasks.md#e35), one date, 12 January.
 - 28 Dec — Release scripts work on Windows, and an interrupted landing is finished by the next one (`land-pending.json`), landed 29 Dec (`02684f38`). Next: the PC's own steps ([setup](docs/setup.md#releasing-from-windows), [D13](docs/human-tasks.md)); the first real deploy with these scripts.
-- 28 Dec — Image style: Bryan picked B, the method-book engraving, and all 26 template cards are drawn ([plan](docs/plans/image-style-test.md#the-full-template-set-in-style-b)), 416 of 1,030 Recraft credits. Live since 29 Dec 00:50 UTC: on the Templates page, home cards and practice pages (`art/engraved.ts`). Next: Community tool pictures, with his OK.
+- 28 Dec — Image style: Bryan picked B, the method-book engraving, and all 26 template cards are drawn ([plan](docs/plans/image-style-test.md#the-full-template-set-in-style-b)), 416 of 1,030 Recraft credits. Live since 29 Dec 00:50 UTC: on the Templates page, home cards and practice pages (`art/engraved.ts`). New tools' pictures: see Latest.
 - 21 Dec — Full entries for 20 and 21 December are in the [archive](docs/archive/records/handoff-entries-2026-12-21.md).
 - 21 Dec — Sixteen new free sounds under Settings › Instrument sounds, and ten orchestral instruments from VSCO 2 CE with soft and loud layers. Next: Bryan listens to them.
 - 21 Dec — Song Studio: separating is free with daily limits, no credits; Solo adds up across stems. Next: Bryan tries drums and bass together.
@@ -115,6 +115,35 @@ Asked "Do you want the phone interface changes to go live on the website in an u
 **Next step:** the "Musiclab handoff resume" chat signs up the landing, parts app, sandbox, worker. Then
 Bryan tries [C32](docs/test-later.md#c32), about 8 minutes on his iPhone.
 
+### 29 December 2026 — Admin › Docs says how old its docs are (Claude Opus, side session)
+
+Docs land without a deploy, so Admin › Docs can lag `main` until the next release that ships the Worker. Bryan asked for the
+date. Branch `claude/admin-docs-date`, parts worker and app. Not landed.
+
+- **What changed:** "Docs as of <date>" over the contents: the date of the commit the Worker was built from (`builtFrom` in
+  `apps/worker/repo-files-plugin.ts`, `asOf` in `GET /free/admin/docs`). An older Worker sends none, and no line shows.
+- **Checked:** `tests/e2e/admin-docs.spec.ts` passes (9 of 9, muted Chromium), with the date shown and with none sent
+  (`/dev/admin?docs=undated`), and it looks right wide and on a phone.
+
+**Next step:** it goes live together with the Community pictures (parts worker and app). Then Bryan looks at
+[docs-date](docs/test-later.md#docs-date).
+### 29 December 2026 — `npm run who`: each Claude account sees the other's work (Claude Opus, side session)
+
+Bryan runs two Claude accounts here, the desktop app and T3, whose chats can't see each other. Branch
+`claude/who-is-on-what-29c3bb`, part none. Not landed.
+
+- **The command** (`scripts/who.mjs`, read only, about 2 s): every unfinished branch and worktree on this Mac, newest
+  first, with the account on it, when it was touched, commits ahead, uncommitted changes, what it is about, and its place in
+  the land line. It keeps no list, and looks only at names and times in the accounts' folders.
+- **The Who is on what line is retired** ([why](docs/rules.md#starting-and-finishing)); the script still shows one if a
+  branch adds it.
+- **Picking up:** Bryan says "pick up where we left off" in a new chat on either account, and it follows
+  [docs/agent-handoff.md](docs/agent-handoff.md): steps now, not a snapshot someone has to write first.
+- **It can't tell** which worktree a chat that runs in the main checkout is using, which is how every T3 chat works today.
+  Those worktrees say `unknown`, and the last lines count such chats for each account.
+
+**Next step:** land it. For T3's work to show as T3's, its chats would have to start in their worktree.
+
 ### 29 December 2026 — Looper speaker bleed: the research and its bench (Claude Opus, side session)
 
 Branch `claude/looper-bleed-research-62fae6`; docs and bench only, parts none.
@@ -158,6 +187,20 @@ replaced before the button is let go. All 25 other tools were run in WebKit, wit
    itself. It would reach every old tool, but it makes up clicks in all of them, so it needs its own testing.
 
 **Next step:** Bryan's held-stop; then whoever has the builder's prompt takes 1 to 3.
+### 29 December 2026 — New tools get an engraving like the template cards (Claude Opus, side session)
+
+Bryan asked for the engraving style on tools people build, kept the limit at $4 a month and said "Yes, put it live". Branch
+`claude/community-engravings`, parts worker and app. [How it works](docs/features/tool-pictures.md).
+
+- **Drawing:** the Worker runs the publish check on the title and description, a text model picks one or two objects from
+  our own list, and Recraft draws them through OpenRouter, about $0.06. Only the shapes are kept, so a picture follows the theme.
+  Nothing waits for it, and without one the card shows its category's drawing.
+- **Wrong picture:** Your tools › ⋯ › Draw a different picture, or Remove the picture. Phones don't fetch pictures they hide.
+- **Unchanged:** tools already published. Redrawing them needs Bryan's OK.
+- **Tried:** nine pictures through OpenRouter ($0.495) and eight on Bryan's Recraft credits (582 left).
+
+**Next step:** build one tool on the live site, signed in, and look at its picture: the whole chain (check, choice, drawing) has only
+run with stand-ins. `PICTURES_MONTHLY_USD = "0"` in `apps/worker/wrangler.toml` turns pictures off.
 
 ### 29 December 2026 — Security and account fixes, task 6 of the pickup note (Claude Opus 5.6, side session)
 
