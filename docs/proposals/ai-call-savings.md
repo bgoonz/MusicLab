@@ -224,17 +224,33 @@ are done (61 tools), plus nine control tools; the third run (16 tools) and the a
 
 - All 61 tools get a result, and all nine controls came out right: the two that play from a browser timer have no planned
   sounds, the one with a planted error shows it, and the good ones, four templates included, are clean.
-- Five of the 61 fail a check: three for errors or not starting that look real, and two because of a warning (below).
+- Five of the 61 failed a check: three for errors or not starting that look real, and two because of a warning (below).
 - **They still catch only one of the three tools Bryan called broken.** Caught: the rudiments tool with a brief, which
   crashes. Missed: the other rudiments tool, and the worksheet from the older prompt, which open and run without an error but
   don't do their job. So a pass means "opens, starts, keeps time", not "a good tool".
 
-**Not settled:** two tools log "The AudioContext is suspended" when Start is pressed. It is a warning from the sound library,
-and those tools had none in December. It may be harmless, a first sound lost, or a change in our own sound code since. It
-needs a look before the paid check, or it could fail good tools.
+**The "AudioContext is suspended" message: settled from the code, and the check now ignores it.** It is a warning, not an
+error. Both tools play a sound straight from the Start press, while the browser is still starting the audio. The audio clock
+stands still until then and the sound is timed on that clock, so it should play a moment later rather than be lost. December
+had no such message because the audio was made when the page loaded; since 16 December (`42321b1c`) it is made at the first press.
 
-**Timing:** the Mac's load was about 20 to 28 during these runs, so rerun anything close. **Left, when told to resume:** the
-warning, the third run, the acceptance fixtures (their shared Start check changed), then the paid check.
+It counted as an error through a mistake in the check, which looked for the word "warn" in the message instead of at its
+level. The check now follows the Workshop's own rule: errors, and anything the sandbox blocked. So that a tool that really
+stays silent can't slip through, it also checks that the audio clock moves after Start (`audio-runs`).
+
+That should leave three of the 61 failing, all looking real. The saved results hold only the first message of each tool, so
+those two need a rerun to confirm it, and the new check hasn't run in a browser yet.
+
+**Could the rest run in a cloud session?** Yes, without the paid key or private data, once Bryan pushes this branch (the
+repository is public):
+
+- The acceptance fixtures need only the branch.
+- The last 16 tools are in a results file that git ignores. It would have to be added to the branch, which publishes it. It
+  holds made-up requests and the tools built from them; a search found no email addresses, keys or user ids.
+- The paid check stays on the Mac, because it needs the key.
+
+**Timing:** the Mac's load was about 20 to 28 during these runs, so rerun anything close. **Left, when told to resume:** those
+two tools again, the third run, the acceptance fixtures (their shared Start and error checks changed), then the paid check.
 
 ### First paid run
 

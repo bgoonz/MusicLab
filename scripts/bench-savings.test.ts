@@ -47,6 +47,7 @@ import {
   gatesFor,
   median,
   scoreRun,
+  errorLines,
   soundsPlanned,
   verdict,
   type SavingsResult,
@@ -248,6 +249,7 @@ describe("the automatic checks", () => {
       started: false,
       errors: 2,
       scheduled: { sounds: 10, ahead: 2 },
+      audioRan: false,
       stopped: true,
       fitsPhone: false,
     };
@@ -258,10 +260,24 @@ describe("the automatic checks", () => {
     expect(fails(["lab.clock"])).toEqual([
       "no-errors",
       "starts",
+      "audio-runs",
       "fits-phone",
       "on-clock",
     ]);
     expect(fails(["lab.save"])).not.toContain("starts");
+  });
+
+  it("count errors and blocked actions, not warnings", () => {
+    const suspended = 'The AudioContext is "suspended". Invoke Tone.start()';
+    const blocked = "Blocked by the sandbox (connect-src): x.";
+    expect(
+      errorLines([
+        { level: "warn", text: suspended },
+        { level: "warn", text: blocked },
+        { level: "error", text: "Error: a warning about x" },
+        { level: "other", text: "note" },
+      ]),
+    ).toEqual([blocked, "Error: a warning about x"]);
   });
 
   it("tell sounds with a planned time from sounds played on the spot", () => {

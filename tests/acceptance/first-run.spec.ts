@@ -17,7 +17,7 @@ import { fitsCheck, LoadError, loadTool, stubMidi } from "./probes";
  *
  * Writes bench/results/first-run/<run>.json (not beside the run: the comparison page reads every file in
  * bench/results/prompt/ as a run): per result, whether it loaded, started (the clock ran or a sound
- * played), how many error lines it logged, how many of its sounds were given a planned time, whether
+ * played), whether the audio clock then moved, how many error lines it logged, how many of its sounds were given a planned time, whether
  * Stop stopped it and whether it fits a phone (`npm run bench -- --suite score` reads them).
  */
 
@@ -53,6 +53,7 @@ for (const result of run?.results.filter((r) => r.tool) ?? []) {
       errors: number;
       firstError?: string;
       scheduled?: { sounds: number; ahead: number } | null;
+      audioRan?: boolean | null;
       stopped?: boolean | null;
       fitsPhone?: boolean | null;
     };
@@ -68,6 +69,7 @@ for (const result of run?.results.filter((r) => r.tool) ?? []) {
       const scheduled = sounded
         ? soundsPlanned((await probe.recorded()).sounds)
         : null;
+      const audioRan = sounded ? await probe.audioRuns() : null;
       const passOf = (id: string) =>
         probe.checks.find((c) => c.id === id)?.pass ?? null;
       if (sounded) await probe.stop();
@@ -79,6 +81,7 @@ for (const result of run?.results.filter((r) => r.tool) ?? []) {
         started,
         errors: errors.length,
         scheduled,
+        audioRan,
         stopped: passOf("stop"),
         fitsPhone: passOf("fits"),
         ...(errors[0] ? { firstError: String(errors[0]).slice(0, 300) } : {}),

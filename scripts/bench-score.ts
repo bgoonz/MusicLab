@@ -24,6 +24,8 @@ export interface FirstRun {
   /** Later fields: absent from the December files. */
   fitsPhone?: boolean | null;
   scheduled?: { sounds: number; ahead: number } | null;
+  /** The audio clock moved after Start: its sounds could be heard. Null when nothing was played. */
+  audioRan?: boolean | null;
   stopped?: boolean | null;
 }
 
@@ -52,6 +54,21 @@ function timerSound(html: string): boolean {
   return /set(?:Interval|Timeout)\s*\(\s*(?:async\s*)?(?:\(\s*\)|function\s*\(\s*\))\s*(?:=>)?\s*\{?[^{}]{0,200}lab\.sound\.(?:click|drum)\s*\(/.test(
     code,
   );
+}
+
+/**
+ * The console lines that count as errors, as in the Workshop (useToolRun.ts): errors, and what the sandbox
+ * blocked. A plain warning doesn't count: a sound played by the first press always logs Tone's
+ * 'The AudioContext is "suspended"', because the audio is still starting.
+ */
+export function errorLines(lines: readonly { level: string; text: string }[]) {
+  return lines
+    .filter(
+      ({ level, text }) =>
+        level === "error" ||
+        (level === "warn" && text.startsWith("Blocked by the sandbox")),
+    )
+    .map(({ text }) => text);
 }
 
 /** How many of a tool's sounds were given a time of their own, as lab.clock's callbacks do, not just "now". */
@@ -105,6 +122,7 @@ export function gatesFor(
       pass: first?.loaded && clocked ? first.started === true : null,
       note: "",
     },
+    { id: "audio-runs", pass: first?.audioRan ?? null, note: "" },
     { id: "stops", pass: first?.stopped ?? null, note: "" },
     { id: "fits-phone", pass: first?.fitsPhone ?? null, note: "" },
     {

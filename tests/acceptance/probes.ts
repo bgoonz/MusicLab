@@ -4,6 +4,7 @@ import {
   type FrameLocator,
   type Page,
 } from "@playwright/test";
+import { errorLines } from "../../scripts/bench-score";
 import { openCode, status, toolFrame } from "../e2e/helpers";
 import { chordPitches, midiOf, pc } from "./music";
 
@@ -145,13 +146,36 @@ export class Probe {
 
   /** Errors the Workshop's console shows for this run (the same lines automatic fixes send). */
   async errors() {
-    const lines = this.page
+    // The level is in the line's class, not its text: a plain warning isn't an error (useToolRun.ts).
+    const lines = await this.page
       .getByTestId("console")
-      .locator('li[class*="error"], li[class*="warn"]');
-    const texts = await lines.allTextContents();
-    return texts.filter(
-      (t) => !/warn/.test(t) || t.startsWith("Blocked by the sandbox"),
-    );
+      .locator("li")
+      .evaluateAll((items) =>
+        items.map((li) => ({
+          level: /error/.test(li.className)
+            ? "error"
+            : /warn/.test(li.className)
+              ? "warn"
+              : "other",
+          text: li.textContent ?? "",
+        })),
+      );
+    return errorLines(lines);
+  }
+
+  /**
+   * The audio clock moves: sound can be heard. Asking for a sound (what `start` sees) doesn't show that,
+   * because the clock stands still until the browser starts the audio.
+   */
+  async audioRuns() {
+    const before = await this.eval<number>("lab.clock.now()");
+    return expect
+      .poll(() => this.eval<number>("lab.clock.now()"), { timeout: 2_000 })
+      .toBeGreaterThan(before)
+      .then(
+        () => true,
+        () => false,
+      );
   }
 
   /** The control that starts practice: the SDK's play button, else a Start/Play-like button. */
