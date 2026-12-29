@@ -16,4 +16,4 @@ The bundled iPhone app gets this on a later build.
   Early focused runs had intermittent timeouts. All affected specs passed in the full run with normal settings.
   The later setups, recovery and adaptive practice merges need their own combined release checks.
 - Remaining work includes the quiet attack of the recorded clap, speaker spill in the individual
-  exercises and real microphone tests ([C1](../human-tasks.md#c1)). The detector still reports backing clicks.
+  exercises and real microphone tests ([C1](../human-tasks.md)). The detector still reports backing clicks.

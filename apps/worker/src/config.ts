@@ -45,6 +45,8 @@ export interface FreeConfig {
     buildHoldUsd: number;
     /** Stripe Tax on checkout (STRIPE_TAX="true"); needs Stripe Tax turned on in the dashboard. */
     automaticTax: boolean;
+    /** Countries packs are sold in (SELL_COUNTRIES, two-letter codes); empty or missing sells everywhere. */
+    sellCountries?: readonly string[];
     /** Paid checkout needs a Firebase App Check token too (APP_CHECK="true"; decision 15). */
     appCheck: boolean;
     /**
@@ -163,6 +165,10 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
       holdUsd: number("PAID_HOLD_USD", 1),
       buildHoldUsd: number("PAID_BUILD_HOLD_USD", 2),
       automaticTax: String(env.STRIPE_TAX ?? "") === "true",
+      sellCountries: String(env.SELL_COUNTRIES ?? "")
+        .split(",")
+        .map((code) => code.trim().toUpperCase())
+        .filter(Boolean),
       appCheck: String(env.APP_CHECK ?? "") === "true",
       turnHourUsd: number("TURN_HOUR_USD", 1),
       turnDailyHours: number("TURN_DAILY_HOURS", 4),

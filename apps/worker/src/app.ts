@@ -1271,6 +1271,20 @@ export function createFreeApp(deps: FreeAppDeps) {
           { error: "Buying credits isn't open yet.", code: "billing_off" },
           503,
         );
+      // Tax is only set up for the US so far. Cloudflare sets this header itself; none counts as elsewhere.
+      const countries = config.billing.sellCountries ?? [];
+      if (
+        countries.length &&
+        !countries.includes(c.req.header("cf-ipcountry")?.toUpperCase() ?? "")
+      )
+        return c.json(
+          {
+            error:
+              "Credit packs are only sold in the United States for now. Everything free still works where you are.",
+            code: "country",
+          },
+          403,
+        );
       const input = (await c.req.json().catch(() => null)) as {
         pack?: unknown;
         returnTo?: unknown;
@@ -3595,10 +3609,11 @@ export function createFreeApp(deps: FreeAppDeps) {
         }
         if (
           event.type === "charge.dispute.closed" &&
-          object.status === "won" &&
+          // "warning_closed": the bank only asked about the charge and took no money.
+          (object.status === "won" || object.status === "warning_closed") &&
           pi
         ) {
-          // The dispute was decided for us: give back the credit it took. A positive refund under the
+          // The dispute was decided for us, or never became one: give back the credit it took. A positive refund under the
           // payment's "pi:" prefix, like the ":undo" entries, so refundedFor() nets the dispute to zero
           // and a later refund (dashboard or in-app) can take this credit back.
           const taken = await ledger.refundEntry(`${pi}:dispute`);
@@ -3608,7 +3623,10 @@ export function createFreeApp(deps: FreeAppDeps) {
               kind: "refund",
               amountMicro: -taken.amountMicro,
               ref: `${pi}:dispute-won`,
-              note: "Dispute won; credit restored",
+              note:
+                object.status === "won"
+                  ? "Dispute won; credit restored"
+                  : "Inquiry closed; credit restored",
               now: at,
             });
           return await done();

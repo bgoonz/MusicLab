@@ -117,7 +117,7 @@ Notes from the suite:
 
 The suite grew to 160 browser specs, mostly one per work round, and a full run takes over half an hour on a
 busy Mac. A flaky test costs more than its own minutes, because the release can skip the full run only
-after a recent full pass. Before you add a test ([the 20 December trim](../proposals/test-trim.md) has the
+after a recent full pass. Before you add a test ([the 20 December trim](../archive/plans/test-trim.md) has the
 reasoning):
 
 - **Logic goes in a unit test:** scoring, formatting, parsing, address mappings, defaults. Use a browser spec

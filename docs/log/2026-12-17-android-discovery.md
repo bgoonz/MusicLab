@@ -1,6 +1,6 @@
 # Finding the Android guest preview from main
 
-The [project README](../../README.md) and [work in progress](../status.md#work-in-progress) now link
+The [project README](../../README.md) and [work in progress](../archive/records/status-2026-12-19.md#work-in-progress) now link
 to the [Android guest preview](../../apps/mobile/README.md#android-guest-preview). It lists the local
 APK, worktree and commands for reading the handoff and build instructions.
 

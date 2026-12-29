@@ -1,6 +1,12 @@
 # Song Studio transcription for practice
 
-19 December 2026. Proposed, no implementation or spending approved. Start with a local comparison and a
+**Status, checked 29 December 2026: partly built.** The research and order of work for Song Studio. What is live now is the
+[feature doc](../features/song-studio.md): MuScriptor writes the instruments a musician names (20 December), separation is
+BS-RoFormer in seven parts and free with daily limits (21 December), and a separated song is written part by part. **Left:**
+the Beat This! measurement ([E30](../human-tasks.md#e30)), the one-guitar experiment ([E31](../human-tasks.md#e31)), fixing a
+single chord by hand, and a marker that follows the song on the lead sheet and full score.
+
+*As written on 19 December:* proposed, no implementation or spending approved. Start with a local comparison and a
 playable eight-bar passage. Decide on each model only after listening to the resulting written parts.
 This plan covers Song Lab, now called Song Studio. Baseline reviewed at `eaa4a272`.
 
@@ -36,7 +42,7 @@ introduce a universal upload, replace the player or put MusicXML behind a subscr
 
 ### What works now
 
-The [current feature description](../features/song-studio.md), [score experiment](song-studio-3.md)
+The [current feature description](../features/song-studio.md), [score experiment](../archive/plans/song-studio-3.md)
 and [six-model investigation](../proposals/note-models.md) measure different things. These are existing
 results. The two small timing probes below are new. None estimates accuracy for arbitrary recordings.
 
@@ -89,7 +95,7 @@ through the actual MIDI writer and an independent reader in phase 1.
 | [Media decoding](../../apps/web/src/sandbox/media-transcribe.ts), [worker](../../apps/web/src/sandbox/transcribe-worker.ts), [line decoder](../../apps/web/src/sandbox/note-lines.ts) | Host owns audio, shared decode, worker on demand, bounded chunks, polyphonic notes and Viterbi single-line alternatives. | Retain original events. Request only the work needed. Keep raw samples and model tensors out of templates. |
 | [Chord analysis](../../packages/sdk/src/chord-beats.ts) and [names](../../packages/sdk/src/chord-names.ts) | Whole-mix pitch classes by range, spelling and extended chord vocabulary. | Give a chord change a measured time separate from its printed location. Add a single-chord correction. |
 | [Rhythm](../../packages/sdk/src/song/rhythm.ts), [score](../../packages/sdk/src/song/score.ts), [reduction](../../packages/sdk/src/song/reduce.ts) | Existing competing pulse and subdivision hypotheses, meter, pickup, drift, swing and `timeOf`. | Preserve attacks before joining or reducing. Stop assuming a fixed 45 ms cluster, half-bar harmony or one swing ratio covers all performances. |
-| [MusicXML and track conversion](../../packages/sdk/src/song/musicxml.ts), [MIDI writer](../../packages/sdk/src/midi-file.ts) | Existing output formats, printable charts, 480 PPQ MIDI and 12 ticks per written quarter where adequate. | Pass actual meter to MIDI, add performance tempo changes, preserve offbeats and independent voices. Current Song Studio MIDI call omits meter and the writer defaults to 4/4. |
+| [MusicXML and track conversion](../../packages/sdk/src/song/musicxml.ts), [MIDI writer](../../packages/sdk/src/midi-file.ts) | Existing output formats, printable charts, 480 PPQ MIDI and 12 ticks per written quarter where adequate. | The meter is written now. Add performance tempo changes, preserve offbeats and independent voices. Current Song Studio MIDI call omits meter and the writer defaults to 4/4. |
 | [Stem playback and cache](../../apps/web/src/sandbox/stems.ts), [ticketing](../../apps/worker/src/stems.ts) | Solo and mute, private reuse, explicit request, price check, quotas and settlement. | Decouple listening to a stem from replacing the score. New paid work, if justified, gets its own quote and budget. |
 
 **Defer** a new full-score editor, live multitrack microphone transcription, six-way separation by

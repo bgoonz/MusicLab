@@ -17,7 +17,7 @@ against them that changes only what actually improves.
   `time` would sound early. Merged into `main` as `a2e16ec1`, not deployed yet (it goes out with the next
   sandbox deploy). Full Playwright on the branch: 1098 passed, 7 skipped, 2 failed that passed alone on reruns
   (computer-keys' octave shift before any key is held, 4 of 4; the tab riff trainer's palette, 3 of 3).
-  [Resume file](../resume/done/press-sound-now.md).
+  [Resume file](../archive/resume/done/press-sound-now.md).
 - **Found, not changed:**
   - The routine's "time's up" chime (`PlayRoutinePage.tsx` `chime()`) makes its context from a timer, with no
     tap. The app's web view lets it play; iPhone Safari may keep it suspended (silent). Check on a phone first.
