@@ -16,6 +16,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Now
 
+- **Focus and parked work (Bryan, 28 Dec): [docs/focus-and-parked-work.md](docs/focus-and-parked-work.md).** At most three
+  things in focus at once; every unfinished branch, its state and next step. Change your branch's row when it changes.
 - **Moving computers (28 Dec): start with [the pickup note](docs/plans/pickup-2026-12-28.md).** Ten tasks, their
   branches and order, and joining the two copies of `main` first.
 - **Live** (21 Dec, 00:30 UTC) — App `d58ae3d7` includes the admin directory. Worker and sandbox are on My files (`a6219ac0`). See [rollback](docs/rollback.md).
