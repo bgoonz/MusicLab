@@ -45,8 +45,11 @@ function note(
   }
 }
 
-/** The loop: a bass line, a chord on each beat and a hit on each beat, peaking near full scale. */
-function loop(rate: number, seconds: number) {
+/**
+ * The loop: a bass line, a chord on each beat and a hit on each beat, peaking near full scale. `bright` adds
+ * a hi-hat on each eighth, all of it high up.
+ */
+function loop(rate: number, seconds: number, bright = false) {
   const x = new Float64Array(Math.round(seconds * rate));
   const r = random(7);
   const beats = Math.round(seconds * 2);
@@ -59,6 +62,19 @@ function loop(rate: number, seconds: number) {
     for (let i = 0; i < 0.01 * rate; i++)
       x[hit + i] = x[hit + i]! + r() * 0.6 * Math.exp(-i / (0.002 * rate));
   }
+  if (bright)
+    for (let b = 0; b < beats * 2; b++) {
+      const hat = Math.round((b * 0.25 + 0.02) * rate);
+      let [one, two] = [0, 0];
+      for (let i = 0; i < 0.15 * rate && hat + i < x.length; i++) {
+        const v = r();
+        // Differences of differences: what is left of the noise is mostly over 10 kHz.
+        x[hat + i] =
+          x[hat + i]! +
+          (v - 2 * one + two) * 0.2 * Math.exp(-i / (0.04 * rate));
+        [one, two] = [v, one];
+      }
+    }
   let peak = 0;
   for (const v of x) peak = Math.max(peak, Math.abs(v));
   for (let i = 0; i < x.length; i++) x[i] = (x[i]! * 0.8) / peak;
@@ -189,12 +205,14 @@ interface Phone {
   reverb?: number;
   /** The loop was silent before the take, as after a count-in: its end isn't heard at the start. */
   silentBefore?: boolean;
+  /** A loop with hi-hats: a real phone plays and hears sound right up to 21 kHz. */
+  bright?: boolean;
 }
 
 /** One overdub on a simulated phone: the take, and the echo and the playing in it. */
 function phone(p: Phone) {
   const { rate = 24_000, seconds = 4, distortion = 1, limiting = 4 } = p;
-  const mix = Float32Array.from(loop(rate, seconds));
+  const mix = Float32Array.from(loop(rate, seconds, p.bright));
   const reference = speakerFeed(mix, 1, loudness(mix, rate, 2));
   let level = 0;
   const cone = highPass(Float64Array.from(reference), rate, 450).map((v, i) => {
@@ -290,6 +308,17 @@ describe("the loop's own sound out of an overdub on a phone's speaker", () => {
     ],
     ["already in time", { over: 10, delay: 0.001 }, 16],
     ["a 2 s loop (few notes to learn from)", { over: 10, seconds: 2 }, 5],
+    // On Bryan's phone much of the loop came back over 16 kHz, where the fit stopped (29 December).
+    [
+      "hi-hats up to 24 kHz, nobody playing",
+      { over: null, rate: 48_000, bright: true },
+      25,
+    ],
+    [
+      "hi-hats up to 24 kHz, playing 10 dB over",
+      { over: 10, rate: 48_000, bright: true },
+      20,
+    ],
   ])("%s", (label, scene, least) => {
     const result = clean(phone(scene));
     console.log(

@@ -157,3 +157,27 @@ A browser test failed now and then: Record left "Ready to record". The app takes
 and the press was the 11th ("Too many requests"). Opening the microphone before the count-in and the headphones line
 had added two. One is gone, and `lab.looper`'s `monitor`, `sources` and `headphones` go again when refused, so a
 quick press isn't lost.
+
+## 29 December: the fit goes up to 24 kHz (was 16)
+
+The bleed research session ran the clean-up on Bryan's own phone recordings, the first real ones. His phone puts
+a lot of the loop into the microphone over 10 kHz, also over 16 kHz, where the fit stopped; the step after it
+only knows the echo that was fitted, so everything higher stayed in. The simulated speakers had little up there,
+which hid it. `FIT_DEFAULTS.top` is now 24,000 Hz (half the sample rate at 48 kHz, capped there below it).
+
+The research session's figures on the real recordings (dB of loop taken out, whole clean-up):
+
+| Recording | Live today | Stopping at 16 kHz | Up to 24 kHz |
+| --- | --- | --- | --- |
+| Silent take 1 | 26.1 | 19.3 | 26.1 |
+| Silent take 2 | 25.6 | 15.4 | 23.2 |
+| Take 1 with a solo 10 dB over the loop | 18.1 | 28.5 | 34.9 |
+| Take 2 with a solo as loud as the loop | 19.5 | 14.9 | 22.9 |
+| Take 2 with a solo 10 dB over the loop | 19.1 | 24.9 | 32.7 |
+
+So nobody playing is now about as clean as the live one (2.4 dB less on take 2), and under playing it is
+3 to 17 dB cleaner. The solos were mixed in afterwards; the loop's sound in them is real.
+
+Here, two new scenes with hi-hats up to 24 kHz: 10.0 and 9.8 dB out before, 29.3 and 22.4 after. The fit takes
+about 1.4 to 2 times as long (measured on a busy Mac, so roughly; not timed on an iPhone). It runs in a worker,
+and the take plays as recorded until it is done.

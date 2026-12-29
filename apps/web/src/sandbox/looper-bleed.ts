@@ -347,7 +347,10 @@ export interface FitOptions {
   /** How much of the room's ring is fitted (seconds). */
   tail?: number;
   rounds?: number;
-  /** The highest band fitted (Hz). */
+  /**
+   * The highest band fitted (Hz), at most half the sample rate. Nothing over it is taken out, by the step
+   * after this one either, and a real phone's microphone hears its speaker over 16 kHz too.
+   */
   top?: number;
   /** How many passes were recorded at each sample of the loop (default 1): the loop is in the take as often. */
   passes?: Uint8Array;
@@ -361,7 +364,7 @@ export const FIT_DEFAULTS = {
   frame: 0.1,
   tail: 0.09,
   rounds: 8,
-  top: 16_000,
+  top: 24_000,
 } as const;
 
 /** One pass of a loop as overlapping spectra, bands under `bands` only, frame by frame. */
