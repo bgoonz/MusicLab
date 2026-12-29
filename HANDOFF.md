@@ -106,6 +106,24 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 29 December 2026 — Every push is checked before it is public (Claude Opus, side session)
+
+Branch `claude/push-check`, part none. Built for Bryan ("Build the push check"), not landed: a last review comes first.
+
+- **What:** `.githooks/pre-push` runs `scripts/push-check.mjs` for every tool and for Bryan's own terminal. One branch at a time may go: `main`
+  once it ends in a landing and everything on it is live, or a `claude/...` branch under its own name. It stops another address, tags,
+  deletes, forced pushes, private files, and text that looks like a key, in any commit GitHub doesn't have, even one undone later. A
+  check that can't run stops the push.
+- **Work that mustn't be public yet,** such as a security fix, goes on a branch called `private/<name>`; `Keep-Private:` in a commit message
+  is the backup. How, and what the check can't see: [docs/push-check.md](docs/push-check.md).
+- **Who may push has not changed:** still only Bryan, except a cloud session's own `claude/...` branch. New for cloud sessions: they can't
+  replace what they pushed, and their address must be this repository's. Watch the first cloud push after this lands.
+- **Attacked twice in review.** Tested in throwaway repositories (`scripts/push-check*.test.ts`); nothing was pushed. The branch was built
+  again as one commit, because the check refused its own history; the old one is the tag `archive/claude/push-check`.
+
+**Next step:** the last review, then `npm run land -- none "Every push is checked before it is public"`. The rule words and this Mac's settings
+change afterwards, together, by Bryan.
+
 ### 29 December 2026 — The Worker's app.ts and its tests split by area (Claude Opus, cloud session)
 
 Bryan asked for this as top-priority work, so several agents can change the Worker at once. Branch `claude/split-worker-app`, part `worker`.
