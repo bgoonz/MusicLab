@@ -13,7 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { CHAT_DOCS, chatDocs, mainLock, notDocs } from "./land-docs.mjs";
+import { mainLock, notDocs } from "./land-docs.mjs";
 import { holdLock, lockHeld } from "./lockf.mjs";
 
 const made: string[] = [];
@@ -44,10 +44,6 @@ const put = (cwd: string, file: string, text: string) => {
   mkdirSync(join(cwd, file, ".."), { recursive: true });
   writeFileSync(join(cwd, file), text);
 };
-
-const CHAT = `import rules from "../../../docs/rules.md?raw";
-const all = import.meta.glob("../../../docs/code-architecture/*.md", { query: "?raw" });
-`;
 
 // The stubs run beside the real land.mjs. checks.mjs logs "<kind> <commit>"; a hook (a script beside main)
 // runs once in the middle of the release checks, another in the middle of the deploy.
@@ -112,7 +108,6 @@ ${HOOK("during-deploy.mjs", base)}
   );
   put(main, ".gitattributes", "* text=auto eol=lf\n");
   put(main, ".gitignore", ".env*\nnode_modules\n");
-  put(main, CHAT_DOCS, CHAT);
   put(main, "HANDOFF.md", "# Handoff\n\n- start\n");
   put(main, "docs/rollback.md", "# Rollback\n");
   put(main, "docs/guide.md", "# Guide\n\nfirst\n");
@@ -216,28 +211,21 @@ const APP = { "apps/web/src/a.ts": "export {};\n" };
 const slow = { timeout: 120_000 };
 
 describe("which changes are docs only", slow, () => {
-  it("reads the admin chat's docs from the Worker's own list", () => {
-    const source = readFileSync(
-      join(import.meta.dirname, "..", CHAT_DOCS),
-      "utf8",
-    );
-    const inChat = chatDocs(source);
-    expect(inChat("docs/rules.md")).toBe(true);
-    expect(inChat("docs/code-architecture/10-testing.md")).toBe(true);
-    expect(inChat("docs/code-architecture/deeper/x.md")).toBe(false);
-    expect(inChat("docs/plans/a.md")).toBe(false);
-    expect(inChat("docs/human-tasks.md")).toBe(false);
-  });
-
   it("takes HANDOFF.md and Markdown under docs/, and nothing else", () => {
     const r = setup();
     const gained = (files: Record<string, string>, name: string) => {
       r.branch(name, files);
       return notDocs(r.main, "main", name);
     };
-    expect(
-      gained({ "HANDOFF.md": "x\n", "docs/plans/a b.md": "x\n" }, "plain"),
-    ).toEqual([]);
+    // Docs the Worker bundles for the admin panel count too: it catches up at its next deploy.
+    const plain = {
+      "HANDOFF.md": "x\n",
+      "docs/plans/a b.md": "x\n",
+      "docs/README.md": "x\n",
+      "docs/rules.md": "x\n",
+      "docs/code-architecture/01-overview.md": "x\n",
+    };
+    expect(gained(plain, "plain")).toEqual([]);
     const refused = {
       "AGENTS.md": "x\n",
       "CLAUDE.md": "x\n",
@@ -250,9 +238,6 @@ describe("which changes are docs only", slow, () => {
     expect(gained(refused, "other").sort()).toEqual(
       Object.keys(refused).sort(),
     );
-    expect(gained({ "docs/rules.md": "x\n" }, "chat")).toEqual([
-      "docs/rules.md (built into the admin chat)",
-    ]);
 
     // A script renamed into docs/, a link and an executable aren't notes either.
     const wt = r.branch("odd", { "docs/ok.md": "x\n" });
@@ -267,14 +252,6 @@ describe("which changes are docs only", slow, () => {
       "docs/ok.md (not a plain file)",
       "scripts/checks.mjs",
     ]);
-
-    // Nobody can tell which docs the Worker holds: none are plain.
-    const gone = r.branch("gone", { "docs/a.md": "x\n" });
-    gitIn(gone, "rm", "-q", CHAT_DOCS);
-    gitIn(gone, "commit", "-qm", "gone");
-    expect(notDocs(r.main, "main", "gone")).toContain(
-      `docs/a.md (${CHAT_DOCS} not found)`,
-    );
   });
 });
 
@@ -454,20 +431,20 @@ describe.runIf(["darwin", "win32"].includes(process.platform))(
       expect(r.show("main", "docs/new.md")).toBe("# New");
     });
 
-    it("sends a mixed branch, and one with a doc the Worker holds, to the line", async () => {
+    it("sends a mixed branch, and one with a file under .claude, to the line", async () => {
       const r = setup();
       const app = r.branch("app", APP);
       const mixed = r.branch("mixed", {
         "docs/new.md": "x\n",
         "scripts/x.mjs": "x\n",
       });
-      const chat = r.branch("chat", { "docs/rules.md": "# Rules 2\n" });
+      const skill = r.branch("skill", { ".claude/skills/x/SKILL.md": "x\n" });
       const before = r.mainAt();
       const docs = r.during(
         "during-checks",
         [
           { wt: mixed, what: "Mixed" },
-          { wt: chat, what: "Chat" },
+          { wt: skill, what: "Skill" },
         ],
         { PL_LAND_MAX_WAIT: "1" },
       );
@@ -475,7 +452,7 @@ describe.runIf(["darwin", "win32"].includes(process.platform))(
       expect(release.status, release.stdout + release.stderr).toBe(0);
       const [m, c] = docs();
       expect(m?.out).toContain("stands in line: scripts/x.mjs.");
-      expect(c?.out).toContain("docs/rules.md (built into the admin chat)");
+      expect(c?.out).toContain("stands in line: .claude/skills/x/SKILL.md.");
       for (const d of [m, c]) {
         expect(d?.status).not.toBe(0);
         expect(d?.out).toContain("gave up after 1 s in line");

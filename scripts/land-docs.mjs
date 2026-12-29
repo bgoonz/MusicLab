@@ -1,9 +1,9 @@
 // The fast route of `npm run land` (29 Dec 2026): a branch that changes only docs goes onto main beside a
 // running release instead of waiting for it or riding in its train. scripts/land.mjs tries this route first;
 // `null` from landDocs means "stand in line as usual".
-// Docs only is read from the changed files, never from the `none` part: HANDOFF.md and Markdown under docs/,
-// except the docs the admin chat is built from (apps/worker/src/admin-docs.ts), which need a Worker deploy to
-// show. HANDOFF.md always counts: every landing touches it.
+// Docs only is read from the changed files, never from the `none` part: HANDOFF.md and Markdown under docs/.
+// The Worker bundles these for the admin panel (Admin > Docs and the admin chat), which shows them from the
+// next Worker deploy; the quick checks hold the tests of that bundle (its size budget, no secrets in it).
 // 1. One docs landing at a time (land-docs.lock). It merges the branch onto main and runs the quick checks
 //    (typecheck, lint, unit, Worker) on that commit, in the branch's worktree. Main is untouched until they pass.
 // 2. Under land-main.lock, the lock every move of main takes, it moves main, if main is still where it was
@@ -20,35 +20,11 @@ import { isAncestor, mover, run, say } from "./land-tools.mjs";
 import { holdLock, lockHeld } from "./lockf.mjs";
 import { git } from "./shared-dir.mjs";
 
-/** The docs the admin chat holds are named here. */
-export const CHAT_DOCS = "apps/worker/src/admin-docs.ts";
 /** Tries when a release moves main during the docs' checks. */
 const TRIES = 3;
 
 /** Every move of main takes this lock, for seconds at a time. @param {string} shared */
 export const mainLock = (shared) => join(shared, "land-main.lock");
-
-/** Which paths admin-docs.ts imports, `*` within a folder. @param {string} source its text */
-export function chatDocs(source) {
-  const patterns = [...source.matchAll(/["'](?:\.\.\/)+([^"'?]+\.md)/g)].map(
-    (m) =>
-      new RegExp(
-        "^" +
-          (m[1] ?? "")
-            .split(/(\*\*\/|\*)/)
-            .map((part) =>
-              part === "**/"
-                ? "(?:.*/)?"
-                : part === "*"
-                  ? "[^/]*"
-                  : part.replace(/[.+^${}()|[\]\\?]/g, "\\$&"),
-            )
-            .join("") +
-          "$",
-      ),
-  );
-  return (/** @type {string} */ path) => patterns.some((re) => re.test(path));
-}
 
 /**
  * The changed files between two commits that aren't plain docs, with why; empty means docs only.
@@ -61,13 +37,6 @@ export function notDocs(root, from, to) {
     .split("\0")
     .filter(Boolean);
   if (raw.length === 0) return [];
-  /** @type {ReturnType<typeof chatDocs> | null} */
-  let inChat = null;
-  try {
-    inChat = chatDocs(git(root, ["show", `${to}:${CHAT_DOCS}`]));
-  } catch {
-    /* moved or gone: no telling which docs the Worker holds */
-  }
   /** @type {string[]} */
   const other = [];
   for (let i = 0; i < raw.length; i += 2) {
@@ -77,10 +46,8 @@ export function notDocs(root, from, to) {
       (m) => m === "100644" || m === "000000",
     );
     if (!plain) other.push(`${path} (not a plain file)`);
-    else if (path === "HANDOFF.md") continue;
-    else if (!/^docs\/.+\.md$/.test(path)) other.push(path);
-    else if (!inChat) other.push(`${path} (${CHAT_DOCS} not found)`);
-    else if (inChat(path)) other.push(`${path} (built into the admin chat)`);
+    else if (path !== "HANDOFF.md" && !/^docs\/.+\.md$/.test(path))
+      other.push(path);
   }
   return other;
 }
@@ -113,7 +80,7 @@ function mustWait({ root, lock, holderFile, shared }, commit) {
   if ("conflict" in merged)
     return `it conflicts with ${release.branch}, being released now, in ${merged.conflict.join(", ")}`;
   return "commit" in merged && notDocs(root, release.tip, merged.commit).length
-    ? `it touches docs that ${release.branch}, being released now, builds in`
+    ? `with ${release.branch}, being released now, it would change more than docs`
     : null;
 }
 

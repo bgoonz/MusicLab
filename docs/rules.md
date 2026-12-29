@@ -159,13 +159,14 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
   changes only `HANDOFF.md` and Markdown under `docs/` is merged onto `main`, gets the quick checks
   (typecheck, lint, unit, Worker) and lands, in about a minute, while a release is still testing
   (`scripts/land-docs.mjs`).
-  - Everything else stands in line: code, scripts, hooks, `.claude/`, `AGENTS.md`, `CLAUDE.md`, pictures, and the docs
-    the admin chat is built from (listed in `apps/worker/src/admin-docs.ts`: this file, the docs index, the
-    architecture chapters and a few more). So does a docs branch that conflicts with the release being tested
+  - Everything else stands in line: code, scripts, hooks, `.claude/`, `AGENTS.md`, `CLAUDE.md`, pictures and
+    `packages/sdk/REFERENCE.md` (the AI builder's). So does a docs branch that conflicts with the release being tested
     outside `HANDOFF.md` and `docs/rollback.md`, or meets one started by an older `land.mjs`. `land` says why.
   - The release then merges that `main` into the commit it tested. If only docs differ, it repeats the quick checks,
     once, and goes on; otherwise it tests everything again. It deploys an exact commit, so docs that land
-    during the deploy aren't in it. Admin › Docs shows any doc as of the last Worker deploy, as before.
+    during the deploy aren't in it.
+  - Nothing is deployed for docs: Admin › Docs and the admin chat show them from the next release that ships the
+    Worker, however long that takes.
 - **Never merge into `main` by hand**, and never merge work that can't go live now (it waits on Bryan, a
   paid service, a migration): it stays on its branch, listed under **Parked branches**, until it can. That
   is what held every other change behind Song Studio on 20 December. You don't need to merge `main` into
