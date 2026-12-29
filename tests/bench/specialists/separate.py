@@ -32,7 +32,8 @@ def write(path, x):
 
 
 todo = [p for p in json.load(open(f"{WORK}/pieces.json"))
-        if os.path.exists(p["mix"]) and not os.path.exists(p["stems"]["other"])]
+        if p["set"] != "voices" and os.path.exists(p["mix"]) and not os.path.exists(p["stems"]["other"])]
+todo.sort(key=lambda p: p["set"] != "real")
 if todo:
     model = separator.load_model(separator.fetch_checkpoint(os.path.expanduser("~/.cache/practice-lab-stems/bs-roformer-sw")), DEVICE)
 for p in todo:

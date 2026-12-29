@@ -12,21 +12,43 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { audioPath, chooseClips, haveAudio, readTruth } from "../guitarset/clips";
+import {
+  audioPath,
+  chooseClips,
+  haveAudio,
+  readTruth,
+} from "../guitarset/clips";
 import { activeRms, renderKit, renderPitched } from "../roundtrip/band";
 import { parseChord } from "../song/arrange";
 import { writeWav } from "../song/render";
 import { RATE, readWav } from "../tuner/samples";
 
-type Note = { midi: number; time: number; duration: number; velocity: number; sound?: string };
-const WORK = process.env.SPECIALISTS ?? join(homedir(), "Developer/Music Tool/scratch/split-specialists");
+type Note = {
+  midi: number;
+  time: number;
+  duration: number;
+  velocity: number;
+  sound?: string;
+};
+const WORK =
+  process.env.SPECIALISTS ??
+  join(homedir(), "Developer/Music Tool/scratch/split-specialists");
 const LEVEL = { guitar: 0.1, bass: 0.09, lead: 0.07, drums: 0.07 };
 const pieces: unknown[] = [];
 
 /** GuitarSet's 44.1 kHz file at the bench's rate, through macOS's own converter. */
 function readAt48k(path: string) {
   const out = join(mkdtempSync(join(tmpdir(), "guitar-")), "x.wav");
-  execFileSync("afconvert", ["-f", "WAVE", "-d", `LEI16@${RATE}`, "-c", "1", path, out]);
+  execFileSync("afconvert", [
+    "-f",
+    "WAVE",
+    "-d",
+    `LEI16@${RATE}`,
+    "-c",
+    "1",
+    path,
+    out,
+  ]);
   const data = readWav(out);
   rmSync(dirname(out), { recursive: true });
   return data;
@@ -42,7 +64,11 @@ chooseClips().run.forEach((clip, index) => {
     // "D#:maj", "A:min", "E:7", "B:hdim7": the root and the triad, near enough for a bass line and a tune.
     const [root, quality = "maj"] = label.split(":");
     const pc = parseChord(root!.replace("Cb", "B")).root;
-    return { pc, third: /^(min|dim|hdim)/.test(quality) ? 3 : 4, fifth: /dim/.test(quality) ? 6 : 7 };
+    return {
+      pc,
+      third: /^(min|dim|hdim)/.test(quality) ? 3 : 4,
+      fifth: /dim/.test(quality) ? 6 : 7,
+    };
   };
   const bass: Note[] = [];
   const lead: Note[] = [];
@@ -53,24 +79,61 @@ chooseClips().run.forEach((clip, index) => {
     drums.push({ drum, time });
   };
   beats.forEach((time, i) => {
-    const chord = truth.chords.find((c) => time >= c.time - 0.02 && time < c.time + c.duration - 0.02);
+    const chord = truth.chords.find(
+      (c) => time >= c.time - 0.02 && time < c.time + c.duration - 0.02,
+    );
     if (!chord || chord.label === "N") return;
     const { pc, third, fifth } = pitches(chord.label);
     const place = (truth.firstPosition - 1 + i) % truth.meter.beats;
-    const low = 28 + ((pc - 28) % 12 + 12) % 12;
-    if (place !== 1) bass.push({ midi: place === 2 ? low + fifth : low, time, duration: step * 0.9, velocity: 0.7 });
-    if (place === 3) bass.push({ midi: low, time: time + step / 2, duration: step * 0.45, velocity: 0.6 });
-    const high = 72 + (pc + 60) % 12;
-    if (place === 0) lead.push({ midi: high + third, time, duration: step * 1.4, velocity: 0.7 });
-    if (place === 2) lead.push({ midi: high + (i % 8 < 4 ? fifth : 0), time, duration: step * 0.9, velocity: 0.65 });
-    if (place === 3) lead.push({ midi: high + 2, time: time + step / 2, duration: step * 0.4, velocity: 0.6 });
+    const low = 28 + ((((pc - 28) % 12) + 12) % 12);
+    if (place !== 1)
+      bass.push({
+        midi: place === 2 ? low + fifth : low,
+        time,
+        duration: step * 0.9,
+        velocity: 0.7,
+      });
+    if (place === 3)
+      bass.push({
+        midi: low,
+        time: time + step / 2,
+        duration: step * 0.45,
+        velocity: 0.6,
+      });
+    const high = 72 + ((pc + 60) % 12);
+    if (place === 0)
+      lead.push({
+        midi: high + third,
+        time,
+        duration: step * 1.4,
+        velocity: 0.7,
+      });
+    if (place === 2)
+      lead.push({
+        midi: high + (i % 8 < 4 ? fifth : 0),
+        time,
+        duration: step * 0.9,
+        velocity: 0.65,
+      });
+    if (place === 3)
+      lead.push({
+        midi: high + 2,
+        time: time + step / 2,
+        duration: step * 0.4,
+        velocity: 0.6,
+      });
     hit("hat", time, 0.6);
     hit("hat", time + step / 2, 0.45);
     if (place % 2 === 0) hit("kick", time, 0.8);
     else hit("snare", time, 0.75);
   });
   const wind = index % 2 ? "trumpet" : "flute";
-  const layers = { guitar, bass: new Float32Array(guitar.length), lead: new Float32Array(guitar.length), drums: new Float32Array(guitar.length) };
+  const layers = {
+    guitar,
+    bass: new Float32Array(guitar.length),
+    lead: new Float32Array(guitar.length),
+    drums: new Float32Array(guitar.length),
+  };
   renderPitched(layers.bass, bass, "electric-bass");
   renderPitched(layers.lead, lead, wind);
   renderKit(layers.drums, kit);
@@ -96,6 +159,13 @@ chooseClips().run.forEach((clip, index) => {
     ],
     drums,
   });
-  console.log(id, `${Math.round(truth.seconds)} s`, truth.notes.length, bass.length, lead.length, drums.length);
+  console.log(
+    id,
+    `${Math.round(truth.seconds)} s`,
+    truth.notes.length,
+    bass.length,
+    lead.length,
+    drums.length,
+  );
 });
 writeFileSync(join(WORK, "guitar/pieces.json"), JSON.stringify(pieces));

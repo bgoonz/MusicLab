@@ -8,6 +8,14 @@ import { BAND_PIECES, renderBand } from "../roundtrip/band";
 
 for (const piece of BAND_PIECES) {
   const { truth, dir } = renderBand(piece);
-  writeFileSync(join(dir, "truth-parts.json"), JSON.stringify({ sounds: truth.sounds, drums: truth.drums }));
-  console.log(dir, truth.sounds.map((s) => `${s.role} ${s.instrument} ${s.notes.length}`).join(", "));
+  writeFileSync(
+    join(dir, "truth-parts.json"),
+    JSON.stringify({ sounds: truth.sounds, drums: truth.drums }),
+  );
+  console.log(
+    dir,
+    truth.sounds
+      .map((s) => `${s.role} ${s.instrument} ${s.notes.length}`)
+      .join(", "),
+  );
 }

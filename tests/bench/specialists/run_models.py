@@ -2,8 +2,8 @@
 
     <env python> -I run_models.py <system> <jobs.json> <out dir> [device]
 
-<system>: kong | piano-riley | guitar-gaps | guitar-fl | bass-filo (the ByteDance piano network with five
-checkpoints), basic-pitch, dettato (pitched notes with their instrument, and drum hits), or muscriptor-medium
+<system>: kong | guitar-gaps | guitar-fl | bass-filo (the ByteDance piano network with four
+checkpoints), transkun (piano), tsumugi (a checkpoint a part), adtof (drums), basic-pitch, dettato (pitched notes with their instrument, and drum hits), or muscriptor-medium
 (only the instruments each job names).
 <jobs.json>: [{"id", "wavs": [paths, added together], "instruments"?: [MuScriptor group names]}, ...].
 Writes <out>/<id>.json: {"notes": [{midi, time, duration, velocity, instrument}], "drums": [{midi, time}], "secs",
@@ -18,7 +18,8 @@ import soundfile as sf
 system, jobs_file, out = sys.argv[1:4]
 device = sys.argv[4] if len(sys.argv) > 4 else "mps"
 CK = os.path.expanduser("~/.cache/practice-lab-note-models/dl")
-CHECKPOINTS = {"kong": "ckpt/kong.pth", "piano-riley": "hfmt/piano.pth", "guitar-gaps": "hfmt/guitar-gaps.pth",
+DL = os.path.join(os.path.dirname(os.path.abspath(jobs_file)), "../dl")
+CHECKPOINTS = {"kong": "ckpt/kong.pth", "guitar-gaps": "hfmt/guitar-gaps.pth",
                "guitar-fl": "hfmt/guitar-fl.pth", "bass-filo": "hfmt/filobass_20000_iterations.pth"}
 jobs = [j for j in json.load(open(jobs_file)) if not os.path.exists(os.path.join(out, j["id"] + ".json"))]
 os.makedirs(out, exist_ok=True)
@@ -70,6 +71,78 @@ if system in CHECKPOINTS:
         est = net.transcribe(librosa.resample(x.mean(axis=1), orig_sr=rate, target_sr=sample_rate), None)
         return [note(e["midi_note"], e["onset_time"], e["offset_time"], e["velocity"] / 127)
                 for e in est["est_note_events"]], []
+elif system == "transkun":
+    # Downloaded code and weights (29 December 2026): the code was read first, and the weights load as data only.
+    import soxr
+    import torch
+    sys.path.insert(0, f"{DL}/transkun")
+    from transkun.ModelTransformer import TransKun
+    conf = TransKun.Config()
+    conf.__dict__.update(json.load(open(f"{DL}/transkun/transkun/pretrained/2.0.conf"))["Model"]["config"])
+    net = TransKun(conf=conf)
+    state = torch.load(f"{DL}/transkun/transkun/pretrained/2.0.pt", map_location="cpu", weights_only=True)
+    print("transkun load", net.load_state_dict(state.get("best_state_dict") or state["state_dict"], strict=False))
+    net.to(device).eval()
+
+    def run(job):
+        x, rate = read(job)
+        x = np.repeat(x, 2, axis=1) if x.shape[1] == 1 else x
+        with torch.no_grad():
+            est = net.transcribe(torch.from_numpy(np.ascontiguousarray(soxr.resample(x, rate, net.fs), np.float32)).to(device))
+        return [note(n.pitch, n.start, n.end, n.velocity / 127) for n in est if n.pitch > 0], []
+elif system == "tsumugi":
+    # Downloaded code and weights (29 December 2026): the code was read first, and the weights load as data only.
+    import torch
+    import torchaudio
+    sys.path.insert(0, f"{DL}/tsumugi-code")
+    load_any = torch.load
+    torch.load = lambda *a, **k: load_any(*a, **{**k, "weights_only": True})
+    from pathlib import Path
+    from instrument_agnostic_amt.amt.cli import infer
+    from instrument_agnostic_amt.amt.inference.instruments import resolve_stem_instrument_class_ids
+    # The checkpoint its own stem workflow gives each separated part (the vocal one is the lead voice's).
+    CKPT = {"bass": "bass_v2", "guitar": "guitar_v1_5", "piano": "other_v1_5", "lead": "other_v1_5", "voice": "vocal",
+            "drums": "drums_v1_5"}
+    STEM = {"lead": "other", "voice": "vocals"}
+    nets = {}
+
+    def run(job):
+        file = job["id"].rsplit("__", 1)[1]
+        name = CKPT[file]
+        if name not in nets:
+            nets[name] = infer._load_model_and_settings(
+                Path(f"{DL}/tsumugi-weights/best_model_{name}.pth"), device=torch.device(device),
+                window_ms_override=None, stride_ms_override=None, track_batch_size_override=None)
+        model, config, settings = nets[name]
+        x, rate = read(job)
+        x = torch.from_numpy(np.ascontiguousarray((np.repeat(x, 2, axis=1) if x.shape[1] == 1 else x).T))
+        x = torchaudio.functional.resample(x, rate, int(config.sample_rate)).contiguous()
+        with torch.no_grad():
+            est, _, _ = infer.run_inference(
+                model=model, waveform=x, model_config=config, settings=settings, device=torch.device(device),
+                amp_enabled=False, amp_dtype=torch.float16, disable_tqdm=True,
+                allowed_instrument_ids=resolve_stem_instrument_class_ids(STEM.get(file, file)))
+        r = float(config.sample_rate)
+        if file == "drums":
+            return [], [{"midi": int(n.pitch), "time": n.start_sample / r} for n in est]
+        return [note(n.pitch, n.start_sample / r, n.end_sample / r, n.velocity / 127) for n in est], []
+elif system == "adtof":
+    # Downloaded code and weights (29 December 2026): the code was read first, and the weights load as data only.
+    import tempfile
+    import torch
+    sys.path.insert(0, f"{DL}/adtof/src")
+    load_any = torch.load
+    torch.load = lambda *a, **k: load_any(*a, **{**k, "weights_only": True})
+    import adtof_pytorch as adtof
+    net = adtof.load_pytorch_weights(adtof.create_frame_rnn_model(adtof.calculate_n_bins()), adtof.get_default_weights_path())
+    net.eval()
+
+    def run(job):
+        x, rate = read(job)
+        with tempfile.NamedTemporaryFile(suffix=".wav") as f, torch.no_grad():
+            sf.write(f.name, x, rate)
+            peaks = adtof.PeakPicker().pick(net(adtof.load_audio_for_model(f.name)).numpy())[0]
+        return [], [{"midi": k, "time": float(t)} for k, times in peaks.items() for t in times]
 elif system == "basic-pitch":
     import tempfile
     from basic_pitch import ICASSP_2022_MODEL_PATH

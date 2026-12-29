@@ -9,26 +9,29 @@ import json, os
 import numpy as np
 import soundfile as sf
 
+from pieces import SOURCES, wavs
 from score import DRUMS, PIECES, WORK, OWN, clean, drum_f, f1, heard, load, matched, part_of  # noqa: F401
 
-KINDS = ("bass", "guitar", "keys", "lead")
-STEMS = {"bass": ["bass"], "guitar": ["guitar"], "keys": ["piano"], "lead": ["vocals", "other"]}
-_sound = {}
+KINDS = ("bass", "guitar", "keys", "lead", "voice")
+OWNFILE = {k: v[0] for k, v in OWN.items()}
+_sound, _all = {}, {}
 
 
 def sound(p, kind):
     """A part's separated sound, mono, and its rate."""
     key = (p["id"], kind)
     if key not in _sound:
-        waves = [sf.read(p["stems"][s], dtype="float32", always_2d=True) for s in STEMS[kind]]
+        waves = [sf.read(s, dtype="float32", always_2d=True) for s in wavs(p, OWNFILE[kind])]
         _sound[key] = (np.sum([w.mean(axis=1) for w, _ in waves], axis=0), waves[0][1])
     return _sound[key]
 
 
 def level(p, kind):
     """The part's loudness against all the parts but the drums, in dB (over the whole song)."""
-    power = {k: float(np.mean(sound(p, k)[0] ** 2)) for k in KINDS}
-    return 10 * np.log10(max(power[kind], 1e-12) / max(sum(power.values()), 1e-12))
+    if p["id"] not in _all:
+        _all[p["id"]] = sum(float(np.mean(sf.read(p["stems"][s], dtype="float32", always_2d=True)[0].mean(axis=1) ** 2))
+                            for s in SOURCES if s != "drums")
+    return 10 * np.log10(max(float(np.mean(sound(p, kind)[0] ** 2)), 1e-12) / max(_all[p["id"]], 1e-12))
 
 
 def strength(p, kind, n):
@@ -118,10 +121,9 @@ def grade(p, parts, drums):
     return row
 
 
-M, D = "muscriptor-medium", "dettato"
-OWNFILE = {k: v[0] for k, v in OWN.items()}
+M, D, T = "muscriptor-medium", "dettato", "tsumugi"
 own = lambda **s: {k: (s.get(k, s.get("all")), OWNFILE[k]) for k in KINDS}
-LIVE = {"bass": (M, "bass"), "guitar": (M, "rest"), "keys": (M, "rest"), "lead": (M, "rest")}
+LIVE = {"bass": (M, "bass"), "guitar": (M, "rest"), "keys": (M, "rest"), "lead": (M, "rest"), "voice": (M, "rest")}
 SETUPS = {  # name: (who writes each part, rescue, doubled notes, drums)
     "The true notes (what the writer alone loses)": ("truth", None, "keep", ("truth", "")),
     "(a) Whole song, MuScriptor": ({k: (M, "mix") for k in KINDS}, None, "keep", (M, "mix")),
@@ -130,7 +132,8 @@ SETUPS = {  # name: (who writes each part, rescue, doubled notes, drums)
     "Bass, rest, drums, Dettato": ({**{k: (D, "rest") for k in KINDS}, "bass": (D, "bass")}, None, "keep", (D, "drums")),
     "Each part, MuScriptor": (own(all=M), None, "keep", (M, "drums")),
     "Each part, Dettato": (own(all=D), None, "keep", (D, "drums")),
-    "Each part, 19 Dec specialists": (own(bass="bass-filo", guitar="guitar-gaps", keys="kong", lead=M), None, "keep", ("app-drums", "drums")),
+    "Each part, 19 Dec specialists": (own(bass="bass-filo", guitar="guitar-gaps", keys="kong", lead=M, voice=M), None, "keep", ("app-drums", "drums")),
+    "Each part, Tsumugi": (own(all=T), None, "keep", (T, "drums")),
     "Each part, Dettato, louder part wins": (own(all=D), None, "louder", (D, "drums")),
     "Each part, Dettato, rescue by level": (own(all=D), "level", "keep", (D, "drums")),
     "Each part, Dettato, rescue by count": (own(all=D), "count", "keep", (D, "drums")),
@@ -139,12 +142,12 @@ SETUPS = {  # name: (who writes each part, rescue, doubled notes, drums)
 
 
 def report(sets):
-    cols = ["mix", "ends", "right", "right ends", "bass", "guitar", "keys", "lead", "drums"]
+    cols = ["mix", "ends", "right", "right ends", "bass", "guitar", "keys", "lead", "voice", "drums"]
     for s in sets:
-        ps = [p for p in PIECES if p["set"] == s]
+        ps = [p for p in PIECES if p["set"] == s and len(p["parts"]) > 1]
         if not ps:
             continue
-        print(f"\n**{s}** ({len(ps)} pieces)\n\n| Setup | Notes F1 | with ends | Right part | with ends | Bass | Guitar | Keys | Tune | Drums | Pieces |\n|{'---|' * 11}")
+        print(f"\n**{s}** ({len(ps)} pieces)\n\n| Setup | Notes F1 | with ends | Right part | with ends | Bass | Guitar | Keys | Tune | Voice | Drums | Pieces |\n|{'---|' * 12}")
         for name, (who, rescue, rule, (ds, df)) in SETUPS.items():
             rows = []
             for p in ps:

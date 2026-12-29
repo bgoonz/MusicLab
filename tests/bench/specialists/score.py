@@ -4,6 +4,7 @@
   <env python> -I score.py joined  [set...]   the parts joined into a song, against the whole song and today's way
   <env python> -I score.py dump    [set...]   the joined notes as files, for score-bench.ts
   <env python> -I score.py timing  [set...]   each model's usual onset error, and seconds per minute of audio
+  "loose" among the sets: starts within 100 ms, for the real songs, whose truth was lined up by machine
 
 Note F1 as the band bench has it (mir_eval: start within 50 ms, pitch within 50 cents), mean over pieces. "Ends" adds
 mir_eval's rule for note ends. "Right part" counts a note only in the part it belongs to: F1 over all parts' matches
@@ -16,7 +17,8 @@ import mir_eval
 import numpy as np
 
 WORK = os.environ.get("SPECIALISTS") or os.path.expanduser("~/Developer/Music Tool/scratch/split-specialists")
-SETS = ["songs", "scores", "guitar", "real"]
+SETS = ["real", "songs", "scores", "guitar", "kits", "voices"]
+TOLERANCE = 0.1 if "loose" in sys.argv else 0.05
 DRUMS = {35: "kick", 36: "kick", 37: "snare", 38: "snare", 39: "snare", 40: "snare",
          42: "hat", 44: "hat", 46: "hat", 51: "hat", 59: "hat", 49: "hat", 57: "hat", 53: "hat"}
 PIECES = json.load(open(f"{WORK}/pieces.json"))
@@ -39,7 +41,7 @@ def matched(ref, est, ends=False):
     if not ref or not est:
         return 0
     (ri, rp), (ei, ep) = arrays(ref), arrays(est)
-    return len(mir_eval.transcription.match_notes(ri, rp, ei, ep, onset_tolerance=0.05, pitch_tolerance=50.0,
+    return len(mir_eval.transcription.match_notes(ri, rp, ei, ep, onset_tolerance=TOLERANCE, pitch_tolerance=50.0,
                                                   offset_ratio=0.2 if ends else None))
 
 
@@ -70,12 +72,12 @@ def heard(p, system, file, kind):
     r = load(system, p["id"], file)
     if r is None:
         return None
-    if system.startswith("muscriptor") and file in ("mix", "rest", "keysplus"):
+    if system.startswith("muscriptor") and file in ("mix", "rest"):
         return clean(labelled(p, system, file, kind), kind)
     return clean(r["notes"], kind)
 
 
-OWN = {"bass": ["bass"], "guitar": ["guitar"], "keys": ["piano"], "lead": ["lead"]}
+OWN = {"bass": ["bass"], "guitar": ["guitar"], "keys": ["piano"], "lead": ["lead"], "voice": ["voice"]}
 
 
 def drum_f(p, hits):
@@ -87,9 +89,9 @@ def drum_f(p, hits):
         est = np.array(sorted(h["time"] for h in hits if DRUMS.get(h["midi"]) == drum))
         if not len(ref):
             continue
-        pairs = mir_eval.util.match_events(ref, est, 0.05) if len(est) else []
+        pairs = mir_eval.util.match_events(ref, est, TOLERANCE) if len(est) else []
         used = {j for _, j in pairs}
-        extra = sum(1 for j, t in enumerate(est) if j not in used and not (len(free) and np.min(np.abs(free - t)) <= 0.05))
+        extra = sum(1 for j, t in enumerate(est) if j not in used and not (len(free) and np.min(np.abs(free - t)) <= TOLERANCE))
         out[drum] = f1(len(pairs), len(ref), len(pairs) + extra)
     return out
 
@@ -98,14 +100,13 @@ def parts(sets):
     systems = sorted(os.listdir(f"{WORK}/out"))
     for s in sets:
         ps = [p for p in PIECES if p["set"] == s]
-        for kind in ("bass", "guitar", "keys", "lead"):
+        for kind in ("bass", "guitar", "keys", "lead", "voice"):
             rows = []
             mine = [p for p in ps if part_of(p, kind)]
             for system in systems:
-                for file in ("bass", "guitar", "piano", "lead", "keysplus", "rest", "mix"):
+                for file in ("bass", "guitar", "piano", "lead", "voice", "rest", "mix"):
                     named = system.startswith("muscriptor")
-                    if file not in OWN[kind] and not (named and file in ("mix", "rest", "keysplus")) \
-                            and not (kind == "keys" and file == "keysplus"):
+                    if file not in OWN[kind] and not (named and file in ("mix", "rest")):
                         continue
                     got = [(part_of(p, kind)["notes"], heard(p, system, file, kind)) for p in mine]
                     got = [(r, e) for r, e in got if e is not None]
@@ -150,7 +151,7 @@ def timing(sets):
 
 
 if __name__ == "__main__":
-    what, sets = sys.argv[1], sys.argv[2:] or SETS
+    what, sets = sys.argv[1], [a for a in sys.argv[2:] if a != "loose"] or SETS
     if what in ("joined", "dump"):
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import join

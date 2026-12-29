@@ -4,7 +4,7 @@
 W=${SPECIALISTS:-"$HOME/Developer/Music Tool/scratch/split-specialists"}
 ENVS="$HOME/.cache/practice-lab-note-models/envs"
 here=$(dirname "$0")
-for system in ${@:-dettato muscriptor-medium basic-pitch kong guitar-gaps guitar-fl bass-filo piano-riley}; do
+for system in ${@:-muscriptor-medium tsumugi adtof bass-filo guitar-gaps guitar-fl kong transkun basic-pitch dettato}; do
   case $system in
     dettato) py="$ENVS/dettato/bin/python" ;;
     muscriptor-*) py="$ENVS/muscriptor/bin/python" ;;

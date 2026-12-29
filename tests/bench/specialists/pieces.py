@@ -3,10 +3,11 @@
     <env python> -I pieces.py            writes <WORK>/pieces.json and <WORK>/jobs/<system>.json
 
 A piece: {"id", "set", "mix", "stems": {six BS-RoFormer parts}, "parts": [{"kind", "groups", "notes"}], "drums"}.
-`kind` is the specialist a part goes to (guitar, keys, bass, lead: the tune instruments); `groups` are MuScriptor's
+`kind` is the specialist a part goes to (guitar, keys, bass, voice, lead: every other instrument); `groups` are MuScriptor's
 names for its instruments, as a musician would name them. Sets: songs (the 8 synthetic band songs of
 ../song), scores (the 4 whole band scores of ../roundtrip, more parts, other sounds), guitar (real guitar
-recordings with a rendered bass and drums, real-guitar.ts), real (recordings of real bands, when there are any).
+recordings with a rendered bass and drums, real-guitar.ts), and real.py's real recordings: real (whole bands with a
+singer), kits (drums only) and voices (one singer alone).
 """
 import json, os, sys
 
@@ -30,18 +31,33 @@ SONGS = {  # keys, bass, melody, from tests/bench/song/songs.ts
     "drive-a-150": ("electric-guitar", "electric-bass", "trumpet"), "slow-bbm-80": ("piano", "acoustic-bass", "flute")}
 
 
+def once(notes):
+    """In time order, a note two tracks play together (a doubled guitar) once: nobody could hear it as two."""
+    out = []
+    for n in sorted(notes, key=lambda n: (n["time"], n["midi"])):
+        twin = next((m for m in reversed(out[-24:]) if m["midi"] == n["midi"] and n["time"] - m["time"] <= 0.03), None)
+        if twin:
+            twin["duration"] = max(twin["duration"], n["duration"])
+        else:
+            out.append(n)
+    return out
+
+
+def named(instrument, notes):
+    return KIND.get(instrument, "lead"), GROUP[instrument], notes
+
+
 def piece(id, set, folder, stems, tracks, drums, mix="mix.wav"):
-    """`tracks`: [(instrument, notes)]; tracks of one kind and group are one part, as the app writes them."""
+    """`tracks`: [(kind, MuScriptor group, notes)]; tracks of one kind are one part. `sings`: a voice has its own part."""
     parts = {}
-    for instrument, notes in tracks:
-        kind = KIND.get(instrument, "lead")
+    for kind, group, notes in tracks:
         part = parts.setdefault(kind, {"kind": kind, "groups": [], "notes": []})
-        if GROUP[instrument] not in part["groups"]:
-            part["groups"].append(GROUP[instrument])
+        if group not in part["groups"]:
+            part["groups"].append(group)
         part["notes"] += [{k: n[k] for k in ("midi", "time", "duration")} for n in notes]
     for part in parts.values():
-        part["notes"].sort(key=lambda n: (n["time"], n["midi"]))
-    return {"id": id, "set": set, "mix": os.path.join(folder, mix),
+        part["notes"] = once(part["notes"])
+    return {"id": id, "set": set, "sings": "voice" in parts, "mix": os.path.join(folder, mix),
             "stems": {s: os.path.join(stems, f"{s}.wav") for s in SOURCES}, "parts": list(parts.values()),
             "drums": [{"drum": "hat" if d["drum"] == "crash" else d["drum"], "time": d["time"],
                        "optional": d.get("optional", False)} for d in drums]}
@@ -52,58 +68,73 @@ def pieces():
     for song, (keys, bass, melody) in SONGS.items():
         t = json.load(open(f"{SONG_ROOT}/{song}/truth.json"))["tracks"]
         out.append(piece(song, "songs", f"{SONG_ROOT}/{song}", f"{SONG_STEMS}/{song}",
-                         [(keys, t["keys"]), (bass, t["bass"]), (melody, t["melody"])], t["drums"]))
+                         [named(keys, t["keys"]), named(bass, t["bass"]), named(melody, t["melody"])], t["drums"]))
     for id in ("maybe", "movin-on", "lighthearted-battle-theme", "overture-2021"):
         path = os.path.join(BAND, id, "truth-parts.json")
         if os.path.exists(path):
             t = json.load(open(path))
             out.append(piece(id, "scores", os.path.realpath(os.path.join(BAND, id)), f"{WORK}/stems/{id}",
-                             [("electric-bass" if s["role"] == "bass" else s["instrument"], s["notes"])
+                             [named("electric-bass" if s["role"] == "bass" else s["instrument"], s["notes"])
                               for s in t["sounds"] if s["role"] != "drums"], t["drums"]))
-    for name in ("guitar", "real"):
+    for name in ("guitar", "real", "kits", "voices"):
         path = os.path.join(WORK, name, "pieces.json")
         if os.path.exists(path):
             for p in json.load(open(path)):
+                tracks = [named(t["instrument"], t["notes"]) if "instrument" in t else (t["kind"], t["group"], t["notes"])
+                          for t in p["tracks"]]
                 out.append(piece(p["id"], name, os.path.join(WORK, name, p["id"]), f"{WORK}/stems/{p['id']}",
-                                 [(t["instrument"], t["notes"]) for t in p["tracks"]], p["drums"]))
+                                 tracks, p["drums"]))
     return out
 
 
 # What each file sent to a model is made of. `rest` is a separated song's own route today (vocals + the app's "other").
-FILES = {"bass": ["bass"], "drums": ["drums"], "guitar": ["guitar"], "piano": ["piano"], "lead": ["vocals", "other"],
-         "keysplus": ["piano", "other"], "rest": ["vocals", "guitar", "piano", "other"]}
-# The files each model hears. MuScriptor's are in `muscriptor` (it is told which instruments are in them).
-HEARS = {"kong": ["piano", "keysplus", "rest"], "piano-riley": ["piano"], "guitar-gaps": ["guitar", "rest"],
-         "guitar-fl": ["guitar", "rest"], "bass-filo": ["bass"],
-         "basic-pitch": ["bass", "guitar", "piano", "lead", "rest", "mix"],
-         "dettato": ["bass", "drums", "guitar", "piano", "lead", "rest", "mix"]}
+FILES = {"bass": ["bass"], "drums": ["drums"], "guitar": ["guitar"], "piano": ["piano"], "voice": ["vocals"],
+         "rest": ["vocals", "guitar", "piano", "other"]}
+# The files each model hears, and the kind of part that makes them worth hearing. MuScriptor's are in `muscriptor`.
+OWN = {"bass": "bass", "guitar": "guitar", "keys": "piano", "lead": "lead", "voice": "voice"}
+HEARS = {"kong": ["piano"], "transkun": ["piano"], "guitar-gaps": ["guitar"], "guitar-fl": ["guitar"],
+         "bass-filo": ["bass"], "adtof": ["drums"], "tsumugi": ["bass", "guitar", "piano", "lead", "voice", "drums"],
+         "basic-pitch": ["bass", "guitar", "piano", "lead", "voice"],
+         "dettato": ["bass", "guitar", "piano", "lead", "voice", "drums", "rest", "mix"]}
 
 
 def wavs(p, file):
-    return [p["mix"]] if file == "mix" else [p["stems"][s] for s in FILES[file]]
+    if file == "mix" or p["set"] == "voices":
+        return [p["mix"]]
+    # The tune instruments are in what is left; with nobody singing, whatever fell into the voice part goes with them.
+    names = (["other"] if p["sings"] else ["vocals", "other"]) if file == "lead" else FILES[file]
+    return [p["stems"][s] for s in names]
+
+
+def files(p):
+    """The files this piece has something in: a part's own for each kind, and the shared ones."""
+    kinds = [part["kind"] for part in p["parts"]]
+    own = [OWN[k] for k in kinds]
+    return own + (["drums"] if p["drums"] else []) + (["rest", "mix"] if len(kinds) > 1 else [])
 
 
 def muscriptor(p):
     """{file: the instruments named}: the whole song, today's takes, and each part to its own stem."""
     g = {part["kind"]: part["groups"] for part in p["parts"]}
     drums = ["drums"] if p["drums"] else []
-    plan = {"mix": [x for v in g.values() for x in v] + drums,
-            "rest": [x for k, v in g.items() if k != "bass" for x in v], "bass": g.get("bass", []), "drums": drums,
-            "guitar": g.get("guitar", []), "piano": g.get("keys", []), "lead": g.get("lead", []),
-            "keysplus": g.get("keys", []) + g.get("lead", [])}
-    return {f: list(dict.fromkeys(names)) for f, names in plan.items() if names}
+    plan = {OWN[k]: names for k, names in g.items()}
+    if len(g) > 1:
+        plan["mix"] = [x for v in g.values() for x in v] + drums
+        plan["rest"] = [x for k, v in g.items() if k != "bass" for x in v]
+    if drums:
+        plan["drums"] = drums
+    return {f: list(dict.fromkeys(names)) for f, names in plan.items()}
 
 
 if __name__ == "__main__":
     all = pieces()
     json.dump(all, open(os.path.join(WORK, "pieces.json"), "w"))
     os.makedirs(os.path.join(WORK, "jobs"), exist_ok=True)
-    ready = [p for p in all if os.path.exists(p["mix"]) and os.path.exists(p["stems"]["other"])]
-    for system, files in HEARS.items():
-        kinds = {"kong": "keys", "piano-riley": "keys", "guitar-gaps": "guitar", "guitar-fl": "guitar", "bass-filo": "bass"}
-        jobs = [{"id": f"{p['id']}__{f}", "wavs": wavs(p, f)} for p in ready for f in files
-                if (f != "drums" or p["drums"])
-                and (system not in kinds or any(part["kind"] == kinds[system] for part in p["parts"]))]
+    # The real recordings first: they decide.
+    all.sort(key=lambda p: ["real", "songs", "scores", "kits", "voices", "guitar"].index(p["set"]))
+    ready = [p for p in all if os.path.exists(p["mix"]) and (p["set"] == "voices" or os.path.exists(p["stems"]["other"]))]
+    for system, hears in HEARS.items():
+        jobs = [{"id": f"{p['id']}__{f}", "wavs": wavs(p, f)} for p in ready for f in files(p) if f in hears]
         json.dump(jobs, open(os.path.join(WORK, "jobs", f"{system}.json"), "w"))
         print(system, len(jobs))
     jobs = [{"id": f"{p['id']}__{f}", "wavs": wavs(p, f), "instruments": names}
