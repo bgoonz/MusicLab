@@ -13,12 +13,20 @@ naming a plan that has left `docs/plans/` means the file of the same name [below
 | [research/](#research) | Research behind decisions already made |
 | [records/](#records) | Old session logs, handoffs and status files |
 | [ideation/](ideation/README.md) | The original ideas and reports on practice tools, Apple's design principles and reaching musicians |
-| [retired-templates/](retired-templates/README.md) | Every template taken out of the catalog, importable. New retirements go here ([rule](../rules.md#retiring-a-template)) |
-| [retired-skills/](retired-skills/README.md), [retired-sounds/](retired-sounds/README.md) | Agent skills and sounds taken out, with why |
 | [ai-build-tests-2026-12-11/](ai-build-tests-2026-12-11/README.md) | The 61 tools of the 11 December AI build tests, with Bryan's ratings |
 | [resume/](resume/README.md) | One file per task, 16 to 19 December: the system HANDOFF.md replaced |
 
-Bryan's finished tasks: [to 10 December](completed-owner-tasks-2026-12-10.md) and
+## Retired
+
+| Archived | What it covers | Still open in |
+| --- | --- | --- |
+| [Retired templates](retired-templates/README.md) | Every template taken out of the catalog, last version, importable. New retirements add theirs here. | [rules.md](../rules.md#retiring-a-template) |
+| [Retired agent skills](retired-skills/README.md) | Skills taken out of `.claude/skills/`, whole, with why. | Finished |
+| [Retired sounds](retired-sounds/README.md) | Sounds cut after a sound review (Pad, round 1), with what plays instead. | [Sound fixes, round 1](plans/sound-fixes-round-1.md) shipped. A re-rate is task 1.2 of the [professional tool plan](../plans/professional-tool.md). |
+
+## Bryan's finished tasks
+
+Moved from [his list](../human-tasks.md): [to 10 December](completed-owner-tasks-2026-12-10.md) and
 [to 16 December](completed-owner-tasks-2026-12-16.md).
 
 ## Plans

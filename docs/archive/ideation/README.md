@@ -14,6 +14,6 @@ Current status is not in this folder. Proposed features, ranked, and what has sh
 
 Research reports, with their notes beside them:
 
-- [Music practice tools survey](reports/Music%20practice%20tools%20survey.md) — 115 rival tools, and which ones the SDK could build. Notes in [research_notes](../../history/ideation/research_notes/Music%20practice%20tools%20survey/).
-- [Apple intuitive design principles](reports/Apple%20intuitive%20design%20principles.md). Notes in [research_notes](../../history/ideation/research_notes/Apple%20intuitive%20design%20principles/).
-- [Reaching musicians and user testing](reports/Reaching%20musicians%20and%20user%20testing.md). Notes in [research_notes](../../history/ideation/research_notes/Reaching%20musicians%20and%20user%20testing/).
+- [Music practice tools survey](reports/Music%20practice%20tools%20survey.md) — 115 rival tools, and which ones the SDK could build. Notes in [research_notes](research_notes/Music%20practice%20tools%20survey/).
+- [Apple intuitive design principles](reports/Apple%20intuitive%20design%20principles.md). Notes in [research_notes](research_notes/Apple%20intuitive%20design%20principles/).
+- [Reaching musicians and user testing](reports/Reaching%20musicians%20and%20user%20testing.md). Notes in [research_notes](research_notes/Reaching%20musicians%20and%20user%20testing/).
