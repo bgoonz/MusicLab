@@ -94,7 +94,7 @@ The Worker stores the run (`free_runs`, and `run_results` for a short time). The
 | Free | `OPENROUTER_API_KEY` | `deps.chat` | The free allowance, and moderation |
 | Paid | `OPENROUTER_PAID_KEY` | `deps.paidChat`, only when the var is set | Credits. The admin chat is created only from this key |
 
-A paid run calls `paidChat ?? chat` (`app.ts`). With both keys set, credit spends the paid key. With only the free key set, the ledger still settles credits, and the HTTP call uses the free key's client. The admin chat does not use that fallback: `index.ts` omits `adminChat` entirely when the paid key is missing.
+A paid run calls `paidChat ?? chat` (`run-engine.ts`). With both keys set, credit spends the paid key. With only the free key set, the ledger still settles credits, and the HTTP call uses the free key's client. The admin chat does not use that fallback: `index.ts` omits `adminChat` entirely when the paid key is missing.
 
 Upstream balance (`GET /free/upstream`) reads the paid key when it is set, and can use `OPENROUTER_MANAGEMENT_KEY` for the account total. Dollar amounts in that response are staff-only.
 

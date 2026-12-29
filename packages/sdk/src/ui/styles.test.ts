@@ -122,8 +122,12 @@ describe("tool tokens", () => {
 
   it("use the app's fonts", () => {
     const lab = tokens(BASE_CSS, ":root");
+    // The site's stand-in, shown until its font arrives (global.css), isn't in the tools' frames.
     expect(lab.get("--lab-display")).toBe(
-      tokens(APP_CSS, ":root").get("--display"),
+      tokens(APP_CSS, ":root")
+        .get("--display")
+        ?.replace(/\s+/g, " ")
+        .replace('"Space Grotesk Stand-in", ', ""),
     );
     expect(lab.get("--lab-mono")).toBe(tokens(APP_CSS, ":root").get("--mono"));
     expect(lab.get("--lab-font")).toContain('"Inter Variable"');

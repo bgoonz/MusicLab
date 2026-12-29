@@ -145,7 +145,7 @@ The threat is script on the app's origin. That is invariant 3.
 | Task | Where |
 |---|---|
 | A new Firestore collection | `firestore.rules`, then `firestore-rules.test.ts` if the pattern is one the suite already drives. Run `npm run test:rules` |
-| A new Worker route that spends | `app.ts`, behind the existing middleware. App Check if it spends. A conditional write if it consumes a slot |
-| A new staff route | `staffOnly` in `app.ts`. Do not reuse `isAdmin()` by calling Firestore from the Worker for this |
+| A new Worker route that spends | Its area's file in `apps/worker/src/routes/`, registered in `app.ts` after the sign-in middleware. `appChecked` if it spends. A conditional write if it consumes a slot |
+| A new staff route | `staffOnly` (or `freshStaffOnly` for money) from the context `app.ts` builds, first in the handler. Do not reuse `isAdmin()` by calling Firestore from the Worker for this |
 | A new sign-in method | `firebase-auth.ts` or the native plugin, then the chooser UI. Keep the guest path working with no config |
 | A new app origin (a new shell) | `deploy.json` `appOrigins`, the Worker `APP_ORIGINS`, and the sandbox `frame-ancestors` via the next sandbox build |

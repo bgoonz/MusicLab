@@ -180,31 +180,34 @@ test("keyboard shapes: a chord held on the computer keys is checked", async ({
     "Keyboard Shapes",
   );
   await frame.locator('[data-direction="build"]').press("Enter");
-  const midis = (await sandbox.evaluate(
-    "current.item.semis.map((s) => current.midis[0] - current.item.semis[current.inversion] + s)",
-  )) as number[];
-  const keyboard = frame.locator("lab-keyboard");
-  await keyboard.locator(".lab-key").first().focus();
-  // Move the octave until every note of the chord has a computer key.
-  const letters = async () =>
-    Promise.all(
-      midis.map((midi) =>
-        keyboard
-          .locator(`.lab-key[data-midi="${midi}"]`)
-          .getAttribute("aria-keyshortcuts"),
-      ),
-    );
-  for (let i = 0; i < 8 && (await letters()).some((letter) => !letter); i++) {
-    const base = (await sandbox.evaluate(
-      'document.querySelector("lab-keyboard").computerBase',
-    )) as number;
-    await page.keyboard.press(base > Math.min(...midis) ? "z" : "x");
-  }
-  const chord = await letters();
-  expect(chord.every(Boolean)).toBe(true);
-  const codes: Record<string, string> = { ";": "Semicolon", "'": "Quote" };
-  const keyFor = (letter: string) => codes[letter] ?? letter.toLowerCase();
-  for (const letter of chord) await page.keyboard.down(keyFor(letter!));
-  await expect(frame.locator("#feedback")).toHaveText(/^Correct: /);
-  for (const letter of chord) await page.keyboard.up(keyFor(letter!));
+  const feedback = frame.locator("#feedback");
+  // The chord is the test's own: a random one can be wider than the computer keys (about 1 in 16).
+  const ask = (rootPc: number) =>
+    sandbox.evaluate(`(() => {
+      for (let i = 0; i < 5000; i++) {
+        next();
+        if (current.rootPc === ${rootPc} && current.item.id === "M") return;
+      }
+      throw new Error("never asked");
+    })()`);
+  const play = async (...codes: string[]) => {
+    await frame.locator("lab-keyboard .lab-key").first().focus();
+    for (const code of codes) await page.keyboard.down(code);
+    for (const code of codes) await page.keyboard.up(code);
+  };
+
+  await ask(0);
+  await expect(feedback).toHaveText("Press the keys, then Check.");
+  await play("KeyA", "KeyD", "KeyG"); // C E G
+  await expect(feedback).toHaveText(/^Correct: /);
+  // An inversion of a chord the keys can hold from its root is still not it.
+  await ask(0);
+  await play("KeyD", "KeyG", "KeyK"); // E G C
+  await expect(feedback).toContainText("the lowest note should be the root");
+
+  // B major's F♯ is past the last computer key, so there any inversion counts, and the tool says so.
+  await ask(11);
+  await expect(feedback).toContainText("any inversion counts here");
+  await play("KeyE", "KeyT", "KeyJ"); // D♯ F♯ B
+  await expect(feedback).toHaveText(/^Correct: /);
 });
