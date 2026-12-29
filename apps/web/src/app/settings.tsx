@@ -20,6 +20,7 @@ import { IS_NATIVE } from "../platform";
 import { WEB_ONLY_BETA } from "./features";
 import { LanguageProvider } from "./language";
 import { SettingsSync } from "./settings-sync";
+import { setInstrumentSounds } from "../services/instrument-sounds";
 
 /** This device's settings from before the settings page, or the defaults (never throws in private mode). */
 function startingSettings(): UserSettings {
@@ -145,6 +146,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (loaded) void nativeSync.current?.sync();
   }, [settings, loaded]);
+
+  // Settings › Instrument sounds reaches every tool on the page (sandbox/controller.ts).
+  useEffect(() => {
+    setInstrumentSounds(settings.instrumentSounds);
+  }, [settings.instrumentSounds]);
 
   // Settings › Language decides the words of everything below it (language.tsx).
   return (

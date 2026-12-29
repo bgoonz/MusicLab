@@ -43,8 +43,8 @@ the work, using the next free id in the right section. Put only that id in the t
 
 - [ ] **A33. Show Song Studio to everyone again** (1 min; added 20 December). Song Studio is on the admin "hidden"
   list of the live template catalog (Firestore `templateCatalog/status`, set 17 December), so only admins see it in
-  Templates; signed-out visitors don't. You decided on 20 December it should be listed for everyone, with only
-  separating the instruments behind the paywall (as it already is). Open practicelabmusic.com/admin, find the
+  Templates; signed-out visitors don't. You decided on 20 December it should be listed for everyone (since
+  21 December nothing in it is paid: separating has daily limits only). Open practicelabmusic.com/admin, find the
   Templates list, and press **Restore** beside Song Studio. Only an admin account can write it.
 
 <a id="a29"></a>
@@ -122,10 +122,10 @@ the work, using the next free id in the right section. Put only that id in the t
 
 - [x] **A32. Yes or no to a capped paid test of AI builds** (~2 min to decide; added 17 December). **Decided 20 December: no, skipped.** Bryan: skip all the AI comparisons; he has done many already and is happy with how builds work now. The free dry runs of the acceptance corpus are done. The next step builds the 8 test requests with real models (Opus and Sonnet) and grades them, so we learn how often a build does the musical job. Suggested: a pilot of 16 builds with a **$15 cap** (typical about $7), then maybe 48 builds with a $40 cap. Say "yes, pilot, $15 cap" (or another cap) to the orchestrator. Afterwards, about 45 minutes of blind listening to judge the 16 tools. [Proposal](plans/build-reliability.md#proposal-a-capped-paid-run).
 
-- [ ] **A33. Raise Modal's $20 spend limit once people pay for song separation** (~2 min; added 17 December).
-  Separated instruments are behind credits now: free songs are capped at about 2,000 a month, but paid songs (5 cents
-  each) also run on Modal and aren't capped by it. At about half a cent a song, $20 covers roughly 4,000 songs a
-  month; when the limit is reached, separating stops for everyone until the next month. On modal.com, Usage &
+- [ ] **A33. Raise Modal's $20 spend limit only if separating often stops for the month** (~2 min; added 17 December,
+  changed 21 December). Since 21 December separating is free with no credits: 2 songs a day signed out, 10 per
+  account, at most 50 a day for everyone (about $30 a month at 2 cents a song, inside Modal's $30 monthly credit plus
+  the $20 limit). When the limit is reached, separating stops for everyone until the next month. On modal.com, Usage &
   Billing (`/settings/usage`). [Log](log/2026-12-17-stems-paywall.md)
 
 - [ ] **A13. Narrow the GitHub feedback token** (~10 min).
@@ -260,11 +260,21 @@ pay for or land on.
 
 <a id="c25"></a>
 
-- [ ] **C25. Looper count-in and the phone's microphone with headphones, about 10 minutes** (the TestFlight build after 1.0.2 (40); on the website after the 18 December release). [Log](log/2026-12-18-looper-countin-phone-mic.md)
+- [x] **C25. Looper count-in and the phone's microphone with headphones, about 10 minutes** (the TestFlight build after 1.0.2 (40); on the website after the 18 December release). [Log](log/2026-12-18-looper-countin-phone-mic.md)
+  - **21 December, on 1.0.2 (42):** the phone's microphone with headphones passes (recording from the phone, playback in the headphones, "much better quality"). The count-in was still out of step, now the other way, with three more problems: follow-up in [C27](#c27).
   1. Speaker, no headphones: record a 1-bar loop, press Play, then "Count in, add a layer". Each number (4, 3, 2, 1) should change on its click, not before. Also Record with "Count in one bar" on: the same.
   2. AirPods in: the same two count-ins. If the numbers still lead, run Measure (Timing Trainer or the Looper's Settings) with the AirPods and try again.
   3. AirPods in: record a take, then an overdub, playing along with clear notes (claps are fine). The playback in the AirPods should stay full quality (not phone-call sound) while it records, and the new layer should sit on the beat with the first, not late.
   4. Wired headphones with a microphone (if you have them): the same take and overdub. To tell which microphone recorded, tap the phone near its bottom microphone while recording: it should be loud in the layer; tapping the headset's microphone should be faint.
+  Say which step, if any, was wrong, and on what (speaker, AirPods, wired).
+
+<a id="c27"></a>
+
+- [ ] **C27. Looper fixes from your 21 December test, about 10 minutes** (the TestFlight build after 1.0.2 (42); the website after the 21 December release). Free mode, headphones in, as you tested. [Log](log/2026-12-21-looper-four-fixes.md)
+  1. A fresh start of the app, then Record on the very first recording: no "Stopped because the phone needed the sound" note, and it starts on your first note. Also: press Record, then before playing let a real interruption happen (Siri, or an alarm): the note shows, and nothing records afterwards until you press Record again.
+  2. Record a loop, Play, then "Count in, add a layer": each number (4, 3, 2, 1) changes as its click is heard, with and without headphones; the layer starts right after "1".
+  3. While it plays, and during an overdub: the ring goes once round per loop and is back at the top just as the loop starts again.
+  4. Record two layers, delete Layer 2, record again: the new one is "Layer 2", not "Layer 3". With three, deleting Layer 2 makes the old Layer 3 "Layer 2".
   Say which step, if any, was wrong, and on what (speaker, AirPods, wired).
 
 <a id="c8"></a>
@@ -319,9 +329,20 @@ pay for or land on.
 
 - [x] **D11. Trash the old iCloud copy of the repository** (added 16 December). **Done 16 December:** at Bryan's OK the orchestrator deleted `~/Documents/Music Tool (old, iCloud)` (Finder couldn't trash it: parts were cloud-only).
 
+- [ ] **D13. Finish setting up the Windows PC for releases** (~15 min). [Steps and reasons](setup.md#releasing-from-windows)
+  1. On the Mac, push `main`. The site runs commit `fd9f5aa6` (21 December, 21:53 UTC), which isn't on GitHub, so every deploy from the PC is refused until it is.
+  2. On the PC, copy `.env` and `apps/web/.env.local` from `C:\MY-WEB-DEV\MusicLab` into `C:\Users\bryan\Developer\pl-release-main`.
+  3. Open the copied `.env.local` yourself and check its Firebase project, API key and app ID (step 5 of the setup).
+  4. Say yes or no to installing Playwright's WebKit and Firefox on the PC, and answer the Windows prompt when Git is updated.
+
 ## E. Decisions: one sitting each (5–30 minutes), product and risk
 
 Quick yes/no calls a session can act on straight away. Sessions can bring these to you as a form.
+
+<a id="e34"></a>
+
+- [x] **E34. Image style test: pick a direction.** **Decided 28 December: B, the method-book engraving.**
+  [What comes next](plans/image-style-test.md#the-full-template-set-in-style-b).
 
 <a id="e32"></a>
 
@@ -360,8 +381,8 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   4. `modal deploy services/stems/app.py` and tell the Song Studio session the address it prints. The session then
      tests it, and you run `npx wrangler secret put STEMS_URL` (that address plus `/separate`) and
      `npx wrangler secret put STEMS_SECRET` (the same secret) in `apps/worker`.
-  - Limits you can change (Worker variables): 5 songs a day per account (`STEMS_PER_DAY`) and 2,000 a month for
-    everyone (`STEMS_MONTHLY_MAX`, about $11). Until the two Worker secrets exist the route answers "not set up" and
+  - Limits you can change (Worker variables, since 21 December): 2 songs a day signed out
+    (`STEMS_VISITOR_PER_DAY`), 10 per account (`STEMS_ACCOUNT_PER_DAY`) and 50 a day for everyone (`STEMS_ALL_DAILY`). Until the two Worker secrets exist the route answers "not set up" and
     nothing is spent.
   - [Findings](plans/song-studio.md#findings-stems-16-december-2026),
     [design](plans/song-studio.md#design-stems-on-a-server-17-december-2026-not-built).

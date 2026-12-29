@@ -14,6 +14,8 @@
 //    it fails with more than one branch aboard, the holder lands alone and the others each land alone later.
 // 4. Fast-forwards main in the main checkout to that commit, so main gets exactly what was tested.
 // 5. Writes one rollback row and deploys the union of the parts once, through heavy.sh (deploy.mjs release).
+// Work that reached main but isn't live (a landing interrupted after step 4, a failed deploy) is kept in
+// land-pending.json (scripts/land-pending.mjs): the next landing deploys it too, even with nothing of its own.
 // Each waiting landing then exits with its own result. A failure before step 4 leaves main untouched. Each
 // landing is logged to land.jsonl in the shared folder. A landing started by an older land.mjs never signs
 // up, so no train takes it: it lands alone when it gets the lock. PL_LAND_TRAIN=0 lands alone.
@@ -30,6 +32,7 @@ import { pathToFileURL } from "node:url";
 import { BROWSER, identity, readResults, STANDARD } from "./checks.mjs";
 import { checkParts, PARTS, partsFor } from "./deploy-parts.mjs";
 import { mergeOnto } from "./land-merge.mjs";
+import { readPending, writePending } from "./land-pending.mjs";
 import {
   isSolo,
   markSolo,
@@ -39,8 +42,10 @@ import {
   unregister,
   writeOutcome,
 } from "./land-queue.mjs";
+import { lockCommand, lockHeld } from "./lockf.mjs";
 import { readSources } from "./release-select.mjs";
 import { git, sharedDir, topLevel } from "./shared-dir.mjs";
+import { samePath, shellScript, useReleaseTools } from "./windows.mjs";
 
 /**
  * Where the deploy runs: a worktree of main that holds the env files the live build needs. Branch worktrees
@@ -185,6 +190,7 @@ function main(argv, cwd) {
     return 1;
   }
   const root = topLevel(cwd);
+  useReleaseTools(root);
   const shared = sharedDir(cwd);
   const lock = join(shared, "land.lock");
   const holderFile = join(shared, "land-holder.json");
@@ -229,12 +235,7 @@ function main(argv, cwd) {
       console.error(early);
       return 1;
     }
-    const busy =
-      existsSync(lock) &&
-      spawnSync("lockf", ["-k", "-s", "-t", "0", lock, "true"], {
-        stdio: "ignore",
-      }).status === 75;
-    if (busy) {
+    if (lockHeld(lock)) {
       let holder = "another landing";
       try {
         const h = JSON.parse(readFileSync(holderFile, "utf8"));
@@ -257,27 +258,19 @@ function main(argv, cwd) {
       since: new Date().toISOString(),
     });
     try {
-      const r = spawnSync(
-        "lockf",
-        [
-          "-k",
-          "-t",
-          String(WAIT),
-          lock,
-          process.execPath,
-          import.meta.filename,
-          ...argv,
-        ],
-        {
-          cwd,
-          stdio: "inherit",
-          env: {
-            ...process.env,
-            PL_LAND_HELD: "1",
-            PL_LAND_PID: String(process.pid),
-          },
+      const [cmd = "", ...held] = lockCommand([
+        ...["-k", "-t", String(WAIT), lock],
+        ...[process.execPath, import.meta.filename, ...argv],
+      ]);
+      const r = spawnSync(cmd, held, {
+        cwd,
+        stdio: "inherit",
+        env: {
+          ...process.env,
+          PL_LAND_HELD: "1",
+          PL_LAND_PID: String(process.pid),
         },
-      );
+      });
       if (r.status === 75)
         console.error(`land: gave up after ${WAIT} s in line.`);
       return r.status ?? 1;
@@ -417,6 +410,32 @@ function land(ctx, members) {
     return finish();
   };
 
+  /**
+   * What has to go live once main is at `commit`: the train's parts and any still waiting, with one row.
+   * @param {string} commit @returns {import("./land-pending.mjs").Pending}
+   */
+  const toDeploy = (commit) => {
+    const oks = included.filter((m) => m.bryanOk);
+    const alone = included.length === 1;
+    // Waiting work whose row was never written shares this one.
+    const rowless = waiting && !waiting.row ? [waiting] : [];
+    return {
+      commit,
+      parts: PARTS.filter((p) =>
+        [...unionParts(included), ...(waiting?.parts ?? [])].includes(p),
+      ),
+      what: [...rowless, ...included].map((w) => w.what).join("; "),
+      notes: [
+        ...rowless.flatMap((w) => w.notes),
+        ...oks.map(
+          (m) => `Bryan${alone ? "" : ` (${m.branch})`}: ${m.bryanOk}`,
+        ),
+      ],
+      row: false,
+      ...(waiting && { before: waiting }),
+    };
+  };
+
   // The holder's worktree runs the checks: on its branch when it lands alone, detached at the train's
   // commit otherwise, and back on its branch after. pnpm installs whenever the lockfile differs.
   let at = git(root, ["rev-parse", "HEAD"]);
@@ -431,6 +450,14 @@ function land(ctx, members) {
       run(root, ["pnpm", "install", "--frozen-lockfile", "--offline"]) === 0
     );
   };
+
+  // On main and not live, from a landing before this one: it goes out with this one.
+  const waiting = readPending(shared, (c) => isAncestor(root, c, "main"));
+  if (waiting)
+    say(
+      `main holds work that isn't live yet (${waiting.what}: ${waiting.parts.join(", ")}); this landing deploys it too.`,
+    );
+  let onlyWaiting = false;
 
   let tip = "";
   for (let attempt = 1; ; attempt++) {
@@ -492,7 +519,13 @@ function land(ctx, members) {
       tip = merged.commit;
       included.push(m);
     }
-    if (included.length === 0) return finish();
+    if (included.length === 0) {
+      // Landing again after an interruption or a failed deploy: nothing to merge, but main still has to go live.
+      included = members.filter((m) => results.get(m)?.result === "nothing");
+      if (!waiting || included.length === 0) return finish();
+      onlyWaiting = true;
+      break;
+    }
 
     if (
       holder.commit &&
@@ -605,6 +638,7 @@ function land(ctx, members) {
       );
     const mainBefore = git(mainRoot, ["rev-parse", "HEAD"]);
     if (isAncestor(mainRoot, mainBefore, tip)) {
+      writePending(shared, toDeploy(tip));
       if (run(mainRoot, ["git", "merge", "--ff-only", "--quiet", tip]) === 0)
         break;
       return allIncluded(
@@ -624,19 +658,15 @@ function land(ctx, members) {
       "main moved during the checks (a merge outside `npm run land`); merging it and checking again.",
     );
   }
-  say(`main is now ${tip.slice(0, 8)}.`);
+  if (!onlyWaiting) say(`main is now ${tip.slice(0, 8)}.`);
 
   // 5. Live: one rollback row and one deploy for the whole train.
-  const parts = unionParts(included);
+  const pending = onlyWaiting && waiting ? waiting : toDeploy(tip);
+  const { parts, what, notes } = pending;
   if (parts.length === 0)
     return allIncluded("landed", "land: landed; nothing to deploy (none).");
-  const what = included.map((m) => m.what).join("; ");
-  const oks = included.filter((m) => m.bryanOk);
-  const notes =
-    included.length === 1
-      ? oks.map((m) => `Bryan: ${m.bryanOk}`)
-      : oks.map((m) => `Bryan (${m.branch}): ${m.bryanOk}`);
   if (
+    !pending.row &&
     timed("deploy", () =>
       run(mainRoot, [
         process.execPath,
@@ -646,29 +676,39 @@ function land(ctx, members) {
         what,
         ...(notes.length ? ["--notes", notes.join("; ")] : []),
       ]),
-    ) !== 0 ||
-    (included.includes(holder) &&
-      run(root, ["git", "merge", "--ff-only", "--quiet", "main"]) !== 0)
+    ) !== 0
   )
     return allIncluded(
       "row-failed",
       `land: landed on main as ${tip.slice(0, 8)}, but the rollback row failed; nothing deployed. ` +
-        `Write it in the main checkout, then deploy ${parts.join(",")} from main (docs/rules.md, Deploying).`,
+        `Land again to finish it, or write the row in the main checkout and deploy ${parts.join(",")} from main (docs/rules.md, Deploying).`,
     );
+  writePending(shared, { ...pending, row: true });
+  if (
+    included.includes(holder) &&
+    run(root, ["git", "merge", "--ff-only", "--quiet", "main"]) !== 0
+  )
+    return allIncluded(
+      "row-failed",
+      `land: on main as ${tip.slice(0, 8)}, but ${holder.branch} couldn't follow main's rollback row; nothing deployed. Land again.`,
+    );
+  // The release folder may be the main checkout itself (a computer whose main checkout is on another branch):
+  // it is at the landing's commit already, and detaching it would leave no checkout on main.
   const where = deployDir(root);
   if (
-    where !== root &&
-    (run(where, ["git", "checkout", "--quiet", "--detach", "main"]) !== 0 ||
+    !samePath(where, root) &&
+    ((!samePath(where, mainRoot) &&
+      run(where, ["git", "checkout", "--quiet", "--detach", "main"]) !== 0) ||
       run(where, ["pnpm", "install", "--frozen-lockfile", "--silent"]) !== 0)
   )
     return allIncluded(
       "deploy-failed",
       `land: on main as ${tip.slice(0, 8)} but ${where} couldn't be moved to it; nothing deployed. ` +
-        `Deploy from main by hand (node scripts/deploy.mjs release ${parts.join(",")}).`,
+        `Land again, or deploy from main by hand (node scripts/deploy.mjs release ${parts.join(",")}).`,
     );
   const deployed = timed("deploy", () =>
     run(where, [
-      join(where, "scripts/heavy.sh"),
+      ...shellScript(join(where, "scripts/heavy.sh")),
       process.execPath,
       "scripts/deploy.mjs",
       "release",
@@ -681,8 +721,9 @@ function land(ctx, members) {
     return allIncluded(
       "deploy-failed",
       `land: on main as ${tip.slice(0, 8)} but the deploy of ${parts.join(",")} failed. Main is ahead of live: ` +
-        `fix forward and land the fix, or deploy again from main (node scripts/deploy.mjs release ${parts.join(",")}).`,
+        `fix forward and land the fix, or land again (it deploys what isn't live), or deploy from main (node scripts/deploy.mjs release ${parts.join(",")}).`,
     );
+  writePending(shared, null);
   return allIncluded(
     "live",
     `land: landed and live: ${parts.join(", ")} from ${git(mainRoot, ["rev-parse", "--short", "HEAD"])}` +

@@ -33,6 +33,8 @@ import { git, sharedDir, topLevel } from "./shared-dir.mjs";
 import { describePlan, releasePlan } from "./release-select.mjs";
 import { RERUN_ARGS, rerunPlan, rerunVerdict } from "./e2e-rerun.mjs";
 import { acquireLock, describeLock, releaseLock } from "./deploy-guard.mjs";
+import { lockCommand } from "./lockf.mjs";
+import { shellScript, useReleaseTools } from "./windows.mjs";
 
 /**
  * @typedef {{ name: string, key?: string, ok: boolean, commit: string, at: string, command: string, seconds: number, baseline?: string, specs?: string[], flaky?: string[] }} CheckResult
@@ -277,6 +279,7 @@ async function suiteThenRerun(root, check) {
 /** @param {string[]} argv @param {string} cwd @returns {Promise<number>} */
 async function main(argv, cwd) {
   const root = topLevel(cwd);
+  useReleaseTools(root);
   const dir = sharedDir(cwd, "checks");
   const split = argv.indexOf("--");
   const opts = split < 0 ? argv : argv.slice(0, split);
@@ -397,7 +400,7 @@ async function main(argv, cwd) {
       : browser
         ? [BROWSER]
         : [{ name, command: argv.slice(split + 1) }];
-  const again = (file, args, env = process.env) =>
+  const again = ([file, ...args], env = process.env) =>
     spawnSync(
       file,
       [...args, process.execPath, import.meta.filename, ...argv],
@@ -415,13 +418,13 @@ async function main(argv, cwd) {
   ]);
   if (
     clean &&
-    process.platform === "darwin" &&
+    (process.platform === "darwin" || process.platform === "win32") &&
     process.env.PL_CHECK_LOCK !== group
   ) {
-    return again("lockf", ["-k", "-t", "7200", join(dir, group + ".lock")], {
-      ...process.env,
-      PL_CHECK_LOCK: group,
-    });
+    return again(
+      lockCommand(["-k", "-t", "7200", join(dir, group + ".lock")]),
+      { ...process.env, PL_CHECK_LOCK: group },
+    );
   }
   const results = clean ? readResults(dir, commit) : {};
   const todo = checks.filter((check) => {
@@ -447,7 +450,7 @@ async function main(argv, cwd) {
   if (!todo.length)
     return isClean(root) && git(root, ["rev-parse", "HEAD"]) === commit ? 0 : 1;
   if (standard && process.env.PRACTICE_LAB_HEAVY_HELD !== "1")
-    return again(join(root, "scripts/heavy.sh"), []);
+    return again(shellScript(join(root, "scripts/heavy.sh")));
   if (!clean) console.log("checks: local edits, no cache reads or writes.");
   const outcomes = await Promise.all(
     todo.map(async (check) => {

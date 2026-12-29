@@ -518,6 +518,77 @@ onto the click, loudness set per drum, crashes removed, stored as JSON. Takes us
 
 ---
 
+# Electric bass: Growlybass (a choice under Settings)
+
+The electric bass samples in sets/electric-bass/growlybass/ (the band's electric bass from 10 to 12 December
+2026, now a sound a musician can choose) are from **Growlybass** by **Karoryfer Samples** (a Squier Jazz
+Bass, recorded direct; https://github.com/sfzinstruments/karoryfer.growlybass), released under **CC0 1.0**
+(public domain; no credit required, given anyway). Changes: a soft and a loud layer and two takes of every
+minor third, shortened with a fade, levelled, encoded as mono MP3.
+
+---
+
+# Other sounds to choose (sets/)
+
+Everything under sets/ is a sound a musician can pick instead of an instrument's default under Settings ›
+Instrument sounds. Apart from Growlybass (above) and the sets of 21 December (below), every set there is named ms-basic and was rendered from
+MuseScore_General (MS Basic) under the MIT notice at the top of this file, the way the instruments it once
+played were: the grand piano (until 9 December 2026), the upright and electric basses (until 10 December),
+cello, bowed double bass and clarinet (until 11 December), nylon and steel-string guitars and trumpet (until
+12 December), violin, viola, string ensemble, French horn, trombone, tuba, bassoon, flute, oboe and piccolo
+(until 21 December) and the clean electric guitar (its 20 December rendering, with the sustain shaping).
+The MS Basic grand piano, cello and clarinet were retuned and had lower lines taken out on 21 December, as
+described below for the others.
+
+---
+
+# More sounds to choose (sets/, 21 December 2026)
+
+These sets are under sets/<instrument>/<set>/, each a sound a musician can pick under Settings › Instrument
+sounds. Each was rendered by scripts/render-alt-samples.ts: one note every few semitones (or every note the
+library recorded), a soft and a loud layer where the library has both, shortened with a fade, put in tune
+(lower lines taken out on the organs), levelled to the instrument's default and encoded as mono MP3.
+
+## Electric piano: jRhodes3d (sets/electric-piano/jrhodes3d/)
+
+Samples from jRhodes3d by Jeff Learman, https://github.com/sfzinstruments/jlearman.jRhodes3d (CC BY 4.0)
+
+A 1977 Rhodes Mark I. The samples are licensed under the Creative Commons Attribution 4.0 International
+licence (https://creativecommons.org/licenses/by/4.0/), from the repository at commit 4508215 (22 November
+2026), which relicensed them from CC BY-NC. Changes as above.
+
+## Electric piano: Wurlitzer EP200 (sets/electric-piano/wurlitzer-ep200/)
+
+Wurlitzer EP200, CP80 and Pianet T samples by Greg Sullivan (sullivang.net), CC BY 3.0
+
+Only the Wurlitzer EP200 is used, from https://github.com/sfzinstruments/GregSullivan.E-Pianos, under the
+Creative Commons Attribution 3.0 Unported licence (https://creativecommons.org/licenses/by/3.0/). Changes as
+above.
+
+## Public domain (CC0 1.0; no credit required, given anyway)
+
+- Alto sax (sets/alto-sax/weresax/): **Weresax** by **Karoryfer Samples**,
+  https://github.com/sfzinstruments/karoryfer.weresax
+- Baritone sax (sets/baritone-sax/bear-sax/): **Bear Sax** (a 1926 Conn) by **Karoryfer Samples**,
+  https://github.com/sfzinstruments/karoryfer.bear-sax
+- Tenor sax (sets/tenor-sax/vcsl-tenor/), soprano sax (sets/soprano-sax/vcsl-saxello/, a saxello), pipe organ
+  (sets/organ/vcsl-pipe-organ/, recorded by Simon Dalzell), vibraphone (sets/vibraphone/vcsl-vibraphone/, hard
+  mallets) and marimba (sets/marimba/vcsl-marimba/): the **Versilian Community Sample Library** by
+  **Versilian Studios**, https://github.com/sgossner/VCSL
+- Clean electric guitar (sets/electric-guitar/fsbs-jazz/): **FSBS Electric Guitar Clean #2 (Jazz)** by
+  **FreePats**, https://freepats.zenvoid.org/ElectricGuitar/clean-electric-guitar.html
+- Clean electric guitar (sets/electric-guitar/emilyguitar/): **Emilyguitar** by **Karoryfer Samples**
+  (D. Smolken), https://github.com/sfzinstruments/karoryfer.emilyguitar
+- Jazz guitar (sets/electric-guitar/shinyguitar/): **Shinyguitar** by **Karoryfer Samples** (D. Smolken),
+  https://github.com/sfzinstruments/karoryfer.shinyguitar
+- Drawbar, percussive and rock organs (sets/organ/freepats-drawbar/, freepats-percussive/, freepats-rock/):
+  **Drawbar Organ Emulation**, **Percussive Organ Emulation** and **Rock Organ Emulation** by **FreePats**
+  (rendered from the setBfree organ emulator), https://freepats.zenvoid.org/Organ/electric-organ.html
+- Banjo (sets/banjo/ganjo/): **ganjo** (a 6-string guitar-banjo) by **itsclipping**,
+  https://github.com/sfzinstruments/ganjo
+
+---
+
 # Upright bass: D. Smolken's double bass
 
 The upright bass samples (acoustic-bass/) are pizzicato notes of a 1958 Otto Rubner double bass played
@@ -529,7 +600,7 @@ takes of each sampled note, shortened with a fade, levelled, encoded as mono MP3
 
 # Clean electric guitar: Black And Green Guitars
 
-The clean electric guitar samples (electric-guitar/) are the green Gretsch Anniversary from **Black And
+The clean electric guitar samples (electric-guitar/; by default only the soft takes play) are the green Gretsch Anniversary from **Black And
 Green Guitars** by **Karoryfer Samples**, recorded by Brian Wood
 (https://github.com/sfzinstruments/karoryfer.black-and-green-guitars), released under **CC0 1.0**
 (public domain; no credit required, given anyway). Changes: two layers of every minor third (two takes

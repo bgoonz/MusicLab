@@ -1141,17 +1141,19 @@ export function ToolFrame({
    */
   const stopForPhone = useRef<() => boolean>(() => false);
   stopForPhone.current = () => {
+    // The looper is asked itself, not by the state it last sent: a first layer still opening its
+    // microphone says "empty" until it opens, and went on to record by itself (TestFlight 1.0.2 (42)).
+    const looperBusy = looper?.interrupt() ?? false;
     const busy =
       Object.values(playing.current).some(Boolean) ||
       listening.microphone ||
       (lastSound.current !== null &&
         performance.now() - lastSound.current < RECENT_SOUND_MS) ||
+      looperBusy ||
       !["empty", "stopped"].includes(looperState.status) ||
       takesState.status !== "idle";
     controller.current?.interrupt();
     if (listening.microphone) controller.current?.stopInput("microphone");
-    if (looper && !["empty", "stopped"].includes(looperState.status))
-      looper.stop();
     if (takeHost && takesState.status !== "idle") void takeHost.stop();
     if (playing.current.media) sendMedia({ action: "pause" });
     if (playing.current.video) sendVideo({ action: "pause" });
@@ -1308,15 +1310,8 @@ export function ToolFrame({
             ? { separator: (file: Blob) => localStems(file) }
             : stemsOffered && services
               ? {
-                  separator: (
-                    file: Blob,
-                    pay: "free" | { priceMicro: number },
-                  ) =>
-                    separate(
-                      file,
-                      { idToken: () => services.auth.idToken() },
-                      pay,
-                    ),
+                  separator: (file: Blob) =>
+                    separate(file, { idToken: () => services.auth.idToken() }),
                   stemsQuote: () =>
                     stemsQuote({ idToken: () => services.auth.idToken() }),
                   onSignIn: () => services.auth.signIn().then(() => undefined),

@@ -12,19 +12,14 @@ import {
   recordedFillAt,
   type RecordedGroove,
 } from "./recorded";
+import { samplePath, type ManifestInstrument } from "../sound-sets";
 
 const SOUNDS = fileURLToPath(
   new URL("../../../../apps/sandbox/public/sounds/ms-basic/", import.meta.url),
 );
 const manifest = JSON.parse(readFileSync(`${SOUNDS}manifest.json`, "utf8")) as {
   grooves: Record<string, string>;
-  instruments: Record<
-    string,
-    {
-      notes: number[];
-      layers?: { velocity: number; files: Record<string, string[]> }[];
-    }
-  >;
+  instruments: Record<string, ManifestInstrument>;
 };
 const load = (name: string) =>
   parseRecordedGroove(
@@ -232,24 +227,117 @@ describe("the layered instruments", () => {
       "viola",
       "violin",
     ]);
-    for (const [id, entry] of layered) {
-      const loud = entry.layers!.at(-1)!;
-      // A note the loud layer lacks (an MS Basic note past the recorded range, a note recorded only
-      // softly) plays its plain sample, as the layered sampler does when a take hasn't the note.
-      for (const note of entry.notes) {
-        expect(existsSync(`${SOUNDS}${id}/${note}.mp3`), `${id} ${note}`).toBe(
-          true,
-        );
-        if (loud.files[note])
-          expect(loud.files[note]![0]).toBe(`${id}/${note}.mp3`);
-      }
-      for (const layer of entry.layers!)
-        for (const note of Object.keys(layer.files))
-          expect(entry.notes, `${id} ${note}`).toContain(Number(note));
-      for (const layer of entry.layers!)
-        for (const paths of Object.values(layer.files))
-          for (const path of paths)
-            expect(existsSync(`${SOUNDS}${path}`), path).toBe(true);
+  });
+
+  // Every set a musician can choose (Settings › Instrument sounds), the defaults included.
+  const sets = Object.entries(manifest.instruments).flatMap(([id, entry]) => [
+    [id, entry.set ?? "default", entry] as const,
+    ...Object.entries(entry.sets ?? {}).map(
+      ([set, value]) => [id, set, value] as const,
+    ),
+  ]);
+
+  it.each(sets)("%s, %s: every file is there", (id, _set, entry) => {
+    for (const note of entry.notes)
+      expect(
+        existsSync(`${SOUNDS}${samplePath(id, entry, note)}`),
+        `${note}`,
+      ).toBe(true);
+    for (const layer of entry.layers ?? []) {
+      for (const note of Object.keys(layer.files))
+        expect(entry.notes, note).toContain(Number(note));
+      for (const paths of Object.values(layer.files))
+        for (const path of paths)
+          expect(existsSync(`${SOUNDS}${path}`), path).toBe(true);
     }
+    // A note the loud layer lacks (an MS Basic note past the recorded range, a note recorded only
+    // softly) plays its plain sample, as the layered sampler does when a take hasn't the note.
+    const loud = entry.layers?.at(-1);
+    if (loud)
+      for (const note of entry.notes)
+        if (loud.files[note])
+          expect(loud.files[note]![0]).toBe(samplePath(id, entry, note));
+  });
+
+  it("offer the recorded guitar's soft takes by default, and the rest as choices", () => {
+    const guitar = manifest.instruments["electric-guitar"]!;
+    expect(guitar.set).toBe("recorded-soft");
+    expect(guitar.layers!.map((layer) => layer.velocity)).toEqual([0.6]);
+    expect(Object.keys(guitar.sets!).sort()).toEqual([
+      "emilyguitar",
+      "fsbs-jazz",
+      "ms-basic",
+      "recorded",
+      "shinyguitar",
+    ]);
+    expect(guitar.sets!.recorded!.layers!.length).toBe(2);
+    // The ten orchestral instruments play VSCO 2 by default, with MS Basic to choose.
+    for (const id of [
+      "violin",
+      "viola",
+      "strings",
+      "french-horn",
+      "trombone",
+      "tuba",
+      "bassoon",
+      "flute",
+      "oboe",
+      "piccolo",
+    ]) {
+      expect(manifest.instruments[id]!.set, id).toBe("vsco");
+      expect(Object.keys(manifest.instruments[id]!.sets!), id).toEqual([
+        "ms-basic",
+      ]);
+    }
+    // Every other set lives under sets/, which the apps leave out of their offline copy.
+    for (const [, set, entry] of sets)
+      if (entry.dir) expect(entry.dir, set).toMatch(/^sets\//);
+  });
+
+  it("offer the free sets of 21 December, labelled, beside the defaults kept as they were", () => {
+    const added: Record<string, string[]> = {
+      "electric-piano": ["jrhodes3d", "wurlitzer-ep200"],
+      "alto-sax": ["weresax"],
+      "baritone-sax": ["bear-sax"],
+      "tenor-sax": ["vcsl-tenor"],
+      "soprano-sax": ["vcsl-saxello"],
+      "electric-guitar": ["fsbs-jazz", "emilyguitar", "shinyguitar"],
+      organ: [
+        "freepats-drawbar",
+        "freepats-percussive",
+        "freepats-rock",
+        "vcsl-pipe-organ",
+      ],
+      vibraphone: ["vcsl-vibraphone"],
+      marimba: ["vcsl-marimba"],
+      banjo: ["ganjo"],
+    };
+    for (const [id, ids] of Object.entries(added)) {
+      const entry = manifest.instruments[id]!;
+      for (const set of ids) {
+        const value = entry.sets?.[set];
+        expect(value, `${id}/${set}`).toBeDefined();
+        expect(value!.label, `${id}/${set}`).toMatch(/\S/);
+        expect(value!.dir, `${id}/${set}`).toBe(`sets/${id}/${set}`);
+      }
+      // The instruments that had only MS Basic keep it as their default, now named so Settings lists it.
+      if (id !== "electric-guitar") {
+        expect(entry.set, id).toBe("ms-basic");
+        expect(entry.label, id).toBe("MuseScore Basic");
+        expect(entry.dir, id).toBeUndefined();
+        expect(Object.keys(entry.sets!), id).toEqual(ids);
+      }
+    }
+    expect(
+      manifest.instruments["electric-piano"]!.sets!.jrhodes3d!.label,
+    ).toMatch(/Rhodes/);
+    // The Kay 5-string banjo is GPL (no App Store): never shipped.
+    expect(Object.keys(manifest.instruments.banjo!.sets!)).not.toContain(
+      "kay-5-string",
+    );
+    // Every set a musician can choose has a label to show.
+    for (const entry of Object.values(manifest.instruments))
+      for (const [set, value] of Object.entries(entry.sets ?? {}))
+        expect(value.label, set).toMatch(/\S/);
   });
 });

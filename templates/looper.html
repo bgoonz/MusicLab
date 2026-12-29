@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "looper",
-    "version": 11,
+    "version": 12,
     "sdkVersion": "0",
     "title": "Looper Pedal",
     "description": "A looper like a pedal on the floor: loop to a click, or just start playing and it starts with you. Record a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.",
@@ -1700,6 +1700,12 @@
   /** When the musician last cancelled an overdub: the app's "undone" sentence for it isn't shown. */
   let cancelledAt = -Infinity;
   const LATE_PRESS_MS = 700;
+  /** How long (s) an overdub's count-in leaves for a phone to open the microphone before it starts. */
+  const MIC_OPEN_S = 0.5;
+  /** An overdub count-in's click is handed to the audio clock this long (s) before its time. */
+  const CLICK_AHEAD_S = 0.15;
+  /** How often (ms) the count-in looks at the clock. */
+  const PUMP_MS = 15;
 
   /** The count-in before an overdub: a bar of the loop's beats, or four even beats in a free loop. */
   function overdubCount(state) {
@@ -1727,8 +1733,8 @@
     const count = overdubCount(state);
     const now = lab.clock.now();
     // With no count-in, 0.6 s: a phone can take that long to open the microphone, and a late one
-    // loses the start of the layer.
-    const lead = count ? count.beats * count.beat + 0.15 : 0.6;
+    // loses the start of the layer. With one, half a second more before it starts, for the same reason.
+    const lead = count ? count.beats * count.beat + 0.15 + MIC_OPEN_S : 0.6;
     const pass = state.length / state.speed;
     const next = lab.looper.nextLoopStart();
     let at = next ?? now + lead;
@@ -1748,42 +1754,63 @@
     };
     overdub = plan;
     Promise.resolve(lab.sound.unlock?.()).catch(() => {});
-    const after = (ms, run) =>
-      plan.timers.push(
-        setTimeout(
-          () => {
-            if (overdub === plan) run();
-          },
-          Math.max(0, ms),
-        ),
-      );
-    // A sound is handed to the audio clock a little ahead of its time (lab.clock.now() is the
-    // scheduler's time, already ahead of what is heard).
-    const scheduleAt = (time, run) =>
-      after((time - lab.clock.now()) * 1000, run);
-    // The display changes when the sound at `time` is heard: inputTime() is the audio time being
-    // heard now, after the output's delay (measured for these speakers or headphones, else the
-    // phone's or browser's own figure). Timed from now() the numbers led the clicks by the scheduler's
-    // 0.1 s and the whole output delay (Bryan, TestFlight 1.0.2: "the countin on the screen starts first").
-    const heardAt = (time, run) =>
-      after((time - heardNow()) * 1000, run);
+    // The count-in's clicks and numbers both go by lab.clock, polled: each click is handed to the audio
+    // clock a little ahead of its time, and its number shows when heardNow() (the audio time being heard,
+    // after the output's delay) reaches it. They used to run on timers set at the press: when the phone
+    // paused its sound while the microphone opened (the audio clock stands still meanwhile), the numbers
+    // ran on alone and finished before the clicks were heard (Bryan, TestFlight 1.0.2 (42)). Now a pause
+    // holds both. The count-in also begins half a second later than before (MIC_OPEN_S), so the
+    // microphone is usually open, and the sound back, by its first click.
+    const steps = [];
+    const pump = () => {
+      if (overdub !== plan) return;
+      const scheduled = lab.clock.now();
+      const hearing = heardNow();
+      for (const step of steps) {
+        if (step.done) continue;
+        const reached = step.heard
+          ? hearing >= step.time
+          : scheduled >= step.time;
+        if (!reached) continue;
+        step.done = true;
+        step.run(scheduled);
+      }
+      plan.timers.length = 0;
+      if (steps.some((step) => !step.done))
+        plan.timers.push(setTimeout(pump, PUMP_MS));
+    };
     if (count) {
       if (!lab.clock.running) drawBeats(count.beats);
       for (let k = 0; k < count.beats; k++) {
         const time = plan.countFrom + k * count.beat;
-        // Scheduled a little ahead, so it's on time; the display changes as it is heard.
-        scheduleAt(time - 0.15, () =>
-          lab.sound.click(time, { accent: k === 0 }),
-        );
-        heardAt(time, () => {
-          plan.left = count.beats - k;
-          if (!lab.clock.running) lightBeat(k, true);
-          render(lab.looper.state);
+        // Handed to the audio clock a little ahead, so it's on time; never once its time has gone by
+        // (lab.clock.now() is 0.1 s ahead of the audio clock: a late click would sound on the next).
+        steps.push({
+          time: time - CLICK_AHEAD_S,
+          heard: false,
+          run: (scheduled) => {
+            if (scheduled <= time + 0.08)
+              lab.sound.click(time, { accent: k === 0 });
+          },
+        });
+        steps.push({
+          time,
+          heard: true,
+          run: () => {
+            plan.left = count.beats - k;
+            if (!lab.clock.running) lightBeat(k, true);
+            render(lab.looper.state);
+          },
         });
       }
-      heardAt(at, () => {
-        if (!lab.clock.running) lightBeat(-1, false);
+      steps.push({
+        time: at,
+        heard: true,
+        run: () => {
+          if (!lab.clock.running) lightBeat(-1, false);
+        },
       });
+      pump();
     }
     const stopped = state.status === "stopped";
     plan.stopped = stopped;
@@ -2142,7 +2169,10 @@
   lab.keys?.add("Shift+Z", "Redo");
   lab.keys?.add("T", "Tap the tempo before recording");
   lab.keys?.add("C", "Toggle the click");
-  lab.keys?.add(["1", "2", "3", "4", "5", "6", "7", "8"], "Mute or unmute a layer");
+  lab.keys?.add(
+    ["1", "2", "3", "4", "5", "6", "7", "8"],
+    "Mute or unmute a layer",
+  );
 
   $("play").addEventListener("click", () => press(playOrPause));
   $("stop").addEventListener("click", () => press(stop));
@@ -2238,7 +2268,14 @@
   // keeps focus after a mouse click in Chrome and Firefox: the letters and numbers still work there,
   // and Space and Enter go to the pedal and Play instead of pressing that button again. Only a
   // control reached with the keyboard keeps Space and Enter for itself (bug hunt I).
-  const NOT_TYPING = ["checkbox", "radio", "range", "button", "submit", "reset"];
+  const NOT_TYPING = [
+    "checkbox",
+    "radio",
+    "range",
+    "button",
+    "submit",
+    "reset",
+  ];
   const typingIn = (target) =>
     target.closest &&
     (target.closest("select, textarea, [contenteditable]") ||
@@ -2312,20 +2349,27 @@
 
   const rows = new Map();
 
+  /** A layer's name is where it is in the loop: after layer 2 is deleted, layer 3 is "Layer 2". */
+  function nameRow(li, layer) {
+    if (li.dataset.number === String(layer.number)) return;
+    li.dataset.number = String(layer.number);
+    const name = `Layer ${layer.number}`;
+    li.querySelector("strong").textContent = name;
+    li.querySelector("canvas").setAttribute("aria-label", `${name} waveform`);
+    li.querySelector(".mute").setAttribute("aria-label", `Mute ${name}`);
+    li.querySelector(".mute").title =
+      layer.number <= 8 ? `Key ${layer.number}` : "";
+    li.querySelector("input").setAttribute("aria-label", `${name} volume`);
+    li.querySelector(".delete").setAttribute("aria-label", `Delete ${name}`);
+  }
+
   function layerRow(layer) {
     let row = rows.get(layer.id);
     if (row) return row;
     const li = document.createElement("li");
     li.innerHTML = `<strong></strong><canvas width="480" height="72" role="img"></canvas><button class="mute" aria-pressed="false">Mute</button>
       <div class="layer-tools"><label>Volume <input type="range" min="0" max="1" step="0.05" /></label><button class="delete">Delete</button></div>`;
-    const name = `Layer ${layer.number}`;
-    li.querySelector("strong").textContent = name;
-    li.querySelector("canvas").setAttribute("aria-label", `${name} waveform`);
-    li.querySelector(".mute").setAttribute("aria-label", `Mute ${name}`);
-    if (layer.number <= 8)
-      li.querySelector(".mute").title = `Key ${layer.number}`;
-    li.querySelector("input").setAttribute("aria-label", `${name} volume`);
-    li.querySelector(".delete").setAttribute("aria-label", `Delete ${name}`);
+    nameRow(li, layer);
     li.querySelector(".mute").addEventListener("click", () =>
       press(() =>
         lab.looper.mute(
@@ -2632,6 +2676,7 @@
       }
     state.layers.forEach((layer, index) => {
       const row = layerRow(layer);
+      nameRow(row, layer);
       row.classList.toggle("muted", layer.muted);
       const mute = row.querySelector(".mute");
       mute.setAttribute("aria-pressed", String(layer.muted));
@@ -2659,7 +2704,8 @@
     const recording =
       state.status === "recording" || state.status === "overdubbing";
     let progress = null;
-    const now = lab.clock.now();
+    // What is heard now, on the clock the count-in and the layer's start were set by.
+    const now = heardNow();
     const passes = options().passes;
     if (state.status !== "recording" && state.status !== "waiting")
       first = null;
@@ -2681,11 +2727,12 @@
       passes < 8 &&
       state.length
     ) {
-      // An overdub of a set number of passes: the ring is all of them, full as it finishes.
+      // An overdub of a set number of passes: the ring is still one turn a loop, the first layer's
+      // length, back at the top just as the loop is (Bryan, 21 December); the passes are counted below.
       const total = (passes * state.length) / (state.speed || 1);
       const elapsed = Math.max(0, now - overdub.at);
-      progress = elapsed / total;
       const position = lab.looper.position();
+      progress = position / state.length;
       $("numbers").textContent =
         `${position.toFixed(1)} / ${state.length.toFixed(1)} s · pass ${Math.min(passes, Math.floor(elapsed / (total / passes)) + 1)} of ${passes}`;
     } else if (state.length && (state.status === "playing" || recording)) {
@@ -2738,7 +2785,8 @@
           "No clear notes in the loop. Try a layer with less noise, or louder.";
       } else {
         // The chord as the app writes it (C, Am7, C/E); notes that are no chord it names, by their names.
-        const name = (g) => g.symbol ?? g.midi.map((midi) => lab.theory.noteName(midi)).join("+");
+        const name = (g) =>
+          g.symbol ?? g.midi.map((midi) => lab.theory.noteName(midi)).join("+");
         $("heard-chords").textContent = groups
           .map((g) => `${g.time.toFixed(1)}s ${name(g)}`)
           .join(" · ");

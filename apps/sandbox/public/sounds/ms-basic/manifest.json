@@ -1,6 +1,6 @@
 {
-  "source": "MuseScore \"MS Basic\" SoundFont (MuseScore_General by S. Christian Collins), rendered dry and mono; acoustic kit from FreePats' MuldjordKit (Lars Muldjord), three velocity layers; grand piano from the Salamander Grand Piano (Alexander Holm); drum grooves played by the drummers of Google Magenta's Groove MIDI Dataset; electric bass from Karoryfer's Fashionbass, upright bass from D. Smolken's double bass, clean electric guitar from Karoryfer's Black And Green Guitars, each with velocity layers and two takes; cello, double bass and clarinet from the Versilian Community Sample Library (VSCO 2 CE); nylon guitar from FreePats' Spanish classical guitar; steel-string guitar from a Martin HD28 sampled for the Discord SFZ GM Bank; trumpet from the Versilian Community Sample Library (VSCO 2 CE); violin, viola, string ensemble, French horn, trombone, tuba, bassoon, flute, oboe and piccolo from VSCO 2 CE with soft and loud layers",
-  "license": "MIT — see LICENSE.md; MuldjordKit CC-BY 4.0; Salamander Grand Piano CC-BY 3.0; Groove MIDI Dataset CC-BY 4.0; Fashionbass, D. Smolken double bass and Black And Green Guitars CC0; comping rhythms played by the guitarists of GuitarSet (CC BY 4.0); walking-bass phrases from JJazzLab (LGPL 2.1, see bass-phrases/); VSCO 2 CE CC0; FreePats Spanish classical guitar CC0; Martin HD28 (Jeff Learman) CC0; VSCO 2 CE trumpet CC0; VSCO 2 CE orchestra CC0",
+  "source": "MuseScore \"MS Basic\" SoundFont (MuseScore_General by S. Christian Collins), rendered dry and mono; acoustic kit from FreePats' MuldjordKit (Lars Muldjord), three velocity layers; grand piano from the Salamander Grand Piano (Alexander Holm); drum grooves played by the drummers of Google Magenta's Groove MIDI Dataset; electric bass from Karoryfer's Fashionbass, upright bass from D. Smolken's double bass, clean electric guitar from Karoryfer's Black And Green Guitars, each with velocity layers and two takes; cello, double bass and clarinet from the Versilian Community Sample Library (VSCO 2 CE); nylon guitar from FreePats' Spanish classical guitar; steel-string guitar from a Martin HD28 sampled for the Discord SFZ GM Bank; trumpet from the Versilian Community Sample Library (VSCO 2 CE); violin, viola, string ensemble, French horn, trombone, tuba, bassoon, flute, oboe and piccolo from VSCO 2 CE with soft and loud layers; under sets/, the sounds a musician can choose instead: earlier MS Basic renderings and Karoryfer's Growlybass",
+  "license": "MIT — see LICENSE.md; MuldjordKit CC-BY 4.0; Salamander Grand Piano CC-BY 3.0; Groove MIDI Dataset CC-BY 4.0; Fashionbass, D. Smolken double bass and Black And Green Guitars CC0; comping rhythms played by the guitarists of GuitarSet (CC BY 4.0); walking-bass phrases from JJazzLab (LGPL 2.1, see bass-phrases/); VSCO 2 CE CC0; FreePats Spanish classical guitar CC0; Martin HD28 (Jeff Learman) CC0; VSCO 2 CE trumpet CC0; VSCO 2 CE orchestra CC0; Growlybass (sets/) CC0",
   "instruments": {
     "piano": {
       "name": "Grand piano",
@@ -36,7 +36,48 @@
         102,
         105,
         108
-      ]
+      ],
+      "set": "salamander",
+      "label": "Recorded (Salamander Grand)",
+      "sets": {
+        "ms-basic": {
+          "label": "MuseScore Basic",
+          "release": 1,
+          "notes": [
+            21,
+            24,
+            27,
+            30,
+            33,
+            36,
+            39,
+            42,
+            45,
+            48,
+            51,
+            54,
+            57,
+            60,
+            63,
+            66,
+            69,
+            72,
+            75,
+            78,
+            81,
+            84,
+            87,
+            90,
+            93,
+            96,
+            99,
+            102,
+            105,
+            108
+          ],
+          "dir": "sets/piano/ms-basic"
+        }
+      }
     },
     "electric-piano": {
       "name": "Electric piano",
@@ -64,7 +105,239 @@
         85,
         88,
         91
-      ]
+      ],
+      "set": "ms-basic",
+      "label": "MuseScore Basic",
+      "sets": {
+        "jrhodes3d": {
+          "label": "Rhodes (1977 Mark I, jRhodes3d)",
+          "release": 0.8,
+          "notes": [
+            29,
+            35,
+            40,
+            45,
+            50,
+            55,
+            59,
+            62,
+            65,
+            71,
+            76,
+            81,
+            86,
+            91
+          ],
+          "dir": "sets/electric-piano/jrhodes3d",
+          "layers": [
+            {
+              "velocity": 0.5,
+              "files": {
+                "29": [
+                  "sets/electric-piano/jrhodes3d/soft/29-1.mp3"
+                ],
+                "35": [
+                  "sets/electric-piano/jrhodes3d/soft/35-1.mp3"
+                ],
+                "40": [
+                  "sets/electric-piano/jrhodes3d/soft/40-1.mp3"
+                ],
+                "45": [
+                  "sets/electric-piano/jrhodes3d/soft/45-1.mp3"
+                ],
+                "50": [
+                  "sets/electric-piano/jrhodes3d/soft/50-1.mp3"
+                ],
+                "55": [
+                  "sets/electric-piano/jrhodes3d/soft/55-1.mp3"
+                ],
+                "59": [
+                  "sets/electric-piano/jrhodes3d/soft/59-1.mp3"
+                ],
+                "62": [
+                  "sets/electric-piano/jrhodes3d/soft/62-1.mp3"
+                ],
+                "65": [
+                  "sets/electric-piano/jrhodes3d/soft/65-1.mp3"
+                ],
+                "71": [
+                  "sets/electric-piano/jrhodes3d/soft/71-1.mp3"
+                ],
+                "76": [
+                  "sets/electric-piano/jrhodes3d/soft/76-1.mp3"
+                ],
+                "81": [
+                  "sets/electric-piano/jrhodes3d/soft/81-1.mp3"
+                ],
+                "86": [
+                  "sets/electric-piano/jrhodes3d/soft/86-1.mp3"
+                ],
+                "91": [
+                  "sets/electric-piano/jrhodes3d/soft/91-1.mp3"
+                ]
+              }
+            },
+            {
+              "velocity": 0.9,
+              "files": {
+                "29": [
+                  "sets/electric-piano/jrhodes3d/29.mp3"
+                ],
+                "35": [
+                  "sets/electric-piano/jrhodes3d/35.mp3"
+                ],
+                "40": [
+                  "sets/electric-piano/jrhodes3d/40.mp3"
+                ],
+                "45": [
+                  "sets/electric-piano/jrhodes3d/45.mp3"
+                ],
+                "50": [
+                  "sets/electric-piano/jrhodes3d/50.mp3"
+                ],
+                "55": [
+                  "sets/electric-piano/jrhodes3d/55.mp3"
+                ],
+                "59": [
+                  "sets/electric-piano/jrhodes3d/59.mp3"
+                ],
+                "62": [
+                  "sets/electric-piano/jrhodes3d/62.mp3"
+                ],
+                "65": [
+                  "sets/electric-piano/jrhodes3d/65.mp3"
+                ],
+                "71": [
+                  "sets/electric-piano/jrhodes3d/71.mp3"
+                ],
+                "76": [
+                  "sets/electric-piano/jrhodes3d/76.mp3"
+                ],
+                "81": [
+                  "sets/electric-piano/jrhodes3d/81.mp3"
+                ],
+                "86": [
+                  "sets/electric-piano/jrhodes3d/86.mp3"
+                ],
+                "91": [
+                  "sets/electric-piano/jrhodes3d/91.mp3"
+                ]
+              }
+            }
+          ]
+        },
+        "wurlitzer-ep200": {
+          "label": "Wurlitzer (EP200, Greg Sullivan)",
+          "release": 0.8,
+          "notes": [
+            33,
+            36,
+            40,
+            44,
+            47,
+            51,
+            56,
+            61,
+            64,
+            67,
+            71,
+            79,
+            85,
+            92
+          ],
+          "dir": "sets/electric-piano/wurlitzer-ep200",
+          "layers": [
+            {
+              "velocity": 0.5,
+              "files": {
+                "33": [
+                  "sets/electric-piano/wurlitzer-ep200/soft/33-1.mp3"
+                ],
+                "36": [
+                  "sets/electric-piano/wurlitzer-ep200/soft/36-1.mp3"
+                ],
+                "40": [
+                  "sets/electric-piano/wurlitzer-ep200/soft/40-1.mp3"
+                ],
+                "44": [
+                  "sets/electric-piano/wurlitzer-ep200/soft/44-1.mp3"
+                ],
+                "47": [
+                  "sets/electric-piano/wurlitzer-ep200/soft/47-1.mp3"
+                ],
+                "51": [
+                  "sets/electric-piano/wurlitzer-ep200/soft/51-1.mp3"
+                ],
+                "56": [
+                  "sets/electric-piano/wurlitzer-ep200/soft/56-1.mp3"
+                ],
+                "61": [
+                  "sets/electric-piano/wurlitzer-ep200/soft/61-1.mp3"
+                ],
+                "67": [
+                  "sets/electric-piano/wurlitzer-ep200/soft/67-1.mp3"
+                ],
+                "71": [
+                  "sets/electric-piano/wurlitzer-ep200/soft/71-1.mp3"
+                ],
+                "79": [
+                  "sets/electric-piano/wurlitzer-ep200/soft/79-1.mp3"
+                ],
+                "85": [
+                  "sets/electric-piano/wurlitzer-ep200/soft/85-1.mp3"
+                ],
+                "92": [
+                  "sets/electric-piano/wurlitzer-ep200/soft/92-1.mp3"
+                ]
+              }
+            },
+            {
+              "velocity": 0.9,
+              "files": {
+                "33": [
+                  "sets/electric-piano/wurlitzer-ep200/33.mp3"
+                ],
+                "36": [
+                  "sets/electric-piano/wurlitzer-ep200/36.mp3"
+                ],
+                "40": [
+                  "sets/electric-piano/wurlitzer-ep200/40.mp3"
+                ],
+                "47": [
+                  "sets/electric-piano/wurlitzer-ep200/47.mp3"
+                ],
+                "51": [
+                  "sets/electric-piano/wurlitzer-ep200/51.mp3"
+                ],
+                "56": [
+                  "sets/electric-piano/wurlitzer-ep200/56.mp3"
+                ],
+                "61": [
+                  "sets/electric-piano/wurlitzer-ep200/61.mp3"
+                ],
+                "64": [
+                  "sets/electric-piano/wurlitzer-ep200/64.mp3"
+                ],
+                "67": [
+                  "sets/electric-piano/wurlitzer-ep200/67.mp3"
+                ],
+                "71": [
+                  "sets/electric-piano/wurlitzer-ep200/71.mp3"
+                ],
+                "79": [
+                  "sets/electric-piano/wurlitzer-ep200/79.mp3"
+                ],
+                "85": [
+                  "sets/electric-piano/wurlitzer-ep200/85.mp3"
+                ],
+                "92": [
+                  "sets/electric-piano/wurlitzer-ep200/92.mp3"
+                ]
+              }
+            }
+          ]
+        }
+      }
     },
     "organ": {
       "name": "Organ",
@@ -91,7 +364,243 @@
         90,
         93,
         96
-      ]
+      ],
+      "set": "ms-basic",
+      "label": "MuseScore Basic",
+      "sets": {
+        "freepats-drawbar": {
+          "label": "Drawbar organ (FreePats)",
+          "release": 0.15,
+          "notes": [
+            36,
+            40,
+            44,
+            48,
+            52,
+            56,
+            60,
+            64,
+            68,
+            72,
+            76,
+            80,
+            84,
+            88,
+            92,
+            96
+          ],
+          "dir": "sets/organ/freepats-drawbar"
+        },
+        "freepats-percussive": {
+          "label": "Percussive organ (FreePats)",
+          "release": 0.15,
+          "notes": [
+            36,
+            40,
+            44,
+            48,
+            52,
+            56,
+            60,
+            64,
+            68,
+            72,
+            76,
+            80,
+            84,
+            88,
+            92,
+            96
+          ],
+          "dir": "sets/organ/freepats-percussive"
+        },
+        "freepats-rock": {
+          "label": "Rock organ (FreePats)",
+          "release": 0.15,
+          "notes": [
+            36,
+            40,
+            44,
+            48,
+            52,
+            55,
+            60,
+            64,
+            68,
+            72,
+            76,
+            80,
+            84,
+            88,
+            92,
+            96
+          ],
+          "dir": "sets/organ/freepats-rock"
+        },
+        "vcsl-pipe-organ": {
+          "label": "Pipe organ (VCSL)",
+          "release": 0.15,
+          "notes": [
+            36,
+            39,
+            42,
+            45,
+            48,
+            51,
+            54,
+            57,
+            60,
+            63,
+            66,
+            69,
+            72,
+            75,
+            78,
+            81,
+            84,
+            87,
+            90,
+            93,
+            96
+          ],
+          "dir": "sets/organ/vcsl-pipe-organ",
+          "layers": [
+            {
+              "velocity": 0.5,
+              "files": {
+                "36": [
+                  "sets/organ/vcsl-pipe-organ/soft/36-1.mp3"
+                ],
+                "39": [
+                  "sets/organ/vcsl-pipe-organ/soft/39-1.mp3"
+                ],
+                "42": [
+                  "sets/organ/vcsl-pipe-organ/soft/42-1.mp3"
+                ],
+                "45": [
+                  "sets/organ/vcsl-pipe-organ/soft/45-1.mp3"
+                ],
+                "48": [
+                  "sets/organ/vcsl-pipe-organ/soft/48-1.mp3"
+                ],
+                "51": [
+                  "sets/organ/vcsl-pipe-organ/soft/51-1.mp3"
+                ],
+                "54": [
+                  "sets/organ/vcsl-pipe-organ/soft/54-1.mp3"
+                ],
+                "57": [
+                  "sets/organ/vcsl-pipe-organ/soft/57-1.mp3"
+                ],
+                "60": [
+                  "sets/organ/vcsl-pipe-organ/soft/60-1.mp3"
+                ],
+                "63": [
+                  "sets/organ/vcsl-pipe-organ/soft/63-1.mp3"
+                ],
+                "66": [
+                  "sets/organ/vcsl-pipe-organ/soft/66-1.mp3"
+                ],
+                "69": [
+                  "sets/organ/vcsl-pipe-organ/soft/69-1.mp3"
+                ],
+                "72": [
+                  "sets/organ/vcsl-pipe-organ/soft/72-1.mp3"
+                ],
+                "75": [
+                  "sets/organ/vcsl-pipe-organ/soft/75-1.mp3"
+                ],
+                "78": [
+                  "sets/organ/vcsl-pipe-organ/soft/78-1.mp3"
+                ],
+                "81": [
+                  "sets/organ/vcsl-pipe-organ/soft/81-1.mp3"
+                ],
+                "84": [
+                  "sets/organ/vcsl-pipe-organ/soft/84-1.mp3"
+                ],
+                "87": [
+                  "sets/organ/vcsl-pipe-organ/soft/87-1.mp3"
+                ],
+                "90": [
+                  "sets/organ/vcsl-pipe-organ/soft/90-1.mp3"
+                ],
+                "93": [
+                  "sets/organ/vcsl-pipe-organ/soft/93-1.mp3"
+                ],
+                "96": [
+                  "sets/organ/vcsl-pipe-organ/soft/96-1.mp3"
+                ]
+              }
+            },
+            {
+              "velocity": 0.9,
+              "files": {
+                "36": [
+                  "sets/organ/vcsl-pipe-organ/36.mp3"
+                ],
+                "39": [
+                  "sets/organ/vcsl-pipe-organ/39.mp3"
+                ],
+                "42": [
+                  "sets/organ/vcsl-pipe-organ/42.mp3"
+                ],
+                "48": [
+                  "sets/organ/vcsl-pipe-organ/48.mp3"
+                ],
+                "51": [
+                  "sets/organ/vcsl-pipe-organ/51.mp3"
+                ],
+                "54": [
+                  "sets/organ/vcsl-pipe-organ/54.mp3"
+                ],
+                "57": [
+                  "sets/organ/vcsl-pipe-organ/57.mp3"
+                ],
+                "60": [
+                  "sets/organ/vcsl-pipe-organ/60.mp3"
+                ],
+                "63": [
+                  "sets/organ/vcsl-pipe-organ/63.mp3"
+                ],
+                "66": [
+                  "sets/organ/vcsl-pipe-organ/66.mp3"
+                ],
+                "69": [
+                  "sets/organ/vcsl-pipe-organ/69.mp3"
+                ],
+                "72": [
+                  "sets/organ/vcsl-pipe-organ/72.mp3"
+                ],
+                "75": [
+                  "sets/organ/vcsl-pipe-organ/75.mp3"
+                ],
+                "78": [
+                  "sets/organ/vcsl-pipe-organ/78.mp3"
+                ],
+                "81": [
+                  "sets/organ/vcsl-pipe-organ/81.mp3"
+                ],
+                "84": [
+                  "sets/organ/vcsl-pipe-organ/84.mp3"
+                ],
+                "87": [
+                  "sets/organ/vcsl-pipe-organ/87.mp3"
+                ],
+                "90": [
+                  "sets/organ/vcsl-pipe-organ/90.mp3"
+                ],
+                "93": [
+                  "sets/organ/vcsl-pipe-organ/93.mp3"
+                ],
+                "96": [
+                  "sets/organ/vcsl-pipe-organ/96.mp3"
+                ]
+              }
+            }
+          ]
+        }
+      }
     },
     "vibraphone": {
       "name": "Vibraphone",
@@ -110,7 +619,107 @@
         83,
         86,
         89
-      ]
+      ],
+      "set": "ms-basic",
+      "label": "MuseScore Basic",
+      "sets": {
+        "vcsl-vibraphone": {
+          "label": "Vibraphone (VCSL)",
+          "release": 1.2,
+          "notes": [
+            53,
+            57,
+            60,
+            64,
+            67,
+            71,
+            74,
+            77,
+            81,
+            84,
+            88
+          ],
+          "dir": "sets/vibraphone/vcsl-vibraphone",
+          "layers": [
+            {
+              "velocity": 0.5,
+              "files": {
+                "53": [
+                  "sets/vibraphone/vcsl-vibraphone/soft/53-1.mp3"
+                ],
+                "57": [
+                  "sets/vibraphone/vcsl-vibraphone/soft/57-1.mp3"
+                ],
+                "60": [
+                  "sets/vibraphone/vcsl-vibraphone/soft/60-1.mp3"
+                ],
+                "64": [
+                  "sets/vibraphone/vcsl-vibraphone/soft/64-1.mp3"
+                ],
+                "67": [
+                  "sets/vibraphone/vcsl-vibraphone/soft/67-1.mp3"
+                ],
+                "71": [
+                  "sets/vibraphone/vcsl-vibraphone/soft/71-1.mp3"
+                ],
+                "74": [
+                  "sets/vibraphone/vcsl-vibraphone/soft/74-1.mp3"
+                ],
+                "77": [
+                  "sets/vibraphone/vcsl-vibraphone/soft/77-1.mp3"
+                ],
+                "81": [
+                  "sets/vibraphone/vcsl-vibraphone/soft/81-1.mp3"
+                ],
+                "84": [
+                  "sets/vibraphone/vcsl-vibraphone/soft/84-1.mp3"
+                ],
+                "88": [
+                  "sets/vibraphone/vcsl-vibraphone/soft/88-1.mp3"
+                ]
+              }
+            },
+            {
+              "velocity": 0.9,
+              "files": {
+                "53": [
+                  "sets/vibraphone/vcsl-vibraphone/53.mp3"
+                ],
+                "57": [
+                  "sets/vibraphone/vcsl-vibraphone/57.mp3"
+                ],
+                "60": [
+                  "sets/vibraphone/vcsl-vibraphone/60.mp3"
+                ],
+                "64": [
+                  "sets/vibraphone/vcsl-vibraphone/64.mp3"
+                ],
+                "67": [
+                  "sets/vibraphone/vcsl-vibraphone/67.mp3"
+                ],
+                "71": [
+                  "sets/vibraphone/vcsl-vibraphone/71.mp3"
+                ],
+                "74": [
+                  "sets/vibraphone/vcsl-vibraphone/74.mp3"
+                ],
+                "77": [
+                  "sets/vibraphone/vcsl-vibraphone/77.mp3"
+                ],
+                "81": [
+                  "sets/vibraphone/vcsl-vibraphone/81.mp3"
+                ],
+                "84": [
+                  "sets/vibraphone/vcsl-vibraphone/84.mp3"
+                ],
+                "88": [
+                  "sets/vibraphone/vcsl-vibraphone/88.mp3"
+                ]
+              }
+            }
+          ]
+        }
+      }
     },
     "marimba": {
       "name": "Marimba",
@@ -134,7 +743,93 @@
         90,
         93,
         96
-      ]
+      ],
+      "set": "ms-basic",
+      "label": "MuseScore Basic",
+      "sets": {
+        "vcsl-marimba": {
+          "label": "Marimba (VCSL)",
+          "release": 0.4,
+          "notes": [
+            48,
+            55,
+            59,
+            65,
+            72,
+            79,
+            83,
+            89,
+            96
+          ],
+          "dir": "sets/marimba/vcsl-marimba",
+          "layers": [
+            {
+              "velocity": 0.5,
+              "files": {
+                "48": [
+                  "sets/marimba/vcsl-marimba/soft/48-1.mp3"
+                ],
+                "55": [
+                  "sets/marimba/vcsl-marimba/soft/55-1.mp3"
+                ],
+                "59": [
+                  "sets/marimba/vcsl-marimba/soft/59-1.mp3"
+                ],
+                "65": [
+                  "sets/marimba/vcsl-marimba/soft/65-1.mp3"
+                ],
+                "72": [
+                  "sets/marimba/vcsl-marimba/soft/72-1.mp3"
+                ],
+                "79": [
+                  "sets/marimba/vcsl-marimba/soft/79-1.mp3"
+                ],
+                "83": [
+                  "sets/marimba/vcsl-marimba/soft/83-1.mp3"
+                ],
+                "89": [
+                  "sets/marimba/vcsl-marimba/soft/89-1.mp3"
+                ],
+                "96": [
+                  "sets/marimba/vcsl-marimba/soft/96-1.mp3"
+                ]
+              }
+            },
+            {
+              "velocity": 0.9,
+              "files": {
+                "48": [
+                  "sets/marimba/vcsl-marimba/48.mp3"
+                ],
+                "55": [
+                  "sets/marimba/vcsl-marimba/55.mp3"
+                ],
+                "59": [
+                  "sets/marimba/vcsl-marimba/59.mp3"
+                ],
+                "65": [
+                  "sets/marimba/vcsl-marimba/65.mp3"
+                ],
+                "72": [
+                  "sets/marimba/vcsl-marimba/72.mp3"
+                ],
+                "79": [
+                  "sets/marimba/vcsl-marimba/79.mp3"
+                ],
+                "83": [
+                  "sets/marimba/vcsl-marimba/83.mp3"
+                ],
+                "89": [
+                  "sets/marimba/vcsl-marimba/89.mp3"
+                ],
+                "96": [
+                  "sets/marimba/vcsl-marimba/96.mp3"
+                ]
+              }
+            }
+          ]
+        }
+      }
     },
     "nylon-guitar": {
       "name": "Nylon-string guitar",
@@ -155,7 +850,34 @@
         76,
         79,
         82
-      ]
+      ],
+      "set": "recorded",
+      "label": "Recorded (Spanish classical guitar)",
+      "sets": {
+        "ms-basic": {
+          "label": "MuseScore Basic",
+          "release": 0.6,
+          "notes": [
+            40,
+            43,
+            46,
+            49,
+            52,
+            55,
+            58,
+            61,
+            64,
+            67,
+            70,
+            73,
+            76,
+            79,
+            82,
+            84
+          ],
+          "dir": "sets/nylon-guitar/ms-basic"
+        }
+      }
     },
     "steel-guitar": {
       "name": "Steel-string guitar",
@@ -176,7 +898,34 @@
         77,
         80,
         83
-      ]
+      ],
+      "set": "recorded",
+      "label": "Recorded (Martin HD28)",
+      "sets": {
+        "ms-basic": {
+          "label": "MuseScore Basic",
+          "release": 0.6,
+          "notes": [
+            40,
+            43,
+            46,
+            49,
+            52,
+            55,
+            58,
+            61,
+            64,
+            67,
+            70,
+            73,
+            76,
+            79,
+            82,
+            84
+          ],
+          "dir": "sets/steel-guitar/ms-basic"
+        }
+      }
     },
     "electric-guitar": {
       "name": "Clean electric guitar",
@@ -268,61 +1017,557 @@
               "electric-guitar/soft/85-2.mp3"
             ]
           }
-        },
-        {
-          "velocity": 0.95,
-          "files": {
-            "40": [
-              "electric-guitar/40.mp3"
-            ],
-            "43": [
-              "electric-guitar/43.mp3"
-            ],
-            "46": [
-              "electric-guitar/46.mp3"
-            ],
-            "49": [
-              "electric-guitar/49.mp3"
-            ],
-            "52": [
-              "electric-guitar/52.mp3"
-            ],
-            "55": [
-              "electric-guitar/55.mp3"
-            ],
-            "58": [
-              "electric-guitar/58.mp3"
-            ],
-            "61": [
-              "electric-guitar/61.mp3"
-            ],
-            "64": [
-              "electric-guitar/64.mp3"
-            ],
-            "67": [
-              "electric-guitar/67.mp3"
-            ],
-            "70": [
-              "electric-guitar/70.mp3"
-            ],
-            "73": [
-              "electric-guitar/73.mp3"
-            ],
-            "76": [
-              "electric-guitar/76.mp3"
-            ],
-            "79": [
-              "electric-guitar/79.mp3"
-            ],
-            "82": [
-              "electric-guitar/82.mp3"
-            ],
-            "85": [
-              "electric-guitar/85.mp3"
-            ]
-          }
         }
-      ]
+      ],
+      "files": {
+        "40": "electric-guitar/soft/40-1.mp3",
+        "43": "electric-guitar/soft/43-1.mp3",
+        "46": "electric-guitar/soft/46-1.mp3",
+        "49": "electric-guitar/soft/49-1.mp3",
+        "52": "electric-guitar/soft/52-1.mp3",
+        "55": "electric-guitar/soft/55-1.mp3",
+        "58": "electric-guitar/soft/58-1.mp3",
+        "61": "electric-guitar/soft/61-1.mp3",
+        "64": "electric-guitar/soft/64-1.mp3",
+        "67": "electric-guitar/soft/67-1.mp3",
+        "70": "electric-guitar/soft/70-1.mp3",
+        "73": "electric-guitar/soft/73-1.mp3",
+        "76": "electric-guitar/soft/76-1.mp3",
+        "79": "electric-guitar/soft/79-1.mp3",
+        "82": "electric-guitar/soft/82-1.mp3",
+        "85": "electric-guitar/soft/85-1.mp3"
+      },
+      "set": "recorded-soft",
+      "label": "Recorded, soft takes",
+      "sets": {
+        "recorded": {
+          "label": "Recorded (loud and soft)",
+          "release": 1.1,
+          "notes": [
+            40,
+            43,
+            46,
+            49,
+            52,
+            55,
+            58,
+            61,
+            64,
+            67,
+            70,
+            73,
+            76,
+            79,
+            82,
+            85
+          ],
+          "layers": [
+            {
+              "velocity": 0.6,
+              "files": {
+                "40": [
+                  "electric-guitar/soft/40-1.mp3",
+                  "electric-guitar/soft/40-2.mp3"
+                ],
+                "43": [
+                  "electric-guitar/soft/43-1.mp3",
+                  "electric-guitar/soft/43-2.mp3"
+                ],
+                "46": [
+                  "electric-guitar/soft/46-1.mp3",
+                  "electric-guitar/soft/46-2.mp3"
+                ],
+                "49": [
+                  "electric-guitar/soft/49-1.mp3",
+                  "electric-guitar/soft/49-2.mp3"
+                ],
+                "52": [
+                  "electric-guitar/soft/52-1.mp3",
+                  "electric-guitar/soft/52-2.mp3"
+                ],
+                "55": [
+                  "electric-guitar/soft/55-1.mp3",
+                  "electric-guitar/soft/55-2.mp3"
+                ],
+                "58": [
+                  "electric-guitar/soft/58-1.mp3",
+                  "electric-guitar/soft/58-2.mp3"
+                ],
+                "61": [
+                  "electric-guitar/soft/61-1.mp3",
+                  "electric-guitar/soft/61-2.mp3"
+                ],
+                "64": [
+                  "electric-guitar/soft/64-1.mp3",
+                  "electric-guitar/soft/64-2.mp3"
+                ],
+                "67": [
+                  "electric-guitar/soft/67-1.mp3",
+                  "electric-guitar/soft/67-2.mp3"
+                ],
+                "70": [
+                  "electric-guitar/soft/70-1.mp3",
+                  "electric-guitar/soft/70-2.mp3"
+                ],
+                "73": [
+                  "electric-guitar/soft/73-1.mp3",
+                  "electric-guitar/soft/73-2.mp3"
+                ],
+                "76": [
+                  "electric-guitar/soft/76-1.mp3",
+                  "electric-guitar/soft/76-2.mp3"
+                ],
+                "79": [
+                  "electric-guitar/soft/79-1.mp3",
+                  "electric-guitar/soft/79-2.mp3"
+                ],
+                "82": [
+                  "electric-guitar/soft/82-1.mp3",
+                  "electric-guitar/soft/82-2.mp3"
+                ],
+                "85": [
+                  "electric-guitar/soft/85-1.mp3",
+                  "electric-guitar/soft/85-2.mp3"
+                ]
+              }
+            },
+            {
+              "velocity": 0.95,
+              "files": {
+                "40": [
+                  "electric-guitar/40.mp3"
+                ],
+                "43": [
+                  "electric-guitar/43.mp3"
+                ],
+                "46": [
+                  "electric-guitar/46.mp3"
+                ],
+                "49": [
+                  "electric-guitar/49.mp3"
+                ],
+                "52": [
+                  "electric-guitar/52.mp3"
+                ],
+                "55": [
+                  "electric-guitar/55.mp3"
+                ],
+                "58": [
+                  "electric-guitar/58.mp3"
+                ],
+                "61": [
+                  "electric-guitar/61.mp3"
+                ],
+                "64": [
+                  "electric-guitar/64.mp3"
+                ],
+                "67": [
+                  "electric-guitar/67.mp3"
+                ],
+                "70": [
+                  "electric-guitar/70.mp3"
+                ],
+                "73": [
+                  "electric-guitar/73.mp3"
+                ],
+                "76": [
+                  "electric-guitar/76.mp3"
+                ],
+                "79": [
+                  "electric-guitar/79.mp3"
+                ],
+                "82": [
+                  "electric-guitar/82.mp3"
+                ],
+                "85": [
+                  "electric-guitar/85.mp3"
+                ]
+              }
+            }
+          ]
+        },
+        "ms-basic": {
+          "label": "MuseScore Basic",
+          "release": 1.1,
+          "notes": [
+            40,
+            43,
+            46,
+            49,
+            52,
+            55,
+            58,
+            61,
+            64,
+            67,
+            70,
+            73,
+            76,
+            79,
+            82,
+            85,
+            86
+          ],
+          "dir": "sets/electric-guitar/ms-basic"
+        },
+        "fsbs-jazz": {
+          "label": "Clean guitar (Fender, jazz tone, FreePats)",
+          "release": 1.1,
+          "notes": [
+            40,
+            45,
+            48,
+            52,
+            55,
+            59,
+            64,
+            67,
+            71,
+            74,
+            77,
+            80,
+            85
+          ],
+          "dir": "sets/electric-guitar/fsbs-jazz",
+          "layers": [
+            {
+              "velocity": 0.5,
+              "files": {
+                "40": [
+                  "sets/electric-guitar/fsbs-jazz/soft/40-1.mp3"
+                ],
+                "45": [
+                  "sets/electric-guitar/fsbs-jazz/soft/45-1.mp3"
+                ],
+                "48": [
+                  "sets/electric-guitar/fsbs-jazz/soft/48-1.mp3"
+                ],
+                "52": [
+                  "sets/electric-guitar/fsbs-jazz/soft/52-1.mp3"
+                ],
+                "55": [
+                  "sets/electric-guitar/fsbs-jazz/soft/55-1.mp3"
+                ],
+                "59": [
+                  "sets/electric-guitar/fsbs-jazz/soft/59-1.mp3"
+                ],
+                "64": [
+                  "sets/electric-guitar/fsbs-jazz/soft/64-1.mp3"
+                ],
+                "74": [
+                  "sets/electric-guitar/fsbs-jazz/soft/74-1.mp3"
+                ]
+              }
+            },
+            {
+              "velocity": 0.9,
+              "files": {
+                "40": [
+                  "sets/electric-guitar/fsbs-jazz/40.mp3"
+                ],
+                "45": [
+                  "sets/electric-guitar/fsbs-jazz/45.mp3"
+                ],
+                "48": [
+                  "sets/electric-guitar/fsbs-jazz/48.mp3"
+                ],
+                "52": [
+                  "sets/electric-guitar/fsbs-jazz/52.mp3"
+                ],
+                "55": [
+                  "sets/electric-guitar/fsbs-jazz/55.mp3"
+                ],
+                "59": [
+                  "sets/electric-guitar/fsbs-jazz/59.mp3"
+                ],
+                "64": [
+                  "sets/electric-guitar/fsbs-jazz/64.mp3"
+                ],
+                "67": [
+                  "sets/electric-guitar/fsbs-jazz/67.mp3"
+                ],
+                "71": [
+                  "sets/electric-guitar/fsbs-jazz/71.mp3"
+                ],
+                "74": [
+                  "sets/electric-guitar/fsbs-jazz/74.mp3"
+                ],
+                "77": [
+                  "sets/electric-guitar/fsbs-jazz/77.mp3"
+                ],
+                "80": [
+                  "sets/electric-guitar/fsbs-jazz/80.mp3"
+                ],
+                "85": [
+                  "sets/electric-guitar/fsbs-jazz/85.mp3"
+                ]
+              }
+            }
+          ]
+        },
+        "emilyguitar": {
+          "label": "Clean guitar (Epiphone, flatwounds, Karoryfer Emilyguitar)",
+          "release": 1.1,
+          "notes": [
+            37,
+            40,
+            45,
+            48,
+            51,
+            54,
+            57,
+            60,
+            63,
+            66,
+            69,
+            72,
+            75,
+            78,
+            81,
+            84
+          ],
+          "dir": "sets/electric-guitar/emilyguitar",
+          "layers": [
+            {
+              "velocity": 0.5,
+              "files": {
+                "37": [
+                  "sets/electric-guitar/emilyguitar/soft/37-1.mp3"
+                ],
+                "40": [
+                  "sets/electric-guitar/emilyguitar/soft/40-1.mp3"
+                ],
+                "45": [
+                  "sets/electric-guitar/emilyguitar/soft/45-1.mp3"
+                ],
+                "48": [
+                  "sets/electric-guitar/emilyguitar/soft/48-1.mp3"
+                ],
+                "51": [
+                  "sets/electric-guitar/emilyguitar/soft/51-1.mp3"
+                ],
+                "54": [
+                  "sets/electric-guitar/emilyguitar/soft/54-1.mp3"
+                ],
+                "57": [
+                  "sets/electric-guitar/emilyguitar/soft/57-1.mp3"
+                ],
+                "60": [
+                  "sets/electric-guitar/emilyguitar/soft/60-1.mp3"
+                ],
+                "63": [
+                  "sets/electric-guitar/emilyguitar/soft/63-1.mp3"
+                ],
+                "66": [
+                  "sets/electric-guitar/emilyguitar/soft/66-1.mp3"
+                ],
+                "69": [
+                  "sets/electric-guitar/emilyguitar/soft/69-1.mp3"
+                ],
+                "72": [
+                  "sets/electric-guitar/emilyguitar/soft/72-1.mp3"
+                ],
+                "75": [
+                  "sets/electric-guitar/emilyguitar/soft/75-1.mp3"
+                ],
+                "78": [
+                  "sets/electric-guitar/emilyguitar/soft/78-1.mp3"
+                ],
+                "81": [
+                  "sets/electric-guitar/emilyguitar/soft/81-1.mp3"
+                ],
+                "84": [
+                  "sets/electric-guitar/emilyguitar/soft/84-1.mp3"
+                ]
+              }
+            },
+            {
+              "velocity": 0.9,
+              "files": {
+                "37": [
+                  "sets/electric-guitar/emilyguitar/37.mp3"
+                ],
+                "40": [
+                  "sets/electric-guitar/emilyguitar/40.mp3"
+                ],
+                "45": [
+                  "sets/electric-guitar/emilyguitar/45.mp3"
+                ],
+                "48": [
+                  "sets/electric-guitar/emilyguitar/48.mp3"
+                ],
+                "51": [
+                  "sets/electric-guitar/emilyguitar/51.mp3"
+                ],
+                "54": [
+                  "sets/electric-guitar/emilyguitar/54.mp3"
+                ],
+                "57": [
+                  "sets/electric-guitar/emilyguitar/57.mp3"
+                ],
+                "60": [
+                  "sets/electric-guitar/emilyguitar/60.mp3"
+                ],
+                "63": [
+                  "sets/electric-guitar/emilyguitar/63.mp3"
+                ],
+                "66": [
+                  "sets/electric-guitar/emilyguitar/66.mp3"
+                ],
+                "69": [
+                  "sets/electric-guitar/emilyguitar/69.mp3"
+                ],
+                "72": [
+                  "sets/electric-guitar/emilyguitar/72.mp3"
+                ],
+                "75": [
+                  "sets/electric-guitar/emilyguitar/75.mp3"
+                ],
+                "78": [
+                  "sets/electric-guitar/emilyguitar/78.mp3"
+                ],
+                "81": [
+                  "sets/electric-guitar/emilyguitar/81.mp3"
+                ],
+                "84": [
+                  "sets/electric-guitar/emilyguitar/84.mp3"
+                ]
+              }
+            }
+          ]
+        },
+        "shinyguitar": {
+          "label": "Jazz guitar (archtop, Karoryfer Shinyguitar)",
+          "release": 1.1,
+          "notes": [
+            37,
+            40,
+            45,
+            48,
+            51,
+            54,
+            57,
+            60,
+            63,
+            66,
+            69,
+            72,
+            75,
+            78,
+            81,
+            84
+          ],
+          "dir": "sets/electric-guitar/shinyguitar",
+          "layers": [
+            {
+              "velocity": 0.5,
+              "files": {
+                "37": [
+                  "sets/electric-guitar/shinyguitar/soft/37-1.mp3"
+                ],
+                "40": [
+                  "sets/electric-guitar/shinyguitar/soft/40-1.mp3"
+                ],
+                "45": [
+                  "sets/electric-guitar/shinyguitar/soft/45-1.mp3"
+                ],
+                "48": [
+                  "sets/electric-guitar/shinyguitar/soft/48-1.mp3"
+                ],
+                "51": [
+                  "sets/electric-guitar/shinyguitar/soft/51-1.mp3"
+                ],
+                "54": [
+                  "sets/electric-guitar/shinyguitar/soft/54-1.mp3"
+                ],
+                "57": [
+                  "sets/electric-guitar/shinyguitar/soft/57-1.mp3"
+                ],
+                "60": [
+                  "sets/electric-guitar/shinyguitar/soft/60-1.mp3"
+                ],
+                "63": [
+                  "sets/electric-guitar/shinyguitar/soft/63-1.mp3"
+                ],
+                "66": [
+                  "sets/electric-guitar/shinyguitar/soft/66-1.mp3"
+                ],
+                "69": [
+                  "sets/electric-guitar/shinyguitar/soft/69-1.mp3"
+                ],
+                "72": [
+                  "sets/electric-guitar/shinyguitar/soft/72-1.mp3"
+                ],
+                "75": [
+                  "sets/electric-guitar/shinyguitar/soft/75-1.mp3"
+                ],
+                "78": [
+                  "sets/electric-guitar/shinyguitar/soft/78-1.mp3"
+                ],
+                "81": [
+                  "sets/electric-guitar/shinyguitar/soft/81-1.mp3"
+                ],
+                "84": [
+                  "sets/electric-guitar/shinyguitar/soft/84-1.mp3"
+                ]
+              }
+            },
+            {
+              "velocity": 0.9,
+              "files": {
+                "37": [
+                  "sets/electric-guitar/shinyguitar/37.mp3"
+                ],
+                "40": [
+                  "sets/electric-guitar/shinyguitar/40.mp3"
+                ],
+                "45": [
+                  "sets/electric-guitar/shinyguitar/45.mp3"
+                ],
+                "48": [
+                  "sets/electric-guitar/shinyguitar/48.mp3"
+                ],
+                "51": [
+                  "sets/electric-guitar/shinyguitar/51.mp3"
+                ],
+                "54": [
+                  "sets/electric-guitar/shinyguitar/54.mp3"
+                ],
+                "57": [
+                  "sets/electric-guitar/shinyguitar/57.mp3"
+                ],
+                "60": [
+                  "sets/electric-guitar/shinyguitar/60.mp3"
+                ],
+                "63": [
+                  "sets/electric-guitar/shinyguitar/63.mp3"
+                ],
+                "66": [
+                  "sets/electric-guitar/shinyguitar/66.mp3"
+                ],
+                "69": [
+                  "sets/electric-guitar/shinyguitar/69.mp3"
+                ],
+                "72": [
+                  "sets/electric-guitar/shinyguitar/72.mp3"
+                ],
+                "75": [
+                  "sets/electric-guitar/shinyguitar/75.mp3"
+                ],
+                "78": [
+                  "sets/electric-guitar/shinyguitar/78.mp3"
+                ],
+                "81": [
+                  "sets/electric-guitar/shinyguitar/81.mp3"
+                ],
+                "84": [
+                  "sets/electric-guitar/shinyguitar/84.mp3"
+                ]
+              }
+            }
+          ]
+        }
+      }
     },
     "acoustic-bass": {
       "name": "Upright bass",
@@ -439,7 +1684,32 @@
             ]
           }
         }
-      ]
+      ],
+      "set": "recorded",
+      "label": "Recorded (Rubner double bass)",
+      "sets": {
+        "ms-basic": {
+          "label": "MuseScore Basic",
+          "release": 0.4,
+          "notes": [
+            28,
+            31,
+            34,
+            37,
+            40,
+            43,
+            46,
+            49,
+            52,
+            55,
+            58,
+            61,
+            64,
+            67
+          ],
+          "dir": "sets/acoustic-bass/ms-basic"
+        }
+      }
     },
     "electric-bass": {
       "name": "Electric bass",
@@ -574,7 +1844,168 @@
             ]
           }
         }
-      ]
+      ],
+      "set": "fashionbass",
+      "label": "Recorded (Fashionbass)",
+      "sets": {
+        "ms-basic": {
+          "label": "MuseScore Basic",
+          "release": 0.3,
+          "notes": [
+            28,
+            31,
+            34,
+            37,
+            40,
+            43,
+            46,
+            49,
+            52,
+            55,
+            58,
+            61,
+            64,
+            67
+          ],
+          "dir": "sets/electric-bass/ms-basic"
+        },
+        "growlybass": {
+          "label": "Recorded (Growlybass)",
+          "release": 0.3,
+          "notes": [
+            28,
+            30,
+            33,
+            36,
+            39,
+            42,
+            45,
+            48,
+            51,
+            54,
+            57,
+            60,
+            63
+          ],
+          "dir": "sets/electric-bass/growlybass",
+          "layers": [
+            {
+              "velocity": 0.5,
+              "files": {
+                "28": [
+                  "sets/electric-bass/growlybass/soft/28-1.mp3",
+                  "sets/electric-bass/growlybass/soft/28-2.mp3"
+                ],
+                "30": [
+                  "sets/electric-bass/growlybass/soft/30-1.mp3",
+                  "sets/electric-bass/growlybass/soft/30-2.mp3"
+                ],
+                "33": [
+                  "sets/electric-bass/growlybass/soft/33-1.mp3",
+                  "sets/electric-bass/growlybass/soft/33-2.mp3"
+                ],
+                "36": [
+                  "sets/electric-bass/growlybass/soft/36-1.mp3",
+                  "sets/electric-bass/growlybass/soft/36-2.mp3"
+                ],
+                "39": [
+                  "sets/electric-bass/growlybass/soft/39-1.mp3",
+                  "sets/electric-bass/growlybass/soft/39-2.mp3"
+                ],
+                "42": [
+                  "sets/electric-bass/growlybass/soft/42-1.mp3",
+                  "sets/electric-bass/growlybass/soft/42-2.mp3"
+                ],
+                "45": [
+                  "sets/electric-bass/growlybass/soft/45-1.mp3",
+                  "sets/electric-bass/growlybass/soft/45-2.mp3"
+                ],
+                "48": [
+                  "sets/electric-bass/growlybass/soft/48-1.mp3",
+                  "sets/electric-bass/growlybass/soft/48-2.mp3"
+                ],
+                "51": [
+                  "sets/electric-bass/growlybass/soft/51-1.mp3",
+                  "sets/electric-bass/growlybass/soft/51-2.mp3"
+                ],
+                "54": [
+                  "sets/electric-bass/growlybass/soft/54-1.mp3",
+                  "sets/electric-bass/growlybass/soft/54-2.mp3"
+                ],
+                "57": [
+                  "sets/electric-bass/growlybass/soft/57-1.mp3",
+                  "sets/electric-bass/growlybass/soft/57-2.mp3"
+                ],
+                "60": [
+                  "sets/electric-bass/growlybass/soft/60-1.mp3",
+                  "sets/electric-bass/growlybass/soft/60-2.mp3"
+                ],
+                "63": [
+                  "sets/electric-bass/growlybass/soft/63-1.mp3",
+                  "sets/electric-bass/growlybass/soft/63-2.mp3"
+                ]
+              }
+            },
+            {
+              "velocity": 0.9,
+              "files": {
+                "28": [
+                  "sets/electric-bass/growlybass/28.mp3",
+                  "sets/electric-bass/growlybass/loud/28-2.mp3"
+                ],
+                "30": [
+                  "sets/electric-bass/growlybass/30.mp3",
+                  "sets/electric-bass/growlybass/loud/30-2.mp3"
+                ],
+                "33": [
+                  "sets/electric-bass/growlybass/33.mp3",
+                  "sets/electric-bass/growlybass/loud/33-2.mp3"
+                ],
+                "36": [
+                  "sets/electric-bass/growlybass/36.mp3",
+                  "sets/electric-bass/growlybass/loud/36-2.mp3"
+                ],
+                "39": [
+                  "sets/electric-bass/growlybass/39.mp3",
+                  "sets/electric-bass/growlybass/loud/39-2.mp3"
+                ],
+                "42": [
+                  "sets/electric-bass/growlybass/42.mp3",
+                  "sets/electric-bass/growlybass/loud/42-2.mp3"
+                ],
+                "45": [
+                  "sets/electric-bass/growlybass/45.mp3",
+                  "sets/electric-bass/growlybass/loud/45-2.mp3"
+                ],
+                "48": [
+                  "sets/electric-bass/growlybass/48.mp3",
+                  "sets/electric-bass/growlybass/loud/48-2.mp3"
+                ],
+                "51": [
+                  "sets/electric-bass/growlybass/51.mp3",
+                  "sets/electric-bass/growlybass/loud/51-2.mp3"
+                ],
+                "54": [
+                  "sets/electric-bass/growlybass/54.mp3",
+                  "sets/electric-bass/growlybass/loud/54-2.mp3"
+                ],
+                "57": [
+                  "sets/electric-bass/growlybass/57.mp3",
+                  "sets/electric-bass/growlybass/loud/57-2.mp3"
+                ],
+                "60": [
+                  "sets/electric-bass/growlybass/60.mp3",
+                  "sets/electric-bass/growlybass/loud/60-2.mp3"
+                ],
+                "63": [
+                  "sets/electric-bass/growlybass/63.mp3",
+                  "sets/electric-bass/growlybass/loud/63-2.mp3"
+                ]
+              }
+            }
+          ]
+        }
+      }
     },
     "violin": {
       "name": "Violin",
@@ -698,7 +2129,34 @@
             ]
           }
         }
-      ]
+      ],
+      "set": "vsco",
+      "label": "Recorded (VSCO 2)",
+      "sets": {
+        "ms-basic": {
+          "label": "MuseScore Basic",
+          "release": 0.4,
+          "notes": [
+            55,
+            58,
+            61,
+            64,
+            67,
+            70,
+            73,
+            76,
+            79,
+            82,
+            85,
+            88,
+            91,
+            94,
+            97,
+            100
+          ],
+          "dir": "sets/violin/ms-basic"
+        }
+      }
     },
     "cello": {
       "name": "Cello",
@@ -717,7 +2175,33 @@
         71,
         74,
         77
-      ]
+      ],
+      "set": "vsco",
+      "label": "Recorded (VSCO 2)",
+      "sets": {
+        "ms-basic": {
+          "label": "MuseScore Basic",
+          "release": 0.4,
+          "notes": [
+            36,
+            39,
+            42,
+            45,
+            48,
+            51,
+            54,
+            57,
+            60,
+            63,
+            66,
+            69,
+            72,
+            75,
+            76
+          ],
+          "dir": "sets/cello/ms-basic"
+        }
+      }
     },
     "strings": {
       "name": "String ensemble",
@@ -858,7 +2342,39 @@
             ]
           }
         }
-      ]
+      ],
+      "set": "vsco",
+      "label": "Recorded (VSCO 2)",
+      "sets": {
+        "ms-basic": {
+          "label": "MuseScore Basic",
+          "release": 0.6,
+          "notes": [
+            36,
+            39,
+            42,
+            45,
+            48,
+            51,
+            54,
+            57,
+            60,
+            63,
+            66,
+            69,
+            72,
+            75,
+            78,
+            81,
+            84,
+            87,
+            90,
+            93,
+            96
+          ],
+          "dir": "sets/strings/ms-basic"
+        }
+      }
     },
     "choir": {
       "name": "Choir",
@@ -893,7 +2409,30 @@
         77,
         81,
         84
-      ]
+      ],
+      "set": "vsco",
+      "label": "Recorded (VSCO 2)",
+      "sets": {
+        "ms-basic": {
+          "label": "MuseScore Basic",
+          "release": 0.2,
+          "notes": [
+            54,
+            57,
+            60,
+            63,
+            66,
+            69,
+            72,
+            75,
+            78,
+            81,
+            84,
+            86
+          ],
+          "dir": "sets/trumpet/ms-basic"
+        }
+      }
     },
     "trombone": {
       "name": "Trombone",
@@ -985,7 +2524,32 @@
             ]
           }
         }
-      ]
+      ],
+      "set": "vsco",
+      "label": "Recorded (VSCO 2)",
+      "sets": {
+        "ms-basic": {
+          "label": "MuseScore Basic",
+          "release": 0.2,
+          "notes": [
+            40,
+            43,
+            46,
+            49,
+            52,
+            55,
+            58,
+            61,
+            64,
+            67,
+            70,
+            73,
+            76,
+            77
+          ],
+          "dir": "sets/trombone/ms-basic"
+        }
+      }
     },
     "alto-sax": {
       "name": "Alto sax",
@@ -1003,7 +2567,107 @@
         76,
         79,
         81
-      ]
+      ],
+      "set": "ms-basic",
+      "label": "MuseScore Basic",
+      "sets": {
+        "weresax": {
+          "label": "Alto sax (Karoryfer Weresax)",
+          "release": 0.2,
+          "notes": [
+            49,
+            52,
+            55,
+            58,
+            61,
+            64,
+            67,
+            70,
+            73,
+            76,
+            79
+          ],
+          "dir": "sets/alto-sax/weresax",
+          "layers": [
+            {
+              "velocity": 0.5,
+              "files": {
+                "49": [
+                  "sets/alto-sax/weresax/soft/49-1.mp3"
+                ],
+                "52": [
+                  "sets/alto-sax/weresax/soft/52-1.mp3"
+                ],
+                "55": [
+                  "sets/alto-sax/weresax/soft/55-1.mp3"
+                ],
+                "58": [
+                  "sets/alto-sax/weresax/soft/58-1.mp3"
+                ],
+                "61": [
+                  "sets/alto-sax/weresax/soft/61-1.mp3"
+                ],
+                "64": [
+                  "sets/alto-sax/weresax/soft/64-1.mp3"
+                ],
+                "67": [
+                  "sets/alto-sax/weresax/soft/67-1.mp3"
+                ],
+                "70": [
+                  "sets/alto-sax/weresax/soft/70-1.mp3"
+                ],
+                "73": [
+                  "sets/alto-sax/weresax/soft/73-1.mp3"
+                ],
+                "76": [
+                  "sets/alto-sax/weresax/soft/76-1.mp3"
+                ],
+                "79": [
+                  "sets/alto-sax/weresax/soft/79-1.mp3"
+                ]
+              }
+            },
+            {
+              "velocity": 0.9,
+              "files": {
+                "49": [
+                  "sets/alto-sax/weresax/49.mp3"
+                ],
+                "52": [
+                  "sets/alto-sax/weresax/52.mp3"
+                ],
+                "55": [
+                  "sets/alto-sax/weresax/55.mp3"
+                ],
+                "58": [
+                  "sets/alto-sax/weresax/58.mp3"
+                ],
+                "61": [
+                  "sets/alto-sax/weresax/61.mp3"
+                ],
+                "64": [
+                  "sets/alto-sax/weresax/64.mp3"
+                ],
+                "67": [
+                  "sets/alto-sax/weresax/67.mp3"
+                ],
+                "70": [
+                  "sets/alto-sax/weresax/70.mp3"
+                ],
+                "73": [
+                  "sets/alto-sax/weresax/73.mp3"
+                ],
+                "76": [
+                  "sets/alto-sax/weresax/76.mp3"
+                ],
+                "79": [
+                  "sets/alto-sax/weresax/79.mp3"
+                ]
+              }
+            }
+          ]
+        }
+      }
     },
     "clarinet": {
       "name": "Clarinet",
@@ -1019,7 +2683,34 @@
         77,
         82,
         86
-      ]
+      ],
+      "set": "vsco",
+      "label": "Recorded (VSCO 2)",
+      "sets": {
+        "ms-basic": {
+          "label": "MuseScore Basic",
+          "release": 0.2,
+          "notes": [
+            50,
+            53,
+            56,
+            59,
+            62,
+            65,
+            68,
+            71,
+            74,
+            77,
+            80,
+            83,
+            86,
+            89,
+            92,
+            94
+          ],
+          "dir": "sets/clarinet/ms-basic"
+        }
+      }
     },
     "flute": {
       "name": "Flute",
@@ -1104,7 +2795,31 @@
             ]
           }
         }
-      ]
+      ],
+      "set": "vsco",
+      "label": "Recorded (VSCO 2)",
+      "sets": {
+        "ms-basic": {
+          "label": "MuseScore Basic",
+          "release": 0.2,
+          "notes": [
+            60,
+            63,
+            66,
+            69,
+            72,
+            75,
+            78,
+            81,
+            84,
+            87,
+            90,
+            93,
+            96
+          ],
+          "dir": "sets/flute/ms-basic"
+        }
+      }
     },
     "piccolo": {
       "name": "Piccolo",
@@ -1118,7 +2833,31 @@
         103,
         107,
         108
-      ]
+      ],
+      "set": "vsco",
+      "label": "Recorded (VSCO 2)",
+      "sets": {
+        "ms-basic": {
+          "label": "MuseScore Basic",
+          "release": 0.2,
+          "notes": [
+            74,
+            77,
+            80,
+            83,
+            86,
+            89,
+            92,
+            95,
+            98,
+            101,
+            104,
+            107,
+            108
+          ],
+          "dir": "sets/piccolo/ms-basic"
+        }
+      }
     },
     "oboe": {
       "name": "Oboe",
@@ -1199,7 +2938,30 @@
             ]
           }
         }
-      ]
+      ],
+      "set": "vsco",
+      "label": "Recorded (VSCO 2)",
+      "sets": {
+        "ms-basic": {
+          "label": "MuseScore Basic",
+          "release": 0.2,
+          "notes": [
+            58,
+            61,
+            64,
+            67,
+            70,
+            73,
+            76,
+            79,
+            82,
+            85,
+            88,
+            91
+          ],
+          "dir": "sets/oboe/ms-basic"
+        }
+      }
     },
     "bassoon": {
       "name": "Bassoon",
@@ -1305,7 +3067,33 @@
             ]
           }
         }
-      ]
+      ],
+      "set": "vsco",
+      "label": "Recorded (VSCO 2)",
+      "sets": {
+        "ms-basic": {
+          "label": "MuseScore Basic",
+          "release": 0.2,
+          "notes": [
+            34,
+            37,
+            40,
+            43,
+            46,
+            49,
+            52,
+            55,
+            58,
+            61,
+            64,
+            67,
+            70,
+            73,
+            75
+          ],
+          "dir": "sets/bassoon/ms-basic"
+        }
+      }
     },
     "soprano-sax": {
       "name": "Soprano sax",
@@ -1323,7 +3111,86 @@
         83,
         86,
         88
-      ]
+      ],
+      "set": "ms-basic",
+      "label": "MuseScore Basic",
+      "sets": {
+        "vcsl-saxello": {
+          "label": "Soprano sax (saxello, VCSL)",
+          "release": 0.2,
+          "notes": [
+            58,
+            62,
+            66,
+            70,
+            74,
+            78,
+            82,
+            88
+          ],
+          "dir": "sets/soprano-sax/vcsl-saxello",
+          "layers": [
+            {
+              "velocity": 0.5,
+              "files": {
+                "58": [
+                  "sets/soprano-sax/vcsl-saxello/soft/58-1.mp3"
+                ],
+                "62": [
+                  "sets/soprano-sax/vcsl-saxello/soft/62-1.mp3"
+                ],
+                "66": [
+                  "sets/soprano-sax/vcsl-saxello/soft/66-1.mp3"
+                ],
+                "70": [
+                  "sets/soprano-sax/vcsl-saxello/soft/70-1.mp3"
+                ],
+                "74": [
+                  "sets/soprano-sax/vcsl-saxello/soft/74-1.mp3"
+                ],
+                "78": [
+                  "sets/soprano-sax/vcsl-saxello/soft/78-1.mp3"
+                ],
+                "82": [
+                  "sets/soprano-sax/vcsl-saxello/soft/82-1.mp3"
+                ],
+                "88": [
+                  "sets/soprano-sax/vcsl-saxello/soft/88-1.mp3"
+                ]
+              }
+            },
+            {
+              "velocity": 0.9,
+              "files": {
+                "58": [
+                  "sets/soprano-sax/vcsl-saxello/58.mp3"
+                ],
+                "62": [
+                  "sets/soprano-sax/vcsl-saxello/62.mp3"
+                ],
+                "66": [
+                  "sets/soprano-sax/vcsl-saxello/66.mp3"
+                ],
+                "70": [
+                  "sets/soprano-sax/vcsl-saxello/70.mp3"
+                ],
+                "74": [
+                  "sets/soprano-sax/vcsl-saxello/74.mp3"
+                ],
+                "78": [
+                  "sets/soprano-sax/vcsl-saxello/78.mp3"
+                ],
+                "82": [
+                  "sets/soprano-sax/vcsl-saxello/82.mp3"
+                ],
+                "88": [
+                  "sets/soprano-sax/vcsl-saxello/88.mp3"
+                ]
+              }
+            }
+          ]
+        }
+      }
     },
     "tenor-sax": {
       "name": "Tenor sax",
@@ -1341,7 +3208,93 @@
         71,
         74,
         76
-      ]
+      ],
+      "set": "ms-basic",
+      "label": "MuseScore Basic",
+      "sets": {
+        "vcsl-tenor": {
+          "label": "Tenor sax (VCSL, Brett)",
+          "release": 0.2,
+          "notes": [
+            44,
+            48,
+            52,
+            56,
+            60,
+            64,
+            68,
+            72,
+            76
+          ],
+          "dir": "sets/tenor-sax/vcsl-tenor",
+          "layers": [
+            {
+              "velocity": 0.5,
+              "files": {
+                "44": [
+                  "sets/tenor-sax/vcsl-tenor/soft/44-1.mp3"
+                ],
+                "48": [
+                  "sets/tenor-sax/vcsl-tenor/soft/48-1.mp3"
+                ],
+                "52": [
+                  "sets/tenor-sax/vcsl-tenor/soft/52-1.mp3"
+                ],
+                "56": [
+                  "sets/tenor-sax/vcsl-tenor/soft/56-1.mp3"
+                ],
+                "60": [
+                  "sets/tenor-sax/vcsl-tenor/soft/60-1.mp3"
+                ],
+                "64": [
+                  "sets/tenor-sax/vcsl-tenor/soft/64-1.mp3"
+                ],
+                "68": [
+                  "sets/tenor-sax/vcsl-tenor/soft/68-1.mp3"
+                ],
+                "72": [
+                  "sets/tenor-sax/vcsl-tenor/soft/72-1.mp3"
+                ],
+                "76": [
+                  "sets/tenor-sax/vcsl-tenor/soft/76-1.mp3"
+                ]
+              }
+            },
+            {
+              "velocity": 0.9,
+              "files": {
+                "44": [
+                  "sets/tenor-sax/vcsl-tenor/44.mp3"
+                ],
+                "48": [
+                  "sets/tenor-sax/vcsl-tenor/48.mp3"
+                ],
+                "52": [
+                  "sets/tenor-sax/vcsl-tenor/52.mp3"
+                ],
+                "56": [
+                  "sets/tenor-sax/vcsl-tenor/56.mp3"
+                ],
+                "60": [
+                  "sets/tenor-sax/vcsl-tenor/60.mp3"
+                ],
+                "64": [
+                  "sets/tenor-sax/vcsl-tenor/64.mp3"
+                ],
+                "68": [
+                  "sets/tenor-sax/vcsl-tenor/68.mp3"
+                ],
+                "72": [
+                  "sets/tenor-sax/vcsl-tenor/72.mp3"
+                ],
+                "76": [
+                  "sets/tenor-sax/vcsl-tenor/76.mp3"
+                ]
+              }
+            }
+          ]
+        }
+      }
     },
     "baritone-sax": {
       "name": "Baritone sax",
@@ -1359,7 +3312,114 @@
         63,
         66,
         69
-      ]
+      ],
+      "set": "ms-basic",
+      "label": "MuseScore Basic",
+      "sets": {
+        "bear-sax": {
+          "label": "Baritone sax (1926 Conn, Karoryfer Bear Sax)",
+          "release": 0.2,
+          "notes": [
+            37,
+            39,
+            42,
+            45,
+            48,
+            51,
+            54,
+            57,
+            60,
+            63,
+            66,
+            68
+          ],
+          "dir": "sets/baritone-sax/bear-sax",
+          "layers": [
+            {
+              "velocity": 0.5,
+              "files": {
+                "37": [
+                  "sets/baritone-sax/bear-sax/soft/37-1.mp3"
+                ],
+                "39": [
+                  "sets/baritone-sax/bear-sax/soft/39-1.mp3"
+                ],
+                "42": [
+                  "sets/baritone-sax/bear-sax/soft/42-1.mp3"
+                ],
+                "45": [
+                  "sets/baritone-sax/bear-sax/soft/45-1.mp3"
+                ],
+                "48": [
+                  "sets/baritone-sax/bear-sax/soft/48-1.mp3"
+                ],
+                "51": [
+                  "sets/baritone-sax/bear-sax/soft/51-1.mp3"
+                ],
+                "54": [
+                  "sets/baritone-sax/bear-sax/soft/54-1.mp3"
+                ],
+                "57": [
+                  "sets/baritone-sax/bear-sax/soft/57-1.mp3"
+                ],
+                "60": [
+                  "sets/baritone-sax/bear-sax/soft/60-1.mp3"
+                ],
+                "63": [
+                  "sets/baritone-sax/bear-sax/soft/63-1.mp3"
+                ],
+                "66": [
+                  "sets/baritone-sax/bear-sax/soft/66-1.mp3"
+                ],
+                "68": [
+                  "sets/baritone-sax/bear-sax/soft/68-1.mp3"
+                ]
+              }
+            },
+            {
+              "velocity": 0.9,
+              "files": {
+                "37": [
+                  "sets/baritone-sax/bear-sax/37.mp3"
+                ],
+                "39": [
+                  "sets/baritone-sax/bear-sax/39.mp3"
+                ],
+                "42": [
+                  "sets/baritone-sax/bear-sax/42.mp3"
+                ],
+                "45": [
+                  "sets/baritone-sax/bear-sax/45.mp3"
+                ],
+                "48": [
+                  "sets/baritone-sax/bear-sax/48.mp3"
+                ],
+                "51": [
+                  "sets/baritone-sax/bear-sax/51.mp3"
+                ],
+                "54": [
+                  "sets/baritone-sax/bear-sax/54.mp3"
+                ],
+                "57": [
+                  "sets/baritone-sax/bear-sax/57.mp3"
+                ],
+                "60": [
+                  "sets/baritone-sax/bear-sax/60.mp3"
+                ],
+                "63": [
+                  "sets/baritone-sax/bear-sax/63.mp3"
+                ],
+                "66": [
+                  "sets/baritone-sax/bear-sax/66.mp3"
+                ],
+                "68": [
+                  "sets/baritone-sax/bear-sax/68.mp3"
+                ]
+              }
+            }
+          ]
+        }
+      }
     },
     "french-horn": {
       "name": "French horn",
@@ -1445,7 +3505,34 @@
             ]
           }
         }
-      ]
+      ],
+      "set": "vsco",
+      "label": "Recorded (VSCO 2)",
+      "sets": {
+        "ms-basic": {
+          "label": "MuseScore Basic",
+          "release": 0.3,
+          "notes": [
+            34,
+            37,
+            40,
+            43,
+            46,
+            49,
+            52,
+            55,
+            58,
+            61,
+            64,
+            67,
+            70,
+            73,
+            76,
+            77
+          ],
+          "dir": "sets/french-horn/ms-basic"
+        }
+      }
     },
     "tuba": {
       "name": "Tuba",
@@ -1522,7 +3609,32 @@
             ]
           }
         }
-      ]
+      ],
+      "set": "vsco",
+      "label": "Recorded (VSCO 2)",
+      "sets": {
+        "ms-basic": {
+          "label": "MuseScore Basic",
+          "release": 0.3,
+          "notes": [
+            26,
+            29,
+            32,
+            35,
+            38,
+            41,
+            44,
+            47,
+            50,
+            53,
+            56,
+            59,
+            62,
+            65
+          ],
+          "dir": "sets/tuba/ms-basic"
+        }
+      }
     },
     "viola": {
       "name": "Viola",
@@ -1628,7 +3740,33 @@
             ]
           }
         }
-      ]
+      ],
+      "set": "vsco",
+      "label": "Recorded (VSCO 2)",
+      "sets": {
+        "ms-basic": {
+          "label": "MuseScore Basic",
+          "release": 0.4,
+          "notes": [
+            48,
+            51,
+            54,
+            57,
+            60,
+            63,
+            66,
+            69,
+            72,
+            75,
+            78,
+            81,
+            84,
+            87,
+            88
+          ],
+          "dir": "sets/viola/ms-basic"
+        }
+      }
     },
     "contrabass": {
       "name": "Double bass (bowed)",
@@ -1647,7 +3785,32 @@
         52,
         56,
         59
-      ]
+      ],
+      "set": "vsco",
+      "label": "Recorded (VSCO 2)",
+      "sets": {
+        "ms-basic": {
+          "label": "MuseScore Basic",
+          "release": 0.4,
+          "notes": [
+            28,
+            31,
+            34,
+            37,
+            40,
+            43,
+            46,
+            49,
+            52,
+            55,
+            58,
+            61,
+            64,
+            67
+          ],
+          "dir": "sets/contrabass/ms-basic"
+        }
+      }
     },
     "banjo": {
       "name": "Banjo",
@@ -1666,7 +3829,26 @@
         78,
         81,
         84
-      ]
+      ],
+      "set": "ms-basic",
+      "label": "MuseScore Basic",
+      "sets": {
+        "ganjo": {
+          "label": "Banjo (6-string guitar-banjo, ganjo)",
+          "release": 0.4,
+          "notes": [
+            45,
+            49,
+            52,
+            55,
+            58,
+            61,
+            67,
+            70
+          ],
+          "dir": "sets/banjo/ganjo"
+        }
+      }
     }
   },
   "drums": {

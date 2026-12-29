@@ -137,6 +137,11 @@ describe("the sandbox inside the apps", () => {
     expect(shipsOffline("assets/run-c-H3KK2X.js")).toBe(true);
     expect(shipsOffline("sounds/ms-basic/manifest.json")).toBe(true);
     expect(shipsOffline("scores/manifest.json")).toBe(true);
+    expect(shipsOffline("sounds/ms-basic/violin/60.mp3")).toBe(true);
+    // The sets a musician can choose instead stay online (Settings › Instrument sounds).
+    expect(shipsOffline("sounds/ms-basic/sets/violin/ms-basic/60.mp3")).toBe(
+      false,
+    );
     expect(shipsOffline("assets/run-c-H3KK2X.js.map")).toBe(false);
     expect(shipsOffline("youtube.html")).toBe(false);
     expect(shipsOffline("assets/youtube-BYhI6RHW.js")).toBe(false);

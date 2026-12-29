@@ -67,6 +67,59 @@ Modal's CLI needs Python 3.11 or newer and the Mac's own Python is 3.9, so it is
 the computer (token in `~/.modal.toml`). Until a new shell picks up the PATH, the command is `~/.local/bin/modal`.
 Deploy with `modal deploy services/stems/app.py`; it takes about two minutes the first time, seconds after.
 
+## Releasing from Windows
+
+`npm run land` works on Windows as on the Mac. macOS's `lockf` is `scripts/lockf.mjs` there (one holder at a
+time, freed when the holder exits or dies), and `scripts/windows.mjs` puts the right Node, pnpm and Git tools on
+the PATH of everything a release starts. Set up once:
+
+1. **Git for Windows 2.38 or newer:** `land` merges with `git merge-tree --write-tree`. The update can close
+   programs running in Git Bash, so stop the other sessions first. Git's file watchers keep running after a session
+   ends and hold the old `git.exe`: run `git fsmonitor--daemon stop` in each worktree. Bryan answers the Windows
+   prompt. Then check `git --version`.
+
+   ```powershell
+   winget upgrade --id Git.Git -e --source winget --silent
+   ```
+
+2. **Node 26 first on the PATH** of the shell that runs `land`. The pinned pnpm comes from npm's cache:
+   `npx --yes pnpm@<version in package.json> --version` puts it there. Install with that one
+   (`npx --yes pnpm@<version> install --frozen-lockfile`). An older pnpm ignores the lockfile and rewrites it.
+3. **Browsers:** `npx playwright install` for the versions this repository uses, WebKit and Firefox included. Ten
+   specs open WebKit, and the check after a deploy opens all three. `npx playwright install --dry-run` lists them.
+4. **The release folder,** a worktree with `main` checked out, at `~/Developer/pl-release-main` (or set
+   `PL_DEPLOY_DIR`): `git worktree add ~/Developer/pl-release-main main`, then install. Where the main checkout is
+   on another branch, this folder is also the one `land` moves `main` in. Leave it on `main` with nothing
+   uncommitted.
+5. **The two env files in the release folder.** Bryan copies them; nobody prints them. Without both, `land` deploys
+   from the branch's folder, which has none, and the app build stops.
+   - `VITE_FIREBASE_PROJECT_ID` in `apps/web/.env.local` must be the `firebaseProject` in `deploy.json` (the
+     live project has "dev" in its name). The deploy commands name their targets from `deploy.json` and
+     `apps/worker/wrangler.toml`, but the build only checks that this value is set, not that it matches.
+   - `VITE_FIREBASE_API_KEY` and `VITE_FIREBASE_APP_ID` must match the web app in the Firebase console (Project
+     settings › Your apps), and `VITE_FIREBASE_EMULATORS` must not be there.
+6. **Sign-ins:** `pnpm exec firebase login:list` in the root and `pnpm exec wrangler whoami` in `apps/worker`.
+   Both print the account email.
+
+Before each release:
+
+- In the release folder, `git fetch`, then `node scripts/deploy.mjs all --check`. It deploys nothing and says
+  whether `main` holds everything that is live. If it refuses, don't land: `land` tests for hours and moves
+  `main` before its deploy meets the same refusal.
+- Plug the PC in and keep it awake. On battery it sleeps after 10 minutes, and a release stops with it.
+- Set `PW_WORKERS=2` on a small PC. Windows has no load average, so a browser suite there can't tell that the PC is
+  busy, and `heavy.sh` checks only the free slots and memory.
+- A worktree made before `.gitattributes` set LF line endings still has CRLF files, which fail six tests. With
+  everything committed and `main` merged in, rewrite them in Git Bash:
+
+  ```bash
+  git ls-files --eol | grep -E '^i/lf +w/crlf' | cut -f2 > /tmp/crlf.txt
+  tr '\n' '\0' < /tmp/crlf.txt | xargs -0 rm -f -- && git checkout --pathspec-from-file=/tmp/crlf.txt
+  ```
+
+Java 21 is needed only for the Firestore emulator (`npm run test:rules`, `test:tool-edit`, `test:e2e:live`). The
+release checks don't use it, but a change to `firestore.rules` needs `test:rules` before it lands.
+
 ## Publishing
 
 Sign in to Firebase and Wrangler yourself, once, in your own terminal (`npx firebase login`, `npx wrangler login`). Then use the deploy script, which compiles Firestore rules before an app deploy and applies D1 migrations before a Worker deploy:

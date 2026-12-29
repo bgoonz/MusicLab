@@ -92,7 +92,7 @@ import {
   voiceLead,
 } from "./voicings";
 import { createRecoverableSound } from "./sound-recovery";
-import { onSampleFailure } from "./samples";
+import { onSampleFailure, setSoundChoices } from "./samples";
 import {
   connectAudioSession,
   createAudioSession,
@@ -289,6 +289,8 @@ export interface LabHost {
    * screen controls, doesn't.
    */
   mediaSession?: boolean | null;
+  /** Instrument id → the sound set the musician chose (Settings › Instrument sounds); left out, the defaults. */
+  sounds?: Readonly<Record<string, string>> | null;
 }
 
 /** What lab.review is: the words to bring back, with their boxes as `items` (box 1 when the host didn't say). */
@@ -329,6 +331,11 @@ function createLab(host: LabHost) {
   const sound = recovery.sound;
   // Told once per page, whichever sound engine (a renewed one too) hit it.
   if (host.samplesFailed) onSampleFailure(() => host.samplesFailed?.());
+  // The sound set the musician chose for each instrument (Settings › Instrument sounds), and later changes.
+  setSoundChoices(host.sounds);
+  host.onInput((event) => {
+    if (event.kind === "sounds") setSoundChoices(event.sounds);
+  });
   const input = {
     permissions: host.manifest.permissions,
     request: host.request,

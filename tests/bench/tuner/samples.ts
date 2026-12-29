@@ -34,18 +34,36 @@ interface Manifest {
     string,
     {
       notes?: number[];
+      dir?: string;
+      files?: Record<string, string>;
       layers?: { velocity: number; files: Record<string, string[]> }[];
+      /** The other sets a musician can choose (Settings › Instrument sounds), shaped the same. */
+      sets?: Record<string, Omit<Manifest["instruments"][string], "sets">>;
     }
   >;
 }
 
 /** Instruments whose files are single held or struck notes (not drums, grooves or phrases). */
-export function recordedNotes(): RecordedNote[] {
+export function recordedNotes({
+  sets = false,
+}: { sets?: boolean } = {}): RecordedNote[] {
   const manifest = JSON.parse(
     readFileSync(join(SOUNDS, "manifest.json"), "utf8"),
   ) as Manifest;
   const notes: RecordedNote[] = [];
-  for (const [instrument, entry] of Object.entries(manifest.instruments)) {
+  const seen = new Set<string>();
+  // The default sets; with `sets`, the others a musician can choose too (each file once).
+  const entries = Object.entries(manifest.instruments).flatMap(
+    ([instrument, entry]) => [
+      [instrument, entry] as const,
+      ...(sets
+        ? Object.values(entry.sets ?? {}).map(
+            (set) => [instrument, set] as const,
+          )
+        : []),
+    ],
+  );
+  for (const [instrument, entry] of entries) {
     if (!entry.notes?.length) continue;
     if (entry.layers?.length) {
       const top = Math.max(...entry.layers.map((l) => l.velocity));
@@ -63,16 +81,18 @@ export function recordedNotes(): RecordedNote[] {
         notes.push({
           instrument,
           named: midi,
-          file: `${instrument}/${midi}.mp3`,
+          file: entry.files?.[midi] ?? `${entry.dir ?? instrument}/${midi}.mp3`,
           layer: "",
         });
   }
-  return notes.sort(
-    (a, b) =>
-      a.instrument.localeCompare(b.instrument) ||
-      a.named - b.named ||
-      a.file.localeCompare(b.file),
-  );
+  return notes
+    .filter((note) => !seen.has(note.file) && Boolean(seen.add(note.file)))
+    .sort(
+      (a, b) =>
+        a.instrument.localeCompare(b.instrument) ||
+        a.named - b.named ||
+        a.file.localeCompare(b.file),
+    );
 }
 
 let decoder: "afconvert" | "ffmpeg" | null | undefined;
