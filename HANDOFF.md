@@ -41,6 +41,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 - **29 Dec, cloud first** (Bryan): new work that can safely run in the cloud goes there; the rule is in AGENTS.md and
   [cloud-sessions.md](docs/cloud-sessions.md). It needs `main` pushed to GitHub regularly, which only Bryan does.
+- 29 Dec — Admin › Docs says how old its docs are, live (`bd405f05`). Next: Bryan looks at [docs-date](docs/test-later.md#docs-date).
 - **29 Dec, cloud sessions:** the `Music Lab` environment is saved on claude.ai and its first test passed (checks in
   1 min 23 s). The `git push` rule moved from the repository to the Mac's own settings (`~/.claude` and `~/.claude-t3`), so
   cloud chats can push their own `claude/...` branch; it works there once Bryan pushes `main`. The landing tests are skipped
@@ -120,6 +121,31 @@ Bryan asked for this as top-priority work, so several agents can change the Work
 - **Left:** B4 (the upload size and start-up time).
 
 **Next step:** on the Mac, review, then `npm run land -- worker "The Worker's app.ts split by area"`, then one free build.
+### 29 December 2026 — Pages don't jump when the site's font arrives (Claude Opus, side session)
+
+Branch `claude/font-stand-in`, part `app`. Not landed: it waits for its review and for Bryan's OK, as text looks slightly
+different for the moment before the font loads.
+
+- **Why:** on GitHub's Linux machine `/about` moved by 0.240 (limit 0.1): the buttons under the intro took two rows in the wider
+  system font, then one. Whether Windows does the same hasn't been checked.
+- **What:** `global.css` has a stand-in for Inter and one for Space Grotesk: Arial, or Liberation Sans on Linux, sized to match. Tool
+  frames are unchanged.
+- **Measured** (`layout-shift.spec.ts`, 23 pages): on Linux `/about` went from 0.2395 to 0.0071, `/guides/build-a-tool` from 0.083 to 0.001,
+  `/community` from 0.028 to 0.0005. On the Mac `/about` went from 0.009 to 0.0004. No page got worse by more than 0.0005.
+- `/about` comes off the known faults list with this.
+
+**Next step:** the review, then Bryan's yes, then `npm run land -- app "Pages don't jump when the site's font arrives"`.
+### 29 December 2026 — GitHub leaves Song Studio, the Looper and clapping to the Mac (`claude/github-cant-judge`, part `none`)
+
+- **What:** `scripts/github-browser-limits.json` can name a whole spec, and lists `song-studio`, seven `looper` specs and
+  `polyrhythm-clap`: GitHub's machines are too slow for them. The answer names each once, with how many tests are left. The Mac's
+  release checks run them all, as before.
+- **Fixed:** `answer` for a commit this computer doesn't know crashed with exit 1, which reads as "failed"; now 2, "no answer".
+- **Found, not fixed:** the Tuner's drone test (`chromatic-tuner.spec.ts:389`) fails now and then on `main`, on the Mac too (2 of 24): Measure
+  my notes is switched off, and the microphone sometimes keeps listening. It isn't on any list, so it can still fail a branch.
+- **The trial's three runs** are in [release-tests-on-github.md](docs/proposals/release-tests-on-github.md). Releases haven't changed.
+
+**Next step:** `npm run land -- none "GitHub leaves the tests it can't judge to the Mac"`.
 
 ### 29 December 2026 — A pushed branch gets its browser tests on GitHub (Claude Opus, side session)
 
@@ -151,6 +177,33 @@ you want the security policy to go live on the website, after the song splitting
 - **If something breaks:** the console names the blocked address. Roll the app back, add the address, land again.
 
 **Next step:** right after the deploy, `scripts/heavy.sh npx tsx scripts/csp-sweep.ts`, then Bryan signs out and in, and writes down a song.
+### 29 December 2026 — Community pictures: replace them from a file, and put them back (Claude Opus, side session)
+
+Bryan, by voice through the orchestrator: replace the Community tools' pictures with ones drawn through the Recraft connector's
+credits in the engraving style, not OpenRouter. Branch `community-picture-swap`, part app. **Not landed.** No rules or Worker change.
+
+- **The pictures:** all 16 published tools are drawn (176 credits, 406 left); [before and after](https://claude.ai/artifact/Hcy32pE3ZtgnwyVxjBhj6j),
+  private to Bryan. The pictures file, with every original, is `scratch/community-redraw/community-pictures.json` in the main
+  checkout, not in git; `originals.json` beside it is a second copy. **Keep both.** All 16 originals matched the live site on 29 December.
+- **The button:** Admin › Moderation › Published tools › Open a pictures file, then Replace or Put back for the ticked ones
+  ([how it works](docs/features/tool-pictures.md#swapping-pictures-for-ones-made-elsewhere), `admin/picture-swap.ts`). A card changes only if its
+  picture is still the one in the file. Another account's private copy
+  can't be changed; publishing such a tool again may bring its old picture back.
+- **Checked:** 7 unit tests, 4 emulator tests with the real rules, 1 browser test on `/dev/admin`. Not tried on the live site.
+- **Bryan's yes** (29 December, by voice, passed on by the orchestrator) to the button going live once the full checks and a review
+  pass: "Yeah, it can go live." Pressing Replace is Bryan's own step, and which numbers stay as they are is still to be said.
+
+**Next step:** the Handoff chat reviews and signs it up, part `app`. Then Bryan's [community-pictures](docs/test-later.md#community-pictures).
+### 29 December 2026 — Keyboard Shapes: every chord can be built on the computer keys (Claude Opus, side session)
+
+Branch `keyboard-shapes-reach`, part app (template version 6). `computer-keys.spec.ts` failed about 1 run in 16, and the fault was real:
+the computer keys run from C to the F above the next C, so B major (and most sevenths from G up) can't be held from the root.
+
+- **Tool:** for such a chord, any inversion held on the computer keys is right, and the tool says so. Taps, MIDI and chords the
+  keys can hold are checked as before.
+- **Test:** it picks its own chords: C major, an inversion of it (still wrong), and B major.
+
+**Next step:** none, once it is live.
 
 ### 29 December 2026 — One retry for every service call (Claude Opus, side session)
 
@@ -262,11 +315,16 @@ Bryan tries [C32](docs/test-later.md#c32), about 8 minutes on his iPhone.
 
 Docs land without a deploy, so Admin › Docs can lag `main` until the next release that ships the Worker. Bryan asked for the
 date. Branch `claude/admin-docs-date`, parts worker and app. Live since 29 December, 20:09 UTC.
+### 29 December 2026 — The modern web in 2027, researched (Claude Opus, cloud session)
 
-- **What changed:** "Docs as of <date>" over the contents: the date of the commit the Worker was built from (`builtFrom` in
-  `apps/worker/repo-files-plugin.ts`, `asOf` in `GET /free/admin/docs`). An older Worker sends none, and no line shows.
-- **Checked:** `tests/e2e/admin-docs.spec.ts` passes (9 of 9, muted Chromium), with the date shown and with none sent
-  (`/dev/admin?docs=undated`), and it looks right wide and on a phone.
+Branch `claude/practical-goodall-i9aj4b`, docs only, parts none. Not landed.
+
+- [The proposal](docs/proposals/modern-web-2027.md): ten ideas ranked by what a musician would notice, three small ones to
+  try first, browser support, what to skip and why, and what couldn't be confirmed. Nothing is built or decided.
+- **Found on the way, not fixed:** the security policy's reports go nowhere (report-only, with no address); Safari 27.3's
+  automatic dark mode may darken our light theme; Safari's sound timing stamp may leave out the output delay (needs an iPhone).
+
+**Next step:** Bryan picks ideas when one of the three focus slots is free. Landing it is `npm run land -- none`.
 
 **Next step:** Bryan looks at
 [docs-date](docs/test-later.md#docs-date).

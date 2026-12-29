@@ -12,9 +12,11 @@ import { MoneyView, type AdminMoney } from "./AdminMoney";
 import { AdminNav, AdminShortcuts } from "./AdminNav";
 import { Services } from "./ServicesSection";
 import { SetupView } from "./SetupStatus";
+import { PictureSwaps } from "./PictureSwaps";
 import type { AdminLogEntry } from "./audit-log";
 import { attentionItems, type AdminOverview, type GroupId } from "./home";
 import { AdminDocs } from "./AdminDocs";
+import { swapStep } from "./picture-swap";
 import { linkTargets, type DocEntry, type DocsSource } from "./docs";
 import styles from "./AdminPage.module.css";
 
@@ -297,6 +299,41 @@ const devDocsSource: DocsSource = {
 /** The same docs from a Worker that sends no date. */
 const undatedDocsSource: DocsSource = { ...devDocsSource, asOf: async () => "" };
 
+/** Two Community cards with their old pictures, kept in this page only, to try PictureSwaps on. */
+function PictureSwapsSample() {
+  const [cards, setCards] = useState<Record<string, string>>(() => ({
+    "sample-one": "data:image/jpeg;base64,AAAA",
+    "sample-two": "data:image/jpeg;base64,BBBB",
+  }));
+  return (
+    <section>
+      <h2>Community pictures</h2>
+      <PictureSwaps
+        deps={{
+          userId: "me",
+          tools: { get: async () => null, setDrawing: async () => undefined },
+          swapCard: async (id, from, to) => {
+            if (!(id in cards)) return { card: "gone" };
+            const step = swapStep(cards[id], from, to);
+            if (step === "swap") setCards((all) => ({ ...all, [id]: to }));
+            return {
+              card: step === "swap" ? "done" : step,
+              ownerId: id === "sample-one" ? "me" : "someone-else",
+              toolId: id,
+            };
+          },
+        }}
+        onChanged={() => undefined}
+      />
+      <pre data-testid="picture-swaps-cards">
+        {Object.entries(cards)
+          .map(([id, drawing]) => `${id} ${drawing}`)
+          .join("\n")}
+      </pre>
+    </section>
+  );
+}
+
 export default function DevAdminPage() {
   // ?docs=real opens Docs on the real docs/ folder (dev-docs.ts), for looking at real pages; ?docs=undated,
   // on made-up docs without a date.
@@ -357,6 +394,7 @@ export default function DevAdminPage() {
             store={accountStore}
             worker={accountWorker}
           />
+          <PictureSwapsSample />
         </>
       )}
       {group === "system" && (

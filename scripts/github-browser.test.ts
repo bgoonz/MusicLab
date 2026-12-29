@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -161,13 +162,53 @@ describe("what a branch runs on GitHub", () => {
       limits: [{ name: "a.spec.ts:3 › claps [main]", why: "too slow" }],
     });
   });
+  it("sets a whole spec aside by its name, and only that spec", () => {
+    const tests = [
+      { name: "looper.spec.ts:3 › a › plays [main]", seconds: 5 },
+      { name: "looper-other.spec.ts:9 › opens [main]", seconds: 5 },
+    ];
+    expect(setAside(tests, { "looper.spec.ts": "too slow" })).toEqual({
+      here: [tests[1]],
+      limits: [{ name: tests[0]?.name, why: "too slow" }],
+    });
+  });
+  it("names a whole spec left for the Mac once, with how many tests", () => {
+    const limits = [3, 5].map((line) => ({
+      name: `a.spec.ts:${line} › plays ${line} [main]`,
+      why: "too slow",
+    }));
+    const { text } = verdict(
+      {
+        changed: 1,
+        broad: [],
+        unmatched: [],
+        specs: [],
+        webkit: [],
+        tests: 0,
+        limits,
+      },
+      {},
+      0,
+    );
+    expect(text).toContain("  - a.spec.ts, 2 tests (too slow)");
+    expect(text).not.toContain("plays 3");
+  });
+  it("has no answer, and doesn't call it a failure, for a commit this computer doesn't know", () => {
+    const r = spawnSync(
+      "node",
+      ["scripts/github-browser.mjs", "answer", "claude/never-made"],
+      { cwd: join(import.meta.dirname, ".."), encoding: "utf8" },
+    );
+    expect(r.status).toBe(2);
+    expect(r.stdout).toContain("Run git fetch");
+  });
   it("lists only tests that exist, so a renamed one runs again", () => {
     const limits = JSON.parse(
       read("scripts/github-browser-limits.json"),
     ) as Record<string, string>;
     for (const key of Object.keys(limits)) {
       const [file, ...title] = key.split(" › ");
-      expect(read(`tests/e2e/${file}`), key).toContain(title.at(-1));
+      expect(read(`tests/e2e/${file}`), key).toContain(title.at(-1) ?? "test(");
     }
   });
   it("takes one machine for a little and never more than its share of GitHub's 20", () => {

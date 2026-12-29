@@ -46,6 +46,7 @@ updated stays updated after a rollback, and that's harmless.
 
 | When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
 |---|---|---|---|---|---|
+| 29 Dec 23:36 UTC | Admin: a button that replaces community pictures from a file, with Put back; Keyboard Shapes: every chord can be held on the computer keys; Pages no longer jump when the site's font arrives; GitHub's browser tests leave Song Studio and the Looper to the Mac | app | `efb6c2ba` + this row | app `736c11e7` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
 | 29 Dec 23:11 UTC | The Worker's big file is split by area, nothing changed | worker | `fa9e5566` + this row | worker `73b02162` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
 | 29 Dec 23:00 UTC | The site's security policy is enforced | app | `79789e13` + this row | app `73b02162` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
 | 29 Dec 22:44 UTC | One shared retry for every service call, with one Try again message; A release goes ahead beside a run that barely uses the Mac | sandbox, worker, app | `df188e0a` + this row | sandbox `8d5a7b52`, worker `8d5a7b52`, app `8d5a7b52` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
