@@ -10,7 +10,7 @@ worktree: .claude/worktrees/fervent-sanderson-6df882
 
 ## Goal
 
-Build U4 of [the intuitive app plan](../../plans/intuitive-app.md#u4-home-that-starts-practice): Continue, Start
+Build U4 of [the intuitive app plan](../../plans/intuitive-app.md#u4-home-that-starts-practice-m-live-17-december-in-app-8ae0f3cb): Continue, Start
 practicing (daily five), Your routines with New routine, Your tools, Build your own.
 
 ## Done

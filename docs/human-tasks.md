@@ -49,7 +49,7 @@ the work, using the next free id in the right section. Put only that id in the t
 
 <a id="a29"></a>
 
-- [x] **A29. Turn on sign-in links from the app to the website** (~10 min, free; added 16 December; **wait until a session says the sign-in links code is live**). Someone signed in inside the iPhone app (Apple or Google) who taps "Build your own on the website" then arrives signed in. The Worker needs a key that can sign people in; only you can make it. [The plan](features/app-to-web-sign-in.md#what-bryan-does).
+- [x] **A29. Turn on sign-in links from the app to the website** (~10 min, free; added 16 December; **wait until a session says the sign-in links code is live**). Someone signed in inside the iPhone app (Apple or Google) who taps "Build your own on the website" then arrives signed in. The Worker needs a key that can sign people in; only you can make it. [The plan](plans/app-to-web-sign-in.md#what-bryan-does).
   - **Done 18 December on TestFlight 1.0.2:** sign-in links went live on 16 December (Bryan to the orchestrator: "Yes, turn them on"), and of step 5 Bryan says: "This works".
   - **16 December: steps 1 to 3 done.** The service account `practice-lab-sign-in-links` exists with no roles (a session created it in Bryan's Chrome at his request); Bryan made the JSON key and ran `wrangler secret put` himself ("Success! Uploaded secret SIGN_IN_HANDOFF_KEY"), and keeps a copy in the ignored `secrets.md`. Left: step 4 (a session sets `SIGN_IN_HANDOFF = "true"` and deploys the Worker) and step 5 (Bryan's check on TestFlight 38 or later).
   1. Google Cloud console › IAM & Admin › Service accounts, project `practice-lab-dev-9d0aa3` › Create service account, named `practice-lab-sign-in-links`. **Give it no roles**: skip both optional steps.
@@ -203,7 +203,7 @@ pay for or land on.
 
 <a id="c11"></a>
 
-- [ ] **C11. The Looper on a phone, about 30 minutes, ** (11 December. Part A, the first four checks and the no-count-in check, is in TestFlight 1.0 (31); the press, the lines under the pedal, Measure and the wireless line (Part B, branch `claude/looper-seamless-9011e1`) need the next build; [the plan, Part C](plans/looper-seamless.md#part-c-checks-only-a-phone-can-make-for-bryan-after-the-testflight-build)). Nothing here can be checked headless.
+- [ ] **C11. The Looper on a phone, about 30 minutes, ** (11 December. Part A, the first four checks and the no-count-in check, is in TestFlight 1.0 (31); the press, the lines under the pedal, Measure and the wireless line (Part B, branch `claude/looper-seamless-9011e1`) need the next build; [the plan, Part C](archive/plans/looper-seamless.md)). Nothing here can be checked headless.
   - **Your complaint:** With a click, 2 bars, 90 BPM. Strum from the count-in to past the end, then Play: no pause and no tick at the restart.
   - **Free:** play a phrase, wait a second, press. Play: it comes round straight after the last note rings.
   - **Free, "As soon as I press Record"** (Advanced): press, wait, play, press. The quiet at both ends is gone.
@@ -229,7 +229,7 @@ pay for or land on.
   - Strum a real chord into "Check my chord" and Transcribe by Ear's **Find the chords**.
   - The competitor-research templates: pure vs equal drones, subdivisions, and interval and chord ear v4.
   - Group D templates (polyrhythm, functional ear, chord-change minute, sight-reading).
-  - Sources: [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), tasks 15 and 17; [template-competitor-research.md](plans/template-competitor-research.md), history/autonomous-tasks.md.
+  - Sources: [former queue](archive/records/handoff-snapshot-2026-12-10.md#open-tasks), tasks 15 and 17; [template-competitor-research.md](archive/plans/template-competitor-research.md), history/autonomous-tasks.md.
 - [ ] **C4. Hardware and files sitting, about 45 minutes.**
   - A USB MIDI keyboard in wait mode.
   - Real Guitar Pro files (GP3/4/5/GPX/GP8) and text tabs.
@@ -243,7 +243,7 @@ pay for or land on.
   - Press Admin › Growth › "Tell search engines" once, then check Bing's IndexNow report the next day.
   - Send one real feedback message, to check the email and GitHub-issue split.
   - Feedback rewards end to end, with a second account.
-  - Sources: [ag-grid-tables.md](archive/ag-grid-tables.md), [admin-and-operations.md](proposals/admin-and-operations.md), [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), task 16.
+  - Sources: [ag-grid-tables.md](archive/plans/ag-grid-tables.md), [admin-and-operations.md](proposals/admin-and-operations.md), [former queue](archive/records/handoff-snapshot-2026-12-10.md#open-tasks), task 16.
 - [ ] **C6. Accessibility sitting, about 1 hour, on a phone with VoiceOver.**
   - `<lab-staff-input>`, the lyrics lanes and the staff.
   - Routine Play scrolling, export and save, and markers on real video embeds.
@@ -252,7 +252,7 @@ pay for or land on.
 
 <a id="c26"></a>
 
-- [ ] **C26. Song Studio's Play on your iPhone, about 3 minutes** (18 December; the website now, the app from its next build). In Safari open Song Studio, open any song, and press the tool's big Play once. Does the song start on that first press? If a second Play button and "Press Play to start" appear instead, say so: that fallback works, but the first press should do it. Then, with a song you have separated, open Instruments and press Solo on a part while it plays: does it carry on from the same place with only that part? Then open Lead sheet and press Play: the chart should play (a piano: the tune over its chords), not your recording. Repeat in the phone app once a build has the new Song Studio. Only you can check this: the test browser's Safari engine ends this kind of file at once in a hidden player, so no machine check proves it. [Plan](plans/song-studio-3.md#checked)
+- [ ] **C26. Song Studio's Play on your iPhone, about 3 minutes** (18 December; the website now, the app from its next build). In Safari open Song Studio, open any song, and press the tool's big Play once. Does the song start on that first press? If a second Play button and "Press Play to start" appear instead, say so: that fallback works, but the first press should do it. Then, with a song you have separated, open Instruments and press Solo on a part while it plays: does it carry on from the same place with only that part? Then open Lead sheet and press Play: the chart should play (a piano: the tune over its chords), not your recording. Repeat in the phone app once a build has the new Song Studio. Only you can check this: the test browser's Safari engine ends this kind of file at once in a hidden player, so no machine check proves it. [Plan](archive/plans/song-studio-3.md#checked)
 
 <a id="c24"></a>
 
@@ -544,7 +544,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - Sources: [ux-and-accessibility.md](proposals/ux-and-accessibility.md), [tester-outreach.md](plans/tester-outreach.md).
 - [ ] **F11. Home page simplification:** approve the new order and the removals, then sign off. The one job was decided 11 December ([E22](#e22)): start practicing now, with the build box second.
   - Source: [home-page-simplification.md](plans/home-page-simplification.md).
-- [ ] **F12. Pick what to build next** from the ranked proposals list, and approve starting the routine editor and lesson-context plan.
+- [ ] <a id="f12"></a>**F12. Pick what to build next** from the ranked proposals list, and approve starting the routine editor and lesson-context plan.
   - Sources: [proposals/README.md](proposals/README.md), [routine-editor-and-lesson-context.md](plans/routine-editor-and-lesson-context.md).
 - [ ] **F13. Dev environment:** a second Firebase project, Stripe test mode, a $5 OpenRouter dev key, and the dev host and privacy choice.
   - Why: tests would stop touching real money and real users.
@@ -605,8 +605,8 @@ The original setup instructions and decisions are in [completed owner tasks](arc
 
 Archived 16 December ([full text](archive/completed-owner-tasks-2026-12-16.md)):
 
-- <a id="a28"></a>**A28.** Give Apple your EU trader status. [Details](history/completed-owner-tasks-2026-12-16.md#a28)
-- <a id="a27"></a>**A27.** Sign Xcode back in to App Store Connect. [Details](history/completed-owner-tasks-2026-12-16.md#a27)
+- <a id="a28"></a>**A28.** Give Apple your EU trader status. [Details](archive/completed-owner-tasks-2026-12-16.md#a28)
+- <a id="a27"></a>**A27.** Sign Xcode back in to App Store Connect. [Details](archive/completed-owner-tasks-2026-12-16.md#a27)
 - <a id="a26"></a>**A26.** Get the AI build tests ready to run. [Details](archive/completed-owner-tasks-2026-12-16.md#a26)
 - <a id="a24"></a>**A24.** Submit the iPhone app for App Review. [Details](archive/completed-owner-tasks-2026-12-16.md#a24)
 - <a id="a23"></a>**A23.** Turn on 2-Step Verification for the Google account that owns Google Ads and Firebase. [Details](archive/completed-owner-tasks-2026-12-16.md#a23)

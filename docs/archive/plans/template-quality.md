@@ -21,7 +21,7 @@ Findings that were not already written down:
 
 - **320 px overflow:** Practice Randomizer and Theory Calculator by 33 px, Tab Riff Trainer by 14 px, Looper by
   1 px. All four are template polish's files: passed on, not fixed here. The first three fixed 16 December
-  ([narrow-320](../../tests/e2e/narrow-320.spec.ts)).
+  (`tests/e2e/narrow-320.spec.ts`, since replaced by `phone-fit.spec.ts`).
 - **11 px labels** under every score and streak on phones (`.lab-stats .lab-label`), in ten tools. Fixed in the
   SDK (12 px).
 - **Field borders at about 1.4:1** against the surface in both themes. Fixed in the SDK (3:1).
