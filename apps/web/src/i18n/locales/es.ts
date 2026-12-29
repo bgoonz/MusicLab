@@ -1587,6 +1587,8 @@ const catalog: Catalog = {
   "This tool can't be published: its file isn't valid or is too big. Open it in the workshop, fix it and try again.": "Esta herramienta no se puede publicar: su archivo no es válido o es demasiado grande. Ábrela en el taller, corrígela e inténtalo de nuevo.",
 
   // services/delete-account.ts
+  "Your account isn't deleted yet: what was in it is gone, but we couldn't refund any unused credit, so the account was kept. Delete your account again to finish. If it keeps failing, use the contact form on the About page.": "Tu cuenta aún no se ha eliminado: su contenido ya se borró, pero no se pudieron reembolsar los créditos sin usar, así que la cuenta se ha conservado. Vuelve a eliminar la cuenta para terminar. Si sigue fallando, usa el formulario de contacto de la página Acerca de.",
+  "Your account isn't deleted yet: it took so long that you need to sign in again. Delete your account again to finish.": "Tu cuenta aún no se ha eliminado: ha tardado tanto que tienes que volver a iniciar sesión. Vuelve a eliminar la cuenta para terminar.",
   "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.": "Tu cuenta aún no se ha eliminado: parte de su contenido no se pudo borrar. Comprueba tu conexión y vuelve a eliminar la cuenta para terminar.",
 
   // services/download.ts

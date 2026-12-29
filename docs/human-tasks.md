@@ -307,8 +307,8 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   about 20 minutes of yours):
   1. ~~Say yes to landing it with D1 migration 0025.~~ **Done 29 December** ("Yes, land it"). The new indexes take a
      few minutes to build; until then deleting an account says it isn't finished and to try again.
-  2. ~~Say yes to redeploying the stems service on Modal.~~ **Done 29 December** ("Yes to Modal": one redeploy). The
-     session runs `~/.local/bin/modal deploy services/stems/app.py` once this is live; then separate one short song.
+  2. ~~Say yes to redeploying the stems service on Modal.~~ **Done 29 December**, v9 is live. Left: separate
+     one short song (about 30 seconds) in Song Studio.
   3. In Stripe: Developers → Webhooks → the Practice Lab endpoint → add the event `refund.failed`.
   4. Sign in to the Admin page and change something small (add and remove a test admin). It should ask you to sign
      in again when your sign-in is more than a few minutes old.

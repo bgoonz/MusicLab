@@ -301,6 +301,45 @@ describe("a refund whose answer never came", () => {
   });
 });
 
+describe("two refunds set aside by hand", () => {
+  /** pi_1 has 1,000,000 set aside, then pi_2 the whole pack. */
+  const twoWaiting = async () => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    const w = world();
+    await w.buy();
+    await w.spend(1_500_000);
+    w.stripe.answers.push("refused");
+    await w.refund();
+    await w.buy();
+    w.stripe.answers.push("refused", "refused");
+    await w.refund();
+    expect((await w.requests()).map((r) => r.amountMicro)).toEqual([
+      1_000_000,
+      PACK,
+    ]);
+    quiet.mockRestore();
+    return w;
+  };
+  const statuses = async (w: Awaited<ReturnType<typeof twoWaiting>>) =>
+    (await w.requests()).map((r) => r.status);
+
+  it("closes the one that was refunded, not the oldest", async () => {
+    const w = await twoWaiting();
+    await w.refundedInStripe("pi_2", 500);
+    expect(await statuses(w)).toEqual(["open", "done"]);
+    await w.refundedInStripe("pi_1", 200);
+    expect(await statuses(w)).toEqual(["done", "done"]);
+  });
+
+  it("leaves both open when a partial refund matches neither", async () => {
+    const w = await twoWaiting();
+    await w.refundedInStripe("pi_2", 300);
+    expect(await statuses(w)).toEqual(["open", "open"]);
+    await w.refundedInStripe("pi_2", 500);
+    expect(await statuses(w)).toEqual(["open", "done"]);
+  });
+});
+
 describe("a dispute after a partial refund", () => {
   it.each([300, 500])(
     "takes back all the credit left when %i cents are disputed",
@@ -352,10 +391,68 @@ describe("what Stripe says later", () => {
       ]);
       // The credit doesn't come back: the money is still owed to the person.
       expect(await w.balance()).toBe(0);
+      // No later refund on the payment shows that this one arrived, so only a person closes it.
       await w.refundedInStripe("pi_1", 500);
-      expect((await w.requests()).map((r) => r.status)).toEqual(["done"]);
+      expect((await w.requests()).map((r) => r.status)).toEqual(["open"]);
     },
   );
+
+  it("keeps an undelivered part refund open when the rest is refunded", async () => {
+    const w = world();
+    await w.buy();
+    await w.refundedInStripe("pi_1", 200);
+    await w.webhook("refund.failed", {
+      id: "re_1",
+      payment_intent: "pi_1",
+      amount: 200,
+      status: "failed",
+    });
+    await w.refundedInStripe("pi_1", 500);
+    expect(await w.requests()).toEqual([
+      expect.objectContaining({ amountMicro: 1_000_000, status: "open" }),
+    ]);
+  });
+
+  it("never sends more to the card than the credit it takes", async () => {
+    const w = world();
+    await w.buy();
+    // 200 cents were taken back here, but Stripe's own total for the payment doesn't count them.
+    await w.refundedInStripe("pi_1", 200);
+    expect(await w.refund()).toMatchObject({ refundedCents: 300 });
+    expect(w.stripe.total()).toBe(300);
+  });
+
+  it("writes up what a dispute couldn't take back, though the first try stopped halfway", async () => {
+    const w = world();
+    await w.buy();
+    await w.spend(1_000_000);
+    const dispute = { payment_intent: "pi_1", amount: 500 };
+    const broken = vi
+      .spyOn(w.payments, "recordShortfall")
+      .mockRejectedValueOnce(new Error("D1 is down"));
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(
+      w.webhook("charge.dispute.created", dispute),
+    ).rejects.toThrow();
+    expect(await w.payments.openShortfalls()).toEqual([]);
+    // Stripe sends it again, twice.
+    await w.webhook("charge.dispute.created", dispute);
+    await w.webhook("charge.dispute.created", dispute);
+    expect(await w.payments.openShortfalls()).toEqual([
+      expect.objectContaining({ amountMicro: 1_000_000 }),
+    ]);
+    expect(await w.balance()).toBe(0);
+    // Once it's won, nothing is owed, even if the first notice comes again.
+    await w.webhook("charge.dispute.closed", {
+      payment_intent: "pi_1",
+      status: "won",
+    });
+    await w.webhook("charge.dispute.created", dispute);
+    expect(await w.payments.openShortfalls()).toEqual([]);
+    expect(await w.balance()).toBe(1_500_000);
+    broken.mockRestore();
+    quiet.mockRestore();
+  });
 
   it("asks nothing for a refund whose credit was put back at once", async () => {
     const quiet = vi.spyOn(console, "error").mockImplementation(() => {});

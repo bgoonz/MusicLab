@@ -253,10 +253,7 @@ export function SettingsPage() {
         // Decision 13: unused credit is refunded when an account is deleted (set aside here, refunded in
         // Stripe). It needs the ID token, so it's filed while the account still exists.
         requestRefund: async () => {
-          await requestCreditRefund(
-            await auth.idToken().catch(() => null),
-            "account_deleted",
-          );
+          await requestCreditRefund(await auth.idToken(), "account_deleted");
         },
         deleteUser: () => auth.deleteAccount(),
       });
