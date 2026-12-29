@@ -104,6 +104,24 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 29 December 2026 — Docs-only branches land beside a running release (Claude Opus, side session)
+
+Bryan asked whether docs changes could skip the line: a docs branch waited 30 to 45 minutes behind a code release, or
+failed with it. Branch `claude/docs-only-landing`, part none, built on `claude/scratch-folder`. Not landed.
+
+- **What changed:** `npm run land -- none "<what>"` on a branch with only `HANDOFF.md` and Markdown under `docs/` merges,
+  runs the quick checks and moves `main` while a release tests (`scripts/land-docs.mjs`;
+  [rules](docs/rules.md#deploying)). Docs the Worker bundles count too: Admin › Docs and the admin chat catch up at the
+  next release that ships the Worker.
+- **The release stays safe:** it takes the docs in only if nothing but docs differs from the commit it tested, repeats the
+  quick checks once and deploys an exact commit. `main` moves only under `land-main.lock` (`holdLock` in `scripts/lockf.mjs`).
+- **Tested** in temporary repositories (`scripts/land-docs.test.ts`), never against the live line or `main`.
+  Nothing for a person to test.
+
+**Next step:** it lands alone, like any script change (`npm run land -- none "Docs-only branches land beside a release"`). A
+branch gets the fast route once it has this `land.mjs`, and only beside a release that has it too, so merge `main` into
+long-lived branches. Watch `land.jsonl` for lines with `"route":"docs"`.
+
 ### 29 December 2026 — A release waits for room for its browsers (Claude Opus, side session)
 
 Branch `claude/release-browser-count`, part none. Measured, ready to land; not landed.
@@ -125,6 +143,7 @@ Branch `claude/release-browser-count`, part none. Measured, ready to land; not l
 
 **Next step:** `npm run land -- none "A release waits for room for its browsers"`. After it, look for `checks: waited` and
 `Browser workers: 5` in the output of the next release that starts beside other work.
+
 ### 29 December 2026 — The phone items from the iPhone review, E12 (Claude Opus, side session)
 
 Branch `claude/phone-interface-nine-items-bf4833`, parts app, sandbox, worker. **Not landed.** What changed:
@@ -139,15 +158,16 @@ Bryan tries [C32](docs/test-later.md#c32), about 8 minutes on his iPhone.
 ### 29 December 2026 — Admin › Docs says how old its docs are (Claude Opus, side session)
 
 Docs land without a deploy, so Admin › Docs can lag `main` until the next release that ships the Worker. Bryan asked for the
-date. Branch `claude/admin-docs-date`, parts worker and app. Not landed.
+date. Branch `claude/admin-docs-date`, parts worker and app. Live since 29 December, 20:09 UTC.
 
 - **What changed:** "Docs as of <date>" over the contents: the date of the commit the Worker was built from (`builtFrom` in
   `apps/worker/repo-files-plugin.ts`, `asOf` in `GET /free/admin/docs`). An older Worker sends none, and no line shows.
 - **Checked:** `tests/e2e/admin-docs.spec.ts` passes (9 of 9, muted Chromium), with the date shown and with none sent
   (`/dev/admin?docs=undated`), and it looks right wide and on a phone.
 
-**Next step:** it goes live together with the Community pictures (parts worker and app). Then Bryan looks at
+**Next step:** Bryan looks at
 [docs-date](docs/test-later.md#docs-date).
+
 ### 29 December 2026 — `npm run who`: each Claude account sees the other's work (Claude Opus, side session)
 
 Bryan runs two Claude accounts here, the desktop app and T3, whose chats can't see each other. Branch
@@ -177,6 +197,7 @@ Branch `claude/looper-bleed-research-62fae6`; docs and bench only, parts none.
   It now loads the app's own files; it wasn't rerun after that change or on the final Looper commit.
 
 **Next step:** when Bryan sends the silent overdub of [C30](docs/test-later.md#c30), run `phone.mjs` on it to judge the louder loop.
+
 ### 29 December 2026 — Presses lost in Safari: every tool but the Looper checked (Claude Opus, side session)
 
 Branch `safari-lost-presses`, after the Looper's fix (`8452a636`). WebKit sends no click when what was pressed on is
@@ -208,6 +229,7 @@ replaced before the button is let go. All 25 other tools were run in WebKit, wit
    itself. It would reach every old tool, but it makes up clicks in all of them, so it needs its own testing.
 
 **Next step:** Bryan's held-stop; then whoever has the builder's prompt takes 1 to 3.
+
 ### 29 December 2026 — New tools get an engraving like the template cards (Claude Opus, side session)
 
 Live since 29 December 20:11 UTC, but **the first tool built got no picture** ("Tap Beat Counter", and again from its menu). Most likely
