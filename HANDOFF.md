@@ -127,6 +127,14 @@ item 1 is live.
 
 ## Latest
 
+### 29 December 2026 — The phone items from the iPhone review, E12 (Claude Opus, side session)
+
+Branch `claude/phone-interface-nine-items-bf4833`, parts app, sandbox, worker. **Not landed.** What changed:
+[log](docs/log/2026-12-29-phone-nine-items.md). New tests: `tests/e2e/e12-phone.spec.ts`.
+
+**Next step:** in its worktree, `npm run land -- app,sandbox,worker "Phone changes from the iPhone review"`. Then
+Bryan tries [C32](docs/human-tasks.md#c32), about 8 minutes on his iPhone.
+
 ### 21 December 2026 — Instrument sounds: 16 new free sounds (Claude Opus, side session)
 ### 28 December 2026 — Release scripts work on Windows; an interrupted landing is finished by the next one (Claude Opus, side session)
 
