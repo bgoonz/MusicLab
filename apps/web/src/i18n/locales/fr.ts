@@ -2140,6 +2140,15 @@ const catalog: Catalog = {
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "Pour les chanteurs\u00a0: sirènes, gammes de cinq notes et trilles des lèvres dans votre propre tessiture confortable, en montant d'un demi-ton à la fois jusqu'en haut, puis en redescendant.",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "Choisissez votre voix, ou appuyez sur «\u00a0Find my range\u00a0» et chantez une note grave facile, puis une aiguë facile. Choisissez un exercice et appuyez sur «\u00a0Start\u00a0»\u00a0: vous entendez la tonalité et le motif, puis vous le chantez à votre tour, ou vous chantez avec le piano. La tonalité monte d'un demi-ton à chaque fois jusqu'en haut de votre tessiture, puis redescend. Les flèches à côté de la tonalité vous mènent plus bas ou plus haut. Ne forcez jamais\u00a0: si une tonalité vous fatigue, descendez ou arrêtez.",
+  "Pictures aren't available right now.": "Les images ne sont pas disponibles pour le moment.",
+  "No more pictures for now. Try again later.": "Plus d'images pour le moment. Réessayez plus tard.",
+  "Can't draw a picture for this tool.": "Impossible de dessiner une image pour cet outil.",
+  "Couldn't draw a picture. Try again.": "L'image n'a pas pu être dessinée. Réessayez.",
+  "Drawing a picture…": "Dessin de l'image en cours…",
+  "Couldn't remove the picture. Try again.": "L'image n'a pas pu être retirée. Réessayez.",
+  "Draw a different picture": "Dessiner une autre image",
+  "Draw a picture": "Dessiner une image",
+  "Remove the picture": "Retirer l'image",
 };
 
 export default catalog;

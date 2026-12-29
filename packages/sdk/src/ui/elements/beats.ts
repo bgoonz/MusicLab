@@ -173,7 +173,10 @@ export function beats({ clock }: Pick<Deps, "clock">) {
     #counting(index: number | null) {
       this.classList.toggle("counting", index !== null);
       this.querySelectorAll<HTMLElement>(".lab-beat").forEach((dot, i) => {
-        dot.textContent = i === index ? String(i + 1) : "";
+        // The same text node throughout: Safari loses a press on a dot whose text is replaced meanwhile.
+        const number = i === index ? String(i + 1) : "";
+        if (dot.firstChild) dot.firstChild.nodeValue = number;
+        else if (number) dot.append(number);
       });
     }
   }

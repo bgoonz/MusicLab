@@ -10,11 +10,20 @@ and in [docs/archive](archive/README.md).
 
 ## Starting and finishing
 
-- **HANDOFF.md is the only shared note.** **Now** is the current picture: what's live, who is on what, parked
+- **HANDOFF.md is the only shared note.** **Now** is the current picture: what's live, parked
   branches, what waits on Bryan. **Recent** is one or two lines a stretch of work. **Latest** is the last
   stretch in full: what changed and why, what's live, what's left, the exact next step.
-- **Before you start,** add your line under **Who is on what**. Two agents on the same files is the one thing
-  to avoid; when you need a file another agent's line covers, ask them or Bryan.
+- **Before you start,** run `npm run who` (`scripts/who.mjs`, read only). It works out the unfinished branches and
+  worktrees on this Mac each time: the account on each (`app`, `T3`, or `unknown` when nothing shows it), when it was
+  last touched, commits ahead, uncommitted changes, what it is about, and whether it is signed up to land. Two agents
+  on the same files is the one thing to avoid; `git diff --stat main...<branch>` shows a branch's files. When you need
+  one of them, ask that agent or Bryan.
+- **Commit as you go, with a subject that says what the work is,** and keep the next step current in your branch's
+  **Latest**, with Bryan's yes to it going live, or that it still needs one. That is how the others see it, and an
+  account can run out without warning: [the next chat](agent-handoff.md) has only what is on the branch.
+- **The hand-written Who is on what line is no longer asked for** (29 December): it sat on each chat's own branch, unseen
+  until that landed, and none of the 23 unfinished branches had one. Add one only for work `npm run who` can't see, such
+  as on another computer.
 - **When you stop,** squeeze the old **Latest** into **Recent** and write yours, in your last commit, on your
   branch. Unfinished work is fine: say so in **Latest** and list the branch under **Parked branches**.
 - **Things only Bryan can do** go in [human-tasks.md](human-tasks.md), in its existing shape (an id, a
@@ -105,7 +114,7 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
   or sign-ins. Bryan pastes secrets into `wrangler secret put` and signs in to every console himself.
 - **Bryan's OK each time:** live database changes (D1 or Firestore; write them to apply once, with a `WHERE`
   on the current state), payments and refunds, spending (ads, `npm run bench`, anything paid), pushing to
-  GitHub, and anything irreversible. An approval relayed by another agent doesn't count.
+  GitHub (except a cloud session's own `claude/...` branch), and anything irreversible. An approval relayed by another agent doesn't count.
 - **Key reminders.** Paid AI: **$300 total, expires 31 May 2027**. Free AI: **$30 a month**. Remind Bryan only
   when one is close (spend near the cap, or the paid key within two months of expiry).
 - **No dollar values for credits in the UI.**
@@ -218,7 +227,11 @@ commit as the `git rm`. Any other discarded tool worth a second look gets its ow
 The "never" rules a tool can enforce are enforced:
 
 - **Claude** (`.claude/settings.json`, deny rules only; never loosen them): reading or editing the env files;
-  `git add -A`, `--all` or `.`; `git commit -a`; `git stash`; `git push`; raw `wrangler`/`firebase` deploys.
+  `git add -A`, `--all` or `.`; `git commit -a`; `git stash`; raw `wrangler`/`firebase` deploys. `git push` is
+  denied in each computer's own Claude settings instead (`~/.claude/settings.json`, and
+  `~/.claude-t3/settings.json` for the T3 chats), so that cloud sessions can push.
+- **Cloud sessions** (Bryan, 28 December): may push their own `claude/...` branch without asking.
+  `.githooks/pre-push` refuses every other branch there. Never `main`; every other push is still Bryan's.
 - **Every tool** (git hooks in `.githooks/`, on through `core.hooksPath`): a commit that stages a `.env`,
   `.dev.vars` or key file, or conflict markers, is refused; a checkout that moves the main checkout off
   `main` warns, and so does a worktree made outside the project folder.

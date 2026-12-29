@@ -28,30 +28,32 @@ the branch's own `HANDOFF.md`. Start with `git log --oneline main..<branch>`.
 
 | Work                                    | Branch                                  | State on 28 December                          | Next step                                                              | Focus             |
 | --------------------------------------- | --------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------- | ----------------- |
-| Bug hunt, about 65 fixes                | `claude/bug-hunt-mac-176a78`            | Built, main merged in, browser tests running  | Land                                                                   | 1                 |
-| Looper: AirPods microphone and count-in | `claude/looper-airpods-mic-countin*`    | Built and tested here, not on a phone         | Land, iPhone build 44 (Bryan's OK), then his AirPods test, C30         | 1                 |
-| Phone interface, nine items             | `claude/phone-ui-7b4cb6`                | Written, never seen at phone size             | Test in a browser at three sizes, fix, land                            | 1, 3              |
+| Looper: AirPods microphone and count-in | `claude/looper-airpods-mic-countin*`    | Live 29 December, passed on Bryan's iPhone    | None                                                                   | 1                 |
+| Phone interface, nine items             | `claude/phone-interface-nine-items-bf4833` | Built, tests cleared, not live               | Bryan's yes to it going live, then land; then his C32                  | 1, 3              |
 | Cheaper AI builds                       | `claude/ai-call-savings-326e94`         | Report and benchmark written                  | Free trial, then Bryan's yes to the paid test (about $26, $32 at most) | 2                 |
-| Drawn tool pictures                     | `claude/image-style-test-d3ccf4`        | All 26 drawn, with a review page              | Bryan looks at the review page                                         | 3                 |
+| Drawn tool pictures                     | `claude/community-engravings`           | Cards live; new tools' pictures landing       | Look at the first one live; published tools need Bryan's OK            | 3                 |
 | Sheet music, first wave                 | `claude/sheet-music-mac-a11f71`         | Ready                                         | Land (already agreed)                                                  | –                 |
-| Release scripts                         | `claude/windows-release-mac-d850bd`     | Ready                                         | Land (already agreed)                                                  | –                 |
-| Cloud sessions setup                    | `claude/cloud-setup-6aef4e`             | Ready                                         | Land, then Bryan's setup                                               | –                 |
-| iPhone build 43 notes                   | `claude/ios-build-43`                   | Ready, docs only                              | Land                                                                   | –                 |
 | Retire Your audio                       | `claude/retire-audio-mac-f0644d`        | Ready                                         | Land: `sandbox,worker,app`                                             | –                 |
 | Security and accounts                   | `claude/security-accounts-mac-419cf4`   | Landed 29 December with Bryan's OK            | Stems redeploy, Stripe event, Admin check (E2)                         | Goes regardless   |
 | Enforced content policy                 | `claude/csp-enforce-419cf4`             | On hold                                       | Bryan's own yes                                                        | –                 |
 | Owner email out of the code             | `claude/owner-email-419cf4`             | On hold                                       | Only after Bryan is in `admin/config.adminEmails`, and a yes           | –                 |
 | My files sync (Drive, Dropbox)          | `claude/my-files-sync*`                 | Improving the plan, then step 1, switched off | Finish step 1, then park                                               | Parked after that |
-| List of things to test later            | `claude/test-later-list*`               | Ready, landing with the Looper                | Land                                                                   | –                 |
-| Naming rule for worktrees               | `claude/worktree-naming-rule`           | Written                                       | Bryan confirms the AGENTS.md line                                      | –                 |
+| List of things to test later            | `claude/test-later-list*`               | Live 29 December, with the Looper             | None                                                                   | –                 |
 | Faster practice startup                 | `claude/performance-startup-cc93f8`     | Interrupted experiment, not measured          | Measure on a quiet Mac                                                 | Parked            |
 | Song Studio beat and guitar experiments | `claude/song-studio-experiments-2aaa42` | Test harness done, no results                 | Run it on a quiet Mac                                                  | Parked            |
+| Chord Play-Along chart, an earlier fix  | `claude/chord-chart-overflow`           | Uncommitted; another fix went live instead    | Bryan's OK to delete it and worktree `agent-a42b47b5449dbe75d`         | –                 |
 | Security audit                          | none yet                                | Planned                                       | Start after the security work is live                                  | Reports only      |
+
+**Next to land,** through the "Musiclab handoff resume" chat, now that security and accounts is live: `claude/community-engravings`
+and `claude/admin-docs-date` (Admin › Docs says how old its docs are).
+
+**Live, rows still to remove** (29 December): sheet music's first wave and Your audio retired. The rows beside them are being
+changed on branches about to land.
 
 `*` the app adds a suffix to the name; `git branch --list '<name>*'` finds it.
 
-The older copies `claude/bug-hunt-wide-e9730c`, `claude/sheet-music-cca09f`, `claude/retire-your-audio-3fdd2d`,
-`claude/security-accounts-5f59cf` and `claude/windows-release-setup-2e7296` came from the Windows PC. The `-mac-`
-branches above replace them.
+The older copies `claude/phone-ui-7b4cb6`, `claude/bug-hunt-wide-e9730c`, `claude/sheet-music-cca09f`, `claude/retire-your-audio-3fdd2d`,
+`claude/security-accounts-5f59cf` and `claude/windows-release-setup-2e7296` came from the Windows PC. The
+`-mac-` branches and the phone branch above replace them.
 
 Ideas with no branch are ranked in [proposals](proposals/README.md).

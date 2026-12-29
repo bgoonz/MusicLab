@@ -5,10 +5,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 const SHOTS = process.env.DOCS_SHOTS;
 
-async function openDocs(page: Page, doc?: string) {
-  await page.goto(
-    doc ? `/dev/admin?doc=${encodeURIComponent(doc)}` : "/dev/admin",
-  );
+async function openDocs(page: Page, doc?: string, address = "/dev/admin") {
+  await page.goto(doc ? `/dev/admin?doc=${encodeURIComponent(doc)}` : address);
   await page
     .getByRole("navigation", { name: "Admin sections" })
     .getByRole("link", { name: "Docs" })
@@ -332,3 +330,24 @@ for (const [name, size] of [
       await page.screenshot({ path: `${SHOTS}/admin-docs-${name}.png` });
   });
 }
+
+test("the contents say how old the docs are, wide and on a phone, and nothing when the Worker sends no date", async ({
+  page,
+}) => {
+  await openDocs(page);
+  const asOf = page.getByTestId("docs-as-of");
+  await expect(asOf).toHaveText(/^Docs as of Dec 2[12], 2026, /);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/docs-date-wide.png` });
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(asOf).toBeVisible();
+  if (SHOTS) {
+    await asOf.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${SHOTS}/docs-date-phone.png` });
+  }
+
+  await openDocs(page, undefined, "/dev/admin?docs=undated");
+  await expect(
+    contents(page).getByRole("link", { name: "Working rules" }),
+  ).toBeVisible();
+  await expect(asOf).toHaveCount(0);
+});
