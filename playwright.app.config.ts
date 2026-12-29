@@ -1,4 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
+import { muteWebKit } from "./tests/mute-webkit";
+
+muteWebKit();
 
 /**
  * The iPhone app's own build in a browser (docs/plans/professional-phone-app.md, task M4): the website
@@ -7,7 +10,7 @@ import { defineConfig, devices } from "@playwright/test";
  * is a small fake (tests/app/fake-capacitor.ts). Run with `npm run test:app` (through scripts/heavy.sh: it
  * builds the app and the sandbox).
  *
- * Silent: WebKit has no mute switch, so each spec adds tests/mute.ts's MUTE_SCRIPT.
+ * Silent: WebKit has no mute switch, so muteWebKit() adds tests/mute.ts's MUTE_SCRIPT to every page.
  *
  * Ports: the app on E2E_APP_BUILD_PORT (default 5487), the sandbox on E2E_APP_BUILD_SANDBOX_PORT (5488).
  * Check they're free first (`lsof -iTCP:<port> -sTCP:LISTEN -n -P`).

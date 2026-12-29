@@ -4,7 +4,11 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
 import { APP_ORIGIN, APP_PORT, SANDBOX_ORIGIN, SANDBOX_PORT, SPARE_PORTS } from "./tests/e2e/origins";
 import { CHROMIUM_MUTE } from "./tests/mute";
+import { muteWebKit } from "./tests/mute-webkit";
 import { filePattern, suiteWorkers, webkitSpecFiles, webkitWorkers } from "./scripts/e2e-workers.mjs";
+
+// WebKit has no switch as Chromium does (below): every page it opens, in any spec, is muted from here.
+muteWebKit();
 
 /**
  * The microphone tests feed Chromium's fake microphone a known signal: bursts of A4 (440 Hz),
