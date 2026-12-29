@@ -38,6 +38,8 @@ One to three agents (Claude, Codex, Cursor) work on this project at a time. This
 
 **Finished work lands without asking Bryan**, once reviewed and tested, even when musicians will notice it; tell him in
 a line afterwards (29 December, until the app is more mature). Borderline? Land it. Only the list below asks first.
+**Don't stop on a question you can settle yourself:** take the sensible choice that can be undone, write down what you
+chose, and carry on. If something on the list needs Bryan, ask that one thing and keep working on the rest.
 
 When your work is finished, review your own diff (`git diff main...<branch>`),
 then, in your worktree on your branch, `npm run land -- <parts|none> "<what goes out>"`. It signs up and waits;
