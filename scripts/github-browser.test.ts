@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   annotation,
   deal,
+  exitCode,
   groupOf,
   listLine,
   MOST_SHARES,
@@ -197,14 +198,14 @@ describe("the one answer", () => {
     limits: [{ name: "a.spec.ts:3 › claps [main]", why: "too slow" }],
   };
   const report = (more = {}) =>
-    JSON.stringify({ ran: 6, failed: [], flaky: [], ...more });
+    JSON.stringify({ ran: 6, skipped: [], failed: [], flaky: [], ...more });
   it("passes only when every machine did, and names what the Mac must run", () => {
-    const { ok, text } = verdict(
+    const { state, text } = verdict(
       plan,
       { share_1: report(), share_2: report({ flaky: ["a.spec.ts:5 › x"] }) },
       2,
     );
-    expect(ok).toBe(true);
+    expect(state).toBe("passed");
     expect(text.split("\n")[0]).toBe(
       "PASSED: 12 tests on 2 machines. Not everything ran: 1 WebKit spec and 1 test left for the Mac.",
     );
@@ -214,35 +215,77 @@ describe("the one answer", () => {
   });
   it("names each failure with its error", () => {
     const failed = [{ name: "a.spec.ts:7 › y", error: "Timed out" }];
-    const { ok, text } = verdict(
+    const { state, text } = verdict(
       plan,
       { share_1: report({ failed, why: "1 failed alone too" }) },
       1,
     );
-    expect(ok).toBe(false);
+    expect(state).toBe("failed");
     expect(text).toMatch(/^FAILED: 1 test failed, of 6 run\./);
     expect(text).toContain("a.spec.ts:7 › y\n      Timed out");
     expect(text).not.toContain("finish the job");
   });
   it("fails when a machine gave no report, stopped short, or the plan did", () => {
     expect(verdict(plan, { share_1: report() }, 2)).toMatchObject({
-      ok: false,
+      state: "failed",
       text: expect.stringContaining("2 of 2: it gave no report"),
     });
     expect(
-      verdict(plan, { share_1: report({ why: "5 tests ran, not 6" }) }, 1).ok,
-    ).toBe(false);
-    expect(verdict(null, {}, 0).ok).toBe(false);
+      verdict(plan, { share_1: report({ why: "5 tests ran, not 6" }) }, 1)
+        .state,
+    ).toBe("failed");
+    expect(verdict(null, {}, 0).state).toBe("failed");
   });
   it("doesn't call a change passed that no browser test names", () => {
     const none = { ...plan, specs: [], webkit: [], limits: [], tests: 0 };
-    expect(verdict(none, {}, 0).ok).toBe(true);
-    const { ok, text } = verdict({ ...none, unmatched: ["x.ts"] }, {}, 0);
-    expect(ok).toBe(false);
+    expect(verdict(none, {}, 0).state).toBe("nothing");
+    const { state, text } = verdict({ ...none, unmatched: ["x.ts"] }, {}, 0);
+    expect(state).toBe("failed");
     expect(text).toContain("NOT TESTED");
   });
+  it("names skipped tests in a pass, and fails when every test was skipped", () => {
+    const five = { ...plan, tests: 5, webkit: [], limits: [] };
+    const skipped = ["a.spec.ts:1 › p", "a.spec.ts:2 › q", "a.spec.ts:3 › r"];
+    const some = verdict(five, { share_1: report({ ran: 2, skipped }) }, 1);
+    expect(some.state).toBe("passed");
+    expect(some.text.split("\n")[0]).toBe(
+      "PASSED: 2 tests on 1 machine. Not everything ran: 3 tests skipped.",
+    );
+    for (const name of skipped) expect(some.text).toContain(name);
+    const all = [...skipped, "a.spec.ts:4 › s", "a.spec.ts:5 › t"];
+    const none = verdict(
+      five,
+      { share_1: report({ ran: 0, skipped: all }) },
+      1,
+    );
+    expect(none.state).toBe("failed");
+    expect(none.text).toMatch(/^FAILED: none of the 5 planned tests ran\./);
+    expect(none.text).toContain("a.spec.ts:5 › t");
+  });
+  it("fails when the machines don't account for every planned test", () => {
+    const { state, text } = verdict(plan, { share_1: report() }, 1);
+    expect(state).toBe("failed");
+    expect(text).toContain("account for 6 tests, not the 12 planned");
+  });
+  it("doesn't call it a pass when only the Mac can run what was reached", () => {
+    const { state, text } = verdict(
+      { ...plan, specs: [], tests: 0, limits: [] },
+      {},
+      0,
+    );
+    expect(state).toBe("nothing");
+    expect(text).toContain("NOTHING RUN HERE");
+    expect(text).toContain("w.spec.ts");
+  });
+  it("exits 0 for a pass only", () => {
+    expect(["notice", "warning", "failure", undefined].map(exitCode)).toEqual([
+      0, 3, 1, 1,
+    ]);
+    expect(annotation({ state: "nothing", text: "x" })).toMatch(/^::warning /);
+    expect(annotation({ state: "passed", text: "x" })).toMatch(/^::notice /);
+  });
   it("travels on one line", () => {
-    expect(annotation({ ok: false, text: "50%\nnext" })).toBe(
+    expect(annotation({ state: "failed", text: "50%\nnext" })).toBe(
       "::error title=Browser tests::50%25%0Anext",
     );
   });

@@ -333,11 +333,12 @@ function run(share, shares) {
       appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
     const first = (name) =>
       (errors.get(name) ?? "").split("\n")[0].slice(0, 400);
-    // One line, for the result step. A long list is cut there: the machine's own page has it all.
+    // One line, for the result step.
     output(`share_${share}`, {
       ran: found.filter((t) => t.status !== "skipped").length,
-      failed: failed.slice(0, 40).map((name) => ({ name, error: first(name) })),
-      flaky: flaky.slice(0, 40),
+      skipped: found.filter((t) => t.status === "skipped").map((t) => t.name),
+      failed: failed.map((name) => ({ name, error: first(name) })),
+      flaky,
       ...(why && { why }),
     });
     return why || failed.length ? 1 : 0;
@@ -351,12 +352,13 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
  * wasn't run is always named.
  * @param {ReturnType<typeof split> & { tests: number, limits: { name: string, why: string }[] } | null} plan
  * @param {Record<string, string>} outputs share_N → what machine N reported, as JSON
- * @param {number} shares @returns {{ ok: boolean, text: string }}
+ * @param {number} shares
+ * @returns {{ state: "passed" | "failed" | "nothing", text: string }} "nothing": no test ran and none had to here
  */
 export function verdict(plan, outputs, shares) {
   if (!plan)
     return {
-      ok: false,
+      state: "failed",
       text: "FAILED before any test ran: the plan step stopped. Its log says why.",
     };
   const reports = Array.from({ length: shares }, (_, i) => {
@@ -366,18 +368,26 @@ export function verdict(plan, outputs, shares) {
       : {
           share: i + 1,
           ran: 0,
+          skipped: [],
           failed: [],
           flaky: [],
           why: "it gave no report",
         };
   });
   const ran = reports.reduce((sum, r) => sum + r.ran, 0);
+  const skipped = reports.flatMap((r) => r.skipped);
   const failed = reports.flatMap((r) => r.failed);
   const flaky = reports.flatMap((r) => r.flaky);
   // "1 failed alone too" only repeats the failures listed under it.
   const broken = reports.filter(
     (r) => r.why && !/failed alone too$/.test(r.why),
   );
+  // A test that didn't run must never read as one that passed.
+  const uncounted =
+    !broken.length && ran + skipped.length !== plan.tests
+      ? `The machines account for ${ran + skipped.length} tests, not the ${plan.tests} planned.`
+      : "";
+  const noneRan = plan.tests > 0 && ran === 0;
   // In the first line, so nobody reads a pass as "all passed".
   const left = [
     plan.webkit.length && plural(plan.webkit.length, "WebKit spec"),
@@ -385,30 +395,47 @@ export function verdict(plan, outputs, shares) {
   ]
     .filter(Boolean)
     .join(" and ");
+  const missing = [
+    skipped.length && `${plural(skipped.length, "test")} skipped`,
+    left && `${left} left for the Mac`,
+  ]
+    .filter(Boolean)
+    .join(", ");
   const lines = [];
   const list = (heading, items) => {
     if (items.length)
-      lines.push("", `${heading}:`, ...items.map((i) => `  - ${i}`));
+      lines.push(
+        "",
+        `${heading}:`,
+        ...items.slice(0, 40).map((i) => `  - ${i}`),
+        // GitHub keeps 64 KB of an answer; each machine's own page has its whole list.
+        ...(items.length > 40 ? [`  - and ${items.length - 40} more`] : []),
+      );
   };
-  const bad = failed.length || broken.length;
+  const bad = failed.length || broken.length || uncounted || noneRan;
   const untested =
     !plan.tests &&
     plan.unmatched.length > 0 &&
     !plan.webkit.length &&
     !plan.limits.length;
-  if (bad)
+  if (failed.length || broken.length)
     lines.push(
       `FAILED: ${plural(failed.length, "test")} failed, of ${ran} run.`,
     );
+  else if (noneRan)
+    lines.push(
+      `FAILED: none of the ${plural(plan.tests, "planned test")} ran.`,
+    );
+  else if (uncounted) lines.push(`FAILED: ${uncounted}`);
   else if (untested)
     lines.push("NOT TESTED: no browser test names what changed.");
   else if (!plan.tests && !plan.webkit.length && !plan.limits.length)
-    lines.push("PASSED: nothing here reaches a browser test.");
+    lines.push("NOTHING TO RUN: nothing here reaches a browser test.");
   else if (!plan.tests)
     lines.push("NOTHING RUN HERE: only the Mac can run what this reaches.");
   else
     lines.push(
-      `PASSED: ${plural(ran, "test")} on ${plural(shares, "machine")}.${left ? ` Not everything ran: ${left} left for the Mac.` : ""}`,
+      `PASSED: ${plural(ran, "test")} on ${plural(shares, "machine")}.${missing ? ` Not everything ran: ${missing}.` : ""}`,
     );
   list(
     "Failed",
@@ -419,6 +446,7 @@ export function verdict(plan, outputs, shares) {
     broken.map((r) => `${r.share} of ${shares}: ${r.why}`),
   );
   list("Passed only when rerun alone", flaky);
+  list("Skipped by the tests themselves, so not tested", skipped);
   list("No browser test names these changed files", plan.unmatched);
   if (plan.webkit.length || plan.limits.length) {
     list(
@@ -436,12 +464,20 @@ export function verdict(plan, outputs, shares) {
       "",
       `Every spec ran, because this reaches every page: ${plan.broad.slice(0, 5).join(", ")}${plan.broad.length > 5 ? ` and ${plan.broad.length - 5} more` : ""}.`,
     );
-  return { ok: !bad && !untested, text: lines.join("\n") };
+  return {
+    state: bad || untested ? "failed" : plan.tests ? "passed" : "nothing",
+    text: lines.join("\n"),
+  };
 }
 
+const LEVELS = { passed: "notice", nothing: "warning", failed: "error" };
+/** What `answer` exits with, by the level GitHub gives back. Only a pass is 0; 2 is "no answer to be had". */
+export const exitCode = (level) =>
+  level === "notice" ? 0 : level === "warning" ? 3 : 1;
+
 /** A workflow command: the text shows on the run's page, in `gh run view`, and to `answer`. */
-export const annotation = ({ ok, text }) =>
-  `::${ok ? "notice" : "error"} title=Browser tests::` +
+export const annotation = ({ state, text }) =>
+  `::${LEVELS[state]} title=Browser tests::` +
   text.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
 
 function result() {
@@ -461,7 +497,7 @@ function result() {
       process.env.GITHUB_STEP_SUMMARY,
       "```text\n" + answer.text + "\n```\n",
     );
-  return answer.ok ? 0 : 1;
+  return answer.state === "failed" ? 1 : 0;
 }
 
 /**
@@ -495,7 +531,7 @@ async function github(path) {
   return { signedIn: false, body: await reply.json() };
 }
 
-/** Waits for a commit's answer and prints it. Exit 0 passed, 1 failed, 2 no answer to be had. */
+/** Waits for a commit's answer and prints it. Exit 0 passed, 1 failed, 2 no answer to be had, 3 nothing was run. */
 async function answer(rev = "HEAD") {
   const commit = git(process.cwd(), [
     "rev-parse",
@@ -523,7 +559,7 @@ async function answer(rev = "HEAD") {
       console.log(
         `Browser tests on GitHub, ${short}:\n${note?.message ?? "no text was left; see the run's page"}`,
       );
-      return note?.annotation_level === "notice" ? 0 : 1;
+      return exitCode(note?.annotation_level);
     }
     if (now.state === "stopped") {
       console.log(

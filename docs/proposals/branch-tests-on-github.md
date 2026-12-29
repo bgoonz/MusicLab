@@ -13,11 +13,12 @@ background, on the Mac or in the cloud:
 node scripts/github-browser.mjs answer
 ```
 
-It reads the answer for the commit you're on: exit 0 passed, 1 failed or not tested, 2 no answer. `gh run view <run id>` shows the same
-text under Annotations. Expect about 4 minutes for a small change and about 10 for everything.
+It reads the answer for the commit you're on: exit 0 passed, 1 failed or not tested, 2 no answer, 3 nothing was run.
+Only 0 is a pass: 3 means that nothing reaches a browser test, or only the Mac can run what does. `gh run view <run id>` shows the
+same text under Annotations. Expect about 4 minutes for a small change and about 10 for everything.
 
-- **It names what it didn't run:** WebKit specs, and the few tests GitHub's machines can't judge, each with why
-  (`scripts/github-browser-limits.json`). A test goes on that list only when it fails there twice and passes on the Mac, for a reason in
+- **It names what it didn't run:** tests that skip themselves (Song Studio's separating tests do, unless
+  `E2E_FREE_API` is set), WebKit specs, and the few tests GitHub's machines can't judge, each with why (`scripts/github-browser-limits.json`). A test goes on that list only when it fails there twice and passes on the Mac, for a reason in
   the machine and not in the app.
 - **It decides nothing about a release.** The release checks on the Mac still decide what goes live.
 
