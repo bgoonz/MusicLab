@@ -6,6 +6,8 @@ import {
   oneLine,
   parseHide,
   wrapLines,
+  scoreBeatSeconds,
+  scorePosition,
 } from "./score-layout";
 
 describe("score display options", () => {
@@ -110,5 +112,23 @@ describe("score display options", () => {
         "X:1\n%%staffsep 24\nK:C\nC D | E F | G A |",
       );
     });
+  });
+});
+
+describe("a score on the clock", () => {
+  it("follows 6/8 by the place in the bar: the clock counts six, the score two", () => {
+    const at = (bar: number, beat: number) =>
+      scorePosition({ bar, beat, beats: 6 }, 0, 2);
+    expect(at(0, 0)).toBe(0);
+    expect(at(0, 3)).toBe(1);
+    expect(at(0, 5)).toBeLessThan(2);
+    expect(at(1, 0)).toBe(2);
+    expect(scorePosition({ bar: 3, beat: 2.5, beats: 4 }, 2, 4)).toBe(6.5);
+  });
+
+  it("times a 6/8 beat as a dotted quarter of the clock tempo", () => {
+    expect(scoreBeatSeconds(60, { num: 6, den: 8 }, 2)).toBe(1.5);
+    expect(scoreBeatSeconds(60, { num: 4, den: 4 }, 4)).toBe(1);
+    expect(scoreBeatSeconds(120, { num: 2, den: 2 }, 2)).toBe(1);
   });
 });

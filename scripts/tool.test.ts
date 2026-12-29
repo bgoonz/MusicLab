@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   emulatorTransport,
   fromFields,
+  parseCommand,
   publishedId,
   toFields,
   ToolStore,
@@ -60,6 +61,32 @@ describe("toolFile", () => {
     expect(toolFile(a).indexOf('"id"')).toBeLessThan(
       toolFile(a).indexOf('"title"'),
     );
+  });
+});
+
+describe("the command line", () => {
+  it("reads the tool, the note and the flags", () => {
+    expect(
+      parseCommand(["push", "open", "string", "-m", "Lower E", "--no-publish"]),
+    ).toEqual({
+      command: "push",
+      query: "open string",
+      note: "Lower E",
+      flags: new Set(["--no-publish"]),
+    });
+    expect(parseCommand(["pull", "Rock - Blues", "--force"]).query).toBe(
+      "Rock - Blues",
+    );
+  });
+
+  it("refuses a flag it doesn't know, so a typo can't move the Community copy", () => {
+    for (const args of [
+      ["push", "looper", "-m", "x", "--nopublish"],
+      ["push", "looper", "-m", "x", "-no-publish"],
+      ["push", "looper", "-m", "--no-publish"],
+      ["pull", "looper", "--publish"],
+    ])
+      expect(() => parseCommand(args), args.join(" ")).toThrow(/publish/);
   });
 });
 

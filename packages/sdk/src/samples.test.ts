@@ -301,6 +301,17 @@ describe("samples that can't be fetched (E-12 of professionalization pass 3)", (
     warn.mockRestore();
   });
 
+  it("doesn't count an empty list of notes as asking for the instrument", async () => {
+    serve({ instruments: { organ: { "60": "organ/60.mp3" } }, drums: {} });
+    const library = createSampleLibrary(
+      () => ({}) as never,
+      new URL("https://sandbox.test/none/"),
+    );
+    expect(await library.loadNotes("organ", [])).toBe(true);
+    // lab.sound fetches an instrument nobody has asked for when it is first played.
+    expect(library.asked("organ")).toBe(false);
+  });
+
   it("counts an unreachable sound library (offline), but not an instrument it doesn't have", async () => {
     const told = vi.fn();
     onSampleFailure(told);

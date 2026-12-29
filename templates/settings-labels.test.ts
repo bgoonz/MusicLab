@@ -1,6 +1,8 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { parseToolFile } from "../packages/protocol/src/index";
+import { cutScript } from "./cut-script";
 
 /**
  * In a `.lab-settings` grid a field is named by a `<span class="lab-label">` before its control
@@ -128,4 +130,32 @@ describe("settings grids name each field with .lab-label", () => {
         STILL_BARE[file] ?? 0,
       );
     });
+});
+
+/**
+ * A merged tool gives each mode only the settings listed in its script (SETTING_DEFAULTS, settingsFor), so a
+ * manifest setting missing there does nothing: Silent bars at random and the tuner's flats until 25 December
+ * 2026.
+ */
+describe("a merged tool's modes get every setting of its manifest", () => {
+  const dir = import.meta.dirname;
+  for (const file of readdirSync(dir).filter((f) => f.endsWith(".html"))) {
+    const source = readFileSync(join(dir, file), "utf8");
+    if (!source.includes("function settingsFor(name) {")) continue;
+    it(file, () => {
+      const defaults = new Function(
+        `${cutScript(file, "const SETTING_DEFAULTS =")} return SETTING_DEFAULTS;`,
+      )() as Record<string, unknown>;
+      const settings = parseToolFile(source).manifest.settings!;
+      expect(defaults).toEqual(
+        Object.fromEntries(settings.map((s) => [s.key, s.default])),
+      );
+      const given = cutScript(file, "function settingsFor(name) {");
+      // The setting that picks the mode is read by the tool around them.
+      const picker = Object.keys(defaults)[0]!;
+      for (const { key } of settings)
+        if (key !== picker)
+          expect(given).toMatch(new RegExp(`\\bv\\.${key}\\b`));
+    });
+  }
 });

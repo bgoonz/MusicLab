@@ -102,11 +102,15 @@ export function stemsFromZip(bytes: ArrayBuffer): StemSet {
 }
 
 let offered: Promise<boolean> | null = null;
-/** Whether the separation service is set up, asked once a visit (the Worker's public offer). */
+/** Whether the separation service is set up (the Worker's public offer), asked until it answers. */
 export function stemsAreOffered(): Promise<boolean> {
   offered ??= fetchFreeOffer()
-    .then((offer) => Boolean(offer?.stems))
-    .catch(() => false);
+    .catch(() => null)
+    .then((offer) => {
+      // No answer (offline, a passing error) isn't a no: ask again next time.
+      if (!offer) offered = null;
+      return Boolean(offer?.stems);
+    });
   return offered;
 }
 
@@ -284,6 +288,17 @@ export async function saveStems(key: string, set: StemSet): Promise<void> {
   } catch {
     // No private file system here (older WebKit): the stems last until the song is closed.
   }
+}
+
+/** Separate a song and keep its stems under `key`, whatever the player has open by then: it used one of the day's songs. */
+export async function separateAndKeep(
+  run: () => Promise<StemSet>,
+  key: string,
+  keep = saveStems,
+): Promise<StemSet> {
+  const set = await run();
+  void keep(key, set);
+  return set;
 }
 
 export async function loadStems(key: string): Promise<StemSet | null> {

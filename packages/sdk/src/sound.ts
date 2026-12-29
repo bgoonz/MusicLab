@@ -297,6 +297,54 @@ export function disposeLive(node: {
   if (!node.context.isOffline) node.dispose();
 }
 
+/** The part of a gain the stop gate uses. */
+interface GateGain {
+  getValueAtTime(time: number): number;
+  setValueAtTime(value: number, time: number): unknown;
+  linearRampToValueAtTime(value: number, time: number): unknown;
+  cancelScheduledValues(time: number): unknown;
+}
+
+/** How long Stop fades the music (seconds), and how long it keeps it silent with nothing new to play. */
+const STOP_FADE = 0.03;
+const STOP_SILENCE = 2.5;
+
+/**
+ * Stop's silence on the music bus: `close` fades it out, `open` opens it for a sound at `at`, or it
+ * opens by itself after STOP_SILENCE (by then the longest release has died away). Sounds aren't asked
+ * for in the order they are heard, so each earlier one opens it earlier. All times are audio times.
+ */
+export function createStopGate() {
+  let fadedAt = 0;
+  let opensAt = 0;
+  return {
+    close(gain: GateGain, now: number) {
+      const level = gain.getValueAtTime(now);
+      fadedAt = now + STOP_FADE;
+      opensAt = now + STOP_SILENCE;
+      gain.cancelScheduledValues(now);
+      gain.setValueAtTime(level, now);
+      gain.linearRampToValueAtTime(0, fadedAt);
+      gain.setValueAtTime(0, opensAt);
+      gain.linearRampToValueAtTime(1, opensAt + 0.02);
+    },
+    open(gain: GateGain, now: number, at: number) {
+      if (opensAt <= now || at >= opensAt) return;
+      opensAt = at;
+      const from = Math.max(now, at - 0.01);
+      const level = gain.getValueAtTime(now);
+      gain.cancelScheduledValues(now);
+      // Still fading: finish that first, or what Stop silenced comes back until `at`.
+      if (now < fadedAt && from > now) {
+        gain.setValueAtTime(level, now);
+        gain.linearRampToValueAtTime(0, Math.min(fadedAt, from));
+      }
+      gain.setValueAtTime(0, from);
+      gain.linearRampToValueAtTime(1, Math.max(now + 0.01, at));
+    },
+  };
+}
+
 /** A WaveShaper only shapes -1..1, so the input is scaled down first and the curve covers ±8. No delay. */
 function softClipper(): [Tone.Gain, Tone.WaveShaper] {
   return [
@@ -346,8 +394,7 @@ export function createSound(
   let musicBus: Tone.Gain | null = null;
   /** Everything else plays through this, so Stop can silence what's already sounding or on its way. */
   const out = () => (musicBus ??= new Tone.Gain(1).connect(master()));
-  /** Until when (audio time) Stop has silenced the music bus; the next sound opens it sooner. */
-  let silencedUntil = 0;
+  const stopGate = createStopGate();
   // lab.render.wav builds an engine inside Tone's offline context, whose timers never fire while it
   // renders: there, every sound is handed over straight away (nothing can press Stop mid-render).
   // The context is read when first needed, not when lab.sound is made (S-6 of professionalization pass 3).
@@ -361,14 +408,7 @@ export function createSound(
 
   /** Play a sound at `at`, through the queue Stop can cancel, opening the music bus after a Stop. */
   function play(at: number, start: () => void) {
-    const now = Tone.immediate();
-    if (silencedUntil > now) {
-      silencedUntil = 0;
-      const gain = out().gain;
-      gain.cancelScheduledValues(now);
-      gain.setValueAtTime(0, Math.max(now, at - 0.01));
-      gain.linearRampToValueAtTime(1, Math.max(now + 0.01, at));
-    }
+    if (musicBus) stopGate.open(musicBus.gain, Tone.immediate(), at);
     queued.run(at, start);
   }
 
@@ -385,17 +425,8 @@ export function createSound(
     openHats.clear();
     for (const note of gliding) note.stop();
     gliding.clear();
-    // Notes already handed to Web Audio, release tails and effect echoes: fade them in 30 ms. The bus
-    // opens again with the next sound, or after 2.5 s (by then the longest release has died away).
-    if (!musicBus) return;
-    const gain = musicBus.gain;
-    const now = Tone.immediate();
-    gain.cancelScheduledValues(now);
-    gain.setValueAtTime(gain.getValueAtTime(now), now);
-    gain.linearRampToValueAtTime(0, now + 0.03);
-    gain.setValueAtTime(0, now + 2.5);
-    gain.linearRampToValueAtTime(1, now + 2.52);
-    silencedUntil = now + 2.5;
+    // Notes already handed to Web Audio, release tails and effect echoes.
+    if (musicBus) stopGate.close(musicBus.gain, Tone.immediate());
   }
 
   const instruments = new Map<SynthVoice, Tone.PolySynth>();
