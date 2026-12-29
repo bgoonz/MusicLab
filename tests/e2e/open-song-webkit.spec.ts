@@ -94,10 +94,13 @@ for (const [name, engine, args] of engines)
       ).setFiles({ name: "tone.wav", mimeType: "audio/wav", buffer: tone() });
       await expect(panel).toHaveCount(1);
       // With a song open the player's own chooser answers, in the message's task as well.
-      // (Chromium: Playwright's WebKit on Linux plays no media, so there the song never finishes opening.)
-      if (name !== "Chromium") return;
       const tool = toolFrame(page);
-      await tool.locator("#another").press("Enter");
+      // Pressed the instant the song shows, WebKit's next news of the song can put it back: press again then.
+      await expect(tool.locator("#file")).toHaveText("tone");
+      await expect(async () => {
+        await tool.locator("#another").press("Enter", { timeout: 1_000 });
+        await expect(open).toBeVisible({ timeout: 1_000 });
+      }).toPass();
       const third = page.waitForEvent("filechooser");
       await open.click({ delay: 80 });
       await third;

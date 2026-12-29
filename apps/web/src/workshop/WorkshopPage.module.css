@@ -98,20 +98,28 @@
     height: calc(100dvh - 160px);
     min-height: 420px;
   }
+  /* The tool starts as high up as it can: one line of its description, and the actions in one row that
+     scrolls sideways to the screen's edges, as the categories on Templates do. */
+  .pg-about {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
   .pg-actions {
     justify-content: flex-start;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    max-width: none;
+    margin: 0 calc(-1 * var(--space-4));
+    padding: var(--space-0) var(--space-4);
   }
-  /* Restart, Stop, Export and Show code share the row evenly, each a finger wide. */
+  .pg-actions::-webkit-scrollbar {
+    display: none;
+  }
   .pg-actions > button {
-    flex: 1 1 0;
-    min-width: max-content;
     min-height: 44px;
-  }
-  /* The status on its own line above them, as plain text. */
-  .pg-actions > .pg-status.pg-status {
-    flex-basis: 100%;
-    padding: 0 var(--space-0);
-    background: none;
   }
   .pg-panel textarea,
   .pg-console {
@@ -132,6 +140,34 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--bad);
+}
+
+/* Narrower screens: the tool, then the AI panel under it. With no tool yet the panel comes first, and while the
+   first one is built the panel has the progress, the request and the plan, so the tool's empty place is left out. */
+@media (max-width: 1199px) {
+  .empty-shop > :global([data-ai-bar]) {
+    order: -1;
+  }
+  .pg-stage.idle.waiting {
+    height: auto;
+    min-height: 140px;
+  }
+  .pg-stage.building {
+    display: none;
+  }
+  /* "Changes are saved as your own copy" stands under the tool, above the prompt it is about. */
+  .pg-template-note {
+    order: 1;
+  }
+  .pg-template-note ~ .pg-stage ~ * {
+    order: 2;
+  }
+}
+/* Goes to the prompt under the tool; beside the tool it is already in view. */
+@media (min-width: 1200px) {
+  .pg-actions > .to-prompt {
+    display: none;
+  }
 }
 
 /* Wide screens: the tool on the left, the AI panel on the right and in view while you scroll. */

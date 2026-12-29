@@ -5,7 +5,8 @@ another computer, probably in Safari, an "Open a song you have" box appeared and
 
 **Cause:** Safari opens a file chooser only while it is still handling the press itself. The app asked a moment later
 (from a React effect, the browser's next task), so Safari ignored it without a word and left the box.
-**Fixed** on `claude/awesome-johnson-0pdgmq`, in the app only: no change to the SDK, the sandbox or any template.
+**Fixed** on `claude/awesome-johnson-0pdgmq`, in the app only: no change to the SDK, the sandbox or any template. Merged with
+`main` of 29 December (`f451acc7`); it still has to go on top of `split-song-once`, which wasn't on GitHub yet.
 
 ## What happened, step by step
 
@@ -72,6 +73,21 @@ A community tool still gets a chooser only after a real press in it, and still n
 **When the box can still appear:** the app hears of the press more than 5 s late; a browser closes its own chooser within a
 quarter of a second; or a tool offers its player with no press. The box is then the only way in.
 **If Safari hears of the press more than about a second late,** it shows nothing and says nothing: press again.
+
+## Where someone reaches their saved files now
+
+The box also held From My files, Saved recordings and, for some tools, Record. What becomes of them:
+
+- **Song Studio and Loop a Passage:** their own **Saved recordings** button, beside Open. It lists takes, loops and the
+  recordings in My files. It left out the videos in My files, which the box's From My files listed: they are in it now, for a
+  player that takes video. So everything the box offered is one press away in the tool itself. Both have Record yourself too.
+- **The browser's chooser** opens My files as well: From My files showed only on the website with a folder picked (Chrome or
+  Edge on a computer), and that folder is an ordinary one on the computer.
+- **With a song open,** the player keeps From My files and Saved recordings wherever it shows its controls (Loop a Passage; Song
+  Studio with Show every player control).
+- **An AI-built or community tool** reaches the folder through the chooser. Takes and loops kept inside the browser aren't in a
+  folder: for a first song they need a Saved recordings button in the tool (`open: "saved"`). In Safari the stuck box used to
+  offer them by accident; in Chrome it closed with the chooser, so nobody could press it. No such tool was looked at one by one.
 
 ## Everything else that waits for a press in the tool
 

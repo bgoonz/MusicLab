@@ -73,7 +73,7 @@ async function openFile(page: Page, name: string) {
   const frame = await openRecording(page, await open(page));
   await frame.getByRole("button", { name: "Open a recording" }).click();
   const panel = page.getByTestId("media-panel");
-  await panel
+  await page
     .getByTestId("media-panel-file")
     .setInputFiles({ name, mimeType: "audio/wav", buffer: wav() });
   await expect(frame.locator("#file")).toHaveText(name);
@@ -182,7 +182,7 @@ test.describe("Loop a Passage (Video Loop Practice and Transcribe by Ear until 1
     await expect(page.getByTestId("video-panel")).toHaveCount(0);
     await frame.getByRole("button", { name: "Open a recording" }).click();
     const panel = page.getByTestId("media-panel");
-    await panel.getByTestId("media-panel-file").setInputFiles({
+    await page.getByTestId("media-panel-file").setInputFiles({
       name: "solo.wav",
       mimeType: "audio/wav",
       buffer: wav(),
@@ -710,7 +710,7 @@ test("My recording: Record yourself and Open a recording come first, and the pra
 
   await open.press("Enter");
   const panel = page.getByTestId("media-panel");
-  await panel.getByTestId("media-panel-file").setInputFiles({
+  await page.getByTestId("media-panel-file").setInputFiles({
     name: "chorus.wav",
     mimeType: "audio/wav",
     buffer: songChordDemo(),
@@ -978,7 +978,6 @@ test("markers belong to the recording: a tool adds them, the panel shows, rename
     .getByRole("button", { name: "Open a recording" })
     .press("Enter");
   await page
-    .getByTestId("media-panel")
     .getByTestId("media-panel-file")
     .setInputFiles({ name: "tune.wav", mimeType: "audio/wav", buffer: wav() });
   await expect
@@ -1004,7 +1003,6 @@ test("markers belong to the recording: a tool adds them, the panel shows, rename
     .toEqual(["Count-in"]);
   // A different file has its own (none).
   await page
-    .getByTestId("media-panel")
     .getByTestId("media-panel-file")
     .setInputFiles({ name: "other.wav", mimeType: "audio/wav", buffer: wav() });
   await expect

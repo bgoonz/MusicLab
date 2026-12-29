@@ -3,7 +3,7 @@ import { AiProgress, PickedModel } from "../app/AiProgress";
 import type { AiProgressState } from "../app/ai-progress";
 import type { GenerateUsage, ModelInfo, RunCost } from "@practice-lab/protocol";
 import { describeCost } from "./run-cost";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Link } from "react-router";
 import { useAi, type KeySource, type ToolSource } from "../app/ai";
@@ -21,6 +21,7 @@ import { BriefLine, WhileYouWait } from "./WhileYouWait";
 import { promptWithPictures } from "./prompt-images";
 import { classes } from "../app/classes";
 import { Button, Card, Dictation } from "../ui";
+import { t } from "../i18n";
 import styles from "./AiBar.module.css";
 
 const c = classes(styles);
@@ -126,7 +127,7 @@ export function AiBar(props: AiBarProps) {
   return (
     <Card
       as="section"
-      className={c("ai-bar")}
+      className={c("ai-bar", state.busy && !props.hasTool && "first-build")}
       aria-label="Build with AI"
       data-ai-bar
     >
@@ -279,13 +280,7 @@ export function AiBar(props: AiBarProps) {
 
       <div className={c("ai-status")} role="status" data-testid="ai-status">
         {state.busy && <AiProgress progress={state} />}
-        {state.busy && state.brief && <BriefLine brief={state.brief} />}
-        {state.busy && state.building?.mode === "create" && (
-          <WhileYouWait
-            prompt={state.building.prompt ?? ""}
-            {...(state.brief ? { brief: state.brief } : {})}
-          />
-        )}
+        <BuildPanel state={state} hasTool={props.hasTool} />
         {state.pick && (
           <PickedModel pick={state.pick} onChoose={ai.openOptions} />
         )}
@@ -340,6 +335,70 @@ export function AiBar(props: AiBarProps) {
       </div>
       <AiUsage kind="build" />
     </Card>
+  );
+}
+
+/**
+ * The request being built and its plan: open while the AI works, folded by itself once the tool is ready, and
+ * opened again with a press (Bryan, 20 December 2026). A build that failed leaves it as it was.
+ */
+function BuildPanel({
+  state,
+  hasTool,
+}: {
+  state: GenerationState;
+  hasTool: boolean;
+}) {
+  const { busy, building, brief, error } = state;
+  // Kept after the build ends, when the state no longer has them.
+  const [made, setMade] = useState<
+    Pick<GenerationState, "brief"> & { prompt?: string }
+  >({});
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!busy) return;
+    setOpen(true);
+    // An automatic fix has no request of its own: it still belongs to the one before it.
+    if (building && building.mode !== "repair")
+      setMade({ prompt: building.prompt });
+  }, [busy, building]);
+  useEffect(() => {
+    if (brief) setMade((m) => ({ ...m, brief }));
+  }, [brief]);
+  useEffect(() => {
+    if (!busy && !error) setOpen(false);
+  }, [busy, error]);
+  // An empty Workshop after an earlier build: that request belongs to a tool no longer here.
+  if (!busy && !error && !hasTool) return null;
+  if (!made.prompt && !made.brief) return null;
+  return (
+    <details
+      className={c("build-panel")}
+      data-testid="build-panel"
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary>{t("Request and plan")}</summary>
+      {made.prompt && (
+        <p className={c("build-request")} data-testid="build-request">
+          {made.prompt}
+        </p>
+      )}
+      {made.brief &&
+        (busy ? (
+          <BriefLine brief={made.brief} />
+        ) : (
+          <span className="muted">
+            <strong>{made.brief.title}</strong>. {made.brief.plan}
+          </span>
+        ))}
+      {busy && building?.mode === "create" && (
+        <WhileYouWait
+          prompt={building.prompt ?? ""}
+          {...(brief ? { brief } : {})}
+        />
+      )}
+    </details>
   );
 }
 

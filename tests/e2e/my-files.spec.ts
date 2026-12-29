@@ -377,13 +377,14 @@ test("a tool's Open lists only the files in My files it can open, beside From th
   });
 });
 
-test("Tab Riff's Open lists its tab formats, and the media player's From My files lists sound only", async ({
+test("Tab Riff's Open lists its tab formats, and the player's lists take only what it plays", async ({
   page,
 }) => {
   page.on("filechooser", () => {});
   await withFolder(page);
   await putFiles(page, {
     "Recordings/Groove at 92 BPM.wav": [...tinyWav()],
+    "Recordings/Lesson.mp4": [0],
     "Sheet music & MIDI/riff.gp5": [...readFileSync(fixture("riff.gp5"))],
     "Sheet music & MIDI/Little Tune.musicxml": readFileSync(
       fixture("melody.musicxml"),
@@ -404,18 +405,28 @@ test("Tab Riff's Open lists its tab formats, and the media player's From My file
   await dialog.getByRole("button", { name: "Close" }).click();
   await expect(dialog).toHaveCount(0);
 
-  // The media player (lab.media, opened from a tool) beside its own Open button.
+  // Loop a Passage with nothing open: Open goes to the browser's chooser with no box (Bryan, 29 December),
+  // and the tool's own Saved recordings lists what My files holds for the player, videos too.
   await page.goto("/templates/video-loop-practice/edit");
   await expect(status(page)).toHaveText("running");
   const loop = toolFrame(page);
   const mode = loop.locator('[data-switch="recording"]');
   await mode.press("Enter");
-  await loop.getByRole("button", { name: "Open a recording" }).press("Enter");
+  await loop.getByRole("button", { name: "Saved recordings" }).press("Enter");
+  const saved = page
+    .getByTestId("saved-recordings")
+    .getByTestId("saved-recording");
+  await expect(saved).toHaveCount(2);
+  await expect(saved.filter({ hasText: "Lesson.mp4" })).toHaveCount(1);
+  await saved.filter({ hasText: "Groove at 92 BPM.wav" }).click();
+  await expect(loop.locator("#file")).toHaveText("Groove at 92 BPM.wav");
+  // With a file open, the player's own From My files is there as before.
   await page.getByTestId("media-panel-my-files").click();
-  await expect(dialog.getByTestId("pick-file-row")).toHaveText([
-    /Groove at 92 BPM\.wav/,
-  ]);
-  await dialog.getByTestId("pick-file-row").click();
+  await expect(dialog.getByTestId("pick-file-row")).toHaveCount(2);
+  await dialog
+    .getByTestId("pick-file-row")
+    .filter({ hasText: "Groove at 92 BPM.wav" })
+    .click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByTestId("media-panel")).toContainText(
     "Groove at 92 BPM.wav",

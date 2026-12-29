@@ -10,7 +10,7 @@
 // Runs fully local: no Firebase config (the community is kept on the test's device) and no catalog
 // read (PRERENDER_FIREBASE_PROJECT is empty). The sandbox must already be serving at <sandbox origin>.
 import { execFileSync } from "node:child_process";
-import { createReadStream, existsSync, statSync } from "node:fs";
+import { createReadStream, existsSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -51,6 +51,9 @@ run(["--filter", "@practice-lab/web", "run", "build"], {
   VITE_FREE_API: "http://127.0.0.1:9",
   VITE_FORMSPREE_FORM: "test-form",
 });
+// A build with no site address writes no sitemap, and the pre-render takes hidden templates out of it.
+if (!existsSync(join(dist, "sitemap.xml")))
+  writeFileSync(join(dist, "sitemap.xml"), "");
 run(["exec", "tsx", "apps/web/prerender-snapshots.ts", dist, site], {
   PRERENDER_FIREBASE_PROJECT: "",
 });

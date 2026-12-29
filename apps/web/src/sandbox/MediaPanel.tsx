@@ -1764,6 +1764,7 @@ export function MediaPanel({
       )}
       {savedOpen && (
         <SavedRecordingsDialog
+          accept={MEDIA_ACCEPT[kind]}
           {...(savedSources ? { sources: savedSources } : {})}
           onClose={() => setSavedOpen(false)}
           onChoose={(chosen) => {

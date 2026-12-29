@@ -9,7 +9,9 @@ import {
   opensWebkit,
   otherHeldSlots,
   parseWorkers,
+  ROOM,
   suiteWorkers,
+  waitForRoom,
   webkitWorkers,
 } from "./e2e-workers.mjs";
 import { lockCommand } from "./lockf.mjs";
@@ -69,6 +71,48 @@ describe("suiteWorkers", () => {
     expect(env.PL_E2E_WORKERS_CHOSEN).toBe(String(first.workers));
     expect(suiteWorkers([], env)).toEqual({ workers: first.workers });
     rmSync(dir, { recursive: true });
+  });
+});
+
+describe("waitForRoom, before a release's browser run", () => {
+  /** A Mac whose room for browsers changes at the given seconds, on a clock of its own. */
+  const mac = (changes: [second: number, workers: number][]) => {
+    let ms = 0;
+    const said: string[] = [];
+    return {
+      said,
+      on: {
+        now: () => ms,
+        sleep: async (wait: number) => void (ms += wait),
+        look: () => ({
+          workers: changes.filter(([at]) => at * 1000 <= ms).at(-1)![1],
+          note: "a note",
+        }),
+        say: (line: string) => void said.push(line),
+      },
+    };
+  };
+  it("goes at once, and says nothing, when there is room for five", async () => {
+    const quiet = mac([[0, 5]]);
+    expect(await waitForRoom(quiet.on)).toEqual({ waited: 0, workers: 5 });
+    expect(quiet.said).toEqual([]);
+  });
+  it("waits out a neighbour that ends soon, and says why it waited", async () => {
+    // 21 December, 20:15: the other suite ended two minutes after the release began with 2 browsers.
+    const busy = mac([[0, 2], [150, 4], [200, 5]]);
+    expect(await waitForRoom(busy.on)).toEqual({ waited: 200_000, workers: 5 });
+    expect(busy.said).toHaveLength(2);
+    expect(busy.said[0]).toContain("room for only 2 browsers now (a note)");
+    expect(busy.said[1]).toContain("waited 200s");
+  });
+  it("takes four when the load has settled and a fifth isn't coming", async () => {
+    expect(await waitForRoom(mac([[0, 4]]).on)).toEqual({ waited: ROOM.settle, workers: 4 });
+    // Room that went away again starts the count afresh.
+    const { waited } = await waitForRoom(mac([[0, 4], [60, 3], [100, 4]]).on);
+    expect(waited).toBe(100_000 + ROOM.settle);
+  });
+  it("never holds a release up for longer than its limit", async () => {
+    expect(await waitForRoom(mac([[0, 2]]).on)).toEqual({ waited: ROOM.most, workers: 2 });
   });
 });
 

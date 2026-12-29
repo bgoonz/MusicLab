@@ -14,7 +14,7 @@ stacked under anything else.
 
 - **One press in.** Open a song opens the file chooser at once, in Safari too, and the player is drawn only once a file
   is chosen ([why](../investigations/open-a-song-chooser.md)); Record yourself starts the microphone and ends in a
-  written page; Saved recordings lists the musician's takes, loops and audio in My files. A YouTube link (its sound
+  written page; Saved recordings lists the musician's takes, loops, and the audio and video in My files. A YouTube link (its sound
   recorded from the tab, kept in memory only) is built but off: the `videoLink` feature waits for Bryan.
 - **Listens by itself** (up to the first six minutes): beats and chords first, then every note, each shown as soon
   as it is ready. Either can fail without the other: a hummed tune with no chords is still written down, and chords
