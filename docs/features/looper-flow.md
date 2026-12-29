@@ -377,8 +377,8 @@ AEC3):
 
 ## Bug hunt G–J, 10 December (branch `claude/frosty-sanderson-7e8c2b`)
 
-From the [improvement round](../history/plans/bug-hunt-2026-12-10.md#looper-the-looper-chat-owns-these-files-not-touched); Bryan chose all four.
-Tests: `tests/e2e/looper-bug-hunt.spec.ts` (each fails on the template before the fix) and
+From the [improvement round](../archive/plans/bug-hunt-2026-12-10.md#looper-the-looper-chat-owns-these-files-not-touched); Bryan chose all four.
+Tests: `tests/e2e/looper-bug-hunt.spec.ts`, since folded into the other `looper*` specs (each fails on the template before the fix) and
 `looper.test.ts` ("records an overdub of `passes: null` until finish").
 
 - **G. The hints promised the first loop "starts looping".** It stops and waits for Play (Bryan's flow
@@ -406,7 +406,7 @@ Tests: `tests/e2e/looper-bug-hunt.spec.ts` (each fails on the template before th
 ## Round 4, 11 December (branch `claude/looper-seamless-9011e1`)
 
 Bryan: the loop "pauses awkwardly at the end before it restarts", even played straight through, and every mode
-must be perfect. The cause, the decisions and the tasks are in [the plan](../plans/looper-seamless.md). Playback
+must be perfect. The cause, the decisions and the tasks are in [the plan](../archive/plans/looper-seamless.md). Playback
 was never the problem: each layer restarts exactly to the sample. A pause can only be silence inside the
 recorded loop.
 

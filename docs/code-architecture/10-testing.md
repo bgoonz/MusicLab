@@ -1,6 +1,6 @@
 # 10. Testing
 
-What each command proves. `npm run checks` (`scripts/checks.mjs`) records a pass against the commit: typecheck, lint, the root unit tests and the Worker tests. `npm run checks -- release` adds the browser specs the changes since the last passing release can reach, or the whole suite when that can't be trusted (`scripts/release-select.mjs`, [rules](../rules.md#deploying)); `npm run land` runs it once, on the commit that goes to main and live. `npm run check` is typecheck, lint, the root Vitest run and the default Playwright project. It does not run the Worker suite.
+What each command proves. `npm run checks` (`scripts/checks.mjs`) records a pass against the commit: typecheck, lint, the root unit tests and the Worker tests. `npm run checks -- release` adds the browser specs the changes since the last passing release can reach, or the whole suite when that can't be trusted (`scripts/release-select.mjs`, [rules](../rules.md#deploying)); `npm run land` runs it once, on the commit that goes to main and live. `npm run check` is typecheck, lint, the root Vitest run and the default Playwright project. It has no separate Worker run, but the root run includes the Worker's tests.
 
 ```bash
 pnpm run typecheck
@@ -10,7 +10,7 @@ scripts/heavy.sh pnpm exec playwright test   # workers sized to the Mac (scripts
 
 First-time browser setup: `pnpm exec playwright install chromium --only-shell`.
 
-Playwright reuses dev servers already running on 5173 (app) and 5174 (sandbox). To run beside another session, give it spare ports: `E2E_APP_PORT=5273 E2E_SANDBOX_PORT=5274 pnpm exec playwright test --output <your own folder>`. It then builds the sandbox into `apps/sandbox/dist-e2e-<port>` (gitignored) and leaves the shared `dist` alone. Origins come from `tests/e2e/origins.ts`.
+`npm run test:e2e` starts its own servers on two free ports. Playwright run directly uses 5173 (app) and 5174 (sandbox) and refuses to start if they are taken; it never reuses a running dev server. Beside another session, give it spare ports: `E2E_APP_PORT=5273 E2E_SANDBOX_PORT=5274 pnpm exec playwright test --output <your own folder>`. It then builds the sandbox into `apps/sandbox/dist-e2e-<port>` (gitignored) and leaves the shared `dist` alone. Origins come from `tests/e2e/origins.ts`.
 
 ## On GitHub
 
@@ -45,7 +45,7 @@ pnpm runs only the install scripts `allowBuilds` in `pnpm-workspace.yaml` allows
 
 `vitest.config.ts` includes `packages/**/*.test.ts`, `apps/**/*.test.ts`, `templates/*.test.ts`, `scripts/*.test.ts` and `tests/bench/*.test.ts`, in the **node** environment. There is no jsdom. Anything that needs a DOM is a Playwright test.
 
-The Worker suite is a second Vitest project: `cd apps/worker && pnpm exec vitest run`. `npm run checks` runs it. The root config does not.
+The Worker suite is a second Vitest project: `cd apps/worker && pnpm exec vitest run`. `npm run checks` runs it. The root config's `apps/**` pattern picks up the same Worker tests, so they run in both.
 
 | Area | What it pins down |
 |---|---|
@@ -117,7 +117,7 @@ Notes from the suite:
 
 The suite grew to 160 browser specs, mostly one per work round, and a full run takes over half an hour on a
 busy Mac. A flaky test costs more than its own minutes, because the release can skip the full run only
-after a recent full pass. Before you add a test ([the 20 December trim](../proposals/test-trim.md) has the
+after a recent full pass. Before you add a test ([the 20 December trim](../archive/plans/test-trim.md) has the
 reasoning):
 
 - **Logic goes in a unit test:** scoring, formatting, parsing, address mappings, defaults. Use a browser spec

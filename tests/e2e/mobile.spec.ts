@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// Phones on a music stand are a main way to practice (docs/history/ideation/ui-improvements.md).
+// Phones on a music stand are a main way to practice (docs/archive/ideation/ui-improvements.md).
 // Sideways scrolling at 360 px is checked by iphone.spec.ts (app pages) and phone-fit.spec.ts (every tool).
 test.use({ viewport: { width: 360, height: 780 }, hasTouch: true });
 

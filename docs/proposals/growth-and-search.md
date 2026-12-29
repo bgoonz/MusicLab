@@ -1,6 +1,6 @@
 # Growth and search
 
-Practice Lab Music has pre-rendered practice pages and Guides, descriptive URLs, share previews, related exercises, a sitemap and structured data. The site has appeared in Google results. The 2–3 December handoff documents a brand-name collision with other tools and pending Search Console, Bing and outside-link work. Live checks on 3 December found 50 entries in the sitemap. [Roadmap phase 22](../history/roadmap.md#phase-22--search-discoverability) · [Search runbook](../features/search-and-indexing.md)
+Practice Lab Music has pre-rendered practice pages and Guides, descriptive URLs, share previews, related exercises, a sitemap and structured data. The site has appeared in Google results. The 2–3 December handoff documents a brand-name collision with other tools and pending Search Console, Bing and outside-link work. Live checks on 3 December found 50 entries in the sitemap. [Roadmap phase 22](../archive/records/roadmap.md#phase-22--search-discoverability) · [Search runbook](../features/search-and-indexing.md)
 
 The [reach and sales plan](../plans/exposure-plan.md#reach-and-sales-priorities--7-december-2026) puts measurement and first-use reliability first, then grows qualified organic reach through a playable exercise while improving the separate hosted-builder purchase path. The $150 Search pilot remains an unfunded proposal. [Primary sources and first-person accounts](../plans/exposure-research.md#reach-and-sales-evidence--7-december-2026)
 

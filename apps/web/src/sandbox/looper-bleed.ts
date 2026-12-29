@@ -347,12 +347,20 @@ export interface FitOptions {
   /** How much of the room's ring is fitted (seconds). */
   tail?: number;
   rounds?: number;
-  /** The highest band fitted (Hz). */
+  /**
+   * The highest band fitted (Hz), at most half the sample rate. Nothing over it is taken out, by the step
+   * after this one either, and a real phone's microphone hears its speaker over 16 kHz too.
+   */
   top?: number;
   /** How many passes were recorded at each sample of the loop (default 1): the loop is in the take as often. */
   passes?: Uint8Array;
   /** The loop was silent until the take began (a count-in), so nothing of its end rings on into the start. */
   silentBefore?: boolean;
+  /**
+   * With `silentBefore`: samples of the seam (looper.ts, SEAM_S). The take fades in over this long, and what was
+   * heard for this long after its end is faded out and added at its start: on a speaker, the loop's ending.
+   */
+  seam?: number;
   /** Samples at the end that were never recorded: nothing is learned from them. */
   unheard?: number;
 }
@@ -361,7 +369,7 @@ export const FIT_DEFAULTS = {
   frame: 0.1,
   tail: 0.09,
   rounds: 8,
-  top: 16_000,
+  top: 24_000,
 } as const;
 
 /** One pass of a loop as overlapping spectra, bands under `bands` only, frame by frame. */
@@ -467,6 +475,15 @@ function solve(
   }
 }
 
+/** The seam's two gains, `i` samples into it: as looper.ts records it (SEAM_S). */
+export function seamGains(i: number, seam: number) {
+  const turn = Math.PI / 2;
+  return {
+    fadeIn: Math.sin((i / seam) * turn),
+    fadeOut: Math.cos(((i + 1) / seam) * turn),
+  };
+}
+
 /** A loop this long (seconds) is fitted with fewer frames, or a minute of it would take a phone too long. */
 const LONG_S = 12;
 /** Frames overlap, so each is worth this much of a new one. */
@@ -499,12 +516,28 @@ export function fitEcho(
     };
     const passes = new Uint8Array(n + unheard).fill(1);
     if (o.passes) passes.set(o.passes);
-    return fitEcho(longer(take), longer(loop), rate, {
+    // Past the take's end the loop's ending is still arriving, then the loop plays on: the seam holds that.
+    const seam = o.seam ?? 0;
+    const played = longer(loop);
+    if (seam)
+      for (
+        let i = 0;
+        i < Math.min(n, unheard) && (i < seam || o.passes?.[i] === 0);
+        i++
+      )
+        played[n + i] = loop[i]!;
+    const echo = fitEcho(longer(take), played, rate, {
       ...options,
+      seam: 0,
       silentBefore: false,
       passes,
       unheard,
-    }).slice(0, n);
+    });
+    for (let i = 0; i < seam; i++) {
+      const { fadeIn, fadeOut } = seamGains(i, seam);
+      echo[i] = echo[i]! * fadeIn + echo[n + i]! * fadeOut;
+    }
+    return echo.slice(0, n);
   }
   const overlap = o.overlap ?? (n > rate * LONG_S ? 2 : 4);
   const frames = Math.max(8, Math.round((n * overlap) / size));

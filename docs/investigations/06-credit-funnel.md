@@ -8,7 +8,7 @@ Research investigation · 9 December 2026
 
 Use Stripe and the credit ledger to determine whether an order was paid and delivered. Use web analytics to study the behavior of measured visitors. The current `begin_checkout` fires before a checkout session is created, while `purchase` depends on the browser returning and sending an event. Their ratio currently combines purchase intent, session creation failures, abandonment, blocked or lost analytics, and fulfillment. Reconcile the operational records first. Then test whether the credit offer itself needs work.
 
-The [public Pricing page](https://practicelabmusic.com/pricing) separates free practice, free accounts, and one-time credits. The actual checkout entry points are **Plan & billing** and the inline offer when a signed-in builder reaches the free allowance. Signed-in checkout and production metrics were outside this investigation. The [handoff](../session-handoff.md) records a historical staff purchase and refund, and a later check where `begin_checkout` was absent from GA4 Recent events. Neither observation establishes today's funnel rates.
+The [public Pricing page](https://practicelabmusic.com/pricing) separates free practice, free accounts, and one-time credits. The actual checkout entry points are **Plan & billing** and the inline offer when a signed-in builder reaches the free allowance. Signed-in checkout and production metrics were outside this investigation. The [handoff](../../HANDOFF.md) records a historical staff purchase and refund, and a later check where `begin_checkout` was absent from GA4 Recent events. Neither observation establishes today's funnel rates.
 
 ## What each signal can tell us
 
@@ -54,7 +54,7 @@ This desk investigation made no live orders, refunds, reads of private billing r
 
 ## Confirmed purchase release
 
-Work done from the [review](../archive/review-2026-12-10.md) (wave 2a). **`begin_checkout` is unchanged**: same moment
+Work done from the [review](../archive/research/review-2026-12-10.md) (wave 2a). **`begin_checkout` is unchanged**: same moment
 (before the Worker is asked for a session), same parameters. Bryan marked it as a GA4 key event on 12 December.
 
 **New events** ([checkout-measurement.ts](../../apps/web/src/services/checkout-measurement.ts)). Each has

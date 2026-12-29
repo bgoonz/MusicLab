@@ -37,7 +37,7 @@ ink (Bryan's mockups, 19 December 2026). Cards rest on the paper
 (`--shadow-xs`, `--edge`) and lift on hover; the primary button is a key (a lit top edge and a short shadow) and is a
 quiet outline when disabled; buttons sink 1px when pressed (`translate`, not `transform`). Headings use
 `text-wrap: balance` and text uses `pretty`. Empty states carry a blank stave, the one drawn motif. Proposal and
-before/after screenshots: [proposals/ui-polish.md](proposals/ui-polish.md).
+before/after screenshots: [proposals/ui-polish.md](archive/plans/ui-polish.md).
 
 **A glow at the top of a page** (Bryan, 20 December 2026: "be subtle about it"). The Library has a soft marigold glow
 behind its top; other main pages have a quieter one (`PageHeader glow="marigold" | "peach" | "violet"`, the drawings'
@@ -53,14 +53,14 @@ list is not shown unless it is the page's point.
 in code, so it is sharp at any size and follows the dark theme. `tools.ts`, `scenes.ts` and `pages.ts` hold them;
 every page's header has one (`PageHeader art`). **Phones show none**, on the web or in the apps: `.art` and `.art-box`
 are hidden at 720px and below (`art.css`), so never leave them a column there;
-`templates.ts` gives every template one (a test fails for a new template without one) and `categories.ts` one to each
+the template cards' are pen-and-ink engravings, one SVG file each in `art/engraved/` (`engraved.ts`; Bryan, 28 December 2026: [how they were made](plans/image-style-test.md)), and `templates.ts` gives every template one (a test fails for a new template without one) and `categories.ts` one to each
 category. No photos or other illustration styles beside them. Tools people build get a picture in the same
 style from an image model: [tool pictures](features/tool-pictures.md).
 
 Tool screens keep only what you play with, and the buttons stay put when you press Start. Level meters, input
 gain or trim, and mixing controls belong in the tool's settings, never on its main screen; anything that can be
 automatic (like the Looper's make-up gain) is, by default. Bryan's decisions:
-[UX decisions](archive/ux-decisions-2026-12-07.md).
+[UX decisions](archive/plans/ux-decisions-2026-12-07.md).
 
 ## Components (`apps/web/src/ui/`)
 
@@ -77,7 +77,7 @@ automatic (like the Looper's make-up gain) is, by default. Bryan's decisions:
 | `EmptyState` (`title`, `action`, `art`)                                                                  | nothing here yet                                                                                                                                                                                                                                                                                             | `.empty-state`                                                                                    |
 | `Segmented` (`label`, `options`, `value`, `onChange`)                                                    | one-of-a-few choices                                                                                                                                                                                                                                                                                         | `.segmented`                                                                                      |
 | `Dictation` / `MicButton` (`value`, `onChange`, `label`)                                                 | every box where people talk to the AI: wrap the textarea in `Dictation` (mic in its corner) or put `MicButton` beside an input. Speech appears as it is heard; hidden in Firefox and the phone apps                                                                                                          | `.dictation .mic-button .listening`                                                               |
-| `DataGrid` (`ui/DataGrid.tsx`: `rows`, `columns`, `rowId`, `label`, `search`, `pageSize`, `empty`)       | any list of records with columns. AG Grid Community, lazy-loaded (its own ~240 kB gzip chunk), themed from the tokens in `ui/data-grid.ts`; columns can `hideBelow` a width and the first one pins on phones. Import it from `ui/DataGrid`, not `ui/index`. See [ag-grid-tables](archive/ag-grid-tables.md). | `.data-grid .grid-actions .grid-stack .grid-detail`                                               |
+| `DataGrid` (`ui/DataGrid.tsx`: `rows`, `columns`, `rowId`, `label`, `search`, `pageSize`, `empty`)       | any list of records with columns. AG Grid Community, lazy-loaded (its own ~240 kB gzip chunk), themed from the tokens in `ui/data-grid.ts`; columns can `hideBelow` a width and the first one pins on phones. Import it from `ui/DataGrid`, not `ui/index`. See [ag-grid-tables](archive/plans/ag-grid-tables.md). | `.data-grid .grid-actions .grid-stack .grid-detail`                                               |
 
 Dialogs use `app/Modal.tsx` and get the shared box, shadow and backdrop from `global.css`; their module
 sets only width and layout. Pop-ups use `app/Popover.tsx` and the `.pop-surface` class.

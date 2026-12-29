@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "looper",
-    "version": 13,
+    "version": 14,
     "sdkVersion": "0",
     "title": "Looper Pedal",
     "description": "A looper like a pedal on the floor: loop to a click, or just start playing and it starts with you. Record a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.",
@@ -224,6 +224,8 @@
     opacity: 0.14;
   }
   .pedal .words {
+    /* The press is the button's, never the word's: the count-in's number changes under a finger (label()). */
+    pointer-events: none;
     position: relative;
     display: grid;
     gap: var(--lab-space-1);
@@ -1588,7 +1590,7 @@
    * Whether this beat clicks. The count-in always does (when the click or the count-in is on). While
    * the microphone records (a first layer after its count-in, or an overdub), the loop keeps time and
    * the click would be recorded through the speaker, so it's silent unless the musician wears
-   * headphones. An overdub's count-in plays its own clicks. The beat lights carry on either way.
+   * headphones. An overdub's count-in plays its own clicks, and lights its own beats (countsItself).
    */
   function clickSounds(bar, time) {
     // From half a beat before: the tool's clock runs a few hundredths off the loop's grid, so its beat
@@ -1636,12 +1638,24 @@
     });
   }
 
+  /**
+   * Whether this beat of the clock falls in an overdub's own count-in, whose lights come with its clicks and
+   * numbers (armOverdub). The clock's beats go by when Play started them and the count-in by the loop's top,
+   * lined up once through wall time: audio that ran slow or paused meanwhile left them apart, and the
+   * numbers ran up to half a second ahead of the lights (29 December 2026).
+   */
+  const countsItself = (time) =>
+    Boolean(overdub) &&
+    !overdub.clock &&
+    time >= overdub.countFrom - overdub.guard &&
+    time < overdub.at - overdub.guard;
+
   let countLeft = null;
   lab.clock.onBeat(
     ({ time, bar, beat, meter, ui }) => {
       if (clickSounds(bar, time)) lab.sound.click(time, { accent: beat === 0 });
       ui(() => {
-        lightBeat(beat, bar < 0);
+        if (!countsItself(time)) lightBeat(beat, bar < 0);
         if (bar < 0) counted(time, overdub ? "overdub" : "first", meter.beats);
         countLeft = bar < 0 ? meter.beats - beat : null;
         if (overdub && overdub.clock && bar < 0) {
@@ -1795,7 +1809,9 @@
     opening = null;
     cancelledAt = performance.now();
     message(
-      lab.looper.state.length ? "Overdub cancelled." : "Recording cancelled.",
+      lab.looper.state.status === "empty"
+        ? "Recording cancelled."
+        : "Overdub cancelled.",
     );
     render(lab.looper.state);
   }
@@ -1977,7 +1993,7 @@
           run: () => {
             counted(time, "overdub", count.beats);
             plan.left = count.beats - k;
-            if (!lab.clock.running) lightBeat(k, true);
+            lightBeat(k, true);
             render(lab.looper.state);
           },
         });
@@ -2364,13 +2380,17 @@
     if (opening) return cancelOpening();
     if (overdub && lab.looper.state.status !== "overdubbing") return pedal();
     await lab.looper.undo();
-    if (lab.looper.state.status === "empty") stopClock();
+    if (lab.looper.state.status === "empty") {
+      pausedAt = null; // that place was in the loop that's gone
+      stopClock();
+    }
   }
   $("undo").addEventListener("click", () => press(undo));
   $("redo").addEventListener("click", () => press(() => lab.looper.redo()));
   $("clear").addEventListener("click", () =>
     press(async () => {
       await lab.looper.clear();
+      pausedAt = null;
       stopClock();
       $("heard").hidden = true;
     }),
@@ -2662,6 +2682,14 @@
     $("message").textContent = text;
   }
 
+  /**
+   * A button's words, written only when they change. The page is drawn again 20 times a second while the loop
+   * plays, and Safari sends no click when the text pressed on was replaced before the press ended.
+   */
+  function label(button, text) {
+    if (button.textContent !== text) button.textContent = text;
+  }
+
   /** The big button: what pressing it does now, in words, a colour and the ring. */
   function renderPedal(state) {
     const o = options();
@@ -2718,14 +2746,14 @@
       name = "Add audio file";
       look = "empty";
     }
-    $("pedal-big").textContent = big;
+    label($("pedal-big"), big);
     $("pedal-big").classList.toggle(
       "count",
       overdub && state.status !== "overdubbing"
         ? Boolean(overdub.left)
         : state.status === "waiting" && !listening(state) && Boolean(countLeft),
     );
-    $("pedal-small").textContent = small;
+    label($("pedal-small"), small);
     $("pedal").setAttribute("aria-label", name);
     $("pedal").dataset.state = look;
     if (!recording && state.status !== "playing")
@@ -2796,7 +2824,7 @@
 
     // Not the microphone a press opened for its recording (openInput).
     const monitoring = Boolean(state.monitoring) && !busy;
-    $("check-input").textContent = monitoring ? "Stop checking" : "Check input";
+    label($("check-input"), monitoring ? "Stop checking" : "Check input");
     $("check-input").setAttribute("aria-pressed", String(monitoring));
     $("check-input").disabled =
       recording || state.status === "waiting" || Boolean(opening);
@@ -2828,9 +2856,14 @@
       (state.status === "stopped" && !overdub) ||
       pausable
     );
-    $("play").innerHTML = pausable
-      ? '<span aria-hidden="true">❚❚</span> Pause'
-      : '<span aria-hidden="true">▶</span> Play';
+    // Written only when it changes, as label() does.
+    const shows = pausable ? "pause" : "play";
+    if ($("play").dataset.shows !== shows) {
+      $("play").dataset.shows = shows;
+      $("play").innerHTML = pausable
+        ? '<span aria-hidden="true">❚❚</span> Pause'
+        : '<span aria-hidden="true">▶</span> Play';
+    }
     $("stop").disabled =
       state.status === "empty" ||
       (state.status === "stopped" && pausedAt === null && !overdub);
@@ -2870,7 +2903,7 @@
       row.classList.toggle("muted", layer.muted);
       const mute = row.querySelector(".mute");
       mute.setAttribute("aria-pressed", String(layer.muted));
-      mute.textContent = layer.muted ? "Unmute" : "Mute";
+      label(mute, layer.muted ? "Unmute" : "Mute");
       const volume = row.querySelector("input");
       if (document.activeElement !== volume) volume.value = layer.volume;
       // Moved only when out of place: moving a row takes the focus off its Mute button or slider.

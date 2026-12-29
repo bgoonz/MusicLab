@@ -2,7 +2,7 @@
 
 Bryan, TestFlight 1.0.2 (43), AirPods in: the first recording uses the iPhone's microphone, the overdub the
 AirPods'; and the count-in's numbers still start before the heard clicks. Branch
-`claude/looper-airpods-mic-countin-10cf04`. **Not confirmed on a phone yet:** [C30](../human-tasks.md#c30).
+`claude/looper-airpods-mic-countin-10cf04`. **Not confirmed on a phone yet:** [C30](../test-later.md#c30).
 
 WebKit was read on `main` and the `safari-7624`, `7625` and `7626` branches; the Simulator's iOS 27.2 is 625.
 
@@ -55,7 +55,22 @@ WebKit was read on `main` and the `safari-7624`, `7625` and `7626` branches; the
   160 ms (an estimate) when neither is believable (under 60 ms). A figure left over from Bluetooth is dropped
   on a speaker. The numbers and the layers' placing use the same rule; a measurement still wins.
 - Sound checks of Bluetooth headphones made in the iPhone app before this are ignored, and asked for again.
-- Template v13: the press opens the microphone (`lab.looper.monitor`), waits for a steady clock, then counts
+- Template (v14 since main was merged, 29 December): the press opens the microphone (`lab.looper.monitor`), waits for a steady clock, then counts
   in; the app's recorder takes that microphone over. The count-in starts a little later ("Get ready").
 - **Looper sound report**, Settings › Timing measurements: `services/looper-report.ts`. No sound, no names.
 - Messages: one new looper action, `counted`; an older app refuses it and the SDK drops the refusal.
+
+## 29 December: the numbers ahead of the beat lights
+
+In a test recording on a Mac whose audio ran at about 0.58 of its speed, an overdub's 4-3-2-1 ran up to about half a
+second ahead of the beat lights. The numbers and the count-in's clicks go by the loop's next top (`armOverdub`), each
+shown when the audio clock reaches it; the lights went by the click's beats, set when Play started. The two are lined up
+once through wall time (`lab.looper.play` and `nextLoopStart`), so audio that runs slow or pauses while Play is answered
+leaves them apart until the loop is stopped. In a model, a 0.3 s pause then gives 0.3 s.
+
+- Fixed: the count-in's lights come with its numbers and clicks (`countsItself`). `templates/looper.test.ts` holds
+  the three together on a clock at 0.58 and through stalls.
+- Not what Bryan heard: his numbers led the clicks, and those two shared one time already.
+- Whether this is all of the half second isn't known: the recording doesn't show the audio clock.
+- Left: after the count-in the click itself still goes by its own times, so after such a pause it stays apart from
+  the loop until the loop is stopped.

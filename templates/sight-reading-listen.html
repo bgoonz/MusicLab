@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "sight-reading-listen",
-    "version": 13,
+    "version": 14,
     "sdkVersion": "0",
     "title": "Play It as Written",
     "description": "Play from the music on your instrument or voice. Tunes: a short tune with a metronome, each note turning green as you play it right. Wait for me: the music waits until you play the right note, one hand or both.",
@@ -546,6 +546,7 @@
       passes = 0,
       missedTunes = [];
     let listening = false;
+    let asking = null; // the press of Start waiting for the microphone or MIDI, until it's called off
     let heard = []; // MIDI and on-screen keys
     let firstBeat = 0,
       playedBpm = 0,
@@ -1080,6 +1081,9 @@
       // not scored, as a passage stopped halfway says little).
       if (listening)
         return setting.timing.value === "free" ? finish() : lab.clock.stop();
+      // Pressed again while the browser asks for the microphone: called off.
+      if (asking) return void stopListening();
+      const ask = (asking = {});
       stopReplay();
       $("use-keys").hidden = true;
       $("start").toggleAttribute("stop-label", false);
@@ -1094,6 +1098,8 @@
             throw new Error("No MIDI keyboard found: plug one in.");
         }
       } catch (error) {
+        if (asking !== ask) return;
+        asking = null;
         say(
           `${error.message} You can play it on screen instead, at your own pace.`,
           "bad",
@@ -1103,6 +1109,11 @@
         $("start").playing = false;
         return;
       }
+      if (asking !== ask) {
+        if (!asking && !listening) lab.mic.stop();
+        return;
+      }
+      asking = null;
       heard = [];
       clicks = [];
       echo = null;
@@ -1131,18 +1142,54 @@
     // Start, then Stop (or Done, in your own time) in the same spot: the SDK's shared play button.
     $("start").addEventListener("toggle", start);
 
+    /* pickup-clock:start */
+    /** How many beats of a bar shorter than its meter are played: a tune's pickup. 0 for a whole bar. */
+    function pickupBeats(length, meter) {
+      const beats = (length * meter.unit) / 4;
+      return beats < meter.beats - 1e-6 ? beats : 0;
+    }
+    /** Where the clock's nth beat (from 0) falls in the bars shown, when the first is a pickup. */
+    function musicBeat(n, beats, pickup) {
+      const after = n - Math.ceil(pickup - 1e-6);
+      return {
+        bar: Math.floor(after / beats) + (pickup ? 1 : 0),
+        accent: after % beats === 0,
+      };
+    }
+    /* pickup-clock:end */
+
     lab.clock.onBeat(
       ({ time, bar, beat, bpm, countingIn, ui }) => {
         if (!listening) return;
-        const accent = beat === 0;
         if (countingIn) {
+          const accent = beat === 0;
           // The clock plays the count-in's clicks; remember them, so their echo is learned.
           clicks.push({ time, accent, velocity: accent ? 1 : 0.6 });
           ui(() => ($("feedback").textContent = `Count-in: ${beat + 1}`));
           return;
         }
-        if (bar === 0 && beat === 0) {
-          firstBeat = time;
+        // The clock counts whole bars from the first note. A pickup's beats come before the first bar line.
+        const { beats, unit } = lab.clock.meter;
+        const next = passage.measures[from + 1];
+        const pickup =
+          next && from < to
+            ? pickupBeats(next.start - passage.measures[from].start, {
+                beats,
+                unit,
+              })
+            : 0;
+        const n = bar * beats + beat;
+        const { bar: shown, accent } = musicBeat(n, beats, pickup);
+        if (shown > to - from) {
+          // The music is over before the clock's last bar is.
+          ui(() => listening && lab.clock.stop());
+          return;
+        }
+        if (n === 0) {
+          // A pickup that isn't whole beats starts partway through one, so the clicks stay on the beat.
+          firstBeat =
+            time +
+            ((Math.ceil(pickup - 1e-6) - pickup) * (4 / unit) * 60) / bpm;
           playedBpm = bpm;
         }
         // The metronome keeps going the whole time you play (Settings turns it off).
@@ -1150,11 +1197,11 @@
           lab.sound.click(time, { accent });
           clicks.push({ time, accent, velocity: accent ? 1 : 0.6 });
         }
-        if (bar === to - from && beat === lab.clock.meter.beats - 1)
-          reachedEnd = true;
+        if (musicBeat(n + 1, beats, pickup).bar > to - from) reachedEnd = true;
         ui(
           () =>
-            ($("feedback").textContent = `Bar ${bar + 1} of ${to - from + 1}`),
+            ($("feedback").textContent =
+              `Bar ${shown + 1} of ${to - from + 1}`),
         );
       },
       { duringCountIn: true },
@@ -1262,6 +1309,7 @@
       clearInterval(liveTimer);
       const was = listening;
       listening = false;
+      asking = null;
       $("from").disabled = $("to").disabled = false;
       $("locked").hidden = true;
       if (lab.clock.running) lab.clock.stop();
@@ -1519,7 +1567,11 @@
       $("tune").value = "mine";
       choose();
     }
-    __mode.stop = () => listener.stop();
+    __mode.stop = () => {
+      asking = null;
+      listener.stop();
+      lab.clock.speed = 1; // the other mode plays at the tempo it shows
+    };
     __mode.expose = {
       written: () => written,
       lastResult: () => lastResult,
@@ -1690,6 +1742,8 @@
       listening = false,
       reachedEnd = false,
       passageEnd = 0;
+    // Bumped by every Start and Stop, so a Start still waiting for the microphone knows it was called off.
+    let asked = 0;
     let runs = 0,
       lastRun = null;
 
@@ -1992,14 +2046,24 @@
       }
     }
 
+    /** Opens the input; false when Stop was pressed meanwhile (the microphone goes off again). */
+    async function connected() {
+      const turn = ++asked;
+      await connectInput();
+      if (turn === asked) return true;
+      if (!$("go").playing && micInput()) lab.mic.stop();
+      return false;
+    }
+
     async function start() {
       if (lab.clock.running) return;
       running = false;
       reset();
-      await connectInput();
+      if (!(await connected())) return;
       if (!steps.length) {
         $("phase").textContent =
           "The music is still loading: press Start again in a moment.";
+        if (micInput()) lab.mic.stop();
         transport(false);
         return;
       }
@@ -2026,6 +2090,7 @@
     }
 
     function stopAll() {
+      asked += 1;
       running = false;
       listening = false;
       if (lab.clock.running) lab.clock.stop();
@@ -2042,7 +2107,7 @@
 
     /** Wait mode, stopped part-way: carry on from the same step. */
     async function resume() {
-      await connectInput();
+      if (!(await connected())) return;
       paused = false;
       running = true;
       startedAt = performance.now();
@@ -2458,7 +2523,10 @@
       hearing = setTimeout(stopHearing, (end - lab.clock.now()) * 1000);
       $("hear").textContent = "Stop";
     });
-    __mode.stop = () => listener.stop();
+    __mode.stop = () => {
+      asked += 1;
+      listener.stop();
+    };
     __mode.expose = {
       steps: () => steps,
       clicks: () => clicks,

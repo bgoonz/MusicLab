@@ -1,6 +1,6 @@
 # 2026-12-17: U1 quick fixes
 
-Package U1 of the [intuitive app plan](../plans/intuitive-app.md), built by a Sonnet 5.5 session (`u1-quick-fixes`)
+Package U1 of the [intuitive app plan](../archive/plans/intuitive-app.md), built by a Sonnet 5.5 session (`u1-quick-fixes`)
 on branch `claude/quizzical-shtern-c31692`. Not merged, not deployed: an Opus review comes first.
 
 ## What changed

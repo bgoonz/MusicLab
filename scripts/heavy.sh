@@ -14,6 +14,10 @@
 # Without this, a heavy.sh inside a heavy.sh waits on its own parent.
 if [ "$PRACTICE_LAB_HEAVY_HELD" = 1 ]; then exec "$@"; fi
 export PRACTICE_LAB_HEAVY_HELD=1
+# Windows (Git Bash) has no lockf, memory_pressure or load average: scripts/lockf.mjs holds the lock, Node reads
+# the free memory, and the load isn't checked.
+here=$(dirname "$0")
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) windows=1 ;; *) windows= ;; esac
 SLOTS=${PRACTICE_LAB_HEAVY_SLOTS:-3}
 MIN_FREE=${PRACTICE_LAB_HEAVY_MIN_FREE:-25}
 MAX_LOAD=${PRACTICE_LAB_HEAVY_MAX_LOAD:-1.5}
@@ -22,6 +26,9 @@ MAX_WAIT=${PRACTICE_LAB_HEAVY_MAX_WAIT:-7200}
 # macOS's own "memory free percentage" (counts reclaimable memory). Unknown means go ahead.
 mem_ok() {
   free=$(memory_pressure -Q 2>/dev/null | sed -n 's/.*free percentage: *\([0-9]*\)%.*/\1/p')
+  if [ -z "$free" ] && [ -n "$windows" ]; then
+    free=$(node -p 'Math.floor((100 * os.freemem()) / os.totalmem())' 2>/dev/null)
+  fi
   [ -z "$free" ] || [ "$free" -ge "$MIN_FREE" ]
 }
 
@@ -38,12 +45,17 @@ load_ok() {
 
 slot_file() {
   dir=${PRACTICE_LAB_HEAVY_DIR:-/tmp}
+  # Windows: one folder whatever TEMP is in this shell (heavyDir in scripts/lockf.mjs).
+  if [ -n "$windows" ] && [ -z "$PRACTICE_LAB_HEAVY_DIR" ] && [ -n "$LOCALAPPDATA" ]; then
+    dir="$(cygpath -m "$LOCALAPPDATA")/Temp"
+  fi
   if [ "$1" = 1 ]; then echo "$dir/practice-lab-heavy.lock"; else echo "$dir/practice-lab-heavy-$1.lock"; fi
 }
 
 # lockf exits 75 when it cannot take the lock, but the command could also exit 75. A marker file, written
 # only once the lock is held, tells the two apart.
-MARK=$(mktemp -t practice-lab-heavy) || exit 1
+if [ -n "$windows" ]; then MARK=$(mktemp -t practice-lab-heavy.XXXXXX) || exit 1
+else MARK=$(mktemp -t practice-lab-heavy) || exit 1; fi
 rm -f "$MARK"
 trap 'rm -f "$MARK"' EXIT
 trap 'exit 130' INT
@@ -58,7 +70,7 @@ case " $* " in
 esac
 queued=$(date +%s)
 candidate=$(git rev-parse HEAD 2>/dev/null)
-metrics="$(dirname "$0")/workflow-metrics.mjs"
+metrics="$here/workflow-metrics.mjs"
 waited=0
 said=
 said_at=-60
@@ -85,8 +97,13 @@ while :; do
   while [ "$i" -le "$limit" ]; do
     lock=$(slot_file "$i")
     start=$(date +%s)
-    PRACTICE_LAB_HEAVY_SLOT=$i lockf -k -s -t 0 "$lock" sh -c 'touch "$0"; exec "$@"' "$MARK" "$@"
-    code=$?
+    if [ -n "$windows" ]; then
+      PRACTICE_LAB_HEAVY_SLOT=$i node "$here/lockf.mjs" -k -s -t 0 "$lock" sh -c 'touch "$0"; exec "$@"' "$MARK" "$@"
+      code=$?
+    else
+      PRACTICE_LAB_HEAVY_SLOT=$i lockf -k -s -t 0 "$lock" sh -c 'touch "$0"; exec "$@"' "$MARK" "$@"
+      code=$?
+    fi
     if [ -e "$MARK" ]; then
       [ "${PRACTICE_LAB_HEAVY_METRICS:-1}" = 0 ] || node "$metrics" record "$job" "$candidate" "$queued" "$start" "$(date +%s)" "$i" "$code" 2>/dev/null || :
       exit "$code"

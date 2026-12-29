@@ -89,7 +89,10 @@ export class IndexedDbRecords<
   }
 }
 
-/** Copy every record from the device into the account, then remove it from the device. */
+/**
+ * Copy every record from the device into the account, then remove it from the device. One the account
+ * already has (an earlier, interrupted move, or a backup imported as a guest) is kept as the account has it.
+ */
 export async function moveRecords<T extends OwnedRecord>(
   from: RecordRepository<T>,
   to: RecordRepository<T>,
@@ -97,7 +100,7 @@ export async function moveRecords<T extends OwnedRecord>(
 ) {
   const records = await from.list();
   for (const record of records) {
-    await to.save(rewrite(record));
+    if (!(await to.get(record.id))) await to.save(rewrite(record));
     await from.remove(record.id);
   }
   return records.length;

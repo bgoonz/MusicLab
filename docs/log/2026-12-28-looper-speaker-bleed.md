@@ -4,7 +4,7 @@ Bryan, recording with only the phone: "I'm hearing a lot of … the signal from 
 playing in the background delayed." He asked for it to be taken out of overdubs and the overdubs after them,
 and for the loop to play at "kind of full volume" while overdubbing. Branch
 `claude/looper-airpods-mic-countin-10cf04`. Every number here is from **simulated phones; nothing is
-confirmed on a real one yet** ([C30](../human-tasks.md#c30)).
+confirmed on a real one yet** ([C30](../test-later.md#c30)).
 
 ## Why it was still there
 
@@ -157,3 +157,58 @@ A browser test failed now and then: Record left "Ready to record". The app takes
 and the press was the 11th ("Too many requests"). Opening the microphone before the count-in and the headphones line
 had added two. One is gone, and `lab.looper`'s `monitor`, `sources` and `headphones` go again when refused, so a
 quick press isn't lost.
+
+## 29 December: the fit goes up to 24 kHz (was 16)
+
+The bleed research session ran the clean-up on Bryan's own phone recordings, the first real ones. His phone puts
+a lot of the loop into the microphone over 10 kHz, also over 16 kHz, where the fit stopped; the step after it
+only knows the echo that was fitted, so everything higher stayed in. The simulated speakers had little up there,
+which hid it. `FIT_DEFAULTS.top` is now 24,000 Hz (half the sample rate at 48 kHz, capped there below it).
+
+The research session's figures on the real recordings (dB of loop taken out, whole clean-up):
+
+| Recording | Live today | Stopping at 16 kHz | Up to 24 kHz |
+| --- | --- | --- | --- |
+| Silent take 1 | 26.1 | 19.3 | 26.1 |
+| Silent take 2 | 25.6 | 15.4 | 23.2 |
+| Take 1 with a solo 10 dB over the loop | 18.1 | 28.5 | 34.9 |
+| Take 2 with a solo as loud as the loop | 19.5 | 14.9 | 22.9 |
+| Take 2 with a solo 10 dB over the loop | 19.1 | 24.9 | 32.7 |
+
+That table counts everything up to 21 kHz, and all this change gains is over 16 kHz, which few adults hear. It is
+for young ears, and for bright echoes that pile up layer on layer. Below 15.5 kHz the two limits come out the same.
+
+Counting only up to 15.5 kHz, the fair comparison with the live clean-up (dB, take 1 / take 2; harm is how far under
+the playing it lies, so higher is better):
+
+| Playing | Loop out, live | Loop out, now | Harm, live | Harm, now |
+| --- | --- | --- | --- | --- |
+| Nobody | 25.7 / 25.4 | 25.7 / 23.3 | | |
+| Solo as loud as the loop | 19.5 / 20.1 | 25.7 / 23.3 | 27 / 29 | 39 / 39 |
+| Solo 10 dB over it | 14.1 / 15.5 | 25.5 / 23.2 | 19 / 20 | 46 / 46 |
+| Voice as loud as the loop | 24.5 / 24.1 | 26.0 / 23.8 | 33 / 34 | 41 / 40 |
+
+So on his phone it is cleaner under a solo and does the playing much less harm; under a voice about as clean, and with
+nobody playing level to 2 dB behind. The playing was mixed in afterwards; the loop's sound is real.
+
+Not covered: the louder loop. These files were recorded at the old level, so whether the louder one distorts more on his
+phone is open (C30 asks for that recording). Tried on them and left out: `chooseFit` (under 0.2 dB), fitting again in
+short stretches (up to 3 dB better, up to 5 worse under a loud solo), and a listening pass (nothing gained).
+
+Here, two new scenes with hi-hats up to 24 kHz: 10.0 and 9.8 dB out before, 29.3 and 22.4 after. The fit takes
+about 1.4 to 2 times as long (measured on a busy Mac, so roughly; not timed on an iPhone). It runs in a worker,
+and the take plays as recorded until it is done.
+
+## 29 December: a tick of the old loop at the take's start
+
+The bleed research session found it on two matching silent recordings from Bryan's phone, whose loop ends loudly. A
+take's start and end are joined over 12 ms (`SEAM_S` in `looper.ts`): what is heard just past its end is faded into its
+start. On a speaker that is the loop's ending, still arriving. After a count-in the fit took the start for silent, so
+that piece stayed in, once a round. The fit now works out the echo past the end and gives it the same fades. An overdub
+onto a loop already playing had a smaller fault of the same kind (the seam holds the loop up to 3 dB louder than was
+taken out), fixed too; no real recording covers that one.
+
+- On his recordings (theirs, 110 Hz to 15.5 kHz, the count-in case): 21.2 dB of loop out before, 25.9 and 25.8 after,
+  the tick 30 dB lower. Two takes whose loop ends quietly: no change to speak of.
+- Simulated, in those 12 ms alone: 0 dB out before and 19 to 23 after; while the loop played, 15 and 23.
+- Not covered: takes ended early, and sound on sound.

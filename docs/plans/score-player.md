@@ -1,12 +1,12 @@
 # Score Player: interactive notation synced to playback and recordings
 
-[Completed work](../archive/archive-score-player.md)
+[Completed work](../archive/plans/score-player.md)
 
 For the smaller improvements and feasibility studies, see [Sheet music and practice ideas from Aria](aria-sheet-music.md).
 
 ## Where it lives
 
-The proposed **host page**, `/scores/:id`, would sit alongside the current Score Player template and [bundled repertoire](score-library.md). It would manage the musician's files (scores and
+The proposed **host page**, `/scores/:id`, would sit alongside the current Score Player template and [bundled repertoire](../features/score-library.md). It would manage the musician's files (scores and
 recordings), several players at once, and state a tool can't hold (sync maps, practice history). The
 score drawing stays on the sandbox site (`score.html`), as it is now, because the file is outside
 data. Lessons and routines would link to a score by ID.
@@ -24,7 +24,9 @@ roomier controls. So:
 - **An open score:** the music scrolls in its own box with Play, the bar slider, the speed and Loop bars under it
   (tap the first and the last bar), then a switch for each part, or for each hand of a piano. A tap on a stave
   shows it alone, except while Loop bars is on.
-- **Settings:** count-in, click, a little faster each loop, Wait for me, the keyboard, note size, show one stave.
+- **Under the music, since 25 December:** Pick start bar (then tap the bar), Play once while Loop bars is on, and
+  Back to playing after scrolling ahead ([the Aria rows built](aria-sheet-music.md#built-first-wave)).
+- **Settings:** count-in (Off, 1 or 2 bars), click, a little faster each loop and where it stops, Wait for me, the keyboard, note size, show one stave.
 - **Cut:** printed pages, the instrument choice, a second Full screen button, zoom buttons.
 - **One phone page** (393 × 659): the music's box gives way to what shows under it (`--room` in the template).
 
@@ -73,7 +75,7 @@ Each phase ships on its own and is useful without the next.
   joins the practice calendar and streaks.
 - Missed bars come back through `lab.review`.
 - **Loop the weakest bars slower** (live in Play It as Written, 19 December 2026: [how it
-  works](sight-reading-listen.md#loop-the-weakest-bars-19-december-2026)). In Score Player (19 December, MIDI
+  works](../features/play-it-as-written.md#loop-the-weakest-bars-19-december-2026)). In Score Player (19 December, MIDI
   only): after a Wait for me run with wrong notes, **Loop bar N, waiting for you** loops the bar with the most
   wrong notes (and its worse neighbour) in Wait for me; two clean passes in a row play it in time from 70% of the
   chosen speed, 5% faster each pass up to it, then one pass at that speed and back to the whole piece. The

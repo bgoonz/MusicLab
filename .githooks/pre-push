@@ -1,0 +1,14 @@
+#!/bin/sh
+# Practice Lab: a cloud session (docs/cloud-sessions.md) may push only claude/... branches, never main.
+# GitHub's connection for cloud sessions doesn't limit branches itself. Does nothing on any other computer.
+[ "$CLAUDE_CODE_REMOTE" = true ] || exit 0
+fail=0
+while read -r _local _lsha remote _rsha; do
+  case "$remote" in
+    refs/heads/claude/?*) ;;
+    *)
+      echo "pre-push: refusing $remote: a cloud session pushes only its own claude/... branch; work reaches main through npm run land on the Mac." >&2
+      fail=1 ;;
+  esac
+done
+exit $fail

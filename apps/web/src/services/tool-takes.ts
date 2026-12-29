@@ -5,7 +5,7 @@ import type { TakeSummary } from "@practice-lab/protocol";
  * Takes recorded for tools (lab.takes), kept in this browser's IndexedDB and nowhere else. A take
  * belongs to the musician: the tool that recorded it ("owner", the tool's storage key) can rename,
  * note and remove it; other tools may list and play it, except community tools, which see only
- * their own. The /audio page keeps its takes apart, in services/takes.ts.
+ * their own. The retired /audio page's takes are still apart, in services/takes.ts.
  */
 export interface StoredTake {
   id: string;

@@ -67,6 +67,15 @@ describe("patterns", () => {
     expect(m.beats).toBe(1.5);
   });
 
+  it("spells a transposed note by its interval", () => {
+    const pitches = (notes: string[], by: number) =>
+      melody(notes)
+        .transpose(by)
+        .events.map((e) => e.pitch);
+    expect(pitches(["E4", "B3", "C4"], 2)).toEqual(["F#4", "C#4", "D4"]);
+    expect(pitches(["Eb4", "C4"], -2)).toEqual(["Db4", "Bb3"]);
+  });
+
   it("transposes notes and chord symbols", () => {
     const m = melody(["C4", 64, "Bb3"]).transpose(2);
     expect(m.events.map((e) => e.pitch)).toEqual(["D4", 66, "C4"]);

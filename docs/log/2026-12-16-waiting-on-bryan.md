@@ -4,7 +4,7 @@ Moved unchanged from the old handoff's Work in progress when it was split. The c
 archived at Bryan's request; these are what each left for a person. Items that become tasks belong in
 [human-tasks.md](../human-tasks.md), ticked there when done.
 
-- **A1, blank Community page** ([A1 chat](../plans/community-a1.md)): confirm on the iPhone, **signed in**, that Community and a Community tool page no longer go blank (the guide chat found it happens only signed in; the fix is live and in TestFlight 36). The guide chat's last two questions (Safari signed in; how many tools in the Library, ever published) are answered by that check.
+- **A1, blank Community page** ([A1 chat](../archive/plans/community-a1.md)): confirm on the iPhone, **signed in**, that Community and a Community tool page no longer go blank (the guide chat found it happens only signed in; the fix is live and in TestFlight 36). The guide chat's last two questions (Safari signed in; how many tools in the Library, ever published) are answered by that check.
 - **M12, sound with the screen locked:** C17 on the iPhone, once TestFlight 36 is uploaded (needs Bryan's Xcode sign-in).
 - **Silent switch:** C18 on the iPhone, same build.
 - **Bug hunt 15 December:** the twelve decisions in [E25](../human-tasks.md#e25), and the unassigned list in [its write-up](../plans/bug-hunt-2026-12-15.md).

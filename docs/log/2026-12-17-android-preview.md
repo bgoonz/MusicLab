@@ -20,4 +20,4 @@ on the reviewed commit still hit the five-second limit in tuner.test.ts and loop
 The branch remains local and unmerged. The debug APK in Downloads is the emulator-tested snapshot
 built before the commit, based on c11c8453. Its signature was verified with apksigner.
 
-No upload or live deploy. [Next steps](../resume/android.md) include Google sign-in, hardware and Play setup.
+No upload or live deploy. [Next steps](../archive/resume/android.md) include Google sign-in, hardware and Play setup.

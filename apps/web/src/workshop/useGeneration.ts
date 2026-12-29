@@ -124,6 +124,7 @@ export function useGeneration(deps: GenerationDeps) {
     basedOn?: string;
     review: boolean;
     step: DeliveryStep;
+    carryOn?: PausedBuild;
   } | null>(null);
 
   async function generate(
@@ -134,10 +135,11 @@ export function useGeneration(deps: GenerationDeps) {
     review = false,
     replace = false,
     step: DeliveryStep = stepFor(request.mode, false),
-    /** Carry on from this run's saved draft (a build that ran short of credits). */
-    resume?: string,
+    /** The build that ran short of credits this carries on, from its saved draft when there is one. */
+    carryOn?: PausedBuild,
   ) {
-    last.current = { request, label, attempt, basedOn, review, step };
+    const resume = carryOn?.resumeRunId;
+    last.current = { request, label, attempt, basedOn, review, step, carryOn };
     // Where the build was started. It can end after the musician has gone to another page, and a
     // paused build is offered again only on the page it belongs to.
     const startedOn = location.pathname;
@@ -164,6 +166,8 @@ export function useGeneration(deps: GenerationDeps) {
       });
       return;
     }
+    // It's running again. A failure below puts it back.
+    if (carryOn) clearPausedBuild(user.id);
     abort.current?.abort();
     const previous = running.current;
     if (previous?.cancel) void previous.cancel(previous.runId);
@@ -306,17 +310,22 @@ export function useGeneration(deps: GenerationDeps) {
               error.code as PausedBuild["code"],
               startedOn,
             )
-          : null;
+          : // A Continue that failed for another reason (offline, the server) can be tried again.
+            !controller.signal.aborted && carryOn
+            ? carryOn
+            : null;
       if (stopped) savePausedBuild(owner, stopped);
+      const replaceable =
+        !controller.signal.aborted &&
+        error instanceof ServerError &&
+        error.replaceable;
       if (!replaced)
         setState({
           busy: false,
           error: controller.signal.aborted ? "Cancelled." : message,
-          replaceable:
-            !controller.signal.aborted &&
-            error instanceof ServerError &&
-            error.replaceable,
-          ...(stopped ? { paused: true } : {}),
+          replaceable,
+          // Another build in the way of a Continue: Replace is the way on, and the paused bar hides it.
+          ...(stopped && !replaceable ? { paused: true } : {}),
           ...(pick ? { pick } : {}),
         });
     } finally {
@@ -687,7 +696,6 @@ export function useGeneration(deps: GenerationDeps) {
         ai.askForAi();
         return;
       }
-      clearPausedBuild(user.id);
       void generate(
         paused.request,
         paused.label,
@@ -696,7 +704,7 @@ export function useGeneration(deps: GenerationDeps) {
         paused.review,
         false,
         paused.step ?? stepFor(paused.request.mode, false),
-        paused.resumeRunId,
+        paused,
       );
     },
     /** Save the build whose save failed again (E-2). */
@@ -736,6 +744,7 @@ export function useGeneration(deps: GenerationDeps) {
           saved.review,
           true,
           saved.step,
+          saved.carryOn,
         );
     },
   };
