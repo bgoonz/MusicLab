@@ -100,6 +100,36 @@ describe("deleteAccountInOrder", () => {
   });
 });
 
+describe("a refund that can't be made", () => {
+  it("says the data is gone and the account kept, not that the connection failed", async () => {
+    const { steps } = fakeSteps(async () => {});
+    steps.requestRefund = async () => {
+      throw new Error("offline");
+    };
+    const failed = deleteAccountInOrder(steps, async () => {});
+    await expect(failed).rejects.toBeInstanceOf(AccountNotDeletedError);
+    await expect(failed).rejects.toThrow(
+      /couldn't refund any unused credit.*contact form on the About page/,
+    );
+    await expect(failed).rejects.not.toThrow(/connection/);
+  });
+
+  it("finishes when Delete is pressed again", async () => {
+    const { calls, steps } = fakeSteps(async () => {});
+    let failures = 3;
+    steps.requestRefund = async () => {
+      calls.push("refund");
+      if (failures-- > 0) throw new Error("offline");
+    };
+    const press = () => deleteAccountInOrder(steps, async () => {});
+    await expect(press()).rejects.toThrow(AccountNotDeletedError);
+    expect(calls).not.toContain("user");
+    calls.length = 0;
+    await press();
+    expect(calls).toEqual(["sign-in", "data", "comments", "refund", "user"]);
+  });
+});
+
 describe("a deletion that outlasts the sign-in", () => {
   it("asks for a new sign-in instead of blaming the connection", async () => {
     const { steps } = fakeSteps(async () => {});

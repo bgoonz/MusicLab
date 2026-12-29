@@ -35,18 +35,32 @@ export class SignInNotConfirmedError extends Error {
 const signInTooOld = (reason: unknown) =>
   (reason as { code?: unknown } | null)?.code === "auth/requires-recent-login";
 
-/** Not everything could be removed, so the account was kept: pressing Delete again carries on. */
+/** The refund step's failure: everything before it is already removed. */
+class RefundNotMadeError extends Error {
+  constructor(readonly reason: unknown) {
+    super("The unused credit couldn't be refunded.");
+  }
+}
+
+/** What stopped the deletion, in words. */
+function whyNotDeleted(reason: unknown): string {
+  if (reason instanceof RefundNotMadeError)
+    return t(
+      "Your account isn't deleted yet: what was in it is gone, but we couldn't refund any unused credit, so the account was kept. Delete your account again to finish. If it keeps failing, use the contact form on the About page.",
+    );
+  if (signInTooOld(reason))
+    return t(
+      "Your account isn't deleted yet: it took so long that you need to sign in again. Delete your account again to finish.",
+    );
+  return t(
+    "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.",
+  );
+}
+
+/** Not everything could be finished, so the account was kept: pressing Delete again carries on. */
 export class AccountNotDeletedError extends Error {
   constructor(readonly reason: unknown) {
-    super(
-      signInTooOld(reason)
-        ? t(
-            "Your account isn't deleted yet: it took so long that you need to sign in again. Delete your account again to finish.",
-          )
-        : t(
-            "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.",
-          ),
-    );
+    super(whyNotDeleted(reason));
   }
 }
 
@@ -84,7 +98,9 @@ export async function deleteAccountInOrder(
   }
   try {
     for (const step of steps.deleteData) await withRetries(step, wait);
-    await withRetries(() => steps.requestRefund(), wait);
+    await withRetries(() => steps.requestRefund(), wait).catch((error) => {
+      throw new RefundNotMadeError(error);
+    });
     await steps.deleteUser();
   } catch (error) {
     throw new AccountNotDeletedError(error);
