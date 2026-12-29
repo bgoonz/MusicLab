@@ -212,3 +212,39 @@ taken out), fixed too; no real recording covers that one.
   the tick 30 dB lower. Two takes whose loop ends quietly: no change to speak of.
 - Simulated, in those 12 ms alone: 0 dB out before and 19 to 23 after; while the loop played, 15 and 23.
 - Not covered: takes ended early, and sound on sound.
+
+<a id="the-first-chord-doubled"></a>
+
+## 29 December, build 44: the first chord doubled, then clean
+
+Bryan, no headphones: in an overdub "the first like chord of what I was playing, you can hear some weird duplication.
+And then very quickly it sounds clean." Not known yet: whether it comes back each time round. Analysis only so far.
+
+**Likeliest: the uncleaned layer is heard until the clean one is ready.** When an overdub ends, `#progress` and
+`#keepLayer` (`looper.ts`) play the take as recorded straight away, and `#clean` swaps the clean one in when the worker is
+done. Measured with the app's code on Bryan's silent takes (files 1, 2, 6, 7: 7 to 11 s, build 43):
+
+| | Old loop in the first 4 s, against the loop itself |
+| --- | --- |
+| Uncleaned layer | 5 to 9 dB under it, 47 ms late: easily heard as a double |
+| Clean layer | 22 to 28 dB under it |
+
+The clean-up took 2.2 to 5.3 s on a busy Mac (all seven takes); not measured on an iPhone. It would happen on the
+first round only, and end suddenly. If the next overdub starts before the swap, it lasts until that one ends.
+
+**Less likely, checked:**
+
+- *The clean-up settling at the start:* it fits the whole take at once. The clean takes' first second is about as quiet as the
+  rest (−48 to −54 dB), except the first 10 ms of files 6 and 7 (−32 to −36): a tick each round when a loop ends loudly.
+  A real fault, not fixed, but far shorter than a chord.
+- *A first chord that doubles the loop* (made up, mixed into files 1 and 2): 15 to 20 dB under the chord once clean.
+- *A layer started twice:* the old source stops at the moment the new one starts. Nothing in the code overlaps.
+- *The count-in's click:* it is over a beat before, and is a click, not a chord.
+
+**To tell them apart:** gone from the second or third round on, it is the swap; there every round, it is in the clean layer. The Looper
+sound report has the times: "mic close" to "loop taken out" is about how long the uncleaned layer played. The saved
+overdub is always the *uncleaned* take, so hearing the double in it proves nothing; cleaned with this code it shows whether the start comes out clean.
+
+**A fix to try:** begin cleaning before the take ends. From only its first half, the first 3 s came out as clean as from
+all of it (0 to 3 dB better) on the four silent takes. The clean start would play at once and the whole take follow. Short loops
+leave too little time for that and need another answer.
