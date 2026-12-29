@@ -6,10 +6,10 @@ it whenever he likes, in any order. The computer already tests the rest.
 **How to use it:** tell any chat the name and "works" or "wrong: what happened", for example "C26 works". It fills in the
 result. All of it is on the website, and in the phone app from TestFlight **1.0.2 (44)** (uploaded 29 December). Update the app first.
 
-## Start here (about 40 minutes)
+## Start here (about 30 minutes)
 
 1. iPhone: [C26, Song Studio's Play](#c26), 3 minutes.
-2. iPhone: [C27, the Looper fixes](#c27), 5 minutes, then [C30, the Looper with AirPods](#c30), 10 minutes. In the phone app, both need 1.0.2 (44).
+2. iPhone: [C27, the Looper fixes](#c27), 5 minutes. In the phone app, step 2 needs 1.0.2 (44).
 3. iPhone: [C28, the bug hunt's fixes](#c28), 10 minutes. Step 4 needs the phone app 1.0.2 (44).
 4. iPhone: [C29, sheet music](#c29), 8 minutes.
 5. Computer: [new-sounds](#new-sounds), 6 minutes.
@@ -23,13 +23,7 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   2. **Phone app, TestFlight 1.0.2 (44):** "Count in, add a layer". Each number changes as its click is heard, with and without headphones, and the layer starts right after "1".
   3. While the loop plays: the ring goes round once per loop and is back at the top just as the loop starts again, also while you add a layer.
   4. Record two layers, delete Layer 2, record again: the new one is "Layer 2", not "Layer 3". With three, deleting Layer 2 makes the old Layer 3 "Layer 2".
-  - Result (C27), and on what (speaker, AirPods, wired): step 2 wrong on build 43, changed in 1.0.2 (44): try it again with C30.
-- [ ] <a id="c30"></a>**C30. The Looper with AirPods, then on the phone alone** · live 29 December, step 1 works, step 2 has a doubled first chord, steps 3 and 4 to do · 10 min · phone app, **TestFlight 1.0.2 (44)**, [Looper Pedal](https://practicelabmusic.com/practice/online-looper-pedal). Steps 2 and 3 also work in iPhone Safari.
-  1. **AirPods in, phone app:** record a loop with a count-in, then press Overdub and record two more layers, one after the other. Each time the numbers change with the clicks, and each layer sounds as good as the first.
-  2. **AirPods out:** a line at the top says to use headphones. Record a loop, then press Overdub and play: the numbers change with the clicks, and you hear the loop clearly. (Too quiet? Say so, and where the phone's volume was.) Wait 3 seconds, then mute the first layer: you hear only what you just played. Add one more layer and mute the first two: that one is clean too, and all three are in time together. If you still hear the old loop, open the Looper's Settings, then Advanced, press "Save the last overdub for checking" and send that file.
-  3. Still without headphones, press Overdub and don't play, so it records only the room. Wait 3 seconds, press "Save the last overdub for checking" and send that file too. It shows whether the louder loop distorts.
-  4. In the app's own Settings, open Timing measurements, press "Copy the Looper sound report" and paste it into the chat, even if all was well.
-  - Result (C30), and which step: **step 1 (AirPods in) works**, Bryan, 29 December, by voice: "I've just tested the Looper with AirPods, and it's working incredibly well." Bryan didn't say which build, or name the microphone and the count-in one by one. **Step 2 (AirPods out)**, build 44: "went pretty well", but in an overdub the first chord sounds doubled, "and then very quickly it sounds clean" ([likely cause](log/2026-12-28-looper-speaker-bleed.md#the-first-chord-doubled)). Steps 3 and 4 not done yet.
+  - Result (C27), and on what (speaker, AirPods, wired): step 2 wrong on build 43, changed in 1.0.2 (44): try it again there. The Looper itself [passed on it](#c30), but Bryan didn't mention the numbers.
 - [ ] <a id="sound-check"></a>**sound-check. The app checks your headphones by itself** · live 20 December · 4 min · [Play It as Written](https://practicelabmusic.com/practice/sight-reading-practice)
   1. AirPods in, start the tool and allow the microphone. "Checking your sound" shows, with a few chirps.
   2. If it asks, hold one side against the phone's microphone. It should say "All set" and go on by itself.
@@ -210,6 +204,7 @@ Built, but not live yet. No need to test; each gets its entry above when it goes
 
 ## Passed
 
+- <a id="c30"></a>29 December, build 1.0.2 (44): C30, the Looper with AirPods ("working incredibly well") and without headphones, one layer and several ("Everything sounds great"). **Known and accepted by Bryan:** without headphones, a new layer's first pass can briefly play the old loop too; replay is clean ([why](log/2026-12-28-looper-speaker-bleed.md#the-first-chord-doubled)). The silent layer and the sound report were left out: nothing waits on them.
 - 21 December, build 42: Score Player on the phone ("All three pass"); the phone's microphone with headphones in the Looper.
 - 18 December, build 1.0.2: ending a Free loop, adding a layer, the app in another language, the app's sign-in link to the website.
 - What Bryan said about C20 and C25, in full: [finished tasks](archive/completed-owner-tasks-2026-12-16.md#c20).

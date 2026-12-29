@@ -97,9 +97,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ### 28 December 2026 — Looper: AirPods microphone and count-in; the loop out of overdubs on the speaker (Claude Opus, side session)
 
-**Live 29 December** (`7d7f8941`: app, sandbox and worker), **with AirPods it works, says Bryan** (29 December, C30
-step 1). **Without headphones it is not confirmed on a phone**: the speaker numbers are from simulated phones. In the iPhone app from TestFlight 1.0.2 (44), uploaded
-29 December ([log](docs/log/2026-12-29-ios-build-44.md)).
+**Live 29 December** (`7d7f8941`: app, sandbox and worker), **passed on Bryan's phone** the same day with AirPods and
+without ([C30](docs/test-later.md#c30)). In the iPhone app from TestFlight 1.0.2 (44) ([log](docs/log/2026-12-29-ios-build-44.md)).
 
 - **AirPods** ([log](docs/log/2026-12-28-looper-airpods.md)): the overdub opened "the default" microphone,
   which lets iOS pick the AirPods; the count-in trusted a delay from WebKit that can be old or tiny. Now the
@@ -126,8 +125,9 @@ step 1). **Without headphones it is not confirmed on a phone**: the speaker numb
   `startClock` gave it (`play()` and the `lab.clock.onBeat` callback in `templates/looper.html`), while the app places
   the loop from a wall time worked out before the pause (`play` in `apps/web/src/sandbox/looper.ts`). Not seen on a phone.
 - **WebKit tests are muted** from the Playwright configs (`tests/mute-webkit.ts`), so a new spec needs nothing.
-- **Next:** steps 2 to 4 of Bryan's [C30](docs/test-later.md#c30) with its report
-  and, if the old loop is still heard, its "overdub for checking" file.
+- **Known, accepted by Bryan (29 Dec), don't fix:** without headphones, a new layer's first pass can briefly play the
+  old loop too, until its clean version is ready; replay is clean ([why](docs/log/2026-12-28-looper-speaker-bleed.md#the-first-chord-doubled)).
+- **Next:** none for these faults.
 
 ### 29 December 2026 — Test later: one list of what a person should try (Claude Opus, side session)
 
