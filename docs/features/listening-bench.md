@@ -157,7 +157,8 @@ instrument in a room, and every note here is equally loud.
   every 80 ms through `chordPitches` (`apps/web/src/sandbox/chord-spectrum.ts`), then the tool's vote of two
   readings in three. "Right" is exactly the chord's pitch classes, which is close to the tool's own rule (it
   also lets a fifth the shown shape leaves out be missing). Readings are judged from 0.25 s in.
-- **Recording** (Transcribe by Ear's "Find the chords" and "Guess the notes"): Basic Pitch with the worker's
+- **Recording** (the old "Find the chords", and "Guess the notes"). **Find the chords now uses `lab.media.analyze`, which
+  this path does not test.** Basic Pitch with the worker's
   settings, run in Node, then `lab.theory.chordTimeline` ("chart", the name over most of the clip) and
   `lab.theory.chordsIn` ("guess", the name of the fullest group of notes). Clean and phone mic only.
 
@@ -716,7 +717,7 @@ does too, except with a click. Worst first:
 8. **In a noisy room plucked notes go blank sooner** (not a target, but felt): readings on the tail drop,
    so heard falls from 78 to 39% on the banjo, 69 to 51% on the piano and 80 to 56% on the acoustic bass.
 
-**Tap.** Over every attack the 95th percentile is 19 ms in a quiet room, so the bar's 5 ms is missed; it
+**Tap** (11 December, before the [19 December fix](#tap-results-19-december-2026) for soft taps and double counts). Over every attack the 95th percentile is 19 ms in a quiet room, so the bar's 5 ms is missed; it
 is met for clicks, claves and the made clap, and for loud taps without a running click. Worst first:
 
 1. **A click running at the same time**: 28% of taps unheard, more the quieter the tap.

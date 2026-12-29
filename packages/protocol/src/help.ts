@@ -16,7 +16,6 @@ export const HELP_HIDDEN_PATHS: readonly string[] = [
   "/u",
   "/profile",
   "/posts",
-  "/audio",
 ];
 
 /** The most turns of conversation sent with a question, the newest last. */

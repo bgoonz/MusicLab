@@ -1,6 +1,6 @@
 # Plan: "Ask about this page" (a help chat behind the ?)
 
-[Completed work](../archive/archive-page-help-chat.md)
+[Completed work](../archive/plans/page-help-chat.md)
 
 The help chat is deployed behind the `help` flag. Before enabling it:
 

@@ -4,6 +4,7 @@ import {
   analyzeTapCalibration,
   clampOutputOffsetMs,
   OUTPUT_KINDS,
+  outputDelay,
   STRICTNESS_LEVELS,
   strictnessScale,
   tapSchedule,
@@ -24,9 +25,9 @@ import type { Sound } from "./sound";
  * headphones microphone times get the part the browser didn't report (input/mic.ts).
  *
  * The app measures it by itself (its sound check: chirps found in what the microphone hears). Until then the
- * offset is what the browser reports (`outputLatency`, else `baseLatency`,
- * else 0), which is what the SDK did before: a guess, good on most speakers and wrong on Bluetooth
- * in Safari, which reports nothing (the iPhone app passes iOS's own figure for the route instead).
+ * offset is a guess from what the browser reports (`outputLatency`, else `baseLatency`, else 0) and, in
+ * the iPhone app, iOS's own figure for the route: on an iPhone the browser's can be out of date or next to
+ * nothing, so on Bluetooth the later one counts (input/calibration.ts `outputDelay`).
  * Measuring replaces the guess. The app keeps one
  * measurement per output device and hands the right one to each tool; without an app that keeps it
  * (the 1.0 phone app, an exported tool) a measurement lasts until the tool is closed.
@@ -37,7 +38,7 @@ export interface OutputInfo {
   kind: OutputKind;
   /** The measured offset kept for this output, in ms. Absent until measured. */
   offsetMs?: number;
-  /** The phone's own figure for this route's delay in ms, for browsers that report none. */
+  /** The phone's own figure for this route's delay in ms (the iPhone app). */
   guessMs?: number;
 }
 
@@ -108,15 +109,15 @@ export function createTiming(
   let presenter: (() => Promise<CalibrationResult | null>) | null = null;
 
   /**
-   * The unmeasured figure: the browser's `outputLatency` where it reports one, else the phone's own
-   * figure for the route (the iPhone app), else the browser's `baseLatency` or 0, as before.
+   * The unmeasured figure, from the browser's `outputLatency` and the phone's own figure for the route
+   * (the iPhone app; see outputDelay), else the browser's `baseLatency` or 0.
    */
-  const guess = () => {
-    const browser = browserOutputLatency();
-    if (browser > 0) return browser;
-    if (output.guessMs !== undefined) return output.guessMs / 1000;
-    return reportedOutputLatency();
-  };
+  const guess = () =>
+    outputDelay({
+      kind: output.kind,
+      browser: browserOutputLatency(),
+      phone: (output.guessMs ?? 0) / 1000,
+    }) || (output.guessMs === undefined ? reportedOutputLatency() : 0);
 
   /**
    * The output delay microphone times already allow for (input/time.ts maps them through the browser's

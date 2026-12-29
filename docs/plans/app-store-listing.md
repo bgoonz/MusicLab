@@ -1,6 +1,6 @@
 # App Store listing and submission answers
 
-The first iOS listing for Practice Lab Music (`com.practicelabmusic.app`) went live with 1.0 on 16 December (174 countries). It was entered in App Store Connect on 9 December. The copy and review answers below are the submission record. [Submission checklist](../human-tasks.md#a24) · [Published Terms and Privacy changes](../history/plans/app-store-legal-draft.md)
+The first iOS listing for Practice Lab Music (`com.practicelabmusic.app`) went live with 1.0 on 16 December (174 countries). It was entered in App Store Connect on 9 December. The copy and review answers below are the submission record. [Submission checklist](../human-tasks.md#a24) · [Published Terms and Privacy changes](../archive/plans/app-store-legal-draft.md)
 
 ## Contents
 
@@ -73,7 +73,7 @@ indexed anyway, so they're left out):**
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | Support URL              | `https://practicelabmusic.com/about#contact` (the About page's contact form; it's also reachable in the app from Settings → About)              |
 | Marketing URL (optional) | `https://practicelabmusic.com`                                                                                                                  |
-| Privacy policy URL       | `https://practicelabmusic.com/privacy` (update it first: [legal draft](../history/plans/app-store-legal-draft.md))                                               |
+| Privacy policy URL       | `https://practicelabmusic.com/privacy` (update it first: [legal draft](../archive/plans/app-store-legal-draft.md))                                               |
 | Licence agreement        | Apple's standard EULA, unless Bryan prefers our Terms; the draft has the Apple section either way                                               |
 | Primary category         | Music                                                                                                                                           |
 | Secondary category       | Education                                                                                                                                       |
@@ -233,7 +233,7 @@ form in the app (Settings → About).
 2. **Age labels (4.7.5). Built** on branch `claude/age-labels` (Bryan chose option A, 9 December): "Rated 13+"
    on each Community tool page (linking to the Terms), and the Terms' Community rules say nothing beyond
    13+ may be published. Review notes above. If App Review asks for an age gate, option B in
-   [history](../history/plans/app-store-age-labels.md) is the fallback if a later review asks for an age gate.
+   [history](../archive/plans/app-store-age-labels.md) is the fallback if a later review asks for an age gate.
 3. **Universal links and the index of tools (4.7.4). Built:** the website serves
    `/.well-known/apple-app-site-association` (Apple's CDN has it), the app sends a website link to React Router, and
    `App.entitlements` has `applinks:practicelabmusic.com` (A22, 10 December).
@@ -251,4 +251,4 @@ form in the app (Settings → About).
   Done 9 December: the record, listing, age rating 13+, App Privacy, price Free, review notes and contact
   are in App Store Connect. No demo
   account: sign-in is optional, and the notes point the reviewer to Sign in with Apple. 1.0 (29) was approved and released on 16 December. [Submission checklist](../human-tasks.md#a24)
-- The Terms and Privacy changes were published on 10 December. [Approved wording and publication adjustments](../history/plans/app-store-legal-draft.md#adjustments-when-published)
+- The Terms and Privacy changes were published on 10 December. [Approved wording and publication adjustments](../archive/plans/app-store-legal-draft.md#adjustments-when-published)

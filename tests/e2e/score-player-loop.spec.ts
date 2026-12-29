@@ -49,6 +49,59 @@ async function playSteps(page: Page, sheet: Locator, steps: number, wrongAt = -1
   }
 }
 
+/** Two bars for piano, a quarter note in each hand on every beat. */
+const piano = (() => {
+  const note = (step: string, octave: number, staff: number) =>
+    `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>1</duration><voice>${staff}</voice><type>quarter</type><staff>${staff}</staff></note>`;
+  const bar = (n: number, start: string) => {
+    const hand = (octave: number, staff: number) =>
+      [..."CDEF"].map((step) => note(step, octave, staff)).join("");
+    return `<measure number="${n}">${start}${hand(5, 1)}<backup><duration>4</duration></backup>${hand(3, 2)}</measure>`;
+  };
+  const start =
+    "<attributes><divisions>1</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves><clef number=\"1\"><sign>G</sign><line>2</line></clef><clef number=\"2\"><sign>F</sign><line>4</line></clef></attributes>";
+  return `<?xml version="1.0" encoding="UTF-8"?><score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1">${bar(1, start)}${bar(2, "")}</part></score-partwise>`;
+})();
+
+test("the bar looped waits only for the hand being played, like the whole piece did", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "requestMIDIAccess", {
+      value: async () => ({
+        inputs: new Map(),
+        outputs: new Map(),
+        onstatechange: null,
+        addEventListener() {},
+        removeEventListener() {},
+      }),
+    });
+  });
+  await page.goto("/templates/score-player/edit");
+  await expect(status(page)).toHaveText("running", { timeout: 20_000 });
+  const frame = toolFrame(page);
+  const sheet = frame.locator("lab-sheet");
+  await frame.locator("#file").setInputFiles({
+    name: "Hands.musicxml",
+    mimeType: "",
+    buffer: Buffer.from(piano),
+  });
+  await expect(sheet.locator("svg").first()).toBeVisible({ timeout: 20_000 });
+  // The musician plays the right hand; the left is heard.
+  await frame.locator("#hear input").first().press("Space");
+  await frame.locator("#advanced summary").press("Enter");
+  await frame.getByRole("checkbox", { name: /Wait for me/ }).press("Space");
+  await frame.locator("#play button").press("Enter");
+  await expect(sheet).toHaveAttribute("waiting", "");
+  expect(await expected(sheet)).toEqual([72]);
+  await playSteps(page, sheet, 8, 0); // both bars, a wrong key first
+  await frame.locator("#loopWeak").press("Enter");
+  await expect(sheet).toHaveAttribute("waiting", "");
+  await expect(sheet).toHaveAttribute("data-bar", "1");
+  expect(await expected(sheet)).toEqual([72]);
+});
+
 test("loops the bar with a wrong note in Wait for me, then in time up to speed, then the whole piece", async ({
   page,
 }) => {

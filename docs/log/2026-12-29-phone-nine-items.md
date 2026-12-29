@@ -2,7 +2,7 @@
 
 Branch `claude/phone-interface-nine-items-bf4833`. Parts: app, sandbox, worker (the worker carries the templates,
 the builder's examples and the SDK reference). Bryan's answers are in [E12](../human-tasks.md); the test on a real
-phone is [C32](../human-tasks.md#c32).
+phone is [C32](../test-later.md#c32).
 
 - **Templates:** a "Recently opened" strip on phones.
 - **Community:** two cards across; the rating has its own line. Add to your tools: a second press while it saves

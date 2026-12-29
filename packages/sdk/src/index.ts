@@ -26,7 +26,7 @@ import { connectLockScreen } from "./lock-screen";
 import { connectRemote, type Remote, type RemoteHandlers } from "./remote";
 import type { Drone, Sound } from "./sound";
 import { parseChart } from "./charts";
-import { createClock } from "./clock";
+import { browserOutputLatency, createClock } from "./clock";
 import { createTiming, type OutputInfo, type TimingHost } from "./timing";
 import { drift } from "./input/drift";
 import { createTrace, range, stability, vibrato } from "./input/trace";
@@ -606,6 +606,11 @@ function createLab(host: LabHost) {
       host.request,
       host.onInput,
       {
+        delay: () => ({
+          offset: timing.offset,
+          measured: timing.measured,
+          browser: browserOutputLatency(),
+        }),
         now: () => clock.now(),
         toWall: audioTimeToWallClock,
         fromWall: wallClockToAudioTime,

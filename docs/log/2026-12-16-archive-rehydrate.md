@@ -2,7 +2,7 @@
 
 Grok 4.7, branch `claude/archive-rehydrate`. Docs only. Nothing deployed or pushed.
 
-The archive and the finished-plan history still described several plans as waiting for review after the work had merged and, in most cases, gone live. Finished write-ups moved to [history/plans](../history/README.md#finished-plans). Shipped parts of plans that still have a step left moved to [the archive](../archive/README.md), and the plan kept only that step. A short file stays in `docs/plans/` for each finished plan so older links still open.
+The archive and the finished-plan history still described several plans as waiting for review after the work had merged and, in most cases, gone live. Finished write-ups moved to [history/plans](../archive/README.md#plans). Shipped parts of plans that still have a step left moved to [the archive](../archive/README.md), and the plan kept only that step. A short file stays in `docs/plans/` for each finished plan so older links still open.
 
 **Finished, now in history:** template reduction (tasks 1–12; Task 11 is `e6a4cf78` and `eaae554c`), rounds 2 and 3 (`8ddbdc97`), first use (`9b9b02f9`), template polish (`62d008ce`), sound fixes round 1 (`b3fe4f0e`), layout shift E1 (`1f2b7378`), age labels (`2f9ea35c`).
 

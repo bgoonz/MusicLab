@@ -1,7 +1,7 @@
 # Study kit for first practice and retention
 
 Use this with the [first-practice plan](../plans/first-practice-and-retention.md). The
-[10 December preflight](../archive/01-05-preflight-2026-12-10.md) predates the merged tools.
+[10 December preflight](../archive/research/01-05-preflight-2026-12-10.md) predates the merged tools.
 Before inviting anyone, check the three links, first-step hints and playback on the current release.
 
 **Observer notes only.** Timing Trainer opens on Silent bars at 70 BPM with tap input.
