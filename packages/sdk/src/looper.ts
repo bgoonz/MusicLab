@@ -205,7 +205,8 @@ export function createLooper(
       options: LooperRecordOptions = {},
     ): Promise<{ id: string; at: number }> {
       check();
-      const first = state.length === 0;
+      // With every layer undone the loop is empty, though its length is kept for redo.
+      const first = state.status === "empty" || state.length === 0;
       const bpm = options.bpm ?? deps.bpm();
       let at: number | undefined;
       const sound = options.at === "sound";

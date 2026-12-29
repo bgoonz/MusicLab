@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "looper",
-    "version": 13,
+    "version": 14,
     "sdkVersion": "0",
     "title": "Looper Pedal",
     "description": "A looper like a pedal on the floor: loop to a click, or just start playing and it starts with you. Record a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.",
@@ -1795,7 +1795,9 @@
     opening = null;
     cancelledAt = performance.now();
     message(
-      lab.looper.state.length ? "Overdub cancelled." : "Recording cancelled.",
+      lab.looper.state.status === "empty"
+        ? "Recording cancelled."
+        : "Overdub cancelled.",
     );
     render(lab.looper.state);
   }
@@ -2364,13 +2366,17 @@
     if (opening) return cancelOpening();
     if (overdub && lab.looper.state.status !== "overdubbing") return pedal();
     await lab.looper.undo();
-    if (lab.looper.state.status === "empty") stopClock();
+    if (lab.looper.state.status === "empty") {
+      pausedAt = null; // that place was in the loop that's gone
+      stopClock();
+    }
   }
   $("undo").addEventListener("click", () => press(undo));
   $("redo").addEventListener("click", () => press(() => lab.looper.redo()));
   $("clear").addEventListener("click", () =>
     press(async () => {
       await lab.looper.clear();
+      pausedAt = null;
       stopClock();
       $("heard").hidden = true;
     }),

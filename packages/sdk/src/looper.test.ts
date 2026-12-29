@@ -53,6 +53,20 @@ function setup(
 }
 
 describe("lab.looper", () => {
+  it("records a first layer once every layer is undone, though the undone loop's length is still known", async () => {
+    const { looper, requests, emit } = setup();
+    emit({ status: "empty", length: 2, redo: 1 });
+    await looper.record({ at: "sound" }).catch((error: unknown) => {
+      // Only the stand-in app's empty answer may fail here.
+      expect(String(error)).not.toMatch(/first layer/);
+    });
+    await looper.record({ bars: 2, bpm: 90 }).catch(() => undefined);
+    expect(requests.map(([, params]) => params)).toMatchObject([
+      { action: "record", startOn: "sound" },
+      { action: "record", bars: 2, bpm: 90 },
+    ]);
+  });
+
   it("needs the record permission", async () => {
     const { looper } = setup({ allowed: false });
     await expect(looper.record()).rejects.toThrow(/"record"/);

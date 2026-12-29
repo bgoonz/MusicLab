@@ -16,6 +16,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Now
 
+- **Focus and parked work (Bryan, 28 Dec): [docs/focus-and-parked-work.md](docs/focus-and-parked-work.md).** At most three
+  things in focus at once; every unfinished branch, its state and next step. Change your branch's row when it changes.
 - **Moving computers (28 Dec): start with [the pickup note](docs/plans/pickup-2026-12-28.md).** Ten tasks, their
   branches and order, and joining the two copies of `main` first.
 - **Live** (21 Dec, 00:30 UTC) — App `d58ae3d7` includes the admin directory. Worker and sandbox are on My files (`a6219ac0`). See [rollback](docs/rollback.md).
@@ -59,7 +61,8 @@ item 1 is live.
 
 ## Recent
 
-- 21 Dec — Instrument sounds: 16 new free sounds to choose in Settings (Rhodes, Wurlitzer, saxes, guitars, organs, vibraphone, marimba, banjo), defaults unchanged, credits in LICENSE.md and /about. Next: Bryan listens to them. Detail in `b6371c6e`.
+- 28 Dec — Release scripts work on Windows, and an interrupted landing is finished by the next one (`land-pending.json`), landed 29 Dec (`02684f38`). Next: the PC's own steps ([setup](docs/setup.md#releasing-from-windows), [D13](docs/human-tasks.md)); the first real deploy with these scripts.
+- 28 Dec — Image style: Bryan picked B, the method-book engraving, and all 26 template cards are drawn ([plan](docs/plans/image-style-test.md#the-full-template-set-in-style-b)), 416 of 1,030 Recraft credits. Live since 29 Dec 00:50 UTC: on the Templates page, home cards and practice pages (`art/engraved.ts`). Next: Community tool pictures, with his OK.
 - 21 Dec — Instrument sounds: choose each instrument's sound under Settings (`claude/sound-choices`, live): every past sound kept in `sets/`, guitar defaults to the recorded soft takes. See [band-sound.md](docs/features/band-sound.md#instrument-sounds-settings).
 - 21 Dec — Chord Play-Along: Next chord, extension buttons, Ready-made shows its pick, Random progressions (template 13, app). Next: Bryan on his phone; the AI builder's copy is still the old picker.
 - 20 Dec — My files: the account remembers the website's folder (`UserSettings.filesFolder`, `files/remembered.ts`). Next: Bryan's report after a cache clear.
@@ -141,10 +144,137 @@ live, and **not confirmed on a phone**: the speaker numbers are from simulated p
   follows the loop through the take, fits and subtracts it (about 4 dB before, 21 now, with the playing 10 dB
   over it), and moves the layer into time. The loop also plays louder while overdubbing. A headphones line is on
   the main screen, in the app's language. The "Looper bleed research"
-  session (branch `claude/looper-bleed-research-62fae6`) has two more ideas that wait for real recordings (its C31).
+  session (branch `claude/looper-bleed-research-62fae6`) measured it on seven real recordings of Bryan's, which led
+  to two fixes: the loop is taken out above 16 kHz too, and a 12 ms tick of it at the layer's start is gone.
 - **Weak spots:** a part that doubles the loop, and 2 s loops.
 - **Next:** land, then a TestFlight build with Bryan's OK, then [C30](docs/human-tasks.md#c30) with its report
   and, if the old loop is still heard, its "overdub for checking" file.
+
+### 28 December 2026 — Wide bug hunt: about 65 fixes, browser-tested on the Mac (Claude Opus, side session)
+
+- **What:** the hunt of 25 December over the whole repository, written on the Windows PC and finished here on
+  `claude/bug-hunt-mac-176a78`. [Report](docs/plans/bug-hunt-2026-12-25.md): each fix with its commit, what is open,
+  what was not covered.
+- **Worst of what was fixed:** live lessons could leave you heard while the page said muted; moving to an account
+  with full storage deleted a guest's scores; routines overwrote saved settings in four tools; a chord played in any
+  order but the written one was marked wrong; the My files chooser gave up after ten seconds; a failed Continue lost
+  a paused AI build.
+- **Joined with the Looper's four fixes:** layers are numbered by place (theirs), an undone loop's length comes back
+  when a new first recording fails (ours), and an interruption gives up before that length is dropped. Looper is
+  template v13, Chord Play-Along v15.
+- **Changed after the browser run:** `d9b7b84a` made Wait for me miss right notes (its spec failed 5 of 8 times
+  alone, never with the old tracker). A pitch taken with the attack can be a fraction of a ms before it on the audio
+  clock, and was dropped; `reading/tracker.ts` now allows 10 ms.
+- **Tested:** typecheck, lint, unit and Worker tests; the three files that failed on the PC pass here;
+  `e2e:changed` (148 of 153 specs): 1068 passed, 12 skipped, and the one failure above, fixed since.
+  After that fix only the specs it reaches were rerun (182 passed), not the whole `e2e:changed`. The seven skipped
+  Song Studio tests also ran, with `E2E_FREE_API` set: `song-studio.spec.ts:534` failed once (a checkbox click lost),
+  then passed 3 of 3; an untouched `main` fails the same way (1 of 3), so it isn't from this branch. It looks like the
+  known lost click after a scroll.
+- **Unproven:** nothing was tried on a phone, by ear or on a real live-lesson call. By hand:
+  [C28](docs/human-tasks.md#c28). Decisions: [E33](docs/human-tasks.md).
+- **Next step:** land with `app sandbox`; then Bryan tries C28.
+### 29 December 2026 — Everything for this project stays inside its folder (Claude Opus, side session)
+
+Bryan found folders agents had made beside the project in `~/Developer` and wants none outside it. Branch
+`claude/scratch-folder`, part none.
+
+- **The rule:** worktrees in `.claude/worktrees/`, everything else uncommitted in the main checkout's git-ignored
+  `scratch/` ([Where files go](docs/rules.md#where-files-go), AGENTS.md). The `post-checkout` hook warns about a
+  worktree made outside the project.
+- **`land` deploys from `scratch/release`,** else from `~/Developer/pl-release-main` while that still exists.
+- **Moved to `scratch/old/`:** `~/Documents/Music-Tool-backups`, `~/Developer/RESUME-2026-12-21.md` and
+  `pl-stems-view.leftover`. The empty `pl-stems-notes-bench` is deleted.
+- **Left alone:** `~/Developer/MusicLabFiles` (looks like the folder Bryan's browser saves My files to),
+  `agensi-skills` (its own GitHub repository), `~/Documents/Practice Lab - Agensi`, and the 9.5 GB of bench data in
+  `~/.cache/practice-lab-*`, which scripts name and the looper bleed bench was writing to.
+
+**Next step:** move the release folder, once no landing is running or waiting and every branch still to land has this
+change (an older `land.mjs` only knows the old place, and without it deploys from a folder with no env files):
+`git worktree move ~/Developer/pl-release-main scratch/release` in the main checkout, `pnpm install
+--frozen-lockfile` in it, then `node scripts/deploy.mjs all --check`. Also run `pnpm install` in the main checkout: its
+`node_modules` still holds hundreds of packages from npm days, which could hide an undeclared import.
+### 29 December 2026 — Eleven open topics researched into proposals (Claude Opus, side session)
+
+Bryan asked for every open question to become a researched proposal. Branch `claude/open-questions-research` (part:
+none), docs only; nothing built, no money spent. The list, recommendations and decision IDs:
+[proposals](docs/proposals/README.md#researched-and-decided-29-december-2026). Bryan's first answers: E35 in
+[human-tasks](docs/human-tasks.md#e35), with one date, Apple's age-rating questions by 12 January.
+
+- **Then Bryan asked for the common-sense decisions to be made for him.** Recorded in the proposals index. Branch
+  `claude/common-sense-fixes` (worker, app): packs sold in the US only (`SELL_COUNTRIES` in wrangler.toml, "" undoes it);
+  builds per pack use $0.66 an Opus build (a $5 pack says about 5, not 16); Share's switch is "Choose settings
+  for the link" and says they start from the tool's usual ones; `warning_closed` gives a customer's credit back.
+- **Known, not fixed:** an inquiry still holds the credit until it closes. Taking it only when money moves needs
+  `charge.dispute.funds_withdrawn` added to the live webhook first. Refunds of payments the app didn't start get a 503; fix
+  before the teacher pilot.
+- **Left out,** as other branches have them: Looper bleed, cheaper builds, My files sync, security, Song Studio experiments.
+
+**Next step:** the rest of TE1 (share and recap repairs) once the bug hunt and security branches land.
+### 25 December 2026 — Sheet music, first wave of the Aria plan (Claude Opus, side session)
+
+Branch `claude/sheet-music-mac-a11f71` (cut from `claude/sheet-music-cca09f`), **ready to land, nothing live**: every approved row of sections 1 and 2 of
+[the plan](docs/plans/aria-sheet-music.md#built-first-wave), one commit each.
+
+- **Score Player** (template 12): an arrow and fade while more instruments are past the edge of Hear (A01);
+  Settings › Count-in Off, 1 bar or 2 bars (A02) and Stop getting faster at (A03); the tempo playing now, tempo
+  changes included (A06); **Pick start bar** (A07) and, with Loop bars on, **Play once** (A08), in a new 44 px row
+  that never changes height; scroll ahead while it plays, then **Back to playing** (A09).
+- **The score reader:** a swung sixteenths direction plays swung (A12); `<lab-sheet look-ahead>`, `.following`,
+  `bpmAt` and `bpm` on `move`. The template still works with the reader that is live now.
+- **Song Studio** (template 6): the chord chart waits where you scrolled it until Back to playing (A05).
+
+- **Older bugs fixed too** (found by the bug hunt, one commit and one test each): Loop weakest bars waited for both
+  hands when only one was being played; the click after a pickup bar ran on into bar 1; a file that can't be drawn
+  left the score before it half alive.
+
+**Finished on the Mac, 28 December** (`main` at `8ee63198` merged in). Two more faults fixed:
+
+- An older file that failed late wiped the newer score off the page (`ui/elements/sheet.ts`; one new test).
+- Wait for me, played within about a second of opening a score, could stop at "Too many requests": tools get about
+  ten requests a second and opening a score uses most of them. `<lab-sheet>` now waits a moment and asks again,
+  as `lab.memory` does. The fault was there before this branch; the loop test failed 6 of 16 times on it, then
+  passed 24 of 24.
+
+**Checks:** 334 Worker tests and all unit tests pass, the six that failed on the PC included (Windows paths).
+Browser: the score, Song Studio, Stop and shelf specs, with `score-player-cursor` in WebKit, 68 passed and 7
+skipped (they need a local Worker). `e2e:changed` widens to 1,094 tests because the SDK changed; it was stopped at
+544 passed, none failed, to leave the Mac to a landing. The three separated-song tests pass here, so on the PC it was
+time. "MuScriptor on this computer: asked" passes too (6 s, and with the browser slowed 6 times); slowed 25 times it
+fails because the app stops a tool that hasn't answered for 4 seconds. That is the likely cause on the PC, not proven.
+
+**Not proven:** a real phone, and nobody has listened ([C29](docs/human-tasks.md#c29)).
+
+**Seen, not changed:** on a touch screen Song Studio is 604 px tall against its test's 600 (the old code too); a
+count-in before a pickup counts whole bars, then the pickup.
+
+**Next step:** land it: `npm run land -- sandbox,worker,app "Score Player and Song Studio: nine sheet music
+improvements"` (the Worker only for the AI builder's copy of REFERENCE.md and the template list). Then Bryan does
+C29. Then the next wave: A17 first, by itself.
+
+### 21 December 2026 — Instrument sounds: 16 new free sounds (Claude Opus, side session)
+### 21 December 2026 — Instrument sounds: every sound each instrument has had, chosen under Settings (Claude Opus, side session)
+
+Branch `claude/alt-sounds-in-settings` (with `claude/alt-sound-sets` merged in for
+`scripts/render-alt-samples.ts`). Parts sandbox and app (the manifest, sets and LICENSE.md are the
+sandbox's; /about is the app's).
+
+- **New choices** under Settings › Instrument sounds, files in `sounds/ms-basic/sets/<instrument>/<set>/`
+  (358 MP3s, 14 MB; `sets/` is now 27 MB): electric piano Rhodes (jRhodes3d, CC BY 4.0) and Wurlitzer EP200
+  (Greg Sullivan, CC BY 3.0); alto Weresax, baritone Bear Sax, tenor VCSL, soprano VCSL saxello; clean guitar
+  FSBS jazz, Emilyguitar, Shinyguitar; organ FreePats drawbar, percussive, rock and VCSL pipe organ; VCSL
+  vibraphone and marimba; ganjo banjo (all CC0). The Kay 5-string banjo is GPL and left out.
+- **Defaults unchanged:** the guitar stays "Recorded, soft takes"; the nine instruments that had only MS
+  Basic keep it, now named (`set: "ms-basic"`, "MuseScore Basic") so Settings lists them. Only the choir is
+  still unlisted. Manifest 58 → 99 KB (6 → 9 KB gzipped); no set downloads unless chosen, `sets/` stays out
+  of the offline copy.
+- **Pitch:** `retune-samples --dry --only` on every new file: one note to change, the percussive organ's
+  E3 (a lower line left after the render's one comb), retuned; then nothing.
+- **Credits:** LICENSE.md ("More sounds to choose") and /about, with the exact CC BY lines for jRhodes3d and
+  the Wurlitzer. Tests: `recorded.test.ts` (sets, files, labels), `instrument-sound-choices.test.ts`, a new
+  Settings spec in `instrument-sounds.spec.ts` (the Rhodes and Wurlitzer in the list).
+
+Not heard by a person yet. **Next step:** Bryan listens to the new choices under Settings (▶ beside each).
 
 ### 21 December 2026 — Clean electric guitar: the recorded guitar is back (Claude Opus, orchestrator)
 ### 21 December 2026 — Song Studio: separating is free with daily limits, no credits (Claude Opus, side session)

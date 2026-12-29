@@ -219,6 +219,53 @@ describe("practice progress offline", () => {
     }
   });
 
+  describe("on a device whose storage is full", () => {
+    const refuse = () => {
+      throw new DOMException("full", "QuotaExceededError");
+    };
+
+    it("a save is finished only once the account has it", async () => {
+      const { account, store, repo } = setup();
+      store.setItem = refuse;
+      await repo.save("drill", { best: 9 });
+      expect(account.data.get("drill")).toEqual({ best: 9 });
+      expect(repo.pendingCount()).toBe(0);
+      expect(await repo.load("drill")).toEqual({ best: 9 });
+    });
+
+    it("a save that reached neither fails, and is sent when the connection is back", async () => {
+      const { account, store, repo } = setup();
+      store.setItem = refuse;
+      account.online = false;
+      await expect(repo.save("drill", { best: 9 })).rejects.toMatchObject({
+        code: "store-full",
+      });
+      expect(await repo.load("drill")).toEqual({ best: 9 });
+      expect(repo.pendingCount()).toBe(1);
+      account.reconnect();
+      await repo.flush();
+      expect(account.data.get("drill")).toEqual({ best: 9 });
+      expect(repo.pendingCount()).toBe(0);
+    });
+
+    it("an older copy waiting on the device never goes back over a newer save", async () => {
+      const { account, store, repo } = setup();
+      account.online = false;
+      await repo.save("drill", { n: 1 });
+      store.setItem = refuse;
+      await expect(repo.save("drill", { n: 2 })).rejects.toThrow();
+      account.reconnect();
+      await repo.flush();
+      expect(account.data.get("drill")).toEqual({ n: 2 });
+      // The next start of the app has nothing old left to send.
+      const next = new OfflineFirstProgressRepository(account, "uid1", {
+        store,
+      });
+      await next.flush();
+      expect(account.data.get("drill")).toEqual({ n: 2 });
+    });
+  });
+
   it("keeps each account's progress apart", async () => {
     const { account, store } = setup();
     const one = new OfflineFirstProgressRepository(account, "one", { store });

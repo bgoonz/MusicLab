@@ -27,6 +27,16 @@ export interface InputHost {
   outputUnreported?: () => number;
 }
 
+/** The part of the output delay the browser doesn't report (lab.timing), in seconds: 0 when it can't be told. */
+export function unreportedDelay(host: InputHost): number {
+  try {
+    const extra = host.outputUnreported?.() ?? 0;
+    return Number.isFinite(extra) ? extra : 0;
+  } catch {
+    return 0; // input keeps working on the browser's own figure
+  }
+}
+
 function isCalibrationResult(value: unknown): value is CalibrationResult {
   const v = value as Partial<Record<string, unknown>> | null;
   return (
@@ -55,15 +65,7 @@ export function createMic(
   let latest: TimedPitch | null = null;
   let latency = clampLatencyMs(host.inputLatencyMs ?? 0) / 1000;
   /** What to take off a microphone time: its own latency, and with headphones the unreported output delay. */
-  const correction = () => {
-    let extra = 0;
-    try {
-      extra = host.outputUnreported?.() ?? 0;
-    } catch {
-      /* the microphone keeps working on its own measurement */
-    }
-    return latency + (Number.isFinite(extra) ? extra : 0);
-  };
+  const correction = () => latency + unreportedDelay(host);
   const pitchListeners = new Set<(reading: TimedPitch) => void>();
   const onsetListeners = new Set<(onset: Onset) => void>();
   const stateListeners = new Set<(active: boolean) => void>();

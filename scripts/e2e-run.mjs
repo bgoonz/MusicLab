@@ -7,6 +7,7 @@ import { once } from "node:events";
 import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { useReleaseTools } from "./windows.mjs";
 
 export async function ports(env = process.env) {
   const held = [];
@@ -40,6 +41,7 @@ export async function ports(env = process.env) {
 
 async function run(args) {
   const root = join(import.meta.dirname, "..");
+  useReleaseTools(root);
   const pair = await ports();
   console.log(
     "Isolated browser run",

@@ -794,6 +794,8 @@ export function createSampleLibrary(
      * background. Resolves to whether they're available.
      */
     loadNotes(id: SampledInstrumentId, midis: readonly number[]) {
+      // None (an empty chart): nothing is asked for, so the first note played still fetches it.
+      if (!midis.length) return Promise.resolve(true);
       requested.add(id);
       return softly(id, loadNotes(id, midis, false));
     },

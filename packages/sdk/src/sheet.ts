@@ -1,9 +1,10 @@
 import type { Note, OpenSheetMusicDisplay } from "opensheetmusicdisplay";
 import {
-  hasSwing,
+  clicksIn,
   noteSeconds,
   stepAt,
   stepRange,
+  swingOf,
   timeSteps,
   type Step,
   type StepNote,
@@ -85,6 +86,8 @@ export interface SheetPosition {
   pass: number;
   /** Speed of this pass (1 is the marked tempo). */
   rate: number;
+  /** Quarter notes a minute written at the cursor: times `rate` is the tempo heard. 0 in wait mode. */
+  bpm: number;
   /** MIDI notes that start at the cursor, every part (muted ones too). */
   notes: number[];
   /** Index of the step (each moment a note starts, repeats unrolled) from the start of the score. */
@@ -200,6 +203,8 @@ export interface Sheet {
     clientX: number,
     clientY: number,
   ): { part: number; staff: number } | null;
+  /** Quarter notes a minute written where bar `bar` (from 1) starts. */
+  bpmAt(bar: number): number;
   /** Where every bar is drawn, in order. */
   drawnBars(): SheetBar[];
   /** The bar drawn at a point on the screen (client pixels), or null off the music. */
@@ -654,6 +659,7 @@ export function createSheet(
           bar: (step?.measure ?? 0) + 1,
           pass: waitState?.pass ?? segments[0]?.pass ?? 0,
           rate: waitState ? 0 : (segments[0]?.rate ?? 1),
+          bpm: waitState ? 0 : (step?.bpm ?? 0),
           notes: step?.notes.map((n) => n.midi) ?? [],
           step: index,
         },
@@ -765,6 +771,20 @@ export function createSheet(
     return (4 / unit) * (60 / bpm);
   }
 
+  /** The beats a bar really holds: fewer than `beatsIn` in a pickup, or a bar split by a repeat. */
+  function beatsLong(measure: number) {
+    const signature = osmd?.Sheet.SourceMeasures[measure]?.ActiveTimeSignature;
+    return measureLength(measure) * (signature?.Denominator || 4);
+  }
+  /** Does a short bar lead into the next bar line: the first bar, or the rest of one cut short before it? */
+  function isPickup(measure: number): boolean {
+    const short = (m: number) => beatsLong(m) < beatsIn(m) - 1e-4;
+    return (
+      short(measure) &&
+      (measure === 0 || (short(measure - 1) && !isPickup(measure - 1)))
+    );
+  }
+
   function beatsIn(measure: number) {
     return (
       osmd?.Sheet.SourceMeasures[measure]?.ActiveTimeSignature?.Numerator || 4
@@ -812,8 +832,12 @@ export function createSheet(
       }
       if (current.click && barStart) {
         const beat = secondsPerBeat(step.measure, step.bpm) / rate;
-        const beats = beatsIn(step.measure);
-        for (let b = 0; b < beats; b++) voice.click(at + b * beat, b === 0);
+        const clicks = clicksIn(beatsLong(step.measure), {
+          meter: beatsIn(step.measure),
+          pickup: isPickup(step.measure),
+        });
+        for (const click of clicks)
+          voice.click(at + click.at * beat, click.accent);
       }
       for (const note of step.notes) {
         if (hasNote(muted, note)) continue;
@@ -907,49 +931,66 @@ export function createSheet(
     }
   }
 
-  return {
-    async load(input) {
-      stop();
-      waitState = null;
-      marked = null;
-      marks?.remove();
-      marks = null;
-      const xml = await sheetText(input);
-      const view = await ensure();
-      await view.load(xml);
-      sounds = partSounds(xml);
-      // A long title is set smaller, so it stays on the page (OpenSheetMusicDisplay doesn't wrap it).
-      view.EngravingRules.SheetTitleHeight = titleHeight(
-        view.Sheet.TitleString ?? "",
-      );
-      isolated = null;
-      shownAsLoaded = view.Sheet.Instruments.map((instrument) => ({
-        voices: instrument.Voices.map((voice) => voice.Visible),
-        staves: instrument.Staves.map((staff) => staff.Visible),
-      }));
-      drawnWidth = container.clientWidth;
-      view.zoom = zoom * sheetScale(layout, drawnWidth);
-      view.render();
-      litNotes = [];
-      lit = -1;
-      const sheet = view.Sheet;
-      steps = timeSteps(collect(view), hasSwing(xml));
-      const parts = sheet.Instruments.map(
-        (instrument, i) => instrument.Name || `Part ${i + 1}`,
-      );
-      const firstBpm = steps[0]?.bpm ?? (sheet.DefaultStartTempoInBpm || 100);
-      info = {
-        title: sheet.TitleString ?? "",
-        bars: sheet.SourceMeasures.length,
+  let loads = 0;
+  /** A score that can't be drawn leaves nothing behind: the one before is off the page, so it can't be played. */
+  async function load(input: Parameters<Sheet["load"]>[0]) {
+    const mine = ++loads;
+    try {
+      return await read(input);
+    } catch (error) {
+      if (mine === loads) {
+        info = null;
+        steps = [];
+        range = null;
+      }
+      throw error;
+    }
+  }
+  async function read(input: Parameters<Sheet["load"]>[0]) {
+    stop();
+    waitState = null;
+    marked = null;
+    marks?.remove();
+    marks = null;
+    const xml = await sheetText(input);
+    const view = await ensure();
+    await view.load(xml);
+    sounds = partSounds(xml);
+    // A long title is set smaller, so it stays on the page (OpenSheetMusicDisplay doesn't wrap it).
+    view.EngravingRules.SheetTitleHeight = titleHeight(
+      view.Sheet.TitleString ?? "",
+    );
+    isolated = null;
+    shownAsLoaded = view.Sheet.Instruments.map((instrument) => ({
+      voices: instrument.Voices.map((voice) => voice.Visible),
+      staves: instrument.Staves.map((staff) => staff.Visible),
+    }));
+    drawnWidth = container.clientWidth;
+    view.zoom = zoom * sheetScale(layout, drawnWidth);
+    view.render();
+    litNotes = [];
+    lit = -1;
+    const sheet = view.Sheet;
+    steps = timeSteps(collect(view), swingOf(xml));
+    const parts = sheet.Instruments.map(
+      (instrument, i) => instrument.Name || `Part ${i + 1}`,
+    );
+    const firstBpm = steps[0]?.bpm ?? (sheet.DefaultStartTempoInBpm || 100);
+    info = {
+      title: sheet.TitleString ?? "",
+      bars: sheet.SourceMeasures.length,
+      parts,
+      staves: staveList(
         parts,
-        staves: staveList(
-          parts,
-          sheet.Instruments.map((instrument) => instrument.Staves.length),
-        ),
-        bpm: Math.round(firstBpm),
-      };
-      return info;
-    },
+        sheet.Instruments.map((instrument) => instrument.Staves.length),
+      ),
+      bpm: Math.round(firstBpm),
+    };
+    return info;
+  }
+
+  return {
+    load,
     get info() {
       return info;
     },
@@ -1073,6 +1114,8 @@ export function createSheet(
       }
       return null;
     },
+    bpmAt: (bar) =>
+      steps.find((step) => step.measure === bar - 1)?.bpm ?? info?.bpm ?? 0,
     drawnBars,
     barAt(clientX, clientY) {
       const outer = container.getBoundingClientRect();

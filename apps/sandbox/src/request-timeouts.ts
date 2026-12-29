@@ -18,6 +18,8 @@ const REQUEST_TIMEOUTS: Partial<Record<RequestMethod, number>> = {
   "input.start": 120_000,
   "latency.calibrate": 120_000,
   "file.export": 600_000,
+  // The app's My files chooser stays open until the musician picks or cancels.
+  "file.pick": 600_000,
   // Reading a Guitar Pro file loads its reader first.
   "excerpt.open": 60_000,
   takes: 600_000,

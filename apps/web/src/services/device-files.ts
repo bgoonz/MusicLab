@@ -1,4 +1,5 @@
 import type { ZipBlobEntry } from "../library/zip";
+import { toDateKey } from "./calendar";
 import type { MemoryFileStore, MemoryRepository } from "./memory";
 import { extensionFor, finishedRecordings, recordingBlob } from "./recordings";
 import { allTakes } from "./takes";
@@ -62,7 +63,7 @@ export function audioExtension(type: string) {
   return "bin";
 }
 
-const day = (time: number) => new Date(time).toISOString().slice(0, 10);
+const day = (time: number) => toDateKey(new Date(time));
 
 /** Every file to download, with its place in the zip; nothing is read until the zip asks for it. */
 export async function deviceFiles(
