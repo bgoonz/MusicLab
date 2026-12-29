@@ -27,7 +27,7 @@ When he finishes one, tick it here.
 | ----------------------------- | ----------------------------------------------------------------------------------------------------- | --------- |
 | **paused 10 Dec** | Google Ads: paused by Bryan until the product is better; recheck when he turns it back on                     | [A5](#a5) |
 | **before 21 Dec**             | Search Console: which page brand searches land on (two weeks after the domain move)                   | [D3](#d3) |
-| **31 Dec 2026**               | Free AI launch period ends; the cap becomes $15/month automatically (no action expected, just glance) | [G9](#g9) |
+| **31 Dec 2026**               | Free AI launch period ends; the cap becomes $30/month automatically ($15 if A30's Worker deploy hasn't gone out) (no action expected, just glance) | [G9](#g9) |
 | **1 Jan 2027**                | Download the NJ Business Registration and Sales Tax Certificate (not mailed)                          | [A3](#a3) |
 | **12 Jan 2027**               | Apple: answer the two new age-rating questions, Shared Location and Dating (both No), for the app     | [E35](#e35) |
 | **20 Jan 2027**               | First NJ ST-50 sales tax return (Q4 2026), even if $0                                                 | [B1](#b1) |
@@ -74,7 +74,7 @@ When he finishes one, tick it here.
 <a id="a3"></a>
 
 - [ ] **A30. Raise the free OpenRouter key's monthly limit above $30** (~2 min; added 16 December). You chose a $30 a month free AI budget ([E3](#e3)), but the free key "MusicLab" stops at $20 a month. OpenRouter › Keys › MusicLab: set the monthly limit to about $35 (it may email a code). Then give the orchestrator your OK for the $30 cap, which a session builds and deploys. Until both are done the cap stays $15. Since 19 December tool pictures use up to $4 more of that key ([tool pictures](features/tool-pictures.md)), so $15 + $4 = $19 of its $20: raise the key's limit before the cap.
-  - **20 December: step 1 done.** Bryan raised the MusicLab key's monthly limit on OpenRouter to $35, and gave his OK for the $30 cap ("Yes, I approve it"). Left: a session builds and deploys the $30 cap.
+  - **20 December: step 1 done.** Bryan raised the MusicLab key's monthly limit on OpenRouter to $35, and gave his OK for the $30 cap ("Yes, I approve it"). **Built 25 December, in the landing of 29 December**: both caps are $30, December's and the monthly one that takes over on 1 January, so with $4 of pictures the most is $34 of the key's $35. Left: the Worker deploy.
 
 - [ ] **A3. Download the two NJ documents** (Business Registration, Sales Tax Certificate of Authority) from the NJ portal (~10 min).
   - Deadline: before **1 January 2027**. They aren't mailed, and may not be retrievable later.
@@ -286,22 +286,36 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 <a id="e1"></a>
 
-- [ ] **E1. Bug-hunt items still open (6 December):** **Decided 20 December:** fix the three that touch security or cost now (copied takes losing their restriction, App Check tokens not limited-use, no per-user rate limit on `/free/moderate`); takes keyed by device and the cut-off replies wait until later. Queued; not started.
-  - takes copied from the community lose their restriction;
+- [ ] **E1. Bug-hunt items still open (6 December):** **Decided 20 December:** fix the three that touch security or cost now (copied takes losing their restriction, App Check tokens not limited-use, no per-user rate limit on `/free/moderate`); takes keyed by device and the cut-off replies wait until later. **Built 25 December, in the landing of 29 December** ( the Worker needs D1 migration 0025, so its landing needs your OK: [steps](#e2-live)).
+  - ~~takes copied from the community lose their restriction~~ (built; copies made earlier stay unrestricted);
   - takes are keyed by device, not account;
-  - App Check tokens aren't limited-use;
+  - ~~App Check tokens aren't limited-use~~ (built);
   - planner and page help accept a cut-off reply;
-  - `/free/moderate` has no per-user rate limit.
+  - ~~`/free/moderate` has no per-user rate limit~~ (built: 30 a day per account).
   - Source: [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md).
 - [ ] **E2. Security product calls:**
-  - a non-AI publish gate, and mandatory vs advisory moderation; **Decided 20 December: yes, if it is an easy change.** Do the small part (size limits and a valid tool file, checked where the publish is written; the AI check stays advisory and No AI still skips it). If the exact-version record turns out bigger than a small change, stop and bring it back to Bryan. Queued; not started.
+  - a non-AI publish gate, and mandatory vs advisory moderation; **Decided 20 December: yes, if it is an easy change.** Do the small part (size limits and a valid tool file, checked where the publish is written; the AI check stays advisory and No AI still skips it). If the exact-version record turns out bigger than a small change, stop and bring it back to Bryan. **Built 28 December**, in the landing of 29 December: the app and the rules both refuse a tool that isn't a valid file or is too big. The exact-version record (publishing only the very version the check saw) isn't built: it needs the Worker to sign each result, so it is Bryan's call.
   - reviewing feedback before it becomes a public issue; **Decided 20 December: keep it as it is** (feedback posts at once; keys and private paths are already filtered, security reports go through the private form).
-  - author names taken from profiles; **Decided 20 December: fix it** (names come from the profile, not the browser). Queued; not started.
-  - separate admin roles, with a fresh sign-in for sensitive actions; **Decided 20 December: the fresh sign-in only** (before refunds, deleting someone's data and other sensitive admin actions). No separate roles: Bryan has no other managers planned and will add roles if that changes. Queued; not started.
-  - an account-deletion job that removes rooms, recaps, comments and likes; **Decided 20 December (Bryan, the rule):** a tool that only exists in the account is deleted with it. A tool the person published to Community stays in Community, and copies or remixes other people added to their own accounts stay theirs. Comments stay, shown as "deleted user"; likes, live-lesson recaps and live rooms are deleted. Update the privacy policy to say so, and build the deletion job (sign in again first, retries) to match. Queued; not started.
+  - author names taken from profiles; **Decided 20 December: fix it** (names come from the profile, not the browser). **Built 28 December**, in the landing of 29 December.
+  - separate admin roles, with a fresh sign-in for sensitive actions; **Decided 20 December: the fresh sign-in only** (before refunds, deleting someone's data and other sensitive admin actions). No separate roles: Bryan has no other managers planned and will add roles if that changes. **Built 28 December**, in the landing of 29 December: refunds, awards, admins, warnings, bans and take-downs need a sign-in from the last 10 minutes.
+  - an account-deletion job that removes rooms, recaps, comments and likes; **Decided 20 December (Bryan, the rule):** a tool that only exists in the account is deleted with it. A tool the person published to Community stays in Community, and copies or remixes other people added to their own accounts stay theirs. Comments stay, shown as "deleted user"; likes, live-lesson recaps and live rooms are deleted. Update the privacy policy to say so, and build the deletion job (sign in again first, retries) to match. **Built 28 December**, in the landing of 29 December; nothing in the app adds likes, so the rules now refuse them instead.
   - session-only OpenRouter keys; **Decided 20 December: keep as it is** (keys stay encrypted in the browser between visits); enforcing the CSP is the protection.
-  - when to **enforce the CSP** (someone watches the live console first). **Decided 20 December: enforce it.** First check the signed-in pages in report-only (sign-in, building, Song Studio, checkout), then deploy with a docs/rollback.md row ready and watch the live console. Queued; not started.
+  - when to **enforce the CSP** (someone watches the live console first). **Decided 20 December: enforce it.** First check the signed-in pages in report-only (sign-in, building, Song Studio, checkout), then deploy with a docs/rollback.md row ready and watch the live console. **Ready 28 December** on its own branch, `claude/csp-enforce-419cf4`, waiting for your check of the signed-in pages ([steps](#e2-live)).
   - Sources: [security/remaining.md](security/remaining.md), archive/records/roadmap.md.
+
+  <a id="e2-live"></a>**Putting the 28 December security work live** (branch `claude/security-accounts-mac-419cf4`, with E1 and A30;
+  about 20 minutes of yours):
+  1. ~~Say yes to landing it with D1 migration 0025.~~ **Done 29 December** ("Yes, land it"). The new indexes take a
+     few minutes to build; until then deleting an account says it isn't finished and to try again.
+  2. ~~Say yes to redeploying the stems service on Modal.~~ **Done 29 December** ("Yes to Modal": one redeploy). The
+     session runs `~/.local/bin/modal deploy services/stems/app.py` once this is live; then separate one short song.
+  3. In Stripe: Developers → Webhooks → the Practice Lab endpoint → add the event `refund.failed`.
+  4. Sign in to the Admin page and change something small (add and remove a test admin). It should ask you to sign
+     in again when your sign-in is more than a few minutes old.
+  5. **Then the site's security policy** (`claude/csp-enforce-419cf4`): in Chrome with the console open (View → Developer →
+     JavaScript Console), sign in, build a tool, separate a song in Song Studio and open the credits checkout. No
+     line may say "[Report Only]" for practicelabmusic.com; send any that does to a session. If it is clean, say yes.
+     A session lands it (`app`) and you watch the console once more.
 - [ ] **E4. More ad spend.** **Waits (Bryan, 17 December):** ads and outreach wait until the app is greatly improved, so nothing to decide now. The $150 Google Search pilot (plus a $150 reserve) is unfunded, and Reddit Ads is linked but has no approved spend. The current budget is about $50 to 5 January.
   - The pilot's gate: the real-phone sitting C1 and GA4 attribution pass first.
   - Sources: [exposure-plan.md](plans/exposure-plan.md), [growth-and-search.md](proposals/growth-and-search.md).
@@ -334,11 +348,15 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - Source: [admin-panel.md](proposals/admin-panel.md).
 
 
-- [ ] **E18. Take your email out of the code** (security audit, 9 December). **Decided 20 December: yes** ("Yeah, that's a yes"), including the live Firestore write to `admin/config.adminEmails`. Queued for a session; not started. Your Google address is written into
-  `firestore.rules` and the app's JavaScript (the admin check). Anyone reading the site's code can see it. It isn't a
-  way in, but it is a phishing target. Say yes, and a session will:
-  - add you to `admin/config.adminEmails` (a live Firestore write, so it needs your OK);
-  - then remove the literal from the rules and the app.
+- [ ] **E18. Take your email out of the code** (security audit, 9 December). **Decided 20 December: yes. Built 28 December**
+  on its own branch, `claude/owner-email-419cf4`. **It must not go live before step 1, or you lose admin access.**
+  1. Firebase console → the live project → Firestore → `admin` → `config` → field `adminEmails` (an array; add the field
+     if it isn't there) → add the Google address you sign in to Admin with, in lower case. Leave the others as they
+     are. (The Admin page can't do this today: it says you are already an admin.)
+  2. Open Admin → Admins on the live site: your address should now be listed twice, once as Owner and once as Admin.
+  3. Tell a session it's done. It lands the branch (`rules,app`), and you check that Admin still opens.
+  - Undo: roll back the rules (`docs/rollback.md`); your address in the list does no harm.
+  - Your address stays in the public repository's history; removing it there would mean rewriting history.
   - Source: [audit finding 6](security/audit-2026-12-09.md#6-low-for-bryan-the-owners-email-address-is-in-the-code).
 - [x] **E29. Translating inside the tools and the pictures: five questions (10 minutes).** **Decided 29 December: answered in [the proposal](proposals/translating-the-tools.md).** Before: The website's pages
   are in five languages; what's still English is the tools themselves and their pictures
@@ -448,7 +466,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 - [ ] **G2. Weekly, about 15 min: money.** Stripe payments, webhook deliveries, `refund_requests` and `credit_shortfalls`.
 - [ ] **G3. Weekly, about 15 min: search.** Search Console impressions and queries, Bing Search and AI Performance, and the weekly scorecard (Ads, GA4, Stripe, admin counters).
 - [ ] **G4. Every few weeks, about 15 min: ask Google AI mode, ChatGPT and Perplexity** about "practice lab music" plus a feature, and keep a dated log.
-- [ ] **G5. Monthly, about 5 min: OpenRouter.** The paid key's total and expiry, and the free key's $20/month limit staying above the $15 cap.
+- [ ] **G5. Monthly, about 5 min: OpenRouter.** The paid key's total and expiry, and the free key's $35/month limit staying above the $30 cap plus $4 of pictures.
 - [ ] **G6. Quarterly: NJ ST-50** ([B1](#b1)).
 - [ ] **G7. As alerts arrive**:
   - refund requests: refund in Stripe, then Admin › Money › Mark refunded;
@@ -458,7 +476,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - community reports: Admin › Moderation, within 24 hours (also an App Store rule if the app ships).
 - [ ] **G8. Daily while posts are live, about 15 min:** reply to comments on Reddit and forums, and update the posting log.
       <a id="g9"></a>
-- [ ] **G9. 31 Dec, 2 min:** glance that the free AI cap moved from the launch counter to $15/month.
+- [ ] **G9. 31 Dec, 2 min:** glance that the free AI cap moved from the launch counter to $30/month.
 - [ ] **G10. As sales grow:** register with Stripe Tax in new jurisdictions when you cross their thresholds.
 
 ## Release authority and approvals

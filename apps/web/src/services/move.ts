@@ -73,6 +73,7 @@ export async function moveDeviceTools(
         ...(record.basedOnVersion !== undefined
           ? { basedOnVersion: record.basedOnVersion }
           : {}),
+        ...(record.fromCommunity ? { fromCommunity: true as const } : {}),
       });
       if (version.id === record.currentVersionId) currentNumber = saved.number;
     }

@@ -26,6 +26,9 @@ import type { D1Database } from "./store";
 
 export const HOLD_TIMEOUT_MS = 15 * 60_000;
 
+/** A refund request to check in Stripe first (requestRefundCheck): `check:<payment>:<cents>:<key>`. */
+export const REFUND_CHECK_PREFIX = "check:";
+
 export type CreditKind =
   | "grant"
   | "purchase"
@@ -227,6 +230,81 @@ export class CreditLedger {
       .bind(id)
       .first<{ amountMicro: number }>();
     return row ? { id, amountMicro: row.amountMicro } : null;
+  }
+
+  /**
+   * A refund for a person to check in Stripe: Stripe never said whether it was made, or made it and then
+   * couldn't deliver it. The credit is already off the balance under the payment's own ref, so this changes no
+   * balance. `closeRefundRequests` closes it when Stripe reports at least `cents` refunded on the payment.
+   */
+  async requestRefundCheck(check: {
+    uid: string;
+    paymentIntent: string;
+    cents: number;
+    /** Makes the same event one request. */
+    key: string;
+    amountMicro: number;
+    reason: string;
+    now: number;
+  }) {
+    await this.db
+      .prepare(
+        "INSERT OR IGNORE INTO refund_requests (id, uid, amount_micro, reason, created_at) VALUES (?, ?, ?, ?, ?)",
+      )
+      .bind(
+        `${REFUND_CHECK_PREFIX}${check.paymentIntent}:${check.cents}:${check.key}`,
+        check.uid,
+        check.amountMicro,
+        check.reason.slice(0, 300),
+        check.now,
+      )
+      .run();
+  }
+
+  /**
+   * Close the refund requests that a card refund has settled, so nobody refunds them again by hand: checks on
+   * this payment that `cents` refunded so far covers, and set-aside requests, oldest first, as far as the
+   * credit still set aside (setAsideMicro) allows. `leeway` is the credit in one cent, lost to rounding.
+   */
+  async closeRefundRequests(refund: {
+    uid: string;
+    paymentIntent: string;
+    cents: number;
+    leeway: number;
+    now: number;
+  }) {
+    const { results } = await this.db
+      .prepare(
+        "SELECT id, amount_micro AS amountMicro FROM refund_requests WHERE uid = ? AND status = 'open' ORDER BY created_at, rowid",
+      )
+      .bind(refund.uid)
+      .all<{ id: string; amountMicro: number }>();
+    if (!results.length) return;
+    const checks = `${REFUND_CHECK_PREFIX}${refund.paymentIntent}:`;
+    const settled = results
+      .filter(
+        ({ id }) =>
+          id.startsWith(checks) &&
+          Number(id.slice(checks.length).split(":")[0]) <= refund.cents,
+      )
+      .map(({ id }) => id);
+    const setAside = results.filter(
+      ({ id }) => !id.startsWith(REFUND_CHECK_PREFIX),
+    );
+    const waiting = await this.setAsideMicro(refund.uid);
+    let open = setAside.reduce((sum, r) => sum + r.amountMicro, 0);
+    for (const request of setAside) {
+      if (open - request.amountMicro + refund.leeway < waiting) break;
+      open -= request.amountMicro;
+      settled.push(request.id);
+    }
+    for (const id of settled)
+      await this.db
+        .prepare(
+          "UPDATE refund_requests SET status = 'done', done_at = ? WHERE id = ? AND status = 'open'",
+        )
+        .bind(refund.now, id)
+        .run();
   }
 
   /**

@@ -513,7 +513,10 @@ const catalog: Catalog = {
   "{videos} saved YouTube videos and {playlists} playlists": "保存した YouTube 動画 {videos} 件と再生リスト {playlists} 件",
   "Your settings, and the ratings and reviews you wrote in the Community": "設定と、コミュニティで書いた評価やレビュー",
   "Routines you shared with students (their links stop working) and the recaps sent back": "生徒と共有したルーティン（リンクは無効になります）と、返ってきた振り返り",
+  "Recaps you sent to a teacher, and live lessons you hosted": "先生に送った振り返りと、あなたが開いたライブレッスン",
+  "Your public profile and posts, with the comments on them": "公開プロフィールと投稿(投稿へのコメントも含む)",
   "Tools you published to the Community stay up, shown as by a “Former member”: your name and account are taken off them. To take a tool down, unpublish it before you delete your account.": "コミュニティに公開したツールは「退会したメンバー」のものとして残り、名前とアカウントは外されます。ツールを取り下げたい場合は、アカウントを削除する前に公開を停止してください。",
+  "Comments you wrote on other people's posts stay, shown as by a “Deleted user”.": "ほかの人の投稿に書いたコメントは「削除されたユーザー」として残ります。",
   "Google may ask you to sign in again first. Nothing is deleted until you do.": "先に Google から再ログインを求められることがあります。ログインするまで何も削除されません。",
   "It can't be undone. Your OpenRouter key stays in this browser until you remove it.": "元に戻せません。OpenRouter キーは、削除するまでこのブラウザに残ります。",
   "Any unused credits you bought are refunded to the card you paid with.": "購入した未使用のクレジットは、支払いに使ったカードに返金されます。",
@@ -1355,6 +1358,9 @@ const catalog: Catalog = {
   "Discover musicians": "ミュージシャンを探す",
   "This post may have been deleted, or it isn't public.": "この投稿は削除されたか、公開されていない可能性があります。",
   "Couldn't delete the post.": "投稿を削除できませんでした。",
+  "[Make a public profile](/profile) to comment: its name goes on your comments.": "コメントするには[公開プロフィールを作成](/profile)してください。コメントにはその名前が表示されます。",
+  "Couldn't send the comment.": "コメントを送信できませんでした。",
+  "Deleted user": "削除されたユーザー",
   "Couldn't save the post.": "投稿を保存できませんでした。",
 
   // profiles/ProfilePages.tsx
@@ -1579,6 +1585,10 @@ const catalog: Catalog = {
   "beginner": "初級",
   "intermediate": "中級",
   "advanced": "上級",
+  "This tool can't be published: its file isn't valid or is too big. Open it in the workshop, fix it and try again.": "このツールは公開できません。ファイルが正しくないか、大きすぎます。ワークショップで開いて修正し、もう一度お試しください。",
+
+  // services/delete-account.ts
+  "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.": "アカウントはまだ削除されていません。一部のデータを削除できませんでした。接続を確認し、もう一度アカウントを削除して完了してください。",
 
   // services/download.ts
   "{name} couldn't be saved.": "{name} を保存できませんでした。",

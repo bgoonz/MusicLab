@@ -2,7 +2,7 @@
 
 Bryan, TestFlight 1.0.2 (43), AirPods in: the first recording uses the iPhone's microphone, the overdub the
 AirPods'; and the count-in's numbers still start before the heard clicks. Branch
-`claude/looper-airpods-mic-countin-10cf04`. **Not confirmed on a phone yet:** [C30](../test-later.md#c30).
+`claude/looper-airpods-mic-countin-10cf04`. **With AirPods it works, says Bryan** (29 December, [C30](../test-later.md#c30)).
 
 WebKit was read on `main` and the `safari-7624`, `7625` and `7626` branches; the Simulator's iOS 27.2 is 625.
 

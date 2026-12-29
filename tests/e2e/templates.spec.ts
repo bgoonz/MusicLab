@@ -282,7 +282,9 @@ test("the chord shapes voice a progression smoothly and show each shape", async 
     frame.locator("#shape-view lab-fretboard .lab-fret.active"),
   ).toHaveCount(5);
   const which = await frame.locator("#shape-which").textContent();
-  await frame.locator("#shape-next").click();
+  // A key, not a click: a click has to scroll the page first, and one in 15 then landed on the app's
+  // <iframe> element instead of in the tool (docs/gotchas/testing.md, scrolling a tool's frame into view).
+  await frame.locator("#shape-next").press("Enter");
   await expect(frame.locator("#shape-which")).not.toHaveText(which!);
   await expect(frame.locator("#shape-movement")).toContainText(
     "semitones in total",

@@ -41,8 +41,8 @@ the parts ([how](docs/rules.md#deploying)). Only `land` puts work on `main`: nev
 that can't go live yet (waiting on Bryan, a migration, a paid service) stays on its branch. Checks failed?
 Main is untouched: fix it and land again.
 
-**Still Bryan's OK every time:** changing live data, secrets, spending money, pushing to GitHub, deleting an
-unmerged branch, and anything that can't be undone.
+**Still Bryan's OK every time:** changing live data, secrets, spending money, pushing to GitHub (except a
+cloud session's own `claude/...` branch), deleting an unmerged branch, and anything that can't be undone.
 
 ## When you stop
 
@@ -52,7 +52,7 @@ what** line. Anything only Bryan can do goes in [docs/human-tasks.md](docs/human
 a branch, tag it `archive/<branch>`; a retired template goes to [docs/archive](docs/archive/README.md).
 
 **Paid AI key:** remind Bryan only when the paid OpenRouter key ($300 total, expires 31 May 2027) or free AI
-($15/month) is close to its limit; `/health-check` tracks both.
+($30/month) is close to its limit; `/health-check` tracks both.
 
 Skills live in `.claude/skills/<name>/SKILL.md`, linked from `.agents/skills/`. Which doc to open for what:
 [docs/README.md](docs/README.md). Setting up a computer: [docs/setup.md](docs/setup.md). How the code fits

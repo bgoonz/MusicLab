@@ -513,7 +513,10 @@ const catalog: Catalog = {
   "{videos} saved YouTube videos and {playlists} playlists": "{videos} gespeicherte YouTube-Videos und {playlists} Playlists",
   "Your settings, and the ratings and reviews you wrote in the Community": "Deine Einstellungen sowie die Bewertungen und Rezensionen, die du in der Community geschrieben hast",
   "Routines you shared with students (their links stop working) and the recaps sent back": "Routinen, die du mit Lernenden geteilt hast (ihre Links funktionieren nicht mehr), und die zurückgeschickten Rückblicke",
+  "Recaps you sent to a teacher, and live lessons you hosted": "Rückblicke, die du an eine Lehrkraft geschickt hast, und Live-Unterricht, den du veranstaltet hast",
+  "Your public profile and posts, with the comments on them": "Dein öffentliches Profil und deine Beiträge samt den Kommentaren dazu",
   "Tools you published to the Community stay up, shown as by a “Former member”: your name and account are taken off them. To take a tool down, unpublish it before you delete your account.": "Tools, die du in der Community veröffentlicht hast, bleiben online und erscheinen als von „Ehemaliges Mitglied“: Dein Name und dein Konto werden entfernt. Um ein Tool offline zu nehmen, nimm die Veröffentlichung zurück, bevor du dein Konto löschst.",
+  "Comments you wrote on other people's posts stay, shown as by a “Deleted user”.": "Kommentare, die du unter Beiträge anderer geschrieben hast, bleiben als „Gelöschter Nutzer“ stehen.",
   "Google may ask you to sign in again first. Nothing is deleted until you do.": "Google bittet dich eventuell zuerst, dich erneut anzumelden. Bis dahin wird nichts gelöscht.",
   "It can't be undone. Your OpenRouter key stays in this browser until you remove it.": "Das lässt sich nicht rückgängig machen. Dein OpenRouter-Schlüssel bleibt in diesem Browser, bis du ihn entfernst.",
   "Any unused credits you bought are refunded to the card you paid with.": "Ungenutzte gekaufte Credits werden auf die Karte erstattet, mit der du bezahlt hast.",
@@ -1355,6 +1358,9 @@ const catalog: Catalog = {
   "Discover musicians": "Musiker entdecken",
   "This post may have been deleted, or it isn't public.": "Dieser Beitrag wurde vielleicht gelöscht oder ist nicht öffentlich.",
   "Couldn't delete the post.": "Der Beitrag konnte nicht gelöscht werden.",
+  "[Make a public profile](/profile) to comment: its name goes on your comments.": "[Lege ein öffentliches Profil an](/profile), um zu kommentieren: Sein Name steht bei deinen Kommentaren.",
+  "Couldn't send the comment.": "Kommentar konnte nicht gesendet werden.",
+  "Deleted user": "Gelöschter Nutzer",
   "Couldn't save the post.": "Der Beitrag konnte nicht gespeichert werden.",
 
   // profiles/ProfilePages.tsx
@@ -1579,6 +1585,10 @@ const catalog: Catalog = {
   "beginner": "Anfänger",
   "intermediate": "Mittelstufe",
   "advanced": "Fortgeschritten",
+  "This tool can't be published: its file isn't valid or is too big. Open it in the workshop, fix it and try again.": "Dieses Tool kann nicht veröffentlicht werden: Die Datei ist ungültig oder zu groß. Öffne es in der Werkstatt, korrigiere es und versuche es noch einmal.",
+
+  // services/delete-account.ts
+  "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.": "Dein Konto ist noch nicht gelöscht: Ein Teil des Inhalts konnte nicht entfernt werden. Prüfe deine Verbindung und lösche dein Konto noch einmal, um es abzuschließen.",
 
   // services/download.ts
   "{name} couldn't be saved.": "{name} konnte nicht gespeichert werden.",
