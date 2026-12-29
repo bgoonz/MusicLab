@@ -353,6 +353,20 @@ describe("Auto model choice", () => {
     expect(pick({ mode: "repair", base, errors: ["x is not defined"] })).toBe(
       "anthropic/claude-sonnet-5.5",
     );
+    // A host that allows only one other model, still with no call to pick: Opus makes the small change. One
+    // Auto never builds with (TOOL_AUTO_MODELS) isn't used; the host's default is.
+    for (const [allowed, used] of [
+      ["anthropic/claude-opus-5.5", "anthropic/claude-opus-5.5"],
+      ["moonshotai/kimi-k3", "x/fallback"],
+    ] as const) {
+      const only = scripted("unused");
+      await generateTool(small, {
+        chat: only.chat,
+        sources: { reference: "", conventions: "", templates: [] },
+        auto: { candidates: autoCandidates([allowed]), fallback: "x/fallback" },
+      });
+      expect(only.calls.map((c) => c.model)).toEqual([used]);
+    }
     // A host that allows neither keeps its own default.
     expect(pickForChange(small, [], "x/fallback").model).toBe("x/fallback");
   });

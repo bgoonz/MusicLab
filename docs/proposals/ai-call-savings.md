@@ -1,23 +1,24 @@
 # Cheaper and faster AI calls
 
-28 December 2026. Research and a benchmark that is ready to run. Nothing on the live site has changed, and no
-paid or free-quota model call was made.
+28 December 2026. Research and a benchmark that is ready to run. No paid or
+free-quota model call was made. Two changes go live with this branch (update below); the rest are proposals.
 
 **Labels.** _Measured_: from our own saved runs or code. _Vendor_: a company's claim about its own product.
 _Study_: a published paper. _Estimate_: worked out here from measured sizes and list prices. _Guess_: my judgment.
 
 ## Update, 28 December: common sense first
 
-Bryan would rather spend as little as possible on tests and make the common-sense changes. On this branch, not live,
-with no model called:
+Bryan would rather spend as little as possible on tests and make the common-sense changes. Built with no model
+called. The rule for changes and the draft fix go live when this branch lands; the shorter prompt stays off:
 
 - **A shorter prompt, `lean-v2`, built but not the default.** It leaves out the contributor catalogue in
   `templates/README.md` (the conventions stay) and doesn't pay for a cache write on the part written for one request:
   only a correction would read it, and about 1 build in 15 had one. A new tool costs about 10% less (_estimate_).
   `DEFAULT_PROMPT_VARIANT` turns it on.
 - **No model pick before a paid change or fix on Auto.** Sonnet makes it, or Opus when there is a picture or more than
-  600 characters of description. A model chosen by name is still used. This one is on as soon as the branch lands.
-- **The draft bug is fixed** (see the end).
+  600 characters of description. A model chosen by name is still used. Live with this branch.
+- **The draft bug is fixed** (see the end), and so is a tool cut short when its own script holds ``` in a string. Live with
+  this branch.
 
 **Dropped:** leaving out examples over 60,000 characters. A request for a looper lost the looper example.
 
@@ -294,7 +295,7 @@ people waiting before a change.
 
 ## Found on the way
 
-- **A live bug, fixed on this branch.** If a model's answer held two tools (a draft, then a rewrite), the builder kept the
+- **A live bug, fixed when this branch lands.** If a model's answer held two tools (a draft, then a rewrite), the builder kept the
   first. It now keeps the last whole one, also when the draft stops midway. In December's run 2, the rudiments tool with a
   brief crashed and its answer was about three times as long as the tool that was kept, which fits, but that answer wasn't saved.
 - The older prompt benchmark's spending guard assumes 3 characters a token. Real prompts ran at 2.5 to 2.8, so its

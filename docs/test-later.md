@@ -137,6 +137,10 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   1. Under Published tools press "Open a pictures file" and choose `community-pictures.json` (in the file window press ⌘⇧G and paste `/Users/bryan/Developer/Music Tool/scratch/community-redraw/`).
   2. Untick the numbers to keep as they are, press "Replace", and read the list of what changed. "Put back" undoes it.
   - Result (community-pictures), with any tool it left alone:
+- [ ] <a id="quick-change"></a>**quick-change. A small change to a tool starts at once** · live after its landing · 2 min · signed in, with credits (uses a few cents): one of [Your tools](https://practicelabmusic.com/tools), in the Workshop
+  1. With the model on Auto, ask for a small change, such as "make the buttons bigger". It starts at once, without "Choosing a model…", and says "Auto chose Claude Sonnet 5.5".
+  2. The change is there and the tool still works.
+  - Result (quick-change):
 - [ ] <a id="try-again"></a>**try-again. A dropped connection mends itself** · live after its landing · 4 min · the website in Chrome, signed in
   1. Open [Community](https://practicelabmusic.com/community), turn Wi-Fi off, and open one of the tools. A small notice floats at the bottom, saying why, with "Try again". Nothing on the page jumps.
   2. Turn Wi-Fi back on and press nothing. The page loads by itself within a few seconds.

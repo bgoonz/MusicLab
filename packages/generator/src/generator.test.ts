@@ -169,6 +169,21 @@ describe("extracting and finalizing", () => {
     ).toContain('"Draft"');
   });
 
+  it("keeps a tool whole when its own script holds ``` in a string", () => {
+    const script =
+      '<script>const tab = "```\\ne|--0--|\\n```"; lab.clock.bpm = 90;</script>';
+    const one = toolReply("Fenced", script);
+    const alone = extractToolFile(one);
+    expect(alone?.file.endsWith(script)).toBe(true);
+    expect(alone?.summary).toBe("Here's a pulse checker.");
+    expect(finalizeTool(alone!.file).ok).toBe(true);
+    // The same with a note after it, without its closing fence, and as the rewrite of a draft.
+    expect(extractToolFile(`${one}\nEnjoy!`)?.file).toBe(alone?.file);
+    expect(extractToolFile(one.replace(/```$/, ""))?.file).toBe(alone?.file);
+    const draft = toolReply("Draft", "<script>lab.clock.bpm = 60;</script>");
+    expect(extractToolFile(`${draft}\nAgain:\n${one}`)?.file).toBe(alone?.file);
+  });
+
   it("accepts a reply whose closing fence is missing", () => {
     const reply = toolReply().replace(/```$/, "");
     expect(extractToolFile(reply)?.file).toContain("lab.clock.bpm = 90");
