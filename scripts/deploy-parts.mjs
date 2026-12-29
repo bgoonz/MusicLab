@@ -17,6 +17,12 @@ const WORKER_READS = [
 ];
 
 /**
+ * What the app shares with the Worker from templates/: which tools are on (feature-flags, catalog-status) and
+ * the README, which the app gives the model when someone builds with their own key.
+ */
+const APP_READS = /^templates\/(README\.md|[\w-]+\.ts)$/;
+
+/**
  * Changes only Bryan can let go live (docs/rules.md, Secrets, money and live data): a D1 migration changes
  * the live database, and services/ are paid GPU services on Modal.
  */
@@ -50,6 +56,7 @@ export function partsFor(changed, sources) {
     if (WORKER_READS.some((re) => re.test(file))) need("worker", file);
     if (/^(apps\/web\/|templates\/[^/]+\.html$|deploy\.json$|firebase\.json$)/.test(file) && !/\.md$/.test(file))
       need("app", file);
+    if (APP_READS.test(file)) need("app", file);
     if (file.startsWith("packages/")) {
       if (/^packages\/[^/]+\/package\.json$/.test(file)) {
         need("app", file);

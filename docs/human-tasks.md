@@ -277,6 +277,15 @@ pay for or land on.
   4. Record two layers, delete Layer 2, record again: the new one is "Layer 2", not "Layer 3". With three, deleting Layer 2 makes the old Layer 3 "Layer 2".
   Say which step, if any, was wrong, and on what (speaker, AirPods, wired).
 
+<a id="c28"></a>
+
+- [ ] **C28. Bug hunt of 25 December: five things to try by hand, about 15 minutes** (after the branch `claude/bug-hunt-mac-176a78` is live). [Report](plans/bug-hunt-2026-12-25.md)
+  1. Live lesson, two devices: press Mute while the page is still opening the microphone, and again before Rejoin. The other side should hear nothing.
+  2. Any tool with a backing band: press Stop, then Play straight away. The first notes should sound, and nothing of the old music should come back.
+  3. Play It as Written with a tune that starts on a pickup: the click and bar numbers should fit from the first bar line.
+  4. iPhone app: open a tool that listens, reload the page, then play music from another app. It should sound normal, not like a phone call.
+  5. A routine offline (airplane mode): Save and finish should end within a few seconds, and the session should be in History once back online, once.
+
 <a id="c8"></a>
 
 - [ ] **C8. First-practice study sessions** (8 × 10–15 min plus optional follow-up). After [D9](#d9), recruit eight new adult musicians on their own phones. Four start on the homepage and four on Timing Trainer. Try Loop a Passage and Ear Trainer if time permits. Use the [study kit](investigations/01-05-study-kit.md) and ask willing participants about days 2–7. Share anonymous observations for the [first-practice plan](plans/first-practice-and-retention.md).
@@ -389,7 +398,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 <a id="e26"></a>
 
-- [x] **E26. Path claims at edit time: two yeses and one choice.** **Obsolete since 19 December:** Bryan's simpler workflow dropped path claims altogether ([rules](rules.md)), so there is nothing left to decide. (5 min.) Today, Cursor and Codex sessions, and Claude sessions too until you say yes, only meet another session's claim when they commit, after both may have edited the same file. (1) Say yes to adding the Claude hook entries from [setup](setup.md#path-claim-hook) to `.claude/settings.json`. (2) Say yes to a session building the same check for Cursor and Codex. (3) Say whether you want a phone alert when an edit is refused or a session needs you, and through which channel (ntfy's public server lets anyone who knows the topic name read it).
+- [x] **E26. Path claims at edit time: two yeses and one choice.** **Obsolete since 19 December:** Bryan's simpler workflow dropped path claims altogether ([rules](rules.md)), so there is nothing left to decide. (5 min.) Today, Cursor and Codex sessions, and Claude sessions too until you say yes, only meet another session's claim when they commit, after both may have edited the same file. (1) Say yes to adding the Claude hook entries from the setup page (removed 25 December) to `.claude/settings.json`. (2) Say yes to a session building the same check for Cursor and Codex. (3) Say whether you want a phone alert when an edit is refused or a session needs you, and through which channel (ntfy's public server lets anyone who knows the topic name read it).
   - Source: [agent-coordination.md](plans/agent-coordination.md), from the [16 December research](archive/08-agent-coordination.md).
 
 
@@ -475,6 +484,11 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
      pictures?
   5. **The developer guide** stays English (its title and summary are translated). OK?
 
+
+- [ ] **E33. Bug hunt of 25 December: three small decisions (5 minutes).** [Report](plans/bug-hunt-2026-12-25.md)
+  1. **Groove Pads inside a routine** no longer saves edits to the routine's groove, so the routine can't overwrite your own pattern. The tool's text still says "your pattern saves itself". Keep it this way (and reword), or save a routine's groove edits somewhere of their own?
+  2. **A change to a tool's `.html` template** deploys the website only. Should it deploy the Worker too?
+  3. **English-only text** on the live lesson, help, planner and workshop pages: meant, or should it go into the five languages?
 
 ## F. Bigger pieces (hours to days): high impact, more effort
 

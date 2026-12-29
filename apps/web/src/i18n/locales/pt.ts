@@ -479,7 +479,7 @@ const catalog: Catalog = {
   "Removes what this browser kept from before you signed in (after moving it into your account, you won't need it).": "Remove o que este navegador guardou de antes de você entrar (depois de mover para a sua conta, você não vai precisar).",
   "Clear device data": "Limpar dados do dispositivo",
   "Clear this device's guest data?": "Limpar os dados de visitante deste dispositivo?",
-  "This removes {tools} tools, {lessons} lessons, {routines} routines, {videos} YouTube videos and {playlists} playlists that this browser kept before you signed in.": "Isso remove {tools} ferramentas, {lessons} aulas, {routines} rotinas, {videos} vídeos do YouTube e {playlists} playlists que este navegador guardou antes de você entrar.",
+  "This removes {tools} tools, {lessons} lessons, {routines} routines, {passages} saved passages, {videos} YouTube videos and {playlists} playlists that this browser kept before you signed in.": "Isso remove {tools} ferramentas, {lessons} aulas, {routines} rotinas, {passages} trechos salvos, {videos} vídeos do YouTube e {playlists} playlists que este navegador guardou antes de você entrar.",
   "Clearing…": "Limpando…",
   "Cleared this device's guest data.": "Os dados de visitante deste dispositivo foram limpos.",
   "These can't be undone. Each one asks first and says exactly what goes.": "Não é possível desfazer. Cada opção pergunta antes e diz exatamente o que será apagado.",

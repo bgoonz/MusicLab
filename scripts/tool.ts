@@ -794,22 +794,39 @@ const USAGE = `Usage:
   npm run tool -- publish <tool>   (Community copy to the current version)
 <tool> is a tool id, or a unique part of its id or title.`;
 
-async function main(argv: string[]) {
-  const [command, ...rest] = argv;
+/** The flags each command takes. */
+const FLAGS: Record<string, string[]> = {
+  list: [],
+  pull: ["--force"],
+  diff: [],
+  push: ["--publish", "--no-publish"],
+  publish: [],
+};
+
+/** The command line's parts. An unknown flag is an error: a push must never ignore a mistyped --no-publish. */
+export function parseCommand(argv: string[]) {
+  const [command = "", ...rest] = argv;
   const flags = new Set<string>();
   const words: string[] = [];
   let note = "";
   for (let i = 0; i < rest.length; i++) {
     const arg = rest[i]!;
-    if (arg === "-m") note = rest[++i] ?? "";
-    else if (arg.startsWith("--")) flags.add(arg);
-    else words.push(arg);
+    if (arg === "-m" && command === "push") {
+      note = rest[++i] ?? "";
+      if (note.startsWith("--"))
+        throw new ToolEditError(`-m needs what changed, not ${note}.`);
+    } else if (/^-./.test(arg)) {
+      if (command in FLAGS && !FLAGS[command]!.includes(arg))
+        throw new ToolEditError(`${command} doesn't take ${arg}.\n${USAGE}`);
+      flags.add(arg);
+    } else words.push(arg);
   }
-  const query = words.join(" ");
-  if (
-    !command ||
-    !["list", "pull", "diff", "push", "publish"].includes(command)
-  ) {
+  return { command, query: words.join(" "), note, flags };
+}
+
+async function main(argv: string[]) {
+  const { command, query, note, flags } = parseCommand(argv);
+  if (!(command in FLAGS)) {
     console.log(USAGE);
     process.exit(command ? 1 : 0);
   }

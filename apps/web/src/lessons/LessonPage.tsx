@@ -5,6 +5,8 @@ import { useServices } from "../app/services";
 import { templateManifest } from "../library/templates";
 import {
   applyDigest,
+  applyLessonEdit,
+  changeLesson,
   newPlanItemId,
   type LessonRecord,
   type PlanItem,
@@ -102,6 +104,8 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
     undefined,
   );
   const [draft, setDraft] = useState<LessonRecord | null>(null);
+  /** The lesson when Edit was pressed: what the draft is compared with when it's saved. */
+  const opened = useRef<LessonRecord | null>(null);
   const [toolTitles, setToolTitles] = useState<Map<string, string>>(new Map());
   const [error, setError] = useState("");
   const [loadError, setLoadError] = useState<unknown>(null);
@@ -154,7 +158,7 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
       try {
         const base = saved.current;
         if (!base) return null;
-        const next = await lessons.save(change(base));
+        const next = await changeLesson(lessons, base, change);
         saved.current = next;
         return next;
       } catch (e) {
@@ -271,7 +275,9 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
         .filter((item) => item.title.trim())
         .slice(0, LESSON_LIMITS.planItems),
     };
-    if (await persist((current) => ({ ...current, ...edited }))) setDraft(null);
+    const from = opened.current ?? lesson!;
+    if (await persist((current) => applyLessonEdit(current, from, edited)))
+      setDraft(null);
   }
 
   return (
@@ -332,7 +338,10 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
             <>
               <Button
                 data-testid="edit-lesson"
-                onClick={() => setDraft(structuredClone(lesson))}
+                onClick={() => {
+                  opened.current = lesson;
+                  setDraft(structuredClone(lesson));
+                }}
               >
                 Edit
               </Button>

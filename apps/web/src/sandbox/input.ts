@@ -425,21 +425,31 @@ export class InputBroker {
     }
     if (this.#generation.midi !== generation)
       throw new Error("Listening was stopped.");
+    // One per input: the sustain pedal holds released notes, and "all notes off" ends them.
+    const streams = new Map<string, ReturnType<typeof createMidiNoteStream>>();
+    const read = (input: MIDIInput, data: ArrayLike<number>, at: number) => {
+      for (const note of streams.get(input.id)?.read(data) ?? [])
+        this.#send({
+          kind: "midi",
+          type: note.type,
+          midi: note.midi,
+          velocity: note.velocity,
+          channel: note.channel,
+          input: (input.name ?? "MIDI input").slice(0, 200),
+          at: performance.timeOrigin + at,
+        });
+    };
     const attach = (input: MIDIInput) => {
-      // One per input: the sustain pedal holds released notes, and "all notes off" ends them.
-      const notes = createMidiNoteStream();
+      if (!streams.has(input.id)) streams.set(input.id, createMidiNoteStream());
       input.onmidimessage = (event: MIDIMessageEvent) => {
-        for (const note of event.data ? notes.read(event.data) : [])
-          this.#send({
-            kind: "midi",
-            type: note.type,
-            midi: note.midi,
-            velocity: note.velocity,
-            channel: note.channel,
-            input: (input.name ?? "MIDI input").slice(0, 200),
-            at: performance.timeOrigin + event.timeStamp,
-          });
+        if (event.data) read(input, event.data, event.timeStamp);
       };
+    };
+    // Unplugged with keys down, it never says they were let go: "all notes off" on every channel.
+    const detach = (input: MIDIInput) => {
+      for (let channel = 0; channel < 16; channel++)
+        read(input, [0xb0 | channel, 123, 0], performance.now());
+      streams.delete(input.id);
     };
     const announce = () =>
       this.#send({
@@ -452,8 +462,10 @@ export class InputBroker {
     for (const input of access.inputs.values()) attach(input);
     access.onstatechange = (event) => {
       const port = (event as MIDIConnectionEvent).port;
-      if (port?.type === "input" && port.state === "connected")
-        attach(port as MIDIInput);
+      if (port?.type === "input") {
+        if (port.state === "connected") attach(port as MIDIInput);
+        else detach(port as MIDIInput);
+      }
       announce();
     };
     this.#midi = access;

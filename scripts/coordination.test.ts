@@ -1,10 +1,13 @@
+import { execFileSync } from "node:child_process";
 import {
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
   realpathSync,
   rmSync,
   statSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -30,7 +33,7 @@ import {
   subjectPart,
   whenCell,
 } from "./rollback-row.mjs";
-import { parseWorktrees } from "./status.mjs";
+import { ignoredWork, parseWorktrees } from "./status.mjs";
 
 const root = join(import.meta.dirname, "..");
 const dirs: string[] = [];
@@ -321,6 +324,27 @@ describe("status and plans", () => {
       },
     ]);
   });
+
+  it(
+    "finds the ignored work that removing a worktree would delete",
+    { timeout: 30_000 },
+    () => {
+      const dir = temp();
+      execFileSync("git", ["init", "-q", dir]);
+      writeFileSync(
+        join(dir, ".gitignore"),
+        "dist/\n.tool-edits/\nbench/results/\n",
+      );
+      mkdirSync(join(dir, "dist"));
+      writeFileSync(join(dir, "dist/app.js"), "");
+      mkdirSync(join(dir, ".tool-edits"));
+      expect(ignoredWork(dir)).toEqual([]);
+      writeFileSync(join(dir, ".tool-edits/looper.html"), "edited");
+      mkdirSync(join(dir, "bench/results"), { recursive: true });
+      writeFileSync(join(dir, "bench/results/run.json"), "{}");
+      expect(ignoredWork(dir)).toEqual([".tool-edits", "bench/results"]);
+    },
+  );
 
   it("reads a plan's status from the paragraph under its title", () => {
     expect(

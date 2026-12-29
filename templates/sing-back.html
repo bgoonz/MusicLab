@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "sing-back",
-    "version": 4,
+    "version": 5,
     "sdkVersion": "0",
     "title": "Sing-Back Intervals and Melodies",
     "description": "Hear one note, an interval or a short melody, then sing or play it back. The microphone checks every note within the tolerance you choose, shows how many cents off each one was, and the level moves up or down with you.",
@@ -446,14 +446,21 @@
 
   const levelled = () => select.mode.value !== "note";
   const level = () => levels[select.mode.value] ?? 1;
+  let kept = null; // what the singer had saved
+  // On a routine only the bests and the recording switch are saved: its settings and levels never replace
+  // the singer's own.
   const preferences = () => ({
-    mode: select.mode.value,
-    range: select.range.value,
-    tolerance: select.tolerance.value,
-    adapt: $("adapt").checked,
-    instrument: $("instrument").checked,
+    ...(lab.settings.preset
+      ? kept
+      : {
+          mode: select.mode.value,
+          range: select.range.value,
+          tolerance: select.tolerance.value,
+          adapt: $("adapt").checked,
+          instrument: $("instrument").checked,
+          levels,
+        }),
     record: $("record").checked,
-    levels,
     bests,
   });
 
@@ -521,6 +528,7 @@
         .carried()
         .then((carried) => carried["pitch-match"] ?? null)
         .catch(() => null);
+    kept = saved;
     bests = { ...bests, ...saved?.bests };
     // Pitch Match saved { best, range }: its best streak becomes the one-note best.
     if (saved?.best && !saved?.bests) bests.note = saved.best;
@@ -676,17 +684,24 @@
   }
 
   async function next() {
+    const turn = ++asked;
     $("next").disabled = true;
     $("start").playing = true;
     try {
       await lab.mic.start();
       micError = "";
     } catch (error) {
+      if (turn !== asked) return;
       if (micError !== error.message)
         lab.announce(
           `${error.message} You can still listen and ${verb()} along.`,
         );
       micError = error.message;
+    }
+    // Stop was pressed while the browser asked for the microphone (or Start again since).
+    if (turn !== asked) {
+      if (!$("start").playing) lab.mic.stop();
+      return;
     }
     const mode = select.mode.value;
     current =

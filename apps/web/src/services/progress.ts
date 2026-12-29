@@ -68,10 +68,14 @@ export class LocalProgressRepository implements ProgressRepository {
   }
 
   async list() {
-    return this.#keys().map((key) => ({
-      toolId: key.slice(PREFIX.length),
-      data: JSON.parse(localStorage.getItem(key) ?? "null") as unknown,
-    }));
+    return this.#keys().flatMap((key) => {
+      try {
+        const data = JSON.parse(localStorage.getItem(key) ?? "null") as unknown;
+        return [{ toolId: key.slice(PREFIX.length), data }];
+      } catch {
+        return []; // Unreadable: nothing to list, as load() answers null for it.
+      }
+    });
   }
 
   async clearAll() {
