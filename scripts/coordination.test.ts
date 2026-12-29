@@ -4,7 +4,7 @@ import {
   readdirSync,
   realpathSync,
   rmSync,
-  statSync,
+  existsSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -98,21 +98,16 @@ describe("agent skills", () => {
   });
 });
 
-describe("the docs layout (docs/status.md and the split handoff)", () => {
-  it("keeps docs/status.md under 10 KB", () => {
-    const size = statSync(join(root, "docs/status.md")).size;
-    expect(
-      size,
-      `docs/status.md is ${size} bytes; keep it under 10 KB: replace stale lines, move detail to a plan, the log or docs/gotchas`,
-    ).toBeLessThanOrEqual(10 * 1024);
-  });
-
-  it("keeps the old handoff a short pointer", () => {
-    const text = readFileSync(join(root, "docs/session-handoff.md"), "utf8");
-    expect(
-      text.length,
-      "docs/session-handoff.md is retired: status goes in docs/status.md, gotchas in docs/gotchas/, log entries in docs/log/",
-    ).toBeLessThan(2000);
+describe("the docs layout", () => {
+  it("keeps retired docs retired", () => {
+    // Their work moved to HANDOFF.md and docs/archive (Bryan, 19 December 2026).
+    const back = [
+      "docs/status.md",
+      "docs/session-handoff.md",
+      "docs/resume",
+      "docs/history",
+    ].filter((path) => existsSync(join(root, path)));
+    expect(back, "status goes in HANDOFF.md, finished docs in docs/archive").toEqual([]);
   });
 
   it("names log files by date and topic", () => {

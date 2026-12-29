@@ -1,4 +1,4 @@
-# Score library: what's left
+# Score library
 
 107 bundled scores and tabs shipped in `8b72c006`. Sources, licences, where tools offer them, and how a deploy ships them are in [the archive](../archive/plans/score-library.md).
 

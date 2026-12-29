@@ -10,8 +10,8 @@ is grouped into sittings, so one session clears many items. Tick items off here 
 it will.
 
 **Sessions:** add a human-only item here as soon as you know Bryan has to do it, in the same commit as
-the work, using the next free id in the right section. Put only that id in the task's
-[resume file](archive/resume/README.md). Leave the steps out of `status.md`. When he finishes one, tick it here.
+the work, using the next free id in the right section. Put only that id in [HANDOFF.md](../HANDOFF.md).
+When he finishes one, tick it here.
 
 ---
 
@@ -542,8 +542,8 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 - [ ] **F10. Usability tests:** watch 5–8 people try a first visit, then three a month.
   - Paid tester services (BetaList, Maze, UserTesting and others) are a spend decision.
   - Sources: [ux-and-accessibility.md](proposals/ux-and-accessibility.md), [tester-outreach.md](plans/tester-outreach.md).
-- [ ] **F11. Home page simplification:** approve the new order and the removals, then sign off. The one job was decided 11 December ([E22](#e22)): start practicing now, with the build box second.
-  - Source: [home-page-simplification.md](plans/home-page-simplification.md).
+- [x] **F11. Home page simplification:** **Done 17 December** (the practice-first home page, live after Bryan's OK, [log](log/2026-12-17-u4-home.md)). Was: approve the new order and the removals, then sign off. The one job was decided 11 December ([E22](#e22)): start practicing now, with the build box second.
+  - Source: [home-page-simplification.md](archive/plans/home-page-simplification.md).
 - [ ] <a id="f12"></a>**F12. Pick what to build next** from the ranked proposals list, and approve starting the routine editor and lesson-context plan.
   - Sources: [proposals/README.md](proposals/README.md), [routine-editor-and-lesson-context.md](plans/routine-editor-and-lesson-context.md).
 - [ ] **F13. Dev environment:** a second Firebase project, Stripe test mode, a $5 OpenRouter dev key, and the dev host and privacy choice.

@@ -7,7 +7,7 @@ free-AI budget line, model comparisons, deployment health, the Services list, an
 usage table (deployed in `a2f6250`; unverified in a browser).
 
 Sources: [admin and settings](../archive/ideation/admin-and-settings.md) (AS), [roadmap](../archive/records/roadmap.md) (R),
-[session handoff](../../HANDOFF.md) (H), [competition and monetization](../plans/competition-and-monetization.md) (M).
+the retired session handoff (H), [competition and monetization](../plans/competition-and-monetization.md) (M).
 Status: **Open** unless marked.
 
 ## Admin page

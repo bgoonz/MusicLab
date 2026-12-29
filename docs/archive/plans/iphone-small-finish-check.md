@@ -1,5 +1,7 @@
 # iPhone: the small finish (a five-minute check)
 
+> **Archived 29 December 2026.** Passed on Bryan's iPhone ([his answers](../completed-owner-tasks-2026-12-16.md)).
+
 Phone app plan tasks [M9 and M10](../../plans/professional-phone-app.md#wave-2-the-habits-of-an-iphone-app-101). Needs
 the first TestFlight build with them, which the orchestrator uploads. None of this can be checked headless.
 

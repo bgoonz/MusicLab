@@ -1,18 +1,16 @@
 # Professional phone app plan (11 December 2026)
 
-Status, 16 December: **1.0 (29) is approved and on the App Store** (Bryan, 15 December). It has no version
-check and can never be told to update, so host↔sandbox messages, the Worker and the rules stay compatible with it
-(add only). **Wave 1 (M1 to M4)** is merged and live, in TestFlight since 1.0 (31). **Wave 2:** M5 to M10 are
-merged (`d43b0a4a`); M11 waits for Bryan's icon artwork. **Wave 3:** M12 (sound with the screen locked), M13
-(home-screen shortcuts) and M15 (iPad layout) are merged; M14 (errors we can see) and M16 (the website's Smart
-App Banner and "Get the app", now possible after approval) are not started. Pass 3's A1 (Community and keyboard)
-and A2 (review blockers) also changed the app. **TestFlight 36** (everything up to A1, M12 and the silent switch)
-is archived and waits for Bryan's Xcode sign-in to upload; A2's Swift changes need **37**. Then Bryan's phone
-checks: [C17](../human-tasks.md#c17) lock screen, [C18](../human-tasks.md#c18) silent switch, and Community
-signed in. Bryan answered the [four decisions](#decisions-for-bryan) ([E24](../human-tasks.md#e24)) on 11 December:
-headphones pulled out keep playing, the text size followed with a cap, unit checks on every push (W2, done).
-Each task goes to an **Opus 5.5** session, one at a time; the orchestrator reviews the committed diff before it
-merges.
+**Status, checked 29 December 2026: in progress.** 1.0 (29) is on the App Store. It has no version check and can never
+be told to update, so host↔sandbox messages, the Worker and the rules stay compatible with it (add only).
+
+- **Done:** wave 1 (M1 to M4), wave 2's M5 to M10, and wave 3's M12, M13, M15 and the Smart App Banner of M16. Bryan's
+  phone checks of them passed, except the iPad, which nobody has tried on a real one ([C12 to C18](../human-tasks.md#already-done-but-the-docs-may-still-say-otherwise)).
+- **Left:** M11 (the dark and tinted icon, waiting for artwork Bryan approves), M14 (native crash reports in Xcode
+  Organizer; the web side's error counters are built), M16's "Get the app" after a routine, W1 (the Prettier commit),
+  and [Android](#android).
+
+A task's own row may still say "waiting for review": it records the day it was built. Bryan answered the
+[four decisions](#decisions-for-bryan) on 11 December.
 
 Bryan asked what could be taken up "in terms of professionalization", with the phone app first: "a
 professional product as far as Capacitor allows", and the website still in view. This plan is the phone
@@ -233,7 +231,7 @@ Answered by Bryan on 11 December, in a form. Each line gives the question, what 
 
 ## Scoreboard
 
-Updated by whoever finishes a task.
+**A snapshot of 11 December**, before waves 1 to 3. The status at the top is current.
 
 |                            | Today (11 December)                                                                                                            |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |

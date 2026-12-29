@@ -139,7 +139,7 @@ consent questions as live lessons.
 - **User-selected audio** (X9, C10): **shipped** as `lab.media` (and the older `lab.audio`).
 - **Video passage practice:** **shipped** as `lab.video` (YouTube, TikTok, Facebook, Instagram). TikTok
   control still doesn't work from localhost (see the media SDK log entry in the
-  [session handoff](../../HANDOFF.md)).
+  the retired session handoff).
 - **Take capture and aligned playback** (X10, C11): proposal 1 above.
 - **A Learn-to-Play looper** (Apple report bet 3): section markers (proposal 2), one-tap section loops,
   a count-in before each repeat, and "Add this section to a routine", which saves the loop and speed

@@ -1,8 +1,7 @@
 # Tool memory (`lab.memory`)
 
 Tools keep things the musician makes or opens between visits, like saved riffs, scores they
-opened, or a practice log. Built 7 December 2026 on `claude/tool-memory`, readied for deploy 8 December (main merged in, rules
-tested on the emulator). It isn't merged or deployed yet.
+opened, or a practice log. Built 7 December 2026 and live.
 
 ## For tool authors
 

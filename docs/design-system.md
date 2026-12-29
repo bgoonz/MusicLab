@@ -37,7 +37,7 @@ ink (Bryan's mockups, 19 December 2026). Cards rest on the paper
 (`--shadow-xs`, `--edge`) and lift on hover; the primary button is a key (a lit top edge and a short shadow) and is a
 quiet outline when disabled; buttons sink 1px when pressed (`translate`, not `transform`). Headings use
 `text-wrap: balance` and text uses `pretty`. Empty states carry a blank stave, the one drawn motif. Proposal and
-before/after screenshots: [proposals/ui-polish.md](proposals/ui-polish.md).
+before/after screenshots: [proposals/ui-polish.md](archive/plans/ui-polish.md).
 
 **A glow at the top of a page** (Bryan, 20 December 2026: "be subtle about it"). The Library has a soft marigold glow
 behind its top; other main pages have a quieter one (`PageHeader glow="marigold" | "peach" | "violet"`, the drawings'

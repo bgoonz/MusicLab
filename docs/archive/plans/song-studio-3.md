@@ -1,5 +1,7 @@
 # Song Studio 3: one thing on screen at a time, and a score that can be checked
 
+> **Archived 29 December 2026.** Finished. Song Studio today is the [feature doc](../../features/song-studio.md); what comes next is the [transcription plan](../../plans/song-studio-transcription.md).
+
 Bryan, 18 December 2026: "right now it is too much of a spaceship … it should do an incredibly precise job of
 transcribing … refine it into a professional reusable tool … desktop, web mobile and phone application. It should
 have the full feature set and be intuitively usable in each view." Mid-task: "find a full score with multiple

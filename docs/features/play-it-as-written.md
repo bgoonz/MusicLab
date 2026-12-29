@@ -1,4 +1,4 @@
-# Sight reading by ear: what's left
+# Play It as Written
 
 Play It as Written is live (first release `c05c0148`, 10 December 2026; the v2 practice flow shipped in `75e27820`). What was built, the research and the tests are in [the archive](../archive/plans/sight-reading-listen.md).
 

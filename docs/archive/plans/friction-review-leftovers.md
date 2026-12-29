@@ -1,5 +1,7 @@
 # Friction review: what's left
 
+> **Archived 29 December 2026.** Taken over by the [intuitive app plan](intuitive-app.md), which is finished.
+
 [Completed work](friction-review.md). The page shell and the 33-template pass are live (`a8be41b`, `d5a60e5`). The archive's per-tool list is that pass, not a new queue. This file is only what was not done.
 
 Page-shell items that were never marked done:

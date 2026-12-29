@@ -6,7 +6,7 @@ a "?" in each page's corner, Guides, phase 20's keyboard, screen-reader and phon
 
 Sources: [Apple design report](../archive/ideation/reports/Apple%20intuitive%20design%20principles.md) (A),
 [UI improvements](../archive/ideation/ui-improvements.md) (U), [roadmap](../archive/records/roadmap.md) (R),
-[session handoff](../../HANDOFF.md) (H). Status: **Open** unless marked.
+the retired session handoff (H). Status: **Open** unless marked.
 
 ## Quick fixes (A, "do first")
 

@@ -1,5 +1,7 @@
 # iPhone: sound with the screen locked (a ten-minute check)
 
+> **Archived 29 December 2026.** Passed on Bryan's iPhone ([his answers](../completed-owner-tasks-2026-12-16.md)).
+
 What [phone app task M12](../../plans/professional-phone-app.md#wave-3-what-only-an-app-can-do) changed, and
 the check only a real iPhone can do. The iOS Simulator showed the sound going on with the screen locked, but it
 doesn't suspend apps the way a phone does, so whether a real iPhone lets it play on is the question here.

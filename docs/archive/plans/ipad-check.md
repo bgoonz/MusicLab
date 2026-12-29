@@ -1,5 +1,7 @@
 # iPad: a five-minute check
 
+> **Archived 29 December 2026.** Never run on a real iPad: Bryan has none ([C16](../completed-owner-tasks-2026-12-16.md#c16)).
+
 Phone app plan task [M15](../../plans/professional-phone-app.md#wave-3-what-only-an-app-can-do). Needs the first
 TestFlight build with M15. The app's own build was checked in a headless browser at iPad sizes; this is the
 look a real iPad (or the Simulator) adds: the status bar, the home indicator, the keyboard and turning it.

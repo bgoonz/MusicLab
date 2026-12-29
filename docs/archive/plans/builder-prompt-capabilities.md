@@ -1,6 +1,6 @@
 # Builder prompt: does the AI know every capability, and how they combine?
 
-**Finished.** The capability descriptions and the drift test are on `main`. The later [prompt pilot](../../proposals/reduce-ai-token-spend.md#pilot-results-10-december) settled the prompt itself.
+**Finished.** The capability descriptions and the drift test are on `main`. The later [prompt pilot](reduce-ai-token-spend.md#pilot-results-10-december) settled the prompt itself.
 
 **Scope of the measurements.** This audit measured the full-template prompt. The capability descriptions and drift test are merged. The default now uses curated examples plus request-specific picks. See [the current prompt](../../code-architecture/08-ai-generation.md#the-prompt).
 

@@ -1,5 +1,7 @@
 # Practice Lab mobile performance plan
 
+> **Archived 29 December 2026.** Built and live. The next steps are in [faster loading](../../plans/performance-next.md).
+
 [Completed work](mobile-performance.md)
 
 ## Follow-up for the homepage and Firestore

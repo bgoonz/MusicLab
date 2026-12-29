@@ -1,10 +1,11 @@
 # Professionalization, pass 3: what is wrong, and what would make it special
 
-Written 12 December 2026 (Claude Fable 5.2). A report with a task list; no code was changed.
-It adds to the earlier passes and does not repeat them: [professional tool plan](professional-tool.md),
-[professional phone app plan](professional-phone-app.md), [friction review](../archive/plans/friction-review-leftovers.md),
-[proposals](../proposals/README.md), [performance next](performance-next.md). Where an item is already in one
-of those, this report says so and gives only what is new.
+**Status, checked 29 December 2026: in progress.** A review of 12 December 2026 with a task list. What has shipped is under
+[Shipped since the report](#shipped-since-the-report-16-december); the home page (G1) and most of the vocabulary (F2) then
+shipped with the [intuitive app plan](../archive/plans/intuitive-app.md), and D-1 to D-3 on 19 December. **Left:** the rest of C1
+(D-4 to D-10), C2 and F1, H1 (practice that logs itself), and Bryan's [D4 and D5](#decisions-for-bryan). It adds to the
+[professional tool plan](professional-tool.md), the [professional phone app plan](professional-phone-app.md) and
+[faster loading](performance-next.md), and says so where an item is already in one of those.
 
 **For the orchestrator:** the hand-out list is [Work packages](#work-packages). Each package names its files,
 a suggested model and what "done" means. Decisions only Bryan can make are in [Decisions for Bryan](#decisions-for-bryan).

@@ -1,6 +1,12 @@
 # Song Studio transcription for practice
 
-19 December 2026. Proposed, no implementation or spending approved. Start with a local comparison and a
+**Status, checked 29 December 2026: partly built.** The research and order of work for Song Studio. What is live now is the
+[feature doc](../features/song-studio.md): MuScriptor writes the instruments a musician names (20 December), separation is
+BS-RoFormer in seven parts and free with daily limits (21 December), and a separated song is written part by part. **Left:**
+the Beat This! measurement ([E30](../human-tasks.md#e30)), the one-guitar experiment ([E31](../human-tasks.md#e31)), fixing a
+single chord by hand, and a marker that follows the song on the lead sheet and full score.
+
+*As written on 19 December:* proposed, no implementation or spending approved. Start with a local comparison and a
 playable eight-bar passage. Decide on each model only after listening to the resulting written parts.
 This plan covers Song Lab, now called Song Studio. Baseline reviewed at `eaa4a272`.
 

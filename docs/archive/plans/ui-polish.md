@@ -1,5 +1,7 @@
 # UI polish: paper, ink and one strip of tape
 
+> **Archived 29 December 2026.** Merged and live. The look today is the [design system](../../design-system.md).
+
 **Status:** first pass built on `claude/ui-polish-ac8530` (7 December 2026), not merged. Bryan reviews it before
 the merge; the orchestrator deploys it. It's app only: the SDK and tools don't change, so there's no sandbox deploy.
 
@@ -74,19 +76,19 @@ SDK's `--lab-*` mirror is unchanged and its drift test still passes.
 
 The library home (desktop, light): disabled Build is quiet, the sidebar marker and eyebrow tick, and cards rest on the paper.
 
-![Library, desktop](ui-polish/library-desk.jpg)
+![Library, desktop](../../proposals/ui-polish/library-desk.jpg)
 
 The tool editor: the template banner becomes a note with a marigold strip, and the disabled "Change this tool" stops shouting.
 
-![Editor, desktop](ui-polish/editor-desk.jpg)
+![Editor, desktop](../../proposals/ui-polish/editor-desk.jpg)
 
 The calendar in dark mode: the same colours, with resting cards and the eyebrow tick.
 
-![Calendar, desktop dark](ui-polish/calendar-desk-dark.jpg)
+![Calendar, desktop dark](../../proposals/ui-polish/calendar-desk-dark.jpg)
 
 Phones: balanced titles, the eyebrow tick, a quiet disabled Build.
 
-![Library, phone](ui-polish/library-phone.jpg) ![Practice page, phone dark](ui-polish/practice-phone-dark.jpg)
+![Library, phone](../../proposals/ui-polish/library-phone.jpg) ![Practice page, phone dark](../../proposals/ui-polish/practice-phone-dark.jpg)
 
 ## Contrast (WCAG AA)
 

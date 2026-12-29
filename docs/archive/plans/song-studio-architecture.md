@@ -1,5 +1,7 @@
 # Song Studio: how it is built, where it stands, where it is going
 
+> **Archived 29 December 2026.** A snapshot of 20 December, before MuScriptor and BS-RoFormer went live. Song Studio today is the [feature doc](../../features/song-studio.md).
+
 20 December 2026, for Bryan. Written on the branch `claude/song-transcription` from the code and docs in that
 worktree. Each claim was checked against a file; where I could not, it says "not verified". Numbers are the
 ones the docs already hold: I ran no benchmark for this page.

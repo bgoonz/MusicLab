@@ -1,5 +1,8 @@
 # Session log
 
+**Since 19 December 2026 the running note is [HANDOFF.md](../../HANDOFF.md).** Write a file here only when the detail is worth
+keeping past the next few sessions: an iOS upload, a long investigation, a release that needs explaining.
+
 One file per session or piece of work, written when it stops: `docs/log/YYYY-MM-DD-<topic>.md`
 (e.g. `2026-12-16-handoff-split.md`). A new file never conflicts with another session's, so nobody edits
 a shared log. Several stops on one topic the same day may add to that day's file.

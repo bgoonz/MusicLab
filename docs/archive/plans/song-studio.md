@@ -1,5 +1,7 @@
 # Song Studio: a template that matches or beats Moises
 
+> **Archived 29 December 2026.** Finished, and much has changed since. Song Studio today is the [feature doc](../../features/song-studio.md): BS-RoFormer replaced Demucs, and separation is free with daily limits, no credits.
+
 Queued 16 December 2026 at Bryan's request. **In progress since 16 December** (Bryan took it up himself; resume file
 [song-studio](../resume/done/song-studio-2.md)). Bryan's words: "a fully featured very accurate transcription tool": import
 many ways, isolate tracks, the chord progression, the tempo, and a score. **The "no new template until the daily five

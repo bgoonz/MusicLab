@@ -2,7 +2,7 @@
 
 The iOS and Android apps are the website's React code inside a Capacitor shell, plus a copy of the sandbox for offline practice. How to compile and run them is [apps/mobile/README.md](../../apps/mobile/README.md). The product plan is [capacitor-app.md](../plans/capacitor-app.md). This chapter is how the shell fits the rest of the architecture.
 
-What is live on the App Store, and which TestFlight build is current, is in [status.md](../archive/records/status-2026-12-19.md). Version numbers in the native projects move with each upload. This chapter does not track them.
+What is live on the App Store, and which TestFlight build is current, is in [HANDOFF.md](../../HANDOFF.md). Version numbers in the native projects move with each upload. This chapter does not track them.
 
 ## One web app, two bundles
 
@@ -70,7 +70,7 @@ Android falls back where a plugin is missing. Saving a file falls back to the do
 
 `npm run test:app` builds the native web bundle (into a spare directory, with a stand-in Firebase config) and opens it in WebKit at iPhone size. `tests/app/fake-capacitor.ts` answers every plugin call and claims to be iOS. The suite checks the tab bar, that the builder is unreachable, and the version gate.
 
-It is not a phone. The audio session, safe areas, the real share sheet and a real interruption are checked on a device. Those checklists live in the iPhone plans linked from [status.md](../archive/records/status-2026-12-19.md).
+It is not a phone. The audio session, safe areas, the real share sheet and a real interruption are checked on a device. Those checklists live in the iPhone plans linked from [HANDOFF.md](../../HANDOFF.md).
 
 ## What not to break
 

@@ -1,10 +1,12 @@
 # Home page simplification plan
 
+> **Archived 29 December 2026.** Finished as U4 of the [intuitive app plan](intuitive-app.md), live 17 December.
+
 6 December 2026. The owner finds the home page (https://practicelabmusic.com/, the Library) too busy. The goal:
 **a simpler page that still does everything it does today.** This is the plan only; nobody has reviewed the
 page against it yet. That review is step 1.
 
-**11 December:** the one job (step 2) is decided: "start practicing now" with the daily five, the build box second, and the page title to match ([professional tool plan](professional-tool.md#decisions-for-bryan), decision 3). The rest of the plan stands.
+**11 December:** the one job (step 2) is decided: "start practicing now" with the daily five, the build box second, and the page title to match ([professional tool plan](../../plans/professional-tool.md#decisions-for-bryan), decision 3). The rest of the plan stands.
 
 ## The rule: simplify, don't remove
 
@@ -12,7 +14,7 @@ Every thing a visitor can do on the page today must still be possible afterwards
 Things can move (into a disclosure, another page, or a menu), merge with a similar thing, or get shorter
 words. Nothing is deleted without the owner's OK.
 
-Use the eight rules in the [friction review](../archive/plans/friction-review-leftovers.md#the-rules-were-designing-to) as the
+Use the eight rules in the [friction review](friction-review-leftovers.md#the-rules-were-designing-to) as the
 checklist, most of all: one primary action per screen, ≤ 25 words before the first control, and 3–6 visible
 controls with the rest behind one "More".
 

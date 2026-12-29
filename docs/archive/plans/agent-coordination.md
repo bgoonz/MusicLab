@@ -1,5 +1,7 @@
 # Agent coordination: what is left
 
+> **Archived 29 December 2026.** Dropped. Bryan retired path claims on 19 December ([rules](../../rules.md)); nothing here is waiting to be built.
+
 Status (16 December 2026): queued. Step 1 waits for Bryan's OK ([E26](../../human-tasks.md#e26)); steps 2 and 3 for a free session after that.
 
 The [agent coordination research](../research/08-agent-coordination.md) recommended a local path-claim

@@ -1,13 +1,12 @@
 # Practice Lab Music on iOS and Android with Capacitor: build plan
 
-How the iPhone app is built, and what is left before it is in the store. Written 6 December 2026
-and updated as it shipped: the iOS and Android projects are in `apps/mobile`, and the iPhone app is on
-TestFlight, waiting to be submitted ([A24](../human-tasks.md#a24)). Android has not been released. The
-sections below are the reference for the app that exists. Where they differ from the code, the code wins.
-The original phase-by-phase build list is archived. It goes deeper than the
+How the phone apps are built, and the reference for the app that exists. **The iPhone app is on the App Store**
+(1.0 (29), 16 December 2026) and 1.0.2 is in review and TestFlight. **Android has not been released**: a guest preview
+builds and runs ([build and test](../../apps/mobile/README.md#android-guest-build-17-december)). Written 6 December and
+updated as it shipped. Where this file and the code differ, the code wins.
+The original phase-by-phase build list is [archived](../archive/plans/capacitor-phases.md). This plan goes deeper than the
 [mobile app plan](../archive/plans/mobile-app.md), which compared Capacitor with React Native, and settles that choice in
-favour of Capacitor. The store-rule background is in the [research notes](../archive/plans/mobile-app-research.md). This
-plan re-checks those rules as of today and grounds each technical claim in the code (`file:line`).
+favour of Capacitor. The store-rule background is in the [research notes](../archive/plans/mobile-app-research.md).
 
 > ⚠️ **Paid AI key.** Paid AI runs on its own OpenRouter key: a **$300 total** limit that **expires 31 May
 > 2027**. Free AI is capped at $15 a month. The apps below leave AI out, so they don't spend either key. But

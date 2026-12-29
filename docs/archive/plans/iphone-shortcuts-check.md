@@ -1,5 +1,7 @@
 # iPhone: home-screen shortcuts (a two-minute check)
 
+> **Archived 29 December 2026.** Passed on Bryan's iPhone ([his answers](../completed-owner-tasks-2026-12-16.md)).
+
 Phone app plan task [M13](../../plans/professional-phone-app.md#wave-3-what-only-an-app-can-do). Needs the first
 TestFlight build with M13, which the orchestrator uploads. Only a real phone can show the shortcuts menu.
 

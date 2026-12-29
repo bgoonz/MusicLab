@@ -1,5 +1,7 @@
 # iPhone: the app at your text size (a five-minute check)
 
+> **Archived 29 December 2026.** Passed on Bryan's iPhone ([his answers](../completed-owner-tasks-2026-12-16.md)).
+
 Phone app plan task [M8](../../plans/professional-phone-app.md#wave-2-the-habits-of-an-iphone-app-101). Needs the first
 TestFlight build with M8, which the orchestrator uploads.
 

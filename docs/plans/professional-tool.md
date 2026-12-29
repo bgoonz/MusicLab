@@ -1,6 +1,15 @@
 # Professional tool plan (11 December 2026)
 
-Status: **decided 11 December** (Bryan answered the [nine decisions](#decisions-for-bryan)). Phase 0: the listening bench (0.2 and 0.3) is merged ([baseline](../features/listening-bench.md)), practice time for any tool (0.7) and the speed checks (0.9) are live, and the counters (0.8) are built and waiting for review; their privacy wording ([E23](../human-tasks.md#e23)) is in the policy. The sound review page (0.5) is built on a branch and waiting for review ([how it works](../features/sound-review.md)). The task table says where each task stands.
+**Status, checked 29 December 2026: in progress.** Bryan answered the [nine decisions](#decisions-for-bryan) on 11 December.
+
+- **Phase 0 is done:** the [listening bench](../features/listening-bench.md), the [sound review](../features/sound-review.md),
+  the golden-path check, [practice time](../features/practice-time.md), the return and error counters, and the speed checks.
+- **Shipped since:** the tuner fixes and sound round 1 (1.1, 1.2), chord charts (1.4), one vocabulary and tools that
+  share one shape (2.2, 2.3, through the [intuitive app plan](../archive/plans/intuitive-app.md)), the practice-first home page
+  with Continue (2.6, 3.2), [named setups](../features/setups.md) (3.1) and sound with the screen locked (3.5).
+- **Left, in order:** pedals, the main knobs and the pulse (2.1), the 2.5 s speed goal (2.5), a display readable from the
+  music stand (2.7), accessibility as a test (2.8), the log that writes itself (3.3, 3.4), then the circle of five and
+  Phase 6. No new template until the daily five pass [the bar](#the-bar).
 
 Bryan asked for a plan to make Practice Lab "as professional as possible. Something people will really want
 to use instead of a novelty." This is that plan. It does not replace the
@@ -242,7 +251,7 @@ Answered by Bryan on 11 December, in a form. Each line gives the question, what 
 
 1. **Who it is for and the promise.** Recommended: [as written](#who-it-is-for-and-the-promise). **Agreed.**
 2. **The daily five and the signatures.** Recommended: as listed, with Tab Riff Trainer or Trade Fours as the third signature. **As listed, with Tab Riff Trainer.**
-3. **The front door.** Recommended: the home page leads with "start practicing now" and the daily five, the build box second, and the page title changes to match. **Practice first, title included.** This replaces his 10 December call that the homepage copy stays, and decides the one job of the [home page plan](home-page-simplification.md) (F11 on his list).
+3. **The front door.** Recommended: the home page leads with "start practicing now" and the daily five, the build box second, and the page title changes to match. **Practice first, title included.** This replaces his 10 December call that the homepage copy stays, and decides the one job of the [home page plan](../archive/plans/home-page-simplification.md) (F11 on his list).
 4. **Where practice history lives.** Recommended: Continue and the log on the Library for everyone; Calendar, Lessons and the rest stay Beta. **On the Library.**
 5. **Two small counters** (return visits, errors; fixed names, no content, first-party). Recommended: yes, after a privacy check. **Yes, after a session checks the privacy wording.**
 6. **The phone app after approval.** Recommended: sound with the screen locked, one daily reminder and MIDI keyboards, in that order. **Sound with the screen locked only** (task 3.5). Reminders and MIDI wait (Phase 4).
@@ -357,7 +366,8 @@ No baseline exists today for any of these. Phase 0 builds them, and the first re
 
 ## Scoreboard
 
-Updated by whoever finishes a task. "Not measured" is a state, not a pass.
+**A snapshot of 11 December**, the baseline the later work is measured against. Newer figures are in the
+[listening bench](../features/listening-bench.md) and [faster loading](performance-next.md). "Not measured" is a state, not a pass.
 
 |                  | Today (11 December)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Target              |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |

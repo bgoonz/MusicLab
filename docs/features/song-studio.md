@@ -1,6 +1,6 @@
 # Song Studio
 
-A tool for learning a song from a recording the musician has: `templates/song-studio.html` (version 5). Plans and
+A tool for learning a song from a recording the musician has: `templates/song-studio.html` (current version in its manifest). Plans and
 research: [song-studio.md](../archive/plans/song-studio.md) (16 to 17 December) and
 [song-studio-3.md](../archive/plans/song-studio-3.md) (the one-surface layout and the full-score benchmark, 18 December).
 Version 5 is the [audit of 18 December](../log/2026-12-18-song-lab-audit.md): audio in, full score out.

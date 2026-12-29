@@ -42,7 +42,7 @@ private teacher is the proposed first paying customer (M), and these are the Tea
 
 - **One-to-one lesson room** (R backlog): **shipped**. Open: tests on the live site with two accounts,
   the 30-day deletion (Firestore TTL), and the TURN relay keys (see the
-  [session handoff](../../HANDOFF.md) open tasks).
+  the retired session handoff open tasks).
 - **Screen or tool sharing in a lesson** (R backlog): show a practice tool to both people at once.
   Sharing note events (like Google Shared Piano) is much lighter than streaming audio.
 - **Group lessons:** not now (decision 17).

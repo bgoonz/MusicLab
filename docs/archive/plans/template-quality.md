@@ -1,5 +1,7 @@
 # Template quality: taking the tools up a level
 
+> **Archived 29 December 2026.** Finished. Small leftovers are in [follow-ups](../../plans/follow-ups.md).
+
 Status: **live 16 December 2026** (`bfd14b52`, sandbox, Worker and app); real phones, real instruments and sound are still unchecked (see Left for later).
 
 Started 16 December 2026 on `claude/template-quality-improvements-35cb93` (Bryan: "make the templates

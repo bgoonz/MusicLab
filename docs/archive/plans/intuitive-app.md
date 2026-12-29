@@ -1,5 +1,7 @@
 # Intuitive app: one way to do each thing
 
+> **Archived 29 December 2026.** Finished. U0 to U8 are all live (18 December). The rules it set are the [interaction standard](../../interaction-standard.md).
+
 Status: **planned 17 December 2026** (Claude Fable 5.2); U0 done the same day. Bryan said
 yes to all [five decisions](#decisions-for-bryan) the same day, so nothing waits on him except seeing U4 before it is merged.
 
@@ -136,7 +138,7 @@ diff. Song Studio and Loop a Passage wait for the Song Studio 2 session.
 Built on `claude/fervent-sanderson-6df882`, shipped after Bryan's OK: [the log](../../log/2026-12-17-u4-home.md) has the screenshots, the press
 counts (1, 1 and 6) and one question (routines in the iPhone app). The brief it was built from:
 
-This is item 2.6 of the professional tool plan, [home page simplification](../../plans/home-page-simplification.md) and pass 3's G1,
+This is item 2.6 of the professional tool plan, [home page simplification](home-page-simplification.md) and pass 3's G1,
 done once. Top to bottom:
 
 1. **Continue** (only once there is something): the last four tools practiced, newest first, one press to open.

@@ -1,7 +1,7 @@
 # The app's page in iOS Settings (Settings › Practice Lab)
 
-Asked by Bryan on 17 December 2026: the page showed only Microphone and Cellular Data. From the next TestFlight
-build (after 1.0.2 (39)) it shows:
+Asked by Bryan on 17 December 2026: the page showed only Microphone and Cellular Data. Since TestFlight
+1.0.2 (40) it shows:
 
 - **Language** (iOS's own "Preferred Language" row). iOS shows it because the app bundle now has real localizations
   (`en`, `es`, `pt-BR`, `fr`, `de`, `ja` `.lproj` folders with `InfoPlist.strings`); `CFBundleLocalizations` alone

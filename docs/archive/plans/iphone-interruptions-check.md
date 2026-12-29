@@ -1,5 +1,7 @@
 # iPhone: the phone interrupts, and the app copes (a ten-minute check)
 
+> **Archived 29 December 2026.** Passed on Bryan's iPhone ([his answers](../completed-owner-tasks-2026-12-16.md)).
+
 What [phone app task M7](../../plans/professional-phone-app.md#wave-2-the-habits-of-an-iphone-app-101) changed, and the
 check only a real iPhone can do. Nothing here can be checked headless, and the Simulator can't take a call.
 Run it on the first TestFlight build with M7 (12 December or later), [C12](../../human-tasks.md#c12).

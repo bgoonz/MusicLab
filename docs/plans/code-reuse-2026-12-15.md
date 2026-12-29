@@ -1,6 +1,9 @@
 # Code reuse, 15 December 2026
 
-A look through `main` for sharing that would remove a real drift. The [refactor plan](refactor-plan.md) already covers splitting large files, and [shared code still to fold together](code-reuse-2026-12-15.md) already covers the Worker request helper and the old template-piece counts. This report does not repeat those. Nothing here is built.
+A look through `main` for sharing that would remove a real drift. The [refactor plan](refactor-plan.md) already covers splitting large files, and [the earlier shared-code list](../archive/plans/reuse-next.md) already covers the Worker request helper and the old template-piece counts. This report does not repeat those. Nothing here is built.
+
+Also still open, from the [earlier list](../archive/plans/reuse-next.md): move `services/publish-check.ts` onto
+`workerFetch`, keeping its App Check and error behavior (check `services/protected-requests.test.ts` and the Worker suite).
 
 Read on 15 December against the tree at the time of writing. Repeated code was found by comparing normalized 8-line and 10-line windows across the TypeScript, HTML and Swift, then reading the pairs that survived. Templates and the one-tool copies in `packages/generator/examples/` account for most of the identical windows. Those copies are on purpose: a merge must not change the AI builder's prompt.
 
@@ -16,7 +19,7 @@ Staff Reader (`templates/note-reader.html`, `function tracked` near the end) and
 
 The older `tracked` follows `on…` listeners only. It does not forward an assignment (`lab.clock.bpm = 90` is the case the newer comment names), and it does not follow `every`. On a mode change the older `start` calls the mode's own stop, clears timers, and stops an open microphone. The newer `start` also disconnects `MutationObserver`s the mode created, and `quiet()` stops the clock and all sound as well as the microphone. Staff Reader and Key Signatures create those observers themselves: each quiz mode watches `#feedback` so a pair hint clears on the next question. After a mode change the older harness leaves the observer on the markup it just removed.
 
-On 15 December a template-polish session claimed Staff Reader, Key Signatures and twelve other templates (`docs/session-handoff.md`, In flight). This edit waits until that line is gone.
+(It waited for the template polish of 15 December, which has shipped.)
 
 Bring those two tools up to the generator's harness. Keep each tool's own settings map, its switch, and its "open the last mode / open the default" rule. Check that each mode's `__mode.stop` still runs, because `quiet()` will also run. Re-running `staff_reader.py` from the old revisions would rebuild the file without later fixes. Edit the current HTML, or teach the spec to start from it.
 

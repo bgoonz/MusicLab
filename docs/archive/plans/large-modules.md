@@ -1,5 +1,7 @@
 # Splitting the large modules
 
+> **Archived 29 December 2026.** Replaced by the [refactor plan](../../plans/refactor-plan.md), which has the current sizes and order.
+
 **The order and line counts here are replaced by the [refactor plan](../../plans/refactor-plan.md) (11 December).** The
 proposed pieces for each module below still stand.
 

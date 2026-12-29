@@ -7,7 +7,7 @@ TURN relay for live lessons, and Settings › Plan & billing. **Payments have be
 invoice PDF and refund for that change weren't verified in Stripe's sandbox).
 
 Sources: [competition and monetization](../plans/competition-and-monetization.md) (M),
-[credits](../features/credits.md) (CR), [session handoff](../../HANDOFF.md) (H),
+[credits](../features/credits.md) (CR), the retired session handoff (H),
 [pending work](../archive/records/pending-work-branches.md) (D, decisions). Status: **Open** unless marked.
 
 ## After going live (H, open tasks)

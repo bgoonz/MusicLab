@@ -1,5 +1,7 @@
 # Music intelligence and audio quality: revised plan (9 December 2026)
 
+> **Archived 29 December 2026.** Steps 1 to 3 shipped as the band's arranger, recorded samples and iPhone sound ([band sound](../../features/band-sound.md)). AI-generated jam tracks were not built.
+
 The music-engine session's review of [Bryan's original plan](music-intelligence-plan-original.md), after
 research and an audit of the SDK. Full research with a source for every claim:
 `side-session-notes/…/music-engine-research.md` (outside the repo); the key sources are linked below.

@@ -1,5 +1,7 @@
 # Multi-agent workflow
 
+> **Archived 29 December 2026.** Finished. How checks, browser runs and landings work now is in [rules](../../rules.md) and [testing](../../code-architecture/10-testing.md).
+
 Status (17 December 2026) — Merged (`2faa86b6`). Clean commits reuse a matching check, each browser run has its own servers, and `npm run status` has a short view. The pacing trial stays opt-in. Not deployed.
 
 ## Work in parallel

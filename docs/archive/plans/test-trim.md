@@ -1,5 +1,7 @@
 # Test trim (20 December 2026)
 
+> **Archived 29 December 2026.** Finished. Which tests to write now is in [testing](../../code-architecture/10-testing.md#adding-a-test-which-kind-and-where).
+
 Bryan asked whether every test earns its time. This page has what the suite costs, what research says to cut,
 what was cut on `claude/trim-tests` and, after the template refactor, on `claude/laughing-cartwright-31e72a`, and what is left.
 
@@ -72,7 +74,7 @@ spec files, so the cuts in those files wait (next section).
 | `looper.spec.ts`: deleted "Looper Pedal fits a 390 px phone" | `iphone.spec.ts` checks every practice tool, the looper included, at 375 px | about 3 s |
 | `looper-round2.spec.ts`: deleted "two ways to loop" (counts radio buttons) | Change detector | about 4 s |
 | `looper-bug-hunt.spec.ts`: deleted "G: the hints say the first loop stops" | Hint wording; `looper-overdub.spec.ts` "after the first layer everything stops" covers the behavior | about 8 s |
-| [10-testing.md](../code-architecture/10-testing.md#adding-a-test-which-kind-and-where) and [rules.md](../rules.md): a short "which kind of test, and where" | So the suite doesn't grow back the same way | |
+| [10-testing.md](../../code-architecture/10-testing.md#adding-a-test-which-kind-and-where) and [rules.md](../../rules.md): a short "which kind of test, and where" | So the suite doesn't grow back the same way | |
 
 Together that is about 5 to 6 minutes of browser test time (about 3 minutes of wall time on two workers), the
 unit run's longest file down from 87 s to about 40 s, and the three timeouts gone.
