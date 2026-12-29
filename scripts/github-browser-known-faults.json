@@ -1,6 +1,1 @@
-{
-  "layout-shift.spec.ts › layout shift › /about stays under 0.1": {
-    "error": "layout shift on /about (0.240 at",
-    "why": "the page jumps when its font arrives: the stand-in font is wider on Linux, so the buttons under the intro first take two rows"
-  }
-}
+{}

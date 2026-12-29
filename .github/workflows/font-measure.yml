@@ -1,0 +1,40 @@
+# Temporary, for claude/font-stand-in only: how far each main page moves while its fonts load, with the old
+# styles and the new, on the same kind of machine. Remove before landing. Standard machines: free.
+name: Font measure
+on:
+  push:
+    branches: [claude/font-stand-in]
+permissions:
+  contents: read
+concurrency:
+  group: font-measure
+  cancel-in-progress: true
+jobs:
+  measure:
+    name: "Font measure: ${{ matrix.side }}"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [before, after]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm install -g pnpm@12.29.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - name: The styles as they are on main
+        if: matrix.side == 'before'
+        run: git show origin/main:apps/web/src/global.css > apps/web/src/global.css
+      - run: fc-match sans-serif && fc-match system-ui && fc-match Arial
+      # Three times: a font can arrive before the first paint, and then nothing moves.
+      - run: node scripts/e2e-run.mjs --project=main --repeat-each=3 --retries=0 tests/e2e/layout-shift.spec.ts
+        env:
+          LAYOUT_SHIFT_REPORT: "1"
+          PW_WORKERS: "2"

@@ -22,7 +22,7 @@ same text under Annotations. Expect about 4 minutes for a small change and about
   the machine and not in the app.
 - **Known faults of the site** (`scripts/github-browser-known-faults.json`) still run, and are named in the answer when they fail. Only
   the exact failure on the list is let through; a different error in the same test fails the branch. The fix for a fault takes it off
-  the list. Today it holds one: the jump on `/about` when its font arrives.
+  the list, which is empty today.
 - **It decides nothing about a release.** The release checks on the Mac still decide what goes live.
 
 ## What the Mac spends on it (measured)

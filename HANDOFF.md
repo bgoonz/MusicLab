@@ -106,6 +106,19 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 29 December 2026 — Pages don't jump when the site's font arrives (Claude Opus, side session)
+
+Branch `claude/font-stand-in`, on top of `claude/branch-tests-on-github`, parts: the website. Not landed: it waits for its measurement
+on GitHub and for Bryan's OK, as text looks slightly different for the moment before the font loads.
+
+- **Why:** on GitHub's Linux machine `/about` moved by 0.240 (limit 0.1): the buttons under the intro took two rows in the wider
+  system font, then one. Whether Windows does the same hasn't been checked.
+- **What:** `global.css` has a stand-in for Inter and one for Space Grotesk: Arial, or Liberation Sans on Linux, sized to match.
+  In a test on the Mac it is within 1.4% of Inter's width; the Mac's own system font was 8 to 13% narrower. Tool frames are unchanged.
+- **Before landing:** delete `.github/workflows/font-measure.yml`, the temporary before-and-after measurement.
+
+**Next step:** Bryan pushes the branch once; compare "Font measure: before" with "after" in that run's log.
+
 ### 29 December 2026 — A pushed branch gets its browser tests on GitHub (Claude Opus, side session)
 
 Branch `claude/branch-tests-on-github`, part none. Built, not landed, and the workflow has not run on GitHub yet.
