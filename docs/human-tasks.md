@@ -271,7 +271,7 @@ pay for or land on.
 
 <a id="c27"></a>
 
-- [ ] **C27. Looper fixes from your 21 December test, about 10 minutes** (the TestFlight build after 1.0.2 (42); the website after the 21 December release). Free mode, headphones in, as you tested. [Log](log/2026-12-21-looper-four-fixes.md)
+- [ ] **C27. Looper fixes from your 21 December test, about 10 minutes** (TestFlight 1.0.2 (43), uploaded 28 December; the website since 28 December). Free mode, headphones in, as you tested. [Log](log/2026-12-21-looper-four-fixes.md)
   1. A fresh start of the app, then Record on the very first recording: no "Stopped because the phone needed the sound" note, and it starts on your first note. Also: press Record, then before playing let a real interruption happen (Siri, or an alarm): the note shows, and nothing records afterwards until you press Record again.
   2. Record a loop, Play, then "Count in, add a layer": each number (4, 3, 2, 1) changes as its click is heard, with and without headphones; the layer starts right after "1".
   3. While it plays, and during an overdub: the ring goes once round per loop and is back at the top just as the loop starts again.
