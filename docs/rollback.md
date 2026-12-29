@@ -46,6 +46,7 @@ updated stays updated after a rollback, and that's harmless.
 
 | When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
 |---|---|---|---|---|---|
+| 29 Dec 23:11 UTC | The Worker's big file is split by area, nothing changed | worker | `fa9e5566` + this row | worker `73b02162` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
 | 29 Dec 23:00 UTC | The site's security policy is enforced | app | `79789e13` + this row | app `73b02162` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
 | 29 Dec 22:44 UTC | One shared retry for every service call, with one Try again message; A release goes ahead beside a run that barely uses the Mac | sandbox, worker, app | `df188e0a` + this row | sandbox `8d5a7b52`, worker `8d5a7b52`, app `8d5a7b52` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
 | 29 Dec 21:22 UTC | Credit follow-ups: refunds and disputes settle the right request, account deletion waits for the refund; Phone changes from the iPhone review; Tool pictures: the text model has room to answer | sandbox, worker, app | `677d3880` + this row | sandbox `ad00cf82`, worker `b167fae2`, app `b167fae2` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
