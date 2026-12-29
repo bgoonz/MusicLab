@@ -19,6 +19,18 @@ export interface DocsSource {
   file(path: string): Promise<Blob>;
   /** The names of the files git tracks in the repository (a Worker deployed since 9 December). */
   repoFiles?(): Promise<string[]>;
+  /** The date of the commit the docs come from (a Worker deployed since 29 December), or "". */
+  asOf?(): Promise<string>;
+}
+
+/**
+ * "Docs as of 21 Dec 2026, 21:53" in the reader's own time and language; null without a date. Docs reach
+ * the Worker only when it is deployed, so this says how far behind the repository they may be.
+ */
+export function asOfLabel(iso: string): string | null {
+  const date = new Date(iso);
+  if (!iso || Number.isNaN(date.getTime())) return null;
+  return `Docs as of ${date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`;
 }
 
 /** Thrown by a source when the person isn't on the Worker's staff list, or the Worker has no docs. */

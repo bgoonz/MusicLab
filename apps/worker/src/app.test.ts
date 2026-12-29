@@ -203,6 +203,8 @@ function setup(
             },
             { "../../../docs/a/pic.png": "data:image/png;base64,iVBORw==" },
             ["apps/worker/src/app.ts", "docs/rules.md"],
+            [],
+            "2026-12-21T21:53:00+00:00",
           ),
         }
       : {}),
@@ -3942,7 +3944,12 @@ describe("admin docs (staff only)", () => {
     const list = await t.request("/free/admin/docs", { user: "bryan" });
     expect(list.headers.get("Cache-Control")).toBe("no-store");
     expect(list.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
-    const listed = (await list.json()) as { docs: unknown[]; repo: string[] };
+    const listed = (await list.json()) as {
+      docs: unknown[];
+      repo: string[];
+      asOf: string;
+    };
+    expect(listed.asOf).toBe("2026-12-21T21:53:00+00:00");
     expect(listed.docs).toEqual([
       { path: "docs/a/pic.png", title: "pic.png", kind: "image", bytes: 4 },
       {

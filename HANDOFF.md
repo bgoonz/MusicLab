@@ -104,6 +104,19 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 29 December 2026 — Admin › Docs says how old its docs are (Claude Opus, side session)
+
+Docs land without a deploy, so Admin › Docs can lag `main` until the next release that ships the Worker. Bryan asked for the
+date. Branch `claude/admin-docs-date`, parts worker and app. Not landed.
+
+- **What changed:** "Docs as of <date>" over the contents: the date of the commit the Worker was built from (`builtFrom` in
+  `apps/worker/repo-files-plugin.ts`, `asOf` in `GET /free/admin/docs`). An older Worker sends none, and no line shows.
+- **Checked:** `tests/e2e/admin-docs.spec.ts` passes (9 of 9, muted Chromium), with the date shown and with none sent
+  (`/dev/admin?docs=undated`), and it looks right wide and on a phone.
+
+**Next step:** it goes live together with the Community pictures (parts worker and app). Then Bryan looks at
+[docs-date](docs/test-later.md#docs-date).
+
 ### 29 December 2026 — Looper speaker bleed: the research and its bench (Claude Opus, side session)
 
 Branch `claude/looper-bleed-research-62fae6`; docs and bench only, parts none.

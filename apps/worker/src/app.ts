@@ -2627,7 +2627,12 @@ export function createFreeApp(deps: FreeAppDeps) {
     if (!deps.docs)
       return c.json({ error: "Docs aren't bundled in this Worker." }, 503);
     // `repo`: the names of the files git tracks, so a doc's mention of a code file can link to it.
-    return c.json({ docs: deps.docs.list(), repo: deps.docs.repoFiles() });
+    // `asOf`: the date of the commit they were bundled from, since docs land without a Worker deploy.
+    return c.json({
+      docs: deps.docs.list(),
+      repo: deps.docs.repoFiles(),
+      asOf: deps.docs.asOf,
+    });
   });
 
   app.get("/free/admin/docs/file", (c) => {
