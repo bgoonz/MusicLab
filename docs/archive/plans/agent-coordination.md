@@ -10,7 +10,7 @@ holder, expiry), `scripts/claim-hook.mjs` (edit-time for Claude, commit-time for
 
 These steps are still open, in order:
 
-1. **Switch on the edit-time hook for Claude.** The entries are written out in [setup](../../setup.md#path-claim-hook),
+1. **Switch on the edit-time hook for Claude.** The entries were in setup.md until 25 December (retired; see its git history),
    but they aren't in `.claude/settings.json` yet, because they change what runs on every Claude edit. Bryan's OK:
    [E26](../../human-tasks.md#e26).
 2. **Edit-time hooks for Cursor and Codex.** Today those two are only checked at commit time, after two sessions

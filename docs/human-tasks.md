@@ -390,7 +390,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 <a id="e26"></a>
 
 - [x] **E26. Path claims at edit time: two yeses and one choice.** **Obsolete since 19 December:** Bryan's simpler workflow dropped path claims altogether ([rules](rules.md)), so there is nothing left to decide. (5 min.) Today, Cursor and Codex sessions, and Claude sessions too until you say yes, only meet another session's claim when they commit, after both may have edited the same file. (1) Say yes to adding the Claude hook entries from [setup](setup.md#path-claim-hook) to `.claude/settings.json`. (2) Say yes to a session building the same check for Cursor and Codex. (3) Say whether you want a phone alert when an edit is refused or a session needs you, and through which channel (ntfy's public server lets anyone who knows the topic name read it).
-  - Source: [agent-coordination.md](archive/plans/agent-coordination.md), from the [16 December research](archive/research/08-agent-coordination.md).
+  - Source: [agent-coordination.md](plans/agent-coordination.md), from the [16 December research](archive/08-agent-coordination.md).
 
 
 <a id="e1"></a>
