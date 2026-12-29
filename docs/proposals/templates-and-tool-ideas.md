@@ -5,7 +5,7 @@
 
 Ideas for practice tools: new built-in templates, upgrades to existing ones, and community starters.
 These are tools built **with** the SDK; anything a tool can't do yet is in the SDK docs and linked
-below. Templates today: 29, listed in the [template README](../../templates/README.md). The
+below. Templates today: 26 files, listed in the [template README](../../templates/README.md). The
 [template reduction](../archive/plans/template-reduction.md) of 10 December 2026 removed Keyboard Note Finder,
 Practice Timer, Roman Numeral Decoder, Functional Ear, Echo a Phrase, Vibrato & Range Coach and four
 others, folded Jam Tracks into Chord Play-Along, and merged the readers (Note, Interval and Chord

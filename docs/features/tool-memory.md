@@ -94,7 +94,7 @@ How the rules keep things safe:
 
 Tests:
 
-- unit tests: `protocol/memory.test.ts`, `sdk/memory.test.ts`, `web/services/memory.test.ts`;
+- unit tests: the `memory.test.ts` files in `packages/protocol`, `packages/sdk` and `apps/web/src/services`;
 - rules: `apps/web/src/services/firestore-rules.test.ts`, run with `npm run test:rules` (starts the
   Firestore emulator, needs Java: on this Mac `export PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH"`).
   The plain `vitest run` skips it. It covers the owner, another account, a guest and an admin; ids,

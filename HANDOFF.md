@@ -16,13 +16,11 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Now
 
-- **Moving computers (28 Dec): start with [the pickup note](docs/plans/pickup-2026-12-28.md).** Ten tasks, their
-  branches and order, and joining the two copies of `main` first.
-- **Live** (21 Dec, 00:30 UTC) — App `d58ae3d7` includes the admin directory. Worker and sandbox are on My files (`a6219ac0`). See [rollback](docs/rollback.md).
-- **Who is on what** (one line each; add yours before you start, remove it when you stop). All paused on 19 Dec,
-  about 22:20 local, when Bryan switched Claude accounts. State and order are in
-  [Pick up here](#pick-up-here-19-december-2026-2220-local).
-  - Orchestrator (Claude Opus, main chat, 20 Dec): everything finished is live (`62f462fd`). The Song Studio stems stack was merged by the Song Studio session (`0f163762`) and is live on `7145e705`.
+- **The batch being landed: [the pickup note](docs/plans/pickup-2026-12-28.md).** Ten tasks and their branches. Two are
+  done, and the two copies of `main` are joined.
+- **Live** (29 Dec, 01:24 UTC) — App `8fc407f1`, sandbox `b6371c6e`, Worker `0c323520`. Each deploy: [rollback](docs/rollback.md).
+- **Who is on what** (one line each; add yours before you start, remove it when you stop). The branches being landed
+  on 29 December are in the [pickup note](docs/plans/pickup-2026-12-28.md).
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
@@ -31,31 +29,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **My files sync** (Bryan, 21 Dec): through the musician's own Google Drive or Dropbox, website and apps; not scheduled. [Plan](docs/plans/my-files-sync.md).
 - **Archived branches:** tags `archive/<branch>`; bring one back with `git branch <branch> archive/<branch>`.
 
-## Pick up here (19 December 2026, 22:20 local)
-
-In this order. From 21 Dec, finished work goes on main and live only through `npm run land -- <parts|none>
-"<what>"` in its own worktree: one landing at a time, checked on the exact commit, then deployed
-([Deploying](docs/rules.md#deploying)). Never merge into main by hand.
-
-1. **Card fix:** live on app `486194e8` (20 Dec 03:30 UTC), Community cards checked. Done.
-2. **Page-reload fix:** live on app `85eb20da` (20 Dec 03:59 UTC); full suite passed on `779be262`. Branch tagged `archive/claude/hopeful-albattani-e8e00c`. Done.
-3. **Your tools link** (`8b12503e`, T3 Code): a link beside Build on the Library in place of the sidebar entry. Its
-   test state isn't known here; ask T3 Code or run the suite.
-4. **Song Studio transcription:** live on sandbox and app `a5b347ad` (20 Dec 04:33 UTC), golden path 21 of 21; Bryan OK'd it. Done.
-5. **Template refactor:** release A (the metronome) live on `cfd2e22e`; release B ready on `claude/template-refactor-511756`, handed to the orchestrator to merge and deploy (sandbox, app). See Latest.
-
-**Bryan decided on 19 December:** tool pictures on at $4 a month; people who build with credits pay for the picture
-inside the one build cost, with no separate line, and the totals shown must include it.
-
-**Waiting on Bryan:** E30 and E31; phone checks C22 and C25 on TestFlight build 41; releasing
-iOS 1.0.2 (38) once Apple approves it. Build 42 waits until these releases are out.
-
-**Known test faults**, on old code too: a scripted click lost just after a page scrolls (see Latest);
-`listening-latency` and `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
-
-**Leftovers:** a dev server on port 5293, running since 16 December from a deleted worktree (pid 36331), needs
-Bryan's OK to stop. Archived and done: guitar chord shapes (live on `0822a9e0`). Archive the Sunburst chat once
-item 1 is live.
+**Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
+`settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
 ## Recent
 
@@ -67,24 +42,6 @@ item 1 is live.
 - 21 Dec — Song Studio writes a separated song's band part by part (`takes=`), Modal notes redeployed. Nothing left.
 - 21 Dec — `land` rides a merge train and resolves HANDOFF.md/rollback-row conflicts. Next: watch `land.jsonl` for `train` lines.
 - 20 Dec — Page shimmer (`PageShimmer.tsx`), none on pages with a frame. Nothing left.
-- 21 Dec — Chord Play-Along: Next chord, extension buttons, Ready-made shows its pick, Random progressions (template v13, app). Next: Bryan tries it on his phone; the AI builder's example copy is still the old picker.
-- 20 Dec — My files: the account remembers the website's folder (`UserSettings.filesFolder`, `files/remembered.ts`); "Choose Documents again" after a cache clear. Not built in the apps: New folder, Add to calendar. Next: Bryan's report after a cache clear; sync plan in docs/plans/my-files-sync.md.
-- 21 Dec — Song Studio separation is BS-RoFormer (Modal `practice-lab-stems` v8, seven parts), Demucs gone (`c27dcded`). Next: Bryan separates a real song on the live site, signed in.
-- 21 Dec — Song Studio: a separated song's band written part by part (`takes=`, one ticket), landed (app); Modal notes service redeployed. Next: check a separated song writes its band part by part.
-- 21 Dec — `land` rides a merge train and merges HANDOFF.md and rollback-row conflicts itself (`scripts/land*.mjs`). Next: watch `land.jsonl` for the first `train` lines.
-- 20 Dec — Page shimmer (`app/PageShimmer.tsx`): a faint band every 5 minutes, none on a page with an iframe (Chromium misrouted clicks). Nothing left.
-- 21 Dec — Chord Play-Along picker (Next chord, extension buttons, Ready-made shows its pick, Random progressions), template v13, live (app). AI builder's one-tool copy still has the old picker. Detail in `8fdf6554`.
-- 20 Dec — My files: the account remembers the website's folder (`UserSettings.filesFolder`) and offers it again after a cache clear; app gaps (New folder, Add to calendar) listed in `4b626649`. Sync plan: [my-files-sync](docs/plans/my-files-sync.md).
-- 21 Dec — Song Studio separation is BS-RoFormer (Modal `practice-lab-stems` v8), Demucs gone; next is Bryan separating a real song signed in. Detail in `6bc8f406`.
-- 21 Dec — Song Studio: a separated song's band written part by part (`takes=`), landed (app), Modal notes redeployed. Detail in `f171c4d6`.
-- 21 Dec — `land` rides a merge train and resolves HANDOFF.md/rollback-row conflicts; watch `land.jsonl` for the first `train` lines. Detail in `64a859a3`.
-- 20 Dec — Page shimmer (`PageShimmer.tsx`), none on pages with a frame; live (app). Detail in `d783e721`.
-- 21 Dec — Page shimmer (`PageShimmer.tsx`): a faint band across bare page background on open and every 5 min, none on pages with an iframe; wide-screen fix landed. Nothing left.
-- 21 Dec — `land` merge train (`land.mjs`, `land-queue.mjs`, `land-merge.mjs`): waiting branches land as one release run; HANDOFF.md/rollback.md conflicts keep both sides. Next: watch `land.jsonl` for `train` lines.
-- 21 Dec — Song Studio: a separated song's band written part by part (`takes=`, keys F1 0.63 → 0.80), landed; Modal notes redeployed. Next: check a separated song writes its band part by part.
-- 21 Dec — Song Studio separation is BS-RoFormer on Modal (`practice-lab-stems` v8, seven parts), Demucs removed. Next: Bryan separates a real song on the live site.
-- 20 Dec — My files: the account remembers the website's folder (`UserSettings.filesFolder`, "Choose Documents again"); app gaps: New folder, Add to calendar. Next: Bryan's report after a cache clear.
-
 - 21 Dec — U8 one press does it: live since the 19 Dec 21:19 UTC release (`ebb83871`); its missing log written ([2026-12-18-u8-one-press](docs/log/2026-12-18-u8-one-press.md)), resume file moved to done. Nothing left.
 - 20 Dec — About page wider on desktop: from 861px up /about is 1120px wide (hero beside a bigger drawing, cards in rows of three), CSS only in global.css (`.about-wide`), landed with the app part. Nothing left.
 - 21 Dec — Agensi developer skills (Codex, `codex/agensi-docs`): three free developer skills submitted for review; next, check Creator Studio after moderation.
@@ -126,6 +83,23 @@ item 1 is live.
   [note-model research](docs/proposals/note-models.md).
 
 ## Latest
+
+### 29 December 2026 — Docs: one archive, true statuses, shorter indexes (Claude Opus, side session)
+
+Bryan asked for the docs to be reorganized and brought up to date. Branch `claude/docs-cleanup`, parts worker (the admin
+chat's bundle). Nothing was thrown away: finished docs moved, and stubs whose write-up was already archived went.
+
+- **One archive.** `docs/history/`, `docs/resume/` and `docs/status.md` are in [docs/archive](docs/archive/README.md).
+  [docs/plans](docs/plans/README.md) went from 70 files to about 35, all with work left; small leftovers are one list,
+  [follow-ups](docs/plans/follow-ups.md). A code comment naming a plan that moved means the same name in `docs/archive/plans/`.
+- **Statuses checked** against git, the Worker config and the code. The MuScriptor service's limits and cost were
+  missing from [spend](docs/spend.md) and [Song Studio](docs/features/song-studio.md); they are there now.
+- **Admin chat** was told what is live by the retired `status.md` of 18 December. It reads this file now.
+- **Open branches:** tested with `git merge-tree`. Only `claude/test-later-list-19c8b9` gains a conflict, in
+  `docs/human-tasks.md`: keep its version, with `history/` in the links changed to `archive/`.
+
+**Next step:** once that branch lands, fix the few links in `docs/human-tasks.md` and `docs/test-later.md` that still say
+`history/` (they were left alone so its landing stays easy).
 
 ### 21 December 2026 — Instrument sounds: 16 new free sounds (Claude Opus, side session)
 ### 28 December 2026 — Release scripts work on Windows; an interrupted landing is finished by the next one (Claude Opus, side session)

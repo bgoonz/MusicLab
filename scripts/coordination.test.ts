@@ -4,7 +4,7 @@ import {
   readdirSync,
   realpathSync,
   rmSync,
-  existsSync,
+  statSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -106,7 +106,7 @@ describe("the docs layout", () => {
       "docs/session-handoff.md",
       "docs/resume",
       "docs/history",
-    ].filter((path) => existsSync(join(root, path)));
+    ].filter((path) => statSync(join(root, path), { throwIfNoEntry: false }));
     expect(back, "status goes in HANDOFF.md, finished docs in docs/archive").toEqual([]);
   });
 
