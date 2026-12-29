@@ -352,7 +352,8 @@ every layer looped on its own audio clock, so layers stay sample-aligned and nev
 red "Looper recording" sign with a Stop button over the tool while a layer is recording, and a Loop
 strip under the tool (length, layers, Stop loop, Clear loop) while a loop exists. The tool presses
 the pedal and gets the state and waveforms, never the sound. Ask the musician to wear headphones, or
-each overdub records the loop again.
+each overdub records the loop again. The app says so under the tool; to say it
+yourself, show `state.headphonesTip` (in the app's language) and call `lab.looper.headphones(on, { shown: true })`.
 
 ```js
 // The first layer: from a press, 4 clicks of count-in, then 2 bars of 4 at 90 BPM.
@@ -389,11 +390,11 @@ lab.looper.onChange((state) => {
   last, keeping its length and place in the loop; a free loop with no rounding (`quantize: "none"`
   or no `bpm`) closed by `finish()` is also cut to the playing, so it comes round straight after the
   last note's ring (and, begun at the press, starts at the first note). For overdubs on a speaker: `louder` (1–4) plays the
-  loop that many times louder while the layer records (soft-clipped), and `cancelBleed: true` takes
-  the loop's own sound back out of the take when the app can tell it from the playing (otherwise the
-  take stays as recorded); a layer it did so for has `bleedDb` in its summary, and `trimmed: true`
+  loop that many times louder while the layer records (where its peaks leave room; its quiet parts more), and
+  `cancelBleed: true` takes the loop's own sound back out of the take and moves the take into time with
+  where that sound was, when the app clearly finds it (otherwise the take stays as recorded); a layer it did so for has `bleedDb` in its summary, and `trimmed: true`
   when its ends were silenced. Every overdub that tried has `bleed` in its summary: `outcome`
-  ("cancelled", "unsure" or "unclear"), `delayMs` (how late the loop's sound reached the microphone)
+  ("cancelled", "unsure" or "unclear"), `delayMs` (how late the loop's sound reached the microphone), `movedMs` (how much earlier the layer was moved for it)
   and what each stage took out. `systemCancel: true` opens the overdub's microphone with the device's
   own echo cancelling (an iPhone's voice processing), noise suppression and gain control still off.
   This device's measured microphone delay is taken off, so a layer lands where it was played. A first

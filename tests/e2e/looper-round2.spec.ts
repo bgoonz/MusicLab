@@ -110,7 +110,7 @@ test("on the speaker an overdub asks for a louder loop and its bleed taken out; 
   await frame.locator("#headphones").setChecked(false);
   expect(await cleaning()).toEqual({
     trim: true,
-    louder: 2,
+    louder: 3,
     cancelBleed: true,
   });
   await frame.locator("#pedal").click();
@@ -138,7 +138,7 @@ test("on the speaker an overdub asks for a louder loop and its bleed taken out; 
   await frame.locator("#system").selectOption("auto");
   expect(await cleaning()).toEqual({
     trim: true,
-    louder: 2,
+    louder: 3,
     cancelBleed: true,
     systemCancel: true,
   });

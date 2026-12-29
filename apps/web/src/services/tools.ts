@@ -33,6 +33,13 @@ export interface ToolRecord {
    * updated from it. Copies saved before 9 December 2026 don't have it (library/template-update.ts).
    */
   basedOnVersion?: number;
+  /**
+   * This copy's code came from someone else's Community entry (added from its page, or with a shared
+   * routine). It stays set however the copy is edited, moved or restored, and limits the tool as its
+   * Community page does: it sees only its own takes (sandbox/takes.ts). Copies made before 25 December
+   * 2026 don't have it. `basedOn` can't say this: edits and moves set it too.
+   */
+  fromCommunity?: true;
   /** A picture of the tool, taken when a version built with AI first ran: its card image. */
   thumbnail?: ToolThumbnail;
   /**
@@ -149,8 +156,17 @@ export interface NewVersion {
   basedOn?: string;
   /** The template version this copy is of; replaces the one recorded before (an update). */
   basedOnVersion?: number;
+  /** The code is someone else's, from the Community (ToolRecord.fromCommunity). No later version unsets it. */
+  fromCommunity?: true;
   replaces?: string;
 }
+
+/** Whether a tool is a Community copy once `input` is saved: once it is, it stays one. */
+export const communityCopy = (
+  existing: Pick<ToolRecord, "fromCommunity"> | null | undefined,
+  input: Pick<NewVersion, "fromCommunity">,
+): Pick<ToolRecord, "fromCommunity"> =>
+  existing?.fromCommunity || input.fromCommunity ? { fromCommunity: true } : {};
 
 export interface ToolRepository {
   /** The owner's tools, most recently changed first; deleted tools are left out by default. */
@@ -354,6 +370,7 @@ export class IndexedDbToolRepository implements ToolRepository {
       ...((input.basedOnVersion ?? existing?.basedOnVersion) !== undefined
         ? { basedOnVersion: input.basedOnVersion ?? existing?.basedOnVersion }
         : {}),
+      ...communityCopy(existing, input),
       // The last picture stays until the new version has its own.
       ...(existing?.thumbnail ? { thumbnail: existing.thumbnail } : {}),
       ...(existing?.drawing !== undefined ? { drawing: existing.drawing } : {}),

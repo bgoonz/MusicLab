@@ -97,7 +97,7 @@ describe("legal wording matches the app", () => {
   });
 
   it("says a song Song Studio separates or writes down goes to Modal, and is not kept", () => {
-    // 29 December 2026: MuScriptor live on Modal beside the separation service (live since 17 December).
+    // 28 December 2026: MuScriptor live on Modal beside the separation service (live since 17 December).
     const stores = section(PRIVACY, "What Practice Lab stores");
     expect(stores).toContain("sent to our processing service (Modal)");
     expect(stores).toContain("The service keeps no copy");
@@ -126,7 +126,7 @@ describe("legal wording matches the app", () => {
     expect(legalIntro(PRIVACY.updated)).toContain(
       "Last updated 29 December 2026",
     );
-    expect(TERMS.updated).toBeUndefined();
+    expect(TERMS.updated).toBe("28 December 2026");
     expect(legalIntro()).toContain("Last updated 11 December 2026");
   });
 

@@ -1,6 +1,7 @@
 import { isPublishedToolAvailable } from "../../../../templates/feature-flags";
 import {
   collection,
+  collectionGroup,
   doc,
   getDoc,
   getDocs,
@@ -11,11 +12,15 @@ import {
   setDoc,
   where,
   writeBatch,
-  type DocumentReference,
   type Firestore,
 } from "firebase/firestore";
 import { youtubeVideoId } from "@practice-lab/protocol";
-import { validPublished, type PublishedTool } from "./community";
+import { deleteInBatches, inBatches } from "./batch-writes";
+import {
+  FORMER_OWNER_ID,
+  validPublished,
+  type PublishedTool,
+} from "./community";
 
 /**
  * Public musician profiles (phase 15), separate from the private account record in users/{uid}.
@@ -363,9 +368,27 @@ export function threadComments(
   }));
 }
 
+/** Someone wrote without a public profile, which is where the name on a post or a comment comes from. */
+export class NoProfileError extends Error {
+  constructor() {
+    super("Make a public profile first: its name goes on what you write.");
+  }
+}
+
+/** The writer's profile, read now: the rules refuse any other name (E2, 20 December 2026). */
+async function writerProfile(db: Firestore, uid: string) {
+  const profile = await getProfileByUid(db, uid);
+  if (!profile) throw new NoProfileError();
+  return profile;
+}
+
+/** Save a post under the names its writer's public profile has now, whatever names it came with. */
 export async function savePost(db: Firestore, post: Post): Promise<Post> {
+  const writer = await writerProfile(db, post.uid);
   const clean: Post = {
     ...post,
+    username: writer.username,
+    displayName: writer.displayName,
     title: post.title.trim().slice(0, POST_LIMITS.title) || "Untitled",
     body: post.body.slice(0, POST_LIMITS.body),
     toolIds: [...new Set(post.toolIds)].slice(0, POST_LIMITS.tools),
@@ -381,23 +404,6 @@ export const newPostId = () => `post-${crypto.randomUUID().slice(0, 12)}`;
 export async function getPost(db: Firestore, id: string): Promise<Post | null> {
   const snapshot = await getDoc(doc(postsCol(db), id));
   return snapshot.exists() ? (snapshot.data() as Post) : null;
-}
-
-/**
- * Delete `refs`, then `last`, a batch at a time (a batch holds 500 writes); `last` goes in the final
- * batch, after the others, since the rules for comments and likes read the post they belong to.
- */
-async function deleteInBatches(
-  db: Firestore,
-  refs: DocumentReference[],
-  last: DocumentReference,
-) {
-  const all = [...refs, last];
-  for (let i = 0; i < all.length; i += 450) {
-    const batch = writeBatch(db);
-    for (const ref of all.slice(i, i + 450)) batch.delete(ref);
-    await batch.commit();
-  }
 }
 
 /** Delete a post with its comments and likes (F-4, 16 December 2026: they used to stay). */
@@ -453,13 +459,16 @@ export async function listComments(
   );
 }
 
+/** Add a comment under the name on the writer's public profile. */
 export async function addComment(
   db: Firestore,
   postId: string,
-  comment: Omit<PostComment, "id" | "createdAt">,
+  comment: Omit<PostComment, "id" | "createdAt" | "name">,
 ): Promise<PostComment> {
+  const writer = await writerProfile(db, comment.uid);
   const full: PostComment = {
     ...comment,
+    name: writer.displayName,
     text: comment.text.trim().slice(0, POST_LIMITS.comment),
     id: crypto.randomUUID().slice(0, 12),
     createdAt: Date.now(),
@@ -494,7 +503,30 @@ export async function deletePublicProfile(db: Firestore, uid: string) {
   for (const post of await postsBy(db, uid, true))
     await deletePost(db, post.id);
   const batch = writeBatch(db);
-  if (profile) batch.delete(doc(db, "usernames", profile.username));
+  // iOS 1.0 gives the name back in a write of its own, so it may be gone already (the rules refuse
+  // deleting a name that isn't there).
+  const name = profile && doc(db, "usernames", profile.username);
+  if (name && (await getDoc(name)).exists()) batch.delete(name);
   batch.delete(doc(db, "publicProfiles", uid));
   await batch.commit();
+}
+
+/** The name on a comment whose writer deleted their account (its uid is FORMER_OWNER_ID). */
+export const DELETED_USER_NAME = "Deleted user";
+
+/**
+ * Take someone's name and account off the comments they wrote on other people's posts, when their account
+ * is deleted: the words stay (Bryan, 20 December 2026). Run it after deletePublicProfile, which deletes
+ * their own posts with every comment there.
+ */
+export async function anonymizeComments(db: Firestore, uid: string) {
+  const mine = await getDocs(
+    query(collectionGroup(db, "comments"), where("uid", "==", uid)),
+  );
+  await inBatches(
+    db,
+    mine.docs.map((d) => d.ref),
+    (batch, ref) =>
+      batch.update(ref, { uid: FORMER_OWNER_ID, name: DELETED_USER_NAME }),
+  );
 }

@@ -12,6 +12,7 @@ import {
   LEVELS,
   communityKey,
   publicName,
+  InvalidPublishError,
   publishVersion,
   publishedId,
   tagLabel,
@@ -231,7 +232,10 @@ export function PublishPanel({
     } catch (error) {
       setState({
         kind: "error",
-        message: explainActionError(t("Couldn't publish it."), error),
+        message:
+          error instanceof InvalidPublishError
+            ? error.message
+            : explainActionError(t("Couldn't publish it."), error),
       });
     }
   }
