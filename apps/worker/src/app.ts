@@ -1,4 +1,4 @@
-import { reportAlert, type ReportAlertDeps } from "./report-alert";
+import { reportAlert } from "./report-alert";
 import {
   deviceOf,
   networkOf,
@@ -8,30 +8,18 @@ import {
   stemsToken,
   type StemsLimits,
   type StemsQuote,
-  type StemsUses,
 } from "./stems";
-import {
-  notesHash,
-  notesReportOk,
-  notesToken,
-  type NotesLimits,
-  type NotesUses,
-  type NotesWho,
-} from "./notes";
+import { notesHash, notesReportOk, notesToken, type NotesWho } from "./notes";
 import {
   makePicture,
   PICTURE_HOLD_PREFIX,
   pictureRequest,
-  type DrawOutcome,
   type PictureRequest,
   type PictureStep,
-  type PictureUses,
 } from "./picture";
-import type { DocsLibrary } from "./docs-library";
 import { submitIndexNow } from "./indexnow";
-import { PAID_KEY, type AdminReports } from "./admin-reports";
+import { PAID_KEY } from "./admin-reports";
 import {
-  OpenRouterError,
   digestLesson,
   failureMessage,
   generateTool,
@@ -40,15 +28,10 @@ import {
   completeUnlessRefused,
   planPractice,
   summarizeTemplates,
-  type ChatModel,
-  type GeneratorSources,
-  autoCandidates,
-  type AutoOptions,
   type AttemptRecord,
   type BuildDraft,
   DEFAULT_PROMPT_VARIANT,
 } from "@practice-lab/generator";
-import type { BuildCallStore } from "./build-calls";
 import {
   DigestLessonRequestSchema,
   GenerateRequestSchema,
@@ -60,10 +43,8 @@ import {
   apiFetch,
   describeIssues,
   type FreeOffer,
-  type FreeRefusal,
   type FreeStatus,
   type DigestLessonEvent,
-  type Effort,
   type FreeTier,
   type GenerateEvent,
   type HelpEvent,
@@ -76,28 +57,13 @@ import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { stream } from "hono/streaming";
 import type { z } from "zod";
-import type { VerifiedUser, VerifyAppCheck, VerifyToken } from "./auth";
-import {
-  sendWelcome,
-  type WelcomeConfig,
-  type WelcomeEmailStore,
-} from "./welcome-email";
-import type { ModerationUses } from "./moderation-uses";
-import { budgetPeriod, tierFor, toMicro, type FreeConfig } from "./config";
-import type { FreeStore, RunKind } from "./store";
-import {
-  PAID_UNCHARGED_DAILY_LIMIT,
-  RELAY_PREFIX,
-  utcDay,
-  type CreditLedger,
-} from "./ledger";
-import {
-  accountLock,
-  checkoutPlacement,
-  type PaymentRecords,
-} from "./payments";
-import { ACCOUNT_UNKNOWN_MESSAGE, type UpstreamCredit } from "./upstream";
-import { CONTENT_REFUSED, classifyRefusal, upstreamReason } from "./refusals";
+import { sendWelcome } from "./welcome-email";
+import { budgetPeriod, tierFor, toMicro } from "./config";
+import type { RunKind } from "./store";
+import { RELAY_PREFIX } from "./ledger";
+import { accountLock, checkoutPlacement } from "./payments";
+import { ACCOUNT_UNKNOWN_MESSAGE } from "./upstream";
+import { classifyRefusal } from "./refusals";
 import {
   PACK_PRICE_IS_TOTAL,
   RefundUnknownError,
@@ -128,131 +94,37 @@ import {
   adminChatPeriod,
   type AdminChatEvent,
 } from "./admin-chat";
-import type { AdminContext } from "./admin-context";
-import { ROOM_ID, inActiveLesson, type ReadLessonRoom } from "./lesson-room";
+import { ROOM_ID, inActiveLesson } from "./lesson-room";
 import {
   REWARD_LIMITS,
   REWARD_TOPICS,
   type RewardFeedback,
-  type RewardFeedbackStore,
   type RewardTopic,
 } from "./reward-feedback";
+import {
+  type FreeAppDeps,
+  type Env,
+  SMALL_BODY_BYTES,
+  WEBHOOK_BODY_BYTES,
+  APP_CHECK_FAILED,
+} from "./app-context";
+import {
+  REFUSALS,
+  isRunCost,
+  RUN_DEADLINE_MS,
+  CostLimitError,
+  paidRuns,
+  createRunEngine,
+} from "./run-engine";
 
-/** Body caps for routes that read small JSON (security audit, 9 December 2026): none of the app's
- *  requests to them comes near; a bigger body is refused (413) before it is read. */
-export const SMALL_BODY_BYTES = 64 * 1024;
-export const WEBHOOK_BODY_BYTES = 256 * 1024;
-
-export interface FreeAppDeps {
-  config: FreeConfig;
-  store: FreeStore;
-  verify: VerifyToken;
-  /** OpenRouter with the free key (OPENROUTER_API_KEY): free AI and the publish-time check. */
-  chat: ChatModel;
-  /**
-   * OpenRouter with the paid key (OPENROUTER_PAID_KEY), for requests paid with credits, so the free
-   * key's spending limit can be tight without ever stopping paying customers. Falls back to `chat`.
-   */
-  paidChat?: ChatModel;
-  sources: GeneratorSources;
-  /** Cloudflare Realtime TURN, for live lessons on networks that block peer-to-peer calls. */
-  turn?: {
-    keyId: string;
-    apiToken: string;
-    fetch?: typeof fetch;
-    /**
-     * Reads a live-lesson room as the caller (security audit: the relay only for someone in an open
-     * lesson). When set, POST /free/turn needs { roomId } for a room the caller holds a seat in.
-     */
-    lessonRooms?: ReadLessonRoom;
-  };
-  /**
-   * Song Studio stems: the separation service's address and the secret both sides sign tickets with
-   * (STEMS_URL, STEMS_SECRET). Absent until Bryan sets the service up; the route then says so.
-   */
-  stems?: {
-    url: string;
-    secret: string;
-    uses: StemsUses;
-    limits: StemsLimits;
-  };
-  /**
-   * Song Studio notes (notes.ts): MuScriptor's address (NOTES_URL) and the stems secret its tickets' key comes
-   * from. Absent, or a monthly budget of 0, and the app writes songs the usual way.
-   */
-  notes?: {
-    url: string;
-    secret: string;
-    uses: NotesUses;
-    limits: NotesLimits;
-  };
-  /** Drawn pictures of the tools people build (picture.ts); absent, or a monthly cap of 0, turns them off. */
-  pictures?: {
-    uses: PictureUses;
-    draw(prompt: string, paid: boolean): Promise<DrawOutcome>;
-  };
-  /** Counts each account's publish-time checks (moderation-uses.ts); without it none is made. */
-  moderationUses?: ModerationUses;
-  /** Paid generation credits (phase 17); absent until billing is set up. */
-  ledger?: CreditLedger;
-  /**
-   * Accounts that can buy credit and run paid requests while billing is off (to test payments on
-   * the live site with Stripe test keys), and see the exact OpenRouter balance. From STAFF_UIDS.
-   */
-  staff?: readonly string[];
-  /** The docs/ folder for Admin → Docs (docs-library.ts), staff only. */
-  docs?: DocsLibrary;
-  /** Reads how much OpenRouter credit is left (paid AI stops before it runs out). */
-  upstream?: () => Promise<UpstreamCredit>;
-  /** Checkout and webhook records for reconciling payments (needed to sell credit). */
-  payments?: PaymentRecords;
-  /** Checks App Check tokens; required on paid requests and checkout when config.billing.appCheck is on. */
-  verifyAppCheck?: VerifyAppCheck;
-  /** Signs completion codes for shared routines (PRACTICE_CODE_SECRET); the routes say "not set up" without it. */
-  codeSecret?: string;
-  /** Stripe, for selling credits (phase 19). */
-  stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch };
-  now?: () => Date;
-  newId?: () => string;
-  /** Keeps the Worker alive until a run has finished and settled, even if the browser has gone. */
-  waitUntil?: (promise: Promise<unknown>) => void;
-  /** Plan new tools with a brief first (brief.ts); unset means BRIEF_ENABLED. Tests turn it off. */
-  brief?: boolean;
-  /** Changes and fixes come back as edits (edits.ts); unset means EDITS_ENABLED. Tests turn it off. */
-  edits?: boolean;
-  /** The pause between retries of a provider error (tests make it instant). */
-  retrySleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
-  /**
-   * The admin chat (staff only): OpenRouter with the paid key (OPENROUTER_PAID_KEY), and the docs
-   * bundle it answers from. Absent without the paid key.
-   */
-  adminChat?: { chat: ChatModel; context: AdminContext };
-  /** Feedback that can earn credits (the promotion banner, the paid-limit report); staff award it. */
-  rewardFeedback?: RewardFeedbackStore;
-  /** Read-only D1 numbers for the admin page's Home and Money (staff only). */
-  adminReports?: AdminReports;
-  /** Usage of every hosted build's upstream calls (build-calls.ts): no user id or text. */
-  buildCalls?: BuildCallStore;
-  /** IndexNow: the public key (its file is served at /<key>.txt on the site). */
-  indexNow?: { key: string; fetch?: typeof fetch };
-  /** Which secrets and settings are in place, as yes/no only (never values), for the admin Setup list. */
-  setup?: Readonly<Record<string, boolean>>;
-  /** How long a request may run before it's stopped (tests shorten it). Default RUN_DEADLINE_MS. */
-  runDeadlineMs?: number;
-  /**
-   * The welcome email (welcome-email.ts): its D1 record, and Resend's settings once Bryan has set
-   * them up (RESEND_API_KEY, WELCOME_REPLY_TO). Without `config` nothing is sent.
-   */
-  welcome?: {
-    store: WelcomeEmailStore;
-    config?: WelcomeConfig | undefined;
-    dailyMax: number;
-  };
-  /** The email to Bryan when a Community tool is reported (report-alert.ts). Without it: skipped. */
-  reportAlert?: ReportAlertDeps;
-}
-
-type Env = { Variables: { uid: string; user: VerifiedUser } };
+export type { FreeAppDeps } from "./app-context";
+export { SMALL_BODY_BYTES, WEBHOOK_BODY_BYTES } from "./app-context";
+export {
+  CREDITS_SHORT,
+  CostLimitError,
+  PAID_UNCHARGED_LIMIT_CODE,
+  RUN_DEADLINE_MS,
+} from "./run-engine";
 
 /** The draft a run that ran short of credit kept (run_results.result), or null. */
 function pausedDraft(result: string | null): BuildDraft | null {
@@ -285,110 +157,16 @@ function chargedBuild(
   }
 }
 
-function isRunCost(value: unknown): value is RunCost {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    typeof (value as { paid?: unknown }).paid === "boolean"
-  );
-}
-
-/**
- * What a request's work hands back. `final`, when given, is the request's last event (the tool):
- * it's sent after the run has settled, with what it really cost added (RunCost).
- */
-interface WorkResult<E> {
-  title: string;
-  outputHash?: string;
-  model?: string;
-  final?: E;
-}
-
 /** The iOS and Android apps' page origins (Capacitor: iOS, then Android). They're in APP_ORIGINS, but never buy. */
 export const NATIVE_APP_ORIGINS: readonly string[] = [
   "capacitor://localhost",
   "https://localhost",
 ];
 
-const REFUSALS: Record<
-  FreeRefusal,
-  {
-    status: 401 | 403 | 409 | 503;
-    message: (d: {
-      kind: RunKind;
-      limit: number;
-      model: string;
-      resetsAt: string;
-    }) => string;
-  }
-> = {
-  signed_out: {
-    status: 401,
-    message: () =>
-      "Free AI needs an account. Sign in to get your free builds, or use your own OpenRouter key without signing in.",
-  },
-  used_up: {
-    status: 403,
-    message: ({ kind, limit, model }) =>
-      kind === "assist"
-        ? `You've used your ${limit} free AI requests for lesson notes and the planner. Add your own OpenRouter key to keep using them.`
-        : "You've used your free tool builds (or this tool's free fixes). Buy credits in Settings › Plan & billing, from $5, or add your own OpenRouter key to keep building.",
-  },
-  busy: {
-    status: 409,
-    message: () =>
-      "One of your free AI requests is already running. Wait for it to finish, then try again.",
-  },
-  failing: {
-    status: 403,
-    message: () =>
-      "Free AI is paused for your account because several of your free requests ended without a result. Add your own OpenRouter key to keep going, or send feedback if something's wrong.",
-  },
-  budget: {
-    status: 503,
-    message: ({ resetsAt }) =>
-      `Other new users have used up this month's free AI budget. It comes back on ${new Date(resetsAt).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" })}; until then you can add your own OpenRouter key.`,
-  },
-};
-
-/**
- * A paid request blocked by an OpenRouter spending limit (Practice Lab's own key ran out or hit its
- * cap). The app answers `paid_limit` with an offer to refund unused credits or report it for a reward.
- */
-const PAID_LIMIT =
-  "Practice Lab is still in testing, so its AI spending has set limits, and paid AI just reached one. This request didn't use any of your credits. You can get your unused credits refunded, or report it and we'll add $5 of credits to your account.";
-
-/**
- * E17: paid AI paused for the rest of the UTC day after PAID_UNCHARGED_DAILY_LIMIT ended
- * cancelled or failed without a charge. The app swaps "midnight UTC" for the person's own clock.
- */
-export const PAID_UNCHARGED_LIMIT_CODE = "paid_uncharged_limit";
-const PAID_UNCHARGED_LIMIT = `Paid AI is paused on your account for now. ${PAID_UNCHARGED_DAILY_LIMIT} of your paid requests today were cancelled or didn't finish. Those aren't charged, so that's as many as we allow in a day. Your credits haven't been touched. Paid AI starts again at midnight UTC.`;
-
 /** OpenRouter refusing for money reasons: out of credit (402) or the key's spending limit (403, not moderation). */
 function isSpendingLimit(error: unknown) {
   return classifyRefusal(error) === "spending_limit";
 }
-
-const APP_CHECK_FAILED =
-  "This request couldn't be confirmed as coming from the Practice Lab app. Reload the page and try again.";
-
-/** How often a free run checks that it still holds the user's slot. A newer request can take it. */
-const SLOT_CHECK_MS = 1_000;
-
-/** Sent to the request that lost its slot because a newer one started. */
-const REPLACED_MESSAGE = "Stopped because a newer request started.";
-
-/**
- * The longest a request runs before it's stopped (bug hunt AE). Comfortably under the 15 minutes
- * after which a hold (ledger.ts HOLD_TIMEOUT_MS) or a free run (store.ts RUN_TIMEOUT_MS) is presumed
- * dead and released by the next request, so a request that's still running is never reclaimed.
- */
-export const RUN_DEADLINE_MS = 12 * 60_000;
-
-/** Sent to a request stopped at RUN_DEADLINE_MS. */
-const TIMED_OUT_MESSAGE =
-  "This request took too long and was stopped. Try again, or ask for a smaller change.";
 
 /** Credit to take back when `refundedCents` of a `paidCents` payment has been refunded. */
 export function refundCredit(
@@ -402,97 +180,9 @@ export function refundCredit(
   );
 }
 
-/**
- * Count what a request's model calls cost, including calls in a run that fails. With limits (paid
- * requests), each call's output is capped, and no new call starts once the request has used
- * `stopAtUsd` of its hold, so retries and repairs stay within what it holds.
- *
- * A call whose cost OpenRouter didn't report (one that dropped part-way, or a reply without a cost)
- * is counted at `unknownCallUsd` for that check, so a paid build may retry after a dropped
- * connection while the hold still covers it (Bryan, 7 December: "Yes, within the hold"). What the
- * buyer is charged is only the known cost (`costUsd`); see respond().
- */
-/**
- * A paid request stopped before its next call so it can't cost more than it holds. `draft`, when the
- * build had one, is the progress it keeps (the generate route adds it).
- */
-export class CostLimitError extends Error {
-  override name = "CostLimitError";
-  draft?: BuildDraft;
-}
-
 /** Workshop pages Stripe Checkout may return to (POST /free/checkout `returnTo`). */
 export const WORKSHOP_RETURN =
   /^\/(new|t\/[A-Za-z0-9_-]{1,100}\/edit|templates\/[A-Za-z0-9_-]{1,100}\.html\/edit)$/;
-
-/** Said when a paid build stopped because the credit it could hold ran out partway. */
-export const CREDITS_SHORT =
-  "You ran out of credits partway through. Add credits, then Continue: it carries on from where it stopped. This part was charged what it cost so far.";
-
-interface RunLimits {
-  stopAtUsd: number;
-  maxTokens: number;
-  unknownCallUsd: number;
-  /** The hold was cut to the person's balance: running into stopAtUsd means they ran short of credit. */
-  balanceLimited?: boolean;
-}
-
-/**
- * The chat models handed to paid runs. A run's work gets its own metered wrapper, never the paid
- * key's chat itself, so "was this run paid?" can't be answered by comparing it with deps.paidChat.
- */
-const paidRuns = new WeakSet<ChatModel>();
-
-function metered(chat: ChatModel, limits?: RunLimits) {
-  const totals = { costUsd: 0, unknown: false, unknownCalls: 0 };
-  // Why the cost became unknown (a call that failed part-way), to say so instead of "cost limit".
-  let unknownBecause = "";
-  const model: ChatModel = {
-    async complete(request) {
-      if (
-        limits &&
-        totals.costUsd + totals.unknownCalls * limits.unknownCallUsd >=
-          limits.stopAtUsd
-      ) {
-        if (unknownBecause)
-          throw new CostLimitError(
-            `${unknownBecause} This paid request stopped there, so it can't cost more than it holds. Try again.`,
-          );
-        throw new CostLimitError(
-          "This request reached its cost limit. Try a smaller change, or a lower effort.",
-        );
-      }
-      if (limits)
-        request = {
-          ...request,
-          maxTokens: Math.min(
-            request.maxTokens ?? limits.maxTokens,
-            limits.maxTokens,
-          ),
-        };
-      try {
-        const result = await chat.complete(request);
-        if (result.usage?.cost !== undefined)
-          totals.costUsd += result.usage.cost;
-        else {
-          totals.unknown = true;
-          totals.unknownCalls += 1;
-        }
-        return result;
-      } catch (error) {
-        // A call that failed part-way may still have been billed. One refused with an HTTP error
-        // before anything streamed (overloaded, rate limited) was not, so a retry may still run.
-        if (!(error instanceof OpenRouterError && error.status !== undefined)) {
-          totals.unknown = true;
-          totals.unknownCalls += 1;
-          unknownBecause ||= (error as Error).message;
-        }
-        throw error;
-      }
-    },
-  };
-  return { model, totals };
-}
 
 /** A tool's fingerprint: SHA-256 of its HTML (saving a tool only changes its manifest's version). */
 async function fingerprint(html: string) {
@@ -1460,662 +1150,15 @@ export function createFreeApp(deps: FreeAppDeps) {
     });
   });
 
-  /**
-   * One free run: take the user's slot and reserve budget (or say why not), stream the work's events,
-   * then charge what it really cost and count it if it worked.
-   */
-  async function run<E extends { type: string }>(
-    c: Context<Env>,
-    requested: RunKind,
-    work: (
-      tier: FreeTier,
-      chat: ChatModel,
-      signal: AbortSignal,
-      send: (event: E) => Promise<unknown>,
-      auto: AutoOptions,
-    ) => Promise<WorkResult<E>>,
-    failure: string,
-    /** For a fix: the tier of the model that made the tool being fixed. */
-    repairTier?: FreeTier,
-    /** The model and effort the musician chose, used for paid runs. `payWith` skips the other purse. */
-    chosen?: {
-      model?: string;
-      effort?: Effort;
-      payWith?: "free" | "credits";
-      autoModel?: boolean;
-      runId?: string;
-    },
-  ) {
-    const uid = c.get("uid");
-    const kind = requested;
-    const at = now();
-    const { period, capMicro, resetsAt } = budgetPeriod(config, at);
-    const asked = kind;
-    const limits = config.limits;
-    // Paid credits, chosen in the app: don't touch the one-time free allowance.
-    if (chosen?.payWith === "credits") {
-      if (billingFor(uid) && deps.ledger)
-        return paidRun(c, work, failure, chosen, buildHold(kind));
-      return c.json(
-        {
-          error:
-            "Paid credits aren't available for this account. Buy credits in Settings, or choose free AI or your own key.",
-          code: "no_credits",
-        },
-        402,
-      );
-    }
-    const reserveMicro = toMicro(
-      kind === "assist" ? config.assistReserveUsd : config.reserveUsd,
-    );
-    const id = newId();
-    const wantsReplace = c.req.header("X-Replace-Running") === "1";
-    const begin = (replace = false) =>
-      store.begin({
-        id,
-        uid,
-        kind,
-        period,
-        capMicro,
-        reserveMicro,
-        limits,
-        now: at.getTime(),
-        replace,
-      });
-    let begun = await begin();
-    // Choosing free AI never falls through onto paid credits. Omitting payWith keeps the old order.
-    if (
-      !begun.ok &&
-      begun.reason === "used_up" &&
-      chosen?.payWith !== "free" &&
-      billingFor(uid) &&
-      deps.ledger
-    )
-      return paidRun(c, work, failure, chosen, buildHold(kind));
-    // The person asked to stop the run that's going and start this one. The slot is taken here;
-    // the run that had it notices and stops.
-    if (!begun.ok && begun.reason === "busy" && wantsReplace)
-      begun = await begin(true);
-    if (!begun.ok) {
-      const reason = begun.reason;
-      const refusal = REFUSALS[reason];
-      return c.json(
-        {
-          error: refusal.message({
-            kind: asked,
-            limit: config.limits.assists,
-            model: config.assists.model.replace(/^.*\//, ""),
-            resetsAt,
-          }),
-          code: reason,
-          ...(reason === "busy" ? { replaceable: true } : {}),
-        },
-        refusal.status,
-      );
-    }
-
-    // The model comes from here, never from the request: a build uses the tier of the build it is
-    // (their 3rd build, the 3rd slot), a fix the model that made the tool, and anything on the
-    // fallback the backup model. The user's slot is held now, so their counts can't change.
-    const { builds } = await store.usage(uid);
-    const tier =
-      kind === "assist"
-        ? config.assists
-        : kind === "repair"
-          ? repairTier!
-          : tierFor(config.tiers, builds);
-    // Free builds always run on their tier's model (Opus 5.5; Bryan, 11 December: "Free builds only
-    // happen twice per user and we want to funnel new users into using the website"), and a fix keeps
-    // the model that made the tool. Lesson notes and the planner may use Auto among FREE_AUTO_MODELS;
-    // the pick's cost is counted in this run's budget (metered).
-    const auto: AutoOptions =
-      chosen?.autoModel && kind === "assist" && config.freeAutoModels.length
-        ? {
-            candidates: autoCandidates(config.freeAutoModels),
-            fallback: tier.model,
-          }
-        : false;
-    return respond(
-      c,
-      tier,
-      work,
-      failure,
-      reserveMicro,
-      async ({ reason, model, ...outcome }, costMicro) => {
-        await store.finish({
-          id,
-          uid,
-          kind,
-          period,
-          reserveMicro,
-          costMicro,
-          ...outcome,
-          ...(reason && outcome.error
-            ? { error: `${outcome.error} [${reason}]` }
-            : {}),
-          model: model ?? tier.model,
-          now: now().getTime(),
-        });
-        if (!outcome.ok) return undefined;
-        if (kind !== "build") return { paid: false, kind } satisfies RunCost;
-        const used = await store
-          .usage(uid)
-          .then((u) => u.builds)
-          .catch(() => null);
-        return {
-          paid: false,
-          kind,
-          ...(used === null
-            ? {}
-            : { buildsLeft: Math.max(0, config.limits.builds - used) }),
-        } satisfies RunCost;
-      },
-      undefined,
-      deps.chat,
-      false,
-      { uid, runId: id },
-      auto,
-      chosen?.runId,
-    );
-  }
-
-  /** A paid tool build or fix holds up to PAID_BUILD_HOLD_USD; lesson notes and the planner the usual hold. */
-  const buildHold = (kind: RunKind) =>
-    kind === "assist" ? {} : { holdUpToUsd: config.billing.buildHoldUsd };
-
-  /**
-   * A paid run (phase 19), once the free allowance is used up: hold credit for the most it may
-   * cost, run on the model the musician chose (from the server's list), then charge the real cost
-   * (nothing if it fails). One at a time per account; calls are capped so the upstream cost stays
-   * near the hold, and what it really cost upstream is kept on the hold either way.
-   */
-  async function paidRun<E extends { type: string }>(
-    c: Context<Env>,
-    work: (
-      tier: FreeTier,
-      chat: ChatModel,
-      signal: AbortSignal,
-      send: (event: E) => Promise<unknown>,
-      auto: AutoOptions,
-    ) => Promise<WorkResult<E>>,
-    failure: string,
-    requested:
-      | { model?: string; effort?: Effort; autoModel?: boolean; runId?: string }
-      | undefined,
-    /**
-     * For page help: a fixed model, a smaller hold, an id prefix for its holds, and not exclusive
-     * (help may run while a build does). Builds, lessons and the planner leave this out.
-     */
-    options: {
-      model?: string;
-      effort?: Effort;
-      holdUsd?: number;
-      holdUpToUsd?: number;
-      maxTokens?: number;
-      prefix?: string;
-      exclusive?: boolean;
-      noCredits?: string;
-    } = {},
-  ) {
-    const ledger = deps.ledger!;
-    const uid = c.get("uid");
-    if (!(await appChecked(c)))
-      return c.json({ error: APP_CHECK_FAILED, code: "app_check" }, 403);
-    // E17 (security audit finding 2): cancelled and failed paid builds aren't charged, but the paid
-    // key still paid for them. After PAID_UNCHARGED_DAILY_LIMIT of those in a UTC day, paid builds
-    // pause until the next one. Page help (its own prefix, small fixed hold) isn't counted or paused,
-    // nor are pauses for credits and OpenRouter money refusals (ledger.ts `unchargedToday`).
-    if (!options.prefix) {
-      const day = utcDay(now().getTime());
-      if (
-        (await ledger.unchargedToday(uid, day.start)) >=
-        PAID_UNCHARGED_DAILY_LIMIT
-      )
-        return c.json(
-          {
-            error: PAID_UNCHARGED_LIMIT,
-            code: PAID_UNCHARGED_LIMIT_CODE,
-            resetsAt: new Date(day.next).toISOString(),
-          },
-          429,
-        );
-    }
-    // Pause before failing: out, or a known balance below what this request may cost (its hold or
-    // the stop line, whichever is higher). On 8 December the account had $2.82 and every paid
-    // request failed upstream instead.
-    const credit = await deps.upstream?.();
-    const mayCostUsd = Math.max(
-      config.billing.upstreamStopUsd,
-      options.holdUpToUsd ?? 0,
-      options.holdUsd ?? config.billing.holdUsd,
-    );
-    if (
-      credit?.level === "out" ||
-      (credit?.remainingUsd != null && credit.remainingUsd < mayCostUsd)
-    ) {
-      console.error(
-        JSON.stringify({
-          event: "paid_paused",
-          uid,
-          level: credit.level,
-          remainingUsd: credit.remainingUsd,
-          accountUsd: credit.accountUsd,
-          keyUsd: credit.keyUsd,
-          mayCostUsd,
-        }),
-      );
-      return c.json({ error: PAID_LIMIT, code: "paid_limit" }, 503);
-    }
-    const holdId = `${options.prefix ?? ""}${newId()}`;
-    // A build holds up to PAID_BUILD_HOLD_USD (about $2, Bryan 7 December) so an Opus build has room
-    // to retry. Someone with less credit than that, but at least the usual hold, holds what they have.
-    let holdMicro = toMicro(options.holdUsd ?? config.billing.holdUsd);
-    if (options.holdUpToUsd && toMicro(options.holdUpToUsd) > holdMicro) {
-      const { availableMicro } = await ledger.balance(uid);
-      holdMicro = Math.max(
-        holdMicro,
-        Math.min(toMicro(options.holdUpToUsd), Math.floor(availableMicro)),
-      );
-    }
-    const holdUsd = holdMicro / 1_000_000;
-    const held = await ledger.hold({
-      id: holdId,
-      uid,
-      amountMicro: holdMicro,
-      now: now().getTime(),
-      exclusive: options.exclusive ?? true,
-    });
-    if (!held.ok && held.reason === "busy")
-      return c.json(
-        {
-          error:
-            "Another paid request of yours is still running. Wait for it to finish.",
-          code: "busy",
-        },
-        429,
-      );
-    if (!held.ok) {
-      return c.json(
-        {
-          error:
-            options.noCredits ??
-            "You've used your free AI and don't have enough credits for this request. Buy credits in Settings, or add your own OpenRouter key.",
-          code: "no_credits",
-        },
-        402,
-      );
-    }
-    const allowed = config.billing.paidModels;
-    const model =
-      options.model ??
-      (requested?.model && allowed.includes(requested.model)
-        ? requested.model
-        : (allowed[0] ?? config.tiers[0]!.model));
-    const tier: FreeTier = {
-      model,
-      effort: options.effort ?? requested?.effort ?? "medium",
-      builds: 0,
-    };
-    // Auto (no model chosen): a short pick among PAID_MODELS first, inside this hold; the first
-    // paid model is the default if the pick fails. Page help keeps its fixed model.
-    const auto: AutoOptions =
-      !options.model && requested?.autoModel
-        ? { candidates: autoCandidates(allowed), fallback: model }
-        : false;
-    c.header("X-Paid", "1");
-    return respond(
-      c,
-      tier,
-      work,
-      failure,
-      holdMicro,
-      async (outcome, costMicro, upstreamMicro) => {
-        // `late`: if the hold expired meanwhile, a delivered result is still charged (capped at the hold).
-        // The buyer pays only the known cost; `upstreamMicro` also counts calls whose cost wasn't reported.
-        const settled = await ledger.settle({
-          id: holdId,
-          costMicro,
-          upstreamMicro,
-          ok: outcome.ok,
-          now: now().getTime(),
-          late: true,
-          ...(outcome.reason ? { reason: outcome.reason } : {}),
-        });
-        if (!outcome.ok || !settled) return undefined;
-        const balance = await ledger.balance(uid).catch(() => null);
-        const credits = (micro: number) =>
-          Math.round((micro / 1_000_000) * config.billing.creditsPerUsd);
-        return {
-          paid: true,
-          credits: credits(settled.chargedMicro),
-          chargedMicro: settled.chargedMicro,
-          ...(balance
-            ? { balanceCredits: credits(Math.max(0, balance.availableMicro)) }
-            : {}),
-          ref: holdId,
-        } satisfies RunCost;
-      },
-      {
-        stopAtUsd: holdUsd / 2,
-        unknownCallUsd: holdUsd / 4,
-        maxTokens: options.maxTokens ?? config.billing.paidMaxTokens,
-        balanceLimited: Boolean(
-          options.holdUpToUsd && holdMicro < toMicro(options.holdUpToUsd),
-        ),
-      },
-      deps.paidChat ?? deps.chat,
-      true,
-      undefined,
-      auto,
-      requested?.runId,
-    );
-  }
-
-  /** Stream the work's events, then settle what it cost however it ended. */
-  function respond<E extends { type: string }>(
-    c: Context<Env>,
-    tier: FreeTier,
-    work: (
-      tier: FreeTier,
-      chat: ChatModel,
-      signal: AbortSignal,
-      send: (event: E) => Promise<unknown>,
-      auto: AutoOptions,
-    ) => Promise<WorkResult<E>>,
-    failure: string,
-    reserveMicro: number,
-    /** `reason`: why it failed upstream (status, OpenRouter's code and message), for D1. */
-    settle: (
-      outcome: {
-        ok: boolean;
-        title?: string;
-        error?: string;
-        outputHash?: string;
-        reason?: string;
-        model?: string;
-      },
-      costMicro: number,
-      upstreamMicro: number,
-    ) => Promise<unknown>,
-    limits?: RunLimits,
-    upstreamChat: ChatModel = deps.chat,
-    paid = false,
-    /** Set for a free run, so a newer request can take the slot and this one stops. */
-    slot?: { uid: string; runId: string },
-    /** What Auto may pick from for this run, or false when the model is fixed. */
-    auto: AutoOptions = false,
-    /**
-     * The app's id for this request. With one, the outcome is kept (run_results) and the run carries
-     * on when the browser's stream breaks, so the app can collect the result (GET /free/run/:id).
-     */
-    runId?: string,
-  ) {
-    c.header("X-Free-Model", tier.model);
-    const { model: chat, totals } = metered(upstreamChat, limits);
-    if (paid) paidRuns.add(chat);
-    c.header("Content-Type", "application/x-ndjson; charset=utf-8");
-    c.header("Cache-Control", "no-store");
-    // The whole run is kept alive with waitUntil, not only its settling: if the browser goes away
-    // (a closed tab, a reload, a phone locking), Cloudflare cancels the request's own promises,
-    // which used to strand the run unsettled, holding the user's slot or credit for 15 minutes and
-    // refusing their next build as "busy" (docs/plans/build-reliability.md).
-    return stream(c, (out) => {
-      const done = runStream(out);
-      deps.waitUntil?.(done.catch(() => {}));
-      return done;
-    });
-    async function runStream(out: Parameters<Parameters<typeof stream>[1]>[0]) {
-      const controller = new AbortController();
-      const watchAbort = new AbortController();
-      const uid = c.get("uid");
-      // A run the app can collect keeps going when the browser goes away (iOS drops the stream when
-      // Safari is in the background); one without an id stops, as before. Cancel then comes through
-      // POST /free/run/:id/cancel.
-      let detached = false;
-      out.onAbort(() => {
-        if (runId) detached = true;
-        else controller.abort();
-      });
-      if (runId)
-        await store
-          .startRunResult(uid, runId, paid, now().getTime())
-          .catch(() => {
-            runId = undefined;
-          });
-      // The request's final event (the tool, the notes, the plan), kept for the app to collect.
-      let finalEvent: E | undefined;
-      let errorCode: string | undefined;
-      // A paid build that ran short of credit partway keeps its draft here, for `resume`.
-      let paused: BuildDraft | undefined;
-      const send = (event: E): Promise<unknown> => {
-        if (!["status", "progress", "model", "error"].includes(event.type))
-          finalEvent = event;
-        if (detached) return Promise.resolve();
-        const written = out.write(`${JSON.stringify(event)}\n`);
-        return runId
-          ? written.catch(() => {
-              detached = true;
-            })
-          : written;
-      };
-      let outcome: {
-        ok: boolean;
-        title?: string;
-        error?: string;
-        outputHash?: string;
-        reason?: string;
-        model?: string;
-      } = { ok: false, error: "Cancelled" };
-      let replaced = false;
-      // The work's last event, held back until the run has settled so it can say what it cost.
-      let finalLater: E | undefined;
-      const lostSlot = async () => {
-        if (!slot || replaced || watchAbort.signal.aborted) return replaced;
-        let mine = true;
-        try {
-          mine = await store.owns(slot.uid, slot.runId);
-        } catch {
-          mine = true;
-        }
-        if (mine || watchAbort.signal.aborted) return false;
-        replaced = true;
-        controller.abort();
-        return true;
-      };
-      let cancelled = false;
-      const cancelAsked = async () => {
-        if (!runId) return false;
-        const row = await store.runResult(uid, runId).catch(() => null);
-        if (!row?.cancel || watchAbort.signal.aborted) return false;
-        cancelled = true;
-        controller.abort();
-        return true;
-      };
-      const watch =
-        slot || runId
-          ? (async () => {
-              while (!watchAbort.signal.aborted && !controller.signal.aborted) {
-                if (await lostSlot()) return;
-                if (await cancelAsked()) return;
-                await new Promise<void>((resolve) => {
-                  const timer = setTimeout(resolve, SLOT_CHECK_MS);
-                  watchAbort.signal.addEventListener(
-                    "abort",
-                    () => {
-                      clearTimeout(timer);
-                      resolve();
-                    },
-                    { once: true },
-                  );
-                });
-              }
-            })()
-          : null;
-      const tellReplaced = async () => {
-        outcome = { ok: false, error: REPLACED_MESSAGE };
-        try {
-          await send({
-            type: "error",
-            message: REPLACED_MESSAGE,
-          } as unknown as E);
-        } catch {
-          // The client already closed the stream.
-        }
-      };
-      // The hard deadline: stop the work (and stop waiting for it) before its hold or run can time out.
-      let timedOut = false;
-      let deadline: ReturnType<typeof setTimeout> | undefined;
-      const overdue = new Promise<never>((_resolve, reject) => {
-        deadline = setTimeout(() => {
-          timedOut = true;
-          controller.abort();
-          reject(new Error(TIMED_OUT_MESSAGE));
-        }, deps.runDeadlineMs ?? RUN_DEADLINE_MS);
-      });
-      overdue.catch(() => {});
-      try {
-        const { title, outputHash, model, final } = await Promise.race([
-          work(tier, chat, controller.signal, send, auto),
-          overdue,
-        ]);
-        if (await lostSlot()) await tellReplaced();
-        else {
-          outcome = {
-            ok: true,
-            title,
-            outputHash,
-            ...(model ? { model } : {}),
-          };
-          finalLater = final;
-        }
-      } catch (error) {
-        if (replaced || (!timedOut && (await lostSlot()))) {
-          errorCode = "replaced";
-          await tellReplaced();
-        } else if (cancelled) {
-          errorCode = "cancelled";
-          outcome = { ok: false, error: "Cancelled" };
-        } else if (
-          paid &&
-          limits?.balanceLimited &&
-          error instanceof CostLimitError &&
-          !controller.signal.aborted
-        ) {
-          // Ran short of the credit it could hold: stop here, keep the draft, say how to carry on.
-          errorCode = CREDITS_SHORT_CODE;
-          paused = error.draft;
-          outcome = {
-            ok: false,
-            error: CREDITS_SHORT,
-            reason: "credits_short",
-          };
-          await send({
-            type: "error",
-            message: CREDITS_SHORT,
-            code: CREDITS_SHORT_CODE,
-            resumable: Boolean(paused && runId),
-          } as unknown as E).catch(() => {});
-        } else if (timedOut) {
-          errorCode = "timed_out";
-          // Settled like any stopped request; the call that was cut off may still be billed upstream.
-          totals.unknown = true;
-          outcome = { ok: false, error: TIMED_OUT_MESSAGE };
-          await send({
-            type: "error",
-            message: TIMED_OUT_MESSAGE,
-          } as unknown as E).catch(() => {});
-        } else {
-          // Tell a money limit from a moderation refusal (8 December: both showed "Paid AI reached
-          // a limit"), and log why for `wrangler tail`: status, OpenRouter's code and message, no prompt.
-          const refusal = classifyRefusal(error);
-          const reason = upstreamReason(error);
-          if (!controller.signal.aborted)
-            console.error(
-              JSON.stringify({
-                event: paid ? "paid_failed" : "free_failed",
-                uid: slot?.uid ?? c.get("uid"),
-                model: tier.model,
-                refusal,
-                reason,
-              }),
-            );
-          const code =
-            refusal === "content_refused"
-              ? "content_refused"
-              : paid && refusal === "spending_limit"
-                ? "paid_limit"
-                : undefined;
-          const message =
-            code === "content_refused"
-              ? CONTENT_REFUSED
-              : code === "paid_limit"
-                ? PAID_LIMIT
-                : failureMessage(error, failure);
-          outcome = { ok: false, error: message, reason };
-          errorCode = code;
-          if (!controller.signal.aborted)
-            await send({
-              type: "error",
-              message,
-              ...(code ? { code } : {}),
-            } as unknown as E);
-        }
-      } finally {
-        clearTimeout(deadline);
-        watchAbort.abort();
-        await watch?.catch(() => {});
-        // Charge what OpenRouter reported. A paid request charges the buyer only that, even when a
-        // call's cost went unreported (Bryan, 7 December: "Charge only the known cost"); the free
-        // budget, our own money, still counts the whole reservation then, to stay under its cap.
-        const knownMicro = toMicro(totals.costUsd);
-        const upstreamMicro = totals.unknown
-          ? Math.max(reserveMicro, knownMicro)
-          : knownMicro;
-        const costMicro = paid ? knownMicro : upstreamMicro;
-        const settled = settle(outcome, costMicro, upstreamMicro);
-        deps.waitUntil?.(settled);
-        // A settle that fails must not cost the musician their tool: it is sent without a cost line,
-        // then the failure goes on as before.
-        let settleFailure: unknown = null;
-        const settledWith = await settled.catch((error: unknown) => {
-          settleFailure = error ?? new Error("settle failed");
-          return undefined;
-        });
-        if (outcome.ok && finalLater) {
-          // What it really cost, read after settling; nothing when it couldn't be read (fail-soft).
-          const cost = isRunCost(settledWith) ? settledWith : undefined;
-          await send({ ...finalLater, ...(cost ? { cost } : {}) }).catch(
-            () => {},
-          );
-        }
-        if (runId) {
-          // Kept for the app to collect if its stream broke. A paid request is charged only when it worked.
-          await store
-            .finishRunResult(
-              uid,
-              runId,
-              {
-                ok: outcome.ok,
-                ...(outcome.ok && finalEvent
-                  ? { result: JSON.stringify(finalEvent) }
-                  : {}),
-                // Kept for `resume` only; GET /free/run/:id never returns it.
-                ...(paused ? { result: JSON.stringify({ paused }) } : {}),
-                ...(outcome.error ? { error: outcome.error } : {}),
-                ...(errorCode ? { errorCode } : {}),
-                // A failed settle charged nothing: the hold is released when it expires.
-                chargedMicro:
-                  paid && outcome.ok && !settleFailure ? costMicro : 0,
-              },
-              now().getTime(),
-            )
-            .catch(() => {});
-        }
-        // After the run is kept, so a broken stream can still collect the tool (bug hunt L).
-        if (settleFailure) throw settleFailure;
-      }
-    }
-  }
+  const { run, paidRun } = createRunEngine({
+    deps,
+    config,
+    store,
+    now,
+    newId,
+    appChecked,
+    billingFor,
+  });
 
   /** Read and check a JSON body, or answer with what's wrong. */
   async function body<S extends z.ZodType>(
