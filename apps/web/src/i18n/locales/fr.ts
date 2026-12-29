@@ -344,6 +344,7 @@ const catalog: Catalog = {
   "**Unused credits are refundable.** Ask in Settings and the unused part goes back to your card straight away. Deleting your account refunds them too.": "**Les crédits inutilisés sont remboursables.** Faites la demande dans les Réglages et la part inutilisée revient immédiatement sur votre carte. Supprimer votre compte les rembourse aussi.",
   "**Your own OpenRouter key is free and unlimited.** Add it in Settings and you pay OpenRouter directly; Practice Lab charges nothing.": "**Votre propre clé OpenRouter est gratuite et illimitée.** Ajoutez-la dans les Réglages et vous payez directement OpenRouter\u00a0; Practice Lab ne facture rien.",
   "**No subscriptions.** Nothing renews.": "**Pas d'abonnement.** Rien ne se renouvelle.",
+  "**Credit packs are sold in the United States only for now.** Everything free works everywhere.": "**Pour l'instant, les packs de crédits ne sont vendus qu'aux États-Unis.** Tout ce qui est gratuit fonctionne partout.",
   "Questions? [Get in touch](/about#contact), or read [how building a tool works](/guides/build-a-tool).": "Des questions\u00a0? [Contactez-nous](/about#contact), ou lisez [comment fonctionne la création d'un outil](/guides/build-a-tool).",
 
   // app/PromotionBanner.tsx
@@ -1627,7 +1628,8 @@ const catalog: Catalog = {
   "Use my own settings": "Utiliser mes propres réglages",
   "Opened with shared settings": "Ouvert avec des réglages partagés",
   "Link": "Lien",
-  "With my settings": "Avec mes réglages",
+  "Choose settings for the link": "Choisir les réglages du lien",
+  "These start from the tool's usual settings, not what you have set in it now.": "Ils partent des réglages habituels de l'outil, pas de ceux que vous utilisez en ce moment.",
   "Whoever opens the link starts the tool with these settings, and can switch back to their own.": "La personne qui ouvre le lien démarre l'outil avec ces réglages et peut revenir aux siens.",
   "Share…": "Partager…",
   "Couldn't copy. Select the link above and copy it.": "Copie impossible. Sélectionnez le lien ci-dessus et copiez-le.",

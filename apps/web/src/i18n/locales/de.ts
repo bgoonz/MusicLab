@@ -344,6 +344,7 @@ const catalog: Catalog = {
   "**Unused credits are refundable.** Ask in Settings and the unused part goes back to your card straight away. Deleting your account refunds them too.": "**Ungenutzte Credits werden erstattet.** Beantrage es in den Einstellungen, und der ungenutzte Teil geht sofort auf deine Karte zurück. Auch beim Löschen deines Kontos werden sie erstattet.",
   "**Your own OpenRouter key is free and unlimited.** Add it in Settings and you pay OpenRouter directly; Practice Lab charges nothing.": "**Dein eigener OpenRouter-Schlüssel ist kostenlos und unbegrenzt.** Füge ihn in den Einstellungen hinzu, dann bezahlst du OpenRouter direkt; Practice Lab berechnet nichts.",
   "**No subscriptions.** Nothing renews.": "**Keine Abos.** Nichts verlängert sich.",
+  "**Credit packs are sold in the United States only for now.** Everything free works everywhere.": "**Guthabenpakete werden vorerst nur in den USA verkauft.** Alles Kostenlose funktioniert überall.",
   "Questions? [Get in touch](/about#contact), or read [how building a tool works](/guides/build-a-tool).": "Fragen? [Schreib uns](/about#contact) oder lies, [wie das Erstellen eines Tools funktioniert](/guides/build-a-tool).",
 
   // app/PromotionBanner.tsx
@@ -1627,7 +1628,8 @@ const catalog: Catalog = {
   "Use my own settings": "Meine eigenen Einstellungen verwenden",
   "Opened with shared settings": "Mit geteilten Einstellungen geöffnet",
   "Link": "Link",
-  "With my settings": "Mit meinen Einstellungen",
+  "Choose settings for the link": "Einstellungen für den Link wählen",
+  "These start from the tool's usual settings, not what you have set in it now.": "Ausgangspunkt sind die üblichen Einstellungen des Tools, nicht deine aktuellen.",
   "Whoever opens the link starts the tool with these settings, and can switch back to their own.": "Wer den Link öffnet, startet das Tool mit diesen Einstellungen und kann zu den eigenen zurückwechseln.",
   "Share…": "Teilen…",
   "Couldn't copy. Select the link above and copy it.": "Kopieren nicht möglich. Markiere den Link oben und kopier ihn.",

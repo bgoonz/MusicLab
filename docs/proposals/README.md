@@ -14,11 +14,24 @@ next SDK wave candidates; none of them exists in code yet.
 Some status lines inside the area docs are older than this list (see [corrections](#area-docs-that-are-behind)).
 Where they disagree, this file wins.
 
-## Researched 29 December 2026, waiting on Bryan
+## Researched and decided 29 December 2026
 
 Eleven open topics, each researched into a proposal with a short answer, decisions, a build plan and sources.
-Nothing in them is built. Decision IDs are unique across the files. Work starts only when a slot is free under
-Bryan's rule of three things in focus.
+Decision IDs are unique across the files. Work starts only when a slot is free under Bryan's rule of three things in
+focus.
+
+**Decided 29 December.** Bryan: "Make all common sense decisions on my behalf." Every recommendation in the eleven
+files is taken as written, except those below.
+
+- **Done with this decision:** packs sold in the US only (PO2), honest builds-per-pack numbers (PR2), the Share switch
+  says what it does (first step of TE1), and credit comes back when a bank's inquiry closes.
+- **Answered differently:** SC4, the $9.99 paid scanner, is **no**: the free trial can be judged without it.
+- **Still Bryan's own,** because each spends money, accepts terms, or needs his sign-in: Apple's two age-rating
+  questions, PO3 (Stripe Managed Payments), PO6 (mailbox), PO7 (accountant and lawyer), OP1's live count, OP5 (Smart
+  Disputes) and TR1 (Analytics). They are in [E35](../human-tasks.md#e35).
+- **Next to build, in order:** the rest of TE1 once the bug hunt and security branches land; OP1's cost lookup; PO5,
+  recording waits for Allow; OP3, the golden path before release; LI1, vibrato; TR3, AI-built tools in the
+  musician's language. Everything else waits for a focus slot.
 
 | Proposal | Recommendation | Decisions |
 |---|---|---|

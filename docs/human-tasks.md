@@ -342,14 +342,17 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 <a id="e35"></a>
 
-- [ ] **E35. Answers to the 29 December research.** Eleven proposals, each with a short yes/no table
-  ([list](proposals/README.md#researched-29-december-2026-waiting-on-bryan)). Start with these:
+- [ ] **E35. The 29 December research: what only you can do.** The other choices are **decided 29 December** ("Make
+  all common sense decisions on my behalf"): [the list](proposals/README.md#researched-and-decided-29-december-2026).
   1. **By 12 January, 5 minutes:** in App Store Connect, answer Apple's two new age-rating questions (Shared
      Location, Dating and Relationships): No to both. [Details](proposals/policies-minors-and-tax.md)
-  2. **PO2:** pause credit packs outside the US until Stripe can handle the tax? (recommended: yes)
-  3. **PR2:** correct the "builds per pack" numbers on Pricing? (recommended: yes)
-  4. **OP1 and OP4:** replace E6's $1 paid test with a free count and a fix, and close E14? (recommended: yes)
-  5. **TE1:** repair the teacher's share and recap loop? (recommended: yes)
+  2. **Before the 20 January return:** an hour with an accountant (PO7, estimated $150 to $400). Ask whether New Jersey taxes AI
+     credits, and about any past sales outside the US.
+  3. **Stripe Managed Payments** (PO3): read and accept its terms if you want to sell outside the US again. 3.5% extra a sale.
+  4. **Analytics** (TR1, 10 minutes): visitors by language and country, last 28 days. Send a session the numbers.
+  5. **Smart Disputes** (OP5, 2 minutes): turn on auto-respond in Stripe, after reading the win fee it shows.
+  6. **Missing AI cost** (OP1): OK the free read-only count, in place of E6.
+  7. **A street-address mailbox** (PO6) for email, when convenient.
 
 <a id="e34"></a>
 
@@ -428,7 +431,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - Sources: [exposure-plan.md](plans/exposure-plan.md), [growth-and-search.md](proposals/growth-and-search.md).
 - [x] **E5. Approve the paid benchmark** of the new models (`npm run bench`), and how much it may spend. **Decided 20 December: no, skipped** (with A32: no more AI comparisons).
   - Source: [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), task 5.
-- [ ] **E6. One paid build with Worker logs** (about $1), to find out why OpenRouter reports no cost for some paid calls. Those calls are now charged nothing. **Decided 20 December: yes** (one build, about $1, on the paid key). Queued; not started.
+- [ ] **E6. One paid build with Worker logs** **Decided 29 December: replaced by a free count and a code fix ([OP1](proposals/operations-open-questions.md)); don't run it.** Before: (about $1), to find out why OpenRouter reports no cost for some paid calls. Those calls are now charged nothing. **Decided 20 December: yes** (one build, about $1, on the paid key). Queued; not started.
   - Source: [build-reliability.md](plans/build-reliability.md).
 - [ ] **E7. Feature flags.** **Page help, decided 16 December:** a staff-only trial first, once the approved sentence (A7) is in the privacy policy; then Bryan says whether to open it to everyone. `profiles` and `audio` are still open.
   - Turn page help on once A7 is done and a staff trial has been run.
@@ -457,7 +460,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - the faint disabled buttons.
   - Also the Apple report's "six larger bets". **Parked 20 December** (all six, "later"): bring them back when choosing what to build next ([F12](#f12)).
   - Sources: [iphone-review.md](plans/iphone-review.md), [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), task 11.
-- [ ] **E14. Admin panel leftovers:** **Still open (20 December).** Suggested to Bryan, not yet answered: yes to 9 (one admin list, with E18), 10 (daily alert emails) and 14 (Stripe disputes on Home); later for 7, 11, 12 and 13; the panel never starts a refund itself.
+- [x] **E14. Admin panel leftovers:** **Decided 29 December: closed ([OP4](proposals/operations-open-questions.md)).** Before: **Still open (20 December).** Suggested to Bryan, not yet answered: yes to 9 (one admin list, with E18), 10 (daily alert emails) and 14 (Stripe disputes on Home); later for 7, 11, 12 and 13; the panel never starts a refund itself.
   - ranked ideas 7 and 9–14;
   - whether the panel may ever start a refund itself (the default is no);
   - a GA4 Data API credential (deferred).
@@ -470,7 +473,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - add you to `admin/config.adminEmails` (a live Firestore write, so it needs your OK);
   - then remove the literal from the rules and the app.
   - Source: [audit finding 6](security/audit-2026-12-09.md#6-low-for-bryan-the-owners-email-address-is-in-the-code).
-- [ ] **E29. Translating inside the tools and the pictures: five questions (10 minutes).** The website's pages
+- [x] **E29. Translating inside the tools and the pictures: five questions (10 minutes).** **Decided 29 December: answered in [the proposal](proposals/translating-the-tools.md).** Before: The website's pages
   are in five languages; what's still English is the tools themselves and their pictures
   ([plan](plans/i18n.md#second-pass-what-is-still-english-inventory-17-december), groups 7 and 8).
   - **20 December: left open** (Bryan). He asked whether machine translation (Google Translate, DeepL or an AI model) could do the words rather than translating by hand: yes, most of the several days is the plumbing (the tool told the language, its words pulled out of the 26 templates); music terms want a check by a speaker.
@@ -497,7 +500,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - Source: [outreach-posting-log.md](plans/outreach-posting-log.md).
 - [ ] **F3. OSMD "Built with" showcase pull request** (~20 min): the fork is ready. Upload the screenshot and logo, then open the upstream pull request.
   - Source: [tester-outreach.md](plans/tester-outreach.md), item 141.
-- [ ] **F4. Pricing: Pro (~$6/month) and Teacher (~$15/month)** (1–2 h to decide, then 30 min in Stripe).
+- [ ] **F4. Pricing: Pro (~$6/month) and Teacher (~$15/month)** **Decided 29 December: no Pro; Teacher by hand first, when outreach reopens ([proposal](proposals/pro-and-teacher-pricing.md)).** Before: (1–2 h to decide, then 30 min in Stripe).
   - Decide what each includes, whether to offer a trial, and student-pays.
   - Then a **10–20 teacher pilot**, which is your best first paying customer.
   - Sources: [competition-and-monetization.md](plans/competition-and-monetization.md), [billing-and-plans.md](proposals/billing-and-plans.md).
@@ -509,7 +512,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - FTC disclosure of any paid creator endorsements.
   - Sources: [billing-and-plans.md](proposals/billing-and-plans.md), [exposure-research.md](plans/exposure-research.md).
     <a id="f6"></a>
-- [ ] **F6. Mobile app track**, only if you're going ahead. Decided so far: Capacitor, Library/Community/Templates only, no AI builder, individual developer accounts.
+- [ ] **F6. Mobile app track** **Decided 29 December: Android not yet; look again on 1 March 2027 ([proposal](proposals/android-launch.md)). Play refuses PO boxes.** Before:, only if you're going ahead. Decided so far: Capacitor, Library/Community/Templates only, no AI builder, individual developer accounts.
   - Accounts and tools:
     - ~~Sign in to Xcode with your Apple ID.~~ Done 8 December: Xcode sees the paid individual team.
     - ~~Create the App Store Connect record.~~ Done: builds are on TestFlight.

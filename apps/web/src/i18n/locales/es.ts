@@ -344,6 +344,7 @@ const catalog: Catalog = {
   "**Unused credits are refundable.** Ask in Settings and the unused part goes back to your card straight away. Deleting your account refunds them too.": "**Los créditos sin usar son reembolsables.** Pídelo en Ajustes y la parte sin usar vuelve a tu tarjeta al instante. Borrar tu cuenta también los reembolsa.",
   "**Your own OpenRouter key is free and unlimited.** Add it in Settings and you pay OpenRouter directly; Practice Lab charges nothing.": "**Tu propia clave de OpenRouter es gratis e ilimitada.** Añádela en Ajustes y pagas directamente a OpenRouter; Practice Lab no cobra nada.",
   "**No subscriptions.** Nothing renews.": "**Sin suscripciones.** Nada se renueva.",
+  "**Credit packs are sold in the United States only for now.** Everything free works everywhere.": "**Por ahora, los paquetes de créditos solo se venden en Estados Unidos.** Todo lo gratuito funciona en cualquier lugar.",
   "Questions? [Get in touch](/about#contact), or read [how building a tool works](/guides/build-a-tool).": "¿Preguntas? [Escríbenos](/about#contact), o lee [cómo funciona crear una herramienta](/guides/build-a-tool).",
 
   // app/PromotionBanner.tsx
@@ -1627,7 +1628,8 @@ const catalog: Catalog = {
   "Use my own settings": "Usar mis propios ajustes",
   "Opened with shared settings": "Abierta con ajustes compartidos",
   "Link": "Enlace",
-  "With my settings": "Con mis ajustes",
+  "Choose settings for the link": "Elegir los ajustes del enlace",
+  "These start from the tool's usual settings, not what you have set in it now.": "Parten de los ajustes habituales de la herramienta, no de los que tienes puestos ahora.",
   "Whoever opens the link starts the tool with these settings, and can switch back to their own.": "Quien abra el enlace empieza la herramienta con estos ajustes y puede volver a los suyos.",
   "Share…": "Compartir…",
   "Couldn't copy. Select the link above and copy it.": "No se pudo copiar. Selecciona el enlace de arriba y cópialo.",
