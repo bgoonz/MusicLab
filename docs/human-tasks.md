@@ -151,7 +151,7 @@ the work, using the next free id in the right section. Put only that id in the t
 
 ## C. Test sittings: batch these (real phones, two devices, ears)
 
-<a id="c1"></a><a id="c2"></a><a id="c3"></a><a id="c4"></a><a id="c5"></a><a id="c6"></a><a id="c11"></a><a id="c21"></a><a id="c22"></a><a id="c23"></a><a id="c24"></a><a id="c26"></a><a id="c27"></a>**Every testing check (C1 to C6, C11, C21 to C24, C26 and C27) is now in [Test later](test-later.md)**, in plain steps, with a 30-minute "Start here". Add new ones there, not here.
+<a id="c1"></a><a id="c2"></a><a id="c3"></a><a id="c4"></a><a id="c5"></a><a id="c6"></a><a id="c11"></a><a id="c21"></a><a id="c22"></a><a id="c23"></a><a id="c24"></a><a id="c26"></a><a id="c27"></a><a id="c28"></a><a id="c29"></a>**Every testing check (C1 to C6, C11, C21 to C24 and C26 to C29) is now in [Test later](test-later.md)**, in plain steps, with a 30-minute "Start here". Add new ones there, not here.
 
   Say which step, if any, was wrong, and on what (speaker, AirPods, wired).
 

@@ -10,14 +10,18 @@ result. All of it is on the website, and in the phone app from TestFlight **1.0.
 
 1. iPhone: [C26, Song Studio's Play](#c26), 3 minutes.
 2. iPhone: [C27, the Looper fixes](#c27), 5 minutes. Leave out the part marked "being fixed".
-3. iPhone: [tools-on-phone](#tools-on-phone), 6 minutes.
-4. iPhone: [chord-strip](#chord-strip), 4 minutes.
-5. Computer: [song-parts](#song-parts), 6 minutes.
-6. Computer: [new-sounds](#new-sounds), 6 minutes.
+3. iPhone: [C28, the bug hunt's fixes](#c28), 8 minutes. Leave out step 4, which needs the next TestFlight build.
+4. iPhone: [C29, sheet music](#c29), 8 minutes.
+5. Computer: [new-sounds](#new-sounds), 6 minutes.
+
+Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip), [song-parts](#song-parts) and [lesson-mute](#lesson-mute).
 
 ## Being fixed, don't test yet
 
-- **Looper with AirPods in the phone app:** the microphone used for an added layer, and the 4, 3, 2, 1 count-in numbers. Both reported broken on build 43 (28 December). Another chat is on it; [C27](#c27) and [C11](#c11) say which steps to skip.
+- **Looper with AirPods in the phone app:** the microphone used for an added layer, and the 4, 3, 2, 1 count-in numbers. Both reported broken on build 43 (28 December).
+- **Looper on the phone's own speaker:** the first recording is heard again behind an added layer, and the loop is too quiet while you add one (28 December).
+
+One fix covers both. It isn't live yet; its check, C30, joins this list when it is. [C27](#c27) and [C11](#c11) say which steps to skip.
 
 ## iPhone with AirPods
 
@@ -40,7 +44,7 @@ result. All of it is on the website, and in the phone app from TestFlight **1.0.
 - [ ] <a id="c11"></a>**C11. The Looper, start to finish** · live since 11 December, changed up to 28 December · 25 min · phone app, [Looper Pedal](https://practicelabmusic.com/practice/online-looper-pedal)
   1. With a click, 2 bars, 90 BPM: strum from the count-in to past the end, then Play. No gap and no tick where it starts again. Then Free: play a phrase, wait a second, press. Play comes round straight after your last note.
   2. In Settings, "As soon as I press Record": press, wait, play, press. The quiet at both ends is gone. Then turn "Count in one bar" off and record a loop: the first note is there, or a line says the microphone opened late.
-  3. **Being fixed with AirPods, skip those for now:** add one layer on the speaker, then wired headphones, then AirPods. Each sits in time, also with the count-in off, and a layer you end yourself ("Until I press again") has no tick on each pass. Say if the loop gets quieter, or echoes, while you record on the speaker, and whether a "Wireless headphones" line shows with AirPods.
+  3. **Speaker and AirPods are being fixed, so only wired headphones for now:** add one layer on each. Each sits in time, also with the count-in off, and a layer you end yourself ("Until I press again") has no tick on each pass. Say if the loop gets quieter, or echoes, while you record on the speaker, and whether a "Wireless headphones" line shows with AirPods.
   4. Turn the click off and let a loop play for 2 minutes: the screen stays on. In Settings, press Measure on the speaker: it finishes and gives a figure.
   - Result (C11):
 
@@ -51,6 +55,18 @@ result. All of it is on the website, and in the phone app from TestFlight **1.0.
   2. With a song you have separated, open Stems and press Solo on a part while it plays. It carries on from the same place with only that part.
   3. Open Lead sheet and press Play. You hear a piano playing the tune and chords, not your recording.
   - Result (C26), Safari and app:
+- [ ] <a id="c28"></a>**C28. The bug hunt's fixes** · live 29 December · 10 min · iPhone Safari, then the app for step 4
+  1. In [Chord Play-Along](https://practicelabmusic.com/practice/chord-progression-play-along), press Stop, then Play straight away. The first notes sound, and nothing of the old music comes back.
+  2. In [Play It as Written](https://practicelabmusic.com/practice/sight-reading-practice), choose Amazing Grace, which starts on a single note before the first full bar. The loud click and the bar numbers fit from the first bar line.
+  3. Start a routine, turn on airplane mode and press Save and finish. It ends within a few seconds. Back online, the session is in History, once.
+  4. **Phone app, next TestFlight build after 43:** open the [Tuner](https://practicelabmusic.com/practice/chromatic-tuner) and let it listen, then leave it and play music from another app. It sounds normal, not like a phone call. If it ever does sound like a call, say what you did just before.
+  - Result (C28), and which step:
+- [ ] <a id="c29"></a>**C29. Sheet music: picking bars, looping and looking ahead** · live 29 December · 8 min · iPhone Safari: [Score Player](https://practicelabmusic.com/practice/musicxml-score-player), Try a sample
+  1. Open "Eine kleine Nachtmusik", which has four instruments. Is it clear from the arrow at the end of the Hear row that there are more? Swipe the row, and tap a switch under the arrow.
+  2. Press Pick start bar, then tap a bar. Then press Loop bars and tap two bars, and try Play once. Is each one clear without reading anything?
+  3. While it plays, scroll the music ahead with a finger, then press Back to playing. Do the same on Chords in [Song Studio](https://practicelabmusic.com/practice/song-chords-tempo-key-score).
+  4. In Settings, choose a 2-bar count-in, turn on "A little faster each loop", and set "Stop getting faster at" to 80%. Start a loop at 60%: it stops climbing at 80%. Then, with the click on, open "Frühlingslied": the first loud click lands on bar 1, not on the notes before it.
+  - Result (C29):
 - [ ] <a id="tools-on-phone"></a>**tools-on-phone. The reworked tools on a real phone** · live 20 December · 6 min · [Templates](https://practicelabmusic.com/templates)
   1. Open the Metronome and press Play. Nothing flashes, and Speed up and Go silent are easy to find. Press Stop: silence at once.
   2. Open Theory Calculator, Staff Reader, Trade Fours, Groove Pads and Tab Riff Trainer for a minute each. Each fits the screen, and nothing jumps or needs scrolling while you play.
@@ -80,7 +96,7 @@ result. All of it is on the website, and in the phone app from TestFlight **1.0.
   2. Drag a slider and scroll the page. Neither should change the tool. Does it ever happen by accident?
   - Result (swipe-tools):
 - [ ] <a id="new-look"></a>**new-look. The new look, day and night** · live 20 and 21 December · 4 min · phone, then a computer
-  1. Look at the home page, Templates, Community and Settings in light, then dark. Can you read everything? Do the faint colour at the top and the drawings look right to you?
+  1. Look at the home page, Templates, Community and Settings in light, then dark. Can you read everything? Does the faint colour at the top look right to you?
   2. On a computer, look at the home page and [About](https://practicelabmusic.com/about). Is it clear what to press first?
   - Result (new-look):
 - [ ] <a id="c23"></a>**C23. Language and settings in the iPhone's own Settings** · in the app since 17 December · 5 min
@@ -122,6 +138,10 @@ result. All of it is on the website, and in the phone app from TestFlight **1.0.
   2. In [Score Player](https://practicelabmusic.com/practice/musicxml-score-player), use "Wait for me" and play wrong notes in one bar. It offers to loop that bar.
   3. Was it the right bar, and did it help?
   - Result (weak-bars), and which instrument:
+- [ ] <a id="tool-drawings"></a>**tool-drawings. New pen-and-ink drawings on the tool cards** · live 28 December · 3 min · a computer; phones don't show them
+  1. Look through [Templates](https://practicelabmusic.com/templates) and the [home page](https://practicelabmusic.com/), in light and then dark. Each of the 26 drawings is there, sharp and easy to make out.
+  2. Does each one suit its tool? Look for anything a musician would call wrong: a hand, an instrument, a note.
+  - Result (tool-drawings), and which card:
 - [ ] <a id="files-on-computer"></a>**files-on-computer. My files remembers your folder** · live 17 to 21 December · 5 min · Chrome or Edge: [My files](https://practicelabmusic.com/files)
   1. Signed in, choose a folder and save a Looper take. It is in that folder on your computer.
   2. Open another tool that takes audio, and open the take from My files.
@@ -150,6 +170,10 @@ result. All of it is on the website, and in the phone app from TestFlight **1.0.
   3. Go to another page during the call: the small window follows, drags, and Back to lesson and End work. Reload each side, and share a screen.
   4. Try an iPhone or iPad in full screen, and Safari on a Mac with a real camera.
   - Result (C2):
+- [ ] <a id="lesson-mute"></a>**lesson-mute. Mute in a live lesson really mutes** · live 29 December · 5 min · two accounts on two devices, headphones on one
+  1. Start a [live lesson](https://practicelabmusic.com/live) on one and join it from the other. On the one that joined, reload the page and press Mute at once, while the microphone is still opening. The other side hears nothing.
+  2. On that same one, still muted, press Leave, then Rejoin. The other side still hears nothing until you press Unmute.
+  - Result (lesson-mute):
 - [ ] <a id="saved-setups"></a>**saved-setups. Your saved setups on both devices** · live 19 December · 4 min · the same account on two devices
   1. In the Metronome set 7/8 at 100, press ⋯, then Save setup. Change it and save a second one.
   2. On the other device, open Your setups (on [Your tools](https://practicelabmusic.com/tools), or the app's first screen). Both are there and open as you left them.
@@ -177,12 +201,10 @@ result. All of it is on the website, and in the phone app from TestFlight **1.0.
 
 Built, but not live yet. No need to test; each gets its entry above when it goes live.
 
-- **Sheet music:** picking bars, a longer count-in, scrolling ahead, swing and pickups.
-- **Bug hunt:** about 65 fixes, among them live lesson mute, Stop then Play, and routines without internet.
+- **The Looper fix** for AirPods and the phone's speaker (see "Being fixed" at the top).
 - **Accounts and security:** deleting an account, names on posts, a fresh sign-in for admin actions.
 - **The phone layout pass:** nine changes, not finished.
 - **Your audio page goes away:** Song Studio and My files replace it.
-- **New drawings on the tool cards.**
 
 ## Passed
 
