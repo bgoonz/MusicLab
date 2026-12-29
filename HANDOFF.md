@@ -169,6 +169,16 @@ credits in the engraving style, not OpenRouter. Branch `community-picture-swap`,
   pass: "Yeah, it can go live." Pressing Replace is Bryan's own step, and which numbers stay as they are is still to be said.
 
 **Next step:** the Handoff chat reviews and signs it up, part `app`. Then Bryan's [community-pictures](docs/test-later.md#community-pictures).
+### 29 December 2026 — Keyboard Shapes: every chord can be built on the computer keys (Claude Opus, side session)
+
+Branch `keyboard-shapes-reach`, part app (template version 6). `computer-keys.spec.ts` failed about 1 run in 16, and the fault was real:
+the computer keys run from C to the F above the next C, so B major (and most sevenths from G up) can't be held from the root.
+
+- **Tool:** for such a chord, any inversion held on the computer keys is right, and the tool says so. Taps, MIDI and chords the
+  keys can hold are checked as before.
+- **Test:** it picks its own chords: C major, an inversion of it (still wrong), and B major.
+
+**Next step:** none, once it is live.
 
 ### 29 December 2026 — One retry for every service call (Claude Opus, side session)
 
