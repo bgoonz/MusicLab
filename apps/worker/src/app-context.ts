@@ -4,9 +4,14 @@ import type { NotesLimits, NotesUses } from "./notes";
 import type { DrawOutcome, PictureUses } from "./picture";
 import type { DocsLibrary } from "./docs-library";
 import type { AdminReports } from "./admin-reports";
-import type { ChatModel, GeneratorSources } from "@practice-lab/generator";
+import {
+  summarizeTemplates,
+  type ChatModel,
+  type GeneratorSources,
+} from "@practice-lab/generator";
 import type { BuildCallStore } from "./build-calls";
 import type { Context } from "hono";
+import type { z } from "zod";
 import type { VerifiedUser, VerifyAppCheck, VerifyToken } from "./auth";
 import type { WelcomeConfig, WelcomeEmailStore } from "./welcome-email";
 import type { ModerationUses } from "./moderation-uses";
@@ -18,6 +23,7 @@ import type { UpstreamCredit } from "./upstream";
 import type { AdminContext } from "./admin-context";
 import type { ReadLessonRoom } from "./lesson-room";
 import type { RewardFeedbackStore } from "./reward-feedback";
+import type { RunEngine } from "./run-engine";
 
 /** What the Worker's app (app.ts), its run engine (run-engine.ts) and its route groups (routes/) share. */
 
@@ -149,4 +155,24 @@ export interface RunContext {
   newId: () => string;
   appChecked(c: Context<Env>): Promise<boolean>;
   billingFor(uid: string): boolean;
+}
+
+/** What every route group (routes/) gets, built once per app in createFreeApp (app.ts). */
+export interface AppContext
+  extends RunContext, Pick<RunEngine, "run" | "paidRun"> {
+  templates: ReturnType<typeof summarizeTemplates>;
+  /** The page help's site guide. */
+  siteGuide: string;
+  purchasesAreOpen(uid: string): boolean;
+  /** Keeps work going even if the app goes away. */
+  keepAlive<T>(work: Promise<T>): Promise<T>;
+  /** Read and check a JSON body, or answer with what's wrong. */
+  body<S extends z.ZodType>(
+    c: Context<Env>,
+    schema: S,
+  ): Promise<{ data: z.infer<S> } | { response: Response }>;
+  /** Null for staff, else the refusal to answer with. */
+  staffOnly(c: Context<Env>): Response | null;
+  /** The same, and signed in within the last few minutes (what touches money). */
+  freshStaffOnly(c: Context<Env>): Response | null;
 }

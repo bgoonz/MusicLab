@@ -1,0 +1,421 @@
+import {
+  digestLesson,
+  generateTool,
+  answerHelp,
+  planPractice,
+  type AttemptRecord,
+  type BuildDraft,
+  DEFAULT_PROMPT_VARIANT,
+} from "@practice-lab/generator";
+import {
+  DigestLessonRequestSchema,
+  GenerateRequestSchema,
+  HelpRequestSchema,
+  PlannerRequestSchema,
+  RunIdSchema,
+  CREDITS_SHORT_CODE,
+  type DigestLessonEvent,
+  type FreeTier,
+  type GenerateEvent,
+  type HelpEvent,
+  type RunStatus,
+  type PlannerEvent,
+} from "@practice-lab/protocol";
+import type { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import type { RunKind } from "../store";
+import type { Env, AppContext } from "../app-context";
+import { RUN_DEADLINE_MS, CostLimitError, paidRuns } from "../run-engine";
+
+/** The AI requests: builds, lesson notes, the planner and page help, and what became of a run. */
+
+/** The draft a run that ran short of credit kept (run_results.result), or null. */
+function pausedDraft(result: string | null): BuildDraft | null {
+  if (!result) return null;
+  try {
+    const draft = (JSON.parse(result) as { paused?: BuildDraft }).paused;
+    return draft &&
+      typeof draft.text === "string" &&
+      typeof draft.model === "string" &&
+      Array.isArray(draft.problems)
+      ? draft
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A tool's fingerprint: SHA-256 of its HTML (saving a tool only changes its manifest's version). */
+async function fingerprint(html: string) {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(html),
+  );
+  return [...new Uint8Array(digest)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
+  const {
+    deps,
+    config,
+    store,
+    now,
+    newId,
+    templates,
+    siteGuide,
+    billingFor,
+    body,
+    run,
+    paidRun,
+  } = ctx;
+
+  // What became of a request whose stream broke (9 December: iOS drops it while Safari is in the
+  // background, and the app showed "Load failed" for a tool that had been built). Only your own runs.
+  app.get("/free/run/:id", async (c) => {
+    const id = c.req.param("id");
+    if (!RunIdSchema.safeParse(id).success)
+      return c.json({ error: "Not a run id." }, 400);
+    c.header("Cache-Control", "no-store");
+    const row = await store.runResult(c.get("uid"), id);
+    if (!row) return c.json({ status: "unknown" } satisfies RunStatus);
+    const paid = row.paid === 1;
+    // Still "running" long after the deadline: the Worker was stopped before it could record the end.
+    if (
+      row.status === "running" &&
+      now().getTime() - row.startedAt >
+        (deps.runDeadlineMs ?? RUN_DEADLINE_MS) + 60_000
+    ) {
+      return c.json({
+        status: "failed",
+        error: "The request stopped without finishing.",
+        paid,
+        charged: false,
+      } satisfies RunStatus);
+    }
+    if (row.status === "running")
+      return c.json({ status: "running", paid } satisfies RunStatus);
+    if (row.status === "done")
+      return c.json({
+        status: "done",
+        event: row.result ? JSON.parse(row.result) : undefined,
+        paid,
+        charged: (row.chargedMicro ?? 0) > 0,
+      } satisfies RunStatus);
+    return c.json({
+      status: "failed",
+      error: row.error ?? "The request failed.",
+      ...(row.errorCode ? { code: row.errorCode } : {}),
+      ...(row.errorCode === CREDITS_SHORT_CODE
+        ? { resumable: pausedDraft(row.result) !== null }
+        : {}),
+      paid,
+      charged: false,
+    } satisfies RunStatus);
+  });
+
+  // Cancel a request whose stream already broke: it stops at its next check (about a second).
+  app.post("/free/run/:id/cancel", async (c) => {
+    const id = c.req.param("id");
+    if (!RunIdSchema.safeParse(id).success)
+      return c.json({ error: "Not a run id." }, 400);
+    return c.json({ cancelled: await store.cancelRunResult(c.get("uid"), id) });
+  });
+
+  // A build can include the current tool plus up to three shrunk pictures (see PROMPT_IMAGE_LIMITS).
+  app.post(
+    "/free/generate",
+    bodyLimit({ maxSize: 2 * 1024 * 1024 }),
+    async (c) => {
+      const read = await body(c, GenerateRequestSchema);
+      if ("response" in read) return read.response;
+      // A fix is free only for a tool the free AI made for this user, and uses the model that made it.
+      // Fixing anything else (a template, your own edits, a tool from your own key) is a build.
+      let kind: RunKind = "build";
+      let repairTier: FreeTier | undefined;
+      const madeWith =
+        read.data.mode === "repair"
+          ? await store.madeBy(
+              c.get("uid"),
+              await fingerprint(read.data.base.html),
+            )
+          : null;
+      if (read.data.mode === "repair") {
+        if (madeWith) {
+          kind = "repair";
+          // A tool Auto built on one of FREE_AUTO_MODELS is fixed on that model too (at the build
+          // tier's effort, as it was built), not on the last tier's.
+          const lastTier = config.tiers.at(-1)!;
+          repairTier =
+            [...config.tiers, config.assists].find(
+              (tier) => tier.model === madeWith,
+            ) ??
+            (config.freeAutoModels.includes(madeWith)
+              ? { ...lastTier, model: madeWith }
+              : lastTier);
+        }
+      }
+      // Carrying on from a paid build of yours that ran short of credits: its draft, if still kept.
+      const resumeFrom =
+        read.data.resume && read.data.payWith === "credits"
+          ? pausedDraft(
+              (await store
+                .runResult(c.get("uid"), read.data.resume)
+                .catch(() => null)
+                .then((row) =>
+                  row?.errorCode === CREDITS_SHORT_CODE ? row.result : null,
+                )) ?? null,
+            )
+          : null;
+      return run<GenerateEvent>(
+        c,
+        kind,
+        async (tier, chat, signal, send, auto) => {
+          const request = {
+            ...read.data,
+            model: tier.model,
+            effort: tier.effort,
+          };
+          // Only after the chosen model's service has failed three times in a row (generate.ts); a paid
+          // build still stays within its hold (metered).
+          const fallbackModel = config.buildFallbackModel;
+          // Each upstream call's usage, for the cache and cost numbers on Admin → System.
+          const attempts: AttemptRecord[] = [];
+          let variant: string = DEFAULT_PROMPT_VARIANT;
+          const record = () =>
+            deps.buildCalls?.record(
+              {
+                buildId: newId(),
+                at: at.getTime(),
+                mode: read.data.mode,
+                paid: paidRuns.has(chat),
+                variant,
+              },
+              attempts,
+            );
+          const at = now();
+          let result: Awaited<ReturnType<typeof generateTool>>;
+          // The last answer that couldn't be used yet: kept if this build runs short of credits.
+          let draft: BuildDraft | undefined;
+          // Only a model this run may use (a paid draft's model came from the same list).
+          const resume =
+            resumeFrom && config.billing.paidModels.includes(resumeFrom.model)
+              ? resumeFrom
+              : undefined;
+          try {
+            result = await generateTool(request, {
+              chat,
+              sources: deps.sources,
+              signal,
+              fallbackModel,
+              auto,
+              ...(deps.retrySleep ? { sleep: deps.retrySleep } : {}),
+              ...(deps.brief !== undefined ? { brief: deps.brief } : {}),
+              ...(deps.edits !== undefined ? { edits: deps.edits } : {}),
+              onEvent: (event) => void send(event),
+              onAttempt: (attempt) => void attempts.push(attempt),
+              onDraft: (next) => {
+                draft = next;
+              },
+              ...(resume ? { resumeFrom: resume } : {}),
+            });
+          } catch (error) {
+            await record();
+            if (error instanceof CostLimitError) error.draft = draft ?? resume;
+            throw error;
+          }
+          variant = result.prompt?.variant ?? variant;
+          await record();
+          return {
+            title: result.tool.manifest.title,
+            outputHash: await fingerprint(result.tool.html),
+            ...(result.model ? { model: result.model } : {}),
+            // Sent once the run has settled, with what it cost.
+            final: {
+              type: "tool",
+              tool: result.tool,
+              summary: result.summary,
+              usage: result.usage,
+            },
+          };
+        },
+        "Generation failed",
+        repairTier,
+        {
+          model: read.data.model,
+          effort: read.data.effort,
+          payWith: read.data.payWith,
+          autoModel: read.data.autoModel,
+          runId: read.data.runId,
+        },
+      );
+    },
+  );
+
+  app.post("/free/lesson", bodyLimit({ maxSize: 512 * 1024 }), async (c) => {
+    const read = await body(c, DigestLessonRequestSchema);
+    if ("response" in read) return read.response;
+    return run<DigestLessonEvent>(
+      c,
+      "assist",
+      async (tier, chat, signal, send, auto) => {
+        const request = {
+          ...read.data,
+          model: tier.model,
+          effort: tier.effort,
+        };
+        const { digest, usage } = await digestLesson(request, {
+          chat,
+          templates,
+          signal,
+          auto,
+          onEvent: (event) => void send(event),
+        });
+        await send({ type: "lesson", digest, usage });
+        return { title: `Lesson: ${digest.title}` };
+      },
+      "Cleanup failed",
+      undefined,
+      {
+        model: read.data.model,
+        effort: read.data.effort,
+        payWith: read.data.payWith,
+        autoModel: read.data.autoModel,
+        runId: read.data.runId,
+      },
+    );
+  });
+
+  app.post("/free/plan", bodyLimit({ maxSize: 512 * 1024 }), async (c) => {
+    const read = await body(c, PlannerRequestSchema);
+    if ("response" in read) return read.response;
+    return run<PlannerEvent>(
+      c,
+      "assist",
+      async (tier, chat, signal, send, auto) => {
+        const request = {
+          ...read.data,
+          model: tier.model,
+          effort: tier.effort,
+        };
+        const { plan, usage } = await planPractice(request, {
+          chat,
+          signal,
+          auto,
+          onEvent: (event) => void send(event),
+        });
+        await send({ type: "plan", plan, usage });
+        return { title: "Planner" };
+      },
+      "Planning failed",
+      undefined,
+      {
+        model: read.data.model,
+        effort: read.data.effort,
+        payWith: read.data.payWith,
+        autoModel: read.data.autoModel,
+        runId: read.data.runId,
+      },
+    );
+  });
+
+  // Page help (docs/plans/page-help-chat.md): the "?" chat. Paid with credits only, never the free
+  // allowance: one fixed model, a small hold, a daily limit, and help holds never block (or wait for)
+  // a build that's running.
+  app.post("/free/help", bodyLimit({ maxSize: 64 * 1024 }), async (c) => {
+    const read = await body(c, HelpRequestSchema);
+    if ("response" in read) return read.response;
+    const uid = c.get("uid");
+    if (!billingFor(uid) || !deps.ledger)
+      return c.json(
+        {
+          error: "Page help uses credits, which aren't available yet.",
+          code: "help_needs_credits",
+        },
+        402,
+      );
+    const prefix = "help:";
+    if (
+      (await deps.ledger.countHolds(
+        uid,
+        prefix,
+        now().getTime() - 86_400_000,
+      )) >= config.help.dailyMax
+    ) {
+      return c.json(
+        {
+          error:
+            "You've asked a lot of questions today. Page help is back tomorrow; the written tip is always there.",
+          code: "help_daily_limit",
+        },
+        429,
+      );
+    }
+    const help = config.help;
+    return paidRun<HelpEvent>(
+      c,
+      async (tier, chat, signal, send) => {
+        const { text, usage } = await answerHelp(read.data, {
+          chat,
+          model: tier.model,
+          guide: siteGuide,
+          maxTokens: help.maxTokens,
+          signal,
+          onEvent: (event) => void send(event),
+        });
+        await send({ type: "answer", text, usage });
+        return { title: "Page help" };
+      },
+      "The help couldn't answer",
+      undefined,
+      {
+        model: help.model,
+        effort: help.effort,
+        holdUsd: help.holdUsd,
+        maxTokens: help.maxTokens,
+        prefix,
+        exclusive: false,
+        noCredits:
+          "Page help uses credits, and you don't have enough. Add credits in Settings › Plan & billing.",
+      },
+    );
+  });
+
+  // The admin page's Page help line: questions asked and credits used, for the last day, week and
+  // month. Totals only (no accounts), and only for staff, like the exact OpenRouter balance.
+  app.get("/free/help/stats", async (c) => {
+    c.header("Cache-Control", "no-store");
+    if (!deps.staff?.includes(c.get("uid")))
+      return c.json({ error: "Staff only.", code: "staff_only" }, 403);
+    if (!deps.ledger) return c.json({ enabled: false, periods: [] });
+    const ledger = deps.ledger;
+    const at = now().getTime();
+    const { creditsPerUsd } = config.billing;
+    const periods = await Promise.all(
+      (
+        [
+          ["day", 1],
+          ["week", 7],
+          ["month", 30],
+        ] as const
+      ).map(async ([period, days]) => {
+        const totals = await ledger.prefixTotals(
+          "help:",
+          at - days * 86_400_000,
+        );
+        return {
+          period,
+          days,
+          questions: totals.count,
+          answered: totals.answered,
+          people: totals.people,
+          credits: Math.round(
+            (totals.chargedMicro / 1_000_000) * creditsPerUsd,
+          ),
+        };
+      }),
+    );
+    return c.json({ enabled: true, periods });
+  });
+}
