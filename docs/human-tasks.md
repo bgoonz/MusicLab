@@ -288,7 +288,8 @@ pay for or land on.
   5. Wait about 3 seconds after the overdub, then mute the first layer. You should hear only what you just played, without the first recording behind it.
   6. Press Overdub again, then mute the first two layers. The third should be clean too, and all three in time together.
   7. If you still hear the old loop: open Settings, then Advanced, press "Save the last overdub for checking", and send that file.
-  8. Open Settings, then Timing measurements, press "Copy the Looper sound report" and paste it into the chat, even if all was well.
+  8. Still without headphones, press Overdub once more and don't play, just let it record the room. Wait about 3 seconds, press "Save the last overdub for checking" and send that file too. It shows whether the louder loop distorts.
+  9. Open Settings, then Timing measurements, press "Copy the Looper sound report" and paste it into the chat, even if all was well.
 
 <a id="c8"></a>
 

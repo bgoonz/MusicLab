@@ -175,8 +175,25 @@ The research session's figures on the real recordings (dB of loop taken out, who
 | Take 2 with a solo as loud as the loop | 19.5 | 14.9 | 22.9 |
 | Take 2 with a solo 10 dB over the loop | 19.1 | 24.9 | 32.7 |
 
-So nobody playing is now about as clean as the live one (2.4 dB less on take 2), and under playing it is
-3 to 17 dB cleaner. The solos were mixed in afterwards; the loop's sound in them is real.
+That table counts everything up to 21 kHz, and all this change gains is over 16 kHz, which few adults hear. It is
+for young ears, and for bright echoes that pile up layer on layer. Below 15.5 kHz the two limits come out the same.
+
+Counting only up to 15.5 kHz, the fair comparison with the live clean-up (dB, take 1 / take 2; harm is how far under
+the playing it lies, so higher is better):
+
+| Playing | Loop out, live | Loop out, now | Harm, live | Harm, now |
+| --- | --- | --- | --- | --- |
+| Nobody | 25.7 / 25.4 | 25.7 / 23.3 | | |
+| Solo as loud as the loop | 19.5 / 20.1 | 25.7 / 23.3 | 27 / 29 | 39 / 39 |
+| Solo 10 dB over it | 14.1 / 15.5 | 25.5 / 23.2 | 19 / 20 | 46 / 46 |
+| Voice as loud as the loop | 24.5 / 24.1 | 26.0 / 23.8 | 33 / 34 | 41 / 40 |
+
+So on his phone it is cleaner under a solo and does the playing much less harm; under a voice about as clean, and with
+nobody playing level to 2 dB behind. The playing was mixed in afterwards; the loop's sound is real.
+
+Not covered: the louder loop. These files were recorded at the old level, so whether the louder one distorts more on his
+phone is open (C30 asks for that recording). Tried on them and left out: `chooseFit` (under 0.2 dB), fitting again in
+short stretches (up to 3 dB better, up to 5 worse under a loud solo), and a listening pass (nothing gained).
 
 Here, two new scenes with hi-hats up to 24 kHz: 10.0 and 9.8 dB out before, 29.3 and 22.4 after. The fit takes
 about 1.4 to 2 times as long (measured on a busy Mac, so roughly; not timed on an iPhone). It runs in a worker,
