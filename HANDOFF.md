@@ -104,6 +104,21 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 29 December 2026 — Open a song goes straight to the files in Safari (Claude Opus, cloud session)
+
+Branch `claude/awesome-johnson-0pdgmq`, part app. Not landed.
+
+- **Cause:** Safari opens a file chooser only in the very task that handles the press. The app asked from a React effect, a
+  task later, so Safari ignored it and left the "Open a song you have" box
+  ([report](docs/investigations/open-a-song-chooser.md)).
+- **Fix:** `sandbox/choose-now.ts`: the chooser is asked for in the task of the tool's message, and the player is drawn only
+  once there is a file, so no box in any browser. Loop a Passage and community tools get it too. No SDK or sandbox change.
+- **Files:** `choose-now.ts` (new), a few lines each in `MediaPanel.tsx` and the `media-offer` part of `ToolFrame.tsx`
+  (`faster-first-visit` changes that file too), `open-song-webkit.spec.ts` (new; fails on the old code), `media-open.spec.ts`.
+- **Checked:** `npm run checks` passes; the reachable browser specs (774) are still running as this is written. Real mouse presses in an unpatched WebKit: old code 0 of 3, new code every time. Not tried in Safari itself.
+
+**Next step:** land it (`app`), then Bryan's [open-song](docs/test-later.md#open-song) on a Mac and an iPhone.
+
 ### 29 December 2026 — Admin › Docs says how old its docs are (Claude Opus, side session)
 
 Docs land without a deploy, so Admin › Docs can lag `main` until the next release that ships the Worker. Bryan asked for the
