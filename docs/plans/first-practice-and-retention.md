@@ -6,7 +6,7 @@ before the [C8 study](../human-tasks.md#c8). Outreach and advertising remain pau
 
 ## Verify the current pages
 
-Repeat the [preflight](../archive/01-05-preflight-2026-12-10.md) on the current release, including
+Repeat the [preflight](../archive/research/01-05-preflight-2026-12-10.md) on the current release, including
 tagged and untagged URLs, canonical links, signed-out use and [physical audio](mobile-offline.md#physical-device-checks).
 Use the links in the [study kit](../investigations/01-05-study-kit.md). Record the mode people actually choose.
 

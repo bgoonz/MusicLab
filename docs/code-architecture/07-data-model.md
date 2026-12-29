@@ -64,7 +64,7 @@ Publishing writes `community/{publishedId}`. The id is `{first10AlnumOfOwnerId}-
 
 ### Deleting an account keeps its Community tools
 
-Account deletion sets `ownerId` to `former-member` and `ownerName` to `Former member` on that person's community entries, and deletes their reviews. The rules allow only that update. Afterwards only an admin can delete the entry. Code that treats `ownerId` as a uid checks `isFormerMember` first (`services/community.ts`).
+Account deletion sets `ownerId` to `former-member` and `ownerName` to `Former member` on that person's community entries, and deletes their reviews. The rules allow only that update. Afterwards only an admin can delete the entry. Their comments on other people's posts keep the words and become `uid: former-member`, `name: Deleted user`; the recaps they sent and the live lessons they hosted are deleted, and in someone else's live lesson their words go and the guest seat becomes `former-member` (`SettingsPage.tsx`, `services/delete-account.ts`; each step is retried, and the account is kept if one still fails). Finding comments and recaps needs the collection-group indexes on `uid` in `firestore.indexes.json`. Code that treats `ownerId` as a uid checks `isFormerMember` first (`services/community.ts`).
 
 ## Routines, sessions, calendar
 
@@ -119,11 +119,12 @@ The catalog lives in Firestore, not D1, because "admin" here is `isAdmin()` in t
 
 ## Cloudflare D1
 
-The Worker database `practice-lab-free`. Schema history is `apps/worker/migrations/`, `0001` through `0020`. Money is integer micro-dollars. Conditional `UPDATE`s take a slot; two requests cannot both see "one left" and both succeed.
+The Worker database `practice-lab-free`. Schema history is `apps/worker/migrations/`, `0001` through `0025`. Money is integer micro-dollars. Conditional `UPDATE`s take a slot; two requests cannot both see "one left" and both succeed.
 
 | Tables | Role |
 |---|---|
 | `free_users`, `free_budget`, `free_runs` | The free allowance: builds, repairs, assists, the shared spend cap, one busy run per account |
+| `notes_uses` | One row per ticket to Song Studio's notes service, counted for its limits: the account, or keyed hashes of the browser and network, when, and how it ended. Nothing about the song. The separation service has its own, `stems_uses` (and `stems_tickets` before it) |
 | `credit_accounts`, `credit_entries`, `credit_holds` | The paid ledger. Rules in the header of `ledger.ts` and in [credits](../features/credits.md) |
 | `stripe_checkouts`, `stripe_events`, `payment_locks`, `refund_requests`, `credit_shortfalls` | Checkout, webhooks, refunds |
 | `turn_requests` | The paid relay for live lessons |
@@ -131,6 +132,7 @@ The Worker database `practice-lab-free`. Schema history is `apps/worker/migratio
 | `welcome_emails`, `worker_settings` | The one welcome email, and staff switches |
 | `build_calls`, `run_results` | Per-call usage and a build's outcome, kept briefly, without the tool's source |
 | `feedback_sends` | Rate limit for GitHub issue reports |
+| `moderation_uses` | Checks per account a day for `POST /free/moderate`; rows go after a day |
 | `sign_in_handoffs` | One-time app → website sign-in codes |
 
 `0012` added `free_users.busy_run` so an account has one hosted build at a time. `0020` added the handoff table. Read the migration you are touching. The prose above will lag a new migration; the SQL file will not.

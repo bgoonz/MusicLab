@@ -19,10 +19,12 @@ import {
   type NotesWho,
 } from "./notes";
 import {
+  makePicture,
   PICTURE_HOLD_PREFIX,
   pictureRequest,
   type DrawOutcome,
   type PictureRequest,
+  type PictureStep,
   type PictureUses,
 } from "./picture";
 import type { DocsLibrary } from "./docs-library";
@@ -78,6 +80,7 @@ import {
   type WelcomeConfig,
   type WelcomeEmailStore,
 } from "./welcome-email";
+import type { ModerationUses } from "./moderation-uses";
 import { budgetPeriod, tierFor, toMicro, type FreeConfig } from "./config";
 import type { FreeStore, RunKind } from "./store";
 import {
@@ -86,11 +89,16 @@ import {
   utcDay,
   type CreditLedger,
 } from "./ledger";
-import { checkoutPlacement, type PaymentRecords } from "./payments";
+import {
+  accountLock,
+  checkoutPlacement,
+  type PaymentRecords,
+} from "./payments";
 import { ACCOUNT_UNKNOWN_MESSAGE, type UpstreamCredit } from "./upstream";
 import { CONTENT_REFUSED, classifyRefusal, upstreamReason } from "./refusals";
 import {
   PACK_PRICE_IS_TOTAL,
+  RefundUnknownError,
   createCheckoutSession,
   createRefund,
   paymentCharge,
@@ -108,6 +116,7 @@ import {
 } from "./codes";
 import {
   MODERATION_LIMITS,
+  SHORT_ANSWER_TOKENS,
   moderationPrompt,
   parseVerdict,
 } from "./moderation";
@@ -178,8 +187,10 @@ export interface FreeAppDeps {
   /** Drawn pictures of the tools people build (picture.ts); absent, or a monthly cap of 0, turns them off. */
   pictures?: {
     uses: PictureUses;
-    draw(request: PictureRequest, paid: boolean): Promise<DrawOutcome>;
+    draw(prompt: string, paid: boolean): Promise<DrawOutcome>;
   };
+  /** Counts each account's publish-time checks (moderation-uses.ts); without it none is made. */
+  moderationUses?: ModerationUses;
   /** Paid generation credits (phase 17); absent until billing is set up. */
   ledger?: CreditLedger;
   /**
@@ -588,6 +599,9 @@ async function relayCredential(
  *   POST /free/lesson    → DigestLessonEvent JSON lines, like /api/lesson
  *   POST /free/plan      → PlannerEvent JSON lines, like /api/plan
  */
+/** How long a sign-in counts as fresh for staff's money actions; firestore.rules' freshAdmin() says the same. */
+export const FRESH_SIGN_IN_MS = 10 * 60_000;
+
 export function createFreeApp(deps: FreeAppDeps) {
   const { config, store } = deps;
   const now = deps.now ?? (() => new Date());
@@ -1047,6 +1061,8 @@ export function createFreeApp(deps: FreeAppDeps) {
         history: [],
       });
     const uid = c.get("uid");
+    // A request that never ended gives its credit back first, so the balance shown is the real one.
+    await deps.ledger.expireStale(now().getTime());
     const [balance, history] = await Promise.all([
       deps.ledger.balance(uid),
       deps.ledger.history(uid, 50),
@@ -1076,28 +1092,24 @@ export function createFreeApp(deps: FreeAppDeps) {
         typeof input?.note === "string" ? input.note.trim().slice(0, 200) : "";
       const uid = c.get("uid");
       const why = note ? `${reason}: ${note}` : reason;
-      const { availableMicro } = await deps.ledger.balance(uid);
-      if (availableMicro <= 0)
+      const result = await keepAlive(refundUnused(uid, why));
+      if (result === "busy")
+        return c.json(
+          {
+            error: "A refund is already being made. Look again in a minute.",
+            code: "busy",
+          },
+          409,
+        );
+      if (result === "nothing")
         return c.json(
           { error: "There's no unused credit to refund.", code: "nothing" },
           400,
         );
-      // Automatic: unused purchased credit goes straight back to the cards that paid, no approval needed.
-      const auto =
-        deps.stripe?.secretKey && deps.payments
-          ? await refundToCards(uid, why)
-          : { refunds: [], refundedMicro: 0, failed: true };
-      // Anything a card refund couldn't cover (Stripe refused, or the payment was busy) is set aside
-      // and refunded by hand (refund_requests). Credit Practice Lab gave away isn't money to refund.
-      const manual = auto.failed
-        ? await deps.ledger.requestRefund({
-            uid,
-            reason: `${why} (automatic refund incomplete)`,
-            now: now().getTime(),
-          })
-        : null;
+      const { auto, manual } = result;
       const refundedCents = auto.refunds.reduce((sum, r) => sum + r.cents, 0);
-      if (!refundedCents && !manual)
+      const pendingMicro = auto.unsureMicro + (manual?.amountMicro ?? 0);
+      if (!refundedCents && !pendingMicro)
         return c.json(
           {
             error:
@@ -1107,21 +1119,58 @@ export function createFreeApp(deps: FreeAppDeps) {
           400,
         );
       return c.json({
-        amountMicro: auto.refundedMicro + (manual?.amountMicro ?? 0),
+        amountMicro: auto.refundedMicro + pendingMicro,
         refundedMicro: auto.refundedMicro,
         refundedCents,
         currency: auto.refunds[0]?.currency ?? "usd",
-        pendingMicro: manual?.amountMicro ?? 0,
+        pendingMicro,
       });
     },
   );
+
+  /** Work that must finish even if the app goes away: Cloudflare drops a request's promises when it does. */
+  function keepAlive<T>(work: Promise<T>): Promise<T> {
+    deps.waitUntil?.(work.catch(() => {}));
+    return work;
+  }
+
+  /** Refund an account's unused paid credit, one refund of an account at a time (accountLock). */
+  async function refundUnused(uid: string, why: string) {
+    const ledger = deps.ledger!;
+    const at = now().getTime();
+    const lock = accountLock(uid);
+    if (deps.payments && !(await deps.payments.lock(lock, at))) return "busy";
+    try {
+      // A request that never ended gives its credit back first, so it is refunded too.
+      await ledger.expireStale(at);
+      if ((await ledger.balance(uid)).availableMicro <= 0) return "nothing";
+      // Automatic: unused purchased credit goes straight back to the cards that paid, no approval needed.
+      const auto =
+        deps.stripe?.secretKey && deps.payments
+          ? await refundToCards(uid, why)
+          : { refunds: [], refundedMicro: 0, unsureMicro: 0, failed: true };
+      // Anything a card refund couldn't cover (Stripe refused, or the payment was busy) is set aside
+      // and refunded by hand (refund_requests). Credit Practice Lab gave away isn't money to refund.
+      const manual = auto.failed
+        ? await ledger.requestRefund({
+            uid,
+            reason: `${why} (automatic refund incomplete)`,
+            now: now().getTime(),
+          })
+        : null;
+      return { auto, manual };
+    } finally {
+      await deps.payments?.unlock(lock);
+    }
+  }
 
   /**
    * Refund an account's unused paid credit to the cards that paid for it, newest purchase first, each
    * payment's share of what it charged (sales tax included). Paid credit is spent first (decided 7
    * December), so what's refundable is the paid credit left (ledger.refundableMicro); granted credit
    * is never refunded. The credit comes off first, so it
-   * can't be spent while the refund runs; if Stripe refuses, it's put back. The entry is a `refund`
+   * can't be spent while the refund runs; if Stripe refuses, it's put back. If Stripe never says, it stays
+   * off and a person checks (requestRefundCheck). Called under the account's lock. The entry is a `refund`
    * under the payment's `pi:` ref prefix, so when Stripe's charge.refunded webhook follows,
    * refundedFor() already counts it and the webhook finds nothing left to take.
    */
@@ -1138,6 +1187,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       micro: number;
     }[] = [];
     let failed = false;
+    let unsureMicro = 0;
     for (const purchase of await ledger.purchases(uid)) {
       if (left <= 0) break;
       const pi = purchase.ref;
@@ -1148,6 +1198,9 @@ export function createFreeApp(deps: FreeAppDeps) {
         continue;
       }
       try {
+        await payments.renewLock(accountLock(uid), at);
+        // Read again under the lock: a webhook or a new request may have used some since.
+        left = Math.min(left, await ledger.refundableMicro(uid));
         const already = await ledger.refundedFor(pi);
         const portion = Math.min(left, purchase.amountMicro - already);
         if (portion <= 0) continue;
@@ -1170,7 +1223,12 @@ export function createFreeApp(deps: FreeAppDeps) {
           take =
             refundCredit(purchase.amountMicro, charge.amount, --cumulative) -
             already;
-        const cents = cumulative - charge.amountRefunded;
+        // Never more than the credit taken is worth: Stripe's total can lack money taken back here (a dispute,
+        // a refund that couldn't be delivered).
+        const cents = Math.min(
+          cumulative - charge.amountRefunded,
+          Math.round((charge.amount * take) / purchase.amountMicro),
+        );
         if (cents <= 0 || take <= 0) continue;
         // Unique per attempt, under the payment's "pi:" prefix that refundedFor() sums.
         const ref = `${pi}:${cumulative}:auto-${newId()}`;
@@ -1199,6 +1257,21 @@ export function createFreeApp(deps: FreeAppDeps) {
           console.error(
             `Automatic refund of ${pi} failed: ${(error as Error).message}`,
           );
+          if (error instanceof RefundUnknownError) {
+            // It may have been made: the credit stays off, and Stripe's webhook or a person settles it.
+            left -= take;
+            unsureMicro += take;
+            await ledger.requestRefundCheck({
+              uid,
+              paymentIntent: pi,
+              closesAtCents: cumulative,
+              key: newId(),
+              amountMicro: take,
+              reason: `Stripe didn't answer: check ${pi} for a refund of ${(cents / 100).toFixed(2)}, and refund it there only if it's missing (${reason})`,
+              now: now().getTime(),
+            });
+            continue;
+          }
           // The refund didn't happen: cancel the entry above (refundedFor nets the two to zero).
           await ledger.credit({
             uid,
@@ -1231,6 +1304,7 @@ export function createFreeApp(deps: FreeAppDeps) {
     return {
       refunds,
       refundedMicro: refunds.reduce((sum, r) => sum + r.micro, 0),
+      unsureMicro,
       failed,
     };
   }
@@ -2414,6 +2488,20 @@ export function createFreeApp(deps: FreeAppDeps) {
       ? null
       : c.json({ error: "Staff only.", code: "staff_only" }, 403);
 
+  // What touches money also needs a sign-in from the last few minutes (E2, Bryan 20 December 2026), so a
+  // browser left signed in isn't enough. The admin page asks for it first (admin/fresh-sign-in.ts).
+  const freshStaffOnly = (c: Context<Env>) => {
+    const refused = staffOnly(c);
+    if (refused) return refused;
+    const age = now().getTime() - (c.get("user").authTimeMs ?? 0);
+    return age <= FRESH_SIGN_IN_MS
+      ? null
+      : c.json(
+          { error: "Sign in again to do this.", code: "sign_in_again" },
+          403,
+        );
+  };
+
   // The admin page's Home and Money (docs/proposals/admin-panel.md): counts and lists, read only.
   app.get("/free/admin/overview", async (c) => {
     c.header("Cache-Control", "no-store");
@@ -2495,7 +2583,7 @@ export function createFreeApp(deps: FreeAppDeps) {
     "/free/admin/refunds/done",
     bodyLimit({ maxSize: 4 * 1024 }),
     async (c) => {
-      const refused = staffOnly(c);
+      const refused = freshStaffOnly(c);
       if (refused) return refused;
       if (!deps.adminReports) return c.json({ error: "Not set up." }, 503);
       const input = (await c.req.json().catch(() => null)) as {
@@ -2547,7 +2635,12 @@ export function createFreeApp(deps: FreeAppDeps) {
     if (!deps.docs)
       return c.json({ error: "Docs aren't bundled in this Worker." }, 503);
     // `repo`: the names of the files git tracks, so a doc's mention of a code file can link to it.
-    return c.json({ docs: deps.docs.list(), repo: deps.docs.repoFiles() });
+    // `asOf`: the date of the commit they were bundled from, since docs land without a Worker deploy.
+    return c.json({
+      docs: deps.docs.list(),
+      repo: deps.docs.repoFiles(),
+      asOf: deps.docs.asOf,
+    });
   });
 
   app.get("/free/admin/docs/file", (c) => {
@@ -2813,7 +2906,7 @@ export function createFreeApp(deps: FreeAppDeps) {
     "/free/admin/reward-feedback/award",
     bodyLimit({ maxSize: 4 * 1024 }),
     async (c) => {
-      const refused = staffOnly(c);
+      const refused = freshStaffOnly(c);
       if (refused) return refused;
       if (!deps.rewardFeedback || !deps.ledger)
         return c.json({ error: "Credits aren't set up on the Worker." }, 503);
@@ -2920,7 +3013,8 @@ export function createFreeApp(deps: FreeAppDeps) {
 
   // The publish-time check (decision 7): a low-cost model reads a tool before it's published. Paid
   // from the free budget, not the user's allowance; when the budget is spent it says "unchecked"
-  // and the app publishes anyway.
+  // and the app publishes anyway. Past the account's daily limit it answers 429, which every version of
+  // the app also takes as "unchecked".
   app.post("/free/moderate", bodyLimit({ maxSize: 64 * 1024 }), async (c) => {
     const input = (await c.req.json().catch(() => null)) as {
       title?: unknown;
@@ -2935,11 +3029,25 @@ export function createFreeApp(deps: FreeAppDeps) {
     const { period, capMicro } = budgetPeriod(config, now());
     if (!(await store.hasBudget(period, capMicro)))
       return c.json({ verdict: "unchecked", reason: "" });
+    const allowed = await deps.moderationUses?.take({
+      id: newId(),
+      uid: c.get("uid"),
+      now: now().getTime(),
+      perDay: config.moderationsPerDay,
+    });
+    if (!allowed)
+      return c.json(
+        {
+          error: "You've checked a lot of tools today. Try again tomorrow.",
+          code: "moderation_limit",
+        },
+        429,
+      );
     try {
       const result = await deps.chat.complete({
         model: config.moderation.model,
         effort: config.moderation.effort,
-        maxTokens: 200,
+        maxTokens: SHORT_ANSWER_TOKENS,
         messages: moderationPrompt({
           title: input.title.slice(0, MODERATION_LIMITS.title),
           description: String(input.description ?? "").slice(
@@ -2970,8 +3078,30 @@ export function createFreeApp(deps: FreeAppDeps) {
     if (!(await appChecked(c)))
       return c.json({ status: "none", reason: "app_check" }, 403);
     const request = pictureRequest(await c.req.json().catch(() => null));
-    if (!request)
-      return c.json({ error: "Send the tool's title and screenshot." }, 400);
+    if (!request) return c.json({ error: "Send the tool's title." }, 400);
+    // Kept going if the app leaves, so the drawing is always settled (never a hold left open).
+    return keepAlive(drawPicture(c, deps.pictures, request));
+  });
+
+  async function drawPicture(
+    c: Context<Env>,
+    pictures: NonNullable<FreeAppDeps["pictures"]>,
+    request: PictureRequest,
+  ): Promise<Response> {
+    const limits = config.pictures;
+    /** Whoever pays for the drawing pays for the check and the choice before it. */
+    const make = (paid: boolean) =>
+      makePicture(request, {
+        chat: (paid && deps.paidChat) || deps.chat,
+        text: config.moderation,
+        draw: (prompt) => pictures.draw(prompt, paid),
+      });
+    const none = (drawn: { blocked?: boolean; step?: PictureStep }) =>
+      c.json({
+        status: "none",
+        reason: drawn.blocked ? "blocked" : "failed",
+        ...(drawn.step ? { step: drawn.step } : {}),
+      });
     const uid = c.get("uid");
     const id = crypto.randomUUID();
     // Who paid for the build is read from its own record, never taken from the app.
@@ -3005,7 +3135,7 @@ export function createFreeApp(deps: FreeAppDeps) {
         // Asked twice at once: the other one has it.
         .catch(() => ({ ok: false }));
       if (!paid.ok) return c.json({ status: "none", reason: "credits" });
-      const drawn = await deps.pictures.draw(request, true);
+      const drawn = await make(true);
       // Charged only for a picture they get, and only what OpenRouter says it cost.
       const settled = await deps.ledger.settle({
         id: holdId,
@@ -3014,7 +3144,7 @@ export function createFreeApp(deps: FreeAppDeps) {
         now: now().getTime(),
         late: true,
       });
-      if (!drawn.ok) return c.json({ status: "none", reason: "failed" });
+      if (!drawn.ok) return none(drawn);
       // What the build cost in all, for the app's one cost line.
       const chargedMicro = build.chargedMicro + (settled?.chargedMicro ?? 0);
       const balance = await deps.ledger.balance(uid).catch(() => null);
@@ -3034,7 +3164,7 @@ export function createFreeApp(deps: FreeAppDeps) {
         } satisfies RunCost,
       });
     }
-    const held = await deps.pictures.uses.begin({
+    const held = await pictures.uses.begin({
       id,
       uid,
       now: now(),
@@ -3043,15 +3173,12 @@ export function createFreeApp(deps: FreeAppDeps) {
       perDay: deps.staff?.includes(uid) ? limits.staffPerDay : limits.perDay,
     });
     if (!held) return c.json({ status: "none", reason: "limit" });
-    const drawn = await deps.pictures.draw(request, false);
-    if (!drawn.ok) {
-      if (drawn.free) await deps.pictures.uses.settle(id, 0);
-      return c.json({ status: "none", reason: "failed" });
-    }
+    const drawn = await make(false);
     if (drawn.costUsd !== undefined)
-      await deps.pictures.uses.settle(id, toMicro(drawn.costUsd));
+      await pictures.uses.settle(id, toMicro(drawn.costUsd));
+    if (!drawn.ok) return none(drawn);
     return c.json({ status: "drawn", image: drawn.image });
-  });
+  }
 
   // Completion codes for shared routines (decision 8): see codes.ts.
   // Song Studio stems (stems.ts): what the next song costs, a ticket to the separation service, and
@@ -3540,13 +3667,36 @@ export function createFreeApp(deps: FreeAppDeps) {
             : Number(object.amount_refunded);
           if (!(paidCents > 0 && backCents > 0))
             return await done("Nothing refunded.");
-          const owed =
-            refundCredit(
-              purchase.amountMicro,
-              paidCents,
-              Math.min(backCents, paidCents),
-            ) - (await ledger.refundedFor(pi));
-          if (owed <= 0) return await done();
+          // One dispute a payment: told again, it has nothing more to take. Only what it couldn't take is
+          // written up again, in case the first try stopped before that.
+          const disputed = dispute
+            ? await ledger.refundEntry(`${pi}:dispute`)
+            : null;
+          if (disputed && (await ledger.refundEntry(`${pi}:dispute-won`)))
+            return await done();
+          const disputeTook = -(disputed?.amountMicro ?? 0);
+          const already = (await ledger.refundedFor(pi)) - disputeTook;
+          const back = refundCredit(
+            purchase.amountMicro,
+            paidCents,
+            Math.min(backCents, paidCents),
+          );
+          // A dispute comes on top of what was refunded before it, up to the whole purchase.
+          const owed = dispute
+            ? Math.min(purchase.amountMicro - already, back)
+            : back - already;
+          const closeRequests = () =>
+            ledger.closeRefundRequests({
+              uid: purchase.uid,
+              paymentIntent: pi,
+              cents: backCents,
+              leeway: Math.ceil(purchase.amountMicro / paidCents),
+              now: at,
+            });
+          if (owed <= 0) {
+            if (!dispute) await closeRequests();
+            return await done();
+          }
           // A refund request already took this credit off the balance to be refunded by hand
           // (ledger.requestRefund), under a ref refundedFor() doesn't count. This is that refund
           // arriving: put the set-aside credit back first, so it is what gets taken below, under the
@@ -3568,12 +3718,12 @@ export function createFreeApp(deps: FreeAppDeps) {
               });
           }
           const { availableMicro } = await ledger.balance(purchase.uid);
-          const take = Math.min(owed, availableMicro);
+          const take = disputed ? disputeTook : Math.min(owed, availableMicro);
           const ref = dispute ? `${pi}:dispute` : `${pi}:${backCents}`;
           const what = dispute
             ? "Dispute"
             : `Refund of ${(backCents / 100).toFixed(2)}`;
-          if (take > 0) {
+          if (take > 0 && !disputed) {
             const taken = await ledger.credit({
               uid: purchase.uid,
               kind: "refund",
@@ -3592,6 +3742,7 @@ export function createFreeApp(deps: FreeAppDeps) {
           if (take < owed)
             await payments.recordShortfall(
               {
+                ...(dispute ? { id: ref } : {}),
                 uid: purchase.uid,
                 paymentIntent: pi,
                 amountMicro: owed - take,
@@ -3599,6 +3750,36 @@ export function createFreeApp(deps: FreeAppDeps) {
               },
               at,
             );
+          if (!dispute) await closeRequests();
+          return await done();
+        }
+        // A refund that was made and then couldn't reach the card: the money came back to Stripe, so a person
+        // has to send it another way and close the request. The credit stays off. (Older Stripe API versions send the second name.)
+        if (
+          (event.type === "refund.failed" ||
+            event.type === "charge.refund.updated") &&
+          object.status === "failed" &&
+          pi
+        ) {
+          const purchase = await ledger.purchase(pi);
+          const cents = Number(object.amount);
+          // Only while its credit is off the balance: a refund Stripe refused at once was put back.
+          if (!purchase || !(cents > 0) || (await ledger.refundedFor(pi)) <= 0)
+            return await done("No credit taken for this refund.");
+          const checkout = await payments.checkoutForPayment(pi);
+          await ledger.requestRefundCheck({
+            uid: purchase.uid,
+            paymentIntent: pi,
+            closesAtCents: null,
+            key: String(object.id),
+            amountMicro: refundCredit(
+              purchase.amountMicro,
+              checkout?.priceCents ?? cents,
+              cents,
+            ),
+            reason: `Stripe couldn't deliver the refund of ${(cents / 100).toFixed(2)} on ${pi}: send it another way`,
+            now: at,
+          });
           return await done();
         }
         if (
@@ -3623,6 +3804,8 @@ export function createFreeApp(deps: FreeAppDeps) {
                   : "Inquiry closed; credit restored",
               now: at,
             });
+          // What it couldn't take back, because it was spent, isn't owed any more either.
+          await payments.clearDisputeShortfall(pi, at);
           return await done();
         }
         return await done("Not handled.");

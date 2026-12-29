@@ -81,8 +81,8 @@ export function startFirebaseAuth(app: FirebaseApp, emulators: string | null) {
   };
 }
 
-/** Firebase's "recent sign-in" window is about 5 minutes; 4 leaves time for the deleting itself. */
-export const RECENT_SIGN_IN_MS = 4 * 60_000;
+/** Firebase's "recent sign-in" window is about 5 minutes; 1 leaves 4 for the deleting itself. */
+export const RECENT_SIGN_IN_MS = 60_000;
 
 /** Whether a sign-in at `lastSignInTime` (Firebase's metadata string) is recent enough to delete the account. */
 export function signedInRecently(
@@ -171,6 +171,8 @@ export class FirebaseAuthService implements LoadedAuth {
   #popupReady: Promise<unknown> | null = null;
   /** Apple's one-time code from the latest Apple sign-in in the app, for revoking it on deletion. */
   #appleCode: string | undefined;
+  /** When this browser's own sign-in was made. The account's lastSignInTime may be another device's. */
+  #signedInHere: { uid: string; at: string } | undefined;
 
   constructor(private readonly auth: Auth) {
     let resolveReady!: () => void;
@@ -214,6 +216,16 @@ export class FirebaseAuthService implements LoadedAuth {
    * does nothing and the popup sets itself up on the click as before.
    */
   preparePopup() {
+    const user = this.auth.currentUser;
+    if (user && this.#signedInHere?.uid !== user.uid)
+      void user
+        .getIdTokenResult()
+        .then(({ authTime }) => {
+          // Not over a sign-in made again meanwhile.
+          if (this.#signedInHere?.uid !== user.uid)
+            this.#signedInHere = { uid: user.uid, at: authTime };
+        })
+        .catch(() => {});
     if (IS_NATIVE || this.#popupReady) return;
     const Resolver = sharedPopupResolver() as unknown as new () => Resolver;
     const resolver = new Resolver();
@@ -306,12 +318,22 @@ export class FirebaseAuthService implements LoadedAuth {
     if (!user) throw new Error("You're not signed in.");
     if (IS_NATIVE) return this.#confirmNative(user);
     // Firebase refuses to delete an account signed in more than about 5 minutes ago.
-    if (signedInRecently(user.metadata.lastSignInTime, Date.now())) return;
+    if (this.#recent(user)) return;
     // No await before this: the popup has to open within the click (phones and Safari).
     await reauthenticateWithPopup(
       user,
       new GoogleAuthProvider(),
       sharedPopupResolver(),
+    );
+    this.#signedInHere = { uid: user.uid, at: new Date().toUTCString() };
+  }
+
+  #recent(user: User) {
+    return signedInRecently(
+      this.#signedInHere?.uid === user.uid
+        ? this.#signedInHere.at
+        : user.metadata.lastSignInTime,
+      Date.now(),
     );
   }
 
@@ -321,13 +343,10 @@ export class FirebaseAuthService implements LoadedAuth {
    */
   async #confirmNative(user: User) {
     const method = accountMethod(user.providerData.map((p) => p.providerId));
-    if (
-      method === "google" &&
-      signedInRecently(user.metadata.lastSignInTime, Date.now())
-    )
-      return;
+    if (method === "google" && this.#recent(user)) return;
     const got = await (await nativeSignIn()).nativeCredential(method);
     await reauthenticateWithCredential(user, got.credential);
+    this.#signedInHere = { uid: user.uid, at: new Date().toUTCString() };
     if (method === "apple") this.#appleCode = got.authorizationCode;
   }
 

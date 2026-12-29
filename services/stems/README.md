@@ -89,5 +89,14 @@ def main(song: str):
 
 ## Rolling back
 
-[docs/rollback.md](../../docs/rollback.md) has the row (21 December, stems). The app still reads a four-file set,
+`modal app rollback` needs Modal's Team plan ([Modal's docs](https://modal.com/docs/guide/managing-deployments), read
+29 December 2026) and this account is on Starter, so put a version back by deploying its commit again. From a clean
+checkout of that commit (`c27dcded` is v8, live since 21 December):
+
+```sh
+~/.local/bin/modal deploy services/stems/app.py
+```
+
+A song being separated during a deploy finishes on the old version. Earlier rows are in
+[docs/rollback.md](../../docs/rollback.md). The app still reads a four-file set,
 for sets kept in browsers from before 21 December, so it needs no change either way.

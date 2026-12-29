@@ -17,6 +17,7 @@ import {
   forModeration,
   orphanedEntries,
   parsePublished,
+  InvalidPublishError,
   publishedId,
   searchIndexable,
   templateKey,
@@ -56,6 +57,45 @@ describe("community", () => {
     expect((await community.list()).map((e) => e.version)).toEqual([2]);
     await community.unpublish(id);
     expect(await community.list()).toEqual([]);
+  });
+
+  it("refuses to publish a tool that isn't a valid file or is too big (E2)", async () => {
+    const community = new DeviceCommunity(`t-${crypto.randomUUID()}`);
+    const id = publishedId("me", "drill-abc");
+    const tool = {
+      manifest: {
+        id: "drill-abc",
+        version: 1,
+        sdkVersion: "0" as const,
+        title: "Drill",
+        description: "",
+        category: "Rhythm" as const,
+        permissions: [],
+      },
+      html: "<p>x</p>",
+    };
+    const entry = {
+      id,
+      ownerId: "me",
+      ownerName: "Me",
+      toolId: "drill-abc",
+      version: 1,
+      title: "Drill",
+      description: "",
+      category: "Rhythm" as const,
+      tool,
+    };
+    for (const bad of [
+      { ...tool, html: "x".repeat(256_001) },
+      { ...tool, html: " " },
+      { ...tool, manifest: { ...tool.manifest, permissions: ["camera"] } },
+    ])
+      await expect(
+        community.publish({ ...entry, tool: bad as typeof tool }),
+      ).rejects.toThrow(InvalidPublishError);
+    expect(await community.get(id)).toBeNull();
+    await community.publish(entry);
+    expect(await community.get(id)).not.toBeNull();
   });
 
   it("deleting a tool unpublishes only its owner's entry; ratings stay", async () => {

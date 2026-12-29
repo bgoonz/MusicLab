@@ -2,7 +2,7 @@
 
 Combined on 4 December 2026 from three reviews, then checked against the source:
 
-- [Security audit, 1 December](audit-2026-12-01.md) (white-box, snapshot `30bb90e`). Status of each fix is [roadmap phase 21](../history/roadmap.md#phase-21--security-audit-fixes).
+- [Security audit, 1 December](audit-2026-12-01.md) (white-box, snapshot `30bb90e`). Status of each fix is [roadmap phase 21](../archive/records/roadmap.md#phase-21--security-audit-fixes).
 - [Security audit, 9 December](audit-2026-12-09.md) (white-box, `main` at `2dd757cd`): its fixes and open items are folded in below.
 - [GitHub issue 18](https://github.com/bgoonz/MusicLab/issues/18) (public-site review the same day, no source access). It asked for a white-box pass. It did not demonstrate an exploit.
 - A source pass the same day over the sandbox frame, Worker routes, Firestore rules, feedback, profile links, page-text links, and hosting headers.
@@ -37,7 +37,7 @@ These were left because they need a product decision, the person's account, a mi
 
 ### Needs the person
 
-- **Turn on 30-day deletion** for live lessons (Firestore TTL on `liveLessons`, `transcript`, and `signals`). TTL does not cascade. The command is open task 2 in the [former handoff queue](../history/handoff-snapshot-2026-12-10.md). The rules already require an expiry no more than 31 days out.
+- **Turn on 30-day deletion** for live lessons (Firestore TTL on `liveLessons`, `transcript`, and `signals`). TTL does not cascade. The command is open task 2 in the [former handoff queue](../archive/records/handoff-snapshot-2026-12-10.md). The rules already require an expiry no more than 31 days out.
 - **OpenRouter:** auto top-up, a spending limit on the key, and `OPENROUTER_MANAGEMENT_KEY` so the admin page can show the balance.
 - **TURN secrets** (`TURN_KEY_ID`, `TURN_KEY_API_TOKEN`) are unset, so the paid relay is not in use. The lesson check is written in `fa59b15` (the Worker reads the room with the caller's own token, and Firestore's rules decide if they can see it) and is not in the Worker deployed from `5823a1f`.
 - **Watch the live console** for Content-Security-Policy reports, then enforce the policy. It is report-only on purpose. Enforcing it now can break sign-in, the sandbox frame, or analytics.
@@ -48,9 +48,9 @@ These were left because they need a product decision, the person's account, a mi
 
 - **Publishing.** The AI check is advisory, and **No AI skips it** (`PublishPanel`). Firestore still lets the owner publish without a server verdict. Do not "fix" that by calling the model while No AI is on. If publication must be reviewed, add a non-AI gate (size, manifest, and an authoritative record of the exact version) and keep the model optional.
 - **Feedback review.** Ordinary Send feedback messages are still published immediately. Review-before-publish is a decision. The private path for security reports exists.
-- **Author names** on posts and comments are still whatever the client sends. Profiles stay hidden until names come from the profile.
-- **Admin access** is one email list that can read across accounts and edit the list. Still open: separate roles, an audit log, and a fresh sign-in for sensitive actions. Hiding the admin page is not the control; the rules are.
-- **Account deletion** can report success while live rooms, shared routines, recaps, comments, and likes remain. It should reauthenticate first, then run a job that retries. This changes deletion, so it was not done in passing.
+- **Author names** on posts and comments come from the writer's public profile since 28 December (the rules compare them; no profile, no post or comment). Goes live with the next rules deploy.
+- **Admin access** is one email list that can read across accounts and edit the list. Since 28 December the sensitive actions need a sign-in from the last 10 minutes (`freshAdmin()` in the rules, `freshStaffOnly` in the Worker). Separate roles: decided against for now. Hiding the admin page is not the control; the rules are.
+- **Account deletion** also removes what the account left with other people since 28 December (`SettingsPage.tsx`, `services/delete-account.ts`): each step is retried, and the account is kept if one still fails. It runs in the person's browser, so closing the page half way leaves the rest until they press Delete again.
 - **Analytics counters** can still be incremented by anyone, within the per-write caps in the rules. They must stay out of billing decisions.
 - **Session-only OpenRouter keys** (issue 18). Keys stay encrypted in the browser. A script on the app's own origin can still use one. That is why tool code stays in the sandbox, and why the app CSP should be enforced only after the console is clean. Since 17 December (I1) the swept public pages report nothing (`scripts/csp-sweep.ts`); enforcing it is phone plan W3.
 
@@ -65,7 +65,7 @@ These were left because they need a product decision, the person's account, a mi
 
 - **Library and template progress** still defaults to the tool's manifest id when the frame is not given a `storageKey`. Community previews pass `community:{publication id}`, which is the 1 December fix. Keying the library by record id without copying old progress would hide what people have already saved.
 - **Admin chat and the publish check** look at the budget, call OpenRouter, then add the cost. Two requests at once can pass the same check. The free-AI run path is already atomic. These two are not. Changing them means touching the spend ledger.
-- **App Check** runs on checkout, paid AI, the relay, and admin chat. Signed-in free AI and the publish check do not send it. Adding it to free AI changes every free build.
+- **App Check** runs on checkout, paid AI, the relay, and admin chat, with a limited-use token per request since 25 December (the Worker has no replay check, and still takes ordinary tokens from older phone builds). Signed-in free AI and the publish check do not send it; the publish check has a limit per account instead. Adding it to free AI changes every free build.
 - **Sandbox gaps** in [sandbox-security.md](sandbox-security.md#known-gaps): a tool can navigate its frame before the host removes it; WebRTC and DNS can leave traces the CSP does not cover; Safari shares a process with the page. Do not widen `sandbox` or `allow-same-origin`.
 - **npm advisories** (re-checked 9 December):
   - Two are high, and neither is reachable from the site: `websocket-driver`, a server-side issue reached through

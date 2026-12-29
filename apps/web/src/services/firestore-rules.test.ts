@@ -36,9 +36,11 @@ import {
   publishedId,
 } from "./community";
 import { deleteEverything } from "./data";
+import { deleteAccountInOrder } from "./delete-account";
 import { freePlayRecord } from "./free-play";
 import {
   addComment,
+  anonymizeComments,
   deleteComment,
   deletePost,
   deletePublicProfile,
@@ -47,6 +49,14 @@ import {
   type Post,
 } from "./public-profiles";
 import { createAccountStorage } from "./firestore";
+import {
+  addSegment,
+  addSignal,
+  createRoom,
+  deleteMyRooms,
+  joinRoom,
+} from "./live";
+import { deleteSentRecaps } from "./shared-routines";
 
 const HOST = process.env.FIRESTORE_EMULATOR_HOST;
 const PROJECT = process.env.GCLOUD_PROJECT ?? "demo-practice-lab";
@@ -55,7 +65,8 @@ const apps: FirebaseApp[] = [];
 const dbs: Firestore[] = [];
 
 /** A Firestore client as `uid` (signed in), or as a guest (null). */
-function as(uid: string | null, email?: string): Firestore {
+/** Signed in just now, unless `minutesAgo` says otherwise. */
+function as(uid: string | null, email?: string, minutesAgo = 0): Firestore {
   const app = initializeApp(
     { projectId: PROJECT, apiKey: "demo-key" },
     `rules-${uid ?? "guest"}-${apps.length}`,
@@ -71,6 +82,7 @@ function as(uid: string | null, email?: string): Firestore {
       ? {
           mockUserToken: {
             user_id: uid,
+            auth_time: Math.floor(Date.now() / 1000) - minutesAgo * 60,
             ...(email ? { email, email_verified: true } : {}),
           },
         }
@@ -81,7 +93,7 @@ function as(uid: string | null, email?: string): Firestore {
 }
 
 /** An admin added on the admin page (admin/config.adminEmails), seeded past the rules. */
-async function listedAdmin() {
+async function listedAdmin(minutesAgo = 0) {
   const email = "admin@example.test";
   const response = await fetch(
     `http://${HOST}/v1/projects/${PROJECT}/databases/(default)/documents/admin/config`,
@@ -99,8 +111,17 @@ async function listedAdmin() {
     },
   );
   expect(response.ok).toBe(true);
-  return as("the-admin", email);
+  return as("the-admin", email, minutesAgo);
 }
+
+/** The least a published tool's manifest holds. */
+const MANIFEST = {
+  id: "drill-abc",
+  version: 1,
+  sdkVersion: "0",
+  title: "Drill",
+  category: "Rhythm",
+};
 
 /** Writes a document past the rules (the emulator's owner token), for set-up only. */
 async function seed(path: string, fields: Record<string, string>) {
@@ -501,6 +522,36 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
     });
   });
 
+  it("an admin's sensitive writes need a sign-in from the last few minutes", async () => {
+    const stale = await listedAdmin(11);
+    const fresh = await listedAdmin(9);
+    const config = (db: Firestore) => doc(db, "admin", "config");
+    const standing = (db: Firestore) => doc(db, "moderation", OTHER);
+    const entry = (db: Firestore) => doc(db, "community", "bob-drill");
+    const banned = {
+      uid: OTHER,
+      status: "banned",
+      note: "Spam",
+      by: "admin@example.test",
+      at: Date.now(),
+    };
+    await seed("community/bob-drill", { ownerId: OTHER, title: "Drill" });
+    const admins = { adminEmails: ["admin@example.test", "b@example.test"] };
+
+    await denied(setDoc(config(stale), admins, { merge: true }));
+    await denied(deleteDoc(config(stale)));
+    await denied(setDoc(standing(stale), banned));
+    await denied(deleteDoc(entry(stale)));
+    // Reading needs no fresh sign-in.
+    expect((await getDoc(config(stale))).exists()).toBe(true);
+
+    await setDoc(config(fresh), admins, { merge: true });
+    await setDoc(standing(fresh), banned);
+    await denied(deleteDoc(standing(stale)));
+    await deleteDoc(standing(fresh));
+    await deleteDoc(entry(fresh));
+  });
+
   describe("community entries after their publisher deletes the account", () => {
     const ENTRY = "alice-drill-abc";
     const entry = (overrides: Record<string, unknown> = {}) => ({
@@ -514,12 +565,51 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
       category: "Rhythm",
       instrument: "guitar",
       image: "data:image/jpeg;base64,AAAA",
-      tool: { manifest: { id: "drill-abc" }, html: "<p>x</p>" },
+      tool: { manifest: MANIFEST, html: "<p>x</p>" },
       publishedAt: Date.now() - 1000,
       updatedAt: Date.now() - 1000,
       ...overrides,
     });
     const former = { ownerId: "former-member", ownerName: "Former member" };
+
+    it("only a valid tool file within the limits is published (E2)", async () => {
+      const tool = (manifest: object, html = "<p>x</p>") =>
+        entry({ tool: { manifest: { ...MANIFEST, ...manifest }, html } });
+      await setDoc(at(alice), tool({}));
+      await setDoc(
+        at(alice),
+        tool({
+          description: "d".repeat(300),
+          instructions: "i".repeat(1000),
+          permissions: ["microphone", "midi"],
+          settings: [{ key: "bpm", type: "number", label: "Tempo" }],
+          review: true,
+          excerpt: false,
+        }),
+      );
+      await setDoc(at(alice), tool({}, "x".repeat(256_000)));
+      for (const bad of [
+        tool({}, "x".repeat(256_001)),
+        tool({}, ""),
+        tool({ id: "Bad ID" }),
+        tool({ version: 0 }),
+        tool({ sdkVersion: "9" }),
+        tool({ title: "" }),
+        tool({ title: "t".repeat(81) }),
+        tool({ description: "d".repeat(301) }),
+        tool({ category: "Polka" }),
+        tool({ instructions: "i".repeat(1001) }),
+        tool({ permissions: ["camera"] }),
+        tool({ permissions: "microphone" }),
+        tool({ settings: Array.from({ length: 25 }, (_, i) => i) }),
+        tool({ review: "yes" }),
+        tool({ padding: "x" }),
+        entry({ tool: { manifest: MANIFEST, html: "<p>x</p>", more: 1 } }),
+        entry({ tool: { html: "<p>x</p>" } }),
+        entry({ tool: "<p>x</p>" }),
+      ])
+        await denied(setDoc(at(alice), bad));
+    });
     const at = (db: Firestore) => doc(db, "community", ENTRY);
 
     it("the publisher can put a drawing on an entry, and an admin on anyone's, changing nothing else", async () => {
@@ -590,6 +680,8 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
         name: uid,
         rating: 8,
         text: "",
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
       });
       const bobsKey = "community:bob-riffs";
       await setDoc(
@@ -911,6 +1003,29 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
         );
       });
 
+      it("reviews: the times are about now, and the first one stays", async () => {
+        const now = Date.now();
+        const day = 86_400_000;
+        const at = doc(alice, "reviews", `template:looper__${OWNER}`);
+        const review = {
+          id: `template:looper__${OWNER}`,
+          toolKey: "template:looper",
+          uid: OWNER,
+          name: "Alice",
+          rating: 7,
+          text: "good",
+          createdAt: now,
+          updatedAt: now,
+        };
+        await denied(setDoc(at, { ...review, updatedAt: now + day }));
+        await denied(setDoc(at, { ...review, createdAt: now + day }));
+        await denied(setDoc(at, { ...review, updatedAt: "9999" }));
+        // A device's clock may run a little fast, or any amount slow.
+        await setDoc(at, { ...review, updatedAt: now + 20 * 60_000 });
+        await setDoc(at, { ...review, updatedAt: now - day });
+        await denied(setDoc(at, { ...review, createdAt: now - day }));
+      });
+
       it("reports: the app's report works; a report can't start resolved or carry extra fields", async () => {
         const community = new FirestoreCommunity(async () => alice);
         await community.report({
@@ -943,15 +1058,18 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
 
       it("comments: the app's addComment works; extra fields and long parent ids don't", async () => {
         await seed("posts/p1", { id: "p1", uid: OTHER, status: "published" });
+        await seed(`publicProfiles/${OWNER}`, {
+          uid: OWNER,
+          username: "alice-plays",
+          displayName: "Alice",
+        });
         const added = await addComment(alice, "p1", {
           uid: OWNER,
-          name: "Alice",
           text: "Nice",
           parentId: null,
         });
         await addComment(alice, "p1", {
           uid: OWNER,
-          name: "Alice",
           text: "Also",
           parentId: added.id,
         });
@@ -978,6 +1096,31 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
             parentId: "x".repeat(101),
           }),
         );
+        await setDoc(doc(alice, "posts", "p1", "comments", "c9"), comment);
+      });
+
+      it("comments: the name is the one on the writer's profile, and there is none without a profile (E2)", async () => {
+        await seed("posts/p1", { id: "p1", uid: OTHER, status: "published" });
+        const at = (db: Firestore) => doc(db, "posts", "p1", "comments", "c1");
+        const comment = {
+          id: "c1",
+          uid: OWNER,
+          name: "Alice",
+          text: "Hi",
+          parentId: null,
+          createdAt: 1,
+        };
+        await denied(setDoc(at(alice), comment));
+        await expect(
+          addComment(alice, "p1", { uid: OWNER, text: "Hi", parentId: null }),
+        ).rejects.toThrow(/public profile/);
+        await seed(`publicProfiles/${OWNER}`, {
+          uid: OWNER,
+          username: "alice-plays",
+          displayName: "Alice",
+        });
+        await denied(setDoc(at(alice), { ...comment, name: "Practice Lab" }));
+        await setDoc(at(alice), comment);
       });
     });
 
@@ -1129,6 +1272,18 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
         );
         await denied(setDoc(ref, { ...post({ id: "post-2" }), pinned: true }));
         await denied(setDoc(ref, { ...post({ id: "post-2" }), username: 7 }));
+        // The names are the profile's, not the browser's (E2).
+        await denied(setDoc(ref, post({ id: "post-2", username: "bob" })));
+        await denied(setDoc(ref, post({ id: "post-2", displayName: "Bob" })));
+        await setDoc(ref, post({ id: "post-2" }));
+        const renamed = await savePost(
+          alice,
+          post({ id: "post-3", username: "bob", displayName: "Bob" }),
+        );
+        expect(renamed).toMatchObject({
+          username: "alice-plays",
+          displayName: "Alice",
+        });
         const first = (await getDoc(doc(alice, "posts", "post-1"))).data()!;
         await denied(
           setDoc(doc(alice, "posts", "post-1"), { ...first, createdAt: 1 }),
@@ -1142,27 +1297,32 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
         await saveProfile(alice, input("alice-plays"));
         await savePost(alice, post());
         const carol = as("carol");
+        for (const [uid, displayName] of [
+          [OTHER, "Bob"],
+          ["carol", "Carol"],
+        ] as const)
+          await seed(`publicProfiles/${uid}`, {
+            uid,
+            username: displayName.toLowerCase(),
+            displayName,
+          });
         const top = await addComment(bob, "post-1", {
           uid: OTHER,
-          name: "Bob",
           text: "Nice",
           parentId: null,
         });
         await addComment(alice, "post-1", {
           uid: OWNER,
-          name: "Alice",
           text: "Thanks",
           parentId: top.id,
         });
         const other = await addComment(carol, "post-1", {
           uid: "carol",
-          name: "Carol",
           text: "Agreed",
           parentId: null,
         });
         const reply = await addComment(alice, "post-1", {
           uid: OWNER,
-          name: "Alice",
           text: "Yes",
           parentId: other.id,
         });
@@ -1179,15 +1339,177 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
           [other.id, reply.id].sort(),
         );
 
-        await setDoc(doc(bob, "posts", "post-1", "likes", OTHER), {});
-        await setDoc(doc(carol, "posts", "post-1", "likes", "carol"), {
-          createdAt: Date.now(),
-        });
+        // The app has no likes, so none can be added; one from before still goes with its post.
+        await denied(setDoc(doc(bob, "posts", "post-1", "likes", OTHER), {}));
+        await seed("posts/post-1/likes/carol", {});
         await deletePost(alice, "post-1");
         expect(await pastRules("posts/post-1/comments")).toBe(0);
         expect(await pastRules("posts/post-1/likes")).toBe(0);
         expect(await pastRules("posts")).toBe(0);
       });
+
+      it("Delete account works again after a refund that failed left the account empty", async () => {
+        const stores = createAccountStorage(alice).repositories(OWNER);
+        const community = new FirestoreCommunity(async () => alice);
+        await saveProfile(alice, input("alice-plays"));
+        await savePost(alice, post());
+        let refunds = 0;
+        let deleted = false;
+        const press = () =>
+          deleteAccountInOrder(
+            {
+              confirmSignIn: async () => {},
+              // The steps of SettingsPage's Delete account, in its order.
+              deleteData: [
+                () =>
+                  deleteEverything(stores, {
+                    repository: community,
+                    uid: OWNER,
+                  }),
+                () => deletePublicProfile(alice, OWNER),
+                () => anonymizeComments(alice, OWNER),
+                () => deleteSentRecaps(alice, OWNER),
+                () => deleteMyRooms(alice, OWNER),
+              ],
+              requestRefund: async () => {
+                if (++refunds <= 3) throw new Error("offline");
+              },
+              deleteUser: async () => {
+                deleted = true;
+              },
+            },
+            async () => {},
+          );
+        await expect(press()).rejects.toThrow("couldn't refund");
+        expect(deleted).toBe(false);
+        expect(await pastRules("publicProfiles")).toBe(0);
+        expect(await pastRules("posts")).toBe(0);
+        await press();
+        expect(deleted).toBe(true);
+      });
+
+      it("deleting an account takes the name off its comments elsewhere and keeps the words (E2)", async () => {
+        await saveProfile(alice, input("alice-plays"));
+        await savePost(alice, post());
+        await seed(`publicProfiles/${OTHER}`, {
+          uid: OTHER,
+          username: "bob",
+          displayName: "Bob",
+        });
+        const said = await addComment(bob, "post-1", {
+          uid: OTHER,
+          text: "Nice",
+          parentId: null,
+        });
+        const own = await addComment(alice, "post-1", {
+          uid: OWNER,
+          text: "Thanks",
+          parentId: said.id,
+        });
+        const at = (db: Firestore, id = said.id) =>
+          doc(db, "posts", "post-1", "comments", id);
+        const gone = { uid: "former-member", name: "Deleted user" };
+        await denied(updateDoc(at(bob), { ...gone, text: "Changed" }));
+        await denied(updateDoc(at(bob), { ...gone, name: "Someone" }));
+        await denied(updateDoc(at(bob), { ...gone, uid: OWNER }));
+        await denied(updateDoc(at(alice), gone));
+        // Everyone's comments, or someone else's, can't be listed across posts.
+        await denied(getDocs(collectionGroup(alice, "comments")));
+        await denied(
+          getDocs(
+            query(
+              collectionGroup(alice, "comments"),
+              where("uid", "==", OTHER),
+            ),
+          ),
+        );
+
+        await deletePublicProfile(bob, OTHER);
+        await anonymizeComments(bob, OTHER);
+        await anonymizeComments(bob, OTHER);
+        expect((await getDoc(at(guest))).data()).toEqual({ ...said, ...gone });
+        expect((await getDoc(at(guest, own.id))).data()).toEqual(own);
+        // It is nobody's now: its writer can't change or delete it, the post's author still can.
+        await denied(deleteDoc(at(bob)));
+        await deleteComment(alice, "post-1", said.id);
+      });
+    });
+
+    it("deleting an account takes the recaps it sent, and nobody else's (E2)", async () => {
+      await setDoc(doc(alice, "sharedRoutines", "share-1"), {
+        id: "share-1",
+        ownerId: OWNER,
+        ownerName: "Alice",
+        title: "Scales",
+        note: "",
+        drills: [],
+      });
+      const send = (db: Firestore, uid: string) =>
+        setDoc(doc(db, "sharedRoutines", "share-1", "recaps", `${uid}_s1`), {
+          uid,
+          name: uid,
+          drills: [],
+          pickUp: "",
+        });
+      await send(bob, OTHER);
+      await send(as("carol"), "carol");
+      await denied(
+        getDocs(
+          query(collectionGroup(bob, "recaps"), where("uid", "==", "carol")),
+        ),
+      );
+      await deleteSentRecaps(bob, OTHER);
+      expect(
+        (
+          await getDocs(
+            collection(alice, "sharedRoutines", "share-1", "recaps"),
+          )
+        ).docs.map((d) => d.id),
+      ).toEqual(["carol_s1"]);
+    });
+
+    it("deleting an account takes its live lessons, and its words and name in someone else's (E2)", async () => {
+      const person = (id: string, name: string) =>
+        ({ id, name, isGuest: false }) as AppUser;
+      const teacher = person(OWNER, "Alice");
+      const student = person(OTHER, "Bob");
+      const hosted = await createRoom(alice, teacher, "Lesson");
+      await joinRoom(bob, hosted.id, student);
+      await addSegment(alice, hosted.id, teacher, "Hello");
+      await addSegment(bob, hosted.id, student, "Hi");
+      const signal = { key: "a:b", candidate: { candidate: "x" } };
+      await addSignal(alice, hosted.id, {
+        ...signal,
+        from: "host",
+        uid: OWNER,
+      });
+      await addSignal(bob, hosted.id, { ...signal, from: "guest", uid: OTHER });
+      const lines = collection(alice, "liveLessons", hosted.id, "transcript");
+      const theirs = (await getDocs(lines)).docs.find(
+        (d) => d.data().speakerId === OWNER,
+      )!;
+      await denied(
+        deleteDoc(doc(bob, "liveLessons", hosted.id, "transcript", theirs.id)),
+      );
+
+      await deleteMyRooms(bob, OTHER);
+      expect((await getDocs(lines)).docs.map((d) => d.data().text)).toEqual([
+        "Hello",
+      ]);
+      expect(
+        (await getDoc(doc(alice, "liveLessons", hosted.id))).data(),
+      ).toMatchObject({ guestId: "former-member", guestName: "Former member" });
+      // The seat stays taken: the student is out, and nobody else can take it.
+      await denied(getDoc(doc(bob, "liveLessons", hosted.id)));
+      await denied(getDoc(doc(as("carol"), "liveLessons", hosted.id)));
+
+      await deleteMyRooms(alice, OWNER);
+      for (const path of [
+        "",
+        `/${hosted.id}/transcript`,
+        `/${hosted.id}/signals`,
+      ])
+        expect(await pastRules(`liveLessons${path}`)).toBe(0);
     });
 
     it("anything not named in the rules is closed", async () => {

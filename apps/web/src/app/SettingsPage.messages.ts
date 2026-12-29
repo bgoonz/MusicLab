@@ -205,6 +205,12 @@ export const SETTINGS = {
     ),
     forget: msg("Forget"),
     forgetLabel: (name: string) => t("Forget the timing for {name}", { name }),
+    reportIntro: msg(
+      "If a Looper recording or its count-in sounds wrong, copy this report and send it to us. It has timings and which microphone was used, never sound or names.",
+    ),
+    reportCopy: msg("Copy the Looper sound report"),
+    reportCopied: msg("Report copied. Paste it into a message."),
+    reportFailed: msg("The report couldn't be copied. Try again."),
   },
 
   data: {
@@ -357,10 +363,15 @@ export const SETTINGS = {
         t(
           "Routines you shared with students (their links stop working) and the recaps sent back",
         ),
+        t("Recaps you sent to a teacher, and live lessons you hosted"),
+        t("Your public profile and posts, with the comments on them"),
       ],
       after: [
         msg(
           "Tools you published to the Community stay up, shown as by a “Former member”: your name and account are taken off them. To take a tool down, unpublish it before you delete your account.",
+        ),
+        msg(
+          "Comments you wrote on other people's posts stay, shown as by a “Deleted user”.",
         ),
         msg(
           "Google may ask you to sign in again first. Nothing is deleted until you do.",
@@ -376,6 +387,9 @@ export const SETTINGS = {
       afterApp: [
         msg(
           "Tools you published to the Community stay up, shown as by a “Former member”: your name and account are taken off them. To take a tool down, unpublish it before you delete your account.",
+        ),
+        msg(
+          "Comments you wrote on other people's posts stay, shown as by a “Deleted user”.",
         ),
         msg(
           "You'll be asked to sign in again first. Nothing is deleted until you do.",

@@ -352,7 +352,8 @@ every layer looped on its own audio clock, so layers stay sample-aligned and nev
 red "Looper recording" sign with a Stop button over the tool while a layer is recording, and a Loop
 strip under the tool (length, layers, Stop loop, Clear loop) while a loop exists. The tool presses
 the pedal and gets the state and waveforms, never the sound. Ask the musician to wear headphones, or
-each overdub records the loop again.
+each overdub records the loop again. The app says so under the tool; to say it
+yourself, show `state.headphonesTip` (in the app's language) and call `lab.looper.headphones(on, { shown: true })`.
 
 ```js
 // The first layer: from a press, 4 clicks of count-in, then 2 bars of 4 at 90 BPM.
@@ -389,11 +390,11 @@ lab.looper.onChange((state) => {
   last, keeping its length and place in the loop; a free loop with no rounding (`quantize: "none"`
   or no `bpm`) closed by `finish()` is also cut to the playing, so it comes round straight after the
   last note's ring (and, begun at the press, starts at the first note). For overdubs on a speaker: `louder` (1–4) plays the
-  loop that many times louder while the layer records (soft-clipped), and `cancelBleed: true` takes
-  the loop's own sound back out of the take when the app can tell it from the playing (otherwise the
-  take stays as recorded); a layer it did so for has `bleedDb` in its summary, and `trimmed: true`
+  loop that many times louder while the layer records (where its peaks leave room; its quiet parts more), and
+  `cancelBleed: true` takes the loop's own sound back out of the take and moves the take into time with
+  where that sound was, when the app clearly finds it (otherwise the take stays as recorded); a layer it did so for has `bleedDb` in its summary, and `trimmed: true`
   when its ends were silenced. Every overdub that tried has `bleed` in its summary: `outcome`
-  ("cancelled", "unsure" or "unclear"), `delayMs` (how late the loop's sound reached the microphone)
+  ("cancelled", "unsure" or "unclear"), `delayMs` (how late the loop's sound reached the microphone), `movedMs` (how much earlier the layer was moved for it)
   and what each stage took out. `systemCancel: true` opens the overdub's microphone with the device's
   own echo cancelling (an iPhone's voice processing), noise suppression and gain control still off.
   This device's measured microphone delay is taken off, so a layer lands where it was played. A first
@@ -1263,6 +1264,10 @@ tool only starts the mic. Without `live`, feed it with `.show(trace.points())` o
   meanError }` (seconds; positive error = late).
 - `lab.score.match(expected, played, options)`: performance matching (below). Prefer it to
   `timing` for anything with more than one note.
+- `lab.score.words(offsetMs, goodMs = 35)`: one note's timing in words. Within `goodMs` it is `"You got it"`;
+  further off, `"42 ms late"` or `"42 ms early"`. Use it for every early/late message, with the `goodMs` you give
+  `match`: a note close to its target gets praise, never a millisecond figure. On a chart, circle the
+  target in green (`--lab-good`) for a good note and show an offset only for the others.
 - `lab.score.cents(hz, targetMidi, tuning?)`: how far a frequency is from a note (positive = sharp).
 - `lab.score.pitch(hz, tuning?)`: `{ note, midi, cents }` for a frequency. With tuning options (see
   `lab.tuning`) it also gives `name` (written pitch, named as asked) and `written` (MIDI).
@@ -1321,7 +1326,7 @@ function onInput(time) {
   played.push(time);
   const result = lab.score.match(expected, played, { now: lab.clock.inputTime() });
   const note = result.results.find((r) => r.played?.index === played.length - 1);
-  show(note ? `${Math.abs(Math.round(note.offsetMs))} ms ${note.offsetMs < 0 ? "early" : "late"}` : "extra note");
+  show(note ? lab.score.words(note.offsetMs) : "extra note");   // "You got it", or "42 ms late" when well off
 }
 document.addEventListener("keydown", () => onInput(lab.clock.inputTime()));
 lab.mic.onOnset(({ time }) => onInput(time));

@@ -36,6 +36,7 @@ import type { SetupRecord } from "./setups";
 import type { MemoryRepository, StoredMemoryRecord } from "./memory";
 import type { MemoryRecord } from "@practice-lab/protocol";
 import {
+  communityCopy,
   keptRecord,
   type NewVersion,
   type ToolRecord,
@@ -163,9 +164,10 @@ export class FirestoreToolRepository implements ToolRepository {
       versionCount: number,
       ...(basedOn ? { basedOn } : {}),
       ...(basedOnVersion !== undefined ? { basedOnVersion } : {}),
+      ...communityCopy(existing, input),
       // The last picture stays until the new version has its own.
       ...(existing?.thumbnail ? { thumbnail: existing.thumbnail } : {}),
-      ...(existing?.drawing ? { drawing: existing.drawing } : {}),
+      ...(existing?.drawing !== undefined ? { drawing: existing.drawing } : {}),
       // A save never brings a deleted tool back by itself (a build finishing in another tab); Restore does.
       ...(existing?.deletedAt !== undefined
         ? { deletedAt: existing.deletedAt }

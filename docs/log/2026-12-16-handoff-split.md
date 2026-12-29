@@ -6,7 +6,7 @@ sessions work: "delegate this task and pause other sessions if necessary to get 
 **What changed**
 
 - `docs/session-handoff.md` (160 KB) is retired to a pointer. Its parts now live in:
-  [status.md](../status.md) (Current state, Work in progress, Open tasks; under 10 KB, enforced by
+  [status.md](../archive/records/status-2026-12-19.md) (Current state, Work in progress, Open tasks; under 10 KB, enforced by
   `scripts/coordination.test.ts`), [gotchas/](../gotchas/README.md) (one file per area; five bullets that tests
   already enforce dropped), and this folder (one file per session; the old log is
   [archive-to-2026-12-16.md](archive-to-2026-12-16.md), what archived chats left for Bryan is

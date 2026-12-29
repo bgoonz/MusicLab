@@ -209,6 +209,8 @@ The timeline is a way to hear the drill against something the musician recorded.
 
 ## What this does not propose
 
+(`/audio` was retired after this was written: [retired pages](../archive/retired-pages/README.md).)
+
 - No dependency on openDAW, GridSound, Wavacity, AudioMass, NyxMix, or Toneflix.
 - No DAW route, no plugin host, and no second audio engine.
 - No change to the decision that `/audio` stays behind the `audio` flag until the saved audio

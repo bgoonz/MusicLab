@@ -454,6 +454,13 @@ const catalog: Catalog = {
   "Nothing measured yet. It happens the first time a rhythm tool listens to you on headphones.": "まだ測っていません。ヘッドホンでリズムのツールが初めて音を聞き取るときに測ります。",
   "Forget": "削除",
   "Forget the timing for {name}": "{name} の測定結果を削除",
+  "If a Looper recording or its count-in sounds wrong, copy this report and send it to us. It has timings and which microphone was used, never sound or names.":
+    "Looper の録音やカウントインがおかしいときは、このレポートをコピーして送ってください。タイミングと使われたマイクの種類だけで、音や名前は含まれません。",
+  "Copy the Looper sound report": "Looper のサウンドレポートをコピー",
+  "Report copied. Paste it into a message.":
+    "レポートをコピーしました。メッセージに貼り付けてください。",
+  "The report couldn't be copied. Try again.":
+    "レポートをコピーできませんでした。もう一度お試しください。",
   "My files": "マイファイル",
   "Everything you save, sorted into folders: takes, tool files, MIDI and score files, and backups. They're also in the Files app.": "保存したものはすべてフォルダに整理されます：テイク、ツールファイル、MIDI と楽譜のファイル、バックアップ。「ファイル」App にもあります。",
   "Choose a folder on this computer, and everything you save goes into it, sorted into folders: takes, tool files, MIDI and score files, and backups.": "このコンピュータのフォルダを選ぶと、保存したものはすべてそこにフォルダ別に整理されます：テイク、ツールファイル、MIDI と楽譜のファイル、バックアップ。",
@@ -506,7 +513,10 @@ const catalog: Catalog = {
   "{videos} saved YouTube videos and {playlists} playlists": "保存した YouTube 動画 {videos} 件と再生リスト {playlists} 件",
   "Your settings, and the ratings and reviews you wrote in the Community": "設定と、コミュニティで書いた評価やレビュー",
   "Routines you shared with students (their links stop working) and the recaps sent back": "生徒と共有したルーティン（リンクは無効になります）と、返ってきた振り返り",
+  "Recaps you sent to a teacher, and live lessons you hosted": "先生に送った振り返りと、あなたが開いたライブレッスン",
+  "Your public profile and posts, with the comments on them": "公開プロフィールと投稿(投稿へのコメントも含む)",
   "Tools you published to the Community stay up, shown as by a “Former member”: your name and account are taken off them. To take a tool down, unpublish it before you delete your account.": "コミュニティに公開したツールは「退会したメンバー」のものとして残り、名前とアカウントは外されます。ツールを取り下げたい場合は、アカウントを削除する前に公開を停止してください。",
+  "Comments you wrote on other people's posts stay, shown as by a “Deleted user”.": "ほかの人の投稿に書いたコメントは「削除されたユーザー」として残ります。",
   "Google may ask you to sign in again first. Nothing is deleted until you do.": "先に Google から再ログインを求められることがあります。ログインするまで何も削除されません。",
   "It can't be undone. Your OpenRouter key stays in this browser until you remove it.": "元に戻せません。OpenRouter キーは、削除するまでこのブラウザに残ります。",
   "Any unused credits you bought are refunded to the card you paid with.": "購入した未使用のクレジットは、支払いに使ったカードに返金されます。",
@@ -729,8 +739,6 @@ const catalog: Catalog = {
   "This address isn't allowed to sign in. Add it under Authentication → Settings → Authorized domains.": "このアドレスはログインを許可されていません。Authentication → Settings → Authorized domains で追加してください。",
   "Sign-in didn't work. Please try again.": "ログインできませんでした。もう一度お試しください。",
 
-  // audio/AudioPracticePage.tsx
-  "Bars at {time}": "{time} からの小節",
   "Name": "名前",
 
   // calendar/CalendarPage.tsx
@@ -845,12 +853,12 @@ const catalog: Catalog = {
   "Publish": "公開",
   "Publish to community": "コミュニティに公開",
   "Not published. Share it in the Community so other musicians can use it.": "未公開です。コミュニティで共有すると、ほかのミュージシャンも使えます。",
-  "Couldn't publish: {message}": "公開できませんでした：{message}",
 
   // community/Ratings.tsx
   "Your rating out of {max}": "あなたの評価（{max}点満点）",
   "{rating} out of {max}": "{max}点中{rating}点",
   "Your review was deleted.": "レビューを削除しました。",
+  "Couldn't delete your review.": "レビューを削除できませんでした。",
   "Ratings and reviews": "評価とレビュー",
   "No ratings yet": "まだ評価はありません",
   "You wrote this post, so you can't rate it.": "自分の投稿なので評価できません。",
@@ -988,12 +996,12 @@ const catalog: Catalog = {
   "That file couldn't be read.": "そのファイルを読み込めませんでした。",
 
   // files/pick.tsx
-  "“{name}” couldn't be opened. It may have been moved.": "「{name}」を開けませんでした。移動された可能性があります。",
-  "Open a file": "ファイルを開く",
   "audio files": "音声ファイル",
   "video files": "動画ファイル",
   "image files": "画像ファイル",
   "text files": "テキストファイル",
+  "“{name}” couldn't be opened. It may have been moved.": "「{name}」を開けませんでした。移動された可能性があります。",
+  "Open a file": "ファイルを開く",
   "Opens {types}": "開ける形式: {types}",
   "From this device…": "このデバイスから…",
   "From My files": "マイファイルから",
@@ -1156,6 +1164,7 @@ const catalog: Catalog = {
   "Search templates": "テンプレートを検索",
   "Search: metronome, ear training, theory…": "検索：メトロノーム、イヤートレーニング、理論…",
   "Categories": "カテゴリー",
+  "Recently opened": "最近開いたもの",
   "No templates match “{query}”.": "「{query}」に一致するテンプレートはありません。",
   "New": "新着",
   "Practiced {when}": "{when}に練習",
@@ -1349,6 +1358,9 @@ const catalog: Catalog = {
   "Discover musicians": "ミュージシャンを探す",
   "This post may have been deleted, or it isn't public.": "この投稿は削除されたか、公開されていない可能性があります。",
   "Couldn't delete the post.": "投稿を削除できませんでした。",
+  "[Make a public profile](/profile) to comment: its name goes on your comments.": "コメントするには[公開プロフィールを作成](/profile)してください。コメントにはその名前が表示されます。",
+  "Couldn't send the comment.": "コメントを送信できませんでした。",
+  "Deleted user": "削除されたユーザー",
   "Couldn't save the post.": "投稿を保存できませんでした。",
 
   // profiles/ProfilePages.tsx
@@ -1368,6 +1380,7 @@ const catalog: Catalog = {
   "overdubbing": "重ね録り中",
   "playing": "再生中",
   "stopped": "停止中",
+  "Use headphones for clean layers: the microphone hears the speaker.": "きれいに重ねるにはヘッドホンを。マイクはスピーカーの音も拾います。",
   "Use headphones for clean overdubs: the speaker's sound gets into the microphone.": "きれいに重ね録りするにはヘッドホンを使ってください。スピーカーの音がマイクに入ります。",
   "Loop": "ループ",
   "{count} layers": "{count}レイヤー",
@@ -1572,6 +1585,12 @@ const catalog: Catalog = {
   "beginner": "初級",
   "intermediate": "中級",
   "advanced": "上級",
+  "This tool can't be published: its file isn't valid or is too big. Open it in the workshop, fix it and try again.": "このツールは公開できません。ファイルが正しくないか、大きすぎます。ワークショップで開いて修正し、もう一度お試しください。",
+
+  // services/delete-account.ts
+  "Your account isn't deleted yet: what was in it is gone, but we couldn't refund any unused credit, so the account was kept. Delete your account again to finish. If it keeps failing, use the contact form on the About page.": "アカウントはまだ削除されていません。データは削除されましたが、未使用のクレジットを返金できなかったため、アカウントは残っています。もう一度アカウントを削除して完了してください。何度も失敗する場合は、概要ページのお問い合わせフォームをご利用ください。",
+  "Your account isn't deleted yet: it took so long that you need to sign in again. Delete your account again to finish.": "アカウントはまだ削除されていません。時間がかかったため、もう一度ログインする必要があります。もう一度アカウントを削除して完了してください。",
+  "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.": "アカウントはまだ削除されていません。一部のデータを削除できませんでした。接続を確認し、もう一度アカウントを削除して完了してください。",
 
   // services/download.ts
   "{name} couldn't be saved.": "{name} を保存できませんでした。",
@@ -1788,6 +1807,9 @@ const catalog: Catalog = {
   "Auto-advance": "自動で次へ",
   "Watch on YouTube": "YouTube で見る",
 
+  // workshop/AiBar.tsx
+  "Request and plan": "リクエストとプラン",
+
   // workshop/ModelPicker.tsx
   "Search models": "モデルを検索",
   "Use {id}": "{id} を使う",
@@ -1801,6 +1823,9 @@ const catalog: Catalog = {
   "Add another picture": "画像をもう1枚追加",
   "Add a picture": "画像を追加",
   "Paste a picture of a tool into the box. The AI can see it.": "ツールの画像をボックスに貼り付けてください。AIが見ることができます。",
+
+  // workshop/WorkshopPage.tsx
+  "Describe a change": "変更内容を書く",
 
   // workshop/model-choices.ts
   "Auto: picks a model for each request": "自動：リクエストごとにモデルを選びます",
@@ -2074,7 +2099,7 @@ const catalog: Catalog = {
 
   // templates/rhythm-reading.html
   "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.": "リズムを読み、クリックに合わせてタップ、手拍子、または楽器で演奏します。1小節をきれいになるまで練習するか、新しい4小節のフレーズを1テイクで初見演奏します。すべての音がミリ秒単位で早い・遅いと採点され、自分のタイミングを聴き返せます。",
-  "Press Play: after a bar of count-in the rhythm plays once as a warm-up. Tap along with it, then keep tapping for four bars, which are scored; tap the pad, or Space, F or J on a computer (two hands, if you like). Each dot shows where your note landed (left is early, right is late); aim for under 30 ms average, then raise the tempo. The choices at the top set a harder level, the microphone instead of taps, and sight-reading: four new bars in one take, or a passage you import from MusicXML above the tool.": "「Play」を押すと、1小節のカウントインの後、ウォームアップとしてリズムが1回鳴ります。一緒にタップし、そのまま4小節タップを続けると採点されます。パッドをタップするか、パソコンならスペースキー、F、J を使います（両手でも構いません）。点はそれぞれの音がどこに来たかを示します（左が早い、右が遅い）。平均30 ms 未満を目指し、達成したらテンポを上げましょう。上部の選択肢で、より難しいレベル、タップの代わりにマイク、初見演奏（新しい4小節を一発勝負で、またはツールの上で MusicXML から読み込んだ一節）を設定します。",
+  "Press Play: after a bar of count-in the rhythm plays once as a warm-up. Tap along with it, then keep tapping for four bars, which are scored; tap the pad, or Space, F or J on a computer (two hands, if you like). A green circle around a written note means you got it; a dot shows a note that landed early (left) or late (right). When the circles come easily, raise the tempo. Your latest take stays on screen, and Earlier takes keeps the ones before it. The choices at the top set a harder level, the microphone instead of taps, and sight-reading: four new bars in one take, or a passage you import from MusicXML above the tool.": "「Play」を押すと、1小節のカウントインの後、ウォームアップとしてリズムが1回鳴ります。一緒にタップし、そのまま4小節タップを続けると採点されます。パッドをタップするか、パソコンならスペースキー、F、J を使います（両手でも構いません）。書かれた音符を囲む緑の円は成功のしるしで、点は早かった音（左）や遅かった音（右）を示します。円が楽に出るようになったら、テンポを上げましょう。最新のテイクは画面に残り、それ以前のテイクは「Earlier takes」に残ります。上部の選択肢で、より難しいレベル、タップの代わりにマイク、初見演奏（新しい4小節を一発勝負で、またはツールの上で MusicXML から読み込んだ一節）を設定します。",
 
   // templates/score-player.html
   "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: the notes light up as they sound, and you can slow it down, loop the bars you tap, and silence a part or a hand to play it yourself.": "MuseScore、Sibelius、Finale、Dorico の MusicXML 楽譜を開いて一緒に演奏できます。鳴っている音符が光り、速度を落としたり、タップした小節をループしたり、パートや片手を消音して自分で弾いたりできます。",
@@ -2123,6 +2148,15 @@ const catalog: Catalog = {
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "歌う人のために：サイレン、5音のスケール、リップロールを、自分の楽な音域で、半音ずつ上がって頂点まで行き、また下りてきます。",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "声の種類を選ぶか、「Find my range」を押して、楽に出る低い音、次に楽に出る高い音を歌います。練習を選んで「Start」を押すと、キーとパターンが流れます。そのあとに歌うか、ピアノと一緒に歌います。キーは毎回半音ずつ上がり、音域の一番上まで行くと下がっていきます。キーの横の矢印で低いキーや高いキーに移れます。無理は禁物です。きつく感じたら、キーを下げるか休みましょう。",
+  "Pictures aren't available right now.": "現在、画像は利用できません。",
+  "No more pictures for now. Try again later.": "今はこれ以上画像を作れません。あとでもう一度お試しください。",
+  "Can't draw a picture for this tool.": "このツールの画像は描けません。",
+  "Couldn't draw a picture. Try again.": "画像を描けませんでした。もう一度お試しください。",
+  "Drawing a picture…": "画像を描いています…",
+  "Couldn't remove the picture. Try again.": "画像を削除できませんでした。もう一度お試しください。",
+  "Draw a different picture": "別の画像を描く",
+  "Draw a picture": "画像を描く",
+  "Remove the picture": "画像を削除",
 };
 
 export default catalog;

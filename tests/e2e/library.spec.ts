@@ -307,24 +307,13 @@ test("the Workshop gives the tool the page; code and console open on demand", as
   await expect(page.getByTestId("show-code")).toHaveText("Hide code");
 });
 
-test("Your audio is hidden until it's switched on", async ({ page }) => {
+test("an old Your audio link opens My files", async ({ page }) => {
   await page.goto("/audio");
-  await expect(page.getByRole("heading", { name: "Not found" })).toBeVisible();
-  await page.goto("/");
-  await expect(page.getByRole("link", { name: "Your audio" })).toHaveCount(0);
-});
-
-test("Your audio opens without a file and offers to open one (previewed on this device)", async ({
-  page,
-}) => {
-  await page.addInitScript(() =>
-    localStorage.setItem("practice-lab:features", "audio"),
-  );
-  await page.goto("/audio");
+  await expect(page).toHaveURL(/\/files$/);
   await expect(
-    page.getByRole("heading", { name: "Practice with your own audio" }),
+    page.getByRole("heading", { name: "My files", level: 1 }),
   ).toBeVisible();
-  await expect(page.getByTestId("audio-file")).toBeAttached();
+  await expect(page.getByRole("link", { name: "Your audio" })).toHaveCount(0);
 });
 
 test("guides are listed and each opens", async ({ page }) => {

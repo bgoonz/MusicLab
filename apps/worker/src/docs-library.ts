@@ -6,7 +6,7 @@
 // a doc's mention of a code file to GitHub only when that file exists. The App Store screenshots are
 // listed by name only: bundled, they were half of the deployed script.
 
-import tracked from "virtual:practice-lab-repo-files";
+import tracked, { builtFrom } from "virtual:practice-lab-repo-files";
 import { scrubSecrets } from "./admin-context";
 
 const texts = import.meta.glob<string>("../../../docs/**/*.md", {
@@ -56,6 +56,8 @@ export interface DocsLibrary {
   list(): DocEntry[];
   /** Every file git tracks in the repository (paths only), minus env and key files. */
   repoFiles(): readonly string[];
+  /** The date of the commit these docs come from (ISO), or "" when it isn't known. */
+  asOf: string;
   /** A Markdown file's text, or null. */
   text(path: string): string | null;
   /** A picture or PDF: its bytes and type, or null. */
@@ -121,6 +123,7 @@ export function createDocsLibrary(
   repo: readonly string[] = [],
   /** Pictures and PDFs to list by name, without their bytes. */
   unbundled: readonly string[] = [],
+  asOf = "",
 ): DocsLibrary {
   const md = new Map(
     Object.entries(markdown).map(([p, t]) => [repoPath(p), t]),
@@ -154,6 +157,7 @@ export function createDocsLibrary(
   return {
     list,
     repoFiles: () => repo,
+    asOf,
     // Scrubbed when served (not at Worker start: most requests never open Docs).
     text: (path) => {
       const text = md.get(path);
@@ -186,4 +190,5 @@ export const docsLibrary = createDocsLibrary(
       path.startsWith(NOT_BUNDLED) &&
       /\.(png|jpe?g|gif|webp|svg|pdf)$/.test(path),
   ),
+  builtFrom,
 );

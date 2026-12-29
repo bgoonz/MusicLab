@@ -454,6 +454,13 @@ const catalog: Catalog = {
   "Nothing measured yet. It happens the first time a rhythm tool listens to you on headphones.": "Nada medido ainda. Acontece na primeira vez que uma ferramenta de ritmo ouve você com fones.",
   "Forget": "Esquecer",
   "Forget the timing for {name}": "Esquecer a medição de {name}",
+  "If a Looper recording or its count-in sounds wrong, copy this report and send it to us. It has timings and which microphone was used, never sound or names.":
+    "Se uma gravação do Looper ou a contagem soar errada, copie este relatório e envie para nós. Ele tem tempos e qual microfone foi usado, nunca som nem nomes.",
+  "Copy the Looper sound report": "Copiar o relatório de som do Looper",
+  "Report copied. Paste it into a message.":
+    "Relatório copiado. Cole em uma mensagem.",
+  "The report couldn't be copied. Try again.":
+    "Não foi possível copiar o relatório. Tente de novo.",
   "My files": "Meus arquivos",
   "Everything you save, sorted into folders: takes, tool files, MIDI and score files, and backups. They're also in the Files app.": "Tudo o que você salva, organizado em pastas: takes, arquivos de ferramentas, arquivos MIDI e de partituras, e backups. Eles também ficam no app Arquivos.",
   "Choose a folder on this computer, and everything you save goes into it, sorted into folders: takes, tool files, MIDI and score files, and backups.": "Escolha uma pasta neste computador e tudo o que você salvar vai para ela, organizado em pastas: takes, arquivos de ferramentas, arquivos MIDI e de partituras, e backups.",
@@ -506,7 +513,10 @@ const catalog: Catalog = {
   "{videos} saved YouTube videos and {playlists} playlists": "{videos} vídeos do YouTube salvos e {playlists} playlists",
   "Your settings, and the ratings and reviews you wrote in the Community": "Suas configurações, e as notas e avaliações que você escreveu na comunidade",
   "Routines you shared with students (their links stop working) and the recaps sent back": "As rotinas que você compartilhou com alunos (os links deixam de funcionar) e os resumos enviados de volta",
+  "Recaps you sent to a teacher, and live lessons you hosted": "Os resumos que você enviou a um professor e as aulas ao vivo que você organizou",
+  "Your public profile and posts, with the comments on them": "Seu perfil público e suas publicações, com os comentários nelas",
   "Tools you published to the Community stay up, shown as by a “Former member”: your name and account are taken off them. To take a tool down, unpublish it before you delete your account.": "As ferramentas que você publicou na comunidade continuam lá, como de um “Ex-membro”: seu nome e sua conta são removidos delas. Para tirar uma ferramenta do ar, cancele a publicação antes de apagar sua conta.",
+  "Comments you wrote on other people's posts stay, shown as by a “Deleted user”.": "Os comentários que você escreveu em publicações de outras pessoas ficam, como de um “Usuário excluído”.",
   "Google may ask you to sign in again first. Nothing is deleted until you do.": "O Google pode pedir que você entre de novo primeiro. Nada é apagado até você fazer isso.",
   "It can't be undone. Your OpenRouter key stays in this browser until you remove it.": "Não é possível desfazer. Sua chave do OpenRouter fica neste navegador até você removê-la.",
   "Any unused credits you bought are refunded to the card you paid with.": "Os créditos comprados e não usados são reembolsados no cartão usado no pagamento.",
@@ -729,8 +739,6 @@ const catalog: Catalog = {
   "This address isn't allowed to sign in. Add it under Authentication → Settings → Authorized domains.": "Este endereço não tem permissão para fazer login. Adicione-o em Authentication → Settings → Authorized domains.",
   "Sign-in didn't work. Please try again.": "O login não funcionou. Tente de novo.",
 
-  // audio/AudioPracticePage.tsx
-  "Bars at {time}": "Compassos em {time}",
   "Name": "Nome",
 
   // calendar/CalendarPage.tsx
@@ -845,12 +853,12 @@ const catalog: Catalog = {
   "Publish": "Publicar",
   "Publish to community": "Publicar na comunidade",
   "Not published. Share it in the Community so other musicians can use it.": "Não publicada. Compartilhe na comunidade para que outros músicos possam usar.",
-  "Couldn't publish: {message}": "Não foi possível publicar: {message}",
 
   // community/Ratings.tsx
   "Your rating out of {max}": "Sua nota de 0 a {max}",
   "{rating} out of {max}": "{rating} de {max}",
   "Your review was deleted.": "Sua avaliação foi apagada.",
+  "Couldn't delete your review.": "Não foi possível apagar sua avaliação.",
   "Ratings and reviews": "Avaliações e comentários",
   "No ratings yet": "Ainda sem avaliações",
   "You wrote this post, so you can't rate it.": "Você escreveu esta postagem, então não pode avaliá-la.",
@@ -988,12 +996,12 @@ const catalog: Catalog = {
   "That file couldn't be read.": "Não foi possível ler esse arquivo.",
 
   // files/pick.tsx
-  "“{name}” couldn't be opened. It may have been moved.": "Não foi possível abrir “{name}”. Talvez tenha sido movido.",
-  "Open a file": "Abrir um arquivo",
   "audio files": "arquivos de áudio",
   "video files": "arquivos de vídeo",
   "image files": "arquivos de imagem",
   "text files": "arquivos de texto",
+  "“{name}” couldn't be opened. It may have been moved.": "Não foi possível abrir “{name}”. Talvez tenha sido movido.",
+  "Open a file": "Abrir um arquivo",
   "Opens {types}": "Abre {types}",
   "From this device…": "Deste dispositivo…",
   "From My files": "De Meus arquivos",
@@ -1156,6 +1164,7 @@ const catalog: Catalog = {
   "Search templates": "Pesquisar modelos",
   "Search: metronome, ear training, theory…": "Pesquisar: metrônomo, percepção, teoria…",
   "Categories": "Categorias",
+  "Recently opened": "Abertas recentemente",
   "No templates match “{query}”.": "Nenhum modelo corresponde a “{query}”.",
   "New": "Novo",
   "Practiced {when}": "Praticada {when}",
@@ -1349,6 +1358,9 @@ const catalog: Catalog = {
   "Discover musicians": "Descobrir músicos",
   "This post may have been deleted, or it isn't public.": "Esta publicação pode ter sido excluída ou não é pública.",
   "Couldn't delete the post.": "Não foi possível excluir a publicação.",
+  "[Make a public profile](/profile) to comment: its name goes on your comments.": "[Crie um perfil público](/profile) para comentar: o nome dele aparece nos seus comentários.",
+  "Couldn't send the comment.": "Não foi possível enviar o comentário.",
+  "Deleted user": "Usuário excluído",
   "Couldn't save the post.": "Não foi possível salvar a publicação.",
 
   // profiles/ProfilePages.tsx
@@ -1368,6 +1380,7 @@ const catalog: Catalog = {
   "overdubbing": "sobrepondo",
   "playing": "tocando",
   "stopped": "parado",
+  "Use headphones for clean layers: the microphone hears the speaker.": "Use fones para camadas limpas: o microfone ouve o alto-falante.",
   "Use headphones for clean overdubs: the speaker's sound gets into the microphone.": "Use fones de ouvido para sobreposições limpas: o som do alto-falante entra no microfone.",
   "Loop": "Loop",
   "{count} layers": { one: "{count} camada", other: "{count} camadas" },
@@ -1572,6 +1585,12 @@ const catalog: Catalog = {
   "beginner": "iniciante",
   "intermediate": "intermediário",
   "advanced": "avançado",
+  "This tool can't be published: its file isn't valid or is too big. Open it in the workshop, fix it and try again.": "Esta ferramenta não pode ser publicada: o arquivo não é válido ou é grande demais. Abra-a na oficina, corrija e tente de novo.",
+
+  // services/delete-account.ts
+  "Your account isn't deleted yet: what was in it is gone, but we couldn't refund any unused credit, so the account was kept. Delete your account again to finish. If it keeps failing, use the contact form on the About page.": "Sua conta ainda não foi excluída: o conteúdo foi removido, mas não foi possível reembolsar os créditos não usados, por isso a conta foi mantida. Exclua a conta de novo para terminar. Se continuar falhando, use o formulário de contato da página Sobre.",
+  "Your account isn't deleted yet: it took so long that you need to sign in again. Delete your account again to finish.": "Sua conta ainda não foi excluída: demorou tanto que você precisa entrar de novo. Exclua a conta de novo para terminar.",
+  "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.": "Sua conta ainda não foi excluída: parte do conteúdo não pôde ser removida. Verifique sua conexão e exclua a conta de novo para terminar.",
 
   // services/download.ts
   "{name} couldn't be saved.": "Não foi possível salvar {name}.",
@@ -1788,6 +1807,9 @@ const catalog: Catalog = {
   "Auto-advance": "Avançar automaticamente",
   "Watch on YouTube": "Assistir no YouTube",
 
+  // workshop/AiBar.tsx
+  "Request and plan": "Pedido e plano",
+
   // workshop/ModelPicker.tsx
   "Search models": "Buscar modelos",
   "Use {id}": "Usar {id}",
@@ -1801,6 +1823,9 @@ const catalog: Catalog = {
   "Add another picture": "Adicionar outra imagem",
   "Add a picture": "Adicionar uma imagem",
   "Paste a picture of a tool into the box. The AI can see it.": "Cole a imagem de uma ferramenta na caixa. A IA consegue vê-la.",
+
+  // workshop/WorkshopPage.tsx
+  "Describe a change": "Descreva uma mudança",
 
   // workshop/model-choices.ts
   "Auto: picks a model for each request": "Auto: escolhe um modelo para cada pedido",
@@ -2074,7 +2099,7 @@ const catalog: Catalog = {
 
   // templates/rhythm-reading.html
   "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.": "Leia ritmos e toque, bata palmas ou bata na tela junto com o clique: pratique um compasso até ficar limpo, ou leia à primeira vista um trecho novo de quatro compassos em um só take. Cada nota é avaliada como adiantada ou atrasada em milissegundos, e você pode ouvir seu tempo de volta.",
-  "Press Play: after a bar of count-in the rhythm plays once as a warm-up. Tap along with it, then keep tapping for four bars, which are scored; tap the pad, or Space, F or J on a computer (two hands, if you like). Each dot shows where your note landed (left is early, right is late); aim for under 30 ms average, then raise the tempo. The choices at the top set a harder level, the microphone instead of taps, and sight-reading: four new bars in one take, or a passage you import from MusicXML above the tool.": "Aperte “Play”: depois de um compasso de contagem, o ritmo toca uma vez como aquecimento. Toque junto com ele e depois continue por quatro compassos, que são pontuados; toque no pad, ou na barra de espaço, F ou J num computador (com as duas mãos, se quiser). Cada ponto mostra onde sua nota caiu (à esquerda é adiantado, à direita é atrasado); mire em menos de 30 ms de média e depois aumente o andamento. As escolhas no alto definem um nível mais difícil, o microfone no lugar dos toques e a leitura à primeira vista: quatro compassos novos numa só take, ou um trecho que você importar de MusicXML acima da ferramenta.",
+  "Press Play: after a bar of count-in the rhythm plays once as a warm-up. Tap along with it, then keep tapping for four bars, which are scored; tap the pad, or Space, F or J on a computer (two hands, if you like). A green circle around a written note means you got it; a dot shows a note that landed early (left) or late (right). When the circles come easily, raise the tempo. Your latest take stays on screen, and Earlier takes keeps the ones before it. The choices at the top set a harder level, the microphone instead of taps, and sight-reading: four new bars in one take, or a passage you import from MusicXML above the tool.": "Aperte “Play”: depois de um compasso de contagem, o ritmo toca uma vez como aquecimento. Toque junto com ele e depois continue por quatro compassos, que são pontuados; toque no pad, ou na barra de espaço, F ou J num computador (com as duas mãos, se quiser). Um círculo verde em volta de uma nota escrita significa que você acertou; um ponto mostra uma nota que caiu adiantada (à esquerda) ou atrasada (à direita). Quando os círculos saírem com facilidade, aumente o andamento. Sua última take fica na tela, e as anteriores ficam em “Earlier takes”. As escolhas no alto definem um nível mais difícil, o microfone no lugar dos toques e a leitura à primeira vista: quatro compassos novos numa só take, ou um trecho que você importar de MusicXML acima da ferramenta.",
 
   // templates/score-player.html
   "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: the notes light up as they sound, and you can slow it down, loop the bars you tap, and silence a part or a hand to play it yourself.": "Abra uma partitura MusicXML do MuseScore, Sibelius, Finale ou Dorico e toque junto: as notas acendem quando soam, e você pode desacelerar, repetir os compassos em que tocar na tela e silenciar uma parte ou uma mão para tocá-la você mesmo.",
@@ -2123,6 +2148,15 @@ const catalog: Catalog = {
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "Para cantores: sirenes, escalas de cinco notas e vibração de lábios na sua própria extensão confortável, subindo meio tom de cada vez até o topo e descendo de volta.",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "Escolha sua voz, ou toque em “Find my range” e cante uma nota grave confortável, depois uma aguda confortável. Escolha um exercício e toque em “Start”: você ouve o tom e o padrão e canta em seguida, ou canta junto com o piano. O tom sobe meio tom a cada vez até o topo da sua extensão e depois desce de novo. As setas ao lado do tom levam você mais para baixo ou para cima. Nunca force: se um tom parecer cansativo, desça ou pare.",
+  "Pictures aren't available right now.": "As imagens não estão disponíveis no momento.",
+  "No more pictures for now. Try again later.": "Não há mais imagens por enquanto. Tente de novo mais tarde.",
+  "Can't draw a picture for this tool.": "Não é possível desenhar uma imagem para esta ferramenta.",
+  "Couldn't draw a picture. Try again.": "Não foi possível desenhar a imagem. Tente de novo.",
+  "Drawing a picture…": "Desenhando uma imagem…",
+  "Couldn't remove the picture. Try again.": "Não foi possível remover a imagem. Tente de novo.",
+  "Draw a different picture": "Desenhar outra imagem",
+  "Draw a picture": "Desenhar uma imagem",
+  "Remove the picture": "Remover a imagem",
 };
 
 export default catalog;

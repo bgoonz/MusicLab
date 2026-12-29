@@ -4,7 +4,7 @@ import "./art.css";
 /**
  * Practice Lab's drawings (docs/design-system.md#drawings): ink outlines, marigold fills and a soft shape
  * behind. Line art in our own colours, so it stays sharp at any size and follows the dark theme. The markup
- * comes only from the constants in this folder.
+ * comes only from the constants in this folder, and from engraving.ts, which lets nothing but shapes through.
  */
 export interface Drawing {
   /** The SVG's inside, drawn with art.css's classes. */
@@ -27,20 +27,26 @@ function onMedia(changed: () => void) {
   return () => query?.removeEventListener("change", changed);
 }
 
-/** A decoration: the words next to it say what it is, so screen readers skip it. */
-export function Art({
-  drawing,
-  className,
-}: {
-  drawing: Drawing;
-  className?: string;
-}) {
-  // A hidden <use> still downloads its file, so a phone gets none.
-  const hidden = useSyncExternalStore(
+/** Whether this screen hides every drawing: it needn't fetch any either. Changes when a phone is turned. */
+export const useNoDrawings = () =>
+  useSyncExternalStore(
     onMedia,
     () => media()?.matches ?? false,
     () => false,
   );
+
+/** A decoration: the words next to it say what it is, so screen readers skip it. */
+export function Art({
+  drawing,
+  className,
+  testId,
+}: {
+  drawing: Drawing;
+  className?: string;
+  testId?: string;
+}) {
+  // A hidden <use> still downloads its file, so a phone gets none.
+  const hidden = useNoDrawings();
   return (
     <svg
       className={["art", drawing.tint && `art-${drawing.tint}`, className]
@@ -49,6 +55,7 @@ export function Art({
       viewBox={`0 0 ${drawing.width} ${drawing.height}`}
       aria-hidden="true"
       focusable="false"
+      data-testid={testId}
       dangerouslySetInnerHTML={{
         __html: drawing.file && hidden ? "" : drawing.svg,
       }}

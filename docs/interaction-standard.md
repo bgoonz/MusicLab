@@ -3,10 +3,10 @@
 How every page and tool behaves, so a musician learns it once. The [design system](design-system.md) says how
 things look; this file says how they work. Both apply to the app, the templates and the tools the AI builds.
 
-Written 17 December 2026 (U0 of the [intuitive app plan](plans/intuitive-app.md), which has the findings behind
+Written 17 December 2026 (U0 of the [intuitive app plan](archive/plans/intuitive-app.md), which has the findings behind
 it). It is drawn from Apple's Human Interface Guidelines (clarity, consistency, feedback, direct manipulation,
 forgiveness), applied to a practice tool. It replaces the
-[friction review's eight rules](plans/friction-review.md#the-rules-were-designing-to) and keeps their content.
+[friction review's eight rules](archive/plans/friction-review-leftovers.md#the-rules-were-designing-to) and keeps their content.
 Change it only when Bryan decides, and say so in a [log](log/README.md) file.
 
 ## Every page
@@ -51,6 +51,9 @@ Change it only when Bryan decides, and say so in a [log](log/README.md) file.
 | Settings | Only what doesn't fit that page, in one closed section named **Settings**, the same word the phone button already uses. No "Advanced", "Options" or "Practice options". Meters and mixing live here (Bryan, 10 December). |
 | Progress | One row (Score, Streak, Best), then one closed section named **Your progress**. |
 
+- **Timing:** a note inside the tool's own "good" window (How strict sets it; 35 ms where there is no setting)
+  gets "You got it" and a green circle, with no figure. Only a note further off says "N ms late" or "N ms early"
+  (Bryan, 20 December). `lab.score.words(offsetMs, goodMs)` gives the words.
 - **Answers:** "Correct" and "Not quite. It's X." A finished run ends with the result, then "Again".
 - **Keys:** Space is Start/Stop; Enter is Next. Tapping tools may use Space to tap while running, since the hands
   are busy; Escape then stops. Looper keeps Space as its pedal. Every tool lists its keys in the "?" overlay.

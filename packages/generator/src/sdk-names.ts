@@ -80,6 +80,7 @@ export const SDK_NAMESPACES: Readonly<Record<string, readonly string[] | "*">> =
     load: ["length", "name"],
     looper: [
       "clear",
+      "counted",
       "finish",
       "headphones",
       "keep",
@@ -229,7 +230,7 @@ export const SDK_NAMESPACES: Readonly<Record<string, readonly string[] | "*">> =
     result: ["length", "name"],
     review: "*",
     save: ["length", "name"],
-    score: ["cents", "drift", "match", "pitch", "timing", "windows"],
+    score: ["cents", "drift", "match", "pitch", "timing", "windows", "words"],
     settings: ["get", "preset", "values"],
     sound: [
       "cancelScheduled",

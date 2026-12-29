@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   cleanProfile,
@@ -161,5 +162,49 @@ describe("renameProblem", () => {
         now,
       ),
     ).toBeNull();
+  });
+});
+
+describe("recentPosts", () => {
+  // The emulator answers without indexes; the live database refuses the query.
+  it("has the index its query needs", () => {
+    const { indexes } = JSON.parse(
+      readFileSync(
+        new URL("../../../../firestore.indexes.json", import.meta.url),
+        "utf8",
+      ),
+    ) as { indexes: unknown[] };
+    expect(indexes).toContainEqual({
+      collectionGroup: "posts",
+      queryScope: "COLLECTION",
+      fields: [
+        { fieldPath: "status", order: "ASCENDING" },
+        { fieldPath: "createdAt", order: "DESCENDING" },
+      ],
+    });
+  });
+});
+
+describe("deleting an account", () => {
+  // As above: only the live database refuses a collection-group query without its index.
+  it("has the indexes that find its comments and recaps", () => {
+    const { fieldOverrides } = JSON.parse(
+      readFileSync(
+        new URL("../../../../firestore.indexes.json", import.meta.url),
+        "utf8",
+      ),
+    ) as {
+      fieldOverrides: {
+        collectionGroup: string;
+        fieldPath: string;
+        indexes: unknown[];
+      }[];
+    };
+    for (const group of ["comments", "recaps"])
+      expect(
+        fieldOverrides.find(
+          (f) => f.collectionGroup === group && f.fieldPath === "uid",
+        )?.indexes,
+      ).toContainEqual({ order: "ASCENDING", queryScope: "COLLECTION_GROUP" });
   });
 });

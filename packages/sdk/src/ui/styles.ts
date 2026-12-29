@@ -110,9 +110,13 @@ button {
 }
 button:hover:not(:disabled) { border-color: var(--lab-ink); }
 button:active:not(:disabled) { transform: translateY(1px); }
-button:disabled { opacity: 0.5; cursor: not-allowed; }
+/* Can't be pressed now: a grey fill and lighter words you can still read (over 4.5:1). :where, so a button with a
+   colour of its own (a pad, a picked one) keeps it and only fades. */
+button:where(:disabled) { background: var(--lab-surface-2); }
+button:disabled { opacity: 0.65; cursor: not-allowed; }
 button.lab-primary { background: var(--lab-highlight); color: var(--lab-highlight-ink); border-color: transparent; font-weight: 700; }
 button.lab-primary:hover:not(:disabled) { background: var(--lab-highlight-hover); border-color: transparent; }
+button.lab-primary:disabled { background: var(--lab-surface-2); color: var(--lab-subtle); border-color: var(--lab-line-strong); opacity: 1; }
 button.lab-correct { background: var(--lab-good); color: var(--lab-good-ink); border-color: transparent; }
 button.lab-wrong { background: var(--lab-bad); color: var(--lab-bad-ink); border-color: transparent; }
 button.lab-correct:disabled, button.lab-wrong:disabled { opacity: 1; }
@@ -277,6 +281,8 @@ lab-play-button .lab-play { border-radius: 50%;
   background: var(--lab-highlight); color: var(--lab-highlight-ink); border: none;
   box-shadow: 0 6px 18px color-mix(in srgb, var(--lab-highlight) 40%, transparent);
 }
+/* The press is the button's, never the icon's or the count's: Safari loses it if they change under a finger. */
+lab-play-button .lab-play > * { pointer-events: none; }
 lab-play-button .lab-play svg { width: 26px; height: 26px; fill: currentColor; }
 lab-play-button .lab-play-loading { display: block; width: 24px; height: 24px; border-radius: 50%; border: 3px solid currentColor; border-right-color: transparent; animation: lab-play-turn 0.8s linear infinite; }
 @keyframes lab-play-turn { to { transform: rotate(360deg); } }
@@ -716,7 +722,15 @@ select {
   details.lab-card[open] > summary { margin-bottom: 4px; padding-bottom: 8px; }
   /* Range sliders: one big thumb drawn the same in Safari and Chrome (Chrome's native one is ~16px). */
   input[type="range"] { -webkit-appearance: none; appearance: none; height: 36px; background: transparent; cursor: pointer; }
-  input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--lab-muted) 28%, var(--lab-surface-2)); }
+  /* The track is coloured up to the middle of the handle: range-fill.ts keeps --lab-fill (0 to 1). */
+  input[type="range"]::-webkit-slider-runnable-track {
+    --lab-fill-end: calc(14px + (100% - 28px) * var(--lab-fill, 0));
+    height: 6px; border-radius: 3px;
+    background: linear-gradient(to right, var(--lab-accent) var(--lab-fill-end), color-mix(in srgb, var(--lab-muted) 28%, var(--lab-surface-2)) var(--lab-fill-end));
+  }
+  /* The tempo slider paints its own fill on the input. */
+  lab-tempo input[type="range"]::-webkit-slider-runnable-track { background: none; }
+  lab-tempo input[type="range"]::-webkit-slider-thumb { margin-top: -9px; }
   input[type="range"]::-webkit-slider-thumb {
     -webkit-appearance: none; appearance: none; width: 28px; height: 28px; margin-top: -11px; border-radius: 50%;
     background: var(--lab-accent); border: 3px solid var(--lab-surface); box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);

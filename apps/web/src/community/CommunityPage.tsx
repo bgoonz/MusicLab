@@ -24,9 +24,6 @@ import {
 import { keepDrawing } from "../services/drawings";
 import {
   asNewTool,
-  DRAWING_HEIGHT,
-  DRAWING_WIDTH,
-  showableImage,
   type ToolRecord,
   type ToolVersionRecord,
 } from "../services/tools";
@@ -35,13 +32,14 @@ import { ToolFrame } from "../sandbox/ToolFrame";
 import { useTheme } from "../app/theme";
 import { RatingBadge } from "./Ratings";
 import { PAGE_ART } from "../library/site-meta";
-import { Art } from "../art/Art";
+import { useNoDrawings } from "../art/Art";
+import { ToolPicture } from "../art/ToolPicture";
 import { categoryArt } from "../art/categories";
 import { communityScene } from "../art/scenes";
 import { classes } from "../app/classes";
 import { LoadFailed, pageRead } from "../app/load";
 import { explainActionError } from "../app/load-state";
-import { ActionError, useSignIn } from "../app/action";
+import { ActionError, useAction, useSignIn } from "../app/action";
 import { t, tn } from "../i18n";
 import { Text } from "../app/RichText";
 import styles from "./CommunityPage.module.css";
@@ -86,6 +84,9 @@ export function CommunityPage() {
   const { isBlocked } = useBlocking();
   const [removing, setRemoving] = useState<string | null>(null);
   const [unpublishError, setUnpublishError] = useState("");
+  const adding = useAction();
+  /** The card whose + was pressed last, so its card says if that failed. */
+  const [addPressed, setAddPressed] = useState<{ id: string; gone?: true }>();
   // The list reads cards (no tool, no picture), and the pictures and ratings of the cards on screen.
   const [tools, setTools] = useState<CardData[] | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -95,6 +96,10 @@ export function CommunityPage() {
     ratings: new Set<string>(),
     images: new Set<string>(),
   });
+  // A phone hides the pictures, so it doesn't fetch them; turned to where they show, it does.
+  const noPictures = useNoDrawings();
+  const skipPictures = useRef(noPictures);
+  skipPictures.current = noPictures;
   const [pageCount, setPageCount] = useState(1);
   const [reload, setReload] = useState(0);
   const [retry, setRetry] = useState(0);
@@ -187,11 +192,15 @@ export function CommunityPage() {
       .then(async (all) => {
         const list = all.filter((tool) => !swept.current.has(tool.id));
         // The first page's pictures come with it, so the cards don't jump as they arrive.
-        const first = list.slice(0, PAGE_SIZE).map((tool) => tool.id);
+        const first = skipPictures.current
+          ? []
+          : list.slice(0, PAGE_SIZE).map((tool) => tool.id);
         for (const id of first) asked.current.images.add(id);
-        const pictures = await community
-          .drawings(first)
-          .catch(() => ({}) as Record<string, string>);
+        const pictures = first.length
+          ? await community
+              .drawings(first)
+              .catch(() => ({}) as Record<string, string>)
+          : {};
         if (!live) return;
         setImages((current) => ({ ...current, ...pictures }));
         setTools(list);
@@ -266,7 +275,7 @@ export function CommunityPage() {
     const ids = pictureIds
       .split("\n")
       .filter((id) => id && !asked.current.images.has(id));
-    if (!ids.length) return;
+    if (noPictures || !ids.length) return;
     for (const id of ids) asked.current.images.add(id);
     void community
       .drawings(ids)
@@ -274,18 +283,20 @@ export function CommunityPage() {
       .catch(() => {
         for (const id of ids) asked.current.images.delete(id);
       });
-  }, [community, pictureIds]);
+  }, [community, pictureIds, noPictures]);
 
   /** The next page of cards, with its pictures, so the page doesn't jump as they arrive. */
   async function showMore() {
-    const next = shown
+    const next = (noPictures ? [] : shown)
       .slice(pageCount * PAGE_SIZE, (pageCount + 1) * PAGE_SIZE)
       .map((tool) => tool.id)
       .filter((id) => !asked.current.images.has(id));
     for (const id of next) asked.current.images.add(id);
-    const pictures = await community
-      .drawings(next)
-      .catch(() => ({}) as Record<string, string>);
+    const pictures = next.length
+      ? await community
+          .drawings(next)
+          .catch(() => ({}) as Record<string, string>)
+      : {};
     setImages((current) => ({ ...current, ...pictures }));
     setPageCount((n) => n + 1);
   }
@@ -319,23 +330,28 @@ export function CommunityPage() {
     }
   }
 
-  /** A copy of someone else's tool, to change as you like. The card has no tool: the whole entry is read now. */
+  /**
+   * A copy of someone else's tool, to change as you like. The card has no tool: the whole entry is read now.
+   * One copy at a time (a second press while it saves does nothing), and a failure is said on the card.
+   */
   async function addToLibrary(card: CardData) {
-    const entry = await community.get(card.id);
-    if (!entry) {
-      setUnpublishError(
-        t('"{title}" isn\'t published any more.', { title: card.title }),
-      );
-      return;
-    }
-    const { record } = await myTools.addVersion({
-      tool: asNewTool(entry.tool),
-      label: addedFromCommunityLabel(entry),
-      kind: "copied",
-      basedOn: entry.id,
-    });
-    await keepDrawing(myTools, record.id, entry);
-    navigate(`/t/${record.id}`);
+    await adding.run(async () => {
+      setAddPressed({ id: card.id });
+      const entry = await community.get(card.id);
+      if (!entry) {
+        setAddPressed({ id: card.id, gone: true });
+        return;
+      }
+      const { record } = await myTools.addVersion({
+        tool: asNewTool(entry.tool),
+        label: addedFromCommunityLabel(entry),
+        kind: "copied",
+        basedOn: entry.id,
+        fromCommunity: true,
+      });
+      await keepDrawing(myTools, record.id, entry);
+      navigate(`/t/${record.id}`);
+    }, t("Couldn't add it to your library."));
   }
 
   const mine = (tools ?? []).filter((tool) => tool.ownerId === user.id);
@@ -530,6 +546,16 @@ export function CommunityPage() {
                 summary={ratings[tool.id]}
                 mine={tool.ownerId === user.id}
                 removing={removing === tool.id}
+                adding={adding.busy}
+                addError={
+                  addPressed?.id !== tool.id
+                    ? ""
+                    : addPressed.gone
+                      ? t('"{title}" isn\'t published any more.', {
+                          title: tool.title,
+                        })
+                      : adding.error
+                }
                 onAdd={() => void addToLibrary(tool)}
                 onUnpublish={() => void unpublish(tool)}
                 onDelete={
@@ -574,6 +600,8 @@ function CommunityCard({
   summary,
   mine,
   removing,
+  adding,
+  addError,
   onAdd,
   onUnpublish,
   onDelete,
@@ -587,6 +615,10 @@ function CommunityCard({
   summary: RatingSummary | undefined;
   mine: boolean;
   removing: boolean;
+  /** A copy is being saved: no second one from another press. */
+  adding: boolean;
+  /** Why adding this one failed, or "". */
+  addError: string;
   onAdd: () => void;
   onUnpublish: () => void;
   /** Yours, with its original in your library: delete it (and take it out of the community). */
@@ -605,19 +637,11 @@ function CommunityCard({
         tabIndex={-1}
         aria-hidden="true"
       >
-        {showableImage(drawing) ? (
-          <img
-            src={drawing}
-            alt=""
-            width={DRAWING_WIDTH}
-            height={DRAWING_HEIGHT}
-            loading="lazy"
-            decoding="async"
-            data-testid="community-picture"
-          />
-        ) : (
-          <Art drawing={categoryArt(tool.category)} />
-        )}
+        <ToolPicture
+          drawing={drawing}
+          fallback={categoryArt(tool.category)}
+          testId="community-picture"
+        />
       </Link>
       <div className={c("tool-top")}>
         <div className={c("pills")}>
@@ -682,6 +706,7 @@ function CommunityCard({
             ghost
             data-testid="card-add"
             label={t("Add {title} to my library", { title: tool.title })}
+            disabled={adding}
             onClick={onAdd}
           >
             <Icon name="plus" size={18} />
@@ -695,6 +720,7 @@ function CommunityCard({
           <Icon name="arrow" size={18} />
         </Link>
       </div>
+      <ActionError error={addError} className={c("add-error")} />
     </Card>
   );
 }

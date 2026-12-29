@@ -53,4 +53,4 @@ the sandbox: 21/21; after the app: 21/21 (Play not checked: Loop a Passage, onli
 - Song Studio (`claude/dazzling-lumiere-f06a38`) and any other open branch: rebase and `pnpm install` (the
   orchestrator was told). The main checkout's `node_modules` is already pnpm.
 - For the test owner: make `score-stave-isolate.spec.ts:233` wait for the stave count (flaky on `main`).
-- The queued [faster checks](../plans/faster-checks.md) plan can start.
+- The queued [faster checks](../archive/plans/faster-checks.md) plan can start.

@@ -1,6 +1,6 @@
 # 2026-12-17: U2 one tool page
 
-Package U2 of the [intuitive app plan](../plans/intuitive-app.md#u2-one-tool-page-l-after-u1), built by an Opus 5.5
+Package U2 of the [intuitive app plan](../archive/plans/intuitive-app.md#u2-one-tool-page-l-after-u1-done-17-december), built by an Opus 5.5
 session (`u2-one-tool-page`) on branch `claude/upbeat-elbakyan-61e20f`, merged into main as `6653ca80`, rollback row
 `2c0de0ef`. **Live in app `3ebeffa2`** (17 Dec 21:08 UTC), shipped by the Song Studio 2 session with its sandbox
 `5b03f5b7` and Worker `3ebeffa2` (the new app needs that sandbox first, so this session's own app deploy was stopped

@@ -16,7 +16,7 @@ functions earn their place.
 
 ## Archived research
 
-- [07 · Builder token spend](../archive/07-token-spend.md) informed [cheaper and faster builds](../plans/ai-build-cost-and-speed.md).
-- [08 · Agent coordination](../archive/08-agent-coordination.md) and [notes](../archive/08-agent-coordination-notes/) informed the [claims plan](../plans/agent-coordination.md).
-- [09 · Multi-agent token economics](../archive/09-multi-agent-token-economics.md) and [notes](../archive/09-multi-agent-token-economics-notes/) informed the [working rules](../rules.md#the-shared-checkout-and-worktrees).
-- The [original review](../archive/review-2026-12-10.md), [route preflight](../archive/01-05-preflight-2026-12-10.md) and [iPhone inventory](../archive/ios-mic-audio-inventory-2026-12-10.md) describe 10 December builds.
+- [07 · Builder token spend](../archive/research/07-token-spend.md) informed [cheaper and faster builds](../plans/ai-build-cost-and-speed.md).
+- [08 · Agent coordination](../archive/research/08-agent-coordination.md) and [notes](../archive/research/08-agent-coordination-notes/) informed the [claims plan](../archive/plans/agent-coordination.md).
+- [09 · Multi-agent token economics](../archive/research/09-multi-agent-token-economics.md) and [notes](../archive/research/09-multi-agent-token-economics-notes/) informed the [working rules](../rules.md#the-shared-checkout-and-worktrees).
+- The [original review](../archive/research/review-2026-12-10.md), [route preflight](../archive/research/01-05-preflight-2026-12-10.md) and [iPhone inventory](../archive/research/ios-mic-audio-inventory-2026-12-10.md) describe 10 December builds.

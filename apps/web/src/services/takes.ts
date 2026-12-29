@@ -2,12 +2,13 @@ import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import { bucketPeaks } from "./peaks";
 
 /**
- * Practicing with your own audio (phase 16). The musician opens a local file; it never leaves the
- * device and isn't stored. What is stored, in IndexedDB, keyed by the file's name and size:
+ * What the retired "Your audio" page kept on this device (docs/archive/retired-pages/README.md), in
+ * IndexedDB, keyed by the reference file's name and size. Nothing adds to it now; it stays readable
+ * so nobody loses anything: the media player's saved recordings lists the takes, and Settings →
+ * Your data downloads the takes and the saved sections.
  *
  * - loops: named A–B sections with a practice speed and a note;
- * - takes: recordings of the musician playing along, each tied to where in the reference it
- *   started and at what speed, so it can be lined up with the reference and with other takes.
+ * - takes: recordings of the musician playing along.
  */
 
 export interface SavedLoop {
@@ -57,73 +58,20 @@ function db() {
   return database;
 }
 
-export const newId = (prefix: string) =>
-  `${prefix}-${crypto.randomUUID().slice(0, 10)}`;
-
-/** Identifies a file across visits without reading it: name, size and last-modified time. */
-export function fileKey(file: {
-  name: string;
-  size: number;
-  lastModified: number;
-}) {
-  return `${file.name}::${file.size}::${file.lastModified}`;
-}
-
-export async function listLoops(key: string) {
-  return (await (await db()).getAllFromIndex("loops", "byFile", key)).sort(
-    (a, b) => a.start - b.start,
-  );
-}
-export async function saveLoop(loop: SavedLoop) {
-  await (await db()).put("loops", loop);
-}
-export async function deleteLoop(id: string) {
-  await (await db()).delete("loops", id);
-}
-export async function listTakes(key: string) {
-  return (await (await db()).getAllFromIndex("takes", "byFile", key)).sort(
-    (a, b) => a.createdAt - b.createdAt,
-  );
-}
 /** Every take on this device, for every file (Settings → Your data downloads them). */
 export async function allTakes() {
   return (await (await db()).getAll("takes")).sort(
     (a, b) => a.createdAt - b.createdAt,
   );
 }
-export async function saveTake(take: Take) {
-  await (await db()).put("takes", take);
-}
-export async function deleteTake(id: string) {
-  await (await db()).delete("takes", id);
-}
-
-// ---------- alignment (pure) ----------
-
-/** Where in the take the reference position `refTime` falls (seconds into the take audio). */
-export function takeTimeFor(
-  refTime: number,
-  take: Pick<Take, "refStart" | "rate">,
-): number {
-  return (refTime - take.refStart) / take.rate;
+/** Every saved section on this device, for every file (Settings → Your data downloads them). */
+export async function allLoops() {
+  return (await (await db()).getAll("loops")).sort(
+    (a, b) => a.fileKey.localeCompare(b.fileKey) || a.start - b.start,
+  );
 }
 
-/** The reference position for a moment `takeTime` seconds into a take. */
-export function refTimeFor(
-  takeTime: number,
-  take: Pick<Take, "refStart" | "rate">,
-): number {
-  return take.refStart + takeTime * take.rate;
-}
-
-/** Whether a take covers a reference position. */
-export function takeCovers(
-  refTime: number,
-  take: Pick<Take, "refStart" | "rate" | "duration">,
-): boolean {
-  const t = takeTimeFor(refTime, take);
-  return t >= 0 && t <= take.duration;
-}
+// ---------- pure helpers for the media player and the takes lists ----------
 
 /**
  * The loudest absolute sample in each of `buckets` equal slices of the audio: the waveform drawn

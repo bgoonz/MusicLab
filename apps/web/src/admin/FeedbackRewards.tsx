@@ -24,6 +24,7 @@ import {
   type RewardStatus,
 } from "../services/reward-feedback";
 import { RewardsGrid } from "./AdminGrids";
+import { useFreshSignIn } from "./fresh-sign-in";
 import styles from "./AdminPage.module.css";
 
 const c = classes(styles);
@@ -161,6 +162,7 @@ function PromotionEditor({ db }: { db: Firestore }) {
 function RewardList({ db }: { db: Firestore }) {
   const { auth } = useServices();
   const { confirm, dialog } = useConfirm();
+  const freshSignIn = useFreshSignIn();
   const [list, setList] = useState<AdminRewardList | null>(null);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState<RewardStatus | "all">("new");
@@ -224,10 +226,12 @@ function RewardList({ db }: { db: Firestore }) {
   async function act(
     id: string,
     run: (token: string) => Promise<AdminRewardFeedback>,
+    signInFirst = false,
   ) {
     setBusy(id);
     setError("");
     try {
+      if (signInFirst) await freshSignIn();
       const token = await auth.idToken();
       if (!token) throw new Error("Sign in again.");
       replace(await run(token));
@@ -254,8 +258,10 @@ function RewardList({ db }: { db: Firestore }) {
       tone: "primary",
     });
     if (ok)
-      await act(item.id, (token) =>
-        awardRewardFeedback(token, item.id, amount),
+      await act(
+        item.id,
+        (token) => awardRewardFeedback(token, item.id, amount),
+        true,
       );
   }
 

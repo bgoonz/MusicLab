@@ -1,12 +1,12 @@
 # Score Player: interactive notation synced to playback and recordings
 
-[Completed work](../archive/archive-score-player.md)
+[Completed work](../archive/plans/score-player.md)
 
 For the smaller improvements and feasibility studies, see [Sheet music and practice ideas from Aria](aria-sheet-music.md).
 
 ## Where it lives
 
-The proposed **host page**, `/scores/:id`, would sit alongside the current Score Player template and [bundled repertoire](score-library.md). It would manage the musician's files (scores and
+The proposed **host page**, `/scores/:id`, would sit alongside the current Score Player template and [bundled repertoire](../features/score-library.md). It would manage the musician's files (scores and
 recordings), several players at once, and state a tool can't hold (sync maps, practice history). The
 score drawing stays on the sandbox site (`score.html`), as it is now, because the file is outside
 data. Lessons and routines would link to a score by ID.
@@ -75,7 +75,7 @@ Each phase ships on its own and is useful without the next.
   joins the practice calendar and streaks.
 - Missed bars come back through `lab.review`.
 - **Loop the weakest bars slower** (live in Play It as Written, 19 December 2026: [how it
-  works](sight-reading-listen.md#loop-the-weakest-bars-19-december-2026)). In Score Player (19 December, MIDI
+  works](../features/play-it-as-written.md#loop-the-weakest-bars-19-december-2026)). In Score Player (19 December, MIDI
   only): after a Wait for me run with wrong notes, **Loop bar N, waiting for you** loops the bar with the most
   wrong notes (and its worse neighbour) in Wait for me; two clean passes in a row play it in time from 70% of the
   chosen speed, 5% faster each pass up to it, then one pass at that speed and back to the whole piece. The
