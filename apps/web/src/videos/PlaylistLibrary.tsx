@@ -1,3 +1,4 @@
+import { RetryNotice } from "../app/RetryNotice";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { useEffect, useId, useState } from "react";
 import { useConfirm } from "../app/ConfirmDialog";
@@ -16,15 +17,7 @@ import { SavedVideoPicker, VideoLinkForm } from "./VideoForms";
 import { VideoThumbnail } from "./VideoThumbnail";
 import { PlaylistTracks } from "./VideoResources";
 import type { VideoQueue } from "./YouTubePlayer";
-import {
-  Button,
-  Card,
-  EmptyState,
-  Field,
-  Notice,
-  Section,
-  TryAgain,
-} from "../ui";
+import { Button, Card, EmptyState, Field, Notice, Section } from "../ui";
 import styles from "./VideoResources.module.css";
 import { t, tn } from "../i18n";
 import { Sentence } from "../app/RichText";
@@ -142,10 +135,10 @@ export function PlaylistLibrary({
     >
       {dialog}
       {loadError ? (
-        <Notice tone="bad" role="alert">
-          {t("Couldn't load your playlists.")}{" "}
-          <TryAgain onRetry={() => setAttempt((n) => n + 1)} />
-        </Notice>
+        <RetryNotice
+          message={t("Couldn't load your playlists.")}
+          onRetry={() => setAttempt((n) => n + 1)}
+        />
       ) : items === null ? (
         <LoadingStatus>{t("Loading playlists…")}</LoadingStatus>
       ) : (

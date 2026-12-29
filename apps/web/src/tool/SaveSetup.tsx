@@ -1,3 +1,4 @@
+import { RetryNotice } from "../app/RetryNotice";
 import type { SettingValues } from "@practice-lab/protocol";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
@@ -22,7 +23,7 @@ import {
   type SetupRecord,
   type SetupTool,
 } from "../services/setups";
-import { Notice, TryAgain } from "../ui";
+import { Notice } from "../ui";
 import type { ToolCommand } from "./commands";
 import shared from "./SettingsLink.module.css";
 import styles from "./SaveSetup.module.css";
@@ -108,22 +109,17 @@ export function useToolSetup(
       onRenamed={(name) => read.set({ ...setup, name })}
     />
   ) : waiting && read.status === "failed" ? (
-    <Notice
-      tone="bad"
-      role="alert"
-      className={c("tool-before", "shared-notice")}
-      data-testid="setup-failed"
-      action={
-        <span className="row">
-          <TryAgain size="sm" data-testid="load-retry" onRetry={read.retry} />
-          <Link to={setupToolPath(tool.ref)}>
-            {t("Open the tool without it")}
-          </Link>
-        </span>
+    <RetryNotice
+      testId="setup-failed"
+      message={t("The tool didn't load.")}
+      detail={explainError(read.error)}
+      onRetry={read.retry}
+      extra={
+        <Link to={setupToolPath(tool.ref)}>
+          {t("Open the tool without it")}
+        </Link>
       }
-    >
-      {t("The tool didn't load.")} {explainError(read.error)}
-    </Notice>
+    />
   ) : missing ? (
     <Notice
       role="status"

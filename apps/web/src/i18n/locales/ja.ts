@@ -706,7 +706,10 @@ const catalog: Catalog = {
   "Something went wrong on our side. Try again; if it keeps happening, reload the page.": "こちら側で問題が起きました。もう一度お試しください。繰り返し起きる場合は、ページを再読み込みしてください。",
 
   // app/load.tsx
-  "This is taking longer than it should. Check your connection, then press Try again.": "通常より時間がかかっています。接続を確認してから「もう一度試す」を押してください。",
+  "This is taking longer than it should.": "通常より時間がかかっています。",
+  "Check your connection, then press Try again.": "接続を確認してから「もう一度試す」を押してください。",
+  "Some of this page didn't load.": "このページの一部を読み込めませんでした。",
+  "Your files couldn't be listed.": "ファイルの一覧を表示できませんでした。",
   "This page didn't load": "このページを読み込めませんでした",
   "Back to the library": "ライブラリに戻る",
   "Not found": "ページが見つかりません",

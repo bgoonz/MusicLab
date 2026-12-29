@@ -112,13 +112,17 @@ Bryan, on a call: every API call that may fail should have a sensible retry, thr
 - **The table:** [docs/retries.md](docs/retries.md) lists every service we call, its policy and why, and what the person sees.
 - **The piece:** `packages/protocol/src/retry.ts` (`apiFetch`, `withRetry`, named policies). It honours `Retry-After`, and stops when
   the person leaves or the device is offline. Eight one-off versions are gone; `scripts/one-retry.test.ts` fails on a new bare `fetch`.
-- **The button:** `<TryAgain>` replaces every "Retry", and reads again by itself when the connection returns.
+- **What people see:** `<RetryNotice>`, one small notice floating at the bottom with the reason and Try again. Nothing on the page moves;
+  it also acts by itself when the connection returns. A page that didn't load at all still says so itself.
 - **New behaviour:** reads try up to three times; starting a checkout sends Stripe an idempotency key; page help, the planner,
   lesson notes and the publish check ask again when the AI service turns them away before starting, which costs nothing.
 - **Never repeated by itself:** AI builds, checkout, refunds and posts from the website, feedback, song separation.
 - **Song separation too busy** (the live 503): no automatic retry; a clear message and "Try again" ([why](docs/retries.md#song-separation-and-notes-modal)).
 - **Not changed:** the Python services on Modal, which already report twice, safely.
-**Next step:** Bryan's yes, then merge `main` and land `sandbox,worker,app` through the "Musiclab handoff resume" chat. After it,
+- **Checked so far:** unit tests for the parts changed, typecheck, lint. **Not yet:** `npm run checks`, any browser spec, and how the
+  notice looks on a phone and a desktop (the Mac was kept quiet for a measurement on 29 December).
+
+**Next step:** those checks, with screenshots of the notice for Bryan. Then Bryan's yes, then merge `main` and land `sandbox,worker,app` through the "Musiclab handoff resume" chat. After it,
 his [try-again](docs/test-later.md#try-again).
 
 ### 29 December 2026 — Admin › Docs says how old its docs are (Claude Opus, side session)

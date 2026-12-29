@@ -12,8 +12,11 @@ Bryan, 29 December 2026: every call that may fail gets a retry that makes sense 
 - A service's `Retry-After` is honoured up to 30 seconds; a longer one ends the trying.
 - It stops when the person leaves or cancels (the `signal`), and at once when the device is offline.
 - One layer only. Where a library or a loop already asks again, the call inside it is `never`.
-- When the tries run out on something a person waits for, they get one button, `<TryAgain>` (`apps/web/src/ui/TryAgain.tsx`). It also
-  reads again by itself when the connection returns.
+- When the tries run out on something a person waits for, one small notice floats at the bottom of the screen with the reason and
+  **Try again**: `<RetryNotice>` (`apps/web/src/app/RetryNotice.tsx`). Nothing on the page moves. One press does it, and a read is also
+  tried again when the connection returns. Several failures at once share one notice. Closed, it stays as a line in its place.
+- It isn't used where it wouldn't help: quiet retries show nothing, a whole page that didn't load says so itself, and a failed Save
+  or Send says why beside the button that was pressed, which is still there to press.
 
 ## The policies
 
@@ -72,13 +75,13 @@ at random (not `save`, `order` and `busy`), so many devices don't all ask again 
 **"Separating took too long" (29 December: 136 s, no GPU free; worked in 58 s a few minutes later).** No automatic retry: it would
 send up to 60 MB again, hold a second GPU job and add two more minutes to a wait that a few minutes' pause fixes. Instead the app
 now says that the service is busy, that this try didn't use one of today's songs, and to try again in a few minutes; the
-button under it says **Try again**.
+notice and the button say **Try again**. In Song Studio the tool itself shows the words, with its own button.
 
 ## The website and the phone apps
 
 | Call | Policy | What the person sees when it still fails |
 |---|---|---|
-| Any read from the Worker (`workerFetch` without a body) | `read` | The page's reason and Try again; optional parts stay away |
+| Any read from the Worker (`workerFetch` without a body) | `read` | The notice, with why; optional parts stay away |
 | Any change through the Worker (with a body) | `never` | The reason; they press again |
 | – practice codes: start, finish, check | `read` | No code. The Worker only signs, and keeps nothing |
 | – buying a relay hour | `once` with its request id | "You weren't charged", and the button. The id makes a repeat the same hour |
@@ -114,6 +117,6 @@ microphone, page code after a deploy (`chunk-recovery.ts`), and the development-
 
 ## Adding a call
 
-Use `workerFetch` for our Worker, `apiFetch` for anything else, and `useLoad` with `<TryAgain>` for a page's read. Choose the policy with one
+Use `workerFetch` for our Worker, `apiFetch` for anything else, and `useLoad` with `<LoadFailed>` or `<RetryNotice>` for a page's read. Choose the policy with one
 question: **what if it happens twice?** Nothing: `read` or `once`. Something, and the service takes a key: `keyed`. Otherwise `never`. Add its
 row here.

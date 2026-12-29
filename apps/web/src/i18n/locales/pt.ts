@@ -706,7 +706,10 @@ const catalog: Catalog = {
   "Something went wrong on our side. Try again; if it keeps happening, reload the page.": "Algo deu errado do nosso lado. Tente de novo; se continuar, recarregue a página.",
 
   // app/load.tsx
-  "This is taking longer than it should. Check your connection, then press Try again.": "Isto está demorando mais do que deveria. Verifique sua conexão e toque em Tentar de novo.",
+  "This is taking longer than it should.": "Isto está demorando mais do que deveria.",
+  "Check your connection, then press Try again.": "Verifique sua conexão e toque em Tentar de novo.",
+  "Some of this page didn't load.": "Parte desta página não carregou.",
+  "Your files couldn't be listed.": "Não foi possível listar seus arquivos.",
   "This page didn't load": "Esta página não carregou",
   "Back to the library": "Voltar à biblioteca",
   "Not found": "Página não encontrada",

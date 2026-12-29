@@ -1,3 +1,4 @@
+import { RetryNotice } from "../app/RetryNotice";
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { currentPlatform } from "../sandbox/offline-sandbox";
 import { Link, useSearchParams } from "react-router";
@@ -8,15 +9,7 @@ import { showNotice } from "../app/undo";
 import { t, tn } from "../i18n";
 import { timeAgo } from "../library/files";
 import { SearchField } from "../library/SearchField";
-import {
-  Button,
-  Card,
-  EmptyState,
-  Notice,
-  PageHeader,
-  Segmented,
-  TryAgain,
-} from "../ui";
+import { Button, Card, EmptyState, Notice, PageHeader, Segmented } from "../ui";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { filesHref } from "./announce";
 import { FileList, sizeText } from "./FileList";
@@ -489,21 +482,17 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
   useEffect(() => setQuery(""), [path]);
 
   if (error)
-    return (
+    return store.backing === "folder" ? (
       <Notice
         tone="bad"
         role="alert"
         action={
-          store.backing === "folder" ? (
-            <Button size="sm" onClick={() => void chooseFolder()}>
-              {t("Choose a folder")}
-            </Button>
-          ) : (
-            <TryAgain size="sm" onRetry={refresh} />
-          )
+          <Button size="sm" onClick={() => void chooseFolder()}>
+            {t("Choose a folder")}
+          </Button>
         }
       >
-        {store.backing === "folder" && folder
+        {folder
           ? t(
               "Practice Lab can't open {folder} any more. It may have been moved or deleted.",
               {
@@ -512,6 +501,11 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
             )
           : t("Your files couldn't be listed. Try again.")}
       </Notice>
+    ) : (
+      <RetryNotice
+        message={t("Your files couldn't be listed.")}
+        onRetry={refresh}
+      />
     );
   if (!files) return <LoadingStatus>{t("Opening your files…")}</LoadingStatus>;
 

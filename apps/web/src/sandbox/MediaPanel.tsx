@@ -1,3 +1,4 @@
+import { RetryNotice } from "../app/RetryNotice";
 import {
   AUDIO_PEAKS,
   MEDIA_ACCEPT,
@@ -1670,6 +1671,18 @@ export function MediaPanel({
                             : t("Separate the instruments")}
                         </button>
                       )}
+                      {/* Uses one of the day's songs, so only a press does it. Closed, the button above is there. */}
+                      {stemMessage &&
+                        stemStatus === "ready-to-ask" &&
+                        canSeparate(quote) && (
+                          <RetryNotice
+                            testId="media-stems-failed"
+                            message={stemMessage}
+                            reads={false}
+                            onRetry={() => void separateNow()}
+                            whenClosed={null}
+                          />
+                        )}
                       {quote?.pay === "none" &&
                         SIGN_IN_CODES.has(quote.code) &&
                         onSignIn && (

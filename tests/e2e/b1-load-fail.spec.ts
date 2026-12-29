@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // Pass 3, B1: one way to load, fail and act. Each page's read is forced to fail (the dev-only
 // `test:fail-loads` switch in app/load-state.ts fails every page read as if the network were down):
-// the page says why and offers Retry, never an empty page or "not found"; Retry with the network back
+// the page says why and offers Try again, never an empty page or "not found"; Try again with the network back
 // reads again. Signed out with no Firebase (the e2e setup), the Firestore pages then end on the one
 // Not-found page, which is the point: the same page everywhere.
 
@@ -12,7 +12,7 @@ const FAIL = "test:fail-loads";
 async function failReads(page: Page, mode = "1") {
   await page.addInitScript(
     ([key, value]) => {
-      // Only until the test lets the reads through (Retry happens in the same document).
+      // Only until the test lets the reads through (Try again happens in the same document).
       if (!sessionStorage.getItem("test:reads-back"))
         localStorage.setItem(key!, value!);
     },
@@ -28,7 +28,7 @@ async function readsBack(page: Page) {
   }, FAIL);
 }
 
-/** The failed page: a heading, why in plain words, Retry, and a way back. Never an empty <main>. */
+/** The failed page: a heading, why in plain words, Try again, and a way back. Never an empty <main>. */
 async function expectFailedPage(page: Page, back = "Back to the library") {
   const failed = page.getByTestId("page-load-failed");
   await expect(failed).toBeVisible();
@@ -74,7 +74,7 @@ const PAGES: {
   path: string;
   back?: string;
   profiles?: boolean;
-  /** After Retry, with nothing saved under that address. */
+  /** After Try again, with nothing saved under that address. */
   missing: { detail: string; back: string };
 }[] = [
   {
@@ -203,7 +203,7 @@ test("a practice page keeps its words when only the tool fails to download, and 
   await expect(page.getByTestId("tool-iframe")).toBeVisible();
 });
 
-test("Your tools says when the list didn't load, with Retry (pass 3, E-4)", async ({
+test("Your tools says when the list didn't load, with Try again (pass 3, E-4)", async ({
   page,
 }) => {
   await failReads(page);
@@ -216,7 +216,28 @@ test("Your tools says when the list didn't load, with Retry (pass 3, E-4)", asyn
   await expect(page.getByText("Loading your tools…")).toHaveCount(0);
 });
 
-test("the community list says why it didn't load, with Retry (pass 3, B1)", async ({
+test("the notice floats over the page, moves nothing, and closed it stays as a line (docs/retries.md)", async ({
+  page,
+}) => {
+  await failReads(page);
+  await page.goto("/tools");
+  const failed = page.getByTestId("load-failed");
+  await expect(failed).toBeVisible();
+  const box = await failed.boundingBox();
+  const size = page.viewportSize()!;
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(size.width);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(size.height);
+  await expect(page.locator("main").getByTestId("load-failed")).toHaveCount(0);
+  await page.getByTestId("retry-close").click();
+  const line = page.locator("main").getByTestId("load-failed");
+  await expect(line).toContainText("Your tools didn't load.");
+  await readsBack(page);
+  await line.getByTestId("load-retry").click();
+  await expect(failed).toHaveCount(0);
+});
+
+test("the community list says why it didn't load, with Try again (pass 3, B1)", async ({
   page,
 }) => {
   await failReads(page);
@@ -239,7 +260,7 @@ test("a community tool whose read fails says why, never 'not published' (pass 3,
   await expect(failed).toContainText("Practice Lab couldn't be reached");
   await expect(page.getByText("isn't published any more")).toHaveCount(0);
   await readsBack(page);
-  await page.getByTestId("community-load-retry").click();
+  await page.getByTestId("load-retry").click();
   await expectNotFound(
     page,
     "This tool isn't published any more.",
@@ -261,13 +282,13 @@ test("Discover says when the musicians didn't load, not 'no musicians' (pass 3, 
   await expect(page.getByText("No musicians match yet.")).toBeVisible();
 });
 
-test("a read that never answers shows the page's sketch, then Retry after 10 seconds (pass 3, B1)", async ({
+test("a read that never answers shows the page's sketch, then Try again after 10 seconds (pass 3, B1)", async ({
   page,
 }) => {
   await page.clock.install();
   await failReads(page, "hang");
   await page.goto("/t/slow-tool");
-  // Never an empty page: the sketch and a loading line, and no Retry yet.
+  // Never an empty page: the sketch and a loading line, and no Try again yet.
   const sketch = page.getByTestId("page-placeholder");
   await expect(sketch).toBeVisible();
   await expect(sketch.getByRole("status")).toHaveText("Loading page…");

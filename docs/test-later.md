@@ -125,7 +125,7 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   3. Switch to dark mode: the drawing's ink turns light with the app.
   - Result (tool-engravings), and the tool's name if the picture didn't fit:
 - [ ] <a id="try-again"></a>**try-again. A dropped connection mends itself** · live after its landing · 4 min · the website in Chrome, signed in
-  1. Open [Community](https://practicelabmusic.com/community), turn Wi-Fi off, and open one of the tools. It says you're offline, with one "Try again" button.
+  1. Open [Community](https://practicelabmusic.com/community), turn Wi-Fi off, and open one of the tools. A small notice floats at the bottom, saying why, with "Try again". Nothing on the page jumps.
   2. Turn Wi-Fi back on and press nothing. The page loads by itself within a few seconds.
   3. Only if it happens: when separating a song in Song Studio fails because the service is busy, it says so, says it didn't use one of today's songs, and the button under it is "Try again".
   - Result (try-again), and which step:

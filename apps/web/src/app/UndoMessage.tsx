@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button } from "../ui";
 import { classes } from "./classes";
 import { Icon } from "./icons";
+import { RetryNoticeHost } from "./RetryNotice";
 import { t } from "../i18n";
 import {
   UNDO_MS,
@@ -17,18 +18,17 @@ const c = classes(styles);
 /**
  * The one Undo message, at the bottom of the screen: what was removed and an Undo button. It stays about
  * 8 seconds, stays while the pointer or focus is on it, and is read out by screen readers (a polite live
- * region that is always in the page, so the text it receives is announced). Rendered once, in App.tsx.
+ * region that is always in the page, so the text it receives is announced). Rendered once, in App.tsx,
+ * with the retry notice (RetryNotice.tsx) above it.
  */
 export function UndoMessage() {
   const note = useSyncExternalStore(subscribeUndo, currentUndo, currentUndo);
   return (
-    <div
-      className={c("undo-region")}
-      role="status"
-      aria-live="polite"
-      aria-atomic="true"
-    >
-      {note && <Message key={note.id} note={note} />}
+    <div className={c("undo-region")}>
+      <RetryNoticeHost />
+      <div role="status" aria-live="polite" aria-atomic="true">
+        {note && <Message key={note.id} note={note} />}
+      </div>
     </div>
   );
 }

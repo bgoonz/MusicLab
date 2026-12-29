@@ -1,3 +1,4 @@
+import { RetryNotice } from "./RetryNotice";
 import {
   useEffect,
   useState,
@@ -5,7 +6,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
-import { ButtonLink, Notice, PageHeader, TryAgain } from "../ui";
+import { ButtonLink, PageHeader, TryAgain } from "../ui";
 import { PagePlaceholder } from "./PagePlaceholder";
 import {
   SLOW_LOAD_MS,
@@ -123,25 +124,19 @@ export function PageLoading({
 }) {
   return (
     <PagePlaceholder>
-      {slow && <SlowNotice onRetry={onRetry} />}
+      {slow && onRetry && <SlowNotice onRetry={onRetry} />}
     </PagePlaceholder>
   );
 }
 
-function SlowNotice({ onRetry }: { onRetry?: () => void }) {
+export function SlowNotice({ onRetry }: { onRetry: () => void }) {
   return (
-    <Notice
-      tone="warn"
-      role="alert"
-      data-testid="load-slow"
-      action={
-        onRetry && <TryAgain data-testid="load-retry" onRetry={onRetry} />
-      }
-    >
-      {t(
-        "This is taking longer than it should. Check your connection, then press Try again.",
-      )}
-    </Notice>
+    <RetryNotice
+      testId="load-slow"
+      message={t("This is taking longer than it should.")}
+      detail={t("Check your connection, then press Try again.")}
+      onRetry={onRetry}
+    />
   );
 }
 
@@ -208,14 +203,11 @@ export function LoadFailed({
   what: string;
 }) {
   return (
-    <Notice
-      tone="bad"
-      role="alert"
-      data-testid="load-failed"
-      action={<TryAgain data-testid="load-retry" onRetry={onRetry} />}
-    >
-      {what} {explainError(error)}
-    </Notice>
+    <RetryNotice
+      message={what}
+      detail={explainError(error)}
+      onRetry={onRetry}
+    />
   );
 }
 

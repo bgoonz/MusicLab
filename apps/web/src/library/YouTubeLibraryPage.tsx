@@ -1,3 +1,4 @@
+import { RetryNotice } from "../app/RetryNotice";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { useLeaveWarning } from "../app/leave-warning";
 import { youtubeVideoId } from "@practice-lab/protocol";
@@ -19,7 +20,7 @@ import {
 import { PlaylistLibrary } from "../videos/PlaylistLibrary";
 import { VideoThumbnail } from "../videos/VideoThumbnail";
 import { YouTubePlayer, type VideoQueue } from "../videos/YouTubePlayer";
-import { Button, Card, EmptyState, Field, PageHeader, TryAgain } from "../ui";
+import { Button, Card, EmptyState, Field, PageHeader } from "../ui";
 import { Art } from "../art/Art";
 import { videosScene } from "../art/scenes";
 import styles from "./YouTubeLibraryPage.module.css";
@@ -172,13 +173,10 @@ function YouTubeLibrary() {
       />
 
       {loadError ? (
-        <p role="alert" className={c("error request-error")}>
-          {loadError}{" "}
-          <TryAgain
-            size="sm"
-            onRetry={() => setAttempt((value) => value + 1)}
-          />
-        </p>
+        <RetryNotice
+          message={loadError}
+          onRetry={() => setAttempt((value) => value + 1)}
+        />
       ) : items === null ? (
         <LoadingStatus>{t("Loading your videos…")}</LoadingStatus>
       ) : (
