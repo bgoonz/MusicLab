@@ -5,6 +5,7 @@ import {
   buildMessages,
   buildSystemPrompt,
   examplesFor,
+  isLean,
   isPromptVariant,
   leanSelection,
   promptVersion,
@@ -542,16 +543,15 @@ export function coverageRows(
     arms.map((given) => {
       const arm = typeof given === "string" ? parseArm(given)! : given;
       // What the model sees: the cached examples, a lean request's own examples, and the base tool.
-      const lean =
-        arm.variant === "lean-v1"
-          ? leanSelection(
-              sources,
-              fixtureRequest(fixture, fixtureBases(sources), {
-                model: "x/y",
-                effort: "medium",
-              }),
-            ).examples
-          : [];
+      const lean = isLean(arm.variant)
+        ? leanSelection(
+            sources,
+            fixtureRequest(fixture, fixtureBases(sources), {
+              model: "x/y",
+              effort: "medium",
+            }),
+          ).examples
+        : [];
       const examples = examplesFor(
         sources.templates,
         arm.variant,

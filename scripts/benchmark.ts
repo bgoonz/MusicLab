@@ -34,6 +34,7 @@
 //   npm run bench -- --suite savings --dry           the whole run through a fake model
 //   npm run bench -- --suite savings --cap-usd 25    the paid run: only with Bryan's OK for that cap
 //   options: --arms a,b  --fixtures id,id (default: the 13 "novel" requests)
+//   All of it in one step, stopping if a step fails: scripts/bench-savings-run.ts (--size small|full [--paid])
 //   npm run bench -- --suite score --run <id> [--results <dir>]
 //                                             checks, cost and time per arm (free; judge verdicts join in)
 //   npm run bench -- --suite judge --calibrate [--dry | --cap-usd 5]   can the model judge be trusted?
@@ -680,7 +681,8 @@ async function savingsSuite(dry: boolean) {
 
   const { model, state, capUsd } = await paidOrFake(dry, fakeChat(0), rates);
   const startedAt = new Date();
-  const id = runId(startedAt, `-savings${dry ? "-dry" : ""}`);
+  const id =
+    argument("run") ?? runId(startedAt, `-savings${dry ? "-dry" : ""}`);
   const dir = join(RESULTS, "prompt");
   mkdirSync(dir, { recursive: true });
   const run: SharedPromptRun & {
@@ -723,7 +725,7 @@ async function savingsSuite(dry: boolean) {
         const result = await generateTool(request, {
           chat: armChat(model, arm, timings),
           sources: armSources(sources, arm),
-          promptVariant: "lean-v1",
+          promptVariant: arm.variant,
           brief: true,
           edits: true,
           maxAttempts: 2,
@@ -934,6 +936,10 @@ async function judgeSuite(dry: boolean) {
       JSON.stringify({ judged, calibration }, null, 2),
     );
     console.log(calibration);
+    if (flag("must-pass") && !calibration.trusted) {
+      console.log("The judge can't be trusted, so nothing more is spent.");
+      process.exitCode = 1;
+    }
   } else {
     const { run, scored, baseline, judgePath: path, closeId } = readRun();
     const only = argument("arms")?.split(",");

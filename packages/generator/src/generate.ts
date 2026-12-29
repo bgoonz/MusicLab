@@ -59,6 +59,7 @@ import {
   promptVersion,
   type PromptVariant,
   type PromptVersion,
+  isLean,
 } from "./prompt-variants";
 
 export class GenerationError extends Error {
@@ -535,12 +536,11 @@ export async function generateTool(
     hints,
   );
   const picked = pickedExamplesFor(options.sources, request, variant, hints);
-  const sections =
-    variant === "lean-v1"
-      ? leanSelection(options.sources, request, hints).sections.map(
-          (s) => s.heading,
-        )
-      : [];
+  const sections = isLean(variant)
+    ? leanSelection(options.sources, request, hints).sections.map(
+        (s) => s.heading,
+      )
+    : [];
   const version = await versionOf(messages, variant, options.sources);
   const prompt = version
     ? {

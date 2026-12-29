@@ -28,10 +28,46 @@ function withoutClosingFence(text: string, html = false): string {
   return text.slice(i - 3, i) === "```" ? text.slice(0, i - 3) : text;
 }
 
+/**
+ * When a reply holds more than one tool (a draft, then a rewrite), the last whole one; null when it holds one
+ * or none, or none is whole. Each starts at a manifest with a fence before it and runs to the next fence.
+ */
+function lastWholeTool(reply: string): string | null {
+  const files: string[] = [];
+  let at = 0;
+  for (;;) {
+    const span = manifestSpan(reply.slice(at));
+    if (!span) break;
+    const start = at + span.start;
+    const end = at + span.end;
+    if (reply.slice(at, start).includes("```")) {
+      const fence = reply.indexOf("```", end);
+      files.push(reply.slice(start, fence < 0 ? undefined : fence).trim());
+    }
+    at = end;
+  }
+  if (files.length < 2) return null;
+  const whole = (file: string) =>
+    /<\/(?:script|html|body)>$/i.test(
+      file.replace(/(?:\s|<!--[^>]*-->)+$/, ""),
+    ) &&
+    hasScriptElement(file.slice(manifestSpan(file)!.end)) &&
+    !structureProblems(file).length;
+  return files.reverse().find(whole) ?? null;
+}
+
 /** Pull the tool file and the short summary out of a model reply. */
 export function extractToolFile(
   reply: string,
 ): { file: string; summary: string } | null {
+  const rewritten = lastWholeTool(reply);
+  if (rewritten) {
+    const intro = reply.slice(0, reply.indexOf("```"));
+    return {
+      file: rewritten,
+      summary: intro.trim().replace(/\s+/g, " ").slice(0, 400),
+    };
+  }
   const fences = fencedBlocks(reply);
   const fenced = fences.find((block) => manifestSpan(block.body));
   let file: string | undefined;

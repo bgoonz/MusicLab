@@ -9,6 +9,7 @@ import {
   type ChatMessage,
   type ChatModel,
   type GeneratorSources,
+  type PromptVariant,
 } from "@practice-lab/generator";
 import type { Effort } from "@practice-lab/protocol";
 import type { BenchFixture } from "./bench-fixtures";
@@ -27,6 +28,8 @@ export interface SavingsArm {
   effort: Effort;
   /** Which model writes the brief; the live one unless set. */
   briefModel: string;
+  /** The prompt: lean-v1 is live, lean-v2 the shorter one. */
+  variant: PromptVariant;
   /** Leave templates longer than this out of the example picks (0: no limit). */
   maxExampleChars: number;
 }
@@ -39,10 +42,12 @@ const HAIKU_55 = "anthropic/claude-haiku-5.5";
 
 const live = {
   briefModel: BRIEF_MODEL,
+  variant: "lean-v1" as const,
   maxExampleChars: 0,
 };
 const trimmed = {
   briefModel: HAIKU_55,
+  variant: "lean-v2" as const,
   maxExampleChars: 60_000,
 };
 
@@ -60,6 +65,14 @@ export const SAVINGS_ARMS: readonly SavingsArm[] = [
     model: SONNET_55,
     effort: "medium",
     ...live,
+  },
+  {
+    label: "short",
+    what: "Auto's everyday build with only the shorter prompt: Sonnet 5.5, medium",
+    model: SONNET_55,
+    effort: "medium",
+    ...live,
+    variant: "lean-v2",
   },
   {
     label: "sonnet56",
@@ -186,7 +199,7 @@ export function planArms(
 ): ArmPlan[] {
   return arms.map((arm) => {
     const src = armSources(sources, arm);
-    const core = buildSystemPrompt(src, "lean-v1");
+    const core = buildSystemPrompt(src, arm.variant);
     const coreTokens = promptTokens(core);
     let block = 0;
     let cold = 0;
@@ -204,12 +217,17 @@ export function planArms(
               BRIEF.output * rates(arm.briefModel).output) /
             1e6
           : 0;
-      const blockCost = (tokens * r.input) / 1e6;
+      const blockCost =
+        (tokens * (arm.variant === "lean-v2" ? r.input : r.cacheWrite5m)) / 1e6;
       const read = (coreTokens * r.cacheRead) / 1e6;
       const write = (coreTokens * r.cacheWrite5m) / 1e6;
       const correction =
         CORRECTIONS *
-        (output + read + ((tokens + TYPICAL_OUTPUT_TOKENS) * r.input) / 1e6);
+        (output +
+          read +
+          (tokens * (arm.variant === "lean-v2" ? r.input : r.cacheRead) +
+            TYPICAL_OUTPUT_TOKENS * r.input) /
+            1e6);
       block += tokens;
       cold += brief + write + blockCost + output + correction;
       run += brief + (i ? read : write) + blockCost + output + correction;

@@ -147,6 +147,28 @@ describe("extracting and finalizing", () => {
     expect(extractToolFile("no tool here")).toBeNull();
   });
 
+  it("keeps the rewrite, not the draft, when a reply holds two tools", () => {
+    const file = (reply: string) => extractToolFile(reply)?.file;
+    const draft = toolReply("Draft", "<script>lab.clock.bpm = 60;</script>");
+    const rewrite = toolReply("Final").replace("Here's a pulse checker.", "");
+    const both = `${draft}\n\nWait, that never starts.\n${rewrite}`;
+    expect(file(both)).toContain('"Final"');
+    expect(file(both)).not.toContain('"Draft"');
+    expect(extractToolFile(both)?.summary).toBe("Here's a pulse checker.");
+    // The draft stopped mid-script, with no closing fence.
+    const stopped = draft.replace("60;</script>\n```", "60;\n  lab.clock.");
+    expect(file(`${stopped}\nLet me start over.\n${rewrite}`)).toContain(
+      '"Final"',
+    );
+    // The second one is the unfinished one.
+    const cut = rewrite.slice(0, rewrite.indexOf("lab.clock"));
+    expect(file(`${draft}\n${cut}`)).toContain('"Draft"');
+    // A snippet after the tool is not a tool.
+    expect(
+      file(`${draft}\nTo change it:\n\`\`\`js\nlab.clock.bpm = 70;\n\`\`\``),
+    ).toContain('"Draft"');
+  });
+
   it("accepts a reply whose closing fence is missing", () => {
     const reply = toolReply().replace(/```$/, "");
     expect(extractToolFile(reply)?.file).toContain("lab.clock.bpm = 90");

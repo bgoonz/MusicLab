@@ -5,6 +5,7 @@ import {
   buildBriefMessages,
   buildMessages,
   buildSystemPrompt,
+  DEFAULT_PROMPT_VARIANT,
   conventionsOnly,
   type ChatModel,
   type CompletionRequest,
@@ -38,6 +39,7 @@ import {
   type JudgePair,
 } from "./bench-judge";
 import { capChat, knownPrice } from "./bench-plan";
+import { SIZES, stepsFor } from "./bench-savings-run";
 import {
   armScores,
   cascade,
@@ -114,6 +116,7 @@ describe("the arms", () => {
         buildSystemPrompt(sources, "lean-v1"),
       );
       expect(arm.briefModel).toBe(BRIEF_MODEL);
+      expect(arm.variant).toBe(DEFAULT_PROMPT_VARIANT);
     }
   });
 
@@ -122,6 +125,7 @@ describe("the arms", () => {
     const src = armSources(sources, arm);
     expect(src.templates.every((t) => t.source.length <= 60_000)).toBe(true);
     expect(src.templates.length).toBeGreaterThan(5);
+    expect(arm.variant).toBe("lean-v2");
     expect(buildSystemPrompt(src, "lean-v1")).toBe(
       buildSystemPrompt(sources, "lean-v1"),
     );
@@ -157,7 +161,7 @@ describe("the arms", () => {
     await wrapped.complete({
       model: arm.model,
       effort: "medium",
-      messages: buildMessages(sources, request, "lean-v1"),
+      messages: buildMessages(sources, request, arm.variant),
       onText: (n) => heard.push(n),
     });
     expect(seen.map((r) => r.model)).toEqual([arm.briefModel, arm.model]);
@@ -178,6 +182,7 @@ describe("the arms", () => {
   it("are planned cheaper than today's where they should be, under the worst case", () => {
     const plan = planArms(NOVEL, SAVINGS_ARMS, sources, rates);
     const of = (label: string) => plan.find((p) => p.arm === label)!;
+    expect(of("short").coldUsd).toBeLessThan(0.95 * of("live-auto").coldUsd);
     expect(of("sonnet56").coldUsd).toBeLessThan(of("live-auto").coldUsd);
     expect(of("live-auto").coldUsd).toBeLessThan(of("live-free").coldUsd);
     expect(of("haiku").coldUsd).toBeLessThan(0.05);
@@ -510,5 +515,30 @@ describe("close calls", () => {
     const s = scoreRun(broken.results, [], [], rates);
     expect(pairsAgainst(broken, "live-auto", s)).toHaveLength(11);
     expect(tallies(s, "live-auto", [])[0]).toMatchObject({ worse: 1 });
+  });
+});
+
+describe("the one-step run", () => {
+  it("caps every paid step, and never pays in a dry one", () => {
+    for (const size of ["small", "full"] as const) {
+      const paid = stepsFor(size, "paid", "r").map((s) => s.command);
+      const calls = (c: string[]) =>
+        c.includes("savings") || c.includes("judge");
+      expect(paid.filter(calls).every((c) => c.includes("--cap-usd"))).toBe(
+        true,
+      );
+      for (const { command } of stepsFor(size, "dry", "r")) {
+        expect(command).not.toContain("--cap-usd");
+        if (calls(command)) expect(command).toContain("--dry");
+      }
+      for (const arm of SIZES[size].arms.split(","))
+        expect(armByLabel(arm), arm).toBeDefined();
+      for (const id of SIZES[size].fixtures)
+        expect(
+          NOVEL.some((f) => f.id === id),
+          id,
+        ).toBe(true);
+    }
+    expect(stepsFor("full", "paid", "r")[0]!.command).toContain("--must-pass");
   });
 });

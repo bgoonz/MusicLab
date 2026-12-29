@@ -8,20 +8,33 @@ _Study_: a published paper. _Estimate_: worked out here from measured sizes and 
 
 ## Update, 28 December: common sense first
 
-Bryan would rather spend as little as possible on tests and make the common-sense changes. So the $32 run below is
-**on hold**, and these are on this branch, not live, with no model called:
+Bryan would rather spend as little as possible on tests and make the common-sense changes. On this branch, not live,
+with no model called:
 
-- The shared prompt leaves out the contributor catalogue in `templates/README.md`. The conventions stay.
-- The part of the prompt written for one request is no longer paid for as a cache write. Only a correction would read
-  it, and about 1 build in 15 had one.
-- On Auto, a paid change or fix no longer waits for Opus to pick a model. Sonnet makes it, or Opus when there is a
-  picture or more than 600 characters of description. A model chosen by name is still used.
-
-A new tool costs about 10% less (_estimate_), and a paid Auto change starts at once. The builder's answers haven't been compared.
+- **A shorter prompt, `lean-v2`, built but not the default.** It leaves out the contributor catalogue in
+  `templates/README.md` (the conventions stay) and doesn't pay for a cache write on the part written for one request:
+  only a correction would read it, and about 1 build in 15 had one. A new tool costs about 10% less (_estimate_).
+  `DEFAULT_PROMPT_VARIANT` turns it on.
+- **No model pick before a paid change or fix on Auto.** Sonnet makes it, or Opus when there is a picture or more than
+  600 characters of description. A model chosen by name is still used. This one is on as soon as the branch lands.
+- **The draft bug is fixed** (see the end).
 
 **Dropped:** leaving out examples over 60,000 characters. A request for a looper lost the looper example.
+
+**A small paid check instead of the full run:** 8 builds, about **$2, capped at $4**. It builds four requests with the shorter
+prompt, on today's Sonnet 5.5 and on 5.6, and runs the automatic checks. It shows whether they still work, not which is
+better. The full run (about $26, capped at $32) stays ready for when Bryan wants to know that.
+
+```bash
+npx tsx scripts/bench-savings-run.ts --size small          # the plan and price, free
+npx tsx scripts/bench-savings-run.ts --size small --paid   # the real run, only with Bryan's yes
+```
+
+`--size full` does the same for the full run, and stops if the judge can't be trusted. Either needs Bryan to copy `.env`
+into the worktree first ([how](../rules.md#the-shared-checkout-and-worktrees)).
+
 **Waiting for Bryan:** free builds on Sonnet 5.5, which Auto already uses, instead of Opus. That halves a free build and
-needs no new model. **Waiting for a small check:** the 5.6 models and Haiku for the brief.
+needs no new model.
 
 The rest of this report describes the site before these changes.
 
@@ -192,7 +205,7 @@ Run on copies of December's saved tools, with no model calls:
 - **The automatic checks aren't enough alone.** Bryan called three tools with a browser check broken. The checks
   caught one. That is why the judge and the close calls exist, and why option 6 isn't safe yet.
 - The stand-in judge, which just prefers the longer tool, was correctly refused as untrustworthy.
-- All of it works end to end with stand-in answers, and its 19 new tests pass.
+- All of it works end to end with stand-in answers, and its tests pass.
 
 **Not checked:** the new browser measurements (timing of sounds, Stop, phone width) pass the type check but haven't run
 in a browser, because browser suites are on hold until the bug hunt work is on `main`. They need one free trial on
@@ -240,8 +253,8 @@ people waiting before a change.
 
 ## Found on the way
 
-- **A likely live bug.** If a model's answer holds two complete tools (a draft, then a rewrite), the builder keeps the
-  first. A small test confirms it does. In December's run 2, the rudiments tool with a brief ended mid-thought and crashed,
-  and its answer was about three times as long as the tool that was kept, which fits. The answer itself wasn't saved.
+- **A live bug, fixed on this branch.** If a model's answer held two tools (a draft, then a rewrite), the builder kept the
+  first. It now keeps the last whole one, also when the draft stops midway. In December's run 2, the rudiments tool with a
+  brief crashed and its answer was about three times as long as the tool that was kept, which fits, but that answer wasn't saved.
 - The older prompt benchmark's spending guard assumes 3 characters a token. Real prompts ran at 2.5 to 2.8, so its
   worst case is a little low. The new runs assume 2.2.

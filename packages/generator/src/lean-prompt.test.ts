@@ -151,14 +151,21 @@ describe("lean-v1: what a request gets", () => {
     expect(typed.has("lab.band")).toBe(false);
   });
 
-  it("sends the template conventions without the contributor catalogue, and caches only the shared core", () => {
-    const system = buildSystemPrompt(sources, "lean-v1");
+  it("lean-v2 drops the contributor catalogue and caches only the shared core; lean-v1 is as it was", () => {
+    const system = buildSystemPrompt(sources, "lean-v2");
     expect(system).toContain("## Conventions");
     expect(system).not.toContain("## Adding a template");
     expect(system.length).toBeLessThan(90_000);
-    const parts = buildMessages(sources, create("a drone"), "lean-v1")[0]!
-      .content as { cache_control?: unknown }[];
-    expect(parts.map((p) => !!p.cache_control)).toEqual([true, false]);
+    expect(buildSystemPrompt(sources, "lean-v1")).toContain(conventions.trim());
+    const parts = (variant: "lean-v1" | "lean-v2") =>
+      buildMessages(sources, create("a drone"), variant)[0]!.content as {
+        text: string;
+        cache_control?: unknown;
+      }[];
+    const [old, short] = [parts("lean-v1"), parts("lean-v2")];
+    expect(old.map((p) => !!p.cache_control)).toEqual([true, true]);
+    expect(short.map((p) => !!p.cache_control)).toEqual([true, false]);
+    expect(short[1]!.text).toBe(old[1]!.text);
   });
 
   it("gives a new tool the sections its words call for and two or three examples", () => {
