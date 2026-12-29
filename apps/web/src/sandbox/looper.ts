@@ -1672,6 +1672,7 @@ export class LooperHost {
       start: mod(recording.startFrame - recording.anchorFrame, this.#frames),
       length: (recording.endFrame ?? 0) - recording.startFrame,
       silentBefore: recording.silentBefore,
+      seam: recording.seam,
     };
     let reference: Float32Array | null = null;
     if (

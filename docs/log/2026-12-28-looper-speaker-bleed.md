@@ -198,3 +198,17 @@ short stretches (up to 3 dB better, up to 5 worse under a loud solo), and a list
 Here, two new scenes with hi-hats up to 24 kHz: 10.0 and 9.8 dB out before, 29.3 and 22.4 after. The fit takes
 about 1.4 to 2 times as long (measured on a busy Mac, so roughly; not timed on an iPhone). It runs in a worker,
 and the take plays as recorded until it is done.
+
+## 29 December: a tick of the old loop at the take's start
+
+The bleed research session found it on two matching silent recordings from Bryan's phone, whose loop ends loudly. A
+take's start and end are joined over 12 ms (`SEAM_S` in `looper.ts`): what is heard just past its end is faded into its
+start. On a speaker that is the loop's ending, still arriving. After a count-in the fit took the start for silent, so
+that piece stayed in, once a round. The fit now works out the echo past the end and gives it the same fades. An overdub
+onto a loop already playing had a smaller fault of the same kind (the seam holds the loop up to 3 dB louder than was
+taken out), fixed too; no real recording covers that one.
+
+- On his recordings (theirs, 110 Hz to 15.5 kHz, the count-in case): 21.2 dB of loop out before, 25.9 and 25.8 after,
+  the tick 30 dB lower. Two takes whose loop ends quietly: no change to speak of.
+- Simulated, in those 12 ms alone: 0 dB out before and 19 to 23 after; while the loop played, 15 and 23.
+- Not covered: takes ended early, and sound on sound.

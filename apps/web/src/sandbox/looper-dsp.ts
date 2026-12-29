@@ -10,7 +10,7 @@
  *   `suppressResidual` turns down what is left; and as the loop's sound also shows how late the take is,
  *   `cleanTake` moves the take into time with the loop.
  */
-import { findLoop, fitEcho, followed } from "./looper-bleed";
+import { findLoop, fitEcho, followed, seamGains } from "./looper-bleed";
 import { fft, pow2 } from "./looper-fft";
 
 // ---------- the speaker's soft clipper (the output stage's curve, so the reference matches it) ----------
@@ -517,6 +517,8 @@ export interface CleanJob {
     length: number;
     /** The loop was silent until the recording began (a count-in, or it started with it). */
     silentBefore?: boolean;
+    /** Samples the recording was faded over at its ends, its end's fade-out added at its start (looper.ts, SEAM_S). */
+    seam?: number;
   };
   trim: boolean;
 }
@@ -592,12 +594,22 @@ function removeLoop({ take, rate, heard }: CleanJob, reference: Float32Array) {
     sure: found?.sure ?? false,
   };
   if (!found?.sure) return { data: take, bleed };
+  // Once round from the loop's start: its end is never heard before its start.
+  const silentBefore =
+    heard?.silentBefore && heard.start === 0 && heard.length <= take.length;
+  const seam = (heard?.length === take.length && heard.seam) || 0;
   const echo = fitEcho(take, followed(take, reference, rate, found), rate, {
     passes: passesOf(take.length, heard, found.delay),
-    // Once round from the loop's start: its end is never heard before its start.
-    silentBefore:
-      heard?.silentBefore && heard.start === 0 && heard.length <= take.length,
+    silentBefore,
+    seam,
   });
+  // The loop sounded before the take as after it: the seam holds it twice, faded in and faded out.
+  if (heard && !heard.silentBefore)
+    for (let i = 0; i < seam; i++) {
+      const at = (heard.start + i) % take.length;
+      const { fadeIn, fadeOut } = seamGains(i, seam);
+      echo[at] = echo[at]! * (fadeIn + fadeOut);
+    }
   let data: Float32Array = take.map((v, i) => v - echo[i]!);
   bleed.outcome = "cancelled";
   bleed.echoDb = dbOver(echo, take);

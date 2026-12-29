@@ -207,12 +207,34 @@ interface Phone {
   silentBefore?: boolean;
   /** A loop with hi-hats: a real phone plays and hears sound right up to 21 kHz. */
   bright?: boolean;
+  /** A chord struck just before the loop's end, still loud as it comes round. */
+  loudEnd?: boolean;
+  /** Recorded as the Looper does: what is heard just past the take's end is faded into its start (SEAM_S). */
+  seam?: boolean;
+}
+
+const SEAM_S = 0.012;
+/** The Looper's seam (looper.ts, #capture): `x` faded in, and `after`, heard past its end, faded out on top. */
+function seamed(x: Float64Array, after: ArrayLike<number>, rate: number) {
+  const seam = Math.round(SEAM_S * rate);
+  const turn = Math.PI / 2;
+  return x.map((v, i) =>
+    i < seam
+      ? v * Math.sin((i / seam) * turn) +
+        after[i]! * Math.cos(((i + 1) / seam) * turn)
+      : v,
+  );
 }
 
 /** One overdub on a simulated phone: the take, and the echo and the playing in it. */
 function phone(p: Phone) {
   const { rate = 24_000, seconds = 4, distortion = 1, limiting = 4 } = p;
-  const mix = Float32Array.from(loop(rate, seconds, p.bright));
+  const played = p.doubling ? doubled(rate, seconds) : melody(rate, seconds, 1);
+  const looped = loop(rate, seconds, p.bright);
+  if (p.loudEnd)
+    for (const hz of [293.7, 392, 587.3])
+      note(looped, rate, seconds - 0.12, 0.12, hz, 0.15, 1);
+  const mix = Float32Array.from(looped);
   const reference = speakerFeed(mix, 1, loudness(mix, rate, 2));
   let level = 0;
   const cone = highPass(Float64Array.from(reference), rate, 450).map((v, i) => {
@@ -222,23 +244,29 @@ function phone(p: Phone) {
     const bent = Math.tanh(v * down * (1 + 0.3 * distortion));
     return bent / (1 + 0.3 * distortion) + 0.03 * distortion * v * v;
   });
-  const wet = through(
-    cone,
-    room(rate, p.delay ?? 0.045, 0.25, 0.4, p.reverb),
-    p.silentBefore,
-  );
+  const air = room(rate, p.delay ?? 0.045, 0.25, 0.4, p.reverb);
+  const wet = through(cone, air, p.silentBefore);
   const n = wet.length;
   const slip = Math.round((p.slip ?? 0) * rate);
-  const echo = wet.map((v, i) => (i < n * 0.55 ? v : wet[(i - slip + n) % n]!));
-  const played = p.doubling ? doubled(rate, seconds) : melody(rate, seconds, 1);
+  let echo = wet.map((v, i) => (i < n * 0.55 ? v : wet[(i - slip + n) % n]!));
   const gain =
     p.over === null
       ? 0
       : Math.sqrt((power(echo) / power(played)) * 10 ** (p.over / 10));
   const hiss = random(3);
-  const play = played.map((v) => v * gain + hiss() * 0.0006);
+  let play = played.map((v) => v * gain + hiss() * 0.0006);
+  if (p.seam) {
+    // The loop plays on past the take's end, its ending still arriving.
+    echo = seamed(echo, through(cone, air), rate);
+    play = seamed(play, play, rate);
+  }
   const take = Float32Array.from(echo, (v, i) => v + play[i]!);
-  const heard = { start: 0, length: n, silentBefore: p.silentBefore };
+  const heard = {
+    start: 0,
+    length: n,
+    silentBefore: p.silentBefore,
+    seam: p.seam ? Math.round(SEAM_S * rate) : undefined,
+  };
   return { rate, reference, echo, play, take, heard };
 }
 
@@ -278,8 +306,13 @@ function clean(s: ReturnType<typeof phone>) {
   // The take is moved into time with the loop: compare it with the playing moved as far.
   const by = Math.round(((bleed?.movedMs ?? 0) / 1000) * s.rate);
   const left = data.map((v, i) => v - s.play[(i + by + n) % n]!);
+  // The seam, where the take's start is now.
+  const seam = Math.round(SEAM_S * s.rate);
+  const tick = Array.from({ length: seam }, (_, i) => left[(i - by + n) % n]!);
   return {
     bleed: bleed!,
+    /** The same in the 12 ms at the take's start alone, where a tick would be. */
+    atStart: db(power(s.echo.slice(0, seam)), power(tick)),
     removed: db(power(s.echo), power(left)),
     /** What is wrong with the playing, under it (dB). */
     under: db(power(s.play), power(left)),
@@ -328,6 +361,28 @@ describe("the loop's own sound out of an overdub on a phone's speaker", () => {
     expect(result.bleed.outcome).toBe("cancelled");
     expect(result.removed).toBeGreaterThan(least);
   });
+
+  // Bryan's own loop ended loudly, and its last 12 ms ticked once a round (29 December). Without the seam taken
+  // into account 0 to 1 dB of it came out from silence, and 15 while the loop played.
+  it.each<[string, Phone]>([
+    ["from silence", { over: null, silentBefore: true }],
+    ["from silence, under playing", { over: 10, silentBefore: true }],
+    [
+      "from silence, 330 ms late",
+      { over: null, silentBefore: true, delay: 0.33 },
+    ],
+    ["while the loop played", { over: null }],
+  ])(
+    "a loop that ends loudly leaves no tick at the take's start, %s",
+    (label, scene) => {
+      const result = clean(phone({ ...scene, loudEnd: true, seam: true }));
+      console.log(
+        `tick, ${label}: ${result.atStart.toFixed(1)} dB removed there, ${result.removed.toFixed(1)} in all`,
+      );
+      expect(result.bleed.outcome).toBe("cancelled");
+      expect(result.atStart).toBeGreaterThan(17);
+    },
+  );
 
   // The known limit. Pure tones at the loop's own pitches and beats, two of each: too few to tell a hand from
   // a room, and the playing loses some of itself (the clean-up before did the same, -3.9). With recorded
