@@ -43,7 +43,7 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
 
 ## Any phone
 
-- [ ] <a id="c32"></a>**C32. The nine phone changes** · live once `claude/phone-interface-nine-items-bf4833` lands · 8 min · iPhone Safari
+- [ ] <a id="c32"></a>**C32. The nine phone changes** · live 29 December · 8 min · iPhone Safari
   1. [Templates](https://practicelabmusic.com/templates): open any two, then go back. Both are under "Recently opened"; the row slides sideways and a tap opens the tool.
   2. [Community](https://practicelabmusic.com/community): cards are two across. Press + on one: it is added once. Names and stars are easy to read.
   3. Open one of your own tools to change it. The tool comes first; the box to ask for a change is below it.
@@ -128,7 +128,7 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
 
 ## Computer
 
-- [ ] <a id="tool-engravings"></a>**tool-engravings. A new tool gets a drawn picture** · live after its landing · 4 min · signed in: [Your tools](https://practicelabmusic.com/tools), on a computer (phones don't show the pictures)
+- [ ] <a id="tool-engravings"></a>**tool-engravings. A new tool gets a drawn picture** · live 29 December, its fix the same day · 4 min · signed in: [Your tools](https://practicelabmusic.com/tools), on a computer (phones don't show the pictures)
   1. Build a small tool with AI, run it once and go back to Your tools. Within a couple of minutes its card has an engraving like the built-in tools' cards, of something that fits the tool.
   2. Its ⋯ menu › "Draw a different picture": another drawing comes. "Remove the picture": the card shows its category's drawing instead.
   3. Switch to dark mode: the drawing's ink turns light with the app.
@@ -143,7 +143,7 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   1. Signed in for more than 10 minutes, open Admin, add a made-up admin address and remove it. It asks you to sign in again first, then does it.
   2. Separate a song of about 30 seconds in [Song Studio](https://practicelabmusic.com/practice/song-chords-tempo-key-score). The parts come back as before.
   - Result (security-round), and which step:
-- [ ] <a id="docs-date"></a>**docs-date. Admin's Docs say how old they are** · live after its landing · 1 min · signed in as staff
+- [ ] <a id="docs-date"></a>**docs-date. Admin's Docs say how old they are** · live 29 December · 1 min · signed in as staff
   1. Open Admin, then Docs. Under Contents it says "Docs as of" with a date and time, close to the last release.
   2. The same on the phone: the line fits under Contents.
   - Result (docs-date):
