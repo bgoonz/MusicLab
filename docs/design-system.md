@@ -53,7 +53,7 @@ list is not shown unless it is the page's point.
 in code, so it is sharp at any size and follows the dark theme. `tools.ts`, `scenes.ts` and `pages.ts` hold them;
 every page's header has one (`PageHeader art`). **Phones show none**, on the web or in the apps: `.art` and `.art-box`
 are hidden at 720px and below (`art.css`), so never leave them a column there;
-`templates.ts` gives every template one (a test fails for a new template without one) and `categories.ts` one to each
+the template cards' are pen-and-ink engravings, one SVG file each in `art/engraved/` (`engraved.ts`; Bryan, 28 December 2026: [how they were made](plans/image-style-test.md)), and `templates.ts` gives every template one (a test fails for a new template without one) and `categories.ts` one to each
 category. No photos or other illustration styles beside them. Tools people build get a picture in the same
 style from an image model: [tool pictures](features/tool-pictures.md).
 

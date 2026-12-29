@@ -333,6 +333,11 @@ pay for or land on.
 
 Quick yes/no calls a session can act on straight away. Sessions can bring these to you as a form.
 
+<a id="e34"></a>
+
+- [x] **E34. Image style test: pick a direction.** **Decided 28 December: B, the method-book engraving.**
+  [What comes next](plans/image-style-test.md#the-full-template-set-in-style-b).
+
 <a id="e32"></a>
 
 - [ ] **E32. Choose which sheet music ideas to pursue.** Review the [Aria plan](plans/aria-sheet-music.md)
