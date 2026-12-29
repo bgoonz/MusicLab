@@ -86,11 +86,11 @@ After a count-in, the loop 330 ms late: 22.7 dB (15.5 when fitted as if it had b
 (11.4). At 45 ms the difference is 0 to 4 dB on these loops, which fade before their end, and 5 to 11 dB on the
 research session's, which ring to theirs.
 
-The bleed research session (its write-up, `docs/proposals/looper-bleed.md`, lands with its own branch) measured this
+The bleed research session ([its write-up](../proposals/looper-bleed.md)) measured this
 on scenes of its own: 27 dB removed on average, 16 before. Taken from it: `suppressResidual`'s `most` at 0.01 instead
 of 0.05, half a dB better here for a part that doubles the loop, nothing lost where there is a loop to remove. Not yet: choosing the length of
 the room's tail per take (up to 7 dB in an echoing room, 1 to 1.5 s more work), and learning the speaker from a round
-nobody plays in. Real recordings come first (its C31).
+nobody plays in. Bryan's recordings of 29 December ruled both out: [results](../proposals/looper-bleed.md#on-bryans-phone).
 
 ## How loud
 

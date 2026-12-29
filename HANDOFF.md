@@ -103,6 +103,19 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 29 December 2026 — Looper speaker bleed: the research and its bench (Claude Opus, side session)
+
+Branch `claude/looper-bleed-research-62fae6`; docs and bench only, parts none.
+
+- [The findings](docs/proposals/looper-bleed.md): on seven of Bryan's phone recordings, the clean-up live since 29 December
+  takes out 21 to 26 dB of the old loop whatever is played, 23 to 26 with the seam fix it includes. The one it replaced
+  dropped to 14 to 16 under a loud solo and harmed the solo more.
+- Not worth building: a round recorded with nobody playing (1 to 2 dB more), choosing the room's length per take, refitting in stretches.
+- [The bench](tests/bench/bleed/README.md): `phone.mjs` scores a silent overdub saved on a phone. The recordings aren't in Git.
+  It now loads the app's own files; it wasn't rerun after that change or on the final Looper commit.
+
+**Next step:** when Bryan sends the silent overdub of [C30](docs/test-later.md#c30), run `phone.mjs` on it to judge the louder loop.
+
 ### 29 December 2026 — Security and account fixes, task 6 of the pickup note (Claude Opus 5.6, side session)
 
 Branch `claude/security-accounts-mac-419cf4`, landed with Bryan's OK (29 December, "Yes, land it") for D1 migration 0025;
