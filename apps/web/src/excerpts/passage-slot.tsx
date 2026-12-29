@@ -13,9 +13,18 @@ import type { PassageFileOpener } from "./ExcerptPicker";
 
 /** The picker and its score readers, for the few tools that take a passage. */
 const loadPicker = () => import("./ExcerptPicker");
-const ExcerptPicker = lazyChunk(loadPicker, (m) => m.ExcerptPicker);
-/** Fetch it early, for a visit that lands on such a tool (preloadPage). */
-export const preloadPassagePicker = () => void loadPicker().catch(() => {});
+const LazyPicker = lazyChunk(loadPicker, (m) => m.ExcerptPicker);
+let loadedPicker: (typeof import("./ExcerptPicker"))["ExcerptPicker"] | null =
+  null;
+/**
+ * Fetch it before the first render, for a visit that lands on such a tool (preloadPage). It is then drawn at once,
+ * not a moment later through Suspense, which moved the running tool up and down again (layout-shift.spec.ts).
+ */
+export const preloadPassagePicker = () =>
+  loadPicker().then(
+    (module) => void (loadedPicker = module.ExcerptPicker),
+    () => {}, // The page asks again as it draws (lazyChunk), and says so if it can't.
+  );
 
 /**
  * The passage picker for a tool page ("excerpt": true tools): above the tool on the page, and under the
@@ -42,6 +51,8 @@ export function usePassageSlot(
     typeof document === "undefined" ? null : document.createElement("div"),
   );
 
+  // Decided once per mount, so the picker never changes under an import half done.
+  const [ExcerptPicker] = useState(() => loadedPicker ?? LazyPicker);
   const picker = useRef<PassageFileOpener | null>(null);
   const openFile = useCallback(async (file: File) => {
     if (!picker.current) throw new Error("Files can't be opened here.");

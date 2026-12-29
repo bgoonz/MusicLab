@@ -31,7 +31,11 @@ const WATCH_SOUND = `(() => {
       return start.call(this, when, ...rest);
     };
   }
-  document.addEventListener("pointerdown", () => { window.__pressed ??= performance.now(); }, true);
+  document.addEventListener("pointerdown", (event) => {
+    // Beside the button (it moves while the tool lays itself out): not a press of it.
+    if (event.target.closest?.("button")) window.__pressed ??= performance.now();
+    else console.warn("first-visit: a press missed the button");
+  }, true);
   document.addEventListener("keydown", () => { window.__pressed ??= performance.now(); }, true);
 })()`;
 
@@ -169,11 +173,24 @@ for (const [slug, what, button] of FIRST_PRESSES)
     browserName,
   }) => {
     await page.addInitScript(WATCH_SOUND);
+    page.on("console", (message) => {
+      if (message.text().startsWith("first-visit:"))
+        console.log(slug, message.text());
+    });
     // The hardest moment: pressed as soon as it can be, before the app has loaded where the browser allows it.
     const release = movesFrames(browserName) ? await holdApp(page) : () => {};
     await page.goto(`/practice/${slug}`, { waitUntil: "commit" });
     const sandbox = await sandboxOf(page);
-    await sandbox.getByRole("button", { name: button }).first().click();
+    // Sent a few hundredths of a second after the button is drawn, a press can land beside it. Then press again; one
+    // that reached the button must sound.
+    await expect(async () => {
+      await sandbox.getByRole("button", { name: button }).first().click();
+      expect(
+        await sandbox.evaluate(
+          () => (window as unknown as { __pressed?: number }).__pressed,
+        ),
+      ).toBeDefined();
+    }).toPass({ intervals: [0], timeout: 5_000 });
     const heard = () =>
       sandbox.evaluate(
         () =>
@@ -392,8 +409,9 @@ test("the app starts on a page that arrives slowly while its own files are cache
           !!bar && Object.keys(bar).some((key) => key.startsWith("__react"))
         );
       });
+    // The sandbox doesn't know this address, so the tool never starts here and the app comes after 5 s, once.
     await page.goto(`${site}/practice/online-metronome`);
-    await expect.poll(drawn).toBe(true);
+    await expect.poll(drawn, { timeout: 15_000 }).toBe(true);
     stall = true;
     await page.goto(`${site}/practice/online-metronome`, {
       waitUntil: "commit",

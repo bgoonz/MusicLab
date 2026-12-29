@@ -331,11 +331,12 @@ function templateOf(pathname: string): string | null {
 async function preloadToolParts(tool: Tool | null) {
   if (!tool) return;
   const { preloadFrame } = await import("../sandbox/ToolFrame");
-  if (tool.manifest.excerpt)
-    void import("../excerpts/passage-slot").then((m) =>
-      m.preloadPassagePicker(),
-    );
-  await preloadFrame(tool);
+  await Promise.all([
+    tool.manifest.excerpt
+      ? import("../excerpts/passage-slot").then((m) => m.preloadPassagePicker())
+      : null,
+    preloadFrame(tool),
+  ]);
 }
 
 export function preloadPage(pathname: string): Promise<void> {
