@@ -207,10 +207,9 @@ Run on copies of December's saved tools, with no model calls:
 - The stand-in judge, which just prefers the longer tool, was correctly refused as untrustworthy.
 - All of it works end to end with stand-in answers, and its tests pass.
 
-### The browser trial so far (29 December, paused)
+### The browser trial (29 December, finished)
 
-Free and muted, on December's saved tools. Paused because the Mac was busy with a release. Two of the three December runs
-are done (61 tools), plus nine control tools; the third run (16 tools) and the acceptance fixtures are left.
+Free and muted, on all 77 tools saved from three December runs, plus nine control tools.
 
 **The first try showed faults in the checks, not the tools.** Fixed:
 
@@ -222,9 +221,13 @@ are done (61 tools), plus nine control tools; the third run (16 tools) and the a
 
 **Now:**
 
-- All 61 tools get a result, and all nine controls came out right: the two that play from a browser timer have no planned
-  sounds, the one with a planted error shows it, and the good ones, four templates included, are clean.
-- Five of the 61 failed a check: three for errors or not starting that look real, and two because of a warning (below).
+- All 77 tools get a result, and all nine controls came out right: the two that play from a browser timer have no planned
+  sounds, the one with a planted error shows only that error, and the good ones, four templates included, are clean.
+- Three of the 77 fail, and all three look real: December's looper with a count-in (an error), the rudiments tool with a brief
+  (a crash) and the strumming tool with a brief (it doesn't start).
+- Others don't start by themselves because they first need a video, a recording, a microphone or a MIDI keyboard, or are
+  worksheets. The score doesn't count that against them.
+- The acceptance tests pass with the changed checks: 26 in Chromium (one skipped) and 27 in WebKit at phone size.
 - **They still catch only one of the three tools Bryan called broken.** Caught: the rudiments tool with a brief, which
   crashes. Missed: the other rudiments tool, and the worksheet from the older prompt, which open and run without an error but
   don't do their job. So a pass means "opens, starts, keeps time", not "a good tool".
@@ -238,19 +241,16 @@ It counted as an error through a mistake in the check, which looked for the word
 level. The check now follows the Workshop's own rule: errors, and anything the sandbox blocked. So that a tool that really
 stays silent can't slip through, it also checks that the audio clock moves after Start (`audio-runs`).
 
-That should leave three of the 61 failing, all looking real. The saved results hold only the first message of each tool, so
-those two need a rerun to confirm it, and the new check hasn't run in a browser yet.
+Rerun, both tools are clean and their audio clock runs. The first December run (36 tools) was not repeated with the new audio
+check.
 
-**Could the rest run in a cloud session?** Yes, without the paid key or private data, once Bryan pushes this branch (the
-repository is public):
+**Timing:** the Mac's load was between about 12 and 30 during these runs. Nothing close came up that needed a rerun.
 
-- The acceptance fixtures need only the branch.
-- The last 16 tools are in a results file that git ignores. It would have to be added to the branch, which publishes it. It
-  holds made-up requests and the tools built from them; a search found no email addresses, keys or user ids.
-- The paid check stays on the Mac, because it needs the key.
+### The small paid check: not run yet
 
-**Timing:** the Mac's load was about 20 to 28 during these runs, so rerun anything close. **Left, when told to resume:** those
-two tools again, the third run, the acceptance fixtures (their shared Start and error checks changed), then the paid check.
+Tried on 29 December, with Bryan's yes for up to $4. It stopped before the first build and **spent nothing**: OpenRouter
+refused the key in this worktree's `.env` (error 401). Bryan needs to put a working `OPENROUTER_PAID_KEY` there.
+Then `npx tsx scripts/bench-savings-run.ts --size small --paid` does the rest, at about $2.
 
 ### First paid run
 
