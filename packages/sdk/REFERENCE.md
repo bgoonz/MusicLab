@@ -1264,6 +1264,10 @@ tool only starts the mic. Without `live`, feed it with `.show(trace.points())` o
   meanError }` (seconds; positive error = late).
 - `lab.score.match(expected, played, options)`: performance matching (below). Prefer it to
   `timing` for anything with more than one note.
+- `lab.score.words(offsetMs, goodMs = 35)`: one note's timing in words. Within `goodMs` it is `"You got it"`;
+  further off, `"42 ms late"` or `"42 ms early"`. Use it for every early/late message, with the `goodMs` you give
+  `match`: a note close to its target gets praise, never a millisecond figure. On a chart, circle the
+  target in green (`--lab-good`) for a good note and show an offset only for the others.
 - `lab.score.cents(hz, targetMidi, tuning?)`: how far a frequency is from a note (positive = sharp).
 - `lab.score.pitch(hz, tuning?)`: `{ note, midi, cents }` for a frequency. With tuning options (see
   `lab.tuning`) it also gives `name` (written pitch, named as asked) and `written` (MIDI).
@@ -1322,7 +1326,7 @@ function onInput(time) {
   played.push(time);
   const result = lab.score.match(expected, played, { now: lab.clock.inputTime() });
   const note = result.results.find((r) => r.played?.index === played.length - 1);
-  show(note ? `${Math.abs(Math.round(note.offsetMs))} ms ${note.offsetMs < 0 ? "early" : "late"}` : "extra note");
+  show(note ? lab.score.words(note.offsetMs) : "extra note");   // "You got it", or "42 ms late" when well off
 }
 document.addEventListener("keydown", () => onInput(lab.clock.inputTime()));
 lab.mic.onOnset(({ time }) => onInput(time));

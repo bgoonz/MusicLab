@@ -13,6 +13,7 @@ import {
 import { classes } from "../app/classes";
 import styles from "./Ratings.module.css";
 import { explainSignInError } from "../app/sign-in-error";
+import { explainActionError } from "../app/load-state";
 import { showUndo } from "../app/undo";
 import { intlLocale, t, tn } from "../i18n";
 import { canBlock, useBlockPerson, useBlocking } from "./blocking";
@@ -167,11 +168,22 @@ export function Ratings({
 
   async function remove() {
     const removed = mine;
-    await community.removeReview(toolKey, user.id);
+    setState({ kind: "saving" });
+    try {
+      await community.removeReview(toolKey, user.id);
+    } catch (error) {
+      setState({
+        kind: "error",
+        message: explainActionError(t("Couldn't delete your review."), error),
+      });
+      return;
+    }
     setRating(0);
     setText("");
     setState({ kind: "idle" });
-    await refresh();
+    // It is gone even if the list can't be read again: take it off the page here.
+    setReviews((list) => list.filter((r) => r.uid !== user.id));
+    await refresh().catch(() => {});
     // The review goes at once; Undo posts the same rating and words again.
     if (removed)
       showUndo({
@@ -283,7 +295,10 @@ export function Ratings({
                   </span>
                 )}
                 {mine && (
-                  <Button onClick={() => void remove()}>
+                  <Button
+                    disabled={state.kind === "saving"}
+                    onClick={() => void remove()}
+                  >
                     {t("Delete my review")}
                   </Button>
                 )}

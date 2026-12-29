@@ -223,7 +223,7 @@ test("in time, by microphone: notes right, wrong and the timing spread", async (
     times.map((t, i) => wall + (t - now) * 1000 + jitter[i]!),
   );
   await expect(frame.locator("#verdict")).toHaveText(
-    /^Score \d+: 14 of 15 notes right, 1 wrong, \d+ ms off on average.*, timing spread ±\d+ ms\./,
+    /^Score \d+: 14 of 15 notes right, 1 wrong, (on time|\d+ ms off on average.*), (evenly placed|timing spread ±\d+ ms)\./,
     { timeout: 15_000 },
   );
 });

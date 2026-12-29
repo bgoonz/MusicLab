@@ -853,12 +853,12 @@ const catalog: Catalog = {
   "Publish": "Veröffentlichen",
   "Publish to community": "In der Community veröffentlichen",
   "Not published. Share it in the Community so other musicians can use it.": "Nicht veröffentlicht. Teile es in der Community, damit andere Musiker es nutzen können.",
-  "Couldn't publish: {message}": "Veröffentlichen fehlgeschlagen: {message}",
 
   // community/Ratings.tsx
   "Your rating out of {max}": "Deine Bewertung von {max}",
   "{rating} out of {max}": "{rating} von {max}",
   "Your review was deleted.": "Deine Bewertung wurde gelöscht.",
+  "Couldn't delete your review.": "Löschen deiner Bewertung fehlgeschlagen.",
   "Ratings and reviews": "Bewertungen und Rezensionen",
   "No ratings yet": "Noch keine Bewertungen",
   "You wrote this post, so you can't rate it.": "Du hast diesen Beitrag geschrieben, daher kannst du ihn nicht bewerten.",
@@ -1164,6 +1164,7 @@ const catalog: Catalog = {
   "Search templates": "Vorlagen durchsuchen",
   "Search: metronome, ear training, theory…": "Suchen: Metronom, Gehörbildung, Theorie…",
   "Categories": "Kategorien",
+  "Recently opened": "Zuletzt geöffnet",
   "No templates match “{query}”.": "Keine Vorlage passt zu „{query}“.",
   "New": "Neu",
   "Practiced {when}": "Geübt {when}",
@@ -1587,6 +1588,8 @@ const catalog: Catalog = {
   "This tool can't be published: its file isn't valid or is too big. Open it in the workshop, fix it and try again.": "Dieses Tool kann nicht veröffentlicht werden: Die Datei ist ungültig oder zu groß. Öffne es in der Werkstatt, korrigiere es und versuche es noch einmal.",
 
   // services/delete-account.ts
+  "Your account isn't deleted yet: what was in it is gone, but we couldn't refund any unused credit, so the account was kept. Delete your account again to finish. If it keeps failing, use the contact form on the About page.": "Dein Konto ist noch nicht gelöscht: Der Inhalt ist entfernt, aber ungenutzte Credits konnten nicht erstattet werden, deshalb wurde das Konto behalten. Lösche dein Konto noch einmal, um es abzuschließen. Wenn es weiterhin nicht klappt, nutze das Kontaktformular auf der Seite „Über uns“.",
+  "Your account isn't deleted yet: it took so long that you need to sign in again. Delete your account again to finish.": "Dein Konto ist noch nicht gelöscht: Es hat so lange gedauert, dass du dich noch einmal anmelden musst. Lösche dein Konto noch einmal, um es abzuschließen.",
   "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.": "Dein Konto ist noch nicht gelöscht: Ein Teil des Inhalts konnte nicht entfernt werden. Prüfe deine Verbindung und lösche dein Konto noch einmal, um es abzuschließen.",
 
   // services/download.ts
@@ -1804,6 +1807,9 @@ const catalog: Catalog = {
   "Auto-advance": "Automatisch weiter",
   "Watch on YouTube": "Auf YouTube ansehen",
 
+  // workshop/AiBar.tsx
+  "Request and plan": "Anfrage und Plan",
+
   // workshop/ModelPicker.tsx
   "Search models": "Modelle suchen",
   "Use {id}": "{id} verwenden",
@@ -1817,6 +1823,9 @@ const catalog: Catalog = {
   "Add another picture": "Noch ein Bild hinzufügen",
   "Add a picture": "Bild hinzufügen",
   "Paste a picture of a tool into the box. The AI can see it.": "Füg ein Bild eines Tools ins Feld ein. Die KI kann es sehen.",
+
+  // workshop/WorkshopPage.tsx
+  "Describe a change": "Änderung beschreiben",
 
   // workshop/model-choices.ts
   "Auto: picks a model for each request": "Auto: wählt für jede Anfrage ein Modell",
@@ -2090,7 +2099,7 @@ const catalog: Catalog = {
 
   // templates/rhythm-reading.html
   "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.": "Lies Rhythmen und tipp, klatsch oder spiel sie zum Klick: Üb einen Takt, bis er sauber ist, oder spiel eine neue viertaktige Passage in einem Take vom Blatt. Jeder Ton wird in Millisekunden als zu früh oder zu spät bewertet, und du kannst dir dein Timing anhören.",
-  "Press Play: after a bar of count-in the rhythm plays once as a warm-up. Tap along with it, then keep tapping for four bars, which are scored; tap the pad, or Space, F or J on a computer (two hands, if you like). Each dot shows where your note landed (left is early, right is late); aim for under 30 ms average, then raise the tempo. The choices at the top set a harder level, the microphone instead of taps, and sight-reading: four new bars in one take, or a passage you import from MusicXML above the tool.": "Tippe auf „Play“: Nach einem Takt Einzählen läuft der Rhythmus einmal zum Aufwärmen. Tippe mit, dann tippe vier Takte weiter, die bewertet werden; tippe aufs Pad oder am Computer auf Leertaste, F oder J (gern mit zwei Händen). Jeder Punkt zeigt, wo deine Note gelandet ist (links ist zu früh, rechts zu spät); ziel auf unter 30 ms im Schnitt und erhöh dann das Tempo. Die Auswahl oben stellt eine schwerere Stufe, das Mikrofon statt Tippen und Blattspiel ein: vier neue Takte in einem Take oder eine Passage, die du über dem Tool aus MusicXML importierst.",
+  "Press Play: after a bar of count-in the rhythm plays once as a warm-up. Tap along with it, then keep tapping for four bars, which are scored; tap the pad, or Space, F or J on a computer (two hands, if you like). A green circle around a written note means you got it; a dot shows a note that landed early (left) or late (right). When the circles come easily, raise the tempo. Your latest take stays on screen, and Earlier takes keeps the ones before it. The choices at the top set a harder level, the microphone instead of taps, and sight-reading: four new bars in one take, or a passage you import from MusicXML above the tool.": "Tippe auf „Play“: Nach einem Takt Einzählen läuft der Rhythmus einmal zum Aufwärmen. Tippe mit, dann tippe vier Takte weiter, die bewertet werden; tippe aufs Pad oder am Computer auf Leertaste, F oder J (gern mit zwei Händen). Ein grüner Kreis um eine geschriebene Note heißt: getroffen; ein Punkt zeigt eine Note, die zu früh (links) oder zu spät (rechts) kam. Wenn die Kreise leicht kommen, erhöh das Tempo. Dein letzter Take bleibt auf dem Bildschirm, die früheren stehen unter „Earlier takes“. Die Auswahl oben stellt eine schwerere Stufe, das Mikrofon statt Tippen und Blattspiel ein: vier neue Takte in einem Take oder eine Passage, die du über dem Tool aus MusicXML importierst.",
 
   // templates/score-player.html
   "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: the notes light up as they sound, and you can slow it down, loop the bars you tap, and silence a part or a hand to play it yourself.": "Öffne eine MusicXML-Partitur aus MuseScore, Sibelius, Finale oder Dorico und spiel mit: Die Noten leuchten auf, wenn sie erklingen, und du kannst sie verlangsamen, angetippte Takte loopen und eine Stimme oder Hand stummschalten, um sie selbst zu spielen.",

@@ -48,7 +48,7 @@ test("rhythm reading first screen: Play, tempo, New rhythm and every choice; F a
   // Every choice is in view, with no Settings to open.
   for (const id of ["#mode", "#level", "#input", "#strictness"])
     await expect(frame.locator(id)).toBeVisible();
-  await expect(frame.locator("details")).toHaveCount(0);
+  await expect(frame.locator("details#advanced")).toHaveCount(0);
   await expect(frame.locator("#pad")).toHaveText(
     "Tap the rhythm (Space, F or J)",
   );
@@ -178,12 +178,12 @@ test("rhythm reading's one-take mode reads a seeded passage, plays it once and m
   await expect(frame.locator("#phase")).toHaveText(/Bar 1 of 4/, {
     timeout: 6_000,
   });
-  // Play the first note 15 ms late, then nothing: the beat carries on to the end.
+  // Play the first note 15 ms late (close enough: no figure), then nothing: the beat carries on to the end.
   await expect
     .poll(() => sandbox.evaluate("expected.length"), { timeout: 4_000 })
     .toBeGreaterThan(0);
   await sandbox.evaluate("tap(expected[0].time + 0.015)");
-  await expect(frame.locator("#last")).toHaveText("15 ms late");
+  await expect(frame.locator("#last")).toHaveText("You got it");
   await expect(frame.locator("#phase")).toHaveText(/1 hits/, {
     timeout: 12_000,
   });
@@ -212,6 +212,53 @@ test("rhythm reading's one-take mode reads a seeded passage, plays it once and m
   await expect(frame.locator("#replay")).toHaveText("Hear your timing");
 });
 
+test("rhythm reading: the latest take stays on screen, earlier ones fold into their own row, and the tool keeps its height", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const frame = await openTemplate(page, "rhythm-reading", "Rhythm Reading");
+  const sandbox = sandboxFrame(page);
+  await sandbox.evaluate(() => {
+    window.lab.clock.bpm = 220;
+  });
+  const play = frame.locator("lab-play-button button");
+  const height = () =>
+    sandbox.evaluate(
+      () => document.querySelector(".rhythm")!.getBoundingClientRect().height,
+    );
+  const before = await height();
+  /** One take: the first note close to its line, then nothing. */
+  const take = async () => {
+    await play.press("Enter");
+    await expect(frame.locator("#phase")).toHaveText(/Your turn: bar 1/, {
+      timeout: 12_000,
+    });
+    await sandbox.evaluate("tap(expected[0].time + 0.01)");
+    expect(await height()).toBe(before);
+    await expect(play).toHaveAttribute("data-playing", "false", {
+      timeout: 12_000,
+    });
+  };
+  await expect(frame.locator("#earlier-count")).toHaveText("–");
+  await take();
+  // The take just played is the chart on screen; nothing is folded yet.
+  await expect(frame.locator("#timeline .tl-dot.good")).toHaveCount(1);
+  await expect(frame.locator("#takes li")).toHaveCount(0);
+  await take();
+  await expect(frame.locator("#timeline .tl-dot.good")).toHaveCount(1);
+  await expect(frame.locator("#earlier-count")).toHaveText("1");
+  expect(await height()).toBe(before);
+  // Take 1 opens from its row, with its own chart.
+  await frame.locator("#earlier > summary").press("Enter");
+  const first = frame.locator("#takes li").first();
+  await expect(first.locator("summary")).toHaveText(
+    /^Take 1: score \d+, 220 BPM$/,
+  );
+  await expect(first.locator(".tl-dot.good")).toBeHidden();
+  await first.locator("summary").press("Enter");
+  await expect(first.locator(".tl-dot.good")).toBeVisible();
+});
+
 test("rhythm reading scores claps from the microphone", async ({ page }) => {
   const frame = await openTemplate(page, "rhythm-reading", "Rhythm Reading");
   await frame.locator("#input").selectOption("mic");
@@ -223,7 +270,7 @@ test("rhythm reading scores claps from the microphone", async ({ page }) => {
     timeout: 8_000,
   });
   // No taps: the fake microphone's bursts are the "claps".
-  await expect(frame.locator("#last")).toHaveText(/ms|dead on|no note there/, {
+  await expect(frame.locator("#last")).toHaveText(/ms|You got it|no note there/, {
     timeout: 6_000,
   });
 });
