@@ -182,6 +182,9 @@ describe("planBrowser falls back to the full suite", () => {
       "package.json",
       "pnpm-lock.yaml",
       "scripts/e2e-run.mjs",
+      "scripts/e2e-workers.mjs",
+      "scripts/e2e-v8-guard.mjs",
+      "scripts/e2e-rerun.mjs",
       "scripts/build-prod.mjs",
       "scripts/release-select.mjs",
     ])

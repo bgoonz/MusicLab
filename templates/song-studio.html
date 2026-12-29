@@ -1,13 +1,13 @@
 <script type="application/lab-manifest">
   {
     "id": "song-studio",
-    "version": 5,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Song Studio",
     "description": "Open a song you have, or record one, and get it written down: its chords bar by bar, a lead sheet and a full score, with its key, tempo and sections. Separate the instruments to hear any part alone. Slow it down, loop any bars, change the key, and save as PDF, MusicXML or MIDI.",
     "category": "Play-along",
     "permissions": ["media", "export"],
-    "instructions": "Press Open a song and choose a file, press Record yourself, or pick a saved recording. Song Studio listens and writes the song down: the chords first, then the notes, and the full score opens when it is ready. Chords follows the song bar by bar: press a bar to jump there. Lead sheet is the melody with the chords above. For a full score with every instrument on its own staff, drums too, press Separate the instruments; in Stems each instrument has its own track to Solo, Mute or Save. Speed slows the song without changing its pitch, Key moves it to another key, and Loop repeats the bars from the one you press. A computer can't always tell 60 beats a minute from 120, or where a bar starts: Fix timing corrects that in one press, and the fix is kept for that song. Save gives a PDF, MusicXML or MIDI. Settings has the title, simpler chord names, a capo, the paper size and every player control. Chords and notes are estimates: check them by ear.",
+    "instructions": "Press Open a song and choose a file, press Record yourself, or pick a saved recording. Song Studio listens and writes the song down: the chords first, then the notes, and the full score opens when it is ready. Chords follows the song bar by bar: press a bar to jump there or scroll to read ahead. Lead sheet is the melody with the chords above. For a full score with every instrument on its own staff, drums too, press Separate the instruments; in Stems each instrument has its own track to Solo, Mute or Save. Speed slows the song without changing its pitch, Key moves it to another key, and Loop repeats the bars from the one you press. A computer can't always tell 60 beats a minute from 120, or where a bar starts: Fix timing corrects that in one press, and the fix is kept for that song. Save gives a PDF, MusicXML or MIDI. Settings has the title, simpler chord names, a capo, the paper size and every player control. Chords and notes are estimates: check them by ear.",
     "settings": [
       { "key": "lines", "label": "Score lines", "type": "select", "default": "both",
         "options": [{ "value": "both", "label": "Melody and bass" }, { "value": "melody", "label": "Melody only" }, { "value": "bass", "label": "Bass only" }] }
@@ -196,6 +196,18 @@
     border: 1px solid var(--lab-line);
     border-radius: var(--lab-radius);
     background: var(--lab-bg);
+  }
+  /* Reading ahead while the song plays: over the foot of the page, in no row of its own. */
+  #resume {
+    position: absolute;
+    inset-block-end: var(--lab-space-3);
+    left: 50%;
+    z-index: 2;
+    min-height: 44px;
+    transform: translateX(-50%);
+    border-color: var(--lab-accent);
+    background: var(--lab-surface);
+    box-shadow: var(--lab-shadow-sm);
   }
   .pane:focus-visible {
     outline: 2px solid var(--lab-accent);
@@ -1030,6 +1042,7 @@
           <lab-sheet id="sheet"></lab-sheet>
         </div>
       </div>
+      <button id="resume" type="button" hidden>Back to playing</button>
     </div>
 
     <div class="foot">
@@ -1676,7 +1689,8 @@
   let loopFrom = -1; // the bars this tool loops: from, up to and not including loopTo
   let loopTo = -1;
   let loopSetAt = 0;
-  let touched = 0; // when the musician last moved the page by hand
+  let handled = -Infinity; // when the musician last scrolled the chord chart
+  let ahead = false; // the musician moved the chord chart by hand while the song plays: it stays there
   let playerShown = false;
   let saved = { songs: {} }; // lab.load's: how this musician likes the page, and each song's fixes
   let leadZoom = matchMedia("(max-width: 520px)").matches ? 1.6 : 1;
@@ -2801,7 +2815,7 @@
     screen = screen === which ? "" : which;
     settled = true;
     $("pane").scrollTo(0, 0);
-    touched = 0;
+    readAhead(false);
     drawParts();
     draw().then(follow);
     if (screen) lab.announce(SCREENS[screen]);
@@ -2817,7 +2831,7 @@
     view = event.detail.mode;
     settled = true;
     $("pane").scrollTo(0, 0);
-    touched = 0;
+    readAhead(false);
     draw().then(follow);
   });
   $("to-score").addEventListener("click", () => {
@@ -3067,16 +3081,75 @@
     const pressed = event.target.closest("[data-bar]");
     if (pressed) toBar(Number(pressed.dataset.bar));
   });
-  // The musician moved the page: it stays where they put it for a while.
-  for (const type of ["wheel", "touchmove", "keydown"])
-    $("pane").addEventListener(type, () => (touched = performance.now()), {
-      passive: true,
-    });
+  // Reading ahead: once the musician scrolls the chord chart while the song plays, it stays where they put it
+  // (the bar playing is still marked) until Back to playing, a jump in the song, or a stop.
+  function readAhead(on) {
+    if (!on) handled = -Infinity;
+    ahead = on;
+    $("resume").hidden = !on;
+  }
+  // A wheel, a finger or a key counts once the page has moved, which its scroll event says: a busy browser may
+  // have scrolled before it tells of the wheel, and the button, shown any sooner, could come up under the finger
+  // before the browser has chosen what to scroll.
+  const scrolled = () => (handled = performance.now());
+  const canReadAhead = () => state.playing && !screen && view === "chords";
+  $("pane").addEventListener("scroll", () => {
+    if (performance.now() - handled < 300 && canReadAhead()) readAhead(true);
+  });
+  let finger = null; // where one finger went down on the page
+  $("pane").addEventListener(
+    "wheel",
+    (event) => {
+      if (!event.ctrlKey && Math.abs(event.deltaY) > Math.abs(event.deltaX))
+        scrolled();
+    },
+    { passive: true },
+  );
+  $("pane").addEventListener(
+    "touchstart",
+    ({ touches }) =>
+      (finger =
+        touches.length === 1
+          ? { clientX: touches[0].clientX, clientY: touches[0].clientY }
+          : null),
+    { passive: true },
+  );
+  $("pane").addEventListener(
+    "touchmove",
+    ({ touches }) => {
+      if (!finger || touches.length !== 1) return;
+      const by = finger.clientY - touches[0].clientY;
+      const across = Math.abs(finger.clientX - touches[0].clientX);
+      if (Math.abs(by) > 8 && Math.abs(by) > across) scrolled();
+    },
+    { passive: true },
+  );
+  // The scroll bar, pressed with a mouse.
+  $("pane").addEventListener("pointerdown", (event) => {
+    const pane = $("pane");
+    const x = event.clientX - pane.getBoundingClientRect().left;
+    if (event.target === pane && x > pane.clientLeft + pane.clientWidth)
+      readAhead(canReadAhead() && pane.scrollHeight > pane.clientHeight + 1);
+  });
+  $("pane").addEventListener("keydown", (event) => {
+    if (event.target.matches("input, select, textarea")) return;
+    if (
+      ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"].includes(
+        event.key,
+      )
+    )
+      scrolled();
+  });
+  $("resume").addEventListener("click", () => {
+    readAhead(false);
+    showPlaying(true);
+    $("pane").focus({ preventScroll: true });
+  });
 
   /** To a bar; with Loop on, the loop moves there too. */
   async function toBar(bar) {
     if (!barTimes.length) return;
-    touched = 0;
+    readAhead(false);
     settled = true;
     const size = $("loop").value;
     try {
@@ -3150,12 +3223,16 @@
     const cell = cells[bar];
     if (!cell) return;
     cell.setAttribute("aria-current", "true");
-    // Keep the bar that is playing on the page, unless the musician just moved it or another screen is up.
-    if (screen || view !== "chords" || performance.now() - touched < 4000)
-      return;
+    showPlaying();
+  }
+  /** Keep the bar that is playing on the page, unless the musician is reading ahead or another screen is up. */
+  function showPlaying(always = false) {
+    const cell = cells[nowBar];
+    if (!cell || ahead || screen || view !== "chords") return;
     const pane = $("pane");
     const top = cell.offsetTop;
     if (
+      always ||
       top < pane.scrollTop + 4 ||
       top + cell.offsetHeight > pane.scrollTop + pane.clientHeight - 4
     )
@@ -3226,7 +3303,7 @@
   $("wave").addEventListener("pointerdown", (event) => {
     if (!state.duration) return;
     dragging = true;
-    touched = 0;
+    readAhead(false);
     settled = true;
     $("wave").setPointerCapture(event.pointerId);
     drag(event);
@@ -3333,7 +3410,7 @@
   }
   $("loop").addEventListener("change", (event) => {
     const size = event.target.value;
-    touched = 0;
+    readAhead(false);
     (size === "off" || size === "custom" || !barTimes.length
       ? unloop()
       : loopAt(Math.max(0, nowBar), size)
@@ -4075,7 +4152,7 @@
     const wave = event.target.closest(".wave");
     if (!wave || !state.duration) return;
     dragging = true;
-    touched = 0;
+    readAhead(false);
     settled = true;
     wave.setPointerCapture(event.pointerId);
     drag(event, wave);
@@ -4111,8 +4188,10 @@
     const id = `${next.name}|${Math.round(next.duration)}`;
     const was = before.stems ? before.stems.status : "off";
     const now = next.stems ? next.stems.status : "off";
+    if (!next.playing && ahead) readAhead(false);
     if (id !== current && !next.recording) {
       current = id;
+      readAhead(false);
       choosing = false;
       $("title").value = (next.name || "Song")
         .replace(/\.[a-z0-9]{2,5}$/i, "")
@@ -4172,7 +4251,7 @@
     follow();
   });
   $("play").addEventListener("toggle", (event) => {
-    touched = 0;
+    readAhead(false);
     settled = true;
     // On a written page set to it, Play plays the page: the lead sheet's tune and chords, or the score.
     if (playingWritten()) return stopScore();

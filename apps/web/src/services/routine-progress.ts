@@ -18,6 +18,8 @@ export interface RoutineProgress {
   pickUp: string;
   startedAt: number;
   savedAt: number;
+  /** The session this becomes: saving it twice (a save still waiting offline) keeps one session. */
+  sessionId?: string;
 }
 
 /** A session left longer than this starts fresh. */
@@ -95,6 +97,9 @@ export function loadRoutineProgress(
       startedAt:
         typeof saved.startedAt === "number" ? saved.startedAt : saved.savedAt,
       savedAt: saved.savedAt,
+      ...(typeof saved.sessionId === "string" && saved.sessionId
+        ? { sessionId: saved.sessionId }
+        : {}),
     };
   } catch {
     return null;

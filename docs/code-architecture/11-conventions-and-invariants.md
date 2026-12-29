@@ -1,6 +1,6 @@
 # 11. Conventions and invariants
 
-Rules that must stay true, and the first file to open for a common change. Session rules (claims, commits, deploys) are in [rules.md](../rules.md). How to set up a machine is [setup.md](../setup.md).
+Rules that must stay true, and the first file to open for a common change. Session rules (worktrees, commits, deploys) are in [rules.md](../rules.md). How to set up a machine is [setup.md](../setup.md).
 
 ## Invariants — things that must stay true
 

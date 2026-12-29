@@ -161,6 +161,41 @@ describe("NoteTracker", () => {
     expect(notes[0]!.time).toBeCloseTo(0.46, 2);
   });
 
+  it("makes no extra note from the old pitch still arriving after an attack", () => {
+    // As the microphone sends them: an attack at once, a pitch about 85 ms after the moment it describes.
+    const events: { at: number; run: (tracker: NoteTracker) => void }[] = [];
+    for (let i = 0; i < 32; i++) {
+      const t = i * 0.025;
+      events.push({ at: t + 0.085, run: (tracker) => tracker.pitch(t, t < 0.41 ? 60 : 64) });
+    }
+    for (const t of [0, 0.41]) events.push({ at: t + 0.005, run: (tracker) => tracker.onset(t) });
+    const tracker = new NoteTracker();
+    for (const event of events.sort((a, b) => a.at - b.at)) event.run(tracker);
+    tracker.flush();
+    const notes = tracker.notes();
+    expect(notes.map((n) => Math.round(n.pitch))).toEqual([60, 64]);
+    expect(notes[1]!.time).toBeCloseTo(0.41, 3);
+  });
+
+  it("counts a reading taken with the attack, though clock rounding puts it just before", () => {
+    // Both times are converted to the audio clock on their own, which can move them a fraction of a ms.
+    const tracker = new NoteTracker();
+    tracker.onset(0.5001);
+    tracker.pitch(0.5, 64);
+    tracker.pitch(0.525, 64);
+    expect(tracker.notes().map((n) => [n.pitch, n.time])).toEqual([[64, 0.5001]]);
+  });
+
+  it("keeps the attack's time when one reading after it still has the old pitch", () => {
+    const tracker = new NoteTracker();
+    for (let i = 0; i < 16; i++) tracker.pitch(i * 0.025, 60);
+    tracker.onset(0.4);
+    tracker.pitch(0.4, 60);
+    for (let i = 17; i < 32; i++) tracker.pitch(i * 0.025, 64);
+    tracker.flush();
+    expect(tracker.notes().map((n) => [Math.round(n.pitch), n.time])).toEqual([[60, 0], [64, 0.4]]);
+  });
+
   it("keeps the median through vibrato", () => {
     const tracker = new NoteTracker();
     for (let i = 0; i < 40; i++) tracker.pitch(i * 0.025, 69 + 0.3 * Math.sin(i / 2));

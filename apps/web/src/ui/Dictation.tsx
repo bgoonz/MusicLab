@@ -35,12 +35,28 @@ export function MicButton({
   const current = useRef<Recognition | null>(null);
   const latest = useRef({ value, onChange });
   latest.current = { value, onChange };
+  /** What the box held when the mic started, then each text the mic put in it since the one it shows. */
+  const heardTexts = useRef<string[]>([]);
 
   // Stop listening when the box goes away (a page change, a dialog closes).
   useEffect(() => () => current.current?.abort(), []);
   useEffect(() => {
     if (disabled) current.current?.stop();
   }, [disabled]);
+
+  // Typed in, sent or cleared while listening: what's in the box now stays, so the mic stops.
+  useEffect(() => {
+    const recognition = current.current;
+    if (!recognition) return;
+    const shown = heardTexts.current.lastIndexOf(value);
+    if (shown >= 0) {
+      heardTexts.current.splice(0, shown);
+      return;
+    }
+    current.current = null;
+    recognition.abort();
+    setListening(false);
+  }, [value]);
 
   if (!dictationAvailable()) return null;
 
@@ -51,15 +67,19 @@ export function MicButton({
     const before = latest.current.value;
     const recognition = new Recognizer();
     current.current = recognition;
+    heardTexts.current = [before];
     recognition.continuous = true;
     recognition.interimResults = true;
     recognition.lang = navigator.language || "en-US";
     recognition.onresult = (event) => {
+      if (current.current !== recognition) return;
       // In one continuous session `results` holds every phrase so far, finished or not.
       let heard = "";
       for (let i = 0; i < event.results.length; i++)
         heard += ` ${event.results[i]![0].transcript}`;
-      latest.current.onChange(appendSpoken(before, heard.replace(/\s+/g, " ")));
+      const text = appendSpoken(before, heard.replace(/\s+/g, " "));
+      heardTexts.current.push(text);
+      latest.current.onChange(text);
     };
     recognition.onerror = (event) => {
       if (
@@ -77,7 +97,9 @@ export function MicButton({
         setError(t("Couldn't hear that. Try again."));
     };
     recognition.onend = () => {
-      if (current.current === recognition) current.current = null;
+      // Not one the box was taken from, which may end after the next one started.
+      if (current.current !== recognition) return;
+      current.current = null;
       setListening(false);
     };
     try {

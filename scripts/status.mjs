@@ -6,7 +6,8 @@
 //   npm run status                  compact, read only. --full includes historical copies and paths
 //   npm run status -- --offline     skip the live markers
 //   npm run status -- --tidy        list worktrees that can go: merged into main, clean, unlocked, unclaimed,
-//                                   not this one, no git activity for 12 hours
+//                                   not this one, no git activity for 12 hours. One holding ignored work
+//                                   (IGNORED_WORK) is named and kept
 //   npm run status -- --tidy --yes  for each: tag `archive/<branch>`, remove the worktree, delete the merged
 //                                   branch (Bryan's standing OK, 16 December; docs/rules.md)
 import { execFileSync, spawnSync } from "node:child_process";
@@ -28,6 +29,7 @@ import {
   markerUrl,
   readLock,
 } from "./deploy-guard.mjs";
+import { heavyDir, lockHeld } from "./lockf.mjs";
 import { commonDir, git, sharedDir, topLevel } from "./shared-dir.mjs";
 
 /** @typedef {{ path: string, head: string, branch: string | null, locked: boolean, prunable: boolean }} Worktree */
@@ -102,6 +104,25 @@ export function inspectWorktree(root, w, common) {
   return { ...w, exists, merged, changes, lastActivity, isMain };
 }
 
+/**
+ * Ignored folders that hold someone's work, not something a build makes again: tools pulled for editing
+ * (scripts/tool.ts), benchmark runs, private notes. `git status` calls a worktree clean with these in it, and
+ * `git worktree remove` deletes them without a word.
+ */
+const IGNORED_WORK = [".tool-edits", "bench/results", "docs/notes", ".local"];
+
+/** The IGNORED_WORK folders with files in them in this worktree. @param {string} path */
+export function ignoredWork(path) {
+  const args = ["status", "--porcelain", "--ignored", "--", ...IGNORED_WORK];
+  // "!! bench/results/": two status letters, a space, the path.
+  const found = git(path, args)
+    .split("\n")
+    .map((line) => line.slice(3));
+  return IGNORED_WORK.filter((folder) =>
+    found.some((file) => file.startsWith(`${folder}/`)),
+  );
+}
+
 /** @param {number} ms */
 const ago = (ms) => {
   if (!ms) return "?";
@@ -119,17 +140,9 @@ function heavySlotsBusy() {
   const slots = Number(process.env.PRACTICE_LAB_HEAVY_SLOTS) || 3;
   let busy = 0;
   for (let i = 1; i <= slots; i++) {
-    const file =
-      i === 1
-        ? "/tmp/practice-lab-heavy.lock"
-        : `/tmp/practice-lab-heavy-${i}.lock`;
-    if (!existsSync(file)) continue;
-    if (
-      spawnSync("lockf", ["-k", "-s", "-t", "0", file, "true"], {
-        stdio: "ignore",
-      }).status !== 0
-    )
-      busy++;
+    const name =
+      i === 1 ? "practice-lab-heavy.lock" : `practice-lab-heavy-${i}.lock`;
+    if (lockHeld(join(heavyDir(), name))) busy++;
   }
   return { busy, slots };
 }
@@ -327,7 +340,7 @@ async function main(argv, cwd) {
 
   if (argv.includes("--tidy")) {
     const cutoff = Date.now() - 12 * 3_600_000;
-    const candidates = worktrees.filter(
+    const quiet = worktrees.filter(
       (w) =>
         w.exists &&
         !w.isMain &&
@@ -341,6 +354,16 @@ async function main(argv, cwd) {
         w.lastActivity > 0 &&
         w.lastActivity < cutoff,
     );
+    /** @type {typeof quiet} */
+    const candidates = [];
+    for (const w of quiet) {
+      const work = ignoredWork(w.path);
+      if (work.length)
+        console.log(
+          `\nKept ${w.branch}: ${work.join(", ")} in ${w.path} would be deleted with it (git ignores those files). Move or delete them first.`,
+        );
+      else candidates.push(w);
+    }
     console.log(
       `\nCan go (merged, clean, unlocked, unclaimed, quiet 12 h): ${candidates.length}`,
     );

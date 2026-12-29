@@ -112,6 +112,23 @@ describe("routine progress (D-3: an interrupted routine picks up again)", () => 
     expect(loadRoutineProgress("me", routine, NOW, store)).toBeNull();
   });
 
+  it("keeps the session's id, so saving again after a reload replaces it instead of adding another", () => {
+    const store = new MemoryStorage();
+    saveRoutineProgress(
+      "me",
+      progress({ phase: "recap", sessionId: "session-abc" }),
+      store,
+    );
+    expect(loadRoutineProgress("me", routine, NOW, store)?.sessionId).toBe(
+      "session-abc",
+    );
+    // A copy kept before this has none: the page gives it one.
+    saveRoutineProgress("me", progress({ phase: "recap" }), store);
+    expect(
+      loadRoutineProgress("me", routine, NOW, store)?.sessionId,
+    ).toBeUndefined();
+  });
+
   it("the recap comes back even with no time counted, and Clear forgets it", () => {
     const store = new MemoryStorage();
     saveRoutineProgress(

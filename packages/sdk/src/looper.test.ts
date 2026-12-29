@@ -53,6 +53,20 @@ function setup(
 }
 
 describe("lab.looper", () => {
+  it("records a first layer once every layer is undone, though the undone loop's length is still known", async () => {
+    const { looper, requests, emit } = setup();
+    emit({ status: "empty", length: 2, redo: 1 });
+    await looper.record({ at: "sound" }).catch((error: unknown) => {
+      // Only the stand-in app's empty answer may fail here.
+      expect(String(error)).not.toMatch(/first layer/);
+    });
+    await looper.record({ bars: 2, bpm: 90 }).catch(() => undefined);
+    expect(requests.map(([, params]) => params)).toMatchObject([
+      { action: "record", startOn: "sound" },
+      { action: "record", bars: 2, bpm: 90 },
+    ]);
+  });
+
   it("needs the record permission", async () => {
     const { looper } = setup({ allowed: false });
     await expect(looper.record()).rejects.toThrow(/"record"/);
@@ -226,7 +240,7 @@ describe("lab.looper", () => {
     const { looper, emit, setWall } = setup();
     const seen: string[] = [];
     looper.onChange((state) => seen.push(state.status));
-    emit({ status: "playing", length: 4, start: 1_008_000 });
+    emit({ status: "playing", length: 4, start: 1_008_000, position: 2 });
     expect(seen).toEqual(["playing"]);
     expect(looper.position()).toBeCloseTo(2);
     setWall(1_013_000);
@@ -236,14 +250,48 @@ describe("lab.looper", () => {
       status: "playing",
       length: 4,
       start: 1_008_000,
+      position: 1.5,
       speed: 0.5,
       reverse: true,
     });
-    // Half speed: 5 s after the start is 2.5 s of loop, reversed from the end.
+    // Half speed, reversed: 1 s later the loop is half a second further back.
     expect(looper.position()).toBeCloseTo(1.5);
+    setWall(1_014_000);
+    expect(looper.position()).toBeCloseTo(1);
     emit({ status: "stopped", length: 4 });
     expect(looper.position()).toBe(0);
     expect(looper.nextLoopStart()).toBeNull();
+  });
+
+  it("keeps the loop's place from the app's position, whatever the app page's wall clock says (1.0.2 (42))", () => {
+    const { looper, emit, setWall } = setup();
+    // The app page's clock runs 1.3 s behind this frame's (an iPhone that slept between the two):
+    // its `start` says nothing useful here, its position does.
+    let wall = 2_000_000;
+    setWall(wall);
+    const send = (position: number) =>
+      emit({
+        status: "playing",
+        length: 2,
+        start: wall - 1_300 - 500,
+        position,
+      });
+    send(0.5);
+    expect(looper.position()).toBeCloseTo(0.5);
+    // Twenty messages a second, each a few ms late and uneven: the ring keeps to the loop within 5 ms.
+    for (let i = 1; i <= 100; i++) {
+      wall += 50;
+      setWall(wall);
+      const truth = (0.5 + i * 0.05) % 2;
+      // Sent `late` ms ago: it says where the loop was then.
+      const late = [3, 12, 5, 30, 8][i % 5]!;
+      send((((truth - late / 1000) % 2) + 2) % 2);
+      const off = looper.position() - truth;
+      expect(Math.abs(off - Math.round(off / 2) * 2)).toBeLessThan(0.005);
+    }
+    // A new play jumps at once.
+    send(0);
+    expect(looper.position()).toBeCloseTo(0);
   });
 
   it("asks for a layer's waveform once", async () => {

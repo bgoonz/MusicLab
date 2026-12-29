@@ -193,12 +193,14 @@ export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
       );
     }
     protected build() {
-      const from = toMidi(this.getAttribute("from") ?? "C4") ?? 60;
+      const asked = toMidi(this.getAttribute("from") ?? "C4") ?? 60;
       const to = Math.max(
-        from,
+        asked,
         toMidi(this.getAttribute("to") ?? "") ??
-          from + 12 * Math.max(1, numberAttr(this, "octaves", 1)) - 1,
+          asked + 12 * Math.max(1, numberAttr(this, "octaves", 1)) - 1,
       );
+      // A black key sits on the white key before it, so a range from F#3 is drawn from F3.
+      const from = [1, 3, 6, 8, 10].includes(asked % 12) ? asked - 1 : asked;
       const labels = this.getAttribute("labels") ?? "c";
       this.#from = from;
       this.#to = to;

@@ -129,12 +129,16 @@ export function mergeOnto(root, base, tip, message) {
     .slice(1);
   if (parents.length === 2 && parents[0] === base)
     return { commit: git(root, ["rev-parse", tip]), resolved: [] };
+  if (git(root, ["merge-base", base, tip]) === git(root, ["rev-parse", tip]))
+    return { nothing: true };
   const r = spawnSync("git", ["merge-tree", "--write-tree", base, tip], {
     cwd: root,
     encoding: "utf8",
   });
   if (r.status !== 0 && r.status !== 1)
-    throw new Error(`git merge-tree failed: ${r.stderr}`);
+    throw new Error(
+      `git merge-tree --write-tree failed (it needs Git 2.38 or newer; this is ${git(root, ["--version"])}): ${r.stderr}`,
+    );
   const [first, ...rest] = r.stdout.split("\n");
   let tree = first ?? "";
   /** @type {string[]} */

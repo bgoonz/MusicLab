@@ -4,7 +4,12 @@ import {
   type LessonDigest,
 } from "@practice-lab/protocol";
 import { toDateKey } from "./calendar";
-import { IndexedDbRecords, type OwnedRecord } from "./records";
+import { sentOrQueued } from "./queued-write";
+import {
+  IndexedDbRecords,
+  type EditableRecords,
+  type OwnedRecord,
+} from "./records";
 import type { VideoResources } from "./youtube-library";
 
 /**
@@ -44,13 +49,85 @@ export interface LessonRecord extends VideoResources, OwnedRecord {
   createdAt: number;
 }
 
-export interface LessonRepository {
+export interface LessonRepository extends EditableRecords<LessonRecord> {
   /** The owner's lessons, newest lesson date first. */
   list(): Promise<LessonRecord[]>;
   get(id: string): Promise<LessonRecord | null>;
   /** Create or replace a lesson; sets updatedAt. */
   save(lesson: LessonRecord): Promise<LessonRecord>;
   remove(id: string): Promise<void>;
+}
+
+const same = (a: unknown, b: unknown) =>
+  JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+/**
+ * Change a saved lesson: on top of what is stored now, not `known` (the copy this page read), so a
+ * change from another tab or device stays and a lesson deleted there isn't brought back. Offline
+ * there's nothing newer to read, so only the fields the change touched are sent, once connected.
+ */
+export async function changeLesson(
+  lessons: LessonRepository,
+  known: LessonRecord,
+  change: (lesson: LessonRecord) => LessonRecord,
+): Promise<LessonRecord> {
+  if (globalThis.navigator?.onLine !== false)
+    try {
+      return await lessons.update(known.id, change);
+    } catch (error) {
+      if ((error as { code?: unknown } | null)?.code !== "unavailable")
+        throw error;
+    }
+  const next = change(known);
+  const fields = Object.fromEntries(
+    Object.entries(next).filter(
+      ([key, value]) => !same(value, known[key as keyof LessonRecord]),
+    ),
+  );
+  await sentOrQueued(lessons.patch(known.id, fields));
+  return { ...next, updatedAt: Date.now() };
+}
+
+/** What Edit on a lesson's page changes. */
+export type LessonEdit = Pick<
+  LessonRecord,
+  "title" | "lessonDate" | "notes" | "plan"
+>;
+
+/**
+ * An edit laid over the lesson as it is now. `opened` is the lesson when Edit was pressed: only what
+ * differs from it was edited here, so the rest (a tool linked to an item meanwhile) stays as it is.
+ */
+export function applyLessonEdit(
+  current: LessonRecord,
+  opened: LessonRecord,
+  edited: LessonEdit,
+): LessonRecord {
+  const before = new Map(opened.plan.map((item) => [item.id, item]));
+  const now = new Map(current.plan.map((item) => [item.id, item]));
+  const plan = edited.plan.flatMap((item) => {
+    const was = before.get(item.id);
+    const live = now.get(item.id);
+    if (!was) return [item]; // Added in this edit.
+    if (!live) return same(item, was) ? [] : [item]; // Removed elsewhere.
+    const changed = Object.entries(item).filter(
+      ([key, value]) => !same(value, was[key as keyof PlanItem]),
+    );
+    return [{ ...live, ...Object.fromEntries(changed) }];
+  });
+  const mine = new Set(plan.map((item) => item.id));
+  const elsewhere = current.plan.filter(
+    (item) => !before.has(item.id) && !mine.has(item.id),
+  );
+  return {
+    ...current,
+    ...(edited.title !== opened.title ? { title: edited.title } : {}),
+    ...(edited.lessonDate !== opened.lessonDate
+      ? { lessonDate: edited.lessonDate }
+      : {}),
+    ...(edited.notes !== opened.notes ? { notes: edited.notes } : {}),
+    plan: [...plan, ...elsewhere].slice(0, LESSON_LIMITS.planItems),
+  };
 }
 
 export const newLessonId = () => `lesson-${crypto.randomUUID().slice(0, 12)}`;

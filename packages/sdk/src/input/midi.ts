@@ -1,5 +1,5 @@
 import { describePitch, type MidiNoteEvent } from "./analysis";
-import type { InputHost } from "./mic";
+import { unreportedDelay, type InputHost } from "./mic";
 import { wallClockToAudioTime } from "./time";
 
 export interface TimedMidiNote extends MidiNoteEvent {
@@ -32,7 +32,7 @@ export function createMidi(host: InputHost) {
         velocity: event.velocity,
         channel: event.channel,
         input: event.input,
-        time: wallClockToAudioTime(event.at),
+        time: wallClockToAudioTime(event.at) - unreportedDelay(host),
       };
       for (const listener of listeners) listener(note);
     } else if (event.kind === "midi-inputs") {

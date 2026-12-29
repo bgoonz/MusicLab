@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chromatic-tuner",
-    "version": 10,
+    "version": 11,
     "sdkVersion": "0",
     "title": "Tuner and Drone",
     "description": "Tune any instrument, from guitar to horn in F, and read each note in cents, or play long tones against a steady drone with a fifth, third or chord tuned pure. Time a long tone in tune, or map how sharp or flat and how steady you hold each note.",
@@ -1679,6 +1679,7 @@
     tool: "tuner",
     reference: 440,
     instrument: "chromatic",
+    accidentals: "key",
     tolerance: 10,
     hold: false,
     target: "",
@@ -1707,6 +1708,7 @@
       case "tuner":
         values = {
           instrument: v.instrument,
+          accidentals: v.accidentals,
           reference: v.reference,
           tolerance: v.tolerance,
           hold: v.hold,

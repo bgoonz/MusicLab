@@ -79,6 +79,8 @@ export function LibraryPage() {
   const { tools, user, device } = services;
   const [deviceCount, setDeviceCount] = useState(0);
   const [moving, setMoving] = useState<string | null>(null);
+  // Not told from the message, which is in the musician's language.
+  const [moveFailed, setMoveFailed] = useState(false);
   const ai = useAi();
   const navigate = useNavigate();
   // Goes up when guest items moved into the account, so the app's home reads its tools again.
@@ -125,6 +127,7 @@ export function LibraryPage() {
   }, [tools, user.isGuest, device]);
 
   async function moveToAccount() {
+    setMoveFailed(false);
     setMoving(t("Moving…"));
     try {
       // Remember renamed tools across attempts, so a retry after a failure still links lessons and
@@ -202,6 +205,7 @@ export function LibraryPage() {
       setMovedCount((n) => n + 1);
       setMoving(null);
     } catch (error) {
+      setMoveFailed(true);
       setMoving(
         t("Couldn't move everything: {error}", {
           error: (error as Error).message,
@@ -345,7 +349,7 @@ export function LibraryPage() {
             <>
               <Button
                 variant="primary"
-                disabled={moving !== null && !moving.startsWith("Couldn't")}
+                disabled={moving !== null && !moveFailed}
                 onClick={() => void moveToAccount()}
               >
                 {t("Move to my account")}

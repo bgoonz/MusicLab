@@ -147,6 +147,8 @@ export function createClock(
   let running = false;
   // Which start() is current: an older one still waiting for audio or samples gives way to it.
   let starts = 0;
+  /** The start() that hasn't said "start" yet: it waits for audio or samples. 0 when none does. */
+  let unannounced = 0;
   // The audio time of the last stop. Tone still calls back for beats due in its look-ahead when play
   // stopped; a tool that queues a whole bar or loop on one of those would play it after Stop.
   let haltedAt = -Infinity;
@@ -350,6 +352,7 @@ export function createClock(
    */
   async function begin(options: StartOptions, quiet: boolean) {
     const mine = ++starts;
+    if (!quiet) unannounced = mine;
     try {
       await sound.unlock();
     } catch (error) {
@@ -397,7 +400,9 @@ export function createClock(
       }
     }
     transport.start("+0.05");
-    if (!quiet) emit("start");
+    if (quiet) return;
+    unannounced = 0;
+    emit("start");
   }
 
   const clock = {
@@ -543,6 +548,8 @@ export function createClock(
         return;
       }
       halt();
+      // Play was pressed but still waits for audio or samples: it goes on, with the new range.
+      if (unannounced === starts) return;
       void begin({ ...lastStart, countIn: jump.countIn }, true).catch(
         () => undefined,
       );

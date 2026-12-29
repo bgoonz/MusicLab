@@ -1654,7 +1654,9 @@ export class SandboxController {
           !parsed.data.chords &&
           !this.#calibrating &&
           judgesTiming(this.#options.tool.html) &&
-          needsSoundCheck(await refreshOutput())
+          needsSoundCheck(await refreshOutput()) &&
+          // Closed, or told to stop listening, while the output was looked up.
+          this.#input?.listening.microphone
         )
           await this.checkSound().catch(() => undefined);
         return respond(true);
