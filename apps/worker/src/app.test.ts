@@ -1,4 +1,5 @@
 import { BuildCallStore, type BuildCallSummary } from "./build-calls";
+import { ModerationUses } from "./moderation-uses";
 import { NotesUses, notesKey, type NotesLimits } from "./notes";
 import { StemsUses, stemsToken, type StemsLimits } from "./stems";
 import { PictureUses, type DrawOutcome, type PictureRequest } from "./picture";
@@ -112,6 +113,8 @@ function setup(
     indexNow?: { key: string; fetch?: typeof fetch };
     waitUntil?: (promise: Promise<unknown>) => void;
     upstream?: () => Promise<UpstreamCredit>;
+    /** How long ago everyone signed in (just now, unless said). */
+    signedInAgoMs?: number;
   } = {},
 ) {
   const config: FreeConfig = {
@@ -150,7 +153,12 @@ function setup(
     config,
     store,
     verify: async (token) =>
-      token.startsWith("good-") ? { uid: token.slice(5) } : null,
+      token.startsWith("good-")
+        ? {
+            uid: token.slice(5),
+            authTimeMs: clock.getTime() - (options.signedInAgoMs ?? 0),
+          }
+        : null,
     verifyAppCheck: async (token) => token === "visitor-check",
     chat,
     sources: { reference: "ref", conventions: "conv", templates: [] },
@@ -179,6 +187,7 @@ function setup(
           },
         }
       : {}),
+    moderationUses: new ModerationUses(db),
     ...(options.draw
       ? { pictures: { uses: new PictureUses(db), draw: options.draw } }
       : {}),
@@ -3696,6 +3705,38 @@ describe("publish-time check (decision 7)", () => {
     expect(await response.json()).toMatchObject({ verdict: "unchecked" });
     expect(t.calls.length).toBe(0);
   });
+  it("lets one account check only so many tools a day, however fast it asks (E1)", async () => {
+    const t = setup({
+      reply: '{"verdict":"ok","reason":""}',
+      cost: 0.0004,
+      config: { moderationsPerDay: 3 },
+    });
+    const check = (user: string) =>
+      t.request("/free/moderate", { user, body: { title: "Scales" } });
+    const answers = await Promise.all(
+      Array.from({ length: 5 }, () => check("ann")),
+    );
+    expect(answers.map((a) => a.status).sort()).toEqual([
+      200, 200, 200, 429, 429,
+    ]);
+    expect(t.calls.length).toBe(3);
+    expect(await (await check("ann")).json()).toMatchObject({
+      code: "moderation_limit",
+    });
+    expect((await check("bob")).status).toBe(200);
+  });
+  it("counts the last 24 hours, and forgets older checks", async () => {
+    const db = d1();
+    const uses = new ModerationUses(db);
+    const day = 24 * 60 * 60 * 1000;
+    const take = (id: string, now: number) =>
+      uses.take({ id, uid: "ann", now, perDay: 1 });
+    expect(await take("a", day)).toBe(true);
+    expect(await take("b", 2 * day - 1)).toBe(false);
+    expect(await take("c", 2 * day)).toBe(true);
+    const rows = await db.prepare("SELECT id FROM moderation_uses").all();
+    expect(rows.results).toEqual([{ id: "c" }]);
+  });
 });
 
 describe("the free pool's figures (security audit, 9 December)", () => {
@@ -4094,6 +4135,23 @@ describe("admin overview and money (staff only, read only)", () => {
       await t.request("/free/admin/money", { user: "bryan" })
     ).json()) as { enabled: boolean; purchases: unknown[] };
     expect(money).toMatchObject({ enabled: true, purchases: [] });
+  });
+
+  it("asks staff to sign in again before a refund is marked done", async () => {
+    const minutes = (n: number) =>
+      setup({
+        staff: ["boss"],
+        adminReports: true,
+        signedInAgoMs: n * 60_000,
+      }).request("/free/admin/refunds/done", {
+        user: "boss",
+        body: { id: "r1" },
+      });
+    const old = await minutes(11);
+    expect(old.status).toBe(403);
+    expect(await old.json()).toMatchObject({ code: "sign_in_again" });
+    // Fresh: past the check, there is just no such request here.
+    expect((await minutes(9)).status).toBe(409);
   });
 
   it("lets staff mark a refund done once, read one account, and tell search engines", async () => {
@@ -5684,6 +5742,25 @@ describe("drawn pictures of tools (picture.ts)", () => {
         ).status,
       ).toBe(400);
     expect(draw).not.toHaveBeenCalled();
+  });
+
+  it("carries on when the app goes away before the drawing is done", async () => {
+    let finish = (_: DrawOutcome) => {};
+    const kept: Promise<unknown>[] = [];
+    const t = setup({
+      draw: () => new Promise<DrawOutcome>((resolve) => (finish = resolve)),
+      config: on(),
+      waitUntil: (promise) => void kept.push(promise),
+    });
+    const answer = ask(t);
+    await vi.waitFor(() => expect(kept).toHaveLength(1));
+    let ended = false;
+    void kept[0]!.then(() => (ended = true));
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(ended).toBe(false);
+    finish({ ok: true, image: "data:image/jpeg;base64,AAAA", costUsd: 0.01 });
+    await kept[0];
+    expect(await answer).toMatchObject({ status: "drawn" });
   });
 
   it("limits each account a day, and lets staff draw more", async () => {

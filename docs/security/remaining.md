@@ -48,9 +48,9 @@ These were left because they need a product decision, the person's account, a mi
 
 - **Publishing.** The AI check is advisory, and **No AI skips it** (`PublishPanel`). Firestore still lets the owner publish without a server verdict. Do not "fix" that by calling the model while No AI is on. If publication must be reviewed, add a non-AI gate (size, manifest, and an authoritative record of the exact version) and keep the model optional.
 - **Feedback review.** Ordinary Send feedback messages are still published immediately. Review-before-publish is a decision. The private path for security reports exists.
-- **Author names** on posts and comments are still whatever the client sends. Profiles stay hidden until names come from the profile.
-- **Admin access** is one email list that can read across accounts and edit the list. Still open: separate roles, an audit log, and a fresh sign-in for sensitive actions. Hiding the admin page is not the control; the rules are.
-- **Account deletion** can report success while live rooms, shared routines, recaps, comments, and likes remain. It should reauthenticate first, then run a job that retries. This changes deletion, so it was not done in passing.
+- **Author names** on posts and comments come from the writer's public profile since 28 December (the rules compare them; no profile, no post or comment). Goes live with the next rules deploy.
+- **Admin access** is one email list that can read across accounts and edit the list. Since 28 December the sensitive actions need a sign-in from the last 10 minutes (`freshAdmin()` in the rules, `freshStaffOnly` in the Worker). Separate roles: decided against for now. Hiding the admin page is not the control; the rules are.
+- **Account deletion** also removes what the account left with other people since 28 December (`SettingsPage.tsx`, `services/delete-account.ts`): each step is retried, and the account is kept if one still fails. It runs in the person's browser, so closing the page half way leaves the rest until they press Delete again.
 - **Analytics counters** can still be incremented by anyone, within the per-write caps in the rules. They must stay out of billing decisions.
 - **Session-only OpenRouter keys** (issue 18). Keys stay encrypted in the browser. A script on the app's own origin can still use one. That is why tool code stays in the sandbox, and why the app CSP should be enforced only after the console is clean. Since 17 December (I1) the swept public pages report nothing (`scripts/csp-sweep.ts`); enforcing it is phone plan W3.
 
@@ -65,7 +65,7 @@ These were left because they need a product decision, the person's account, a mi
 
 - **Library and template progress** still defaults to the tool's manifest id when the frame is not given a `storageKey`. Community previews pass `community:{publication id}`, which is the 1 December fix. Keying the library by record id without copying old progress would hide what people have already saved.
 - **Admin chat and the publish check** look at the budget, call OpenRouter, then add the cost. Two requests at once can pass the same check. The free-AI run path is already atomic. These two are not. Changing them means touching the spend ledger.
-- **App Check** runs on checkout, paid AI, the relay, and admin chat. Signed-in free AI and the publish check do not send it. Adding it to free AI changes every free build.
+- **App Check** runs on checkout, paid AI, the relay, and admin chat, with a limited-use token per request since 25 December (the Worker has no replay check, and still takes ordinary tokens from older phone builds). Signed-in free AI and the publish check do not send it; the publish check has a limit per account instead. Adding it to free AI changes every free build.
 - **Sandbox gaps** in [sandbox-security.md](sandbox-security.md#known-gaps): a tool can navigate its frame before the host removes it; WebRTC and DNS can leave traces the CSP does not cover; Safari shares a process with the page. Do not widen `sandbox` or `allow-same-origin`.
 - **npm advisories** (re-checked 9 December):
   - Two are high, and neither is reachable from the site: `websocket-driver`, a server-side issue reached through

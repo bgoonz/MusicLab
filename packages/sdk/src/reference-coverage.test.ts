@@ -60,6 +60,8 @@ const UNDOCUMENTED: Record<string, string> = {
   "lab.timing.setPresenter": "internal: the SDK wires its own measuring dialog to lab.timing.measure()",
   "lab.timing.onMeasureRequest": "the SDK answers the app's Measure button itself by opening the dialog",
   "lab.timing.unreported": "internal: lab.mic takes it off microphone times itself",
+  "lab.looper.counted":
+    "internal: the built-in Looper tells the app how a count-in was drawn, for the Looper sound report",
   "part.bus": "internal: which effects bus a part plays through",
   "part.stateAt": "internal: the mute/solo state lab.parts schedules on the downbeat",
 };

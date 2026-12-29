@@ -454,6 +454,13 @@ const catalog: Catalog = {
   "Nothing measured yet. It happens the first time a rhythm tool listens to you on headphones.": "Rien n'a encore été mesuré. Cela se fait la première fois qu'un outil de rythme vous écoute au casque.",
   "Forget": "Oublier",
   "Forget the timing for {name}": "Oublier la mesure de {name}",
+  "If a Looper recording or its count-in sounds wrong, copy this report and send it to us. It has timings and which microphone was used, never sound or names.":
+    "Si un enregistrement du Looper ou son décompte sonne mal, copiez ce rapport et envoyez-le-nous. Il contient des durées et le micro utilisé, jamais de son ni de noms.",
+  "Copy the Looper sound report": "Copier le rapport sonore du Looper",
+  "Report copied. Paste it into a message.":
+    "Rapport copié. Collez-le dans un message.",
+  "The report couldn't be copied. Try again.":
+    "Le rapport n'a pas pu être copié. Réessayez.",
   "My files": "Mes fichiers",
   "Everything you save, sorted into folders: takes, tool files, MIDI and score files, and backups. They're also in the Files app.": "Tout ce que vous enregistrez, rangé dans des dossiers\u00a0: prises, fichiers d'outils, fichiers MIDI et partitions, et sauvegardes. Ils sont aussi dans l'app Fichiers.",
   "Choose a folder on this computer, and everything you save goes into it, sorted into folders: takes, tool files, MIDI and score files, and backups.": "Choisissez un dossier sur cet ordinateur, et tout ce que vous enregistrez y va, rangé dans des dossiers\u00a0: prises, fichiers d'outils, fichiers MIDI et partitions, et sauvegardes.",
@@ -506,7 +513,10 @@ const catalog: Catalog = {
   "{videos} saved YouTube videos and {playlists} playlists": "{videos} vidéos YouTube enregistrées et {playlists} playlists",
   "Your settings, and the ratings and reviews you wrote in the Community": "Vos réglages, ainsi que les notes et avis que vous avez écrits dans la communauté",
   "Routines you shared with students (their links stop working) and the recaps sent back": "Les routines partagées avec vos élèves (leurs liens ne fonctionneront plus) et les bilans qu'ils vous ont renvoyés",
+  "Recaps you sent to a teacher, and live lessons you hosted": "Les bilans envoyés à un professeur et les cours en direct que vous avez organisés",
+  "Your public profile and posts, with the comments on them": "Votre profil public et vos publications, avec leurs commentaires",
   "Tools you published to the Community stay up, shown as by a “Former member”: your name and account are taken off them. To take a tool down, unpublish it before you delete your account.": "Les outils que vous avez publiés dans la communauté restent en ligne, attribués à un «\u00a0Ancien membre\u00a0»\u00a0: votre nom et votre compte en sont retirés. Pour retirer un outil, dépubliez-le avant de supprimer votre compte.",
+  "Comments you wrote on other people's posts stay, shown as by a “Deleted user”.": "Les commentaires que vous avez écrits sous les publications d'autres personnes restent, au nom d'un « Utilisateur supprimé ».",
   "Google may ask you to sign in again first. Nothing is deleted until you do.": "Google peut d'abord vous demander de vous reconnecter. Rien n'est supprimé tant que vous ne l'avez pas fait.",
   "It can't be undone. Your OpenRouter key stays in this browser until you remove it.": "C'est irréversible. Votre clé OpenRouter reste dans ce navigateur jusqu'à ce que vous la retiriez.",
   "Any unused credits you bought are refunded to the card you paid with.": "Les crédits achetés et non utilisés sont remboursés sur la carte utilisée pour payer.",
@@ -729,8 +739,6 @@ const catalog: Catalog = {
   "This address isn't allowed to sign in. Add it under Authentication → Settings → Authorized domains.": "Cette adresse n'est pas autorisée à se connecter. Ajoutez-la dans Authentication → Settings → Authorized domains.",
   "Sign-in didn't work. Please try again.": "La connexion n'a pas fonctionné. Veuillez réessayer.",
 
-  // audio/AudioPracticePage.tsx
-  "Bars at {time}": "Mesures à {time}",
   "Name": "Nom",
 
   // calendar/CalendarPage.tsx
@@ -988,12 +996,12 @@ const catalog: Catalog = {
   "That file couldn't be read.": "Ce fichier n'a pas pu être lu.",
 
   // files/pick.tsx
-  "“{name}” couldn't be opened. It may have been moved.": "« {name} » n'a pas pu être ouvert. Il a peut-être été déplacé.",
-  "Open a file": "Ouvrir un fichier",
   "audio files": "fichiers audio",
   "video files": "fichiers vidéo",
   "image files": "fichiers d'image",
   "text files": "fichiers texte",
+  "“{name}” couldn't be opened. It may have been moved.": "« {name} » n'a pas pu être ouvert. Il a peut-être été déplacé.",
+  "Open a file": "Ouvrir un fichier",
   "Opens {types}": "Ouvre {types}",
   "From this device…": "Depuis cet appareil…",
   "From My files": "Depuis Mes fichiers",
@@ -1349,6 +1357,9 @@ const catalog: Catalog = {
   "Discover musicians": "Découvrir des musiciens",
   "This post may have been deleted, or it isn't public.": "Cette publication a peut-être été supprimée, ou elle n'est pas publique.",
   "Couldn't delete the post.": "Impossible de supprimer la publication.",
+  "[Make a public profile](/profile) to comment: its name goes on your comments.": "[Créez un profil public](/profile) pour commenter\u00a0: son nom figure sur vos commentaires.",
+  "Couldn't send the comment.": "Impossible d'envoyer le commentaire.",
+  "Deleted user": "Utilisateur supprimé",
   "Couldn't save the post.": "Impossible d'enregistrer la publication.",
 
   // profiles/ProfilePages.tsx
@@ -1368,6 +1379,7 @@ const catalog: Catalog = {
   "overdubbing": "superposition",
   "playing": "lecture",
   "stopped": "arrêté",
+  "Use headphones for clean layers: the microphone hears the speaker.": "Un casque pour des couches nettes\u00a0: le micro entend le haut-parleur.",
   "Use headphones for clean overdubs: the speaker's sound gets into the microphone.": "Utilisez un casque pour des superpositions propres\u00a0: le son du haut-parleur passe dans le micro.",
   "Loop": "Boucle",
   "{count} layers": { one: "{count} couche", other: "{count} couches" },
@@ -1572,6 +1584,10 @@ const catalog: Catalog = {
   "beginner": "débutant",
   "intermediate": "intermédiaire",
   "advanced": "avancé",
+  "This tool can't be published: its file isn't valid or is too big. Open it in the workshop, fix it and try again.": "Cet outil ne peut pas être publié : son fichier n'est pas valide ou est trop volumineux. Ouvrez-le dans l'atelier, corrigez-le et réessayez.",
+
+  // services/delete-account.ts
+  "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.": "Votre compte n'est pas encore supprimé : une partie de son contenu n'a pas pu être effacée. Vérifiez votre connexion et supprimez de nouveau votre compte pour terminer.",
 
   // services/download.ts
   "{name} couldn't be saved.": "{name} n'a pas pu être enregistré.",

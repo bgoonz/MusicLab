@@ -22,6 +22,7 @@ naming a plan that has left `docs/plans/` means the file of the same name [below
 | Archived | What it covers | Still open in |
 | --- | --- | --- |
 | [Retired templates](retired-templates/README.md) | Every template taken out of the catalog, last version, importable. New retirements add theirs here. | [rules.md](../rules.md#retiring-a-template) |
+| [Retired pages](retired-pages/README.md) | App pages taken out, with their code ("Your audio"), and what keeps their saved data reachable. | Finished |
 | [Retired agent skills](retired-skills/README.md) | Skills taken out of `.claude/skills/`, whole, with why. | Finished |
 | [Retired sounds](retired-sounds/README.md) | Sounds cut after a sound review (Pad, round 1), with what plays instead. | [Sound fixes, round 1](plans/sound-fixes-round-1.md) shipped. A re-rate is task 1.2 of the [professional tool plan](../plans/professional-tool.md). |
 

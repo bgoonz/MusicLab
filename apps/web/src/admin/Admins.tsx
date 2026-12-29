@@ -9,6 +9,7 @@ import { Card } from "../ui";
 import { useConfirm } from "../app/ConfirmDialog";
 import { useOverview } from "./AdminHome";
 import { logAdminAction } from "./audit-log";
+import { useFreshSignIn } from "./fresh-sign-in";
 import styles from "./AdminPage.module.css";
 
 const c = classes(styles);
@@ -22,6 +23,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function Admins({ db }: { db: Firestore }) {
   const { confirm, dialog } = useConfirm();
   const { user } = useServices();
+  const freshSignIn = useFreshSignIn();
   const [emails, setEmails] = useState<string[] | null>(null);
   const [draft, setDraft] = useState("");
   const [message, setMessage] = useState("");
@@ -42,6 +44,7 @@ export function Admins({ db }: { db: Firestore }) {
 
   async function save(next: string[], done: string) {
     try {
+      await freshSignIn();
       const before = emails ?? [];
       await setDoc(config, { adminEmails: next }, { merge: true });
       setEmails(next);

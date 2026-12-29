@@ -210,6 +210,7 @@ export async function importToolFile(
             tool: asNewTool(before.tool),
             label: before.label,
             kind: before.kind,
+            ...(existing.fromCommunity ? { fromCommunity: true as const } : {}),
           });
           return;
         }
