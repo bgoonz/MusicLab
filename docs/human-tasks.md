@@ -309,10 +309,10 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - Source: [former queue](archive/records/handoff-snapshot-2026-12-10.md#open-tasks), task 5.
 - [ ] **E6. One paid build with Worker logs** **Decided 29 December: replaced by a free count and a code fix ([OP1](proposals/operations-open-questions.md)); don't run it.** Before: (about $1), to find out why OpenRouter reports no cost for some paid calls. Those calls are now charged nothing. **Decided 20 December: yes** (one build, about $1, on the paid key). Queued; not started.
   - Source: [build-reliability.md](plans/build-reliability.md).
-- [ ] **E7. Feature flags.** **Page help, decided 16 December:** a staff-only trial first, once the approved sentence (A7) is in the privacy policy; then Bryan says whether to open it to everyone. `profiles` and `audio` are still open.
+- [ ] **E7. Feature flags.** **Page help, decided 16 December:** a staff-only trial first, once the approved sentence (A7) is in the privacy policy; then Bryan says whether to open it to everyone. `profiles` is still open.
   - Turn page help on once A7 is done and a staff trial has been run.
   - Turn `profiles` on once the author-name fix and an end-to-end trial are done.
-  - ~~Decide whether to keep `audio` hidden.~~ **Decided 20 December: retire "Your audio"** (`/audio`, flag `audio`); Song Studio and My files replace it. A session moves it to [docs/archive](archive/README.md) (kept, not deleted) and removes the flag. Queued; not started.
+  - ~~Decide whether to keep `audio` hidden.~~ **Decided 20 December: retire "Your audio"** (`/audio`, flag `audio`); Song Studio and My files replace it. **Done on branch `claude/retire-audio-mac-f0644d` (28 December), not landed yet** ([what was kept](archive/retired-pages/README.md)). After landing, an `audio` value left in the live flags document does nothing.
   - Sources: [page-help-chat.md](plans/page-help-chat.md), [community-and-social.md](proposals/community-and-social.md).
 - [ ] **E12. iPhone review proposals not built yet:** **Going through them one by one with Bryan, 20 December:**
   - "Recently opened" strip in Templates: **yes**. Community cards two across on phones: **yes**. Workshop on phones with the tool first (the prompt below or in a bottom sheet): **yes**.

@@ -7,13 +7,11 @@ import { IS_NATIVE } from "../platform";
  * menu and the page tips, and the pages answer "Not found" while the flag is off.
  *
  * To try one on this device only, without switching it on for everyone, run in the browser console:
- *   localStorage.setItem("practice-lab:features", "audio,profiles")
+ *   localStorage.setItem("practice-lab:features", "profiles,help")
  */
 export const UNFINISHED = {
   /** Public profiles, Discover and posts (phase 15): not tried end to end yet. */
   profiles: ["/discover", "/u", "/profile", "/posts"],
-  /** Your audio (phase 16): needs a saved audio library that tools can use too. */
-  audio: ["/audio"],
   /** Page help, the "?" chat paid with credits (docs/plans/page-help-chat.md): owns no pages. */
   help: [],
   /**
@@ -32,10 +30,6 @@ export type UnfinishedFeature = keyof typeof UNFINISHED;
  */
 export const FEATURE_FLAGS = [
   { name: "profiles", summary: "Public profiles, Discover, and posts." },
-  {
-    name: "audio",
-    summary: "Your audio. Leave this off until a saved audio library exists.",
-  },
   { name: "help", summary: "The ? chat on each page, paid with credits." },
   {
     name: "videoLink",
@@ -87,10 +81,8 @@ export const WEB_ONLY_BETA = ["live"] as const;
 /** The app addresses hidden right now. */
 export function useHiddenPaths(): string[] {
   const profiles = useFeature("profiles");
-  const audio = useFeature("audio");
   return [
     ...(profiles ? [] : UNFINISHED.profiles),
-    ...(audio ? [] : UNFINISHED.audio),
     ...(IS_NATIVE ? WEB_ONLY_PATHS : []),
   ];
 }
