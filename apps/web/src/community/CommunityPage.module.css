@@ -405,6 +405,11 @@
   .foot > :global(.go) {
     display: none;
   }
+  /* Opens downwards: upwards it covered the name on a card this short, and the name is the way in. */
+  .owner-links {
+    top: calc(100% + var(--space-1));
+    bottom: auto;
+  }
   .published-head h2 {
     font-size: var(--text-2xl);
   }
