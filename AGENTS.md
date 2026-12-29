@@ -36,8 +36,8 @@ One to three agents (Claude, Codex, Cursor) work on this project at a time. This
 
 ## Shipping
 
-**Ask Bryan before landing** anything musicians would see, or that touches security. Changes they wouldn't notice
-(tests, notes, scripts, tidying code) land without asking, once reviewed and tested (29 December). In doubt, ask.
+**Finished work lands without asking Bryan**, once reviewed and tested, even when musicians will notice it; tell him in
+a line afterwards (29 December, until the app is more mature). Borderline? Land it. Only the list below asks first.
 
 When your work is finished, review your own diff (`git diff main...<branch>`),
 then, in your worktree on your branch, `npm run land -- <parts|none> "<what goes out>"`. It signs up and waits;
@@ -47,7 +47,7 @@ the parts ([how](docs/rules.md#deploying)). Only `land` puts work on `main`: nev
 that can't go live yet (waiting on Bryan, a migration, a paid service) stays on its branch. Checks failed?
 Main is untouched: fix it and land again.
 
-**Still Bryan's OK every time:** changing live data, secrets, spending money, pushing to GitHub (except a
+**Still Bryan's OK every time:** changing live data, secrets, spending money, weakening a security protection, pushing to GitHub (except a
 cloud session's own `claude/...` branch), deleting an unmerged branch, and anything that can't be undone.
 
 ## When you stop
