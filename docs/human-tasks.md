@@ -55,10 +55,9 @@ When he finishes one, tick it here.
   - **Done 29 December.** Steps 2 to 4 by a session in Bryan's Chrome, with their yes: Drive API on, In production,
     `drive.file` the only scope, branding verified, no further check needed. Steps 5 and 6 by Bryan: the client `Practice Lab My files`
     (its ID is in `apps/worker/wrangler.toml`) and both Worker secrets.
-  - Step 7: shown the drafted privacy wording and asked "Do you approve this wording for the privacy policy?", Bryan
-    said by voice "Yeah, change the wording." The session asking took that as yes to the draft. It can also mean
-    "change the draft", so the policy isn't touched yet: **show Bryan the final wording again, and get a plain yes, before Drive goes
-    on for anyone.** Point out that our server keeps an encrypted key for each connection.
+  - **Step 7, yes, 29 December.** By voice, relayed by the orchestrator: "I don't really care about the Google Drive wording. I
+    trust that whatever you wrote is accurate." So it was checked against the code, and [corrected](plans/my-files-sync.md#privacy-and-store-rules)
+    where it said too much or too little. It is published only together with Drive; turning Drive on still needs Bryan's own yes.
   1. Open [console.cloud.google.com](https://console.cloud.google.com) and pick the project
      `practice-lab-dev-9d0aa3` at the top.
   2. **Turn on Drive:** APIs & Services › Library, search "Google Drive API", press **Enable**. If anything offers a

@@ -326,19 +326,31 @@ device that already has an access token can go on for up to an hour.
 
 ## Privacy and store rules
 
-**Privacy policy, to publish together with Drive, not before** (show Bryan the final wording again first, see
-[A34](../human-tasks.md#a34)):
+**Privacy policy, to publish together with Drive, not before.** Bryan's yes is in [A34](../human-tasks.md#a34). Checked
+against the code and corrected on 29 December:
 
-> **Google Drive and Dropbox (only if you connect one):** My files can keep a copy of what you save in your own Google
-> Drive or Dropbox. The files go directly between your device and that service; we don't receive or store them.
-> Practice Lab can see only the files it puts there. So you don't have to sign in each time, our server keeps an
-> encrypted key for that connection, with your account ID and the date. We use it only to sync My files, and we don't
-> share it. Disconnect at any time in My files: the key is cancelled and deleted, and your files stay where they are.
-> Deleting your account does the same.
+> **Google Drive (only if you connect it):** My files can keep a copy of what you save in your own Google Drive. The files
+> go directly between your device and Google; we don't receive or store them. Practice Lab can see only the files it puts
+> there. So you don't have to connect again each time, our server keeps an encrypted key for the connection. With it we keep
+> your account ID, scrambled codes that stand for the connection and your Google account, when you connected, and when and how
+> often it was last used. We don't keep your Google email address or your files' names there. A note of each time you press Connect
+> is deleted within two days. We use all this only to run the connection, and we don't share it. If you haven't picked a
+> folder on your computer, your browser also keeps a copy of the files; signing out removes the ones that are safely in your
+> Drive. You can disconnect at any time in My files: we delete the key and ask Google to cancel it, and your files stay
+> where they are. Deleting your account also deletes the key, and leaves the files in your Drive. A key nobody has used for
+> six months is deleted too.
 
-"Neither is sent to us" about recordings stays true. "Saved only on your device" needs "unless you connect Google Drive or
-Dropbox", in both places in `legal/messages.ts` and its five translations.
-
+- **What the check found** (`apps/worker/src/cloud.ts`, migration `0026`):
+  - True as drafted: files never pass through the Worker, no email address or file name reaches the tables, and the key is encrypted.
+  - Too strong: "the key is cancelled". We always delete ours, but Google may not answer, and we don't ask it while
+    another Practice Lab account uses the same Drive.
+  - Left out: the two codes, last use and the count, the Connect notes, the six months, the browser's own copy.
+  - Dropbox is taken out until step 4 builds it.
+  - Logs: our code writes only which step failed and why, such as Google's status number; no account, key or file name.
+    `wrangler.toml` turns no stored logs on. The setting in Cloudflare's dashboard wasn't looked at.
+  - Google's one-time code leaves the page address before analytics loads (`files/drive-return.ts`).
+- **Also to change then**, with the five translations: "saved only on your device" (twice in `legal/messages.ts`) needs
+  "unless you connect Google Drive", and the Cloudflare line under "Who else sees it" needs the Drive key.
 - **Google:** the [user data policy](https://developers.google.com/terms/api-services-user-data-policy) asks for that
   disclosure and safe keeping. Its stricter Limited Use part is written for sensitive scopes; we meet it anyway.
 - **Apple:** [connecting storage isn't an account login](https://developer.apple.com/app-store/review/guidelines/), so 4.8

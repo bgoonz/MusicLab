@@ -120,7 +120,7 @@ Bryan wants Drive to connect by itself after a Google sign-in, with no folder to
 - **Step 1 alone** (the engine, nothing calls it) is commit `9dfd009d`, part app.
 
 **Next step:** merge main, run the browser tests, land switched off with Bryan's OK for the migration. Then try the real Drive with
-Bryan's account only. The privacy wording needs a plain yes before anyone else ([A34](docs/human-tasks.md#a34)).
+Bryan's account only. The privacy wording is approved ([A34](docs/human-tasks.md#a34)): put it in the policy with the change that turns Drive on.
 
 ### 29 December 2026 — Docs-only branches land beside a running release (Claude Opus, side session)
 
