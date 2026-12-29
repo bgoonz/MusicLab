@@ -121,8 +121,11 @@ Bryan, on a call: every API call that may fail should have a sensible retry, thr
 - **Never repeated by itself:** AI builds, checkout, refunds and posts from the website, feedback, song separation.
 - **Song separation too busy** (the live 503): no automatic retry; a clear message and "Try again" ([why](docs/retries.md#song-separation-and-notes-modal)).
 - **Not changed:** the Python services on Modal, which already report twice, safely.
-- **Checked:** `npm run checks` passes; the notice looks right at 320, 390 and 1280 px, light and dark (pictures in the main
-  checkout's `scratch/retry-notice/`). **Not yet:** the browser specs, and the full checks since `main` `88528cf7` was merged in.
+- **Checked on `8be2ede1`** (`main` `f451acc7` merged in): `npm run checks` passes; 390 browser tests pass in the 53 specs this
+  reaches, 3 skipped (feedback, which needs the live form's settings). The notice looks right at 320, 390 and 1280 px, light and dark
+  (pictures in the main checkout's `scratch/retry-notice/`).
+- **Song Studio's own specs** (`E2E_FREE_API=https://free.test`): 28 of 29. The one that failed came with `split-song-once` and looked
+  in the wrong place; `ab8a58ef` on that branch corrects it, and it passes here with that correction.
 - **After the Handoff chat's review** (no double charge, duplicate job or lost save found): a slow sign-in shows its notice (it had no
   place on that screen); the publish check tries once more at most, then says "unchecked"; saves outlast a moment offline.
 
@@ -130,12 +133,11 @@ Bryan, on a call: every API call that may fail should have a sensible retry, thr
   want the retry message and automatic retries to go live on the website in an upcoming release?", he said "Yes." "Those" are the
   browser tests. He also said the message looks right. A change to what musicians see, or to payments or refunds, needs a new yes.
 
-- **`split-song-once` goes first,** and its `cd75c9f3` is already merged here (`070d6eff`). If it fails its own tests, take it out
-  before anything else (`git revert -m 1 070d6eff`), or the retries carry it live.
+- **`split-song-once` goes first,** and its code (`cd75c9f3`) is already in here (`070d6eff`). If it must not go live, take it out before
+  this lands (`git revert -m 1 070d6eff`), or the retries carry it.
 
-**Next step:** wait for the "Show who is working on what" chat's message with that branch's final commit, then merge that commit
-(or revert, as above) and any newer `main`, and run `npm run checks` and the browser specs. If they pass, send the
-commit and its parts (`sandbox,worker,app`) to the Handoff chat, which signs it up. After it, his [try-again](docs/test-later.md#try-again).
+**Next step:** the Handoff chat signs this up, parts `sandbox,worker,app`, with or after `split-song-once`. After it, Bryan's
+[try-again](docs/test-later.md#try-again).
 
 ### 29 December 2026 — Docs-only branches land beside a running release (Claude Opus, side session)
 
