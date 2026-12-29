@@ -588,6 +588,19 @@ export interface HeadStartFacts {
   start: { tool: { manifest: unknown } } & Record<string, unknown>;
 }
 
+/**
+ * Whether a tool may start before the app. Not one that asks whether the app's note service is there (Song Studio):
+ * only the running app knows, a moment later each time, and a tool told otherwise would be started again.
+ */
+export const canHeadStart = (source: string) =>
+  !source.includes("canHearParts");
+
+/** The recorded start message without what changes from one visit to the next (sandbox/head-start.ts). */
+export function headStartMessage(start: HeadStartFacts["start"]) {
+  const { mediaParts: _service, ...message } = start;
+  return message as HeadStartFacts["start"];
+}
+
 const ENTRY_SCRIPT =
   /\s*<script type="module" crossorigin src="(\/assets\/[\w.-]+\.js)"><\/script>/;
 

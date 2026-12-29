@@ -63,8 +63,15 @@ function same(a: unknown, b: unknown): boolean {
   return [...keys].every((key) => same(one![key], two![key]));
 }
 
-/** What may differ: the app sends these again as they change. */
-const SENT_LATER = { theme: undefined, output: undefined };
+/**
+ * What may differ: the app sends the theme and the output again as they change, and whether the note service is there
+ * matters to no tool that gets a head start (canHeadStart in apps/web/prerender.ts).
+ */
+const MAY_DIFFER = {
+  theme: undefined,
+  output: undefined,
+  mediaParts: undefined,
+};
 
 /** Take over the frame started early, when it was started as `init` says; null to start the tool as usual. */
 export function takeHeadStart(
@@ -76,7 +83,7 @@ export function takeHeadStart(
   if (
     early.loads > 1 ||
     !early.init ||
-    !same({ ...early.init, ...SENT_LATER }, { ...init, ...SENT_LATER })
+    !same({ ...early.init, ...MAY_DIFFER }, { ...init, ...MAY_DIFFER })
   ) {
     dropHeadStart();
     return null;

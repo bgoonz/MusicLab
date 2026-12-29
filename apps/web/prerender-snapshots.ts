@@ -38,6 +38,8 @@ import {
   practiceJsonLd,
   primaryImage,
   sitemapEntry,
+  canHeadStart,
+  headStartMessage,
   pageScripts,
   sitemapUrl,
   withHeadStart,
@@ -424,6 +426,8 @@ function headStart(
 ): Omit<HeadStartFacts, "app"> | null {
   const file = PRACTICE_PAGES.find((p) => path === `/practice/${p.slug}`)?.file;
   if (!file || !snap.start || !sandbox) return null;
+  const source = readFileSync(resolve(`templates/${file}.html`), "utf8");
+  if (!canHeadStart(source)) return null;
   const tool = snap.scripts.find((script) =>
     new RegExp(`^/assets/${file}-[\\w-]{8}\\.js$`).test(script),
   );
@@ -432,12 +436,9 @@ function headStart(
     scripts: pageScripts(shell, snap.scripts),
     fonts: [...new Set(snap.fonts)],
     tool,
-    frame: withPartsHint(
-      new URL(sandboxPage(sandbox), sandbox).href,
-      readFileSync(resolve(`templates/${file}.html`), "utf8"),
-    ),
+    frame: withPartsHint(new URL(sandboxPage(sandbox), sandbox).href, source),
     phone: PANEL_PHONE,
-    start: snap.start,
+    start: headStartMessage(snap.start),
   };
 }
 
