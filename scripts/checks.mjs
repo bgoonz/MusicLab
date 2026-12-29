@@ -5,7 +5,8 @@
 //   node scripts/checks.mjs run <name> -- <command...>   one named check, recorded the same way
 //   npm run checks -- release    standard checks, then the browser specs the changes since the last full
 //                                browser pass can reach (`browser-affected`), or the whole suite
-//                                (`browser-full`) when that map can't be trusted (scripts/release-select.mjs)
+//                                (`browser-full`) when that map can't be trusted (scripts/release-select.mjs),
+//                                after the download limits of a first visit (`speed`)
 //   npm run checks -- release --full    standard checks then the whole browser suite, whatever the map says
 //   node scripts/checks.mjs plan [--base <rev>] [--full]   print the release's browser plan, run nothing
 //   node scripts/checks.mjs list [<rev>]   what passed or failed on a commit (default HEAD)
@@ -120,6 +121,8 @@ const isClean = (root) =>
     "--ignore-submodules=none",
   ]) === "";
 export const BROWSER = { name: "browser-full", command: ["pnpm", "run", "test:e2e"] };
+/** The size of a first visit, on the built site: under two minutes. */
+export const SPEED = { name: "speed", command: ["pnpm", "run", "speed:check"] };
 /** Only the specs scripts/release-select.mjs picks; never counts as a full pass. */
 const AFFECTED = "browser-affected";
 /** The browser-affected stage's exit code when the plan now asks for the full suite. */
@@ -350,6 +353,27 @@ async function main(argv, cwd) {
     // Decided after the standard checks, so the browser stage sees the same plan a moment later.
     const plan = releasePlan({ root, dir, key: identity(root, BROWSER), full });
     console.log("\n" + describePlan(plan).join("\n") + "\n");
+    // What a first visit downloads (docs/plans/performance-next.md), when the change can reach a page at all. Bytes,
+    // not times: they are the same on a busy Mac.
+    if (plan.mode === "full" || plan.specs.length) {
+      const speed = spawnSync(
+        process.execPath,
+        [
+          import.meta.filename,
+          "run",
+          "speed",
+          ...(force ? ["--force"] : []),
+          "--",
+          ...SPEED.command,
+        ],
+        {
+          cwd: root,
+          stdio: "inherit",
+          env: { ...process.env, PL_CHECK_PIN: commit },
+        },
+      ).status;
+      if (speed !== 0) return 1;
+    }
     if (plan.mode === "affected") {
       const affected = stage(AFFECTED);
       if (affected === WANTS_FULL) {

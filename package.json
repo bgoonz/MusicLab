@@ -46,6 +46,7 @@
     "accuracy:data": "tsx scripts/accuracy-data.ts",
     "speed:ready": "tsx scripts/measure-ready.ts",
     "speed:home": "node scripts/measure-home-js.mjs",
+    "speed:check": "tsx scripts/measure-ready.ts --transfer-only --runs 1 && tsx scripts/measure-ready.ts --no-build --transfer-only --runs 1 --safari --page online-metronome && node scripts/measure-home-js.mjs",
     "social-images": "tsx scripts/social-images.ts",
     "card-thumbs": "tsx scripts/card-thumbs.ts",
     "tool": "tsx scripts/tool.ts",

@@ -1,6 +1,6 @@
 # 5. The Practice SDK (`window.lab`)
 
-`window.lab` is the only API a tool is supposed to use. It is installed by `installLab()` in `packages/sdk/src/index.ts` before the tool's scripts run, then frozen. The complete method list, with the examples the AI copies, is [REFERENCE.md](../../packages/sdk/REFERENCE.md). This chapter is how the object is put together and the decisions that are easy to break.
+`window.lab` is the only API a tool is supposed to use. It is put together in `packages/sdk/src/lab.ts` and installed before the tool's scripts run, then frozen. The complete method list, with the examples the AI copies, is [REFERENCE.md](../../packages/sdk/REFERENCE.md). This chapter is how the object is put together and the decisions that are easy to break.
 
 The SDK is TypeScript imported straight from `src/`. The sandbox bundle compiles it. There is no separate SDK package build.
 
@@ -8,7 +8,18 @@ The SDK is TypeScript imported straight from `src/`. The sandbox bundle compiles
 
 `installLab(host)` receives a small host adapter from `apps/sandbox/src/run.ts`: `request()` posts a message and waits for the matching reply, `onInput` subscribes to events the app pushes in, and the manifest's permissions are already on the tool. Each `lab.*` module closes over that adapter. A method that needs a permission checks the manifest and, if it is missing, refuses before any message is sent. The app checks again.
 
-`installStyles` injects the tool stylesheet and the theme variables. `defineComponents` registers the `<lab-*>` elements. Shortcuts (Space to start and stop, and the piano keys when a keyboard is on screen) are installed last.
+`installStyles` injects the tool stylesheet and the theme variables. `defineElements` (`optional.ts`) registers the `<lab-*>` elements. Shortcuts (Space to start and stop, and the piano keys when a keyboard is on screen) are installed last.
+
+### Parts loaded only for the tools that name them
+
+Everything before a tool can be played is downloaded on a first visit, so the sandbox loads the smaller half of the SDK (`lean.ts`) and then only what the tool uses. `optional.ts` lists the parts: theory, notation, voicings, the band, PDF, each larger `<lab-*>` element and so on. `source.ts` reads the tool's source for their names before the tool runs. A tool still finds the same `lab` as ever, whole, from its first line.
+
+- **It errs towards loading.** A part counts as used when its name appears as `.name`, `["name"]` or `{ name }`. `lab[key]`, `window[…]`, or a `lab` passed on together with a key built from pieces, loads everything.
+- **What a tool never named arrives a moment after it starts.** Until then a stand-in (`stand-in.ts`) of the same type is there, which can be copied, bound and passed on.
+- **The app names the parts in the frame's address** (`run.html#theory,lab-tuner`, `withPartsHint`), so they download beside the runtime. The sandbox says `ready` when they are there. The app's reload-once covers one that didn't come.
+- **`index.ts` has it all at once**, for downloaded tool files and the tests.
+
+A new part is one line in `optional.ts` and `PART_NAMES` in `source.ts`, and in `index.ts`; the types ask for each. If core code imports it, it is in every first visit again: `npm run speed:check` fails when that is a lot.
 
 Tone.js is loaded, but `tone-stand-in.ts` keeps it from creating an audio context until the first press. A tool that constructs its own `AudioContext` fails the linter. One engine, started by a gesture, is the whole audio policy.
 
@@ -87,7 +98,7 @@ Bar and beat maths (`position.ts`), patterns, voicings, charts, tuning, scoring 
 
 ## UI components
 
-`defineComponents` in `ui/components.ts` registers one custom element per file in `ui/elements/`:
+`defineElements` in `optional.ts` registers one custom element per file in `ui/elements/`:
 
 `lab-play-button`, `lab-tempo`, `lab-slider`, `lab-beats`, `lab-pads`, `lab-keyboard`, `lab-fretboard`, `lab-staff`, `lab-score`, `lab-tuner`, `lab-pitch-trace`, `lab-staff-input`, `lab-tab`, `lab-note-highway`, `lab-lanes`, `lab-sheet`, `lab-accuracy`, `lab-shelf`, `lab-timing`.
 

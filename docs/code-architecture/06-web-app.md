@@ -33,11 +33,19 @@ Feature flags (`app/flags.tsx`, `app/features.ts`) are not a provider. `useFlag`
 
 ## First paint
 
-The Library (`/`) and the Templates page are imported up front. Every other page is `lazyRoute` (`app/lazy-route.tsx`). A chunk that 404s after a deploy is handled by `app/chunk-recovery.ts`: the page reloads the same address once, instead of showing a blank error. It does not reload while the page is being left by a full page load, because Safari and Firefox give up the page's downloads then. Use `lazyRoute` for a page and `lazyChunk` for any other deferred component. A bare `lazy()` does not recover.
+Every page is `lazyRoute` (`app/lazy-route.tsx`). A chunk that 404s after a deploy is handled by `app/chunk-recovery.ts`: the page reloads the same address once, instead of showing a blank error. It does not reload while the page is being left by a full page load, because Safari and Firefox give up the page's downloads then. Use `lazyRoute` for a page and `lazyChunk` for any other deferred component. A bare `lazy()` does not recover.
+
+**On a first visit a practice page starts its tool before the app.** The pre-rendered page carries a small script (`apps/web/head-start.js`) that makes the tool's frame and starts it, then loads the app. `SandboxController` takes the running frame over (`sandbox/head-start.ts`), so a tool already playing plays on. It happens only when all of these hold; otherwise the app starts the tool as it always did:
+
+- Nothing of the app is on the device, and the address asks for nothing but settings.
+- The browser can move a frame without reloading it (`moveBefore`: Chrome 133, Firefox 144; not Safari yet).
+- The message the app would start the tool with is the one the tool got. `prerender-snapshots.ts` records it from the app itself at build time, so the two can't drift.
+
+In Safari the page downloads the tool's code beside the app's instead, through a hidden `warm.html` frame.
 
 `preloadPage(pathname)` starts the matching chunk before render, and the template HTML when the route is a practice page. Public pages are also pre-rendered to static HTML ([chapter 9](09-build-deploy-and-config.md)), so the first paint has real text before React loads.
 
-`afterStartup` (`services/after-startup.ts`) waits until the browser is idle, then does work the first view does not need: the template-catalog subscription, analytics, and similar.
+`afterStartup` (`services/after-startup.ts`) waits until the browser is idle, then does work the first view does not need: the hidden-templates list, the banners, analytics, and similar. Signed out on the website these are small REST requests (`services/public-docs.ts`), read again on coming back to the tab and every five minutes. The Firestore client is 142 KB and loads only when something needs it.
 
 ## Routes
 

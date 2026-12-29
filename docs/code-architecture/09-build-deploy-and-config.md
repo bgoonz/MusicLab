@@ -105,7 +105,7 @@ The language cookie `firebase-language-override` is written by the app. `firebas
 
 ## Pre-rendering and SEO
 
-`prerender.ts` (a Vite plugin) emits head tags, `sitemap.xml`, `robots.txt` and the analytics beacon. `prerender-snapshots.ts` then loads the public routes in headless Chromium and writes real HTML, including `shell.html`, `app.html`, `404.html` and `llms.txt`.
+`prerender.ts` (a Vite plugin) emits head tags, `sitemap.xml`, `robots.txt` and the analytics beacon. `prerender-snapshots.ts` then loads the public routes in headless Chromium and writes real HTML (a practice page with its head start, [chapter 6](06-web-app.md#first-paint)), including `shell.html`, `app.html`, `404.html` and `llms.txt`.
 
 Indexed pages get `max-image-preview:large`. Everything else gets `noindex`. Both come from `robotsContent` in the site-meta helpers. A test that expects the robots tag to be absent is wrong. It is always present.
 

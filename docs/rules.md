@@ -163,7 +163,8 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
   your branch to keep up either: `land` does it, once, on the commit it tests. A hand merge into `main` makes
   the landing in progress merge and check again.
 - **What the release checks run** (`scripts/checks.mjs`, `scripts/release-select.mjs`; Bryan, 20 December):
-  typecheck, lint, unit and Worker tests always. Browser specs: only those the changes since the last
+  typecheck, lint, unit and Worker tests always, and the download limits of a first visit (`speed`, under two
+  minutes) when the change reaches any page. Browser specs: only those the changes since the last
   passing release can reach (21 December: an affected release counts too, so each landing tests its own
   change, not everything since the last full pass), recorded as `browser-affected`. Changes reach specs by
   name, and through the import graph: app code, package code (`@practice-lab/*` exports, `?raw` and
