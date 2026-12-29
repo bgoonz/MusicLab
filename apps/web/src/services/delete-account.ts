@@ -13,7 +13,10 @@ export interface AccountDeletionSteps {
    * it is tried a few times, and pressing Delete again starts over from the first.
    */
   deleteData: (() => Promise<void>)[];
-  /** Files the refund of unused credit; needs the ID token, so it runs before the account goes. */
+  /**
+   * Refunds unused credit; needs the ID token, so it runs before the account goes. Throws when it couldn't, and
+   * the account is kept: once it's gone, nobody can ask for that credit.
+   */
   requestRefund(): Promise<void>;
   deleteUser(): Promise<void>;
 }
@@ -73,7 +76,7 @@ export async function deleteAccountInOrder(
   }
   try {
     for (const step of steps.deleteData) await withRetries(step, wait);
-    await withRetries(() => steps.requestRefund(), wait).catch(() => {});
+    await withRetries(() => steps.requestRefund(), wait);
     await steps.deleteUser();
   } catch (error) {
     throw new AccountNotDeletedError(error);

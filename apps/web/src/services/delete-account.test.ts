@@ -84,16 +84,18 @@ describe("deleteAccountInOrder", () => {
     expect(calls).toEqual(["sign-in", "data", "data", "data"]);
   });
 
-  it("still deletes the account when filing the refund fails", async () => {
+  it("keeps the account when the refund can't be filed, so pressing Delete again files it", async () => {
     const { calls, steps } = fakeSteps(async () => {});
     steps.requestRefund = async () => {
       calls.push("refund");
       throw new Error("offline");
     };
-    await deleteAccountInOrder(steps, async () => {});
+    await expect(deleteAccountInOrder(steps, async () => {})).rejects.toThrow(
+      AccountNotDeletedError,
+    );
     expect(calls).toEqual([
       ...["sign-in", "data", "comments"],
-      ...["refund", "refund", "refund", "user"],
+      ...["refund", "refund", "refund"],
     ]);
   });
 });

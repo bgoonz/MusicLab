@@ -120,6 +120,22 @@ describe("requests the Worker checks with App Check", () => {
     expectAppCheck("/free/credits/refund");
   });
 
+  it("a refund the Worker couldn't make is an error; one with nothing to refund isn't", async () => {
+    const { requestCreditRefund } = await import("./billing");
+    const ask = () => requestCreditRefund("id-token", "account_deleted");
+    for (const status of [401, 403, 409, 429, 500, 503]) {
+      reply = () => Response.json({ error: "Not now." }, { status });
+      await expect(ask()).rejects.toThrow("Not now.");
+    }
+    reply = () => new Response("<html>", { status: 502 });
+    await expect(ask()).rejects.toThrow("502");
+    reply = () => Response.json({ error: "Bad request." }, { status: 400 });
+    await expect(ask()).rejects.toThrow("Bad request.");
+    reply = () =>
+      Response.json({ error: "None.", code: "nothing" }, { status: 400 });
+    expect(await ask()).toBeNull();
+  });
+
   it("a ticket to the stems service (Song Studio)", async () => {
     const { separate } = await import("../sandbox/stems");
     reply = () => Response.json({ error: "no" }, { status: 429 });
@@ -148,7 +164,13 @@ describe("requests the Worker checks with App Check", () => {
     const { lookUpOrder } = await import("./billing");
     const order = "6f1c2a9e-1b2c-4d3e-8f4a-5b6c7d8e9f00";
     reply = () =>
-      Response.json({ order, status: "paid", pack: "small", priceCents: 500, currency: "usd" });
+      Response.json({
+        order,
+        status: "paid",
+        pack: "small",
+        priceCents: 500,
+        currency: "usd",
+      });
     expect(await lookUpOrder("id-token", order)).toEqual({
       status: "paid",
       pack: "small",
@@ -159,7 +181,10 @@ describe("requests the Worker checks with App Check", () => {
     expect(sent.method).toBeUndefined();
     expect(sent.headers).toEqual({ Authorization: "Bearer id-token" });
     reply = () =>
-      Response.json({ error: "No such order.", code: "no_order" }, { status: 404 });
+      Response.json(
+        { error: "No such order.", code: "no_order" },
+        { status: 404 },
+      );
     expect(await lookUpOrder("id-token", order)).toEqual({ status: "unknown" });
     // A Worker without the route: asked again later, not dropped.
     reply = () => new Response("404 Not Found", { status: 404 });
