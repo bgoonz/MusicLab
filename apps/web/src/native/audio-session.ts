@@ -55,6 +55,8 @@ export function nativeAudioSession(
 
 /** AVAudioSession.InterruptionReason.appWasSuspended: the notice is only a late word of a trip to the background. */
 const APP_WAS_SUSPENDED = 1;
+/** AVAudioSession.InterruptionReason.routeDisconnected (iOS 17): a route went away, not a call. */
+const ROUTE_DISCONNECTED = 4;
 
 /** The plugin's "interruption" event for the page, or null when it makes no sense. */
 export function interruptionEvent(
@@ -62,11 +64,18 @@ export function interruptionEvent(
 ): PhoneSoundEvent | null {
   const type = data?.type;
   if (type !== "began" && type !== "ended") return null;
+  const since = data?.sinceChangeMs;
   return {
     kind: "interruption",
     began: type === "began",
     suspended:
       data?.wasSuspended === true || data?.reason === APP_WAS_SUSPENDED,
+    ...(data?.reason === ROUTE_DISCONNECTED ? { routeGone: true } : {}),
+    // How long ago the app's session last changed for a reason of its own or the route's (builds after
+    // 1.0.2 (42); AudioSessionPlugin.swift noteSessionChange).
+    ...(typeof since === "number" && Number.isFinite(since) && since >= 0
+      ? { sinceChangeMs: since }
+      : {}),
   };
 }
 
