@@ -13,6 +13,7 @@ import { afterStartup } from "./after-startup";
 import { msg, t } from "../i18n";
 import {
   DRAWING_MAX_CHARS,
+  showableDrawing,
   showableImage,
   type ToolRecord,
   type ToolRepository,
@@ -47,7 +48,7 @@ export interface PublishedTool {
    * templates and older tools have none.
    */
   image?: string;
-  /** The drawing on its Community card, in the site's own style (JPEG data: URL, services/drawings.ts). */
+  /** The drawing on its Community card, as kept with the tool (ToolRecord.drawing); "" when its owner took it off. */
   drawing?: string;
   publishedAt: number;
   updatedAt: number;
@@ -311,8 +312,7 @@ export async function fetchDrawings(
   for (const { found } of rows) {
     if (!found) continue;
     const image = fromRestFields(found.fields).drawing;
-    if (typeof image === "string" && showableImage(image))
-      images[restDocId(found.name)] = image;
+    if (showableDrawing(image)) images[restDocId(found.name)] = image;
   }
   return images;
 }
@@ -531,16 +531,15 @@ export function communityImageUrl(
 }
 
 /** Publishing the same version again without a picture keeps the one it had; a drawing is kept for every version. */
-function keepImage<T extends { version: number; image?: string; drawing?: string }>(
-  entry: T,
-  existing: PublishedTool | null,
-): T {
+function keepImage<
+  T extends { version: number; image?: string; drawing?: string },
+>(entry: T, existing: PublishedTool | null): T {
   return {
     ...entry,
     ...(!entry.image && existing?.image && existing.version === entry.version
       ? { image: existing.image }
       : {}),
-    ...(!entry.drawing && existing?.drawing
+    ...(entry.drawing === undefined && existing?.drawing !== undefined
       ? { drawing: existing.drawing }
       : {}),
   };
@@ -550,8 +549,8 @@ function keepImage<T extends { version: number; image?: string; drawing?: string
 function picturesOf(entries: (PublishedTool | null)[]): Record<string, string> {
   const images: Record<string, string> = {};
   for (const entry of entries)
-    if (entry && showableImage(entry.drawing))
-      images[entry.id] = entry.drawing!;
+    if (entry && showableDrawing(entry.drawing))
+      images[entry.id] = entry.drawing;
   return images;
 }
 
@@ -851,8 +850,7 @@ export class DeviceCommunity implements CommunityRepository {
 
   async setDrawing(id: string, drawing: string) {
     const entry = await this.get(id);
-    if (entry)
-      await (await this.#db).put("community", { ...entry, drawing });
+    if (entry) await (await this.#db).put("community", { ...entry, drawing });
   }
 
   async #all(toolKey: string) {
@@ -1008,7 +1006,9 @@ export function publishVersion(
     showableImage(record.thumbnail.image)
       ? { image: record.thumbnail.image }
       : {}),
-    ...(showableImage(record.drawing) ? { drawing: record.drawing } : {}),
+    ...(record.drawing === "" || showableDrawing(record.drawing)
+      ? { drawing: record.drawing }
+      : {}),
     tool: version.tool,
   });
 }

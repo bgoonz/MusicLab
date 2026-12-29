@@ -49,7 +49,7 @@ Community picture style sheet; redrawing those comes later.
 ### Tools people made (Community and Your tools)
 
 Bryan asked on 28 December 2026 whether these can change too, and whether OpenRouter can do it. Yes to both.
-[Tool pictures](../features/tool-pictures.md) already come from OpenRouter (GPT Image Sunburst).
+[Tool pictures](../features/tool-pictures.md) came from OpenRouter already (GPT Image Sunburst).
 
 1. **Model:** `recraft/recraft-v4-styles-vector` on OpenRouter, tried on 29 December 2026 with eight of our cards as the style
    ([before and after](../proposals/community-engraving/index.html)). It matches the cards closely and costs **$0.055** a
@@ -59,14 +59,13 @@ Bryan asked on 28 December 2026 whether these can change too, and whether OpenRo
      so avoid fretboards or keep today's picture for them.
    - With only the name, category and description, one of three was right; the YouTube looper became a metronome. So a
      **text model must choose the subject first**: one or two real objects, one marigold part.
-2. **New tools:** switch the model, send a few engraved cards as the style, and rewrite `picturePrompt`
-   (`apps/worker/src/picture.ts`). Saving the SVG, not a JPEG,
-   lets the picture follow the dark theme, but the app then has to clean it and accept SVG in `drawing`.
+2. **New tools:** built with stand-ins on `claude/community-engravings` (29 December 2026), not live: how it works is in
+   [tool pictures](../features/tool-pictures.md). Bryan chooses the monthly limit first.
 3. **Published tools:** Admin's "Draw N missing pictures" only fills gaps. It needs a "redraw all" that keeps each old
-   picture until the new one arrives. Changing live data needs Bryan's OK.
+   picture until the new one arrives (`redrawTool` does that for one tool). Changing live data needs Bryan's OK.
 4. **Private tools:** only the owner can write to them, so each is redrawn when its owner next opens it.
 
-This is paid from OpenRouter, not the Recraft plan. The $4 monthly cap covers about 75 pictures, shared with new tools.
+This is paid from OpenRouter, not the Recraft plan. The $4 monthly cap covers about 65 pictures, shared with new tools.
 
 ## Today's artwork
 

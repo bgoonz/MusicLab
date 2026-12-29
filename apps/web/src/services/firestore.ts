@@ -165,7 +165,7 @@ export class FirestoreToolRepository implements ToolRepository {
       ...(basedOnVersion !== undefined ? { basedOnVersion } : {}),
       // The last picture stays until the new version has its own.
       ...(existing?.thumbnail ? { thumbnail: existing.thumbnail } : {}),
-      ...(existing?.drawing ? { drawing: existing.drawing } : {}),
+      ...(existing?.drawing !== undefined ? { drawing: existing.drawing } : {}),
       // A save never brings a deleted tool back by itself (a build finishing in another tab); Restore does.
       ...(existing?.deletedAt !== undefined
         ? { deletedAt: existing.deletedAt }

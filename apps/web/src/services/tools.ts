@@ -1,3 +1,4 @@
+import { readEngraving } from "../art/engraving";
 import type { Category, GenerateUsage, Tool } from "@practice-lab/protocol";
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 
@@ -34,7 +35,11 @@ export interface ToolRecord {
   basedOnVersion?: number;
   /** A picture of the tool, taken when a version built with AI first ran: its card image. */
   thumbnail?: ToolThumbnail;
-  /** A drawing of the tool in the site's own style (JPEG data: URL, services/drawings.ts). One for all its versions. */
+  /**
+   * A drawing of the tool in the site's own style (services/drawings.ts), one for all its versions: an engraving
+   * (art/engraving.ts), or a JPEG data: URL from before 29 December 2026. "" when its owner took it off, so none is
+   * drawn again by itself.
+   */
   drawing?: string;
   /**
    * When it was deleted: it waits in Recently deleted, out of every list and picker, until restored
@@ -66,7 +71,7 @@ export interface ToolThumbnail {
   takenAt: number;
 }
 
-/** The size a tool's drawn picture is kept at (services/drawings.ts): 3:2, as Sunburst draws it. */
+/** The size of the JPEG drawings made before 29 December 2026; engravings carry their own. */
 export const DRAWING_WIDTH = 720;
 export const DRAWING_HEIGHT = 480;
 /** The longest drawing kept. A community entry holds it beside its screenshot and its tool, all in 1 MiB. */
@@ -76,7 +81,11 @@ export const DRAWING_MAX_CHARS = 200_000;
 export const THUMBNAIL_MAX_CHARS = 400_000;
 
 /** Versions made with AI: each gets a new picture. Other versions get one only when the tool has none. */
-export const AI_KINDS: readonly VersionKind[] = ["created", "changed", "repaired"];
+export const AI_KINDS: readonly VersionKind[] = [
+  "created",
+  "changed",
+  "repaired",
+];
 
 /**
  * Whether this version should get a new picture: it was built with AI and the tool has no picture of
@@ -95,6 +104,10 @@ export const showableImage = (image: unknown): image is string =>
   typeof image === "string" &&
   image.length <= THUMBNAIL_MAX_CHARS &&
   image.startsWith("data:image/jpeg;base64,");
+
+/** Whether a card can show this drawing: an engraving, or a JPEG from before them. */
+export const showableDrawing = (drawing: unknown): drawing is string =>
+  showableImage(drawing) || readEngraving(drawing) !== null;
 
 /** The thumbnail to keep, or null when the picture isn't one we accept (wrong type or too big). */
 export function checkedThumbnail(
@@ -343,7 +356,7 @@ export class IndexedDbToolRepository implements ToolRepository {
         : {}),
       // The last picture stays until the new version has its own.
       ...(existing?.thumbnail ? { thumbnail: existing.thumbnail } : {}),
-      ...(existing?.drawing ? { drawing: existing.drawing } : {}),
+      ...(existing?.drawing !== undefined ? { drawing: existing.drawing } : {}),
       // A save never brings a deleted tool back by itself (a build finishing in another tab); Restore does.
       ...(existing?.deletedAt !== undefined
         ? { deletedAt: existing.deletedAt }

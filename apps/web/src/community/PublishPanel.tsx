@@ -217,7 +217,7 @@ export function PublishPanel({
       setState({ kind: "idle" });
       onChange?.();
       // A tool published without a drawing (made signed out, or before there were any) gets one now.
-      if (!aiOff && !entry.drawing)
+      if (!aiOff && entry.drawing === undefined)
         void drawTool(
           {
             api: FREE_API,
@@ -227,7 +227,6 @@ export function PublishPanel({
             user,
           },
           record,
-          entry.image,
         ).catch(() => {});
     } catch (error) {
       setState({
