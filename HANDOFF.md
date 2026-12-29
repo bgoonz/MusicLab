@@ -124,8 +124,7 @@ Bryan, on a call: every API call that may fail should have a sensible retry, thr
 - **Checked on `8be2ede1`** (`main` `f451acc7` merged in): `npm run checks` passes; 390 browser tests pass in the 53 specs this
   reaches, 3 skipped (feedback, which needs the live form's settings). The notice looks right at 320, 390 and 1280 px, light and dark
   (pictures in the main checkout's `scratch/retry-notice/`).
-- **Song Studio's own specs** (`E2E_FREE_API=https://free.test`): 28 of 29. The one that failed came with `split-song-once` and looked
-  in the wrong place; `ab8a58ef` on that branch corrects it, and it passes here with that correction.
+- **Song Studio's own specs** (`E2E_FREE_API=https://free.test`) ran again after `split-song-once` (`ab8a58ef`) was merged in.
 - **After the Handoff chat's review** (no double charge, duplicate job or lost save found): a slow sign-in shows its notice (it had no
   place on that screen); the publish check tries once more at most, then says "unchecked"; saves outlast a moment offline.
 
@@ -133,10 +132,9 @@ Bryan, on a call: every API call that may fail should have a sensible retry, thr
   want the retry message and automatic retries to go live on the website in an upcoming release?", he said "Yes." "Those" are the
   browser tests. He also said the message looks right. A change to what musicians see, or to payments or refunds, needs a new yes.
 
-- **`split-song-once` goes first,** and its code (`cd75c9f3`) is already in here (`070d6eff`). If it must not go live, take it out before
-  this lands (`git revert -m 1 070d6eff`), or the retries carry it.
+- **`split-song-once` is in here** (`ab8a58ef`), so the two go live together or that one first.
 
-**Next step:** the Handoff chat signs this up, parts `sandbox,worker,app`, with or after `split-song-once`. After it, Bryan's
+**Next step:** the Handoff chat signs this up, parts `sandbox,worker,app`. After it, Bryan's
 [try-again](docs/test-later.md#try-again).
 
 ### 29 December 2026 — Docs-only branches land beside a running release (Claude Opus, side session)
@@ -156,6 +154,20 @@ failed with it. Branch `claude/docs-only-landing`, part none, built on `claude/s
 **Next step:** it lands alone, like any script change (`npm run land -- none "Docs-only branches land beside a release"`). A
 branch gets the fast route once it has this `land.mjs`, and only beside a release that has it too, so merge `main` into
 long-lived branches. Watch `land.jsonl` for lines with `"route":"docs"`.
+
+### 29 December 2026 — A song is never sent to be separated twice (Claude Opus, side session)
+
+Branch `split-song-once`, part app. Bryan asked for it; live with "Yes" by voice, if its browser tests pass. The retries
+(`claude/api-retries-8ac4a4`) build on this branch.
+
+- **On this page:** a song opened again while it is being separated joins that separation and gets the same parts
+  (`separateAndKeep`, `separationOf` in `sandbox/stems.ts`). A failed one is forgotten, so a new press tries again.
+- **Across tabs:** where the browser has Web Locks, a second tab waits its turn, then takes the parts the first one kept.
+- **Later visits:** kept on the device, as before. If the device can't store them, the page holds them until it closes.
+- **Still sent again:** the same song under another file name, or after the browser's storage is cleared.
+
+**Next step:** none, once it is live. `song-studio.spec.ts` needs `E2E_FREE_API=https://free.test` for the separating tests.
+Its MuScriptor test can lose a checkbox click, the known fault; it passed run again.
 
 ### 29 December 2026 — A release waits for room for its browsers (Claude Opus, side session)
 

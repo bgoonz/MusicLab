@@ -1795,7 +1795,11 @@ test("a song opened again while it is being separated waits for the same parts, 
   await expect.poll(() => sent.uploads).toBe(1);
 
   await page.getByTestId("media-panel-file").setInputFiles(song());
-  await expect(page.getByTestId("media-stems")).toContainText("Separating the song");
+  // A song just opened shows the page itself again; the wait shows in Stems, as the player keeps out of the way.
+  const toStems = frame.getByRole("button", { name: "Stems", exact: true });
+  await expect(toStems).toHaveAttribute("aria-pressed", "false");
+  await toStems.press("Enter");
+  await expect(frame.locator("#parts-help")).toContainText("Separating the song");
   release();
   await expect(frame.locator("#hear")).toBeVisible({ timeout: 60_000 });
   expect(sent.uploads).toBe(1);
