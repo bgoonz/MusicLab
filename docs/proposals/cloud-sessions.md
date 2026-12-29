@@ -114,7 +114,9 @@ Check it. This must say `Mac rule: present` before going on:
 node -e 'const s=JSON.parse(require("fs").readFileSync(require("os").homedir()+"/.claude/settings.json","utf8"));console.log("Mac rule:",s.permissions?.deny?.includes("Bash(git push*)")?"present":"MISSING")' 2>/dev/null || echo "Mac rule: MISSING (or the file could not be read)"
 ```
 
-Any other computer where Claude works on this project needs step 1 too.
+Any other computer where Claude works on this project needs step 1 too. So do the T3 chats on this Mac: they
+read `~/.claude-t3`, not `~/.claude` (found on 29 December), so run step 1 there as well, with `/.claude-t3/`
+in place of `/.claude/`, before step 2.
 
 **2. Take the rule out of the repository.** Run it in the worktree of the branch that will carry the change. It
 refuses to do anything if step 1 isn't in place:
