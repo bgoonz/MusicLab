@@ -8,7 +8,7 @@ sessions. Each works on a `claude/...` branch on GitHub; one chat on the Mac fet
 them. Landing, deploys, env files, the iPhone app and listening checks stay on the Mac. Start with two tasks,
 one research and one small fix, before moving more.
 
-**The push rule is decided; two edits are left.** This repository tells Claude never to run `git push`, and that
+**Done on 29 December: the environment, its first test, and both settings edits** (Bryan ran them). This repository tells Claude never to run `git push`, and that
 rule travels to the cloud with the code, so a cloud session couldn't hand its work back. On 28 December Bryan
 was asked by voice, in the orchestrator chat, whether cloud chats may push their own `claude/...` branches
 without asking each time, with `main` still blocked and unfinished work public. He said "That's fine." He makes
@@ -33,7 +33,7 @@ One time, in this order:
    code and push branches. Prefer it to `/web-setup`, which hands over a token that reaches every repository
    the Mac's `gh` can.
 4. **Make the environment.** On the new-session screen, open the environment menu, choose **New environment**
-   and name it `Practice Lab`. An environment is the saved recipe for the cloud machine.
+   and name it `Music Lab`. An environment is the saved recipe for the cloud machine.
    - **Network access:** Limited, with **Allow package managers** on. Under **Allowed domains** add the two
      sites the test browsers come from:
 
@@ -54,7 +54,7 @@ One time, in this order:
      browsers.
    - Add no keys, tokens or network secrets. Then **Add environment**.
 
-5. **Try it.** Start a session with this repository and the `Practice Lab` environment, and send: "Run
+5. **Try it.** Start a session with this repository and the `Music Lab` environment, and send: "Run
    `bash scripts/cloud/ready.sh`, then `npm run checks`, and tell me what works. Change nothing." This is the
    first real test of the setup on a cloud machine.
 6. **On the Mac, open new chats from the real folder.** In a new session, pick the saved environment
@@ -67,7 +67,7 @@ Claude could reach files outside the project there.
 ## A normal day
 
 1. Bryan pushes `main` if it moved since the last push.
-2. He starts a task from the Claude app, the website or his phone, with the `Practice Lab` environment. He can
+2. He starts a task from the Claude app, the website or his phone, with the `Music Lab` environment. He can
    close the laptop.
 3. The session sets itself up, works, tests, pushes its branch and ends with a short report.
 4. He tells the landing chat on the Mac: "land `claude/NAME`". It fetches, reviews and runs `npm run land`.

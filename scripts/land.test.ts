@@ -166,7 +166,9 @@ describe("passedRelease", () => {
 // Each test builds real repositories and runs git many times: on a loaded Mac (a release run beside
 // other suites) that takes well over vitest's 5 s default.
 const slow = { timeout: 60_000 };
-describe("npm run land, end to end in a scratch repository", slow, () => {
+// Skipped on Linux (cloud sessions, GitHub's checks): it has no `lockf`, and nothing lands from there.
+const endToEnd = describe.skipIf(process.platform === "linux");
+endToEnd("npm run land, end to end in a scratch repository", slow, () => {
   // A main checkout and a worktree on a branch; scripts/checks.mjs is a stub that passes unless FAIL exists.
   const setup = () => {
     const base = mkdtempSync(join(tmpdir(), "pl-land-"));
