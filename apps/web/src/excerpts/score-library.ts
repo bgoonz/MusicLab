@@ -1,3 +1,4 @@
+import { apiFetch } from "@practice-lab/protocol";
 import { SANDBOX_ORIGIN } from "../config";
 
 /**
@@ -44,10 +45,15 @@ let cached: Promise<LibraryEntry[]> | null = null;
 
 /** Every library file, or [] when the library can't be reached. */
 export function loadLibrary(
-  fetcher: typeof fetch = fetch
+  fetcher?: typeof fetch
 ): Promise<LibraryEntry[]> {
-  cached ??= fetcher(`${LIBRARY_BASE}manifest.json`)
-    .then((r) => (r.ok ? r.json() : { files: [] }))
+  cached ??= apiFetch("read", `${LIBRARY_BASE}manifest.json`, undefined, {
+    fetch: fetcher,
+  })
+    .then((r) => {
+      if (!r.ok) throw new Error(`manifest ${r.status}`);
+      return r.json();
+    })
     .then((data: { files?: unknown }) =>
       Array.isArray(data.files)
         ? (data.files as LibraryEntry[]).filter(
@@ -80,9 +86,11 @@ export function libraryLabel(e: LibraryEntry): string {
 /** One library file as something readScoreFile reads. */
 export async function fetchLibraryFile(
   e: LibraryEntry,
-  fetcher: typeof fetch = fetch
+  fetcher?: typeof fetch
 ) {
-  const response = await fetcher(LIBRARY_BASE + e.file);
+  const response = await apiFetch("read", LIBRARY_BASE + e.file, undefined, {
+    fetch: fetcher,
+  });
   if (!response.ok)
     throw new Error("That library file isn't available right now.");
   const buffer = await response.arrayBuffer();

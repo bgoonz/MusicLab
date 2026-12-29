@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
-import { messageHasSecret } from "@practice-lab/protocol";
+import { apiFetch, messageHasSecret } from "@practice-lab/protocol";
 import type { D1Database } from "./store";
 
 export interface FeedbackDeps {
@@ -90,7 +90,6 @@ async function senderKey(ip: string) {
  */
 export function createFeedbackApp(deps: FeedbackDeps) {
   const now = deps.now ?? (() => new Date());
-  const send = deps.fetch ?? fetch;
   const app = new Hono();
   app.use(
     "/feedback",
@@ -172,7 +171,9 @@ export function createFeedbackApp(deps: FeedbackDeps) {
       .bind(since(2 * 86_400_000))
       .run();
 
-    const response = await send(
+    // A repeat would open a second issue, so the sender presses again instead.
+    const response = await apiFetch(
+      "never",
       `https://api.github.com/repos/${deps.repo}/issues`,
       {
         method: "POST",
@@ -189,6 +190,7 @@ export function createFeedbackApp(deps: FeedbackDeps) {
           labels: ["feedback"],
         }),
       },
+      { fetch: deps.fetch },
     );
     if (!response.ok) {
       console.error(

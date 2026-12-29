@@ -1,4 +1,5 @@
 import {
+  withRetry,
   MEMORY_LIMITS,
   MemoryNameSchema,
   MemoryShelfSchema,
@@ -129,21 +130,13 @@ export interface Memory {
  * <lab-sheet> starts MIDI the same way: opening a score has just used most of that second. So do the
  * looper's requests that open the microphone (looper.ts).
  */
-export async function askWithRetry<T>(
-  send: () => Promise<T>,
-  waits = [250, 500, 1_000],
-): Promise<T> {
-  for (let attempt = 0; ; attempt += 1) {
-    try {
-      return await send();
-    } catch (error) {
-      const busy =
-        error instanceof Error && /^Too many requests/.test(error.message);
-      if (!busy || attempt >= waits.length) throw error;
-      await new Promise((resolve) => setTimeout(resolve, waits[attempt]));
-    }
-  }
+export function askWithRetry<T>(send: () => Promise<T>): Promise<T> {
+  return withRetry("busy", send, { temporary: isBusy });
 }
+
+/** The app turned a request away because the tool asked too often. */
+export const isBusy = (error: unknown) =>
+  error instanceof Error && /^Too many requests/.test(error.message);
 
 /**
  * lab.memory: named shelves of items kept between visits. The app decides where: with the

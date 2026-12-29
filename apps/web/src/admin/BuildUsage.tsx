@@ -75,15 +75,16 @@ export function BuildUsage() {
       setData("none");
       return;
     }
-    let live = true;
+    const leaving = new AbortController();
+    const { signal } = leaving;
     void auth
       .idToken()
       .then(async (token) => {
         const response = await workerFetch(
           `/free/admin/build-calls?days=${days}`,
-          { idToken: token, appCheck: false },
+          { idToken: token, appCheck: false, signal },
         );
-        if (!live) return;
+        if (signal.aborted) return;
         if (response.status === 403) return setData("staff");
         const json = response.ok
           ? ((await response.json()) as BuildUsageSummary & {
@@ -92,9 +93,9 @@ export function BuildUsage() {
           : null;
         setData(json?.enabled ? json : "none");
       })
-      .catch(() => live && setData("none"));
+      .catch(() => !signal.aborted && setData("none"));
     return () => {
-      live = false;
+      leaving.abort();
     };
   }, [auth, days]);
 

@@ -1,3 +1,4 @@
+import { apiFetch } from "@practice-lab/protocol";
 import type { RunCost } from "@practice-lab/protocol";
 import type { AppUser } from "./auth";
 import { appCheckHeaders } from "./app-check";
@@ -63,7 +64,7 @@ export async function requestDrawing(
 ): Promise<DrawingAnswer> {
   if (!api || !idToken) return { none: "off" };
   try {
-    const response = await fetch(`${api}/free/picture`, {
+    const response = await apiFetch("never", `${api}/free/picture`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${idToken}`,

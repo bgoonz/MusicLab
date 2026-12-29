@@ -1,3 +1,4 @@
+import { apiFetch } from "@practice-lab/protocol";
 import { useEffect, useState } from "react";
 import { SANDBOX_ORIGIN } from "../config";
 import { HealthGrid } from "./AdminGrids";
@@ -18,14 +19,15 @@ export function Health() {
   );
 
   useEffect(() => {
-    fetch("/deploy-meta.json", { cache: "no-store" })
+    apiFetch("never", "/deploy-meta.json", { cache: "no-store" })
       .then((r) =>
         r.ok ? r.json() : Promise.reject(new Error(String(r.status))),
       )
       .then((meta: { deployedAt?: string; commit?: string }) => setDeploy(meta))
       .catch(() => setDeploy("none"));
     const started = performance.now();
-    fetch(`${SANDBOX_ORIGIN}/sounds/ms-basic/manifest.json`, {
+    // Once each: this shows whether they answer right now.
+    apiFetch("never", `${SANDBOX_ORIGIN}/sounds/ms-basic/manifest.json`, {
       cache: "no-store",
     })
       .then((r) =>

@@ -6,6 +6,8 @@
  * guest seat is taken), and the Worker then checks they hold a seat and the room is open.
  */
 
+import { apiFetch } from "@practice-lab/protocol";
+
 /** Room ids as the app makes them (a Firestore document id it chose). */
 export const ROOM_ID = /^[\w-]{1,128}$/;
 
@@ -32,15 +34,17 @@ type Field = {
 /** Reads liveLessons/{roomId} from Firestore with the caller's token. */
 export function firestoreLessonRooms(
   projectId: string,
-  send: typeof fetch = fetch,
+  send?: typeof fetch,
 ): ReadLessonRoom {
   return async (roomId, idToken) => {
     if (!ROOM_ID.test(roomId)) return null;
     const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/liveLessons/${roomId}`;
-    const response = await send(url, {
-      headers: { Authorization: `Bearer ${idToken}` },
-      signal: AbortSignal.timeout(8_000),
-    }).catch(() => null);
+    const response = await apiFetch(
+      "once",
+      url,
+      { headers: { Authorization: `Bearer ${idToken}` } },
+      { fetch: send, timeoutMs: 8_000 },
+    ).catch(() => null);
     if (!response) return "unreachable";
     // Not allowed (not in the room) or no such room.
     if (response.status === 403 || response.status === 404) return null;

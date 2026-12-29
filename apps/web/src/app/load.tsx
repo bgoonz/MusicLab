@@ -1,3 +1,4 @@
+import { RetryNotice } from "./RetryNotice";
 import {
   useEffect,
   useState,
@@ -5,7 +6,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
-import { Button, ButtonLink, Notice, PageHeader } from "../ui";
+import { ButtonLink, PageHeader, TryAgain } from "../ui";
 import { PagePlaceholder } from "./PagePlaceholder";
 import {
   SLOW_LOAD_MS,
@@ -21,7 +22,7 @@ import { lostScene } from "../art/scenes";
 
 /**
  * One way to load (pass 3, B1). A read is loading (a sketch of the page, never an empty `<main>`),
- * failed (why, in plain words, and Retry), or loaded. After SLOW_LOAD_MS the sketch offers Retry too,
+ * failed (why, in plain words, and Try again), or loaded. After SLOW_LOAD_MS the sketch offers it too,
  * and the page still shows if the answer comes. Not found is its own page (NotFoundPage), the same
  * everywhere. Buttons that act (save, delete, sign in) use action.tsx.
  *
@@ -34,18 +35,19 @@ import { lostScene } from "../art/scenes";
 export { SLOW_LOAD_MS, explainError, pageRead, type LoadStatus };
 
 export type Load<T> = LoadStatus<T> & {
-  /** Read again (Retry), showing the sketch meanwhile. */
+  /** Read again (Try again), showing the sketch meanwhile. */
   retry: () => void;
   /** Replace the loaded value (the page changed it, or learned it is gone). */
   set: (value: T | ((current: T | undefined) => T)) => void;
 };
 
 /**
- * Reads `read()` whenever `deps` change (and on Retry). A slower answer for older deps is ignored.
+ * Reads `read()` whenever `deps` change (and on Try again). A slower answer for older deps is ignored.
+ * `read` gets a signal that aborts when the page is left or the deps change, for the requests that take one.
  * `initial` is a value already here (a preloaded template), shown with no loading state.
  */
 export function useLoad<T>(
-  read: () => Promise<T>,
+  read: (signal: AbortSignal) => Promise<T>,
   deps: DependencyList,
   { initial }: { initial?: () => T | undefined } = {},
 ): Load<T> {
@@ -56,7 +58,8 @@ export function useLoad<T>(
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    let live = true;
+    const leaving = new AbortController();
+    const { signal } = leaving;
     const ready = initial?.();
     if (ready !== undefined) {
       setState(loaded(ready));
@@ -65,16 +68,16 @@ export function useLoad<T>(
     setState(loading<T>());
     const slow = window.setTimeout(
       () =>
-        live &&
+        !signal.aborted &&
         setState((now) => (now.status === "loading" ? loading<T>(true) : now)),
       SLOW_LOAD_MS,
     );
-    pageRead(read).then(
-      (value) => live && setState(loaded(value)),
-      (error: unknown) => live && setState(failed<T>(error)),
+    pageRead(() => read(signal)).then(
+      (value) => !signal.aborted && setState(loaded(value)),
+      (error: unknown) => !signal.aborted && setState(failed<T>(error)),
     );
     return () => {
-      live = false;
+      leaving.abort();
       window.clearTimeout(slow);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the caller's deps decide when to read again, like useEffect's own
@@ -111,7 +114,7 @@ interface Back {
   label: string;
 }
 
-/** The page while its read waits: the sketch, and after a while "taking long" with Retry. */
+/** The page while its read waits: the sketch, and after a while "taking long" with Try again. */
 export function PageLoading({
   slow = false,
   onRetry,
@@ -121,33 +124,23 @@ export function PageLoading({
 }) {
   return (
     <PagePlaceholder>
-      {slow && <SlowNotice onRetry={onRetry} />}
+      {slow && onRetry && <SlowNotice onRetry={onRetry} />}
     </PagePlaceholder>
   );
 }
 
-function SlowNotice({ onRetry }: { onRetry?: () => void }) {
+export function SlowNotice({ onRetry }: { onRetry: () => void }) {
   return (
-    <Notice
-      tone="warn"
-      role="alert"
-      data-testid="load-slow"
-      action={
-        onRetry && (
-          <Button data-testid="load-retry" onClick={onRetry}>
-            {t("Retry")}
-          </Button>
-        )
-      }
-    >
-      {t(
-        "This is taking longer than it should. Check your connection, then press Retry.",
-      )}
-    </Notice>
+    <RetryNotice
+      testId="load-slow"
+      message={t("This is taking longer than it should.")}
+      detail={t("Check your connection, then press Try again.")}
+      onRetry={onRetry}
+    />
   );
 }
 
-/** A page whose read failed: what happened, why, Retry, and a way back. */
+/** A page whose read failed: what happened, why, Try again, and a way back. */
 export function PageLoadFailed({
   error,
   onRetry,
@@ -166,9 +159,11 @@ export function PageLoadFailed({
         lede={explainError(error)}
       />
       <div className="row">
-        <Button variant="primary" data-testid="load-retry" onClick={onRetry}>
-          {t("Retry")}
-        </Button>
+        <TryAgain
+          variant="primary"
+          data-testid="load-retry"
+          onRetry={onRetry}
+        />
         {back !== null && (
           <ButtonLink variant="ghost" to={back?.to ?? "/"}>
             {back?.label ?? t("Back to the library")}
@@ -196,7 +191,7 @@ export function loadScreen(
   return null;
 }
 
-/** A part of a page (a list, a card) whose read failed: why, and Retry. The rest of the page stays. */
+/** A part of a page (a list, a card) whose read failed: why, and Try again. The rest of the page stays. */
 export function LoadFailed({
   error,
   onRetry,
@@ -208,18 +203,11 @@ export function LoadFailed({
   what: string;
 }) {
   return (
-    <Notice
-      tone="bad"
-      role="alert"
-      data-testid="load-failed"
-      action={
-        <Button data-testid="load-retry" onClick={onRetry}>
-          {t("Retry")}
-        </Button>
-      }
-    >
-      {what} {explainError(error)}
-    </Notice>
+    <RetryNotice
+      message={what}
+      detail={explainError(error)}
+      onRetry={onRetry}
+    />
   );
 }
 
