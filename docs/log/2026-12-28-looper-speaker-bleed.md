@@ -4,7 +4,7 @@ Bryan, recording with only the phone: "I'm hearing a lot of … the signal from 
 playing in the background delayed." He asked for it to be taken out of overdubs and the overdubs after them,
 and for the loop to play at "kind of full volume" while overdubbing. Branch
 `claude/looper-airpods-mic-countin-10cf04`. Every number here is from **simulated phones; nothing is
-confirmed on a real one yet** ([C30](../human-tasks.md#c30)).
+confirmed on a real one yet** ([C30](../test-later.md#c30)).
 
 ## Why it was still there
 

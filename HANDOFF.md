@@ -152,8 +152,17 @@ live, and **not confirmed on a phone**: the speaker numbers are from simulated p
   buttons' words again 20 times a second while the loop played, and WebKit sends no click when the text pressed on
   has been replaced: a press held 150 ms on the word Overdub or Mute did nothing. Written only when they change now;
   the test holds its presses. Whether a finger on an iPhone lost any isn't known.
-- **Next:** land, then a TestFlight build with Bryan's OK, then [C30](docs/human-tasks.md#c30) with its report
+- **WebKit tests are muted** from the Playwright configs (`tests/mute-webkit.ts`), so a new spec needs nothing.
+- **Next:** land, then a TestFlight build with Bryan's OK, then [C30](docs/test-later.md#c30) with its report
   and, if the old loop is still heard, its "overdub for checking" file.
+
+### 29 December 2026 — Test later: one list of what a person should try (Claude Opus, side session)
+
+[docs/test-later.md](docs/test-later.md) lists what went live since 16 December and needs Bryan's ears, hands or
+phone, with a 30-minute "Start here". Section C of the task list moved there, same ids, C28 and C29 included. Add an
+entry with any change a person would notice ([rule](docs/rules.md#deploying)). Docs only, parts none.
+
+**Next step:** Bryan starts at "Start here". It landed with the Looper, whose C30 is in it.
 
 ### 28 December 2026 — Wide bug hunt: about 65 fixes, browser-tested on the Mac (Claude Opus, side session)
 
@@ -177,7 +186,7 @@ live, and **not confirmed on a phone**: the speaker numbers are from simulated p
   then passed 3 of 3; an untouched `main` fails the same way (1 of 3), so it isn't from this branch. It looks like the
   known lost click after a scroll.
 - **Unproven:** nothing was tried on a phone, by ear or on a real live-lesson call. By hand:
-  [C28](docs/human-tasks.md#c28). Decisions: [E33](docs/human-tasks.md).
+  [C28](docs/test-later.md#c28). Decisions: [E33](docs/human-tasks.md).
 - **Next step:** land with `app sandbox`; then Bryan tries C28.
 ### 29 December 2026 — Everything for this project stays inside its folder (Claude Opus, side session)
 
@@ -248,7 +257,7 @@ skipped (they need a local Worker). `e2e:changed` widens to 1,094 tests because 
 time. "MuScriptor on this computer: asked" passes too (6 s, and with the browser slowed 6 times); slowed 25 times it
 fails because the app stops a tool that hasn't answered for 4 seconds. That is the likely cause on the PC, not proven.
 
-**Not proven:** a real phone, and nobody has listened ([C29](docs/human-tasks.md#c29)).
+**Not proven:** a real phone, and nobody has listened ([C29](docs/test-later.md#c29)).
 
 **Seen, not changed:** on a touch screen Song Studio is 604 px tall against its test's 600 (the old code too); a
 count-in before a pickup counts whole bars, then the pickup.

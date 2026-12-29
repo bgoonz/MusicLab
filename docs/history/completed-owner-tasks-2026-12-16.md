@@ -223,3 +223,28 @@ Moved unchanged from [Bryan's task list](../human-tasks.md) on 16 December 2026,
 
 - [x] **E20. Decide the 10 December improvement round's findings A–U.** Done 10 December: act on all of them. The batches, including the legal wording, were built and merged by 11 December. The write-up is in [history](../history/plans/bug-hunt-decisions-2026-12-10.md).
   - Source: [bug-hunt-2026-12-10.md](../history/plans/bug-hunt-2026-12-10.md).
+
+## Added 28 December: two test sittings
+
+Moved unchanged when the testing checks went to [Test later](../test-later.md).
+
+<a id="c20"></a>
+
+- [x] **C20. Try TestFlight 1.0.2 (39) on your iPhone** ([upload log](../log/2026-12-17-ios-build-39.md)). After testing, say “submit 1.0.2 for review” if you want it submitted. The Looper checks below and [C22](../test-later.md#c22) can be done together.
+  - **Done 18 December: iOS 1.0.2 (38) submitted for App Review**, "Waiting for Review", manual release after approval ([log](../log/2026-12-18-ios-1-0-2-submitted.md)). Build 39's extras (My files, the old practice links) and the Looper count-in and phone-microphone changes ([C25](#c25)) follow in a later build.
+  - **18 December, on 1.0.2:** the Free-mode trim passes ("Yes this works") and so does the app in another language ("Yes this works"). Overdub passes too: "It works and it works with headphones too." **Every C20 check now passes. Bryan, 18 December: "Submit 1.0.2 now"; passed to the orchestrator to route (the Apple Store deployment session is archived). Tick this when a session confirms it is submitted.** Two new Looper requests from the same sitting, for a session (not blockers he named): the on-screen 4, 3, 2, 1 count-in starts before the metronome's count-in ("They should be in sync"); and with headphones in, the phone's own microphone should record while the headphones only play ("The headphones should just handle playback"), with the take lined up to what he heard.
+  - **Both Looper faults are fixed (16 December), live on the website (app `bb008d10`) and in the iPhone app from build 1.0.2** ([log](../log/2026-12-16-looper-iphone-overdub-trim.md)). **Your check on 1.0.2, then say "submit":** press Overdub (it should record, with no "phone needed the sound" note), and in Free mode end a take with a press after about 3 seconds of quiet (Play should come round straight after the last note). The trim can be tried today in Safari on the iPhone; the Overdub fault was in the app only, so it needs 1.0.2.
+  - **Sitting of 16 December on 1.0.1 (37): submission on hold for 1.0.2.** Passed: sound on the first tap in the app ("Yes it does"); Community and a Community tool signed in ("the pages do not go blank"); a Looper take with Pause then Play ("It does"). Timing Trainer's Measure also passed, with AirPods ([C19](#c19)). The first tap in Safari makes sound too ("Both worked"). Every C20 check passes except the Looper's overdub, below.
+  - **Looper overdub is broken, every time, even after force quitting** (blocks submitting). Bryan: "When I click overdub it gets ready to record and then says stopped because phone needed sound even though no event took place that would require it." and "the overdub is still not working even after force quitting the app." Output device not yet known.
+  - **Looper silence at the end of a take.** Bryan: "it doesn't trim silence off the end of the recording which was a requested feature", then "it trims the silence off if I wait for 5 seconds... but it should do that even if I stop the recording after 3 seconds".
+  - **Beat flash.** Bryan: "I don't want the screen to flash for each beat." Standard Metronome v8 defaults Flash to Off (website with the next release; the app from the build after 1.0.1). In 37: the Metronome's Settings › Flash › Off.
+
+<a id="c25"></a>
+
+- [x] **C25. Looper count-in and the phone's microphone with headphones, about 10 minutes** (the TestFlight build after 1.0.2 (40); on the website after the 18 December release). [Log](../log/2026-12-18-looper-countin-phone-mic.md)
+  - **21 December, on 1.0.2 (42):** the phone's microphone with headphones passes (recording from the phone, playback in the headphones, "much better quality"). The count-in was still out of step, now the other way, with three more problems: follow-up in [C27](../test-later.md#c27).
+  1. Speaker, no headphones: record a 1-bar loop, press Play, then "Count in, add a layer". Each number (4, 3, 2, 1) should change on its click, not before. Also Record with "Count in one bar" on: the same.
+  2. AirPods in: the same two count-ins. If the numbers still lead, run Measure (Timing Trainer or the Looper's Settings) with the AirPods and try again.
+  3. AirPods in: record a take, then an overdub, playing along with clear notes (claps are fine). The playback in the AirPods should stay full quality (not phone-call sound) while it records, and the new layer should sit on the beat with the first, not late.
+  4. Wired headphones with a microphone (if you have them): the same take and overdub. To tell which microphone recorded, tap the phone near its bottom microphone while recording: it should be loud in the layer; tapping the headset's microphone should be faint.
+  Say which step, if any, was wrong, and on what (speaker, AirPods, wired).

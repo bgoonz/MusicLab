@@ -3,3 +3,4 @@
 * text=auto eol=lf
 apps/mobile/android/gradlew.bat -text
 docs/rollback.md merge=union
+docs/test-later.md merge=union
