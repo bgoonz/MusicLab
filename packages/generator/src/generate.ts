@@ -29,6 +29,7 @@ import {
   toolAutoOptions,
   toolTask,
   type AutoOptions,
+  pickForChange,
 } from "./pick-model";
 import {
   BRIEF_ENABLED,
@@ -478,6 +479,14 @@ export async function generateTool(
           auto: true,
           fellBack: true,
         };
+    emit({ type: "model", pick });
+    model = pick.model;
+  } else if (autoApplies && request.mode !== "create") {
+    const pick = pickForChange(
+      request,
+      (auto ? auto.candidates : undefined) ?? [],
+      fallbackModel,
+    );
     emit({ type: "model", pick });
     model = pick.model;
   } else {

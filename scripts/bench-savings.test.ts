@@ -5,6 +5,7 @@ import {
   buildBriefMessages,
   buildMessages,
   buildSystemPrompt,
+  conventionsOnly,
   type ChatModel,
   type CompletionRequest,
 } from "@practice-lab/generator";
@@ -18,9 +19,7 @@ import {
   armByLabel,
   armChat,
   armSources,
-  conventionsOnly,
   planArms,
-  promptTokens,
   SAVINGS_ARMS,
   type CallTiming,
 } from "./bench-arms";
@@ -118,20 +117,18 @@ describe("the arms", () => {
     }
   });
 
-  it("trim the guide to its conventions and leave out the longest examples", () => {
+  it("leave out the longest examples, and nothing else", () => {
     const arm = armByLabel("sonnet56")!;
     const src = armSources(sources, arm);
-    expect(src.conventions).toMatch(/^## Conventions/);
-    expect(src.conventions).not.toContain("## Adding a template");
     expect(src.templates.every((t) => t.source.length <= 60_000)).toBe(true);
     expect(src.templates.length).toBeGreaterThan(5);
-    expect(promptTokens(buildSystemPrompt(src, "lean-v1"))).toBeLessThan(
-      0.85 * promptTokens(buildSystemPrompt(sources, "lean-v1")),
+    expect(buildSystemPrompt(src, "lean-v1")).toBe(
+      buildSystemPrompt(sources, "lean-v1"),
     );
     expect(conventionsOnly("no such heading")).toBe("no such heading");
   });
 
-  it("change only the brief's model and the block's cache mark, and time the first text", async () => {
+  it("change only the brief's model, and time the first text", async () => {
     const seen: CompletionRequest[] = [];
     let clock = 0;
     const chat: ChatModel = {

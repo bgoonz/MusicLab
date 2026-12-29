@@ -6,6 +6,25 @@ paid or free-quota model call was made.
 **Labels.** _Measured_: from our own saved runs or code. _Vendor_: a company's claim about its own product.
 _Study_: a published paper. _Estimate_: worked out here from measured sizes and list prices. _Guess_: my judgment.
 
+## Update, 28 December: common sense first
+
+Bryan would rather spend as little as possible on tests and make the common-sense changes. So the $32 run below is
+**on hold**, and these are on this branch, not live, with no model called:
+
+- The shared prompt leaves out the contributor catalogue in `templates/README.md`. The conventions stay.
+- The part of the prompt written for one request is no longer paid for as a cache write. Only a correction would read
+  it, and about 1 build in 15 had one.
+- On Auto, a paid change or fix no longer waits for Opus to pick a model. Sonnet makes it, or Opus when there is a
+  picture or more than 600 characters of description. A model chosen by name is still used.
+
+A new tool costs about 10% less (_estimate_), and a paid Auto change starts at once. The builder's answers haven't been compared.
+
+**Dropped:** leaving out examples over 60,000 characters. A request for a looper lost the looper example.
+**Waiting for Bryan:** free builds on Sonnet 5.5, which Auto already uses, instead of Opus. That halves a free build and
+needs no new model. **Waiting for a small check:** the 5.6 models and Haiku for the brief.
+
+The rest of this report describes the site before these changes.
+
 ## Short answer
 
 1. **The biggest saving is which model writes the tool.** Free builds always use Opus 5.5, about $0.66 each.

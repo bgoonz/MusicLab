@@ -35,6 +35,17 @@ export interface GeneratorSources {
 }
 
 /**
+ * The "## Conventions" part of templates/README.md: the rest is a catalogue and notes for contributors, about
+ * a quarter of the lean prompt (docs/proposals/ai-call-savings.md). The whole text if that heading ever goes.
+ */
+export function conventionsOnly(readme: string): string {
+  const start = readme.indexOf("## Conventions");
+  if (start < 0) return readme;
+  const end = readme.indexOf("\n## ", start + 3);
+  return readme.slice(start, end < 0 ? undefined : end).trim();
+}
+
+/**
  * The system prompt is identical for every request and placed first, so OpenRouter can cache it.
  * Nothing request-specific may go in here. `variant` picks which templates go in as examples
  * (prompt-variants.ts); every host sends "full", the default.
@@ -65,7 +76,7 @@ ${reference}
 </sdk_reference>
 
 <template_guide>
-${sources.conventions.trim()}
+${(lean ? conventionsOnly(sources.conventions) : sources.conventions).trim()}
 </template_guide>
 
 How to build a good tool:
@@ -260,16 +271,9 @@ export function buildMessages(
             text: buildSystemPrompt(sources, variant),
             cache_control: cacheControl(PROMPT_CACHE_TTL),
           },
-          // This request's sections and examples: billed once, then read by its own correction.
-          ...(extra
-            ? [
-                {
-                  type: "text" as const,
-                  text: extra,
-                  cache_control: cacheControl("5m"),
-                },
-              ]
-            : []),
+          // This request's sections and examples. No cache breakpoint: only a correction would read it,
+          // and about 1 build in 15 has one, while a cache write costs a quarter more on every build.
+          ...(extra ? [{ type: "text" as const, text: extra }] : []),
         ],
       },
       { role: "user", content: buildUserContent(request, hints) },

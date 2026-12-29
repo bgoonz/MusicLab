@@ -27,12 +27,8 @@ export interface SavingsArm {
   effort: Effort;
   /** Which model writes the brief; the live one unless set. */
   briefModel: string;
-  /** Only the "Conventions" part of templates/README.md, not its catalogue and contributor notes. */
-  trimGuide: boolean;
   /** Leave templates longer than this out of the example picks (0: no limit). */
   maxExampleChars: number;
-  /** Send the per-request block without a cache write (only a correction would read it). */
-  noBlockCache: boolean;
 }
 
 const SONNET_55 = "anthropic/claude-sonnet-5.5";
@@ -43,15 +39,11 @@ const HAIKU_55 = "anthropic/claude-haiku-5.5";
 
 const live = {
   briefModel: BRIEF_MODEL,
-  trimGuide: false,
   maxExampleChars: 0,
-  noBlockCache: false,
 };
 const trimmed = {
   briefModel: HAIKU_55,
-  trimGuide: true,
   maxExampleChars: 60_000,
-  noBlockCache: true,
 };
 
 export const SAVINGS_ARMS: readonly SavingsArm[] = [
@@ -102,26 +94,15 @@ export const SAVINGS_ARMS: readonly SavingsArm[] = [
 export const armByLabel = (label: string) =>
   SAVINGS_ARMS.find((a) => a.label === label);
 
-/** The "## Conventions" section alone; the whole text if that heading ever goes. */
-export function conventionsOnly(readme: string): string {
-  const start = readme.indexOf("## Conventions");
-  if (start < 0) return readme;
-  const end = readme.indexOf("\n## ", start + 3);
-  return readme.slice(start, end < 0 ? undefined : end).trim();
-}
-
 /** The sources an arm's prompt is built from. */
 export function armSources(
   sources: GeneratorSources,
-  arm: Pick<SavingsArm, "trimGuide" | "maxExampleChars">,
+  arm: Pick<SavingsArm, "maxExampleChars">,
 ): GeneratorSources {
   const fits = (t: { source: string }) =>
     !arm.maxExampleChars || t.source.length <= arm.maxExampleChars;
   return {
     ...sources,
-    ...(arm.trimGuide
-      ? { conventions: conventionsOnly(sources.conventions) }
-      : {}),
     templates: sources.templates.filter(fits),
     ...(sources.examples ? { examples: sources.examples.filter(fits) } : {}),
   };
@@ -135,22 +116,6 @@ const isBrief = (messages: readonly ChatMessage[]) => {
   );
 };
 
-/** Drops every system cache breakpoint but the first (the shared core's). */
-function withoutBlockCache(messages: ChatMessage[]): ChatMessage[] {
-  return messages.map((m) =>
-    m.role !== "system" || typeof m.content === "string"
-      ? m
-      : {
-          ...m,
-          content: m.content.map((part, i) => {
-            if (i === 0 || part.type !== "text") return part;
-            const { cache_control: _, ...rest } = part;
-            return rest;
-          }),
-        },
-  );
-}
-
 export interface CallTiming {
   brief: boolean;
   /** Call start to the first character of the answer, or null when none came. */
@@ -158,10 +123,10 @@ export interface CallTiming {
   totalMs: number;
 }
 
-/** The arm's calls: its brief model, its cache treatment, and each call's time to first text. */
+/** The arm's calls: its brief model, and each call's time to first text. */
 export function armChat(
   chat: ChatModel,
-  arm: Pick<SavingsArm, "briefModel" | "noBlockCache">,
+  arm: Pick<SavingsArm, "briefModel">,
   timings: CallTiming[],
   now: () => number = () => performance.now(),
 ): ChatModel {
@@ -174,9 +139,6 @@ export function armChat(
         return await chat.complete({
           ...request,
           ...(brief ? { model: arm.briefModel } : {}),
-          messages: arm.noBlockCache
-            ? withoutBlockCache(request.messages)
-            : request.messages,
           onText: (chars) => {
             first ??= now() - started;
             request.onText?.(chars);
@@ -242,17 +204,12 @@ export function planArms(
               BRIEF.output * rates(arm.briefModel).output) /
             1e6
           : 0;
-      const blockCost =
-        (tokens * (arm.noBlockCache ? r.input : r.cacheWrite5m)) / 1e6;
+      const blockCost = (tokens * r.input) / 1e6;
       const read = (coreTokens * r.cacheRead) / 1e6;
       const write = (coreTokens * r.cacheWrite5m) / 1e6;
       const correction =
         CORRECTIONS *
-        (output +
-          read +
-          ((arm.noBlockCache ? tokens * r.input : tokens * r.cacheRead) +
-            TYPICAL_OUTPUT_TOKENS * r.input) /
-            1e6);
+        (output + read + ((tokens + TYPICAL_OUTPUT_TOKENS) * r.input) / 1e6);
       block += tokens;
       cold += brief + write + blockCost + output + correction;
       run += brief + (i ? read : write) + blockCost + output + correction;
