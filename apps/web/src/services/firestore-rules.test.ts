@@ -641,17 +641,16 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
         swapCard: firestoreSwapCard(db),
       });
       const shown = async () => (await getDoc(at(guest))).data()!.drawing;
-      const bossId = "boss-uid";
-      const boss = () => as(bossId, "bryan.guner@gmail.com");
+      const adminId = "the-admin";
 
       it("replaces and puts back the picture alone; the owner's private copy in another account stays", async () => {
-        const admin = boss();
+        const admin = await listedAdmin();
         const before = entry({ drawing: OLD });
         await setDoc(at(alice), before);
         const copy = doc(alice, "users", OWNER, "tools", "drill-abc");
         await seed(copy.path, { id: "drill-abc", drawing: OLD });
         expect(
-          await swapPictures(deps(admin, bossId), pictures, "replace"),
+          await swapPictures(deps(admin, adminId), pictures, "replace"),
         ).toEqual([{ title: "Drill", card: "done", copy: "theirs" }]);
         expect((await getDoc(at(guest))).data()).toEqual({
           ...before,
@@ -660,10 +659,10 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
         expect((await getDoc(copy)).data()!.drawing).toBe(OLD);
         // Pressed again, there is nothing left to do.
         expect(
-          (await swapPictures(deps(admin, bossId), pictures, "replace"))[0]!
+          (await swapPictures(deps(admin, adminId), pictures, "replace"))[0]!
             .card,
         ).toBe("already");
-        await swapPictures(deps(admin, bossId), pictures, "putBack");
+        await swapPictures(deps(admin, adminId), pictures, "putBack");
         expect((await getDoc(at(guest))).data()).toEqual(before);
       });
 
@@ -691,7 +690,7 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
       });
 
       it("never loses a picture changed before or during the swap", async () => {
-        const admin = boss();
+        const admin = await listedAdmin();
         await setDoc(at(alice), entry({ drawing: OTHER }));
         expect(await firestoreSwapCard(admin)(ENTRY, OLD, NEW)).toMatchObject({
           card: "changed",
