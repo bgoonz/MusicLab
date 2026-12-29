@@ -853,12 +853,12 @@ const catalog: Catalog = {
   "Publish": "Publicar",
   "Publish to community": "Publicar na comunidade",
   "Not published. Share it in the Community so other musicians can use it.": "Não publicada. Compartilhe na comunidade para que outros músicos possam usar.",
-  "Couldn't publish: {message}": "Não foi possível publicar: {message}",
 
   // community/Ratings.tsx
   "Your rating out of {max}": "Sua nota de 0 a {max}",
   "{rating} out of {max}": "{rating} de {max}",
   "Your review was deleted.": "Sua avaliação foi apagada.",
+  "Couldn't delete your review.": "Não foi possível apagar sua avaliação.",
   "Ratings and reviews": "Avaliações e comentários",
   "No ratings yet": "Ainda sem avaliações",
   "You wrote this post, so you can't rate it.": "Você escreveu esta postagem, então não pode avaliá-la.",
@@ -1164,6 +1164,7 @@ const catalog: Catalog = {
   "Search templates": "Pesquisar modelos",
   "Search: metronome, ear training, theory…": "Pesquisar: metrônomo, percepção, teoria…",
   "Categories": "Categorias",
+  "Recently opened": "Abertas recentemente",
   "No templates match “{query}”.": "Nenhum modelo corresponde a “{query}”.",
   "New": "Novo",
   "Practiced {when}": "Praticada {when}",
@@ -1587,6 +1588,8 @@ const catalog: Catalog = {
   "This tool can't be published: its file isn't valid or is too big. Open it in the workshop, fix it and try again.": "Esta ferramenta não pode ser publicada: o arquivo não é válido ou é grande demais. Abra-a na oficina, corrija e tente de novo.",
 
   // services/delete-account.ts
+  "Your account isn't deleted yet: what was in it is gone, but we couldn't refund any unused credit, so the account was kept. Delete your account again to finish. If it keeps failing, use the contact form on the About page.": "Sua conta ainda não foi excluída: o conteúdo foi removido, mas não foi possível reembolsar os créditos não usados, por isso a conta foi mantida. Exclua a conta de novo para terminar. Se continuar falhando, use o formulário de contato da página Sobre.",
+  "Your account isn't deleted yet: it took so long that you need to sign in again. Delete your account again to finish.": "Sua conta ainda não foi excluída: demorou tanto que você precisa entrar de novo. Exclua a conta de novo para terminar.",
   "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.": "Sua conta ainda não foi excluída: parte do conteúdo não pôde ser removida. Verifique sua conexão e exclua a conta de novo para terminar.",
 
   // services/download.ts
@@ -1804,6 +1807,9 @@ const catalog: Catalog = {
   "Auto-advance": "Avançar automaticamente",
   "Watch on YouTube": "Assistir no YouTube",
 
+  // workshop/AiBar.tsx
+  "Request and plan": "Pedido e plano",
+
   // workshop/ModelPicker.tsx
   "Search models": "Buscar modelos",
   "Use {id}": "Usar {id}",
@@ -1817,6 +1823,9 @@ const catalog: Catalog = {
   "Add another picture": "Adicionar outra imagem",
   "Add a picture": "Adicionar uma imagem",
   "Paste a picture of a tool into the box. The AI can see it.": "Cole a imagem de uma ferramenta na caixa. A IA consegue vê-la.",
+
+  // workshop/WorkshopPage.tsx
+  "Describe a change": "Descreva uma mudança",
 
   // workshop/model-choices.ts
   "Auto: picks a model for each request": "Auto: escolhe um modelo para cada pedido",
@@ -2090,7 +2099,7 @@ const catalog: Catalog = {
 
   // templates/rhythm-reading.html
   "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.": "Leia ritmos e toque, bata palmas ou bata na tela junto com o clique: pratique um compasso até ficar limpo, ou leia à primeira vista um trecho novo de quatro compassos em um só take. Cada nota é avaliada como adiantada ou atrasada em milissegundos, e você pode ouvir seu tempo de volta.",
-  "Press Play: after a bar of count-in the rhythm plays once as a warm-up. Tap along with it, then keep tapping for four bars, which are scored; tap the pad, or Space, F or J on a computer (two hands, if you like). Each dot shows where your note landed (left is early, right is late); aim for under 30 ms average, then raise the tempo. The choices at the top set a harder level, the microphone instead of taps, and sight-reading: four new bars in one take, or a passage you import from MusicXML above the tool.": "Aperte “Play”: depois de um compasso de contagem, o ritmo toca uma vez como aquecimento. Toque junto com ele e depois continue por quatro compassos, que são pontuados; toque no pad, ou na barra de espaço, F ou J num computador (com as duas mãos, se quiser). Cada ponto mostra onde sua nota caiu (à esquerda é adiantado, à direita é atrasado); mire em menos de 30 ms de média e depois aumente o andamento. As escolhas no alto definem um nível mais difícil, o microfone no lugar dos toques e a leitura à primeira vista: quatro compassos novos numa só take, ou um trecho que você importar de MusicXML acima da ferramenta.",
+  "Press Play: after a bar of count-in the rhythm plays once as a warm-up. Tap along with it, then keep tapping for four bars, which are scored; tap the pad, or Space, F or J on a computer (two hands, if you like). A green circle around a written note means you got it; a dot shows a note that landed early (left) or late (right). When the circles come easily, raise the tempo. Your latest take stays on screen, and Earlier takes keeps the ones before it. The choices at the top set a harder level, the microphone instead of taps, and sight-reading: four new bars in one take, or a passage you import from MusicXML above the tool.": "Aperte “Play”: depois de um compasso de contagem, o ritmo toca uma vez como aquecimento. Toque junto com ele e depois continue por quatro compassos, que são pontuados; toque no pad, ou na barra de espaço, F ou J num computador (com as duas mãos, se quiser). Um círculo verde em volta de uma nota escrita significa que você acertou; um ponto mostra uma nota que caiu adiantada (à esquerda) ou atrasada (à direita). Quando os círculos saírem com facilidade, aumente o andamento. Sua última take fica na tela, e as anteriores ficam em “Earlier takes”. As escolhas no alto definem um nível mais difícil, o microfone no lugar dos toques e a leitura à primeira vista: quatro compassos novos numa só take, ou um trecho que você importar de MusicXML acima da ferramenta.",
 
   // templates/score-player.html
   "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: the notes light up as they sound, and you can slow it down, loop the bars you tap, and silence a part or a hand to play it yourself.": "Abra uma partitura MusicXML do MuseScore, Sibelius, Finale ou Dorico e toque junto: as notas acendem quando soam, e você pode desacelerar, repetir os compassos em que tocar na tela e silenciar uma parte ou uma mão para tocá-la você mesmo.",

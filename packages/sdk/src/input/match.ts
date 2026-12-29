@@ -128,6 +128,19 @@ export interface MatchResult extends MatchTally {
 
 export const DEFAULT_WINDOWS = { goodMs: 35, okMs: 75, missMs: 150 } as const;
 
+/**
+ * What to tell the player about one note's timing (Bryan's rule, 20 December 2026): within the tool's
+ * "good" window it is "You got it", with no figure to worry about; only further off does it say
+ * "42 ms late" or "42 ms early". Give the same `goodMs` as to match.
+ */
+export function timingWords(
+  offsetMs: number,
+  goodMs: number = DEFAULT_WINDOWS.goodMs,
+): string {
+  if (Math.abs(offsetMs) <= goodMs) return "You got it";
+  return `${Math.round(Math.abs(offsetMs))} ms ${offsetMs > 0 ? "late" : "early"}`;
+}
+
 const NOTE_STEPS: Record<string, number> = {
   C: 0,
   D: 2,
