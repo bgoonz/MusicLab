@@ -605,8 +605,8 @@ The original setup instructions and decisions are in [completed owner tasks](arc
 
 Archived 16 December ([full text](archive/completed-owner-tasks-2026-12-16.md)):
 
-- <a id="a28"></a>**A28.** Give Apple your EU trader status. [Details](archive/completed-owner-tasks-2026-12-16.md#a28)
-- <a id="a27"></a>**A27.** Sign Xcode back in to App Store Connect. [Details](archive/completed-owner-tasks-2026-12-16.md#a27)
+- <a id="a28"></a>**A28.** Give Apple your EU trader status. [Details](history/completed-owner-tasks-2026-12-16.md#a28)
+- <a id="a27"></a>**A27.** Sign Xcode back in to App Store Connect. [Details](history/completed-owner-tasks-2026-12-16.md#a27)
 - <a id="a26"></a>**A26.** Get the AI build tests ready to run. [Details](archive/completed-owner-tasks-2026-12-16.md#a26)
 - <a id="a24"></a>**A24.** Submit the iPhone app for App Review. [Details](archive/completed-owner-tasks-2026-12-16.md#a24)
 - <a id="a23"></a>**A23.** Turn on 2-Step Verification for the Google account that owns Google Ads and Firebase. [Details](archive/completed-owner-tasks-2026-12-16.md#a23)
