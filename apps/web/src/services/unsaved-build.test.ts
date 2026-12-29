@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   UNSAVED_KEEP_MS,
   clearUnsavedBuild,
@@ -89,7 +89,8 @@ describe("a finished build whose save failed (E-2)", () => {
 
 describe("saveWithRetry (E-2)", () => {
   it("tries a failing save again after each wait, and returns the first success", async () => {
-    const sleep = vi.fn(async () => {});
+    const waited: number[] = [];
+    const sleep = async (ms: number) => void waited.push(ms);
     let tries = 0;
     const saved = await saveWithRetry(
       async () => {
@@ -97,12 +98,11 @@ describe("saveWithRetry (E-2)", () => {
         if (tries < 3) throw new Error("offline");
         return "saved";
       },
-      [1_000, 3_000],
       sleep,
     );
     expect(saved).toBe("saved");
     expect(tries).toBe(3);
-    expect(sleep.mock.calls).toEqual([[1_000], [3_000]]);
+    expect(waited).toEqual([1_000, 3_000]);
   });
 
   it("throws the last failure once the tries run out", async () => {
@@ -113,7 +113,6 @@ describe("saveWithRetry (E-2)", () => {
           tries += 1;
           throw new Error(`failure ${tries}`);
         },
-        [1, 1],
         async () => {},
       ),
     ).rejects.toThrow("failure 3");

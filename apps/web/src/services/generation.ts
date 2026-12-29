@@ -5,6 +5,7 @@ import {
   listModels as listModelsDirect,
   type GenerateResult,
 } from "@practice-lab/generator";
+import { apiFetch } from "@practice-lab/protocol";
 import type {
   DigestLessonEvent,
   DigestLessonRequest,
@@ -103,7 +104,8 @@ export async function postStream<E extends { type: string }, R>(
     !signal.aborted && isNetworkError(error) ? new ConnectionLost() : error;
   let response: Response;
   try {
-    response = await fetch(path, {
+    // Never sent again by itself: it can cost money. The run id finds its result (run-recovery.ts).
+    response = await apiFetch("never", path, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...headers },
       body: JSON.stringify(body),
@@ -172,15 +174,19 @@ export function serverGenerator(): ToolGenerator {
     kind: "server",
     // Like the Worker's run lookup (apps/server keeps results in memory), for local development.
     runStatus: async (runId) => {
-      const response = await fetch(`/api/run/${encodeURIComponent(runId)}`, {
-        cache: "no-store",
-      });
+      const response = await apiFetch(
+        "never",
+        `/api/run/${encodeURIComponent(runId)}`,
+        {
+          cache: "no-store",
+        },
+      );
       if (!response.ok)
         throw new Error(`Run lookup failed (${response.status}).`);
       return (await response.json()) as RunStatus;
     },
     cancelRun: async (runId) => {
-      await fetch(`/api/run/${encodeURIComponent(runId)}/cancel`, {
+      await apiFetch("quiet", `/api/run/${encodeURIComponent(runId)}/cancel`, {
         method: "POST",
       }).catch(() => {});
     },
@@ -227,7 +233,7 @@ const HAS_API = import.meta.env.VITE_API !== "off";
 export async function fetchServerStatus(): Promise<ServerStatus | null> {
   if (!HAS_API) return null;
   try {
-    const response = await fetch("/api/status");
+    const response = await apiFetch("never", "/api/status");
     return response.ok ? ((await response.json()) as ServerStatus) : null;
   } catch {
     return null;
@@ -238,7 +244,7 @@ export async function fetchServerStatus(): Promise<ServerStatus | null> {
 export async function fetchModels(): Promise<ModelInfo[]> {
   if (!HAS_API) return listModelsDirect();
   try {
-    const response = await fetch("/api/models");
+    const response = await apiFetch("never", "/api/models");
     if (response.ok) return (await response.json()) as ModelInfo[];
   } catch {
     // fall through
@@ -263,7 +269,7 @@ export async function fetchFreeStatus(
   token: string,
 ): Promise<FreeStatus | null> {
   if (!FREE_API) return null;
-  const response = await fetch(`${FREE_API}/free/status`, {
+  const response = await apiFetch("read", `${FREE_API}/free/status`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!response.ok)
@@ -277,7 +283,7 @@ export async function fetchFreeStatus(
 export async function fetchFreeOffer(): Promise<FreeOffer | null> {
   if (!FREE_API) return null;
   try {
-    const response = await fetch(`${FREE_API}/free/offer`);
+    const response = await apiFetch("read", `${FREE_API}/free/offer`);
     return response.ok ? ((await response.json()) as FreeOffer) : null;
   } catch {
     return null;
@@ -354,7 +360,9 @@ export function freeGenerator(
         await headers(options?.replace),
       ),
     runStatus: async (runId) => {
-      const response = await fetch(
+      // waitForRun asks every few seconds, so each ask is sent once.
+      const response = await apiFetch(
+        "never",
         `${FREE_API}/free/run/${encodeURIComponent(runId)}`,
         { headers: await auth(), cache: "no-store" },
       );
@@ -363,11 +371,15 @@ export function freeGenerator(
       return (await response.json()) as RunStatus;
     },
     cancelRun: async (runId) => {
-      await fetch(`${FREE_API}/free/run/${encodeURIComponent(runId)}/cancel`, {
-        method: "POST",
-        headers: { ...(await auth()), "Content-Type": "application/json" },
-        body: "{}",
-      }).catch(() => {});
+      await apiFetch(
+        "quiet",
+        `${FREE_API}/free/run/${encodeURIComponent(runId)}/cancel`,
+        {
+          method: "POST",
+          headers: { ...(await auth()), "Content-Type": "application/json" },
+          body: "{}",
+        },
+      ).catch(() => {});
     },
   };
 }

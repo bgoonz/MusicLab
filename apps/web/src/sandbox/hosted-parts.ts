@@ -1,3 +1,4 @@
+import { apiFetch, pause } from "@practice-lab/protocol";
 import { fetchFreeOffer } from "../services/generation";
 import { workerFetch } from "../services/worker-request";
 import {
@@ -58,9 +59,10 @@ const UNAVAILABLE = "Writing each instrument apart isn't available right now.";
  * computer: `instruments` are the song's, and times come back in the file's timeline.
  */
 export function createHostedParts(env: NotesEnv) {
-  const send = env.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
-  const wait =
-    env.wait ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  // Each is sent once: the song was paid for with its ticket, and the asking below is its own retry.
+  const send = (url: string, init: RequestInit) =>
+    apiFetch("never", url, init, { fetch: env.fetch });
+  const wait = env.wait ?? pause;
   const now = env.now ?? (() => Date.now());
   return async function hear(
     samples: Float32Array,

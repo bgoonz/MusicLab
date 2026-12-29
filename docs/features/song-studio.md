@@ -229,7 +229,11 @@ The app checks the press was real (`controller.ts` `#pressedInTool`, as for the 
 happened in the tool, not on which button, so community, AI-built and edited tools (and the Workshop's
 `/edit` page) get the player's own button instead (`ToolFrame.tsx`, only where `openTool` is given). The app takes a ticket (`POST /free/stems/ticket`, App Check), posts the file straight to the
 service and gets the parts back (seven since 20 December, below), kept in the browser's private files under the
-song's name, size and length, so the next visit uploads nothing (and works signed out or offline). Until then nothing about stems shows anywhere.
+song's name, size and length, so the next visit uploads nothing (and works signed out or offline). **A song is sent once** (Bryan, 29 December): it
+goes on the first press that needs its parts, never just because it was opened, and everything after uses the kept
+parts. Opened again, or in a second tab, while it is being separated, it waits for the same parts
+(`separateAndKeep`, `separationOf`). Two things still send it again: the same song under another file name, and
+the browser having cleared its private files. Until then nothing about stems shows anywhere.
 
 **Limits, no paywall** (Bryan, 21 December 2026; before, 5 free signed out, 10 per account, then 5 cents of credit
 a song, [plan](../archive/plans/song-studio.md#decided-stems-behind-credits-bryan-17-december-2026)). Free for everyone, a

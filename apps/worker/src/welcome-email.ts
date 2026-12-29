@@ -1,3 +1,4 @@
+import { apiFetch } from "@practice-lab/protocol";
 import type { D1Database } from "./store";
 
 /**
@@ -10,8 +11,8 @@ import type { D1Database } from "./store";
  * - the ID token has a verified email address and the sign-in is fresh (within FRESH_SIGN_IN_MS);
  * - fewer than `dailyMax` have gone out today (UTC), below Resend's free 100 a day.
  * A row in welcome_emails is claimed before sending (uid is the primary key), so it's sent at most
- * once per account whatever retries. A failed send is recorded and never retried. No email address
- * is stored.
+ * once per account whatever retries. A send that fails twice (the second try carries the same
+ * idempotency key) is recorded and never tried again. No email address is stored.
  */
 
 export const FRESH_SIGN_IN_MS = 60 * 60_000;
@@ -252,30 +253,33 @@ export async function sendWithResend(
   message: { subject: string; text: string; html: string },
   idempotencyKey: string,
 ): Promise<void> {
-  const doFetch = config.fetch ?? fetch;
   let response: Response;
   try {
-    response = await doFetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${config.apiKey}`,
-        "Content-Type": "application/json",
-        // Resend drops a repeat with the same key for 24 hours: a second guard behind the D1 row.
-        "Idempotency-Key": idempotencyKey,
-      },
-      body: JSON.stringify({
-        from: config.from,
-        to: [to],
-        reply_to: config.replyTo,
-        subject: message.subject,
-        text: message.text,
-        html: message.html,
+    response = await apiFetch(
+      "keyed",
+      "https://api.resend.com/emails",
+      {
+        method: "POST",
         headers: {
-          "List-Unsubscribe": `<mailto:${config.replyTo}?subject=unsubscribe>`,
+          Authorization: `Bearer ${config.apiKey}`,
+          "Content-Type": "application/json",
+          // Resend drops a repeat with the same key for 24 hours: a second try can't send a second email.
+          "Idempotency-Key": idempotencyKey,
         },
-      }),
-      signal: AbortSignal.timeout(config.timeoutMs ?? 10_000),
-    });
+        body: JSON.stringify({
+          from: config.from,
+          to: [to],
+          reply_to: config.replyTo,
+          subject: message.subject,
+          text: message.text,
+          html: message.html,
+          headers: {
+            "List-Unsubscribe": `<mailto:${config.replyTo}?subject=unsubscribe>`,
+          },
+        }),
+      },
+      { fetch: config.fetch, timeoutMs: config.timeoutMs ?? 10_000 },
+    );
   } catch (error) {
     throw new Error(
       `network: ${(error as Error).name || "error"}`.slice(0, 200),

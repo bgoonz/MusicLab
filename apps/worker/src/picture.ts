@@ -1,4 +1,5 @@
 import type { ChatModel, CompletionRequest } from "@practice-lab/generator";
+import { apiFetch } from "@practice-lab/protocol";
 import { engravingFrom } from "./engraving";
 import {
   moderationPrompt,
@@ -272,27 +273,30 @@ export async function drawPicture(
   prompt: string,
   options: { apiKey: string; model: string; fetch?: typeof fetch },
 ): Promise<DrawOutcome> {
-  // Called on its own, never as options.fetch(…): Workers throw "Illegal invocation" otherwise.
-  const send = options.fetch ?? fetch;
-  const response = await send(IMAGES_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${options.apiKey}`,
-      "Content-Type": "application/json",
+  // A repeat could be billed twice; without a drawing the card keeps its category's.
+  const response = await apiFetch(
+    "never",
+    IMAGES_URL,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${options.apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: options.model,
+        prompt,
+        input_references: STYLE_PICTURES.map((url) => ({
+          type: "image_url",
+          image_url: { url },
+        })),
+        aspect_ratio: "3:2",
+        output_format: "svg",
+        n: 1,
+      }),
     },
-    body: JSON.stringify({
-      model: options.model,
-      prompt,
-      input_references: STYLE_PICTURES.map((url) => ({
-        type: "image_url",
-        image_url: { url },
-      })),
-      aspect_ratio: "3:2",
-      output_format: "svg",
-      n: 1,
-    }),
-    signal: AbortSignal.timeout(150_000),
-  }).catch(() => null);
+    { fetch: options.fetch, timeoutMs: 150_000 },
+  ).catch(() => null);
   // No answer: it may have been drawn and billed, so the hold stays as its cost.
   if (!response) {
     console.error("Tool picture: OpenRouter didn't answer");

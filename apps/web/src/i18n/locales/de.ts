@@ -706,8 +706,10 @@ const catalog: Catalog = {
   "Something went wrong on our side. Try again; if it keeps happening, reload the page.": "Bei uns ist etwas schiefgelaufen. Versuch es erneut; wenn es weiter passiert, lade die Seite neu.",
 
   // app/load.tsx
-  "Retry": "Erneut versuchen",
-  "This is taking longer than it should. Check your connection, then press Retry.": "Das dauert länger als es sollte. Prüfe deine Verbindung und tippe dann auf Erneut versuchen.",
+  "This is taking longer than it should.": "Das dauert länger als es sollte.",
+  "Check your connection, then press Try again.": "Prüfe deine Verbindung und tippe dann auf Erneut versuchen.",
+  "Some of this page didn't load.": "Ein Teil dieser Seite wurde nicht geladen.",
+  "Your files couldn't be listed.": "Deine Dateien konnten nicht aufgelistet werden.",
   "This page didn't load": "Diese Seite wurde nicht geladen",
   "Back to the library": "Zurück zur Bibliothek",
   "Not found": "Seite nicht gefunden",
@@ -1467,6 +1469,7 @@ const catalog: Catalog = {
   "All at full": "Alle voll",
   "Separating the song. This takes about a minute, up to two for a long song; keep this page open.": "Der Song wird getrennt. Das dauert etwa eine Minute, bei langen Songs bis zu zwei; lass diese Seite offen.",
   "Separate this song into vocals, drums, bass and the other instruments, to hear or silence each one. For this the song is sent to Practice Lab's separation service, which deletes it as soon as the parts come back. The parts are kept on this device.": "Trenne diesen Song in Gesang, Schlagzeug, Bass und die übrigen Instrumente, um jedes einzeln zu hören oder stummzuschalten. Dafür wird der Song an den Trenndienst von Practice Lab gesendet, der ihn löscht, sobald die Spuren zurück sind. Die Spuren bleiben auf diesem Gerät.",
+  "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "Der Trenndienst ist gerade ausgelastet, daher wurde dein Song nicht getrennt. Dieser Versuch zählt nicht zu den Songs von heute. Versuche es in ein paar Minuten noch einmal.",
   "Separate the instruments": "Instrumente trennen",
   "Marker {number}": "Marker {number}",
   "Removed the marker \"{name}\".": "Die Markierung „{name}“ wurde entfernt.",

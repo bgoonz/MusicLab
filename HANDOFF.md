@@ -106,6 +106,37 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 29 December 2026 — One retry for every service call (Claude Opus, side session)
+
+Bryan, on a call: every API call that may fail should have a sensible retry, through one reusable piece. Branch
+`claude/api-retries-8ac4a4`, parts `sandbox,worker,app`. **Not landed.**
+
+- **The table:** [docs/retries.md](docs/retries.md) lists every service we call, its policy and why, and what the person sees.
+- **The piece:** `packages/protocol/src/retry.ts` (`apiFetch`, `withRetry`, named policies). It honours `Retry-After`, and stops when
+  the person leaves or the device is offline. Eight one-off versions are gone; `scripts/one-retry.test.ts` fails on a new bare `fetch`.
+- **What people see:** `<RetryNotice>`, one small notice floating at the bottom with the reason and Try again. Nothing on the page moves;
+  it also acts by itself when the connection returns. A page that didn't load at all still says so itself.
+- **New behaviour:** reads try up to three times; starting a checkout sends Stripe an idempotency key; page help, the planner,
+  lesson notes and the publish check ask again when the AI service turns them away before starting, which costs nothing.
+- **Never repeated by itself:** AI builds, checkout, refunds and posts from the website, feedback, song separation.
+- **Song separation too busy** (the live 503): no automatic retry; a clear message and "Try again" ([why](docs/retries.md#song-separation-and-notes-modal)).
+- **Not changed:** the Python services on Modal, which already report twice, safely.
+- **Checked on `8be2ede1`** (`main` `f451acc7` merged in): `npm run checks` passes; 390 browser tests pass in the 53 specs this
+  reaches, 3 skipped (feedback, which needs the live form's settings). The notice looks right at 320, 390 and 1280 px, light and dark
+  (pictures in the main checkout's `scratch/retry-notice/`).
+- **Song Studio's own specs** (`E2E_FREE_API=https://free.test`) ran again after `split-song-once` (`ab8a58ef`) was merged in.
+- **After the Handoff chat's review** (no double charge, duplicate job or lost save found): a slow sign-in shows its notice (it had no
+  place on that screen); the publish check tries once more at most, then says "unchecked"; saves outlast a moment offline.
+
+- **Bryan's yes** (29 December, by voice to the "Show who is working on what" chat, which passed it on): asked "If those pass, do you
+  want the retry message and automatic retries to go live on the website in an upcoming release?", he said "Yes." "Those" are the
+  browser tests. He also said the message looks right. A change to what musicians see, or to payments or refunds, needs a new yes.
+
+- **`split-song-once` is in here** (`ab8a58ef`), so the two go live together or that one first.
+
+**Next step:** the Handoff chat signs this up, parts `sandbox,worker,app`. After it, Bryan's
+[try-again](docs/test-later.md#try-again).
+
 ### 29 December 2026 — Docs-only branches land beside a running release (Claude Opus, side session)
 
 Bryan asked whether docs changes could skip the line: a docs branch waited 30 to 45 minutes behind a code release, or
@@ -124,9 +155,24 @@ failed with it. Branch `claude/docs-only-landing`, part none, built on `claude/s
 branch gets the fast route once it has this `land.mjs`, and only beside a release that has it too, so merge `main` into
 long-lived branches. Watch `land.jsonl` for lines with `"route":"docs"`.
 
+### 29 December 2026 — A song is never sent to be separated twice (Claude Opus, side session)
+
+Branch `split-song-once`, part app. Bryan asked for it; live with "Yes" by voice, if its browser tests pass. The retries
+(`claude/api-retries-8ac4a4`) build on this branch.
+
+- **On this page:** a song opened again while it is being separated joins that separation and gets the same parts
+  (`separateAndKeep`, `separationOf` in `sandbox/stems.ts`). A failed one is forgotten, so a new press tries again.
+- **Across tabs:** where the browser has Web Locks, a second tab waits its turn, then takes the parts the first one kept.
+- **Later visits:** kept on the device, as before. If the device can't store them, the page holds them until it closes.
+- **Still sent again:** the same song under another file name, or after the browser's storage is cleared.
+
+**Next step:** none, once it is live. `song-studio.spec.ts` needs `E2E_FREE_API=https://free.test` for the separating tests.
+Its MuScriptor test can lose a checkbox click, the known fault; it passed run again.
+
 ### 29 December 2026 — A release waits for room for its browsers (Claude Opus, side session)
 
-Branch `claude/release-browser-count`, part none. Measured, ready to land; not landed.
+`claude/release-browser-count` is on `main` since `5f410e9d`. Its follow-up, `claude/release-light-neighbours`, part none, is
+ready to land; not landed.
 
 - **Why:** a browser suite keeps the count it starts with. Eight releases since 21 December began beside another heavy run,
   kept 2 browsers and took 33 to 40 minutes instead of 17 to 23. In five of them the neighbours were gone within 6 minutes.
@@ -145,6 +191,15 @@ Branch `claude/release-browser-count`, part none. Measured, ready to land; not l
 
 **Next step:** `npm run land -- none "A release waits for room for its browsers"`. After it, look for `checks: waited` and
 `Browser workers: 5` in the output of the next release that starts beside other work.
+- **The first release with it** (`677d3880`, 29 December 15:58, 1,118 tests): the browser stage took 24.2 minutes, 7.9 waiting and
+  16.4 testing with 6 browsers on a quiet Mac, nothing flaky. T3's layout-shift suite held a slot for the whole wait while the load
+  fell to 4. Starting at once with 3 browsers would have taken about 25.
+- **The follow-up:** when the load alone leaves room for 5 browsers for 90 seconds, the release starts with 5 beside the light run
+  (`LIGHT_RUNS`). That release would have waited about 2.5 minutes, not 8. `heavy.sh` now counts `test:layout-shift`, `test:app`,
+  `test:acceptance` and `test:e2e` as browser suites, so a release holds them back. Unit tests only; not seen in a real release yet.
+
+**Next step:** `npm run land -- none "A release goes ahead beside a run that barely uses the Mac"`. Then look for `the runs beside this
+one are light` and `Browser workers: 5` in the next release that starts beside a small run.
 
 ### 29 December 2026 — The phone items from the iPhone review, E12 (Claude Opus, side session)
 

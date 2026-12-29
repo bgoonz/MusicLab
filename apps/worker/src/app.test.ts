@@ -3696,6 +3696,23 @@ describe("publish-time check (decision 7)", () => {
     expect((await t.store.budget("launch")).spentMicro).toBe(400);
     expect(await t.status("ann")).toMatchObject({ used: 0 });
   });
+  it("doesn't keep publishing waiting for a model that asks for time", async () => {
+    let asked = 0;
+    const t = setup({
+      chat: {
+        complete: async () => {
+          asked++;
+          throw new OpenRouterError("Slow down", 429, true, undefined, 25_000);
+        },
+      },
+    });
+    const response = await t.request("/free/moderate", {
+      user: "ann",
+      body: { title: "Scales" },
+    });
+    expect(await response.json()).toMatchObject({ verdict: "unchecked" });
+    expect(asked).toBe(1);
+  });
   it("says unchecked when the budget is spent", async () => {
     const t = setup({ config: { launchCapUsd: 0 } });
     const response = await t.request("/free/moderate", {

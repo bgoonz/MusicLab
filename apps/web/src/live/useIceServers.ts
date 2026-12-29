@@ -75,6 +75,8 @@ export async function buyRelayHour(
       ...(roomId ? { roomId } : {}),
     },
     appCheck: true,
+    // With its request id a repeat gets the hour already paid for; without one it would buy another.
+    retry: requestId ? "once" : "never",
   });
   const json = (await response.json()) as {
     iceServers?: RTCIceServer | RTCIceServer[];

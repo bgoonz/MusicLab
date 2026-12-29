@@ -1,3 +1,4 @@
+import { RetryNotice } from "../app/RetryNotice";
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { currentPlatform } from "../sandbox/offline-sandbox";
 import { Link, useSearchParams } from "react-router";
@@ -481,23 +482,17 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
   useEffect(() => setQuery(""), [path]);
 
   if (error)
-    return (
+    return store.backing === "folder" ? (
       <Notice
         tone="bad"
         role="alert"
         action={
-          store.backing === "folder" ? (
-            <Button size="sm" onClick={() => void chooseFolder()}>
-              {t("Choose a folder")}
-            </Button>
-          ) : (
-            <Button size="sm" onClick={refresh}>
-              {t("Try again")}
-            </Button>
-          )
+          <Button size="sm" onClick={() => void chooseFolder()}>
+            {t("Choose a folder")}
+          </Button>
         }
       >
-        {store.backing === "folder" && folder
+        {folder
           ? t(
               "Practice Lab can't open {folder} any more. It may have been moved or deleted.",
               {
@@ -506,6 +501,11 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
             )
           : t("Your files couldn't be listed. Try again.")}
       </Notice>
+    ) : (
+      <RetryNotice
+        message={t("Your files couldn't be listed.")}
+        onRetry={refresh}
+      />
     );
   if (!files) return <LoadingStatus>{t("Opening your files…")}</LoadingStatus>;
 

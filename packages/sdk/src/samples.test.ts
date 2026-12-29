@@ -431,6 +431,22 @@ describe("instrument sounds (Settings › Instrument sounds)", () => {
     expect(library.hasNote("violin", 60)).toBe(true);
   });
 
+  it("asks for a sample once more when the server didn't send it", async () => {
+    serve({ instruments: { violin }, drums: {} });
+    const tone = await import("tone");
+    vi.mocked(tone.ToneAudioBuffer.fromUrl).mockRejectedValueOnce(
+      new Error("could not load url: https://sandbox.test/busy/violin/55.mp3"),
+    );
+    const library = createSampleLibrary(
+      () => ({}) as never,
+      new URL("https://sandbox.test/busy/"),
+    );
+    expect(await library.loadNotes("violin", [55])).toBe(true);
+    expect(
+      (await fetchedSamples()).filter((url) => url.includes("/busy/")),
+    ).toHaveLength(2);
+  });
+
   it("plays the default when the chosen set can't be fetched", async () => {
     serve({ instruments: { violin }, drums: {} });
     setSoundChoices({ violin: "gone" });

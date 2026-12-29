@@ -102,6 +102,10 @@ describe.runIf(process.platform === "darwin")("heavy.sh during a release", { tim
     expect(run.stdout).toBe("");
     expect(run.stderr).toContain("a release's browser tests are running");
   });
+  it("knows a package script that runs Playwright", () => {
+    for (const name of ["test:layout-shift", "test:app", "test:acceptance", "test:e2e:live"])
+      expect(heavy(quiet, shared(), name).status, name).toBe(75);
+  });
   it("lets the release itself, and everything that isn't a browser suite, through", () => {
     expect(heavy(quiet, { ...shared(), PRACTICE_LAB_RELEASE_SUITE: "1" }, "playwright").status).toBe(0);
     for (const name of ["checks.mjs", "deploy.mjs", "vitest"]) expect(heavy(quiet, shared(), name).status).toBe(0);

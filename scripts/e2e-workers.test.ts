@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { availableParallelism, tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   chooseWorkers,
   filePattern,
+  LIGHT_RUNS,
   opensWebkit,
   otherHeldSlots,
   parseWorkers,
@@ -76,7 +77,7 @@ describe("suiteWorkers", () => {
 
 describe("waitForRoom, before a release's browser run", () => {
   /** A Mac whose room for browsers changes at the given seconds, on a clock of its own. */
-  const mac = (changes: [second: number, workers: number][]) => {
+  const mac = (changes: [second: number, workers: number, byLoad?: number, others?: number][]) => {
     let ms = 0;
     const said: string[] = [];
     return {
@@ -84,35 +85,47 @@ describe("waitForRoom, before a release's browser run", () => {
       on: {
         now: () => ms,
         sleep: async (wait: number) => void (ms += wait),
-        look: () => ({
-          workers: changes.filter(([at]) => at * 1000 <= ms).at(-1)![1],
-          note: "a note",
-        }),
+        look: () => {
+          const [, workers, byLoad = workers, others = 0] = changes.filter(([at]) => at * 1000 <= ms).at(-1)!;
+          return { workers, byLoad, others, note: "a note" };
+        },
         say: (line: string) => void said.push(line),
       },
     };
   };
   it("goes at once, and says nothing, when there is room for five", async () => {
     const quiet = mac([[0, 5]]);
-    expect(await waitForRoom(quiet.on)).toEqual({ waited: 0, workers: 5 });
+    expect(await waitForRoom(quiet.on)).toEqual({ waited: 0, workers: 5, light: 0 });
     expect(quiet.said).toEqual([]);
   });
   it("waits out a neighbour that ends soon, and says why it waited", async () => {
     // 21 December, 20:15: the other suite ended two minutes after the release began with 2 browsers.
     const busy = mac([[0, 2], [150, 4], [200, 5]]);
-    expect(await waitForRoom(busy.on)).toEqual({ waited: 200_000, workers: 5 });
+    expect(await waitForRoom(busy.on)).toEqual({ waited: 200_000, workers: 5, light: 0 });
     expect(busy.said).toHaveLength(2);
     expect(busy.said[0]).toContain("room for only 2 browsers now (a note)");
     expect(busy.said[1]).toContain("waited 200s");
   });
   it("takes four when the load has settled and a fifth isn't coming", async () => {
-    expect(await waitForRoom(mac([[0, 4]]).on)).toEqual({ waited: ROOM.settle, workers: 4 });
+    expect(await waitForRoom(mac([[0, 4]]).on)).toEqual({ waited: ROOM.settle, workers: 4, light: 0 });
     // Room that went away again starts the count afresh.
     const { waited } = await waitForRoom(mac([[0, 4], [60, 3], [100, 4]]).on);
     expect(waited).toBe(100_000 + ROOM.settle);
   });
+  it("goes with five beside a run that barely uses the Mac, once the load has settled", async () => {
+    // 29 December, 15:58: a layout suite held a slot for 8 minutes while the load fell from 12 to 4.
+    const idle = mac([[0, 3, 3, 1], [50, 3, 5, 1], [471, 6, 6, 0]]);
+    expect(await waitForRoom(idle.on)).toEqual({ waited: 50_000 + ROOM.settle, workers: 5, light: 1 });
+    expect(idle.said[1]).toContain("light, so room for 5 browsers");
+  });
+  it("doesn't take a run that joined, or one that got busy, for light", async () => {
+    const joined = await waitForRoom(mac([[0, 3, 6, 1], [60, 2, 6, 2]]).on);
+    expect(joined).toEqual({ waited: 60_000 + ROOM.settle, workers: 5, light: 2 });
+    const busy = await waitForRoom(mac([[0, 3, 5, 1], [60, 3, 4, 1]]).on);
+    expect(busy).toEqual({ waited: ROOM.most, workers: 3, light: 0 });
+  });
   it("never holds a release up for longer than its limit", async () => {
-    expect(await waitForRoom(mac([[0, 2]]).on)).toEqual({ waited: ROOM.most, workers: 2 });
+    expect(await waitForRoom(mac([[0, 2]]).on)).toEqual({ waited: ROOM.most, workers: 2, light: 0 });
   });
 });
 
@@ -164,6 +177,18 @@ describe.runIf(["darwin", "win32"].includes(process.platform))("otherHeldSlots",
       await Promise.all(holders.map((h) => new Promise((resolve) => h.stdout.once("data", resolve))));
       expect(otherHeldSlots({ PRACTICE_LAB_HEAVY_DIR: dir })).toBe(2);
       expect(otherHeldSlots({ PRACTICE_LAB_HEAVY_DIR: dir, PRACTICE_LAB_HEAVY_SLOT: "2" })).toBe(1);
+      // A release beside runs found light gives them no share; one that joined since still takes its own.
+      const count = (light?: string) =>
+        suiteWorkers([], {
+          PRACTICE_LAB_HEAVY_DIR: dir,
+          PRACTICE_LAB_HEAVY_MAX_LOAD: "100",
+          ...(light && { [LIGHT_RUNS]: light }),
+        }).workers;
+      const room = (others: number) =>
+        chooseWorkers({ cores: availableParallelism(), load: 0, others, maxLoad: 100 });
+      expect(count()).toBe(room(2));
+      expect(count("1")).toBe(room(1));
+      expect(count("2")).toBe(Math.min(5, room(0)));
       const [first] = holders as [(typeof holders)[number]];
       stop(first);
       await new Promise((resolve) => first.once("exit", resolve));
