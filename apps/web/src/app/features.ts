@@ -21,8 +21,9 @@ export const UNFINISHED = {
    */
   videoLink: [],
   /**
-   * My files sync through the musician's own Google Drive or Dropbox (docs/plans/my-files-sync.md). Step 1,
-   * the engine, is built; nothing connects to a service yet, so switching it on changes nothing.
+   * My files sync through the musician's own Google Drive or Dropbox (docs/plans/my-files-sync.md). Google
+   * Drive is built and not tried with the real one yet; the Worker's CLOUD_SYNC has to be on too. Owns no pages
+   * (/files/connect only takes Google's answer).
    */
   filesSync: [],
 } as const;

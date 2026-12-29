@@ -625,7 +625,7 @@ describe("the switch", () => {
   it("gives no syncing store while the flag is off", () => {
     vi.stubGlobal("navigator", { locks: {} });
     const local = new DirectoryStore(new FakeDirectory("Practice Lab"));
-    const who = { connection: "ana", device: "Mac" };
+    const who = { connection: "ana", device: "Mac", place: "folder" as const };
     expect(openCloudStore(local, new FakeService(), who)).toBeNull();
     vi.stubGlobal("localStorage", { getItem: () => "filesSync" });
     expect(openCloudStore(local, new FakeService(), who)).not.toBeNull();

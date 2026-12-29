@@ -1,4 +1,5 @@
-import { t } from "../i18n";
+import { t, tn } from "../i18n";
+import { showNotice } from "./undo";
 import {
   BETA_FEATURES,
   EFFORTS,
@@ -33,7 +34,7 @@ import { ToolMemoryPanel } from "./ToolMemory";
 import { deviceFiles } from "../services/device-files";
 import { zipBlobs } from "../library/zip";
 import { downloadBlob } from "../services/download";
-import { hasFolderFlag } from "../files/flags";
+import { cloudFlag, savesToMyFiles as savesToFolder } from "../files/flags";
 import { useMyFilesHere } from "../files/useMyFilesHere";
 import { useConfirm } from "./ConfirmDialog";
 import { useServices } from "./services";
@@ -94,7 +95,7 @@ export function SettingsPage() {
   // My files' row and wording only where it can work (the app with FileLibraryPlugin, Chrome and Edge).
   const filesHere = useMyFilesHere();
   /** Whether a save goes into My files (the app's folder, or a folder picked on the website), for the wording. */
-  const savesToMyFiles = () => filesHere && (IS_NATIVE || hasFolderFlag());
+  const savesToMyFiles = () => filesHere && (IS_NATIVE || savesToFolder());
   // The app's phone layout has no sidebar, so the beta pages that are on open from here. Not Live lessons,
   // which the app leaves out (it can still be on from the website).
   const betaPages = IS_NATIVE
@@ -202,6 +203,21 @@ export function SettingsPage() {
   async function deleteAccount() {
     // Deleting needs a fresh Google sign-in; set its popup up now so it opens on the confirming click.
     auth.preparePopup();
+    // Music that is nowhere else yet must not go with the account by surprise.
+    const unsent = cloudFlag()
+      ? await (await import("../files/sync/drive-files")).driveFiles.unsent()
+      : 0;
+    if (unsent) {
+      showNotice(
+        tn(
+          unsent,
+          "{count} file is only in this browser, not in your Google Drive. Download or delete it in My files first, then delete your account.",
+          "{count} files are only in this browser, not in your Google Drive. Download or delete them in My files first, then delete your account.",
+        ),
+      );
+      navigate("/files");
+      return;
+    }
     const counts = await countAll(stores);
     const text = T.danger.accountConfirm;
     const ok = await confirm({

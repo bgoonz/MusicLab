@@ -48,6 +48,18 @@ export class CloudStore implements FileStore {
     return this.local.label;
   }
 
+  get synced() {
+    return !["not-started", "other-connection"].includes(
+      this.engine.status.state,
+    );
+  }
+
+  onChange(listener: () => void): () => void {
+    return this.engine.onStatus(({ state }) => {
+      if (state !== "syncing") listener();
+    });
+  }
+
   async #records(): Promise<SyncRecord[]> {
     try {
       return await this.index.all();
@@ -94,6 +106,7 @@ export class CloudStore implements FileStore {
               path: [...place.path],
               size: record.cloud.size,
               modified: record.cloud.modified,
+              away: true,
             },
           ]
         : [];

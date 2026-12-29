@@ -70,8 +70,11 @@ The toast after a save says where the file went, with **Show** (opens My files a
   `files/eligible.ts`; matching is `acceptsFile` in `packages/protocol/src/file-pick.ts`. Pass the same
   `accept` constant to your `<input type="file">` and to `FromMyFiles`; never a separate list. Tools: the
   SDK's `lab.files` (`packages/sdk/src/files.ts`) and the `file.pick` request (`sandbox/controller.ts`).
-- Sync with the musician's Google Drive or Dropbox: the engine is in `files/sync/`, switched off (flag `filesSync`) and
-  called by nothing yet. [Plan](../plans/my-files-sync.md).
+- Sync with the musician's Google Drive: `files/sync/`, switched off (flag `filesSync`, and the Worker's `CLOUD_SYNC`).
+  `FilesSync.tsx` starts `sync/drive-files.ts`, which follows the signed-in account and hands `location.ts` a synced
+  store. Without a picked folder that is the browser's private folder (state "cloud").
+  [Plan](../plans/my-files-sync.md).
 - Tests: `files/*.test.ts` (layout, and the folder store over an in-memory folder),
   `tests/e2e/my-files.spec.ts` (Chromium's private folder stands in for the picker),
+  `tests/e2e/my-files-drive.spec.ts` (a pretend Worker, Allow screen and Drive),
   `tests/app/app-build.spec.ts` (the fake `FileLibrary` in `fake-capacitor.ts`).

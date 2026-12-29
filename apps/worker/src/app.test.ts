@@ -655,6 +655,8 @@ describe("free builds", () => {
     const custom = new Set<string>();
     for (const file of readdirSync(web, { recursive: true }) as string[]) {
       if (!/\.tsx?$/.test(file) || /\.test\.tsx?$/.test(file)) continue;
+      // Its headers go to Google, never to the Worker.
+      if (file.endsWith("files/sync/google-drive.ts")) continue;
       for (const match of readFileSync(new URL(file, web), "utf8").matchAll(
         /["'](X-[A-Za-z-]+)["']\s*:/g,
       ))

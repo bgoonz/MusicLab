@@ -528,8 +528,11 @@ export function createCloudApp(deps: CloudDeps) {
     ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
 
   app.get("/cloud/connections", async (c) => {
-    const rows = await deps.store.of(c.get("user").uid);
+    const { uid, googleId } = c.get("user");
+    const rows = await deps.store.of(uid);
     return c.json({
+      // Google needs only its Allow screen then, so the website may offer it by itself.
+      googleAccount: Boolean(googleId),
       available: (await open(c)) ? [DRIVE] : [],
       connections: rows.map((row) => ({
         service: row.service,

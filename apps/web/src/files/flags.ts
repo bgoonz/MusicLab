@@ -32,6 +32,32 @@ export function hasFolderFlag(): boolean {
   return read(FOLDER_FLAG) === "1";
 }
 
+/** Set while the browser's own folder holds My files (sync/drive-files.ts): "on" when saves go there too. */
+export const CLOUD_FLAG = "practice-lab:files-cloud";
+export type CloudFlag = "on" | "here" | null;
+const flagListeners = new Set<() => void>();
+
+export function cloudFlag(): CloudFlag {
+  const value = read(CLOUD_FLAG);
+  return value === "on" || value === "here" ? value : null;
+}
+
+export function setCloudFlag(value: CloudFlag) {
+  if (cloudFlag() === value) return;
+  write(CLOUD_FLAG, value);
+  for (const listener of flagListeners) listener();
+}
+
+export function subscribeCloudFlag(listener: () => void): () => void {
+  flagListeners.add(listener);
+  return () => flagListeners.delete(listener);
+}
+
+/** Whether a save goes into My files on the website, rather than to Downloads. */
+export function savesToMyFiles(): boolean {
+  return hasFolderFlag() || cloudFlag() === "on";
+}
+
 export function setFolderFlag(on: boolean) {
   write(FOLDER_FLAG, on ? "1" : null);
 }

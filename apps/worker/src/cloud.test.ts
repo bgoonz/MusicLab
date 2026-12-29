@@ -172,6 +172,7 @@ describe("connecting Google Drive", () => {
     const t = setup();
     const id = await t.connected("ana");
     expect(await json(t.call("connections", "ana"))).toEqual({
+      googleAccount: true,
       available: ["google-drive"],
       connections: [
         {

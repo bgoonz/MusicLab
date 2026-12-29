@@ -11,12 +11,15 @@ import { SearchField } from "../library/SearchField";
 import { Button, Card, EmptyState, Notice, PageHeader, Segmented } from "../ui";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { filesHref } from "./announce";
+import { ConnectDrive } from "./ConnectDrive";
+import { DriveBar } from "./DriveBar";
 import { FileList, sizeText } from "./FileList";
 import { FOLDERS, TOP_FOLDERS, isKnownFolder, placeAdded } from "./layout";
 import {
   allowAccess,
   chooseFolder,
   forgetFolder,
+  type Connect,
   type FilesState,
   type FolderName,
 } from "./location";
@@ -97,9 +100,17 @@ function Body({ state }: { state: FilesState }) {
     case "loading":
       return <LoadingStatus>{t("Opening your files…")}</LoadingStatus>;
     case "unavailable":
-      return <Unavailable why={state.why} />;
+      return state.connect ? (
+        <ConnectCard connect={state.connect} />
+      ) : (
+        <Unavailable why={state.why} />
+      );
     case "none":
-      return <ChooseFolder />;
+      return state.connect ? (
+        <ConnectCard connect={state.connect} orFolder />
+      ) : (
+        <ChooseFolder />
+      );
     case "locked":
       return <Locked folder={state.folder} />;
     case "app":
@@ -108,7 +119,15 @@ function Body({ state }: { state: FilesState }) {
       return (
         <>
           <FolderBar folder={state.folder} />
+          <DriveBar state={state} />
           <Browser store={state.store} folder={state.folder} />
+        </>
+      );
+    case "cloud":
+      return (
+        <>
+          <DriveBar state={state} />
+          <Browser store={state.store} />
         </>
       );
   }
@@ -128,6 +147,53 @@ function LayoutPreview() {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Google Drive first: there is nothing to pick, and the files are on every device. */
+function ConnectCard({
+  connect,
+  orFolder,
+}: {
+  connect: Connect;
+  orFolder?: boolean;
+}) {
+  const { pick, problem } = usePick();
+  return (
+    <Card pad="lg" className={c("intro")} data-testid="connect-drive-card">
+      <div className={c("intro-text")}>
+        <h2>{t("Keep everything you save in your Google Drive")}</h2>
+        <p>
+          {t(
+            "Connect it once. Every take, tool file, MIDI file and backup you save is then sorted into folders here and in a Practice Lab folder in your Drive, on every device you sign in on.",
+          )}
+        </p>
+        <p className={c("muted")}>
+          {t(
+            "Google asks you to allow it. Practice Lab can only see the files it saves there, nothing else in your Drive.",
+          )}
+        </p>
+        <div className={c("intro-actions")}>
+          <ConnectDrive connect={connect} size="lg" />
+          {orFolder && (
+            <Button
+              variant="ghost"
+              size="lg"
+              data-testid="choose-folder"
+              onClick={pick}
+            >
+              {t("Use a folder on this computer")}
+            </Button>
+          )}
+        </div>
+        {problem && (
+          <Notice tone="bad" role="alert">
+            {problem}
+          </Notice>
+        )}
+      </div>
+      <LayoutPreview />
+    </Card>
   );
 }
 
@@ -486,7 +552,7 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
         tone="bad"
         role="alert"
         action={
-          store.backing === "folder" ? (
+          store.backing === "folder" && folder ? (
             <Button size="sm" onClick={() => void chooseFolder()}>
               {t("Choose a folder")}
             </Button>
@@ -692,7 +758,7 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
         </section>
       ) : atTop && files.length === 0 && folders.length === 0 ? (
         <EmptyState title={t("Nothing saved yet")}>
-          {store.backing === "app"
+          {store.backing === "app" || !folder
             ? t(
                 "When you save a take, a tool file, a MIDI file or a backup, it comes here, sorted into folders.",
               )

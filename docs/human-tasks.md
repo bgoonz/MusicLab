@@ -50,9 +50,15 @@ When he finishes one, tick it here.
 
 <a id="a34"></a>
 
-- [ ] **A34. My files sync: let Practice Lab connect to Google Drive** (~20 min, free; added 28 December). Step 1 is
-  built and switched off. Step 2 (Drive on the website) can't start without these. Do them when a session is about to
-  start step 2, not long before: Google deletes a client nobody uses for six months. [The plan](plans/my-files-sync.md).
+- [x] **A34. My files sync: let Practice Lab connect to Google Drive** (~20 min, free; added 28 December). Drive on
+  the website is built and switched off; trying it with the real Drive needs these. [The plan](plans/my-files-sync.md).
+  - **Done 29 December.** Steps 2 to 4 by a session in Bryan's Chrome, with their yes: Drive API on, In production,
+    `drive.file` the only scope, branding verified, no further check needed. Steps 5 and 6 by Bryan: the client `Practice Lab My files`
+    (its ID is in `apps/worker/wrangler.toml`) and both Worker secrets.
+  - Step 7: shown the drafted privacy wording and asked "Do you approve this wording for the privacy policy?", Bryan
+    said by voice "Yeah, change the wording." The session asking took that as yes to the draft. It can also mean
+    "change the draft", so the policy isn't touched yet: **show Bryan the final wording again, and get a plain yes, before Drive goes
+    on for anyone.** Point out that our server keeps an encrypted key for each connection.
   1. Open [console.cloud.google.com](https://console.cloud.google.com) and pick the project
      `practice-lab-dev-9d0aa3` at the top.
   2. **Turn on Drive:** APIs & Services › Library, search "Google Drive API", press **Enable**. If anything offers a
@@ -76,7 +82,7 @@ When he finishes one, tick it here.
      - Each should answer "Success! Uploaded secret". Never paste either one into a chat.
   7. **Read the privacy wording** in [the plan](plans/my-files-sync.md#privacy-and-store-rules) and say yes, or what to change.
   8. Tell the session: "A34 is done", the **client ID** (it ends in `.apps.googleusercontent.com`, and isn't secret), and
-     your answer on the wording. It then builds step 2, still switched off, and asks you before anyone sees it.
+     your answer on the wording. It then tries it with your account only, and asks you before anyone else sees it.
 
 <a id="a29"></a>
 

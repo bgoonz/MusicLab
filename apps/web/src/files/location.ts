@@ -1,8 +1,9 @@
 import { openDB } from "idb";
 import { IS_NATIVE } from "../platform";
 import { DirectoryStore, type DirHandle } from "./directory-store";
-import { canPickFolder, setFolderFlag } from "./flags";
+import { canPickFolder, cloudFlag, setFolderFlag } from "./flags";
 import type { FileStore } from "./store";
+import type { SyncStatus } from "./sync/sync-engine";
 
 /**
  * Where My files is on this device (docs/plans/my-files.md#where-the-files-live), as one state the page,
@@ -15,14 +16,46 @@ import type { FileStore } from "./store";
  * - "ready": saves go into the picked folder.
  * - "unavailable": nothing can hold the files here (Safari, Firefox, phones' browsers, older app builds);
  *   saves are downloads or the share sheet, as before.
+ * - "cloud": the browser's own folder, which nobody has to pick, with Google Drive connected (`sync`); without
+ *   it, what is still in there after disconnecting, and saves are downloads again.
+ *
+ * `connect` is there while Google Drive could be connected (or has to be again).
  */
-export type FilesState =
+export type FilesState = BaseState & {
+  sync?: DriveSync | null;
+  connect?: Connect | null;
+};
+
+/** Opens Google's Allow screen in this tab; comes back to `from`. */
+export type Connect = (from: string) => Promise<void>;
+
+export interface DriveSync {
+  status(): SyncStatus;
+  onStatus(listener: () => void): () => void;
+  /** The musician's yes for a picked folder that has files already. */
+  begin(): Promise<void>;
+  uploadKept(): Promise<void>;
+  disconnect(): Promise<void>;
+}
+
+/** What syncing adds. drive-files.ts hands it over, so this module stays small and works without it. */
+export interface CloudFiles {
+  connect: Connect | null;
+  sync: DriveSync | null;
+  /** The browser's own folder, while it holds My files. */
+  inBrowser: FileStore | null;
+  /** The picked folder with sync, for the same folder without. */
+  over: { folder: FileStore; store: FileStore } | null;
+}
+
+type BaseState =
   | { status: "loading" }
   | { status: "app"; store: FileStore }
   | { status: "unavailable"; why: "browser" | "app" }
   | { status: "none" }
   | { status: "locked"; folder: FolderName }
-  | { status: "ready"; store: FileStore; folder: FolderName };
+  | { status: "ready"; store: FileStore; folder: FolderName }
+  | { status: "cloud"; store: FileStore };
 
 /** The picked folder and the folder it is in, for "Documents › Practice Lab". */
 export interface FolderName {
@@ -53,6 +86,8 @@ type Picker = (options?: {
 /** The folder made inside the one picked, unless the picked one already has this name. */
 export const FOLDER_NAME = "Practice Lab";
 
+/** How long a save waits for the browser's own folder to open, before it is a download. */
+const CLOUD_WAIT_MS = 5_000;
 const DB = "practice-lab-files";
 const KEY = "folder";
 
@@ -93,16 +128,57 @@ async function permission(
   }
 }
 
-let state: FilesState = { status: "loading" };
+let base: BaseState = { status: "loading" };
+let cloud: CloudFiles | null = null;
+let state: FilesState = base;
 let started: Promise<void> | null = null;
 const listeners = new Set<() => void>();
 
-function set(next: FilesState) {
-  state = next;
+const baseListeners = new Set<() => void>();
+let cloudKnown = () => {};
+let cloudWait = new Promise<void>((resolve) => (cloudKnown = resolve));
+
+function combined(): FilesState {
+  if (!cloud) return base;
+  const { connect, sync, inBrowser, over } = cloud;
+  if (base.status === "ready")
+    return over?.folder === base.store
+      ? { ...base, store: over.store, sync, connect }
+      : { ...base, connect };
+  if (base.status !== "none" && base.status !== "unavailable") return base;
+  return inBrowser
+    ? { status: "cloud", store: inBrowser, sync, connect }
+    : { ...base, connect };
+}
+
+function changed() {
+  state = combined();
   for (const listener of listeners) listener();
 }
 
-function ready(saved: Saved): FilesState {
+function set(next: BaseState) {
+  base = next;
+  changed();
+  for (const listener of baseListeners) listener();
+}
+
+/** Null: nothing connected and nothing to connect. */
+export function setCloudFiles(next: CloudFiles | null) {
+  cloud = next;
+  cloudKnown();
+  changed();
+}
+
+/** Where My files is without sync, for drive-files.ts. */
+export function filesBase(): BaseState {
+  return base;
+}
+export function onFilesBase(listener: () => void): () => void {
+  baseListeners.add(listener);
+  return () => baseListeners.delete(listener);
+}
+
+function ready(saved: Saved): BaseState {
   return {
     status: "ready",
     store: new DirectoryStore(saved.handle, saved.name),
@@ -228,8 +304,15 @@ export async function storeForSave(
   native = IS_NATIVE,
 ): Promise<FileStore | null> {
   await loadFiles(native);
+  // Connected here before: it opens a moment after the page does.
+  if (cloudFlag() === "on")
+    await Promise.race([
+      cloudWait,
+      new Promise((resolve) => setTimeout(resolve, CLOUD_WAIT_MS)),
+    ]);
   const now = state;
   if (now.status === "app" || now.status === "ready") return now.store;
+  if (now.status === "cloud") return now.sync ? now.store : null;
   if (now.status === "locked" && (await allowAccess())) {
     const after = state;
     return after.status === "ready" ? after.store : null;
@@ -240,5 +323,7 @@ export async function storeForSave(
 /** For tests: forget what was worked out, so the next call starts again. */
 export function resetFilesForTest() {
   started = null;
-  state = { status: "loading" };
+  base = state = { status: "loading" };
+  cloud = null;
+  cloudWait = new Promise((resolve) => (cloudKnown = resolve));
 }

@@ -1,12 +1,55 @@
 # My files sync: through the musician's own Google Drive or Dropbox
 
-**Status, 28 December 2026:** the plan was checked against the official docs and our code, and step 1 is built on
-`claude/my-files-sync-215bb3`, switched off (flag `filesSync`). Nothing connects to Google or Dropbox yet. Step 2
-waits on Bryan: [A34](../human-tasks.md#a34).
+**Status, 29 December 2026:** steps 1, 2a and 2b (Google Drive on the website) are built on `claude/my-files-sync-215bb3`,
+switched off and not landed. They are tested against a pretend Drive (`files/sync/fake-drive.ts`), never yet the real
+one. Bryan did [A34](../human-tasks.md#a34) on 29 December, so the first try with the real Drive is next, with Bryan's OK.
 
 Bryan's decisions (21 December): My files syncs through the musician's own cloud storage, on the website and in the
 apps. Google Drive first, then Dropbox. Practice Lab stores none of the files. The copy on the device stays: sync adds
-to the folder on disk and doesn't replace it.
+to the folder on disk and doesn't replace it. **29 December:** connecting should be automatic for people who sign in with
+Google, and nobody should have to pick a folder on disk.
+
+## Automatic, and no folder to pick
+
+**Google needs one Allow for `drive.file`;** signing in doesn't give it. Everything around it is automatic:
+
+- **The offer.** Right after someone signs in with Google, a note offers **Connect Google Drive**, once, never on a
+  build, edit or live lesson page. My files offers it always.
+- **One press, then Allow.** The Worker reads the Google account from the verified sign-in and passes it to Google as
+  [`login_hint`](https://developers.google.com/identity/protocols/oauth2/web-server), so there should be no account to
+  choose. (That it also skips the chooser together with `prompt=consent` isn't documented: to try.) The page then goes
+  back to where they were.
+- **Every other device finds the connection by itself** after sign-in, and shows the files. No press, no Google screen.
+
+**Not during sign-in itself.** We checked, and recommend against it:
+
+- Google says apps [shouldn't ask for data when someone first signs in](https://developers.google.com/identity/protocols/oauth2/resources/best-practices),
+  and [must ask in context where possible](https://developers.google.com/identity/protocols/oauth2/policies). Everyone who
+  signs in would see a Drive request, most of whom never save a file.
+- Asked together with sign-in, Drive is [a box people can leave unticked](https://developers.google.com/identity/protocols/oauth2/resources/granular-permissions).
+  Asked alone, there is no box.
+- It wouldn't save a step: [Firebase's Google sign-in](https://firebase.google.com/docs/auth/web/google-signin) is documented
+  as giving only an access token, no lasting key, so sync would stop within the hour. And people already signed in
+  would never be asked.
+
+**What this changes about the folder on disk:**
+
+| | Before | Now |
+|---|---|---|
+| Connected, no folder picked | Pick a folder first | My files works at once, in a folder the browser keeps to itself (`navigator.storage`), one per connection. Its files are in Drive too |
+| Browsers | Chrome and Edge | Also Safari 26 and Firefox 111 or later. Older ones keep downloading |
+| A folder already picked | Synced | Stays, and syncs after one yes that says how many files go up. **Stop using** moves on to the browser's own folder |
+| Not connected | Pick a folder, or downloads | The same; picking a folder is now the second choice |
+| Sign-out | Offer to remove the copies | What is safely in Drive goes from the browser's folder by itself. What isn't stays there, for that account only, and the page says so. A picked folder is left alone |
+| Disconnected or switched off | The plain folder is back | The files stay open in My files, each with a download; new saves are downloads again. Someone who then picks a folder gets them moved into it |
+| Deleting the account | – | Stops first if a file is only in this browser, so that music isn't lost by surprise |
+
+Someone who isn't connected can't see the browser's folder in Finder. With Drive connected, the files are in Drive's
+`Practice Lab` folder, and in Finder with Google's own Drive app.
+
+**Signed in with Apple** (possible only in the iPhone app; on the website, through the app's link): the same button in My
+files, but Google asks which account to use, and it isn't offered by itself. The connection belongs to the Practice Lab
+account, so after that one time their other devices find it too. In the iPhone app itself, sync comes with step 3.
 
 ## What changed in this plan on 28 December
 
@@ -54,8 +97,8 @@ to the folder on disk and doesn't replace it.
 The musician presses **Connect Google Drive** once on My files. Practice Lab makes a `Practice Lab` folder there with
 the same folders as today (`layout.ts`, English and fixed). Every save goes to the local copy first, as today, and is
 then uploaded. My files lists local files and those only in the cloud, together. On another device with the same
-Practice Lab account, sync is one press (**Sync this device too**) with no second Google screen: the connection belongs
-to the account, but no device uploads until its musician says so.
+Practice Lab account the files are there after signing in, with no second Google screen: the connection belongs to the
+account. Only a folder picked on disk that already holds files waits for a yes.
 
 The files travel straight between the device and Google or Dropbox. They never pass through our Worker.
 
@@ -67,7 +110,9 @@ The files travel straight between the device and Google or Dropbox. They never p
 | `SyncEngine` | `files/sync/sync-engine.ts` | Finds what changed on each side and settles it |
 | `SyncIndex` | `files/sync/sync-index.ts` | One record per file: the copy here, the file there, what is still to send. IndexedDB |
 | `FolderOwner` | `files/sync/folder-owner.ts` | The hidden file `.practice-lab-sync` in the folder: an opaque id of the connection it belongs to |
-| `CloudService` | `files/sync/cloud-service.ts` | What Drive and Dropbox each implement. Step 1 has only a fake one |
+| `CloudService` | `files/sync/cloud-service.ts` | What Drive and Dropbox each implement. `google-drive.ts` is the first |
+| `DriveFiles` | `files/sync/drive-files.ts` | Follows who is signed in, and gives My files the right store: connected, disconnected, switched off or signed out |
+| `/cloud/*` | `apps/worker/src/cloud.ts` | The connection and its key. [Below](#signing-in-and-the-key-we-keep) |
 
 **The queue is the folder.** A file on disk without a record is an upload waiting, so a crash between saving and queueing
 loses nothing. Work is repeated safely: a new file gets a token before its upload starts, and a repeat with the same
@@ -186,7 +231,7 @@ Google's docs disagree on whether a web client must send its secret
 | Disconnect | One press, on all devices: told to Google or Dropbox, then deleted. Google [cancels every token the project has](https://developers.google.com/identity/protocols/oauth2/web-server) for that Google account, so its next Google sign-in here asks again. Files stay on both sides |
 | Two Practice Lab accounts, one Google account | Cancelling at Google would end both. Disconnecting one deletes only its row while the other still uses that Google account, and the message says "removed from this account", not "cancelled" |
 | Sign-out | This device forgets the access token and the names of files that are only in the cloud. It keeps which file here is which in the cloud, and the yes to syncing, so the same account carries on after signing in again and nothing is uploaded twice. The connection stays with the account |
-| Shared computer | Signing out or disconnecting offers **Remove the copies on this device** for files that are safely in the cloud. Anything unsent is never removed |
+| Shared computer | Signing out removes the browser's own copies that are safely in the cloud. Anything unsent is never removed, and nobody else sees it |
 | Account deleted | New builds call `/cloud/disconnect` first. The Worker also disconnects inside `POST /free/credits/refund` with `account_deleted`, which **every** build already calls, 1.0 included. That hook has to run **before** the route's balance checks and its AI-key check, or it is skipped for most accounts. If the call never arrives, the unused-key sweep removes the key |
 | Unused | Google ends a token [after 6 months](https://developers.google.com/identity/protocols/oauth2); the sweep deletes ours then |
 | Database leaked | Useless without the Worker secret. Secret leaked too: change the OAuth client's secret and the encryption key; everyone connects again |
@@ -199,16 +244,16 @@ Google's docs disagree on whether a web client must send its secret
 once. `/files/connect` loads no analytics and clears its address first, because the code is in it. It needs its own page or
 route and a rewrite in `firebase.json`.
 
-**The switch.** `CLOUD_SYNC` lists the platforms that may sync (`web`, `ios`, `android`), and a second setting lists
-accounts that may use it before everyone. `GET /cloud/connections` returns the answer for that account and platform, and
+**The switch.** `CLOUD_SYNC` lists the platforms that may sync (`web`, `ios`, `android`). While `CLOUD_SYNC_EVERYONE` is
+`"false"`, only the accounts in `STAFF_UIDS` may. `GOOGLE_DRIVE_CLIENT_ID` has to be set too. `GET /cloud/connections` returns the answer for that account and platform, and
 the page shows Connect only then. We need this because our flags are for everyone or nobody, and never reach the
 apps. Off stops `/start`, `/finish` and `/token` only: **disconnecting, account deletion and the sweep always work.** A
 device that already has an access token can go on for up to an hour.
 
 ### Accounts and devices
 
-- **Guests** can't connect: the key needs an account. The button offers sign-in. Files saved before that are included in
-  the first-connect count.
+- **Guests** can't connect: the key needs an account. My files doesn't mention Drive to them yet; before it is on for
+  everyone, its card should offer sign-in.
 - **Two accounts on one computer:** the hidden file in the folder keeps the id of the connection it was last synced with,
   past sign-out, cleared browsing data and picking the folder again. Another connection finds "These files were synced
   with another account" and nothing moves until the musician chooses. On a computer: pick another folder, or add them to
@@ -233,8 +278,9 @@ device that already has an access token can go on for up to an hour.
   why it never deletes here; we act only on `trashed`.
 - **Folders:** Drive thinks in folder ids, and a renamed folder may not report the files in it. The Drive class keeps a
   folder map, and merges two folders with one name (two devices connecting at once).
-- **Edits:** Drive has no documented "only if unchanged" update. Check `headRevisionId` just before writing. The tiny gap
-  left is covered by Drive's own version history.
+- **Edits:** Drive has no documented "only if unchanged" update. Check `headRevisionId` just before writing, and
+  look again after: another device's version that arrived in that moment is taken from the file's version history and
+  becomes a file of its own. (The random test runs caught this: without it, one of two edits was lost now and then.)
 - **Uploads:** up to 5 MB in one request, above that [resumable](https://developers.google.com/workspace/drive/api/guides/manage-uploads)
   in multiples of 256 KB.
 - **Limits:** [1,000,000 units a minute for everyone, 325,000 per person](https://developers.google.com/workspace/drive/api/guides/limits);
@@ -280,7 +326,8 @@ device that already has an access token can go on for up to an hour.
 
 ## Privacy and store rules
 
-**Privacy policy, to publish with step 2** (Bryan approves the wording):
+**Privacy policy, to publish together with Drive, not before** (show Bryan the final wording again first, see
+[A34](../human-tasks.md#a34)):
 
 > **Google Drive and Dropbox (only if you connect one):** My files can keep a copy of what you save in your own Google
 > Drive or Dropbox. The files go directly between your device and that service; we don't receive or store them.
@@ -316,8 +363,8 @@ Each lands switched off, and is turned on on its own.
 | Step | What | Switched off by | Undo |
 |---|---|---|---|
 | **1. Engine** (built) | `CloudStore`, engine, index, a fake service, tests. Nothing in the app opens it | Flag `filesSync`, and no code calls it | Redeploy the app; nothing is stored |
-| **2a. Worker** | `/cloud/*`, one new D1 migration (0026 or later: 0025 is taken by the security branch), the sweep, the deletion hook | `CLOUD_SYNC` empty | Empty it again; the tables only add |
-| **2b. Drive on the website** | Drive class, `/files/connect`, Connect and Disconnect, first-connect count, the "another account" question, "in your Drive" and waiting marks, status messages, privacy policy. Listed accounts first, then everyone | Flag, `CLOUD_SYNC` | Flag off: the plain folder is back at once, files and all |
+| **2a. Worker** (built) | `/cloud/*`, D1 migration 0026, the sweep, the deletion hook | `CLOUD_SYNC` empty | Empty it again; the tables only add |
+| **2b. Drive on the website** (built, except the privacy policy) | Drive class, `/files/connect`, Connect and Disconnect, first-connect count, the "another account" question, "in your Drive" and waiting marks, status messages, privacy policy. Listed accounts first, then everyone | Flag, `CLOUD_SYNC` | Flag off: the plain folder is back at once, files and all |
 | **3. iPhone** | System sign-in window for step 2's flow, mobile-data rule, resume on opening, privacy label. A TestFlight build, then a release | `CLOUD_SYNC` without `ios` | Same |
 | **3b. Android** | The same, once Android can sign in | `CLOUD_SYNC` without `android` | Same |
 | **4. Dropbox** | One more class and Worker entry; approval asked for early | Its own setting | Same |
@@ -325,7 +372,8 @@ Each lands switched off, and is turned on on its own.
 **Before 2b goes to everyone,** try with a real test account, because the docs don't say: whether `changes.list` under
 `drive.file` lists only our files and reports the trash; whether old files come back after disconnecting and
 connecting; whether a browser may read the resumable upload's answers (CORS), from the website and from the iPhone app's own address (`capacitor://localhost`); how a renamed folder is
-reported; whether `about.get` gives the account's id. If one
+reported; whether `about.get` gives the account's id; whether `login_hint` skips the account chooser; whether the version
+history (`revisions`) opens under `drive.file`. If one
 fails, the change is inside the Drive class.
 
 **Step 2 also touches:** `location.ts` (wrap the store), `flags.ts` and `useMyFilesHere.ts` (My files opens in Safari, and a

@@ -1,0 +1,417 @@
+import "fake-indexeddb/auto";
+import { IDBFactory } from "fake-indexeddb";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { currentUndo } from "../../app/undo";
+import { onAnnouncement, type Announcement } from "../announce";
+import { DirectoryStore } from "../directory-store";
+import { FakeDirectory } from "../fake-directory";
+import { CLOUD_FLAG, FOLDER_FLAG, cloudFlag, savesToMyFiles } from "../flags";
+import {
+  chooseFolder,
+  filesState,
+  forgetFolder,
+  resetFilesForTest,
+  storeForSave,
+} from "../location";
+import type { FileStore } from "../store";
+import { deviceName, DriveFiles, type DriveDeps } from "./drive-files";
+import { FakeDrive } from "./fake-drive";
+import { GoogleDrive } from "./google-drive";
+import { memoryLocks } from "./sync-locks";
+
+/** The Worker as the website sees it: who is connected, and whether it is switched on. */
+class FakeWorker {
+  on = true;
+  offline = false;
+  googleAccount = true;
+  /** By account. */
+  readonly drives = new Map<string, { id: string; ended: boolean }>();
+  readonly calls: string[] = [];
+
+  ask: DriveDeps["ask"] = async (path, uid) => {
+    this.calls.push(path);
+    if (this.offline) throw new TypeError("Failed to fetch");
+    const drive = this.drives.get(uid!);
+    const answer = (body: object, status = 200) =>
+      Response.json(body, { status });
+    switch (path) {
+      case "/cloud/connections":
+        return answer({
+          available: this.on ? ["google-drive"] : [],
+          googleAccount: this.googleAccount,
+          connections: drive ? [{ service: "google-drive", ...drive }] : [],
+        });
+      case "/cloud/start":
+        return answer({ url: "https://accounts.google.com/allow" });
+      case "/cloud/finish":
+        this.drives.set(uid!, { id: `connection-${uid}`, ended: false });
+        return answer({});
+      case "/cloud/token":
+        if (!drive) return answer({}, 404);
+        if (drive.ended) return answer({}, 409);
+        return answer({
+          accessToken: "token",
+          expiresInMs: 3_600_000,
+          connection: drive.id,
+        });
+      default:
+        this.drives.delete(uid!);
+        return answer({ removed: true });
+    }
+  };
+}
+
+const storage = () => {
+  const values = new Map<string, string>();
+  return {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => void values.set(key, value),
+    removeItem: (key: string) => void values.delete(key),
+  };
+};
+
+let worker: FakeWorker;
+let drive: FakeDrive;
+let root: FakeDirectory;
+let went: string[];
+let heard: Announcement[];
+let stopHearing: () => void;
+let switchedOn: boolean;
+const text = (value: string) => new Blob([value]);
+const ana = { id: "ana", idToken: async () => "ana" };
+const ben = { id: "ben", idToken: async () => "ben" };
+
+/** Another browser: nothing of its own. */
+function newBrowser() {
+  vi.stubGlobal("indexedDB", new IDBFactory());
+  vi.stubGlobal("localStorage", storage());
+  vi.stubGlobal("sessionStorage", storage());
+  localStorage.setItem("practice-lab:features", "filesSync");
+  root = new FakeDirectory("");
+  return reload();
+}
+/** The same browser, with the page opened again. */
+function reload() {
+  resetFilesForTest();
+  return new DriveFiles({
+    ask: worker.ask,
+    on: () => switchedOn,
+    root: async () => root,
+    service: (tokens) => new GoogleDrive(tokens, { fetch: drive.fetch }),
+    go: (url) => went.push(url),
+  });
+}
+/** A folder on this computer, the next one picked. */
+function pickable(folder: FakeDirectory) {
+  vi.stubGlobal("showDirectoryPicker", async () => folder);
+}
+const names = async (store: FileStore) =>
+  (await store.all()).map((file) => [...file.path, file.name].join("/")).sort();
+const shown = async () => {
+  const state = filesState();
+  return "store" in state ? names(state.store) : state.status;
+};
+const settled = () =>
+  vi.waitFor(() => {
+    const status = filesState().sync?.status();
+    expect(status).toMatchObject({ state: "idle", waiting: 0 });
+    expect(status?.syncedAt).not.toBeNull();
+  });
+const save = async (name: string) => {
+  const store = await storeForSave(false);
+  await store?.save(["Other"], name, text(name));
+  return store !== null;
+};
+const inBrowser = async (uid: string) => {
+  const all = (await root.getDirectoryHandle("my-files")) as FakeDirectory;
+  const dir = await all.getDirectoryHandle(`connection-${uid}`);
+  return names(new DirectoryStore(dir));
+};
+
+beforeEach(() => {
+  worker = new FakeWorker();
+  drive = new FakeDrive();
+  went = [];
+  heard = [];
+  switchedOn = true;
+  const locks = memoryLocks();
+  vi.stubGlobal("navigator", {
+    userAgent: "Chrome Mac",
+    locks: {
+      request: (name: string, _: object, work: () => Promise<unknown>) =>
+        locks.hold(name, work),
+    },
+  });
+  vi.stubGlobal("location", { pathname: "/" });
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  stopHearing = onAnnouncement((note) => heard.push(note));
+});
+afterEach(() => {
+  stopHearing();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("connecting", () => {
+  it("is offered in My files, goes to Google and comes back to the same page", async () => {
+    const files = newBrowser();
+    await files.follow(ana);
+    expect(filesState()).toMatchObject({ status: "unavailable" });
+    expect(cloudFlag()).toBe("here");
+    expect(savesToMyFiles()).toBe(false);
+    await filesState().connect!("/t/looper?x=1");
+    expect(went).toEqual(["https://accounts.google.com/allow"]);
+
+    const back = reload();
+    await back.follow(ana);
+    expect(await back.finish("state", "code")).toBe("connected");
+    expect(back.takeReturn()).toBe("/t/looper?x=1");
+    expect(back.takeReturn()).toBe("/files");
+    expect(filesState()).toMatchObject({ status: "cloud", connect: null });
+    expect(savesToMyFiles()).toBe(true);
+    expect(await save("Take.m4a")).toBe(true);
+    await settled();
+    expect(drive.tree()).toEqual(["Other/Take.m4a=Take.m4a"]);
+  });
+
+  it("never returns to another site", () => {
+    const files = newBrowser();
+    for (const bad of ["//evil.example", "https://evil.example", "/\\evil"]) {
+      sessionStorage.setItem("practice-lab:files-drive-return", bad);
+      expect(files.takeReturn()).toBe("/files");
+    }
+  });
+
+  it("is offered by itself once, right after signing in with Google", async () => {
+    let files = newBrowser();
+    await files.follow(null);
+    expect(files.signedIn).toBe(false);
+    await files.follow(ana, true);
+    expect(heard).toMatchObject([{ type: "drive" }]);
+    files = reload();
+    await files.follow(ana, true);
+    expect(heard).toHaveLength(1);
+
+    worker.googleAccount = false;
+    await newBrowser().follow(ben, true);
+    expect(heard).toHaveLength(1);
+    expect(filesState().connect).toBeTruthy();
+    // Not where leaving the page could lose work, and not to someone who was signed in already.
+    worker.googleAccount = true;
+    vi.stubGlobal("location", { pathname: "/t/looper/edit" });
+    await newBrowser().follow(ana, true);
+    vi.stubGlobal("location", { pathname: "/" });
+    await newBrowser().follow(ana);
+    expect(heard).toHaveLength(1);
+  });
+});
+
+describe("a connected account", () => {
+  beforeEach(() => {
+    worker.drives.set("ana", { id: "connection-ana", ended: false });
+  });
+
+  it("has its files on every device by itself, with no folder to pick", async () => {
+    await newBrowser().follow(ana);
+    await save("Take.m4a");
+    await settled();
+    await newBrowser().follow(ana);
+    await settled();
+    expect(filesState().status).toBe("cloud");
+    expect(await shown()).toEqual(["Other/Take.m4a"]);
+    expect(await inBrowser("ana")).toEqual(["Other/Take.m4a"]);
+  });
+
+  it("opens offline, and sends when it is back", async () => {
+    let files = newBrowser();
+    await files.follow(ana);
+    await settled();
+    worker.offline = drive.offline = true;
+    files = reload();
+    await files.follow(ana);
+    expect(await save("Take.m4a")).toBe(true);
+    expect(await shown()).toEqual(["Other/Take.m4a"]);
+    worker.offline = drive.offline = false;
+    files.look(true);
+    await settled();
+    expect(drive.tree()).toEqual(["Other/Take.m4a=Take.m4a"]);
+  });
+
+  it("leaves nothing behind when signing out, except what isn't in Drive yet", async () => {
+    let files = newBrowser();
+    await files.follow(ana);
+    await save("Sent.m4a");
+    await settled();
+    worker.offline = drive.offline = true;
+    await save("Unsent.m4a");
+    expect(await files.unsent()).toBe(1);
+    await files.send();
+    await files.follow(null);
+    expect(await inBrowser("ana")).toEqual(["Other/Unsent.m4a"]);
+    expect(filesState()).toEqual({ status: "unavailable", why: "browser" });
+    expect(cloudFlag()).toBeNull();
+    files = reload();
+    files.sayWhatStayed();
+    expect(currentUndo()?.message).toContain("1 file hasn't reached");
+
+    // The next person at this computer sees none of it, connected or not.
+    worker.offline = drive.offline = false;
+    await files.follow(ben);
+    expect(await shown()).toBe("unavailable");
+    await files.follow(ana);
+    await settled();
+    expect(await shown()).toEqual(["Other/Sent.m4a", "Other/Unsent.m4a"]);
+    expect(drive.tree()).toHaveLength(2);
+  });
+
+  it("clears up after a sign-out that was cut short", async () => {
+    await newBrowser().follow(ana);
+    await save("Take.m4a");
+    await settled();
+    // The tab closed; the page opens again with nobody signed in.
+    await reload().follow(null);
+    expect(await inBrowser("ana")).toEqual([]);
+    expect(drive.tree()).toHaveLength(1);
+  });
+
+  it("keeps the files in reach after disconnecting, here or on another device", async () => {
+    let files = newBrowser();
+    await files.follow(ana);
+    await save("Take.m4a");
+    await settled();
+    await filesState().sync!.disconnect();
+    expect(filesState()).toMatchObject({ status: "cloud", sync: null });
+    expect(filesState().connect).toBeTruthy();
+    expect(await shown()).toEqual(["Other/Take.m4a"]);
+    expect(drive.tree()).toHaveLength(1);
+    // Saves are downloads again.
+    expect(await save("Next.m4a")).toBe(false);
+    expect(savesToMyFiles()).toBe(false);
+
+    worker.drives.set("ana", { id: "connection-ana", ended: false });
+    files = reload();
+    await files.follow(ana);
+    await settled();
+    expect(await shown()).toEqual(["Other/Take.m4a"]);
+    expect(drive.tree()).toHaveLength(1);
+    worker.drives.delete("ana");
+    drive.tokens.clear();
+    files.look(true);
+    await vi.waitFor(() => expect(filesState().sync).toBeNull());
+    expect(await shown()).toEqual(["Other/Take.m4a"]);
+  });
+
+  it("asks to connect again when Google ended it, with the files still there", async () => {
+    const files = newBrowser();
+    await files.follow(ana);
+    await save("Take.m4a");
+    await settled();
+    worker.drives.get("ana")!.ended = true;
+    drive.tokens.clear();
+    files.look(true);
+    await vi.waitFor(() => expect(filesState().connect).toBeTruthy());
+    expect(filesState().sync!.status().state).toBe("signed-out");
+    expect(await save("Next.m4a")).toBe(true);
+    expect(await shown()).toHaveLength(2);
+  });
+
+  it.each(["the feature", "the Worker"])(
+    "keeps the files in reach when %s is switched off",
+    async (what) => {
+      await newBrowser().follow(ana);
+      await save("Take.m4a");
+      await settled();
+      if (what === "the feature") switchedOn = false;
+      else worker.on = false;
+      await reload().follow(ana);
+      expect(filesState()).toMatchObject({ status: "cloud", connect: null });
+      expect(filesState().sync).toBeNull();
+      expect(await shown()).toEqual(["Other/Take.m4a"]);
+      expect(await save("Next.m4a")).toBe(false);
+    },
+  );
+
+  it("forgets everything here when the account is deleted", async () => {
+    const files = newBrowser();
+    await files.follow(ana);
+    await save("Take.m4a");
+    await settled();
+    await files.forget("ana");
+    await expect(inBrowser("ana")).rejects.toThrow();
+    expect(localStorage.getItem("practice-lab:files-drive")).toBe("{}");
+    expect(localStorage.getItem(CLOUD_FLAG)).toBeNull();
+  });
+});
+
+describe("a folder picked on this computer", () => {
+  beforeEach(() => {
+    // Only a real folder can be cloned into the browser's database.
+    const clone = structuredClone;
+    vi.stubGlobal("structuredClone", (value: { handle?: unknown }) =>
+      value?.handle ? value : clone(value),
+    );
+    vi.stubGlobal(
+      "window",
+      Object.assign(new EventTarget(), { setInterval, clearInterval }),
+    );
+    vi.stubGlobal("document", new EventTarget());
+  });
+  const withFile = async () => {
+    const folder = new FakeDirectory("Practice Lab");
+    await new DirectoryStore(folder).save(["Other"], "Old.m4a", text("old"));
+    return folder;
+  };
+
+  it("stays the place for files, and asks before what is in it goes up", async () => {
+    worker.drives.set("ana", { id: "connection-ana", ended: false });
+    pickable(await withFile());
+    const files = newBrowser();
+    await chooseFolder();
+    expect(localStorage.getItem(FOLDER_FLAG)).toBe("1");
+    await files.follow(ana);
+    await vi.waitFor(() =>
+      expect(filesState().sync!.status().state).toBe("not-started"),
+    );
+    expect(filesState().status).toBe("ready");
+    expect(drive.tree()).toEqual([]);
+    await filesState().sync!.begin();
+    await settled();
+    expect(drive.tree()).toEqual(["Other/Old.m4a=old"]);
+
+    // Stop using: the files stay on the computer, and My files goes on in the browser's own folder.
+    const off = files.watch();
+    await forgetFolder();
+    await vi.waitFor(() => expect(filesState().status).toBe("cloud"));
+    await settled();
+    expect(await shown()).toEqual(["Other/Old.m4a"]);
+    off();
+  });
+
+  it("takes in what the browser kept, so nothing is out of sight", async () => {
+    worker.drives.set("ana", { id: "connection-ana", ended: false });
+    const files = newBrowser();
+    pickable(await withFile());
+    await files.follow(ana);
+    await save("Take.m4a");
+    await settled();
+    await filesState().sync!.disconnect();
+    const off = files.watch();
+    await chooseFolder();
+    await vi.waitFor(async () =>
+      expect(await shown()).toEqual(["Other/Old.m4a", "Other/Take.m4a"]),
+    );
+    expect(await inBrowser("ana")).toEqual([]);
+    off();
+  });
+});
+
+it("names the device a second version came from", () => {
+  const on = (agent: string) => deviceName(agent);
+  expect(on("Macintosh Version/26 Safari/605")).toBe("Safari on Mac");
+  expect(on("Windows NT Chrome/143 Safari/537 Edg/143")).toBe(
+    "Edge on Windows",
+  );
+  expect(on("Linux; Android 16 Chrome/143 Mobile Safari")).toBe(
+    "Chrome on Android",
+  );
+});

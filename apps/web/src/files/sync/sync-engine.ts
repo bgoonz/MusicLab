@@ -83,7 +83,8 @@ export interface EngineOptions {
 }
 
 const RUN = "practice-lab-files-sync:run";
-const CHANGE = "practice-lab-files-sync:change";
+/** The lock for changing the folder or its records. */
+export const CHANGE = "practice-lab-files-sync:change";
 
 const copyOf = (file: FileEntry): LocalCopy => ({
   path: [...file.path],
