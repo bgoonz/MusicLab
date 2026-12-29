@@ -1,5 +1,5 @@
 import { intlLocale, msg, t, tn } from "../i18n";
-import { parseToolFile, type Tool } from "@practice-lab/protocol";
+import { apiFetch, parseToolFile, type Tool } from "@practice-lab/protocol";
 import { downloadBlob } from "../services/download";
 import { showNotice, showUndo } from "../app/undo";
 import {
@@ -16,7 +16,7 @@ const EXPORTED_TOOL_BYTES = 8_000_000;
 const PLAYER_ERROR = msg("The tool player didn't load. Try the export again.");
 
 async function loadToolRuntime() {
-  const runtime = await fetch("/lab-standalone.js");
+  const runtime = await apiFetch("read", "/lab-standalone.js");
   if (!runtime.ok) throw new Error(t(PLAYER_ERROR));
   return runtime.text();
 }

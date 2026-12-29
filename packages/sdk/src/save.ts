@@ -1,3 +1,6 @@
+import { withRetry } from "@practice-lab/protocol";
+import { isBusy } from "./memory";
+
 /**
  * lab.save, coalesced (pass 3, C1: D-6 and T-4).
  *
@@ -19,8 +22,6 @@ export interface SaverOptions {
   gapMs?: number;
   /** Sends allowed at once before `gapMs` applies (the app answers ten requests a second in all). */
   burst?: number;
-  /** Waits before each retry of a save turned away as busy. */
-  waits?: readonly number[];
   /** A save failed for good (called with each failure; the caller decides how often to tell). */
   onFail?: (error: unknown) => void;
   now?: () => number;
@@ -37,15 +38,12 @@ interface Waiter {
   reject: (error: unknown) => void;
 }
 
-const BUSY = /^Too many requests/;
-
 export function createSaver(
   send: (data: unknown) => Promise<unknown>,
   options: SaverOptions = {},
 ): Saver {
   const gapMs = options.gapMs ?? 200;
   const burst = options.burst ?? 3;
-  const waits = options.waits ?? [250, 500, 1_000, 2_000];
   const now = options.now ?? (() => Date.now());
 
   let pending: { data: unknown; waiters: Waiter[] } | null = null;
@@ -61,19 +59,20 @@ export function createSaver(
   /** How many sends have started; a retry gives way when a newer send has started or is waiting. */
   let started = 0;
 
-  async function sendWithRetry(data: unknown, mine: number) {
-    for (let attempt = 0; ; attempt += 1) {
-      try {
+  function sendWithRetry(data: unknown, mine: number) {
+    let tried = false;
+    return withRetry(
+      "busySave",
+      async () => {
+        // Newer data replaces this: never send stale data after it.
+        if (tried && (pending || started !== mine))
+          return "superseded" as const;
+        tried = true;
         await send(data);
         return "sent" as const;
-      } catch (error) {
-        const busy = error instanceof Error && BUSY.test(error.message);
-        if (!busy || attempt >= waits.length) throw error;
-        await new Promise((resolve) => setTimeout(resolve, waits[attempt]));
-        // Newer data replaces this: never send stale data after it.
-        if (pending || started !== mine) return "superseded" as const;
-      }
-    }
+      },
+      { temporary: isBusy },
+    );
   }
 
   function run() {

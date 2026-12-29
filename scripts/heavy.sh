@@ -43,6 +43,19 @@ load_ok() {
   awk -v l="$load" -v m="$load_limit" 'BEGIN { exit !(l <= m) }'
 }
 
+# A release's browser run is going, or waiting for the Mac to clear (release-suite.lock in the shared folder,
+# scripts/checks.mjs): another browser suite started now would take its browsers and slow its timing tests. So
+# it waits, for at most RELEASE_HOLD seconds (about one slow release), so releases one after another
+# can't keep it out. A lock whose process is gone holds nothing. The Windows PC runs one suite at a time.
+RELEASE_HOLD=${PRACTICE_LAB_RELEASE_HOLD:-2400}
+release_going() {
+  [ "$job" = browser ] && [ "$PRACTICE_LAB_RELEASE_SUITE" != 1 ] && [ -z "$windows" ] || return 1
+  [ "$waited" -lt "$RELEASE_HOLD" ] || return 1
+  shared=${PRACTICE_LAB_SHARED_DIR:-$(git rev-parse --git-common-dir 2>/dev/null)/practice-lab}
+  pid=$(sed -n 's/.*"pid": *\([0-9][0-9]*\).*/\1/p' "$shared/release-suite.lock" 2>/dev/null | head -n 1)
+  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
+}
+
 slot_file() {
   dir=${PRACTICE_LAB_HEAVY_DIR:-/tmp}
   # Windows: one folder whatever TEMP is in this shell (heavyDir in scripts/lockf.mjs).
@@ -65,7 +78,8 @@ trap 'exit 143' TERM
 case " $* " in
   *checks.mjs*) job=checks ;;
   *deploy.mjs*) job=deploy ;;
-  *playwright*|*e2e-run.mjs*) job=browser ;;
+  # The package scripts that run Playwright don't have its name in the command.
+  *playwright*|*e2e-run.mjs*|*test:layout-shift*|*test:app*|*test:acceptance*|*test:e2e*) job=browser ;;
   *) job=other ;;
 esac
 queued=$(date +%s)
@@ -85,6 +99,10 @@ while :; do
   elif ! load_ok; then
     kind=load
     why="the load average is $load, above $load_limit ($MAX_LOAD x $cores cores; other runs are busy)"
+    i=$((SLOTS + 1))
+  elif release_going; then
+    kind=release
+    why="a release's browser tests are running, and other browser suites wait for them"
     i=$((SLOTS + 1))
   fi
   # Opt-in trial. Leave the last slot for short checks when the Mac is busy.

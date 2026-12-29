@@ -250,15 +250,16 @@ export function AccountPage({ db, uid }: { db: Firestore; uid: string }) {
       setWorker("none");
       return;
     }
-    let live = true;
+    const leaving = new AbortController();
+    const { signal } = leaving;
     void auth
       .idToken()
       .then(async (token) => {
         const response = await workerFetch(
           `/free/admin/account?uid=${encodeURIComponent(uid)}`,
-          { idToken: token, appCheck: false },
+          { idToken: token, appCheck: false, signal },
         );
-        if (!live) return;
+        if (signal.aborted) return;
         if (response.status === 403) return setWorker("staff");
         const json = response.ok
           ? ((await response.json()) as AdminAccountRecord & {
@@ -267,9 +268,9 @@ export function AccountPage({ db, uid }: { db: Firestore; uid: string }) {
           : null;
         setWorker(json?.enabled ? json : "none");
       })
-      .catch(() => live && setWorker("none"));
+      .catch(() => !signal.aborted && setWorker("none"));
     return () => {
-      live = false;
+      leaving.abort();
     };
   }, [auth, uid]);
 

@@ -8,7 +8,7 @@ import {
   type GenerateUsage,
   type LessonDigest,
 } from "@practice-lab/protocol";
-import { GenerationError, addUsage } from "./generate";
+import { GenerationError, addUsage, completeUnlessRefused } from "./generate";
 import type { ChatMessage, ChatModel } from "./openrouter";
 import { DEFAULT_MODEL, progressCallbacks } from "./openrouter";
 import { chooseModel, type AutoOptions } from "./pick-model";
@@ -154,7 +154,7 @@ export async function digestLesson(
       type: "status",
       message: attempt === 1 ? "Reading your lesson…" : "Fixing the notes…",
     });
-    const result = await options.chat.complete({
+    const result = await completeUnlessRefused(options.chat, {
       model: chosen.model,
       effort: request.effort ?? options.defaultEffort ?? "medium",
       messages,

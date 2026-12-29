@@ -382,8 +382,13 @@ li,
 button:hover:not(:disabled) {
   border-color: var(--ink);
 }
+/* Can't be pressed now: a grey fill and lighter words you can still read (over 4.5:1). :where, so a button with a
+   colour of its own keeps it and only fades. */
+button:where(:disabled) {
+  background: var(--surface-2);
+}
 button:disabled {
-  opacity: 0.5;
+  opacity: 0.65;
   cursor: default;
 }
 /* The main action of a view: marigold with ink on it, in both themes (Bryan, 19 December). One per view. */
@@ -421,7 +426,7 @@ button.primary:disabled,
 a.button.primary.disabled {
   background: var(--surface-2);
   color: var(--subtle);
-  border-color: var(--line);
+  border-color: var(--line-strong);
   opacity: 1;
   box-shadow: none;
 }

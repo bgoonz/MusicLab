@@ -15,7 +15,9 @@ One to three agents (Claude, Codex, Cursor) work on this project at a time. This
    `kind-moore` or `agent-a1fa4769`; [how](docs/rules.md#the-shared-checkout-and-worktrees)), then `pnpm install` in it. Only if your work needs them,
    copy `.env` and `apps/web/.env.local` in from the main checkout with `cp`, never opening them (Claude's
    guard refuses this: give Bryan the two `cp` lines in [docs/rules.md](docs/rules.md#the-shared-checkout-and-worktrees)).
-4. Touching an area? Read its file in [docs/gotchas/](docs/gotchas/README.md), only that one.
+4. **Cloud first** (Bryan, 29 December): new work that can safely run in the cloud goes there, to keep the Mac free.
+   Check [which work goes where](docs/cloud-sessions.md#which-work-goes-where) before you start a task or another chat.
+5. Touching an area? Read its file in [docs/gotchas/](docs/gotchas/README.md), only that one.
 
 ## While you work
 
@@ -34,7 +36,12 @@ One to three agents (Claude, Codex, Cursor) work on this project at a time. This
 
 ## Shipping
 
-Bryan's standing OK (9 December): when your work is finished, review your own diff (`git diff main...<branch>`),
+**Finished work lands without asking Bryan**, once reviewed and tested, even when musicians will notice it; tell him in
+a line afterwards (29 December, until the app is more mature). Borderline? Land it. Only the list below asks first.
+**Don't stop on a question you can settle yourself:** take the sensible choice that can be undone, write down what you
+chose, and carry on. If something on the list needs Bryan, ask that one thing and keep working on the rest.
+
+When your work is finished, review your own diff (`git diff main...<branch>`),
 then, in your worktree on your branch, `npm run land -- <parts|none> "<what goes out>"`. It signs up and waits;
 the landing ahead takes everyone waiting as one train: merges each onto main (resolving HANDOFF.md and
 rollback-row conflicts itself), runs the release checks once on the result, moves main to it and deploys
@@ -42,7 +49,7 @@ the parts ([how](docs/rules.md#deploying)). Only `land` puts work on `main`: nev
 that can't go live yet (waiting on Bryan, a migration, a paid service) stays on its branch. Checks failed?
 Main is untouched: fix it and land again.
 
-**Still Bryan's OK every time:** changing live data, secrets, spending money, pushing to GitHub (except a
+**Still Bryan's OK every time:** changing live data, secrets, spending money, weakening a security protection, pushing to GitHub (except a
 cloud session's own `claude/...` branch), deleting an unmerged branch, and anything that can't be undone.
 
 ## When you stop

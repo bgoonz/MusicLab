@@ -8,7 +8,7 @@ import {
   type PlannerReply,
   type PlannerRequest,
 } from "@practice-lab/protocol";
-import { GenerationError, addUsage } from "./generate";
+import { GenerationError, addUsage, completeUnlessRefused } from "./generate";
 import { extractJson } from "./lesson";
 import type { ChatMessage, ChatModel } from "./openrouter";
 import { progressCallbacks } from "./openrouter";
@@ -111,7 +111,7 @@ export async function planPractice(
           ? "Thinking about your practice…"
           : "Tidying up the plan…",
     });
-    const result = await options.chat.complete({
+    const result = await completeUnlessRefused(options.chat, {
       model: chosen.model,
       effort: request.effort ?? options.defaultEffort ?? DEFAULT_PLANNER_EFFORT,
       messages,

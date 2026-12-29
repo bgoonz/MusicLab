@@ -17,6 +17,7 @@ import { slider } from "./ui/elements/slider";
 import { beats } from "./ui/elements/beats";
 import { timingElement } from "./ui/elements/timing";
 import { defineParts } from "./ui/parts/elements";
+import { fillRanges } from "./ui/range-fill";
 import { openTimingDialog } from "./ui/timing-dialog";
 import type { Sound } from "./sound";
 import type { PartName } from "./source";
@@ -300,6 +301,8 @@ export function defineElements(deps: Deps, loaded: LoadedModules) {
   const { timing } = deps;
   if (wired.has(timing)) return;
   wired.add(timing);
+  // Sliders show how far along they are on touch screens. Once per page.
+  fillRanges(document);
   timing.setPresenter(() => openTimingDialog(timing));
   timing.onMeasureRequest(() => {
     void timing.measure().catch(() => undefined);

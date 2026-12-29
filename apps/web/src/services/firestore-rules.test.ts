@@ -37,6 +37,7 @@ import {
   publishedId,
 } from "./community";
 import { deleteEverything } from "./data";
+import { deleteAccountInOrder } from "./delete-account";
 import { freePlayRecord } from "./free-play";
 import {
   addComment,
@@ -1383,6 +1384,46 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
         expect(await pastRules("posts/post-1/comments")).toBe(0);
         expect(await pastRules("posts/post-1/likes")).toBe(0);
         expect(await pastRules("posts")).toBe(0);
+      });
+
+      it("Delete account works again after a refund that failed left the account empty", async () => {
+        const stores = createAccountStorage(alice).repositories(OWNER);
+        const community = new FirestoreCommunity(async () => alice);
+        await saveProfile(alice, input("alice-plays"));
+        await savePost(alice, post());
+        let refunds = 0;
+        let deleted = false;
+        const press = () =>
+          deleteAccountInOrder(
+            {
+              confirmSignIn: async () => {},
+              // The steps of SettingsPage's Delete account, in its order.
+              deleteData: [
+                () =>
+                  deleteEverything(stores, {
+                    repository: community,
+                    uid: OWNER,
+                  }),
+                () => deletePublicProfile(alice, OWNER),
+                () => anonymizeComments(alice, OWNER),
+                () => deleteSentRecaps(alice, OWNER),
+                () => deleteMyRooms(alice, OWNER),
+              ],
+              requestRefund: async () => {
+                if (++refunds <= 3) throw new Error("offline");
+              },
+              deleteUser: async () => {
+                deleted = true;
+              },
+            },
+            async () => {},
+          );
+        await expect(press()).rejects.toThrow("couldn't refund");
+        expect(deleted).toBe(false);
+        expect(await pastRules("publicProfiles")).toBe(0);
+        expect(await pastRules("posts")).toBe(0);
+        await press();
+        expect(deleted).toBe(true);
       });
 
       it("deleting an account takes the name off its comments elsewhere and keeps the words (E2)", async () => {

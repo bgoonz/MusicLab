@@ -26,7 +26,7 @@ import type { D1Database } from "./store";
 
 export const HOLD_TIMEOUT_MS = 15 * 60_000;
 
-/** A refund request to check in Stripe first (requestRefundCheck): `check:<payment>:<cents>:<key>`. */
+/** A refund request to check in Stripe first (requestRefundCheck): `check:<payment>:<cents or by-hand>:<key>`. */
 export const REFUND_CHECK_PREFIX = "check:";
 
 export type CreditKind =
@@ -235,12 +235,13 @@ export class CreditLedger {
   /**
    * A refund for a person to check in Stripe: Stripe never said whether it was made, or made it and then
    * couldn't deliver it. The credit is already off the balance under the payment's own ref, so this changes no
-   * balance. `closeRefundRequests` closes it when Stripe reports at least `cents` refunded on the payment.
+   * balance. `closeRefundRequests` closes it when Stripe reports at least `closesAtCents` refunded on the payment;
+   * null leaves it to a person, when no later refund could show that this one arrived.
    */
   async requestRefundCheck(check: {
     uid: string;
     paymentIntent: string;
-    cents: number;
+    closesAtCents: number | null;
     /** Makes the same event one request. */
     key: string;
     amountMicro: number;
@@ -252,7 +253,7 @@ export class CreditLedger {
         "INSERT OR IGNORE INTO refund_requests (id, uid, amount_micro, reason, created_at) VALUES (?, ?, ?, ?, ?)",
       )
       .bind(
-        `${REFUND_CHECK_PREFIX}${check.paymentIntent}:${check.cents}:${check.key}`,
+        `${REFUND_CHECK_PREFIX}${check.paymentIntent}:${check.closesAtCents ?? "by-hand"}:${check.key}`,
         check.uid,
         check.amountMicro,
         check.reason.slice(0, 300),
@@ -263,8 +264,9 @@ export class CreditLedger {
 
   /**
    * Close the refund requests that a card refund has settled, so nobody refunds them again by hand: checks on
-   * this payment that `cents` refunded so far covers, and set-aside requests, oldest first, as far as the
-   * credit still set aside (setAsideMicro) allows. `leeway` is the credit in one cent, lost to rounding.
+   * this payment that `cents` refunded so far covers, and set-aside requests: all of them once no credit is still
+   * set aside (setAsideMicro), else the one whose amount is what has been refunded. A part refund that matches none
+   * leaves them open for a person. `leeway` is the credit in one cent, lost to rounding.
    */
   async closeRefundRequests(refund: {
     uid: string;
@@ -292,12 +294,13 @@ export class CreditLedger {
       ({ id }) => !id.startsWith(REFUND_CHECK_PREFIX),
     );
     const waiting = await this.setAsideMicro(refund.uid);
-    let open = setAside.reduce((sum, r) => sum + r.amountMicro, 0);
-    for (const request of setAside) {
-      if (open - request.amountMicro + refund.leeway < waiting) break;
-      open -= request.amountMicro;
-      settled.push(request.id);
-    }
+    const refunded =
+      setAside.reduce((sum, r) => sum + r.amountMicro, 0) - waiting;
+    const match = setAside.find(
+      (r) => Math.abs(r.amountMicro - refunded) <= refund.leeway,
+    );
+    if (waiting <= refund.leeway) settled.push(...setAside.map((r) => r.id));
+    else if (match) settled.push(match.id);
     for (const id of settled)
       await this.db
         .prepare(

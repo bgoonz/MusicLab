@@ -10,7 +10,13 @@
 // Runs fully local: no Firebase config (the community is kept on the test's device) and no catalog
 // read (PRERENDER_FIREBASE_PROJECT is empty). The sandbox must already be serving at <sandbox origin>.
 import { execFileSync } from "node:child_process";
-import { createReadStream, existsSync, statSync } from "node:fs";
+import {
+  createReadStream,
+  existsSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,6 +33,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const outDir = `dist-e2e-layout-shift-${port}`;
 const dist = resolve(root, "apps/web", outDir);
 const site = `http://localhost:${port}`;
+const FREE_API = "http://127.0.0.1:9";
 
 const run = (args, env = {}) =>
   execFileSync("pnpm", args, {
@@ -48,9 +55,12 @@ run(["--filter", "@practice-lab/web", "run", "build"], {
   VITE_SITE_URL: "",
   VITE_CF_ANALYTICS_TOKEN: "",
   VITE_API: "off",
-  VITE_FREE_API: "http://127.0.0.1:9",
+  VITE_FREE_API: FREE_API,
   VITE_FORMSPREE_FORM: "test-form",
 });
+// A build with no site address writes no sitemap, and the pre-render takes hidden templates out of it.
+if (!existsSync(join(dist, "sitemap.xml")))
+  writeFileSync(join(dist, "sitemap.xml"), "");
 run(["exec", "tsx", "apps/web/prerender-snapshots.ts", dist, site], {
   PRERENDER_FIREBASE_PROJECT: "",
   // Practice pages get their head start only when the build knows where tools run, as the live one does.
@@ -71,6 +81,19 @@ const TYPES = {
   ".xml": "application/xml",
   ".webmanifest": "application/manifest+json",
 };
+// The live site's enforced policy (firebase.json), with this sandbox and Worker in place of the live ones.
+const live = JSON.parse(readFileSync(join(root, "deploy.json"), "utf8"));
+const policy = [
+  ...readFileSync(join(root, "firebase.json"), "utf8").matchAll(
+    /"key": "Content-Security-Policy",\s*"value": "([^"]+)"/g,
+  ),
+].map(([, value]) =>
+  value
+    .replaceAll(live.sandboxOrigin, sandboxOrigin)
+    .replaceAll(live.freeApi, FREE_API),
+);
+if (policy.length !== 1 || !policy[0].includes(sandboxOrigin))
+  throw new Error("firebase.json has no one enforced policy with the sandbox.");
 const isFile = (path) => existsSync(path) && statSync(path).isFile();
 
 createServer((request, response) => {
@@ -88,6 +111,7 @@ createServer((request, response) => {
         : join(dist, "shell.html");
   response.writeHead(found ? 200 : 404, {
     "Content-Type": TYPES[extname(found ?? "")] ?? "application/octet-stream",
+    "Content-Security-Policy": policy[0],
   });
   if (found) createReadStream(found).pipe(response);
   else response.end();

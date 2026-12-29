@@ -50,8 +50,9 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
 - **When Stripe doesn't answer** (28 December), the refund is asked for once more with the same idempotency key. If
   Stripe still hasn't said, the credit stays off the balance and an open request says which payment to check: refund
   it in Stripe only if the refund isn't there. The `charge.refunded` webhook closes that request, and the set-aside
-  ones it settles, so **Mark refunded** is only for a refund made some other way.
-- **A refund that couldn't be delivered** (`refund.failed`) opens a request too; the credit stays off. A dispute
+  one whose amount was refunded. A part refund that matches none leaves them open: use **Mark refunded**.
+- **A refund that couldn't be delivered** (`refund.failed`) opens a request too; the credit stays off. Only **Mark
+  refunded** closes it, once the money has been sent another way. A dispute
   takes back what the refunds before it left, and a won dispute also clears the shortfall it recorded.
 - **Paid credit is spent first (decided 7 December, bug hunt A).** When an account has both purchased and
   granted credit (staff awards, feedback rewards), spending uses the purchased credit first, and only

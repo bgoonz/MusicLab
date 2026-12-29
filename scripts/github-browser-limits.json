@@ -1,0 +1,6 @@
+{
+  "polyrhythm-clap.spec.ts › claps into the microphone are scored per note, the speaker's notes and an extra clap aren't taken for notes": "microphone delay: 64 ms there, and the test allows under 60",
+  "song-studio.spec.ts › a separated song plays any parts together, one alone or all but one, and gets a drum part in its score": "too slow: writing a song down takes 3 to 4 times as long there",
+  "song-studio.spec.ts › one instrument, separated: written whole on two staves, its empty parts named, and Play on the lead sheet plays the chart": "too slow: writing a song down takes 3 to 4 times as long there",
+  "song-studio.spec.ts › MuScriptor and a separated song: each part written with its own instruments, in one request": "too slow: writing a song down takes 3 to 4 times as long there"
+}

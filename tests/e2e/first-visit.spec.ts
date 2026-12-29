@@ -39,6 +39,26 @@ const WATCH_SOUND = `(() => {
   document.addEventListener("keydown", () => { window.__pressed ??= performance.now(); }, true);
 })()`;
 
+/** A silent mono WAV file. */
+function silence(seconds: number): Buffer {
+  const rate = 8000;
+  const size = seconds * rate * 2;
+  const file = Buffer.alloc(44 + size);
+  file.write("RIFF", 0);
+  file.writeUInt32LE(36 + size, 4);
+  file.write("WAVEfmt ", 8);
+  file.writeUInt32LE(16, 16);
+  file.writeUInt16LE(1, 20);
+  file.writeUInt16LE(1, 22);
+  file.writeUInt32LE(rate, 24);
+  file.writeUInt32LE(rate * 2, 28);
+  file.writeUInt16LE(2, 32);
+  file.writeUInt16LE(16, 34);
+  file.write("data", 36);
+  file.writeUInt32LE(size, 40);
+  return file;
+}
+
 type Heard = { at: number; when: number; lead: number };
 
 async function sandboxOf(page: Page): Promise<Frame> {
@@ -46,6 +66,19 @@ async function sandboxOf(page: Page): Promise<Frame> {
     .poll(() => page.frames().some((f) => f.url().includes("/run.html")))
     .toBe(true);
   return page.frames().find((f) => f.url().includes("/run.html"))!;
+}
+
+/** The player grows as it opens a recording and pushes the tool down: a press in that moment misses the button. */
+async function toolStandsStill(page: Page) {
+  await page.getByTestId("tool-iframe").evaluate(async (frame) => {
+    let top = NaN;
+    for (let still = 0; still < 15; ) {
+      await new Promise(requestAnimationFrame);
+      const now = frame.getBoundingClientRect().top;
+      still = now === top ? still + 1 : 0;
+      top = now;
+    }
+  });
 }
 
 /** Hold the app's code back until `release()`, so a test can act before the app is there. */
@@ -329,6 +362,96 @@ test("what a tool saved is kept when the visitor leaves before the app came @rel
     .toEqual({ step: 12 });
 });
 
+// The built site sends the live site's enforced policy (scripts/layout-shift-site.mjs).
+test.describe("with the security policy enforced", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __blocked: string[] };
+      w.__blocked = [];
+      document.addEventListener("securitypolicyviolation", (event) => {
+        w.__blocked.push(`${event.effectiveDirective} ${event.blockedURI}`);
+      });
+    });
+  });
+  const blocked = (page: Page) =>
+    page.evaluate(
+      () => (window as unknown as { __blocked: string[] }).__blocked,
+    );
+  /** The app's own ⋯ menu above the tool opens. */
+  async function menuWorks(page: Page) {
+    await page
+      .getByTestId("tool-frame")
+      .getByRole("button", { name: "More", exact: true })
+      .click();
+    await expect(page.getByRole("menu")).toBeVisible();
+  }
+
+  test("a practice page opened directly plays and its menu works, first and again @release", async ({
+    page,
+  }) => {
+    for (const visit of ["first", "returning"]) {
+      const answer = await page.goto("/practice/online-metronome");
+      expect(answer?.headers()["content-security-policy"], visit).toContain(
+        "script-src 'self'",
+      );
+      await appHasTool(page);
+      const sandbox = await sandboxOf(page);
+      await sandbox.getByRole("button", { name: "Play", exact: true }).click();
+      await expect
+        .poll(() => sandbox.evaluate(() => window.lab.clock.running))
+        .toBe(true);
+      await menuWorks(page);
+      expect(await blocked(page), visit).toEqual([]);
+    }
+  });
+
+  test("the homepage draws, and its links work @release", async ({ page }) => {
+    await page.goto("/");
+    const link = page.getByRole("link", { name: "Templates" }).first();
+    await expect
+      .poll(() =>
+        link.evaluate((element) =>
+          Object.keys(element).some((key) => key.startsWith("__reactFiber")),
+        ),
+      )
+      .toBe(true);
+    await link.click();
+    await expect(page).toHaveURL(/\/templates$/);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await blocked(page)).toEqual([]);
+  });
+
+  test("Loop a Passage plays a recording @release", async ({ page }) => {
+    // Kept from the headless browser, which would cancel it and close the player.
+    page.on("filechooser", () => {});
+    await page.goto("/practice/loop-tiktok-instagram-video");
+    await appHasTool(page);
+    const sandbox = await sandboxOf(page);
+    await sandbox.locator('[data-switch="recording"]').click();
+    await sandbox.getByRole("button", { name: "Open a recording" }).click();
+    const panel = page.getByTestId("media-panel");
+    await panel.getByTestId("media-panel-file").setInputFiles({
+      name: "solo.wav",
+      mimeType: "audio/wav",
+      buffer: silence(4),
+    });
+    await expect(sandbox.locator("#file")).toHaveText("solo.wav");
+    await toolStandsStill(page);
+    await sandbox.getByRole("button", { name: "Play", exact: true }).click();
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          [...document.querySelectorAll("audio, video")].some(
+            (media) => (media as HTMLMediaElement).currentTime > 0,
+          ),
+        ),
+      )
+      .toBe(true);
+    await menuWorks(page);
+    expect(await blocked(page)).toEqual([]);
+  });
+});
+
 test("a phone turned before the app comes keeps its running tool @release", async ({
   page,
   browserName,
@@ -387,6 +510,8 @@ test("the app starts on a page that arrives slowly while its own files are cache
     const type = answer.headers.get("content-type") ?? "";
     response.writeHead(answer.status, {
       "Content-Type": type,
+      "Content-Security-Policy":
+        answer.headers.get("content-security-policy") ?? "",
       "Cache-Control": request.url?.startsWith("/assets/")
         ? "public, max-age=31536000, immutable"
         : "no-cache",

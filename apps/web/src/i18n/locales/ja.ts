@@ -706,8 +706,10 @@ const catalog: Catalog = {
   "Something went wrong on our side. Try again; if it keeps happening, reload the page.": "こちら側で問題が起きました。もう一度お試しください。繰り返し起きる場合は、ページを再読み込みしてください。",
 
   // app/load.tsx
-  "Retry": "再試行",
-  "This is taking longer than it should. Check your connection, then press Retry.": "通常より時間がかかっています。接続を確認してから「再試行」を押してください。",
+  "This is taking longer than it should.": "通常より時間がかかっています。",
+  "Check your connection, then press Try again.": "接続を確認してから「もう一度試す」を押してください。",
+  "Some of this page didn't load.": "このページの一部を読み込めませんでした。",
+  "Your files couldn't be listed.": "ファイルの一覧を表示できませんでした。",
   "This page didn't load": "このページを読み込めませんでした",
   "Back to the library": "ライブラリに戻る",
   "Not found": "ページが見つかりません",
@@ -853,12 +855,12 @@ const catalog: Catalog = {
   "Publish": "公開",
   "Publish to community": "コミュニティに公開",
   "Not published. Share it in the Community so other musicians can use it.": "未公開です。コミュニティで共有すると、ほかのミュージシャンも使えます。",
-  "Couldn't publish: {message}": "公開できませんでした：{message}",
 
   // community/Ratings.tsx
   "Your rating out of {max}": "あなたの評価（{max}点満点）",
   "{rating} out of {max}": "{max}点中{rating}点",
   "Your review was deleted.": "レビューを削除しました。",
+  "Couldn't delete your review.": "レビューを削除できませんでした。",
   "Ratings and reviews": "評価とレビュー",
   "No ratings yet": "まだ評価はありません",
   "You wrote this post, so you can't rate it.": "自分の投稿なので評価できません。",
@@ -1164,6 +1166,7 @@ const catalog: Catalog = {
   "Search templates": "テンプレートを検索",
   "Search: metronome, ear training, theory…": "検索：メトロノーム、イヤートレーニング、理論…",
   "Categories": "カテゴリー",
+  "Recently opened": "最近開いたもの",
   "No templates match “{query}”.": "「{query}」に一致するテンプレートはありません。",
   "New": "新着",
   "Practiced {when}": "{when}に練習",
@@ -1466,6 +1469,7 @@ const catalog: Catalog = {
   "All at full": "すべて最大",
   "Separating the song. This takes about a minute, up to two for a long song; keep this page open.": "曲を分離しています。約1分（長い曲は最大2分）かかります。このページを開いたままにしてください。",
   "Separate this song into vocals, drums, bass and the other instruments, to hear or silence each one. For this the song is sent to Practice Lab's separation service, which deletes it as soon as the parts come back. The parts are kept on this device.": "この曲をボーカル、ドラム、ベース、その他の楽器に分離して、それぞれを聴いたりミュートしたりできます。そのために曲を Practice Lab の分離サービスへ送信します。パートが戻るとすぐに曲は削除されます。パートはこの端末に保存されます。",
+  "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "現在、分離サービスが混み合っているため、曲を分離できませんでした。今日の曲数には数えられていません。数分後にもう一度お試しください。",
   "Separate the instruments": "楽器を分離",
   "Marker {number}": "マーカー{number}",
   "Removed the marker \"{name}\".": "マーカー「{name}」を削除しました。",
@@ -1587,6 +1591,8 @@ const catalog: Catalog = {
   "This tool can't be published: its file isn't valid or is too big. Open it in the workshop, fix it and try again.": "このツールは公開できません。ファイルが正しくないか、大きすぎます。ワークショップで開いて修正し、もう一度お試しください。",
 
   // services/delete-account.ts
+  "Your account isn't deleted yet: what was in it is gone, but we couldn't refund any unused credit, so the account was kept. Delete your account again to finish. If it keeps failing, use the contact form on the About page.": "アカウントはまだ削除されていません。データは削除されましたが、未使用のクレジットを返金できなかったため、アカウントは残っています。もう一度アカウントを削除して完了してください。何度も失敗する場合は、概要ページのお問い合わせフォームをご利用ください。",
+  "Your account isn't deleted yet: it took so long that you need to sign in again. Delete your account again to finish.": "アカウントはまだ削除されていません。時間がかかったため、もう一度ログインする必要があります。もう一度アカウントを削除して完了してください。",
   "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.": "アカウントはまだ削除されていません。一部のデータを削除できませんでした。接続を確認し、もう一度アカウントを削除して完了してください。",
 
   // services/download.ts
@@ -1804,6 +1810,9 @@ const catalog: Catalog = {
   "Auto-advance": "自動で次へ",
   "Watch on YouTube": "YouTube で見る",
 
+  // workshop/AiBar.tsx
+  "Request and plan": "リクエストとプラン",
+
   // workshop/ModelPicker.tsx
   "Search models": "モデルを検索",
   "Use {id}": "{id} を使う",
@@ -1817,6 +1826,9 @@ const catalog: Catalog = {
   "Add another picture": "画像をもう1枚追加",
   "Add a picture": "画像を追加",
   "Paste a picture of a tool into the box. The AI can see it.": "ツールの画像をボックスに貼り付けてください。AIが見ることができます。",
+
+  // workshop/WorkshopPage.tsx
+  "Describe a change": "変更内容を書く",
 
   // workshop/model-choices.ts
   "Auto: picks a model for each request": "自動：リクエストごとにモデルを選びます",
@@ -2090,7 +2102,7 @@ const catalog: Catalog = {
 
   // templates/rhythm-reading.html
   "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.": "リズムを読み、クリックに合わせてタップ、手拍子、または楽器で演奏します。1小節をきれいになるまで練習するか、新しい4小節のフレーズを1テイクで初見演奏します。すべての音がミリ秒単位で早い・遅いと採点され、自分のタイミングを聴き返せます。",
-  "Press Play: after a bar of count-in the rhythm plays once as a warm-up. Tap along with it, then keep tapping for four bars, which are scored; tap the pad, or Space, F or J on a computer (two hands, if you like). Each dot shows where your note landed (left is early, right is late); aim for under 30 ms average, then raise the tempo. The choices at the top set a harder level, the microphone instead of taps, and sight-reading: four new bars in one take, or a passage you import from MusicXML above the tool.": "「Play」を押すと、1小節のカウントインの後、ウォームアップとしてリズムが1回鳴ります。一緒にタップし、そのまま4小節タップを続けると採点されます。パッドをタップするか、パソコンならスペースキー、F、J を使います（両手でも構いません）。点はそれぞれの音がどこに来たかを示します（左が早い、右が遅い）。平均30 ms 未満を目指し、達成したらテンポを上げましょう。上部の選択肢で、より難しいレベル、タップの代わりにマイク、初見演奏（新しい4小節を一発勝負で、またはツールの上で MusicXML から読み込んだ一節）を設定します。",
+  "Press Play: after a bar of count-in the rhythm plays once as a warm-up. Tap along with it, then keep tapping for four bars, which are scored; tap the pad, or Space, F or J on a computer (two hands, if you like). A green circle around a written note means you got it; a dot shows a note that landed early (left) or late (right). When the circles come easily, raise the tempo. Your latest take stays on screen, and Earlier takes keeps the ones before it. The choices at the top set a harder level, the microphone instead of taps, and sight-reading: four new bars in one take, or a passage you import from MusicXML above the tool.": "「Play」を押すと、1小節のカウントインの後、ウォームアップとしてリズムが1回鳴ります。一緒にタップし、そのまま4小節タップを続けると採点されます。パッドをタップするか、パソコンならスペースキー、F、J を使います（両手でも構いません）。書かれた音符を囲む緑の円は成功のしるしで、点は早かった音（左）や遅かった音（右）を示します。円が楽に出るようになったら、テンポを上げましょう。最新のテイクは画面に残り、それ以前のテイクは「Earlier takes」に残ります。上部の選択肢で、より難しいレベル、タップの代わりにマイク、初見演奏（新しい4小節を一発勝負で、またはツールの上で MusicXML から読み込んだ一節）を設定します。",
 
   // templates/score-player.html
   "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: the notes light up as they sound, and you can slow it down, loop the bars you tap, and silence a part or a hand to play it yourself.": "MuseScore、Sibelius、Finale、Dorico の MusicXML 楽譜を開いて一緒に演奏できます。鳴っている音符が光り、速度を落としたり、タップした小節をループしたり、パートや片手を消音して自分で弾いたりできます。",

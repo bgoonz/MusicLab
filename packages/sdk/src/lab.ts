@@ -45,7 +45,11 @@ import {
   type TuningOptions,
 } from "./tuning";
 import { centsFrom, describePitch, scoreTiming } from "./input/analysis";
-import { matchPerformance, DEFAULT_WINDOWS } from "./input/match";
+import {
+  matchPerformance,
+  timingWords,
+  DEFAULT_WINDOWS,
+} from "./input/match";
 import { createMic } from "./input/mic";
 import { createMidi } from "./input/midi";
 import { random } from "./random";
@@ -595,6 +599,11 @@ function createLab(host: LabHost, loaded: LoadedModules) {
        * extras, per-bar summary and a 0–100 score. See REFERENCE.md.
        */
       match: matchPerformance,
+      /**
+       * One note's timing in words: "You got it" within `goodMs` (default 35), else "42 ms late" or
+       * "42 ms early".
+       */
+      words: timingWords,
       /** The default timing windows for match, in ms. */
       windows: DEFAULT_WINDOWS,
       /**

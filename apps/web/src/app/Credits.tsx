@@ -111,20 +111,24 @@ export function BillingPanel() {
   useWarmAppCheck(!user.isGuest);
   // The balance, packs and history. A failed read says so with Retry; it used to read as "0 credits"
   // and "Buying credits isn't open yet" (pass 3, E-1).
-  const credits = useLoad<CreditsState | null>(async () => {
-    if (!FREE_API || user.isGuest) return null;
-    const token = await auth.idToken();
-    if (!token) return null;
-    const response = await workerFetch("/free/credits", {
-      idToken: token,
-      appCheck: false,
-    });
-    if (!response.ok)
-      throw Object.assign(new Error(`HTTP ${response.status}`), {
-        code: response.status === 429 ? "resource-exhausted" : "",
+  const credits = useLoad<CreditsState | null>(
+    async (signal) => {
+      if (!FREE_API || user.isGuest) return null;
+      const token = await auth.idToken();
+      if (!token) return null;
+      const response = await workerFetch("/free/credits", {
+        idToken: token,
+        appCheck: false,
+        signal,
       });
-    return (await response.json()) as CreditsState;
-  }, [auth, user]);
+      if (!response.ok)
+        throw Object.assign(new Error(`HTTP ${response.status}`), {
+          code: response.status === 429 ? "resource-exhausted" : "",
+        });
+      return (await response.json()) as CreditsState;
+    },
+    [auth, user],
+  );
   const state = credits.value ?? null;
   const loaded = credits.status === "loaded";
   const setState = (

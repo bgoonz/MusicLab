@@ -19,6 +19,11 @@
 // Each waiting landing then exits with its own result. A failure before step 4 leaves main untouched. Each
 // landing is logged to land.jsonl in the shared folder. A landing started by an older land.mjs never signs
 // up, so no train takes it: it lands alone when it gets the lock. PL_LAND_TRAIN=0 lands alone.
+// A branch that changes only docs doesn't stand in line: it lands beside a running release after the quick
+// checks (scripts/land-docs.mjs). So main can gain docs while a release is being checked. The release then
+// merges that main into the commit it tested, checks that nothing but docs differs, runs only the quick checks
+// on the result and moves main to it. Every move of main holds land-main.lock, from there until the release
+// folder is at the commit to deploy, so a release repeats those checks once at most and deploys an exact commit.
 import { spawnSync } from "node:child_process";
 import {
   appendFileSync,
@@ -31,6 +36,7 @@ import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { BROWSER, identity, readResults, STANDARD } from "./checks.mjs";
 import { checkParts, PARTS, partsFor } from "./deploy-parts.mjs";
+import { landDocs, mainLock, notDocs } from "./land-docs.mjs";
 import { mergeOnto } from "./land-merge.mjs";
 import { readPending, writePending } from "./land-pending.mjs";
 import {
@@ -42,7 +48,8 @@ import {
   unregister,
   writeOutcome,
 } from "./land-queue.mjs";
-import { lockCommand, lockHeld } from "./lockf.mjs";
+import { isAncestor, mover, run, say } from "./land-tools.mjs";
+import { holdLock, lockCommand, lockHeld } from "./lockf.mjs";
 import { readSources } from "./release-select.mjs";
 import { commonDir, git, sharedDir, topLevel } from "./shared-dir.mjs";
 import { samePath, shellScript, useReleaseTools } from "./windows.mjs";
@@ -127,26 +134,6 @@ export function mainCheckout(root) {
   return null;
 }
 
-const say = (/** @type {string} */ text) => console.log(`\nland: ${text}`);
-
-/** @param {string} root @param {string} a @param {string} b */
-function isAncestor(root, a, b) {
-  try {
-    git(root, ["merge-base", "--is-ancestor", a, b]);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * @param {string} cwd @param {string[]} cmd @param {Record<string, string | undefined>} [env]
- * @returns {number}
- */
-const run = (cwd, cmd, env = process.env) =>
-  spawnSync(cmd[0] ?? "", cmd.slice(1), { cwd, stdio: "inherit", env })
-    .status ?? 1;
-
 /**
  * Why this landing can't go ahead, or null: the named parts must cover what the change needs, and live data
  * or paid services need Bryan's words. Compares `base` (main, or the train so far) with `tip`.
@@ -185,6 +172,25 @@ function landingNeeds(root, args, base, tip = "HEAD") {
 export function unionParts(members) {
   const all = members.flatMap((m) => checkParts(m.parts, []).parts ?? []);
   return PARTS.filter((p) => all.includes(p));
+}
+
+/**
+ * A tested release with the docs that reached main during its checks: main first, the release second. Null
+ * unless main gained only docs and the result differs from the tested commit only in docs.
+ * @param {string} root @param {string} mainAt main when the release was built @param {string} mainNow
+ * @param {string} tip the tested commit @param {{ branch: string, what: string }[]} members
+ */
+export function takeDocsIn(root, mainAt, mainNow, tip, members) {
+  if (!isAncestor(root, mainAt, mainNow)) return null;
+  if (notDocs(root, mainAt, mainNow).length) return null;
+  const merged = mergeOnto(
+    root,
+    mainNow,
+    tip,
+    `Merge branch${members.length > 1 ? "es" : ""} ${members.map((m) => `'${m.branch}'`).join(", ")}: ${members.map((m) => m.what).join("; ")}`,
+  );
+  if (!("commit" in merged)) return null;
+  return notDocs(root, tip, merged.commit).length ? null : merged.commit;
 }
 
 /** Results that end a waiting landing well. */
@@ -243,6 +249,11 @@ function main(argv, cwd) {
       console.error(early);
       return 1;
     }
+    const docs = landDocs(
+      { root, shared, mainRoot, lock, holderFile, wait: WAIT },
+      { branch, ...args },
+    );
+    if (docs !== null) return docs;
     if (lockHeld(lock)) {
       let holder = "another landing";
       try {
@@ -343,15 +354,32 @@ function land(ctx, members) {
   const holder = /** @type {Member} */ (members[0]);
   const names = members.map((m) => m.branch);
   const started = Date.now();
-  writeFileSync(
-    ctx.holderFile,
-    JSON.stringify({
-      branch: names.join(" + "),
-      parts: unionParts(members).join(",") || "none",
-      since: new Date().toISOString(),
-      host: hostname(),
-    }) + "\n",
-  );
+  const since = new Date().toISOString();
+  /** Who holds the line, for the landings behind it. `beside`: docs may land meanwhile; tip: what it tests. */
+  const writeHolder = (/** @type {string} */ testing = "") =>
+    writeFileSync(
+      ctx.holderFile,
+      JSON.stringify({
+        branch: names.join(" + "),
+        parts: unionParts(members).join(",") || "none",
+        since,
+        host: hostname(),
+        beside: true,
+        ...(testing && { tip: testing }),
+      }) + "\n",
+    );
+  writeHolder();
+  /** @type {ReturnType<typeof holdLock>} */
+  let mainHeld = null;
+  /** Keeps docs landings from moving main; false when the lock can't be had. */
+  const holdMain = () => {
+    mainHeld ??= holdLock(mainLock(shared), WAIT);
+    return mainHeld !== null;
+  };
+  const letMainGo = () => {
+    mainHeld?.letGo();
+    mainHeld = null;
+  };
   if (members.length > 1)
     say(
       `taking ${members.length - 1} waiting landing${members.length > 2 ? "s" : ""} along: ${names.slice(1).join(", ")}.`,
@@ -375,6 +403,7 @@ function land(ctx, members) {
     members.length > 1 ? { train: included.map((m) => m.branch) } : {};
   /** Writes every result: a log line each, a result file for each waiter; returns the holder's exit code. */
   const finish = () => {
+    letMainGo();
     for (const m of members) {
       const r = results.get(m);
       if (!r) continue;
@@ -446,16 +475,24 @@ function land(ctx, members) {
 
   // The holder's worktree runs the checks: on its branch when it lands alone, detached at the train's
   // commit otherwise, and back on its branch after. pnpm installs whenever the lockfile differs.
-  let at = git(root, ["rev-parse", "HEAD"]);
-  /** @param {string[]} cmd @param {string} to */
-  const moveTo = (cmd, to) => {
-    if (run(root, cmd) !== 0) return false;
-    const changed =
-      git(root, ["diff", "--name-only", at, to, "--", "pnpm-lock.yaml"]) !== "";
-    at = to;
+  const worktree = mover(root);
+  const { moveTo } = worktree;
+  const backToBranch = () =>
+    moveTo(
+      ["git", "checkout", "--quiet", holder.branch],
+      git(root, ["rev-parse", holder.branch]),
+    );
+  const mainBusy = () =>
+    allIncluded(
+      "main-busy",
+      "land: a docs landing kept main locked; nothing landed. Land again.",
+      false,
+    );
+  /** Main moves to `commit`, with what then has to go live on record first. @param {string} commit */
+  const moveMain = (commit) => {
+    writePending(shared, toDeploy(commit));
     return (
-      !changed ||
-      run(root, ["pnpm", "install", "--frozen-lockfile", "--offline"]) === 0
+      run(mainRoot, ["git", "merge", "--ff-only", "--quiet", commit]) === 0
     );
   };
 
@@ -471,6 +508,7 @@ function land(ctx, members) {
   for (let attempt = 1; ; attempt++) {
     // 1. Each branch onto main in turn, "Merge branch '<branch>': <what>", main (then the train) as first
     // parent, built without touching any checkout.
+    if (!holdMain()) return mainBusy();
     const mainAt = git(root, ["rev-parse", "main"]);
     tip = mainAt;
     included = [];
@@ -534,11 +572,13 @@ function land(ctx, members) {
       onlyWaiting = true;
       break;
     }
+    writeHolder(tip);
+    letMainGo();
 
     if (
       holder.commit &&
       included.includes(holder) &&
-      at !== holder.commit &&
+      worktree.at() !== holder.commit &&
       !moveTo(
         ["git", "merge", "--ff-only", "--quiet", holder.commit],
         holder.commit,
@@ -567,15 +607,12 @@ function land(ctx, members) {
         `the release checks already passed on ${tip.slice(0, 8)}; not running them again.`,
       );
     } else {
-      const detach = at !== tip;
+      const detach = worktree.at() !== tip;
       if (
         detach &&
         !moveTo(["git", "checkout", "--quiet", "--detach", tip], tip)
       ) {
-        moveTo(
-          ["git", "checkout", "--quiet", holder.branch],
-          git(root, ["rev-parse", holder.branch]),
-        );
+        backToBranch();
         return allIncluded(
           "install",
           "land: couldn't check out the train's commit (or pnpm install failed there); main is untouched. Land again.",
@@ -592,11 +629,7 @@ function land(ctx, members) {
           "release",
         ]),
       );
-      if (detach)
-        moveTo(
-          ["git", "checkout", "--quiet", holder.branch],
-          git(root, ["rev-parse", holder.branch]),
-        );
+      if (detach) backToBranch();
       if (code !== 0) {
         if (included.length > 1) {
           // Fall back to one at a time: the holder now, each of the others alone when its turn comes.
@@ -638,23 +671,57 @@ function land(ctx, members) {
     }
 
     // 4. Main moves to exactly that commit.
+    if (!holdMain()) return mainBusy();
     if (git(mainRoot, ["symbolic-ref", "--short", "HEAD"]) !== "main")
       return allIncluded(
         "main-checkout",
         `land: the main checkout (${mainRoot}) isn't on main; nothing landed.`,
         false,
       );
-    const mainBefore = git(mainRoot, ["rev-parse", "HEAD"]);
-    if (isAncestor(mainRoot, mainBefore, tip)) {
-      writePending(shared, toDeploy(tip));
-      if (run(mainRoot, ["git", "merge", "--ff-only", "--quiet", tip]) === 0)
-        break;
-      return allIncluded(
+    const wouldNotMove = () =>
+      allIncluded(
         "main-checkout",
         `land: the checks passed on ${tip.slice(0, 8)}, but the main checkout (${mainRoot}) wouldn't fast-forward ` +
           "(uncommitted files there?). Nothing landed; once it's clear, land again: the checks won't run twice.",
       );
+    const mainBefore = git(mainRoot, ["rev-parse", "HEAD"]);
+    if (isAncestor(mainRoot, mainBefore, tip)) {
+      if (moveMain(tip)) break;
+      return wouldNotMove();
     }
+    // Docs landed beside this release: take them in, and the quick checks are enough. If anything else
+    // differs, or they fail, the train is built and tested again below. Main stays locked meanwhile, so this
+    // happens once.
+    const withDocs = takeDocsIn(root, mainAt, mainBefore, tip, included);
+    if (withDocs) {
+      say(
+        `docs landed on main during the checks; quick checks on ${withDocs.slice(0, 8)}, this release with them.`,
+      );
+      const alone = included.length === 1 && included[0] === holder;
+      const moved = moveTo(
+        alone
+          ? ["git", "merge", "--ff-only", "--quiet", withDocs]
+          : ["git", "checkout", "--quiet", "--detach", withDocs],
+        withDocs,
+      );
+      const code = moved
+        ? timed("checks", () =>
+            run(root, [
+              process.execPath,
+              join(root, "scripts/checks.mjs"),
+              "standard",
+            ]),
+          )
+        : 1;
+      if (!alone) backToBranch();
+      if (code === 0) {
+        tip = withDocs;
+        if (alone) holder.commit = withDocs;
+        if (moveMain(tip)) break;
+        return wouldNotMove();
+      }
+    }
+    letMainGo();
     // Someone put work on main outside the line: merge it and check the small difference again.
     if (attempt >= TRIES)
       return allIncluded(
@@ -662,13 +729,12 @@ function land(ctx, members) {
         `land: main kept moving under the landing (${TRIES} tries); nothing landed. Land again.`,
         false,
       );
-    say(
-      "main moved during the checks (a merge outside `npm run land`); merging it and checking again.",
-    );
+    say("main moved during the checks; merging it and checking again.");
   }
   if (!onlyWaiting) say(`main is now ${tip.slice(0, 8)}.`);
 
-  // 5. Live: one rollback row and one deploy for the whole train.
+  // 5. Main stays locked until the release folder is at the commit to deploy.
+  // Live: one rollback row and one deploy for the whole train.
   const pending = onlyWaiting && waiting ? waiting : toDeploy(tip);
   const { parts, what, notes } = pending;
   if (parts.length === 0)
@@ -700,13 +766,14 @@ function land(ctx, members) {
       "row-failed",
       `land: on main as ${tip.slice(0, 8)}, but ${holder.branch} couldn't follow main's rollback row; nothing deployed. Land again.`,
     );
+  const live = git(mainRoot, ["rev-parse", "HEAD"]);
   // The release folder may be the main checkout itself (a computer whose main checkout is on another branch):
   // it is at the landing's commit already, and detaching it would leave no checkout on main.
   const where = deployDir(root);
   if (
     !samePath(where, root) &&
     ((!samePath(where, mainRoot) &&
-      run(where, ["git", "checkout", "--quiet", "--detach", "main"]) !== 0) ||
+      run(where, ["git", "checkout", "--quiet", "--detach", live]) !== 0) ||
       run(where, ["pnpm", "install", "--frozen-lockfile", "--silent"]) !== 0)
   )
     return allIncluded(
@@ -714,6 +781,8 @@ function land(ctx, members) {
       `land: on main as ${tip.slice(0, 8)} but ${where} couldn't be moved to it; nothing deployed. ` +
         `Land again, or deploy from main by hand (node scripts/deploy.mjs release ${parts.join(",")}).`,
     );
+  // Docs may land during the deploy, unless it builds in the main checkout, which they would change.
+  if (!samePath(where, mainRoot)) letMainGo();
   const deployed = timed("deploy", () =>
     run(where, [
       ...shellScript(join(where, "scripts/heavy.sh")),
@@ -734,7 +803,7 @@ function land(ctx, members) {
   writePending(shared, null);
   return allIncluded(
     "live",
-    `land: landed and live: ${parts.join(", ")} from ${git(mainRoot, ["rev-parse", "--short", "HEAD"])}` +
+    `land: landed and live: ${parts.join(", ")} from ${live.slice(0, 8)}` +
       (included.length > 1
         ? `, with ${included.map((m) => m.branch).join(", ")}.`
         : "."),

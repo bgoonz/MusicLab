@@ -319,8 +319,9 @@
   let pending = null;
 
   const ms = (n) => `${Math.abs(n)} ms`;
-  const signed = (n) =>
-    n > 0 ? `${n} ms late` : n < 0 ? `${-n} ms early` : "dead on";
+  // Close enough to say "You got it" rather than a figure: lab.score.match's own good window.
+  const { goodMs } = lab.score.windows;
+  const gotIt = (n) => Math.abs(n) <= goodMs;
 
   /** How the tapped cycles went this session, or null if nothing was measured. */
   function drift() {
@@ -344,7 +345,9 @@
     `${d.count} ${d.count === 1 ? "cycle" : "cycles"}, ${d.steady} steady.` +
     (d.avgReturn === null
       ? ""
-      : ` Average ${d.avgReturn} ms off when the click returns; you lean ${d.lean}.`);
+      : gotIt(d.avgReturn)
+        ? ` You land with the click when it returns${d.lean === "steady" ? "" : `, but lean ${d.lean}`}.`
+        : ` Average ${d.avgReturn} ms off when the click returns; you lean ${d.lean}.`);
 
   // "silent-bar cycle" (0 once playback starts, 1 after a whole gap) is what the public page counts.
   const report = () => {
@@ -568,7 +571,9 @@
     const back =
       result.returnMs === null
         ? "you missed the beat the click came back on"
-        : `and were ${signed(result.returnMs)} when the click came back`;
+        : gotIt(result.returnMs)
+          ? "and you got it when the click came back"
+          : `and were ${lab.score.words(result.returnMs)} when the click came back`;
     verdict.textContent = `${moved}, ${back}.`;
     summary.textContent = driftLine(drift());
     report();
@@ -588,7 +593,7 @@
           bar.style[beat.offsetMs > 0 ? "bottom" : "top"] = "50%";
         }
         col.title =
-          beat.offsetMs === null ? "not played" : signed(beat.offsetMs);
+          beat.offsetMs === null ? "not played" : lab.score.words(beat.offsetMs);
         col.append(bar);
         return col;
       }),
