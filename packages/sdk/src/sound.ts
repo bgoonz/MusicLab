@@ -829,7 +829,9 @@ export function createSound(
     if (warmed || library.asked()) return;
     warmed = true;
     globalThis.setTimeout(() => {
-      if (!library.asked()) void library.loadNotes("piano", WARM_PIANO);
+      // A piano that lost a file is no longer "asked for", but it plays: the note asks for that file itself.
+      if (!library.asked() && !library.sampler("piano"))
+        void library.loadNotes("piano", WARM_PIANO);
     }, WARM_PIANO_AFTER_MS);
   }
 

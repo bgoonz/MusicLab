@@ -1,3 +1,4 @@
+import { RetryNotice } from "../app/RetryNotice";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { useLeaveWarning } from "../app/leave-warning";
 import { youtubeVideoId } from "@practice-lab/protocol";
@@ -172,12 +173,10 @@ function YouTubeLibrary() {
       />
 
       {loadError ? (
-        <p role="alert" className={c("error request-error")}>
-          {loadError}{" "}
-          <Button size="sm" onClick={() => setAttempt((value) => value + 1)}>
-            {t("Try again")}
-          </Button>
-        </p>
+        <RetryNotice
+          message={loadError}
+          onRetry={() => setAttempt((value) => value + 1)}
+        />
       ) : items === null ? (
         <LoadingStatus>{t("Loading your videos…")}</LoadingStatus>
       ) : (

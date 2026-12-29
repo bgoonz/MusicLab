@@ -253,35 +253,55 @@ describe("loading only the notes asked for (S-1 of professionalization pass 3)",
     }
   });
 
-  it("a file of the octave around the first note that fails doesn't keep the rest from loading", async () => {
-    const { ToneAudioBuffer } = await import("tone");
-    const fromUrl = vi.mocked(ToneAudioBuffer.fromUrl);
-    const before = fromUrl.getMockImplementation()!;
-    let failures = 0;
-    fromUrl.mockImplementation(async (url: string) => {
-      if (url.endsWith("/66.mp3") && failures++ === 0) throw new Error("503");
-      return before(url);
-    });
-    try {
-      const notes = [24, 36, 48, 54, 60, 66, 72, 84, 96];
-      serve({
-        instruments: { piano: { release: 1, range: [21, 108], notes } },
-        drums: {},
+  // With the shared retry (fetchBuffer): two tries a file, never two for each step.
+  for (const { file, fails, tries, whole } of [
+    { file: "the first note's own", fails: { 60: 1 }, tries: 2, whole: true },
+    { file: "one near it", fails: { 66: 1 }, tries: 2, whole: true },
+    { file: "the first note's own", fails: { 60: 99 }, tries: 2, whole: false },
+    { file: "one near it", fails: { 66: 99 }, tries: 2, whole: false },
+    { file: "a far one", fails: { 96: 99 }, tries: 2, whole: false },
+  ] as const)
+    it(`${file} sample ${whole ? "fails once" : "keeps failing"}: the rest loads, and it is asked for twice at most`, async () => {
+      const { ToneAudioBuffer } = await import("tone");
+      const fromUrl = vi.mocked(ToneAudioBuffer.fromUrl);
+      const before = fromUrl.getMockImplementation()!;
+      const asked: Record<number, number> = {};
+      const left: Record<number, number> = { ...fails };
+      fromUrl.mockImplementation(async (url: string) => {
+        const note = Number(/(\d+)\.mp3/.exec(url)![1]);
+        asked[note] = (asked[note] ?? 0) + 1;
+        if (left[note]) {
+          left[note]--;
+          throw new Error(`could not load url: ${url}`);
+        }
+        return before(url);
       });
-      const library = createSampleLibrary(
-        () => ({}) as never,
-        new URL("https://sandbox.test/octave-fails/"),
-      );
-      expect(await library.load("piano", [60])).toBe(true);
-      const sampler = library.sampler("piano") as unknown as {
-        notes: number[];
-      };
-      expect(sampler.notes.sort((a, b) => a - b)).toEqual(notes);
-      expect(failures).toBeGreaterThan(1);
-    } finally {
-      fromUrl.mockImplementation(before);
-    }
-  });
+      try {
+        const notes = [24, 36, 48, 54, 60, 66, 72, 84, 96];
+        const failing = Number(Object.keys(fails)[0]);
+        serve({
+          instruments: { piano: { release: 1, range: [21, 108], notes } },
+          drums: {},
+        });
+        const library = createSampleLibrary(
+          () => ({}) as never,
+          new URL(`https://sandbox.test/fails-${failing}-${whole}/`),
+        );
+        expect(await library.load("piano", [60])).toBe(whole);
+        const sampler = library.sampler("piano") as unknown as {
+          notes: number[];
+        };
+        expect(sampler.notes.sort((a, b) => a - b)).toEqual(
+          notes.filter((note) => whole || note !== failing),
+        );
+        for (const note of notes)
+          expect(asked[note]).toBe(note === failing ? tries : 1);
+        // One that is still missing is asked for when it is played.
+        expect(library.hasNote("piano", failing)).toBe(whole);
+      } finally {
+        fromUrl.mockImplementation(before);
+      }
+    });
 
   it("loads only the drums asked for, and says the drums are loaded only when none is on its way", async () => {
     serve({
@@ -513,6 +533,22 @@ describe("instrument sounds (Settings › Instrument sounds)", () => {
     );
     expect(library.sampler("violin")).toBe(sampler);
     expect(library.hasNote("violin", 60)).toBe(true);
+  });
+
+  it("asks for a sample once more when the server didn't send it", async () => {
+    serve({ instruments: { violin }, drums: {} });
+    const tone = await import("tone");
+    vi.mocked(tone.ToneAudioBuffer.fromUrl).mockRejectedValueOnce(
+      new Error("could not load url: https://sandbox.test/busy/violin/55.mp3"),
+    );
+    const library = createSampleLibrary(
+      () => ({}) as never,
+      new URL("https://sandbox.test/busy/"),
+    );
+    expect(await library.loadNotes("violin", [55])).toBe(true);
+    expect(
+      (await fetchedSamples()).filter((url) => url.includes("/busy/")),
+    ).toHaveLength(2);
   });
 
   it("plays the default when the chosen set can't be fetched", async () => {

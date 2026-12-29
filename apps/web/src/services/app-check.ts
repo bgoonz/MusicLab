@@ -1,3 +1,4 @@
+import { withRetry } from "@practice-lab/protocol";
 import type { FirebaseApp } from "firebase/app";
 import type { AppCheck } from "firebase/app-check";
 
@@ -21,13 +22,9 @@ let starting: Promise<AppCheck | null> | null = null;
 
 /** How long a request waits for a token before going without one (the Worker then says to reload). */
 const TOKEN_TIMEOUT_MS = 15_000;
-/** The pause before the one retry of a failed start or token. */
-const RETRY_MS = 500;
 
 const siteKey = () =>
   (import.meta.env.VITE_APP_CHECK_SITE_KEY as string | undefined) || undefined;
-const pause = (ms: number) =>
-  new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** Called by connectFirebase: remembers the app. Nothing is loaded until a token is needed. */
 export function setAppCheckApp(app: FirebaseApp) {
@@ -70,16 +67,14 @@ export function warmAppCheck(): void {
 }
 
 async function headers(): Promise<Record<string, string>> {
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
+  return withRetry(
+    "once",
+    async (): Promise<Record<string, string>> => {
       const instance = await startAppCheck();
-      if (!instance) return {};
-      return { "X-Firebase-AppCheck": await token(instance) };
-    } catch {
-      if (attempt === 0) await pause(RETRY_MS);
-    }
-  }
-  return {};
+      return instance ? { "X-Firebase-AppCheck": await token(instance) } : {};
+    },
+    { temporary: () => true },
+  ).catch(() => ({}));
 }
 
 /**

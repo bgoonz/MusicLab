@@ -1,3 +1,4 @@
+import { RetryNotice } from "../app/RetryNotice";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { useEffect, useId, useState } from "react";
 import { useConfirm } from "../app/ConfirmDialog";
@@ -134,12 +135,10 @@ export function PlaylistLibrary({
     >
       {dialog}
       {loadError ? (
-        <Notice tone="bad" role="alert">
-          {t("Couldn't load your playlists.")}{" "}
-          <button type="button" onClick={() => setAttempt((n) => n + 1)}>
-            {t("Try again")}
-          </button>
-        </Notice>
+        <RetryNotice
+          message={t("Couldn't load your playlists.")}
+          onRetry={() => setAttempt((n) => n + 1)}
+        />
       ) : items === null ? (
         <LoadingStatus>{t("Loading playlists…")}</LoadingStatus>
       ) : (

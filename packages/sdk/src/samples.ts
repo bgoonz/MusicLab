@@ -1,3 +1,4 @@
+import { apiFetch, isTemporaryError, withRetry } from "@practice-lab/protocol";
 import * as Tone from "tone";
 import {
   SAMPLED_INSTRUMENTS,
@@ -269,7 +270,7 @@ const fetchManifest = (base: URL) => {
   const url = new URL("manifest.json", base).href;
   let manifest = manifests.get(url);
   if (!manifest) {
-    manifest = fetch(versioned(url, base))
+    manifest = apiFetch("once", versioned(url, base))
       .then((response) =>
         response.ok ? (response.json() as Promise<Manifest>) : null,
       )
@@ -304,7 +305,10 @@ export function loadRecordedGroove(
     groove = (async () => {
       const path = (await fetchManifest(base))?.grooves?.[name];
       if (!path) return null;
-      const response = await fetch(versioned(new URL(path, base).href, base));
+      const response = await apiFetch(
+        "once",
+        versioned(new URL(path, base).href, base),
+      );
       return response.ok ? parseRecordedGroove(await response.json()) : null;
     })().catch(() => null);
     grooves.set(key, groove);
@@ -337,7 +341,10 @@ export function loadBassPhrases(
     found = (async () => {
       const path = (await fetchManifest(base))?.bassPhrases?.[name];
       if (!path) return null;
-      const response = await fetch(versioned(new URL(path, base).href, base));
+      const response = await apiFetch(
+        "once",
+        versioned(new URL(path, base).href, base),
+      );
       return response.ok ? parseBassPhrases(await response.json()) : null;
     })().catch(() => null);
     phrases.set(key, found);
@@ -367,7 +374,10 @@ export function loadRecordedComp(
     comp = (async () => {
       const path = (await fetchManifest(base))?.comping?.[name];
       if (!path) return null;
-      const response = await fetch(versioned(new URL(path, base).href, base));
+      const response = await apiFetch(
+        "once",
+        versioned(new URL(path, base).href, base),
+      );
       return response.ok ? parseRecordedComp(await response.json()) : null;
     })().catch(() => null);
     comps.set(key, comp);
@@ -428,7 +438,12 @@ export function createSampleLibrary(
     const url = versioned(new URL(path, base).href, base);
     let buffer = buffers.get(url);
     if (!buffer) {
-      buffer = Tone.ToneAudioBuffer.fromUrl(url).then(trimLeadingSilence);
+      buffer = withRetry("once", () => Tone.ToneAudioBuffer.fromUrl(url), {
+        // Tone's words for an answer that isn't the sound (a 503); it doesn't say which status.
+        temporary: (error) =>
+          isTemporaryError(error) ||
+          /could not load url/.test(String((error as Error)?.message)),
+      }).then(trimLeadingSilence);
       buffers.set(url, buffer);
       buffer.catch(() => buffers.delete(url));
     }
@@ -772,20 +787,44 @@ export function createSampleLibrary(
   /**
    * A whole instrument, the notes being played first: waiting for every file before any could sound
    * took 9 s on a slow phone. Then an octave either side, where the next notes likely are, then the rest.
+   * A file that fails (fetchBuffer has tried it twice by then) keeps none of the others back and isn't
+   * asked for again here: the note asks for it the next time it is played.
    */
   async function playedFirst(
     id: SampledInstrumentId,
     midis: readonly number[],
   ) {
+    const missing = new Set<number>();
+    let failure: unknown;
+    const ask = async (wanted: readonly number[]) => {
+      try {
+        return await loadNotes(id, wanted, false);
+      } catch (error) {
+        const all = manifestNotes.get(id);
+        if (!all) throw error; // the list of files itself didn't come
+        failure ??= error;
+        const files = wanted.map((midi) => nearestSample(all, midi)!);
+        const asked = notesLoading.get(id);
+        await Promise.allSettled(files.map((file) => asked?.get(file)));
+        for (const file of files) if (!asked?.has(file)) missing.add(file);
+        return true;
+      }
+    };
     filling.add(id);
     try {
-      if (!(await loadNotes(id, midis, false))) return false;
-      const around = midis.flatMap((midi) =>
-        Array.from({ length: 25 }, (_, i) => midi - 12 + i),
+      if (!(await ask(midis))) return false;
+      const all = manifestNotes.get(id)!;
+      const near = midis.flatMap((midi) =>
+        Array.from(
+          { length: 25 },
+          (_, i) => nearestSample(all, midi - 12 + i)!,
+        ),
       );
-      // A file that fails here mustn't keep the rest from being asked for: the full load tries it again.
-      await loadNotes(id, around, false).catch(() => {});
-      return await loadNotes(id, undefined, true);
+      await ask(near.filter((note) => !missing.has(note)));
+      if (!missing.size) return await loadNotes(id, undefined, true);
+      const rest = all.filter((note) => !missing.has(note));
+      if (rest.length) await loadNotes(id, rest, true);
+      throw failure;
     } finally {
       filling.delete(id);
     }

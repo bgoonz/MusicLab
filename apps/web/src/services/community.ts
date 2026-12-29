@@ -1,5 +1,6 @@
 import { isPublishedToolAvailable } from "../../../../templates/feature-flags";
 import {
+  apiFetch,
   CATEGORIES,
   ToolSchema,
   describeIssues,
@@ -283,22 +284,25 @@ export async function fetchCards(
   rest: CommunityRest,
   now = Date.now(),
 ): Promise<CommunityCard[]> {
-  const send = rest.fetch ?? fetch;
-  const answer = await send(`${restBase(rest)}:runQuery`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      structuredQuery: {
-        from: [{ collectionId: "community" }],
-        select: { fields: CARD_FIELDS.map((fieldPath) => ({ fieldPath })) },
-        orderBy: [
-          { field: { fieldPath: "updatedAt" }, direction: "DESCENDING" },
-        ],
-        limit: LIST_LIMIT,
-      },
-    }),
-    signal: AbortSignal.timeout(15_000),
-  });
+  const answer = await apiFetch(
+    "once",
+    `${restBase(rest)}:runQuery`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId: "community" }],
+          select: { fields: CARD_FIELDS.map((fieldPath) => ({ fieldPath })) },
+          orderBy: [
+            { field: { fieldPath: "updatedAt" }, direction: "DESCENDING" },
+          ],
+          limit: LIST_LIMIT,
+        },
+      }),
+    },
+    { fetch: rest.fetch, timeoutMs: 15_000 },
+  );
   if (!answer.ok)
     throw new Error(`The community list answered ${answer.status}.`);
   const rows = (await answer.json()) as {
@@ -318,18 +322,21 @@ export async function fetchDrawings(
   ids: readonly string[],
 ): Promise<Record<string, string>> {
   if (!ids.length) return {};
-  const send = rest.fetch ?? fetch;
   const base = restBase(rest);
   const prefix = base.replace(/^https?:\/\/[^/]+\/v1\//, "");
-  const answer = await send(`${base}:batchGet`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      documents: ids.map((id) => `${prefix}/community/${id}`),
-      mask: { fieldPaths: ["drawing"] },
-    }),
-    signal: AbortSignal.timeout(15_000),
-  });
+  const answer = await apiFetch(
+    "once",
+    `${base}:batchGet`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        documents: ids.map((id) => `${prefix}/community/${id}`),
+        mask: { fieldPaths: ["drawing"] },
+      }),
+    },
+    { fetch: rest.fetch, timeoutMs: 15_000 },
+  );
   if (!answer.ok) throw new Error(`The pictures answered ${answer.status}.`);
   const rows = (await answer.json()) as {
     found?: { name?: string; fields?: Record<string, unknown> };

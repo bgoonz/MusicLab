@@ -706,8 +706,10 @@ const catalog: Catalog = {
   "Something went wrong on our side. Try again; if it keeps happening, reload the page.": "Algo deu errado do nosso lado. Tente de novo; se continuar, recarregue a página.",
 
   // app/load.tsx
-  "Retry": "Tentar de novo",
-  "This is taking longer than it should. Check your connection, then press Retry.": "Isto está demorando mais do que deveria. Verifique sua conexão e toque em Tentar de novo.",
+  "This is taking longer than it should.": "Isto está demorando mais do que deveria.",
+  "Check your connection, then press Try again.": "Verifique sua conexão e toque em Tentar de novo.",
+  "Some of this page didn't load.": "Parte desta página não carregou.",
+  "Your files couldn't be listed.": "Não foi possível listar seus arquivos.",
   "This page didn't load": "Esta página não carregou",
   "Back to the library": "Voltar à biblioteca",
   "Not found": "Página não encontrada",
@@ -1467,6 +1469,7 @@ const catalog: Catalog = {
   "All at full": "Tudo no máximo",
   "Separating the song. This takes about a minute, up to two for a long song; keep this page open.": "Separando a música. Leva cerca de um minuto, até dois para uma música longa; mantenha esta página aberta.",
   "Separate this song into vocals, drums, bass and the other instruments, to hear or silence each one. For this the song is sent to Practice Lab's separation service, which deletes it as soon as the parts come back. The parts are kept on this device.": "Separe esta música em voz, bateria, baixo e os outros instrumentos para ouvir ou silenciar cada um. Para isso, a música é enviada ao serviço de separação do Practice Lab, que a apaga assim que as partes voltam. As partes ficam guardadas neste dispositivo.",
+  "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "O serviço de separação está muito ocupado agora, então sua música não foi separada. Isso não contou como uma das músicas de hoje. Tente de novo em alguns minutos.",
   "Separate the instruments": "Separar os instrumentos",
   "Marker {number}": "Marcador {number}",
   "Removed the marker \"{name}\".": "O marcador \"{name}\" foi removido.",
