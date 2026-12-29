@@ -125,6 +125,16 @@ Branch `claude/release-browser-count`, part none. Measured, ready to land; not l
 
 **Next step:** `npm run land -- none "A release waits for room for its browsers"`. After it, look for `checks: waited` and
 `Browser workers: 5` in the output of the next release that starts beside other work.
+### 29 December 2026 — The phone items from the iPhone review, E12 (Claude Opus, side session)
+
+Branch `claude/phone-interface-nine-items-bf4833`, parts app, sandbox, worker. **Not landed.** What changed:
+[log](docs/log/2026-12-29-phone-nine-items.md). New tests: `tests/e2e/e12-phone.spec.ts`.
+
+**Bryan's OK to go live:** 29 December 2026, on a voice call, as passed on by the "Show who is working on what" chat.
+Asked "Do you want the phone interface changes to go live on the website in an upcoming release?", he said "Yes."
+
+**Next step:** the "Musiclab handoff resume" chat signs up the landing, parts app, sandbox, worker. Then
+Bryan tries [C32](docs/test-later.md#c32), about 8 minutes on his iPhone.
 
 ### 29 December 2026 — Admin › Docs says how old its docs are (Claude Opus, side session)
 

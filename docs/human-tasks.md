@@ -338,16 +338,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - Slider fill on phones (Safari and Chrome: the track coloured up to the handle, as on a computer): **yes**.
   - Clearer disabled buttons (more visible, still clearly greyed out): **yes**.
   - **Timing feedback, a new rule from Bryan (20 December), for Rhythm Reading and every similar tool that scores early or late:** when a note is close to the target, give positive feedback ("You got it"), with a green circle around the line they were meant to hit and no milliseconds figure. Show "N ms late/early" only when the note is considerably off. Suggested threshold: the tool's existing "good" window (30 ms at Moderate, set by How strict); a session lists the tools it touches.
-  - Queued; not started.
-  - a Templates "Recently opened" strip;
-  - Community cards two across;
-  - the planner collapsible;
-  - the Workshop with the tool first on phones;
-  - the rhythm chart folded;
-  - answer buttons only after Start;
-  - a larger key-signature staff;
-  - slider fill;
-  - the faint disabled buttons.
+  - **Built 29 December** on `claude/phone-interface-nine-items-bf4833`: everything above marked yes, and the timing rule. Try it with [C32](test-later.md#c32) once it's live.
   - Also the Apple report's "six larger bets". **Parked 20 December** (all six, "later"): bring them back when choosing what to build next ([F12](#f12)).
   - Sources: [iphone-review.md](archive/plans/iphone-review.md), [former queue](archive/records/handoff-snapshot-2026-12-10.md#open-tasks), task 11.
 - [x] **E14. Admin panel leftovers:** **Decided 29 December: closed ([OP4](proposals/operations-open-questions.md)).** Before: **Still open (20 December).** Suggested to Bryan, not yet answered: yes to 9 (one admin list, with E18), 10 (daily alert emails) and 14 (Stripe disputes on Home); later for 7, 11, 12 and 13; the panel never starts a refund itself.

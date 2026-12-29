@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchPerformance, toMidi } from "./match";
+import { matchPerformance, timingWords, toMidi } from "./match";
 import {
   analyzeCalibration,
   calibrationSchedule,
@@ -311,5 +311,17 @@ describe("analyzeCalibration", () => {
       clampLatencyMs("x"),
       clampLatencyMs(NaN),
     ]).toEqual([42, 500, -500, 0, 0]);
+  });
+});
+
+describe("timingWords", () => {
+  it("praises a note inside the good window, with no figure", () => {
+    expect(timingWords(0)).toBe("You got it");
+    expect(timingWords(-35)).toBe("You got it");
+    expect(timingWords(29.6, 30)).toBe("You got it");
+  });
+  it("says how early or late a note further off was", () => {
+    expect(timingWords(41.7)).toBe("42 ms late");
+    expect(timingWords(-31, 30)).toBe("31 ms early");
   });
 });

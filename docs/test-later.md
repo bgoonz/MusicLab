@@ -43,6 +43,15 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
 
 ## Any phone
 
+- [ ] <a id="c32"></a>**C32. The nine phone changes** · live once `claude/phone-interface-nine-items-bf4833` lands · 8 min · iPhone Safari
+  1. [Templates](https://practicelabmusic.com/templates): open any two, then go back. Both are under "Recently opened"; the row slides sideways and a tap opens the tool.
+  2. [Community](https://practicelabmusic.com/community): cards are two across. Press + on one: it is added once. Names and stars are easy to read.
+  3. Open one of your own tools to change it. The tool comes first; the box to ask for a change is below it.
+  4. Build one small tool (uses one build). The plan is in view while it builds, folds away when the tool is ready, and opens again with a tap.
+  5. [Rhythm Reading](https://practicelabmusic.com/practice/rhythm-reading-practice): two takes, one close and one clearly late. Close notes get a green circle and no figure; late ones say how late. Nothing jumps, and "Earlier" in the bottom row opens take 1.
+  6. [Key Signatures: Read and Write](https://practicelabmusic.com/practice/key-signature-identification): write a key signature with your thumb. The staff is big enough to hit the right line.
+  7. [Metronome](https://practicelabmusic.com/practice/online-metronome): the tempo slider is coloured up to its handle. Greyed-out buttons can still be read.
+  - Result (C32):
 - [ ] <a id="c26"></a>**C26. Song Studio's Play** · live 18 December · 3 min · iPhone Safari, then the app: [Song Studio](https://practicelabmusic.com/practice/song-chords-tempo-key-score)
   1. Open any song and press the big Play once. The song starts on that first press. If a second Play button and "Press Play to start" appear, that is wrong.
   2. With a song you have separated, open Stems and press Solo on a part while it plays. It carries on from the same place with only that part.
