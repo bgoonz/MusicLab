@@ -121,6 +121,20 @@ Bryan asked for this as top-priority work, so several agents can change the Work
 - **Left:** B4 (the upload size and start-up time).
 
 **Next step:** on the Mac, review, then `npm run land -- worker "The Worker's app.ts split by area"`, then one free build.
+### 29 December 2026 — Pages don't jump when the site's font arrives (Claude Opus, side session)
+
+Branch `claude/font-stand-in`, part `app`. Not landed: it waits for its review and for Bryan's OK, as text looks slightly
+different for the moment before the font loads.
+
+- **Why:** on GitHub's Linux machine `/about` moved by 0.240 (limit 0.1): the buttons under the intro took two rows in the wider
+  system font, then one. Whether Windows does the same hasn't been checked.
+- **What:** `global.css` has a stand-in for Inter and one for Space Grotesk: Arial, or Liberation Sans on Linux, sized to match. Tool
+  frames are unchanged.
+- **Measured** (`layout-shift.spec.ts`, 23 pages): on Linux `/about` went from 0.2395 to 0.0071, `/guides/build-a-tool` from 0.083 to 0.001,
+  `/community` from 0.028 to 0.0005. On the Mac `/about` went from 0.009 to 0.0004. No page got worse by more than 0.0005.
+- `/about` comes off the known faults list with this.
+
+**Next step:** the review, then Bryan's yes, then `npm run land -- app "Pages don't jump when the site's font arrives"`.
 
 ### 29 December 2026 — A pushed branch gets its browser tests on GitHub (Claude Opus, side session)
 
