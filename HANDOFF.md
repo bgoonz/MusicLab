@@ -104,6 +104,20 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 29 December 2026 — A song is never sent to be separated twice (Claude Opus, side session)
+
+Branch `split-song-once`, part app. Bryan asked for it; live with "Yes" by voice, if its browser tests pass. The retries
+(`claude/api-retries-8ac4a4`) build on this branch.
+
+- **On this page:** a song opened again while it is being separated joins that separation and gets the same parts
+  (`separateAndKeep`, `separationOf` in `sandbox/stems.ts`). A failed one is forgotten, so a new press tries again.
+- **Across tabs:** where the browser has Web Locks, a second tab waits its turn, then takes the parts the first one kept.
+- **Later visits:** kept on the device, as before. If the device can't store them, the page holds them until it closes.
+- **Still sent again:** the same song under another file name, or after the browser's storage is cleared.
+
+**Next step:** none, once it is live. `song-studio.spec.ts` needs `E2E_FREE_API=https://free.test` for the separating tests.
+Its MuScriptor test can lose a checkbox click, the known fault; it passed run again.
+
 ### 29 December 2026 — A release waits for room for its browsers (Claude Opus, side session)
 
 Branch `claude/release-browser-count`, part none. Measured, ready to land; not landed.
