@@ -46,7 +46,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **29 Dec, cloud sessions:** the `Music Lab` environment is saved on claude.ai and its first test passed (checks in
   1 min 23 s). The `git push` rule moved from the repository to the Mac's own settings (`~/.claude` and `~/.claude-t3`), so
   cloud chats can push their own `claude/...` branch; it works there once Bryan pushes `main`. The landing tests are skipped
-  on Linux. Still failing in GitHub's own checks, not in the cloud: 3 tests in `scripts/cloud.test.ts`, 1 in `land-merge.test.ts`.
+  on Linux. The four tests that failed in GitHub's own checks (three in `scripts/cloud.test.ts`, one in
+  `land-merge.test.ts`) are fixed, so a red Checks run there now means a real fault.
 - 29 Dec — Looper live (`3a709363`): AirPods microphone, count-in on one clock, the loop taken out of speaker overdubs, presses lost in Safari ([AirPods](docs/log/2026-12-28-looper-airpods.md), [speaker](docs/log/2026-12-28-looper-speaker-bleed.md)). Not confirmed on a phone. Open fault: if the sound pauses while the app answers Play, the click stays apart from the loop until Stop. Next: a TestFlight build with Bryan's OK, then [C30](docs/test-later.md#c30). Detail in `98973c3a`.
 - 29 Dec — Bug hunt of 25 December live (`f7e1e338`): about 65 fixes, Looper v13, Chord Play-Along v15 ([report](docs/plans/bug-hunt-2026-12-25.md)). Nothing tried on a phone, by ear or on a real call. Next: Bryan's [C28](docs/human-tasks.md#c28) and E33. Known: `song-studio.spec.ts:534` can lose a checkbox click, on old code too.
 - 29 Dec — Sheet music, first wave of the Aria plan, landed (`9f2e33c0`): Score Player v12, Song Studio v6 ([what was built](docs/plans/aria-sheet-music.md#built-first-wave)). Nobody has listened. Next: Bryan's [C29](docs/human-tasks.md#c29), then A17 by itself. A count-in before a pickup still counts whole bars, then the pickup.
