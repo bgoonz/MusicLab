@@ -22,7 +22,6 @@
       "Bash(git commit -a*)",
       "Bash(git commit --all*)",
       "Bash(git stash*)",
-      "Bash(git push*)",
       "Bash(wrangler deploy*)",
       "Bash(npx wrangler deploy*)",
       "Bash(pnpm exec wrangler deploy*)",
