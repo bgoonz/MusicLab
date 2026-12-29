@@ -26,8 +26,6 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `claude/owner-email-419cf4` (one commit, after the security work of 29 December): **must not land before Bryan's address is in the live
     `admin/config.adminEmails`** (E18 in [human-tasks](docs/human-tasks.md)).
-  - `claude/csp-enforce-419cf4` (one commit, after the same work): the site's security policy enforced; waits for Bryan's check
-    of the signed-in pages.
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
 - **Waiting on Bryan:** his ranked list, [docs/human-tasks.md](docs/human-tasks.md). E30, E31, A32 and most of section E
@@ -125,6 +123,18 @@ Branch `claude/branch-tests-on-github`, part none. Built and run once on GitHub,
   it fails the branch. The fix is `claude/font-stand-in`, not measured yet, and needs Bryan's yes.
 
 **Next step:** the Handoff chat lands it: `npm run land -- none "A pushed branch gets its browser tests on GitHub"`.
+### 29 December 2026 — The site's security policy is enforced (Claude Opus, side session)
+
+Branch `claude/csp-enforce-419cf4`, part app; lands alone, so it can be rolled back alone. Bryan's yes by voice, 29 December: "Do
+you want the security policy to go live on the website, after the song splitting and retries?" "Yes."
+
+- **What:** `firebase.json` sends `Content-Security-Policy` instead of the report-only one, so the browser now blocks what the
+  list leaves out. `hosting-csp.test.ts` checks the list against the services in the code.
+- **Checked signed in** (Chrome, report-only): a build, a separated song, the Admin page and a real purchase. The one report,
+  Google's purchase hit, is allowed now. **Not checked signed in:** a full sign-in, and the notes service.
+- **If something breaks:** the console names the blocked address. Roll the app back, add the address, land again.
+
+**Next step:** right after the deploy, `scripts/heavy.sh npx tsx scripts/csp-sweep.ts`, then Bryan signs out and in, and writes down a song.
 
 ### 29 December 2026 — One retry for every service call (Claude Opus, side session)
 
