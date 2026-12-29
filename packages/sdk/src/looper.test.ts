@@ -53,6 +53,20 @@ function setup(
 }
 
 describe("lab.looper", () => {
+  it("records a first layer once every layer is undone, though the undone loop's length is still known", async () => {
+    const { looper, requests, emit } = setup();
+    emit({ status: "empty", length: 2, redo: 1 });
+    await looper.record({ at: "sound" }).catch((error: unknown) => {
+      // Only the stand-in app's empty answer may fail here.
+      expect(String(error)).not.toMatch(/first layer/);
+    });
+    await looper.record({ bars: 2, bpm: 90 }).catch(() => undefined);
+    expect(requests.map(([, params]) => params)).toMatchObject([
+      { action: "record", startOn: "sound" },
+      { action: "record", bars: 2, bpm: 90 },
+    ]);
+  });
+
   it("needs the record permission", async () => {
     const { looper } = setup({ allowed: false });
     await expect(looper.record()).rejects.toThrow(/"record"/);
@@ -181,6 +195,26 @@ describe("lab.looper", () => {
     await expect(looper.record({ passes: 20 })).rejects.toThrow(/passes/);
     await expect(looper.mute({} as { id: string })).rejects.toThrow(TypeError);
     expect(requests).toHaveLength(0);
+  });
+
+  it("asks again for the microphone when the app turned it away for asking too much", async () => {
+    let refusals = 2;
+    const { looper, requests } = setup({
+      answer: () => {
+        if (refusals-- > 0)
+          throw new Error("Too many requests. Try again in a moment.");
+        return null;
+      },
+    });
+    await looper.monitor(true);
+    expect(requests.map(([, { action }]) => action)).toEqual([
+      "monitor",
+      "monitor",
+      "monitor",
+    ]);
+    // A command isn't sent later than it was given.
+    refusals = 1;
+    await expect(looper.stop()).rejects.toThrow("Too many requests");
   });
 
   it("sends pedal presses as requests", async () => {

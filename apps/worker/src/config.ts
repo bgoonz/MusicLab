@@ -28,6 +28,8 @@ export interface FreeConfig {
   buildFallbackModel?: string;
   /** The low-cost model for the publish-time check, as model:effort (MODERATION_MODEL). */
   moderation: { model: string; effort: FreeTier["effort"] };
+  /** Publish-time checks one account may ask for in 24 hours (MODERATIONS_PER_DAY). */
+  moderationsPerDay: number;
   firebaseProjectId: string;
   appOrigins: string[];
   /** Paid credits (phase 19). Off unless BILLING_LIVE is "true" and Stripe secrets are set. */
@@ -45,6 +47,8 @@ export interface FreeConfig {
     buildHoldUsd: number;
     /** Stripe Tax on checkout (STRIPE_TAX="true"); needs Stripe Tax turned on in the dashboard. */
     automaticTax: boolean;
+    /** Countries packs are sold in (SELL_COUNTRIES, two-letter codes); empty or missing sells everywhere. */
+    sellCountries?: readonly string[];
     /** Paid checkout needs a Firebase App Check token too (APP_CHECK="true"; decision 15). */
     appCheck: boolean;
     /**
@@ -149,6 +153,7 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
       String(env.MODERATION_MODEL ?? ""),
       assists[0]!.model,
     ),
+    moderationsPerDay: number("MODERATIONS_PER_DAY", 30),
     firebaseProjectId: projectId,
     appOrigins: String(env.APP_ORIGINS ?? "")
       .split(",")
@@ -163,6 +168,10 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
       holdUsd: number("PAID_HOLD_USD", 1),
       buildHoldUsd: number("PAID_BUILD_HOLD_USD", 2),
       automaticTax: String(env.STRIPE_TAX ?? "") === "true",
+      sellCountries: String(env.SELL_COUNTRIES ?? "")
+        .split(",")
+        .map((code) => code.trim().toUpperCase())
+        .filter(Boolean),
       appCheck: String(env.APP_CHECK ?? "") === "true",
       turnHourUsd: number("TURN_HOUR_USD", 1),
       turnDailyHours: number("TURN_DAILY_HOURS", 4),
@@ -199,7 +208,7 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
     pictures: {
       model:
         String(env.PICTURES_MODEL ?? "").trim() ||
-        "openai/gpt-image-2.6-sunburst",
+        "recraft/recraft-v4-styles-vector",
       monthlyUsd: number("PICTURES_MONTHLY_USD", 0),
       perDay: number("PICTURES_PER_DAY", 5),
       staffPerDay: number("PICTURES_STAFF_PER_DAY", 60),

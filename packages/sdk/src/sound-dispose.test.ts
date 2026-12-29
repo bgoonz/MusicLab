@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { disposeLive } from "./sound";
+import { createStopGate, disposeLive } from "./sound";
 
 // The audible side, in a real browser: tests/e2e/sandbox.spec.ts, "keeps sounds that end early".
 describe("disposeLive", () => {
@@ -13,5 +13,78 @@ describe("disposeLive", () => {
     const node = { context: { isOffline: true }, dispose: vi.fn() };
     disposeLive(node);
     expect(node.dispose).not.toHaveBeenCalled();
+  });
+});
+
+/** A gain parameter with just enough automation to say what is heard at any time. */
+function param() {
+  let events: { kind: "set" | "ramp"; value: number; time: number }[] = [];
+  const at = (time: number) => {
+    let value = 1;
+    let from = 0;
+    for (const event of events) {
+      if (event.time <= time) {
+        value = event.value;
+        from = event.time;
+      } else {
+        if (event.kind === "ramp")
+          value +=
+            ((event.value - value) * (time - from)) / (event.time - from);
+        break;
+      }
+    }
+    return value;
+  };
+  const add = (kind: "set" | "ramp") => (value: number, time: number) => {
+    const last = events.at(-1);
+    if (last) expect(time).toBeGreaterThanOrEqual(last.time);
+    events.push({ kind, value, time });
+  };
+  return {
+    at,
+    getValueAtTime: at,
+    setValueAtTime: add("set"),
+    linearRampToValueAtTime: add("ramp"),
+    cancelScheduledValues: (time: number) => {
+      events = events.filter((event) => event.time < time);
+    },
+  };
+}
+
+describe("the music bus after Stop", () => {
+  it("opens for the earliest sound, whichever is asked for first", () => {
+    const gain = param();
+    const gate = createStopGate();
+    gate.close(gain, 10);
+    // An offbeat chord queued first, then the downbeat's bass, then a key pressed now.
+    gate.open(gain, 11, 12.4);
+    expect(gain.at(12.3)).toBe(0);
+    gate.open(gain, 11, 12);
+    expect(gain.at(11.9)).toBe(0);
+    expect(gain.at(12)).toBe(1);
+    gate.open(gain, 11.2, 11.2);
+    expect(gain.at(11.22)).toBe(1);
+    // Open now: a later sound changes nothing.
+    gate.open(gain, 11.3, 12);
+    expect(gain.at(11.4)).toBe(1);
+  });
+
+  it("opens by itself after 2.5 s, however late the first sound is", () => {
+    const gain = param();
+    const gate = createStopGate();
+    gate.close(gain, 10);
+    gate.open(gain, 10.1, 14);
+    expect(gain.at(12)).toBe(0);
+    expect(gain.at(13)).toBe(1);
+  });
+
+  it("finishes the fade when play is pressed just after Stop, instead of bringing the old sound back", () => {
+    const gain = param();
+    const gate = createStopGate();
+    gate.close(gain, 10);
+    gate.open(gain, 10.01, 10.2);
+    expect(gain.at(10.02)).toBeLessThan(0.5);
+    expect(gain.at(10.05)).toBe(0);
+    expect(gain.at(10.2)).toBe(1);
   });
 });

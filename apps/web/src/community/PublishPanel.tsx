@@ -12,6 +12,7 @@ import {
   LEVELS,
   communityKey,
   publicName,
+  InvalidPublishError,
   publishVersion,
   publishedId,
   tagLabel,
@@ -93,10 +94,16 @@ export function PublishPanel({
       .then((entry) => {
         if (!live) return;
         setPublished(entry);
-        if (entry)
+        // "Publish version N instead" sends these too: what was chosen last time stays.
+        if (entry) {
+          setName(entry.ownerName);
+          setCategory(entry.category);
+          setInstrument(entry.instrument ?? "");
+          setLevel(entry.level ?? "");
           void community
             .summary(communityKey(entry.id))
             .then((s) => live && setSummary(s));
+        }
       })
       .catch(() => live && setPublished(null));
     return () => {
@@ -211,7 +218,7 @@ export function PublishPanel({
       setState({ kind: "idle" });
       onChange?.();
       // A tool published without a drawing (made signed out, or before there were any) gets one now.
-      if (!aiOff && !entry.drawing)
+      if (!aiOff && entry.drawing === undefined)
         void drawTool(
           {
             api: FREE_API,
@@ -221,12 +228,14 @@ export function PublishPanel({
             user,
           },
           record,
-          entry.image,
         ).catch(() => {});
     } catch (error) {
       setState({
         kind: "error",
-        message: explainActionError(t("Couldn't publish it."), error),
+        message:
+          error instanceof InvalidPublishError
+            ? error.message
+            : explainActionError(t("Couldn't publish it."), error),
       });
     }
   }

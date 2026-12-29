@@ -277,6 +277,8 @@ lab-play-button .lab-play { border-radius: 50%;
   background: var(--lab-highlight); color: var(--lab-highlight-ink); border: none;
   box-shadow: 0 6px 18px color-mix(in srgb, var(--lab-highlight) 40%, transparent);
 }
+/* The press is the button's, never the icon's or the count's: Safari loses it if they change under a finger. */
+lab-play-button .lab-play > * { pointer-events: none; }
 lab-play-button .lab-play svg { width: 26px; height: 26px; fill: currentColor; }
 lab-play-button .lab-play-loading { display: block; width: 24px; height: 24px; border-radius: 50%; border: 3px solid currentColor; border-right-color: transparent; animation: lab-play-turn 0.8s linear infinite; }
 @keyframes lab-play-turn { to { transform: rotate(360deg); } }
@@ -477,6 +479,10 @@ lab-sheet .lab-sheet-view { overflow-x: auto; overflow-y: hidden; }
 lab-sheet .lab-sheet-isolate { position: relative; z-index: 3; height: 0; display: flex; align-items: flex-start; justify-content: flex-end; pointer-events: none; }
 lab-sheet .lab-sheet-isolate button { pointer-events: auto; margin: 6px 6px 0 0; border-color: var(--lab-accent); background: var(--lab-surface, var(--lab-bg, #fff)); box-shadow: 0 1px 4px rgb(0 0 0 / 0.18); }
 lab-sheet .lab-sheet-isolate button[hidden] { display: none; }
+/* Back to playing (look-ahead): over the foot of the music, in no row of its own either. */
+lab-sheet .lab-sheet-back { align-items: flex-end; justify-content: center; }
+lab-sheet .lab-sheet-back button { margin: 0 0 10px; min-height: 44px; }
+lab-sheet .lab-sheet-view:focus-visible { outline: 2px solid var(--lab-accent); outline-offset: -2px; }
 lab-sheet[layout="pages"] .lab-sheet-view { display: grid; gap: 16px; padding: 12px 0; }
 lab-sheet[layout="pages"] .lab-sheet-view svg { box-shadow: 0 1px 3px rgb(0 0 0 / 0.18), 0 6px 18px rgb(0 0 0 / 0.08); }
 /* scrolls: the score scrolls in its own box, so the tool's Play stays beside it (--lab-sheet-height sets the box). */

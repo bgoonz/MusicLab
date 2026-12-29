@@ -1,10 +1,11 @@
 # Professionalization, pass 3: what is wrong, and what would make it special
 
-Written 12 December 2026 (Claude Fable 5.2). A report with a task list; no code was changed.
-It adds to the earlier passes and does not repeat them: [professional tool plan](professional-tool.md),
-[professional phone app plan](professional-phone-app.md), [friction review](friction-review.md),
-[proposals](../proposals/README.md), [performance next](performance-next.md). Where an item is already in one
-of those, this report says so and gives only what is new.
+**Status, checked 29 December 2026: in progress.** A review of 12 December 2026 with a task list. What has shipped is under
+[Shipped since the report](#shipped-since-the-report-16-december); the home page (G1) and most of the vocabulary (F2) then
+shipped with the [intuitive app plan](../archive/plans/intuitive-app.md), and D-1 to D-3 on 19 December. **Left:** the rest of C1
+(D-4 to D-10), C2 and F1, H1 (practice that logs itself), and Bryan's [D4 and D5](#decisions-for-bryan). It adds to the
+[professional tool plan](professional-tool.md), the [professional phone app plan](professional-phone-app.md) and
+[faster loading](performance-next.md), and says so where an item is already in one of those.
 
 **For the orchestrator:** the hand-out list is [Work packages](#work-packages). Each package names its files,
 a suggested model and what "done" means. Decisions only Bryan can make are in [Decisions for Bryan](#decisions-for-bryan).
@@ -386,12 +387,12 @@ Checked against `main`. A package not in this list is still open.
 
 | Package | Where it stands |
 | --- | --- |
-| A1 | Merged `38b1baa1`, live in `079cd60c`. The signed-in phone check is [community-a1.md](community-a1.md). |
+| A1 | Merged `38b1baa1`, live in `079cd60c`. The signed-in phone check is [community-a1.md](../archive/plans/community-a1.md). |
 | A2 | Merged `c6f25429`. Written up in [app review risks](app-review-risks.md). |
 | B1 | Live in app `edbdceb4` (17 December): `app/load.tsx`, `app/action.tsx`, `app/load-state.ts` on every page that reads; tests in `tests/e2e/b1-load-fail.spec.ts`. [Log](../log/2026-12-17-b1-load-fail.md). |
 | B2 | Merged `ad5d2921`, live. |
 | C1 | The save path shipped (`f2e98f7b`: coalesced `lab.save`, persistent storage, a full store said once). The rest of the package is open. |
-| D1 | The SDK half shipped with [template quality](template-quality.md) (`49855030`, live `bfd14b52`): sharps and flats, the count-in click, tap tempo, sustain. |
+| D1 | The SDK half shipped with [template quality](../archive/plans/template-quality.md) (`49855030`, live `bfd14b52`): sharps and flats, the count-in click, tap tempo, sustain. |
 | D2 | Merged `d7e16916`. Bryan's check is [C19](../human-tasks.md#c19). |
 | D3 | Eleven tools shipped with template quality. 320 px overflow is still open (that plan's Left for later). |
 | E1 | Merged `1f2b7378`. Every swept page is under 0.1 in Chromium. |

@@ -4,9 +4,23 @@ import { parseUserSettings, type UserSettings } from "@practice-lab/protocol";
 export interface SettingsRepository {
   /** Stored settings merged with defaults, or null when nothing has been stored yet. */
   load(): Promise<UserSettings | null>;
-  save(settings: UserSettings): Promise<void>;
+  /**
+   * Store the settings. With `changed`, only those fields are written, so what another tab or device
+   * changed since these were read stays.
+   */
+  save(
+    settings: UserSettings,
+    changed?: readonly (keyof UserSettings)[],
+  ): Promise<void>;
   clear(): Promise<void>;
 }
+
+/** Just these fields of the settings. */
+export const pickSettings = (
+  settings: UserSettings,
+  keys: readonly (keyof UserSettings)[],
+): Partial<UserSettings> =>
+  Object.fromEntries(keys.map((key) => [key, settings[key]]));
 
 const KEY = "practice-lab:settings";
 
@@ -21,8 +35,16 @@ export class LocalSettingsRepository implements SettingsRepository {
     }
   }
 
-  async save(settings: UserSettings) {
-    localStorage.setItem(KEY, JSON.stringify(settings));
+  async save(
+    settings: UserSettings,
+    changed?: readonly (keyof UserSettings)[],
+  ) {
+    const stored = changed ? await this.load() : null;
+    const next =
+      stored && changed
+        ? { ...stored, ...pickSettings(settings, changed) }
+        : settings;
+    localStorage.setItem(KEY, JSON.stringify(next));
   }
 
   async clear() {

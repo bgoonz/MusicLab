@@ -34,6 +34,7 @@ import { Card } from "../ui";
 import { CommunityPictures } from "./CommunityPictures";
 import { useConfirm } from "../app/ConfirmDialog";
 import { logAdminAction } from "./audit-log";
+import { useFreshSignIn } from "./fresh-sign-in";
 import styles from "./AdminPage.module.css";
 
 const c = classes(styles);
@@ -51,6 +52,7 @@ interface Report {
 
 export function Moderation({ db }: { db: Firestore }) {
   const { confirm, ask, dialog } = useConfirm();
+  const freshSignIn = useFreshSignIn();
   const [reports, setReports] = useState<Report[] | null>(null);
   const [published, setPublished] = useState<PublishedTool[]>([]);
   const [titles, setTitles] = useState<Record<string, PublishedTool | null>>(
@@ -148,6 +150,7 @@ export function Moderation({ db }: { db: Firestore }) {
     )
       return;
     try {
+      await freshSignIn();
       await deleteDoc(doc(db, "community", publishedId));
       await deleteDoc(doc(db, "underReview", publishedId)).catch(() => {});
       if (reportId)
@@ -192,6 +195,7 @@ export function Moderation({ db }: { db: Firestore }) {
     });
     if (note === null) return;
     try {
+      await freshSignIn();
       await setModeration(db, {
         uid: entry.ownerId,
         status,
@@ -233,7 +237,12 @@ export function Moderation({ db }: { db: Firestore }) {
       }))
     )
       return;
-    await liftModeration(db, record.uid);
+    try {
+      await freshSignIn();
+      await liftModeration(db, record.uid);
+    } catch (e) {
+      return setMessage(`Couldn't lift it: ${(e as Error).message}`);
+    }
     setMessage(`Lifted for ${record.name}.`);
     void logAdminAction(db, user.email, {
       action: record.status === "banned" ? "Lifted a ban" : "Lifted a warning",

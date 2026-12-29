@@ -242,6 +242,10 @@ public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
     /// input (the AirPods then play over A2DP). A wired headset's microphone is left to the page, which
     /// asks for the built-in one by its device id when nothing was chosen (services/phone-mic.ts), so a
     /// musician can still choose the headset's on purpose. Called on `queue` only.
+    ///
+    /// This steers the app's own session only. WebKit records in its GPU process with a session of its own,
+    /// so it can't correct a getUserMedia that got the AirPods (1.0.2 (43), 28 December): the page has to
+    /// ask for the built-in microphone by id every time.
     private func preferBuiltInMicrophone() {
         guard capturing else { return }
         let session = AVAudioSession.sharedInstance()

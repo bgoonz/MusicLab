@@ -8,7 +8,7 @@
  * Click Ramp went silent. So:
  *
  * - every getUserMedia with audio on this page is counted (installCaptureTracking wraps it once, so
- *   the tools' broker, calibration, the looper, takes, /audio and live lessons are all covered);
+ *   the tools' broker, calibration, the looper, takes and live lessons are all covered);
  * - while any is open, this page asks for play-and-record, the native app sets its AVAudioSession
  *   to match (native/audio-session.ts), and listeners hear about it, so the sandbox controller can
  *   tell the tool's SDK (the "capture" input event);
@@ -234,10 +234,18 @@ export function installCaptureTracking(
   return true;
 }
 
-/** Set by the iPhone app's shell. */
+/**
+ * Set by the iPhone app's shell. The app hears at once whether a microphone is open: it outlives the page, so
+ * after a reload (or iOS restarting the page) with the microphone on, it would stay in microphone mode.
+ */
 export function setNativeAudioSession(session: NativeAudioSession | null) {
   native = session;
-  if (native && open > 0) changed(true);
+  if (native && open > 0) return changed(true);
+  try {
+    void Promise.resolve(native?.setCapturing(false)).catch(() => {});
+  } catch {
+    /* the native side is a nicety */
+  }
 }
 
 /**

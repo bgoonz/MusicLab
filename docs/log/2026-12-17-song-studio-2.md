@@ -1,6 +1,6 @@
 # Song Studio 2, 17 December 2026
 
-[Feature](../features/song-studio.md) · [plan](../plans/song-studio-2.md). Branch `claude/song-studio-2`.
+[Feature](../features/song-studio.md) · [plan](../archive/plans/song-studio-2.md). Branch `claude/song-studio-2`.
 
 **What people get.** One press opens the file chooser, records, or lists saved recordings. The tool then listens by
 itself and writes a lead sheet, a chord chart in a jazz fake-book style and a full score, each saved as a PDF (also

@@ -212,6 +212,14 @@ test("the Looper's overdub counts in with the loop silent, then the loop is hear
       timeout: 20_000,
     })
     .toBeGreaterThanOrEqual(1);
+  // Held as long as a real press, on the words: they were written again 20 times a second, and WebKit sends
+  // no click when the text pressed on has been replaced by the time the button is let go (29 December).
+  const held = { delay: 150 };
+  const mute = view.locator("#layers .mute").first();
+  await mute.click(held);
+  await expect(mute).toHaveText("Unmute");
+  await mute.click(held);
+  await expect(mute).toHaveText("Mute");
   // Where the overdub begins, in wall ms, and the loop's beat: from the looper's state once it waits.
   const plan = realm(page).evaluate(
     () =>
@@ -235,12 +243,14 @@ test("the Looper's overdub counts in with the loop silent, then the loop is hear
         });
       }),
   );
-  await pedal.click();
+  await view.locator("#pedal-big").click(held);
   await expect(pedal).toHaveAccessibleName("Cancel overdub");
   const { start, length, beat, beats } = await plan;
   await expect(status).toHaveText("Overdubbing", { timeout: 15_000 });
   await expect(status).toHaveText("Playing", { timeout: 30_000 });
   await expect(view.locator("#layers > *")).toHaveCount(2);
+  await view.locator("#play").click(held);
+  await expect(status).toHaveText("Paused");
   const heard = await page.evaluate(
     () =>
       (window as unknown as { __heard: { t: number; peak: number }[] }).__heard,

@@ -2,7 +2,7 @@
 
 Live from `18f088e3` (sandbox, Worker, app; rollback row of 17 Dec 01:34 UTC). Golden path 21/21 after the sandbox
 and the app deploy. On the live site a 30-second strummed song read as C major, 96 BPM, C – G – Am – F, and the
-score drew 16 bars. [Feature](../features/song-studio.md) · [plan and findings](../plans/song-studio.md)
+score drew 16 bars. [Feature](../features/song-studio.md) · [plan and findings](../archive/plans/song-studio.md)
 
 **What went out.** The template `song-studio` (open or record a song; key, tempo, tuning, sections, chord loop per
 section with Roman numerals; loop a section; melody and bass as a score; MusicXML, MIDI and chord-chart export),
@@ -37,14 +37,14 @@ no `stems` yet, so nothing about stems shows to anyone: it appears when Bryan fi
 **What went out.** The media player's Instruments section (asks before the song leaves the device, keeps the four
 parts on the device, a level for each), `lab.media.stems`, `separate()`, `setStems()`, `transcribe({ stem })`,
 `analyze({ stem })`, a drum part in `lab.notation.songScore` (MusicXML and MIDI), Song Studio version 2 with its
-Instruments card. [Feature](../features/song-studio.md#stems-built-17-december-off-until-the-service-is-set-up)
+Instruments card. [Feature](../features/song-studio.md#stems-live-17-december-2026)
 
 **Tested how.** Unit tests for the zip, ticket, upload, mixing and the drum part; a browser test that puts stand-in
 stems where the player keeps them, silences a part and gets a drum part in the score. The asking-and-uploading
 step has no browser test (the local test app has no accounts and no Worker), and the service has never run.
 
 **Measured.** Chords found without the drums are no better on the bench, so the chord chart stays on the whole
-mix ([findings](../plans/song-studio.md#findings-stems-in-the-app-17-december-2026)).
+mix ([findings](../archive/plans/song-studio.md#findings-stems-in-the-app-17-december-2026)).
 
 **Not built, and why.** Import by link (the other site must allow the browser to fetch the file, so it would
 often fail); the iPhone share sheet (native work, a new build); a better share picture.

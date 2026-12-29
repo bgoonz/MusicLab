@@ -12,11 +12,11 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { usePageMeta } from "./page-meta";
 import {
+  clearGuestData,
   countAll,
   deleteAllLessons,
   deleteAllRoutines,
   deleteAllTools,
-  deleteAllVideos,
   deleteEverything,
   downloadExport,
   exportAll,
@@ -37,7 +37,10 @@ import { hasFolderFlag } from "../files/flags";
 import { useMyFilesHere } from "../files/useMyFilesHere";
 import { useConfirm } from "./ConfirmDialog";
 import { useServices } from "./services";
-import { deletePublicProfile } from "../services/public-profiles";
+import {
+  anonymizeComments,
+  deletePublicProfile,
+} from "../services/public-profiles";
 import { deleteAccountInOrder } from "../services/delete-account";
 import { useUserSettings } from "./settings";
 import { ModelPicker } from "../workshop/ModelPicker";
@@ -225,15 +228,28 @@ export function SettingsPage() {
     await run(T.danger.deletingAccount, async () => {
       await deleteAccountInOrder({
         confirmSignIn: () => auth.confirmRecentSignIn(),
-        deleteData: async () => {
-          await deleteEverything(stores, {
-            repository: services.community,
-            uid: user.id,
-            unshare: unshareAllRoutines,
-          });
-          await services.profiles.remove(user.id);
-          if (db) await deletePublicProfile(db, user.id).catch(() => {});
-        },
+        deleteData: [
+          () =>
+            deleteEverything(stores, {
+              repository: services.community,
+              uid: user.id,
+              unshare: unshareAllRoutines,
+            }),
+          () => services.profiles.remove(user.id),
+          // What this account left with other people: E2 (Bryan, 20 December 2026).
+          ...(db
+            ? [
+                () => deletePublicProfile(db, user.id),
+                () => anonymizeComments(db, user.id),
+                async () =>
+                  (
+                    await import("../services/shared-routines")
+                  ).deleteSentRecaps(db, user.id),
+                async () =>
+                  (await import("../services/live")).deleteMyRooms(db, user.id),
+              ]
+            : []),
+        ],
         // Decision 13: unused credit is refunded when an account is deleted (set aside here, refunded in
         // Stripe). It needs the ID token, so it's filed while the account still exists.
         requestRefund: async () => {
@@ -259,10 +275,7 @@ export function SettingsPage() {
     });
     if (!ok) return;
     await run(T.data.clearing, async () => {
-      await deleteAllTools(device);
-      await deleteAllLessons(device);
-      await deleteAllRoutines(device);
-      await deleteAllVideos(device);
+      await clearGuestData(device);
       return T.data.cleared;
     });
   }

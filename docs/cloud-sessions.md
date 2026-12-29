@@ -1,0 +1,46 @@
+# Working in the cloud
+
+For Claude sessions that run on Claude's machines instead of the Mac, and for the chat on the Mac that
+lands their work. Why it is set up this way, and Bryan's one-time steps:
+[the proposal](proposals/cloud-sessions.md).
+
+## Which work goes where
+
+| Cloud                                               | Mac                                                |
+| --------------------------------------------------- | -------------------------------------------------- |
+| Research, reading, plans, docs                      | `npm run land`, deploys, database changes          |
+| Code with unit tests, typecheck, lint, Worker tests | Anything that needs an env file, a key or sign-in  |
+| Browser specs a change reaches                      | iPhone app, Simulator, real phones, TestFlight     |
+| Firestore rules tests                               | How something sounds, timing, latency, microphones |
+|                                                     | Work that builds on a branch not pushed yet        |
+
+## In a cloud session
+
+1. Run `bash scripts/cloud/ready.sh` and read what it prints. It installs the packages and says what works.
+2. Work on one `claude/...` branch. `npm run who` can't see the Mac's work from here.
+3. Check with `npm run checks` and `npm run e2e:changed`. If `ready.sh` asked for it, put
+   `PRACTICE_LAB_HEAVY_HELD=1` in front. Run anything over ten minutes in the background.
+   The end-to-end landing tests in `scripts/land.test.ts` are skipped on Linux: they need the Mac's `lockf`.
+4. Commit and push the branch as you go. Only pushed commits survive if the machine is taken away, and the
+   repository is public, so a push publishes the work. `.githooks/pre-push` refuses any other branch.
+5. Never land, deploy, or ask for a key. End with the branch name, what changed, the parts it would ship,
+   which checks passed or failed, and what still needs the Mac.
+
+If `git push` is refused by the permission rules, stop and say so. Don't look for another way to push.
+
+## On the Mac: landing a cloud branch
+
+One chat does this, in the order the orchestrator sets. From the main checkout, with the branch's name in
+place of `claude/NAME`:
+
+```bash
+git fetch origin
+```
+
+```bash
+git worktree add ".claude/worktrees/NAME" -b claude/NAME origin/claude/NAME
+```
+
+Then, in that worktree: `pnpm install`, review `git diff main...HEAD` as for any branch, update HANDOFF.md,
+and `npm run land -- <parts|none> "<what goes out>"`. The landing runs the release checks on the Mac: a pass
+in the cloud doesn't replace them.

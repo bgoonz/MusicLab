@@ -49,11 +49,15 @@ import {
   releaseLock,
 } from "./deploy-guard.mjs";
 import { runRelease } from "./deploy-release.mjs";
+import { partIsLive } from "./land-pending.mjs";
+import { sharedDir } from "./shared-dir.mjs";
 import { checkAfterDeploy } from "./golden-path/after-deploy.mjs";
 import { writeRollbackRow } from "./rollback-row.mjs";
 import { warmSandbox } from "./warm-sandbox.mjs";
+import { useReleaseTools } from "./windows.mjs";
 
 const root = join(import.meta.dirname, "..");
+useReleaseTools(root);
 const config = JSON.parse(readFileSync(join(root, "deploy.json"), "utf8"));
 if (process.argv[2] === "row")
   process.exit(await writeRollbackRow(process.argv.slice(3), root, config));
@@ -273,6 +277,21 @@ try {
     `\nDeploy of ${which} failed: ${error instanceof Error ? error.message : error}`,
   );
   process.exit(1);
+}
+// `npm run land` need not deploy this part again. A note only: the deploy itself is done.
+try {
+  partIsLive(sharedDir(root), which, (commit) => {
+    try {
+      git(root, ["merge-base", "--is-ancestor", commit, head]);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+} catch (error) {
+  console.warn(
+    `Couldn't note that ${which} is live (the next landing deploys it again): ${error instanceof Error ? error.message : error}`,
+  );
 }
 // Deployed: free the lock before the check, which takes minutes, so the next deploy needn't wait on it.
 releaseLock(path, process.pid);

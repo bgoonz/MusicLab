@@ -6,10 +6,10 @@
 // when other heavy.sh slots are held (each held slot takes a share), clamped to 2..6. `--workers` on the
 // command line or PW_WORKERS wins; the factor is heavy.sh's PRACTICE_LAB_HEAVY_MAX_LOAD.
 // WebKit specs run in their own project, capped at PW_WEBKIT_WORKERS (default 2).
-import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { availableParallelism, loadavg } from "node:os";
 import { join } from "node:path";
+import { heavyDir, lockHeld } from "./lockf.mjs";
 
 export const MIN_WORKERS = 2;
 export const MAX_WORKERS = 6;
@@ -63,16 +63,14 @@ export function filePattern(names) {
  * free one for a moment only. This run's own slot (PRACTICE_LAB_HEAVY_SLOT) doesn't count.
  */
 export function otherHeldSlots(env = process.env) {
-  if (process.platform !== "darwin") return 0;
+  if (process.platform !== "darwin" && process.platform !== "win32") return 0;
   const slots = parseWorkers(env.PRACTICE_LAB_HEAVY_SLOTS) ?? 3;
-  const dir = env.PRACTICE_LAB_HEAVY_DIR || "/tmp";
+  const dir = heavyDir(env);
   let held = 0;
   for (let i = 1; i <= slots; i++) {
     if (String(i) === env.PRACTICE_LAB_HEAVY_SLOT) continue;
     const file = join(dir, i === 1 ? "practice-lab-heavy.lock" : `practice-lab-heavy-${i}.lock`);
-    if (!existsSync(file)) continue;
-    const probe = spawnSync("lockf", ["-k", "-s", "-t", "0", file, "true"], { stdio: "ignore" });
-    if (probe.status === 75) held++;
+    if (lockHeld(file)) held++;
   }
   return held;
 }

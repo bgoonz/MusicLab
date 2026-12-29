@@ -13,8 +13,8 @@ release itself went out at `bb250fd6`, with golden path 21/21 at 16:41 UTC and a
 `https://practicelabmusic.com`) both return `{"status":"off"}`. Migration 0020 went out with that Worker
 deploy; the new table stays empty while the switch is off. Bryan's [A29](../human-tasks.md#a29) turns it on.
 
-**Closed.** [docs/resume/done/release-2026-12-16.md](../resume/done/release-2026-12-16.md) and
-[docs/resume/done/template-first-use.md](../resume/done/template-first-use.md). A done copy of template first
+**Closed.** [docs/resume/done/release-2026-12-16.md](../archive/resume/done/release-2026-12-16.md) and
+[docs/resume/done/template-first-use.md](../archive/resume/done/template-first-use.md). A done copy of template first
 use also stays in `docs/resume/` because the i18n worktree still has the older paused file, and that
 worktree is claimed. Older "deploy" copies were removed from the human-tasks worktree, the
 youthful-robinson worktree, and the scratchpad release checkout.

@@ -91,6 +91,8 @@ export interface AudioLike {
 export interface TakeHostOptions {
   /** The tool's storage key: takes are its own by this. */
   owner: string;
+  /** A copy of someone else's Community tool: it sees only its own takes, as on its Community page. */
+  fromCommunity?(): boolean;
   toolTitle: string;
   store: TakeStore;
   env: TakeEnv;
@@ -177,6 +179,8 @@ export class TakeHost {
   #count = 0;
   /** A record request is between its checks and its recorder (see record). */
   #starting = false;
+  /** Stop was pressed while #starting: the microphone is let go once the browser's prompt is answered. */
+  #stopAsked = false;
   #lastStart = -Infinity;
   #refusedAt = -Infinity;
   #asking = false;
@@ -195,7 +199,10 @@ export class TakeHost {
   }
 
   get community() {
-    return this.#o.owner.startsWith("community:");
+    return (
+      this.#o.owner.startsWith("community:") ||
+      this.#o.fromCommunity?.() === true
+    );
   }
 
   /** Handle a validated request from the tool. `activated`: the musician pressed something just now. */
@@ -286,12 +293,26 @@ export class TakeHost {
     // microphone could never be stopped, even after the tool closed.
     if (this.#starting)
       throw new Error("Already recording a take. Stop it first.");
+    return this.#claimStart(() => this.#record(options));
+  }
+
+  async #claimStart<T>(start: () => Promise<T>): Promise<T> {
     this.#starting = true;
+    this.#stopAsked = false;
     try {
-      return await this.#record(options);
+      return await start();
     } finally {
       this.#starting = false;
     }
+  }
+
+  /** The microphone opened after the tool was closed or Stop was pressed: let it go. */
+  #refuseLate(input: { stop(): void }) {
+    if (!this.#disposed && !this.#stopAsked) return;
+    input.stop();
+    throw new Error(
+      this.#disposed ? "The tool was closed." : "Recording was stopped.",
+    );
   }
 
   async #record(options: RecordOptions) {
@@ -327,10 +348,7 @@ export class TakeHost {
       if (isMicBlocked(error)) this.#refusedAt = env.now();
       throw new Error(micProblem(error).text);
     }
-    if (this.#disposed) {
-      input.stop();
-      throw new Error("The tool was closed.");
-    }
+    this.#refuseLate(input);
     const recorder = env.createRecorder(input.stream);
     let finish: (summary: TakeSummary | null) => void = () => {};
     const done = new Promise<TakeSummary | null>((resolve) => {
@@ -384,10 +402,16 @@ export class TakeHost {
    * (with no take) meanwhile, so the app's recording sign shows.
    */
   async listen(seconds: number): Promise<Transcription> {
-    const { env } = this.#o;
     if (this.#recording || this.#starting)
       throw new Error("Already recording a take. Stop it first.");
     if (this.#listening) throw new Error("Already listening.");
+    // Claimed while the microphone opens, like record.
+    const listening = await this.#claimStart(() => this.#listen(seconds));
+    return listening.done;
+  }
+
+  async #listen(seconds: number): Promise<Listening> {
+    const { env } = this.#o;
     const now = env.now();
     if (now - this.#lastStart < START_GAP_MS)
       throw new Error("Wait a moment before listening again.");
@@ -411,10 +435,7 @@ export class TakeHost {
       if (isMicBlocked(error)) this.#refusedAt = env.now();
       throw new Error(micProblem(error).text);
     }
-    if (this.#disposed) {
-      input.stop();
-      throw new Error("The tool was closed.");
-    }
+    this.#refuseLate(input);
     const recorder = env.createRecorder(input.stream);
     let resolve: (
       value: Transcription | PromiseLike<Transcription>,
@@ -460,7 +481,7 @@ export class TakeHost {
       if (recorder.state !== "inactive") recorder.stop();
     }, length * 1000);
     this.#tick();
-    return done;
+    return listening;
   }
 
   /** Stop recording (resolves to the new take) or playing. */
@@ -478,6 +499,7 @@ export class TakeHost {
       if (recording.reference) this.#o.reference?.stop();
       return recording.done;
     }
+    if (this.#starting) this.#stopAsked = true;
     this.#stopPlaying();
     this.#emit();
     return null;
@@ -637,7 +659,7 @@ export class TakeHost {
 
   // ---------- the list ----------
 
-  /** This tool's takes, or every take on the device (community tools only ever see their own). */
+  /** This tool's takes, or every take on the device (community tools and copies of them only ever see their own). */
   async list(all = false): Promise<TakeSummary[]> {
     const takes = await this.#o.store.all();
     return takes

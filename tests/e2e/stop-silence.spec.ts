@@ -1,4 +1,10 @@
-import { expect, test, type Frame, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Frame,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 import { ENABLE_TAB_RIFF_TRAINER } from "../../templates/feature-flags";
 import { status, toolFrame } from "./helpers";
 
@@ -37,6 +43,9 @@ const tapScript = () => {
     }
     return peak;
   };
+  // How far the audio clocks have run (s), to tell a sound after Stop from a slow clock still fading.
+  (window as unknown as { audioTime: () => number }).audioTime = () =>
+    Math.max(0, ...taps.map((tap) => tap.context.currentTime));
 };
 
 /** The loudest sample heard over `ms` milliseconds. */
@@ -51,6 +60,52 @@ async function peakOver(frame: Frame, ms: number) {
     }
     return peak;
   }, ms);
+}
+
+/**
+ * Presses Stop, waits out the 30 ms fade and the key press's round trip, then expects `ms` of silence. When
+ * something is heard it lists each reading: the ms since Stop by the page's clock and by the audio clock, and
+ * the level. A reading holds the last 2048 samples (about 45 ms), so up to some 80 ms of audio after Stop is
+ * what was sounding before it, however long that took on a slow clock; later is a sound Stop let through.
+ */
+async function expectSilenceAfter(stop: Locator, frame: Frame, ms: number) {
+  type Heard = { audioPeak: () => number; audioTime: () => number };
+  const before = await frame.evaluate(() => [
+    performance.now(),
+    (window as unknown as Heard).audioTime(),
+  ]);
+  await stop.press("Enter");
+  await stop.page().waitForTimeout(150);
+  const levels = await frame.evaluate(
+    async ([duration, wall, audio]) => {
+      const { audioPeak, audioTime } = window as unknown as Heard;
+      const all: [number, number, number][] = [];
+      const end = performance.now() + duration!;
+      while (performance.now() < end) {
+        all.push([
+          performance.now() - wall!,
+          (audioTime() - audio!) * 1000,
+          audioPeak(),
+        ]);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      return all;
+    },
+    [ms, ...before],
+  );
+  const heard = levels.filter(([, , level]) => level >= 0.002);
+  const last = levels.at(-1)!;
+  expect(
+    Math.max(...levels.map(([, , level]) => level)),
+    `heard after Stop (${heard.length} of ${levels.length} readings; the audio clock ran ${Math.round(last[1])} ms in ${Math.round(last[0])}): ` +
+      heard
+        .slice(0, 40)
+        .map(
+          ([wall, audio, level]) =>
+            `${Math.round(wall)} ms (audio ${Math.round(audio)}) ${level.toFixed(4)}`,
+        )
+        .join(", "),
+  ).toBeLessThan(0.002);
 }
 
 const sandboxFrame = (page: Page) =>
@@ -125,7 +180,7 @@ test("Score Player's Stop silences the count-in and the notes at once, and works
 
   // On a held note.
   await frame.locator("#advanced summary").press("Enter");
-  await frame.getByLabel("Count-in").press("Space");
+  await frame.getByLabel("Count-in").selectOption("0");
   await frame.locator("#position").fill("4");
   await play.press("Enter");
   expect(await peakOver(sandbox, 800)).toBeGreaterThan(0.005);
@@ -166,10 +221,7 @@ test("Tab Riff Trainer's Stop silences the count-in and the riff at once", async
   const start = frame.locator("#start");
   const sandbox = sandboxFrame(page);
   const stopped = async () => {
-    await start.press("Enter");
-    // The 30 ms fade and the key press's round trip, then nothing.
-    await page.waitForTimeout(150);
-    expect(await peakOver(sandbox, 1500)).toBeLessThan(0.002);
+    await expectSilenceAfter(start, sandbox, 1500);
     await expect(start).toHaveText("Start");
   };
 
@@ -219,8 +271,5 @@ for (const [file, playing] of [
     await play.press("Enter");
     await sandbox.waitForFunction(playing, null, { timeout: 15_000 });
     expect(await peakOver(sandbox, 600)).toBeGreaterThan(0.01);
-    await play.press("Enter");
-    // The 30 ms fade and the key press's round trip, then nothing.
-    await page.waitForTimeout(150);
-    expect(await peakOver(sandbox, 2000)).toBeLessThan(0.002);
+    await expectSilenceAfter(play, sandbox, 2000);
   });

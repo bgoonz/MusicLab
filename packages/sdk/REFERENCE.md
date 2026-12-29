@@ -352,7 +352,8 @@ every layer looped on its own audio clock, so layers stay sample-aligned and nev
 red "Looper recording" sign with a Stop button over the tool while a layer is recording, and a Loop
 strip under the tool (length, layers, Stop loop, Clear loop) while a loop exists. The tool presses
 the pedal and gets the state and waveforms, never the sound. Ask the musician to wear headphones, or
-each overdub records the loop again.
+each overdub records the loop again. The app says so under the tool; to say it
+yourself, show `state.headphonesTip` (in the app's language) and call `lab.looper.headphones(on, { shown: true })`.
 
 ```js
 // The first layer: from a press, 4 clicks of count-in, then 2 bars of 4 at 90 BPM.
@@ -389,11 +390,11 @@ lab.looper.onChange((state) => {
   last, keeping its length and place in the loop; a free loop with no rounding (`quantize: "none"`
   or no `bpm`) closed by `finish()` is also cut to the playing, so it comes round straight after the
   last note's ring (and, begun at the press, starts at the first note). For overdubs on a speaker: `louder` (1–4) plays the
-  loop that many times louder while the layer records (soft-clipped), and `cancelBleed: true` takes
-  the loop's own sound back out of the take when the app can tell it from the playing (otherwise the
-  take stays as recorded); a layer it did so for has `bleedDb` in its summary, and `trimmed: true`
+  loop that many times louder while the layer records (where its peaks leave room; its quiet parts more), and
+  `cancelBleed: true` takes the loop's own sound back out of the take and moves the take into time with
+  where that sound was, when the app clearly finds it (otherwise the take stays as recorded); a layer it did so for has `bleedDb` in its summary, and `trimmed: true`
   when its ends were silenced. Every overdub that tried has `bleed` in its summary: `outcome`
-  ("cancelled", "unsure" or "unclear"), `delayMs` (how late the loop's sound reached the microphone)
+  ("cancelled", "unsure" or "unclear"), `delayMs` (how late the loop's sound reached the microphone), `movedMs` (how much earlier the layer was moved for it)
   and what each stage took out. `systemCancel: true` opens the overdub's microphone with the device's
   own echo cancelling (an iPhone's voice processing), noise suppression and gain control still off.
   This device's measured microphone delay is taken off, so a layer lands where it was played. A first
@@ -2023,7 +2024,7 @@ are the colour of a lit piano key (keys stay white and black in both themes), ha
 | `<lab-staff-input key-signature value="F# C#" clef>` | The musician writes a key signature (below) | `.value` (`"F# C# G#"`, in the order written), `.signature` → `{ accidentals, sharps, flats, inOrder, key, minor }`, `.clear()`; `change` → `{ value, signature }` |
 | `<lab-tab notes="3@6 G3@4 \| C3@5+E3+G3:2 z 5@3h 7@3" tab="guitar" tuning capo written scale bars-per-line numbers rhythm open>` | Guitar or bass tab on its own, each note on the string given, with bends, slides, hammer-ons, pull-offs, vibrato, dead notes, palm mutes and harmonics, wrapped into numbered lines (below) | `.show(notes)`, `.notes` → `[{ positions: [{ string, fret, midi, bend?, hammer?, pull?, slide?, vibrato?, mute?, palmMute?, harmonic? }], midi, beats, rest, bar }]`, `.bars`, `.lines`, `.highlight(i, mark)`, `.clear()`, `.loop(from, to)`, `.playing(bar)` (soft shading on the bar being played; `null` clears), `.barElement(bar)` (that shading, to scroll to), `.cursor(i, string)`, `.room(px)`, `.roomTop`, `.noteElement(i)`, `pick` event |
 | `<lab-score abc="…" clock start-bar="0" selectable hide="current" layout="line" tab="guitar">` (or `notes`, `clef`, `key`, `meter`, `length`, `tuning`, `capo` like `<lab-staff>`) | Interactive score (below) | `.notes`, `.expected()`, `.mark(result)`, `.highlight()`, `.clear()`, `.select()`, `.selection`, `.measureBox(m)`; `select` → `{ from, to }`, `render` |
-| `<lab-sheet controls picker wait scrolls tap="bars" no-title instrument="piano">` | A whole MusicXML score from a notation program (several parts, pages, repeats), drawn properly and played with a cursor (below). For short generated passages use `<lab-score>` | `await .load(text \| File \| bytes)` → `{ title, bars, parts, staves, bpm }`, `.play({ from, to, loop, countIn, click, rate, ramp, rampTo })`, `.stop()`, `.configure(options)`, `.options`, `.wait({ from, to, loop, parts, staves })`, `.expected`, `.adjust({ rate, click, loop, ramp })`, `.mute(part, on, staff)`, `.showBar(bar)`, `.markBars({ from, to } | null)`, `.textOf(file)`, `.isolate({ part, staff } | null)`, `.isolated`, `.zoom`, `.layout`, `.setFullPage(on)`, `.fullPage`, `.info`, `.xml`, `.fileName`, `.playing`; `load`, `layout`, `move` → `{ bar, pass, rate, notes }`, `played` → `{ midi, result }`, `isolate` → `{ isolated, name }`, `bar` → `{ bar, to }` with `tap="bars"`, `stop` → `{ right, wrong }` after wait mode |
+| `<lab-sheet controls picker wait scrolls look-ahead tap="bars" no-title instrument="piano">` | A whole MusicXML score from a notation program (several parts, pages, repeats), drawn properly and played with a cursor (below). For short generated passages use `<lab-score>` | `await .load(text \| File \| bytes)` → `{ title, bars, parts, staves, bpm }`, `.play({ from, to, loop, countIn, click, rate, ramp, rampTo })`, `.stop()`, `.configure(options)`, `.options`, `.wait({ from, to, loop, parts, staves })`, `.expected`, `.adjust({ rate, click, loop, ramp })`, `.mute(part, on, staff)`, `.showBar(bar)`, `.bpmAt(bar)`, `.following`, `.markBars({ from, to } | null)`, `.textOf(file)`, `.isolate({ part, staff } | null)`, `.isolated`, `.zoom`, `.layout`, `.setFullPage(on)`, `.fullPage`, `.info`, `.xml`, `.fileName`, `.playing`; `load`, `layout`, `move` → `{ bar, pass, rate, bpm, notes }`, `follow` → `{ following }`, `played` → `{ midi, result }`, `isolate` → `{ isolated, name }`, `bar` → `{ bar, to }` with `tap="bars"`, `stop` → `{ right, wrong }` after wait mode |
 | `<lab-lanes source="media" seconds="8" editable>` (`source` is `media`, `video` or `clock`; without one, set `.time`) | Timed chords, lyrics or cues in named lanes, sliding past a playhead a quarter of the way in; what's sounding is highlighted (`aria-current`). Tapping an item seeks the player there. With `editable`, a focused item moves with ← → (Shift: a second) and Delete removes it | `.show([{ name, items: [{ time, end?, text, words? }] }])` (seconds; an item lasts until the next unless it has `end`; a lyric line can add `words: [{ time, text }]`, each word's start in seconds, and the word being sung lights up karaoke-style, `.lab-lane-word-current`, with those already sung `.lab-lane-word-sung`; screen readers hear the line, not each word), `.place(lane, text, time = now)` to tap chords in while listening, `.seek(s)`, `.time`, `.lanes`; `seek` → `{ time }`, `change` → `{ lanes }` (save them with `lab.save`) |
 | `<lab-note-highway for="keys" lead="3">` (or `from`/`to` like `<lab-keyboard>`) | Notes fall onto a line and land when they should be played, Synthesia-style. Put it right above a `<lab-keyboard id="keys">`: with `for`, each note falls over its own key (and follows the keyboard's octave window on a phone). Or put it right above a `<lab-fretboard id="neck">` with `for="neck"`: each note falls onto its fret, shows the fret number (and the string number in its corner) and is coloured by string; give `{ string, fret }` (string 0 is the lowest, as `<lab-fretboard>`'s `mark` takes it) or just a pitch, which goes on the highest string that reaches it (notes off the neck are left out). Moves while `lab.clock` runs; screen readers hear the next note ("G2, string 6 fret 3") | `.show([{ time, pitch, duration?, id?, string?, fret? }])` (audio-clock times, as `score.expected()` and clock callbacks give), `.mark(result)` colours by `lab.score.match` id, `.clear()`, `.notes` |
 | `<lab-pitch-trace live seconds="6" targets="A4 C5" tolerance="20" from="G3" to="D5">` | Pitch over time, newest at the right: a line on every semitone, target notes with a shaded band of ± `tolerance` cents, the trace green where it sits on a target. `live` follows `lab.mic` (needs the microphone permission and `lab.mic.start()`); `from`/`to` fix the range (otherwise it fits the targets and what was heard). Screen readers hear the last note and how far off it was | `.add({ time, pitch, clarity? })` (pitch as fractional MIDI, as in `lab.analysis`), `.show(points)`, `.clear()`, `.points` |
@@ -2228,6 +2229,9 @@ endings play in order. Bars count from 1.
   reach. `.showBar(bar)` brings a bar into view. `no-title` leaves out the drawn title when the tool shows it.
   `.adjust({ rate, click, loop, ramp, rampTo })` changes how it plays without starting again: the speed and
   the click from the next bar line, the rest at the end of the pass.
+- Looking ahead: with `scrolls look-ahead`, scrolling the music by hand while it plays stops the view following it
+  (the notes go on lighting) and shows a Back to playing button over the music. `.following` reads or sets it;
+  `follow` fires with `{ following }`. Playing and stopping set it back to true.
 - Choosing bars on the music: with `tap="bars"` a tap fires `bar` with `{ bar, to }` (`to` is later only for a
   joined rest) instead of showing a stave alone; `.markBars({ from, to })` shades a passage, `null` clears it.
 - One hand: `.mute(part, true, staff)` silences one stave of a part (a piano's left hand is staff 1), and
@@ -2241,8 +2245,10 @@ endings play in order. Bars count from 1.
   note until it's played; chords wait for every note. It waits for the parts unticked in the controls
   (or `parts`), or for all of them. `.expected` lists the notes still to play; `played` reports each
   key as `"right"`, `"next"`, `"wrong"` or `"end"`; `stop` then carries `{ right, wrong }`.
-- `move` fires as the cursor moves: `{ bar, pass, rate, notes }`, where `notes` are the MIDI notes
-  starting there, so `<lab-keyboard>.highlight(notes)` can light them.
+- `move` fires as the cursor moves: `{ bar, pass, rate, bpm, notes }`, where `notes` are the MIDI notes
+  starting there, so `<lab-keyboard>.highlight(notes)` can light them. `bpm` is the tempo written there, so
+  `bpm * rate` is the one heard (both 0 in wait mode); `.bpmAt(bar)` is the one written where a bar starts.
+- A 2:1 swing direction (`<swing>`) for eighths or sixteenths plays swung in x/4 meters.
 - Set the controls from settings with `.configure({ from, to, loop, countIn, click, rate })` before or
   after loading; `.options` reads them back. While it plays, changing the speed or the click in the controls applies
   from the next bar line, the loop and speed trainer at the end of the pass; the bars and Wait for me

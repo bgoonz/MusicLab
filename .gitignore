@@ -24,6 +24,8 @@ apps/web/public/lab-standalone.js
 .wrangler/
 # Private notes and keys kept beside the project; never committed.
 .local/
+# Everything made for this project that isn't part of it (docs/rules.md, Where files go).
+/scratch/
 # Wrangler local-dev secrets.
 .dev.vars
 

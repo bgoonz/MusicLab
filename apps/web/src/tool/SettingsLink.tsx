@@ -26,7 +26,7 @@ import styles from "./SettingsLink.module.css";
 const c = classes(styles);
 
 export interface ShareOptions {
-  /** The tool's declared settings: with any, the panel offers "With my settings". */
+  /** The tool's declared settings: with any, the panel offers "Choose settings for the link". */
   fields: readonly SettingField[] | undefined;
   /** The settings a link opened this page with: the switch starts on with them. */
   shared: SettingValues | null;
@@ -41,7 +41,8 @@ export interface ShareOptions {
 /**
  * The settings a link opened a tool page with (pass them to ToolFrame as `settings`), the notice to put
  * above the tool while they are in use, and what the bar's Share panel needs. Share took over "Link with
- * settings" (U2): one panel, the link, and a "With my settings" switch where the tool has settings.
+ * settings" (U2): one panel, the link, and a "Choose settings for the link" switch where the tool has settings.
+ * They start from the tool's own settings: the page can't see what is set inside the tool right now.
  */
 export function useSettingsLink(
   fields: readonly SettingField[] | undefined,
@@ -216,12 +217,15 @@ export function SharePanel({
                   setStatus("");
                 }}
               />
-              <span>{t("With my settings")}</span>
+              <span>{t("Choose settings for the link")}</span>
             </label>
           )}
           {values !== null && list.length > 0 && (
             <>
               <p className={c("muted small")}>
+                {t(
+                  "These start from the tool's usual settings, not what you have set in it now.",
+                )}{" "}
                 {t(
                   "Whoever opens the link starts the tool with these settings, and can switch back to their own.",
                 )}
