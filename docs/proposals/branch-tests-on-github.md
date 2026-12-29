@@ -20,6 +20,9 @@ same text under Annotations. Expect about 4 minutes for a small change and about
 - **It names what it didn't run:** tests that skip themselves (Song Studio's separating tests do, unless
   `E2E_FREE_API` is set), WebKit specs, and the few tests GitHub's machines can't judge, each with why (`scripts/github-browser-limits.json`). A test goes on that list only when it fails there twice and passes on the Mac, for a reason in
   the machine and not in the app.
+- **Known faults of the site** (`scripts/github-browser-known-faults.json`) still run, and are named in the answer when they fail. Only
+  the exact failure on the list is let through; a different error in the same test fails the branch. The fix for a fault takes it off
+  the list. Today it holds one: the jump on `/about` when its font arrives.
 - **It decides nothing about a release.** The release checks on the Mac still decide what goes live.
 
 ## What the Mac spends on it (measured)

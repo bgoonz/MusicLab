@@ -179,6 +179,10 @@ const TIMES = "github-browser-times.json";
 /** Tests GitHub's machines can't judge, by timeKey, each with why. A test goes in only when it fails there twice
  * and passes on the Mac, for a reason in the machine and not in the app. */
 const LIMITS = "github-browser-limits.json";
+/** Faults of the site that are already on main, by timeKey: `error`, what the failure says, and `why`. The test still
+ * runs. That one failure is named in the answer but doesn't fail the branch; any other error does. The fix for a fault
+ * takes it off the list. */
+const KNOWN_FAULTS = "github-browser-known-faults.json";
 const readHere = (name) => readJson(join(import.meta.dirname, name));
 
 /**
@@ -225,6 +229,12 @@ function listTests(specs, files) {
     name,
     seconds: times[timeKey(name)] ?? USUAL_SECONDS,
   }));
+}
+
+/** Why this failure is a known fault of the site, or undefined. @param {{ name: string, error: string }} failure */
+export function knownFault(failure, faults) {
+  const fault = faults[timeKey(failure.name)];
+  return fault && failure.error.includes(fault.error) ? fault.why : undefined;
 }
 
 /** Tests for GitHub, and those only the Mac can judge, with why. */
@@ -333,17 +343,26 @@ function run(share, shares) {
       appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
     const first = (name) =>
       (errors.get(name) ?? "").split("\n")[0].slice(0, 400);
+    const failures = failed.map((name) => ({ name, error: first(name) }));
+    const faults = readHere(KNOWN_FAULTS);
+    const onlyKnown =
+      failures.length > 0 && failures.every((f) => knownFault(f, faults));
     // One line, for the result step.
     output(`share_${share}`, {
       ran: found.filter((t) => t.status !== "skipped").length,
       skipped: found.filter((t) => t.status === "skipped").map((t) => t.name),
-      failed: failed.map((name) => ({ name, error: first(name) })),
+      failed: failures,
       flaky,
       ...(why && { why }),
     });
+    // Every failure known: the machine passes, and the answer names them. `why` then only says they failed alone too.
+    if (onlyKnown && FAILED_ALONE.test(why ?? "")) return 0;
     return why || failed.length ? 1 : 0;
   });
 }
+
+/** rerunVerdict's reason when the only trouble is the failures it lists. */
+const FAILED_ALONE = /failed alone too$/;
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -353,9 +372,10 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
  * @param {ReturnType<typeof split> & { tests: number, limits: { name: string, why: string }[] } | null} plan
  * @param {Record<string, string>} outputs share_N → what machine N reported, as JSON
  * @param {number} shares
+ * @param {Record<string, { error: string, why: string }>} [faults]
  * @returns {{ state: "passed" | "failed" | "nothing", text: string }} "nothing": no test ran and none had to here
  */
-export function verdict(plan, outputs, shares) {
+export function verdict(plan, outputs, shares, faults = {}) {
   if (!plan)
     return {
       state: "failed",
@@ -376,12 +396,12 @@ export function verdict(plan, outputs, shares) {
   });
   const ran = reports.reduce((sum, r) => sum + r.ran, 0);
   const skipped = reports.flatMap((r) => r.skipped);
-  const failed = reports.flatMap((r) => r.failed);
+  const failures = reports.flatMap((r) => r.failed);
+  const known = failures.filter((f) => knownFault(f, faults));
+  const failed = failures.filter((f) => !known.includes(f));
   const flaky = reports.flatMap((r) => r.flaky);
   // "1 failed alone too" only repeats the failures listed under it.
-  const broken = reports.filter(
-    (r) => r.why && !/failed alone too$/.test(r.why),
-  );
+  const broken = reports.filter((r) => r.why && !FAILED_ALONE.test(r.why));
   // A test that didn't run must never read as one that passed.
   const uncounted =
     !broken.length && ran + skipped.length !== plan.tests
@@ -435,7 +455,7 @@ export function verdict(plan, outputs, shares) {
     lines.push("NOTHING RUN HERE: only the Mac can run what this reaches.");
   else
     lines.push(
-      `PASSED: ${plural(ran, "test")} on ${plural(shares, "machine")}.${missing ? ` Not everything ran: ${missing}.` : ""}`,
+      `PASSED: ${plural(ran - known.length, "test")} on ${plural(shares, "machine")}.${known.length ? ` ${plural(known.length, "known fault")} of the site still failed.` : ""}${missing ? ` Not everything ran: ${missing}.` : ""}`,
     );
   list(
     "Failed",
@@ -444,6 +464,10 @@ export function verdict(plan, outputs, shares) {
   list(
     "Machines that didn't finish the job",
     broken.map((r) => `${r.share} of ${shares}: ${r.why}`),
+  );
+  list(
+    "Failed, but a known fault of the site and not of this branch",
+    known.map((f) => `${f.name}\n      ${knownFault(f, faults)}`),
   );
   list("Passed only when rerun alone", flaky);
   list("Skipped by the tests themselves, so not tested", skipped);
@@ -489,6 +513,7 @@ function result() {
     plan,
     outputs,
     JSON.parse(process.env.SHARES_PLANNED || "[]").length,
+    readHere(KNOWN_FAULTS),
   );
   console.log(annotation(answer));
   console.log(answer.text);

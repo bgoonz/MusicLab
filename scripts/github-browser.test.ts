@@ -225,6 +225,43 @@ describe("the one answer", () => {
     expect(text).toContain("a.spec.ts:7 › y\n      Timed out");
     expect(text).not.toContain("finish the job");
   });
+  it("names a known fault of the site without failing the branch, and only that fault", () => {
+    const faults = { "a.spec.ts › y": { error: "shift (0.240", why: "font" } };
+    const answer = (error: string, more: object[] = []) =>
+      verdict(
+        { ...plan, tests: 6, webkit: [], limits: [] },
+        {
+          share_1: report({
+            failed: [{ name: "a.spec.ts:7 › y [main]", error }, ...more],
+            why: "failed alone too",
+          }),
+        },
+        1,
+        faults,
+      );
+    const known = answer("Error: shift (0.240 at 9 ms)");
+    expect(known.state).toBe("passed");
+    expect(known.text.split("\n")[0]).toBe(
+      "PASSED: 5 tests on 1 machine. 1 known fault of the site still failed.",
+    );
+    expect(known.text).toContain("a.spec.ts:7 › y [main]\n      font");
+    // A worse shift, another error, or another test failing beside it is the branch's own.
+    expect(answer("Error: shift (0.310 at 9 ms)").state).toBe("failed");
+    expect(answer("Timed out").state).toBe("failed");
+    const both = answer("shift (0.240", [
+      { name: "b.spec.ts:1 › z", error: "" },
+    ]);
+    expect(both.text).toMatch(/^FAILED: 1 test failed/);
+  });
+  it("knows faults only of tests that exist", () => {
+    const faults = JSON.parse(
+      read("scripts/github-browser-known-faults.json"),
+    ) as Record<string, { error: string; why: string }>;
+    for (const [key, { error, why }] of Object.entries(faults)) {
+      expect(specGroups().map((s) => s.name)).toContain(key.split(" › ")[0]);
+      expect(error && why).toBeTruthy();
+    }
+  });
   it("fails when a machine gave no report, stopped short, or the plan did", () => {
     expect(verdict(plan, { share_1: report() }, 2)).toMatchObject({
       state: "failed",
