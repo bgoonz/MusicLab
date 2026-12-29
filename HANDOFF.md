@@ -162,18 +162,19 @@ Bryan found folders agents had made beside the project in `~/Developer` and want
 - **The rule:** worktrees in `.claude/worktrees/`, everything else uncommitted in the main checkout's git-ignored
   `scratch/` ([Where files go](docs/rules.md#where-files-go), AGENTS.md). The `post-checkout` hook warns about a
   worktree made outside the project.
-- **`land` deploys from `scratch/release`,** else from `~/Developer/pl-release-main` while that still exists.
+- **`land` deploys from `scratch/release`,** else from `~/Developer/pl-release-main` (still the PC's place).
 - **Moved to `scratch/old/`:** `~/Documents/Music-Tool-backups`, `~/Developer/RESUME-2026-12-21.md` and
   `pl-stems-view.leftover`. The empty `pl-stems-notes-bench` is deleted.
 - **Left alone:** `~/Developer/MusicLabFiles` (looks like the folder Bryan's browser saves My files to),
   `agensi-skills` (its own GitHub repository), `~/Documents/Practice Lab - Agensi`, and the 9.5 GB of bench data in
   `~/.cache/practice-lab-*`, which scripts name and the looper bleed bench was writing to.
+- **The release folder is moved** (29 Dec, 07:40 UTC): it is `scratch/release`, and `deploy.mjs all --check` passed
+  there. `~/Developer/pl-release-main` is only a shortcut to it, for branches whose `land.mjs` predates this change.
 
-**Next step:** move the release folder, once no landing is running or waiting and every branch still to land has this
-change (an older `land.mjs` only knows the old place, and without it deploys from a folder with no env files):
-`git worktree move ~/Developer/pl-release-main scratch/release` in the main checkout, `pnpm install
---frozen-lockfile` in it, then `node scripts/deploy.mjs all --check`. Also run `pnpm install` in the main checkout: its
-`node_modules` still holds hundreds of packages from npm days, which could hide an undeclared import.
+**Next step:** once every branch still to land has this change, delete the shortcut (`rm ~/Developer/pl-release-main`, no
+trailing slash). When nothing is running, `pnpm install` in the main checkout: its `node_modules` still holds hundreds
+of packages from npm days, which could hide an undeclared import.
+
 ### 29 December 2026 — Eleven open topics researched into proposals (Claude Opus, side session)
 
 Bryan asked for every open question to become a researched proposal. Branch `claude/open-questions-research` (part:
