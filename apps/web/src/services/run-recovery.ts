@@ -1,4 +1,8 @@
-import { CREDITS_SHORT_CODE, type RunStatus } from "@practice-lab/protocol";
+import {
+  NETWORK_FAILURE,
+  CREDITS_SHORT_CODE,
+  type RunStatus,
+} from "@practice-lab/protocol";
 import { ServerError } from "./paid-limit";
 
 /**
@@ -21,15 +25,12 @@ export class ConnectionLost extends Error {
   }
 }
 
-const NETWORK_TEXT =
-  /load failed|failed to fetch|networkerror|network connection was lost|internet connection appears to be offline|network request failed/i;
-
 /** A browser network failure: Safari "Load failed", Chrome "Failed to fetch", Firefox "NetworkError…". */
 export function isNetworkError(error: unknown): boolean {
   return (
     error instanceof ConnectionLost ||
     error instanceof TypeError ||
-    (error instanceof Error && NETWORK_TEXT.test(error.message))
+    (error instanceof Error && NETWORK_FAILURE.test(error.message))
   );
 }
 
@@ -37,13 +38,13 @@ export function isNetworkError(error: unknown): boolean {
 export function isNetworkFailure(error: unknown): boolean {
   return (
     error instanceof ConnectionLost ||
-    (error instanceof Error && NETWORK_TEXT.test(error.message))
+    (error instanceof Error && NETWORK_FAILURE.test(error.message))
   );
 }
 
 /** Never show a browser's raw network text (a last guard for every message in the AI flows). */
 export function friendlyError(message: string): string {
-  return NETWORK_TEXT.test(message) ? new ConnectionLost().message : message;
+  return NETWORK_FAILURE.test(message) ? new ConnectionLost().message : message;
 }
 
 /** What a failed run cost, in words (no amounts: credits are never shown as money). */

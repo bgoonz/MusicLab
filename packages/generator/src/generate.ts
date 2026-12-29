@@ -1,5 +1,8 @@
 import {
+  RETRY_POLICIES,
+  pause,
   serializeToolFile,
+  withRetry,
   type Effort,
   type GenerateEvent,
   type GenerateRequest,
@@ -202,33 +205,17 @@ export function callUsageOf(result: CompletionResult): CallUsage {
   };
 }
 
-/** How long to wait before each retry of a transient error. */
-export const RETRY_DELAYS_MS = [1_500, 4_000, 8_000];
-
-function defaultSleep(ms: number, signal?: AbortSignal) {
-  return new Promise<void>((resolve, reject) => {
-    if (signal?.aborted)
-      return reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
-    const timer = setTimeout(resolve, ms);
-    signal?.addEventListener(
-      "abort",
-      () => {
-        clearTimeout(timer);
-        reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
-      },
-      { once: true },
-    );
-  });
-}
+/** The wait before the backup model is asked, once the chosen one's tries have run out. */
+export const FALLBACK_WAIT_MS = 8_000;
 
 export function isTransient(error: unknown) {
   return error instanceof OpenRouterError && error.transient;
 }
 
 /**
- * One model call that survives a provider hiccup: a transient error is retried after a pause, then
- * tried once on the fallback model; any other error (a bad key, no credit, a cost limit) is thrown
- * at once. Usage is that of the call that answered.
+ * One model call that survives a provider hiccup: a transient error is retried as the "model" policy
+ * says, then tried once on the fallback model; any other error (a bad key, no credit, a cost limit) is
+ * thrown at once. Usage is that of the call that answered.
  */
 export async function completeWithRetry(
   chat: ChatModel,
@@ -241,34 +228,63 @@ export async function completeWithRetry(
     onRetry?: (message: string, info: { fallback: boolean }) => void;
   },
 ): Promise<CompletionResult & { model: string }> {
-  const retries = options.retries ?? 2;
-  const sleep = options.sleep ?? defaultSleep;
-  const models = [...(Array(retries + 1).fill(request.model) as string[])];
-  if (options.fallbackModel && options.fallbackModel !== request.model)
-    models.push(options.fallbackModel);
-  let lastError: unknown;
-  for (let i = 0; i < models.length; i++) {
-    const model = models[i]!;
-    if (i > 0) {
-      options.onRetry?.(
-        model !== request.model
-          ? "The model service is having trouble; trying a backup model…"
-          : "The model service hiccuped; trying again…",
-        { fallback: model !== request.model },
-      );
-      await sleep(
-        RETRY_DELAYS_MS[Math.min(i - 1, RETRY_DELAYS_MS.length - 1)]!,
-        request.signal,
-      );
-    }
-    try {
-      return { ...(await chat.complete({ ...request, model })), model };
-    } catch (error) {
-      if (!isTransient(error) || request.signal?.aborted) throw error;
-      lastError = error;
-    }
+  const policy = RETRY_POLICIES.model;
+  const ask = async (model: string) => ({
+    ...(await chat.complete({ ...request, model })),
+    model,
+  });
+  try {
+    return await withRetry(
+      { ...policy, waitsMs: policy.waitsMs.slice(0, options.retries) },
+      () => ask(request.model),
+      {
+        signal: request.signal,
+        temporary: isTransient,
+        ...(options.sleep ? { sleep: options.sleep } : {}),
+        onRetry: () =>
+          options.onRetry?.("The model service hiccuped; trying again…", {
+            fallback: false,
+          }),
+      },
+    );
+  } catch (error) {
+    const { fallbackModel } = options;
+    if (
+      !fallbackModel ||
+      fallbackModel === request.model ||
+      !isTransient(error) ||
+      request.signal?.aborted
+    )
+      throw error;
+    options.onRetry?.(
+      "The model service is having trouble; trying a backup model…",
+      { fallback: true },
+    );
+    await (options.sleep ?? pause)(FALLBACK_WAIT_MS, request.signal);
+    return ask(fallbackModel);
   }
-  throw lastError;
+}
+
+/**
+ * One model call for a short answer (help, the planner, lesson notes, the publish check). Asked again only
+ * when the service turned it away before it began (overloaded, rate limited), which costs nothing; a call
+ * that broke off part-way may have been paid for, so the person decides about that one. `once` where nobody
+ * can cancel and the answer can be done without.
+ */
+export function completeUnlessRefused(
+  chat: ChatModel,
+  request: CompletionRequest,
+  {
+    policy = "model",
+    sleep,
+  }: { policy?: "model" | "once"; sleep?: GenerateOptions["sleep"] } = {},
+): Promise<CompletionResult> {
+  return withRetry(policy, () => chat.complete(request), {
+    signal: request.signal,
+    temporary: (error) =>
+      isTransient(error) && (error as OpenRouterError).status !== undefined,
+    ...(sleep ? { sleep } : {}),
+  });
 }
 
 export interface GenerateResult {

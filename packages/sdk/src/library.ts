@@ -8,6 +8,8 @@
  * [] and the tool just doesn't offer it.
  */
 
+import { apiFetch } from "@practice-lab/protocol";
+
 export type LibraryFormat =
   | "musicxml"
   | "guitar-pro"
@@ -54,12 +56,17 @@ const asList = <T>(v: T | T[] | undefined) =>
 
 export function createLibrary(
   base: URL = new URL(SCORE_LIBRARY_PATH, import.meta.url),
-  fetcher: typeof fetch = (...args) => fetch(...args)
+  fetcher?: typeof fetch
 ) {
   let manifest: Promise<LibraryEntry[]> | null = null;
+  const ask = (file: string) =>
+    apiFetch("once", new URL(file, base), undefined, { fetch: fetcher });
   const load = () =>
-    (manifest ??= fetcher(new URL("manifest.json", base))
-      .then((r) => (r.ok ? r.json() : { files: [] }))
+    (manifest ??= ask("manifest.json")
+      .then((r) => {
+        if (!r.ok) throw new Error(`manifest ${r.status}`);
+        return r.json();
+      })
       .then((data: { files?: unknown }) =>
         Array.isArray(data?.files)
           ? (data.files as LibraryEntry[]).filter(
@@ -103,7 +110,7 @@ export function createLibrary(
           ? (await load()).find((e) => e.id === entry)
           : entry;
       if (!found) throw new Error("That piece isn't in the library.");
-      const response = await fetcher(new URL(found.file, base));
+      const response = await ask(found.file);
       if (!response.ok)
         throw new Error("That library file isn't available right now.");
       return new File(

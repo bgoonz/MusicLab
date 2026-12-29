@@ -47,7 +47,7 @@ Music Tool/
 | The tool-file schema or a permission | `packages/protocol/src/manifest.ts` |
 | A host ↔ sandbox message | `packages/protocol/src/messages.ts` |
 | The builder prompt | `packages/generator/src/prompt.ts`, `prompt-variants.ts`, `lean-prompt.ts` |
-| A Worker route | `apps/worker/src/app.ts` (and `index.ts` for routes outside `/free`) |
+| A Worker route | its area's file in `apps/worker/src/routes/`, tests in `app-<area>.test.ts` (`app.ts` registers them; `index.ts` has feedback, handoff and community images) |
 | Free and paid accounting | `apps/worker/src/store.ts`, `ledger.ts` |
 | Firestore access | `firestore.rules` |
 | A template | `templates/<id>.html` and the row in `templates/README.md` |
@@ -120,7 +120,12 @@ apps/sandbox/
 ```
 apps/worker/
 ├── src/index.ts         entry: feedback, handoff, community images, deploy-meta, cron
-├── src/app.ts           the /free/* Hono app
+├── src/app.ts           the /free/* Hono app: setup, middleware, and the order the routes register in
+├── src/app-context.ts   what the app's parts share: its deps, and the one context each route group gets
+├── src/run-engine.ts    every AI request: free (run) or paid (paidRun), streamed, then settled
+├── src/routes/          the routes by area: account, relay, pool, billing, ai, admin, reward-feedback,
+│                        moderate, pictures, song-studio, codes, stripe-webhook
+├── src/app-*.test.ts    the app's tests by area; their shared setup() is in test-app.ts
 ├── src/auth.ts          Firebase ID tokens and App Check (jose, Google's keys)
 ├── src/store.ts         free-build accounting
 ├── src/ledger.ts        the credit ledger

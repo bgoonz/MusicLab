@@ -35,13 +35,14 @@ the branch's own `HANDOFF.md`. Start with `git log --oneline main..<branch>`.
 | Sheet music, first wave                 | `claude/sheet-music-mac-a11f71`         | Ready                                         | Land (already agreed)                                                  | –                 |
 | Retire Your audio                       | `claude/retire-audio-mac-f0644d`        | Ready                                         | Land: `sandbox,worker,app`                                             | –                 |
 | Security and accounts                   | `claude/security-accounts-mac-419cf4`   | Landed 29 December with Bryan's OK            | Stems redeploy, Stripe event, Admin check (E2)                         | Goes regardless   |
-| Enforced content policy                 | `claude/csp-enforce-419cf4`             | On hold                                       | Bryan's own yes                                                        | –                 |
+| Enforced content policy                 | `claude/csp-enforce-419cf4`             | Ready, with Bryan's yes of 29 December        | Lands alone (`app`), after the retries                                 | –                 |
 | Owner email out of the code             | `claude/owner-email-419cf4`             | On hold                                       | Only after Bryan is in `admin/config.adminEmails`, and a yes           | –                 |
 | My files sync (Drive, Dropbox)          | `claude/my-files-sync*`                 | Improving the plan, then step 1, switched off | Finish step 1, then park                                               | Parked after that |
 | List of things to test later            | `claude/test-later-list*`               | Live 29 December, with the Looper             | None                                                                   | –                 |
 | Faster practice startup                 | `claude/performance-startup-cc93f8`     | Interrupted experiment, not measured          | Measure on a quiet Mac                                                 | Parked            |
 | Song Studio beat and guitar experiments | `claude/song-studio-experiments-2aaa42` | Test harness done, no results                 | Run it on a quiet Mac                                                  | Parked            |
 | Chord Play-Along chart, an earlier fix  | `claude/chord-chart-overflow`           | Uncommitted; another fix went live instead    | Bryan's OK to delete it and worktree `agent-a42b47b5449dbe75d`         | –                 |
+| One retry for every service call        | `claude/api-retries-8ac4a4`             | Built and tested, not live                    | The browser specs, then land: `sandbox,worker,app` (Bryan said yes)          | –                 |
 | Security audit                          | none yet                                | Planned                                       | Start after the security work is live                                  | Reports only      |
 
 **Live, rows still to remove** (29 December): sheet music's first wave and Your audio retired. The rows beside them are being

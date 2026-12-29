@@ -1,3 +1,4 @@
+import { apiFetch } from "@practice-lab/protocol";
 import { useEffect, useState } from "react";
 import { afterStartup } from "../services/after-startup";
 import {
@@ -18,7 +19,9 @@ type DeployMeta = { commit?: string; change?: string };
 
 async function deployed(): Promise<DeployMeta | null> {
   try {
-    const response = await fetch("/deploy-meta.json", { cache: "no-store" });
+    const response = await apiFetch("never", "/deploy-meta.json", {
+      cache: "no-store",
+    });
     if (!response.ok) return null;
     const meta = (await response.json()) as DeployMeta;
     return meta.commit ? meta : null;

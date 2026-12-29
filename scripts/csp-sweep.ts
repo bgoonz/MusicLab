@@ -1,12 +1,13 @@
 /**
  * Sweeps the live site's public pages for Content-Security-Policy violations, in muted headless Chromium,
- * WebKit and Firefox, signed out. Before the CSP is enforced (phone plan W3) this must report none.
+ * WebKit and Firefox, signed out. It must report none: the policy is enforced, so a violation is something
+ * the site can't do.
  *
  *   scripts/heavy.sh npx tsx scripts/csp-sweep.ts                       # the live policy
  *   scripts/heavy.sh npx tsx scripts/csp-sweep.ts --policy firebase.json # this checkout's policy on live pages
  *   … --browser webkit --page /pricing
  *
- * --policy swaps the report-only header on each page the site serves for the one in that firebase.json, so a
+ * --policy swaps the policy header on each page the site serves for the one in that firebase.json, so a
  * new list is tried on the real pages before it is deployed. Each frame reports `securitypolicyviolation`
  * events; the sandbox's own (enforced) policy is counted apart, since tool code may break its rules.
  *
@@ -63,7 +64,13 @@ const values = (name: string) =>
     arg === name && args[i + 1] ? args[i + 1]!.split(",") : [],
   );
 
-/** The report-only value from a firebase.json, or undefined to leave the live header alone. */
+/** The policy's header, enforced or (before it was) report-only. */
+const POLICY_HEADERS = [
+  "content-security-policy",
+  "content-security-policy-report-only",
+];
+
+/** The policy from a firebase.json, or undefined to leave the live header alone. */
 function candidatePolicy(): string | undefined {
   const [file] = values("--policy");
   if (!file) return undefined;
@@ -72,8 +79,8 @@ function candidatePolicy(): string | undefined {
   };
   const value = hosting.headers
     .flatMap((rule) => rule.headers)
-    .find((h) => h.key === "Content-Security-Policy-Report-Only")?.value;
-  if (!value) throw new Error(`${file} has no report-only policy`);
+    .find((h) => POLICY_HEADERS.includes(h.key.toLowerCase()))?.value;
+  if (!value) throw new Error(`${file} has no Content-Security-Policy`);
   return value;
 }
 
@@ -143,8 +150,8 @@ async function main() {
         ) {
           const response = await route.fetch();
           const headers = { ...response.headers() };
-          if (headers["content-security-policy-report-only"])
-            headers["content-security-policy-report-only"] = policy;
+          for (const name of POLICY_HEADERS)
+            if (headers[name]) headers[name] = policy;
           return route.fulfill({ response, headers });
         }
         return route.continue();
