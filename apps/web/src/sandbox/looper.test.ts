@@ -1359,6 +1359,24 @@ describe("the app's looper", () => {
     expect(host.state.position).toBeLessThan(1.2);
   });
 
+  it("tells the tool the place being heard, after the output's delay, so the ring comes round with the loop (1.0.2 (42))", async () => {
+    const { host, advance, env } = setup({ signal: () => 0.6 });
+    await host.handle(
+      { action: "record", bars: 1, bpm: 120, beatsPerBar: 4, playAfter: false },
+      true,
+    );
+    advance(2_600);
+    // AirPods: what plays is heard a quarter of a second later.
+    env.heardDelay = () => 0.25;
+    await host.handle({ action: "play" }, true);
+    advance(1_000);
+    // 1 s after Play (less the 40 ms lead), the ear is at 0.71 s of the 2 s loop, not 0.96.
+    expect(host.state.position).toBeCloseTo(0.71, 2);
+    advance(1_500);
+    // Past the end, as heard (2.21 s): round again from the top.
+    expect(host.state.position).toBeCloseTo(0.21, 2);
+  });
+
   it("an overdub pressed on a stopped loop starts it at the top; cancelled before it begins, the loop stays stopped", async () => {
     const { host, advance, sources } = setup({ signal: () => 0.6 });
     await host.handle(
@@ -1557,6 +1575,41 @@ describe("the app's looper", () => {
     expect(states.at(-1)!.stopped).toMatch(/Nothing was heard yet/);
   });
 
+  it("never records by itself after the phone took the sound, even one still opening its microphone (1.0.2 (42))", async () => {
+    // Playing from the start: anything the microphone hears would begin a layer waiting for sound.
+    const { host, advance, states } = setup({ signal: () => 0.3 });
+    // The interruption lands while the first layer is still getting ready (its state says "empty").
+    const pending = host.handle(
+      { action: "record", startOn: "sound", stopOn: "silence" },
+      true,
+    );
+    expect(host.state.status).toBe("empty");
+    expect(host.interrupt()).toBe(true);
+    await expect(pending).rejects.toThrow(/phone needed the sound/);
+    advance(3_000);
+    expect(host.state).toMatchObject({ status: "empty", layers: [] });
+
+    // Waiting for the first note when it comes: dropped, and playing afterwards starts nothing.
+    const quiet = setup({ signal: () => 0 });
+    await quiet.host.handle(
+      { action: "record", startOn: "sound", stopOn: "silence" },
+      true,
+    );
+    quiet.advance(500);
+    expect(quiet.host.state.status).toBe("waiting");
+    expect(quiet.host.interrupt()).toBe(true);
+    expect(quiet.host.state).toMatchObject({ status: "empty", layers: [] });
+    expect(
+      quiet.states.some((state) => /phone needed/.test(state.stopped ?? "")),
+    ).toBe(true);
+    quiet.advance(3_000);
+    expect(quiet.host.state.status).toBe("empty");
+    expect(quiet.mics.every((mic) => !mic.open)).toBe(true);
+    // Nothing going: nothing to say.
+    expect(quiet.host.interrupt()).toBe(false);
+    expect(states.some((state) => state.status === "recording")).toBe(false);
+  });
+
   it("drops a free loop that was too short", async () => {
     const { host, advance, states } = setup();
     await host.handle({ action: "record" }, true);
@@ -1600,6 +1653,32 @@ describe("the app's looper", () => {
       redo: 0,
     });
     expect(playing(sources)).toHaveLength(0);
+  });
+
+  it("names layers by what is there: delete layer 2, record again, and the new one is Layer 2 (21 Dec)", async () => {
+    const { host, advance } = setup();
+    await host.handle({ action: "record", bars: 1, bpm: 120 }, true);
+    advance(2_600);
+    for (let i = 0; i < 2; i++) {
+      await host.handle({ action: "record" }, true);
+      advance(2_400);
+    }
+    expect(host.state.layers.map((l) => l.number)).toEqual([1, 2, 3]);
+    const [, two, three] = host.state.layers;
+    await host.handle({ action: "remove", id: two!.id }, false);
+    expect(host.state.layers.map((l) => [l.id, l.number])).toEqual([
+      [host.state.layers[0]!.id, 1],
+      [three!.id, 2],
+    ]);
+    await host.handle({ action: "record" }, true);
+    advance(2_400);
+    expect(host.state.layers.map((l) => l.number)).toEqual([1, 2, 3]);
+    expect(host.state.layers.at(-1)!.id).not.toBe(three!.id);
+    // Undo and redo keep the names in order too.
+    await host.handle({ action: "undo" }, false);
+    expect(host.state.layers.map((l) => l.number)).toEqual([1, 2]);
+    await host.handle({ action: "redo" }, false);
+    expect(host.state.layers.map((l) => l.number)).toEqual([1, 2, 3]);
   });
 
   it("clears the loop but keeps its layers, so Undo can bring the sound back", async () => {
