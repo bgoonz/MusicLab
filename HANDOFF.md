@@ -135,6 +135,31 @@ Branch `claude/phone-interface-nine-items-bf4833`, parts app, sandbox, worker. *
 **Next step:** in its worktree, `npm run land -- app,sandbox,worker "Phone changes from the iPhone review"`. Then
 Bryan tries [C32](docs/human-tasks.md#c32), about 8 minutes on his iPhone.
 
+### 28 December 2026 — Wide bug hunt: about 65 fixes, browser-tested on the Mac (Claude Opus, side session)
+
+- **What:** the hunt of 25 December over the whole repository, written on the Windows PC and finished here on
+  `claude/bug-hunt-mac-176a78`. [Report](docs/plans/bug-hunt-2026-12-25.md): each fix with its commit, what is open,
+  what was not covered.
+- **Worst of what was fixed:** live lessons could leave you heard while the page said muted; moving to an account
+  with full storage deleted a guest's scores; routines overwrote saved settings in four tools; a chord played in any
+  order but the written one was marked wrong; the My files chooser gave up after ten seconds; a failed Continue lost
+  a paused AI build.
+- **Joined with the Looper's four fixes:** layers are numbered by place (theirs), an undone loop's length comes back
+  when a new first recording fails (ours), and an interruption gives up before that length is dropped. Looper is
+  template v13, Chord Play-Along v15.
+- **Changed after the browser run:** `d9b7b84a` made Wait for me miss right notes (its spec failed 5 of 8 times
+  alone, never with the old tracker). A pitch taken with the attack can be a fraction of a ms before it on the audio
+  clock, and was dropped; `reading/tracker.ts` now allows 10 ms.
+- **Tested:** typecheck, lint, unit and Worker tests; the three files that failed on the PC pass here;
+  `e2e:changed` (148 of 153 specs): 1068 passed, 12 skipped, and the one failure above, fixed since.
+  After that fix only the specs it reaches were rerun (182 passed), not the whole `e2e:changed`. The seven skipped
+  Song Studio tests also ran, with `E2E_FREE_API` set: `song-studio.spec.ts:534` failed once (a checkbox click lost),
+  then passed 3 of 3; an untouched `main` fails the same way (1 of 3), so it isn't from this branch. It looks like the
+  known lost click after a scroll.
+- **Unproven:** nothing was tried on a phone, by ear or on a real live-lesson call. By hand:
+  [C28](docs/human-tasks.md#c28). Decisions: [E33](docs/human-tasks.md).
+- **Next step:** land with `app sandbox`; then Bryan tries C28.
+
 ### 21 December 2026 — Instrument sounds: 16 new free sounds (Claude Opus, side session)
 ### 28 December 2026 — Release scripts work on Windows; an interrupted landing is finished by the next one (Claude Opus, side session)
 

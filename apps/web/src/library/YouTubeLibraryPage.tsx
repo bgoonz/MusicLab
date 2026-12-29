@@ -6,6 +6,7 @@ import { classes } from "../app/classes";
 import { useConfirm } from "../app/ConfirmDialog";
 import { usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
+import { changeLesson } from "../services/lessons";
 import {
   appendVideo,
   RESOURCE_VIDEO_MAX,
@@ -371,7 +372,10 @@ function VideoDestination({ video }: { video: SavedVideo }) {
       if (kind === "lesson") {
         const lesson = await lessons.get(id);
         if (!lesson) throw new Error(t("This lesson is no longer available."));
-        await lessons.save({ ...lesson, videos: attach(lesson) });
+        await changeLesson(lessons, lesson, (current) => ({
+          ...current,
+          videos: attach(current),
+        }));
       } else {
         await routines.update(id, (routine) => ({
           ...routine,

@@ -479,7 +479,7 @@ const catalog: Catalog = {
   "Removes what this browser kept from before you signed in (after moving it into your account, you won't need it).": "Supprime ce que ce navigateur gardait d'avant votre connexion (une fois transféré dans votre compte, vous n'en avez plus besoin).",
   "Clear device data": "Effacer les données de l'appareil",
   "Clear this device's guest data?": "Effacer les données invité de cet appareil\u00a0?",
-  "This removes {tools} tools, {lessons} lessons, {routines} routines, {videos} YouTube videos and {playlists} playlists that this browser kept before you signed in.": "Cela supprime {tools} outils, {lessons} cours, {routines} routines, {videos} vidéos YouTube et {playlists} playlists que ce navigateur gardait avant votre connexion.",
+  "This removes {tools} tools, {lessons} lessons, {routines} routines, {passages} saved passages, {videos} YouTube videos and {playlists} playlists that this browser kept before you signed in.": "Cela supprime {tools} outils, {lessons} cours, {routines} routines, {passages} passages enregistrés, {videos} vidéos YouTube et {playlists} playlists que ce navigateur gardait avant votre connexion.",
   "Clearing…": "Effacement…",
   "Cleared this device's guest data.": "Les données invité de cet appareil ont été effacées.",
   "These can't be undone. Each one asks first and says exactly what goes.": "Ces actions sont irréversibles. Chacune demande d'abord confirmation et indique précisément ce qui sera supprimé.",

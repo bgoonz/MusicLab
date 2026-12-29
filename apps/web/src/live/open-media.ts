@@ -1,0 +1,62 @@
+import { rawAudio } from "../services/raw-mic";
+
+/**
+ * Music mode turns off the browser's speech processing (echo cancellation, noise suppression and
+ * automatic gain), which otherwise mutes sustained notes, pumps the volume and dulls the tone.
+ * Without echo cancellation both people need headphones.
+ */
+export function audioConstraints(
+  music: boolean,
+  deviceId?: string | null,
+): MediaTrackConstraints {
+  const device = deviceId ? { deviceId: { exact: deviceId } } : {};
+  return music
+    ? rawAudio({
+        channelCount: { ideal: 2 },
+        sampleRate: { ideal: 48_000 },
+        ...device,
+      })
+    : {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+        ...device,
+      };
+}
+
+export function videoConstraints(
+  deviceId?: string | null,
+): MediaTrackConstraints {
+  return {
+    width: { ideal: 1280 },
+    height: { ideal: 720 },
+    frameRate: { ideal: 30 },
+    ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
+  };
+}
+
+/**
+ * Opens the microphone and camera chosen in the pickers (null: the browser's default). What can't be opened
+ * is given up one thing at a time, the camera before the chosen microphone: an audio interface with no
+ * camera beside it is still the microphone the lesson hears. Things that would ask for the same twice are
+ * left out, since each try can be another permission prompt.
+ */
+export function openMedia(
+  devices: Pick<MediaDevices, "getUserMedia">,
+  music: boolean,
+  audioInput: string | null,
+  videoInput: string | null,
+): Promise<MediaStream> {
+  const open = (audio: string | null, video: MediaTrackConstraints | false) =>
+    devices.getUserMedia({ audio: audioConstraints(music, audio), video });
+  let stream = open(audioInput, videoConstraints(videoInput));
+  if (videoInput)
+    stream = stream.catch(() => open(audioInput, videoConstraints()));
+  stream = stream.catch(() => open(audioInput, false));
+  // The chosen microphone is gone too: the default one.
+  if (audioInput)
+    stream = stream
+      .catch(() => open(null, videoConstraints()))
+      .catch(() => open(null, false));
+  return stream;
+}

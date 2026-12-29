@@ -35,7 +35,10 @@ class FakeEl extends EventTarget {
   }
 }
 class FakeHost extends FakeEl {
-  set innerHTML(_: string) {}
+  html = "";
+  set innerHTML(html: string) {
+    this.html = html;
+  }
 }
 
 const win = new EventTarget();
@@ -85,5 +88,18 @@ describe("<lab-keyboard> fingers (bug hunt 15 December)", () => {
     el.dispatchEvent(pointer("pointerdown", 3, 62));
     win.dispatchEvent(pointer("pointerup", 3));
     expect(played).toEqual([[62, "4n", 12.345]]);
+  });
+});
+
+describe("<lab-keyboard> range", () => {
+  it("starting on a black key keeps that key", () => {
+    const el = new Keyboard();
+    el.setAttribute("from", "F#3");
+    el.setAttribute("to", "B3");
+    (el as unknown as { build(): void }).build();
+    const drawn = [...el.html.matchAll(/data-midi="(\d+)"/g)].map((m) =>
+      Number(m[1]),
+    );
+    expect(drawn.sort((a, b) => a - b)).toEqual([53, 54, 55, 56, 57, 58, 59]);
   });
 });

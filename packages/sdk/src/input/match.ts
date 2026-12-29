@@ -220,7 +220,8 @@ function tally(results: NoteResult[], extras: number): MatchTally {
 /**
  * Match played input to expected notes. Each expected note gets at most one played event and vice
  * versa, in order (no crossings), choosing the pairing that matches the most notes with the
- * smallest timing errors, and preferring right pitches over wrong ones.
+ * smallest timing errors, and preferring right pitches over wrong ones. Notes expected at the same
+ * time (a chord) can be played in any order: they pair by pitch.
  */
 export function matchPerformance(
   expected: readonly ExpectedNote[],
@@ -323,7 +324,6 @@ export function matchPerformance(
   }
 
   const pairs = new Map<number, number>(); // note position → input position
-  const extraPositions: number[] = [];
   for (let i = n, j = m; i > 0 || j > 0;) {
     const how = move[at(i, j)];
     if (how === 3) {
@@ -331,11 +331,60 @@ export function matchPerformance(
       i--;
       j--;
     } else if (how === 1) i--;
-    else {
-      extraPositions.push(j - 1);
-      j--;
-    }
+    else j--;
   }
+
+  // A chord's notes have no order of their own, but the alignment above gave them one. Pair each
+  // chord again by pitch, from what was played between the notes around it.
+  for (let from = 0, to = 0, before = -1; from < n; from = to) {
+    while (to < n && notes[to]!.time - notes[from]!.time < 0.001) to++;
+    const chord = Array.from({ length: to - from }, (_, k) => from + k);
+    if (chord.length > 1) {
+      let next = to;
+      while (next < n && !pairs.has(next)) next++;
+      const after = pairs.get(next) ?? m;
+      const judge = (i: number, j: number) =>
+        pitchOk(notes[i]!.pitch, inputs[j]!.pitch);
+      const off = (i: number, j: number) =>
+        Math.abs(inputs[j]!.time - notes[i]!.time);
+      // Notes with their right pitch (or none to judge) keep it; the rest choose again.
+      const open = chord.filter(
+        (i) => !pairs.has(i) || judge(i, pairs.get(i)!) === false,
+      );
+      const given = open.flatMap((i) => pairs.get(i) ?? []);
+      const kept = new Set(chord.map((i) => pairs.get(i)));
+      for (const j of given) kept.delete(j);
+      const free = new Set<number>();
+      for (let j = before + 1; j < after; j++) if (!kept.has(j)) free.add(j);
+      for (const i of open) pairs.delete(i);
+      let left = given.length;
+      for (const i of open) {
+        let best = -1;
+        for (const j of free)
+          if (
+            judge(i, j) === true &&
+            off(i, j) <= window &&
+            (best < 0 || off(i, j) < off(i, best))
+          )
+            best = j;
+        if (best < 0) continue;
+        pairs.set(i, best);
+        free.delete(best);
+        left--;
+      }
+      // As many notes stay matched as before: wrong keys count against the notes still open.
+      const wrong = given.filter((j) => free.has(j));
+      for (const i of open) {
+        if (left <= 0) break;
+        if (pairs.has(i)) continue;
+        pairs.set(i, wrong.shift()!);
+        left--;
+      }
+    }
+    for (const i of chord) before = Math.max(before, pairs.get(i) ?? -1);
+  }
+  const claimed = new Set(pairs.values());
+  const extraPositions = inputs.map((_, j) => j).filter((j) => !claimed.has(j));
 
   const now = options.now;
   const results: NoteResult[] = notes.map((note, position) => {
@@ -381,7 +430,7 @@ export function matchPerformance(
     }
     return { bar: found.bar, pass: found.pass };
   };
-  const extras: ExtraNote[] = extraPositions.reverse().map((position) => {
+  const extras: ExtraNote[] = extraPositions.map((position) => {
     const input = inputs[position]!;
     return {
       index: input.index,

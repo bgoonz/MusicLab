@@ -82,7 +82,11 @@ function transposePitch(
     const moved = Note.transpose(pitch, Interval.fromSemitones(semitones));
     return Note.simplify(moved) || moved;
   }
-  return Note.fromMidi(midi + semitones);
+  // By interval, so the note keeps the spelling a musician would give it: E4 up 2 is F#4, not Gb4.
+  const moved = Note.transpose(pitch, Interval.fromSemitones(semitones));
+  return Note.midi(moved) === midi + semitones
+    ? Note.simplify(moved) || moved
+    : Note.fromMidi(midi + semitones);
 }
 
 /** Transpose a chord symbol by semitones, keeping its quality and any slash bass: "Dm7" + 2 → "Em7". */

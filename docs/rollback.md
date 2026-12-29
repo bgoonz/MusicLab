@@ -46,6 +46,7 @@ updated stays updated after a rollback, and that's harmless.
 
 | When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
 |---|---|---|---|---|---|
+| 29 Dec 06:59 UTC | Bug hunt of 25 December: about 65 fixes across the app and tools | sandbox, app | `f7e1e338` + this row | sandbox `8ee63198`, app `8fc407f1` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
 | 29 Dec 01:23 UTC | Phones no longer download the template drawings they hide | app | `40fff237` + this row | app `a305a51d` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
 | 29 Dec 00:49 UTC | Template cards: 26 pen-and-ink engravings on the Templates page, home and practice pages | app | `ff91c880` + this row | app `8ee63198` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
 | 28 Dec 23:26 UTC | Looper: no false interruption, count-in on one clock, ring matches the loop, layers renumber; Instrument sounds: 16 new free sounds (Rhodes, Wurlitzer, saxes, guitars, organs, vibraphone, marimba, banjo) | sandbox, app | `b6371c6e` + this row | sandbox `fd9f5aa6`, app `fd9f5aa6` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |

@@ -13,6 +13,8 @@ import {
   measureHidden,
   oneLine,
   parseHide,
+  scoreBeatSeconds,
+  scorePosition,
   wrapLines,
 } from "../score-layout";
 
@@ -77,6 +79,7 @@ export function score({ clock, notation }: Pick<Deps, "clock" | "notation">) {
     #selection: { from: number; to: number } | null = null;
     #anchor: number | null = null;
     #beatsPerMeasure = 4;
+    #meter = { num: 4, den: 4 };
     #lastWidth = 0;
     #active = -1;
     /** The measure the clock is playing, or -1. */
@@ -86,7 +89,17 @@ export function score({ clock, notation }: Pick<Deps, "clock" | "notation">) {
     /** Everything abcjs drew in each of its measures, bar lines and staff lines aside. */
     #drawn = new Map<number, Element[]>();
 
-    protected build() {
+    protected build() {}
+    attributeChangedCallback(name: string) {
+      if (!this.built) return;
+      if (name === "hide") return this.#paint();
+      this.#marks.clear();
+      this.#selection = null;
+      void this.#render();
+    }
+
+    protected subscribe() {
+      // Made each time the element joins the page: leaving it (being moved, too) disconnects it.
       // The observer reports the size as soon as the element is laid out, so the first render
       // happens once, at the real width (and a hidden score waits until it's shown). After that it
       // lays out again when the width changes; marks, selection and anchors carry over.
@@ -99,27 +112,19 @@ export function score({ clock, notation }: Pick<Deps, "clock" | "notation">) {
       });
       observer.observe(this);
       this.cleanups.push(() => observer.disconnect());
-    }
-    attributeChangedCallback(name: string) {
-      if (!this.built) return;
-      if (name === "hide") return this.#paint();
-      this.#marks.clear();
-      this.#selection = null;
-      void this.#render();
-    }
-
-    protected subscribe() {
       if (!this.hasAttribute("clock")) return;
       // Playhead: light the note being played, on the clock's own timing.
       const cancel = clock.every(
         "16n",
-        ({ bar, beat, step, ui, countingIn }) => {
+        ({ bar, beat, step, ui, countingIn, meter }) => {
           if (countingIn) return;
-          const perBeat = 16 / clock.meter.unit / 1; // sixteenths per beat
-          const position =
-            (bar - this.startBar) * this.#beatsPerMeasure +
-            beat +
-            (step % perBeat) / perBeat;
+          const { beats, unit } = meter ?? clock.meter;
+          const perBeat = 16 / unit; // sixteenths per beat
+          const position = scorePosition(
+            { bar, beat: beat + (step % perBeat) / perBeat, beats },
+            this.startBar,
+            this.#beatsPerMeasure,
+          );
           const note = this.#notes.find(
             (n) =>
               position >= n.beat - 1e-6 && position < n.beat + n.beats - 1e-6,
@@ -175,7 +180,7 @@ export function score({ clock, notation }: Pick<Deps, "clock" | "notation">) {
     }
 
     /**
-     * Expected notes for lab.score.match, played from audio time `start` at `bpm`:
+     * Expected notes for lab.score.match, played from audio time `start` at `bpm` (quarter notes, as lab.clock.bpm):
      * { time, pitch, bar, id } where `bar` is the clock bar and `id` the note index.
      */
     expected({
@@ -189,7 +194,7 @@ export function score({ clock, notation }: Pick<Deps, "clock" | "notation">) {
       pass?: number;
       measures?: { from: number; to: number };
     }) {
-      const perBeat = 60 / bpm;
+      const perBeat = scoreBeatSeconds(bpm, this.#meter, this.#beatsPerMeasure);
       const offset = measures ? measures.from * this.#beatsPerMeasure : 0;
       return this.#notes
         .filter(
@@ -432,12 +437,14 @@ export function score({ clock, notation }: Pick<Deps, "clock" | "notation">) {
           setTiming(bpm: number): void;
           noteTimings?: Timing[];
           getBeatsPerMeasure(): number;
+          getMeterFraction(): { num: number; den: number };
         }[]
       )[0];
       this.#notes = [];
       this.#measureElements.clear();
       if (!tune) return;
       this.#beatsPerMeasure = tune.getBeatsPerMeasure() || 4;
+      this.#meter = tune.getMeterFraction();
       // Building the (unused) audio sequence is what gives each timing event its pitches.
       tune.setUpAudio();
       tune.setTiming(60);
