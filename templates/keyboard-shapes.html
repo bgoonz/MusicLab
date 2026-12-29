@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "keyboard-shapes",
-    "version": 5,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Keyboard Shapes",
     "description": "Keys light up on the piano and you name what they make: an interval, a scale or a chord. Or turn it round and build the interval or chord on the keys yourself, by tapping or on a MIDI keyboard.",
@@ -911,7 +911,9 @@
       $("feedback").textContent =
         mode === "intervals"
           ? "Press the top key."
-          : "Press the keys, then Check.";
+          : $("inversions").checked || keysReach(current) || !hasComputerKeys()
+            ? "Press the keys, then Check."
+            : "Press the keys, then Check. On the computer keys, any inversion counts here.";
       return;
     }
     $("kind").textContent = `Name the ${what}`;
@@ -1062,7 +1064,7 @@
       selected = new Set(source === "midi" ? lab.midi.held : keys.held);
       showSelected();
       if (pcKey([...selected]).split(",").length >= current.item.semis.length)
-        checkChord();
+        checkChord(source === "keys");
       return;
     }
     if (selected.has(midi)) selected.delete(midi);
@@ -1076,7 +1078,16 @@
     $("check").disabled = selected.size < 2;
   }
 
-  function checkChord() {
+  const hasComputerKeys = () =>
+    matchMedia("(hover: hover) and (pointer: fine)").matches;
+  /**
+   * Whether the computer keys, C to the F above the next C, can hold this chord from its root. B major can't
+   * be: its F♯ is one key past the last, and moving an octave moves the B too.
+   */
+  const keysReach = (q) => q.rootPc + q.item.semis.at(-1) <= 17;
+
+  /** `held`: on the computer keys, where a chord they can't hold from its root counts in any inversion. */
+  function checkChord(held = false) {
     if (answered || !selected.size) return;
     const pressed = [...selected].sort((a, b) => a - b);
     const wanted = current.item.semis.map((s) => (current.rootPc + s) % 12);
@@ -1084,7 +1095,9 @@
     const missing = wanted.filter((pc) => !have.has(pc));
     const extra = pressed.filter((m) => !wanted.includes(m % 12));
     const bassOk =
-      $("inversions").checked || pressed[0] % 12 === current.rootPc;
+      $("inversions").checked ||
+      pressed[0] % 12 === current.rootPc ||
+      (held && !keysReach(current));
     const right = !missing.length && !extra.length && bassOk;
     keys.clear();
     for (const m of pressed)
@@ -1314,7 +1327,7 @@
   });
   $("play").addEventListener("click", () => play());
   $("next").addEventListener("click", next);
-  $("check").addEventListener("click", checkChord);
+  $("check").addEventListener("click", () => checkChord());
   $("clear").addEventListener("click", () => {
     selected = new Set();
     showSelected();
