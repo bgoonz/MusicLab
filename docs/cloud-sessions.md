@@ -10,13 +10,13 @@ lands their work. Why it is set up this way, and Bryan's one-time steps:
 goes to the cloud unless something in the Mac column applies. If only one step needs the Mac, such as landing, or
 listening to the result, the rest still goes to the cloud and that step is done on the Mac afterwards.
 
-| Cloud                                               | Mac                                                |
-| --------------------------------------------------- | -------------------------------------------------- |
-| Research, reading, plans, docs                      | `npm run land`, deploys, database changes          |
-| Code with unit tests, typecheck, lint, Worker tests | Anything that needs an env file, a key or sign-in  |
-| Browser specs a change reaches                      | iPhone app, Simulator, real phones, TestFlight     |
-| Firestore rules tests                               | How something sounds, timing, latency, microphones |
-| Installs, builds and test runs for all of these     | Work that builds on a branch not pushed yet        |
+| Cloud                                               | Mac                                                  |
+| --------------------------------------------------- | ---------------------------------------------------- |
+| Research, reading, plans, docs                      | `npm run land`, deploys, database changes            |
+| Code with unit tests, typecheck, lint, Worker tests | Anything that needs an env file, a key or sign-in    |
+| Browser specs a change reaches                      | iPhone app, Simulator, real phones, TestFlight       |
+| Firestore rules tests                               | How something sounds, timing, latency, microphones   |
+| Installs, builds and test runs for all of these     | Work that builds on a branch not pushed yet          |
 |                                                     | Bryan's own recordings, or models and data kept here |
 |                                                     | A quick edit or question, and work already under way |
 
