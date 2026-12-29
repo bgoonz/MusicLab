@@ -41,6 +41,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Recent
 
+- 29 Dec — Admin › Docs says how old its docs are, live (`bd405f05`). Next: Bryan looks at [docs-date](docs/test-later.md#docs-date).
 - **29 Dec, cloud sessions:** the `Music Lab` environment is saved on claude.ai and its first test passed (checks in
   1 min 23 s). The `git push` rule moved from the repository to the Mac's own settings (`~/.claude` and `~/.claude-t3`), so
   cloud chats can push their own `claude/...` branch; it works there once Bryan pushes `main`. The landing tests are skipped
@@ -104,18 +105,17 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
-### 29 December 2026 — Admin › Docs says how old its docs are (Claude Opus, side session)
+### 29 December 2026 — The modern web in 2027, researched (Claude Opus, cloud session)
 
-Docs land without a deploy, so Admin › Docs can lag `main` until the next release that ships the Worker. Bryan asked for the
-date. Branch `claude/admin-docs-date`, parts worker and app. Not landed.
+Branch `claude/practical-goodall-i9aj4b`, docs only, parts none. Not landed.
 
-- **What changed:** "Docs as of <date>" over the contents: the date of the commit the Worker was built from (`builtFrom` in
-  `apps/worker/repo-files-plugin.ts`, `asOf` in `GET /free/admin/docs`). An older Worker sends none, and no line shows.
-- **Checked:** `tests/e2e/admin-docs.spec.ts` passes (9 of 9, muted Chromium), with the date shown and with none sent
-  (`/dev/admin?docs=undated`), and it looks right wide and on a phone.
+- [The proposal](docs/proposals/modern-web-2027.md): ten ideas ranked by what a musician would notice, three small ones to
+  try first, browser support, what to skip and why, and what couldn't be confirmed. Nothing is built or decided.
+- **Found on the way, not fixed:** the security policy's reports go nowhere (report-only, with no address); Safari 27.3's
+  automatic dark mode may darken our light theme; Safari's sound timing stamp may leave out the output delay (needs an iPhone).
 
-**Next step:** it goes live together with the Community pictures (parts worker and app). Then Bryan looks at
-[docs-date](docs/test-later.md#docs-date).
+**Next step:** Bryan picks ideas when one of the three focus slots is free. Landing it is `npm run land -- none`.
+
 ### 29 December 2026 — `npm run who`: each Claude account sees the other's work (Claude Opus, side session)
 
 Bryan runs two Claude accounts here, the desktop app and T3, whose chats can't see each other. Branch

@@ -48,6 +48,9 @@ files is taken as written, except those below.
 | [Translating the tools](translating-the-tools.md) (E29) | Read Analytics first, then test one tool; AI-built tools in the musician's language now | TR1–TR5 |
 | [Android launch](android-launch.md) (F6) | Not yet; look again 1 March 2027 | AN1–AN4 |
 
+Also researched that day, a list to choose from with nothing decided: [the modern web in 2027](modern-web-2027.md). Best
+first: better slow-down and transpose, faders on separated parts that answer at once, and tools that open sooner.
+
 ## Ranked
 
 | # | Proposal | Value | Effort | Depends on | Where |
