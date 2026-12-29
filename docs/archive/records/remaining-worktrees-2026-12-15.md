@@ -6,7 +6,7 @@ Status: **open.** The 11 worktrees left after the [15 December cleanup](../../lo
 what it holds, what is left, and when it can go. The handoff's
 [Work in progress](status-2026-12-19.md#work-in-progress) stays the short list; this file is the detail for
 whoever picks one up. When a worktree here is removed, move its section to **Removed** with the date. When none
-is left, move this file to [history/plans](../README.md#finished-plans) with a line saying how it ended.
+is left, move this file to [history/plans](../README.md#plans) with a line saying how it ended.
 
 ## Before you touch one
 

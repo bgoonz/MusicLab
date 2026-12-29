@@ -16,8 +16,8 @@ ones the docs already hold: I ran no benchmark for this page.
 | Stem separation (`services/stems`) | Modal, a rented graphics chip that wakes only for a song | About half a cent to 3 cents a song; free songs are paid by you, capped at $20 a month |
 | AI tool builder | Worker calling OpenRouter | Free key $15 a month; paid key $300 total, expires 31 May 2027 |
 
-Source: [docs/code-architecture](../code-architecture/README.md) (checked on 16 December, so a month old),
-[docs/spend.md](../spend.md). Everything Song Studio does with notes, chords, beats and the page runs on the
+Source: [docs/code-architecture](../../code-architecture/README.md) (checked on 16 December, so a month old),
+[docs/spend.md](../../spend.md). Everything Song Studio does with notes, chords, beats and the page runs on the
 device. Only the optional "separate the instruments" press leaves it.
 
 ## 2. Song Studio today (live on main)
@@ -136,9 +136,9 @@ flowchart TD
 
 ## 5. Decisions still open
 
-1. Which extra note model, if any ([E31](../human-tasks.md#e31): bass model, guitar model, a guitar part in
+1. Which extra note model, if any ([E31](../../human-tasks.md#e31): bass model, guitar model, a guitar part in
    Instruments).
-2. Whether the beat tracker is worth an optional download ([E30](../human-tasks.md#e30), option b: measure only).
+2. Whether the beat tracker is worth an optional download ([E30](../../human-tasks.md#e30), option b: measure only).
 3. Licences for the guitar and bass models (E31: MIT, but trained on YouTube performances matched to commercial
    scores; the authors say further use "may require express permission").
 4. Whether to run the four benchmark songs through the real separation service (E30, a few cents of the $20 limit).

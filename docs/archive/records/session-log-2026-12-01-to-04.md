@@ -768,7 +768,7 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 - Checks: typecheck, 507 app unit and 77 Worker tests. Playwright: 195 passed in the main run, two
   Firebase-dependent tests passed with synthetic config, and a YouTube test passed on its isolated
   rerun. Two tests were skipped. Live Lighthouse and real-device checks remain. See the
-  [measurement details](../../plans/mobile-performance.md#follow-up-for-the-homepage-and-firestore).
+  [measurement details](../plans/mobile-performance-follow-up.md#follow-up-for-the-homepage-and-firestore).
 
 ### 3 December 2026 · Bryan / Mac, desktop app (architecture docs, task 28)
 
@@ -907,7 +907,7 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 
 ### 3 December 2026 · Bryan / Mac, desktop app (mobile performance session, own worktree)
 
-- **The [mobile plan](../../plans/mobile-performance.md)'s code**, on branch `claude/mobile-performance-12aa5f`
+- **The [mobile plan](../plans/mobile-performance-follow-up.md)'s code**, on branch `claude/mobile-performance-12aa5f`
   (one commit; not merged, pushed or deployed). Numbers and method are in the plan's new results section.
 - Reproduced the hero problem on a throttled production build: on phones `getAuth()` loads Google's
   sign-in iframe before Auth reports who's signed in, and `ServicesProvider` rendered nothing, so the
@@ -951,7 +951,7 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 
 - Asked to find work that needs no human and take it up or delegate it. Started two sessions in their own
   worktrees (branches, not merged into `main`): **templates** (group D, tasks 16–22) and **mobile performance**
-  (the code in [the mobile plan](../../plans/mobile-performance.md)). Their In flight lines stay until they finish.
+  (the code in [the mobile plan](../plans/mobile-performance-follow-up.md)). Their In flight lines stay until they finish.
 - **Group E, hardening, done here** (committed with this entry): `wrangler` pinned at 4.170.0; a report-only
   CSP in `firebase.json` with `apps/web/hosting-csp.test.ts`; no high `npm audit` advisories left
   (`overrides` for `@grpc/grpc-js` 1.14.7, `tar` 8, `ws` 8.23; 14 moderate remain in `firebase-tools`).
@@ -1024,7 +1024,7 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 
 ### 3 December 2026 · Bryan / Mac, Codex desktop (mobile PageSpeed analysis)
 
-- Added the [mobile performance plan](../../plans/mobile-performance.md) after comparing the supplied audit
+- Added the [mobile performance plan](../plans/mobile-performance-follow-up.md) after comparing the supplied audit
   with a fresh run on `f7f75a5`. The repeat scored 62 with 7.3 s LCP, 490 ms TBT and zero CLS.
   Both runs had no field data. The hero's startup behavior still needs a trace. Plan only, saved locally.
 

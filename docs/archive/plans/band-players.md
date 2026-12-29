@@ -1,4 +1,4 @@
-> Archived 11 December 2026. What is still open is in [the plan](../../plans/band-players.md). This file is the finished part, not a task list.
+> Archived 11 December 2026. What is still open is in [the plan](band-players.md). This file is the finished part, not a task list.
 
 # Band players: what the bass and chords play
 

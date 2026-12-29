@@ -288,5 +288,5 @@ be estimated well enough for a vote.
   songs and reopening the original. Verify supported exports by reading the results back.
 - **Notation quality.** Borrow Aria's [separate compatibility checks](https://github.com/hdi200/aria/blob/main/sandbox/engraving/compat/README.md).
   For any proposed change to notation, compare musical events, rendered layout and playback separately
-  against unchanged examples from the [score library](score-library.md). Include a pickup, alternate
+  against unchanged examples from the [score library](../features/score-library.md). Include a pickup, alternate
   endings, cross-staff beams, ties, multiple voices and drums as relevant.

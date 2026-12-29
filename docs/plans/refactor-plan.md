@@ -5,7 +5,7 @@ The A group is in progress (see Decisions for Bryan). [C1 shipped on 19 December
 It starts from a written review of the codebase (11 December) and checks each of its claims against
 `main` at `31011f0d`. It replaces the order and line counts in [large-modules.md](../archive/plans/large-modules.md) and
 carries forward item 5 of [performance-next.md](performance-next.md) and item 7 of
-[reuse-next.md](reuse-next.md).
+[reuse-next.md](code-reuse-2026-12-15.md).
 
 ## The short version
 
@@ -202,7 +202,7 @@ parts are where the bytes are.
   `LooperHost` (1,785 lines, about 60 methods) stays whole on one audio graph. Waits for decision 3.
   Checks: `looper.test.ts`, the `looper*` specs, then Bryan with headphones on a real phone.
 - **Templates.** Nothing until round 2 merges. Then recount the repeated pieces in
-  [reuse-next.md](reuse-next.md#7-repeated-pieces-in-templates), because round 2 rewrites most of the
+  [reuse-next.md](code-reuse-2026-12-15.md#leave-these-as-they-are), because round 2 rewrites most of the
   files that had them. Its proposed element name, `<lab-score>`, is now taken by notation. Any change
   here alters the AI builder's prompt, so it needs a bench run, which costs money: ask first.
 - **Sessions query.** Add `listBetween(from, to)` to both the guest and the account store, in one commit,

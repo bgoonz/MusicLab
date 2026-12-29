@@ -1,6 +1,6 @@
 # Shared code still to fold together
 
-[Remaining work](../../plans/reuse-next.md)
+[Remaining work](../../plans/code-reuse-2026-12-15.md)
 
 Items 1–6 shipped in `4cd2d3f`; the `publish-check.ts` migration is still open.
 

@@ -1,8 +1,8 @@
-> Archived 16 December 2026. Merged at `d7e16916` and live. What is still open is in [the plan](../../plans/latency-and-accuracy.md). This file is the finished part, not a task list.
+> Archived 16 December 2026. Merged at `d7e16916` and live. What is still open is in [the plan](latency-and-accuracy.md). This file is the finished part, not a task list.
 
 # Latency and accuracy
 
-**Status, 16 December 2026:** merged at `d7e16916` and live. Bryan's AirPods check is still [C19](../../human-tasks.md#c19). What is still open is in [the plan](../../plans/latency-and-accuracy.md).
+**Status, 16 December 2026:** merged at `d7e16916` and live. Bryan's AirPods check is still [C19](../../human-tasks.md#c19). What is still open is in [the plan](latency-and-accuracy.md).
 
 This is package D2 and "special" item 2 of [professionalization pass 3](../../plans/professionalization-pass-3.md), fixing
 its finding T-12.

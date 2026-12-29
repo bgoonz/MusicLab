@@ -2,7 +2,7 @@
 
 # Sound fixes, round 1 (task 1.2)
 
-Acting on [Bryan's round 1 ratings](../../features/sound-review-round-1.md) (12 December 2026): 22 fix, 1 cut.
+Acting on [Bryan's round 1 ratings](../records/sound-review-round-1.md) (12 December 2026): 22 fix, 1 cut.
 Task 1.2 of the [professional tool plan](../../plans/professional-tool.md). Merged at `b3fe4f0e`. A changed sample reaches the iPhone app in a TestFlight build after that merge.
 
 What the code showed before starting:

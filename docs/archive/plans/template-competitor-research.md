@@ -1,4 +1,4 @@
-> Archived 11 December 2026. What is still open is in [the plan](../../plans/template-competitor-research.md). This file is the finished part, not a task list.
+> Archived 11 December 2026. What is still open is in [the plan](template-competitor-research.md). This file is the finished part, not a task list.
 
 # Template competitor research
 
@@ -8,7 +8,7 @@ The ask: for each practice template, look at competitors and open-source alterna
 well to improve our templates and the lab SDK. Bryan: "Don't do this for ones that you think are already
 great." So this starts with a triage, then researches and builds only the ones worth it.
 
-Context used: [friction-review.md](../../plans/friction-review.md) (6 December, every tool), the
+Context used: [friction-review.md](friction-review-leftovers.md) (6 December, every tool), the
 `tests/e2e/friction-*.spec.ts` files, the UX quick wins (tempo input, hold to repeat, wake lock, replay),
 the Vibrato and Range Coach v3 and the Tab Riff Trainer v5.
 

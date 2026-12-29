@@ -19,7 +19,7 @@ none
 ## Done
 
 - Merged at `9b9b02f9` and shipped with the combined release. The live app `bfd14b52` contains it.
-- The finished write-up is [done/template-first-use.md](done/template-first-use.md). This copy stays here so an older paused copy in the i18n worktree is not the one to open.
+- The finished write-up is [done/template-first-use.md](template-first-use.md). This copy stays here so an older paused copy in the i18n worktree is not the one to open.
 
 ## Tried
 
@@ -27,8 +27,8 @@ none
 
 ## Files
 
-- [docs/resume/done/template-first-use.md](done/template-first-use.md)
-- [docs/history/plans/template-first-use.md](../history/plans/template-first-use.md)
+- [docs/resume/done/template-first-use.md](template-first-use.md)
+- [docs/history/plans/template-first-use.md](../../plans/template-first-use.md)
 
 ## Leave alone
 

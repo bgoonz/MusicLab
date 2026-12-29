@@ -10,7 +10,7 @@ worktree: .claude/worktrees/quizzical-shtern-c31692
 
 ## Goal
 
-Package U2 of [the intuitive app plan](../plans/intuitive-app.md#u2-one-tool-page-l-after-u1): one component
+Package U2 of [the intuitive app plan](../../plans/intuitive-app.md): one component
 (`tool/ToolPageLayout.tsx`) draws the page around a tool at `/t/:id`, `/templates/:file`, `/practice/:slug` and
 `/community/:id`; one bar (back, name, Settings, Reset, Full screen, Share, ⋯); the ⋯ menu; one Share panel;
 Add to your tools on a template; one Publish form; description, badges and How to practice under the tool.

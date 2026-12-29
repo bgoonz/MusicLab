@@ -13,27 +13,27 @@ earlier are in [history/plans](README.md#finished-plans).
 | [Usability investigation, working notes](usability-2026-12-17-evidence/README.md) | The three subagent notes behind the 17 December plan: app patterns, tool inventory, page measurements. | [plans/intuitive-app.md](plans/intuitive-app.md) |
 | [Professionalization pass 3, working notes](professionalization-pass-3-evidence/README.md) | The five subagent notes behind the 12 December report: three code audits, the live-site sweep, competitor research. | [plans/professionalization-pass-3.md](../plans/professionalization-pass-3.md) |
 | [AI build failures](plans/build-reliability.md)      | Diagnosis and the guards shipped 7 December (merge `5489268`).  | [plans/build-reliability.md](../plans/build-reliability.md)   |
-| [Friction review](plans/friction-review.md)          | The fixes done for Library, Community, Templates and the tools. | [plans/friction-review.md](../plans/friction-review.md)       |
+| [Friction review](plans/friction-review.md)          | The fixes done for Library, Community, Templates and the tools. | [plans/friction-review.md](plans/friction-review-leftovers.md)       |
 | [iPhone review](plans/iphone-review.md)              | The 6 December iPhone Safari review and its fixes.              | [plans/iphone-review.md](plans/iphone-review.md)           |
-| [Mobile performance](plans/mobile-performance.md)    | The performance code now live.                                  | [plans/mobile-performance.md](../plans/mobile-performance.md) |
+| [Mobile performance](plans/mobile-performance.md)    | The performance code now live.                                  | [plans/mobile-performance.md](plans/mobile-performance-follow-up.md) |
 | [Page help chat](plans/page-help-chat.md)            | The "?" chat as built, behind the `help` flag.                  | [plans/page-help-chat.md](../plans/page-help-chat.md)         |
 | [Faster loading](plans/performance-next.md)          | Items 1–4, live in `4cd2d3f`.                                   | [plans/performance-next.md](../plans/performance-next.md)     |
-| [Shared code](plans/reuse-next.md)                   | Items 1–6, live in `4cd2d3f`.                                   | [plans/reuse-next.md](../plans/reuse-next.md)                 |
+| [Shared code](plans/reuse-next.md)                   | Items 1–6, live in `4cd2d3f`.                                   | [plans/reuse-next.md](../plans/code-reuse-2026-12-15.md)                 |
 | [Score Player](plans/score-player.md)                | `<lab-sheet>` and the Score Player template, live.              | [plans/score-player.md](../plans/score-player.md)             |
-| [Tab Riff Trainer](plans/tab-riff-trainer.md)        | Public again, behind `ENABLE_TAB_RIFF_TRAINER` (on).            | [plans/tab-riff-trainer.md](../plans/tab-riff-trainer.md)     |
+| [Tab Riff Trainer](plans/tab-riff-trainer.md)        | Public again, behind `ENABLE_TAB_RIFF_TRAINER` (on).            | [plans/tab-riff-trainer.md](../features/tab-riff-trainer.md)     |
 | [Tables on AG Grid Community](plans/ag-grid-tables.md)       | Every Admin table and list on AG Grid, live 7 December.         | Finished                                                      |
 | [Template reduction](plans/template-reduction-tasks-1-12.md) | Tasks 1–12. Tasks 1–10 and 12 live 11 December (`85a64405`); Task 11 shipped 16 December. | [history](plans/template-reduction.md) |
-| [Band players](plans/band-players.md) | Research and the steps that shipped. | [plans/band-players.md](../plans/band-players.md) (step 5, parked) |
+| [Band players](plans/band-players.md) | Research and the steps that shipped. | [plans/band-players.md](plans/band-players.md) (step 5, parked) |
 | [Bug hunt, 6 December](plans/bug-hunt-2026-12-06.md) | The fixes. | [plans/bug-hunt-2026-12-06.md](../plans/bug-hunt-2026-12-06.md) (five decisions) |
-| [Sight reading by ear](plans/sight-reading-listen.md) | Play It as Written, as built. | [plans/sight-reading-listen.md](../plans/sight-reading-listen.md) |
-| [Score library](plans/score-library.md) | The 107 bundled scores, sources and deploy. | [plans/score-library.md](../plans/score-library.md) |
-| [Template competitor research](plans/template-competitor-research.md) | The research and the SDK and template changes. | [plans/template-competitor-research.md](../plans/template-competitor-research.md) |
+| [Sight reading by ear](plans/sight-reading-listen.md) | Play It as Written, as built. | [plans/sight-reading-listen.md](../features/play-it-as-written.md) |
+| [Score library](plans/score-library.md) | The 107 bundled scores, sources and deploy. | [plans/score-library.md](../features/score-library.md) |
+| [Template competitor research](plans/template-competitor-research.md) | The research and the SDK and template changes. | [plans/template-competitor-research.md](plans/template-competitor-research.md) |
 | [Capacitor build phases](plans/capacitor-phases.md) | The spike and phases 0–4. | [plans/capacitor-app.md](../plans/capacitor-app.md) |
 | [UX decisions, 7 December](plans/ux-decisions-2026-12-07.md) | Bryan's six answers, built and live 7 December.                 | Finished                                                      |
 | [Looper seamless, parts A and B](plans/looper-seamless.md) | The seam and the press. Live (`4cee9d7f`, `73d0fd9f`). | [plans/looper-seamless.md](plans/looper-seamless.md) (Part C, [C11](../human-tasks.md#c11)) |
-| [Latency and accuracy](plans/latency-and-accuracy.md) | One tap measurement per output. Merged `d7e16916`, live. | [plans/latency-and-accuracy.md](../plans/latency-and-accuracy.md) ([C19](../human-tasks.md#c19) and three follow-ups) |
+| [Latency and accuracy](plans/latency-and-accuracy.md) | One tap measurement per output. Merged `d7e16916`, live. | [plans/latency-and-accuracy.md](plans/latency-and-accuracy.md) ([C19](../human-tasks.md#c19) and three follow-ups) |
 | [Community A1](plans/community-a1.md) | The Community path and the keyboard. Merged `38b1baa1`, live in `079cd60c`. | [plans/community-a1.md](plans/community-a1.md) (signed-in phone check) |
-| [AI search](plans/ai-search-discoverability.md) | Research, llms.txt and the decisions. On-site part live (`5a002475`, `f2c7c867`). | [plans/ai-search-discoverability.md](../plans/ai-search-discoverability.md) (four site follow-ups) |
+| [AI search](plans/ai-search-discoverability.md) | Research, llms.txt and the decisions. On-site part live (`5a002475`, `f2c7c867`). | [plans/ai-search-discoverability.md](plans/ai-search-discoverability.md) (four site follow-ups) |
 | [Bug hunt, 15 December](plans/bug-hunt-2026-12-15.md) | The 46 fixes, live in `079cd60c`. A-2 shipped after the write-up. | [plans/bug-hunt-2026-12-15.md](../plans/bug-hunt-2026-12-15.md) ([E25](../human-tasks.md#e25) and the unassigned list) |
 | [Remaining worktrees, 15 December](records/remaining-worktrees-2026-12-15.md) | The snapshot of the 11 worktrees that afternoon. | [plans/remaining-worktrees.md](records/remaining-worktrees-2026-12-15.md) (the current list is `npm run status`) |
 

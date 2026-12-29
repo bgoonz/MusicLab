@@ -1,4 +1,4 @@
-> Finished 16 December 2026. Moved from `docs/plans/`. The nine template changes merged at `62d008ce` and are in the live app. Follow-ups still open are in [template quality](../../plans/template-quality.md#left-for-later). Not a task list.
+> Finished 16 December 2026. Moved from `docs/plans/`. The nine template changes merged at `62d008ce` and are in the live app. Follow-ups still open are in [template quality](template-quality.md#left-for-later). Not a task list.
 
 # Template polish, 15–16 December 2026
 

@@ -1,4 +1,4 @@
-> Archived 11 December 2026. What is still open is in [the plan](../../plans/sight-reading-listen.md). This file is the finished part, not a task list.
+> Archived 11 December 2026. What is still open is in [the plan](../../features/play-it-as-written.md). This file is the finished part, not a task list.
 
 # Sight reading by ear: Play It as Written
 

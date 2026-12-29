@@ -1,6 +1,6 @@
 # Practice Lab mobile performance plan
 
-[Remaining work](../../plans/mobile-performance.md)
+[Remaining work](mobile-performance-follow-up.md)
 
 ## Mobile baseline
 

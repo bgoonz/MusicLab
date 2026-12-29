@@ -64,7 +64,7 @@ Moved unchanged from [Bryan's task list](../human-tasks.md) on 16 December 2026,
 <a id="a11"></a>
 
 - [x] **A11. Say when and where the build-reliability check may read D1** (~2 min). It's a read-only look at failed builds since the 7 December deploys. **Done 12 December:** Bryan said "OK" to a read-only D1 look, now; it also covers A25's three read-only D1 queries.
-  - Source: [status.md](../status.md), Open tasks.
+  - Source: [status.md](records/status-2026-12-19.md), Open tasks.
 
 <a id="a12"></a>
 
@@ -90,7 +90,7 @@ Moved unchanged from [Bryan's task list](../human-tasks.md) on 16 December 2026,
   4. Press Play again. **Does the light now land on the click?**
   5. Tap the pad steadily on the beat through a clicked bar and a silent bar. **Does it say you are on time (within about 20 ms), not late?**
   6. Take the AirPods out. A notice under the tool should say the sound output changed (in Safari it asks what you are listening on). Play: the light should land on the phone speaker's click too.
-  Tell a session the number from step 3 and yes or no for steps 4, 5 and 6. If the light is still early or late, say roughly by how much. Method and limits: [latency and accuracy](../plans/latency-and-accuracy.md).
+  Tell a session the number from step 3 and yes or no for steps 4, 5 and 6. If the light is still early or late, say roughly by how much. Method and limits: [latency and accuracy](plans/latency-and-accuracy.md).
 
 <a id="c18"></a>
 
@@ -98,31 +98,31 @@ Moved unchanged from [Bryan's task list](../human-tasks.md) on 16 December 2026,
 
 <a id="c16"></a>
 
-- [x] **C16. The app on an iPad, about 5 minutes, only if you have one** (**answered 16 December:** Bryan: "no iPad". Whoever makes the next TestFlight build runs the check in a silenced Simulator instead.) (12 December, phone app task M15; needs the first TestFlight build with M15). Upright, sideways, turning it, Split View and the keyboard. [The check](../plans/ipad-check.md). If you have no iPad, say so: whoever makes the next TestFlight build runs it in a silenced Simulator instead.
+- [x] **C16. The app on an iPad, about 5 minutes, only if you have one** (**answered 16 December:** Bryan: "no iPad". Whoever makes the next TestFlight build runs the check in a silenced Simulator instead.) (12 December, phone app task M15; needs the first TestFlight build with M15). Upright, sideways, turning it, Split View and the keyboard. [The check](plans/ipad-check.md). If you have no iPad, say so: whoever makes the next TestFlight build runs it in a silenced Simulator instead.
 
 <a id="c17"></a>
 
-- [x] **C17. Sound with the screen locked, about 10 minutes** (**done 16 December on TestFlight 1.0.1 (37):** locked metronome, the lock screen card and its Pause, another app, a drone, his own file, Music beside it, headphones out, a listening tool; Bryan: "Yea it all works.") (15 December, phone app task M12; needs the first TestFlight build with M12, which waits for Apple's verdict on 1.0 (29)). Lock the phone while the metronome, a drone and a file play; the lock screen's Pause; Music beside it; headphones out; a call; a tool that listens. [The check](../plans/iphone-lock-screen-check.md). Step 1 decides whether a native player is needed.
+- [x] **C17. Sound with the screen locked, about 10 minutes** (**done 16 December on TestFlight 1.0.1 (37):** locked metronome, the lock screen card and its Pause, another app, a drone, his own file, Music beside it, headphones out, a listening tool; Bryan: "Yea it all works.") (15 December, phone app task M12; needs the first TestFlight build with M12, which waits for Apple's verdict on 1.0 (29)). Lock the phone while the metronome, a drone and a file play; the lock screen's Pause; Music beside it; headphones out; a call; a tool that listens. [The check](plans/iphone-lock-screen-check.md). Step 1 decides whether a native player is needed.
 
 <a id="c15"></a>
 
-- [x] **C15. Home-screen shortcuts in the app, about 2 minutes** (**done 16 December on TestFlight 1.0.1 (37):** Bryan: "Both worked", of the shortcuts and the Safari first tap) (12 December, phone app task M13; needs the first TestFlight build with M13). Hold the app's icon and choose Metronome from a closed app, Tuner from a running one, and the last tool you opened. [The check](../plans/iphone-shortcuts-check.md). Only a real phone shows the menu.
+- [x] **C15. Home-screen shortcuts in the app, about 2 minutes** (**done 16 December on TestFlight 1.0.1 (37):** Bryan: "Both worked", of the shortcuts and the Safari first tap) (12 December, phone app task M13; needs the first TestFlight build with M13). Hold the app's icon and choose Metronome from a closed app, Tuner from a running one, and the last tool you opened. [The check](plans/iphone-shortcuts-check.md). Only a real phone shows the menu.
 
 <a id="c14"></a>
 
-- [x] **C14. Dark launch, sideways and taps in the app, about 5 minutes** (**done 12 December on 1.0 (34)**: no light flash in dark mode, twice; no bounce at all; sideways fine both ways on Library and a template; switch, routine-step and delete taps all felt. The failed-import buzz couldn't be tried: the Files picker greys out files of the wrong type. Bryan: "All good.") (12 December, phone app tasks M9 and M10; needs the first TestFlight build with them). Open the app in Dark Mode (no light flash), turn it sideways (the top bar reaches both edges), and feel the taps on a switch, a routine step, a delete and a failed import. [The check](../plans/iphone-small-finish-check.md). Nothing here can be checked headless.
+- [x] **C14. Dark launch, sideways and taps in the app, about 5 minutes** (**done 12 December on 1.0 (34)**: no light flash in dark mode, twice; no bounce at all; sideways fine both ways on Library and a template; switch, routine-step and delete taps all felt. The failed-import buzz couldn't be tried: the Files picker greys out files of the wrong type. Bryan: "All good.") (12 December, phone app tasks M9 and M10; needs the first TestFlight build with them). Open the app in Dark Mode (no light flash), turn it sideways (the top bar reaches both edges), and feel the taps on a switch, a routine step, a delete and a failed import. [The check](plans/iphone-small-finish-check.md). Nothing here can be checked headless.
 
 <a id="c13"></a>
 
-- [x] **C13. The app at your text size, about 5 minutes** (**done 16 December on TestFlight 1.0.1 (37):** his own size and the largest accessibility size; Bryan: "It worked") (12 December, phone app task M8; needs the first TestFlight build with M8). Look once at your own text size (nothing should look different) and once at the largest accessibility size. [The check](../plans/iphone-text-size-check.md). Nothing here can be checked headless.
+- [x] **C13. The app at your text size, about 5 minutes** (**done 16 December on TestFlight 1.0.1 (37):** his own size and the largest accessibility size; Bryan: "It worked") (12 December, phone app task M8; needs the first TestFlight build with M8). Look once at your own text size (nothing should look different) and once at the largest accessibility size. [The check](plans/iphone-text-size-check.md). Nothing here can be checked headless.
 
 <a id="c12"></a>
 
-- [x] **C12. Calls, Siri, alarms and headphones in the app, about 10 minutes** (**done 16 December on TestFlight 1.0.1 (37):** a declined call, an answered call, Siri, a timer (with the Metronome, since the Looper's overdub is broken) and headphones out; Bryan: "all worked") (12 December, phone app task M7; needs the first TestFlight build with M7, which the orchestrator uploads). Call the phone mid-tool from another phone, ask Siri, let a timer ring, pull headphones and take AirPods out, lock and come back. [The script](../plans/iphone-interruptions-check.md). Nothing here can be checked headless.
+- [x] **C12. Calls, Siri, alarms and headphones in the app, about 10 minutes** (**done 16 December on TestFlight 1.0.1 (37):** a declined call, an answered call, Siri, a timer (with the Metronome, since the Looper's overdub is broken) and headphones out; Bryan: "all worked") (12 December, phone app task M7; needs the first TestFlight build with M7, which the orchestrator uploads). Call the phone mid-tool from another phone, ask Siri, let a timer ring, pull headphones and take AirPods out, lock and come back. [The script](plans/iphone-interruptions-check.md). Nothing here can be checked headless.
 
 <a id="c10"></a>
 
-- [x] **C10. Sound review, 30–45 minutes, on headphones** (**done 12 December**: 51 keep, 22 fix, 1 cut; [ratings](../features/sound-review-round-1.md)) ([professional tool plan](../plans/professional-tool.md), task 1.2; **the page is live since 11 December**). 21 of the 74 clips carry a machine flag (clipping, loudness or a thin tone); the band styles' loudness spreads from −20.4 to −8.9 LUFS, so some will sound much quieter than others. Admin › System › Sound review: press **Start listening** and say Keep, Fix or Cut for each band style, instrument, drone sound and click, with a note where it helps. Keys K, F and C work too; Keep goes to the next one by itself. Nothing changes in the pickers until a later step, which acts on your ratings. When you're done, press **Copy ratings** and paste it into a chat. [How it works](../features/sound-review.md)
+- [x] **C10. Sound review, 30–45 minutes, on headphones** (**done 12 December**: 51 keep, 22 fix, 1 cut; [ratings](records/sound-review-round-1.md)) ([professional tool plan](../plans/professional-tool.md), task 1.2; **the page is live since 11 December**). 21 of the 74 clips carry a machine flag (clipping, loudness or a thin tone); the band styles' loudness spreads from −20.4 to −8.9 LUFS, so some will sound much quieter than others. Admin › System › Sound review: press **Start listening** and say Keep, Fix or Cut for each band style, instrument, drone sound and click, with a note where it helps. Keys K, F and C work too; Keep goes to the next one by itself. Nothing changes in the pickers until a later step, which acts on your ratings. When you're done, press **Copy ratings** and paste it into a chat. [How it works](../features/sound-review.md)
 
 <a id="c7"></a>
 
@@ -158,7 +158,7 @@ Moved unchanged from [Bryan's task list](../human-tasks.md) on 16 December 2026,
     - **I-9, J-7, saved data from retired tools:** carry over what maps cleanly.
     - **K-2, old practice links in the iPhone app:** fix in the app's router.
     - **E-2, a paid build whose save fails:** keep it and retry the save.
-  - Source: [bug-hunt-2026-12-15.md](../plans/bug-hunt-2026-12-15.md#not-fixed-bryan-decides).
+  - Source: [bug-hunt-2026-12-15.md](../plans/bug-hunt-2026-12-15.md#not-fixed-smaller-unassigned).
 
 <a id="e24"></a>
 
@@ -202,7 +202,7 @@ Moved unchanged from [Bryan's task list](../human-tasks.md) on 16 December 2026,
 <a id="e11"></a>
 
 - [x] **E11. "Name it" twice in Fretboard Shapes.** (**16 December:** Bryan: "Whatever you recommend". The session's recommendation, in line with "fewer, better": keep Find notes' Name it and take Notes out of Shapes, if a session first confirms Notes offers nothing Name it lacks; otherwise keep both. Anything removed goes to the archive.) Round 2 put Fretboard Finder in Fretboard Shapes as its Find notes mode, whole. So naming a note on the neck is in Find notes (Name it) and in Shapes (Notes). Once you've tried both, keep both or say which goes.
-  - Source: [template-reduction-2.md](../plans/template-reduction-2.md), Task 4.
+  - Source: [template-reduction-2.md](plans/template-reduction-2.md), Task 4.
   - **Result (16 December, orchestrator):** both kept. Shapes' Notes (in `templates/fretboard-shapes.html`) has what Name it lacks: banjo, German/fixed-do/Ut/number note names, both spellings, natural/all/own note sets with per-note accuracy, the 60-second challenge with best scores, misses asked again, frets to 15, hearing the answer, and screen-reader announcements. No code changed.
 
 <a id="e13"></a>

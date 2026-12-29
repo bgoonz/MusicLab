@@ -1,6 +1,6 @@
 # 17 December 2026: U7 Keep it that way
 
-Package U7 of the [intuitive app plan](../archive/plans/intuitive-app.md#u7-keep-it-that-way-s-last), built by a Sonnet 5.5
+Package U7 of the [intuitive app plan](../archive/plans/intuitive-app.md#u7-keep-it-that-way-s-done-17-december), built by a Sonnet 5.5
 session on branch `claude/amazing-satoshi-90da75`. Built and tested; waiting for the orchestrator's review (not merged, not
 deployed).
 

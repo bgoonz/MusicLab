@@ -49,7 +49,7 @@ the work, using the next free id in the right section. Put only that id in the t
 
 <a id="a29"></a>
 
-- [x] **A29. Turn on sign-in links from the app to the website** (~10 min, free; added 16 December; **wait until a session says the sign-in links code is live**). Someone signed in inside the iPhone app (Apple or Google) who taps "Build your own on the website" then arrives signed in. The Worker needs a key that can sign people in; only you can make it. [The plan](plans/app-to-web-sign-in.md#what-bryan-does).
+- [x] **A29. Turn on sign-in links from the app to the website** (~10 min, free; added 16 December; **wait until a session says the sign-in links code is live**). Someone signed in inside the iPhone app (Apple or Google) who taps "Build your own on the website" then arrives signed in. The Worker needs a key that can sign people in; only you can make it. [The plan](features/app-to-web-sign-in.md#what-bryan-does).
   - **Done 18 December on TestFlight 1.0.2:** sign-in links went live on 16 December (Bryan to the orchestrator: "Yes, turn them on"), and of step 5 Bryan says: "This works".
   - **16 December: steps 1 to 3 done.** The service account `practice-lab-sign-in-links` exists with no roles (a session created it in Bryan's Chrome at his request); Bryan made the JSON key and ran `wrangler secret put` himself ("Success! Uploaded secret SIGN_IN_HANDOFF_KEY"), and keeps a copy in the ignored `secrets.md`. Left: step 4 (a session sets `SIGN_IN_HANDOFF = "true"` and deploys the Worker) and step 5 (Bryan's check on TestFlight 38 or later).
   1. Google Cloud console › IAM & Admin › Service accounts, project `practice-lab-dev-9d0aa3` › Create service account, named `practice-lab-sign-in-links`. **Give it no roles**: skip both optional steps.
@@ -163,7 +163,7 @@ pay for or land on.
   - The record gate and first take on a slow connection, and the Looper with headphones.
   - The inline Buy button, and checkout with App Check. A real purchase also confirms the GA4/Ads `purchase` event.
   - Score Player pinch zoom, the Tab Riff Trainer editor, wake lock, typing a tempo, taps not registering as swipes, full screen, Reset, `.ics` import, and YouTube, TikTok and Facebook links.
-  - Sources: [performance-next.md](plans/performance-next.md), [mobile-performance.md](plans/mobile-performance.md), [exposure-plan.md](plans/exposure-plan.md), [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), tasks 8, 10 and 12.
+  - Sources: [performance-next.md](plans/performance-next.md), [mobile-performance.md](archive/plans/mobile-performance-follow-up.md), [exposure-plan.md](plans/exposure-plan.md), [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), tasks 8, 10 and 12.
 <a id="c20"></a>
 
 - [x] **C20. Try TestFlight 1.0.2 (39) on your iPhone** ([upload log](log/2026-12-17-ios-build-39.md)). After testing, say “submit 1.0.2 for review” if you want it submitted. The Looper checks below and [C22](#c22) can be done together.
@@ -229,7 +229,7 @@ pay for or land on.
   - Strum a real chord into "Check my chord" and Transcribe by Ear's **Find the chords**.
   - The competitor-research templates: pure vs equal drones, subdivisions, and interval and chord ear v4.
   - Group D templates (polyrhythm, functional ear, chord-change minute, sight-reading).
-  - Sources: [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), tasks 15 and 17; [template-competitor-research.md](plans/template-competitor-research.md), history/autonomous-tasks.md.
+  - Sources: [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), tasks 15 and 17; [template-competitor-research.md](archive/plans/template-competitor-research.md), history/autonomous-tasks.md.
 - [ ] **C4. Hardware and files sitting, about 45 minutes.**
   - A USB MIDI keyboard in wait mode.
   - Real Guitar Pro files (GP3/4/5/GPX/GP8) and text tabs.
@@ -306,7 +306,7 @@ pay for or land on.
 - [ ] **D5. Compare the live config with the repo, once** (~1 h).
   - In the Firebase console: Firestore rules, TTL and App Check enforcement.
   - Also the Cloudflare, Stripe, OpenRouter and GitHub settings. They have never been opened for a check.
-  - Sources: [security/audit-2026-12-01.md](security/audit-2026-12-01.md), [mobile-performance.md](plans/mobile-performance.md).
+  - Sources: [security/audit-2026-12-01.md](security/audit-2026-12-01.md), [mobile-performance.md](archive/plans/mobile-performance-follow-up.md).
 - [ ] **D6. Firestore quota** (~10 min to decide). The Admin page has shown "Quota exceeded" on the free Spark plan.
   - Decide whether to move to the pay-as-you-go Blaze plan with a budget alert.
   - Source: handoff Log.
@@ -389,7 +389,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 <a id="e26"></a>
 
-- [x] **E26. Path claims at edit time: two yeses and one choice.** **Obsolete since 19 December:** Bryan's simpler workflow dropped path claims altogether ([rules](rules.md)), so there is nothing left to decide. (5 min.) Today, Cursor and Codex sessions, and Claude sessions too until you say yes, only meet another session's claim when they commit, after both may have edited the same file. (1) Say yes to adding the Claude hook entries from [setup](setup.md#path-claim-hook) to `.claude/settings.json`. (2) Say yes to a session building the same check for Cursor and Codex. (3) Say whether you want a phone alert when an edit is refused or a session needs you, and through which channel (ntfy's public server lets anyone who knows the topic name read it).
+- [x] **E26. Path claims at edit time: two yeses and one choice.** **Obsolete since 19 December:** Bryan's simpler workflow dropped path claims altogether ([rules](rules.md)), so there is nothing left to decide. (5 min.) Today, Cursor and Codex sessions, and Claude sessions too until you say yes, only meet another session's claim when they commit, after both may have edited the same file. (1) Say yes to adding the Claude hook entries from the setup page (removed 25 December) to `.claude/settings.json`. (2) Say yes to a session building the same check for Cursor and Codex. (3) Say whether you want a phone alert when an edit is refused or a session needs you, and through which channel (ntfy's public server lets anyone who knows the topic name read it).
   - Source: [agent-coordination.md](plans/agent-coordination.md), from the [16 December research](archive/08-agent-coordination.md).
 
 

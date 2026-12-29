@@ -18,7 +18,7 @@ Orchestrator: review `git diff main...claude/amazing-satoshi-90da75`, merge. The
 
 ## Done
 
-- `tests/e2e/usability.spec.ts` (64 tests), 3 clean runs, `npm run checks` passed, log written ([log](../log/2026-12-17-u7-keep-it-that-way.md)).
+- `tests/e2e/usability.spec.ts` (64 tests), 3 clean runs, `npm run checks` passed, log written ([log](../../../log/2026-12-17-u7-keep-it-that-way.md)).
 
 ## Tried
 

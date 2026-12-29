@@ -1,4 +1,4 @@
-> Archived 16 December 2026. The on-site part merged at `5a002475` (the iPhone app line in `f2c7c867`) and is live. What is still open is in [the plan](../../plans/ai-search-discoverability.md). This file is the finished part, not a task list.
+> Archived 16 December 2026. The on-site part merged at `5a002475` (the iPhone app line in `f2c7c867`) and is live. What is still open is in [the plan](ai-search-discoverability.md). This file is the finished part, not a task list.
 
 # Being found and recommended by AI search
 
@@ -9,7 +9,7 @@ The goal: when someone asks ChatGPT, Claude, Perplexity, Gemini, Google AI Overv
 free online metronome, tuner, passage looper or practice app, Practice Lab Music is found, described
 correctly and recommended.
 
-**Status (16 December):** research done; the on-site part merged at `5a002475` and is live. The iPhone app line followed in `f2c7c867`. The decisions at the end were made the same day. What is still open is in [the plan](../../plans/ai-search-discoverability.md).
+**Status (16 December):** research done; the on-site part merged at `5a002475` and is live. The iPhone app line followed in `f2c7c867`. The decisions at the end were made the same day. What is still open is in [the plan](ai-search-discoverability.md).
 
 **The short answer.** There is no secret file. Every engine that documents how it picks sources says
 the same thing: let its search crawler in, be in its search index (Google's or Bing's, or its own), and

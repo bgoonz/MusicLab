@@ -10,7 +10,7 @@ worktree: /Users/bryan/Developer/Music Tool/.claude/worktrees/quizzical-shtern-c
 
 ## Goal
 
-The five items of U1 in [the plan](../plans/intuitive-app.md): quiet Customize, "?" not over Export, no negative prices, honest "Practiced/Opened", Settings order with Timing.
+The five items of U1 in [the plan](../../plans/intuitive-app.md): quiet Customize, "?" not over Export, no negative prices, honest "Practiced/Opened", Settings order with Timing.
 
 ## Next
 
@@ -18,7 +18,7 @@ Opus review of `git diff main...claude/quizzical-shtern-c31692`; then merge into
 
 ## Done
 
-- All five items built, tested, logged ([log](../log/2026-12-17-u1-quick-fixes.md)).
+- All five items built, tested, logged ([log](../../../log/2026-12-17-u1-quick-fixes.md)).
 
 ## Tried
 

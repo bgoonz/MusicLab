@@ -4,7 +4,7 @@
 live. The website folder, the `/files` page, the save toast, every save routed with its folder, the iPhone's
 `FileLibraryPlugin.swift` (checked in the Simulator) and the five languages are done; Bryan's phone check is
 [C22](../human-tasks.md#c22). Left: review and merge, then an app deploy, and a TestFlight build for the iPhone part.
-[Resume file](../resume/my-files.md).
+[Resume file](../archive/resume/done/my-files.md).
 
 Bryan (16 December): "In the mobile app there should be a my files in the navigation where you can save all
 of your exports too in an organized way. On the website version you should be able to pick a folder on disk

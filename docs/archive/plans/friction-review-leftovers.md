@@ -1,6 +1,6 @@
 # Friction review: what's left
 
-[Completed work](../archive/plans/friction-review.md). The page shell and the 33-template pass are live (`a8be41b`, `d5a60e5`). The archive's per-tool list is that pass, not a new queue. This file is only what was not done.
+[Completed work](friction-review.md). The page shell and the 33-template pass are live (`a8be41b`, `d5a60e5`). The archive's per-tool list is that pass, not a new queue. This file is only what was not done.
 
 Page-shell items that were never marked done:
 
@@ -10,7 +10,7 @@ Page-shell items that were never marked done:
 
 ## The rules we're designing to
 
-Replaced on 17 December by [the interaction standard](../interaction-standard.md), which keeps their content.
+Replaced on 17 December by [the interaction standard](../../interaction-standard.md), which keeps their content.
 Kept here for the links that point at them.
 
 From the research (sources at the end). Use them as the checklist for every page.

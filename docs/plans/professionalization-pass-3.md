@@ -2,7 +2,7 @@
 
 Written 12 December 2026 (Claude Fable 5.2). A report with a task list; no code was changed.
 It adds to the earlier passes and does not repeat them: [professional tool plan](professional-tool.md),
-[professional phone app plan](professional-phone-app.md), [friction review](friction-review.md),
+[professional phone app plan](professional-phone-app.md), [friction review](../archive/plans/friction-review-leftovers.md),
 [proposals](../proposals/README.md), [performance next](performance-next.md). Where an item is already in one
 of those, this report says so and gives only what is new.
 
@@ -391,7 +391,7 @@ Checked against `main`. A package not in this list is still open.
 | B1 | Live in app `edbdceb4` (17 December): `app/load.tsx`, `app/action.tsx`, `app/load-state.ts` on every page that reads; tests in `tests/e2e/b1-load-fail.spec.ts`. [Log](../log/2026-12-17-b1-load-fail.md). |
 | B2 | Merged `ad5d2921`, live. |
 | C1 | The save path shipped (`f2e98f7b`: coalesced `lab.save`, persistent storage, a full store said once). The rest of the package is open. |
-| D1 | The SDK half shipped with [template quality](template-quality.md) (`49855030`, live `bfd14b52`): sharps and flats, the count-in click, tap tempo, sustain. |
+| D1 | The SDK half shipped with [template quality](../archive/plans/template-quality.md) (`49855030`, live `bfd14b52`): sharps and flats, the count-in click, tap tempo, sustain. |
 | D2 | Merged `d7e16916`. Bryan's check is [C19](../human-tasks.md#c19). |
 | D3 | Eleven tools shipped with template quality. 320 px overflow is still open (that plan's Left for later). |
 | E1 | Merged `1f2b7378`. Every swept page is under 0.1 in Chromium. |

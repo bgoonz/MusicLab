@@ -37,7 +37,7 @@ no `stems` yet, so nothing about stems shows to anyone: it appears when Bryan fi
 **What went out.** The media player's Instruments section (asks before the song leaves the device, keeps the four
 parts on the device, a level for each), `lab.media.stems`, `separate()`, `setStems()`, `transcribe({ stem })`,
 `analyze({ stem })`, a drum part in `lab.notation.songScore` (MusicXML and MIDI), Song Studio version 2 with its
-Instruments card. [Feature](../features/song-studio.md#stems-built-17-december-off-until-the-service-is-set-up)
+Instruments card. [Feature](../features/song-studio.md#stems-live-17-december-2026)
 
 **Tested how.** Unit tests for the zip, ticket, upload, mixing and the drum part; a browser test that puts stand-in
 stems where the player keeps them, silences a part and gets a drum part in the score. The asking-and-uploading

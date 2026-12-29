@@ -31,7 +31,7 @@ If this moves beyond local review, rerun `npm run checks` after the shared heavy
 - `templates/groove-pads.html`
 - `packages/sdk/src/ui/elements/pads.ts` and `pitch-trace.ts`
 - `.cache/launch-template-sdk.sh` and `.cache/write-template-sdk-preview.py` are local preview files.
-- [Audit and verification](../log/2026-12-16-template-sdk-easy-wins.md)
+- [Audit and verification](../../../log/2026-12-16-template-sdk-easy-wins.md)
 
 ## Leave alone
 

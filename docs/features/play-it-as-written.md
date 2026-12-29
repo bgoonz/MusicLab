@@ -26,7 +26,7 @@ Speed shows as BPM. The Tunes / Wait for me switch is on the phone's screen, not
 
 ## Loop the weakest bars (19 December 2026)
 
-Adaptive practice, rank 2 of [practice improvements](practice-improvements.md). After a Tunes take with the beat,
+Adaptive practice, rank 2 of [practice improvements](../plans/practice-improvements.md). After a Tunes take with the beat,
 **Loop bar N at 70%** appears under the result: the bar with the most trouble (a missed or wrong note counts 1,
 another octave or off the beat ½), with its worse neighbour if that slipped too, never the whole passage. It loops
 at 70% of the chosen speed (steps of 5, not under 40%). Two clean takes in a row (at the pass mark) raise it 10

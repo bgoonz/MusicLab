@@ -1,7 +1,7 @@
 # Sound review, round 1: Bryan's ratings (12 December 2026)
 
-Bryan's ratings from the [sound review page](sound-review.md) (task 1.2 of the
-[professional tool plan](../plans/professional-tool.md), [C10](../human-tasks.md)), pasted in chat on 12 December.
+Bryan's ratings from the [sound review page](../../features/sound-review.md) (task 1.2 of the
+[professional tool plan](../../plans/professional-tool.md), [C10](../../human-tasks.md)), pasted in chat on 12 December.
 Clips were rendered at `67c8e5d9`. All 74 are rated: 51 keep, 22 fix, 1 cut. His notes are kept word for word.
 "Machine" is the page's own flag.
 

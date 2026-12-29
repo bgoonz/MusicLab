@@ -1,4 +1,4 @@
-> Archived 11 December 2026. What is still open is in [the plan](../../plans/score-library.md). This file is the finished part, not a task list.
+> Archived 11 December 2026. What is still open is in [the plan](../../features/score-library.md). This file is the finished part, not a task list.
 
 # Score library: free scores and tabs that ship with Practice Lab
 

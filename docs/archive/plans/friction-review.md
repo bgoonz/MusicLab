@@ -1,6 +1,6 @@
 # Friction review: Library, Community, Templates and every tool
 
-[Remaining work](../../plans/friction-review.md)
+[Remaining work](friction-review-leftovers.md)
 
 ## 1. The page shell: fix once, every tool improves
 

@@ -75,7 +75,7 @@ Moved from [session-handoff.md](../../../HANDOFF.md)'s Log on 9 December (entrie
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, template competitor research)
 
-- Triaged all 41 templates (8 worth improving, 33 left alone, a reason for each), researched competitors and open-source trainers, and built the improvements on `claude/template-competitors` (`86e9b85`). See [template-competitor-research.md](../../plans/template-competitor-research.md). Not merged or deployed. Not checked: real audio by ear, real pitch detection beyond the fake A4 mic, iPhone WebKit, MIDI.
+- Triaged all 41 templates (8 worth improving, 33 left alone, a reason for each), researched competitors and open-source trainers, and built the improvements on `claude/template-competitors` (`86e9b85`). See [template-competitor-research.md](../plans/template-competitor-research.md). Not merged or deployed. Not checked: real audio by ear, real pitch detection beyond the fake A4 mic, iPhone WebKit, MIDI.
 - Gotcha: `lab.sound.drone` takes `"221.000Hz"` strings for exact frequencies; bare numbers below 128 are MIDI, so low pure-tuned drone notes must use the `Hz` form.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (orchestrator: paid hold decisions live)
@@ -211,7 +211,7 @@ Moved from [session-handoff.md](../../../HANDOFF.md)'s Log on 9 December (entrie
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, orchestrator: Tab Riff Trainer public)
 
 - Bryan: "Unhide it." `ENABLE_TAB_RIFF_TRAINER` is on (`8c27163`); `templates/README.md` row back; the plan note says it's public. Live: app `298b5b7` (05:56 UTC) and Worker `7f65fee2-8cb5-41ad-aa6a-c96227069c1e`, so the builder's examples include it. Rollback: app `aa49638`, Worker `3b4499a4`.
-- Checked: typecheck, all unit tests (1094) and Worker tests (160), the 18 trainer browser tests twice; live `/practice/guitar-tab-riff-trainer` and `/templates/tab-riff-trainer` answer 200, and Start becomes Stop on the live page. The Start/Stop test now presses Space and Enter (a click missed once while the frame grew). Not checked: a real phone, or guitarists trying it (see [tab-riff-trainer.md](../../plans/tab-riff-trainer.md)).
+- Checked: typecheck, all unit tests (1094) and Worker tests (160), the 18 trainer browser tests twice; live `/practice/guitar-tab-riff-trainer` and `/templates/tab-riff-trainer` answer 200, and Start becomes Stop on the live page. The Start/Stop test now presses Space and Enter (a click missed once while the frame grew). Not checked: a real phone, or guitarists trying it (see [tab-riff-trainer.md](../../features/tab-riff-trainer.md)).
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, select arrow on desktop)
 
@@ -310,7 +310,7 @@ Bryan asked to hide rollback rows from the change log (`e74298b`) and to build t
 
 ### 6 December 2026 · Bryan / Mac, Codex (hide unfinished riff trainer)
 
-- The default-off flag shipped on Hosting and the Worker in `3d50a63`. The old practice URL returns 404. Its public template, Community copy, sitemap entries and builder example are hidden. Stored tools were preserved. See the [work plan](../../plans/tab-riff-trainer.md) and [rollback record](../../rollback.md). Typecheck, 988 unit tests and 10 focused browser tests passed. Two broader failures also occurred on the previous build.
+- The default-off flag shipped on Hosting and the Worker in `3d50a63`. The old practice URL returns 404. Its public template, Community copy, sitemap entries and builder example are hidden. Stored tools were preserved. See the [work plan](../../features/tab-riff-trainer.md) and [rollback record](../../rollback.md). Typecheck, 988 unit tests and 10 focused browser tests passed. Two broader failures also occurred on the previous build.
 - The [r/IMadeThis body](https://www.reddit.com/r/IMadeThis/comments/1yemdti/i_made_a_browser_riff_trainer_that_loops_the/) now links to Transcribe Helper. Reddit retains its original title. The [outreach checklist](../../plans/tester-outreach.md) and [posting log](../../plans/outreach-posting-log.md) reflect the change.
 - The owner approved the OpenSheetMusicDisplay showcase terms. Created the showcase repository fork and prepared the Score Player entry, screenshot and logo. The GitHub integration lacked fork write access, and the Chrome extension blocked file selection. No upstream PR yet.
 
@@ -337,7 +337,7 @@ Bryan asked to hide rollback rows from the change log (`e74298b`) and to build t
 
 - `docs/` has one home per kind of doc ([index](../../README.md)): working rules in the new [rules.md](../../rules.md)
   (with the unwritten 6 December practices), `handoff.md` → [setup.md](../../setup.md), `plans/rollback.md` →
-  [rollback.md](../../rollback.md), finished plans → [history/plans](../README.md#finished-plans), `ideation/` →
+  [rollback.md](../../rollback.md), finished plans → [history/plans](../README.md#plans), `ideation/` →
   `history/ideation/`, the roadmap archived at [history/roadmap.md](roadmap.md) (not updated since
   3–5 December; the handoff and proposals replaced it). [Proposals](../../proposals/README.md) are one ranked list.
   `CLAUDE.md` is shorter and points at rules.md.
@@ -435,7 +435,7 @@ Four SDK and template tasks on branch `claude/sdk-wave-1-ef044c` (not merged to 
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Claude) (friction review)
 
-- New [friction review](../../plans/friction-review.md): live site walked signed out at desktop and phone; all 46 templates opened in Playwright (fake mic, no MIDI, no audio heard). Read-only; no app code, nothing deployed. Not checked: signed-in Library, real files in Song Chord Map / Transcribe, real pitch detection.
+- New [friction review](../plans/friction-review-leftovers.md): live site walked signed out at desktop and phone; all 46 templates opened in Playwright (fake mic, no MIDI, no audio heard). Read-only; no app code, nothing deployed. Not checked: signed-in Library, real files in Song Chord Map / Transcribe, real pitch detection.
 - Found live: signed-out **Build tool** goes to `/new` and shows "Designing your tool…" indefinitely with no Worker request; the mic "Stop mic" pill covers Reset and Full screen on mic tools.
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Claude) (Capacitor plan)
@@ -724,7 +724,7 @@ Read a Guitar Pro 7 file with alphaTab 1.9.0 into the `Excerpt` shape plus strin
 ### 5 December 2026 · Bryan / Mac, desktop app (reuse-next)
 
 - Branch **`claude/reuse-next-52ea08`** (own worktree, not merged, pushed or deployed), one commit per item of
-  [reuse-next.md](../../plans/reuse-next.md), behaviour unchanged except where noted:
+  [reuse-next.md](../../plans/code-reuse-2026-12-15.md), behaviour unchanged except where noted:
   1. `866f484` one raw microphone (`services/raw-mic.ts`: constraints, the missing-microphone sentence,
      stopping tracks, `addWorklet`) for tool input, the looper, takes, `/audio` and live lessons. Visible: the
      looper and takes now show "This browser can't use the microphone here." on its own (it was a lower-case
@@ -845,7 +845,7 @@ Read a Guitar Pro 7 file with alphaTab 1.9.0 into the `Excerpt` shape plus strin
   unused code; folded together the download, local-day, WAV, marker-id, count-in and profile tool-card copies;
   kept the practice pages' copy out of the first download (homepage JavaScript 332.2 → 327.0 KiB Brotli with a
   stand-in config). Plans: [codebase survey](../plans/codebase-survey.md), [faster loading](../../plans/performance-next.md),
-  [shared code](../../plans/reuse-next.md), [large modules](../plans/large-modules.md). `packages/sdk` changed, so the next
+  [shared code](../../plans/code-reuse-2026-12-15.md), [large modules](../plans/large-modules.md). `packages/sdk` changed, so the next
   sandbox deploy carries it.
 - Checks: typecheck, 772 unit tests, 126 Worker tests. Full Playwright before the rebase: 230 passed, 3 skipped,
   5 failed. **All 5 also fail on unchanged `main` `02898b2`:** `calendar.spec.ts` "the planner proposes changes"

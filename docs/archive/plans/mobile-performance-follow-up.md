@@ -1,6 +1,6 @@
 # Practice Lab mobile performance plan
 
-[Completed work](../archive/plans/mobile-performance.md)
+[Completed work](mobile-performance.md)
 
 ## Follow-up for the homepage and Firestore
 

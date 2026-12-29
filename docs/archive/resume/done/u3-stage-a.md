@@ -10,7 +10,7 @@ worktree: .claude/worktrees/angry-wright-67f824
 
 ## Goal
 
-Add the shared SDK parts of [intuitive-app U3](../plans/intuitive-app.md) stage A (Settings section, mode switch,
+Add the shared SDK parts of [intuitive-app U3](../../plans/intuitive-app.md) stage A (Settings section, mode switch,
 progress row, Start with words, answer words, Enter/Escape), additive only, then ship sandbox + Worker.
 
 ## Next

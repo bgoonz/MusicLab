@@ -12,7 +12,7 @@ Every thing a visitor can do on the page today must still be possible afterwards
 Things can move (into a disclosure, another page, or a menu), merge with a similar thing, or get shorter
 words. Nothing is deleted without the owner's OK.
 
-Use the eight rules in the [friction review](friction-review.md#the-rules-were-designing-to) as the
+Use the eight rules in the [friction review](../archive/plans/friction-review-leftovers.md#the-rules-were-designing-to) as the
 checklist, most of all: one primary action per screen, ≤ 25 words before the first control, and 3–6 visible
 controls with the rest behind one "More".
 

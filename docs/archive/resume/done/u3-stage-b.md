@@ -10,7 +10,7 @@ worktree: .claude/worktrees/angry-wright-67f824
 
 ## Goal
 
-Move the templates onto the stage A parts ([plan](../plans/intuitive-app.md#u3-shared-tool-parts-then-every-tool-l-two-stages))
+Move the templates onto the stage A parts ([plan](../../plans/intuitive-app.md))
 until `templates/interaction-standard.test.ts`'s EXCEPTIONS list holds only named cases. Loop a Passage waits for Song Studio 2.
 
 ## Next
