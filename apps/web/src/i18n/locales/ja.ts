@@ -2139,6 +2139,15 @@ const catalog: Catalog = {
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "歌う人のために：サイレン、5音のスケール、リップロールを、自分の楽な音域で、半音ずつ上がって頂点まで行き、また下りてきます。",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "声の種類を選ぶか、「Find my range」を押して、楽に出る低い音、次に楽に出る高い音を歌います。練習を選んで「Start」を押すと、キーとパターンが流れます。そのあとに歌うか、ピアノと一緒に歌います。キーは毎回半音ずつ上がり、音域の一番上まで行くと下がっていきます。キーの横の矢印で低いキーや高いキーに移れます。無理は禁物です。きつく感じたら、キーを下げるか休みましょう。",
+  "Pictures aren't available right now.": "現在、画像は利用できません。",
+  "No more pictures for now. Try again later.": "今はこれ以上画像を作れません。あとでもう一度お試しください。",
+  "Can't draw a picture for this tool.": "このツールの画像は描けません。",
+  "Couldn't draw a picture. Try again.": "画像を描けませんでした。もう一度お試しください。",
+  "Drawing a picture…": "画像を描いています…",
+  "Couldn't remove the picture. Try again.": "画像を削除できませんでした。もう一度お試しください。",
+  "Draw a different picture": "別の画像を描く",
+  "Draw a picture": "画像を描く",
+  "Remove the picture": "画像を削除",
 };
 
 export default catalog;

@@ -202,8 +202,8 @@ export default {
       pictures: {
         uses: new PictureUses(env.DB),
         // Paid with credits, it is drawn on the paid key, so the free key's limit stays for free AI.
-        draw: (request, paid) =>
-          drawPicture(request, {
+        draw: (prompt, paid) =>
+          drawPicture(prompt, {
             apiKey:
               (paid && env.OPENROUTER_PAID_KEY) || env.OPENROUTER_API_KEY!,
             model: config.pictures.model,
