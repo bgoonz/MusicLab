@@ -20,6 +20,7 @@ import { timingElement } from "./elements/timing";
 import { openTimingDialog } from "./timing-dialog";
 import type { Deps } from "./elements/shared";
 import { defineParts } from "./parts/elements";
+import { fillRanges } from "./range-fill";
 
 export type { Mark } from "./elements/shared";
 
@@ -51,7 +52,16 @@ export function defineComponents(deps: Deps) {
   }
   // The shared tool parts (U3): <lab-settings-section>, <lab-mode-switch>, <lab-progress-row>.
   defineParts();
+  colourSliders();
   wireTimingDialog(deps.timing);
+}
+
+let coloured = false;
+/** Sliders show how far along they are on touch screens (range-fill.ts). Once per page. */
+function colourSliders() {
+  if (coloured) return;
+  coloured = true;
+  fillRanges(document);
 }
 
 const wired = new WeakSet<object>();

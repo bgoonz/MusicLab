@@ -15,7 +15,9 @@ One to three agents (Claude, Codex, Cursor) work on this project at a time. This
    `kind-moore` or `agent-a1fa4769`; [how](docs/rules.md#the-shared-checkout-and-worktrees)), then `pnpm install` in it. Only if your work needs them,
    copy `.env` and `apps/web/.env.local` in from the main checkout with `cp`, never opening them (Claude's
    guard refuses this: give Bryan the two `cp` lines in [docs/rules.md](docs/rules.md#the-shared-checkout-and-worktrees)).
-4. Touching an area? Read its file in [docs/gotchas/](docs/gotchas/README.md), only that one.
+4. **Cloud first** (Bryan, 29 December): new work that can safely run in the cloud goes there, to keep the Mac free.
+   Check [which work goes where](docs/cloud-sessions.md#which-work-goes-where) before you start a task or another chat.
+5. Touching an area? Read its file in [docs/gotchas/](docs/gotchas/README.md), only that one.
 
 ## While you work
 

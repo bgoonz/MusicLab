@@ -369,6 +369,12 @@ Each lands switched off, and is turned on on its own.
 | **3b. Android** | The same, once Android can sign in | `CLOUD_SYNC` without `android` | Same |
 | **4. Dropbox** | One more class and Worker entry; approval asked for early | Its own setting | Same |
 
+**Undoing 2a.** Migration `0026` only makes two new tables, `cloud_starts` and `cloud_connections`; it touches no other
+data. To stop, empty `CLOUD_SYNC` or deploy the previous Worker: the tables can stay, unused. Removing them altogether is for after
+that, and only when `cloud_connections` is empty, because each row is the only way to cancel its key at Google. Then:
+`DROP TABLE cloud_starts; DROP TABLE cloud_connections; DELETE FROM d1_migrations WHERE name = '0026_cloud_connections.sql';`
+(live data, so Bryan's OK).
+
 **Before 2b goes to everyone,** try with a real test account, because the docs don't say: whether `changes.list` under
 `drive.file` lists only our files and reports the trash; whether old files come back after disconnecting and
 connecting; whether a browser may read the resumable upload's answers (CORS), from the website and from the iPhone app's own address (`capacitor://localhost`); how a renamed folder is

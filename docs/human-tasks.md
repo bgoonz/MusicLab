@@ -343,8 +343,8 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   about 20 minutes of yours):
   1. ~~Say yes to landing it with D1 migration 0025.~~ **Done 29 December** ("Yes, land it"). The new indexes take a
      few minutes to build; until then deleting an account says it isn't finished and to try again.
-  2. ~~Say yes to redeploying the stems service on Modal.~~ **Done 29 December** ("Yes to Modal": one redeploy). The
-     session runs `~/.local/bin/modal deploy services/stems/app.py` once this is live; then separate one short song.
+  2. ~~Say yes to redeploying the stems service on Modal.~~ **Done 29 December**, v9 is live. Left: separate
+     one short song (about 30 seconds) in Song Studio.
   3. In Stripe: Developers → Webhooks → the Practice Lab endpoint → add the event `refund.failed`.
   4. Sign in to the Admin page and change something small (add and remove a test admin). It should ask you to sign
      in again when your sign-in is more than a few minutes old.
@@ -374,16 +374,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - Slider fill on phones (Safari and Chrome: the track coloured up to the handle, as on a computer): **yes**.
   - Clearer disabled buttons (more visible, still clearly greyed out): **yes**.
   - **Timing feedback, a new rule from Bryan (20 December), for Rhythm Reading and every similar tool that scores early or late:** when a note is close to the target, give positive feedback ("You got it"), with a green circle around the line they were meant to hit and no milliseconds figure. Show "N ms late/early" only when the note is considerably off. Suggested threshold: the tool's existing "good" window (30 ms at Moderate, set by How strict); a session lists the tools it touches.
-  - Queued; not started.
-  - a Templates "Recently opened" strip;
-  - Community cards two across;
-  - the planner collapsible;
-  - the Workshop with the tool first on phones;
-  - the rhythm chart folded;
-  - answer buttons only after Start;
-  - a larger key-signature staff;
-  - slider fill;
-  - the faint disabled buttons.
+  - **Built 29 December** on `claude/phone-interface-nine-items-bf4833`: everything above marked yes, and the timing rule. Try it with [C32](test-later.md#c32) once it's live.
   - Also the Apple report's "six larger bets". **Parked 20 December** (all six, "later"): bring them back when choosing what to build next ([F12](#f12)).
   - Sources: [iphone-review.md](archive/plans/iphone-review.md), [former queue](archive/records/handoff-snapshot-2026-12-10.md#open-tasks), task 11.
 - [x] **E14. Admin panel leftovers:** **Decided 29 December: closed ([OP4](proposals/operations-open-questions.md)).** Before: **Still open (20 December).** Suggested to Bryan, not yet answered: yes to 9 (one admin list, with E18), 10 (daily alert emails) and 14 (Stripe disputes on Home); later for 7, 11, 12 and 13; the panel never starts a refund itself.

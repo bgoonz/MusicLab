@@ -11,7 +11,15 @@
 // The file only names the lock and is kept (-k, always). With no command it takes the lock and lets go: a probe.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { closeSync, existsSync, openSync, realpathSync } from "node:fs";
+import {
+  closeSync,
+  existsSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+} from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -41,6 +49,54 @@ export function lockHeld(file) {
     ...(windows ? [] : ["true"]),
   ]);
   return spawnSync(cmd, args, { stdio: "ignore" }).status === BUSY;
+}
+
+// Says it has the lock (its pid, in a file), then keeps it until it is ended or its parent goes.
+const KEEP = `const fs = require("node:fs"), f = process.argv[1];
+fs.writeFileSync(f + ".tmp", String(process.pid)); fs.renameSync(f + ".tmp", f);
+process.stdin.on("end", () => process.exit()).on("error", () => process.exit()).resume();`;
+
+/**
+ * Takes a lock for part of a script, waiting up to `seconds`; null when it can't have it. A helper process
+ * holds it, tied to this one by a pipe, so the lock goes when this process exits, crashes or is killed.
+ * @param {string} file @param {number} seconds @returns {{ letGo: () => void } | null}
+ */
+export function holdLock(file, seconds) {
+  const dir = mkdtempSync(join(tmpdir(), "pl-lock-"));
+  const ready = join(dir, "pid");
+  const [cmd = "", ...args] = lockCommand([
+    ...["-k", "-s", "-t", String(seconds), file],
+    ...[process.execPath, "-e", KEEP, ready],
+  ]);
+  const helper = spawn(cmd, args, { stdio: ["pipe", "ignore", "inherit"] });
+  helper.on("error", () => {});
+  helper.stdin.on("error", () => {});
+  try {
+    const until = Date.now() + seconds * 1000 + 2_000;
+    while (!existsSync(ready)) {
+      if (Date.now() > until || helper.pid === undefined) {
+        helper.stdin.destroy();
+        helper.kill();
+        return null;
+      }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
+    }
+    const pid = Number(readFileSync(ready, "utf8"));
+    let held = true;
+    return {
+      letGo() {
+        if (!held) return;
+        held = false;
+        try {
+          process.kill(pid);
+        } catch {
+          /* already gone */
+        }
+      },
+    };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 /** The folder of heavy.sh's slot files (the same choice as slot_file there). */
