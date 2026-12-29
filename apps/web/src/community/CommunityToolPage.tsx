@@ -38,7 +38,7 @@ import { SignInButton } from "../app/SignInButton";
 import type { ToolRecord } from "../services/tools";
 import { Icon } from "../app/icons";
 import { classes } from "../app/classes";
-import { Badge, Button, Card, Notice, PageHeader } from "../ui";
+import { Badge, Button, Card, Notice, PageHeader, TryAgain } from "../ui";
 import { useDeleteTool } from "../tool/useDeleteTool";
 import { useConfirm } from "../app/ConfirmDialog";
 import { NotFoundPage, explainError, pageRead } from "../app/load";
@@ -617,15 +617,13 @@ export function CommunityToolLoading({
           role="alert"
           data-testid="community-load-failed"
           action={
-            <Button data-testid="community-load-retry" onClick={onRetry}>
-              {t("Retry")}
-            </Button>
+            <TryAgain data-testid="community-load-retry" onRetry={onRetry} />
           }
         >
           {error
             ? `${t("This tool didn't load.")} ${explainError(error)}`
             : t(
-                "This is taking longer than it should. Check your connection, then press Retry.",
+                "This is taking longer than it should. Check your connection, then press Try again.",
               )}
         </Notice>
       ) : null}

@@ -14,6 +14,7 @@ import {
 import { decodeAudio } from "../services/decode-audio";
 import { waveformPeaks } from "../services/takes";
 import { fetchFreeOffer } from "../services/generation";
+import { msg, t } from "../i18n";
 import { workerFetch } from "../services/worker-request";
 
 /**
@@ -130,6 +131,10 @@ export interface SeparateEnv {
 export type StemsQuote =
   | { pay: "free"; left: number; of: number; signedIn: boolean }
   | { pay: "none"; code: string; error: string };
+
+const BUSY = msg(
+  "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.",
+);
 
 /** The Worker's refusal, with its code: stems_sign_in, stems_daily, stems_all… */
 export class StemsRefusal extends Error {
@@ -256,6 +261,10 @@ export async function separate(file: Blob, env: SeparateEnv): Promise<StemSet> {
     const detail = (await response?.json().catch(() => null)) as {
       detail?: string;
     } | null;
+    // The service gave up before the song was done: every GPU was taken. It told the Worker so, and the
+    // Worker gives the try back. A minute isn't long enough for one to come free.
+    if (detail?.detail?.startsWith?.("Separating took too long"))
+      throw new Error(t(BUSY));
     throw new Error(
       typeof detail?.detail === "string"
         ? detail.detail

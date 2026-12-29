@@ -58,7 +58,7 @@ export function formEncode(values: Record<string, string | number>): string {
 export const PACK_PRICE_IS_TOTAL = "pack_price_is_total";
 
 export async function createCheckoutSession(options: {
-  fetch: typeof fetch;
+  fetch?: typeof fetch | undefined;
   secretKey: string;
   uid: string;
   pack: CreditPack;
@@ -136,7 +136,7 @@ export async function createCheckoutSession(options: {
 
 /** What a payment charged and how much of it is already refunded, in cents (tax included). */
 export async function paymentCharge(options: {
-  fetch: typeof fetch;
+  fetch?: typeof fetch | undefined;
   secretKey: string;
   paymentIntent: string;
 }): Promise<{ amount: number; amountRefunded: number; currency: string }> {
@@ -197,7 +197,7 @@ class RefundNotYet extends Error {
  * RefundUnknownError when Stripe still hasn't said, and an ordinary Error when it refused.
  */
 export async function createRefund(options: {
-  fetch: typeof fetch;
+  fetch?: typeof fetch | undefined;
   secretKey: string;
   paymentIntent: string;
   amountCents: number;

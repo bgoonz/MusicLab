@@ -16,7 +16,15 @@ import { SavedVideoPicker, VideoLinkForm } from "./VideoForms";
 import { VideoThumbnail } from "./VideoThumbnail";
 import { PlaylistTracks } from "./VideoResources";
 import type { VideoQueue } from "./YouTubePlayer";
-import { Button, Card, EmptyState, Field, Notice, Section } from "../ui";
+import {
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  Notice,
+  Section,
+  TryAgain,
+} from "../ui";
 import styles from "./VideoResources.module.css";
 import { t, tn } from "../i18n";
 import { Sentence } from "../app/RichText";
@@ -136,9 +144,7 @@ export function PlaylistLibrary({
       {loadError ? (
         <Notice tone="bad" role="alert">
           {t("Couldn't load your playlists.")}{" "}
-          <button type="button" onClick={() => setAttempt((n) => n + 1)}>
-            {t("Try again")}
-          </button>
+          <TryAgain onRetry={() => setAttempt((n) => n + 1)} />
         </Notice>
       ) : items === null ? (
         <LoadingStatus>{t("Loading playlists…")}</LoadingStatus>

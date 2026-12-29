@@ -1177,7 +1177,7 @@ export function createFreeApp(deps: FreeAppDeps) {
   async function refundToCards(uid: string, reason: string) {
     const ledger = deps.ledger!;
     const payments = deps.payments!;
-    const send = deps.stripe!.fetch ?? fetch;
+    const send = deps.stripe!.fetch;
     const secretKey = deps.stripe!.secretKey;
     let left = await ledger.refundableMicro(uid);
     const refunds: {
@@ -1378,7 +1378,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       const order = crypto.randomUUID();
       try {
         const session = await createCheckoutSession({
-          fetch: deps.stripe!.fetch ?? fetch,
+          fetch: deps.stripe!.fetch,
           secretKey: deps.stripe!.secretKey,
           uid: c.get("uid"),
           pack,

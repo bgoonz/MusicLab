@@ -20,7 +20,15 @@ import {
 import { SavedVideoPicker, VideoLinkForm } from "./VideoForms";
 import { VideoThumbnail } from "./VideoThumbnail";
 import { YouTubePlayer, type VideoQueue } from "./YouTubePlayer";
-import { Button, Card, EmptyState, Field, Notice, Section } from "../ui";
+import {
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  Notice,
+  Section,
+  TryAgain,
+} from "../ui";
 import styles from "./VideoResources.module.css";
 import { t } from "../i18n";
 
@@ -179,11 +187,7 @@ export function VideoResources({
   const attachedIds = new Set(attached.map(({ videoId }) => videoId));
   const waitingForPlaylists =
     needPlaylists && choices === null && !playlistError;
-  const retry = (
-    <button type="button" onClick={() => setAttempt((n) => n + 1)}>
-      {t("Try again")}
-    </button>
-  );
+  const retry = <TryAgain onRetry={() => setAttempt((n) => n + 1)} />;
 
   return (
     <Section

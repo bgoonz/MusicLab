@@ -1652,7 +1652,9 @@ export function MediaPanel({
                           data-testid="media-stems-separate"
                           onClick={() => void separateNow()}
                         >
-                          {t("Separate the instruments")}
+                          {stemMessage && stemStatus === "ready-to-ask"
+                            ? t("Try again")
+                            : t("Separate the instruments")}
                         </button>
                       )}
                       {quote?.pay === "none" &&

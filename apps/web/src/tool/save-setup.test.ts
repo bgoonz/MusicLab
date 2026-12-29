@@ -43,7 +43,7 @@ it("holds the tool back and says why when its setup couldn't be read", () => {
   const html = show(SETUP);
   expect(waiting).toBe(true);
   expect(html).toContain('data-testid="setup-failed"');
-  expect(html).toContain("Retry");
+  expect(html).toContain("Try again");
   expect(html).toContain("Open the tool without it");
 });
 

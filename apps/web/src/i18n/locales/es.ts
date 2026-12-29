@@ -706,8 +706,7 @@ const catalog: Catalog = {
   "Something went wrong on our side. Try again; if it keeps happening, reload the page.": "Algo falló de nuestro lado. Vuelve a intentarlo; si sigue pasando, recarga la página.",
 
   // app/load.tsx
-  "Retry": "Reintentar",
-  "This is taking longer than it should. Check your connection, then press Retry.": "Esto está tardando más de lo normal. Revisa tu conexión y pulsa Reintentar.",
+  "This is taking longer than it should. Check your connection, then press Try again.": "Esto está tardando más de lo normal. Revisa tu conexión y pulsa Reintentar.",
   "This page didn't load": "Esta página no se cargó",
   "Back to the library": "Volver a la biblioteca",
   "Not found": "Página no encontrada",
@@ -1466,6 +1465,7 @@ const catalog: Catalog = {
   "All at full": "Todo al máximo",
   "Separating the song. This takes about a minute, up to two for a long song; keep this page open.": "Separando la canción. Tarda alrededor de un minuto, hasta dos si es larga; deja esta página abierta.",
   "Separate this song into vocals, drums, bass and the other instruments, to hear or silence each one. For this the song is sent to Practice Lab's separation service, which deletes it as soon as the parts come back. The parts are kept on this device.": "Separa esta canción en voz, batería, bajo y los demás instrumentos para escuchar o silenciar cada uno. Para ello, la canción se envía al servicio de separación de Practice Lab, que la borra en cuanto devuelve las partes. Las partes se guardan en este dispositivo.",
+  "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "El servicio de separación está muy ocupado ahora, así que tu canción no se separó. No cuenta como una de las canciones de hoy. Vuelve a intentarlo en unos minutos.",
   "Separate the instruments": "Separar los instrumentos",
   "Marker {number}": "Marcador {number}",
   "Removed the marker \"{name}\".": "Se quitó el marcador \"{name}\".",

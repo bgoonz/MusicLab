@@ -19,7 +19,7 @@ import {
 import { PlaylistLibrary } from "../videos/PlaylistLibrary";
 import { VideoThumbnail } from "../videos/VideoThumbnail";
 import { YouTubePlayer, type VideoQueue } from "../videos/YouTubePlayer";
-import { Button, Card, EmptyState, Field, PageHeader } from "../ui";
+import { Button, Card, EmptyState, Field, PageHeader, TryAgain } from "../ui";
 import { Art } from "../art/Art";
 import { videosScene } from "../art/scenes";
 import styles from "./YouTubeLibraryPage.module.css";
@@ -174,9 +174,10 @@ function YouTubeLibrary() {
       {loadError ? (
         <p role="alert" className={c("error request-error")}>
           {loadError}{" "}
-          <Button size="sm" onClick={() => setAttempt((value) => value + 1)}>
-            {t("Try again")}
-          </Button>
+          <TryAgain
+            size="sm"
+            onRetry={() => setAttempt((value) => value + 1)}
+          />
         </p>
       ) : items === null ? (
         <LoadingStatus>{t("Loading your videos…")}</LoadingStatus>

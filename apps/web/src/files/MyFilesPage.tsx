@@ -8,7 +8,15 @@ import { showNotice } from "../app/undo";
 import { t, tn } from "../i18n";
 import { timeAgo } from "../library/files";
 import { SearchField } from "../library/SearchField";
-import { Button, Card, EmptyState, Notice, PageHeader, Segmented } from "../ui";
+import {
+  Button,
+  Card,
+  EmptyState,
+  Notice,
+  PageHeader,
+  Segmented,
+  TryAgain,
+} from "../ui";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { filesHref } from "./announce";
 import { FileList, sizeText } from "./FileList";
@@ -491,9 +499,7 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
               {t("Choose a folder")}
             </Button>
           ) : (
-            <Button size="sm" onClick={refresh}>
-              {t("Try again")}
-            </Button>
+            <TryAgain size="sm" onRetry={refresh} />
           )
         }
       >

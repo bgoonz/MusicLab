@@ -706,8 +706,7 @@ const catalog: Catalog = {
   "Something went wrong on our side. Try again; if it keeps happening, reload the page.": "Un problème est survenu de notre côté. Réessayez ; si cela continue, rechargez la page.",
 
   // app/load.tsx
-  "Retry": "Réessayer",
-  "This is taking longer than it should. Check your connection, then press Retry.": "Cela prend plus de temps que prévu. Vérifiez votre connexion, puis appuyez sur Réessayer.",
+  "This is taking longer than it should. Check your connection, then press Try again.": "Cela prend plus de temps que prévu. Vérifiez votre connexion, puis appuyez sur Réessayer.",
   "This page didn't load": "Cette page ne s'est pas chargée",
   "Back to the library": "Retour à la bibliothèque",
   "Not found": "Page introuvable",
@@ -1466,6 +1465,7 @@ const catalog: Catalog = {
   "All at full": "Tout au maximum",
   "Separating the song. This takes about a minute, up to two for a long song; keep this page open.": "Séparation du morceau. Cela prend environ une minute, jusqu'à deux pour un morceau long\u00a0; gardez cette page ouverte.",
   "Separate this song into vocals, drums, bass and the other instruments, to hear or silence each one. For this the song is sent to Practice Lab's separation service, which deletes it as soon as the parts come back. The parts are kept on this device.": "Séparez ce morceau en voix, batterie, basse et autres instruments pour écouter ou couper chacun d'eux. Pour cela, le morceau est envoyé au service de séparation de Practice Lab, qui le supprime dès que les parties reviennent. Les parties sont conservées sur cet appareil.",
+  "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "Le service de séparation est très sollicité en ce moment\u00a0: votre morceau n'a pas été séparé. Cet essai ne compte pas parmi les morceaux du jour. Réessayez dans quelques minutes.",
   "Separate the instruments": "Séparer les instruments",
   "Marker {number}": "Repère {number}",
   "Removed the marker \"{name}\".": "Le repère «\u00a0{name}\u00a0» a été retiré.",

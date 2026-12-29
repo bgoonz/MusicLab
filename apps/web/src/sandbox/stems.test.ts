@@ -168,11 +168,7 @@ describe("stems", () => {
     const device = [...kept.values()][0]!;
     expect(device).toMatch(/^[\w-]{16,64}$/);
     expect(stemsDevice(storage)).toBe(device);
-    expect(bodies).toEqual([
-      { device },
-      { device },
-      {},
-    ]);
+    expect(bodies).toEqual([{ device }, { device }, {}]);
     expect(tokens).toEqual([null, null, "id"]);
   });
 
@@ -220,6 +216,22 @@ describe("stems", () => {
         fetch: async () => new Response("", { status: 500 }),
       }),
     ).rejects.toThrow("couldn't be separated");
+    // No GPU came free in time (29 December 2026): sent once, and said plainly.
+    const send = vi.fn<typeof fetch>(async () =>
+      Response.json(
+        { detail: "Separating took too long. Try again in a minute." },
+        { status: 503 },
+      ),
+    );
+    await expect(
+      separate(file, {
+        idToken: async () => "id",
+        ticket: async () =>
+          Response.json({ url: "https://s.test", token: "t" }),
+        fetch: send,
+      }),
+    ).rejects.toThrow("didn't use one of today's songs");
+    expect(send).toHaveBeenCalledTimes(1);
   });
 
   const set = {

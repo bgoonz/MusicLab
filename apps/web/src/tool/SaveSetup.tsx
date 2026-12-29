@@ -22,7 +22,7 @@ import {
   type SetupRecord,
   type SetupTool,
 } from "../services/setups";
-import { Button, Notice } from "../ui";
+import { Notice, TryAgain } from "../ui";
 import type { ToolCommand } from "./commands";
 import shared from "./SettingsLink.module.css";
 import styles from "./SaveSetup.module.css";
@@ -115,9 +115,7 @@ export function useToolSetup(
       data-testid="setup-failed"
       action={
         <span className="row">
-          <Button size="sm" data-testid="load-retry" onClick={read.retry}>
-            {t("Retry")}
-          </Button>
+          <TryAgain size="sm" data-testid="load-retry" onRetry={read.retry} />
           <Link to={setupToolPath(tool.ref)}>
             {t("Open the tool without it")}
           </Link>
