@@ -143,6 +143,10 @@ item 1 is live.
   clock, and was dropped; `reading/tracker.ts` now allows 10 ms.
 - **Tested:** typecheck, lint, unit and Worker tests; the three files that failed on the PC pass here;
   `e2e:changed` (148 of 153 specs): 1068 passed, 12 skipped, and the one failure above, fixed since.
+  After that fix only the specs it reaches were rerun (182 passed), not the whole `e2e:changed`. The seven skipped
+  Song Studio tests also ran, with `E2E_FREE_API` set: `song-studio.spec.ts:534` failed once (a checkbox click lost),
+  then passed 3 of 3; an untouched `main` fails the same way (1 of 3), so it isn't from this branch. It looks like the
+  known lost click after a scroll.
 - **Unproven:** nothing was tried on a phone, by ear or on a real live-lesson call. By hand:
   [C28](docs/human-tasks.md#c28). Decisions: [E33](docs/human-tasks.md).
 - **Next step:** land with `app sandbox`; then Bryan tries C28.
