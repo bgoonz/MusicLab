@@ -164,6 +164,17 @@ pay for or land on.
   - The inline Buy button, and checkout with App Check. A real purchase also confirms the GA4/Ads `purchase` event.
   - Score Player pinch zoom, the Tab Riff Trainer editor, wake lock, typing a tempo, taps not registering as swipes, full screen, Reset, `.ics` import, and YouTube, TikTok and Facebook links.
   - Sources: [performance-next.md](plans/performance-next.md), [mobile-performance.md](plans/mobile-performance.md), [exposure-plan.md](plans/exposure-plan.md), [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), tasks 8, 10 and 12.
+<a id="c29"></a>
+
+- [ ] **C29. Looper speaker recordings, about 6 minutes** (needs a TestFlight build after 1.0.2 (43) that has "Save the last overdub for checking"). They decide whether the loop can be taken out almost completely. [Why](proposals/looper-bleed.md#the-recordings-that-settle-it)
+  1. No headphones. Phone flat on a table, volume as you normally have it. Don't touch the phone or the volume until step 6. Record a loop of about 8 seconds.
+  2. Press Overdub and stay silent for one round. Open Settings, then Advanced, press "Save the last overdub for checking", and name it "quiet 1". Delete the new layer.
+  3. Do the same again: "quiet 2". Delete the layer.
+  4. Overdub something quiet: save as "soft". Delete the layer.
+  5. Overdub a normal solo: save as "solo". Delete the layer.
+  6. Hold the phone in your hand and overdub once more: save as "in hand".
+  7. Share the five files to your Mac and say where they are. Nothing leaves the phone unless you share it.
+
 <a id="c20"></a>
 
 - [x] **C20. Try TestFlight 1.0.2 (39) on your iPhone** ([upload log](log/2026-12-17-ios-build-39.md)). After testing, say “submit 1.0.2 for review” if you want it submitted. The Looper checks below and [C22](#c22) can be done together.
