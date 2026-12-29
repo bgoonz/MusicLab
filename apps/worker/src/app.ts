@@ -37,6 +37,7 @@ import {
   generateTool,
   answerHelp,
   buildSiteGuide,
+  completeUnlessRefused,
   planPractice,
   summarizeTemplates,
   type ChatModel,
@@ -56,6 +57,7 @@ import {
   PlannerRequestSchema,
   RunIdSchema,
   CREDITS_SHORT_CODE,
+  apiFetch,
   describeIssues,
   type FreeOffer,
   type FreeRefusal,
@@ -557,9 +559,9 @@ async function relayCredential(
   turn: NonNullable<FreeAppDeps["turn"]>,
   seconds: number,
 ): Promise<{ ok: true; iceServers: unknown } | { ok: false; status?: number }> {
-  // Called on its own, never as turn.fetch(…): Workers throw "Illegal invocation" otherwise.
-  const send = turn.fetch ?? fetch;
-  const response = await send(
+  // The musician pays for the hour once, whichever try answers, so a second one is safe.
+  const response = await apiFetch(
+    "once",
     `https://rtc.live.cloudflare.com/v1/turn/keys/${turn.keyId}/credentials/generate`,
     {
       method: "POST",
@@ -568,8 +570,8 @@ async function relayCredential(
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ ttl: seconds }),
-      signal: AbortSignal.timeout(10_000),
     },
+    { fetch: turn.fetch, timeoutMs: 10_000 },
   ).catch(() => null);
   if (!response?.ok)
     return response ? { ok: false, status: response.status } : { ok: false };
@@ -1177,7 +1179,7 @@ export function createFreeApp(deps: FreeAppDeps) {
   async function refundToCards(uid: string, reason: string) {
     const ledger = deps.ledger!;
     const payments = deps.payments!;
-    const send = deps.stripe!.fetch ?? fetch;
+    const send = deps.stripe!.fetch;
     const secretKey = deps.stripe!.secretKey;
     let left = await ledger.refundableMicro(uid);
     const refunds: {
@@ -1383,11 +1385,12 @@ export function createFreeApp(deps: FreeAppDeps) {
       const order = crypto.randomUUID();
       try {
         const session = await createCheckoutSession({
-          fetch: deps.stripe!.fetch ?? fetch,
+          fetch: deps.stripe!.fetch,
           secretKey: deps.stripe!.secretKey,
           uid: c.get("uid"),
           pack,
           automaticTax: config.billing.automaticTax,
+          idempotencyKey: `checkout:${order}`,
           // `order` lets the app confirm the order (GET /free/checkout/order) before its GA4 `purchase`
           // event. The pack and price are still there for app builds from before that (purchase-measurement.ts).
           // Bought from a build that ran short of credits: back to that Workshop page instead of Settings.
@@ -2759,7 +2762,7 @@ export function createFreeApp(deps: FreeAppDeps) {
           out.write(`${JSON.stringify(event)}\n`);
         let shown = 0;
         try {
-          const result = await admin.chat.complete({
+          const result = await completeUnlessRefused(admin.chat, {
             model,
             effort: settings.effort,
             maxTokens: settings.maxTokens,
@@ -3044,19 +3047,24 @@ export function createFreeApp(deps: FreeAppDeps) {
         429,
       );
     try {
-      const result = await deps.chat.complete({
-        model: config.moderation.model,
-        effort: config.moderation.effort,
-        maxTokens: SHORT_ANSWER_TOKENS,
-        messages: moderationPrompt({
-          title: input.title.slice(0, MODERATION_LIMITS.title),
-          description: String(input.description ?? "").slice(
-            0,
-            MODERATION_LIMITS.description,
-          ),
-          text: String(input.text ?? "").slice(0, MODERATION_LIMITS.text),
-        }),
-      });
+      // Publishing waits for this with no way to cancel, and carries on unchecked without it: one quick try more.
+      const result = await completeUnlessRefused(
+        deps.chat,
+        {
+          model: config.moderation.model,
+          effort: config.moderation.effort,
+          maxTokens: SHORT_ANSWER_TOKENS,
+          messages: moderationPrompt({
+            title: input.title.slice(0, MODERATION_LIMITS.title),
+            description: String(input.description ?? "").slice(
+              0,
+              MODERATION_LIMITS.description,
+            ),
+            text: String(input.text ?? "").slice(0, MODERATION_LIMITS.text),
+          }),
+        },
+        { policy: "once" },
+      );
       await store.charge(period, toMicro(result.usage?.cost ?? 0.001));
       return c.json({
         ...parseVerdict(result.text),

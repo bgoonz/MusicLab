@@ -9,6 +9,7 @@ import {
   type HelpRequest,
   type PageTip,
 } from "@practice-lab/protocol";
+import { completeUnlessRefused } from "./generate";
 import type { TemplateSummary } from "./lesson";
 import type { ChatMessage, ChatModel } from "./openrouter";
 
@@ -137,7 +138,7 @@ export async function answerHelp(
   const emit = options.onEvent ?? (() => {});
   const messages = buildHelpMessages(request, options.guide);
   emit({ type: "status", message: "Looking at this page…" });
-  const result = await options.chat.complete({
+  const result = await completeUnlessRefused(options.chat, {
     model: options.model,
     effort: "low",
     messages,

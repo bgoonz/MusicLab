@@ -1,4 +1,4 @@
-import { createElement } from "react";
+import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -7,6 +7,11 @@ const read = vi.hoisted(() => ({ now: {} as Record<string, unknown> }));
 vi.mock("../app/load", () => ({ useLoad: () => read.now }));
 vi.mock("../app/services", () => ({
   useServices: () => ({ setups: {}, progress: {} }),
+}));
+// The notice floats once the page runs (tests/e2e/setups.spec.ts); here, what it is given.
+vi.mock("../app/RetryNotice", () => ({
+  RetryNotice: (p: { testId: string; message: string; extra: ReactNode }) =>
+    createElement("div", { "data-testid": p.testId }, p.message, p.extra),
 }));
 import { useToolSetup } from "./SaveSetup";
 
@@ -43,7 +48,7 @@ it("holds the tool back and says why when its setup couldn't be read", () => {
   const html = show(SETUP);
   expect(waiting).toBe(true);
   expect(html).toContain('data-testid="setup-failed"');
-  expect(html).toContain("Retry");
+  expect(html).toContain("The tool didn&#x27;t load.");
   expect(html).toContain("Open the tool without it");
 });
 

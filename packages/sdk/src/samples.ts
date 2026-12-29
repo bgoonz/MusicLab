@@ -1,3 +1,4 @@
+import { apiFetch, isTemporaryError, withRetry } from "@practice-lab/protocol";
 import * as Tone from "tone";
 import {
   SAMPLED_INSTRUMENTS,
@@ -269,7 +270,7 @@ const fetchManifest = (base: URL) => {
   const url = new URL("manifest.json", base).href;
   let manifest = manifests.get(url);
   if (!manifest) {
-    manifest = fetch(versioned(url, base))
+    manifest = apiFetch("once", versioned(url, base))
       .then((response) =>
         response.ok ? (response.json() as Promise<Manifest>) : null,
       )
@@ -304,7 +305,10 @@ export function loadRecordedGroove(
     groove = (async () => {
       const path = (await fetchManifest(base))?.grooves?.[name];
       if (!path) return null;
-      const response = await fetch(versioned(new URL(path, base).href, base));
+      const response = await apiFetch(
+        "once",
+        versioned(new URL(path, base).href, base),
+      );
       return response.ok ? parseRecordedGroove(await response.json()) : null;
     })().catch(() => null);
     grooves.set(key, groove);
@@ -337,7 +341,10 @@ export function loadBassPhrases(
     found = (async () => {
       const path = (await fetchManifest(base))?.bassPhrases?.[name];
       if (!path) return null;
-      const response = await fetch(versioned(new URL(path, base).href, base));
+      const response = await apiFetch(
+        "once",
+        versioned(new URL(path, base).href, base),
+      );
       return response.ok ? parseBassPhrases(await response.json()) : null;
     })().catch(() => null);
     phrases.set(key, found);
@@ -367,7 +374,10 @@ export function loadRecordedComp(
     comp = (async () => {
       const path = (await fetchManifest(base))?.comping?.[name];
       if (!path) return null;
-      const response = await fetch(versioned(new URL(path, base).href, base));
+      const response = await apiFetch(
+        "once",
+        versioned(new URL(path, base).href, base),
+      );
       return response.ok ? parseRecordedComp(await response.json()) : null;
     })().catch(() => null);
     comps.set(key, comp);
@@ -428,7 +438,12 @@ export function createSampleLibrary(
     const url = versioned(new URL(path, base).href, base);
     let buffer = buffers.get(url);
     if (!buffer) {
-      buffer = Tone.ToneAudioBuffer.fromUrl(url).then(trimLeadingSilence);
+      buffer = withRetry("once", () => Tone.ToneAudioBuffer.fromUrl(url), {
+        // Tone's words for an answer that isn't the sound (a 503); it doesn't say which status.
+        temporary: (error) =>
+          isTemporaryError(error) ||
+          /could not load url/.test(String((error as Error)?.message)),
+      }).then(trimLeadingSilence);
       buffers.set(url, buffer);
       buffer.catch(() => buffers.delete(url));
     }

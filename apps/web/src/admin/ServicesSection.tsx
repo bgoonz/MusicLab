@@ -1,3 +1,4 @@
+import { apiFetch } from "@practice-lab/protocol";
 import type { FreeOffer } from "@practice-lab/protocol";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { SANDBOX_ORIGIN } from "../config";
@@ -46,7 +47,7 @@ export function Services({ preview }: { preview?: Offer }) {
     for (const service of services) {
       if (!service.ping) continue;
       const url = service.ping;
-      fetch(url, { cache: "no-store", signal: controller.signal })
+      apiFetch("never", url, { cache: "no-store", signal: controller.signal })
         .then(async (response) => {
           if (!response.ok) throw new Error();
           if (url === `${FREE_API}/free/offer`) {

@@ -32,7 +32,7 @@ import { pathToFileURL } from "node:url";
 import { git, sharedDir, topLevel } from "./shared-dir.mjs";
 import { describePlan, releasePlan } from "./release-select.mjs";
 import { RERUN_ARGS, rerunPlan, rerunVerdict } from "./e2e-rerun.mjs";
-import { parseWorkers, waitForRoom } from "./e2e-workers.mjs";
+import { LIGHT_RUNS, parseWorkers, waitForRoom } from "./e2e-workers.mjs";
 import { acquireLock, describeLock, releaseLock } from "./deploy-guard.mjs";
 import { lockCommand } from "./lockf.mjs";
 import { shellScript, useReleaseTools } from "./windows.mjs";
@@ -203,8 +203,8 @@ export async function runBrowser(root, check) {
   try {
     // From here no other browser suite starts (heavy.sh reads the lock), so the wait can only get shorter.
     // PW_WORKERS gives the count, so there is nothing to wait for.
-    if (!parseWorkers(process.env.PW_WORKERS)) await waitForRoom();
-    return await suiteThenRerun(root, check);
+    const light = parseWorkers(process.env.PW_WORKERS) ? 0 : (await waitForRoom()).light;
+    return await suiteThenRerun(root, check, light);
   } finally {
     releaseLock(lock, process.pid);
   }
@@ -235,11 +235,12 @@ async function takeSuiteLock(lock, root, name) {
   }
 }
 
-async function suiteThenRerun(root, check) {
+async function suiteThenRerun(root, check, light) {
   const folder = mkdtempSync(join(tmpdir(), "practice-lab-e2e-"));
   const files = (name) => ({
     // heavy.sh holds other browser suites back during a release; this is the release.
     PRACTICE_LAB_RELEASE_SUITE: "1",
+    [LIGHT_RUNS]: light ? String(light) : undefined,
     PL_E2E_JSON: join(folder, name + ".json"),
     PLAYWRIGHT_LAST_RUN_OUTPUT_FILE: join(folder, "last-run.json"),
   });

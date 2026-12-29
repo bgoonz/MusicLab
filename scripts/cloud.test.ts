@@ -71,7 +71,9 @@ describe("scripts/cloud/setup.sh", () => {
     npm: "exit 0",
     npx: "exit 0",
     timeout: 'shift; exec "$@"',
-    sha256sum: "exit 0",
+    // Reads its input as the real one does: leaving at once breaks the pipe under setup.sh's grep, which then
+    // counts as a wrong checksum (nearly every time on GitHub's Linux, never on the Mac).
+    sha256sum: "cat > /dev/null",
     // The checksum list first, then the archive: write whatever -o names.
     curl: 'for a in "$@"; do out=$a; done; echo "abc  node-v26.0.0-linux-x64.tar.xz" > "$out"',
     // Unpacks a Node with the tools setup.sh links.
