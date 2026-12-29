@@ -31,13 +31,21 @@ export class SignInNotConfirmedError extends Error {
   }
 }
 
-/** Some of the data is still there, so the account was kept: pressing Delete again carries on. */
+/** Whether Firebase refused because the sign-in is more than about 5 minutes old. */
+const signInTooOld = (reason: unknown) =>
+  (reason as { code?: unknown } | null)?.code === "auth/requires-recent-login";
+
+/** Not everything could be removed, so the account was kept: pressing Delete again carries on. */
 export class AccountNotDeletedError extends Error {
   constructor(readonly reason: unknown) {
     super(
-      t(
-        "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.",
-      ),
+      signInTooOld(reason)
+        ? t(
+            "Your account isn't deleted yet: it took so long that you need to sign in again. Delete your account again to finish.",
+          )
+        : t(
+            "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.",
+          ),
     );
   }
 }

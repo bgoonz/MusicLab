@@ -100,10 +100,28 @@ describe("deleteAccountInOrder", () => {
   });
 });
 
+describe("a deletion that outlasts the sign-in", () => {
+  it("asks for a new sign-in instead of blaming the connection", async () => {
+    const { steps } = fakeSteps(async () => {});
+    steps.deleteUser = async () => {
+      throw Object.assign(new Error("too old"), {
+        code: "auth/requires-recent-login",
+      });
+    };
+    await expect(deleteAccountInOrder(steps, async () => {})).rejects.toThrow(
+      "sign in again",
+    );
+  });
+
+  it("starts with at least 4 of Firebase's 5 minutes left", () => {
+    expect(RECENT_SIGN_IN_MS).toBeLessThanOrEqual(60_000);
+  });
+});
+
 describe("signedInRecently", () => {
   const now = Date.parse("2026-12-07T12:00:00Z");
   it("accepts a sign-in within the window and refuses older, future or unknown ones", () => {
-    expect(signedInRecently(new Date(now - 60_000).toUTCString(), now)).toBe(
+    expect(signedInRecently(new Date(now - 30_000).toUTCString(), now)).toBe(
       true,
     );
     expect(
