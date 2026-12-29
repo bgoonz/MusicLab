@@ -56,7 +56,7 @@ Defined in `App.tsx`. A new page is added there **and** to `LAZY_PAGES` in the s
 | `/lessons`, `/lessons/new`, `/lessons/:id` | Lessons | Beta |
 | `/videos` | YouTube library | Beta |
 | `/live`, `/live/:roomId` | Live lessons | Beta. Website only |
-| `/audio` | Your audio | Flag `audio` |
+| `/audio` | Retired; goes to `/files` | |
 | `/community`, `/community/:id` | Community | |
 | `/discover`, `/u/:username`, `/profile`, `/posts/…` | Profiles | Flag `profiles` |
 | `/guides`, `/guides/:slug` | Guides | |

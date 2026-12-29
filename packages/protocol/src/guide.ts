@@ -572,25 +572,6 @@ const TIPS: [pattern: string, tip: PageTip][] = [
     },
   ],
   [
-    "/audio",
-    {
-      id: "audio",
-      title: "Your audio: practice with a recording",
-      body: "Open a recording from this device to loop a passage, slow it down without changing the pitch, and record takes over it to compare. Nothing is uploaded.",
-      steps: [
-        {
-          text: "Alt-click the waveform to start a loop and Shift-click to end it (or use the buttons), then lower the speed.",
-        },
-        {
-          text: "Record a take over the loop and play it back against the original.",
-        },
-      ],
-      pairs: [
-        { to: "/settings", label: "Settings", why: "latency so takes line up" },
-      ],
-    },
-  ],
-  [
     "/community/:publishedId",
     {
       id: "community-tool",
@@ -935,7 +916,6 @@ export const SIDEBAR: {
     { to: "/lessons", label: "Lessons" },
     { to: "/videos", label: "YouTube library" },
     { to: "/live", label: "Live lessons" },
-    { to: "/audio", label: "Your audio" },
     { to: "/discover", label: "Discover" },
   ],
   foot: [{ to: "/settings", label: "Settings" }],

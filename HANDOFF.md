@@ -130,6 +130,23 @@ item 1 is live.
 
 ## Latest
 
+### 28 December 2026 — "Your audio" retired (Claude, side sessions; built 25 Dec on Windows, finished on the Mac)
+
+E7: the `/audio` page and the `audio` flag are gone; the code is in
+[docs/archive/retired-pages](docs/archive/retired-pages/README.md). `/audio` goes to My files (Hosting 301 and an app
+route). What people saved stays in their browser: takes play from the media player's **Your saved recordings**, and
+**Settings → Your data** downloads them with two lists, `About the takes.json` (song, place, speed, note) and
+`Saved sections.json`.
+
+**No home now:** recording a take over a song after a count-in and switching between the two at the same spot; and
+deleting an old take (only clearing the site's data does it). Opening, looping and slowing a song is Song Studio.
+
+The unit files that failed on the Windows PC all pass on the Mac, on the page's commit (`e33a7d91`) and the one
+before it (`fd8e2e08`): the failures were the PC's. Branch `claude/retire-audio-mac-f0644d` (replaces
+`claude/retire-your-audio-3fdd2d`), main of 29 Dec merged in (with the bug hunt and the sheet music), **not landed**. **Next:**
+`npm run land -- sandbox,worker,app "Your audio retired: /audio goes to My files"` (the page help's site guide is in
+`packages/protocol`, so all three).
+
 ### 28 December 2026 — Wide bug hunt: about 65 fixes, browser-tested on the Mac (Claude Opus, side session)
 
 - **What:** the hunt of 25 December over the whole repository, written on the Windows PC and finished here on
@@ -154,6 +171,7 @@ item 1 is live.
 - **Unproven:** nothing was tried on a phone, by ear or on a real live-lesson call. By hand:
   [C28](docs/human-tasks.md#c28). Decisions: [E33](docs/human-tasks.md).
 - **Next step:** land with `app sandbox`; then Bryan tries C28.
+
 ### 29 December 2026 — Everything for this project stays inside its folder (Claude Opus, side session)
 
 Bryan found folders agents had made beside the project in `~/Developer` and wants none outside it. Branch
@@ -175,6 +193,12 @@ Bryan found folders agents had made beside the project in `~/Developer` and want
 trailing slash). When nothing is running, `pnpm install` in the main checkout: its `node_modules` still holds hundreds
 of packages from npm days, which could hide an undeclared import.
 
+**Next step:** move the release folder, once no landing is running or waiting and every branch still to land has this
+change (an older `land.mjs` only knows the old place, and without it deploys from a folder with no env files):
+`git worktree move ~/Developer/pl-release-main scratch/release` in the main checkout, `pnpm install
+--frozen-lockfile` in it, then `node scripts/deploy.mjs all --check`. Also run `pnpm install` in the main checkout: its
+`node_modules` still holds hundreds of packages from npm days, which could hide an undeclared import.
+
 ### 29 December 2026 — Eleven open topics researched into proposals (Claude Opus, side session)
 
 Bryan asked for every open question to become a researched proposal. Branch `claude/open-questions-research` (part:
@@ -192,6 +216,7 @@ none), docs only; nothing built, no money spent. The list, recommendations and d
 - **Left out,** as other branches have them: Looper bleed, cheaper builds, My files sync, security, Song Studio experiments.
 
 **Next step:** the rest of TE1 (share and recap repairs) once the bug hunt and security branches land.
+
 ### 25 December 2026 — Sheet music, first wave of the Aria plan (Claude Opus, side session)
 
 Branch `claude/sheet-music-mac-a11f71` (cut from `claude/sheet-music-cca09f`), **ready to land, nothing live**: every approved row of sections 1 and 2 of
@@ -234,6 +259,7 @@ improvements"` (the Worker only for the AI builder's copy of REFERENCE.md and th
 C29. Then the next wave: A17 first, by itself.
 
 ### 21 December 2026 — Instrument sounds: 16 new free sounds (Claude Opus, side session)
+
 ### 21 December 2026 — Instrument sounds: every sound each instrument has had, chosen under Settings (Claude Opus, side session)
 
 Branch `claude/alt-sounds-in-settings` (with `claude/alt-sound-sets` merged in for
@@ -258,6 +284,7 @@ sandbox's; /about is the app's).
 Not heard by a person yet. **Next step:** Bryan listens to the new choices under Settings (▶ beside each).
 
 ### 21 December 2026 — Clean electric guitar: the recorded guitar is back (Claude Opus, orchestrator)
+
 ### 21 December 2026 — Song Studio: separating is free with daily limits, no credits (Claude Opus, side session)
 
 Bryan (voice call, 21 Dec): no Song Studio feature is paywalled any more. Same branch as the Stems solo change
@@ -349,13 +376,14 @@ bass, clarinet, nylon and steel guitar, trumpet) and are unchanged.
   commit.
 - **Still MS Basic:** saxes, electric piano, organ, choir, banjo, vibraphone, marimba and the Clean electric
   guitar. No VSCO recording for them; a free, shippable set for each needs its own search and licence check.
+
 ### 21 December 2026 — Bug hunt: My files chooser and folder store (Claude Opus)
 
 Read the My files code (`lab.files` in the SDK, the controller's `file.pick`, `files/pick.tsx`, the folder
 store, folder memory) for bugs. Two fixed on `claude/bug-hunt-c8663f`, app only:
 
 - **The chooser named nothing for a tool that lists media types** (`accept="image/jpeg,image/png,…"`, `.json,
-  application/json`): `acceptWords` dropped exact types, so there was no "Opens …" line, and with no match the
+application/json`): `acceptWords` dropped exact types, so there was no "Opens …" line, and with no match the
   chooser said "My files is empty" even with a full folder. Now a type is named by its extensions
   (`image/png` → `.png`, `packages/protocol/src/file-pick.ts`), and an accept with nothing nameable says
   "Nothing in My files is a kind this opens". "audio files", "video files" etc. are translated now (they
@@ -373,6 +401,7 @@ folder changes.
 
 **Next step:** Bryan tries it on his phone. Not done: the AI builder's one-tool copy
 (`packages/generator/examples/chord-play-along.html`) is still the old picker, as before.
+
 ### 20 December 2026 — My files: the account remembers the website's folder (Claude)
 
 - **Why:** Bryan cleared his browser cache and /files forgot his folder. A browser keeps the picked folder
@@ -393,6 +422,7 @@ folder changes.
   computer-only.
 - Next: watch for Bryan's report after a cache clear on the live site. Files on every device (website and apps) without paying to host them: plan in
   [docs/plans/my-files-sync.md](docs/plans/my-files-sync.md); Bryan picks the steps.
+
 ### 21 December 2026 — Song Studio separation is BS-RoFormer, Demucs gone (Claude Opus, side session)
 
 Bryan heard Demucs and BS-RoFormer side by side on his neo-soul backing track, found BS-RoFormer "way, way better"
@@ -416,6 +446,7 @@ and asked for Demucs to go entirely. Branch `claude/muscriptor-local` (worktree 
 
 **Next step:** Bryan separates a real song on the live site (signed in) to see the guitar and piano parts arrive.
 Not done: quality on real recordings beyond his one listen; the full-score benchmark with the new parts.
+
 ### 21 December 2026 UTC — Song Studio: a separated song's band written part by part (Claude, Opus)
 
 - Branch `claude/separate-first-notes` (worktree `~/Developer/pl-separate-notes`), landed with `npm run land` (app). Bryan heard
@@ -433,6 +464,7 @@ Not done: quality on real recordings beyond his one listen; the full-score bench
 whole songs. **Next step:** none for this change; check a separated song in Song Studio writes its band part by part.
 
 ### 20 December 2026 — About page wider on desktop (Claude Opus, side session)
+
 Bryan found /about a squeezed 540px column on a wide screen. From 861px up it is now 1120px wide (still
 `page narrow` on a phone): hero text beside a bigger drawing (up to 400px), the three buttons in one row at
 1440 (two plus one at 1024), the six tool cards in two rows of three, running text capped at 72ch. CSS only,
@@ -461,6 +493,7 @@ and 12 landings stopped on a conflict, almost all in HANDOFF.md and docs/rollbac
 the train instead of falling back to one at a time is the next speed-up.
 
 ### 20 December 2026 — Page shimmer (Claude Fable, human-tasks chat)
+
 Bryan asked for a faint silver band that crosses the page background, top left to bottom right: once when a
 page opens and every 5 minutes while it stays open (`apps/web/src/app/PageShimmer.tsx`, mounted in App.tsx).
 It sits at z-index -1, and `.app` no longer paints its own background (global.css) so the body's shows
@@ -475,6 +508,7 @@ that stop is now transparent. Nothing left.
 **Next step:** Bryan listens to the strings, horns and winds in any tool or band that plays them. For the Clean electric guitar, decide whether to search for another recorded set.
 **Next step:** none; landing as "My files: the chooser names media types, and a case-only rename keeps the
 file" (app).
+
 ### 21 December 2026 — Phone and iOS app check of the last days' work; Chord Play-Along chart on phones (Claude Opus)
 
 Bryan asked for a check that the recent work is still viewable, usable and intuitive on phone-sized screens and in
@@ -499,6 +533,7 @@ the iOS app. Branch `claude/mobile-ios-responsiveness-8eeeb2`.
   (need a real song and the paid services), the shimmer on a real phone.
 
 **Next step:** Bryan tries Chord Play-Along on his phone: add chords past four and watch the strip slide.
+
 ### 21 December 2026 — Looper: four fixes from Bryan's phone test of 1.0.2 (42) (Claude Opus, side session)
 
 Free mode, headphones in. The phone microphone with headphones (18 Dec) passed and stays. On

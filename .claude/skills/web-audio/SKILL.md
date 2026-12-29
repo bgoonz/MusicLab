@@ -26,7 +26,7 @@ land when the sound is heard (it allows for `lab.timing`'s output delay). `setTi
 ## 2. Context lifecycle
 
 - Create or `resume()` the context **inside the press**. On an iPhone, a context made after the
-  microphone prompt or from a timer stays suspended (see `audio/AudioPracticePage.tsx`'s count-in).
+  microphone prompt or from a timer stays suspended (it silenced the count-in on the retired `/audio` page).
 - `tone-stand-in.ts` stays the SDK index's first import: no context exists until the first press.
 - App-page sound calls `preferPlayback()` first (else the silent switch mutes it), and anything that
   opens a mic sets play-and-record before `getUserMedia` (`services/audio-session.ts`, [phones

@@ -49,7 +49,7 @@ empty one), shown as Empty until something is in it.
 **Opening a file in a tool** (20 December): wherever a tool opens a file, the app's chooser offers **From My
 files**, listing only the files that tool can open (a score player sees MusicXML, a player sees sound, Tab Riff
 sees Guitar Pro, MusicXML and text tab; MIDI is never "audio"), beside **From this device**. The tool gets only
-the file picked. App pages with their own Open button (the media player, Your audio, Import tool file, the
+the file picked. App pages with their own Open button (the media player, Import tool file, the
 passage picker, a lesson's scores, Import a backup) get a From My files button beside it. Website with a folder
 only; the phone apps and Safari keep their own choosers.
 
