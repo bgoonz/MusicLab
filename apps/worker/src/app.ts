@@ -24,6 +24,7 @@ import {
   pictureRequest,
   type DrawOutcome,
   type PictureRequest,
+  type PictureStep,
   type PictureUses,
 } from "./picture";
 import type { DocsLibrary } from "./docs-library";
@@ -115,6 +116,7 @@ import {
 } from "./codes";
 import {
   MODERATION_LIMITS,
+  SHORT_ANSWER_TOKENS,
   moderationPrompt,
   parseVerdict,
 } from "./moderation";
@@ -3040,7 +3042,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       const result = await deps.chat.complete({
         model: config.moderation.model,
         effort: config.moderation.effort,
-        maxTokens: 200,
+        maxTokens: SHORT_ANSWER_TOKENS,
         messages: moderationPrompt({
           title: input.title.slice(0, MODERATION_LIMITS.title),
           description: String(input.description ?? "").slice(
@@ -3089,8 +3091,12 @@ export function createFreeApp(deps: FreeAppDeps) {
         text: config.moderation,
         draw: (prompt) => pictures.draw(prompt, paid),
       });
-    const none = (drawn: { blocked?: boolean }) =>
-      c.json({ status: "none", reason: drawn.blocked ? "blocked" : "failed" });
+    const none = (drawn: { blocked?: boolean; step?: PictureStep }) =>
+      c.json({
+        status: "none",
+        reason: drawn.blocked ? "blocked" : "failed",
+        ...(drawn.step ? { step: drawn.step } : {}),
+      });
     const uid = c.get("uid");
     const id = crypto.randomUUID();
     // Who paid for the build is read from its own record, never taken from the app.

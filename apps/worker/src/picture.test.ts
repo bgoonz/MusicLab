@@ -36,7 +36,7 @@ describe("makePicture", () => {
           throw text ?? new Error("asked too often");
         return {
           text,
-          finishReason: "stop",
+          finishReason: text ? "stop" : "length",
           usage: {
             model: r.model,
             promptTokens: 1,
@@ -77,17 +77,33 @@ describe("makePicture", () => {
   });
 
   it("draws nothing when the check or the choice doesn't answer, or nothing fits", async () => {
-    for (const answers of [
-      [new Error("down")],
-      [OK, new Error("down")],
-      [OK, '{"objects":[]}'],
-      [OK, "a dragon"],
-    ]) {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const cases: [(string | Error)[], string][] = [
+      [[new Error("down")], "check"],
+      // All its tokens went on reasoning (29 December 2026: the first tool built live got no picture).
+      [[""], "check"],
+      [[OK, new Error("down")], "choice"],
+      [[OK, ""], "choice"],
+      [[OK, '{"objects":[]}'], "nothing_fits"],
+      [[OK, "a dragon"], "nothing_fits"],
+    ];
+    for (const [answers, step] of cases) {
+      log.mockClear();
       const { outcome, draw } = await run(answers);
-      expect(outcome.ok).toBe(false);
+      expect(outcome).toMatchObject({ ok: false, step });
+      // One line says where it stopped, without the person's words.
+      expect(log).toHaveBeenCalledTimes(1);
+      expect(String(log.mock.calls[0])).not.toContain(request.title);
       expect(outcome.costUsd).toBeGreaterThan(0);
       expect(draw).not.toHaveBeenCalled();
     }
+    log.mockRestore();
+  });
+
+  it("leaves a model that reasons room to answer", async () => {
+    const { sent } = await run([OK, LOOPER]);
+    for (const asked of sent)
+      expect(asked.maxTokens).toBeGreaterThanOrEqual(1_000);
   });
 
   it("never sends the person's words to the image model", async () => {
@@ -160,18 +176,25 @@ describe("drawPicture", () => {
 
   it("says what a missing picture cost, when that is known", async () => {
     const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await draw(answer({}, 402))).toEqual({ ok: false, costUsd: 0 });
-    expect(await draw(answer({}, 502))).toEqual({ ok: false });
+    expect(await draw(answer({}, 402))).toEqual({
+      ok: false,
+      costUsd: 0,
+      step: "drawing",
+    });
+    expect(await draw(answer({}, 502))).toEqual({
+      ok: false,
+      step: "drawing",
+    });
     expect(
       await draw(async () => {
         throw new Error("offline");
       }),
-    ).toEqual({ ok: false });
+    ).toEqual({ ok: false, step: "drawing" });
     // Drawn and paid for, but not a drawing we can read.
     for (const b64_json of ["PHN2Zw==", "/9j/AAAA", "%%", 7])
       expect(
         await draw(answer({ data: [{ b64_json }], usage: { cost: 0.055 } })),
-      ).toEqual({ ok: false, costUsd: 0.055 });
+      ).toEqual({ ok: false, costUsd: 0.055, step: "unreadable" });
     quiet.mockRestore();
   });
 });
