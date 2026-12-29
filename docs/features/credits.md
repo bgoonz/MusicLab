@@ -44,6 +44,15 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
   `npx wrangler d1 execute practice-lab-free --remote --command "SELECT * FROM refund_requests WHERE status = 'open'"`
   `npx wrangler d1 execute practice-lab-free --remote --command "UPDATE refund_requests SET status = 'done', done_at = unixepoch() * 1000 WHERE id = '…'"`
   Credit from a `grant` isn't money, so it isn't refunded. Used credit isn't refundable.
+- **One refund of an account at a time** (28 December): the request takes the account's lock (`accountLock` in
+  `payments.ts`, a row in `payment_locks`), and gives back the credit of requests that never ended first. A second
+  request meanwhile is answered 409 `busy`.
+- **When Stripe doesn't answer** (28 December), the refund is asked for once more with the same idempotency key. If
+  Stripe still hasn't said, the credit stays off the balance and an open request says which payment to check: refund
+  it in Stripe only if the refund isn't there. The `charge.refunded` webhook closes that request, and the set-aside
+  ones it settles, so **Mark refunded** is only for a refund made some other way.
+- **A refund that couldn't be delivered** (`refund.failed`) opens a request too; the credit stays off. A dispute
+  takes back what the refunds before it left, and a won dispute also clears the shortfall it recorded.
 - **Paid credit is spent first (decided 7 December, bug hunt A).** When an account has both purchased and
   granted credit (staff awards, feedback rewards), spending uses the purchased credit first, and only
   purchased credit is refunded. A refund is capped at what was bought, less what was already refunded, less
@@ -102,12 +111,12 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
 The owner doesn't want free AI to cost more than a little each month, and paid AI must never stop for
 paying customers. So:
 
-- **Two OpenRouter keys.** `OPENROUTER_API_KEY` ("MusicLab", **$20/month** limit in OpenRouter) pays for free
+- **Two OpenRouter keys.** `OPENROUTER_API_KEY` ("MusicLab", **$35/month** limit in OpenRouter) pays for free
   AI and the publish-time check. `OPENROUTER_PAID_KEY` ("MusicLabPaidAutoTopUp") pays for requests paid with
   credits (`paidChat` in `app.ts`), so the free key's tight limit can't stop paid AI. The credit check
   (`/free/upstream`) reads the paid key when there's no management key.
-- **Free caps: $15** for the launch period (to 31 December) and **$15 every month** after (`LAUNCH_CAP_USD`,
-  `MONTHLY_CAP_USD`; raised from $10 on 4 December), below the free key's $20 so people see "budget used up"
+- **Free caps: $30** for the launch period (to 31 December) and **$30 every month** after (`LAUNCH_CAP_USD`,
+  `MONTHLY_CAP_USD`; raised from $15 on Bryan's OK of 20 December), below the free key's $35 with the $4 for pictures added, so people see "budget used up"
   before OpenRouter refuses. (Visitor trial builds, one per network signed out, shared it until they were removed on 8 December.) (30 November said
   $10; 1 December's "decision 16" had raised it to $100.)
 - **Paid AI is prepaid:** credit is held before each request and packs are cost + 40%, so it can't lose money;
@@ -193,7 +202,7 @@ expires 31 May 2027). Like every grant, it isn't refundable.
 **Done 2 December 2026:** all steps below, live keys in, `BILLING_LIVE = "true"`, a real $5 purchase and refund checked.
 
 1. Apply the migrations: `npx wrangler d1 migrations apply practice-lab-free --remote` (0005 to 0009).
-2. Stripe, in test mode first: Developers → API keys, then `npx wrangler secret put STRIPE_SECRET_KEY`. Developers → Webhooks → add an endpoint at `<worker URL>/stripe/webhook` with the events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`, `charge.dispute.created` and `charge.dispute.closed`; put its signing secret in `npx wrangler secret put STRIPE_WEBHOOK_SECRET`.
+2. Stripe, in test mode first: Developers → API keys, then `npx wrangler secret put STRIPE_SECRET_KEY`. Developers → Webhooks → add an endpoint at `<worker URL>/stripe/webhook` with the events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`, `refund.failed` (or `charge.refund.updated`), `charge.dispute.created` and `charge.dispute.closed`; put its signing secret in `npx wrangler secret put STRIPE_WEBHOOK_SECRET`.
 3. Stripe Tax: turn it on and add your registrations, then set `STRIPE_TAX = "true"`.
 4. App Check (above), then `APP_CHECK = "true"`.
 5. OpenRouter: auto top-up on, a spending limit on the API key, and the management key secret.
@@ -230,7 +239,7 @@ and cost and make a decision."
   use the auto picker."): `FREE_AUTO_MODELS` lists the six models, and `FREE_ASSISTS` (10 requests at medium)
   gives the count, the effort and the fallback (DeepSeek). A fix of a free build keeps the model that made
   it. Each pick costs roughly $0.01–0.03 (Opus 5.5 low, ≤1,200 tokens), which can be more than a DeepSeek
-  request itself, so the $15 free budget runs out a little sooner; it can't be overspent.
+  request itself, so the $30 free budget runs out a little sooner; it can't be overspent.
 - **The app shows the pick** in one line ("Auto chose Claude Sonnet 5.5: …") with "Choose a model", which opens
   Options.
 
@@ -269,7 +278,7 @@ Bryan's answers to the questions in [build reliability](../archive/plans/build-r
 |---|---|---|
 | Paid build hold | "About $2" | `PAID_BUILD_HOLD_USD = 2` for builds and fixes (`buildHold` → `paidRun` `holdUpToUsd`). With less available, the hold is what's available, down to `PAID_HOLD_USD` ($1). Lesson notes and the planner still hold $1. New calls stop at half the hold, so an Opus build ($0.60–0.85 a call) can now retry a file that failed the checks. |
 | Paid retry after a dropped connection | "Yes, within the hold" | `metered()` counts an unreported call at a quarter of the hold instead of refusing every further call. With $2 held, a dropped call leaves room for one retry; two drops stop the request. |
-| Full hold charge | "Charge only the known cost" | `respond()` charges a paid request the cost OpenRouter reported, never the whole hold. Free runs still count the whole reservation against the free budget when a cost is unknown, to stay under the $15 cap. |
+| Full hold charge | "Charge only the known cost" | `respond()` charges a paid request the cost OpenRouter reported, never the whole hold. Free runs still count the whole reservation against the free budget when a cost is unknown, to stay under the $30 cap. |
 | Visitor fixes count | "Count builds only" | `VISITOR_DAILY_BUILDS` counts visitor builds only (`store.ts`), and a visitor's fix isn't checked against it. The shared free budget still caps visitor spending. |
 
 Tests: `apps/worker/src/app.test.ts` "paid hold decisions".

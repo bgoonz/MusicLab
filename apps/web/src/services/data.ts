@@ -494,6 +494,7 @@ export async function importAll(
         ...(record.basedOnVersion !== undefined
           ? { basedOnVersion: record.basedOnVersion }
           : {}),
+        ...(record.fromCommunity ? { fromCommunity: true as const } : {}),
       });
       newest = saved.id;
       if (version.id === record.currentVersionId) shown = saved.id;

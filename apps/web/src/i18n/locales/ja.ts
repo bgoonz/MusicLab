@@ -454,6 +454,13 @@ const catalog: Catalog = {
   "Nothing measured yet. It happens the first time a rhythm tool listens to you on headphones.": "まだ測っていません。ヘッドホンでリズムのツールが初めて音を聞き取るときに測ります。",
   "Forget": "削除",
   "Forget the timing for {name}": "{name} の測定結果を削除",
+  "If a Looper recording or its count-in sounds wrong, copy this report and send it to us. It has timings and which microphone was used, never sound or names.":
+    "Looper の録音やカウントインがおかしいときは、このレポートをコピーして送ってください。タイミングと使われたマイクの種類だけで、音や名前は含まれません。",
+  "Copy the Looper sound report": "Looper のサウンドレポートをコピー",
+  "Report copied. Paste it into a message.":
+    "レポートをコピーしました。メッセージに貼り付けてください。",
+  "The report couldn't be copied. Try again.":
+    "レポートをコピーできませんでした。もう一度お試しください。",
   "My files": "マイファイル",
   "Everything you save, sorted into folders: takes, tool files, MIDI and score files, and backups. They're also in the Files app.": "保存したものはすべてフォルダに整理されます：テイク、ツールファイル、MIDI と楽譜のファイル、バックアップ。「ファイル」App にもあります。",
   "Choose a folder on this computer, and everything you save goes into it, sorted into folders: takes, tool files, MIDI and score files, and backups.": "このコンピュータのフォルダを選ぶと、保存したものはすべてそこにフォルダ別に整理されます：テイク、ツールファイル、MIDI と楽譜のファイル、バックアップ。",
@@ -506,7 +513,10 @@ const catalog: Catalog = {
   "{videos} saved YouTube videos and {playlists} playlists": "保存した YouTube 動画 {videos} 件と再生リスト {playlists} 件",
   "Your settings, and the ratings and reviews you wrote in the Community": "設定と、コミュニティで書いた評価やレビュー",
   "Routines you shared with students (their links stop working) and the recaps sent back": "生徒と共有したルーティン（リンクは無効になります）と、返ってきた振り返り",
+  "Recaps you sent to a teacher, and live lessons you hosted": "先生に送った振り返りと、あなたが開いたライブレッスン",
+  "Your public profile and posts, with the comments on them": "公開プロフィールと投稿(投稿へのコメントも含む)",
   "Tools you published to the Community stay up, shown as by a “Former member”: your name and account are taken off them. To take a tool down, unpublish it before you delete your account.": "コミュニティに公開したツールは「退会したメンバー」のものとして残り、名前とアカウントは外されます。ツールを取り下げたい場合は、アカウントを削除する前に公開を停止してください。",
+  "Comments you wrote on other people's posts stay, shown as by a “Deleted user”.": "ほかの人の投稿に書いたコメントは「削除されたユーザー」として残ります。",
   "Google may ask you to sign in again first. Nothing is deleted until you do.": "先に Google から再ログインを求められることがあります。ログインするまで何も削除されません。",
   "It can't be undone. Your OpenRouter key stays in this browser until you remove it.": "元に戻せません。OpenRouter キーは、削除するまでこのブラウザに残ります。",
   "Any unused credits you bought are refunded to the card you paid with.": "購入した未使用のクレジットは、支払いに使ったカードに返金されます。",
@@ -729,8 +739,6 @@ const catalog: Catalog = {
   "This address isn't allowed to sign in. Add it under Authentication → Settings → Authorized domains.": "このアドレスはログインを許可されていません。Authentication → Settings → Authorized domains で追加してください。",
   "Sign-in didn't work. Please try again.": "ログインできませんでした。もう一度お試しください。",
 
-  // audio/AudioPracticePage.tsx
-  "Bars at {time}": "{time} からの小節",
   "Name": "名前",
 
   // calendar/CalendarPage.tsx
@@ -988,12 +996,12 @@ const catalog: Catalog = {
   "That file couldn't be read.": "そのファイルを読み込めませんでした。",
 
   // files/pick.tsx
-  "“{name}” couldn't be opened. It may have been moved.": "「{name}」を開けませんでした。移動された可能性があります。",
-  "Open a file": "ファイルを開く",
   "audio files": "音声ファイル",
   "video files": "動画ファイル",
   "image files": "画像ファイル",
   "text files": "テキストファイル",
+  "“{name}” couldn't be opened. It may have been moved.": "「{name}」を開けませんでした。移動された可能性があります。",
+  "Open a file": "ファイルを開く",
   "Opens {types}": "開ける形式: {types}",
   "From this device…": "このデバイスから…",
   "From My files": "マイファイルから",
@@ -1349,6 +1357,9 @@ const catalog: Catalog = {
   "Discover musicians": "ミュージシャンを探す",
   "This post may have been deleted, or it isn't public.": "この投稿は削除されたか、公開されていない可能性があります。",
   "Couldn't delete the post.": "投稿を削除できませんでした。",
+  "[Make a public profile](/profile) to comment: its name goes on your comments.": "コメントするには[公開プロフィールを作成](/profile)してください。コメントにはその名前が表示されます。",
+  "Couldn't send the comment.": "コメントを送信できませんでした。",
+  "Deleted user": "削除されたユーザー",
   "Couldn't save the post.": "投稿を保存できませんでした。",
 
   // profiles/ProfilePages.tsx
@@ -1368,6 +1379,7 @@ const catalog: Catalog = {
   "overdubbing": "重ね録り中",
   "playing": "再生中",
   "stopped": "停止中",
+  "Use headphones for clean layers: the microphone hears the speaker.": "きれいに重ねるにはヘッドホンを。マイクはスピーカーの音も拾います。",
   "Use headphones for clean overdubs: the speaker's sound gets into the microphone.": "きれいに重ね録りするにはヘッドホンを使ってください。スピーカーの音がマイクに入ります。",
   "Loop": "ループ",
   "{count} layers": "{count}レイヤー",
@@ -1572,6 +1584,10 @@ const catalog: Catalog = {
   "beginner": "初級",
   "intermediate": "中級",
   "advanced": "上級",
+  "This tool can't be published: its file isn't valid or is too big. Open it in the workshop, fix it and try again.": "このツールは公開できません。ファイルが正しくないか、大きすぎます。ワークショップで開いて修正し、もう一度お試しください。",
+
+  // services/delete-account.ts
+  "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.": "アカウントはまだ削除されていません。一部のデータを削除できませんでした。接続を確認し、もう一度アカウントを削除して完了してください。",
 
   // services/download.ts
   "{name} couldn't be saved.": "{name} を保存できませんでした。",

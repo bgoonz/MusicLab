@@ -6,7 +6,10 @@ import {
   listOutputOffsets,
   onOutputChange,
 } from "../services/output-device";
+import { hasLooperReport, looperReportText } from "../services/looper-report";
 import { Button } from "../ui";
+import { feedbackAppLine } from "./app-versions";
+import { useAppVersion } from "./use-app-version";
 import { classes } from "./classes";
 import styles from "./SettingsPage.module.css";
 import { SETTINGS } from "./SettingsPage.messages";
@@ -71,6 +74,37 @@ export function OutputTimings() {
           })}
         </ul>
       )}
+      <LooperReport />
     </>
+  );
+}
+
+/** The Looper sound report (services/looper-report.ts), once there has been a recording to report on. */
+function LooperReport() {
+  const T = localize(SETTINGS);
+  const app = useAppVersion();
+  const [said, setSaid] = useState("");
+  const [has] = useState(hasLooperReport);
+  if (!has) return null;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(
+        looperReportText(app ? feedbackAppLine(app) : ""),
+      );
+      setSaid(T.timing.reportCopied);
+    } catch {
+      setSaid(T.timing.reportFailed);
+    }
+  };
+  return (
+    <div data-testid="looper-report">
+      <p className={c("muted small")}>{T.timing.reportIntro}</p>
+      <Button size="sm" onClick={() => void copy()}>
+        {T.timing.reportCopy}
+      </Button>
+      <p className={c("muted small")} role="status">
+        {said}
+      </p>
+    </div>
   );
 }

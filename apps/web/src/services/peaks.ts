@@ -1,6 +1,6 @@
 /**
- * Loudness bars for a waveform: the loudest sample in each bucket. One loop for takes, the /audio
- * page, the media panel and the looper. The callers differ only in the two rules below, and the
+ * Loudness bars for a waveform: the loudest sample in each bucket. One loop for takes,
+ * the media panel and the looper. The callers differ only in the two rules below, and the
  * stored shapes depend on them, so they are arguments rather than one choice for everybody.
  */
 export interface PeakRules {
