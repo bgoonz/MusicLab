@@ -644,7 +644,7 @@ Not heard by a person yet. **Next step:** Bryan listens to the new choices under
 Bryan (voice call, 21 Dec): no Song Studio feature is paywalled any more. Same branch as the Stems solo change
 below, its own commit; parts worker and app.
 
-- **Worker** (`apps/worker/src/stems.ts`, `app.ts`, `config.ts`): a use is one song separated (a ticket, the step
+- **Worker** (`apps/worker/src/song-studio/stems.ts`, `app.ts`, `config.ts`): a use is one song separated (a ticket, the step
   that costs Modal time); notes written on the device don't count. Per UTC day: signed out 2 per browser id and 2
   per network (IPv4 or IPv6 /56), so clearing localStorage on the same network doesn't start over; signed in 10 per
   account; everyone together 50 (failed songs too), refused with "Free separations are used up for today. Try

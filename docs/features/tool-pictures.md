@@ -8,7 +8,7 @@ them. Built-in templates have their own ([design system](../design-system.md#the
 
 1. A signed-in person builds a tool. Once it has run, the app sends its title, category and description to the Worker,
    `POST /free/picture`. Nothing waits for it. With **No AI** on, or signed out, it isn't sent.
-2. The Worker (`apps/worker/src/picture.ts`) runs the publish check on those words. Blocked, or no answer: no picture.
+2. The Worker (`apps/worker/src/pictures/picture.ts`) runs the publish check on those words. Blocked, or no answer: no picture.
 3. A low-cost text model picks one or two objects from our own list (`picture-subjects.ts`, 51 of them). It is told to
    prefer the instrument the tool names. If nothing fits: no picture.
 4. `recraft/recraft-v4-styles-vector` on OpenRouter draws them, with eight of our engravings as the style

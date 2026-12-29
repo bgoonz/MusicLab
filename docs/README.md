@@ -82,9 +82,9 @@ Business details stay in `docs/notes/`, which git ignores.
 
 ## Read by code
 
-Admin → Docs serves the Markdown, images and PDFs under `docs/` from the staff-only Worker (the App Store screenshots are listed by name only, "not bundled"). `apps/worker/src/docs-library.ts` also includes tracked repository Markdown such as the root README and SDK reference. A Worker deploy refreshes the library; "Docs as of <date>" over the contents is the date of the commit it was built from.
+Admin → Docs serves the Markdown, images and PDFs under `docs/` from the staff-only Worker (the App Store screenshots are listed by name only, "not bundled"). `apps/worker/src/admin/docs-library.ts` also includes tracked repository Markdown such as the root README and SDK reference. A Worker deploy refreshes the library; "Docs as of <date>" over the contents is the date of the commit it was built from.
 
-A smaller set is bundled for the admin chat (`apps/worker/src/admin-docs.ts`): `HANDOFF.md`, `rules.md`, `setup.md`, this index, `proposals/README.md`, `code-architecture/*.md`,
+A smaller set is bundled for the admin chat (`apps/worker/src/admin/admin-docs.ts`): `HANDOFF.md`, `rules.md`, `setup.md`, this index, `proposals/README.md`, `code-architecture/*.md`,
 `features/credits.md`, `features/live-lessons.md`, `features/search-and-indexing.md` and
 `security/sandbox-security.md`. Moving or renaming one of those means editing that file. The admin page links to
 `features/search-and-indexing.md` and `features/google-ads.md` on GitHub.

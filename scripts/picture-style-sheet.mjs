@@ -1,5 +1,5 @@
-// Renders apps/worker/src/picture-style.ts: eight of the site's own engravings (apps/web/src/art/engraved), which
-// the Worker sends with each tool picture so it comes back in the same style (apps/worker/src/picture.ts).
+// Renders apps/worker/src/pictures/picture-style.ts: eight of the site's own engravings (apps/web/src/art/engraved), which
+// the Worker sends with each tool picture so it comes back in the same style (apps/worker/src/pictures/picture.ts).
 // Run it after changing how the engravings look:  npx tsx scripts/picture-style-sheet.mjs
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
