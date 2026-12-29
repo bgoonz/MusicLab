@@ -73,6 +73,14 @@ real cost after, so the cap holds even when many ask at once (D1 `picture_uses`,
 Admin › Moderation › Published tools has **Draw N missing pictures**, with the cost on the button. It draws them
 one at a time, writes only the `drawing` field, and can be stopped; press it again to carry on.
 
+## Swapping pictures for ones made elsewhere
+
+Admin › Moderation › Published tools has **Open a pictures file**: JSON, `{"format": "practice-lab-pictures-1",
+"pictures": [{"id", "title", "original", "replacement"}]}`, with `id` the Community entry's and both pictures as the
+app keeps them (`drawing`). Untick any to leave alone, then **Replace** or, from the same file, **Put back**. A tool
+whose picture is no longer the one in the file is left alone and named. Your own private copies change with their
+cards; another account's can't, and the report names those tools. The code is `admin/picture-swap.ts`.
+
 ## Changing the style
 
 Change the engravings in `apps/web/src/art/engraved/`, then run `npx tsx scripts/picture-style-sheet.mjs` to make the

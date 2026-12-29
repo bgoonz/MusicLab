@@ -32,6 +32,8 @@ import {
 import { classes } from "../app/classes";
 import { Card } from "../ui";
 import { CommunityPictures } from "./CommunityPictures";
+import { PictureSwaps } from "./PictureSwaps";
+import { firestoreSwapCard } from "./picture-swap";
 import { useConfirm } from "../app/ConfirmDialog";
 import { logAdminAction } from "./audit-log";
 import { useFreshSignIn } from "./fresh-sign-in";
@@ -60,7 +62,7 @@ export function Moderation({ db }: { db: Firestore }) {
   );
   const [message, setMessage] = useState("");
   const [records, setRecords] = useState<ModerationRecord[]>([]);
-  const { user } = useServices();
+  const { tools, user } = useServices();
 
   async function refresh() {
     setRecords(await listModeration(db).catch(() => []));
@@ -336,6 +338,20 @@ export function Moderation({ db }: { db: Firestore }) {
         db={db}
         published={published}
         onDone={() => void refresh()}
+      />
+      <PictureSwaps
+        deps={{ userId: user.id, tools, swapCard: firestoreSwapCard(db) }}
+        onChanged={(changed, direction) => {
+          void logAdminAction(db, user.email, {
+            action:
+              direction === "replace"
+                ? "Replaced Community pictures"
+                : "Put Community pictures back",
+            target: `${changed.length} tools`,
+            detail: changed.join(", "),
+          });
+          void refresh();
+        }}
       />
       <PublishedGrid
         rows={published}

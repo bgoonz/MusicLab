@@ -192,3 +192,47 @@ test("System opens with searchable dashboards and jumps directly to Setup", asyn
   await expect(modal).toBeInViewport();
   await noSidewaysScroll(page);
 });
+
+test("a pictures file replaces the ticked Community pictures and puts them back", async ({
+  page,
+}) => {
+  await page.goto("/dev/admin");
+  await page.getByRole("link", { name: "People", exact: true }).click();
+  const panel = page.getByTestId("picture-swaps");
+  const cards = page.getByTestId("picture-swaps-cards");
+  const file = (text: string) =>
+    panel.getByTestId("picture-swaps-file").setInputFiles({
+      name: "pictures.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(text),
+    });
+  const NEW = "engraving1;640 400;iM0 0L10 0L10 10Z";
+  const ONE = "data:image/jpeg;base64,AAAA";
+  const TWO = "data:image/jpeg;base64,BBBB";
+
+  await file("{}");
+  await expect(panel).toContainText("That isn't a pictures file.");
+  await expect(panel.getByRole("checkbox")).toHaveCount(0);
+
+  await file(
+    JSON.stringify({
+      format: "practice-lab-pictures-1",
+      pictures: [
+        { id: "sample-one", title: "One", original: ONE, replacement: NEW },
+        { id: "sample-two", title: "Two", original: TWO, replacement: NEW },
+      ],
+    }),
+  );
+  await panel.getByRole("checkbox", { name: "2. Two" }).uncheck();
+  await panel.getByRole("button", { name: "Replace 1" }).click();
+  await expect(panel).toContainText("Changed (1): One");
+  await expect(cards).toHaveText(`sample-one ${NEW}\nsample-two ${TWO}`);
+
+  await panel.getByRole("button", { name: "Put 1 back" }).click();
+  await expect(cards).toHaveText(`sample-one ${ONE}\nsample-two ${TWO}`);
+
+  await panel.getByRole("checkbox", { name: "2. Two" }).check();
+  await panel.getByRole("button", { name: "Replace 2" }).click();
+  await expect(panel).toContainText("another account's");
+  await expect(cards).toHaveText(`sample-one ${NEW}\nsample-two ${NEW}`);
+});
