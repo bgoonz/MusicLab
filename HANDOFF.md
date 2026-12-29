@@ -116,7 +116,7 @@ Branch `claude/branch-tests-on-github`, part none. Built, not landed, and the wo
   it ([how it works](docs/proposals/branch-tests-on-github.md)).
 - **Also here:** the race in `delete-restore.spec.ts:225` fixed, `layout-shift.spec.ts` says what moved, the four unit tests that fail
   on GitHub's Checks (also on `claude/checks-green-on-linux`), and three test titles without a `›`. The two spec changes haven't been run.
-- **Left:** `docs/rules.md` and `docs/cloud-sessions.md` don't mention it yet; that edit was refused here and waits for Bryan's yes.
+- **Rules:** a short text in `docs/rules.md` and `docs/cloud-sessions.md`, agreed by Bryan on 29 December.
 
 **Next step:** Bryan pushes the branch once for its first real run; read the answer, then land with
 `npm run land -- none "A pushed branch gets its browser tests on GitHub"`.
