@@ -74,7 +74,8 @@ test("cancelling the chooser with nothing open leaves no stray player", async ({
   const chooser = page.waitForEvent("filechooser");
   await frame.getByRole("button", { name: "Open a recording" }).press("Enter");
   const files = await chooser;
-  await expect(page.getByTestId("media-panel")).toBeVisible();
+  // No box behind the chooser either (Bryan, 29 December): the player comes with the file.
+  await expect(page.getByTestId("media-panel")).toHaveCount(0);
   await page.waitForTimeout(400);
   // The browser's cancel event, as Chrome fires it when the chooser is closed.
   await files

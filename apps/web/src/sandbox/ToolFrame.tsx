@@ -6,6 +6,7 @@ import { createScreenAwake } from "./wake-lock";
 import { passPageKeys } from "./page-keys";
 import {
   LOOPER_EMPTY,
+  MEDIA_ACCEPT,
   TAKES_IDLE,
   createMemoryBackendInPage,
   settingDefaultsFromPreferences,
@@ -56,6 +57,7 @@ import { classes } from "../app/classes";
 import styles from "./ToolFrame.module.css";
 import { VideoPanel } from "./VideoPanel";
 import { MediaPanel } from "./MediaPanel";
+import { chooseNow } from "./choose-now";
 import { tabAudioSupport } from "./tab-audio";
 import { featureNow } from "../app/features";
 import { cancelChordAnalysis, analyseSamples } from "./chord-analysis";
@@ -520,9 +522,15 @@ export function ToolFrame({
   const [mediaOffer, setMediaOffer] = useState<{
     offer: MediaOffer;
     mode: "audio" | "media";
-    /** Numbered, and whether it came from a press in the tool (the panel then does `open` at once). */
-    ask: { id: number; pressed: boolean };
+    /** Numbered, whether the panel is to do `open` at once (a press in the tool), and a file chosen for it. */
+    ask: { id: number; pressed: boolean; file?: File };
   } | null>(null);
+  /** The player's file chooser, callable in the same task as the tool's message (MediaPanel). */
+  const mediaChooseNow = useRef<
+    ((asked: MediaOffer, accept: string) => boolean) | null
+  >(null);
+  /** Forgets the chooser open for a tool that has no player yet. */
+  const forgetChooser = useRef<(() => void) | null>(null);
   const offerCount = useRef(0);
   const linkAvailable = linkAvailableNow();
   /** The media player's Play, callable in the same task as the tool's message (MediaPanel `playNow`). */
@@ -1003,18 +1011,40 @@ export function ToolFrame({
           return;
         }
         if (event.kind === "media-offer") {
-          setMediaOffer(
-            event.offer
-              ? {
-                  offer: event.offer,
-                  mode: event.mode,
-                  ask: {
-                    id: ++offerCount.current,
-                    pressed: Boolean(event.pressed),
-                  },
-                }
-              : null,
-          );
+          forgetChooser.current?.();
+          forgetChooser.current = null;
+          const { offer, mode } = event;
+          const show = (pressed: boolean, file?: File) =>
+            setMediaOffer(
+              offer && {
+                offer,
+                mode,
+                ask: {
+                  id: ++offerCount.current,
+                  pressed,
+                  ...(file ? { file } : {}),
+                },
+              },
+            );
+          // A press for a file: the chooser opens in this task (Safari refuses it later), and a tool
+          // with no player yet gets one only once there is a file, so no box shows behind the chooser.
+          const accept = MEDIA_ACCEPT[offer?.kind ?? "any"];
+          if (
+            offer &&
+            event.pressed &&
+            !mediaChooseNow.current &&
+            (offer.open ?? (offer.record ? null : "file")) === "file"
+          ) {
+            forgetChooser.current = chooseNow(accept, (answer) => {
+              if (answer instanceof File) show(false, answer);
+              // The browser never showed it: the player's own button opens one.
+              else if (answer === "not-shown") show(false);
+            });
+            return;
+          }
+          const chosen =
+            offer && event.pressed && mediaChooseNow.current?.(offer, accept);
+          show(Boolean(event.pressed && !chosen));
           if (!event.offer) {
             setPlaying("media", false);
             mediaState.current = null;
@@ -1079,6 +1109,8 @@ export function ToolFrame({
     controller.current = instance;
     return () => {
       disposed = true;
+      forgetChooser.current?.();
+      forgetChooser.current = null;
       window.clearTimeout(shrinkTimer);
       takes?.dispose();
       loop?.dispose();
@@ -1308,6 +1340,7 @@ export function ToolFrame({
           theme={theme}
           commands={mediaCommands}
           playNow={mediaPlayNow}
+          chooseFileNow={mediaChooseNow}
           onFile={(file) => {
             mediaFile.current = file;
             mediaStems.current = null;
