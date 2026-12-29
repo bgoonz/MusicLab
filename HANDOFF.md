@@ -147,8 +147,11 @@ live, and **not confirmed on a phone**: the speaker numbers are from simulated p
   session (branch `claude/looper-bleed-research-62fae6`) measured it on seven real recordings of Bryan's, which led
   to two fixes: the loop is taken out above 16 kHz too, and a 12 ms tick of it at the layer's start is gone.
 - **Weak spots:** a part that doubles the loop, and 2 s loops.
-- **Known flaky:** `clock-start-webkit.spec.ts:184` (the overdub's count-in) failed under load on 21 and 29
-  December, before this branch, and passed alone; 6 of 6 here, one browser at a time. Cause not found.
+- **Lost presses in Safari, fixed:** `clock-start-webkit.spec.ts:184` failed in the 21 and 29 December releases
+  and passed alone. On the 29th the Overdub press did nothing (the 21st's reason wasn't kept). The Looper wrote its
+  buttons' words again 20 times a second while the loop played, and WebKit sends no click when the text pressed on
+  has been replaced: a press held 150 ms on the word Overdub or Mute did nothing. Written only when they change now;
+  the test holds its presses. Whether a finger on an iPhone lost any isn't known.
 - **Next:** land, then a TestFlight build with Bryan's OK, then [C30](docs/human-tasks.md#c30) with its report
   and, if the old loop is still heard, its "overdub for checking" file.
 

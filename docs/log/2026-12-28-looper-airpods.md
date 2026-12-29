@@ -55,7 +55,7 @@ WebKit was read on `main` and the `safari-7624`, `7625` and `7626` branches; the
   160 ms (an estimate) when neither is believable (under 60 ms). A figure left over from Bluetooth is dropped
   on a speaker. The numbers and the layers' placing use the same rule; a measurement still wins.
 - Sound checks of Bluetooth headphones made in the iPhone app before this are ignored, and asked for again.
-- Template v13: the press opens the microphone (`lab.looper.monitor`), waits for a steady clock, then counts
+- Template (v14 since main was merged, 29 December): the press opens the microphone (`lab.looper.monitor`), waits for a steady clock, then counts
   in; the app's recorder takes that microphone over. The count-in starts a little later ("Get ready").
 - **Looper sound report**, Settings › Timing measurements: `services/looper-report.ts`. No sound, no names.
 - Messages: one new looper action, `counted`; an older app refuses it and the SDK drops the refusal.
