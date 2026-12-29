@@ -15,21 +15,54 @@ rows moved to [Built](#built-since-4-december). Row numbers are kept when a row 
 Some status lines inside the area docs are older than this list. Each area doc opens with a dated note saying what has
 shipped; where they disagree, the note wins over the text, and this file wins over both.
 
+## Researched and decided 29 December 2026
+
+Eleven open topics, each researched into a proposal with a short answer, decisions, a build plan and sources.
+Decision IDs are unique across the files. Work starts only when a slot is free under Bryan's rule of three things in
+focus.
+
+**Decided 29 December.** Bryan: "Make all common sense decisions on my behalf." Every recommendation in the eleven
+files is taken as written, except those below.
+
+- **Done with this decision:** packs sold in the US only (PO2), honest builds-per-pack numbers (PR2), the Share switch
+  says what it does (first step of TE1), and credit comes back when a bank's inquiry closes.
+- **Answered differently:** SC4, the $9.99 paid scanner, is **no**: the free trial can be judged without it.
+- **Still Bryan's own,** because each spends money, accepts terms, or needs his sign-in: Apple's two age-rating
+  questions, PO3 (Stripe Managed Payments), PO6 (mailbox), PO7 (accountant and lawyer), OP1's live count, OP5 (Smart
+  Disputes) and TR1 (Analytics). They are in [E35](../human-tasks.md#e35).
+- **Next to build, in order:** the rest of TE1 once the bug hunt and security branches land; OP1's cost lookup; PO5,
+  recording waits for Allow; OP3, the golden path before release; LI1, vibrato; TR3, AI-built tools in the
+  musician's language. Everything else waits for a focus slot.
+
+| Proposal | Recommendation | Decisions |
+|---|---|---|
+| [Policies: minors, tax, email, recordings](policies-minors-and-tax.md) | Dated items first (Apple's questions by 12 January). Pause non-US packs, then Stripe Managed Payments; recording waits for Allow | PO1–PO7 |
+| [Operations](operations-open-questions.md) | Skip the $1 paid test, look costs up afterwards; no dev copy; close E14; fix card inquiries | OP1–OP5 |
+| [Pro and Teacher pricing](pro-and-teacher-pricing.md) | Credit packs only, drop Pro, correct the builds-per-pack promise; Teacher by hand first | PR1–PR4 |
+| [Assignments, lesson context, reminders](teaching-assignments-and-reminders.md) (rows 4, 6, 7, 12, 22) | Repair the share and recap loop, then links with a goal; no rosters | TE1–TE4 |
+| [Better listening](better-listening.md) (rows 3, 8, 16, 23) | Fix wide vibrato, then a "did they play this chord?" check; no headphone monitoring | LI1–LI5 |
+| [Transposing, fixing notes, practice video](score-transpose-edit-and-video.md) (A28, A31, A33) | Build transposing; note fixing after A22; no video | ST1–ST2, SN1, SV1 |
+| [Scanning, PDF, MIDI, MuseScore](score-scanning-and-import.md) (rows 11, 19; A32, A34) | PDF viewer, then MIDI; one free local scan trial; no MuseScore import | SC1–SC5 |
+| [iPhone and iPad](iphone-and-ipad-next.md) (B01, B03, B04, B06, B07) | Open files from other apps in the next app release; no share extension or haptic | IP1–IP5 |
+| [MIDI, pedals and gear](gear-midi-and-pedals.md) (rows 1, 5, 24, 25; B02) | Small pedal setting, then MIDI keyboards on iPhone; drop pulse, Link, clock in | GE1–GE4 |
+| [Translating the tools](translating-the-tools.md) (E29) | Read Analytics first, then test one tool; AI-built tools in the musician's language now | TR1–TR5 |
+| [Android launch](android-launch.md) (F6) | Not yet; look again 1 March 2027 | AN1–AN4 |
+
 ## Ranked
 
 | # | Proposal | Value | Effort | Depends on | Where |
 |---|---|---|---|---|---|
-| 1 | Pedal and key actions: `lab.keys.onAction("next" \| "previous" \| "toggle")`, foot pedals and shortcuts reach the tool even when focus is elsewhere | (8) Hands-free start, stop, next for every instrumentalist; nothing like it in code | S | None | [Timing 6](sdk-timing-and-sound.md#6-sync-and-remote-control-ableton-link-bluetooth-pedals-setlists) |
+| 1 | Pedal and key actions: `lab.keys.onAction("next" \| "previous" \| "toggle")`, foot pedals and shortcuts reach the tool even when focus is elsewhere. Partly there: Space, Enter, number keys and media keys already reach tools | (8) Hands-free start, stop, next for every instrumentalist; nothing like it in code | S | None | [Timing 6](sdk-timing-and-sound.md#6-sync-and-remote-control-ableton-link-bluetooth-pedals-setlists) |
 | 2 | Main knobs and a New exercise button: host-drawn strip beside every tool, `lab.settings.onChange`, `lab.on("new-exercise")` | Every tool adjusts the same way, with no AI request; nothing in code yet | M | Manifest `settings` (exists) | [Tool data, earlier proposals](sdk-tool-data-and-host-bridge.md#earlier-proposals) |
 | 3 | Spectrum and tone features: `lab.mic.onSpectrum` (bands, harmonics, brightness, noisiness, formants) | (8) Tone quality, vowel and resonance drills for singers and winds | M | None; the host already runs an FFT for chord mode (`sandbox/chord-spectrum.ts`) | [Listening 1](sdk-listening-and-analysis.md#1-spectrum-and-tone-features-8-surveyed-tools) |
 | 4 | Lesson context in routines: "From your lesson" panel on the play page, `lessonItemId` on drills | Students see the teacher's words beside the drill; plan written, not started | M | Lessons and routines (exist) | [Plan: lesson in routine mode](../plans/routine-editor-and-lesson-context.md#2-show-the-lesson-in-routine-mode) |
-| 5 | Visual and haptic pulse: `lab.pulse({ vibrate, flash })`, screen-edge flash outside the tool | (2) Drummers and loud rooms; the iOS/Android app already bundles Capacitor Haptics (`native/shell.ts`) | S | None (native vibrate needs the app shell) | [Timing 5](sdk-timing-and-sound.md#5-haptic-and-visual-pulse-soundbrenner-wearables-pro-metronome-flash) |
+| 5 | Visual and haptic pulse: `lab.pulse({ vibrate, flash })`, screen-edge flash outside the tool. Flashing was removed from the metronome at Bryan's request (19 December), so only the vibration is a candidate | (2) Drummers and loud rooms; the iOS/Android app already bundles Capacitor Haptics (`native/shell.ts`) | S | None (native vibrate needs the app shell) | [Timing 5](sdk-timing-and-sound.md#5-haptic-and-visual-pulse-soundbrenner-wearables-pro-metronome-flash) |
 | 6 | Sharing a tool's content by link: `lab.share`, `lab.shared` | (20 share something) Grooves, charts, levels passed between players and teachers | M | Host link storage | [Tool data 2](sdk-tool-data-and-host-bridge.md#2-sharing-a-tools-state-by-link-groove-scribe-note-rush-ireal-pro-charts) |
 | 7 | Teacher assignments, submissions and grading: due dates, goals, a take on a recap, comments | (19) The Teacher plan's core; takes now exist to submit | L | Takes (built); server storage, retention and consent for others' audio | [Teaching](teaching-and-lessons.md#assignments-submissions-and-grading-19-surveyed-tools) |
-| 8 | Live chords from the mic, finished: a chord symbol with confidence (`onChord`), strum checks, phone CPU check | (12) The detector is in (`onChordPitches`, `takes.listen`); this makes it a dependable drill input | S | Built pieces below | [Listening 2](sdk-listening-and-analysis.md#2-polyphonic-and-chord-detection-from-the-microphone-12-surveyed-tools) |
+| 8 | Live chords from the mic, finished: a chord symbol with confidence (`onChord`), strum checks, phone CPU check. No listed template uses live chords now | (12) The detector is in (`onChordPitches`, `takes.listen`); this makes it a dependable drill input | S | Built pieces below | [Listening 2](sdk-listening-and-analysis.md#2-polyphonic-and-chord-detection-from-the-microphone-12-surveyed-tools) |
 | 9 | Saved audio library: a recording added once, every tool picks it; takes from `/audio` and tools in one list | All media tools; the Your audio page (`/audio`) is being retired, so My files is the place to build this | M | None | [Media 3](sdk-media-and-recording.md#3-a-saved-audio-library-roadmap-phase-16) |
 | 10 | Bars on a recording: `lab.media.setBeatMap`, tap the downbeats; Score Player follows a recording | (3) Loop bars of the musician's own recording; Score Player phase 3 | M | Audio library helps; beat tracking (row 14) can suggest taps | [Media 5](sdk-media-and-recording.md#5-bars-on-a-recording-soundslice-syncpoints-flowkey-tomplay) |
-| 11 | MIDI file import and several parts per excerpt (`lab.excerpt.parts[]`) | (6) Synthesia-style MIDI songs; play your part with the band | M | Excerpt import (built, one part) | [Notation 4](sdk-notation-and-scores.md#4-more-from-imported-files-6-surveyed-tools) |
+| 11 | MIDI file import and several parts per excerpt (`lab.excerpt.parts[]`). Play It as Written already reads a MIDI file as one melody line | (6) Synthesia-style MIDI songs; play your part with the band | M | Excerpt import (built, one part) | [Notation 4](sdk-notation-and-scores.md#4-more-from-imported-files-6-surveyed-tools) |
 | 12 | Reminders: daily web push or email, weekly summary | (8) Practice habit; the `.ics` download is done | M | Service worker or email service; native app could use local notifications | [Planning](practice-planning-and-progress.md#reminders-and-notifications-8-surveyed-tools) |
 | 13 | Score Player practice: per-bar report, wait mode on the mic, sight-read mode, missed bars to review | Read and learn the musician's own music | M | `<lab-sheet>` (built), `lab.score.match` | [Score Player plan](../plans/score-player.md#sight-read-mode-planned-6-december-builds-on-phases-2-and-5) |
 | 14 | Beat, tempo and key analysis of the musician's file (`lab.media.analysis`) | (5) Song Studio already finds tempo, beats and key; this makes them available to every tool. Sets tempo and key for play-along; feeds the beat map | M | None (DSP, no model) | [Media 6](sdk-media-and-recording.md#6-analysis-of-the-musicians-own-file-moises-chordify-chord-ai-capo-transcribe) |

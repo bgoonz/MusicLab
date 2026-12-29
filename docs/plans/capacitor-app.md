@@ -632,8 +632,7 @@ The plugin also sends the page an `interruption` event (`began` or `ended`) and 
 
 ### Background audio (metronome and backing tracks)
 
-**Since phone app task M12 (15 December, built on `worktree-agent-a78b54239727ab11b`, waiting for Apple's
-verdict on 1.0 (29) before it merges): a tool's sound plays on with the screen locked, on iPhone.** It replaces
+**Since phone app task M12 (built 15 December; Bryan's iPhone check passed 16 December on TestFlight 1.0.1 (37)): a tool's sound plays on with the screen locked, on iPhone.** It replaces
 v1's "pause in the background, keep the screen on".
 
 - **What makes it work.** Info.plist declares `UIBackgroundModes` `audio` (only that mode). WebKit lets a
@@ -662,9 +661,8 @@ v1's "pause in the background, keep the screen on".
   1.0 (29) behave as before (the frame's `allow`, the `lockScreen` field and the `route-lost` input are app-only
   and old sandboxes ignore them); Android declares nothing new, and its web view goes on as before when the app
   leaves the screen (no background handling there was added or measured).
-- **Not measured on a phone yet:** whether a real iPhone keeps the web view's process running while it plays
-  (the Simulator doesn't suspend apps), whether Music keeps playing beside a tool, and the lock screen's look.
-  [iphone-lock-screen-check.md](../archive/plans/iphone-lock-screen-check.md) ([C17](../human-tasks.md#c17)).
+- **Checked on a real iPhone, 16 December:** a locked metronome, a drone, his own file, the lock screen card and its
+  Pause, and Music beside a tool all worked ([C17](../archive/completed-owner-tasks-2026-12-16.md#c17), [the check](../archive/plans/iphone-lock-screen-check.md)).
 - **Fallback, if a phone shows WebKit can't:** a native metronome and backing-track player (AVAudioEngine,
   `MPNowPlayingInfoCenter`). It would only cover the app's own metronome and `lab.media` files, not arbitrary
   tools. A separate project.

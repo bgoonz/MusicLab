@@ -75,7 +75,16 @@ function readBar(
       throw new RangeError(
         `chart: bar ${barNumber} repeats a bar (%) but there's none before it`,
       );
-    return { chords: previous.chords.map((c) => ({ ...c })) };
+    // After a time signature the repeated chords share the new bar as they shared the old one.
+    const length = previous.chords.reduce((sum, c) => sum + c.beats, 0);
+    const scale = beatsPerBar / length;
+    return {
+      chords: previous.chords.map((c) => ({
+        ...c,
+        beat: c.beat * scale,
+        beats: c.beats * scale,
+      })),
+    };
   }
   if (!tokens.length)
     throw new RangeError(
@@ -200,6 +209,15 @@ export function parseChart(
   if (!written.length)
     throw new RangeError("chart: no bars (separate bars with |)");
   if (written.length > 512) throw new RangeError("chart: at most 512 bars");
+
+  // A first ending runs from its "1." to the :|, however many bars it has.
+  let inFirst = false;
+  for (const entry of written) {
+    if (entry.startRepeat || entry.ending === 2) inFirst = false;
+    if (entry.ending === 1) inFirst = true;
+    else if (inFirst) entry.ending = 1;
+    if (entry.endRepeat) inFirst = false;
+  }
 
   // Write out repeats: from the last |: (or the start) to :|, the second time with 2. instead of 1.
   const played: ChartBar[] = [];

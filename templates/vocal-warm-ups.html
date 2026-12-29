@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "vocal-warm-ups",
-    "version": 5,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Vocal Warm-Ups in Your Range",
     "description": "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.",
@@ -619,7 +619,10 @@
     );
     try {
       await lab.mic.start();
+      // Done was pressed while the browser asked for the microphone.
+      if (!finding) lab.mic.stop();
     } catch (error) {
+      if (!finding) return;
       stopFinding(false);
       setPhase(error.message);
       lab.announce(error.message);

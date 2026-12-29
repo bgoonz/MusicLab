@@ -122,6 +122,8 @@ stacked under anything else.
   or a Play the browser wants pressed on the page; Settings has Show every player control (markers, the speed
   trainer). The tool's Play is started in the same task as the tool's message (`ToolFrame.tsx` `playNow`), because
   Safari counts a press only there.
+- **Reading ahead** (25 December): scrolling the chord chart while the song plays keeps it there until **Back to
+  playing**, a press on a chord or the waveform, or a stop. The playing bar stays marked.
 - **Loop in bars** (off, 1, 2, 4, 8 bars or this section), shaded on the waveform and the grid. **Key** names the
   keys and moves the sound, the chords and the page together.
 - **Settings**, in three named groups (19 December; it was one run of fields): The page (title, composer,

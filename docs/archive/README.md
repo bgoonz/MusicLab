@@ -98,7 +98,7 @@ Moved from [his list](../human-tasks.md): [to 10 December](completed-owner-tasks
 | Record | What it covers |
 | --- | --- |
 | Session logs: [1 to 4](records/session-log-2026-12-01-to-04.md), [5 to 7](records/session-log-2026-12-05-to-07.md), [8](records/session-log-2026-12-08.md), [9 to 10 December](records/session-log-2026-12-09-to-10.md) | What each session did. From 10 December on: [log](../log/README.md) |
-| [Releases of 6 December](records/current-state-2026-12-06.md), [handoff of 10 December](records/handoff-snapshot-2026-12-10.md), [status of 10](records/status-2026-12-10.md) and [19 December](records/status-2026-12-19.md) | The state of things on those days |
+| [Releases of 6 December](records/current-state-2026-12-06.md), [handoff of 10 December](records/handoff-snapshot-2026-12-10.md), [status of 10](records/status-2026-12-10.md) and [19 December](records/status-2026-12-19.md), [handoff entries of 20 and 21 December](records/handoff-entries-2026-12-21.md) | The state of things on those days |
 | [Roadmap, phases 1 to 23](records/roadmap.md) | The original rewrite. Other docs still cite its phase numbers. |
 | [Branches of 1 December](records/pending-work-branches.md) | How they landed, and the numbered product decisions other docs cite |
 | [The 33 tasks of 3 December](records/autonomous-tasks.md) | All merged |

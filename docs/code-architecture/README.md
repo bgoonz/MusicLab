@@ -38,7 +38,7 @@ This folder explains how the code is organised. These explain what the product p
 
 - [README.md](../../README.md) — setup and a short feature tour
 - [docs/setup.md](../setup.md) — a new computer, and publishing
-- [docs/rules.md](../rules.md) — claims, commits, deploys
+- [docs/rules.md](../rules.md) — worktrees, commits, deploys
 - [docs/security/sandbox-security.md](../security/sandbox-security.md) — the threat model for tool isolation
 - [packages/sdk/REFERENCE.md](../../packages/sdk/REFERENCE.md) — the complete `lab` API, for people and for the AI
 - [templates/README.md](../../templates/README.md) — what each starter tool shows

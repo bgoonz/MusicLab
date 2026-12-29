@@ -149,7 +149,14 @@ describe("which microphones are open on the page", () => {
     setNativeAudioSession({ setCapturing, describe: async () => ({}) });
     const release = holdCapture();
     release();
-    expect(setCapturing.mock.calls).toEqual([[true], [false]]);
+    expect(setCapturing.mock.calls).toEqual([[false], [true], [false]]);
+  });
+
+  it("takes the iPhone app out of microphone mode on a fresh page", () => {
+    // The page before this one left with its microphone on; the app still thinks it is open.
+    const setCapturing = vi.fn();
+    setNativeAudioSession({ setCapturing, describe: async () => ({}) });
+    expect(setCapturing.mock.calls).toEqual([[false]]);
   });
 
   it("tells a native app that arrives late about a microphone already open", () => {

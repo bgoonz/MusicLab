@@ -39,7 +39,9 @@ with an allowance, and prices are shown in credits, never dollars of AI (H).
 
 - **Pro subscription** (M rollout step 3; decision 12: after credit packs): Stripe Billing on the same
   ledger, a monthly credit grant, renewals, a customer portal, cancellation. Ship it with something
-  only Pro has, ideally synced takes ([media and recording](sdk-media-and-recording.md)).
+  only Pro has. The first idea, synced takes, was overtaken on 21 December: files sync through the musician's own Google
+  Drive or Dropbox ([plan](../plans/my-files-sync.md)). **Decided 29 December: no Pro; Teacher by hand first**
+  ([pricing](pro-and-teacher-pricing.md)).
 - **Teacher plan** (M step 4): after the teacher features in [teaching and lessons](teaching-and-lessons.md);
   start with a free pilot of 10–20 teachers.
 - **Memberships** (CR, decided): cancel any time, no refund for the period already paid.

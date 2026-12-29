@@ -61,6 +61,7 @@ vi.mock("../services/billing", () => ({ lookUpOrder: async () => null }));
 vi.mock("../services/generation", () => ({ FREE_API: "" }));
 
 import { savePausedBuild, loadPausedBuild } from "../services/paused-build";
+import { ServerError } from "../services/paid-limit";
 import type { RunOutcome } from "./delivery";
 import { useGeneration } from "./useGeneration";
 
@@ -69,7 +70,11 @@ const tool = {
 } as unknown as Tool;
 
 /** Each generate call, to be answered (or cancelled through its signal). */
-let calls: { resolve: (value: unknown) => void; signal: AbortSignal }[];
+let calls: {
+  resolve: (value: unknown) => void;
+  reject: (error: unknown) => void;
+  signal: AbortSignal;
+}[];
 
 function setup() {
   calls = [];
@@ -91,7 +96,7 @@ function setup() {
           signal.addEventListener("abort", () =>
             reject(new DOMException("Aborted", "AbortError")),
           );
-          calls.push({ resolve, signal });
+          calls.push({ resolve, reject, signal });
         }),
     ),
   };
@@ -182,6 +187,68 @@ it("delivering a build keeps a paused build that belongs to another page", async
   savePausedBuild("u1", { ...paused, path: "/new" });
   generation.create("again");
   calls[1]!.resolve({ tool, summary: "Done." });
+  await flush();
+  expect(loadPausedBuild("u1", "/new")).toBeNull();
+});
+
+/** A build that ran short of credits partway, kept on the page the test is on. */
+const ranShort = {
+  request: { mode: "create", prompt: "a drone" },
+  label: "Built: a drone",
+  attempt: 0,
+  review: false,
+  path: "/new",
+  resumeRunId: "run-1",
+  code: "credits_short",
+  pausedAt: Date.now(),
+} as Parameters<typeof savePausedBuild>[1];
+
+it("a Continue that fails keeps the paused build, its draft included", async () => {
+  savePausedBuild("u1", ranShort);
+  const { generation, generator } = setup();
+  generation.continuePaused();
+  expect(generator.generate.mock.calls[0]![0]).toMatchObject({
+    prompt: "a drone",
+    resume: "run-1",
+  });
+  calls[0]!.reject(new ServerError("Practice Lab is restarting. Try again."));
+  await flush();
+  expect(state()).toMatchObject({
+    busy: false,
+    paused: true,
+    error: "Practice Lab is restarting. Try again.",
+  });
+  expect(loadPausedBuild("u1", "/new")).toEqual(ranShort);
+  // The next Continue works, and then nothing is left to continue.
+  generation.continuePaused();
+  calls[1]!.resolve({ tool, summary: "Done." });
+  await flush();
+  expect(loadPausedBuild("u1", "/new")).toBeNull();
+});
+
+it("replacing the build that was in the way of a Continue still carries on from the draft", async () => {
+  savePausedBuild("u1", ranShort);
+  const { generation, generator } = setup();
+  generation.continuePaused();
+  calls[0]!.reject(
+    new ServerError("You already have one running.", undefined, true),
+  );
+  await flush();
+  // Replace is offered (the paused build's bar has no Replace), and nothing is lost by a reload.
+  expect(state()).toMatchObject({ replaceable: true });
+  expect(state()).not.toHaveProperty("paused");
+  expect(loadPausedBuild("u1", "/new")).toEqual(ranShort);
+  generation.replaceRunning();
+  expect(generator.generate.mock.calls[1]![0]).toMatchObject({
+    resume: "run-1",
+  });
+});
+
+it("a Continue the musician cancels isn't offered again", async () => {
+  savePausedBuild("u1", ranShort);
+  const { generation } = setup();
+  generation.continuePaused();
+  generation.cancel();
   await flush();
   expect(loadPausedBuild("u1", "/new")).toBeNull();
 });

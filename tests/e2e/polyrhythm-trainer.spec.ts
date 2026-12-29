@@ -135,8 +135,10 @@ test("the polyrhythm trainer lays out 3 against 2 and scores the voice you play"
   await expect(page.getByTestId("listening")).toHaveCount(0);
   await expect(frame.locator("#pad-a")).toHaveText("High voice (F)");
 
-  // Straight in, without the listening cycle.
-  await frame.locator("#listen-first").uncheck();
+  // Straight in, without the listening cycle. Press, not click: the bar above has just closed, and a click
+  // can land on the frame's old picture.
+  await frame.locator("#listen-first").press("Space");
+  await expect(frame.locator("#listen-first")).not.toBeChecked();
   await frame.locator("#play").selectOption("a");
   await expect(frame.locator("#pad-b")).toBeHidden();
   await frame.locator("lab-tempo input[type=range]").fill("120");

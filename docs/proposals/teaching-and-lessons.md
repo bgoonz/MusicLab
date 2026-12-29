@@ -6,7 +6,8 @@
 Proposals for teachers and students: lesson notes, sharing practice, assignments, checking work, and
 live lessons. Shipped so far: Lessons (notes or transcripts turned into a plan), teacher routine links
 at `/shared/:id` with recaps sent back, sharing one drill, completion codes signed by the Worker, and
-one-to-one live video lessons with transcripts and recording consent.
+one-to-one live video lessons with transcripts and recording (the other
+person sees a notice; it does not ask for consent).
 
 Sources: [platform ideas](../archive/ideation/ideas.md) (P), [custom tool ideas](../archive/ideation/custom-tool-ideas.md) (C),
 [roadmap](../archive/records/roadmap.md) (R), [competition and monetization](../plans/competition-and-monetization.md) (M),

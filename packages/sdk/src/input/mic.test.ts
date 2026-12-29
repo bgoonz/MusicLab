@@ -188,6 +188,39 @@ describe("lab.mic times with measured headphones (lab.timing)", () => {
     expect(mic.pitch?.time).toBeCloseTo(3 - 0.01 - 0.17);
   });
 
+  it("takes the unreported output delay off MIDI times too (no microphone latency)", async () => {
+    const { createMidi } = await import("./midi");
+    let send: (event: InputEvent) => void = () => {};
+    let unreported = () => 0.17;
+    const midi = createMidi({
+      permissions: ["midi"],
+      request: async () => undefined,
+      onInput: (listener) => {
+        send = listener;
+      },
+      inputLatencyMs: 10,
+      outputUnreported: () => unreported(),
+    });
+    const times: number[] = [];
+    midi.onNote((note) => times.push(note.time));
+    const note = {
+      kind: "midi",
+      type: "note-on",
+      midi: 60,
+      velocity: 0.8,
+      channel: 1,
+      input: "Keys",
+      at: 2000,
+    } as const;
+    send(note);
+    expect(times[0]).toBeCloseTo(2 - 0.17);
+    unreported = () => {
+      throw new Error("no timing");
+    };
+    send(note);
+    expect(times[1]).toBeCloseTo(2);
+  });
+
   it("keeps working on its own latency when the timing figure throws or isn't a number", () => {
     const throwing = micWithOutput(() => {
       throw new Error("no timing");

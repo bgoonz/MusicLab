@@ -29,6 +29,7 @@ When he finishes one, tick it here.
 | **before 21 Dec**             | Search Console: which page brand searches land on (two weeks after the domain move)                   | [D3](#d3) |
 | **31 Dec 2026**               | Free AI launch period ends; the cap becomes $15/month automatically (no action expected, just glance) | [G9](#g9) |
 | **1 Jan 2027**                | Download the NJ Business Registration and Sales Tax Certificate (not mailed)                          | [A3](#a3) |
+| **12 Jan 2027**               | Apple: answer the two new age-rating questions, Shared Location and Dating (both No), for the app     | [E35](#e35) |
 | **20 Jan 2027**               | First NJ ST-50 sales tax return (Q4 2026), even if $0                                                 | [B1](#b1) |
 | **1 Feb 2027**                | Google Play trader status (only if you go ahead with Android)                                         | [F6](#f6) |
 | **1 Mar 2027**                | Play shows an individual's address and phone, so get a non-home address first (Android only)          | [F6](#f6) |
@@ -250,6 +251,15 @@ pay for or land on.
   - Bluetooth and MIDI disconnects.
   - Sources: [ux-and-accessibility.md](proposals/ux-and-accessibility.md), history/pending-work-branches.md (phase 20 checklist).
 
+<a id="c29"></a>
+
+- [ ] **C29. Sheet music, first wave, about 10 minutes on your phone** (live since 29 December; [what was built](plans/aria-sheet-music.md#built-first-wave)). Only you can judge the feel and the sound: the checks run muted, at phone size.
+  1. Score Player, a sample with several instruments: is it clear from the arrow at the end of the Hear row that there are more? Swipe the row, and tap a switch under the arrow.
+  2. Pick start bar, then tap a bar: is it obvious without reading anything? Then Loop bars, two taps, and Play once.
+  3. While it plays, scroll the music ahead with a finger, then Back to playing. The same on Song Studio's Chords.
+  4. Settings: the count-in at 2 bars, and Stop getting faster at 80% with a loop started at 60%.
+  5. By ear, with the click on: a score that starts with a pickup (the first accent should land on bar 1), and one marked swung sixteenths, such as a Song Studio score with that feel.
+
 <a id="c26"></a>
 
 - [ ] **C26. Song Studio's Play on your iPhone, about 3 minutes** (18 December; the website now, the app from its next build). In Safari open Song Studio, open any song, and press the tool's big Play once. Does the song start on that first press? If a second Play button and "Press Play to start" appear instead, say so: that fallback works, but the first press should do it. Then, with a song you have separated, open Instruments and press Solo on a part while it plays: does it carry on from the same place with only that part? Then open Lead sheet and press Play: the chart should play (a piano: the tune over its chords), not your recording. Repeat in the phone app once a build has the new Song Studio. Only you can check this: the test browser's Safari engine ends this kind of file at once in a hidden player, so no machine check proves it. [Plan](archive/plans/song-studio-3.md#checked)
@@ -270,12 +280,21 @@ pay for or land on.
 
 <a id="c27"></a>
 
-- [ ] **C27. Looper fixes from your 21 December test, about 10 minutes** (the TestFlight build after 1.0.2 (42); the website after the 21 December release). Free mode, headphones in, as you tested. [Log](log/2026-12-21-looper-four-fixes.md)
+- [ ] **C27. Looper fixes from your 21 December test, about 10 minutes** (TestFlight 1.0.2 (43), uploaded 28 December; the website since 28 December). Free mode, headphones in, as you tested. [Log](log/2026-12-21-looper-four-fixes.md)
   1. A fresh start of the app, then Record on the very first recording: no "Stopped because the phone needed the sound" note, and it starts on your first note. Also: press Record, then before playing let a real interruption happen (Siri, or an alarm): the note shows, and nothing records afterwards until you press Record again.
   2. Record a loop, Play, then "Count in, add a layer": each number (4, 3, 2, 1) changes as its click is heard, with and without headphones; the layer starts right after "1".
   3. While it plays, and during an overdub: the ring goes once round per loop and is back at the top just as the loop starts again.
   4. Record two layers, delete Layer 2, record again: the new one is "Layer 2", not "Layer 3". With three, deleting Layer 2 makes the old Layer 3 "Layer 2".
   Say which step, if any, was wrong, and on what (speaker, AirPods, wired).
+
+<a id="c28"></a>
+
+- [ ] **C28. Bug hunt of 25 December: five things to try by hand, about 15 minutes** (live on the website since 29 December). [Report](plans/bug-hunt-2026-12-25.md)
+  1. Live lesson, two devices: press Mute while the page is still opening the microphone, and again before Rejoin. The other side should hear nothing.
+  2. Any tool with a backing band: press Stop, then Play straight away. The first notes should sound, and nothing of the old music should come back.
+  3. Play It as Written with a tune that starts on a pickup: the click and bar numbers should fit from the first bar line.
+  4. iPhone app: open a tool that listens, reload the page, then play music from another app. It should sound normal, not like a phone call.
+  5. A routine offline (airplane mode): Save and finish should end within a few seconds, and the session should be in History once back online, once.
 
 <a id="c8"></a>
 
@@ -338,6 +357,20 @@ pay for or land on.
 ## E. Decisions: one sitting each (5–30 minutes), product and risk
 
 Quick yes/no calls a session can act on straight away. Sessions can bring these to you as a form.
+
+<a id="e35"></a>
+
+- [ ] **E35. The 29 December research: what only you can do.** The other choices are **decided 29 December** ("Make
+  all common sense decisions on my behalf"): [the list](proposals/README.md#researched-and-decided-29-december-2026).
+  1. **By 12 January, 5 minutes:** in App Store Connect, answer Apple's two new age-rating questions (Shared
+     Location, Dating and Relationships): No to both. [Details](proposals/policies-minors-and-tax.md)
+  2. **Before the 20 January return:** an hour with an accountant (PO7, estimated $150 to $400). Ask whether New Jersey taxes AI
+     credits, and about any past sales outside the US.
+  3. **Stripe Managed Payments** (PO3): read and accept its terms if you want to sell outside the US again. 3.5% extra a sale.
+  4. **Analytics** (TR1, 10 minutes): visitors by language and country, last 28 days. Send a session the numbers.
+  5. **Smart Disputes** (OP5, 2 minutes): turn on auto-respond in Stripe, after reading the win fee it shows.
+  6. **Missing AI cost** (OP1): OK the free read-only count, in place of E6.
+  7. **A street-address mailbox** (PO6) for email, when convenient.
 
 <a id="e34"></a>
 
@@ -416,7 +449,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - Sources: [exposure-plan.md](plans/exposure-plan.md), [growth-and-search.md](proposals/growth-and-search.md).
 - [x] **E5. Approve the paid benchmark** of the new models (`npm run bench`), and how much it may spend. **Decided 20 December: no, skipped** (with A32: no more AI comparisons).
   - Source: [former queue](archive/records/handoff-snapshot-2026-12-10.md#open-tasks), task 5.
-- [ ] **E6. One paid build with Worker logs** (about $1), to find out why OpenRouter reports no cost for some paid calls. Those calls are now charged nothing. **Decided 20 December: yes** (one build, about $1, on the paid key). Queued; not started.
+- [ ] **E6. One paid build with Worker logs** **Decided 29 December: replaced by a free count and a code fix ([OP1](proposals/operations-open-questions.md)); don't run it.** Before: (about $1), to find out why OpenRouter reports no cost for some paid calls. Those calls are now charged nothing. **Decided 20 December: yes** (one build, about $1, on the paid key). Queued; not started.
   - Source: [build-reliability.md](plans/build-reliability.md).
 - [ ] **E7. Feature flags.** **Page help, decided 16 December:** a staff-only trial first, once the approved sentence (A7) is in the privacy policy; then Bryan says whether to open it to everyone. `profiles` and `audio` are still open.
   - Turn page help on once A7 is done and a staff trial has been run.
@@ -445,7 +478,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - the faint disabled buttons.
   - Also the Apple report's "six larger bets". **Parked 20 December** (all six, "later"): bring them back when choosing what to build next ([F12](#f12)).
   - Sources: [iphone-review.md](archive/plans/iphone-review.md), [former queue](archive/records/handoff-snapshot-2026-12-10.md#open-tasks), task 11.
-- [ ] **E14. Admin panel leftovers:** **Still open (20 December).** Suggested to Bryan, not yet answered: yes to 9 (one admin list, with E18), 10 (daily alert emails) and 14 (Stripe disputes on Home); later for 7, 11, 12 and 13; the panel never starts a refund itself.
+- [x] **E14. Admin panel leftovers:** **Decided 29 December: closed ([OP4](proposals/operations-open-questions.md)).** Before: **Still open (20 December).** Suggested to Bryan, not yet answered: yes to 9 (one admin list, with E18), 10 (daily alert emails) and 14 (Stripe disputes on Home); later for 7, 11, 12 and 13; the panel never starts a refund itself.
   - ranked ideas 7 and 9–14;
   - whether the panel may ever start a refund itself (the default is no);
   - a GA4 Data API credential (deferred).
@@ -458,7 +491,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - add you to `admin/config.adminEmails` (a live Firestore write, so it needs your OK);
   - then remove the literal from the rules and the app.
   - Source: [audit finding 6](security/audit-2026-12-09.md#6-low-for-bryan-the-owners-email-address-is-in-the-code).
-- [ ] **E29. Translating inside the tools and the pictures: five questions (10 minutes).** The website's pages
+- [x] **E29. Translating inside the tools and the pictures: five questions (10 minutes).** **Decided 29 December: answered in [the proposal](proposals/translating-the-tools.md).** Before: The website's pages
   are in five languages; what's still English is the tools themselves and their pictures
   ([plan](plans/i18n.md#second-pass-what-is-still-english-inventory-17-december), groups 7 and 8).
   - **20 December: left open** (Bryan). He asked whether machine translation (Google Translate, DeepL or an AI model) could do the words rather than translating by hand: yes, most of the several days is the plumbing (the tool told the language, its words pulled out of the 26 templates); music terms want a check by a speaker.
@@ -476,6 +509,11 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   5. **The developer guide** stays English (its title and summary are translated). OK?
 
 
+- [ ] **E33. Bug hunt of 25 December: three small decisions (5 minutes).** [Report](plans/bug-hunt-2026-12-25.md)
+  1. **Groove Pads inside a routine** no longer saves edits to the routine's groove, so the routine can't overwrite your own pattern. The tool's text still says "your pattern saves itself". Keep it this way (and reword), or save a routine's groove edits somewhere of their own?
+  2. **A change to a tool's `.html` template** deploys the website only. Should it deploy the Worker too?
+  3. **English-only text** on the live lesson, help, planner and workshop pages: meant, or should it go into the five languages?
+
 ## F. Bigger pieces (hours to days): high impact, more effort
 
 - [ ] **F1. Email the three drum educators** (~45 min; the notes are drafted): That Swedish Drummer, Confident Drummer and Drum Ambition. Start with a teacher you know, if there is one.
@@ -485,7 +523,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - Source: [outreach-posting-log.md](plans/outreach-posting-log.md).
 - [ ] **F3. OSMD "Built with" showcase pull request** (~20 min): the fork is ready. Upload the screenshot and logo, then open the upstream pull request.
   - Source: [tester-outreach.md](plans/tester-outreach.md), item 141.
-- [ ] **F4. Pricing: Pro (~$6/month) and Teacher (~$15/month)** (1–2 h to decide, then 30 min in Stripe).
+- [ ] **F4. Pricing: Pro (~$6/month) and Teacher (~$15/month)** **Decided 29 December: no Pro; Teacher by hand first, when outreach reopens ([proposal](proposals/pro-and-teacher-pricing.md)).** Before: (1–2 h to decide, then 30 min in Stripe).
   - Decide what each includes, whether to offer a trial, and student-pays.
   - Then a **10–20 teacher pilot**, which is your best first paying customer.
   - Sources: [competition-and-monetization.md](plans/competition-and-monetization.md), [billing-and-plans.md](proposals/billing-and-plans.md).
@@ -497,7 +535,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - FTC disclosure of any paid creator endorsements.
   - Sources: [billing-and-plans.md](proposals/billing-and-plans.md), [exposure-research.md](plans/exposure-research.md).
     <a id="f6"></a>
-- [ ] **F6. Mobile app track**, only if you're going ahead. Decided so far: Capacitor, Library/Community/Templates only, no AI builder, individual developer accounts.
+- [ ] **F6. Mobile app track** **Decided 29 December: Android not yet; look again on 1 March 2027 ([proposal](proposals/android-launch.md)). Play refuses PO boxes.** Before:, only if you're going ahead. Decided so far: Capacitor, Library/Community/Templates only, no AI builder, individual developer accounts.
   - Accounts and tools:
     - ~~Sign in to Xcode with your Apple ID.~~ Done 8 December: Xcode sees the paid individual team.
     - ~~Create the App Store Connect record.~~ Done: builds are on TestFlight.

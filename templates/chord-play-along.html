@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-play-along",
-    "version": 14,
+    "version": 15,
     "sdkVersion": "0",
     "title": "Chord Play-Along",
     "description": "Build a chord progression by pressing notes: root, kind and extension. A band plays it with you. Loop the hard bars, take it through the keys, see each chord's shape on guitar, ukulele or keyboard, or see the scale to improvise with.",
@@ -1341,7 +1341,8 @@ C G Am F</textarea
   }
 
   // The scale to improvise with over a chord, from its third, fifth and seventh. The simpler
-  // (pentatonic) scale keeps the major or minor sound; diminished and whole-tone chords keep their own.
+  // (pentatonic) scale keeps the major or minor sound; diminished, whole-tone and altered chords keep
+  // their own.
   function scaleFor(symbol) {
     const chord = lab.theory.Chord.get(symbol);
     if (chord.empty || !chord.tonic) return null;
@@ -1352,10 +1353,15 @@ C G Am F</textarea
       else if (has("7M")) name = "melodic minor";
       else if (has("7m") || has("6M") || has("9M")) name = "dorian";
       else name = "aeolian";
-    } else if (has("5A") && !has("7M")) name = "whole tone";
+    } else if (has("5A")) name = has("7M") ? "lydian augmented" : "whole tone";
+    else if (has("9A") || (has("9m") && has("13M")))
+      name = "half-whole diminished";
+    else if (has("9m")) name = "phrygian dominant";
+    else if (has("11A")) name = has("7m") ? "lydian dominant" : "lydian";
     else name = has("7m") ? "mixolydian" : "major";
     if ($("pentatonic").checked) {
-      if (["major", "mixolydian"].includes(name)) name = "major pentatonic";
+      if (["major", "mixolydian", "lydian", "lydian dominant"].includes(name))
+        name = "major pentatonic";
       else if (["dorian", "aeolian", "melodic minor"].includes(name))
         name = "minor pentatonic";
     }
@@ -1884,6 +1890,7 @@ C G Am F</textarea
     );
   }
 
+  let startTempo = 70; // the tempo a loop starts from (while one plays, the clock's tempo climbs)
   function applyLoop() {
     const on = $("loop").checked && Boolean(chart);
     markLoop();
@@ -1904,15 +1911,18 @@ C G Am F</textarea
     const repeat = Number($("loopRepeat").value);
     const step = Number($("rampStep").value);
     const target = Math.max(40, Math.min(280, Number($("rampTo").value) || 95));
+    if (!lab.clock.running || !lab.clock.range) startTempo = lab.clock.bpm;
+    // Already past "Up to": play at the tempo chosen, rather than drop to it.
+    const climbs = step > 0 && target > startTempo;
     // Bars count from 0 in the SDK; people count from 1.
     setRange({
       from: from - 1,
       bars: to - from + 1,
       ...(repeat ? { repeat } : {}),
-      ...(step ? { tempo: { step, to: target } } : {}),
+      ...(climbs ? { tempo: { step, to: target } } : {}),
     });
     $("loop-line").textContent =
-      `${from === to ? `Looping bar ${from}` : `Looping bars ${from}–${to}`}${repeat ? ` ${repeat} times` : ""}${step ? `, +${step} BPM each time up to ${target}` : ""}. Press the first and last bar.`;
+      `${from === to ? `Looping bar ${from}` : `Looping bars ${from}–${to}`}${repeat ? ` ${repeat} times` : ""}${climbs ? `, +${step} BPM each time up to ${target}` : ""}. Press the first and last bar.`;
   }
 
   /** With Loop bars on, the first and the last bar pressed are the loop. Otherwise a press picks a chord. */
@@ -2532,8 +2542,9 @@ C G Am F</textarea
     });
   });
 
+  let kept = null; // what the musician had saved
   function persist() {
-    lab.save({
+    const now = {
       progression: $("progression").value,
       barsPerChord: Number($("barsPerChord").value),
       sound: $("sound").value,
@@ -2560,7 +2571,11 @@ C G Am F</textarea
       scale: scaleKind(),
       pentatonic: $("pentatonic").checked,
       shapes: shapeKind(),
-    });
+    };
+    // A routine's own settings never replace the musician's: only what a routine can't set is saved then.
+    if (lab.settings.preset)
+      for (const key of Object.keys(lab.settings.values)) delete now[key];
+    lab.save(lab.settings.preset ? { ...kept, ...now } : now);
   }
 
   $("progression").addEventListener("input", () => {
@@ -2626,7 +2641,10 @@ C G Am F</textarea
       persist();
     });
   }
-  document.querySelector("lab-tempo").addEventListener("change", persist);
+  document.querySelector("lab-tempo").addEventListener("change", () => {
+    if (!lab.clock.running) applyLoop(); // whether there is any speeding up to do
+    persist();
+  });
 
   /** Count-in (Settings): the bars Play counts before the band comes in. */
   const applyCountIn = () =>
@@ -2694,6 +2712,7 @@ C G Am F</textarea
   // A routine opens the play-along with its own chords, tempo and groove; otherwise the last ones.
   lab.load().then(async (saved) => {
     saved ??= await carriedStart();
+    kept = saved;
     const start = lab.settings.preset
       ? { ...saved, ...lab.settings.values }
       : { ...lab.settings.values, ...saved };

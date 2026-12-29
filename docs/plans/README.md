@@ -51,7 +51,7 @@ a plan no longer here means the file of the same name in [archive/plans](../arch
 - [Code reuse](code-reuse-2026-12-15.md)
 - [Faster loading](performance-next.md)
 - [A second, complete dev environment](dev-environment.md): not started
-- Bug hunts with findings still open: [15 December](bug-hunt-2026-12-15.md) and [6 December](bug-hunt-2026-12-06.md)
+- Bug hunts with findings still open: [25 December](bug-hunt-2026-12-25.md), [15 December](bug-hunt-2026-12-15.md) and [6 December](bug-hunt-2026-12-06.md)
 
 ## Reaching musicians (paused until Bryan reopens it)
 

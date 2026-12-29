@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { Chord, Note } from "tonal";
 import { describe, expect, it } from "vitest";
+import { cutScript, runScript, standIn } from "./cut-script";
 import {
   arrangeBar,
   initialArrangeState,
@@ -537,4 +538,40 @@ describe("Ear Trainer: what each style's band plays", () => {
       bass.filter((e) => e.beat < 0.1 || Math.abs(e.beat - 2) < 0.1).length,
     ).toBeGreaterThan(bass.length * 0.7);
   });
+});
+
+describe("Ear Trainer: due reviews", () => {
+  for (const [mode, kind] of [
+    ["chordsMode", "quality"],
+    ["scalesMode", "scale"],
+  ] as const)
+    it(`${mode}: doesn't ask one the musician has switched off`, () => {
+      const code = cutScript(
+        "interval-ear.html",
+        "function next() {",
+        `function ${mode}(`,
+      );
+      const off = { name: "off", symbol: "", scale: "", on: false };
+      const on = { name: "on", symbol: "m", scale: "", on: true };
+      const asked = (REVIEW: unknown[]) => {
+        const scope: Record<string, any> = {
+          REVIEW,
+          current: null,
+          enabled: () => [on],
+          tally: { pick: (pool: unknown[]) => pool[0] },
+          lab: standIn({
+            random: {
+              chance: () => true,
+              pick: (list: unknown[]) => list[0],
+              int: () => 0,
+            },
+          }),
+        };
+        runScript(`${code} next();`, scope);
+        return scope.current[kind];
+      };
+      expect(asked([off])).toBe(on);
+      const due = { ...on, name: "due" };
+      expect(asked([off, due])).toBe(due);
+    });
 });
