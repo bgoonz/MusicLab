@@ -135,6 +135,17 @@ different for the moment before the font loads.
 - `/about` comes off the known faults list with this.
 
 **Next step:** the review, then Bryan's yes, then `npm run land -- app "Pages don't jump when the site's font arrives"`.
+### 29 December 2026 — GitHub leaves Song Studio, the Looper and clapping to the Mac (`claude/github-cant-judge`, part `none`)
+
+- **What:** `scripts/github-browser-limits.json` can name a whole spec, and lists `song-studio`, seven `looper` specs and
+  `polyrhythm-clap`: GitHub's machines are too slow for them. The answer names each once, with how many tests are left. The Mac's
+  release checks run them all, as before.
+- **Fixed:** `answer` for a commit this computer doesn't know crashed with exit 1, which reads as "failed"; now 2, "no answer".
+- **Found, not fixed:** the Tuner's drone test (`chromatic-tuner.spec.ts:389`) fails now and then on `main`, on the Mac too (2 of 24): Measure
+  my notes is switched off, and the microphone sometimes keeps listening. It isn't on any list, so it can still fail a branch.
+- **The trial's three runs** are in [release-tests-on-github.md](docs/proposals/release-tests-on-github.md). Releases haven't changed.
+
+**Next step:** `npm run land -- none "GitHub leaves the tests it can't judge to the Mac"`.
 
 ### 29 December 2026 — A pushed branch gets its browser tests on GitHub (Claude Opus, side session)
 
