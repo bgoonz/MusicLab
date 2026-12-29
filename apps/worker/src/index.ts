@@ -25,6 +25,12 @@ import { deployMeta } from "./deploy-meta";
 import { runDailyAlert, sendAlert, type SendEmail } from "./alerts";
 import { WelcomeEmailStore, welcomeConfig } from "./welcome-email";
 import { HandoffStore, createHandoffApp, signerFrom } from "./handoff";
+import {
+  CloudConnections,
+  cloudDeps,
+  createCloudApp,
+  forgetDeletedAccount,
+} from "./cloud";
 
 /** The admin chat's docs bundle, built once per Worker instance from the docs bundled at build time. */
 let adminContext: AdminContext | undefined;
@@ -57,6 +63,9 @@ interface Env {
   WELCOME_REPLY_TO?: string;
   /** A service-account JSON key, for sign-in links from the app (handoff.ts). Used only with SIGN_IN_HANDOFF "true". */
   SIGN_IN_HANDOFF_KEY?: string;
+  /** My files sync (cloud.ts): the Google client's secret, and the key that scrambles everyone's connection. */
+  GOOGLE_DRIVE_CLIENT_SECRET?: string;
+  CLOUD_TOKEN_KEY?: string;
   [name: string]: unknown;
 }
 
@@ -113,6 +122,22 @@ export default {
           .filter(Boolean),
       }).fetch(request);
     }
+    // My files sync (cloud.ts): off unless CLOUD_SYNC names the platform.
+    const cloud = () =>
+      cloudDeps(
+        env,
+        env.DB,
+        firebaseVerifier(String(env.FIREBASE_PROJECT_ID ?? "")),
+      );
+    if (pathname.startsWith("/cloud/"))
+      return createCloudApp(cloud()).fetch(request);
+    // Before the credits code, which answers most accounts early: an account being deleted leaves no Drive key.
+    if (pathname === "/free/credits/refund" && request.method === "POST")
+      context.waitUntil(
+        forgetDeletedAccount(request.clone(), cloud()).catch(() =>
+          console.error("a deleted account's cloud connections stayed"),
+        ),
+      );
     if (!env.OPENROUTER_API_KEY)
       return Response.json(
         { error: "Free builds aren't set up (no OPENROUTER_API_KEY secret)." },
@@ -281,6 +306,12 @@ export default {
     env: Env,
     context: ExecutionContext,
   ): Promise<void> {
+    // Apart from the alert: neither stops the other.
+    context.waitUntil(
+      new CloudConnections(env.DB)
+        .sweep(Date.now())
+        .catch((error: unknown) => console.error("cloud sweep failed", error)),
+    );
     const config = readConfig(env);
     const store = new FreeStore(env.DB);
     const reports = new AdminReports(env.DB);

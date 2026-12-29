@@ -1,109 +1,24 @@
 import { IDBFactory } from "fake-indexeddb";
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DirectoryStore } from "../directory-store";
-import { FakeDirectory, type FakeFile } from "../fake-directory";
-import type { FileEntry } from "../store";
-import { CloudStore } from "./cloud-store";
 import {
-  AUTO_DOWNLOAD_BYTES,
-  SyncEngine,
-  entryOf,
-  type SyncEvent,
-} from "./sync-engine";
+  REC,
+  device,
+  diskFile,
+  editOnDisk,
+  fakePair,
+  find,
+  listed,
+  onDisk,
+  randomRun,
+  text,
+} from "./sync-harness";
+import { DirectoryStore } from "../directory-store";
+import { FakeDirectory } from "../fake-directory";
+import { AUTO_DOWNLOAD_BYTES } from "./sync-engine";
 import { FakeService } from "./fake-service";
-import { OWNER_FILE, folderOwner } from "./folder-owner";
-import { memoryLocks } from "./sync-locks";
+import { OWNER_FILE } from "./folder-owner";
 import { openCloudStore } from "./open-cloud-store";
-import { DeviceIndex } from "./sync-index";
-
-const text = (value: string) => new Blob([value]);
-const REC = ["Recordings", "Looper"];
-let devices = 0;
-
-function device(
-  service: FakeService,
-  {
-    name = "Mac",
-    root = new FakeDirectory("Practice Lab"),
-    connection = "ana",
-    database = `device-${++devices}`,
-  } = {},
-) {
-  let now = 0;
-  const local = new DirectoryStore(root);
-  const index = new DeviceIndex(connection, database);
-  const engine = new SyncEngine({
-    local,
-    service,
-    index,
-    owner: folderOwner(root),
-    locks: memoryLocks(),
-    connection,
-    device: name,
-    now: () => now,
-  });
-  const events: SyncEvent[] = [];
-  engine.onEvent((event) => events.push(event));
-  const store = new CloudStore(local, index, engine);
-  const wait = (ms: number) => {
-    now += ms;
-  };
-  return { root, local, index, engine, store, events, database, wait };
-}
-type Device = ReturnType<typeof device>;
-
-/** Its folder, with bytes and without the hidden owner file. */
-async function onDisk({ local }: Device): Promise<string[]> {
-  const files = await local.all();
-  const lines = files.map(
-    async (file) => `${at(file)}=${await (await local.read(file)).text()}`,
-  );
-  return (await Promise.all(lines)).sort();
-}
-const at = (file: FileEntry) => [...file.path, file.name].join("/");
-const listed = async ({ store }: Device) => (await store.all()).map(at).sort();
-
-/** The file as My files lists it. */
-async function find({ store }: Device, name: string): Promise<FileEntry> {
-  const file = (await store.all()).find((item) => item.name === name);
-  if (!file) throw new Error(`No ${name} in My files`);
-  return file;
-}
-
-async function diskFile({ root }: Device, path: string[], name: string) {
-  let dir = root;
-  for (const part of path)
-    dir = (await dir.getDirectoryHandle(part)) as FakeDirectory;
-  return { dir, file: (await dir.getFileHandle(name)) as FakeFile };
-}
-/** An edit in another app. */
-async function editOnDisk(
-  from: Device,
-  path: string[],
-  name: string,
-  value: string,
-) {
-  const { file } = await diskFile(from, path, name);
-  const writable = await file.createWritable();
-  await writable.write(text(value));
-  await writable.close();
-}
-
-/** Two devices of one account, in step with whatever is in the cloud. */
-async function pair(service = new FakeService()) {
-  const mac = device(service, { name: "Mac" });
-  const pc = device(service, { name: "PC" });
-  await mac.engine.begin();
-  await pc.engine.begin();
-  const both = async () => {
-    for (let round = 0; round < 3; round++) {
-      await mac.engine.sync();
-      await pc.engine.sync();
-    }
-  };
-  return { service, mac, pc, both };
-}
 
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory();
@@ -112,7 +27,7 @@ beforeEach(() => {
 
 describe("My files sync, one device to the other", () => {
   it("carries a save across, and lists a big take without downloading it", async () => {
-    const { service, mac, pc, both } = await pair();
+    const { service, mac, pc, both } = await fakePair();
     await mac.store.save(REC, "Take.m4a", text("one"));
     const big = "x".repeat(AUTO_DOWNLOAD_BYTES + 1);
     await mac.store.save(REC, "Long.m4a", text(big));
@@ -132,14 +47,14 @@ describe("My files sync, one device to the other", () => {
   });
 
   it("dates a downloaded file by when it was saved", async () => {
-    const { mac, pc, both } = await pair();
+    const { mac, pc, both } = await fakePair();
     const saved = await mac.store.save(REC, "Take.m4a", text("one"));
     await both();
     expect((await find(pc, "Take.m4a")).modified).toBe(saved.modified);
   });
 
   it("follows a rename, a move and a delete made in My files", async () => {
-    const { service, mac, pc, both } = await pair();
+    const { service, mac, pc, both } = await fakePair();
     for (const name of ["A.m4a", "B.m4a", "C.m4a"])
       await mac.store.save(REC, name, text(name));
     await both();
@@ -154,7 +69,7 @@ describe("My files sync, one device to the other", () => {
   });
 
   it("renames and deletes a file that is only in the cloud", async () => {
-    const { service, mac, pc, both } = await pair();
+    const { service, mac, pc, both } = await fakePair();
     const big = "x".repeat(AUTO_DOWNLOAD_BYTES + 1);
     await mac.store.save(REC, "Long.m4a", text(big));
     await mac.store.save(REC, "Gone.m4a", text(`${big}y`));
@@ -168,7 +83,7 @@ describe("My files sync, one device to the other", () => {
   });
 
   it("never gives a save the name of a file that is only in the cloud", async () => {
-    const { mac, pc, both } = await pair();
+    const { mac, pc, both } = await fakePair();
     const big = "x".repeat(AUTO_DOWNLOAD_BYTES + 1);
     await mac.store.save(REC, "Take.m4a", text(big));
     await both();
@@ -177,7 +92,7 @@ describe("My files sync, one device to the other", () => {
   });
 
   it("deletes a folder everywhere, with what is only in the cloud", async () => {
-    const { service, mac, pc, both } = await pair();
+    const { service, mac, pc, both } = await fakePair();
     const big = "x".repeat(AUTO_DOWNLOAD_BYTES + 1);
     await mac.store.save(REC, "Long.m4a", text(big));
     await mac.store.save(REC, "Take.m4a", text("one"));
@@ -197,7 +112,7 @@ describe("My files sync, one device to the other", () => {
 
 describe("conflicts", () => {
   it("keeps both when both sides changed a file, the same way on every device", async () => {
-    const { service, mac, pc, both } = await pair();
+    const { service, mac, pc, both } = await fakePair();
     await mac.store.save(["Notes & data"], "Log.csv", text("start"));
     await both();
     await editOnDisk(mac, ["Notes & data"], "Log.csv", "from the mac");
@@ -216,7 +131,7 @@ describe("conflicts", () => {
   });
 
   it("brings an edit across without a second copy", async () => {
-    const { service, mac, pc, both } = await pair();
+    const { service, mac, pc, both } = await fakePair();
     await mac.store.save(["Tools"], "T.html", text("v1"));
     await both();
     await editOnDisk(pc, ["Tools"], "T.html", "version 2");
@@ -231,7 +146,9 @@ describe("conflicts", () => {
   ])(
     "settles one name saved on two devices at once (%s)",
     async (_n, unique) => {
-      const { service, mac, pc, both } = await pair(new FakeService(unique));
+      const { service, mac, pc, both } = await fakePair(
+        new FakeService(unique),
+      );
       service.offline = true;
       await mac.store.save(REC, "Take.m4a", text("mac"));
       await pc.store.save(REC, "Take.m4a", text("pc"));
@@ -259,7 +176,7 @@ describe("conflicts", () => {
   );
 
   it("lets a change win over a delete, whichever side it is on", async () => {
-    const { service, mac, pc, both } = await pair();
+    const { service, mac, pc, both } = await fakePair();
     await mac.store.save(["Tools"], "A.html", text("a"));
     await mac.store.save(["Tools"], "B.html", text("b"));
     await both();
@@ -280,7 +197,7 @@ describe("conflicts", () => {
   it("gives a name no disk allows a safe one here, and leaves the cloud's", async () => {
     const service = new FakeService();
     await service.putThere(["Other"], "a/b?.mid", "m");
-    const { mac, both } = await pair(service);
+    const { mac, both } = await fakePair(service);
     await both();
     expect(await onDisk(mac)).toEqual(["Other/a b.mid=m"]);
     expect(service.live()[0]!.name).toBe("a/b?.mid");
@@ -289,7 +206,7 @@ describe("conflicts", () => {
 
 describe("deletes nobody made in My files", () => {
   it("never deletes in the cloud what went missing from the folder", async () => {
-    const { service, mac, both } = await pair();
+    const { service, mac, both } = await fakePair();
     await mac.store.save(REC, "Take.m4a", text("one"));
     await both();
     const { dir } = await diskFile(mac, REC, "Take.m4a");
@@ -304,7 +221,7 @@ describe("deletes nobody made in My files", () => {
   });
 
   it("knows a file renamed in Finder", async () => {
-    const { service, mac, pc, both } = await pair();
+    const { service, mac, pc, both } = await fakePair();
     await mac.store.save(REC, "Take.m4a", text("one"));
     await both();
     const { dir, file } = await diskFile(mac, REC, "Take.m4a");
@@ -316,7 +233,7 @@ describe("deletes nobody made in My files", () => {
   });
 
   it("follows the service's trash for a few files, not for most of them at once", async () => {
-    const { service, mac, both } = await pair();
+    const { service, mac, both } = await fakePair();
     for (let n = 1; n <= 5; n++)
       await mac.store.save(REC, `${n}.m4a`, text(`take ${n}`));
     await both();
@@ -335,7 +252,7 @@ describe("deletes nobody made in My files", () => {
   });
 
   it("keeps the copy here when the cloud's is out of reach", async () => {
-    const { service, mac, both } = await pair();
+    const { service, mac, both } = await fakePair();
     await mac.store.save(REC, "Take.m4a", text("one"));
     await both();
     service.loseThere(service.named("Take.m4a").id);
@@ -345,7 +262,7 @@ describe("deletes nobody made in My files", () => {
   });
 
   it("deletes nothing when the cursor ran out, and hears the rest", async () => {
-    const { service, mac, both } = await pair();
+    const { service, mac, both } = await fakePair();
     await mac.store.save(REC, "Take.m4a", text("one"));
     await both();
     await service.putThere(["Other"], "New.txt", "new");
@@ -367,7 +284,7 @@ describe("when something goes wrong", () => {
   ] as const)(
     "makes no second copy when the answer to %s is lost",
     async (call) => {
-      const { service, mac, pc, both } = await pair();
+      const { service, mac, pc, both } = await fakePair();
       await mac.store.save(["Tools"], "Old.html", text("old"));
       await mac.store.save(["Tools"], "Bin.html", text("bin"));
       await mac.store.save(["Tools"], "Edit.html", text("e"));
@@ -396,7 +313,7 @@ describe("when something goes wrong", () => {
   ])(
     "when an upload's answer is lost and another device deletes the file: %s",
     async (_, edited) => {
-      const { service, mac, pc, both } = await pair();
+      const { service, mac, pc, both } = await fakePair();
       service.faults = [{ call: "create", reason: "offline", after: true }];
       // The other device's delete, before this one hears that its upload had arrived.
       service.meanwhile = async (call) => {
@@ -423,7 +340,7 @@ describe("when something goes wrong", () => {
   );
 
   it("keeps both when an outdated copy was edited elsewhere, then moved here", async () => {
-    const { service, mac, pc, both } = await pair();
+    const { service, mac, pc, both } = await fakePair();
     await mac.store.save(["Tools"], "A.html", text("one"));
     await both();
     service.faults = [{ call: "read", reason: "failed" }];
@@ -440,7 +357,7 @@ describe("when something goes wrong", () => {
   });
 
   it("doesn't delete another device's edit of an upload whose answer was lost", async () => {
-    const { service, mac, both } = await pair();
+    const { service, mac, both } = await fakePair();
     service.faults = [{ call: "create", reason: "offline", after: true }];
     service.meanwhile = (call) => {
       const [made] = service.live();
@@ -461,7 +378,7 @@ describe("when something goes wrong", () => {
   });
 
   it("tells a file no round has seen from one of its name in the cloud", async () => {
-    const { service, mac } = await pair();
+    const { service, mac } = await fakePair();
     service.faults = [{ call: "read", reason: "failed" }];
     const there = await service.putThere(["Tools"], "A.html", "in the cloud");
     await mac.engine.sync();
@@ -478,7 +395,7 @@ describe("when something goes wrong", () => {
   });
 
   it("doesn't delete another file that took the listed one's place", async () => {
-    const { service, mac, both } = await pair();
+    const { service, mac, both } = await fakePair();
     await mac.store.save(["Tools"], "A.html", text("first"));
     await both();
     const seen = await find(mac, "A.html");
@@ -494,7 +411,7 @@ describe("when something goes wrong", () => {
   });
 
   it("doesn't bring back a file deleted while it was uploading", async () => {
-    const { service, mac, both } = await pair();
+    const { service, mac, both } = await fakePair();
     service.meanwhile = async (call) => {
       if (call !== "create") return;
       service.meanwhile = null;
@@ -507,7 +424,7 @@ describe("when something goes wrong", () => {
   });
 
   it("sends the new name of a file renamed while it was uploading", async () => {
-    const { service, mac, both } = await pair();
+    const { service, mac, both } = await fakePair();
     service.meanwhile = async (call) => {
       if (call !== "create") return;
       service.meanwhile = null;
@@ -519,7 +436,7 @@ describe("when something goes wrong", () => {
   });
 
   it("saves, lists and renames offline, and says so", async () => {
-    const { service, mac, both } = await pair();
+    const { service, mac, both } = await fakePair();
     service.offline = true;
     const saved = await mac.store.save(REC, "Take.m4a", text("one"));
     await mac.store.rename(saved, "Best.m4a");
@@ -532,7 +449,7 @@ describe("when something goes wrong", () => {
   });
 
   it("keeps saving here when the cloud is full, and still sends deletes", async () => {
-    const { service, mac, both } = await pair();
+    const { service, mac, both } = await fakePair();
     await mac.store.save(REC, "Old.m4a", text("12345"));
     await both();
     service.capacity = 6;
@@ -550,7 +467,7 @@ describe("when something goes wrong", () => {
   });
 
   it("stops at a taken-back permission and keeps the files", async () => {
-    const { service, mac } = await pair();
+    const { service, mac } = await fakePair();
     service.signedOut = true;
     await mac.store.save(REC, "Take.m4a", text("one"));
     await mac.engine.sync();
@@ -559,7 +476,7 @@ describe("when something goes wrong", () => {
   });
 
   it("puts one failing file aside and carries on, then tries it later", async () => {
-    const { service, mac } = await pair();
+    const { service, mac } = await fakePair();
     service.faults = [{ call: "create", reason: "failed" }];
     service.offline = true;
     await mac.store.save(REC, "A.m4a", text("a"));
@@ -576,7 +493,7 @@ describe("when something goes wrong", () => {
   });
 
   it("opens a file from memory when this device has no room for it", async () => {
-    const { service, mac, both } = await pair();
+    const { service, mac, both } = await fakePair();
     await service.putThere(["Other"], "a.txt", "a");
     vi.spyOn(mac.local, "save").mockRejectedValue(
       Object.assign(new Error("full"), { name: "QuotaExceededError" }),
@@ -588,7 +505,7 @@ describe("when something goes wrong", () => {
   });
 
   it("still saves when the index can't be read", async () => {
-    const { mac } = await pair();
+    const { mac } = await fakePair();
     vi.spyOn(mac.index, "all").mockRejectedValue(new Error("broken"));
     await mac.store.save(REC, "Take.m4a", text("one"));
     expect(await listed(mac)).toEqual(["Recordings/Looper/Take.m4a"]);
@@ -597,7 +514,7 @@ describe("when something goes wrong", () => {
   });
 
   it("does nothing more once stopped", async () => {
-    const { service, mac } = await pair();
+    const { service, mac } = await fakePair();
     mac.engine.stop();
     const before = service.calls.length;
     await mac.store.save(REC, "Take.m4a", text("one"));
@@ -618,7 +535,7 @@ describe("whose files they are", () => {
   });
 
   it("asks a second person before their Drive gets the first one's files, in any browser", async () => {
-    const { mac, both } = await pair();
+    const { mac, both } = await fakePair();
     await mac.store.save(REC, "Take.m4a", text("ana's"));
     await both();
     const bens = new FakeService();
@@ -654,7 +571,7 @@ describe("whose files they are", () => {
   });
 
   it("after signing out and in, doesn't bring back what changed elsewhere", async () => {
-    const { service, mac, pc, both } = await pair();
+    const { service, mac, pc, both } = await fakePair();
     for (const name of ["A.txt", "B.txt", "C.txt", "D.txt"])
       await mac.store.save(["Other"], name, text(name));
     await both();
@@ -716,15 +633,6 @@ describe("the switch", () => {
   });
 });
 
-/** A repeatable stream of numbers, so a failing run can be run again. */
-function random(seed: number) {
-  let state = seed;
-  return (below: number) => {
-    state = (Math.imul(state, 1_103_515_245) + 12_345) >>> 0;
-    return Math.floor((state / 2 ** 32) * below);
-  };
-}
-
 describe("two devices doing anything, with a bad connection", () => {
   it.each(
     Array.from(
@@ -734,100 +642,16 @@ describe("two devices doing anything, with a bad connection", () => {
   )(
     "end the same with nothing lost (run %i, unique names %s)",
     async (seed, unique) => {
-      const pick = random(seed);
-      const { service, mac, pc, both } = await pair(new FakeService(unique));
-      const folders = [["Other"], ["Tools"], REC];
-      /** Bytes that must still be somewhere at the end: nobody deleted or replaced them. */
-      const alive = new Set<string>();
-      let count = 0;
-      for (let step = 0; step < 40; step++) {
-        const on = pick(2) ? mac : pc;
-        const files = await on.local.all();
-        const file = files[pick(Math.max(1, files.length))];
-        service.offline = pick(3) === 0;
-        if (pick(4) === 0)
-          service.faults = [
-            {
-              call: (["create", "relocate", "update", "read"] as const)[
-                pick(4)
-              ]!,
-              reason: pick(2) ? "offline" : "failed",
-              after: pick(2) === 0,
-            },
-          ];
-        const names = ["A.txt", "B.txt", "C.txt"];
-        const name = names[pick(3)]!;
-        const folder = folders[pick(3)]!;
-        const action = pick(7);
-        const bytesOf = async (entry: FileEntry) =>
-          (await on.local.read(entry)).text();
-        const value = `bytes ${++count}`;
-        const act = async () => {
-          if (action <= 2 || !file) {
-            await on.store.save(folder, name, text(value));
-            alive.add(value);
-          } else if (action === 3) await on.store.rename(file, name);
-          else if (action === 4) await on.store.move(file, folder);
-          else if (action === 5)
-            // In the lock only so that the test knows which bytes it replaced.
-            await on.engine.change(async () => {
-              const before = await bytesOf(file);
-              await editOnDisk(
-                on,
-                [...file.path],
-                file.name,
-                `${value}, edited`,
-              );
-              alive.delete(before);
-              alive.add(`${value}, edited`);
-            });
-          else {
-            const real = on.local.remove.bind(on.local);
-            on.local.remove = async (entry) => {
-              // A round in the background may be removing one of its own.
-              if (entry !== file) return real(entry);
-              on.local.remove = real;
-              alive.delete(await bytesOf(entry as FileEntry));
-              // This device had heard of a newer version, so the delete is of that one too.
-              const behind = (await on.index.all()).find(
-                (record) =>
-                  record.behind &&
-                  record.local &&
-                  at(entryOf(record.local)) === at(entry as FileEntry),
-              );
-              if (behind)
-                alive.delete(behind.cloud!.hash!.replace("hash:", ""));
-              await real(entry);
-            };
-            await on.store.remove(file).finally(() => {
-              on.local.remove = real;
-            });
-          }
-        };
-        // A round in the background may have moved the file since it was listed.
-        await act().catch((error: Error) => {
-          if (error.name !== "NotFoundError") throw error;
-        });
-        if (pick(2)) await on.engine.sync();
-      }
-      service.offline = false;
-      service.faults = [];
-      for (let round = 0; round < 6; round++) {
-        mac.wait(3_600_000);
-        pc.wait(3_600_000);
-        await both();
-      }
-      const cloud = await service.tree();
-      const everything = [cloud, await onDisk(mac), await onDisk(pc)]
-        .flat()
-        .join("\n");
-      for (const value of alive) expect(everything).toContain(`=${value}`);
-      expect(mac.engine.status).toMatchObject({ state: "idle", waiting: 0 });
-      expect(pc.engine.status).toMatchObject({ state: "idle", waiting: 0 });
-      if (!mac.engine.status.kept && !pc.engine.status.kept) {
-        expect(await onDisk(mac)).toEqual(cloud);
-        expect(await onDisk(pc)).toEqual(cloud);
-      }
+      const service = new FakeService(unique);
+      await randomRun(seed, {
+        service: () => service,
+        offline: (on) => (service.offline = on),
+        fault: (call, reason, after) =>
+          (service.faults = [{ call, reason, after }]),
+        calm: () => (service.faults = []),
+        tree: () => service.tree(),
+        textOf: (hash) => hash.replace("hash:", ""),
+      });
     },
   );
 });

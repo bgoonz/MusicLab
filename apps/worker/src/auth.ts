@@ -17,6 +17,8 @@ export interface VerifiedUser {
   authTimeMs?: number;
   /** How this session signed in (firebase.sign_in_provider): "apple.com", "google.com", "custom"… */
   signInProvider?: string;
+  /** The Google account linked to it (its id, not an address), to fill in on Google's own screens (cloud.ts). */
+  googleId?: string;
 }
 
 export type VerifyToken = (token: string) => Promise<VerifiedUser | null>;
@@ -34,13 +36,19 @@ export function firebaseVerifier(projectId: string): VerifyToken {
         algorithms: ["RS256"],
       });
       const firebase = payload.firebase as
-        { sign_in_provider?: string } | undefined;
+        | {
+            sign_in_provider?: string;
+            identities?: Record<string, unknown>;
+          }
+        | undefined;
       if (
         typeof payload.sub !== "string" ||
         !payload.sub ||
         firebase?.sign_in_provider === "anonymous"
       )
         return null;
+      const google = firebase?.identities?.["google.com"];
+      const googleId: unknown = Array.isArray(google) ? google[0] : undefined;
       return {
         uid: payload.sub,
         ...(typeof payload.email === "string" ? { email: payload.email } : {}),
@@ -54,6 +62,7 @@ export function firebaseVerifier(projectId: string): VerifyToken {
         ...(typeof firebase?.sign_in_provider === "string"
           ? { signInProvider: firebase.sign_in_provider }
           : {}),
+        ...(typeof googleId === "string" && googleId ? { googleId } : {}),
       };
     } catch {
       return null;
