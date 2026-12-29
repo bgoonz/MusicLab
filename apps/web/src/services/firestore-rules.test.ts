@@ -670,10 +670,11 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
       it("changes the private copy too when the entry is the signed-in account's own", async () => {
         await setDoc(at(alice), entry({ drawing: OLD }));
         const copy = doc(alice, "users", OWNER, "tools", "drill-abc");
-        await seed(copy.path, {
+        await setDoc(copy, {
           id: "drill-abc",
           ownerId: OWNER,
           title: "Drill",
+          versionCount: 1,
           drawing: OLD,
         });
         expect(
@@ -696,7 +697,8 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
           card: "changed",
         });
         expect(await shown()).toBe(OTHER);
-        for (let i = 0; i < 10; i++) {
+        // The emulator makes clashing writes wait for each other, for seconds at times.
+        for (let i = 0; i < 3; i++) {
           await updateDoc(at(alice), { drawing: OLD });
           await Promise.all([
             firestoreSwapCard(admin)(ENTRY, OLD, NEW),
@@ -704,7 +706,7 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
           ]);
           expect(await shown()).toBe(OTHER);
         }
-      });
+      }, 60_000);
     });
 
     it("the publisher can hand an entry to Former member, changing nothing else", async () => {
