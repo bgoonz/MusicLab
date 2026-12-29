@@ -1,7 +1,7 @@
 # Handoff
 
 The one running note for whoever works on Practice Lab next (1 to 3 agents at a time). Read it top to bottom
-before you start. Switching accounts or agent providers? The snapshot of work in flight is
+before you start. Asked to "pick up where we left off", or taking over from another account or agent? Follow
 [docs/agent-handoff.md](docs/agent-handoff.md).
 
 **How to update it** when you finish a stretch of work, in the same commit as the work:
@@ -21,8 +21,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **The batch being landed: [the pickup note](docs/plans/pickup-2026-12-28.md).** Ten tasks and their branches; what is left
   of them is in the focus list above.
 - **Live:** the top rows of [rollback](docs/rollback.md); `land` writes one for each deploy.
-- **Who is on what** (one line each; add yours before you start, remove it when you stop). Every unfinished branch is
-  in [focus and parked work](docs/focus-and-parked-work.md).
+- **Who is on what**: run `npm run who`. A line here is only for work it can't see, such as on another computer. What
+  each unfinished branch waits on is in [focus and parked work](docs/focus-and-parked-work.md).
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `claude/owner-email-419cf4` (one commit, after the security work of 29 December): **must not land before Bryan's address is in the live
     `admin/config.adminEmails`** (E18 in [human-tasks](docs/human-tasks.md)).
@@ -116,6 +116,22 @@ date. Branch `claude/admin-docs-date`, parts worker and app. Not landed.
 
 **Next step:** it goes live together with the Community pictures (parts worker and app). Then Bryan looks at
 [docs-date](docs/test-later.md#docs-date).
+### 29 December 2026 — `npm run who`: each Claude account sees the other's work (Claude Opus, side session)
+
+Bryan runs two Claude accounts here, the desktop app and T3, whose chats can't see each other. Branch
+`claude/who-is-on-what-29c3bb`, part none. Not landed.
+
+- **The command** (`scripts/who.mjs`, read only, about 2 s): every unfinished branch and worktree on this Mac, newest
+  first, with the account on it, when it was touched, commits ahead, uncommitted changes, what it is about, and its place in
+  the land line. It keeps no list, and looks only at names and times in the accounts' folders.
+- **The Who is on what line is retired** ([why](docs/rules.md#starting-and-finishing)); the script still shows one if a
+  branch adds it.
+- **Picking up:** Bryan says "pick up where we left off" in a new chat on either account, and it follows
+  [docs/agent-handoff.md](docs/agent-handoff.md): steps now, not a snapshot someone has to write first.
+- **It can't tell** which worktree a chat that runs in the main checkout is using, which is how every T3 chat works today.
+  Those worktrees say `unknown`, and the last lines count such chats for each account.
+
+**Next step:** land it. For T3's work to show as T3's, its chats would have to start in their worktree.
 
 ### 29 December 2026 — Looper speaker bleed: the research and its bench (Claude Opus, side session)
 
