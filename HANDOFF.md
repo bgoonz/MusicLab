@@ -23,6 +23,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **Live:** the top rows of [rollback](docs/rollback.md); `land` writes one for each deploy.
 - **Who is on what** (one line each; add yours before you start, remove it when you stop). Every unfinished branch is
   in [focus and parked work](docs/focus-and-parked-work.md).
+  - Claude Opus (T3): a faster first visit to every practice tool, and a smaller homepage; `faster-first-visit`.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `claude/owner-email-419cf4` (one commit, after the security work of 29 December): **must not land before Bryan's address is in the live
     `admin/config.adminEmails`** (E18 in [human-tasks](docs/human-tasks.md)).
