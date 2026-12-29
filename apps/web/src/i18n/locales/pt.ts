@@ -344,6 +344,7 @@ const catalog: Catalog = {
   "**Unused credits are refundable.** Ask in Settings and the unused part goes back to your card straight away. Deleting your account refunds them too.": "**Créditos não usados são reembolsáveis.** Peça em Configurações e a parte não usada volta para o seu cartão na hora. Apagar sua conta também reembolsa.",
   "**Your own OpenRouter key is free and unlimited.** Add it in Settings and you pay OpenRouter directly; Practice Lab charges nothing.": "**Sua própria chave do OpenRouter é grátis e ilimitada.** Adicione em Configurações e você paga direto ao OpenRouter; o Practice Lab não cobra nada.",
   "**No subscriptions.** Nothing renews.": "**Sem assinaturas.** Nada é renovado.",
+  "**Credit packs are sold in the United States only for now.** Everything free works everywhere.": "**Por enquanto, os pacotes de créditos são vendidos apenas nos Estados Unidos.** Tudo o que é grátis funciona em qualquer lugar.",
   "Questions? [Get in touch](/about#contact), or read [how building a tool works](/guides/build-a-tool).": "Dúvidas? [Fale com a gente](/about#contact), ou leia [como funciona criar uma ferramenta](/guides/build-a-tool).",
 
   // app/PromotionBanner.tsx
@@ -1627,7 +1628,8 @@ const catalog: Catalog = {
   "Use my own settings": "Usar minhas configurações",
   "Opened with shared settings": "Aberta com configurações compartilhadas",
   "Link": "Link",
-  "With my settings": "Com minhas configurações",
+  "Choose settings for the link": "Escolher as configurações do link",
+  "These start from the tool's usual settings, not what you have set in it now.": "Elas partem das configurações padrão da ferramenta, não das que você está usando agora.",
   "Whoever opens the link starts the tool with these settings, and can switch back to their own.": "Quem abrir o link começa a ferramenta com estas configurações e pode voltar às suas.",
   "Share…": "Compartilhar…",
   "Couldn't copy. Select the link above and copy it.": "Não foi possível copiar. Selecione o link acima e copie.",

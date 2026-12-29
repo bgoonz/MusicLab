@@ -32,7 +32,8 @@ test("practice preferences become tools' starting values, but a tool's own setti
     .poll(async () =>
       sandbox()?.evaluate(
         () =>
-          (window as unknown as { lab: { clock: { bpm: number } } }).lab.clock
+          // Undefined until the tool has loaded; the poll then asks again.
+          (window as unknown as { lab?: { clock: { bpm: number } } }).lab?.clock
             .bpm,
       ),
     )

@@ -178,16 +178,19 @@ change (an older `land.mjs` only knows the old place, and without it deploys fro
 
 Bryan asked for every open question to become a researched proposal. Branch `claude/open-questions-research` (part:
 none), docs only; nothing built, no money spent. The list, recommendations and decision IDs:
-[proposals](docs/proposals/README.md#researched-29-december-2026-waiting-on-bryan). Bryan's first answers: E35 in
+[proposals](docs/proposals/README.md#researched-and-decided-29-december-2026). Bryan's first answers: E35 in
 [human-tasks](docs/human-tasks.md#e35), with one date, Apple's age-rating questions by 12 January.
 
-- **Bugs found by reading, not fixed:** the Stripe webhook takes a customer's credit on a card inquiry and restores
-  it only for `won`, never `warning_closed` (`apps/worker/src/app.ts`); it answers 503 to refunds of payments the app
-  didn't start; Pricing's builds per pack use an old $0.17 a build (`apps/web/src/app/credit-math.ts`); Share's "With
-  my settings" fills in the tool's defaults (`SettingsLink.tsx`).
+- **Then Bryan asked for the common-sense decisions to be made for him.** Recorded in the proposals index. Branch
+  `claude/common-sense-fixes` (worker, app): packs sold in the US only (`SELL_COUNTRIES` in wrangler.toml, "" undoes it);
+  builds per pack use $0.66 an Opus build (a $5 pack says about 5, not 16); Share's switch is "Choose settings
+  for the link" and says they start from the tool's usual ones; `warning_closed` gives a customer's credit back.
+- **Known, not fixed:** an inquiry still holds the credit until it closes. Taking it only when money moves needs
+  `charge.dispute.funds_withdrawn` added to the live webhook first. Refunds of payments the app didn't start get a 503; fix
+  before the teacher pilot.
 - **Left out,** as other branches have them: Looper bleed, cheaper builds, My files sync, security, Song Studio experiments.
 
-**Next step:** Bryan answers E35; each yes becomes its own branch when a focus slot is free.
+**Next step:** the rest of TE1 (share and recap repairs) once the bug hunt and security branches land.
 
 ### 21 December 2026 — Instrument sounds: 16 new free sounds (Claude Opus, side session)
 ### 21 December 2026 — Instrument sounds: every sound each instrument has had, chosen under Settings (Claude Opus, side session)

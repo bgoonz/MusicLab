@@ -344,6 +344,7 @@ const catalog: Catalog = {
   "**Unused credits are refundable.** Ask in Settings and the unused part goes back to your card straight away. Deleting your account refunds them too.": "**未使用のクレジットは返金できます。** 設定から申し込むと、未使用分がすぐにカードに戻ります。アカウントを削除した場合も返金されます。",
   "**Your own OpenRouter key is free and unlimited.** Add it in Settings and you pay OpenRouter directly; Practice Lab charges nothing.": "**自分の OpenRouter キーなら無料で無制限です。** 設定で追加すれば OpenRouter に直接支払い、Practice Lab からの請求はありません。",
   "**No subscriptions.** Nothing renews.": "**サブスクリプションはありません。** 自動更新もありません。",
+  "**Credit packs are sold in the United States only for now.** Everything free works everywhere.": "**クレジットパックの販売は現在アメリカ国内のみです。** 無料の機能はどこでも使えます。",
   "Questions? [Get in touch](/about#contact), or read [how building a tool works](/guides/build-a-tool).": "ご質問は[お問い合わせ](/about#contact)ください。[ツール作成のしくみ](/guides/build-a-tool)もご覧いただけます。",
 
   // app/PromotionBanner.tsx
@@ -1627,7 +1628,8 @@ const catalog: Catalog = {
   "Use my own settings": "自分の設定を使う",
   "Opened with shared settings": "共有された設定で開いています",
   "Link": "リンク",
-  "With my settings": "自分の設定で",
+  "Choose settings for the link": "リンクの設定を選ぶ",
+  "These start from the tool's usual settings, not what you have set in it now.": "ツールの標準設定から始まります。今ツールで使っている設定ではありません。",
   "Whoever opens the link starts the tool with these settings, and can switch back to their own.": "リンクを開いた人はこの設定でツールを始め、自分の設定に戻すこともできます。",
   "Share…": "共有…",
   "Couldn't copy. Select the link above and copy it.": "コピーできませんでした。上のリンクを選択してコピーしてください。",
