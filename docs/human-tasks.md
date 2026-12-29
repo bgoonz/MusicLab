@@ -286,7 +286,7 @@ pay for or land on.
   4. **Build your own:** make one small tool (uses one build). The plan is in view while it builds, folds away when the tool is ready, and opens again with a tap.
   5. **Rhythm Reading:** play two takes, one close and one clearly late. Close notes get a green circle and no figure; late ones say how late. The page doesn't jump, and "Earlier" in the bottom row opens take 1.
   6. **Key Signatures: Read and Write:** write a key signature with your thumb. Is the staff big enough?
-  7. **Metronome:** the volume slider is coloured up to its handle. Anywhere you see a greyed-out button, you can still read it.
+  7. **Metronome:** the tempo slider is coloured up to its handle. Anywhere you see a greyed-out button, you can still read it.
   Say which step, if any, was wrong.
 
 <a id="c8"></a>
