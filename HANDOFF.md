@@ -127,6 +127,21 @@ item 1 is live.
 
 ## Latest
 
+### 29 December 2026 — Eleven open topics researched into proposals (Claude Opus, side session)
+
+Bryan asked for every open question to become a researched proposal. Branch `claude/open-questions-research` (part:
+none), docs only; nothing built, no money spent. The list, recommendations and decision IDs:
+[proposals](docs/proposals/README.md#researched-29-december-2026-waiting-on-bryan). Bryan's first answers: E35 in
+[human-tasks](docs/human-tasks.md#e35), with one date, Apple's age-rating questions by 12 January.
+
+- **Bugs found by reading, not fixed:** the Stripe webhook takes a customer's credit on a card inquiry and restores
+  it only for `won`, never `warning_closed` (`apps/worker/src/app.ts`); it answers 503 to refunds of payments the app
+  didn't start; Pricing's builds per pack use an old $0.17 a build (`apps/web/src/app/credit-math.ts`); Share's "With
+  my settings" fills in the tool's defaults (`SettingsLink.tsx`).
+- **Left out,** as other branches have them: Looper bleed, cheaper builds, My files sync, security, Song Studio experiments.
+
+**Next step:** Bryan answers E35; each yes becomes its own branch when a focus slot is free.
+
 ### 21 December 2026 — Instrument sounds: 16 new free sounds (Claude Opus, side session)
 ### 28 December 2026 — Release scripts work on Windows; an interrupted landing is finished by the next one (Claude Opus, side session)
 

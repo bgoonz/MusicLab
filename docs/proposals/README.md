@@ -14,6 +14,26 @@ next SDK wave candidates; none of them exists in code yet.
 Some status lines inside the area docs are older than this list (see [corrections](#area-docs-that-are-behind)).
 Where they disagree, this file wins.
 
+## Researched 29 December 2026, waiting on Bryan
+
+Eleven open topics, each researched into a proposal with a short answer, decisions, a build plan and sources.
+Nothing in them is built. Decision IDs are unique across the files. Work starts only when a slot is free under
+Bryan's rule of three things in focus.
+
+| Proposal | Recommendation | Decisions |
+|---|---|---|
+| [Policies: minors, tax, email, recordings](policies-minors-and-tax.md) | Dated items first (Apple's questions by 12 January). Pause non-US packs, then Stripe Managed Payments; recording waits for Allow | PO1–PO7 |
+| [Operations](operations-open-questions.md) | Skip the $1 paid test, look costs up afterwards; no dev copy; close E14; fix card inquiries | OP1–OP5 |
+| [Pro and Teacher pricing](pro-and-teacher-pricing.md) | Credit packs only, drop Pro, correct the builds-per-pack promise; Teacher by hand first | PR1–PR4 |
+| [Assignments, lesson context, reminders](teaching-assignments-and-reminders.md) (rows 4, 6, 7, 12, 22) | Repair the share and recap loop, then links with a goal; no rosters | TE1–TE4 |
+| [Better listening](better-listening.md) (rows 3, 8, 16, 23) | Fix wide vibrato, then a "did they play this chord?" check; no headphone monitoring | LI1–LI5 |
+| [Transposing, fixing notes, practice video](score-transpose-edit-and-video.md) (A28, A31, A33) | Build transposing; note fixing after A22; no video | ST1–ST2, SN1, SV1 |
+| [Scanning, PDF, MIDI, MuseScore](score-scanning-and-import.md) (rows 11, 19; A32, A34) | PDF viewer, then MIDI; one free local scan trial; no MuseScore import | SC1–SC5 |
+| [iPhone and iPad](iphone-and-ipad-next.md) (B01, B03, B04, B06, B07) | Open files from other apps in the next app release; no share extension or haptic | IP1–IP5 |
+| [MIDI, pedals and gear](gear-midi-and-pedals.md) (rows 1, 5, 24, 25; B02) | Small pedal setting, then MIDI keyboards on iPhone; drop pulse, Link, clock in | GE1–GE4 |
+| [Translating the tools](translating-the-tools.md) (E29) | Read Analytics first, then test one tool; AI-built tools in the musician's language now | TR1–TR5 |
+| [Android launch](android-launch.md) (F6) | Not yet; look again 1 March 2027 | AN1–AN4 |
+
 ## Ranked
 
 | # | Proposal | Value | Effort | Depends on | Where |
@@ -183,3 +203,12 @@ you next touch that doc.
 | teaching-and-lessons.md | Assignments | "with take recording … a student can attach a take": takes now exist; only the submission side is open. Intro omits lesson MusicXML scores (`2679d3a`). |
 | ../plans/score-player.md | Build order | Guitar Pro import and page layout "(not deployed)": both live 6 December. |
 | open-music-theory.md | What we already practice | Lists Silent-Bar Drift, Chart Play-Along and Pitch Match as templates; merged into Gap Click Ramp, Chord Play-Along and Sing-Back (`6af1bef`). The doc is still being written; pass this on rather than edit. |
+| README.md | Ranked rows 1, 5, 8, 11 | Found 29 December. Row 1: Space, Enter, number keys and media keys already reach tools (`ui/keys.ts`, `page-keys.ts`). Row 5: Bryan had flashing removed on 19 December. Row 8: no listed template uses live chords now. Row 11: Play It as Written reads MIDI as one melody line. |
+| admin-panel.md | Status | Says some of the work is on an unmerged branch; it is on `main`. |
+| billing-and-plans.md | Pro | Rests on synced takes, overtaken by the 21 December My files decision. |
+| teaching-and-lessons.md | Recording | Says recording consent shipped; it is only a notice. |
+| ../plans/i18n.md | Groups 7 and 8 | 271 settings, not 285; card pictures are wordless engravings now, not English screenshots. |
+| ../plans/song-chord-map-robust.md | Status | Says "Not started"; the work shipped 16 December. |
+| ../plans/professional-phone-app.md, ../plans/capacitor-app.md | Locked-screen sound | Called waiting or unmeasured; Bryan's iPhone check passed 16 December (C17). |
+| ../plans/song-studio-transcription.md | MIDI export | Says the meter is missing; the code writes it. |
+| ../features/listening-bench.md | Recording path; tap misses | Tests Basic Pitch, but Find the chords uses `lab.media.analyze`; the tap list predates the 19 December fix. |

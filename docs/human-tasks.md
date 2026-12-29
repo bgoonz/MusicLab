@@ -29,6 +29,7 @@ the work, using the next free id in the right section. Put only that id in the t
 | **before 21 Dec**             | Search Console: which page brand searches land on (two weeks after the domain move)                   | [D3](#d3) |
 | **31 Dec 2026**               | Free AI launch period ends; the cap becomes $15/month automatically (no action expected, just glance) | [G9](#g9) |
 | **1 Jan 2027**                | Download the NJ Business Registration and Sales Tax Certificate (not mailed)                          | [A3](#a3) |
+| **12 Jan 2027**               | Apple: answer the two new age-rating questions, Shared Location and Dating (both No), for the app     | [E35](#e35) |
 | **20 Jan 2027**               | First NJ ST-50 sales tax return (Q4 2026), even if $0                                                 | [B1](#b1) |
 | **1 Feb 2027**                | Google Play trader status (only if you go ahead with Android)                                         | [F6](#f6) |
 | **1 Mar 2027**                | Play shows an individual's address and phone, so get a non-home address first (Android only)          | [F6](#f6) |
@@ -338,6 +339,17 @@ pay for or land on.
 ## E. Decisions: one sitting each (5–30 minutes), product and risk
 
 Quick yes/no calls a session can act on straight away. Sessions can bring these to you as a form.
+
+<a id="e35"></a>
+
+- [ ] **E35. Answers to the 29 December research.** Eleven proposals, each with a short yes/no table
+  ([list](proposals/README.md#researched-29-december-2026-waiting-on-bryan)). Start with these:
+  1. **By 12 January, 5 minutes:** in App Store Connect, answer Apple's two new age-rating questions (Shared
+     Location, Dating and Relationships): No to both. [Details](proposals/policies-minors-and-tax.md)
+  2. **PO2:** pause credit packs outside the US until Stripe can handle the tax? (recommended: yes)
+  3. **PR2:** correct the "builds per pack" numbers on Pricing? (recommended: yes)
+  4. **OP1 and OP4:** replace E6's $1 paid test with a free count and a fix, and close E14? (recommended: yes)
+  5. **TE1:** repair the teacher's share and recap loop? (recommended: yes)
 
 <a id="e34"></a>
 
