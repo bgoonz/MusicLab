@@ -7,7 +7,7 @@
  * sent to the account in the background, again when the connection comes back, and again at the next
  * start if the app was closed first. A save counts as sent only if nothing newer was saved meanwhile.
  */
-import type { ProgressRepository } from "./progress";
+import { ProgressStoreError, type ProgressRepository } from "./progress";
 
 /** The part of `Storage` this needs (localStorage in the app; a map in tests). */
 export type KeyValueStore = Pick<
@@ -76,6 +76,8 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
   readonly #now: () => number;
   /** Sends in progress, so a flush doesn't send the same save twice at once. */
   readonly #sending = new Map<string, Promise<void>>();
+  /** Saves the device's storage refused (full or blocked), held until the account has them. */
+  readonly #unstored = new Map<string, Entry>();
 
   constructor(
     remote: ProgressRepository,
@@ -90,6 +92,8 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
   }
 
   #read(toolId: string): Entry | null {
+    const held = this.#unstored.get(toolId);
+    if (held) return held;
     const raw = this.#store.getItem(this.#prefix + toolId);
     if (raw === null) return null;
     try {
@@ -102,19 +106,32 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
   #write(toolId: string, entry: Entry) {
     try {
       this.#store.setItem(this.#prefix + toolId, JSON.stringify(entry));
+      this.#unstored.delete(toolId);
     } catch {
-      // Storage full or unavailable: the account still gets the save, as before this existed.
+      // Storage full or unavailable: a save is held here until the account has it (#deliver). One the
+      // account already has needs no copy, and an older copy must not be sent over it later.
+      if (entry.pending) this.#unstored.set(toolId, entry);
+      else this.#drop(toolId);
+    }
+  }
+
+  #drop(toolId: string) {
+    this.#unstored.delete(toolId);
+    try {
+      this.#store.removeItem(this.#prefix + toolId);
+    } catch {
+      // Storage blocked: nothing was kept in it.
     }
   }
 
   #toolIds(): string[] {
-    const ids: string[] = [];
+    const ids = new Set(this.#unstored.keys());
     for (let i = 0; i < this.#store.length; i++) {
       const key = this.#store.key(i);
       if (key?.startsWith(this.#prefix))
-        ids.push(key.slice(this.#prefix.length));
+        ids.add(key.slice(this.#prefix.length));
     }
-    return ids;
+    return [...ids];
   }
 
   async load(toolId: string): Promise<unknown | null> {
@@ -126,7 +143,8 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
     // it takes (Firestore answers from its own cache when offline).
     if (!local) {
       const data = await remote;
-      this.#write(toolId, { data, pending: null, at: this.#now() });
+      if (!this.#read(toolId)?.pending)
+        this.#write(toolId, { data, pending: null, at: this.#now() });
       return data;
     }
     try {
@@ -151,7 +169,7 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
 
   async save(toolId: string, data: unknown): Promise<void> {
     this.#write(toolId, { data, pending: "save", at: this.#stamp(toolId) });
-    void this.#send(toolId);
+    await this.#deliver(toolId);
   }
 
   async clear(toolId: string): Promise<void> {
@@ -160,7 +178,19 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
       pending: "clear",
       at: this.#stamp(toolId),
     });
-    void this.#send(toolId);
+    await this.#deliver(toolId);
+  }
+
+  /**
+   * Send what was just written: in the background when the device holds it. When the device's storage
+   * refused it, the save is done only once the account has it, and fails when that doesn't happen soon,
+   * so nobody (a move from the guest's data) takes it for kept and deletes the original.
+   */
+  async #deliver(toolId: string): Promise<void> {
+    const sent = this.#send(toolId);
+    if (!this.#unstored.has(toolId)) return;
+    await withTimeout(sent, this.#loadTimeoutMs).catch(() => {});
+    if (this.#unstored.has(toolId)) throw new ProgressStoreError();
   }
 
   async list(): Promise<{ toolId: string; data: unknown }[]> {
@@ -191,6 +221,7 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
   }
 
   async clearAll(): Promise<void> {
+    this.#unstored.clear();
     for (const toolId of this.#toolIds())
       this.#store.removeItem(this.#prefix + toolId);
     await this.#remote.clearAll();
@@ -235,8 +266,7 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
     }
     const now = this.#read(toolId);
     if (!now || now.at !== entry.at || now.pending !== entry.pending) return;
-    if (entry.pending === "clear")
-      this.#store.removeItem(this.#prefix + toolId);
+    if (entry.pending === "clear") this.#drop(toolId);
     else this.#write(toolId, { ...entry, pending: null });
   }
 }

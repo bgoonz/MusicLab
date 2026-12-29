@@ -142,6 +142,10 @@ One fix covers both. It isn't live yet; its check, C30, joins this list when it 
   1. Look through [Templates](https://practicelabmusic.com/templates) and the [home page](https://practicelabmusic.com/), in light and then dark. Each of the 26 drawings is there, sharp and easy to make out.
   2. Does each one suit its tool? Look for anything a musician would call wrong: a hand, an instrument, a note.
   - Result (tool-drawings), and which card:
+- [ ] <a id="share-and-prices"></a>**share-and-prices. Clearer wording when sharing and buying** · live 29 December · 2 min · the website
+  1. Open a tool with settings, such as the [Metronome](https://practicelabmusic.com/practice/online-metronome), press Share and turn on "Choose settings for the link". Is it clear that the settings start from the tool's usual ones, not from what you have set now?
+  2. On [Pricing](https://practicelabmusic.com/pricing), is it clear that credit packs are sold only in the United States for now, and that everything free works everywhere?
+  - Result (share-and-prices):
 - [ ] <a id="files-on-computer"></a>**files-on-computer. My files remembers your folder** · live 17 to 21 December · 5 min · Chrome or Edge: [My files](https://practicelabmusic.com/files)
   1. Signed in, choose a folder and save a Looper take. It is in that folder on your computer.
   2. Open another tool that takes audio, and open the take from My files.

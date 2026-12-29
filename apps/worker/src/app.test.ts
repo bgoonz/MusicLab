@@ -1622,6 +1622,36 @@ describe("buying and spending credits", () => {
     },
   );
 
+  it("sells packs only in the countries set, by Cloudflare's country code", async () => {
+    const { ledger, payments } = books();
+    const { app } = setup({
+      ledger,
+      payments,
+      config: { billing: { ...BILLING, sellCountries: ["US"] } },
+      stripe: {
+        secretKey: "sk_test",
+        webhookSecret: "whsec_test",
+        fetch: checkoutFetch,
+      },
+    });
+    const buy = async (country?: string) =>
+      (
+        await app.request("/free/checkout", {
+          method: "POST",
+          headers: {
+            origin: APP,
+            authorization: "Bearer good-a",
+            "content-type": "application/json",
+            ...(country ? { "cf-ipcountry": country } : {}),
+          },
+          body: JSON.stringify({ pack: "small" }),
+        })
+      ).status;
+    expect(await buy("US")).toBe(200);
+    expect(await buy("GB")).toBe(403);
+    expect(await buy()).toBe(403);
+  });
+
   it("starts a Stripe Checkout for a known pack", async () => {
     const t = live(new CreditLedger(d1()), checkoutFetch);
     const credits = await t.request("/free/credits", { user: "a" });
@@ -2279,6 +2309,29 @@ describe("buying and spending credits", () => {
     };
     expect((await webhook(t.app, won)).status).toBe(200);
     expect((await ledger.balance("a")).balanceMicro).toBe(1_500_000);
+  });
+
+  it("gives the credit back when a bank's inquiry closes without a dispute", async () => {
+    const { ledger, payments } = books();
+    const t = live(ledger, checkoutFetch, payments);
+    await t.request("/free/checkout", { user: "a", body: { pack: "small" } });
+    await webhook(t.app, paid());
+    const before = (await ledger.balance("a")).balanceMicro;
+    const event = (id: string, type: string, status: string) => ({
+      id,
+      type,
+      data: { object: { payment_intent: "pi_1", amount: 500, status } },
+    });
+    await webhook(
+      t.app,
+      event("evt_i", "charge.dispute.created", "warning_needs_response"),
+    );
+    const closed = event("evt_c", "charge.dispute.closed", "warning_closed");
+    expect((await webhook(t.app, closed)).status).toBe(200);
+    expect((await webhook(t.app, { ...closed, id: "evt_c2" })).status).toBe(
+      200,
+    );
+    expect((await ledger.balance("a")).balanceMicro).toBe(before);
   });
 
   describe("refunds pay back only purchased credit; paid credit is spent first (bug hunt A, B)", () => {
@@ -3974,7 +4027,8 @@ describe("admin docs (staff only)", () => {
       recursive: true,
     }) as string[]) {
       if (/\.(md|png|jpe?g|gif|webp|svg|pdf)$/.test(file))
-        expect(paths, file).toContain(`docs/${file}`);
+        // Windows lists them with "\\".
+        expect(paths, file).toContain(`docs/${file.replaceAll("\\", "/")}`);
     }
     expect(list.find((d) => d.path === "docs/rules.md")?.kind).toBe("markdown");
     expect(docsLibrary.text("docs/rules.md")).toContain(
@@ -5471,7 +5525,10 @@ describe("Song Studio stems: free a day at a time, no credits", () => {
     await t.report(nonceOf(String(failed.json.token)), false);
     for (const asked of [
       await t.ticket({ user: "cy" }),
-      await t.ticket({ body: { device: "device-someone-else-12" }, ip: "198.51.100.10" }),
+      await t.ticket({
+        body: { device: "device-someone-else-12" },
+        ip: "198.51.100.10",
+      }),
     ]) {
       expect(asked.status).toBe(429);
       expect(asked.json.code).toBe("stems_all");

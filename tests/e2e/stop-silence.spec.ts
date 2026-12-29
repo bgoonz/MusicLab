@@ -125,7 +125,7 @@ test("Score Player's Stop silences the count-in and the notes at once, and works
 
   // On a held note.
   await frame.locator("#advanced summary").press("Enter");
-  await frame.getByLabel("Count-in").press("Space");
+  await frame.getByLabel("Count-in").selectOption("0");
   await frame.locator("#position").fill("4");
   await play.press("Enter");
   expect(await peakOver(sandbox, 800)).toBeGreaterThan(0.005);

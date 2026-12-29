@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "tab-riff-trainer",
-    "version": 11,
+    "version": 12,
     "sdkVersion": "0",
     "title": "Tab Riff Trainer",
     "description": "Learn a guitar or bass riff from tab: pick one, open your own file, or write one by pressing the notes on the neck. Loop the bars you need and let it speed up as you get it clean.",
@@ -600,6 +600,7 @@
   /** The tab written last, or an empty one. */
   function openOwn() {
     const last = mine.at(-1);
+    undone.length = 0;
     if (last) fillRiffs(`mine:${last.id}`);
     else addTab({ tab: "", tuning: "guitar" });
   }
@@ -864,6 +865,7 @@
   deleteTab.addEventListener("click", () => {
     deleted = own();
     mine = mine.filter((r) => r !== deleted);
+    undone.length = 0;
     fillRiffs("pentatonic");
     setMode("practice");
     $("status").textContent = `Deleted "${deleted.name}".`;
@@ -875,6 +877,7 @@
     clearTimeout(undoTimer);
     $("undo-delete").hidden = true;
     mine.push(deleted);
+    undone.length = 0;
     fillRiffs(`mine:${deleted.id}`);
     setMode("write");
   });

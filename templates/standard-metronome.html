@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "standard-metronome",
-    "version": 12,
+    "version": 13,
     "sdkVersion": "0",
     "title": "Standard Metronome",
     "description": "An everyday metronome with everything in view: any tempo, time signatures from 1/4 to 12/8, eighths, triplets or sixteenths, and a tap on any beat to accent or silence it. Let it go silent for a few bars to test your time, speed up as you play, or click a groove.",
@@ -714,6 +714,7 @@
   let held = null;
   let meterMarks = [];
   let custom = null; // the musician's saved pattern
+  let kept = null; // what they had saved: a routine's settings never replace it
   // This run, for the result: bars counted since Play (or since the tempo or time signature changed).
   let startBpm = lab.clock.bpm,
     reached = startBpm,
@@ -855,24 +856,33 @@
     pattern.value = id;
   }
 
-  const preferences = () => ({
-    bpm: lab.clock.running ? startBpm : lab.clock.bpm,
-    signature: plan.signature,
-    grouping: grouping.value || undefined,
-    subdivision: subdivision.value,
-    accent: accentFirst,
-    pattern: pattern.value,
-    swing: Number(swing.value),
-    levels,
-    custom,
-    sound: sound.value,
-    countIn: Number(countIn.value),
-    trainer: trainer.checked,
-    ...trainerNumbers(),
-    stopAfter: stopAfter.value,
-    silentBars: silent.value.includes("-") ? silent.value : "0",
-    silentBeats: silent.value.includes("-") ? "0" : silent.value,
-  });
+  // On a routine only a pattern saved there ("Save as My pattern") is added to the musician's own settings.
+  const preferences = () =>
+    lab.settings.preset
+      ? {
+          ...kept,
+          ...(custom && { custom }),
+          // With My pattern chosen, the levels are that pattern's as it was left: now the new one's.
+          ...(custom && kept?.pattern === "custom" && { levels: custom.levels }),
+        }
+      : {
+          bpm: lab.clock.running ? startBpm : lab.clock.bpm,
+          signature: plan.signature,
+          grouping: grouping.value || undefined,
+          subdivision: subdivision.value,
+          accent: accentFirst,
+          pattern: pattern.value,
+          swing: Number(swing.value),
+          levels,
+          custom,
+          sound: sound.value,
+          countIn: Number(countIn.value),
+          trainer: trainer.checked,
+          ...trainerNumbers(),
+          stopAfter: stopAfter.value,
+          silentBars: silent.value.includes("-") ? silent.value : "0",
+          silentBeats: silent.value.includes("-") ? "0" : silent.value,
+        };
   const save = () => lab.save(preferences());
 
   /** The speed-up numbers, each a whole number inside its field's limits (an emptied field keeps its last). */
@@ -908,6 +918,7 @@
 
   // A routine opens it with its own settings; otherwise the musician's last ones come back.
   lab.load().then((saved) => {
+    kept = saved;
     const start = lab.settings.preset
       ? lab.settings.values
       : { ...lab.settings.values, ...saved };

@@ -306,6 +306,36 @@ describe("jumping to a range while playing (pass 3 T-8)", () => {
     c.stop();
     expect(events).toEqual(["stop"]);
   });
+  it("while play still waits for samples, the start goes on with the new range and says it started", async () => {
+    let loaded = () => {};
+    const c = createClock({
+      cancelScheduled: () => {},
+      unlock: async () => {},
+      click: () => {},
+      loading: true,
+      whenLoaded: () => new Promise<void>((done) => (loaded = done)),
+    } as never);
+    const events: string[] = [];
+    for (const name of ["loading", "start", "stop"] as const)
+      c.on(name, () => events.push(name));
+    const { calls, spy } = countIns();
+    const started = c.start({ countIn: 1 });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(events).toEqual(["loading"]);
+    c.setRange({ from: 4, bars: 2 }, { countIn: 0 });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(events).toEqual(["loading"]);
+    loaded();
+    await started;
+    spy.mockRestore();
+    // The play button's loading cue ends on "start"; the count-in asked for with play is heard.
+    expect(events).toEqual(["loading", "start"]);
+    expect(calls.filter((args) => args.length >= 4)).toHaveLength(1);
+    expect(c.running).toBe(true);
+    c.stop();
+  });
 });
 
 describe("stopping", () => {

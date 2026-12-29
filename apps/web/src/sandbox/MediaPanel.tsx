@@ -31,10 +31,11 @@ import { clampLoop, formatTime, waveformPeaks } from "../services/takes";
 import { decodeAudio } from "../services/decode-audio";
 import { classes } from "../app/classes";
 import { createMediaGraph, type MediaGraph } from "./mediaGraph";
+import { createPassGap } from "./pass-gap";
 import {
   RECORD_MAX_SECONDS,
   recordError,
-  startRecording,
+  recordingStarter,
   type Recording,
 } from "./media-recorder";
 import { MarkerList, MarkerTicks } from "./MarkerList";
@@ -58,7 +59,7 @@ import {
   meanPower,
   mixStems,
   playableStem,
-  saveStems,
+  separateAndKeep,
   stemAlone,
   stemFile,
   stemParts,
@@ -254,8 +255,7 @@ export function MediaPanel({
   stemsChanged.current = onStems;
   const applied = useRef(0);
   const sentPeaks = useRef(false);
-  const gapTimer = useRef(0);
-  const finishing = useRef(false);
+  const passGap = useRef(createPassGap());
   const latest = useRef({
     file,
     range,
@@ -388,10 +388,13 @@ export function MediaPanel({
     },
     [url],
   );
-  useEffect(() => () => clearTimeout(gapTimer.current), []);
+  useEffect(() => {
+    const gap = passGap.current;
+    return () => gap.cancel();
+  }, []);
   // A recording still running when the panel closes is thrown away, and the microphone let go.
   // One still waiting for the permission prompt is thrown away when the answer comes (record).
-  const starting = useRef(false);
+  const starter = useRef(recordingStarter());
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -415,14 +418,14 @@ export function MediaPanel({
 
   async function record() {
     // A second press while the browser asks for the microphone must not start a second recording.
-    if (recorder.current || starting.current) return;
-    starting.current = true;
+    if (recorder.current) return;
     setError("");
     setHint("");
     setNoLink(false);
     setLinkMode(null);
     try {
-      const started = await startRecording();
+      const started = await starter.current.begin();
+      if (!started) return;
       if (!mounted.current) {
         started.cancel();
         return;
@@ -433,8 +436,6 @@ export function MediaPanel({
     } catch (error) {
       recorder.current = null;
       setError(recordError(error));
-    } finally {
-      starting.current = false;
     }
   }
 
@@ -471,6 +472,8 @@ export function MediaPanel({
       setError(t("This tool plays audio files. Try an MP3, M4A, WAV or OGG."));
       return;
     }
+    // The last song's gap: it would start this one by itself.
+    passGap.current.cancel();
     onFile?.(chosen);
     opened.current = chosen;
     setStems(null);
@@ -637,12 +640,15 @@ export function MediaPanel({
     setStemStatus("working");
     setStemMessage("");
     try {
-      const set = await separator(blob);
+      // Kept even when another song was opened meanwhile: it used one of the day's free songs.
+      const set = await separateAndKeep(
+        () => separator(blob),
+        mediaMarkerKey(f, latest.current.duration),
+      );
       if (opened.current !== blob) return;
       setStems(set);
       stemsChanged.current?.(set);
       setStemStatus("ready");
-      void saveStems(mediaMarkerKey(f, latest.current.duration), set);
     } catch (error) {
       if (opened.current !== blob) return;
       setStemStatus("ready-to-ask");
@@ -804,8 +810,7 @@ export function MediaPanel({
   function playFrom(start: number) {
     const el = media.current;
     if (!el) return;
-    clearTimeout(gapTimer.current);
-    gapTimer.current = 0;
+    passGap.current.cancel();
     el.currentTime = start;
     void graph.current?.resume();
     void el.play().catch(() => {
@@ -843,8 +848,7 @@ export function MediaPanel({
   function finishPass() {
     const el = media.current;
     const l = latest.current;
-    if (!el || finishing.current) return;
-    finishing.current = true;
+    if (!el || passGap.current.waiting) return;
     setPasses((n) => n + 1);
     if (l.trainer)
       setRate((r) => clampRate(Math.min(l.trainer!.to, r + l.trainer!.step)));
@@ -852,20 +856,13 @@ export function MediaPanel({
     if (!l.loop) {
       ownPause.current?.();
       el.pause();
-      finishing.current = false;
       return;
     }
     if (l.gap > 0) {
       ownPause.current?.();
       el.pause();
-      gapTimer.current = window.setTimeout(() => {
-        finishing.current = false;
-        playFrom(start);
-      }, l.gap * 1000);
-    } else {
-      finishing.current = false;
-      playFrom(start);
-    }
+      passGap.current.wait(() => playFrom(start), l.gap);
+    } else playFrom(start);
   }
 
   // While recording, the tool hears the time about once a second.
@@ -921,7 +918,11 @@ export function MediaPanel({
       applied.current = id;
       if (command.action === "stop-recording") {
         if (recorder.current) void stopRecording();
-        else if (linkMode) setLinkStop((n) => n + 1);
+        else {
+          // The browser may still be asking for the microphone.
+          starter.current.stop();
+          if (linkMode) setLinkStop((n) => n + 1);
+        }
         continue;
       }
       if (!el || !file) continue;
@@ -932,7 +933,7 @@ export function MediaPanel({
           playAsAsked();
           break;
         case "pause":
-          clearTimeout(gapTimer.current);
+          passGap.current.cancel();
           ownPause.current?.();
           el.pause();
           break;

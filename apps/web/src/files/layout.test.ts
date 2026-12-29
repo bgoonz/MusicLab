@@ -20,6 +20,8 @@ describe("where a saved file goes", () => {
     expect(folderFor("Etude.musicxml")).toBe("sheet-music");
     expect(folderFor("Log.csv")).toBe("notes");
     expect(folderFor("take-1.m4a")).toBe("recordings");
+    expect(folderFor("memo.opus")).toBe("recordings");
+    expect(folderFor("clip.m4v")).toBe("recordings");
     expect(folderFor("recording", "video/webm")).toBe("recordings");
     expect(folderFor("notes.json")).toBe("other");
     expect(folderFor("mystery")).toBe("other");
@@ -92,6 +94,9 @@ describe("kindOf", () => {
   it("knows what the page can play, show or open", () => {
     expect(kindOf("take.m4a")).toBe("audio");
     expect(kindOf("lesson.webm")).toBe("video");
+    expect(kindOf("memo.opus")).toBe("audio");
+    expect(kindOf("memo.weba")).toBe("audio");
+    expect(kindOf("clip.m4v")).toBe("video");
     expect(kindOf("score.png")).toBe("image");
     expect(kindOf("tool.html")).toBe("tool");
     expect(kindOf("groove.mid")).toBe("other");

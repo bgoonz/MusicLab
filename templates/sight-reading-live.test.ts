@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { cutScript, runScript } from "./cut-script";
 import { parseAbc } from "../packages/sdk/src/reading/abc";
 import {
   matchReading,
@@ -363,4 +364,91 @@ describe("marks while you play", () => {
           live.markOf(r.verdict),
         );
     });
+});
+
+describe("a tune that starts with a pickup", () => {
+  /** Plays the clock through the template's own onBeat, and returns what it clicked, said and timed. */
+  function play(abc: string, from = 0) {
+    const passage = melodyPassage(parseAbc(abc));
+    const { beats, unit } = passage.meter;
+    const to = passage.measures.length - 1;
+    let onBeat: (event: Record<string, unknown>) => void = () => {};
+    let stopped = false;
+    const feedback = { textContent: "" };
+    const scope: Record<string, any> = {
+      passage,
+      from,
+      to,
+      listening: true,
+      reachedEnd: false,
+      clicks: [],
+      $: (id: string) => (id === "metronome" ? { checked: true } : feedback),
+      lab: {
+        sound: { click: () => {} },
+        clock: {
+          meter: passage.meter,
+          stop: () => (stopped = true),
+          onBeat: (handler: typeof onBeat) => (onBeat = handler),
+        },
+      },
+    };
+    const helpers =
+      /\/\* pickup-clock:start \*\/([\s\S]*?)\/\* pickup-clock:end \*\//;
+    runScript(
+      `${helpers.exec(source)?.[1] ?? ""}
+      ${cutScript("sight-reading-listen.html", "lab.clock.onBeat(", "function tunesMode(")}`,
+      scope,
+    );
+    const said: string[] = [];
+    // 60 BPM: a quarter note is a second.
+    for (let n = 0; n < (to - from + 1) * beats && !stopped; n++) {
+      onBeat({
+        time: 10 + (n * 4) / unit,
+        bar: Math.floor(n / beats),
+        beat: n % beats,
+        bpm: 60,
+        countingIn: false,
+        ui: (draw: () => void) => draw(),
+      });
+      said.push(feedback.textContent);
+    }
+    return { scope, said, passage, stopped };
+  }
+  const accents = (scope: Record<string, any>) =>
+    (scope.clicks as Click[]).filter((c) => c.accent).map((c) => c.time - 10);
+
+  it("accents the first beat of each bar, not the pickup", () => {
+    const { scope, said } = play("X:1\nM:4/4\nL:1/4\nK:C\nG | cdef | gfed |]");
+    expect(accents(scope)).toEqual([1, 5]);
+    expect(said.slice(0, 6)).toEqual([
+      "Bar 1 of 3",
+      ...Array(4).fill("Bar 2 of 3"),
+      "Bar 3 of 3",
+    ]);
+    expect(scope.firstBeat).toBe(10);
+  });
+  it("ends with the music, not three beats after it", () => {
+    const { scope, stopped } = play(
+      "X:1\nM:4/4\nL:1/4\nK:C\nG | cdef | gfed |]",
+    );
+    expect(scope.clicks).toHaveLength(9);
+    expect([scope.reachedEnd, stopped]).toEqual([true, true]);
+  });
+  it("starts a pickup shorter than a beat partway through one, so the clicks stay on the beat", () => {
+    const { scope } = play("X:1\nM:3/4\nL:1/8\nK:C\nG | c2d2e2 | f2e2d2 |]");
+    expect(scope.firstBeat).toBeCloseTo(10.5);
+    expect(accents(scope)).toEqual([1, 4]);
+  });
+  it("leaves a tune without one as it was", () => {
+    for (const { scope, said, stopped } of [
+      play("X:1\nM:4/4\nL:1/4\nK:C\ncdef | gfed |]"),
+      play("X:1\nM:4/4\nL:1/4\nK:C\nG | cdef | gfed |]", 1),
+    ]) {
+      expect(accents(scope)).toEqual([0, 4]);
+      expect(said[0]).toBe("Bar 1 of 2");
+      expect(said.at(-1)).toBe("Bar 2 of 2");
+      expect(scope.firstBeat).toBe(10);
+      expect([scope.reachedEnd, stopped]).toEqual([true, false]);
+    }
+  });
 });

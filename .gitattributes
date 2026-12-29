@@ -1,2 +1,6 @@
+# Text files have LF line endings in every checkout. Git for Windows writes CRLF otherwise, which breaks the
+# shell scripts and the tests that read source files, and would build the live site from different text.
+* text=auto eol=lf
+apps/mobile/android/gradlew.bat -text
 docs/rollback.md merge=union
 docs/test-later.md merge=union

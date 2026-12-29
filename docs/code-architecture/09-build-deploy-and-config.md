@@ -15,7 +15,8 @@ How a commit becomes the website, the sandbox, the Worker and the phone bundle. 
 | `test:rules`, `test:tool-edit` | Firestore emulator |
 | `test:app` | The phone bundle in WebKit |
 | `test:e2e:live`, `test:acceptance`, `test:layout-shift` | The other Playwright configs ([testing](10-testing.md)) |
-| `status`, `claim`, `plans`, `board` | Who is doing what |
+| `status`, `plans` | Live commits and worktrees; every plan and its status |
+| `claim`, `board` | Path claims, retired 19 December 2026 |
 | `golden-path` | The live daily-five pages |
 | `sounds`, `sounds:acoustic`, `sounds:band` | Rebuild samples |
 | `bench` | Model comparison |
@@ -146,12 +147,12 @@ After an app or sandbox deploy the script runs the golden path unless `GOLDEN_PA
 `deploy.mjs` builds whatever is in the folder. The shared checkout often has another session's uncommitted work. Publish from a clean checkout of the commit you reviewed.
 
 ```bash
-git worktree add --detach <a folder outside the repo> <commit>
+git worktree add --detach .claude/worktrees/<name> <commit>
 ```
 
 Then, in that folder:
 
-1. `pnpm install --frozen-lockfile --offline` (seconds, from pnpm's shared store; drop `--offline` if a package is missing from it). A folder outside the repository also proves every import is declared: a worktree inside it falls back to the main checkout's `node_modules`, uncommitted `packages/` edits included.
+1. `pnpm install --frozen-lockfile --offline` (seconds, from pnpm's shared store; drop `--offline` if a package is missing from it). Without its own install, a worktree falls back to the main checkout's `node_modules`, uncommitted `packages/` edits included. An undeclared import can still resolve there: see [the pnpm gotcha](../gotchas/sessions-and-worktrees.md).
 2. Provide the Firebase web config (`apps/web/.env.local` or `VITE_FIREBASE_*`). Sessions do not open that file. Without it the built app has no accounts.
 3. Run `scripts/heavy.sh node scripts/deploy.mjs <part>` for each changed part.
 

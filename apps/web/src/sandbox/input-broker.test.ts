@@ -412,3 +412,53 @@ describe("the error a tool sees", () => {
     expect(explain(refusal, true).message).toMatch(/playback only/);
   });
 });
+
+describe("a MIDI keyboard", () => {
+  it("unplugged with keys held (or under the pedal), ends its notes and no other keyboard's", async () => {
+    const port = (id: string) => ({
+      id,
+      type: "input",
+      name: id,
+      state: "connected",
+      onmidimessage: null as null | ((event: unknown) => void),
+    });
+    const keys = port("Keys");
+    const pads = port("Pads");
+    const access = {
+      inputs: new Map([keys, pads].map((input) => [input.id, input])),
+      onstatechange: null as null | ((event: unknown) => void),
+    };
+    vi.stubGlobal("navigator", { requestMIDIAccess: async () => access });
+    const { instance, sent } = broker();
+    await instance.start("midi");
+    const play = (input: typeof keys, ...data: number[]) =>
+      input.onmidimessage!({ data: new Uint8Array(data), timeStamp: 1 });
+    const change = (input: typeof keys, state: string) => {
+      input.state = state;
+      access.onstatechange!({ port: input });
+    };
+    play(keys, 0x90, 60, 100);
+    // The browser says "connected" again once it has opened the port: nothing is forgotten.
+    change(keys, "connected");
+    play(keys, 0xb2, 64, 127);
+    play(keys, 0x92, 64, 100);
+    play(keys, 0x82, 64, 0);
+    play(pads, 0x90, 36, 100);
+    sent.length = 0;
+    change(keys, "disconnected");
+    expect(sent.slice(0, -1)).toMatchObject([
+      { kind: "midi", type: "note-off", midi: 60, channel: 1, input: "Keys" },
+      { kind: "midi", type: "note-off", midi: 64, channel: 3, input: "Keys" },
+    ]);
+    expect(sent.at(-1)).toMatchObject({
+      kind: "midi-inputs",
+      inputs: ["Pads"],
+    });
+    // Plugged in again, it plays, with the pedal up.
+    change(keys, "connected");
+    sent.length = 0;
+    play(keys, 0x92, 64, 100);
+    play(keys, 0x82, 64, 0);
+    expect(sent).toMatchObject([{ type: "note-on" }, { type: "note-off" }]);
+  });
+});

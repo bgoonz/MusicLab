@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { readZip } from "@practice-lab/sdk/zip";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { zipBlobs } from "../library/zip";
 import { audioExtension, deviceFiles } from "./device-files";
 import { DeviceMemoryRepository, MemoryFileStore } from "./memory";
@@ -67,7 +67,7 @@ describe("the files download (bug hunt B)", () => {
       audioTakes: async () => [
         {
           id: "a1",
-          createdAt: 0,
+          createdAt: Date.UTC(1970, 0, 1, 12),
           blob: new Blob(["aud"], { type: "audio/mp4" }),
         },
       ],
@@ -95,6 +95,26 @@ describe("the files download (bug hunt B)", () => {
       "Audio page takes/Take 1970-01-01.m4a": "aud",
       "Lesson recordings/Lesson 10 12.webm": "rec!",
     });
+  });
+
+  it("names an evening's take with that day, not the next one's", async () => {
+    vi.stubEnv("TZ", "America/New_York");
+    const files = await deviceFiles({
+      tools: { get: async () => null },
+      toolTakes: memoryTakeStore([]),
+      audioTakes: async () => [
+        {
+          id: "a1",
+          createdAt: Date.UTC(2026, 11, 26, 1, 30),
+          blob: new Blob(["aud"], { type: "audio/mp4" }),
+        },
+      ],
+      recordings: async () => [],
+    });
+    vi.unstubAllEnvs();
+    expect(files.map((f) => f.path)).toEqual([
+      "Audio page takes/Take 2026-12-25.m4a",
+    ]);
   });
 
   it("has nothing to offer on a device without files", async () => {

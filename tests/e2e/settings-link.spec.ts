@@ -36,7 +36,7 @@ test("a link with settings opens the tool with them, and you can switch back to 
     .toMatchObject({ preset: false, bpm: 70 });
   await expect(page.getByTestId("shared-settings-notice")).toHaveCount(0);
 
-  // Share, "With my settings", choose them in the routine editor's form, then copy the link (U2).
+  // Share, "Choose settings for the link", choose them in the routine editor's form, then copy the link (U2).
   await page.getByTestId("tool-share").click();
   const panel = page.getByTestId("share-panel");
   await expect(panel).toBeVisible();

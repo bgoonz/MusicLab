@@ -37,40 +37,59 @@ export interface TimedStep extends Step {
 
 const wholeSeconds = (bpm: number) => 240 / (bpm > 0 ? bpm : 100);
 
-const BEAT = 0.25;
 const EPS = 1e-4;
 
-/** Does the MusicXML carry the standard swing direction for eighths (`<swing>` 2:1, `eighth`)? */
-export function hasSwing(xml: string) {
+/** The notes a score swings in pairs. */
+export type Swing = "eighth" | "16th";
+/** The two notes of a swung pair together, in whole notes: a beat of eighths, half a beat of sixteenths. */
+const PAIR: Record<Swing, number> = { eighth: 0.25, "16th": 0.125 };
+
+/** The standard swing direction the MusicXML carries (`<swing>` 2:1, for eighths or sixteenths), or null. */
+export function swingOf(xml: string): Swing | null {
   const match = /<swing>([\s\S]*?)<\/swing>/.exec(xml);
-  if (!match) return false;
+  if (!match) return null;
   const get = (tag: string) =>
     new RegExp(`<${tag}>\\s*([^<\\s]+)\\s*</${tag}>`).exec(match[1]!)?.[1];
-  const type = get("swing-type");
-  return (
-    (type === undefined || type === "eighth") &&
-    get("first") === "2" &&
-    get("second") === "1"
-  );
+  const type = get("swing-type") ?? "eighth";
+  if (get("first") !== "2" || get("second") !== "1") return null;
+  return type === "eighth" || type === "16th" ? type : null;
 }
 
 /**
- * Swung eighths. Inside each quarter-note beat the first half is played over two thirds of the beat and the
- * second half over one third (piecewise linear, so the off-beat eighth lands at 2/3). Only a beat whose notes
- * all start and end on eighths or sixteenths (quarter-beat fractions) is touched: a beat with triplets or
- * anything finer is already played as written, so true triplets in a swung tune stay even. Steps without a
- * `grid` (meters other than x/4) are never touched. Barlines and beats do not move.
+ * Where the click falls in a bar, in beats from its first note. A bar shorter than its meter only clicks the
+ * beats it has; one that leads into a bar line (a pickup, or the second half of a bar split by a repeat) is
+ * counted back from that line, so its beats are the meter's last ones and none is accented.
  */
-function swingFor(steps: Step[]) {
+export function clicksIn(
+  beats: number,
+  { meter, pickup }: { meter: number; pickup: boolean },
+) {
+  if (beats >= meter - EPS)
+    return Array.from({ length: meter }, (_, at) => ({ at, accent: at === 0 }));
+  const clicks: { at: number; accent: boolean }[] = [];
+  const first = pickup ? beats - Math.floor(beats + EPS) : 0;
+  for (let at = first; at < beats - EPS; at++)
+    clicks.push({ at: Math.max(0, at), accent: !pickup && at === 0 });
+  return clicks;
+}
+
+/**
+ * Swung pairs. Inside each pair (a quarter-note beat of eighths, or half of one for sixteenths) the first half
+ * is played over two thirds of it and the second half over one third (piecewise linear, so the off-beat note
+ * lands at 2/3). Only a pair whose notes all start and end on halves or quarters of it is touched: one with
+ * triplets or anything finer is already played as written, so true triplets in a swung tune stay even. Steps
+ * without a `grid` (meters other than x/4) are never touched. Barlines and beats do not move.
+ */
+function swingFor(steps: Step[], pair: number) {
   const straight = new Map<number, boolean>();
   const key = (grid: number, position: number) => {
-    const beat = Math.floor((position - grid) / BEAT + EPS);
-    return { beat, id: Math.round((grid + beat * BEAT) * 1e5) };
+    const beat = Math.floor((position - grid) / pair + EPS);
+    return { beat, id: Math.round((grid + beat * pair) * 1e5) };
   };
   const visit = (grid: number, position: number) => {
     const { beat, id } = key(grid, position);
-    const sixteenths = ((position - grid) / BEAT - beat) * 4;
-    const ok = Math.abs(sixteenths - Math.round(sixteenths)) < EPS * 4;
+    const quarters = ((position - grid) / pair - beat) * 4;
+    const ok = Math.abs(quarters - Math.round(quarters)) < EPS * 4;
     if (!ok) straight.set(id, false);
     else if (!straight.has(id)) straight.set(id, true);
   };
@@ -81,13 +100,13 @@ function swingFor(steps: Step[]) {
   }
   return (grid: number) => (position: number) => {
     const { beat, id } = key(grid, position);
-    const start = grid + beat * BEAT;
-    const fraction = (position - start) / BEAT;
+    const start = grid + beat * pair;
+    const fraction = (position - start) / pair;
     if (straight.get(id) === false || fraction < EPS) return position;
     const warped =
       fraction < 0.5 ? (fraction * 4) / 3 : 2 / 3 + (fraction - 0.5) * (2 / 3);
     // Snap a position at the next beat line back onto it.
-    return start + Math.min(1, warped) * BEAT;
+    return start + Math.min(1, warped) * pair;
   };
 }
 
@@ -95,9 +114,12 @@ function swingFor(steps: Step[]) {
  * Seconds for each step; the tempo between two steps is the earlier step's. With `swing`, positions in x/4
  * beats are warped as described at `swingFor`; without it nothing changes.
  */
-export function timeSteps(steps: Step[], swing = false): TimedStep[] {
+export function timeSteps(
+  steps: Step[],
+  swing: Swing | null = null,
+): TimedStep[] {
   const timed: TimedStep[] = [];
-  const warpFor = swing ? swingFor(steps) : null;
+  const warpFor = swing ? swingFor(steps, PAIR[swing]) : null;
   const warpOf = (step: Step) =>
     warpFor && step.grid !== undefined ? warpFor(step.grid) : undefined;
   let time = 0;

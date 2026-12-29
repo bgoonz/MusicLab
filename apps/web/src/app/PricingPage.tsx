@@ -178,6 +178,9 @@ export function PricingPage() {
               "**Your own OpenRouter key is free and unlimited.** Add it in Settings and you pay OpenRouter directly; Practice Lab charges nothing.",
             ),
             t("**No subscriptions.** Nothing renews."),
+            t(
+              "**Credit packs are sold in the United States only for now.** Everything free works everywhere.",
+            ),
           ].map((fact) => (
             <li key={fact}>
               <Text>{fact}</Text>

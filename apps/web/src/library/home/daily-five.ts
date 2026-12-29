@@ -1,5 +1,5 @@
 import type { Drawing } from "../../art/Art";
-import { chords, earTrainer, looper, metronome, tuner } from "../../art/tools";
+import { engraved } from "../../art/engraved";
 import { msg } from "../../i18n";
 
 /**
@@ -16,26 +16,26 @@ export const DAILY_FIVE: readonly {
   {
     file: "standard-metronome",
     blurb: msg("Any tempo and time signature, with accents."),
-    art: metronome,
+    art: engraved("standard-metronome"),
   },
   {
     file: "chromatic-tuner",
     blurb: msg("Tune any instrument, or play long tones on a drone."),
-    art: tuner,
+    art: engraved("chromatic-tuner"),
   },
   {
     file: "chord-play-along",
     blurb: msg("Choose the chords; a band plays them with you."),
-    art: chords,
+    art: engraved("chord-play-along"),
   },
   {
     file: "interval-ear",
     blurb: msg("Name intervals, chords, scales and progressions."),
-    art: earTrainer,
+    art: engraved("interval-ear"),
   },
   {
     file: "looper",
     blurb: msg("Record a loop and play over it."),
-    art: looper,
+    art: engraved("looper"),
   },
 ];
