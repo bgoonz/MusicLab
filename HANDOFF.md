@@ -95,6 +95,21 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 29 December 2026 — A release waits for room for its browsers (Claude Opus, side session)
+
+Branch `claude/release-browser-count`, part none. Not landed: it lands by itself, after a measured run in a quiet window.
+
+- **Why:** a browser suite keeps the count it starts with. Eight releases since 21 December began beside another heavy run,
+  kept 2 browsers and took 33 to 40 minutes instead of 17 to 23. In five of them the neighbours were gone within 6 minutes.
+- **What:** the release's browser stage waits up to 8 minutes for room for 5 browsers, or a steady 4 (`waitForRoom`,
+  `scripts/e2e-workers.mjs`). From its start `heavy.sh` starts no other browser suite, for up to 40 minutes each. The load
+  and memory limits, the 2 to 6 clamp and WebKit's cap are unchanged.
+- **Left out:** running WebKit first. It would save about 2 minutes, but put WebKit beside 3 more browsers than now.
+- **Worktrees from before this change** don't hold their suites back until they merge `main`.
+
+**Next step:** the measured run, then `npm run land -- none "A release waits for room for its browsers"`. After it, look for
+`checks: waited` and `Browser workers: 5` in the landing's output.
+
 ### 28 December 2026 — Looper: AirPods microphone and count-in; the loop out of overdubs on the speaker (Claude Opus, side session)
 
 Branch `claude/looper-airpods-mic-countin-10cf04`. Parts app, sandbox and worker (the SDK's name list). Not
