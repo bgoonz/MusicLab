@@ -126,7 +126,8 @@ describe("tool tokens", () => {
     expect(lab.get("--lab-display")).toBe(
       tokens(APP_CSS, ":root")
         .get("--display")
-        ?.replace('"Space Grotesk Stand-in", ', ""),
+        ?.replace(/\s+/g, " ")
+        .replace('"Space Grotesk Stand-in", ', ""),
     );
     expect(lab.get("--lab-mono")).toBe(tokens(APP_CSS, ":root").get("--mono"));
     expect(lab.get("--lab-font")).toContain('"Inter Variable"');
