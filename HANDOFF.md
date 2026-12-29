@@ -175,6 +175,8 @@ Bryan found folders agents had made beside the project in `~/Developer` and want
 trailing slash). When nothing is running, `pnpm install` in the main checkout: its `node_modules` still holds hundreds
 of packages from npm days, which could hide an undeclared import.
 
+### 29 December 2026 — Eleven open topics researched into proposals (Claude Opus, side session)
+
 Bryan asked for every open question to become a researched proposal. Branch `claude/open-questions-research` (part:
 none), docs only; nothing built, no money spent. The list, recommendations and decision IDs:
 [proposals](docs/proposals/README.md#researched-and-decided-29-december-2026). Bryan's first answers: E35 in
