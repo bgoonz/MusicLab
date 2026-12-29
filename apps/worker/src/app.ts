@@ -24,6 +24,7 @@ import {
   pictureRequest,
   type DrawOutcome,
   type PictureRequest,
+  type PictureStep,
   type PictureUses,
 } from "./picture";
 import type { DocsLibrary } from "./docs-library";
@@ -117,6 +118,7 @@ import {
 } from "./codes";
 import {
   MODERATION_LIMITS,
+  SHORT_ANSWER_TOKENS,
   moderationPrompt,
   parseVerdict,
 } from "./moderation";
@@ -1223,7 +1225,12 @@ export function createFreeApp(deps: FreeAppDeps) {
           take =
             refundCredit(purchase.amountMicro, charge.amount, --cumulative) -
             already;
-        const cents = cumulative - charge.amountRefunded;
+        // Never more than the credit taken is worth: Stripe's total can lack money taken back here (a dispute,
+        // a refund that couldn't be delivered).
+        const cents = Math.min(
+          cumulative - charge.amountRefunded,
+          Math.round((charge.amount * take) / purchase.amountMicro),
+        );
         if (cents <= 0 || take <= 0) continue;
         // Unique per attempt, under the payment's "pi:" prefix that refundedFor() sums.
         const ref = `${pi}:${cumulative}:auto-${newId()}`;
@@ -1259,7 +1266,7 @@ export function createFreeApp(deps: FreeAppDeps) {
             await ledger.requestRefundCheck({
               uid,
               paymentIntent: pi,
-              cents: cumulative,
+              closesAtCents: cumulative,
               key: newId(),
               amountMicro: take,
               reason: `Stripe didn't answer: check ${pi} for a refund of ${(cents / 100).toFixed(2)}, and refund it there only if it's missing (${reason})`,
@@ -3043,7 +3050,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       const result = await completeUnlessRefused(deps.chat, {
         model: config.moderation.model,
         effort: config.moderation.effort,
-        maxTokens: 200,
+        maxTokens: SHORT_ANSWER_TOKENS,
         messages: moderationPrompt({
           title: input.title.slice(0, MODERATION_LIMITS.title),
           description: String(input.description ?? "").slice(
@@ -3092,8 +3099,12 @@ export function createFreeApp(deps: FreeAppDeps) {
         text: config.moderation,
         draw: (prompt) => pictures.draw(prompt, paid),
       });
-    const none = (drawn: { blocked?: boolean }) =>
-      c.json({ status: "none", reason: drawn.blocked ? "blocked" : "failed" });
+    const none = (drawn: { blocked?: boolean; step?: PictureStep }) =>
+      c.json({
+        status: "none",
+        reason: drawn.blocked ? "blocked" : "failed",
+        ...(drawn.step ? { step: drawn.step } : {}),
+      });
     const uid = c.get("uid");
     const id = crypto.randomUUID();
     // Who paid for the build is read from its own record, never taken from the app.
@@ -3659,10 +3670,15 @@ export function createFreeApp(deps: FreeAppDeps) {
             : Number(object.amount_refunded);
           if (!(paidCents > 0 && backCents > 0))
             return await done("Nothing refunded.");
-          // One dispute a payment: told again, it has nothing more to take.
-          if (dispute && (await ledger.refundEntry(`${pi}:dispute`)))
+          // One dispute a payment: told again, it has nothing more to take. Only what it couldn't take is
+          // written up again, in case the first try stopped before that.
+          const disputed = dispute
+            ? await ledger.refundEntry(`${pi}:dispute`)
+            : null;
+          if (disputed && (await ledger.refundEntry(`${pi}:dispute-won`)))
             return await done();
-          const already = await ledger.refundedFor(pi);
+          const disputeTook = -(disputed?.amountMicro ?? 0);
+          const already = (await ledger.refundedFor(pi)) - disputeTook;
           const back = refundCredit(
             purchase.amountMicro,
             paidCents,
@@ -3705,12 +3721,12 @@ export function createFreeApp(deps: FreeAppDeps) {
               });
           }
           const { availableMicro } = await ledger.balance(purchase.uid);
-          const take = Math.min(owed, availableMicro);
+          const take = disputed ? disputeTook : Math.min(owed, availableMicro);
           const ref = dispute ? `${pi}:dispute` : `${pi}:${backCents}`;
           const what = dispute
             ? "Dispute"
             : `Refund of ${(backCents / 100).toFixed(2)}`;
-          if (take > 0) {
+          if (take > 0 && !disputed) {
             const taken = await ledger.credit({
               uid: purchase.uid,
               kind: "refund",
@@ -3729,6 +3745,7 @@ export function createFreeApp(deps: FreeAppDeps) {
           if (take < owed)
             await payments.recordShortfall(
               {
+                ...(dispute ? { id: ref } : {}),
                 uid: purchase.uid,
                 paymentIntent: pi,
                 amountMicro: owed - take,
@@ -3740,7 +3757,7 @@ export function createFreeApp(deps: FreeAppDeps) {
           return await done();
         }
         // A refund that was made and then couldn't reach the card: the money came back to Stripe, so a person
-        // has to send it another way. The credit stays off. (Older Stripe API versions send the second name.)
+        // has to send it another way and close the request. The credit stays off. (Older Stripe API versions send the second name.)
         if (
           (event.type === "refund.failed" ||
             event.type === "charge.refund.updated") &&
@@ -3756,7 +3773,7 @@ export function createFreeApp(deps: FreeAppDeps) {
           await ledger.requestRefundCheck({
             uid: purchase.uid,
             paymentIntent: pi,
-            cents,
+            closesAtCents: null,
             key: String(object.id),
             amountMicro: refundCredit(
               purchase.amountMicro,

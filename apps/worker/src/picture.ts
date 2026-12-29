@@ -1,7 +1,11 @@
 import type { ChatModel, CompletionRequest } from "@practice-lab/generator";
 import { apiFetch } from "@practice-lab/protocol";
 import { engravingFrom } from "./engraving";
-import { moderationPrompt, parseVerdict } from "./moderation";
+import {
+  moderationPrompt,
+  parseVerdict,
+  SHORT_ANSWER_TOKENS,
+} from "./moderation";
 import { STYLE_PICTURES } from "./picture-style";
 import { SUBJECTS } from "./picture-subjects";
 import type { D1Database } from "./store";
@@ -189,16 +193,30 @@ export class PictureUses {
   }
 }
 
+/**
+ * Where a picture stopped, in the Worker's log and in its answer to the app: the publish check or the choice of object
+ * didn't answer, nothing on the list fitted, OpenRouter didn't draw, or its drawing couldn't be used.
+ */
+export type PictureStep =
+  | "check"
+  | "choice"
+  | "nothing_fits"
+  | "drawing"
+  | "unreadable";
+
 export type DrawOutcome =
   | { ok: true; image: string; costUsd?: number }
   /**
    * No picture. `costUsd` is what it cost all the same; without it nobody knows (no answer came back), so the hold
    * stays as its cost. `blocked`: the check stopped it.
    */
-  | { ok: false; costUsd?: number; blocked?: boolean };
+  | { ok: false; costUsd?: number; blocked?: boolean; step?: PictureStep };
 
 /** What a text answer costs when OpenRouter doesn't say. */
 const TEXT_USD = 0.001;
+
+/** How long the check and the choice may each take. */
+const TEXT_MS = 60_000;
 
 /** Check the words, choose the objects, draw them. Never throws. */
 export async function makePicture(
@@ -213,28 +231,38 @@ export async function makePicture(
   const ask = async (messages: CompletionRequest["messages"]) => {
     const result = await deps.chat.complete({
       ...deps.text,
-      maxTokens: 200,
+      maxTokens: SHORT_ANSWER_TOKENS,
       messages,
+      signal: AbortSignal.timeout(TEXT_MS),
     });
     spent += result.usage?.cost ?? TEXT_USD;
+    // A model that reasons can use up its tokens and answer nothing: that is no answer, not a "flag" or "none fit".
+    if (!result.text.trim())
+      throw new Error(`empty answer (${result.finishReason ?? "no reason"})`);
     return result.text;
   };
   let subjects: string[];
+  let step: PictureStep = "check";
   try {
     const { verdict } = parseVerdict(
       await ask(moderationPrompt({ ...request, text: "" })),
     );
     if (verdict === "block")
       return { ok: false, costUsd: spent, blocked: true };
+    step = "choice";
     subjects = parseSubjects(await ask(subjectPrompt(request)));
-  } catch {
+  } catch (error) {
     // The check or the choice didn't answer: no picture rather than an unchecked one.
-    return { ok: false, costUsd: spent + TEXT_USD };
+    console.error(`Tool picture: stopped at the ${step}: ${String(error)}`);
+    return { ok: false, costUsd: spent + TEXT_USD, step };
   }
-  if (!subjects.length) return { ok: false, costUsd: spent };
+  if (!subjects.length) {
+    console.error("Tool picture: nothing on the list was chosen");
+    return { ok: false, costUsd: spent, step: "nothing_fits" };
+  }
   const drawn = await deps
     .draw(picturePrompt(subjects))
-    .catch((): DrawOutcome => ({ ok: false }));
+    .catch((): DrawOutcome => ({ ok: false, step: "drawing" }));
   return drawn.costUsd === undefined
     ? drawn
     : { ...drawn, costUsd: drawn.costUsd + spent };
@@ -270,11 +298,23 @@ export async function drawPicture(
     { fetch: options.fetch, timeoutMs: 150_000 },
   ).catch(() => null);
   // No answer: it may have been drawn and billed, so the hold stays as its cost.
-  if (!response) return { ok: false };
+  if (!response) {
+    console.error("Tool picture: OpenRouter didn't answer");
+    return { ok: false, step: "drawing" };
+  }
   if (!response.ok) {
-    console.error(`Tool picture: OpenRouter answered ${response.status}`);
+    const said = (await response.json().catch(() => null)) as {
+      error?: { message?: unknown };
+    } | null;
+    console.error(
+      `Tool picture: OpenRouter answered ${response.status}: ${String(said?.error?.message ?? "").slice(0, 300)}`,
+    );
     // Refused before drawing anything, nothing was charged.
-    return response.status < 500 ? { ok: false, costUsd: 0 } : { ok: false };
+    return {
+      ok: false,
+      step: "drawing",
+      ...(response.status < 500 ? { costUsd: 0 } : {}),
+    };
   }
   const json = (await response.json().catch(() => null)) as {
     data?: { b64_json?: unknown }[];
@@ -288,7 +328,7 @@ export async function drawPicture(
   if (!image) {
     // Paid for and thrown away: worth knowing if it happens often.
     console.error("Tool picture: the drawing couldn't be read");
-    return { ok: false, ...costUsd };
+    return { ok: false, step: "unreadable", ...costUsd };
   }
   return { ok: true, image, ...costUsd };
 }

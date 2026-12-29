@@ -405,7 +405,9 @@ test("silent bars at random: never the first bar, at most two in a row, and the 
     /when the click came back\.$/,
     { timeout: 10_000 },
   );
-  await expect(frame.locator("#verdict")).toContainText("dead on");
+  await expect(frame.locator("#verdict")).toContainText(
+    "and you got it when the click came back",
+  );
   await expect(frame.locator("#chart .col")).toHaveCount(13);
   await expect(frame.locator("#chart .col.silent")).toHaveCount(8);
 });
