@@ -350,6 +350,11 @@ export interface FitOptions {
   silentBefore?: boolean;
   /** Samples at the end that were never recorded: nothing is learned from them. */
   unheard?: number;
+  /**
+   * NEW. Samples of the app's seam (SEAM_S in looper.ts): a take fades in over this long, and what is heard for this
+   * long after its end is faded out and added at its start. On a speaker that is the loop's ending.
+   */
+  seam?: number;
   /** NEW. The microphone's sound of an earlier pass of the same loop, with nobody playing (`heardAlone`). */
   heardBefore?: Float32Array;
   /** NEW, for `chooseFit`: look at every `stride`-th band, and report how well each half predicts the other. */
@@ -361,7 +366,7 @@ export const FIT_DEFAULTS = {
   frame: 0.1,
   tail: 0.09,
   rounds: 8,
-  top: 16_000,
+  top: 24_000,
 } as const;
 
 /** One pass of a loop as overlapping spectra, bands under `bands` only, frame by frame. */
@@ -499,13 +504,26 @@ export function fitEcho(
     };
     const passes = new Uint8Array(n + unheard).fill(1);
     if (o.passes) passes.set(o.passes);
-    return fitEcho(longer(take), longer(loop), rate, {
+    const played = longer(loop);
+    // What the seam holds: the loop's ending, still arriving just past the take's end.
+    const seam = o.seam ?? 0;
+    if (seam)
+      for (let i = 0; i < Math.min(n, unheard) && o.passes?.[i] === 0; i++)
+        played[n + i] = loop[i]!;
+    const echo = fitEcho(longer(take), played, rate, {
       ...options,
+      seam: 0,
       silentBefore: false,
       passes,
       unheard,
       heardBefore: o.heardBefore && longer(o.heardBefore),
-    }).slice(0, n);
+    });
+    const turn = Math.PI / 2;
+    for (let i = 0; i < seam; i++)
+      echo[i] =
+        echo[i]! * Math.sin((i / seam) * turn) +
+        echo[n + i]! * Math.cos(((i + 1) / seam) * turn);
+    return echo.slice(0, n);
   }
   const overlap = o.overlap ?? (n > rate * LONG_S ? 2 : 4);
   const frames = Math.max(8, Math.round((n * overlap) / size));

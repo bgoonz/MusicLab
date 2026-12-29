@@ -130,12 +130,14 @@ item 1 is live.
 
 Branch `claude/looper-bleed-research-62fae6`; docs, bench and prototypes only, nothing in the app changed, not landed.
 
-- [The findings](docs/proposals/looper-bleed.md): on simulated phones, live today takes out about 16 dB of the loop, the
-  Looper chat's round 4 about 27, choosing the room's length 28, a "listening pass" 35. Nothing checked on a real phone.
-- [The bench](tests/bench/bleed/README.md), with `real.mjs` for files saved on a phone.
+- [The findings](docs/proposals/looper-bleed.md), with seven of Bryan's phone recordings (29 Dec). On them the Looper chat's
+  round 4 takes out 21 to 26 dB of the loop whatever is played; live today drops to 14 or 15 under a loud solo and harms it more.
+- They exposed a bug: the 12 ms seam at a take's start keeps the loop's ending, a tick once a round. Patch sent to the Looper
+  chat against `5082afee`. The listening pass (under 3 dB on the real phone) and the room's length per take are dropped.
+- [The bench](tests/bench/bleed/README.md): `phone.mjs` scores a silent take saved on a phone. The recordings aren't in Git.
 
-**Next step:** idea 3 (the cap) is in the Looper chat's `135c7aee`; idea 2 waits for the recordings, then goes in on top of that commit. Bryan does [C31](docs/human-tasks.md#c31) on the build he has; then run `real.mjs` on
-the two quiet files and decide on the listening pass.
+**Next step:** the Looper chat takes the seam patch, before landing or right after. Then run `phone.mjs` on the silent
+overdub its C30 asks Bryan for, to judge the louder loop.
 
 ### 21 December 2026 — Instrument sounds: 16 new free sounds (Claude Opus, side session)
 

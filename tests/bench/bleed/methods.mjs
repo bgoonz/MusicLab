@@ -38,6 +38,7 @@ export function newClean(s, { residual = true, by = round4, leftover = {}, tail 
   let o = { silentBefore: fromSilence && !s.passes };
   // As its `passesOf`: how often each moment was recorded, less the first time when the loop hadn't arrived yet.
   if (fromSilence) o.passes = Uint8Array.from(s.take, (_, i) => (s.passes?.[i] ?? 1) - (i < found.delay ? 1 : 0));
+  if (s.seam) o.seam = s.seam;
   const loop = by.followed(s.take, s.reference, s.rate, found);
   let note = `${Math.round(found.delay / 48)}ms`;
   if (tail) {
@@ -60,6 +61,7 @@ const withBefore = (moved, method, noodle = 0) => Object.assign(method, { needs:
 
 const all = { by: fork, tail: true, leftover: { most: 0.01 } };
 Object.assign(METHODS, {
+  "with the seam": (s) => newClean(s, { by: fork, leftover: { most: 0.01 } }),
   "one delay, not followed": (s) => newClean(s, { follow: false }),
   "tail chosen": (s) => newClean(s, { ...all, leftover: {} }),
   "tail chosen, leftover capped": (s) => newClean(s, all),

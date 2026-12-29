@@ -166,14 +166,7 @@ pay for or land on.
   - Sources: [performance-next.md](plans/performance-next.md), [mobile-performance.md](plans/mobile-performance.md), [exposure-plan.md](plans/exposure-plan.md), [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), tasks 8, 10 and 12.
 <a id="c31"></a>
 
-- [ ] **C31. Looper speaker recordings, about 6 minutes** (works on the build you have, 1.0.2 (43)). They decide whether the loop can be taken out almost completely. [Why](proposals/looper-bleed.md#the-recordings-that-settle-it)
-  1. No headphones. Phone flat on a table, volume as you normally have it. Don't touch the phone or the volume until step 6. Record a loop of about 8 seconds.
-  2. Press Overdub and stay silent for one whole round, to its end. The button in the next step appears only after a whole round. Open Settings, then Advanced, press "Save the last overdub for checking", and name it "quiet 1". Delete the new layer.
-  3. Do the same again: "quiet 2". Delete the layer.
-  4. Overdub something quiet: save as "soft". Delete the layer.
-  5. Overdub a normal solo: save as "solo". Delete the layer.
-  6. Hold the phone in your hand and overdub once more: save as "in hand".
-  7. Share the five files to your Mac and say where they are. Nothing leaves the phone unless you share it.
+- [x] **C31. Looper speaker recordings.** Done 29 December: [what they showed](proposals/looper-bleed.md#on-bryans-phone). The loop kept for them can be cleared.
 
 <a id="c20"></a>
 

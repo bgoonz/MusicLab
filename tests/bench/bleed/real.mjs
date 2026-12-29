@@ -98,7 +98,7 @@ if (process.argv[1]?.endsWith("real.mjs")) {
     if (two) s.before = Float32Array.from(stereo(two).take);
     for (const name of ["today", "Looper chat, now", "tail chosen, leftover capped", ...(two ? ["listening pass"] : [])]) {
       // On the phone the loop starts from silence, in the quiet take too.
-      const did = METHODS[name]({ ...s, fromSilence: true });
+      const did = METHODS[name]({ ...s, fromSilence: true, seam: Math.round(0.012 * s.rate) });
       let out = Float64Array.from(s.take, (v, i) => v - (did.subtracted?.[i] ?? 0));
       if (did.gains) out = did.gains.apply(out);
       const path = one.replace(/\.wav$/i, ` - ${name}.wav`);
