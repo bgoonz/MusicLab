@@ -46,6 +46,7 @@ the branch's own `HANDOFF.md`. Start with `git log --oneline main..<branch>`.
 | Naming rule for worktrees               | `claude/worktree-naming-rule`           | Written                                       | Bryan confirms the AGENTS.md line                                      | –                 |
 | Faster practice startup                 | `claude/performance-startup-cc93f8`     | Interrupted experiment, not measured          | Measure on a quiet Mac                                                 | Parked            |
 | Song Studio beat and guitar experiments | `claude/song-studio-experiments-2aaa42` | Test harness done, no results                 | Run it on a quiet Mac                                                  | Parked            |
+| Chord Play-Along chart, an earlier fix  | `claude/chord-chart-overflow`           | Uncommitted; another fix went live instead    | Bryan's OK to delete it and worktree `agent-a42b47b5449dbe75d`         | –                 |
 | Security audit                          | none yet                                | Planned                                       | Start after the security work is live                                  | Reports only      |
 
 `*` the app adds a suffix to the name; `git branch --list '<name>*'` finds it.

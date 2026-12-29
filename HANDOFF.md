@@ -1,7 +1,7 @@
 # Handoff
 
 The one running note for whoever works on Practice Lab next (1 to 3 agents at a time). Read it top to bottom
-before you start. Switching accounts or agent providers? The snapshot of work in flight is
+before you start. Asked to "pick up where we left off", or taking over from another account or agent? Follow
 [docs/agent-handoff.md](docs/agent-handoff.md).
 
 **How to update it** when you finish a stretch of work, in the same commit as the work:
@@ -105,6 +105,8 @@ Bryan runs two Claude accounts here, the desktop app and T3, whose chats can't s
   the land line. It keeps no list, and looks only at names and times in the accounts' folders.
 - **The Who is on what line is retired** ([why](docs/rules.md#starting-and-finishing)); the script still shows one if a
   branch adds it.
+- **Picking up:** Bryan says "pick up where we left off" in a new chat on either account, and it follows
+  [docs/agent-handoff.md](docs/agent-handoff.md): steps now, not a snapshot someone has to write first.
 - **It can't tell** which worktree a chat that runs in the main checkout is using, which is how every T3 chat works today.
   Those worktrees say `unknown`, and the last lines count such chats for each account.
 

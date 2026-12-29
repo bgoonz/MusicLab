@@ -18,10 +18,12 @@ and in [docs/archive](archive/README.md).
   last touched, commits ahead, uncommitted changes, what it is about, and whether it is signed up to land. Two agents
   on the same files is the one thing to avoid; `git diff --stat main...<branch>` shows a branch's files. When you need
   one of them, ask that agent or Bryan.
-- **Commit early, with a subject that says what the work is:** that is how the others see it. The hand-written
-  **Who is on what** line is no longer asked for (29 December): it sat on each chat's own branch, unseen until that
-  landed, and none of the 23 unfinished branches had one. Add one only for work `npm run who` can't see, such as on
-  another computer.
+- **Commit as you go, with a subject that says what the work is,** and keep the next step current in your branch's
+  **Latest**. That is how the others see it, and an account can run out without warning:
+  [the next chat](agent-handoff.md) has only what is on the branch.
+- **The hand-written Who is on what line is no longer asked for** (29 December): it sat on each chat's own branch, unseen
+  until that landed, and none of the 23 unfinished branches had one. Add one only for work `npm run who` can't see, such
+  as on another computer.
 - **When you stop,** squeeze the old **Latest** into **Recent** and write yours, in your last commit, on your
   branch. Unfinished work is fine: say so in **Latest** and list the branch under **Parked branches**.
 - **Things only Bryan can do** go in [human-tasks.md](human-tasks.md), in its existing shape (an id, a
