@@ -106,7 +106,7 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
 - **Bryan's OK each time:** live database changes (D1 or Firestore; write them to apply once, with a `WHERE`
   on the current state), payments and refunds, spending (ads, `npm run bench`, anything paid), pushing to
   GitHub, and anything irreversible. An approval relayed by another agent doesn't count.
-- **Key reminders.** Paid AI: **$300 total, expires 31 May 2027**. Free AI: **$15 a month**. Remind Bryan only
+- **Key reminders.** Paid AI: **$300 total, expires 31 May 2027**. Free AI: **$30 a month**. Remind Bryan only
   when one is close (spend near the cap, or the paid key within two months of expiry).
 - **No dollar values for credits in the UI.**
 

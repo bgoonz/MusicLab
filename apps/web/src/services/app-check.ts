@@ -10,8 +10,9 @@ import type { AppCheck } from "firebase/app-check";
  * It starts on demand, not at startup: reCAPTCHA is about 700 KiB of script and a second of a
  * phone's CPU, and only signed-in people spending free AI or credits need a token. Every request
  * that the Worker checks gets its header from appCheckHeaders(), which starts App Check the first
- * time and waits for it. Pages that lead to such a request call warmAppCheck() so the token is
- * ready by the time someone presses the button. Only the Worker checks tokens; Firestore and Auth
+ * time and waits for it. Each request asks for its own limited-use token (good for five minutes, not an
+ * ordinary one's hour, and never kept), so a copied token is soon worthless. Pages that lead to such a
+ * request call warmAppCheck() so reCAPTCHA is loaded by the time someone presses the button. Only the Worker checks tokens; Firestore and Auth
  * don't enforce App Check (docs/features/credits.md), so they don't need it at startup either.
  */
 
@@ -46,7 +47,8 @@ export function startAppCheck(): Promise<AppCheck | null> {
       ({ initializeAppCheck, ReCaptchaEnterpriseProvider }) =>
         initializeAppCheck(app, {
           provider: new ReCaptchaEnterpriseProvider(key),
-          isTokenAutoRefreshEnabled: true,
+          // Every request gets its own token, so there is no kept one to refresh.
+          isTokenAutoRefreshEnabled: false,
         }),
     );
     starting = attempt;
@@ -58,15 +60,13 @@ export function startAppCheck(): Promise<AppCheck | null> {
 }
 
 async function token(instance: AppCheck): Promise<string> {
-  const { getToken } = await import("firebase/app-check");
-  return (await getToken(instance, false)).token;
+  const { getLimitedUseToken } = await import("firebase/app-check");
+  return (await getLimitedUseToken(instance)).token;
 }
 
-/** Start App Check and fetch a token in the background, for a page that leads to a checked request. */
+/** Start App Check (and load reCAPTCHA) in the background, for a page that leads to a checked request. */
 export function warmAppCheck(): void {
-  void startAppCheck()
-    .then((instance) => (instance ? token(instance) : null))
-    .catch(() => {});
+  void startAppCheck().catch(() => {});
 }
 
 async function headers(): Promise<Record<string, string>> {

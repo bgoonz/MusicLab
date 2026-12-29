@@ -51,6 +51,8 @@ MAX_BYTES = 60 * 1024 * 1024
 # The front door gives up and says so before Modal's 150 s web limit, after which a browser gets a
 # redirect it can't follow across origins.
 ANSWER_WITHIN = 140
+# Less than this left once the song has arrived, and it isn't sent to the GPU: no song is separated in it.
+SHORTEST = 30
 WEIGHTS = "/models"
 # Pieces of the song separated at once on the GPU (separator.separate): two fit a T4's 16 GB in half precision.
 BATCH = 2
@@ -106,6 +108,13 @@ def ticket_nonce(token: str, secret: str, now: float):
         return nonce if isinstance(nonce, str) and 8 <= len(nonce) <= 64 else None
     except Exception:
         return None
+
+
+def time_left(started: float, now: float):
+    """Seconds the separation may still take, or None when there's too little left. The 150 s web limit counts from
+    the start of the request, so a slow upload comes out of the same time. 5 s are kept for the report."""
+    left = ANSWER_WITHIN - 5 - (now - started)
+    return left if left >= SHORTEST else None
 
 
 def probe_seconds(path: str):
@@ -267,6 +276,7 @@ def stems_web():  # the name makes the address (…-stems-stems-web…) the Work
 
     @api.post("/separate")
     async def separate(request: Request):
+        started = time.monotonic()
         token = request.headers.get("authorization", "").removeprefix("Bearer ")
         nonce = ticket_nonce(token, os.environ["STEMS_SECRET"], time.time())
         if nonce is None:
@@ -296,8 +306,11 @@ def stems_web():  # the name makes the address (…-stems-stems-web…) the Work
                 raise HTTPException(415, "That file could not be read as audio.")
             if seconds > MAX_SECONDS + 5:
                 raise HTTPException(413, "Songs up to six and a half minutes can be separated.")
+            left = time_left(started, time.monotonic())
+            if left is None:
+                raise HTTPException(503, "The song took too long to send. Try again on a faster connection.")
             try:
-                status, body = await asyncio.wait_for(Stems().run.remote.aio(data), ANSWER_WITHIN - 5)
+                status, body = await asyncio.wait_for(Stems().run.remote.aio(data), left)
             except asyncio.TimeoutError:
                 raise HTTPException(503, "Separating took too long. Try again in a minute.")
             finally:
