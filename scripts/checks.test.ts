@@ -110,14 +110,15 @@ it("distinguishes command arguments and invalidates a pass on failure or changed
   await expect(f.run("release")).rejects.toThrow();
 }, 20000);
 
-it("keeps parallel results and coalesces identical checks on macOS", async () => {
+it("keeps parallel results and coalesces identical checks", async () => {
   const f = fixture();
   await Promise.all([f.check(), f.check(), f.check("other")]);
   expect(Object.keys(readResults(f.dir, f.commit)).sort()).toEqual([
     "other",
     "sample",
   ]);
-  if (process.platform === "darwin") expect(f.calls()).toBe("xx");
+  if (["darwin", "win32"].includes(process.platform))
+    expect(f.calls()).toBe("xx");
 }, 20000);
 
 it("ignores legacy passes and refuses to run standard checks without their wrapper", async () => {

@@ -128,6 +128,29 @@ item 1 is live.
 ## Latest
 
 ### 21 December 2026 — Instrument sounds: 16 new free sounds (Claude Opus, side session)
+### 28 December 2026 — Release scripts work on Windows; an interrupted landing is finished by the next one (Claude Opus, side session)
+
+Branch `claude/windows-release-mac-d850bd` (part: none), the PC's `claude/windows-release-setup-2e7296` with main
+merged in. Reviewed and tested on the Mac, **not landed**; nothing was deployed or pushed.
+
+- **Bug fixed, on every computer:** after a landing was interrupted past the merge, or its deploy failed, the next
+  `land` said "nothing to land" and exited 0 with nothing live. `land-pending.json` in the shared folder now keeps the
+  parts still to deploy (`scripts/land-pending.mjs`), and the next landing deploys them. Its tests fail against the
+  old `land.mjs`.
+- **On Windows** `land`, `checks`, `heavy.sh` and `deploy` run behind a real lock (`scripts/lockf.mjs`), with the
+  pinned pnpm and Node (`scripts/windows.mjs`). The Mac still uses its own `lockf`. Text files are LF in every
+  checkout (`.gitattributes`).
+- **Tested on the Mac (Git 2.54):** all six scratch landings in `scripts/land.test.ts`, and the full unit suite
+  (4,232 passed, 59 skipped; the Windows-only tests are among the skipped).
+- **Not tested:** the browser suite, a real deploy with these scripts, and on the PC the scratch landings and the
+  full unit suite.
+- **The PC** has its release folder at `~/Developer/pl-release-main`, without env files. Its deploys are refused until
+  the live commit `fd9f5aa6` is on GitHub ([D13](docs/human-tasks.md)).
+
+**Next step:** in this branch's worktree, `npm run land -- none "Releases from Windows"`. It goes before the bug hunt,
+which also changes `scripts/status.mjs`. The PC's own steps: [setup](docs/setup.md#releasing-from-windows).
+
+### 21 December 2026 — Instrument sounds: every sound each instrument has had, chosen under Settings (Claude Opus, side session)
 
 Branch `claude/alt-sounds-in-settings` (with `claude/alt-sound-sets` merged in for
 `scripts/render-alt-samples.ts`). Parts sandbox and app (the manifest, sets and LICENSE.md are the

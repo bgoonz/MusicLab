@@ -3974,7 +3974,8 @@ describe("admin docs (staff only)", () => {
       recursive: true,
     }) as string[]) {
       if (/\.(md|png|jpe?g|gif|webp|svg|pdf)$/.test(file))
-        expect(paths, file).toContain(`docs/${file}`);
+        // Windows lists them with "\\".
+        expect(paths, file).toContain(`docs/${file.replaceAll("\\", "/")}`);
     }
     expect(list.find((d) => d.path === "docs/rules.md")?.kind).toBe("markdown");
     expect(docsLibrary.text("docs/rules.md")).toContain(

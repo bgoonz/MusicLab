@@ -329,6 +329,12 @@ pay for or land on.
 
 - [x] **D11. Trash the old iCloud copy of the repository** (added 16 December). **Done 16 December:** at Bryan's OK the orchestrator deleted `~/Documents/Music Tool (old, iCloud)` (Finder couldn't trash it: parts were cloud-only).
 
+- [ ] **D13. Finish setting up the Windows PC for releases** (~15 min). [Steps and reasons](setup.md#releasing-from-windows)
+  1. On the Mac, push `main`. The site runs commit `fd9f5aa6` (21 December, 21:53 UTC), which isn't on GitHub, so every deploy from the PC is refused until it is.
+  2. On the PC, copy `.env` and `apps/web/.env.local` from `C:\MY-WEB-DEV\MusicLab` into `C:\Users\bryan\Developer\pl-release-main`.
+  3. Open the copied `.env.local` yourself and check its Firebase project, API key and app ID (step 5 of the setup).
+  4. Say yes or no to installing Playwright's WebKit and Firefox on the PC, and answer the Windows prompt when Git is updated.
+
 ## E. Decisions: one sitting each (5–30 minutes), product and risk
 
 Quick yes/no calls a session can act on straight away. Sessions can bring these to you as a form.
