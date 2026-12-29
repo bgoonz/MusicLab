@@ -267,7 +267,7 @@ UTC day at a time, nothing charged:
 
 - Code: `apps/web/src/sandbox/stems.ts` (ticket, upload, zip, keeping, mixing), `MediaPanel.tsx` (Instruments),
   `media-transcribe.ts` (one stem for `analyze` and `transcribe`), `apps/worker/src/stems.ts` (the daily limits),
-  `services/stems/app.py`. Tests: `apps/worker/src/app.test.ts` ("Song Studio stems"), `stems.test.ts` (seven
+  `services/stems/app.py`. Tests: `apps/worker/src/app-song-studio.test.ts` ("Song Studio stems"), `stems.test.ts` (seven
   files, four, a missing one of the four; a piece of other left out is the whole less it; waveforms and levels;
   the saved file's name), `packages/protocol/src/media.test.ts`, `packages/sdk/src/media.test.ts`,
   `services/stems/test_ticket.py` (which files the zip holds), and `tests/e2e/song-studio.spec.ts` (one press on the template's page, the
@@ -384,6 +384,6 @@ unchanged: it gives the sound of each part (Stems: Solo, Mute, Save, slowed down
   benchmarks.
 - Tests: `apps/web/src/sandbox/hosted-parts.test.ts`, `local-parts.test.ts`, `media-transcribe.test.ts`,
   `packages/sdk/src/song/song.test.ts` (the named parts, beams, voices, octaves, swung sixteenths),
-  `packages/sdk/src/sheet-sounds.test.ts`, the Worker's `app.test.ts` ("Song Studio notes"), and four in
+  `packages/sdk/src/sheet-sounds.test.ts`, the Worker's `app-song-studio.test.ts` ("Song Studio notes"), and four in
   `tests/e2e/song-studio.spec.ts` (the service with a stand-in Worker, run with `E2E_FREE_API`; the developer's
   switch; the dialog, staves and a staff tapped; and no trace of it when off).
