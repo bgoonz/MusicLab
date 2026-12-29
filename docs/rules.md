@@ -43,6 +43,29 @@ and in [docs/archive](archive/README.md).
   `archive/<branch>` (`npm run status -- --tidy` lists them). An unmerged branch, a dirty worktree or a stash
   needs Bryan's OK. Restore an archived branch with `git branch <branch> archive/<branch>`.
 
+## Where files go
+
+Bryan, 29 December: nothing for this project is created outside `/Users/bryan/Developer/Music Tool`. No folders
+beside it in `~/Developer`, and none in the home folder, Documents, Downloads or Desktop.
+
+| What | Where |
+| --- | --- |
+| A worktree | `.claude/worktrees/<name>` |
+| The release folder `land` deploys from | `scratch/release` |
+| Downloads, datasets, models, Python environments, bench output worth keeping | `scratch/<topic>/` |
+| Notes to the next session | HANDOFF.md, never a loose file |
+| Old spillover, kept in case | `scratch/old/` |
+| Throwaway files | the session's own temporary folder, or `.cache/` in your worktree |
+
+- **`scratch/` means the main checkout's,** `/Users/bryan/Developer/Music Tool/scratch/`. It is git-ignored, so it never
+  reaches GitHub, and there is no other copy. One in a worktree goes when the worktree does.
+- **Delete what you put there** when the work is done. Anything you didn't make needs Bryan's OK.
+- **A tool that writes elsewhere by default** (a clone, a Python environment, a cache) gets a path in `scratch/`.
+  Shared tool caches (pnpm, Playwright, Hugging Face, Xcode) and an app's own settings stay where the tool puts them.
+- **Not moved yet:** the sound and model benches still read and write `~/.cache/practice-lab-*`, which their scripts
+  name. Use those as they are; add no new ones.
+- The `post-checkout` hook warns about a worktree made outside the project.
+
 ## The Mac
 
 - **Heavy runs go through `scripts/heavy.sh`:** the full Playwright or live suite, the full root vitest,
@@ -117,7 +140,7 @@ and in [docs/archive](archive/README.md).
      sandbox, a generator or protocol change the Worker, and so on); refuses a D1 migration or a `services/`
      change without `--bryan-ok "<his words>"`, each branch on its own; runs `npm run checks -- release` once on
      the train's commit (not again if it already passed there); fast-forwards `main` in the main checkout to
-     it; writes one rollback row for the train; deploys the union of its parts once through heavy.sh, with the golden path after, from `~/Developer/pl-release-main`
+     it; writes one rollback row for the train; deploys the union of its parts once through heavy.sh, with the golden path after, from `scratch/release` in the main checkout
      (or `PL_DEPLOY_DIR`; on Windows see [setup](setup.md#releasing-from-windows)), the worktree of main that holds the env files, so a branch worktree never needs
      them. `none` is for docs, tests and tooling. Each landing is a line in `land.jsonl` in the shared folder.
      A change that reaches no browser spec (notes, docs) runs none, however stale the last full pass.
@@ -160,8 +183,8 @@ and in [docs/archive](archive/README.md).
   (`git fetch && git log --oneline -5 origin/main main`, the top of [rollback.md](rollback.md),
   `npm run status`); write the rollback row with `node scripts/deploy.mjs row <part[,part...]> "<what goes
   out>" [--notes "…"]` in the main checkout; then use the script,
-  from a clean worktree of `main`'s commit (`git worktree add --detach <folder outside
-  the repo> <commit>`, then `pnpm install --frozen-lockfile --offline`): `node scripts/deploy.mjs
+  from a clean worktree of `main`'s commit (the release folder, or `git worktree add --detach
+  .claude/worktrees/<name> <commit>`, then `pnpm install --frozen-lockfile --offline`): `node scripts/deploy.mjs
   <app|sandbox|worker|rules>`, or `release <part,part...>` for several in order (rules, sandbox, Worker,
   app) with one golden-path check at the end. Never `wrangler … deploy` or `firebase deploy` directly. The
   script refuses uncommitted changes, a commit not on `main`, one that would drop live work, and two deploys
@@ -191,7 +214,7 @@ The "never" rules a tool can enforce are enforced:
   `git add -A`, `--all` or `.`; `git commit -a`; `git stash`; `git push`; raw `wrangler`/`firebase` deploys.
 - **Every tool** (git hooks in `.githooks/`, on through `core.hooksPath`): a commit that stages a `.env`,
   `.dev.vars` or key file, or conflict markers, is refused; a checkout that moves the main checkout off
-  `main` warns.
+  `main` warns, and so does a worktree made outside the project folder.
 - **Deploys:** `scripts/deploy.mjs` (above).
 
 Technical gotchas are in [docs/gotchas/](gotchas/README.md) by area; the invariants are in
