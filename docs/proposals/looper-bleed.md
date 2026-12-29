@@ -165,7 +165,7 @@ instruments is weeks of work. **On a server:** [Modal's price](https://modal.com
 
 ## The recordings that settle it
 
-About 6 minutes, on the TestFlight build Bryan already has (1.0.2 (43)): "Save the last overdub for checking" has been in the Looper since 10 December, and saves the take before any clean-up. Steps for Bryan: [C29](../human-tasks.md#c29).
+About 6 minutes, on the TestFlight build Bryan already has (1.0.2 (43)): "Save the last overdub for checking" has been in the Looper since 10 December, and saves the take before any clean-up. Steps for Bryan: [C31](../human-tasks.md#c31).
 The overdub has to run a whole round. The button saves the microphone on the left and the loop on the right. The file stays
 on the phone until Bryan shares it.
 

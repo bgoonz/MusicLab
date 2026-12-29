@@ -164,9 +164,9 @@ pay for or land on.
   - The inline Buy button, and checkout with App Check. A real purchase also confirms the GA4/Ads `purchase` event.
   - Score Player pinch zoom, the Tab Riff Trainer editor, wake lock, typing a tempo, taps not registering as swipes, full screen, Reset, `.ics` import, and YouTube, TikTok and Facebook links.
   - Sources: [performance-next.md](plans/performance-next.md), [mobile-performance.md](plans/mobile-performance.md), [exposure-plan.md](plans/exposure-plan.md), [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), tasks 8, 10 and 12.
-<a id="c29"></a>
+<a id="c31"></a>
 
-- [ ] **C29. Looper speaker recordings, about 6 minutes** (works on the build you have, 1.0.2 (43)). They decide whether the loop can be taken out almost completely. [Why](proposals/looper-bleed.md#the-recordings-that-settle-it)
+- [ ] **C31. Looper speaker recordings, about 6 minutes** (works on the build you have, 1.0.2 (43)). They decide whether the loop can be taken out almost completely. [Why](proposals/looper-bleed.md#the-recordings-that-settle-it)
   1. No headphones. Phone flat on a table, volume as you normally have it. Don't touch the phone or the volume until step 6. Record a loop of about 8 seconds.
   2. Press Overdub and stay silent for one whole round, to its end. The button in the next step appears only after a whole round. Open Settings, then Advanced, press "Save the last overdub for checking", and name it "quiet 1". Delete the new layer.
   3. Do the same again: "quiet 2". Delete the layer.
