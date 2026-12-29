@@ -97,8 +97,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ### 29 December 2026 — Docs: one archive, true statuses, shorter indexes (Claude Opus, side session)
 
-Bryan asked for the docs to be reorganized and brought up to date. Branch `claude/docs-cleanup`, parts worker (the admin
-chat's bundle). Nothing was thrown away: finished docs moved, and stubs whose write-up was already archived went.
+Bryan asked for the docs to be reorganized and brought up to date. Branch `claude/docs-cleanup`, parts worker and app (the admin
+chat's bundle, and a link in `templates/README.md`). Nothing was thrown away: finished docs moved, and stubs whose write-up was already archived went.
 
 - **One archive.** `docs/history/`, `docs/resume/` and `docs/status.md` are in [docs/archive](docs/archive/README.md).
   [docs/plans](docs/plans/README.md) went from 76 files to 39, nearly all with work left; small leftovers are one list,
