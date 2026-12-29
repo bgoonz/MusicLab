@@ -106,6 +106,28 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 29 December 2026 — The first key plays the real piano sooner; speed after the first load measured (Claude Opus, cloud session)
+
+Branch `claude/vibrant-cannon-1wjxs7`, parts sandbox and app (downloaded tool files carry the same sound code). Landed with
+the "Open a song" fix.
+
+- **What changed:** a note played on an instrument nobody loaded beforehand is fetched first, then an octave either side, then
+  the rest (`playedFirst` in `packages/sdk/src/samples.ts`; `voice` in `sound.ts`). Keyboard and Scales does this, and AI-built
+  tools that play without loading. A far-off key keeps the stand-in sound until its sample is in (`reaches`).
+- **Measured** (`scripts/measure-journeys.ts --only notes`, new): first key 8,963 to 779 ms on an imitated slow phone, 210 to 60 ms
+  on desktop. The whole piano is in after 9.3 s instead of 9.0 s.
+- **With the shared retry** (`docs/retries.md`): a file that keeps failing is asked for twice in all, not twice for each step, and
+  keeps none of the others back. The note asks for it again the next time it is played. The piano's warm-up a second after the
+  first press used to ask again too; it now leaves a piano that already plays alone.
+- **Tested:** unit tests for a file failing once and always (the first note, one near it, a far one), and browser tests in
+  `instrument-sounds.spec.ts`. `first-key-webkit.spec.ts` checks the first key in Safari's engine; it
+  passes on the Mac.
+- **The research behind it:** [speed after the first load](docs/proposals/speed-after-first-load.md). Pages and typing are quick; the
+  waits are in the tools. Next there: a tool's code downloads again at every opening (after `faster-first-visit` lands), and
+  Song Studio hears a song again from the start each time.
+
+**Next step:** Bryan tries [first-key](docs/test-later.md#first-key).
+
 ### 29 December 2026 — The Worker's app.ts and its tests split by area (Claude Opus, cloud session)
 
 Bryan asked for this as top-priority work, so several agents can change the Worker at once. Branch `claude/split-worker-app`, part `worker`.

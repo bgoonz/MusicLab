@@ -225,6 +225,11 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   2. Choose your favourite electric piano and play a tool that uses it. You hear the one you picked.
   3. Should any of them replace the default?
   - Result (new-sounds), and favourites:
+- [ ] <a id="first-key"></a>**first-key. The first key plays the real piano** · live after its landing · 3 min · phone off Wi-Fi: [Keyboard and Scales](https://practicelabmusic.com/templates/keyboard-shapes)
+  1. Open it fresh and press a key near the middle. The very first press may still be the stand-in sound. Wait a second and press again: it is the real piano.
+  2. Straight away, play up and down the keys near it, then one far off. A far key may use the stand-in for a few seconds. No key should sound stretched, chipmunk-like or out of tune.
+  3. After about ten seconds every key is the real piano, soft and loud, and sounds as it always has.
+  - Result (first-key):
 - [ ] <a id="orchestra-sounds"></a>**orchestra-sounds. Strings, brass and woodwinds re-recorded** · live 21 December · 4 min · the same place in Settings
   1. Press ▶ for violin, viola, strings, French horn, trombone, tuba, flute, oboe, bassoon and piccolo. Compare one or two with "MuseScore Basic": is the new one better?
   2. Listen for a note that is out of tune, or jumps from soft to loud.
