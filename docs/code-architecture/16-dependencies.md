@@ -8,7 +8,7 @@ The stack itself is the table in [Overview](01-overview.md#stack). This chapter 
 
 `npm run speed:home` counts every script the homepage loads, idle work included, in Brotli, against **300 KiB**. On 11 December the total was **358.5 KiB**: the entry chunk 202.4 KiB, and Firestore, loaded when the browser is idle, about 142.4 KiB. The same day's ready-time check had the daily-five pages at about 5.5 s on a throttled phone and about 0.2 s with the throttle off. The wait is the bytes. Method and tables: [Faster loading](../plans/performance-next.md).
 
-Measured again on 17 December, commit `936987e3` ([the table](../plans/performance-next.md#measurements-17-december-2026)). The homepage total is **372.7 KiB**, **72.7 KiB** over the budget. The entry is 216.0 KiB Brotli. The idle Firestore chunk is 142.6 KiB, the same as on 11 December. The sandbox file `run-*.js` went from 136.5 KiB Brotli to **226.5 KiB**. That growth is the SDK's own code in the runtime (392 KiB raw, from 121 KB), not Tone.
+Measured again on 17 December, commit `936987e3` ([the table](../archive/plans/performance-next.md#measurements-17-december-2026)). The homepage total is **372.7 KiB**, **72.7 KiB** over the budget. The entry is 216.0 KiB Brotli. The idle Firestore chunk is 142.6 KiB, the same as on 11 December. The sandbox file `run-*.js` went from 136.5 KiB Brotli to **226.5 KiB**. That growth is the SDK's own code in the runtime (392 KiB raw, from 121 KB), not Tone.
 
 ## What already does the usual jobs
 

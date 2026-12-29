@@ -2,7 +2,7 @@
 
 **Status, checked 29 December 2026: in progress.** Done: A1 to A6 (the Worker's pictures, `noUnusedLocals`, the hooks lint,
 the Admin and Calendar splits, the live room's components), C0 and
-[C1](performance-next.md#practice-startup-on-19-december-2026). **Left:** A7 (`LiveRoomPage.tsx`, 1,243 lines), group B (the
+[C1](../archive/plans/performance-next.md#practice-startup-on-19-december-2026). **Left:** A7 (`LiveRoomPage.tsx`, 1,243 lines), group B (the
 Worker's `app.ts` has grown to 3,618 lines and its test file to 5,794), C2, C3, and the host `looper.ts` (2,999 lines). Line
 counts further down are from 11 December. "Claim the files" in the rules below is retired: add your line in
 [HANDOFF.md](../../HANDOFF.md) instead.
@@ -181,13 +181,13 @@ one free build. Risk is high: money, quotas and staff-only routes.
 | C3  | Decide what to do about the sandbox runtime                                                | A decision | Bryan, with C0's numbers | C0                            |
 
 **C0.** Build with source maps through `scripts/heavy.sh`, attribute bytes to sources as
-[performance-next.md](performance-next.md#measurements-zod-and-the-sandbox-bundle-nothing-changed) did,
+[performance-next.md](../archive/plans/performance-next.md#measurements-zod-and-the-sandbox-bundle-nothing-changed) did,
 run `node scripts/measure-home-js.mjs`, and add the table to that file. Until this exists, nobody should
 choose what to cut.
 
 **C1.** Commit `82665112` marks the generator package side-effect free and preserves
 `./src/zod-config.ts` in the protocol package. The homepage entry went from 223.7 to 194.5 KiB Brotli
-in the [startup comparison](performance-next.md#practice-startup-on-19-december-2026). The production
+in the [startup comparison](../archive/plans/performance-next.md#practice-startup-on-19-december-2026). The production
 app and sandbox still set Zod's `jitless` option for the content security policy.
 
 **C2.** As measured on 5 December: about 15 KiB Brotli off the homepage entry and again off the
