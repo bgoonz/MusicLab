@@ -122,7 +122,10 @@ Branch `claude/awesome-johnson-0pdgmq`, part app. Not landed.
 - **Checked:** `npm run checks` passes. Real mouse presses in an unpatched WebKit: old code 0 of 3, new code 5 of 5. Not tried
   in Safari itself. All 774 reachable specs ran before `main` was merged; 9 of the 15 failures were this change's and are
   fixed, 4 fail on the old code here too (offline, clock-start, hands-free twice), 2 pass alone (looper-overdub, tapping).
-  After the merge the 97 tests around the player ran again: one failed, a metronome count-in (`held-presses-webkit:64`); alone it passes.
+  After merging `main` again: the player's specs and Song Studio's 29 with separating on pass, except `held-presses-webkit:64`, which
+  fails when the machine is busy, on plain `main` too (7 of 8 there, 6 of 8 here), and passes 4 of 4 on both when it is quiet.
+- **On GitHub** (`c08e99ba`, 730 tests) two failed: this branch's WebKit spec, sent where WebKit isn't installed (now marked, so it is left
+  for the Mac), and `song-studio:1431`, out of time while still writing the song down there; it passes here.
 
 **Next step:** land (`app`; `main` up to `736c11e7`, with `split-song-once`, is merged in), then Bryan's [open-song](docs/test-later.md#open-song) on a Mac and an iPhone.
 

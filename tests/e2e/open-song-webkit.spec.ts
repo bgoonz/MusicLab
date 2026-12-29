@@ -1,10 +1,4 @@
-import {
-  expect,
-  test,
-  webkit,
-  chromium,
-  type BrowserType,
-} from "@playwright/test";
+import { expect, test, webkit, chromium, type Browser } from "@playwright/test";
 import { APP_ORIGIN } from "./origins";
 import { CHROMIUM_MUTE } from "../mute";
 import { toolFrame } from "./helpers";
@@ -36,14 +30,16 @@ function tone() {
 }
 
 type Asked = { inMessage: boolean };
-const engines: [string, BrowserType, string[]][] = [
-  ["WebKit", webkit, []],
-  ["Chromium", chromium, [CHROMIUM_MUTE]],
+// `webkit.launch(` written out: that is how the suite and GitHub's run know a WebKit spec (scripts/e2e-workers.mjs).
+// Its empty `args` keep the suite's Chromium flags out: WebKit doesn't start with them.
+const engines: [string, () => Promise<Browser>][] = [
+  ["WebKit", () => webkit.launch({ args: [] })],
+  ["Chromium", () => chromium.launch({ args: [CHROMIUM_MUTE] })],
 ];
 
-for (const [name, engine, args] of engines)
+for (const [name, launch] of engines)
   test(`one click opens the chooser in the message's own task, with no box (${name})`, async () => {
-    const browser = await engine.launch({ args });
+    const browser = await launch();
     try {
       const page = await browser.newPage();
       await page.addInitScript(() => {
