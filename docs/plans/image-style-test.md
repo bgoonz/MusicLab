@@ -42,7 +42,8 @@ or [the same page here](../proposals/template-cards-engraving/index.html). The S
 
 **In the app:** `apps/web/src/art/engraved.ts`, one file per template in `art/engraved/`, on the Templates page, the home
 page's five cards, the practice-page lists and tools made from a template. Colours follow the theme. Phones show no
-drawings, so they download none. The old drawings in `tools.ts` stay for the category cards, page headers and the
+drawings, so they
+download none (`Art.tsx`; the pre-rendered pages leave the files out too, `prerender-snapshots.ts`). The old drawings in `tools.ts` stay for the category cards, page headers and the
 Community picture style sheet; redrawing those comes later.
 
 ### Tools people made (Community and Your tools)
