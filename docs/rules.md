@@ -247,6 +247,8 @@ The "never" rules a tool can enforce are enforced:
   `git add -A`, `--all` or `.`; `git commit -a`; `git stash`; raw `wrangler`/`firebase` deploys. `git push` is
   denied in each computer's own Claude settings instead (`~/.claude/settings.json`, and
   `~/.claude-t3/settings.json` for the T3 chats), so that cloud sessions can push.
+- **Cloud first** (Bryan, 29 December): new work that can safely run in the cloud goes there
+  ([which work, and how to start it](cloud-sessions.md)). Landing, deploys, keys, iPhone and sound stay on the Mac.
 - **Cloud sessions** (Bryan, 28 December): may push their own `claude/...` branch without asking.
   `.githooks/pre-push` refuses every other branch there. Never `main`; every other push is still Bryan's.
 - **Every tool** (git hooks in `.githooks/`, on through `core.hooksPath`): a commit that stages a `.env`,
