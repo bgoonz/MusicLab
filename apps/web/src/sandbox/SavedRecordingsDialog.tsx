@@ -1,3 +1,4 @@
+import { acceptsFile } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "../app/Modal";
 import { classes } from "../app/classes";
@@ -37,6 +38,7 @@ export function SavedRecordingsDialog({
   onClose,
   sources = deviceSources,
   allowFiles,
+  accept,
 }: {
   onChoose: (file: File) => void;
   onClose: () => void;
@@ -44,6 +46,8 @@ export function SavedRecordingsDialog({
   sources?: () => Promise<SavedSources>;
   /** Ask the browser again for My files' folder (from a click); true when allowed. */
   allowFiles?: () => Promise<boolean>;
+  /** What the player opens (an input's `accept`): files in My files it takes are listed, videos too. */
+  accept?: string;
 }) {
   const [list, setList] = useState<SavedRecording[] | null>(null);
   const [files, setFiles] = useState<SavedFilesStatus>("none");
@@ -58,7 +62,12 @@ export function SavedRecordingsDialog({
   useEffect(() => {
     let live = true;
     void sources()
-      .then(listSavedRecordings)
+      .then((from) =>
+        listSavedRecordings(
+          from,
+          accept ? (name) => acceptsFile(accept, { name }) : undefined,
+        ),
+      )
       .then((result) => {
         if (!live) return;
         setList(result.recordings);
@@ -73,7 +82,7 @@ export function SavedRecordingsDialog({
     return () => {
       live = false;
     };
-  }, [sources, reload]);
+  }, [sources, reload, accept]);
 
   /** Counts presses: a recording that takes a while to get ready is dropped when something else was pressed. */
   const pressed = useRef(0);

@@ -39,14 +39,11 @@ test("Loop a Passage: Play and Stop answer a held press while the recording play
   const view = toolFrame(page);
   await view.locator('[data-switch="recording"]').press("Enter");
   await view.getByRole("button", { name: "Open a recording" }).press("Enter");
-  await page
-    .getByTestId("media-panel")
-    .getByTestId("media-panel-file")
-    .setInputFiles({
-      name: "chorus.wav",
-      mimeType: "audio/wav",
-      buffer: songChordDemo(),
-    });
+  await page.getByTestId("media-panel-file").setInputFiles({
+    name: "chorus.wav",
+    mimeType: "audio/wav",
+    buffer: songChordDemo(),
+  });
   await expect(view.locator("#file")).toHaveText("chorus.wav");
   const play = view.locator("#play button");
   const time = () =>

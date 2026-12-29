@@ -146,6 +146,29 @@ different for the moment before the font loads.
 - **The trial's three runs** are in [release-tests-on-github.md](docs/proposals/release-tests-on-github.md). Releases haven't changed.
 
 **Next step:** `npm run land -- none "GitHub leaves the tests it can't judge to the Mac"`.
+### 29 December 2026 — Open a song goes straight to the files in Safari (Claude Opus, cloud session)
+
+Branch `claude/awesome-johnson-0pdgmq`, part app. Not landed.
+
+- **Cause:** Safari opens a file chooser only in the very task that handles the press. The app asked from a React effect, a
+  task later, so Safari ignored it and left the "Open a song you have" box
+  ([report](docs/investigations/open-a-song-chooser.md)).
+- **Fix:** `sandbox/choose-now.ts`: the chooser is asked for in the task of the tool's message, and the player is drawn only
+  once there is a file, so no box in any browser. Loop a Passage and community tools get it too. No SDK or sandbox change.
+- **Saved files:** the box held From My files, so Song Studio's and Loop a Passage's own Saved recordings button now lists
+  My files' videos too, not only sound ([where everything is](docs/investigations/open-a-song-chooser.md#where-someone-reaches-their-saved-files-now)).
+- **Files:** `choose-now.ts` (new), a few lines each in `MediaPanel.tsx`, the `media-offer` part of `ToolFrame.tsx`
+  (`faster-first-visit` changes that file too), `SavedRecordingsDialog.tsx`, `saved-recordings.ts`; specs: `open-song-webkit`
+  (new; fails on the old code), `media-open`, `my-files`, and three that only find the file input elsewhere.
+- **Checked:** `npm run checks` passes. Real mouse presses in an unpatched WebKit: old code 0 of 3, new code 5 of 5. Not tried
+  in Safari itself. All 774 reachable specs ran before `main` was merged; 9 of the 15 failures were this change's and are
+  fixed, 4 fail on the old code here too (offline, clock-start, hands-free twice), 2 pass alone (looper-overdub, tapping).
+  After merging `main` again: the player's specs and Song Studio's 29 with separating on pass, except `held-presses-webkit:64`, which
+  fails when the machine is busy, on plain `main` too (7 of 8 there, 6 of 8 here), and passes 4 of 4 on both when it is quiet.
+- **On GitHub** (`c08e99ba`, 730 tests) two failed: this branch's WebKit spec, sent where WebKit isn't installed (now marked, so it is left
+  for the Mac), and `song-studio:1431`, out of time while still writing the song down there; it passes here.
+
+**Next step:** land (`app`; `main` up to `736c11e7`, with `split-song-once`, is merged in), then Bryan's [open-song](docs/test-later.md#open-song) on a Mac and an iPhone.
 
 ### 29 December 2026 — A pushed branch gets its browser tests on GitHub (Claude Opus, side session)
 

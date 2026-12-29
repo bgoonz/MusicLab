@@ -128,6 +128,14 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
 
 ## Computer
 
+- [ ] <a id="open-song"></a>**open-song. Open a song goes straight to your files in Safari** · live after its landing · 2 min · [Song Studio](https://practicelabmusic.com/practice/song-chords-tempo-key-score) in Safari on a Mac, then on an iPhone
+  1. Press Open a song once. The file chooser opens (on the iPhone, its menu), and no "Open a song you have" box shows above the tool.
+  2. Press Cancel: the tool is as it was. Press Open a song again and choose a song: it opens.
+  3. With that song open, press Another song, then Open a song: the chooser opens again from one press.
+  4. Press Record yourself once: the microphone starts, or Safari asks for it.
+  - Result (open-song), Mac and iPhone:
+
+- [ ] <a id="tool-engravings"></a>**tool-engravings. A new tool gets a drawn picture** · live after its landing · 4 min · signed in: [Your tools](https://practicelabmusic.com/tools), on a computer (phones don't show the pictures)
 - [ ] <a id="tool-engravings"></a>**tool-engravings. A new tool gets a drawn picture** · live 29 December, its fix the same day · 4 min · signed in: [Your tools](https://practicelabmusic.com/tools), on a computer (phones don't show the pictures)
   1. Build a small tool with AI, run it once and go back to Your tools. Within a couple of minutes its card has an engraving like the built-in tools' cards, of something that fits the tool.
   2. Its ⋯ menu › "Draw a different picture": another drawing comes. "Remove the picture": the card shows its category's drawing instead.

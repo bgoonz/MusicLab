@@ -110,11 +110,10 @@ test("Transcribe by Ear guesses the notes in the open recording (Basic Pitch, in
   test.setTimeout(150_000);
   const frame = await openRecording(page);
   await frame.getByRole("button", { name: "Open a recording" }).click();
-  const panel = page.getByTestId("media-panel");
   const wav = fileURLToPath(
     new URL("../../.cache/test-audio/a4-bursts.wav", import.meta.url),
   );
-  await panel.getByTestId("media-panel-file").setInputFiles({
+  await page.getByTestId("media-panel-file").setInputFiles({
     name: "solo.wav",
     mimeType: "audio/wav",
     buffer: readFileSync(wav),
@@ -254,11 +253,10 @@ test('<lab-lanes source="media"> follows the musician\'s file and seeks it on a 
   );
   const frame = toolFrame(page);
   await frame.getByRole("button", { name: "Open a file" }).click();
-  const panel = page.getByTestId("media-panel");
   const wav = fileURLToPath(
     new URL("../../.cache/test-audio/a4-bursts.wav", import.meta.url),
   );
-  await panel.getByTestId("media-panel-file").setInputFiles({
+  await page.getByTestId("media-panel-file").setInputFiles({
     name: "song.wav",
     mimeType: "audio/wav",
     buffer: readFileSync(wav),
