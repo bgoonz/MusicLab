@@ -2,7 +2,10 @@
 
 20 December 2026. Bryan decided A01–A30 on 20 December; A31–A34 and the app-wide rows B01–B07 are open.
 This is a feasibility review of Practice Lab at `cd4b335c` and [Aria at `2a60ff2`](https://github.com/hdi200/aria/tree/2a60ff2a6b4be0ec6881b38336c498ce5ee67f5f).
-No features, spending or model distribution have been approved.
+A row's **Yes** or **No** is his decision; no spending or model distribution has been approved.
+
+**Built on 25 December 2026** (finished 28 December on `claude/sheet-music-mac-a11f71`): every approved row of sections 1 and 2,
+A01, A02, A03, A05, A06, A07, A08, A09 and A12, marked **Built** below. [How they work](#built-first-wave).
 
 **Start with the parts row, count-in and speed target.** Each makes an existing control more useful
 without changing the score engine. The biggest opportunity after that is to select four bars once and
@@ -57,11 +60,11 @@ the smallest useful version, including tests.
 
 | ID | Decision | Should we add this? | Smallest change and how to verify it |
 |---|---|---|---|
-| A01 | **Yes** | **Show when more instruments are offscreen.** | **Small.** Add a trailing fade and chevron to Score Player's scrolling Hear row only while more choices remain. Keep taps working through the cue. Check a quartet at 360 px, rotation, keyboard focus and a short row with nothing hidden. |
-| A02 | **Yes** | **Offer a two-bar count-in.** | **Small.** Change the setting to Off / 1 bar / 2 bars. Read saved booleans as 0 or 1. Count in once before ordinary playback, including 3/4 at half speed. Keep the guided drill's existing count-in. |
-| A03 | **Yes** (settings panel only) | **Let me choose where a speed ramp stops.** | **Small.** Keep the current 5 percentage point step. Offer a target in settings, initially 100%. Bryan: keep it in the settings panel, never on the main screen, and keep the 100% default. Check 60 → 80%, a start already above target and reopening an old score. Leave automatic weak-bar practice alone. |
+| A01 | **Yes** · **Built** | **Show when more instruments are offscreen.** | **Small.** Add a trailing fade and chevron to Score Player's scrolling Hear row only while more choices remain. Keep taps working through the cue. Check a quartet at 360 px, rotation, keyboard focus and a short row with nothing hidden. |
+| A02 | **Yes** · **Built** | **Offer a two-bar count-in.** | **Small.** Change the setting to Off / 1 bar / 2 bars. Read saved booleans as 0 or 1. Count in once before ordinary playback, including 3/4 at half speed. Keep the guided drill's existing count-in. |
+| A03 | **Yes** (settings panel only) · **Built** | **Let me choose where a speed ramp stops.** | **Small.** Keep the current 5 percentage point step. Offer a target in settings, initially 100%. Bryan: keep it in the settings panel, never on the main screen, and keep the 100% default. Check 60 → 80%, a start already above target and reopening an old score. Leave automatic weak-bar practice alone. |
 | A04 | **No** (keep 5) | **Let me choose how fast the ramp climbs.** | **Small.** Offer 2, 5 or 10 percentage points per pass. Keep 5 as the default, including links and old saves. A 10-point step from 75% to an 82% target must land on 82%. Works with today's fixed target if A03 is declined. |
-| A05 | **Yes** | **Let me read ahead in Song Studio's chord chart.** | **Small.** Replace the four-second grace period on the chord grid with a temporary “Back to playing” button after manual scrolling. Keep the playing marker moving. Resume at the current bar without seeking. Reset on a new song. |
+| A05 | **Yes** · **Built** | **Let me read ahead in Song Studio's chord chart.** | **Small.** Replace the four-second grace period on the chord grid with a temporary “Back to playing” button after manual scrolling. Keep the playing marker moving. Resume at the current bar without seeking. Reset on a new song. |
 
 **Why these are first.** [Score Player](../../templates/score-player.html) already scrolls the part
 labels horizontally. Its `play` and `adjust` calls currently supply fixed values. The
@@ -78,13 +81,13 @@ and [resuming follow](https://github.com/hdi200/aria/blob/main/MuseReaderiOS/Mus
 
 | ID | Decision | Should we add this? | Smallest change and how to verify it |
 |---|---|---|---|
-| A06 | **Yes** | **Show the BPM actually playing.** | **Small.** Include the current step's written BPM in the existing move event. Apply the playback rate once and fall back to the opening tempo on an older reader. At 75%, a 120 → 60 score should show 90 → 45. Wait mode has no running BPM. |
-| A07 | **Yes** (must be obvious) | **Start from a bar by touching the music.** | **Small.** Offer “Start here” on the existing bar control. Bryan: it must be very intuitive; a first-time user should find and use it without help. Reuse the reader's bar tap mode for one selection, then restore normal staff taps. Keep the slider and loop endpoints. Verify a joined rest and cancel. |
-| A08 | **Yes** | **Play the selected bars just once.** | **Small.** Expose the existing one-pass range used by presets beside Loop bars. Return to its first bar at the end. Verify a repeat, the last bar and returning to the whole piece. |
-| A09 | **Yes** | **Let me look ahead while a written score plays.** | **Medium.** Give the shared sheet an optional follow toggle, first in Score Player. Keep note highlights active. Returning must recenter even within the same staff line. Check mouse, touch, MIDI wait and zoom. Independent of A05. |
+| A06 | **Yes** · **Built** | **Show the BPM actually playing.** | **Small.** Include the current step's written BPM in the existing move event. Apply the playback rate once and fall back to the opening tempo on an older reader. At 75%, a 120 → 60 score should show 90 → 45. Wait mode has no running BPM. |
+| A07 | **Yes** (must be obvious) · **Built** | **Start from a bar by touching the music.** | **Small.** Offer “Start here” on the existing bar control. Bryan: it must be very intuitive; a first-time user should find and use it without help. Reuse the reader's bar tap mode for one selection, then restore normal staff taps. Keep the slider and loop endpoints. Verify a joined rest and cancel. |
+| A08 | **Yes** · **Built** | **Play the selected bars just once.** | **Small.** Expose the existing one-pass range used by presets beside Loop bars. Return to its first bar at the end. Verify a repeat, the last bar and returning to the whole piece. |
+| A09 | **Yes** · **Built** | **Let me look ahead while a written score plays.** | **Medium.** Give the shared sheet an optional follow toggle, first in Score Player. Keep note highlights active. Returning must recenter even within the same staff line. Check mouse, touch, MIDI wait and zoom. Independent of A05. |
 | A10 | **No** | **Turn lines with a page-turn pedal.** | **Medium.** In full-screen Score Player, map Page Up/Down to the previous/next line of music and list the keys under Help. Ignore inputs, menus and modified keys. Test a pedal that sends those keys before claiming hardware support. |
 | A11 | **No** | **Show how long a speed exercise will take.** | **Medium.** Use the engine's selected duration including tempo changes, then sum duration divided by each pass rate until the target pass begins. Count the intro once. Label the estimate “Time to target” and omit it when waiting for MIDI. |
-| A12 | **Yes** | **Play written swung sixteenths correctly.** | **Medium.** First support the 2:1 sixteenth direction Song Studio writes. Keep eighth swing, true triplets, pickups, ties and bar ends intact. Compare playback and loop length with a straight control. Leave adjustable feel for A29. |
+| A12 | **Yes** · **Built** | **Play written swung sixteenths correctly.** | **Medium.** First support the 2:1 sixteenth direction Song Studio writes. Keep eighth swing, true triplets, pickups, ties and bar ends intact. Compare playback and loop length with a straight control. Leave adjustable feel for A29. |
 
 **What the timing check found.** A local, silent run of [the timing functions](../../packages/sdk/src/sheet-timing.ts)
 used two 4/4 bars at 120 then 60 BPM. The range lasted six seconds. The engine has the changed BPM, while
@@ -98,6 +101,29 @@ It leaves manual scrolling alone until the next line. The engine keeps the selec
 Expose that duration once for A11 instead of estimating it from the opening BPM. Aria's
 [tempo ramp](https://github.com/hdi200/aria/blob/main/MuseReaderiOS/MuseReaderiOS/Views/ScoreReaderTempoRampSheet.swift)
 is a useful example of showing the estimate before starting.
+
+<a id="built-first-wave"></a>
+
+### Built: the first wave (25 December 2026)
+
+- **A01.** The Hear row fades out under an arrow while parts are past its edge. Taps go through it.
+- **A02.** Settings › Count-in is Off, 1 bar or 2 bars. A saved true or false reads as 1 bar or Off.
+- **A03.** Settings › Stop getting faster at, 25–200%, 100% by default, kept with each score. A start already
+  above it keeps its speed. The weakest-bars loop keeps its own target; changing the speed during that loop
+  no longer switches its climb off.
+- **A05.** Scrolling the chord chart while the song plays keeps it there until **Back to playing**, a press on a
+  chord or the waveform, or a stop. The playing bar stays marked.
+- **A06.** The line under the bar slider shows the written tempo at the cursor times the speed, also while
+  stopped on a bar. `move` carries `bpm`; an older reader without it shows the opening tempo.
+- **A07.** **Pick start bar**, under the bar slider beside the sentence that says what a tap does. Pressed, it
+  outlines the music, says “Tap the bar you want to start from.” and becomes Cancel; one tap chooses the bar.
+  It isn't called “Start here” because before the tap nothing says where “here” is.
+- **A08.** **Play once** takes the same place while Loop bars is on, so nothing changes height.
+- **A09.** `<lab-sheet look-ahead>` (`.following`): the same Back to playing button, over the music. A wheel, finger
+  or key counts once the music has scrolled, never before.
+- **A12.** A 2:1 sixteenth direction swings each pair of sixteenths; triplets, bar lines and loops are unmoved.
+- **Tests:** `tests/e2e/score-player-practice.spec.ts`, "reading ahead on a phone" in `song-studio.spec.ts` and
+  `sheet-timing.test.ts`.
 
 <a id="phase-3"></a>
 

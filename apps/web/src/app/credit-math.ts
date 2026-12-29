@@ -1,5 +1,5 @@
-/** Benchmarked cost of one tool on Claude Opus 5.5 at medium effort (model-guide.ts). */
-export const OPUS_BUILD_MICRO = 170_000;
+/** Estimated cost of one tool on Claude Opus 5.5 at medium effort, 29 December 2026 (docs/proposals/pro-and-teacher-pricing.md). */
+export const OPUS_BUILD_MICRO = 660_000;
 
 /** The drawn picture a new tool gets is part of its build (apps/worker/src/picture.ts). */
 export const PICTURE_MICRO = 50_000;

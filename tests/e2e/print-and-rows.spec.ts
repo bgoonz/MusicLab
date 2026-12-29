@@ -37,7 +37,8 @@ test("staff paper previews the page and saves it as a PDF", async ({
   await expect(frame.locator("#sheet svg path[transform]")).toHaveCount(3);
   await expect(frame.locator("#save")).toHaveText("Save PDF (2 pages)");
 
-  const pdf = await saveFile(page, () => frame.locator("#save").click());
+  // Press, not click: the page scrolls to the button, and a click can land on the frame's old picture.
+  const pdf = await saveFile(page, () => frame.locator("#save").press("Enter"));
   expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
   expect(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)).toHaveLength(2);
   await expect(frame.locator("#status")).toHaveText(

@@ -43,6 +43,54 @@ describe("matchPerformance", () => {
     expect(result.results.map((r) => r.offsetMs)).toEqual([130, 10]);
   });
 
+  it("takes a chord's notes in any order, by pitch", () => {
+    const chord = [60, 64, 67].map((pitch) => ({ time: 1, pitch }));
+    const rolled = matchPerformance(chord, [
+      { time: 0.99, pitch: 67 },
+      { time: 1, pitch: 64 },
+      { time: 1.01, pitch: 60 },
+    ]);
+    expect(rolled.results.map((r) => [r.pitchOk, r.offsetMs])).toEqual([
+      [true, 10],
+      [true, 0],
+      [true, -10],
+    ]);
+    // One wrong key: only that note is wrong, whatever the order.
+    const slip = matchPerformance(chord, [
+      { time: 0.99, pitch: 67 },
+      { time: 1, pitch: 65 },
+      { time: 1.01, pitch: 60 },
+    ]);
+    expect(slip.results.map((r) => r.pitchOk)).toEqual([true, false, true]);
+    expect(slip.results[1]!.played?.pitch).toBe(65);
+    // A wrong key as well as all the right ones: the wrong one is the extra.
+    const brushed = matchPerformance(chord, [
+      { time: 0.98, pitch: 67 },
+      { time: 0.99, pitch: 65 },
+      { time: 1, pitch: 64 },
+      { time: 1.03, pitch: 60 },
+    ]);
+    expect(brushed.results.map((r) => r.pitchOk)).toEqual([true, true, true]);
+    expect(brushed.extras.map((e) => e.pitch)).toEqual([65]);
+  });
+
+  it("keeps two chords in a row apart, each in its own order", () => {
+    const expected = [
+      { time: 1, pitch: 60 },
+      { time: 1, pitch: 64 },
+      { time: 1.2, pitch: 62 },
+      { time: 1.2, pitch: 60 },
+    ];
+    const result = matchPerformance(expected, [
+      { time: 1, pitch: 64 },
+      { time: 1.01, pitch: 60 },
+      { time: 1.2, pitch: 60 },
+      { time: 1.21, pitch: 62 },
+    ]);
+    expect(result.results.map((r) => r.played?.index)).toEqual([1, 0, 3, 2]);
+    expect(result.results.every((r) => r.pitchOk)).toBe(true);
+  });
+
   it("applies a latency offset and custom windows", () => {
     const result = matchPerformance(at(1), [1.06], {
       latencyMs: 50,

@@ -1,10 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   fadeVolume,
   hasFineStems,
   mixStems,
   playableStem,
   separate,
+  separateAndKeep,
   stemAlone,
   stemFile,
   stemGains,
@@ -43,6 +44,13 @@ describe("stems", () => {
     ]);
     expect([...files.get("other.m4a")!]).toEqual([4, 5, 6]);
     expect(() => unzipStored(new ArrayBuffer(40))).toThrow();
+  });
+
+  it("keeps a finished separation under its own song, whatever is open by then", async () => {
+    const set = stemsFromZip(zip());
+    const keep = vi.fn(async () => {});
+    expect(await separateAndKeep(async () => set, "file:a", keep)).toBe(set);
+    expect(keep).toHaveBeenCalledWith("file:a", set);
   });
 
   it("needs all four stems", () => {
