@@ -133,6 +133,9 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
   specs your change reaches (`--list` prints the map). That is all the testing a branch needs before
   `npm run land`: the landing runs the release checks once, on the commit that goes live (Deploying). Don't
   run `checks -- release` or the full suite on your branch as well; it only queues behind the landings.
+- **A pushed `claude/...` branch gets its browser specs run on GitHub.** Read the answer with
+  `node scripts/github-browser.mjs answer` instead of queuing for the Mac. It's an early check: the release checks on the
+  Mac still decide what goes live.
 - **A new test goes where it is cheapest:** logic in a unit test, and in a browser spec only what needs the
   browser, added to the spec that owns the feature ([which kind, and where](code-architecture/10-testing.md#adding-a-test-which-kind-and-where)).
 - **GitHub runs the same unit-level checks when Bryan pushes** (Linux, UTC): an import must match its file's

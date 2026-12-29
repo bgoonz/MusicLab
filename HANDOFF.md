@@ -126,7 +126,26 @@ Branch `claude/awesome-johnson-0pdgmq`, part app. Not landed.
   fixed, 4 fail on the old code here too (offline, clock-start, hands-free twice), 2 pass alone (looper-overdub, tapping).
   After the merge the 97 tests around the player ran again: one failed, a metronome count-in (`held-presses-webkit:64`); alone it passes.
 
-**Next step:** merge `main` once `split-song-once` is on it (it changes `MediaPanel.tsx`), land (`app`), then Bryan's [open-song](docs/test-later.md#open-song) on a Mac and an iPhone.
+**Next step:** land (`app`; `main` up to `68acee1a`, with `split-song-once`, is merged in), then Bryan's [open-song](docs/test-later.md#open-song) on a Mac and an iPhone.
+
+### 29 December 2026 — A pushed branch gets its browser tests on GitHub (Claude Opus, side session)
+
+Branch `claude/branch-tests-on-github`, part none. Built and run once on GitHub, not landed.
+
+- **What:** a push of a `claude/...` branch runs the browser specs its changes reach on GitHub's free machines, nine at most
+  (`.github/workflows/branch-browser.yml`, `scripts/github-browser.mjs`). `node scripts/github-browser.mjs answer` waits for the one
+  answer. WebKit specs and four tests GitHub's machines can't judge are named in it as left for the Mac. `land` never reads
+  it ([how it works](docs/proposals/branch-tests-on-github.md)).
+- **Also here:** the race in `delete-restore.spec.ts:225` fixed, `layout-shift.spec.ts` says what moved, the four unit tests that fail
+  on GitHub's Checks (landed already with `claude/checks-green-on-linux`), and three test titles without a `›`. Both changed specs ran there.
+- **Rules:** a short text in `docs/rules.md` and `docs/cloud-sessions.md`, agreed by Bryan on 29 December.
+- **First run** (`b8486a36`, [52627466342](https://github.com/bgoonz/MusicLab/actions/runs/52627466342)): 49 of 50 passed, 4 min 10 s from push to answer.
+- **`/about` fails on GitHub and it isn't your branch:** `layout-shift.spec.ts:226` measures 0.240 on its Linux machine, under 0.1 on the Mac.
+  Until the site's font arrives, the buttons under the intro take two rows; then the page jumps up. Visitors on Linux may see it;
+  Windows is unchecked. It's in `scripts/github-browser-known-faults.json`: the test still runs, the answer names it, and any other error in
+  it fails the branch. The fix is `claude/font-stand-in`, not measured yet, and needs Bryan's yes.
+
+**Next step:** the Handoff chat lands it: `npm run land -- none "A pushed branch gets its browser tests on GitHub"`.
 
 ### 29 December 2026 — One retry for every service call (Claude Opus, side session)
 
