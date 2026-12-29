@@ -1,11 +1,16 @@
 # Refactor plan (11 December 2026)
 
-The A group is in progress (see Decisions for Bryan). [C1 shipped on 19 December](performance-next.md#practice-startup-on-19-december-2026).
+**Status, checked 29 December 2026: in progress.** Done: A1 to A6 (the Worker's pictures, `noUnusedLocals`, the hooks lint,
+the Admin and Calendar splits, the live room's components), C0 and
+[C1](performance-next.md#practice-startup-on-19-december-2026). **Left:** A7 (`LiveRoomPage.tsx`, 1,243 lines), group B (the
+Worker's `app.ts` has grown to 3,618 lines and its test file to 5,794), C2, C3, and the host `looper.ts` (2,999 lines). Line
+counts further down are from 11 December. "Claim the files" in the rules below is retired: add your line in
+[HANDOFF.md](../../HANDOFF.md) instead.
 
 It starts from a written review of the codebase (11 December) and checks each of its claims against
-`main` at `31011f0d`. It replaces the order and line counts in [large-modules.md](large-modules.md) and
+`main` at `31011f0d`. It replaces the order and line counts in [large-modules.md](../archive/plans/large-modules.md) and
 carries forward item 5 of [performance-next.md](performance-next.md) and item 7 of
-[reuse-next.md](reuse-next.md).
+[reuse-next.md](code-reuse-2026-12-15.md).
 
 ## The short version
 
@@ -197,12 +202,12 @@ parts are where the bytes are.
 
 ### D. Later
 
-- **Host `looper.ts`.** The three moves from [large-modules.md](large-modules.md): the injected browser
+- **Host `looper.ts`.** The three moves from [large-modules.md](../archive/plans/large-modules.md): the injected browser
   types, the audio helpers, and `browserLooperEnv` with the worklet. That is about 700 lines out, and
   `LooperHost` (1,785 lines, about 60 methods) stays whole on one audio graph. Waits for decision 3.
   Checks: `looper.test.ts`, the `looper*` specs, then Bryan with headphones on a real phone.
 - **Templates.** Nothing until round 2 merges. Then recount the repeated pieces in
-  [reuse-next.md](reuse-next.md#7-repeated-pieces-in-templates), because round 2 rewrites most of the
+  [reuse-next.md](code-reuse-2026-12-15.md#leave-these-as-they-are), because round 2 rewrites most of the
   files that had them. Its proposed element name, `<lab-score>`, is now taken by notation. Any change
   here alters the AI builder's prompt, so it needs a bench run, which costs money: ask first.
 - **Sessions query.** Add `listBetween(from, to)` to both the guest and the account store, in one commit,

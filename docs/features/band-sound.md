@@ -51,17 +51,24 @@ Since 21 December 2026 (Bryan: "all the alternatives for different sounds for ea
 one default for the entire website"), an instrument can have more than one set of samples, and the
 musician picks one under **Settings › Instrument sounds**; the site's default plays otherwise.
 
-| Instrument                                                                                                                              | Default                                   | Also to choose                                    |
-| --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------- |
-| Clean electric guitar                                                                                                                   | Recorded, soft takes (Black And Green)    | Recorded (loud and soft); MuseScore Basic         |
-| Electric bass                                                                                                                           | Recorded (Fashionbass)                    | Recorded (Growlybass, 10–12 Dec); MuseScore Basic |
-| Grand piano                                                                                                                             | Recorded (Salamander Grand)               | MuseScore Basic                                   |
-| Upright bass                                                                                                                            | Recorded (Rubner double bass)             | MuseScore Basic                                   |
-| Nylon-string guitar, steel-string guitar                                                                                                | Recorded (Spanish classical; Martin HD28) | MuseScore Basic                                   |
-| Violin, viola, string ensemble, cello, bowed double bass, French horn, trombone, tuba, trumpet, bassoon, clarinet, flute, oboe, piccolo | Recorded (VSCO 2)                         | MuseScore Basic                                   |
+| Instrument                                                                                                                              | Default                                   | Also to choose                                                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Clean electric guitar                                                                                                                   | Recorded, soft takes (Black And Green)    | Recorded (loud and soft); MuseScore Basic; FreePats FSBS jazz clean (Fender); Karoryfer Emilyguitar (Epiphone, flatwounds); Karoryfer Shinyguitar (archtop) |
+| Electric bass                                                                                                                           | Recorded (Fashionbass)                    | Recorded (Growlybass, 10–12 Dec); MuseScore Basic                                                                                                           |
+| Grand piano                                                                                                                             | Recorded (Salamander Grand)               | MuseScore Basic                                                                                                                                             |
+| Upright bass                                                                                                                            | Recorded (Rubner double bass)             | MuseScore Basic                                                                                                                                             |
+| Nylon-string guitar, steel-string guitar                                                                                                | Recorded (Spanish classical; Martin HD28) | MuseScore Basic                                                                                                                                             |
+| Violin, viola, string ensemble, cello, bowed double bass, French horn, trombone, tuba, trumpet, bassoon, clarinet, flute, oboe, piccolo | Recorded (VSCO 2)                         | MuseScore Basic                                                                                                                                             |
+| Electric piano                                                                                                                          | MuseScore Basic                           | Rhodes (jRhodes3d, CC BY 4.0); Wurlitzer EP200 (Greg Sullivan, CC BY 3.0)                                                                                   |
+| Organ                                                                                                                                   | MuseScore Basic                           | FreePats drawbar, percussive and rock organs; VCSL pipe organ                                                                                               |
+| Alto, tenor, soprano, baritone sax                                                                                                      | MuseScore Basic                           | Karoryfer Weresax; VCSL tenor (Brett); VCSL saxello; Karoryfer Bear Sax (1926 Conn)                                                                         |
+| Vibraphone, marimba                                                                                                                     | MuseScore Basic                           | VCSL vibraphone (hard mallets); VCSL marimba                                                                                                                |
+| Banjo                                                                                                                                   | MuseScore Basic                           | ganjo (6-string guitar-banjo)                                                                                                                               |
 
-The other nine instruments (electric piano, organ, vibraphone, marimba, choir, the four saxes, banjo) have
-only MS Basic and aren't listed. The drum kit (MS Basic until 9 Dec) isn't a choice yet.
+The 16 sets added on 21 December (the electric piano to the banjo above, and the three new guitars) come
+from `scripts/render-alt-samples.ts` (below); the instruments that had only MS Basic keep it as their
+default, now named (`set: "ms-basic"`, label "MuseScore Basic") so Settings lists them. Only the choir
+still has MS Basic alone and isn't listed. The drum kit (MS Basic until 9 Dec) isn't a choice yet.
 
 - **Manifest.** An instrument's entry is its default set, as before (`notes`, `layers`, `release`), plus
   `set` (the default's id), `label` and `sets`: the other sets by id, each with its own `label`, `notes`,
@@ -70,12 +77,12 @@ only MS Basic and aren't listed. The drum kit (MS Basic until 9 Dec) isn't a cho
   `files` to make its soft first takes the plain samples.
 - **Files.** Every other set is under `sounds/ms-basic/sets/<instrument>/<set>/`, recovered from git at
   the commit before it was replaced (MS Basic renders, Growlybass) and retuned like the rest (`retune-samples
---dry` covers every set). The default sets' paths are unchanged. `sets/` is 13 MB in the repository and the
-  sandbox, and stays out of the apps' offline copy (`shipsOffline` in `apps/sandbox/headers.mjs`): offline,
+--dry` covers every set). The default sets' paths are unchanged. `sets/` is 27 MB in the repository and the
+  sandbox (13 MB before the 21 December sets), and stays out of the apps' offline copy (`shipsOffline` in `apps/sandbox/headers.mjs`): offline,
   an instrument plays its default.
 - **Only the chosen set downloads.** A tool fetches the samples of the set chosen for the instruments it
-  plays, note by note as before; no other set is ever fetched. The manifest that lists the sets is 58 KB
-  (6 KB gzipped), up from 39 KB (5 KB). The Settings list fetches only the manifest, when the musician opens
+  plays, note by note as before; no other set is ever fetched. The manifest that lists the sets is 99 KB
+  (9 KB gzipped), up from 39 KB (5 KB) before sets and 58 KB (6 KB) before the 21 December sets. The Settings list fetches only the manifest, when the musician opens
   it, and a set's few samples when its ▶ is pressed.
 - **Reaching tools.** The choice is a user setting (`instrumentSounds`, synced to the account; it is the
   20th field, the most `firestore.rules` allows). The app hands it to each tool in `init` (`sounds`) and
@@ -91,7 +98,7 @@ only MS Basic and aren't listed. The drum kit (MS Basic until 9 Dec) isn't a cho
 
 ## What the players play
 
-Added 10 December 2026 from the [band players plan](../plans/band-players.md). All of it is in
+Added 10 December 2026 from the [band players plan](../archive/plans/band-players.md). All of it is in
 `packages/sdk/src/music/players.ts` and `arrange.ts`, applies with `feel: "human"` and `humanize` of 0.5
 or more, and is turned off by `players: "written"` (one written pattern per bar, as before).
 
@@ -165,6 +172,32 @@ manifest and folders, so run it first, then `npm run sounds:acoustic`, then `npm
 fundamental, clean guitar sustain; it records what it wrote in `scripts/shape-samples.json`, so a second
 run changes nothing) and last `scripts/retune-samples.ts`.
 
+### Alternative sound sets (in the app since 21 December 2026)
+
+`scripts/render-alt-samples.ts` renders choices for the "Instrument sounds" setting: jRhodes3d and the
+Wurlitzer EP200 (electric piano), Weresax, Bear Sax, VCSL tenor and saxello (saxes), FSBS jazz,
+Emilyguitar and Shinyguitar (clean guitar), FreePats drawbar, percussive and rock organs and the VCSL
+pipe organ, VCSL vibraphone and marimba, ganjo and the Kay 5-string (banjo). It writes only to
+`~/.cache/practice-lab-band-sound/alt/<instrument>/<set-id>/`: the MP3s, a `manifest-fragment.json`
+(the instrument's manifest entry, paths relative to `alt/`), `CREDITS.md` and the source's licence, plus
+`alt/report.json` (notes, sizes, pitch and level per set). It shapes, retunes and levels each set itself,
+so `shape-samples.ts` and `retune-samples.ts` are not run on it.
+
+Sources, each unpacked in its own folder under `~/.cache/practice-lab-band-sound/src/` (the URLs are in
+the script's `SETS`): the sfzinstruments repositories (`jlearman.jRhodes3d` at or after commit
+`4508215`, `karoryfer.weresax`, `karoryfer.bear-sax`, `karoryfer.emilyguitar`, `karoryfer.shinyguitar`,
+`GregSullivan.E-Pianos`, `ganjo`, `FlameStudios.Kay5StringBanjo`), a sparse clone of VCSL (`vcsl/`), the
+FreePats archives unpacked into `freepats-*/x/`, and the GPL text in `gpl-3.0/gpl-3.0.txt`. Then
+`npx tsx scripts/render-alt-samples.ts [--probe] [--only <set-id>]`. The Kay banjo is GPL, like the
+FreePats steel-string guitar above, so it was left out (App Store); the other 16 are in the app.
+
+To bring a re-rendered set in: copy its folder's MP3s to `sets/<instrument>/<set-id>/`, put its
+fragment's `entry` (with `label`, `dir: "sets/<instrument>/<set-id>"` and every path prefixed `sets/`)
+under the instrument's `sets`, then `npx tsx scripts/retune-samples.ts --dry --only <path>` on each file.
+On 21 December one file needed a second pass the render script doesn't make: the percussive organ's E3
+(`freepats-percussive/52.mp3`) kept a lower line at −20 dB after its one comb, and `retune-samples.ts`
+took it out.
+
 `scripts/build-grooves.ts` holds the take chosen for each groove (`PICKS`) and picks the bars itself:
 the eight plain bars in a row that best match the written groove and keep the steadiest time. Its
 `--report` flag prints them as drum tab. To add a groove, add a take to `PICKS` and check the tab.
@@ -181,10 +214,10 @@ notes came from layered samples. `--written` renders the parts as they were befo
 
 - **Real electric bass and keyboard performances.** No free, commercially usable set exists. The
   non-walking bass is rules on top of a real drummer's kick, and keys comping is written rhythms;
-  recording our own parts is "maybe later" ([plan](../plans/band-players.md)).
-- **Rhodes.** No free Rhodes sample set allows commercial use (jRhodes3c/3d are non-commercial). The
-  one free electric piano that does, Greg Sullivan's Wurlitzer EP200 (CC BY 3.0), has few notes and
-  short recordings, so held chords would cut off. The electric piano and organ are still MS Basic.
+  recording our own parts is "maybe later" ([plan](../archive/plans/band-players.md)).
+- **Rhodes.** jRhodes3d was relicensed to CC BY 4.0 on 22 Nov 2026 and is a choice under Settings since
+  21 Dec, as is Greg Sullivan's Wurlitzer EP200 (CC BY 3.0; few notes, short recordings). The default
+  electric piano and organ are still MS Basic.
 - **Jazz swing, bossa and the other grooves without a take.** The dataset's takes for these were too
   loose or too far from the written groove to choose without listening to each one.
 - **Bass and comping from real performances.** No free, commercially usable source of bass or comping

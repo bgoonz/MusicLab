@@ -6,7 +6,7 @@ This is the last per-session log file; HANDOFF.md's **Latest** and **Recent** ta
 
 - **Retired:** path claims (all 68 released; `.githooks/pre-commit` no longer checks them), the orchestrator
   session, resume files, `docs/status.md`, a log file per session, the resume-work skill (kept in
-  [archive/skills/resume-work](../archive/skills/resume-work/SKILL.md)) and the model roles. The scripts
+  [archive/skills/resume-work](../archive/retired-skills/resume-work.md)) and the model roles. The scripts
   (`claim.mjs`, `claim-hook.mjs`, `board.mjs`, `resume-status.mjs`) stay until the running Codex and Cursor
   releases finish.
 - **Merged:** U8 "one press does it" and the Android guest preview. U8's last step (only the app's own

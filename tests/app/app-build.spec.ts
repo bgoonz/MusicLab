@@ -330,6 +330,10 @@ test.describe("the app's own build", () => {
     ).toBe(1);
     // The late notice of a trip to the background isn't a call either.
     expect(await native("interruption", { type: "began", reason: 1 })).toBe(1);
+    // Nor iOS answering the app's own session change (the phone's microphone with AirPods in, 1.0.2
+    // (42)), or a route that went away.
+    await native("interruption", { type: "began", sinceChangeMs: 400 });
+    await native("interruption", { type: "began", reason: 4 });
     await page.waitForTimeout(500);
     await expect(stop).toBeVisible();
     await expect(note).toHaveCount(0);

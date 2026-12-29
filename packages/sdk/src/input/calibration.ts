@@ -167,6 +167,41 @@ export function tapSchedule(start: number) {
   return { all, scored: all.slice(TAP_LEAD_IN) };
 }
 
+/** A Bluetooth delay under this (s) isn't believable: a figure from another output, or none at all. */
+const BLUETOOTH_LEAST_S = 0.06;
+/** What to expect of Bluetooth headphones (s) when no figure is believable, until they are measured. */
+export const BLUETOOTH_USUAL_S = 0.16;
+/** A browser figure this much (s) over the phone's own, off Bluetooth, is left over from Bluetooth. */
+const LEFTOVER_S = 0.06;
+
+/**
+ * The output's delay (s) from the figures reported, until it is measured. `browser`: AudioContext's
+ * outputLatency; `phone`: iOS's own figure for the route in use (the iPhone app).
+ *
+ * WebKit on iOS does report an outputLatency, but its page keeps the copy it got when the audio session
+ * last became active: AirPods connected later, or a microphone opening, don't change it, and it can be
+ * next to nothing. Taken whenever it was above 0, it beat iOS's right figure, and the count-in's numbers
+ * ran ahead of the clicks in AirPods (Bryan, TestFlight 1.0.2 (43)). So on Bluetooth the later of the two
+ * counts (a number a little late is not seen; one ahead of its click is), and a figure no Bluetooth
+ * headphones can have counts as none.
+ */
+export function outputDelay(figures: {
+  kind: OutputKind;
+  browser?: number;
+  phone?: number;
+}): number {
+  const safe = (value: number | undefined) =>
+    value !== undefined && Number.isFinite(value) && value > 0 ? value : 0;
+  const browser = safe(figures.browser);
+  const phone = safe(figures.phone);
+  if (figures.kind === "bluetooth") {
+    const later = Math.max(browser, phone);
+    return later >= BLUETOOTH_LEAST_S ? later : BLUETOOTH_USUAL_S;
+  }
+  if (phone > 0 && browser - phone > LEFTOVER_S) return phone;
+  return browser || phone;
+}
+
 const NO_TAPS =
   "Not enough taps to measure. Tap once on every click, like clapping along, and try again.";
 const UNSTEADY_TAPS =

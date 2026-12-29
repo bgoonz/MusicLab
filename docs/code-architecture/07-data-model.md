@@ -124,6 +124,7 @@ The Worker database `practice-lab-free`. Schema history is `apps/worker/migratio
 | Tables | Role |
 |---|---|
 | `free_users`, `free_budget`, `free_runs` | The free allowance: builds, repairs, assists, the shared spend cap, one busy run per account |
+| `notes_uses` | One row per ticket to Song Studio's notes service, counted for its limits: the account, or keyed hashes of the browser and network, when, and how it ended. Nothing about the song. The separation service has its own, `stems_uses` (and `stems_tickets` before it) |
 | `credit_accounts`, `credit_entries`, `credit_holds` | The paid ledger. Rules in the header of `ledger.ts` and in [credits](../features/credits.md) |
 | `stripe_checkouts`, `stripe_events`, `payment_locks`, `refund_requests`, `credit_shortfalls` | Checkout, webhooks, refunds |
 | `turn_requests` | The paid relay for live lessons |

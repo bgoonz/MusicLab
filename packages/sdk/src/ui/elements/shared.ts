@@ -237,9 +237,11 @@ export function nameLabel(
   const middleC = Number(element.getAttribute("middle-c")) as 3 | 4 | 5;
   if (!names && !middleC) return withOctave ? note : Note.pitchClass(note);
   try {
-    return noteLabel(note, {
+    // By number, so the key spells it (F# is 7 in G, not a flat 1); without a key it stays as written.
+    const key = element.getAttribute("key");
+    return noteLabel((key && Note.midi(note)) || note, {
       names: names ?? "letter",
-      key: element.getAttribute("key") ?? undefined,
+      key: key ?? undefined,
       octave: withOctave ? "scientific" : "none",
       ...(middleC === 3 || middleC === 5 ? { middleC } : {}),
     });

@@ -344,6 +344,7 @@ const catalog: Catalog = {
   "**Unused credits are refundable.** Ask in Settings and the unused part goes back to your card straight away. Deleting your account refunds them too.": "**未使用のクレジットは返金できます。** 設定から申し込むと、未使用分がすぐにカードに戻ります。アカウントを削除した場合も返金されます。",
   "**Your own OpenRouter key is free and unlimited.** Add it in Settings and you pay OpenRouter directly; Practice Lab charges nothing.": "**自分の OpenRouter キーなら無料で無制限です。** 設定で追加すれば OpenRouter に直接支払い、Practice Lab からの請求はありません。",
   "**No subscriptions.** Nothing renews.": "**サブスクリプションはありません。** 自動更新もありません。",
+  "**Credit packs are sold in the United States only for now.** Everything free works everywhere.": "**クレジットパックの販売は現在アメリカ国内のみです。** 無料の機能はどこでも使えます。",
   "Questions? [Get in touch](/about#contact), or read [how building a tool works](/guides/build-a-tool).": "ご質問は[お問い合わせ](/about#contact)ください。[ツール作成のしくみ](/guides/build-a-tool)もご覧いただけます。",
 
   // app/PromotionBanner.tsx
@@ -453,6 +454,13 @@ const catalog: Catalog = {
   "Nothing measured yet. It happens the first time a rhythm tool listens to you on headphones.": "まだ測っていません。ヘッドホンでリズムのツールが初めて音を聞き取るときに測ります。",
   "Forget": "削除",
   "Forget the timing for {name}": "{name} の測定結果を削除",
+  "If a Looper recording or its count-in sounds wrong, copy this report and send it to us. It has timings and which microphone was used, never sound or names.":
+    "Looper の録音やカウントインがおかしいときは、このレポートをコピーして送ってください。タイミングと使われたマイクの種類だけで、音や名前は含まれません。",
+  "Copy the Looper sound report": "Looper のサウンドレポートをコピー",
+  "Report copied. Paste it into a message.":
+    "レポートをコピーしました。メッセージに貼り付けてください。",
+  "The report couldn't be copied. Try again.":
+    "レポートをコピーできませんでした。もう一度お試しください。",
   "My files": "マイファイル",
   "Everything you save, sorted into folders: takes, tool files, MIDI and score files, and backups. They're also in the Files app.": "保存したものはすべてフォルダに整理されます：テイク、ツールファイル、MIDI と楽譜のファイル、バックアップ。「ファイル」App にもあります。",
   "Choose a folder on this computer, and everything you save goes into it, sorted into folders: takes, tool files, MIDI and score files, and backups.": "このコンピュータのフォルダを選ぶと、保存したものはすべてそこにフォルダ別に整理されます：テイク、ツールファイル、MIDI と楽譜のファイル、バックアップ。",
@@ -479,7 +487,7 @@ const catalog: Catalog = {
   "Removes what this browser kept from before you signed in (after moving it into your account, you won't need it).": "ログイン前にこのブラウザが保存していたデータを削除します（アカウントに移した後は不要です）。",
   "Clear device data": "デバイスのデータを消去",
   "Clear this device's guest data?": "このデバイスのゲストデータを消去しますか？",
-  "This removes {tools} tools, {lessons} lessons, {routines} routines, {videos} YouTube videos and {playlists} playlists that this browser kept before you signed in.": "ログイン前にこのブラウザが保存していたツール {tools} 件、レッスン {lessons} 件、ルーティン {routines} 件、YouTube 動画 {videos} 件、再生リスト {playlists} 件を削除します。",
+  "This removes {tools} tools, {lessons} lessons, {routines} routines, {passages} saved passages, {videos} YouTube videos and {playlists} playlists that this browser kept before you signed in.": "ログイン前にこのブラウザが保存していたツール {tools} 件、レッスン {lessons} 件、ルーティン {routines} 件、保存したパッセージ {passages} 件、YouTube 動画 {videos} 件、再生リスト {playlists} 件を削除します。",
   "Clearing…": "消去中…",
   "Cleared this device's guest data.": "このデバイスのゲストデータを消去しました。",
   "These can't be undone. Each one asks first and says exactly what goes.": "元に戻せません。どれも実行前に確認し、削除される内容をはっきり示します。",
@@ -731,8 +739,6 @@ const catalog: Catalog = {
   "This address isn't allowed to sign in. Add it under Authentication → Settings → Authorized domains.": "このアドレスはログインを許可されていません。Authentication → Settings → Authorized domains で追加してください。",
   "Sign-in didn't work. Please try again.": "ログインできませんでした。もう一度お試しください。",
 
-  // audio/AudioPracticePage.tsx
-  "Bars at {time}": "{time} からの小節",
   "Name": "名前",
 
   // calendar/CalendarPage.tsx
@@ -1373,6 +1379,7 @@ const catalog: Catalog = {
   "overdubbing": "重ね録り中",
   "playing": "再生中",
   "stopped": "停止中",
+  "Use headphones for clean layers: the microphone hears the speaker.": "きれいに重ねるにはヘッドホンを。マイクはスピーカーの音も拾います。",
   "Use headphones for clean overdubs: the speaker's sound gets into the microphone.": "きれいに重ね録りするにはヘッドホンを使ってください。スピーカーの音がマイクに入ります。",
   "Loop": "ループ",
   "{count} layers": "{count}レイヤー",
@@ -1637,7 +1644,8 @@ const catalog: Catalog = {
   "Use my own settings": "自分の設定を使う",
   "Opened with shared settings": "共有された設定で開いています",
   "Link": "リンク",
-  "With my settings": "自分の設定で",
+  "Choose settings for the link": "リンクの設定を選ぶ",
+  "These start from the tool's usual settings, not what you have set in it now.": "ツールの標準設定から始まります。今ツールで使っている設定ではありません。",
   "Whoever opens the link starts the tool with these settings, and can switch back to their own.": "リンクを開いた人はこの設定でツールを始め、自分の設定に戻すこともできます。",
   "Share…": "共有…",
   "Couldn't copy. Select the link above and copy it.": "コピーできませんでした。上のリンクを選択してコピーしてください。",
@@ -2086,7 +2094,7 @@ const catalog: Catalog = {
 
   // templates/score-player.html
   "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: the notes light up as they sound, and you can slow it down, loop the bars you tap, and silence a part or a hand to play it yourself.": "MuseScore、Sibelius、Finale、Dorico の MusicXML 楽譜を開いて一緒に演奏できます。鳴っている音符が光り、速度を落としたり、タップした小節をループしたり、パートや片手を消音して自分で弾いたりできます。",
-  "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML), or press Try a sample and pick one. Play, Stop and the speed are under the music; drag the slider to start from another bar. Press Loop bars, then tap the first and the last bar of the passage. Under Hear, switch off the part or hand you want to play yourself. Tap a stave to see it on its own while everything still plays. Settings has the count-in, a click, a little faster each loop, the note size, and Wait for me, which holds the music until you play each note on a MIDI keyboard; after a run with wrong notes it offers to loop the bars you slipped on. Every score you open is kept under Your scores with its own speed and loop.": "「Open a score」を押して .musicxml か .mxl ファイルを選ぶか（MuseScore では File、Export、MusicXML）、「Try a sample」を押して曲を選びます。「Play」、「Stop」、速度は楽譜のすぐ下にあります。スライダーを動かすと別の小節から始められます。「Loop bars」を押し、練習したい部分の最初と最後の小節をタップします。「Hear」で、自分で弾くパートや手をオフにします。譜表をタップすると、全体が鳴ったままその譜表だけを表示します。「Settings」には、カウントイン、クリック、ループごとに少し速くする設定、音符の大きさ、MIDI キーボードで各音を弾くまで音楽を待たせる「Wait for me」があります。間違えた音があった後は、つまずいた小節のループを提案します。開いた楽譜は、それぞれの速度とループと一緒に「Your scores」に残ります。",
+  "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML), or press Try a sample and pick one. Play, Stop and the speed are under the music; drag the slider to start from another bar, or press Pick start bar and tap that bar on the music. Press Loop bars, then tap the first and the last bar of the passage; Play once plays it a single time. Scroll the music to look ahead while it plays, and press Back to playing to follow it again. Under Hear, switch off the part or hand you want to play yourself. Tap a stave to see it on its own while everything still plays. Settings has the count-in, a click, a little faster each loop, the note size, and Wait for me, which holds the music until you play each note on a MIDI keyboard; after a run with wrong notes it offers to loop the bars you slipped on. Every score you open is kept under Your scores with its own speed and loop.": "「Open a score」を押して .musicxml か .mxl ファイルを選ぶか（MuseScore では File、Export、MusicXML）、「Try a sample」を押して曲を選びます。「Play」、「Stop」、速度は楽譜のすぐ下にあります。スライダーを動かすか、「Pick start bar」を押して楽譜の小節をタップすると、別の小節から始められます。「Loop bars」を押し、練習したい部分の最初と最後の小節をタップします。「Play once」はその部分を1回だけ再生します。再生中に楽譜をスクロールすると先を見られ、「Back to playing」を押すと演奏位置に戻ります。「Hear」で、自分で弾くパートや手をオフにします。譜表をタップすると、全体が鳴ったままその譜表だけを表示します。「Settings」には、カウントイン、クリック、ループごとに少し速くする設定、音符の大きさ、MIDI キーボードで各音を弾くまで音楽を待たせる「Wait for me」があります。間違えた音があった後は、つまずいた小節のループを提案します。開いた楽譜は、それぞれの速度とループと一緒に「Your scores」に残ります。",
 
   // templates/sight-reading-listen.html
   "Play from the music on your instrument or voice. Tunes: a short tune with a metronome, each note turning green as you play it right. Wait for me: the music waits until you play the right note, one hand or both.": "楽譜を見て楽器や声で演奏します。Tunes：メトロノーム付きの短い曲で、正しく弾けた音が緑になります。Wait for me：片手でも両手でも、正しい音を弾くまで音楽が待ってくれます。",
@@ -2098,7 +2106,7 @@ const catalog: Catalog = {
 
   // templates/song-studio.html
   "Open a song you have, or record one, and get it written down: its chords bar by bar, a lead sheet and a full score, with its key, tempo and sections. Separate the instruments to hear any part alone. Slow it down, loop any bars, change the key, and save as PDF, MusicXML or MIDI.": "手持ちの曲を開くか録音すると、曲が譜面になります。1小節ずつのコード、リードシート、フルスコアができ、キー、テンポ、セクションもわかります。楽器を分離すれば、どのパートも単独で聞けます。速度を落としたり、好きな小節をループしたり、キーを変えたりして、PDF、MusicXML、MIDI で保存できます。",
-  "Press Open a song and choose a file, press Record yourself, or pick a saved recording. Song Studio listens and writes the song down: the chords first, then the notes, and the full score opens when it is ready. Chords follows the song bar by bar: press a bar to jump there. Lead sheet is the melody with the chords above. For a full score with every instrument on its own staff, drums too, press Separate the instruments; in Stems each instrument has its own track to Solo, Mute or Save. Speed slows the song without changing its pitch, Key moves it to another key, and Loop repeats the bars from the one you press. A computer can't always tell 60 beats a minute from 120, or where a bar starts: Fix timing corrects that in one press, and the fix is kept for that song. Save gives a PDF, MusicXML or MIDI. Settings has the title, simpler chord names, a capo, the paper size and every player control. Chords and notes are estimates: check them by ear.": "「Open a song」を押してファイルを選ぶか、「Record yourself」を押すか、保存した録音を選びます。Song Studio が聞き取って曲を譜面にします。まずコード、次に音符で、できあがるとフルスコアが開きます。「Chords」は曲に合わせて1小節ずつ進み、小節を押すとそこへ移動します。「Lead sheet」はメロディの上にコードを載せたものです。ドラムも含めて楽器ごとに段を分けたフルスコアにするには、「Separate the instruments」を押します。そのあと「Stems」では、楽器ごとのトラックで「Solo」「Mute」「Save」が使えます。「Speed」は音の高さを変えずに曲を遅くし、「Key」は別のキーに移し、「Loop」は押した小節から繰り返します。コンピューターには1分間60拍と120拍の区別や小節の始まりがいつも正しくわかるとは限りません。「Fix timing」でワンタップで直せ、その修正はその曲に保存されます。「Save」では PDF、MusicXML、MIDI を作れます。「Settings」にはタイトル、簡単なコード名、カポ、用紙サイズ、プレーヤーのすべての操作があります。コードと音は推定なので、耳で確かめてください。",
+  "Press Open a song and choose a file, press Record yourself, or pick a saved recording. Song Studio listens and writes the song down: the chords first, then the notes, and the full score opens when it is ready. Chords follows the song bar by bar: press a bar to jump there or scroll to read ahead. Lead sheet is the melody with the chords above. For a full score with every instrument on its own staff, drums too, press Separate the instruments; in Stems each instrument has its own track to Solo, Mute or Save. Speed slows the song without changing its pitch, Key moves it to another key, and Loop repeats the bars from the one you press. A computer can't always tell 60 beats a minute from 120, or where a bar starts: Fix timing corrects that in one press, and the fix is kept for that song. Save gives a PDF, MusicXML or MIDI. Settings has the title, simpler chord names, a capo, the paper size and every player control. Chords and notes are estimates: check them by ear.": "「Open a song」を押してファイルを選ぶか、「Record yourself」を押すか、保存した録音を選びます。Song Studio が聞き取って曲を譜面にします。まずコード、次に音符で、できあがるとフルスコアが開きます。「Chords」は曲に合わせて1小節ずつ進み、小節を押すとそこへ移動します。スクロールすると先を読めます。「Lead sheet」はメロディの上にコードを載せたものです。ドラムも含めて楽器ごとに段を分けたフルスコアにするには、「Separate the instruments」を押します。そのあと「Stems」では、楽器ごとのトラックで「Solo」「Mute」「Save」が使えます。「Speed」は音の高さを変えずに曲を遅くし、「Key」は別のキーに移し、「Loop」は押した小節から繰り返します。コンピューターには1分間60拍と120拍の区別や小節の始まりがいつも正しくわかるとは限りません。「Fix timing」でワンタップで直せ、その修正はその曲に保存されます。「Save」では PDF、MusicXML、MIDI を作れます。「Settings」にはタイトル、簡単なコード名、カポ、用紙サイズ、プレーヤーのすべての操作があります。コードと音は推定なので、耳で確かめてください。",
 
   // templates/staff-paper.html
   "Make printable manuscript paper and save it as a PDF: plain staves or staves with a clef, piano grand staves, guitar staff with tab, tab alone, or drum and percussion staves, in the page size, staff size and spacing you want.": "印刷できる五線紙を作り、PDFで保存します。無地の五線、音部記号付きの五線、ピアノの大譜表、タブ譜付きのギター譜、タブ譜のみ、ドラム・パーカッション譜を、好きな用紙サイズ、五線の大きさ、間隔で作れます。",
@@ -2131,6 +2139,15 @@ const catalog: Catalog = {
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "歌う人のために：サイレン、5音のスケール、リップロールを、自分の楽な音域で、半音ずつ上がって頂点まで行き、また下りてきます。",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "声の種類を選ぶか、「Find my range」を押して、楽に出る低い音、次に楽に出る高い音を歌います。練習を選んで「Start」を押すと、キーとパターンが流れます。そのあとに歌うか、ピアノと一緒に歌います。キーは毎回半音ずつ上がり、音域の一番上まで行くと下がっていきます。キーの横の矢印で低いキーや高いキーに移れます。無理は禁物です。きつく感じたら、キーを下げるか休みましょう。",
+  "Pictures aren't available right now.": "現在、画像は利用できません。",
+  "No more pictures for now. Try again later.": "今はこれ以上画像を作れません。あとでもう一度お試しください。",
+  "Can't draw a picture for this tool.": "このツールの画像は描けません。",
+  "Couldn't draw a picture. Try again.": "画像を描けませんでした。もう一度お試しください。",
+  "Drawing a picture…": "画像を描いています…",
+  "Couldn't remove the picture. Try again.": "画像を削除できませんでした。もう一度お試しください。",
+  "Draw a different picture": "別の画像を描く",
+  "Draw a picture": "画像を描く",
+  "Remove the picture": "画像を削除",
 };
 
 export default catalog;

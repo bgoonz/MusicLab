@@ -8,9 +8,11 @@ One to three agents (Claude, Codex, Cursor) work on this project at a time. This
 1. Read [HANDOFF.md](HANDOFF.md). Picking up after an account or provider switch? Start with
    [docs/agent-handoff.md](docs/agent-handoff.md). Then `git fetch` and `git log --oneline -10`: newer commits are someone
    else's work.
-2. Add one line under **Now › Who is on what** in HANDOFF.md: who you are, the area, the branch. Pick an area
-   nobody else is on. That line is the whole coordination: there are no claims or owners.
-3. Work in your own worktree on your own branch, then `pnpm install` in it. Only if your work needs them,
+2. Run `npm run who`: every unfinished branch and worktree on this Mac, which Claude account is on it (the desktop
+   app or T3) and whether it's active. Pick an area nobody else is on. There are no claims or owners, and nothing to
+   sign: your branch's name and commit messages are what the others see.
+3. Work in your own worktree on your own branch, both named after the work (`bug-hunt-looper`, never
+   `kind-moore` or `agent-a1fa4769`; [how](docs/rules.md#the-shared-checkout-and-worktrees)), then `pnpm install` in it. Only if your work needs them,
    copy `.env` and `apps/web/.env.local` in from the main checkout with `cp`, never opening them (Claude's
    guard refuses this: give Bryan the two `cp` lines in [docs/rules.md](docs/rules.md#the-shared-checkout-and-worktrees)).
 4. Touching an area? Read its file in [docs/gotchas/](docs/gotchas/README.md), only that one.
@@ -19,6 +21,9 @@ One to three agents (Claude, Codex, Cursor) work on this project at a time. This
 
 - **Git:** stage your files by name. Never `git add -A`/`.`, `git commit -a`, `git stash`, or switch, reset or
   discard anything in the main checkout (`/Users/bryan/Developer/Music Tool`, always on `main`).
+- **Files stay in this folder** (Bryan, 29 December): never make a folder or file for this project anywhere else
+  on the Mac, `~/Developer` included. Worktrees go in `.claude/worktrees/`, everything else that isn't committed in the
+  main checkout's git-ignored `scratch/` ([where](docs/rules.md#where-files-go)).
 - **Secrets:** never open `.env`, `apps/web/.env.local` or `apps/worker/.dev.vars`; never handle keys,
   passwords or sign-ins. Bryan pastes secrets himself.
 - **The Mac:** full test suites, builds and deploys go through `scripts/heavy.sh`. Tests make no sound (every
@@ -37,15 +42,14 @@ the parts ([how](docs/rules.md#deploying)). Only `land` puts work on `main`: nev
 that can't go live yet (waiting on Bryan, a migration, a paid service) stays on its branch. Checks failed?
 Main is untouched: fix it and land again.
 
-**Still Bryan's OK every time:** changing live data, secrets, spending money, pushing to GitHub, deleting an
-unmerged branch, and anything that can't be undone.
+**Still Bryan's OK every time:** changing live data, secrets, spending money, pushing to GitHub (except a
+cloud session's own `claude/...` branch), deleting an unmerged branch, and anything that can't be undone.
 
 ## When you stop
 
 Update [HANDOFF.md](HANDOFF.md) in your last commit: squeeze the previous **Latest** into **Recent**, write
-yours in full (what changed, what's live, what's left, the exact next step), and remove your **Who is on
-what** line. Anything only Bryan can do goes in [docs/human-tasks.md](docs/human-tasks.md). Before deleting
-a branch, tag it `archive/<branch>`; a retired template goes to [docs/archive](docs/archive/README.md).
+yours in full (what changed, what's live, what's left, the exact next step). Anything only Bryan can do goes
+in [docs/human-tasks.md](docs/human-tasks.md). Before deleting a branch, tag it `archive/<branch>`; a retired template goes to [docs/archive](docs/archive/README.md).
 
 **Paid AI key:** remind Bryan only when the paid OpenRouter key ($300 total, expires 31 May 2027) or free AI
 ($30/month) is close to its limit; `/health-check` tracks both.

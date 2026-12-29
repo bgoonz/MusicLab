@@ -155,13 +155,15 @@ export function newDrill(
   return { id: shortId(), source, title, minutes, settings, goal };
 }
 
+export const newSessionId = () => `session-${crypto.randomUUID().slice(0, 12)}`;
+
 export function newSession(
   ownerId: string,
   routine: RoutineRecord,
 ): SessionRecord {
   const now = Date.now();
   return {
-    id: `session-${crypto.randomUUID().slice(0, 12)}`,
+    id: newSessionId(),
     ownerId,
     routineId: routine.id,
     routineTitle: routine.title,

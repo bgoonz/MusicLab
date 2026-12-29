@@ -18,7 +18,8 @@ Tests:
 - `tests/e2e/looper-overdub.spec.ts` (every transition below, headless, muted, with Chromium's fake mic).
 - `tests/e2e/clock-start-webkit.spec.ts` (WebKit: the loop is silent in the count-in and heard while
   overdubbing).
-- `apps/web/src/sandbox/looper-dsp.test.ts` (trim and bleed cancelling, with measurements) and
+- `apps/web/src/sandbox/looper-dsp.test.ts` (trim), `looper-bleed.test.ts` (the loop taken out of overdubs,
+  with measurements, and the louder loop) and
   `tests/e2e/looper-round2.spec.ts` (the ring, By sound, the speaker options).
 - `tests/e2e/looper-seam.spec.ts` (no silence at the seam of a loop played straight through) and
   `tests/e2e/looper-messages.spec.ts` (the line under the pedal after a silent take).
@@ -376,8 +377,8 @@ AEC3):
 
 ## Bug hunt G–J, 10 December (branch `claude/frosty-sanderson-7e8c2b`)
 
-From the [improvement round](../history/plans/bug-hunt-2026-12-10.md#looper-the-looper-chat-owns-these-files-not-touched); Bryan chose all four.
-Tests: `tests/e2e/looper-bug-hunt.spec.ts` (each fails on the template before the fix) and
+From the [improvement round](../archive/plans/bug-hunt-2026-12-10.md#looper-the-looper-chat-owns-these-files-not-touched); Bryan chose all four.
+Tests: `tests/e2e/looper-bug-hunt.spec.ts`, since folded into the other `looper*` specs (each fails on the template before the fix) and
 `looper.test.ts` ("records an overdub of `passes: null` until finish").
 
 - **G. The hints promised the first loop "starts looping".** It stops and waits for Play (Bryan's flow
@@ -405,7 +406,7 @@ Tests: `tests/e2e/looper-bug-hunt.spec.ts` (each fails on the template before th
 ## Round 4, 11 December (branch `claude/looper-seamless-9011e1`)
 
 Bryan: the loop "pauses awkwardly at the end before it restarts", even played straight through, and every mode
-must be perfect. The cause, the decisions and the tasks are in [the plan](../plans/looper-seamless.md). Playback
+must be perfect. The cause, the decisions and the tasks are in [the plan](../archive/plans/looper-seamless.md). Playback
 was never the problem: each layer restarts exactly to the sample. A pause can only be silence inside the
 recorded loop.
 
@@ -535,3 +536,53 @@ hearing it in the headphones."
   them; the iPhone app knows the route and uses iOS's figure until then.
 - **Not checked:** a real phone (needs the next TestFlight build: the app bundles templates and the app's
   code, and the Swift change).
+
+## TestFlight 1.0.2 (42) fixes (21 December, branch `claude/looper-four-fixes`)
+
+Bryan's phone test, Free mode ("starts when I play, stops after 3 seconds of quiet"), headphones in. The
+phone microphone with headphones (18 December) works and stays. Log:
+[2026-12-21](../log/2026-12-21-looper-four-fixes.md).
+
+- **False interruption, then it recorded anyway.** Two faults. (1) iOS posts an "interruption began" when
+  the app's own session changes (the AirPods moving to the phone's microphone), seconds after the page's
+  own microphone change, past the 2 s the page allowed for. `AudioSessionPlugin.swift` now notes every
+  change of its own or the route's (a category set, the built-in microphone preferred, any route change)
+  and sends `sinceChangeMs` with each interruption; `stopsTheTool` ignores a "began" within 2 s of one, and
+  one whose reason is a route gone (iOS 17's `routeDisconnected`). (2) The stop asked the looper only when
+  its last state wasn't "empty", and a first layer still opening its microphone says "empty": so the note
+  showed and the layer began when Bryan played. ToolFrame now calls `LooperHost.interrupt()`, which drops
+  any recording that hasn't begun (also one still getting its context or microphone, or waiting for the
+  first note) and stops playing.
+- **Count-in.** An overdub's 4, 3, 2, 1 ran on timers set at the press while the clicks went to the audio
+  clock; when the phone paused its sound as the microphone opened, the audio clock stood still and the
+  numbers finished first. Both now go by `lab.clock`, polled every 15 ms: a click is handed over 0.15 s
+  ahead of its time, its number shows when `heardNow()` reaches it. The count-in also starts 0.5 s later
+  (`MIC_OPEN_S`), so the microphone is usually open before the first click. The first layer's count-in and
+  an overdub on a stopped loop with a tempo already used the clock's own count-in and `ui()`.
+- **The ring.** `lab.looper.position()` worked out the place from `state.start`, a wall-clock time from the
+  app's page, against the tool frame's wall clock; the two documents' clocks need not agree on an iPhone
+  (`performance.now()` stops while the phone sleeps). It now follows `state.position` on the frame's own
+  clock (forward at once, back 0.1 ms a message, anew when 50 ms out), and the app sends the place being
+  heard (less the output's delay: `heardDelay`, the reported figure plus the headphones' measured or known
+  one). The ring is one turn per loop also during an overdub of several passes (the passes are counted in
+  the text).
+- **Layer names.** A layer is numbered by its place: a new one after those there, and all renumbered after
+  a delete, undo or redo. Template v12.
+- **Not checked:** a real phone. The interruption fix needs the next TestFlight build (Swift); the rest is
+  in the app's and the sandbox's code, also bundled in the app.
+
+## With AirPods, 28 December (TestFlight 1.0.2 (43))
+
+The microphone is asked for by id whenever a headset is listed, and a press opens it before the count-in
+("Get ready"); the recording takes it over. Causes, evidence and what isn't proven on a phone:
+[log](../log/2026-12-28-looper-airpods.md).
+
+## On the phone's speaker, 28 December (replaces the bleed cancelling of rounds 2 and 3)
+
+An overdub's take goes through `looper-bleed.ts`: find the loop in it and follow its delay all the way
+through (`followDelay`), fit the path from speaker to microphone in each band and subtract it (`fitEcho`),
+turn down what is left (`suppressResidual`), then move the take earlier by the delay found, so the layer lands
+in time. Takes ended early and sound on sound are covered. While an overdub records on a speaker the loop
+plays through `loudness` (a limiter that sees peaks coming), and the same gains make the reference. Without
+a clear loop in the take nothing changes. The headphones line at the top (`#wear`) is the app's sentence. Why, numbers and limits:
+[log](../log/2026-12-28-looper-speaker-bleed.md).

@@ -12,7 +12,18 @@ import { ownSessionChangeAt } from "./audio-session";
 import { msg } from "../i18n";
 
 export type PhoneSoundEvent =
-  | { kind: "interruption"; began: boolean; suspended: boolean }
+  | {
+      kind: "interruption";
+      began: boolean;
+      suspended: boolean;
+      /** iOS says a route went away (InterruptionReason.routeDisconnected), not that something took the sound. */
+      routeGone?: boolean;
+      /**
+       * How long (ms) before this the app's own audio session changed: a category the app set, the built-in
+       * microphone preferred, or the route moving (AudioSessionPlugin.swift; builds after 1.0.2 (42)).
+       */
+      sinceChangeMs?: number;
+    }
   | { kind: "route"; lost: boolean };
 
 const listeners = new Set<(event: PhoneSoundEvent) => void>();
@@ -48,8 +59,11 @@ export const OWN_CHANGE_MS = 2000;
 
 /**
  * Whether this event should stop a playing tool: the phone took the sound, not a trip to the background,
- * and not iOS answering the page's own change of the audio session. `ownChangeAt` and `now` are
- * performance.now() ms (for tests; they default to the page's own).
+ * and not iOS answering a change of the audio session: the page's own (a microphone asked for, opened or
+ * closed), the app's own or the route's (the native side's `sinceChangeMs`: TestFlight 1.0.2 (42), with
+ * AirPods in, the Looper's first recording stopped "because the phone needed the sound" while the
+ * headphones moved to the phone's microphone, seconds after the page's own change), or a route that went
+ * away. `ownChangeAt` and `now` are performance.now() ms (for tests; they default to the page's own).
  */
 export function stopsTheTool(
   event: PhoneSoundEvent,
@@ -57,6 +71,9 @@ export function stopsTheTool(
   now: number = globalThis.performance?.now?.() ?? Date.now(),
 ): boolean {
   if (event.kind !== "interruption" || !event.began || event.suspended)
+    return false;
+  if (event.routeGone) return false;
+  if (event.sinceChangeMs !== undefined && event.sinceChangeMs <= OWN_CHANGE_MS)
     return false;
   return ownChangeAt === null || now - ownChangeAt > OWN_CHANGE_MS;
 }

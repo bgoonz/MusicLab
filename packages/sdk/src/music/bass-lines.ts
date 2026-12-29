@@ -273,6 +273,20 @@ export function chordParts(symbol: string) {
   return { tonic, bass: chroma(slash) ?? tonic, semis };
 }
 
+/**
+ * The note that answers the root in a two-beat bass: the chord's own fifth (flat or sharp when the chord
+ * has it so), or, over a slash bass (A7/C#), the chord's root. Below `root`, or above it when that would
+ * go under `low`. Pure.
+ */
+export function answerBelow(symbol: string, root: number, low = LOW): number {
+  const p = chordParts(symbol);
+  const fifth =
+    !p || p.semis.has(7) ? 7 : p.semis.has(6) ? 6 : p.semis.has(8) ? 8 : 7;
+  const pc = !p || p.bass === p.tonic ? root + fifth : p.tonic;
+  const up = (((pc - root) % 12) + 12) % 12;
+  return root - (12 - up) >= low ? root - (12 - up) : root + up;
+}
+
 /** The octave of `pc` nearest `near`, inside the bass register. */
 export function nearestInBass(pc: number, near: number) {
   let best = LOW + ((((pc - LOW) % 12) + 12) % 12);
@@ -335,10 +349,9 @@ export function bassLine(
       },
     ];
     if (beats >= 4) {
-      const fifthBelow = root - 5 >= LOW ? root - 5 : root + 7;
       notes.push({
         beat: 2,
-        midi: style === "two-beat" ? fifthBelow : root,
+        midi: style === "two-beat" ? answerBelow(symbol, root) : root,
         duration: 1.9,
         velocity: 0.62,
       });

@@ -18,4 +18,8 @@ describe("requestTimeout", () => {
     expect(requestTimeout("file.export")).toBe(600_000);
     expect(requestTimeout("takes")).toBe(600_000);
   });
+
+  it("lets the musician take their time in the app's file chooser", () => {
+    expect(requestTimeout("file.pick")).toBe(600_000);
+  });
 });

@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-play-along",
-    "version": 14,
+    "version": 16,
     "sdkVersion": "0",
     "title": "Chord Play-Along",
     "description": "Build a chord progression by pressing notes: root, kind and extension. A band plays it with you. Loop the hard bars, take it through the keys, see each chord's shape on guitar, ukulele or keyboard, or see the scale to improvise with.",
@@ -1341,7 +1341,8 @@ C G Am F</textarea
   }
 
   // The scale to improvise with over a chord, from its third, fifth and seventh. The simpler
-  // (pentatonic) scale keeps the major or minor sound; diminished and whole-tone chords keep their own.
+  // (pentatonic) scale keeps the major or minor sound; diminished, whole-tone and altered chords keep
+  // their own.
   function scaleFor(symbol) {
     const chord = lab.theory.Chord.get(symbol);
     if (chord.empty || !chord.tonic) return null;
@@ -1352,10 +1353,15 @@ C G Am F</textarea
       else if (has("7M")) name = "melodic minor";
       else if (has("7m") || has("6M") || has("9M")) name = "dorian";
       else name = "aeolian";
-    } else if (has("5A") && !has("7M")) name = "whole tone";
+    } else if (has("5A")) name = has("7M") ? "lydian augmented" : "whole tone";
+    else if (has("9A") || (has("9m") && has("13M")))
+      name = "half-whole diminished";
+    else if (has("9m")) name = "phrygian dominant";
+    else if (has("11A")) name = has("7m") ? "lydian dominant" : "lydian";
     else name = has("7m") ? "mixolydian" : "major";
     if ($("pentatonic").checked) {
-      if (["major", "mixolydian"].includes(name)) name = "major pentatonic";
+      if (["major", "mixolydian", "lydian", "lydian dominant"].includes(name))
+        name = "major pentatonic";
       else if (["dorian", "aeolian", "melodic minor"].includes(name))
         name = "minor pentatonic";
     }
@@ -1754,6 +1760,31 @@ C G Am F</textarea
     else if (right > box.right) grid.scrollLeft += right - box.right;
   }
 
+  /**
+   * Put the bars on the page. The same chart in another key only changes the words in place: Safari sends no
+   * click when what was pressed on is replaced before the finger lifts, and the key changes while it plays.
+   */
+  function showCells(cells) {
+    const old = [...$("grid").children];
+    const same = (a, b) =>
+      a?.children.length === b.children.length &&
+      [...b.children].every(
+        (part, i) =>
+          part.dataset.chord === a.children[i].dataset.chord &&
+          part.matches(".section") === a.children[i].matches(".section"),
+      );
+    if (old.length !== cells.length || !cells.every((c, i) => same(old[i], c)))
+      return $("grid").replaceChildren(...cells);
+    cells.forEach((cell, i) => {
+      old[i].classList.remove("current", "next"); // lit again by the beat, and not after Stop
+      [...cell.children].forEach((part, j) => {
+        const shown = old[i].children[j];
+        if (shown.textContent !== part.textContent)
+          shown.firstChild.nodeValue = part.textContent;
+      });
+    });
+  }
+
   function renderGrid(shown) {
     const numeral = $("numbers").checked
       ? numeralsFor(
@@ -1763,39 +1794,38 @@ C G Am F</textarea
         )
       : null;
     let count = 0;
-    $("grid").replaceChildren(
-      ...shown.bars.map((bar, i) => {
-        const cell = document.createElement("button");
-        cell.type = "button";
-        cell.className = "cell";
-        cell.dataset.bar = String(i);
-        if (bar.section || bar.meter) {
-          const tag = document.createElement("span");
-          tag.className = "section";
-          const style = bar.style
-            ? ` · ${bar.style.style ?? bar.style.groove ?? ""}`
-            : "";
-          tag.textContent = [
-            bar.section ? `${bar.section}${style}` : "",
-            bar.meter ? `${bar.meter.beats}/${bar.meter.unit}` : "",
-          ]
-            .filter(Boolean)
-            .join(" ");
-          cell.append(tag);
-        }
-        for (const chord of bar.chords) {
-          const name = document.createElement("span");
-          name.textContent = !chord.symbol
-            ? "N.C."
-            : numeral
-              ? numeral(chord.symbol)
-              : asWritten(chord.symbol);
-          if (chord.symbol) name.dataset.chord = String(count++);
-          cell.append(name);
-        }
-        return cell;
-      }),
-    );
+    const cells = shown.bars.map((bar, i) => {
+      const cell = document.createElement("button");
+      cell.type = "button";
+      cell.className = "cell";
+      cell.dataset.bar = String(i);
+      if (bar.section || bar.meter) {
+        const tag = document.createElement("span");
+        tag.className = "section";
+        const style = bar.style
+          ? ` · ${bar.style.style ?? bar.style.groove ?? ""}`
+          : "";
+        tag.textContent = [
+          bar.section ? `${bar.section}${style}` : "",
+          bar.meter ? `${bar.meter.beats}/${bar.meter.unit}` : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
+        cell.append(tag);
+      }
+      for (const chord of bar.chords) {
+        const name = document.createElement("span");
+        name.textContent = !chord.symbol
+          ? "N.C."
+          : numeral
+            ? numeral(chord.symbol)
+            : asWritten(chord.symbol);
+        if (chord.symbol) name.dataset.chord = String(count++);
+        cell.append(name);
+      }
+      return cell;
+    });
+    showCells(cells);
     markLoop();
     markPicked();
     buildShapes(shown);
@@ -1884,6 +1914,7 @@ C G Am F</textarea
     );
   }
 
+  let startTempo = 70; // the tempo a loop starts from (while one plays, the clock's tempo climbs)
   function applyLoop() {
     const on = $("loop").checked && Boolean(chart);
     markLoop();
@@ -1904,15 +1935,18 @@ C G Am F</textarea
     const repeat = Number($("loopRepeat").value);
     const step = Number($("rampStep").value);
     const target = Math.max(40, Math.min(280, Number($("rampTo").value) || 95));
+    if (!lab.clock.running || !lab.clock.range) startTempo = lab.clock.bpm;
+    // Already past "Up to": play at the tempo chosen, rather than drop to it.
+    const climbs = step > 0 && target > startTempo;
     // Bars count from 0 in the SDK; people count from 1.
     setRange({
       from: from - 1,
       bars: to - from + 1,
       ...(repeat ? { repeat } : {}),
-      ...(step ? { tempo: { step, to: target } } : {}),
+      ...(climbs ? { tempo: { step, to: target } } : {}),
     });
     $("loop-line").textContent =
-      `${from === to ? `Looping bar ${from}` : `Looping bars ${from}–${to}`}${repeat ? ` ${repeat} times` : ""}${step ? `, +${step} BPM each time up to ${target}` : ""}. Press the first and last bar.`;
+      `${from === to ? `Looping bar ${from}` : `Looping bars ${from}–${to}`}${repeat ? ` ${repeat} times` : ""}${climbs ? `, +${step} BPM each time up to ${target}` : ""}. Press the first and last bar.`;
   }
 
   /** With Loop bars on, the first and the last bar pressed are the loop. Otherwise a press picks a chord. */
@@ -2532,8 +2566,9 @@ C G Am F</textarea
     });
   });
 
+  let kept = null; // what the musician had saved
   function persist() {
-    lab.save({
+    const now = {
       progression: $("progression").value,
       barsPerChord: Number($("barsPerChord").value),
       sound: $("sound").value,
@@ -2560,7 +2595,11 @@ C G Am F</textarea
       scale: scaleKind(),
       pentatonic: $("pentatonic").checked,
       shapes: shapeKind(),
-    });
+    };
+    // A routine's own settings never replace the musician's: only what a routine can't set is saved then.
+    if (lab.settings.preset)
+      for (const key of Object.keys(lab.settings.values)) delete now[key];
+    lab.save(lab.settings.preset ? { ...kept, ...now } : now);
   }
 
   $("progression").addEventListener("input", () => {
@@ -2626,7 +2665,10 @@ C G Am F</textarea
       persist();
     });
   }
-  document.querySelector("lab-tempo").addEventListener("change", persist);
+  document.querySelector("lab-tempo").addEventListener("change", () => {
+    if (!lab.clock.running) applyLoop(); // whether there is any speeding up to do
+    persist();
+  });
 
   /** Count-in (Settings): the bars Play counts before the band comes in. */
   const applyCountIn = () =>
@@ -2694,6 +2736,7 @@ C G Am F</textarea
   // A routine opens the play-along with its own chords, tempo and groove; otherwise the last ones.
   lab.load().then(async (saved) => {
     saved ??= await carriedStart();
+    kept = saved;
     const start = lab.settings.preset
       ? { ...saved, ...lab.settings.values }
       : { ...lab.settings.values, ...saved };

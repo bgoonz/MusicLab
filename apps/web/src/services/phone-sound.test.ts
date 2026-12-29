@@ -38,6 +38,30 @@ describe("what the phone does to the sound", () => {
     expect(stopsTheTool({ kind: "route", lost: true })).toBe(false);
   });
 
+  it("doesn't stop a tool for iOS answering the app's own session change or the route's (Looper, 1.0.2 (42))", () => {
+    const began: PhoneSoundEvent = {
+      kind: "interruption",
+      began: true,
+      suspended: false,
+    };
+    // AirPods in: the session moved to the phone's microphone seconds after the page opened it; the
+    // native side says it changed 400 ms ago, so this "began" is its own, long after the page's change.
+    expect(stopsTheTool({ ...began, sinceChangeMs: 400 }, 1_000, 6_000)).toBe(
+      false,
+    );
+    expect(
+      stopsTheTool({ ...began, sinceChangeMs: OWN_CHANGE_MS }, null, 6_000),
+    ).toBe(false);
+    // A route that went away isn't a call.
+    expect(stopsTheTool({ ...began, routeGone: true }, null, 6_000)).toBe(
+      false,
+    );
+    // A call long after any change still stops it.
+    expect(
+      stopsTheTool({ ...began, sinceChangeMs: 30_000 }, 1_000, 60_000),
+    ).toBe(true);
+  });
+
   it("doesn't stop a tool for iOS answering the page's own microphone (Overdub, 1.0.1 (37))", () => {
     const began: PhoneSoundEvent = {
       kind: "interruption",

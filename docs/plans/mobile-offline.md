@@ -86,7 +86,7 @@ Mark unsupported features separately. Android guest testing cannot verify signed
 1. **Audio.** Compare Safari and Chrome with the installed apps. Start Silent bars on speaker,
    hear the return and stop. Tap mode should never ask for a mic. Select mic, deny it, recover
    with taps, grant it and retry. Switch headphones, check calibration and interrupt playback.
-   Reuse the [iPhone audio](iphone-mic-audio-checklist.md) and [interruption](iphone-interruptions-check.md)
+   Reuse the [iPhone audio](iphone-mic-audio-checklist.md) and [interruption](../archive/plans/iphone-interruptions-check.md)
    checks for those steps.
 2. **Cold launch.** Load a saved tool online where available. Kill the app, enable Airplane Mode
    with Wi-Fi off and reopen. Check a timing drill, sampled playback, a bundled score, the cached

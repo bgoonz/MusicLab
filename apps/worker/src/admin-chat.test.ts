@@ -72,7 +72,7 @@ describe("the admin chat's docs bundle", () => {
     expect(context.chars).toBeLessThanOrEqual(ADMIN_CONTEXT_BUDGET_CHARS);
     expect(context.included).toEqual(
       expect.arrayContaining([
-        "docs/status.md",
+        "HANDOFF.md",
         "docs/rules.md",
         "docs/code-architecture/README.md",
         "docs/code-architecture/03-runtime-architecture.md",
@@ -86,7 +86,7 @@ describe("the admin chat's docs bundle", () => {
       context.skipped.filter(
         (path) =>
           path.startsWith("docs/code-architecture") ||
-          path === "docs/status.md" ||
+          path === "HANDOFF.md" ||
           path === "docs/rules.md",
       ),
     ).toEqual([]);
@@ -96,8 +96,8 @@ describe("the admin chat's docs bundle", () => {
     expect(context.text).not.toMatch(
       /sk-or-v1-|sk_live_|whsec_[A-Za-z0-9]|ghp_[A-Za-z0-9]|-----BEGIN/,
     );
-    // The short status file, not the per-session log or the gotchas.
-    expect(context.text).toContain("## Current state");
+    // The running note, not the per-session log or the gotchas.
+    expect(context.text).toContain("**Who is on what**");
     expect(context.text).not.toContain('<doc path="docs/log/');
     expect(context.text).not.toContain('<doc path="docs/gotchas/');
   });

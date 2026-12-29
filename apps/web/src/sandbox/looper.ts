@@ -23,12 +23,15 @@ import {
   cleanTake,
   playingSpan,
   softClip,
+  loudness,
   speakerFeed,
   type BleedReport,
   type CleanAnswer,
   type CleanJob,
 } from "./looper-dsp";
+import { t } from "../i18n";
 import { bucketPeaks } from "../services/peaks";
+import { HEADPHONES_LINE } from "./looper-tip";
 import { midiUnsupportedText } from "./midi-support";
 import {
   applyGain,
@@ -45,8 +48,13 @@ import {
 } from "../services/raw-mic";
 import { onCaptureChange, preferPlayback } from "../services/audio-session";
 import { inputConstraints } from "../services/record-input";
-import { openDefaultInput } from "../services/phone-mic";
-import { headphoneDelay, refreshOutput } from "../services/output-device";
+import { openDefaultInput, phoneMicEnv } from "../services/phone-mic";
+import { followMic, noteLooper } from "../services/looper-report";
+import {
+  headphoneDelay,
+  onOutputChange,
+  refreshOutput,
+} from "../services/output-device";
 import {
   countingMicFailures,
   type MicFailureReport,
@@ -165,6 +173,8 @@ export interface LooperEnv {
    * Returns the cleanup. Missing in fakes.
    */
   watchPage?(onChange: (visible: boolean) => void): () => void;
+  /** Calls `onChange` when the sound may go somewhere else (headphones in or out). Returns the cleanup. Missing in fakes. */
+  watchOutput?(onChange: () => void): () => void;
   /**
    * Calls `nudge` when `context` changes state and when a microphone opens or closes on the page
    * (on an iPhone the audio session then changes, which can interrupt or suspend the context).
@@ -176,6 +186,12 @@ export interface LooperEnv {
    * (the take is then kept as recorded). Missing in fakes: the host cleans it there and then.
    */
   clean?(job: CleanJob): Promise<CleanAnswer | null>;
+  /**
+   * How long (s) after the context plays a sound it is heard: the output's reported delay, with
+   * headphones their measured or known one. The position sent to the tool is the one being heard, so
+   * the pedal's ring comes round as the loop does. Missing in fakes: 0.
+   */
+  heardDelay?(context: LooperContext): number;
 }
 
 export interface LooperHostOptions {
@@ -237,6 +253,13 @@ interface Recording {
   first: boolean;
   /** An overdub pressed while the loop was stopped: it started the loop (at its own start). */
   startedLoop?: boolean;
+  /** The length of the undone loop this first layer replaces, for redo if nothing is recorded after all. */
+  undone?: {
+    frames: number;
+    bars: number | null;
+    bpm: number | null;
+    beatsPerBar: number | null;
+  };
   /** Heard-aligned frames: the first frame recorded, and the end (exclusive; null until "finish" for a free loop). */
   startFrame: number;
   endFrame: number | null;
@@ -295,8 +318,11 @@ interface Recording {
   trim: boolean;
   /** Take the loop's bleed back out when it is kept (overdubs). */
   cancelBleed: boolean;
-  /** The loop's level at the speaker while it recorded (its volume, times the louder loop): the clipper's drive. */
-  drive: number;
+  /** The loop's volume while it recorded, and the gains of the louder loop (`loudness`), when it had them. */
+  volume: number;
+  louder: Float32Array | null;
+  /** The loop was silent until this began: its count-in, or it started with it. */
+  silentBefore: boolean;
   /** The microphone opened with the device's own echo cancelling. */
   systemCancel: boolean;
   /** The fades at the take's ends, in frames (SEAM_S). */
@@ -361,6 +387,10 @@ const FREE_END_MIN_OF_PEAK = 0.01;
 const PRESS_WINDOW_MS = 500;
 /** A microphone this late (s) past a take's set start is reported (state.finished.lateSeconds). */
 const LATE_S = 0.02;
+/** The loop's sound is taken out of an overdub at least this long (seconds): a shorter one has too little of it to learn from. */
+const BLEED_LEAST_S = 0.5;
+/** A loop silent this long (seconds) before a take has stopped sounding: later than any speaker, and its ring gone. */
+const QUIET_LEAST_S = 0.8;
 /** The soft clipper's input range: its curve covers ±this, so a louder loop rounds off instead of clipping. */
 const CLIP_RANGE = 8;
 /** The soft clipper's curve (looper-dsp.ts, the same as lab.sound's): unchanged up to its knee. */
@@ -374,10 +404,23 @@ const RESUME_WAIT_MS = 1_000;
 const RESUME_RETRIES_MS = [250, 1_000] as const;
 const MIC_STOPPED =
   "The microphone stopped sending sound (the phone may have paused it, or another app took it). Press Record to try again.";
+/** A recording the phone's interruption stopped before it began (interrupt()). */
+const INTERRUPTED = "Recording was stopped: the phone needed the sound.";
 const LEFT_APP =
   "Recording stopped because Practice Lab went to the background. Press Record to record again.";
 /** An input check stops by itself after this long. */
 const MONITOR_MS = 60_000;
+interface Monitor {
+  mic: MicCapture | null;
+  ctx: LooperContext | null;
+  startedAt: number;
+  openedAt: number;
+  level: number;
+  hear: (frame: number, samples: Float32Array) => void;
+  ended: () => void;
+}
+/** How long (ms) a microphone opened by an input check can be taken over by a recording. */
+const READY_MIC_MS = 10_000;
 
 /** How loud counts as playing, given the quietest moment after the press. */
 export function soundThreshold(quietest: number): number {
@@ -516,14 +559,16 @@ export class LooperHost {
   #creating: Promise<LooperContext> | null = null;
   #master: GainLike | null = null;
   #volume = 1;
-  /** The loop played louder while an overdub records on a speaker (record's `louder`); 1 otherwise. */
-  #lift = 1;
+  /** After #master: at 1, or the louder loop's gains while an overdub records on a speaker (#raise). */
+  #lift: GainLike | null = null;
+  #louder: { source: SourceLike; amount: GainLike } | null = null;
+  /** Layers cleaned while the next take recorded, to swap in when it is over (#clean). */
+  #swaps: (() => void)[] = [];
   /** The last overdub cancelled, as recorded, with what the speaker played (saveCheck). */
   #check: { take: Float32Array; reference: Float32Array; rate: number } | null =
     null;
   #layers: Layer[] = [];
   #redo: Layer[] = [];
-  #numbered = 0;
   /** Loop length in frames (0: no loop yet). */
   #frames = 0;
   #bars: number | null = null;
@@ -534,6 +579,10 @@ export class LooperHost {
   /** While playing: at context time `time`, the loop was at frame `pos` and had travelled `travel` frames since play. */
   #play: { time: number; pos: number; travel: number } | null = null;
   #recording: Recording | null = null;
+  /** A record() call still getting its context ready, before it holds #recording. */
+  #starting = 0;
+  /** Counts interrupt()s: a record() begun before one gives up when it sees the count change. */
+  #interrupts = 0;
   #starts: number[] = [];
   #refusedAt = -Infinity;
   #ticker: number | null = null;
@@ -542,6 +591,9 @@ export class LooperHost {
   #state: LooperState = LOOPER_EMPTY;
   #source: "microphone" | "midi" = "microphone";
   #unwatch: (() => void) | null = null;
+  #unwatchOutput: (() => void) | null = null;
+  /** The output changed while a take recorded: looked up when it is over. */
+  #outputChanged = false;
   /** Stops watching the current context (#watchContext). */
   #unwatchContext: (() => void) | null = null;
   /** The loop is silent between these context times: an overdub's count-in (record's quietFrom). */
@@ -553,12 +605,11 @@ export class LooperHost {
   #channel = 0;
   /** Channels the input delivered when last opened (0: not opened yet). */
   #channels = 0;
-  /** Checking the input: its capture, when it began, its level. */
-  #monitor: {
-    mic: MicCapture | null;
-    startedAt: number;
-    level: number;
-  } | null = null;
+  /**
+   * Checking the input: its capture, when it began, its level. A recording that begins soon after takes the
+   * open microphone over (`hear`, `ended`), so a count-in started once it is open isn't disturbed by it.
+   */
+  #monitor: Monitor | null = null;
   /** True until the microphone prompt this call opened has finished. */
   #asking = false;
   /** Where the sound comes out, as far as outputRoute() could tell. */
@@ -567,11 +618,19 @@ export class LooperHost {
   #wireless: boolean | undefined = undefined;
   /** The tool's "I'm wearing headphones" setting; null until it says. */
   #headphones: boolean | null = null;
+  /** The tool shows the headphones tip itself. */
+  #tipShown = false;
 
   constructor(options: LooperHostOptions) {
     this.#o = options;
     this.#unwatch =
       options.env.watchPage?.((visible) => this.#pageChanged(visible)) ?? null;
+    this.#unwatchOutput =
+      options.env.watchOutput?.(() => {
+        // Not under a take: opening the microphone can move a phone's sound a moment, and the click would change.
+        if (this.#recording) this.#outputChanged = true;
+        else this.#lookUpRoute();
+      }) ?? null;
     this.#lookUpRoute();
   }
 
@@ -610,11 +669,18 @@ export class LooperHost {
   async handle(request: LooperRequest, activated: boolean): Promise<unknown> {
     switch (request.action) {
       case "record": {
-        if (!activated)
+        // A press opened the microphone just now (monitor) for this recording: it still counts.
+        if (!activated && !this.#readyMic())
           throw new Error(
             "Start recording from a button the musician presses.",
           );
-        return this.record(request);
+        try {
+          return await this.record(request);
+        } catch (error) {
+          // The microphone opened ahead for it doesn't stay open.
+          if (!this.#recording) this.stopMonitor();
+          throw error;
+        }
       }
       case "finish":
         this.finish(false, request.at);
@@ -675,13 +741,20 @@ export class LooperHost {
         if (request.on) await this.monitor();
         else this.stopMonitor();
         return null;
+      case "counted":
+        noteLooper("count-in", { ...request });
+        return null;
       case "file":
         if (!activated)
           throw new Error("Choose a file from a button the musician presses.");
         return this.loadFile();
       case "headphones":
-        if (this.#headphones !== request.on) {
+        if (
+          this.#headphones !== request.on ||
+          this.#tipShown !== (request.shown === true)
+        ) {
           this.#headphones = request.on;
+          this.#tipShown = request.shown === true;
           this.#emit();
         }
         return null;
@@ -714,7 +787,7 @@ export class LooperHost {
       throw new Error(
         `A loop holds ${LOOPER_LIMITS.maxLayers} layers. Undo or delete one first.`,
       );
-    if (this.#frames && (this.#speed !== 1 || this.#reverse))
+    if (this.#layers.length && (this.#speed !== 1 || this.#reverse))
       throw new Error("Overdub at normal speed, forwards.");
     const now = env.now();
     if (now - (this.#starts.at(-1) ?? -Infinity) < START_GAP_MS)
@@ -733,20 +806,52 @@ export class LooperHost {
       throw new Error(
         `Recording must begin within ${LOOPER_LIMITS.maxLeadMs / 1000} seconds.`,
       );
-    const first = this.#frames === 0;
+    const first = !this.#layers.length;
     if (first && options.bars != null && !options.bpm)
       throw new Error("A loop set in bars needs its tempo.");
+    const seconds =
+      first && options.bars != null
+        ? barsToSeconds(options.bars, options.bpm!, options.beatsPerBar ?? 4)
+        : null;
+    if (seconds !== null && seconds > LOOPER_LIMITS.maxSeconds)
+      throw new Error(
+        `A loop is at most ${LOOPER_LIMITS.maxSeconds} seconds: use fewer bars or a faster tempo.`,
+      );
+    if (seconds !== null && seconds < LOOPER_LIMITS.minSeconds)
+      throw new Error("That loop is too short.");
     if (options.startOn === "sound" && !first)
       throw new Error(
         "Only the first layer can wait for you to play; overdubs line up with the loop.",
       );
     this.#starts = [...this.#starts.filter((at) => now - at < 60_000), now];
     this.#lookUpRoute();
-    // The input check holds the input: let it go so the recording can open it.
-    this.stopMonitor();
+    // An input check holds the input: the recording takes it over (below), or opens its own.
+    if (!this.#readyMic() || options.systemCancel) this.stopMonitor();
 
-    const ctx = await this.#context();
+    const interrupts = this.#interrupts;
+    this.#starting += 1;
+    let ctx: LooperContext;
+    try {
+      ctx = await this.#context();
+    } finally {
+      this.#starting -= 1;
+    }
+    // The phone took the sound while the context was waking: this recording never begins.
+    if (interrupts !== this.#interrupts) throw new Error(INTERRUPTED);
     const rate = ctx.sampleRate;
+    const undone =
+      first && this.#redo.length
+        ? {
+            frames: this.#frames,
+            bars: this.#bars,
+            bpm: this.#bpm,
+            beatsPerBar: this.#beatsPerBar,
+          }
+        : undefined;
+    // An undone layer brought back while the context was waking: this would no longer be the first.
+    if (first && this.#layers.length)
+      throw new Error("The loop changed just now. Press Record again.");
+    if (first) this.#reset();
     const layer = this.#newLayer(first ? 0 : this.#frames);
     const startTime = Math.max(
       ctx.currentTime + LEAD,
@@ -756,6 +861,7 @@ export class LooperHost {
     const recording: Recording = {
       layer,
       first,
+      undone,
       startFrame,
       endFrame: null,
       anchorFrame: startFrame,
@@ -777,7 +883,9 @@ export class LooperHost {
       silence: null,
       trim: options.trim !== false,
       cancelBleed: !first && options.cancelBleed === true,
-      drive: this.#volume,
+      volume: this.#volume,
+      louder: null,
+      silentBefore: false,
       systemCancel: !first && options.systemCancel === true,
       seam: Math.max(1, Math.round(SEAM_S * rate)),
       fadeIn: options.startOn !== "sound",
@@ -789,18 +897,7 @@ export class LooperHost {
     if (first) {
       this.#stopSources(ctx.currentTime);
       this.#play = null;
-      if (options.bars != null) {
-        const seconds = barsToSeconds(
-          options.bars,
-          options.bpm!,
-          options.beatsPerBar ?? 4,
-        );
-        if (seconds > LOOPER_LIMITS.maxSeconds)
-          throw new Error(
-            `A loop is at most ${LOOPER_LIMITS.maxSeconds} seconds: use fewer bars or a faster tempo.`,
-          );
-        if (seconds < LOOPER_LIMITS.minSeconds)
-          throw new Error("That loop is too short.");
+      if (options.bars != null && seconds !== null) {
         recording.bars = options.bars;
         layer.data = new Float32Array(Math.round(seconds * rate));
         recording.endFrame = startFrame + layer.data.length;
@@ -814,6 +911,7 @@ export class LooperHost {
       if (!this.#play) {
         this.#startPlaying(startTime, 0);
         recording.startedLoop = true;
+        recording.silentBefore = true;
       }
       recording.anchorFrame = Math.round(this.#anchorTime() * rate);
       // Its count-in has the click alone: the loop drops out until the layer begins, then is heard
@@ -824,12 +922,23 @@ export class LooperHost {
           ? null
           : startFrame + (options.passes ?? 1) * this.#frames;
       // On a speaker the loop is played louder while the layer records, so it can be heard over the
-      // playing (Bryan, 10 December), soft-clipped at the output.
-      this.#lift = Math.min(4, Math.max(1, options.louder ?? 1));
-      recording.drive = this.#level();
-      if (options.quietFrom !== undefined && startTime > ctx.currentTime + LEAD)
-        this.#quiet(env.contextTime(ctx, options.quietFrom), startTime);
-      else if (this.#lift !== 1) this.#raise(startTime);
+      // playing (Bryan, 10 and 28 December).
+      if (options.louder && options.louder > 1) {
+        recording.louder = loudness(
+          this.#mixed(),
+          rate,
+          Math.min(4, options.louder),
+        );
+        this.#raise(recording.louder, startTime);
+      }
+      if (
+        options.quietFrom !== undefined &&
+        startTime > ctx.currentTime + LEAD
+      ) {
+        const from = env.contextTime(ctx, options.quietFrom);
+        this.#quiet(from, startTime);
+        recording.silentBefore ||= startTime - from > QUIET_LEAST_S;
+      }
     }
     if (options.startOn === "sound") {
       // Begins when the input is first heard (#hearStart); until then nothing is kept and it can't end.
@@ -872,17 +981,26 @@ export class LooperHost {
       if (this.#source === "midi") {
         mic = await env.openMidi(ctx, hear);
       } else {
+        const onEnded = () => {
+          if (this.#recording === recording)
+            this.#abandon(recording, MIC_STOPPED);
+        };
+        const ready = this.#readyMic();
+        if (ready && ready.ctx !== ctx) this.stopMonitor();
         this.#armAsking();
         try {
-          mic = await env.openMic(ctx, hear, {
-            deviceId: this.#deviceId || undefined,
-            channel: this.#channel,
-            ...(recording.systemCancel ? { systemCancel: true } : {}),
-            onEnded: () => {
-              if (this.#recording === recording)
-                this.#abandon(recording, MIC_STOPPED);
-            },
-          });
+          if (ready && ready === this.#monitor) {
+            mic = ready.mic!;
+            ready.hear = hear;
+            ready.ended = onEnded;
+            this.#monitor = null;
+          } else
+            mic = await env.openMic(ctx, hear, {
+              deviceId: this.#deviceId || undefined,
+              channel: this.#channel,
+              ...(recording.systemCancel ? { systemCancel: true } : {}),
+              onEnded,
+            });
           this.#permission = "granted";
           if (mic.channels) this.#channels = Math.min(32, mic.channels);
         } finally {
@@ -890,7 +1008,16 @@ export class LooperHost {
         }
       }
     } catch (error) {
-      this.#recording = null;
+      // Undone while the input was opening (and perhaps recording again): nothing left to put back.
+      if (this.#recording === recording) {
+        this.#recording = null;
+        this.#loud();
+        this.#lower();
+        // The loop as it was: stopped, if this overdub started it.
+        if (recording.startedLoop) this.#stopPlaying();
+        this.#lengthBefore(recording);
+        this.#afterTake();
+      }
       if (this.#source === "midi") {
         this.#emit();
         throw error instanceof Error
@@ -907,7 +1034,11 @@ export class LooperHost {
     }
     if (this.#disposed || this.#recording !== recording) {
       mic.stop();
-      throw new Error("Recording was stopped.");
+      throw new Error(
+        interrupts !== this.#interrupts
+          ? INTERRUPTED
+          : "Recording was stopped.",
+      );
     }
     recording.mic = mic;
     recording.lastHeard = env.now();
@@ -1018,11 +1149,26 @@ export class LooperHost {
       this.#monitor.startedAt = env.now();
       return;
     }
-    const monitor: {
-      mic: MicCapture | null;
-      startedAt: number;
-      level: number;
-    } = { mic: null, startedAt: env.now(), level: 0 };
+    const monitor: Monitor = {
+      mic: null,
+      ctx: null,
+      startedAt: env.now(),
+      openedAt: 0,
+      level: 0,
+      hear: (_frame, samples) => {
+        if (this.#monitor !== monitor) return;
+        let sum = 0;
+        for (let i = 0; i < samples.length; i++)
+          sum += samples[i]! * samples[i]!;
+        monitor.level = Math.min(
+          1,
+          Math.sqrt(sum / Math.max(1, samples.length)) * 4,
+        );
+      },
+      ended: () => {
+        if (this.#monitor === monitor) this.stopMonitor();
+      },
+    };
     this.#monitor = monitor;
     const ctx = await this.#context();
     let mic: MicCapture;
@@ -1030,17 +1176,12 @@ export class LooperHost {
     try {
       mic = await env.openMic(
         ctx,
-        (_frame, samples) => {
-          if (this.#monitor !== monitor) return;
-          let sum = 0;
-          for (let i = 0; i < samples.length; i++)
-            sum += samples[i]! * samples[i]!;
-          monitor.level = Math.min(
-            1,
-            Math.sqrt(sum / Math.max(1, samples.length)) * 4,
-          );
+        (frame, samples) => monitor.hear(frame, samples),
+        {
+          deviceId: this.#deviceId || undefined,
+          channel: this.#channel,
+          onEnded: () => monitor.ended(),
         },
-        { deviceId: this.#deviceId || undefined, channel: this.#channel },
       );
       this.#permission = "granted";
       if (mic.channels) this.#channels = Math.min(32, mic.channels);
@@ -1061,7 +1202,24 @@ export class LooperHost {
       return;
     }
     monitor.mic = mic;
+    monitor.ctx = ctx;
+    monitor.openedAt = env.now();
+    // As in record(): opening the microphone can stop this context on an iPhone.
+    this.#resumeSoon();
     this.#tick();
+  }
+
+  /**
+   * The input check whose open microphone a recording can take over: opened a moment ago, so its delay
+   * (worked out as it opened, for the speakers or headphones then in use) still holds.
+   */
+  #readyMic() {
+    const monitor = this.#monitor;
+    return monitor?.mic &&
+      this.#source === "microphone" &&
+      this.#o.env.now() - monitor.openedAt < READY_MIC_MS
+      ? monitor
+      : null;
   }
 
   /** Stop checking the input (nothing happens if it wasn't). */
@@ -1081,7 +1239,7 @@ export class LooperHost {
       throw new Error(
         `A loop holds ${LOOPER_LIMITS.maxLayers} layers. Undo or delete one first.`,
       );
-    if (this.#frames && (this.#speed !== 1 || this.#reverse))
+    if (this.#layers.length && (this.#speed !== 1 || this.#reverse))
       throw new Error("Add a file at normal speed, forwards.");
     const picked = await this.#o.env.pickFile();
     if (!picked) return null;
@@ -1107,6 +1265,8 @@ export class LooperHost {
     const trimmed =
       picked.samples.length / picked.sampleRate >
       LOOPER_LIMITS.maxSeconds + 0.05;
+    // With every layer undone, the file sets a new loop's length.
+    if (!this.#layers.length) this.#reset();
     const data = this.#frames ? fitToLoop(samples, this.#frames) : samples;
     const layer = this.#newLayer(0);
     layer.data = data;
@@ -1116,6 +1276,7 @@ export class LooperHost {
     );
     if (!this.#frames) this.#setLength(data.length, null, null, null);
     this.#layers.push(layer);
+    this.#renumber();
     for (const undone of this.#redo) this.#release(undone);
     this.#redo = [];
     if (!this.#play) this.#startPlaying(ctx.currentTime + LEAD, 0);
@@ -1528,29 +1689,32 @@ export class LooperHost {
   }
 
   /**
-   * Clean a take as it is kept (looper-dsp.ts): the loop's bleed out of an overdub that recorded a
-   * whole pass, then silence before the first note and after the last. Each is left out when it
-   * isn't sure; neither moves the take in the loop or changes its length. In the browser it runs in
+   * Clean a take as it is kept (looper-dsp.ts): the loop's bleed out of an overdub, which is then moved
+   * into time with where the loop was heard, and silence before the first note and after the last. Each is
+   * left out when it isn't sure; neither changes the take's length. In the browser it runs in
    * a worker and the cleaned take replaces the one playing when it's ready (a moment later).
    */
   #clean(recording: Recording) {
     const layer = recording.layer;
     if (this.#source === "midi") return;
-    const whole =
-      recording.endFrame !== null &&
-      recording.endFrame - recording.startFrame >= layer.data.length;
+    // The part of the loop recorded: all of it, less (the pedal ended it early) or more (sound on sound).
+    const heard = {
+      start: mod(recording.startFrame - recording.anchorFrame, this.#frames),
+      length: (recording.endFrame ?? 0) - recording.startFrame,
+      silentBefore: recording.silentBefore,
+      seam: recording.seam,
+    };
     let reference: Float32Array | null = null;
-    if (recording.cancelBleed && !recording.first && whole) {
-      const mix = new Float32Array(layer.data.length);
-      for (const other of this.#layers) {
-        if (other.muted || !other.volume) continue;
-        const data = other.data;
-        for (let i = 0; i < mix.length && i < data.length; i++)
-          mix[i] = mix[i]! + data[i]! * other.volume;
-      }
-      // What the speaker was sent: through the output's soft clipper at the level it played (a louder
-      // loop clips, and the bleed in the take is the clipped sound).
-      reference = speakerFeed(mix, recording.drive);
+    if (
+      recording.cancelBleed &&
+      !recording.first &&
+      heard.length > this.#rate() * BLEED_LEAST_S
+    ) {
+      reference = speakerFeed(
+        this.#mixed(),
+        recording.volume,
+        recording.louder,
+      );
       // Kept for checking (save's `check`): the take as recorded, and that.
       this.#check = {
         take: layer.data.slice(),
@@ -1563,6 +1727,7 @@ export class LooperHost {
       take: layer.data,
       rate: this.#rate(),
       reference,
+      heard,
       trim: recording.trim,
     };
     const { env } = this.#o;
@@ -1575,19 +1740,46 @@ export class LooperHost {
     void env
       .clean({ ...job, take: sent.slice() })
       .then((answer) => {
-        // Undone, cleared or replaced meanwhile: nothing to swap.
-        if (!answer || layer.data !== sent || !this.#layers.includes(layer))
-          return;
-        this.#cleaned(layer, answer, system);
-        layer.peak = peakOf(layer.data);
-        layer.forward = null;
-        layer.reversed = null;
-        if (this.#play && this.#ctx)
-          this.#startSource(layer, this.#ctx.currentTime + LEAD);
-        // Not "finished" again: the layer's summary in state.layers carries what was cleaned.
-        this.#emit();
+        if (!answer) return;
+        const swap = () => {
+          // Undone, cleared or replaced meanwhile: nothing to swap.
+          if (layer.data !== sent || !this.#layers.includes(layer)) return;
+          this.#cleaned(layer, answer, system);
+          layer.peak = peakOf(layer.data);
+          layer.forward = null;
+          layer.reversed = null;
+          if (this.#play && this.#ctx)
+            this.#startSource(layer, this.#ctx.currentTime + LEAD);
+          // Not "finished" again: the layer's summary in state.layers carries what was cleaned.
+          this.#emit();
+        };
+        // The next overdub is already recording: its take has this layer as it sounds now, so it keeps
+        // sounding so until that take is over, or what is taken out of it wouldn't be what was played.
+        const next = this.#recording;
+        const now = this.#ctx?.currentTime ?? 0;
+        if (next && (now + 2 * LEAD) * this.#rate() > next.startFrame)
+          this.#swaps.push(swap);
+        else swap();
       })
       .catch(() => {});
+  }
+
+  /** A take is over: swap in the layers cleaned while it recorded, and see where the sound goes now. */
+  #afterTake() {
+    if (this.#outputChanged) this.#lookUpRoute();
+    this.#outputChanged = false;
+    for (const swap of this.#swaps.splice(0)) swap();
+  }
+
+  /** One pass of the layers that are heard, at their volumes. */
+  #mixed(): Float32Array {
+    const mix = new Float32Array(this.#frames);
+    for (const { data, muted, volume } of this.#layers) {
+      if (muted || !volume) continue;
+      for (let i = 0; i < mix.length && i < data.length; i++)
+        mix[i] = mix[i]! + data[i]! * volume;
+    }
+    return mix;
   }
 
   #cleaned(layer: Layer, answer: CleanAnswer, systemCancel: boolean) {
@@ -1601,6 +1793,7 @@ export class LooperHost {
       };
       // Quietly, for checking on a phone through Web Inspector.
       console.info(`[looper] layer ${layer.number} bleed`, layer.bleed);
+      noteLooper("loop taken out", { ...layer.bleed });
     }
   }
 
@@ -1636,6 +1829,7 @@ export class LooperHost {
         recording.beatsPerBar,
       );
     this.#layers.push(layer);
+    this.#renumber();
     for (const undone of this.#redo) this.#release(undone);
     this.#redo = [];
     if (recording.first && !this.#play && !recording.stopAfter) {
@@ -1652,6 +1846,7 @@ export class LooperHost {
       this.#startSource(layer, ctx.currentTime + LEAD);
     }
     this.#emit({ finished: this.#summary(layer) });
+    this.#afterTake();
   }
 
   #abandon(recording: Recording, reason: string) {
@@ -1667,8 +1862,17 @@ export class LooperHost {
       ctx !== null && ctx.currentTime < recording.startFrame / ctx.sampleRate;
     if (!this.#layers.length || (recording.startedLoop && before))
       this.#stopPlaying();
-    if (!this.#layers.length && !this.#redo.length) this.#reset();
+    this.#lengthBefore(recording);
     this.#emit({ stopped: reason });
+    this.#afterTake();
+  }
+
+  /** A first layer that came to nothing leaves no length, or the undone loop's (its layers can come back). */
+  #lengthBefore({ undone }: Recording) {
+    if (this.#layers.length) return;
+    this.#reset();
+    if (!undone) return;
+    this.#setLength(undone.frames, undone.bars, undone.bpm, undone.beatsPerBar);
   }
 
   // ---------- playing ----------
@@ -1689,6 +1893,32 @@ export class LooperHost {
       this.#reverse ? this.#frames - offset : offset,
     );
     this.#tick();
+  }
+
+  /**
+   * The phone took the sound (a call, Siri, an alarm: ToolFrame). Everything stops as for Stop, and a
+   * recording that hasn't begun yet is dropped, also one still opening its microphone or waiting to hear
+   * the first note: it never starts by itself afterwards. TestFlight 1.0.2 (42): the interruption came
+   * while the first layer's microphone was still opening, the app's state still said "empty", nothing
+   * was stopped, and the layer began a few seconds later when Bryan played. True when anything was
+   * recording, waiting to or playing.
+   */
+  interrupt(): boolean {
+    const busy =
+      this.#recording !== null || this.#starting > 0 || this.#play !== null;
+    this.#interrupts += 1;
+    const recording = this.#recording;
+    const ctx = this.#ctx;
+    if (
+      recording &&
+      (recording.mic === null ||
+        recording.sound !== null ||
+        ctx === null ||
+        ctx.currentTime < recording.startFrame / ctx.sampleRate)
+    )
+      this.#abandon(recording, INTERRUPTED);
+    this.stop();
+    return busy;
   }
 
   /** Stop playing; a recording in progress ends now and is kept. */
@@ -1854,6 +2084,7 @@ export class LooperHost {
     const layer = this.#redo.pop();
     if (!layer) return;
     this.#layers.push(layer);
+    this.#renumber();
     const ctx = this.#ctx;
     if (ctx && this.#play) this.#startSource(layer, ctx.currentTime + LEAD);
     else if (ctx && this.#layers.length === 1)
@@ -1921,35 +2152,40 @@ export class LooperHost {
       if (this.#quiet_ && this.#quiet_.until > ctx.currentTime)
         this.#quiet(this.#quiet_.from, this.#quiet_.until);
       else
-        this.#master.gain.setTargetAtTime(this.#level(), ctx.currentTime, 0.01);
+        this.#master.gain.setTargetAtTime(this.#volume, ctx.currentTime, 0.01);
     }
     this.#emit();
   }
 
-  /** The loop's output level now: its volume, lifted while a layer records on a speaker. */
-  #level() {
-    return this.#volume * this.#lift;
-  }
-
-  /** Play the loop louder (#lift) from `at` (a context time). */
-  #raise(at: number) {
+  /** Play the loop with these gains, one for each of its samples, from `at` (a context time). */
+  #raise(gains: Float32Array, at: number) {
     const ctx = this.#ctx;
-    const gain = this.#master?.gain;
-    if (!ctx || !gain) return;
-    gain.cancelScheduledValues?.(ctx.currentTime);
-    gain.setTargetAtTime(this.#volume, ctx.currentTime, 0.01);
-    gain.setTargetAtTime(this.#level(), Math.max(ctx.currentTime, at), 0.02);
+    if (!ctx || !this.#play || !this.#lift) return;
+    this.#lower();
+    // Added to the output gain's own 1: the gains loop beside the layers, in step with them, and fade in.
+    const source = ctx.createBufferSource();
+    source.buffer = this.#buffer(gains.map((gain) => gain - 1));
+    source.loop = true;
+    const amount = ctx.createGain();
+    amount.gain.value = 0;
+    // A press can count from a moment ago: in step with the loop from now, then.
+    const from = Math.max(at, ctx.currentTime);
+    amount.gain.setTargetAtTime(1, from, 0.004);
+    source.connect(amount);
+    amount.connect(this.#lift.gain);
+    source.start(from, this.#position(from) / ctx.sampleRate);
+    this.#louder = { source, amount };
   }
 
   /** Back to the loop's own level after a louder overdub. */
   #lower() {
-    if (this.#lift === 1) return;
-    this.#lift = 1;
-    const ctx = this.#ctx;
-    const gain = this.#master?.gain;
-    if (!ctx || !gain) return;
-    gain.cancelScheduledValues?.(ctx.currentTime);
-    gain.setTargetAtTime(this.#volume, ctx.currentTime, 0.05);
+    const louder = this.#louder;
+    if (!louder) return;
+    this.#louder = null;
+    const now = this.#ctx?.currentTime ?? 0;
+    louder.amount.gain.cancelScheduledValues?.(now);
+    louder.amount.gain.setTargetAtTime(0, now, 0.05);
+    louder.source.stop(now + 0.5);
   }
 
   /** Silence the loop from `from` (a quick fade; now if that has passed) and bring it back at `until` (context times). */
@@ -1962,7 +2198,7 @@ export class LooperHost {
     gain.cancelScheduledValues?.(ctx.currentTime);
     gain.setTargetAtTime(this.#volume, ctx.currentTime, 0.01);
     gain.setTargetAtTime(0, down, 0.015);
-    gain.setTargetAtTime(this.#level(), Math.max(down, until - 0.004), 0.002);
+    gain.setTargetAtTime(this.#volume, Math.max(down, until - 0.004), 0.002);
   }
 
   /** Back to full loudness now, if the loop was silenced for a count-in that won't happen. */
@@ -1976,7 +2212,15 @@ export class LooperHost {
     gain.setTargetAtTime(this.#volume, ctx.currentTime, 0.01);
   }
 
+  /** Number the layers 1, 2, 3… in recording order, after one was deleted, undone or brought back. */
+  #renumber() {
+    this.#layers.forEach((layer, index) => {
+      layer.number = index + 1;
+    });
+  }
+
   #afterRemoving() {
+    this.#renumber();
     if (!this.#layers.length) {
       this.#stopPlaying();
       if (!this.#redo.length) this.#reset();
@@ -1989,7 +2233,6 @@ export class LooperHost {
     this.#bars = null;
     this.#bpm = null;
     this.#beatsPerBar = null;
-    this.#numbered = 0;
     this.#play = null;
   }
 
@@ -2011,11 +2254,14 @@ export class LooperHost {
     return layer;
   }
 
+  /**
+   * Layers are named by where they are in the loop now (Bryan, 21 December: delete layer 2 and record
+   * again, and the new one is "Layer 2", not "Layer 3"): a new one is numbered after the ones there.
+   */
   #newLayer(frames: number): Layer {
-    this.#numbered += 1;
     return {
       id: newLayerId(),
-      number: this.#numbered,
+      number: this.#layers.length + 1,
       data: new Float32Array(frames),
       muted: false,
       volume: 1,
@@ -2222,6 +2468,8 @@ export class LooperHost {
     this.#disposed = true;
     this.#unwatch?.();
     this.#unwatch = null;
+    this.#unwatchOutput?.();
+    this.#unwatchOutput = null;
     this.#unwatchContext?.();
     this.#unwatchContext = null;
     this.#monitor?.mic?.stop();
@@ -2269,6 +2517,9 @@ export class LooperHost {
     this.#play = null;
     this.#master?.disconnect();
     this.#master = null;
+    this.#lift?.disconnect();
+    this.#lift = null;
+    this.#louder = null;
     this.#quiet_ = null;
     this.#unwatchContext?.();
     this.#unwatchContext = null;
@@ -2317,7 +2568,9 @@ export class LooperHost {
     this.#ctx = ctx;
     this.#master = ctx.createGain();
     this.#master.gain.value = this.#volume;
-    // Through a soft clipper, so a loop played louder for an overdub rounds off instead of crackling.
+    this.#lift = ctx.createGain();
+    this.#master.connect(this.#lift);
+    // Through a soft clipper, so layers that add up past full level round off instead of crackling.
     const shaper = ctx.createWaveShaper?.();
     if (shaper) {
       const into = ctx.createGain();
@@ -2327,10 +2580,10 @@ export class LooperHost {
       for (let i = 0; i < size; i++)
         curve[i] = softClip(((i / (size - 1)) * 2 - 1) * CLIP_RANGE);
       shaper.curve = curve;
-      this.#master.connect(into);
+      this.#lift.connect(into);
       into.connect(shaper);
       shaper.connect(ctx.destination);
-    } else this.#master.connect(ctx.destination);
+    } else this.#lift.connect(ctx.destination);
     this.#unwatchContext =
       this.#o.env.watchContext?.(ctx, () => this.#resumeSoon()) ?? null;
     return ctx;
@@ -2429,7 +2682,14 @@ export class LooperHost {
     if (ctx && this.#play && this.#frames) {
       const now = Math.max(ctx.currentTime, this.#play.time);
       const pos = this.#position(now);
-      position = pos / rate;
+      const delay = this.#o.env.heardDelay?.(ctx) ?? 0;
+      position =
+        this.#position(
+          Math.max(
+            this.#play.time,
+            ctx.currentTime - (Number.isFinite(delay) ? delay : 0),
+          ),
+        ) / rate;
       const intoPass =
         (this.#reverse ? this.#frames - pos : pos) / (rate * this.#speed);
       start = Math.round(this.#o.env.wallTime(ctx, now - intoPass));
@@ -2478,6 +2738,8 @@ export class LooperHost {
       route: this.#route,
       ...(this.#wireless === undefined ? {} : { wireless: this.#wireless }),
       headphones: this.#headphones,
+      headphonesTip: t(HEADPHONES_LINE),
+      ...(this.#tipShown ? { headphonesShown: true } : {}),
       ...extra,
     };
     this.#state = state;
@@ -2610,8 +2872,27 @@ export function browserLooperEnv(
       ? stamp
       : null;
   };
+  let delayed: { at: number; seconds: number } | null = null;
   return {
     now: wallClock,
+    heardDelay(context) {
+      // Looked up at most once a second: it reads the stored measurements.
+      const at = wallClock();
+      if (delayed && at - delayed.at < 1_000) return delayed.seconds;
+      const raw = context as unknown as AudioContext;
+      const reported = raw.outputLatency || raw.baseLatency || 0;
+      let seconds = reported;
+      try {
+        seconds += headphoneDelay(reported, 0);
+      } catch {
+        /* the reported figure */
+      }
+      seconds = Number.isFinite(seconds)
+        ? Math.max(0, Math.min(0.6, seconds))
+        : 0;
+      delayed = { at, seconds };
+      return seconds;
+    },
     async context() {
       const context = new AudioContext({ latencyHint: "interactive" });
       await context.resume();
@@ -2648,8 +2929,11 @@ export function browserLooperEnv(
         // Ask immediately: an await first would drop the click, and the browser wouldn't prompt.
         stopTracks(
           await countingMicFailures(
+            // Asked for as a take would be, so the prompt doesn't leave AirPods on their call profile.
             async () =>
-              mediaDevicesOrThrow().getUserMedia({ audio: rawAudio() }),
+              openDefaultInput(phoneMicEnv(mediaDevicesOrThrow()), (id) =>
+                id ? inputConstraints(id, 0) : rawAudio(),
+              ),
             onMicError,
           ),
         );
@@ -2688,8 +2972,12 @@ export function browserLooperEnv(
     },
     async openMic(context, onSamples, options) {
       const raw = context as unknown as AudioContext;
+      let asked: MediaTrackConstraints | undefined;
       const audioFor = (deviceId?: string) => {
-        const audio = inputConstraints(deviceId, options?.channel ?? 0);
+        const audio = (asked = inputConstraints(
+          deviceId,
+          options?.channel ?? 0,
+        ));
         // An overdub on the speaker may ask for the device's own echo cancelling (an iPhone's voice
         // processing); noise suppression and gain control stay off, as they'd pump the instrument.
         if (options?.systemCancel) audio.echoCancellation = true;
@@ -2697,20 +2985,16 @@ export function browserLooperEnv(
       };
       // With headphones in and no input chosen, the phone's own microphone, not the headset's
       // (services/phone-mic.ts); a chosen input opens as chosen.
+      const listed = await Promise.resolve(
+        navigator.mediaDevices?.enumerateDevices?.(),
+      ).catch(() => undefined);
       const stream = await countingMicFailures(
         async () =>
           options?.deviceId
             ? mediaDevicesOrThrow().getUserMedia({
                 audio: audioFor(options.deviceId),
               })
-            : openDefaultInput(
-                {
-                  open: (audio) =>
-                    mediaDevicesOrThrow().getUserMedia({ audio }),
-                  list: () => mediaDevicesOrThrow().enumerateDevices(),
-                },
-                audioFor,
-              ),
+            : openDefaultInput(phoneMicEnv(mediaDevicesOrThrow()), audioFor),
         onMicError,
       );
       try {
@@ -2762,14 +3046,19 @@ export function browserLooperEnv(
       const inputLatency =
         (track?.getSettings() as { latency?: number } | undefined)?.latency ??
         0.01;
+      const delay =
+        outputLatency +
+        inputLatency +
+        micLatency +
+        (Number.isFinite(extra)
+          ? Math.max(-outputLatency, Math.min(0.5, extra))
+          : 0);
+      const unfollow = followMic(raw, track, asked, listed ?? [], delay * 1000);
       return {
-        delay:
-          outputLatency +
-          inputLatency +
-          micLatency +
-          (Number.isFinite(extra) ? Math.max(0, Math.min(0.5, extra)) : 0),
+        delay,
         channels,
         stop() {
+          unfollow();
           track?.removeEventListener("ended", ended);
           node.port.onmessage = null;
           source.disconnect();
@@ -2896,6 +3185,10 @@ export function browserLooperEnv(
       document.addEventListener("visibilitychange", changed);
       return () => document.removeEventListener("visibilitychange", changed);
     },
+    watchOutput: (onChange) =>
+      onOutputChange((change) => {
+        if (change !== "offset") onChange();
+      }),
     watchContext(context, nudge) {
       const raw = context as unknown as AudioContext;
       raw.addEventListener("statechange", nudge);

@@ -14,6 +14,7 @@ import {
   loadDrillTool,
   missingDrillMessage,
   newSession,
+  newSessionId,
   routineSessions,
   suggestPickUp,
   type DrillOutcome,
@@ -63,6 +64,7 @@ import {
   saveRoutineProgress,
   type RoutineProgress,
 } from "../services/routine-progress";
+import { sentOrQueued } from "../services/queued-write";
 import { routineScene } from "../art/pages";
 
 const c = classes(styles);
@@ -152,6 +154,8 @@ export function PlayRoutinePage() {
   const slow = useSlow(routine === undefined && !loadError, attempt);
   const [referencesOpen, setReferencesOpen] = useState(false);
   const startedAt = useRef(Date.now());
+  /** The id this practice is saved under, kept with it so a second save never adds a second session. */
+  const sessionId = useRef("");
   // A shared routine: the Worker's start token, and the signed code once it's finished (decision 8).
   const proofStart = useRef<Promise<string | null> | null>(null);
   const [proof, setProof] = useState<{
@@ -185,6 +189,7 @@ export function PlayRoutinePage() {
         if (!found) return;
         owner.current = user.id;
         const kept = loadRoutineProgress(user.id, found);
+        sessionId.current = kept?.sessionId ?? newSessionId();
         if (found.drills.length && !kept) analytics.count("routine_started");
         if (found.sharedFrom && !user.isGuest && !proofStart.current) {
           proofStart.current = auth
@@ -344,6 +349,7 @@ export function PlayRoutinePage() {
       pickUp,
       startedAt: startedAt.current,
       savedAt: Date.now(),
+      sessionId: sessionId.current,
     };
     // A full or blocked store: say so once, and practice goes on (it just won't survive a reload).
     if (!saveRoutineProgress(owner.current, progress) && !toldFull.current) {
@@ -393,6 +399,7 @@ export function PlayRoutinePage() {
     setPickUp("");
     setTimer(READY_TIMER);
     startedAt.current = Date.now();
+    sessionId.current = newSessionId();
     chimed.current.clear();
     setRestored(false);
   }
@@ -486,22 +493,28 @@ export function PlayRoutinePage() {
     await saving.run(async () => {
       const session = {
         ...newSession(user.id, routine),
+        id: sessionId.current,
         startedAt: startedAt.current,
         endedAt: Date.now(),
         drills: outcomes(),
         pickUp: pickUp.trim().slice(0, 2000),
       };
-      await sessions.save(session);
+      const sent = await sentOrQueued(sessions.save(session));
       // The routine may have been deleted while it was played; the session is saved either way.
-      await routines
-        .patch(routine.id, { lastPracticedAt: session.endedAt })
-        .catch(() => {});
-      if (sendToTeacher && routine.sharedFrom && db && !user.isGuest) {
-        await sendRecap(db, routine.sharedFrom.id, {
-          ...recapFrom(session, user, user.name),
-          ...(proof ? { proof: proof.code } : {}),
-        }).catch(() => {});
-      }
+      const rest: Promise<unknown>[] = [
+        routines
+          .patch(routine.id, { lastPracticedAt: session.endedAt })
+          .catch(() => {}),
+      ];
+      if (sendToTeacher && routine.sharedFrom && db && !user.isGuest)
+        rest.push(
+          sendRecap(db, routine.sharedFrom.id, {
+            ...recapFrom(session, user, user.name),
+            ...(proof ? { proof: proof.code } : {}),
+          }).catch(() => {}),
+        );
+      // While the session itself waits for the connection, these wait with it.
+      if (sent) await sentOrQueued(Promise.all(rest));
       forget();
       analytics.count("session_completed");
       if (session.drills.reduce((sum, o) => sum + o.seconds, 0) >= 60)

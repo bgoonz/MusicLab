@@ -8,7 +8,8 @@ asks. Spending still needs Bryan's OK each time ([rules](rules.md#secrets-money-
 spends money belongs here in the same commit as the change. Thresholds for OK / Look / Problem stay in
 [health-check.md](features/health-check.md). No secrets, keys, card numbers or account emails.
 
-Inventoried 19 December 2026 from the live Worker config, the feature runbooks and the admin Services list.
+Inventoried 19 December 2026 from the live Worker config, the feature runbooks and the admin Services list. Checked
+against the Worker config again on 29 December 2026.
 
 ## How money leaves
 
@@ -30,15 +31,14 @@ Inventoried 19 December 2026 from the live Worker config, the feature runbooks a
 | Failed or cancelled paid builds | Owners (the paid key still ran) | Buyer is not charged. After **3** uncharged paid requests in a UTC day, that account is refused until midnight UTC (`PAID_UNCHARGED_DAILY_LIMIT`). | Further paid runs from that account wait. | D1 `credit_holds` | [credits](features/credits.md#safeguards-security-audit-1-december) |
 | Feedback rewards and staff grants | Owners, when the granted credit is spent on paid AI | Award is 1–2500 credits (default 500). Granted credit is not refundable. | Draws the paid key like any other credit spend. | Admin › Feedback rewards | [credits](features/credits.md#feedback-rewards-6-december-2026) |
 | Song separation (Modal, `practice-lab-stems`) | Owners: free for everyone, no credits (since 21 Dec 2026) | Modal Starter **$30 credit/month**; account spend limit **$20/month**. **2 songs a day** signed out, **10** per account, **50 a day for everyone** (`STEMS_ALL_DAILY`, about $30 a month at most). About **½–3 cents** of GPU a song. | Separating stops for everyone until midnight UTC; at the $20 limit, until the next month ([A33](human-tasks.md#a33)). | `modal billing report`; Modal Usage & Billing | [Song Studio stems](features/song-studio.md#stems-live-17-december-2026) |
-| Live-lesson TURN relay (Cloudflare Realtime) | Musician pays **$1 of credit per hour**; Cloudflare bills the owners past the free tier | **1,000 GB/month free**, then **$0.05/GB**. Account **4 hours/day**; everyone together **100 hours/day** (`TURN_SERVICE_DAILY_HOURS`). Direct calls are free. | Further relay purchases refused for the day. | Cloudflare Realtime. Secrets may still be unset ([D1](human-tasks.md#d1)). | [credits](features/credits.md), [live lessons](features/live-lessons.md) |
+| Notes by MuScriptor in Song Studio (Modal, `practice-lab-notes`) | Owners: free for everyone | **2,000 songs in 30 days** (`NOTES_MONTHLY_MAX`) and **200 a day** for everyone, **15** per account or signed-out browser and **30** per network signed out. About **1 cent** of GPU a song, so about $20 a month at the most, from the same Modal credit and $20 limit as separation. | The song is written the usual way, on the device. `NOTES_MONTHLY_MAX = "0"` switches it off. | Same Modal dashboard | [Song Studio notes](features/song-studio.md#notes-by-muscriptor-the-instruments-named-live-20-december-2026) |
+| Live-lesson TURN relay (Cloudflare Realtime) | Musician pays **$1 of credit per hour**; Cloudflare bills the owners past the free tier | **1,000 GB/month free**, then **$0.05/GB**. Account **4 hours/day**; everyone together **100 hours/day** (`TURN_SERVICE_DAILY_HOURS`). Direct calls are free. | Further relay purchases refused for the day. | Cloudflare Realtime. Secrets may still be unset ([D1](human-tasks.md)). | [credits](features/credits.md), [live lessons](features/live-lessons.md) |
 | Page help ("?" chat) | Musician's credits | Hold **$0.0715** of model cost; **60 questions/account/day** | Further questions refused that day. | Paid key | [wrangler.toml](../apps/worker/wrangler.toml) |
-| Drawn pictures of new tools (`/free/picture`) | A tool built with credits: the person's credits, on the paid key. Free AI and own-key builds: owners, on the free key "MusicLab" | Owners' share **$4 a month** (`PICTURES_MONTHLY_USD`, Bryan 19 December 2026); with `MONTHLY_CAP_USD` $30 that is $34 of that key's $35. About **$0.05** a picture; **5 an account a day**, 60 for staff, 20 paid with credits. | Cards keep their category's drawing. | D1 `picture_uses` (owners), `credit_holds` ids `picture:` (credits); OpenRouter Activity | [tool pictures](features/tool-pictures.md) |
+| Drawn pictures of new tools (`/free/picture`) | A tool built with credits: the person's credits, on the paid key. Free AI and own-key builds: owners, on the free key "MusicLab" | Owners' share **$4 a month** (`PICTURES_MONTHLY_USD`, Bryan 19 December 2026, kept 29 December); with `MONTHLY_CAP_USD` $30 that is $34 of that key's $35. About **$0.06** a picture ($0.055 for the drawing, the rest is an estimate for the two text calls); **5 an account a day**, 60 for staff, 20 paid with credits. | Cards keep their category's drawing. | D1 `picture_uses` (owners), `credit_holds` ids `picture:` (credits); OpenRouter Activity | [tool pictures](features/tool-pictures.md) |
 | Admin › Draw missing pictures | Owners, same key and cap | One press draws every Community tool without a drawing; the button shows the count and the cost. | Stops when the cap or the day's limit is reached. | Same | [tool pictures](features/tool-pictures.md) |
 | Local `npm run dev` AI | Owners, on the free key in `.env` | Same OpenRouter free key. Sessions do not open `.env`. | Same as free AI. | OpenRouter Activity | [AI generation](code-architecture/08-ai-generation.md) |
 | `npm run bench` | Owners, real OpenRouter money on the **paid** key | Needs `OPENROUTER_PAID_KEY` in `.env`. Bryan's OK each run. | The bench spends until it finishes or is stopped. | OpenRouter Activity | [rules](rules.md#secrets-money-and-live-data) |
 | Sunburst UI test | Owners, OpenRouter image model | About **$0.05** a high-quality redraw. Uses `OPENROUTER_API_KEY`. | One image per run; the skill says not to retry in a loop. | OpenRouter Activity | [sunburst skill](../.claude/skills/sunburst-ui-test/SKILL.md) |
-| Paid build-quality pilot | Owners | Waiting on Bryan: suggested **$15** cap for 16 builds ([A32](human-tasks.md#a32)). | Do not run without that OK. | OpenRouter | [build reliability](plans/build-reliability.md) |
-| Real stems benchmark | Owners, Modal GPU | [E30](human-tasks.md#e30): four songs, a few cents, against the $20 limit. | Same Modal cap. | Modal | [human-tasks](human-tasks.md#e30) |
 
 Bring-your-own OpenRouter key: the musician pays OpenRouter directly. Those calls do not use Practice Lab's keys.
 
@@ -68,7 +68,7 @@ These are on free plans. A quota hit currently **stops the feature**. Moving to 
 
 | Source | Free brake | What would start a bill |
 |---|---|---|
-| Firebase / Google Cloud (`practice-lab-dev-9d0aa3`) | Spark: Firestore 50,000 reads, 20,000 writes, 20,000 deletes a day. Hosting and Auth on the same free plan. Health check treats **any** Google Cloud charge as a Look. | Blaze pay-as-you-go ([D6](human-tasks.md#d6): Admin has shown Firestore "Quota exceeded"). Budget alerts if that happens. |
+| Firebase / Google Cloud (`practice-lab-dev-9d0aa3`) | Spark: Firestore 50,000 reads, 20,000 writes, 20,000 deletes a day. Hosting and Auth on the same free plan. Health check treats **any** Google Cloud charge as a Look. | Blaze pay-as-you-go ([D6](human-tasks.md): Admin has shown Firestore "Quota exceeded"). Budget alerts if that happens. |
 | Firebase App Check (reCAPTCHA Enterprise) | Used on checkout, paid AI and stems tickets. | Assessments past Google's free quota, once the Cloud project can bill. |
 | Cloudflare Workers, Pages, D1, Web Analytics, Email Routing | Workers free plan: health check looks at 70,000–90,000 requests/day against 100,000. D1 storage watched at 70 %. Email Routing to a verified address is free. | Workers Paid, or Email Sending to arbitrary recipients (**$5/month** minimum). Welcome mail uses Resend so this stays off. |
 | Resend welcome email | **100/day**, 3,000/month, hard stop, no overage. Worker sends at most **90/day** (`WELCOME_DAILY_MAX`). Do not add a card. | A paid Resend plan. |
@@ -95,7 +95,7 @@ YouTube, TikTok, Facebook and Instagram embeds have no API key and no Practice L
 | **20 January 2027** | First NJ ST-50 ([B1](human-tasks.md#b1)). |
 | **~1 April 2027** | Paid-key expiry alerts start ([A2](human-tasks.md#a2)). |
 | **31 May 2027** | Paid OpenRouter key expires, or sooner if the $300 is gone. |
-| When paid separations grow | Raise Modal's $20 limit ([A33](human-tasks.md#a33)) or separating stops for everyone. |
+| If separating stops before the month ends | Raise Modal's $20 limit ([A33](human-tasks.md#a33)) or separating stops for everyone. |
 | Apple Developer | Yearly renewal; date lives in the Apple account, not in this repo. |
 
 ## Dashboards
@@ -126,4 +126,5 @@ Admin › Services lists the same outside systems with dashboard links (`apps/we
 
 | Date | What |
 |---|---|
+| 29 December 2026 | Added the MuScriptor notes service. Removed the build pilot and the stems benchmark: Bryan said no to both on 20 December. |
 | 19 December 2026 | First inventory. |

@@ -3,6 +3,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -40,6 +41,16 @@ describe("partsFor", () => {
     expect(parts(["apps/sandbox/src/run.ts"])).toEqual(["sandbox"]);
     expect(parts(["apps/worker/src/app.ts"])).toEqual(["worker"]);
     expect(parts(["firestore.rules"])).toEqual(["rules"]);
+  });
+
+  it("ships what the templates folder shares with the app and the builder to both", () => {
+    for (const file of [
+      "templates/feature-flags.ts",
+      "templates/catalog-status.ts",
+      "templates/README.md",
+    ])
+      expect(parts([file]), file).toEqual(["worker", "app"]);
+    expect(parts(["templates/templates.test.ts"])).toEqual([]);
   });
 
   it("ships package code to whichever bundles hold it, and the builder's sources to the Worker", () => {
@@ -155,7 +166,9 @@ describe("passedRelease", () => {
 // Each test builds real repositories and runs git many times: on a loaded Mac (a release run beside
 // other suites) that takes well over vitest's 5 s default.
 const slow = { timeout: 60_000 };
-describe("npm run land, end to end in a scratch repository", slow, () => {
+// Skipped on Linux (cloud sessions, GitHub's checks): it has no `lockf`, and nothing lands from there.
+const endToEnd = describe.skipIf(process.platform === "linux");
+endToEnd("npm run land, end to end in a scratch repository", slow, () => {
   // A main checkout and a worktree on a branch; scripts/checks.mjs is a stub that passes unless FAIL exists.
   const setup = () => {
     const base = mkdtempSync(join(tmpdir(), "pl-land-"));
@@ -434,6 +447,41 @@ describe("deployDir", () => {
       expect(deployDir("/branch", { PL_DEPLOY_DIR: dir })).toBe(dir);
     } finally {
       rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("prefers the main checkout's scratch/release, from any worktree, over the old folder", () => {
+    const base = realpathSync(mkdtempSync(join(tmpdir(), "land-release-")));
+    try {
+      const main = join(base, "main");
+      const wt = join(main, ".claude/worktrees/feat");
+      const home = join(base, "home");
+      const old = join(home, "Developer", "pl-release-main");
+      const git = (...args: string[]) =>
+        execFileSync(
+          "git",
+          ["-c", "user.name=t", "-c", "user.email=t@t", ...args],
+          {
+            cwd: main,
+            stdio: "ignore",
+          },
+        );
+      const release = (dir: string) => {
+        mkdirSync(join(dir, "apps/web"), { recursive: true });
+        writeFileSync(join(dir, ".env"), "");
+        writeFileSync(join(dir, "apps/web/.env.local"), "");
+      };
+      mkdirSync(main);
+      git("init", "-q", "-b", "main");
+      git("commit", "-q", "--allow-empty", "-m", "start");
+      git("worktree", "add", "-q", "-b", "feat", wt);
+      expect(deployDir(wt, {}, home)).toBe(wt);
+      release(old);
+      expect(deployDir(wt, {}, home)).toBe(old);
+      release(join(main, "scratch/release"));
+      expect(deployDir(wt, {}, home)).toBe(join(main, "scratch/release"));
+    } finally {
+      rmSync(base, { recursive: true, force: true });
     }
   });
 });

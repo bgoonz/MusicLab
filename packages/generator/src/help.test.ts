@@ -42,10 +42,8 @@ describe("buildSiteGuide", () => {
 
   it("leaves out hidden, unfinished pages", () => {
     const hidden = buildSiteGuide(templates, {
-      hidden: ["/audio", "/discover"],
+      hidden: ["/discover"],
     });
-    expect(hidden).not.toContain("### /audio:");
-    expect(hidden).not.toContain("[Your audio](/audio)");
     expect(hidden).not.toContain("### /discover:");
   });
 

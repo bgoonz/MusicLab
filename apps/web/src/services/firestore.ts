@@ -30,7 +30,7 @@ import {
   type LessonRepository,
 } from "./lessons";
 import type { EditableRecords, OwnedRecord } from "./records";
-import type { SettingsRepository } from "./user-settings";
+import { pickSettings, type SettingsRepository } from "./user-settings";
 import type { ProgressRepository } from "./progress";
 import type { SetupRecord } from "./setups";
 import type { MemoryRepository, StoredMemoryRecord } from "./memory";
@@ -167,7 +167,7 @@ export class FirestoreToolRepository implements ToolRepository {
       ...communityCopy(existing, input),
       // The last picture stays until the new version has its own.
       ...(existing?.thumbnail ? { thumbnail: existing.thumbnail } : {}),
-      ...(existing?.drawing ? { drawing: existing.drawing } : {}),
+      ...(existing?.drawing !== undefined ? { drawing: existing.drawing } : {}),
       // A save never brings a deleted tool back by itself (a build finishing in another tab); Restore does.
       ...(existing?.deletedAt !== undefined
         ? { deletedAt: existing.deletedAt }
@@ -470,8 +470,16 @@ export class FirestoreSettingsRepository implements SettingsRepository {
     return snapshot.exists() ? parseUserSettings(snapshot.data()) : null;
   }
 
-  async save(settings: UserSettings) {
-    await setDoc(this.#ref(), settings);
+  async save(
+    settings: UserSettings,
+    changed?: readonly (keyof UserSettings)[],
+  ) {
+    // mergeFields replaces each named field whole; a plain merge would mix two versions of a map.
+    if (changed)
+      await setDoc(this.#ref(), pickSettings(settings, changed), {
+        mergeFields: [...changed],
+      });
+    else await setDoc(this.#ref(), settings);
   }
 
   async clear() {

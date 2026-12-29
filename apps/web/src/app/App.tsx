@@ -180,10 +180,6 @@ const LiveRoomPage = IS_NATIVE
       () => import("../live/LiveRoomPage"),
       (m) => m.LiveRoomPage,
     );
-const AudioPracticePage = lazyRoute(
-  () => import("../audio/AudioPracticePage"),
-  (m) => m.AudioPracticePage,
-);
 const ToolPage = lazyRoute(
   () => import("../tool/ToolPage"),
   (m) => m.ToolPage,
@@ -280,7 +276,6 @@ const LAZY_PAGES: [string, LazyRoute][] = [
   ["/lessons/:lessonId", LessonPage],
   ["/live", LivePage],
   ["/live/:roomId", LiveRoomPage],
-  ["/audio", AudioPracticePage],
   ["/files", MyFilesPage],
   ["/t/:id", ToolPage],
   ["/t/:id/edit", WorkshopPage],
@@ -628,13 +623,10 @@ export function App({ platform }: { platform: Platform }) {
                                     </DatabaseRoute>
                                   }
                                 />
+                                {/* "Your audio" is retired: My files replaces it. */}
                                 <Route
                                   path="/audio"
-                                  element={
-                                    <Unfinished feature="audio">
-                                      <AudioPracticePage />
-                                    </Unfinished>
-                                  }
+                                  element={<Navigate to="/files" replace />}
                                 />
                                 <Route
                                   path="/t/:id"

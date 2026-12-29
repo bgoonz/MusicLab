@@ -97,10 +97,10 @@ HELP_EFFORT = "low"
 HELP_HOLD_USD = "0.0715"
 HELP_DAILY_MAX = "60"
 HELP_MAX_TOKENS = "1500"
-# Drawn pictures of the tools people build (src/picture.ts): GPT Image 2.6 Sunburst redraws a new tool's
-# screenshot in our own style, about $0.05 each. A tool built with credits pays for its picture in credits (the
-# paid key); the rest are the owners', on the free key, up to this much a month (Bryan, 19 December: $4). Keep it
-# plus MONTHLY_CAP_USD and LAUNCH_CAP_USD at or under the free key's $35 limit. "0" turns pictures off.
+# Drawn pictures of the tools people build (src/picture.ts): a text model checks the words and picks what to draw,
+# then Recraft draws it like the template cards, about $0.06 in all. A tool built with credits pays for its picture in
+# credits (the paid key); the rest are the owners', on the free key, up to this much a month (Bryan, 19 December: $4).
+# Keep it plus MONTHLY_CAP_USD and LAUNCH_CAP_USD at or under the free key's $35 limit. "0" turns pictures off.
 PICTURES_MONTHLY_USD = "4"
 PICTURES_PER_DAY = "5"
 # The admin chat (staff only, on the admin page): questions about the site, answered from the repo's docs
@@ -114,6 +114,9 @@ ADMIN_CHAT_MONTHLY_USD = "10"
 # Sales tax and VAT by Stripe Tax (decision 15). Turn Stripe Tax on and add your registrations in
 # the Stripe dashboard first, or checkout fails.
 STRIPE_TAX = "true"
+# Credit packs are sold only in these countries, by Cloudflare's country code. The US only since 29 December
+# 2026, until VAT elsewhere is handled (docs/proposals/policies-minors-and-tax.md, PO2). "" sells everywhere.
+SELL_COUNTRIES = "US"
 # Require a Firebase App Check token on paid requests and checkout (decision 15: before billing goes
 # live). Needs the app built with VITE_APP_CHECK_SITE_KEY (reCAPTCHA Enterprise); see docs/features/credits.md.
 APP_CHECK = "true"

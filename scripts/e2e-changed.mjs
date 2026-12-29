@@ -15,6 +15,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { git, topLevel } from "./shared-dir.mjs";
+import { shellScript, useReleaseTools } from "./windows.mjs";
 
 const SPEC_DIR = "tests/e2e";
 
@@ -202,6 +203,8 @@ const HEAVY_FROM = 4;
 /** @param {string[]} argv @param {string} cwd @returns {number} */
 function main(argv, cwd) {
   const root = topLevel(cwd);
+  useReleaseTools(root);
+  const heavy = shellScript(join(root, "scripts/heavy.sh"));
   const dash = argv.indexOf("--");
   const own = dash >= 0 ? argv.slice(0, dash) : argv;
   const extra = dash >= 0 ? argv.slice(dash + 1) : [];
@@ -232,8 +235,12 @@ function main(argv, cwd) {
     }
     return (
       spawnSync(
-        join(root, "scripts/heavy.sh"),
-        [process.execPath, join(root, "scripts/e2e-run.mjs")],
+        heavy[0],
+        [
+          ...heavy.slice(1),
+          process.execPath,
+          join(root, "scripts/e2e-run.mjs"),
+        ],
         { cwd: root, stdio: "inherit" },
       ).status ?? 1
     );
@@ -262,7 +269,7 @@ function main(argv, cwd) {
       ...extra,
     ];
     if (batch.length >= HEAVY_FROM)
-      command.unshift(join(root, "scripts/heavy.sh"));
+      command.unshift(...heavy);
     const [file, ...args] = command;
     const run = spawnSync(file, args, { cwd: root, stdio: "inherit" });
     if (run.signal || run.error) return 1;

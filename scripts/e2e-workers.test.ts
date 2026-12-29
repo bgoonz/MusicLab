@@ -12,6 +12,7 @@ import {
   suiteWorkers,
   webkitWorkers,
 } from "./e2e-workers.mjs";
+import { lockCommand } from "./lockf.mjs";
 
 describe("chooseWorkers", () => {
   // Free capacity is measured against heavy.sh's ceiling, 1.5 x 12 cores = 18 here.
@@ -93,22 +94,24 @@ describe("WebKit project", () => {
   });
 });
 
-describe.runIf(process.platform === "darwin")("otherHeldSlots", () => {
+describe.runIf(["darwin", "win32"].includes(process.platform))("otherHeldSlots", { timeout: 20_000 }, () => {
   it("counts slots another process holds, not free ones or this run's own", async () => {
     const dir = mkdtempSync(join(tmpdir(), "pl-slots-"));
     const lock = (name: string) => join(dir, name);
     for (const name of ["practice-lab-heavy.lock", "practice-lab-heavy-2.lock"]) writeFileSync(lock(name), "");
     // Hold slots 1 and 2 the way heavy.sh does; slot 3's file doesn't exist.
     // Each holder is its own process group, so the whole group (lockf and its sleep) can be stopped.
-    const holders = ["practice-lab-heavy.lock", "practice-lab-heavy-2.lock"].map((name) =>
-      spawn("lockf", ["-k", "-s", lock(name), "sh", "-c", "echo held; exec sleep 30"], {
+    const holders = ["practice-lab-heavy.lock", "practice-lab-heavy-2.lock"].map((name) => {
+      const [file = "", ...args] = lockCommand(["-k", "-s", lock(name), "sh", "-c", "echo held; exec sleep 30"]);
+      return spawn(file, args, {
         stdio: ["ignore", "pipe", "ignore"],
-        detached: true,
-      }),
-    );
+        detached: process.platform !== "win32",
+      });
+    });
     const stop = (h: (typeof holders)[number]) => {
       try {
-        process.kill(-h.pid!, "SIGKILL");
+        // Windows has no process groups; it ends the holder's command with the holder.
+        process.kill(process.platform === "win32" ? h.pid! : -h.pid!, "SIGKILL");
       } catch {
         /* already gone */
       }

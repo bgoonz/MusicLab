@@ -934,6 +934,99 @@ test.describe("on a phone", () => {
   });
 });
 
+test.describe("reading ahead on a phone", () => {
+  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true });
+  // docs/plans/aria-sheet-music.md, A05.
+  test("chords scrolled by hand while the song plays stay there, the bar playing still marked, until Back to playing", async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    await page.goto("/templates/song-studio");
+    const frame = toolFrame(page);
+    await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+    await page.getByTestId("media-panel-file").setInputFiles(song());
+    await expect(frame.locator("#grid .bar").first()).toBeVisible({
+      timeout: 120_000,
+    });
+    await frame.getByRole("button", { name: "Chords" }).press("Enter");
+    const pane = frame.locator("#pane");
+    const top = () => pane.evaluate((el) => el.scrollTop);
+    const back = frame.getByRole("button", { name: "Back to playing" });
+    const marked = () =>
+      frame.locator("#grid .bar").evaluateAll((all) =>
+        all.findIndex((bar) => bar.getAttribute("aria-current") === "true"),
+      );
+    expect(
+      await pane.evaluate((el) => el.scrollHeight - el.clientHeight),
+    ).toBeGreaterThan(40);
+    await pane.hover();
+    await page.mouse.wheel(0, 40);
+    await expect(back).toBeHidden(); // nothing plays yet
+    await frame.locator("#grid .bar").first().press("Enter");
+    await frame.locator("#play button").press("Enter");
+    await expect(frame.locator("#time-now")).not.toHaveText("0:00", { timeout: 30_000 });
+    await expect.poll(marked).toBeGreaterThanOrEqual(0);
+    await expect(back).toBeHidden(); // a press on a chord is no scroll
+    const height = await frame
+      .locator("#stage")
+      .evaluate((el) => el.getBoundingClientRect().height);
+    await pane.evaluate((el) => (el.scrollTop = 0));
+    await pane.hover();
+    await page.mouse.wheel(0, 2000);
+    await expect(back).toBeVisible();
+    expect(
+      await frame
+        .locator("#stage")
+        .evaluate((el) => el.getBoundingClientRect().height),
+    ).toBe(height);
+    await page.waitForTimeout(300);
+    const there = await top();
+    const bar = await marked();
+    // Longer than the four seconds it used to wait.
+    await page.waitForTimeout(5_000);
+    expect(await marked()).toBeGreaterThan(bar);
+    expect(await top()).toBe(there);
+    const time = await frame.locator("#time-now").textContent();
+    await back.press("Enter");
+    await expect(back).toBeHidden();
+    await expect
+      .poll(() =>
+        frame.locator("#grid .bar[aria-current]").evaluate((bar) => {
+          const box = document.getElementById("pane")!.getBoundingClientRect();
+          const at = bar.getBoundingClientRect();
+          return at.top >= box.top && at.bottom <= box.bottom;
+        }),
+      )
+      .toBe(true);
+    // It went on from where it was: no jump in the song.
+    const seconds = (text: string | null) =>
+      Number(text!.split(":")[0]) * 60 + Number(text!.split(":")[1]);
+    const later = seconds(await frame.locator("#time-now").textContent());
+    expect(later - seconds(time)).toBeGreaterThanOrEqual(0);
+    expect(later - seconds(time)).toBeLessThan(4);
+    // With a finger too, from where the button comes up: the chords move, not the page. A stop ends it.
+    await page.waitForTimeout(400);
+    const from = await top();
+    const box = (await pane.boundingBox())!;
+    const x = box.x + box.width / 2;
+    const foot = box.y + box.height - 24;
+    const [start, way] = from > 20 ? [foot - 120, 1] : [foot, -1];
+    const touch = await page.context().newCDPSession(page);
+    const finger = (type: "touchStart" | "touchMove" | "touchEnd", y?: number) =>
+      touch.send("Input.dispatchTouchEvent", { type, touchPoints: y === undefined ? [] : [{ x, y }] });
+    await finger("touchStart", start);
+    for (let by = 10; by <= 100; by += 10) {
+      await finger("touchMove", start + way * by);
+      await page.waitForTimeout(16);
+    }
+    await finger("touchEnd");
+    await expect(back).toBeVisible();
+    expect(await top()).not.toBe(from);
+    await frame.locator("#play button").press("Enter");
+    await expect(back).toBeHidden();
+  });
+});
+
 // A desktop: the written page is as tall as the screen has room for, not a 320 px slot.
 test.describe("on a tall screen", () => {
   test.use({ viewport: { width: 1440, height: 1000 }, screen: { width: 1440, height: 1000 } });

@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { readZip } from "@practice-lab/sdk/zip";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { zipBlobs } from "../library/zip";
 import { audioExtension, deviceFiles } from "./device-files";
 import { DeviceMemoryRepository, MemoryFileStore } from "./memory";
@@ -67,8 +67,20 @@ describe("the files download (bug hunt B)", () => {
       audioTakes: async () => [
         {
           id: "a1",
-          createdAt: 0,
+          createdAt: Date.UTC(1970, 0, 1, 12),
           blob: new Blob(["aud"], { type: "audio/mp4" }),
+        },
+      ],
+      audioLoops: async () => [
+        {
+          id: "l1",
+          fileKey: "song.mp3::10::5",
+          name: "Bridge",
+          start: 3,
+          end: 8,
+          rate: 0.75,
+          note: "",
+          createdAt: 0,
         },
       ],
       recordings: async () => [
@@ -81,6 +93,7 @@ describe("the files download (bug hunt B)", () => {
       "Takes/Click Trainer/Take 1.webm",
       "Takes/Click Trainer/Take 1 (2).webm",
       "Audio page takes/Take 1970-01-01.m4a",
+      "Audio page takes/Saved sections.json",
       "Lesson recordings/Lesson 10 12.webm",
     ]);
 
@@ -93,8 +106,67 @@ describe("the files download (bug hunt B)", () => {
       "Takes/Click Trainer/Take 1.webm": "one",
       "Takes/Click Trainer/Take 1 (2).webm": "two",
       "Audio page takes/Take 1970-01-01.m4a": "aud",
+      "Audio page takes/Saved sections.json": JSON.stringify(
+        [
+          {
+            file: "song.mp3",
+            name: "Bridge",
+            startSeconds: 3,
+            endSeconds: 8,
+            speed: 0.75,
+            note: "",
+          },
+        ],
+        null,
+        2,
+      ),
       "Lesson recordings/Lesson 10 12.webm": "rec!",
     });
+  });
+
+  it("keeps the song, place, speed and note of each Audio page take", async () => {
+    const files = await deviceFiles({
+      tools: { get: async () => null },
+      toolTakes: memoryTakeStore(),
+      audioTakes: async () =>
+        ["a1", "a2"].map((id) => ({
+          id,
+          createdAt: Date.UTC(1970, 0, 1, 12),
+          blob: new Blob([id], { type: "audio/webm" }),
+          fileKey: "song.mp3::10::5",
+          refStart: 12.5,
+          rate: 0.75,
+          note: `Note of ${id}`,
+        })),
+      audioLoops: async () => [],
+      recordings: async () => [],
+    });
+    const about = files.find((f) => f.path.endsWith("About the takes.json"));
+    const place = { file: "song.mp3", startSeconds: 12.5, speed: 0.75 };
+    expect(JSON.parse(await (about!.blob as Blob).text())).toEqual([
+      { take: "Take 1970-01-01.webm", ...place, note: "Note of a1" },
+      { take: "Take 1970-01-01 (2).webm", ...place, note: "Note of a2" },
+    ]);
+  });
+
+  it("names an evening's take with that day, not the next one's", async () => {
+    vi.stubEnv("TZ", "America/New_York");
+    const files = await deviceFiles({
+      tools: { get: async () => null },
+      toolTakes: memoryTakeStore([]),
+      audioTakes: async () => [
+        {
+          id: "a1",
+          createdAt: Date.UTC(2026, 11, 26, 1, 30),
+          blob: new Blob(["aud"], { type: "audio/mp4" }),
+        },
+      ],
+      recordings: async () => [],
+    });
+    vi.unstubAllEnvs();
+    expect(files.map((f) => f.path)).toEqual([
+      "Audio page takes/Take 2026-12-25.m4a",
+    ]);
   });
 
   it("has nothing to offer on a device without files", async () => {
@@ -102,6 +174,7 @@ describe("the files download (bug hunt B)", () => {
       tools: { get: async () => null },
       toolTakes: memoryTakeStore(),
       audioTakes: async () => [],
+      audioLoops: async () => [],
       recordings: async () => [],
     });
     expect(files).toEqual([]);

@@ -205,6 +205,12 @@ export const SETTINGS = {
     ),
     forget: msg("Forget"),
     forgetLabel: (name: string) => t("Forget the timing for {name}", { name }),
+    reportIntro: msg(
+      "If a Looper recording or its count-in sounds wrong, copy this report and send it to us. It has timings and which microphone was used, never sound or names.",
+    ),
+    reportCopy: msg("Copy the Looper sound report"),
+    reportCopied: msg("Report copied. Paste it into a message."),
+    reportFailed: msg("The report couldn't be copied. Try again."),
   },
 
   data: {
@@ -272,13 +278,15 @@ export const SETTINGS = {
         routines: number;
         videos: number;
         playlists: number;
+        passages: number;
       }) =>
         t(
-          "This removes {tools} tools, {lessons} lessons, {routines} routines, {videos} YouTube videos and {playlists} playlists that this browser kept before you signed in.",
+          "This removes {tools} tools, {lessons} lessons, {routines} routines, {passages} saved passages, {videos} YouTube videos and {playlists} playlists that this browser kept before you signed in.",
           {
             tools: n.tools,
             lessons: n.lessons,
             routines: n.routines,
+            passages: n.passages,
             videos: n.videos,
             playlists: n.playlists,
           },

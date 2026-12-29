@@ -48,7 +48,7 @@ Session: "E27 stems setup (cool-spence)", branch `claude/cool-spence-28c00c`. Fo
   once, **in the built-in templates on their own pages only**. A tool someone else wrote (or the Workshop's
   editable copy) can't tell which of its buttons was pressed, so there the player's own button sends the song.
   Written down as rule 9 of the [interaction standard](../interaction-standard.md#every-page), marked not applied
-  everywhere yet; the sweep is package U8 of the [intuitive app plan](../plans/intuitive-app.md).
+  everywhere yet; the sweep is package U8 of the [intuitive app plan](../archive/plans/intuitive-app.md).
 
 ## Exploits looked for
 

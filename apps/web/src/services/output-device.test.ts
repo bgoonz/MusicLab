@@ -397,6 +397,24 @@ describe("headphoneDelay: how much later a looper layer hears the loop in headph
     expect(headphoneDelay(0, 0, airpods, [])).toBeCloseTo(0.18);
   });
 
+  it("doesn't believe a tiny or old browser figure over the phone's own for AirPods", () => {
+    // The layer is placed by the reported figure plus this: together, the AirPods' real delay.
+    expect(headphoneDelay(4 / 48_000, 0, airpods, [])).toBeCloseTo(0.18, 3);
+    expect(headphoneDelay(0.03, 0, airpods, [])).toBeCloseTo(0.15);
+    expect(headphoneDelay(0.2, 0, airpods, [])).toBe(0);
+  });
+
+  it("takes back a Bluetooth figure the browser still reports after the headphones are gone", () => {
+    const speaker = {
+      key: "ios:Speaker:",
+      kind: "speaker" as const,
+      identified: true,
+      guessMs: 12,
+    };
+    expect(headphoneDelay(0.19, 0.04, speaker, [])).toBeCloseTo(-0.178);
+    expect(headphoneDelay(0.03, 0.04, speaker, [])).toBe(0);
+  });
+
   it("prefers the AirPods' tap measurement, and takes off what the browser already reports", () => {
     const stored = [entry(airpods.key, 210, "bluetooth")];
     expect(headphoneDelay(0, 0, airpods, stored)).toBeCloseTo(0.21);
@@ -428,5 +446,30 @@ describe("headphoneDelay: how much later a looper layer hears the loop in headph
     expect(
       headphoneDelay(Number.NaN, Number.NaN, { ...airpods, guessMs: 500 }, []),
     ).toBe(0.5);
+  });
+});
+
+describe("a sound check made through the AirPods' own microphone", () => {
+  // It times the hands-free profile, not the full-quality one tools play in: kept from before 28 December.
+  it("isn't used; one made through the phone's microphone, or tapped, is", () => {
+    const key = "ios:BluetoothA2DPOutput:AirPods";
+    const base = {
+      offsetMs: 60,
+      spreadMs: 1,
+      taps: 5,
+      kind: "bluetooth",
+      at: "2026-12-20T00:00:00.000Z",
+    };
+    const stored = (entry: object) =>
+      localStorage.setItem(
+        "practice-lab:output-offsets",
+        JSON.stringify({ [key]: entry }),
+      );
+    stored({ ...base, totalMs: 80 });
+    expect(output.loadOutputOffset(key)).toBeNull();
+    stored({ ...base, totalMs: 80, phoneMic: true });
+    expect(output.loadOutputOffset(key)).toMatchObject({ offsetMs: 60 });
+    stored(base);
+    expect(output.loadOutputOffset(key)).toMatchObject({ offsetMs: 60 });
   });
 });

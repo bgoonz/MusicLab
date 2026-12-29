@@ -1,3 +1,4 @@
+import { askWithRetry } from "./memory";
 import {
   LOOPER_EMPTY,
   LooperRequestSchema,
@@ -53,7 +54,7 @@ export interface LooperRecordOptions {
   trim?: boolean;
   /** Overdubs: take the loop's own sound (from a speaker) back out of the take when sure of it (default false). */
   cancelBleed?: boolean;
-  /** Overdubs: play the loop this many times louder while recording (1–4), soft-clipped, for a speaker. */
+  /** Overdubs: play the loop louder while recording, for a speaker: this many times (1–4) where its peaks leave room, more in its quiet parts. */
   louder?: number;
   /**
    * Overdubs: open the microphone with the device's own echo cancelling (on an iPhone, Apple's voice
@@ -65,6 +66,8 @@ export interface LooperRecordOptions {
 type LayerRef = string | { id: string };
 
 export interface LooperDeps {
+  /** The output delay in use (s), whether it was measured, and the browser's own figure. */
+  delay?(): { offset: number; measured: boolean; browser: number };
   /** Audio-clock time now (the scheduler's). */
   now(): number;
   toWall(time: number): number;
@@ -90,6 +93,12 @@ const idOf = (layer: LayerRef) => {
  * from the microphone and plays them looped, sample-aligned, on its own audio clock. The tool gets
  * the state (layers, position, level) and waveforms, never the audio. Needs "record".
  */
+const AGAIN = new Set<LooperRequest["action"]>([
+  "sources",
+  "monitor",
+  "headphones",
+]);
+
 export function createLooper(
   allowed: boolean,
   request: (method: RequestMethod, params?: unknown) => Promise<unknown>,
@@ -97,6 +106,11 @@ export function createLooper(
   deps: LooperDeps,
 ) {
   let state: LooperState = LOOPER_EMPTY;
+  /**
+   * Where the loop was (seconds into it, as heard) at this frame's wall-clock `at`, from the app's
+   * `state.position`; null when it isn't playing. See `follow`.
+   */
+  let heard: { at: number; pos: number; key: string } | null = null;
   const listeners = new Set<(state: LooperState) => void>();
   const peaks = new Map<string, Promise<number[]>>();
   if (allowed) {
@@ -108,6 +122,7 @@ export function createLooper(
           event.state.layers.map((layer) => Object.freeze({ ...layer })),
         ),
       }) as LooperState;
+      follow(state);
       for (const listener of listeners) listener(state);
     });
   }
@@ -127,7 +142,49 @@ export function createLooper(
         `lab.looper.${params.action}: ${issue ? `${issue.path.join(".")} ${issue.message}`.trim() : "invalid options"}`,
       );
     }
-    return request("looper", parsed.data);
+    const ask = () => request("looper", parsed.data);
+    // Turned away because the tool asked a lot this second: these can wait a moment and go again, so a quick
+    // press of the pedal isn't lost. The others are commands in order, or have their time in them.
+    return AGAIN.has(params.action) ? askWithRetry(ask) : ask();
+  }
+
+  /** The loop position (s) at this frame's wall-clock `ms`, from the last `heard`. */
+  function heardAt(ms: number): number {
+    if (!heard || !state.length) return 0;
+    const moved = ((ms - heard.at) / 1000) * state.speed;
+    const pos = heard.pos + (state.reverse ? -moved : moved);
+    return ((pos % state.length) + state.length) % state.length;
+  }
+
+  /**
+   * Keep the loop's place from the app's `state.position` and this frame's own clock. It used to be
+   * worked out from `state.start`, a wall-clock time from the app's page, against this frame's wall
+   * clock: two documents whose clocks need not agree (on an iPhone `performance.now()` stops while the
+   * phone sleeps, so a page opened before a sleep runs behind one opened after it). The ring then came
+   * round out of step with the loop (Bryan, TestFlight 1.0.2 (42): the loop restarted about a quarter
+   * turn past the top). Messages arrive a few ms late and unevenly, so the place is only moved back a
+   * little at a time (0.1 ms a message), forward at once, and anew when it is far out (a new play).
+   */
+  function follow(next: LooperState) {
+    if (next.start === null || !next.length) {
+      heard = null;
+      return;
+    }
+    const now = deps.wallNow();
+    // A new speed, direction or length starts afresh.
+    const key = `${next.speed}/${next.reverse}/${next.length}`;
+    if (heard && heard.key === key) {
+      const predicted = heardAt(now);
+      let behind = predicted - next.position;
+      if (next.reverse) behind = -behind;
+      behind -= Math.round(behind / next.length) * next.length;
+      if (behind >= 0 && behind < 0.05) {
+        const back = Math.min(behind, 0.0001) * (next.reverse ? -1 : 1);
+        heard = { at: now, pos: predicted - back, key };
+        return;
+      }
+    }
+    heard = { at: now, pos: next.position, key };
   }
 
   /** Wall-clock ms of the loop's next start at or after `after`, or null when it isn't playing. */
@@ -148,7 +205,8 @@ export function createLooper(
       options: LooperRecordOptions = {},
     ): Promise<{ id: string; at: number }> {
       check();
-      const first = state.length === 0;
+      // With every layer undone the loop is empty, though its length is kept for redo.
+      const first = state.status === "empty" || state.length === 0;
       const bpm = options.bpm ?? deps.bpm();
       let at: number | undefined;
       const sound = options.at === "sound";
@@ -387,6 +445,32 @@ export function createLooper(
       await send({ action: "monitor", on });
     },
     /**
+     * For the app's Looper sound report: a count-in just shown. `counts`: each count's `due` time and the
+     * time it was drawn (`drawn`), on the audio clock, and `page`, performance.now() then. Never rejects.
+     */
+    counted(
+      layer: "first" | "overdub",
+      counts: { due: number; drawn: number; page: number }[],
+    ): void {
+      const figures = deps.delay?.();
+      const start = counts[0];
+      if (!allowed || !start || !figures) return;
+      const ms = (seconds: number) => Math.round(seconds * 1000);
+      send({
+        action: "counted",
+        layer,
+        offsetMs: ms(figures.offset),
+        measured: figures.measured,
+        browserMs: Math.round(figures.browser * 10_000) / 10,
+        counts: counts.slice(0, 16).map((count) => ({
+          due: ms(count.due - start.due),
+          heard: ms(count.due - start.due + figures.offset),
+          drawn: ms(count.drawn - start.due),
+          page: Math.round(count.page - start.page),
+        })),
+      }).catch(() => {});
+    },
+    /**
      * Add an audio file the musician picks as a layer (the loop, if there isn't one yet).
      * Call it from a press. Resolves to null if they cancel, or `{ id, trimmed }` (`trimmed` when only the first minute was kept).
      */
@@ -399,17 +483,22 @@ export function createLooper(
     /**
      * Tell the app whether the musician wears headphones (a setting in the tool): it then stops
      * suggesting them. `state.route` is where the app thinks the sound goes, to default the setting.
+     * A tool that shows `state.headphonesTip` itself passes `shown: true`, and the app leaves its own out.
      */
-    async headphones(on: boolean): Promise<void> {
-      await send({ action: "headphones", on });
+    async headphones(
+      on: boolean,
+      options: { shown?: boolean } = {},
+    ): Promise<void> {
+      await send({
+        action: "headphones",
+        on,
+        ...(options.shown ? { shown: true } : {}),
+      });
     },
     /** Seconds into the loop now, as heard (0 when it isn't playing). */
     position(): number {
       if (state.start === null || !state.length) return 0;
-      const elapsed =
-        (((deps.wallNow() - state.start) / 1000) * state.speed) % state.length;
-      const forward = elapsed < 0 ? elapsed + state.length : elapsed;
-      return state.reverse ? (state.length - forward) % state.length : forward;
+      return heardAt(deps.wallNow());
     },
     /** The audio-clock time of the loop's next start, to line up lab.sound with it; null when it isn't playing. */
     nextLoopStart(): number | null {

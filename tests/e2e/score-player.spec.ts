@@ -203,7 +203,7 @@ test("loops the bars tapped, changes speed while it plays, and comes back next t
   // Twice as fast, without the count-in (in Settings).
   await frame.locator("#rate").selectOption("200");
   await frame.locator("#advanced summary").press("Enter");
-  await frame.getByLabel("Count-in").uncheck();
+  await frame.getByLabel("Count-in").selectOption("0");
   const play = frame.locator("#play button");
   await play.press("Enter");
   await expect(play).toContainText("Stop");

@@ -1,8 +1,11 @@
 # Song Chord Map: more robust, and merge "Guess the notes"
 
-Planned 6 December 2026. Not started. Research notes, when added, go at the end.
+**Status, checked 29 December 2026: partly overtaken.** Planned 6 December. The better chord engine shipped on 16 December
+([template reduction, Task 11](../archive/plans/template-reduction.md): 85.6% to 97.2% on the synthetic set), and
+[Song Studio](../features/song-studio.md) now does the beats, tempo, key and separation. What is left is checking it against
+Bryan's own marked recordings (C4). The chord recogniser and licence research at the end is still the reference.
 
-**12 December 2026:** Transcribe by Ear is now Loop a Passage's **My recording** (`templates/video-loop-practice.html`, [template reduction round 3](../history/plans/template-reduction-3.md)); everything below applies to that mode. **10 December 2026:** Song Chord Map was merged into Transcribe by Ear ([template dedupe](../history/plans/template-dedupe.md)): its chart is now Transcribe by Ear's **Find the chords**, beside Guess the notes. That replaces the "one tool, chord mode and notes mode" decision below; the robustness steps still apply, to that chart.
+**12 December 2026:** Transcribe by Ear is now Loop a Passage's **My recording** (`templates/video-loop-practice.html`, [template reduction round 3](../archive/plans/template-reduction-3.md)); everything below applies to that mode. **10 December 2026:** Song Chord Map was merged into Transcribe by Ear ([template dedupe](../archive/plans/template-dedupe.md)): its chart is now Transcribe by Ear's **Find the chords**, beside Guess the notes. That replaces the "one tool, chord mode and notes mode" decision below; the robustness steps still apply, to that chart.
 
 ## Today
 
@@ -101,7 +104,7 @@ Planned 6 December 2026. Not started. Research notes, when added, go at the end.
 
 ## Research: chord recognisers that could run in the browser (16 December 2026, Task 11 step 1)
 
-For [Task 11 of the template reduction](../history/plans/template-reduction.md#task-11-transcribe-by-ear-gives-a-dependable-chord-chart). It shipped on 16 December.
+For [Task 11 of the template reduction](../archive/plans/template-reduction.md#task-11-transcribe-by-ear-gives-a-dependable-chord-chart). It shipped on 16 December.
 Limits: runs in the browser, nothing over a few tens of MB, and the licence of the code **and** of the
 trained weights must allow a paid product.
 
@@ -158,7 +161,7 @@ download, so Bryan's OK first. BTC and crema need their authors' word on the wei
 
 Accuracy goal for this round: beat today's Basic Pitch → `chordTimeline` on the test set
 (`tests/fixtures/chords/`), measured by `scripts/chord-accuracy.ts`; the numbers are in
-[Task 11](../history/plans/template-reduction.md#task-11-transcribe-by-ear-gives-a-dependable-chord-chart).
+[Task 11](../archive/plans/template-reduction.md#task-11-transcribe-by-ear-gives-a-dependable-chord-chart).
 
 ## Research: licence and server cost (E10, 16 December 2026)
 
