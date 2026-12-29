@@ -150,6 +150,17 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
      when its turn comes (marked `.solo`), so nothing ships that hasn't passed. Each waiting landing exits with
      its own result (`land.jsonl` has a line per branch, with `train`). A landing started by an older
      `land.mjs` never signs up and lands alone; `PL_LAND_TRAIN=0` does the same.
+- **Docs-only branches don't wait for a release** (29 December). The command is the same, with `none`. A branch that
+  changes only `HANDOFF.md` and Markdown under `docs/` is merged onto `main`, gets the quick checks
+  (typecheck, lint, unit, Worker) and lands, in about a minute, while a release is still testing
+  (`scripts/land-docs.mjs`).
+  - Everything else stands in line: code, scripts, hooks, `.claude/`, `AGENTS.md`, `CLAUDE.md`, pictures, and the docs
+    the admin chat is built from (listed in `apps/worker/src/admin-docs.ts`: this file, the docs index, the
+    architecture chapters and a few more). So does a docs branch that conflicts with the release being tested
+    outside `HANDOFF.md` and `docs/rollback.md`, or meets one started by an older `land.mjs`. `land` says why.
+  - The release then merges that `main` into the commit it tested. If only docs differ, it repeats the quick checks,
+    once, and goes on; otherwise it tests everything again. It deploys an exact commit, so docs that land
+    during the deploy aren't in it. Admin › Docs shows any doc as of the last Worker deploy, as before.
 - **Never merge into `main` by hand**, and never merge work that can't go live now (it waits on Bryan, a
   paid service, a migration): it stays on its branch, listed under **Parked branches**, until it can. That
   is what held every other change behind Song Studio on 20 December. You don't need to merge `main` into

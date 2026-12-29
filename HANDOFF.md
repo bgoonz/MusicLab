@@ -128,6 +128,22 @@ item 1 is live.
 
 ## Latest
 
+### 29 December 2026 — Docs-only branches land beside a running release (Claude Opus, side session)
+
+Bryan asked whether docs changes could skip the line: a docs branch waited 30 to 45 minutes behind a code release, or
+failed with it. Branch `claude/docs-only-landing`, part none, built on `claude/scratch-folder`. Not landed.
+
+- **What changed:** `npm run land -- none "<what>"` on a branch with only `HANDOFF.md` and Markdown under `docs/` merges,
+  runs the quick checks and moves `main` while a release tests (`scripts/land-docs.mjs`;
+  [rules](docs/rules.md#deploying)). Docs the admin chat is built from, `docs/README.md` among them, still stand in line.
+- **The release stays safe:** it takes the docs in only if nothing but docs differs from the commit it tested, repeats the
+  quick checks once and deploys an exact commit. `main` moves only under `land-main.lock` (`holdLock` in `scripts/lockf.mjs`).
+- **Tested** in temporary repositories (`scripts/land-docs.test.ts`), never against the live line or `main`.
+
+**Next step:** land it like any script change (`npm run land -- none "Docs-only branches land beside a release"`). A
+branch gets the fast route once it has this `land.mjs`, and only beside a release that has it too, so merge `main` into
+long-lived branches. Watch `land.jsonl` for lines with `"route":"docs"`.
+
 ### 29 December 2026 — Everything for this project stays inside its folder (Claude Opus, side session)
 
 Bryan found folders agents had made beside the project in `~/Developer` and wants none outside it. Branch
