@@ -22,6 +22,11 @@ export const UNFINISHED = {
    * memory only, never saved). Owns no pages.
    */
   videoLink: [],
+  /**
+   * My files sync through the musician's own Google Drive or Dropbox (docs/plans/my-files-sync.md). Step 1,
+   * the engine, is built; nothing connects to a service yet, so switching it on changes nothing.
+   */
+  filesSync: [],
 } as const;
 
 export type UnfinishedFeature = keyof typeof UNFINISHED;
@@ -41,6 +46,11 @@ export const FEATURE_FLAGS = [
     name: "videoLink",
     summary:
       "Record a YouTube video's sound from a link in the media player (Chrome and Edge on a computer). Kept in memory only.",
+  },
+  {
+    name: "filesSync",
+    summary:
+      "My files sync with Google Drive or Dropbox. Not finished: switching it on does nothing yet.",
   },
 ] as const satisfies readonly { name: UnfinishedFeature; summary: string }[];
 

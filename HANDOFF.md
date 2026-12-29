@@ -28,7 +28,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
     across the app; 854 commits behind, easier to redo on current main.
 - **Waiting on Bryan:** his ranked list, [docs/human-tasks.md](docs/human-tasks.md). E30, E31, A32 and most of section E
   were decided on 20 Dec (see Latest). Still open: E14 (admin panel), E29 (translation), C26, C22 and C25 (phone checks).
-- **My files sync** (Bryan, 21 Dec): through the musician's own Google Drive or Dropbox, website and apps; not scheduled. [Plan](docs/plans/my-files-sync.md).
+- **My files sync** (Bryan, 21 Dec): through the musician's own Google Drive or Dropbox, website and apps. Step 1 is built and switched off; step 2 waits on [A34](docs/human-tasks.md#a34). [Plan](docs/plans/my-files-sync.md).
 - **Archived branches:** tags `archive/<branch>`; bring one back with `git branch <branch> archive/<branch>`.
 
 ## Pick up here (19 December 2026, 22:20 local)
@@ -59,6 +59,7 @@ item 1 is live.
 
 ## Recent
 
+- 21 Dec — Instrument sounds: 16 new free sounds under Settings (`sounds/ms-basic/sets/`), defaults unchanged, credits in LICENSE.md and /about. Next: Bryan listens to them (▶ beside each).
 - 21 Dec — Instrument sounds: choose each instrument's sound under Settings (`claude/sound-choices`, live): every past sound kept in `sets/`, guitar defaults to the recorded soft takes. See [band-sound.md](docs/features/band-sound.md#instrument-sounds-settings).
 - 21 Dec — Chord Play-Along: Next chord, extension buttons, Ready-made shows its pick, Random progressions (template 13, app). Next: Bryan on his phone; the AI builder's copy is still the old picker.
 - 20 Dec — My files: the account remembers the website's folder (`UserSettings.filesFolder`, `files/remembered.ts`). Next: Bryan's report after a cache clear.
@@ -126,28 +127,25 @@ item 1 is live.
 
 ## Latest
 
-### 21 December 2026 — Instrument sounds: 16 new free sounds (Claude Opus, side session)
+### 28 December 2026 — My files sync: plan corrected, step 1 built and switched off (Claude Opus, side session)
 
-Branch `claude/alt-sounds-in-settings` (with `claude/alt-sound-sets` merged in for
-`scripts/render-alt-samples.ts`). Parts sandbox and app (the manifest, sets and LICENSE.md are the
-sandbox's; /about is the app's).
+Branch `claude/my-files-sync-215bb3`, part app. Nothing a musician can see changes, and nothing contacts Google or
+Dropbox.
 
-- **New choices** under Settings › Instrument sounds, files in `sounds/ms-basic/sets/<instrument>/<set>/`
-  (358 MP3s, 14 MB; `sets/` is now 27 MB): electric piano Rhodes (jRhodes3d, CC BY 4.0) and Wurlitzer EP200
-  (Greg Sullivan, CC BY 3.0); alto Weresax, baritone Bear Sax, tenor VCSL, soprano VCSL saxello; clean guitar
-  FSBS jazz, Emilyguitar, Shinyguitar; organ FreePats drawbar, percussive, rock and VCSL pipe organ; VCSL
-  vibraphone and marimba; ganjo banjo (all CC0). The Kay 5-string banjo is GPL and left out.
-- **Defaults unchanged:** the guitar stays "Recorded, soft takes"; the nine instruments that had only MS
-  Basic keep it, now named (`set: "ms-basic"`, "MuseScore Basic") so Settings lists them. Only the choir is
-  still unlisted. Manifest 58 → 99 KB (6 → 9 KB gzipped); no set downloads unless chosen, `sets/` stays out
-  of the offline copy.
-- **Pitch:** `retune-samples --dry --only` on every new file: one note to change, the percussive organ's
-  E3 (a lower line left after the render's one comb), retuned; then nothing.
-- **Credits:** LICENSE.md ("More sounds to choose") and /about, with the exact CC BY lines for jRhodes3d and
-  the Wurlitzer. Tests: `recorded.test.ts` (sets, files, labels), `instrument-sound-choices.test.ts`, a new
-  Settings spec in `instrument-sounds.spec.ts` (the Rhodes and Wurlitzer in the list).
+- **Plan** ([my-files-sync](docs/plans/my-files-sync.md)): every outside claim checked against the official docs and
+  linked; "What changed in this plan" lists the corrections (one Google sign-in flow for every platform through our Worker;
+  Android has no sign-in yet; two accounts on one computer share a folder; deletes are far more careful). A fresh
+  subagent reviewed it, and its findings are in.
+- **Step 1** (`apps/web/src/files/sync/`): `CloudStore` wraps the store on the device, `SyncEngine` settles both sides,
+  `DeviceIndex` remembers what is where, `FakeService` stands in for Drive and Dropbox. `openCloudStore` returns nothing
+  unless the new flag `filesSync` is on, and **no code calls it**.
+- **Tests:** `sync.test.ts`, including random runs of two devices on a bad connection that must end identical with
+  nothing lost. Runs by hand with other seeds (the number in the `it.each`) found five rare faults, all fixed with a
+  test of their own; the last 3,640 runs passed. After changing the engine, raise that number and run it again.
+- **Not checked:** the real Drive. What the docs leave open is listed in the plan under Steps, before 2b goes out.
 
-Not heard by a person yet. **Next step:** Bryan listens to the new choices under Settings (▶ beside each).
+**Next step:** Bryan does [A34](docs/human-tasks.md#a34) (Google client, the Drive permission, two Worker secrets, the
+privacy wording). Then step 2a, the Worker's `/cloud/*` endpoints.
 
 ### 21 December 2026 — Clean electric guitar: the recorded guitar is back (Claude Opus, orchestrator)
 ### 21 December 2026 — Song Studio: separating is free with daily limits, no credits (Claude Opus, side session)
