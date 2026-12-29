@@ -16,6 +16,8 @@ export function playButton({ clock, sound }: Pick<Deps, "clock" | "sound">) {
     #count: number | null = null;
     /** Play was pressed and is waiting for sounds to load (the clock's "loading"). */
     #loading = false;
+    /** What the button shows now, as #render last wrote it. */
+    #shown = "";
     get playing() {
       return this.#playing;
     }
@@ -114,9 +116,16 @@ export function playButton({ clock, sound }: Pick<Deps, "clock" | "sound">) {
           kind?.stop ??
           "Stop")
         : named;
-      this.#button.innerHTML = words
+      const shown = words
         ? `${icon}<span class="lab-play-text" aria-hidden="true">${escapeHtml(text)}</span>`
         : icon;
+      // Written only when it changes: a tool may set `playing` ten times a second while it plays, and Safari
+      // sends no click when what was pressed on is replaced before the button is let go. What does change
+      // under a finger (the count-in) takes no presses itself (pointer-events in styles.ts).
+      if (shown !== this.#shown) {
+        this.#shown = shown;
+        this.#button.innerHTML = shown;
+      }
       this.#button.classList.toggle("lab-play-words", words);
       this.#button.classList.toggle(
         "counting",

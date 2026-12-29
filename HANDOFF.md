@@ -23,7 +23,6 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **Live:** the top rows of [rollback](docs/rollback.md); `land` writes one for each deploy.
 - **Who is on what** (one line each; add yours before you start, remove it when you stop). Every unfinished branch is
   in [focus and parked work](docs/focus-and-parked-work.md).
-  - Claude Opus: button presses lost in Safari, every tool but the Looper (`packages/sdk/src/ui`, a WebKit test). Branch `safari-lost-presses`.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
@@ -38,6 +37,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Recent
 
+- 29 Dec — Looper live (`3a709363`): AirPods microphone, count-in on one clock, the loop taken out of speaker overdubs, presses lost in Safari ([AirPods](docs/log/2026-12-28-looper-airpods.md), [speaker](docs/log/2026-12-28-looper-speaker-bleed.md)). Not confirmed on a phone. Open fault: if the sound pauses while the app answers Play, the click stays apart from the loop until Stop. Next: a TestFlight build with Bryan's OK, then [C30](docs/test-later.md#c30). Detail in `98973c3a`.
 - 29 Dec — Bug hunt of 25 December live (`f7e1e338`): about 65 fixes, Looper v13, Chord Play-Along v15 ([report](docs/plans/bug-hunt-2026-12-25.md)). Nothing tried on a phone, by ear or on a real call. Next: Bryan's [C28](docs/human-tasks.md#c28) and E33. Known: `song-studio.spec.ts:534` can lose a checkbox click, on old code too.
 - 29 Dec — Sheet music, first wave of the Aria plan, landed (`9f2e33c0`): Score Player v12, Song Studio v6 ([what was built](docs/plans/aria-sheet-music.md#built-first-wave)). Nobody has listened. Next: Bryan's [C29](docs/human-tasks.md#c29), then A17 by itself. A count-in before a pickup still counts whole bars, then the pickup.
 - 29 Dec — Eleven open topics researched, and the common-sense decisions made ([list](docs/proposals/README.md#researched-and-decided-29-december-2026)); packs sold in the US only (`SELL_COUNTRIES`), honest pack estimates, inquiry credit fix (`d11c5bc5`). Known, not fixed: an inquiry holds the credit until it closes (needs `charge.dispute.funds_withdrawn` on the live webhook first); refunds of payments the app didn't start get a 503, fix before the teacher pilot. Next: the rest of TE1 once the security branch lands. Bryan: [E35](docs/human-tasks.md#e35), one date, 12 January.
@@ -96,38 +96,35 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
-### 28 December 2026 — Looper: AirPods microphone and count-in; the loop out of overdubs on the speaker (Claude Opus, side session)
+### 29 December 2026 — Presses lost in Safari: every tool but the Looper checked (Claude Opus, side session)
 
-Branch `claude/looper-airpods-mic-countin-10cf04`. Parts app, sandbox and worker (the SDK's name list). Not
-live, and **not confirmed on a phone**: the speaker numbers are from simulated phones.
+Branch `safari-lost-presses`, after the Looper's fix (`8452a636`). WebKit sends no click when what was pressed on is
+replaced before the button is let go. All 25 other tools were run in WebKit, with presses held 150 ms on the words.
 
-- **AirPods** ([log](docs/log/2026-12-28-looper-airpods.md)): the overdub opened "the default" microphone,
-  which lets iOS pick the AirPods; the count-in trusted a delay from WebKit that can be old or tiny. Now the
-  microphone is asked for by id with any headset, one delay rule serves the numbers and the layers, and the
-  microphone opens before the count-in. A Looper sound report is in Settings.
-- **Phone alone** ([log](docs/log/2026-12-28-looper-speaker-bleed.md)): the first recording was heard again,
-  late, in overdubs. The old removal gave up when the playing was louder than the loop. `looper-bleed.ts`
-  follows the loop through the take, fits and subtracts it (about 4 dB before, 21 now, with the playing 10 dB
-  over it), and moves the layer into time. The loop also plays louder while overdubbing. A headphones line is on
-  the main screen, in the app's language. The "Looper bleed research"
-  session (branch `claude/looper-bleed-research-62fae6`) measured it on seven real recordings of Bryan's, which led
-  to two fixes: the loop is taken out above 16 kHz too, and a 12 ms tick of it at the layer's start is gone.
-- **Weak spots:** a part that doubles the loop, and 2 s loops.
-- **Lost presses in Safari, fixed:** `clock-start-webkit.spec.ts:184` failed in the 21 and 29 December releases
-  and passed alone. On the 29th the Overdub press did nothing (the 21st's reason wasn't kept). The Looper wrote its
-  buttons' words again 20 times a second while the loop played, and WebKit sends no click when the text pressed on
-  has been replaced: a press held 150 ms on the word Overdub or Mute did nothing. Written only when they change now;
-  the test holds its presses. Whether a finger on an iPhone lost any isn't known.
-- **Count-in lights, fixed:** in an overdub's count-in the beat lights went by the click's own times and the numbers
-  and clicks by the loop's, lined up once through wall time, so audio that ran slow or paused left the lights late.
-  All three go by one time now. Not the fault Bryan heard: the numbers were already on their clicks.
-- **Open fault, older than this branch:** if the sound slows or pauses while the app answers Play, the click stays apart
-  from the loop until the loop is stopped (0.3 s for a 0.3 s pause, in a model). The click keeps the beats
-  `startClock` gave it (`play()` and the `lab.clock.onBeat` callback in `templates/looper.html`), while the app places
-  the loop from a wall time worked out before the pause (`play` in `apps/web/src/sandbox/looper.ts`). Not seen on a phone.
-- **WebKit tests are muted** from the Playwright configs (`tests/mute-webkit.ts`), so a new spec needs nothing.
-- **Next:** land, then a TestFlight build with Bryan's OK, then [C30](docs/test-later.md#c30) with its report
-  and, if the old loop is still heard, its "overdub for checking" file.
+- **Had it, fixed:** the shared `<lab-play-button>`, in the SDK, so saved copies have the fix too. Stop answered
+  0 of 20 presses in **Loop a Passage** (My recording) and in **Song Studio** (playing the recording), as each player update
+  wrote the button again. In a **count-in** it lost 6 to 8 of 20 (Chord Play-Along, Polyrhythm Trainer, Gap Click, Standard
+  Metronome with its count-in on, Trade Fours, Rhythm Reading). **Tuner** (v12): Play A4 lost 9 of 20 while listening. **Chord Play-Along** (v16): a
+  bar pressed as the key changes, 4 of 4. `<lab-beats clock editable>`: a dot in a count-in; no template uses the pair.
+- **Didn't:** the other 16 tools, and the app's pages: React changes words in place, which loses nothing (20 of 20 in a
+  test page, and 20 of 20 on the app's own media Pause). Start then Stop, held, worked 5 of 5 in every tool and mode with one.
+- **Not checked:** a finger on an iPhone ([held-stop](docs/test-later.md#held-stop)); a separated song's Mute and Solo in
+  WebKit, whose test browser can't store the parts (10 of 10 in Chromium, and nothing writes them again while it plays).
+- **Test:** `held-presses-webkit.spec.ts`; each of its four tests failed on the old code.
+
+**Proposal: how the AI builder should carry this rule** (its prompt is another chat's, so nothing there is changed):
+
+1. **One line in the prompt,** where it says how to show state: "Use `<lab-play-button>` for Play and Stop. Never set a
+   button's textContent or innerHTML from a beat, timer or onChange unless the words changed: Safari loses the press."
+2. **Count it in the first-run check** (`tests/acceptance/first-run.spec.ts`, being changed on `claude/ai-call-savings-326e94`):
+   a MutationObserver for 5 s after Start, reporting any button whose contents were replaced more than twice. It sees the
+   cause, so Chromium will do. A static check can't: the same line is harmless in a click handler.
+3. **Fix the curated examples** that show the habit: `packages/generator/examples/chromatic-tuner.html` and
+   `transcribe-helper.html` (`$("play").textContent = running ? …`).
+4. **Perhaps later, for tools already built:** the sandbox could notice a press whose text was replaced and send the click
+   itself. It would reach every old tool, but it makes up clicks in all of them, so it needs its own testing.
+
+**Next step:** Bryan's held-stop; then whoever has the builder's prompt takes 1 to 3.
 
 ### 29 December 2026 — Test later: one list of what a person should try (Claude Opus, side session)
 
