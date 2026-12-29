@@ -1,4 +1,5 @@
 import {
+  apiFetch,
   AUDIO_PEAKS,
   FINE_STEMS,
   STEMS,
@@ -195,15 +196,14 @@ function readQuote(json: unknown): StemsQuote | null {
 }
 
 /** Whether the next song can be separated, before anything is sent. Null when the Worker can't say. */
-export async function stemsQuote(
-  env: SeparateEnv,
-): Promise<StemsQuote | null> {
+export async function stemsQuote(env: SeparateEnv): Promise<StemsQuote | null> {
   const idToken = await env.idToken().catch(() => null);
   const ask = env.ticket ?? workerFetch;
   const answer = await ask("/free/stems/status", {
     idToken,
     body: idToken ? {} : { device: stemsDevice(env.storage) },
     appCheck: false,
+    retry: "read",
   }).catch(() => null);
   if (!answer?.ok) return null;
   return readQuote(await answer.json().catch(() => null));
@@ -213,10 +213,7 @@ export async function stemsQuote(
  * Sends the song to the separation service and returns its stems; throws a sentence to show (a
  * StemsRefusal when the Worker said no).
  */
-export async function separate(
-  file: Blob,
-  env: SeparateEnv,
-): Promise<StemSet> {
+export async function separate(file: Blob, env: SeparateEnv): Promise<StemSet> {
   if (file.size > STEMS_MAX_BYTES)
     throw new Error("This file is too large to separate (60 MB at most).");
   const idToken = await env.idToken().catch(() => null);
@@ -240,16 +237,21 @@ export async function separate(
           : "Sign in to separate the instruments."),
       ticket?.code ?? "unavailable",
     );
-  // Called on its own: a fetch taken off an object throws "Illegal invocation".
-  const send = env.fetch ?? fetch;
-  const response = await send(ticket.url, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${ticket.token}`,
-      "Content-Type": "application/octet-stream",
+  // Never sent again by itself: up to 60 MB, another of the day's songs and a second wait of minutes,
+  // when what helps is pressing again a little later.
+  const response = await apiFetch(
+    "never",
+    ticket.url,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${ticket.token}`,
+        "Content-Type": "application/octet-stream",
+      },
+      body: file,
     },
-    body: file,
-  }).catch(() => null);
+    { fetch: env.fetch },
+  ).catch(() => null);
   if (!response?.ok) {
     const detail = (await response?.json().catch(() => null)) as {
       detail?: string;
@@ -369,8 +371,7 @@ export function stemGains(
     ["bass", at("bass")],
   ];
   if (fine && FINE_STEMS.some((stem) => at(stem) !== 1))
-    for (const stem of FINE_STEMS)
-      gains.push([stem, at("other") * at(stem)]);
+    for (const stem of FINE_STEMS) gains.push([stem, at("other") * at(stem)]);
   else gains.push(["other", at("other")]);
   return gains;
 }
@@ -385,10 +386,7 @@ export function stemsAtFull(levels: StemLevels, fine: boolean): boolean {
  * The one part playing alone at full level, or null. Its own file is then what the player plays, with
  * nothing to decode or mix, so a part is heard alone at once. `fine`: the set has guitar, piano and rest.
  */
-export function stemAlone(
-  levels: StemLevels,
-  fine = false,
-): StemPart | null {
+export function stemAlone(levels: StemLevels, fine = false): StemPart | null {
   const on = stemGains(levels, fine).filter(([, gain]) => gain > 0);
   return on.length === 1 && on[0]![1] === 1 ? on[0]![0] : null;
 }
@@ -550,7 +548,10 @@ export async function stemFile(
       .replace(/\s+/g, " ")
       .trim()
       .slice(0, 80) || "Song";
-  return { name: `${base} - ${STEM_FILE_NAMES[stem]}.${extension}`, blob: sound };
+  return {
+    name: `${base} - ${STEM_FILE_NAMES[stem]}.${extension}`,
+    blob: sound,
+  };
 }
 
 /**

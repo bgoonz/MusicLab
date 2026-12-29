@@ -1,8 +1,8 @@
+import { RETRY_POLICIES } from "@practice-lab/protocol";
 import { describe, expect, it, vi } from "vitest";
 import {
   CHECKOUT_RELEASE,
   REMEMBER_MS,
-  RETRY_DELAYS_MS,
   checkoutCreated,
   checkoutFailed,
   failedOutcome,
@@ -69,6 +69,8 @@ const PAID: OrderAnswer = {
   currency: "usd",
 };
 
+const WAITS = RETRY_POLICIES.order.waitsMs;
+
 describe("checkout measurement (investigation 06)", () => {
   it("reads only our return addresses, and keeps a malformed order id out", () => {
     expect(returnFromAddress(`?credits=bought&order=${ORDER}`)).toEqual({
@@ -131,7 +133,7 @@ describe("checkout measurement (investigation 06)", () => {
     const w = world([{ status: "pending" }, { status: "pending" }, PAID]);
     checkoutCreated(w.deps, ORDER, "starter", "settings");
     await measureCheckoutReturn(w.deps, `?credits=bought&order=${ORDER}`, true);
-    expect(w.slept).toEqual(RETRY_DELAYS_MS.slice(0, 2));
+    expect(w.slept).toEqual(WAITS.slice(0, 2));
     expect(w.sent.filter((s) => s.event === "checkout_returned")).toEqual([
       {
         event: "checkout_returned",
@@ -157,16 +159,16 @@ describe("checkout measurement (investigation 06)", () => {
     const w = world([{ status: "pending" }]);
     checkoutCreated(w.deps, ORDER, "starter", "settings");
     await measureCheckoutReturn(w.deps, `?credits=bought&order=${ORDER}`, true);
-    expect(w.lookups).toHaveLength(1 + RETRY_DELAYS_MS.length);
+    expect(w.lookups).toHaveLength(1 + WAITS.length);
     expect(w.purchases()).toEqual([]);
     // Next visit to Plan & billing, no return in the address: one more lookup, still nothing sent.
     await measureCheckoutReturn(w.deps, "", true);
-    expect(w.lookups).toHaveLength(2 + RETRY_DELAYS_MS.length);
+    expect(w.lookups).toHaveLength(2 + WAITS.length);
     expect(w.purchases()).toEqual([]);
     // After 7 days it's forgotten.
     w.advance(REMEMBER_MS + 1);
     await measureCheckoutReturn(w.deps, "", true);
-    expect(w.lookups).toHaveLength(2 + RETRY_DELAYS_MS.length);
+    expect(w.lookups).toHaveLength(2 + WAITS.length);
     expect(w.deps.storage!.length).toBe(0);
   });
 

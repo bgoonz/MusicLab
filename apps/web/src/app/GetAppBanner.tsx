@@ -1,3 +1,4 @@
+import { apiFetch } from "@practice-lab/protocol";
 import { t } from "../i18n";
 import { useEffect, useState } from "react";
 import { buttonClass } from "../ui";
@@ -27,7 +28,7 @@ export function GetAppBanner() {
       return;
     setDevice(iosDeviceName(navigator.userAgent, navigator.maxTouchPoints));
     let active = true;
-    fetch("/app-versions.json")
+    apiFetch("quiet", "/app-versions.json")
       .then((response) => (response.ok ? response.json() : null))
       .then((file: unknown) => {
         const store = platformVersions(file, "ios")?.url;

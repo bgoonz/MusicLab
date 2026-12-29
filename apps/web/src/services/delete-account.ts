@@ -1,3 +1,4 @@
+import { pause, withRetry } from "@practice-lab/protocol";
 import { t } from "../i18n";
 
 /**
@@ -39,24 +40,11 @@ export class AccountNotDeletedError extends Error {
   }
 }
 
-/** How long to wait before trying a step again. */
-const RETRY_WAITS_MS = [1000, 3000];
-const pause = (ms: number) =>
-  new Promise<void>((resolve) => setTimeout(resolve, ms));
-
-async function withRetries(
+/** Each step can be done twice with the same result, so any failure is tried again. */
+const withRetries = (
   step: () => Promise<void>,
-  wait: (ms: number) => Promise<void>,
-) {
-  for (const ms of RETRY_WAITS_MS) {
-    try {
-      return await step();
-    } catch {
-      await wait(ms);
-    }
-  }
-  await step();
-}
+  sleep: (ms: number) => Promise<void>,
+) => withRetry("save", step, { temporary: () => true, sleep });
 
 /**
  * Call from the click that confirms the deletion, with no await before it, so the sign-in popup can

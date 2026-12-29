@@ -70,11 +70,16 @@ export async function startCheckout(
     },
     appCheck: true,
   });
-  const json = (await response
-    .json()
-    .catch(() => ({}))) as { url?: string; error?: string; order?: string };
+  const json = (await response.json().catch(() => ({}))) as {
+    url?: string;
+    error?: string;
+    order?: string;
+  };
   if (!response.ok || !json.url)
-    throw new CheckoutError(json.error ?? failed(response.status), response.status);
+    throw new CheckoutError(
+      json.error ?? failed(response.status),
+      response.status,
+    );
   return {
     url: json.url,
     ...(typeof json.order === "string" ? { order: json.order } : {}),
@@ -93,7 +98,8 @@ export async function lookUpOrder(
   try {
     const response = await workerFetch(
       `/free/checkout/order?order=${encodeURIComponent(order)}`,
-      { idToken, appCheck: false },
+      // measureCheckoutReturn asks again while the order is pending.
+      { idToken, appCheck: false, retry: "never" },
     );
     // Only the route's own "no such order" counts: a 404 from a Worker without the route is an error,
     // so the order is asked about again later rather than dropped.

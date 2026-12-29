@@ -21,6 +21,7 @@
  * The orders this browser started are remembered in localStorage (pack and placement, for 7 days), so a
  * paid order whose return never arrived is still confirmed the next time Plan & billing opens.
  */
+import { withRetry } from "@practice-lab/protocol";
 import type { FunnelParams } from "./funnel";
 import { purchaseEventParams } from "./purchase-measurement";
 
@@ -37,8 +38,6 @@ const PREFIX = "practice-lab:checkout:";
 export const REMEMBER_MS = 7 * 24 * 60 * 60 * 1000;
 /** At most this many remembered orders are looked up on one visit. */
 const MAX_LOOKUPS = 5;
-/** Waits between lookups while a just-returned order is still pending (the webhook may be behind). */
-export const RETRY_DELAYS_MS = [2_000, 4_000, 8_000, 16_000];
 
 export type CheckoutOutcome = "bought" | "cancelled";
 
@@ -58,9 +57,11 @@ export interface OrderAnswer {
 }
 
 export interface CheckoutMeasurementDeps {
-  storage: Pick<Storage, "getItem" | "setItem" | "removeItem" | "key"> & {
-    readonly length: number;
-  } | null;
+  storage:
+    | (Pick<Storage, "getItem" | "setItem" | "removeItem" | "key"> & {
+        readonly length: number;
+      })
+    | null;
   send: (event: string, params: FunnelParams) => void;
   lookup: (order: string) => Promise<OrderAnswer>;
   now: () => number;
@@ -224,28 +225,24 @@ export function withoutOrderDetails(search: string): string {
   return rest ? `?${rest}` : "";
 }
 
-/** Look an order up until it settles: now, then after each retry delay while it's pending. */
-async function settle(
+/** Look an order up: once, or until it settles (the webhook that says it's paid may be behind). */
+const settle = (
   deps: CheckoutMeasurementDeps,
   order: string,
-  delays: number[],
-): Promise<OrderAnswer> {
-  let answer = await deps.lookup(order);
-  for (const delay of delays) {
-    if (answer.status !== "pending" && answer.status !== "error") break;
-    await deps.sleep(delay);
-    answer = await deps.lookup(order);
-  }
-  return answer;
-}
+  policy: "never" | "order",
+): Promise<OrderAnswer> =>
+  withRetry(policy, () => deps.lookup(order), {
+    again: ({ status }) => status === "pending" || status === "error",
+    sleep: deps.sleep,
+  });
 
 /** Send `purchase` for a paid order once; forget orders that will never be paid to this account. */
 async function confirm(
   deps: CheckoutMeasurementDeps,
   order: string,
-  delays: number[],
+  policy: "never" | "order",
 ) {
-  const answer = await settle(deps, order, delays);
+  const answer = await settle(deps, order, policy);
   if (answer.status === "paid") {
     if (
       !isOrderId(order) ||
@@ -298,11 +295,11 @@ export async function measureCheckoutReturn(
     if (!canLookUp) return;
     const returned =
       back?.outcome === "bought" && back.order ? back.order : null;
-    if (returned) await confirm(deps, returned, RETRY_DELAYS_MS);
+    if (returned) await confirm(deps, returned, "order");
     for (const order of remembered(deps)
       .filter((o) => o !== returned)
       .slice(0, MAX_LOOKUPS))
-      await confirm(deps, order, []);
+      await confirm(deps, order, "never");
   } catch {
     // Measurement never gets in the way.
   }

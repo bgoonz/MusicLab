@@ -1,4 +1,4 @@
-import { messageHasSecret } from "@practice-lab/protocol";
+import { apiFetch, messageHasSecret } from "@practice-lab/protocol";
 import { t } from "../i18n";
 
 /**
@@ -31,13 +31,15 @@ export async function deliverFeedback(
     subject: string;
     extra: Record<string, string>;
   },
-  fetchImpl: typeof fetch = fetch,
+  fetchImpl?: typeof fetch,
 ): Promise<FeedbackDelivery> {
   const text = input.message.trim();
   const postIssue =
     input.fileIssue && Boolean(input.api) && !messageHasSecret(text);
 
-  const email = fetchImpl(
+  // Sent once each: a repeat could be a second email or a second issue.
+  const email = apiFetch(
+    "never",
     `https://formspree.io/f/${encodeURIComponent(input.formId)}`,
     {
       method: "POST",
@@ -53,6 +55,7 @@ export async function deliverFeedback(
         _subject: input.subject,
       }),
     },
+    { fetch: fetchImpl },
   )
     .then(async (response) => {
       if (response.ok) return { ok: true as const };
@@ -72,11 +75,16 @@ export async function deliverFeedback(
     }));
 
   const issue = postIssue
-    ? fetchImpl(`${input.api.replace(/\/$/, "")}/feedback`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text, page: input.page }),
-      })
+    ? apiFetch(
+        "never",
+        `${input.api.replace(/\/$/, "")}/feedback`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text, page: input.page }),
+        },
+        { fetch: fetchImpl },
+      )
         .then(async (response) => {
           const body = (await response.json().catch(() => null)) as {
             issue?: unknown;
