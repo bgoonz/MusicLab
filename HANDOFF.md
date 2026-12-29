@@ -21,7 +21,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **The batch being landed: [the pickup note](docs/plans/pickup-2026-12-28.md).** Ten tasks and their branches; what is left
   of them is in the focus list above.
 - **Live:** the top rows of [rollback](docs/rollback.md); `land` writes one for each deploy.
-- **Who is on what:** run `npm run who`. A line here is only for work it can't see, such as on another computer. What
+- **Who is on what**: run `npm run who`. A line here is only for work it can't see, such as on another computer. What
   each unfinished branch waits on is in [focus and parked work](docs/focus-and-parked-work.md).
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording

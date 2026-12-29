@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   realpathSync,
   readdirSync,
   rmSync,
@@ -27,6 +28,17 @@ const HANDOFF = (lines: string) =>
   `## Now\n\n- **Who is on what** (one line each).\n  Two lines long.\n${lines}- **Next**\n  - not this\n`;
 
 describe("reading HANDOFF.md", () => {
+  it("finds the list in the real HANDOFF.md, so its heading can't drift from what the script looks for", () => {
+    const real = readFileSync(
+      join(import.meta.dirname, "../HANDOFF.md"),
+      "utf8",
+    );
+    const heading = /^- \*\*Who is on what\*\*[^\n]*\n(?: {2}[^\n]*\n)*/m;
+    expect(whoLines(real.replace(heading, (h) => `${h}  - Mine\n`))).toContain(
+      "Mine",
+    );
+  });
+
   it("takes the lines under Who is on what, continuations joined, and stops at the next point", () => {
     expect(whoLines(HANDOFF("  - One\n    goes on\n  - Two\n"))).toEqual([
       "One goes on",
