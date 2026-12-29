@@ -60,6 +60,7 @@ import {
   mixStems,
   playableStem,
   separateAndKeep,
+  separationOf,
   stemAlone,
   stemFile,
   stemParts,
@@ -585,8 +586,12 @@ export function MediaPanel({
     const blob = opened.current;
     // A video link's sound is held in memory only: never kept, never sent to be separated.
     if (!offersStems || !f || !blob || !d || f.source === "link") return;
+    const key = mediaMarkerKey(f, d);
+    // Closed and opened again while it was being separated: wait for those stems, never send it twice.
+    const running = separationOf(key);
+    if (running) return takeStems(running, blob);
     // Stems kept from an earlier visit work without the service (signed out or offline too).
-    const kept = await loadStems(mediaMarkerKey(f, d));
+    const kept = await loadStems(key);
     if (opened.current !== blob) return;
     if (kept) {
       setStems(kept);
@@ -637,14 +642,22 @@ export function MediaPanel({
     const f = latest.current.file;
     const blob = opened.current;
     if (!separator || !f || !blob) return;
+    // Kept even when another song was opened meanwhile: it used one of the day's free songs.
+    await takeStems(
+      separateAndKeep(
+        () => separator(blob),
+        mediaMarkerKey(f, latest.current.duration),
+      ),
+      blob,
+    );
+  }
+
+  /** Shows a song's separation as working, then its stems or what went wrong, while it is still open. */
+  async function takeStems(coming: Promise<StemSet>, blob: Blob) {
     setStemStatus("working");
     setStemMessage("");
     try {
-      // Kept even when another song was opened meanwhile: it used one of the day's free songs.
-      const set = await separateAndKeep(
-        () => separator(blob),
-        mediaMarkerKey(f, latest.current.duration),
-      );
+      const set = await coming;
       if (opened.current !== blob) return;
       setStems(set);
       stemsChanged.current?.(set);

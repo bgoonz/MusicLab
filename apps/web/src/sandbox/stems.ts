@@ -287,7 +287,8 @@ async function folder(key: string, create: boolean) {
   return all.getDirectoryHandle(name, { create });
 }
 
-export async function saveStems(key: string, set: StemSet): Promise<void> {
+/** Whether the stems are on the device now. */
+export async function saveStems(key: string, set: StemSet): Promise<boolean> {
   try {
     const dir = await folder(key, true);
     for (const stem of stemParts(set)) {
@@ -296,20 +297,60 @@ export async function saveStems(key: string, set: StemSet): Promise<void> {
       await writer.write(set[stem]!);
       await writer.close();
     }
+    return true;
   } catch {
-    // No private file system here (older WebKit): the stems last until the song is closed.
+    // No private file system here (older WebKit): separateAndKeep holds them until the page closes.
+    return false;
   }
 }
 
-/** Separate a song and keep its stems under `key`, whatever the player has open by then: it used one of the day's songs. */
-export async function separateAndKeep(
+/** Songs being separated on this page, by key, and any whose stems the device couldn't store. */
+const separations = new Map<string, Promise<StemSet>>();
+
+/** The separation this page already has for a song, running or held; null when there is none. */
+export function separationOf(key: string): Promise<StemSet> | null {
+  return separations.get(key) ?? null;
+}
+
+/** One at a time for a song across this browser's tabs, where it has Web Locks. */
+function inTurn<T>(key: string, work: () => Promise<T>): Promise<T> {
+  const locks = globalThis.navigator?.locks;
+  return locks
+    ? (locks.request(`practice-lab:stems:${key}`, work) as Promise<T>)
+    : work();
+}
+
+/**
+ * Separate a song and keep its stems under `key`, whatever the player has open by then: it used one of
+ * the day's songs. A song is never sent twice (Bryan, 29 December 2026): asked again while it is being
+ * separated, both get the same stems; another tab waits its turn, then takes the ones that were kept.
+ * A separation that failed is forgotten, so the next press can try again.
+ */
+export function separateAndKeep(
   run: () => Promise<StemSet>,
   key: string,
   keep = saveStems,
+  load = loadStems,
 ): Promise<StemSet> {
-  const set = await run();
-  void keep(key, set);
-  return set;
+  const already = separations.get(key);
+  if (already) return already;
+  const work = inTurn(key, async () => {
+    const kept = await load(key);
+    if (kept) return { set: kept, stored: true };
+    const set = await run();
+    return { set, stored: await keep(key, set) };
+  }).then(
+    ({ set, stored }) => {
+      if (stored) separations.delete(key);
+      return set;
+    },
+    (error: unknown) => {
+      separations.delete(key);
+      throw error;
+    },
+  );
+  separations.set(key, work);
+  return work;
 }
 
 export async function loadStems(key: string): Promise<StemSet | null> {
