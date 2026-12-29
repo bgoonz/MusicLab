@@ -1,10 +1,17 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppUser } from "./auth";
 import type { CommunityRepository, PublishedTool } from "./community";
-import { drawTool, requestDrawing, type DrawingAnswer } from "./drawings";
+import {
+  drawTool,
+  redrawTool,
+  replaceDrawing,
+  requestDrawing,
+  type DrawingAnswer,
+} from "./drawings";
 import type { ToolRecord, ToolRepository } from "./tools";
 
-const DRAWING = "data:image/jpeg;base64,/9j/DRAWN";
+const DRAWING = "engraving1;640 328;iM8 8L632 8L632 320Z";
+const OLD = "data:image/jpeg;base64,/9j/DRAWN";
 const user = { id: "me", isGuest: false } as AppUser;
 
 function setup(
@@ -18,21 +25,21 @@ function setup(
     get: async () => entry,
     setDrawing: vi.fn(async () => {}),
   };
+  const deps = {
+    api: "https://api",
+    idToken: async () => "token",
+    tools: tools as unknown as ToolRepository,
+    community: community as unknown as CommunityRepository,
+    user,
+    request,
+  };
+  const full = (record: Partial<ToolRecord>) =>
+    ({ title: "Drill", category: "Rhythm", ...record }) as ToolRecord;
   const draw = (record: Partial<ToolRecord>, who = user, run?: string) =>
-    drawTool(
-      {
-        api: "https://api",
-        idToken: async () => "token",
-        tools: tools as unknown as ToolRepository,
-        community: community as unknown as CommunityRepository,
-        user: who,
-        request,
-      },
-      { title: "Drill", category: "Rhythm", ...record } as ToolRecord,
-      "data:image/jpeg;base64,/9j/SHOT",
-      run,
-    );
-  return { request, tools, community, draw };
+    drawTool({ ...deps, user: who }, full(record), run);
+  const redraw = (record: Partial<ToolRecord>) =>
+    redrawTool(deps, full(record));
+  return { request, tools, community, draw, redraw, deps };
 }
 
 describe("drawTool", () => {
@@ -73,30 +80,87 @@ describe("drawTool", () => {
   });
 });
 
-describe("requestDrawing", () => {
-  const asked = { title: "Drill", category: "Rhythm", description: "" };
-  const reply = (body: unknown, status = 200) =>
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => Response.json(body, { status })),
+describe("a picture that came out wrong", () => {
+  it("is drawn again as something else, on the tool and on its Community entry", async () => {
+    const t = setup(
+      { image: DRAWING },
+      { id: "e", ownerId: "me", drawing: OLD },
     );
-  it("says why there is none, and takes only a picture", async () => {
-    const shrink = async () => DRAWING;
-    expect(await requestDrawing("", "t", asked, shrink)).toEqual({
-      none: "off",
-    });
-    reply({ status: "none", reason: "limit" });
-    expect(await requestDrawing("https://api", "t", asked, shrink)).toEqual({
-      none: "limit",
-    });
-    reply({ status: "drawn", image: "https://elsewhere/x.jpg" });
-    expect(await requestDrawing("https://api", "t", asked, shrink)).toEqual({
+    await t.redraw({ id: "wrong", drawing: OLD });
+    await t.redraw({ id: "wrong", drawing: OLD });
+    expect(t.request).toHaveBeenCalledTimes(2);
+    expect(t.request).toHaveBeenCalledWith(
+      "https://api",
+      "token",
+      expect.objectContaining({ again: true }),
+    );
+    expect(t.tools.setDrawing).toHaveBeenCalledWith("wrong", DRAWING);
+    expect(t.community.setDrawing).toHaveBeenCalledWith("e", DRAWING);
+  });
+  it("stays when no other one comes", async () => {
+    const t = setup(
+      { none: "failed" },
+      { id: "e", ownerId: "me", drawing: OLD },
+    );
+    expect(await t.redraw({ id: "kept", drawing: OLD })).toEqual({
       none: "failed",
     });
-    reply({ status: "drawn", image: "data:image/png;base64,iVBORw0KGgo=" });
-    expect(await requestDrawing("https://api", "t", asked, shrink)).toEqual({
-      image: DRAWING,
+    expect(t.tools.setDrawing).not.toHaveBeenCalled();
+    expect(t.community.setDrawing).not.toHaveBeenCalled();
+  });
+  it("is taken off both, and isn't drawn again by itself", async () => {
+    const t = setup(
+      { image: DRAWING },
+      { id: "e", ownerId: "me", drawing: OLD },
+    );
+    await replaceDrawing(t.deps, "off", "");
+    expect(t.tools.setDrawing).toHaveBeenCalledWith("off", "");
+    expect(t.community.setDrawing).toHaveBeenCalledWith("e", "");
+    const after = setup(
+      { image: DRAWING },
+      { id: "e", ownerId: "me", drawing: "" },
+    );
+    await after.draw({ id: "off", drawing: "" });
+    expect(after.request).not.toHaveBeenCalled();
+    expect(after.community.setDrawing).not.toHaveBeenCalled();
+  });
+  it("is never changed on someone else's entry", async () => {
+    const t = setup({ image: DRAWING }, { id: "e", ownerId: "someone" });
+    await t.redraw({ id: "mine" });
+    expect(t.community.setDrawing).not.toHaveBeenCalled();
+  });
+});
+
+describe("requestDrawing", () => {
+  const asked = { title: "Drill", category: "Rhythm", description: "" };
+  const request = () => requestDrawing("https://api", "t", asked);
+  const reply = (body: unknown, status = 200) => {
+    const send = vi.fn(async (_url: string, _init: RequestInit) =>
+      Response.json(body, { status }),
+    );
+    vi.stubGlobal("fetch", send);
+    return send;
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("says why there is none, and takes only an engraving or a JPEG", async () => {
+    expect(await requestDrawing("", "t", asked)).toEqual({ none: "off" });
+    for (const reason of ["off", "limit", "blocked"]) {
+      reply({ status: "none", reason });
+      expect(await request()).toEqual({ none: reason });
+    }
+    for (const image of [
+      "https://elsewhere/x.jpg",
+      "engraving1;640 328;iM1 1<script>",
+      7,
+    ]) {
+      reply({ status: "drawn", image });
+      expect(await request()).toEqual({ none: "failed" });
+    }
+    const send = reply({ status: "drawn", image: DRAWING });
+    expect(await request()).toEqual({ image: DRAWING });
+    expect(JSON.parse(String(send.mock.calls[0]![1].body))).toMatchObject({
+      style: "engraving",
     });
-    vi.unstubAllGlobals();
   });
 });

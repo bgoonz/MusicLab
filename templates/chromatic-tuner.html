@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chromatic-tuner",
-    "version": 11,
+    "version": 12,
     "sdkVersion": "0",
     "title": "Tuner and Drone",
     "description": "Tune any instrument, from guitar to horn in F, and read each note in cents, or play long tones against a steady drone with a fifth, third or chord tuned pure. Time a long tone in tune, or map how sharp or flat and how steady you hold each note.",
@@ -747,6 +747,14 @@
         .join(" · ");
     }
 
+    /**
+     * New words on a button, in the text already there: Safari sends no click when the text pressed on is
+     * replaced before the button is let go, and Play's words follow the note being heard.
+     */
+    function relabel(button, words) {
+      button.firstChild.nodeValue = words;
+    }
+
     /** What Play reference plays now: { label, notes: [sounding MIDI], seconds }. Never nothing. */
     function reference() {
       const instrument = chosen();
@@ -799,7 +807,7 @@
       else tuner.removeAttribute("target");
       $("hold-card").hidden = !holding();
       showTuning();
-      $("play").textContent = reference().label;
+      relabel($("play"), reference().label);
     }
 
     function saved() {
@@ -868,7 +876,7 @@
       }
     });
     lab.mic.onChange((active) => {
-      $("listen").textContent = active ? "Stop listening" : "Start listening";
+      relabel($("listen"), active ? "Stop listening" : "Start listening");
       if (active) showTuning();
       if (!active) {
         if (holdStart !== null) finishHold();
@@ -891,7 +899,7 @@
         event.detail.written - (WRITTEN_ABOVE[options().transpose] ?? 0);
       if (sounding !== heard) {
         heard = sounding;
-        $("play").textContent = reference().label;
+        relabel($("play"), reference().label);
       }
       if (holding()) {
         // The hold runs while the tuner says "in tune". A break shorter than the grace period is
@@ -960,7 +968,7 @@
       const button = $("play");
       referenceLoading = true;
       const cue = setTimeout(() => {
-        button.textContent = "Loading…";
+        relabel(button, "Loading…");
         button.setAttribute("aria-busy", "true");
       }, 150);
       try {
@@ -972,7 +980,7 @@
         clearTimeout(cue);
         referenceLoading = false;
         button.removeAttribute("aria-busy");
-        button.textContent = reference().label;
+        relabel(button, reference().label);
       }
       const start = lab.clock.now();
       pitches.forEach((pitch, i) => {

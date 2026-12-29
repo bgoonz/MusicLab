@@ -1,7 +1,7 @@
 # Handoff
 
 The one running note for whoever works on Practice Lab next (1 to 3 agents at a time). Read it top to bottom
-before you start. Switching accounts or agent providers? The snapshot of work in flight is
+before you start. Asked to "pick up where we left off", or taking over from another account or agent? Follow
 [docs/agent-handoff.md](docs/agent-handoff.md).
 
 **How to update it** when you finish a stretch of work, in the same commit as the work:
@@ -21,8 +21,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **The batch being landed: [the pickup note](docs/plans/pickup-2026-12-28.md).** Ten tasks and their branches; what is left
   of them is in the focus list above.
 - **Live:** the top rows of [rollback](docs/rollback.md); `land` writes one for each deploy.
-- **Who is on what** (one line each; add yours before you start, remove it when you stop). Every unfinished branch is
-  in [focus and parked work](docs/focus-and-parked-work.md).
+- **Who is on what**: run `npm run who`. A line here is only for work it can't see, such as on another computer. What
+  each unfinished branch waits on is in [focus and parked work](docs/focus-and-parked-work.md).
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `claude/owner-email-419cf4` (one commit, after the security work of 29 December): **must not land before Bryan's address is in the live
     `admin/config.adminEmails`** (E18 in [human-tasks](docs/human-tasks.md)).
@@ -45,11 +45,12 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
   1 min 23 s). The `git push` rule moved from the repository to the Mac's own settings (`~/.claude` and `~/.claude-t3`), so
   cloud chats can push their own `claude/...` branch; it works there once Bryan pushes `main`. The landing tests are skipped
   on Linux. Still failing in GitHub's own checks, not in the cloud: 3 tests in `scripts/cloud.test.ts`, 1 in `land-merge.test.ts`.
+- 29 Dec — Looper live (`3a709363`): AirPods microphone, count-in on one clock, the loop taken out of speaker overdubs, presses lost in Safari ([AirPods](docs/log/2026-12-28-looper-airpods.md), [speaker](docs/log/2026-12-28-looper-speaker-bleed.md)). Not confirmed on a phone. Open fault: if the sound pauses while the app answers Play, the click stays apart from the loop until Stop. Next: a TestFlight build with Bryan's OK, then [C30](docs/test-later.md#c30). Detail in `98973c3a`.
 - 29 Dec — Bug hunt of 25 December live (`f7e1e338`): about 65 fixes, Looper v13, Chord Play-Along v15 ([report](docs/plans/bug-hunt-2026-12-25.md)). Nothing tried on a phone, by ear or on a real call. Next: Bryan's [C28](docs/human-tasks.md#c28) and E33. Known: `song-studio.spec.ts:534` can lose a checkbox click, on old code too.
 - 29 Dec — Sheet music, first wave of the Aria plan, landed (`9f2e33c0`): Score Player v12, Song Studio v6 ([what was built](docs/plans/aria-sheet-music.md#built-first-wave)). Nobody has listened. Next: Bryan's [C29](docs/human-tasks.md#c29), then A17 by itself. A count-in before a pickup still counts whole bars, then the pickup.
 - 29 Dec — Eleven open topics researched, and the common-sense decisions made ([list](docs/proposals/README.md#researched-and-decided-29-december-2026)); packs sold in the US only (`SELL_COUNTRIES`), honest pack estimates, inquiry credit fix (`d11c5bc5`). Known, not fixed: an inquiry holds the credit until it closes (needs `charge.dispute.funds_withdrawn` on the live webhook first); refunds of payments the app didn't start get a 503, fix before the teacher pilot. Next: the rest of TE1 once the security branch lands. Bryan: [E35](docs/human-tasks.md#e35), one date, 12 January.
 - 28 Dec — Release scripts work on Windows, and an interrupted landing is finished by the next one (`land-pending.json`), landed 29 Dec (`02684f38`). Next: the PC's own steps ([setup](docs/setup.md#releasing-from-windows), [D13](docs/human-tasks.md)); the first real deploy with these scripts.
-- 28 Dec — Image style: Bryan picked B, the method-book engraving, and all 26 template cards are drawn ([plan](docs/plans/image-style-test.md#the-full-template-set-in-style-b)), 416 of 1,030 Recraft credits. Live since 29 Dec 00:50 UTC: on the Templates page, home cards and practice pages (`art/engraved.ts`). Next: Community tool pictures, with his OK.
+- 28 Dec — Image style: Bryan picked B, the method-book engraving, and all 26 template cards are drawn ([plan](docs/plans/image-style-test.md#the-full-template-set-in-style-b)), 416 of 1,030 Recraft credits. Live since 29 Dec 00:50 UTC: on the Templates page, home cards and practice pages (`art/engraved.ts`). New tools' pictures: see Latest.
 - 21 Dec — Full entries for 20 and 21 December are in the [archive](docs/archive/records/handoff-entries-2026-12-21.md).
 - 21 Dec — Sixteen new free sounds under Settings › Instrument sounds, and ten orchestral instruments from VSCO 2 CE with soft and loud layers. Next: Bryan listens to them.
 - 21 Dec — Song Studio: separating is free with daily limits, no credits; Solo adds up across stems. Next: Bryan tries drums and bass together.
@@ -117,9 +118,39 @@ failed with it. Branch `claude/docs-only-landing`, part none, built on `claude/s
 - **Tested** in temporary repositories (`scripts/land-docs.test.ts`), never against the live line or `main`.
   Nothing for a person to test.
 
-**Next step:** it lands alone, after the round with the Community pictures, like any script change (`npm run land -- none "Docs-only branches land beside a release"`). A
+**Next step:** it lands alone, after the next site round, like any script change (`npm run land -- none "Docs-only branches land beside a release"`). A
 branch gets the fast route once it has this `land.mjs`, and only beside a release that has it too, so merge `main` into
 long-lived branches. Watch `land.jsonl` for lines with `"route":"docs"`.
+
+### 29 December 2026 — Admin › Docs says how old its docs are (Claude Opus, side session)
+
+Docs land without a deploy, so Admin › Docs can lag `main` until the next release that ships the Worker. Bryan asked for the
+date. Branch `claude/admin-docs-date`, parts worker and app. Live since 29 December, 20:09 UTC.
+
+- **What changed:** "Docs as of <date>" over the contents: the date of the commit the Worker was built from (`builtFrom` in
+  `apps/worker/repo-files-plugin.ts`, `asOf` in `GET /free/admin/docs`). An older Worker sends none, and no line shows.
+- **Checked:** `tests/e2e/admin-docs.spec.ts` passes (9 of 9, muted Chromium), with the date shown and with none sent
+  (`/dev/admin?docs=undated`), and it looks right wide and on a phone.
+
+**Next step:** Bryan looks at
+[docs-date](docs/test-later.md#docs-date).
+
+### 29 December 2026 — `npm run who`: each Claude account sees the other's work (Claude Opus, side session)
+
+Bryan runs two Claude accounts here, the desktop app and T3, whose chats can't see each other. Branch
+`claude/who-is-on-what-29c3bb`, part none. Not landed.
+
+- **The command** (`scripts/who.mjs`, read only, about 2 s): every unfinished branch and worktree on this Mac, newest
+  first, with the account on it, when it was touched, commits ahead, uncommitted changes, what it is about, and its place in
+  the land line. It keeps no list, and looks only at names and times in the accounts' folders.
+- **The Who is on what line is retired** ([why](docs/rules.md#starting-and-finishing)); the script still shows one if a
+  branch adds it.
+- **Picking up:** Bryan says "pick up where we left off" in a new chat on either account, and it follows
+  [docs/agent-handoff.md](docs/agent-handoff.md): steps now, not a snapshot someone has to write first.
+- **It can't tell** which worktree a chat that runs in the main checkout is using, which is how every T3 chat works today.
+  Those worktrees say `unknown`, and the last lines count such chats for each account.
+
+**Next step:** land it. For T3's work to show as T3's, its chats would have to start in their worktree.
 
 ### 29 December 2026 — Looper speaker bleed: the research and its bench (Claude Opus, side session)
 
@@ -133,6 +164,51 @@ Branch `claude/looper-bleed-research-62fae6`; docs and bench only, parts none.
   It now loads the app's own files; it wasn't rerun after that change or on the final Looper commit.
 
 **Next step:** when Bryan sends the silent overdub of [C30](docs/test-later.md#c30), run `phone.mjs` on it to judge the louder loop.
+### 29 December 2026 — Presses lost in Safari: every tool but the Looper checked (Claude Opus, side session)
+
+Branch `safari-lost-presses`, after the Looper's fix (`8452a636`). WebKit sends no click when what was pressed on is
+replaced before the button is let go. All 25 other tools were run in WebKit, with presses held 150 ms on the words.
+
+- **Had it, fixed:** the shared `<lab-play-button>`, in the SDK, so saved copies have the fix too. Stop answered
+  0 of 20 presses in **Loop a Passage** (My recording) and in **Song Studio** (playing the recording), as each player update
+  wrote the button again. In a **count-in** it lost 6 to 8 of 20 (Chord Play-Along, Polyrhythm Trainer, Gap Click, Standard
+  Metronome with its count-in on, Trade Fours, Rhythm Reading). **Tuner** (v12): Play A4 lost 9 of 20 while listening. **Chord Play-Along** (v16): a
+  bar pressed as the key changes, 4 of 4. `<lab-beats clock editable>`: a dot in a count-in; no template uses the pair.
+- **Didn't:** the other 16 tools, and the app's pages: React changes words in place, which loses nothing (20 of 20 in a
+  test page, and 20 of 20 on the app's own media Pause). Start then Stop, held, worked 5 of 5 in every tool and mode with one.
+- **Not checked:** a finger on an iPhone ([held-stop](docs/test-later.md#held-stop)); a separated song's Mute and Solo in
+  WebKit, whose test browser can't store the parts (10 of 10 in Chromium, and nothing writes them again while it plays).
+- **Not the same thing:** `templates.spec.ts:261` (chord shapes), about 1 failure in 10. Chromium, a plain button: the
+  test's click right after a scroll landed on the app's `<iframe>` (4 of 60; 0 of 60 once scrolled earlier). It presses a key now.
+- **Test:** `held-presses-webkit.spec.ts`; each of its four tests failed on the old code.
+
+**Proposal: how the AI builder should carry this rule** (its prompt is another chat's, so nothing there is changed):
+
+1. **One line in the prompt,** where it says how to show state: "Use `<lab-play-button>` for Play and Stop. Never set a
+   button's textContent or innerHTML from a beat, timer or onChange unless the words changed: Safari loses the press."
+2. **Count it in the first-run check** (`tests/acceptance/first-run.spec.ts`, being changed on `claude/ai-call-savings-326e94`):
+   a MutationObserver for 5 s after Start, reporting any button whose contents were replaced more than twice. It sees the
+   cause, so Chromium will do. A static check can't: the same line is harmless in a click handler.
+3. **Fix the curated examples** that show the habit: `packages/generator/examples/chromatic-tuner.html` and
+   `transcribe-helper.html` (`$("play").textContent = running ? …`).
+4. **Perhaps later, for tools already built:** the sandbox could notice a press whose text was replaced and send the click
+   itself. It would reach every old tool, but it makes up clicks in all of them, so it needs its own testing.
+
+**Next step:** Bryan's held-stop; then whoever has the builder's prompt takes 1 to 3.
+### 29 December 2026 — New tools get an engraving like the template cards (Claude Opus, side session)
+
+Bryan asked for the engraving style on tools people build, kept the limit at $4 a month and said "Yes, put it live". Branch
+`claude/community-engravings`, parts worker and app. [How it works](docs/features/tool-pictures.md).
+
+- **Drawing:** the Worker runs the publish check on the title and description, a text model picks one or two objects from
+  our own list, and Recraft draws them through OpenRouter, about $0.06. Only the shapes are kept, so a picture follows the theme.
+  Nothing waits for it, and without one the card shows its category's drawing.
+- **Wrong picture:** Your tools › ⋯ › Draw a different picture, or Remove the picture. Phones don't fetch pictures they hide.
+- **Unchanged:** tools already published. Redrawing them needs Bryan's OK.
+- **Tried:** nine pictures through OpenRouter ($0.495) and eight on Bryan's Recraft credits (582 left).
+
+**Next step:** build one tool on the live site, signed in, and look at its picture: the whole chain (check, choice, drawing) has only
+run with stand-ins. `PICTURES_MONTHLY_USD = "0"` in `apps/worker/wrangler.toml` turns pictures off.
 
 ### 29 December 2026 — Security and account fixes, task 6 of the pickup note (Claude Opus 5.6, side session)
 

@@ -24,9 +24,6 @@ import {
 import { keepDrawing } from "../services/drawings";
 import {
   asNewTool,
-  DRAWING_HEIGHT,
-  DRAWING_WIDTH,
-  showableImage,
   type ToolRecord,
   type ToolVersionRecord,
 } from "../services/tools";
@@ -35,7 +32,8 @@ import { ToolFrame } from "../sandbox/ToolFrame";
 import { useTheme } from "../app/theme";
 import { RatingBadge } from "./Ratings";
 import { PAGE_ART } from "../library/site-meta";
-import { Art } from "../art/Art";
+import { useNoDrawings } from "../art/Art";
+import { ToolPicture } from "../art/ToolPicture";
 import { categoryArt } from "../art/categories";
 import { communityScene } from "../art/scenes";
 import { classes } from "../app/classes";
@@ -95,6 +93,10 @@ export function CommunityPage() {
     ratings: new Set<string>(),
     images: new Set<string>(),
   });
+  // A phone hides the pictures, so it doesn't fetch them; turned to where they show, it does.
+  const noPictures = useNoDrawings();
+  const skipPictures = useRef(noPictures);
+  skipPictures.current = noPictures;
   const [pageCount, setPageCount] = useState(1);
   const [reload, setReload] = useState(0);
   const [retry, setRetry] = useState(0);
@@ -187,11 +189,15 @@ export function CommunityPage() {
       .then(async (all) => {
         const list = all.filter((tool) => !swept.current.has(tool.id));
         // The first page's pictures come with it, so the cards don't jump as they arrive.
-        const first = list.slice(0, PAGE_SIZE).map((tool) => tool.id);
+        const first = skipPictures.current
+          ? []
+          : list.slice(0, PAGE_SIZE).map((tool) => tool.id);
         for (const id of first) asked.current.images.add(id);
-        const pictures = await community
-          .drawings(first)
-          .catch(() => ({}) as Record<string, string>);
+        const pictures = first.length
+          ? await community
+              .drawings(first)
+              .catch(() => ({}) as Record<string, string>)
+          : {};
         if (!live) return;
         setImages((current) => ({ ...current, ...pictures }));
         setTools(list);
@@ -266,7 +272,7 @@ export function CommunityPage() {
     const ids = pictureIds
       .split("\n")
       .filter((id) => id && !asked.current.images.has(id));
-    if (!ids.length) return;
+    if (noPictures || !ids.length) return;
     for (const id of ids) asked.current.images.add(id);
     void community
       .drawings(ids)
@@ -274,18 +280,20 @@ export function CommunityPage() {
       .catch(() => {
         for (const id of ids) asked.current.images.delete(id);
       });
-  }, [community, pictureIds]);
+  }, [community, pictureIds, noPictures]);
 
   /** The next page of cards, with its pictures, so the page doesn't jump as they arrive. */
   async function showMore() {
-    const next = shown
+    const next = (noPictures ? [] : shown)
       .slice(pageCount * PAGE_SIZE, (pageCount + 1) * PAGE_SIZE)
       .map((tool) => tool.id)
       .filter((id) => !asked.current.images.has(id));
     for (const id of next) asked.current.images.add(id);
-    const pictures = await community
-      .drawings(next)
-      .catch(() => ({}) as Record<string, string>);
+    const pictures = next.length
+      ? await community
+          .drawings(next)
+          .catch(() => ({}) as Record<string, string>)
+      : {};
     setImages((current) => ({ ...current, ...pictures }));
     setPageCount((n) => n + 1);
   }
@@ -606,19 +614,11 @@ function CommunityCard({
         tabIndex={-1}
         aria-hidden="true"
       >
-        {showableImage(drawing) ? (
-          <img
-            src={drawing}
-            alt=""
-            width={DRAWING_WIDTH}
-            height={DRAWING_HEIGHT}
-            loading="lazy"
-            decoding="async"
-            data-testid="community-picture"
-          />
-        ) : (
-          <Art drawing={categoryArt(tool.category)} />
-        )}
+        <ToolPicture
+          drawing={drawing}
+          fallback={categoryArt(tool.category)}
+          testId="community-picture"
+        />
       </Link>
       <div className={c("tool-top")}>
         <div className={c("pills")}>

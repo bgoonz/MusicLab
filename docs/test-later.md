@@ -48,6 +48,9 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   2. With a song you have separated, open Stems and press Solo on a part while it plays. It carries on from the same place with only that part.
   3. Open Lead sheet and press Play. You hear a piano playing the tune and chords, not your recording.
   - Result (C26), Safari and app:
+- [ ] <a id="held-stop"></a>**held-stop. Stop answers a finger while a recording plays** · live after its landing · 2 min · iPhone Safari: [Loop a Passage](https://practicelabmusic.com/practice/loop-tiktok-instagram-video)
+  1. Choose My recording, open any recording and press Play. While it plays, press the word Stop with a normal, slightly slow press. It stops on that press. Play and stop it five times.
+  - Result (held-stop), and how many of the five stopped:
 - [ ] <a id="c28"></a>**C28. The bug hunt's fixes** · live 29 December · 10 min · iPhone Safari, then the app for step 4
   1. In [Chord Play-Along](https://practicelabmusic.com/practice/chord-progression-play-along), press Stop, then Play straight away. The first notes sound, and nothing of the old music comes back.
   2. In [Play It as Written](https://practicelabmusic.com/practice/sight-reading-practice), choose Amazing Grace, which starts on a single note before the first full bar. The loud click and the bar numbers fit from the first bar line.
@@ -116,10 +119,19 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
 
 ## Computer
 
+- [ ] <a id="tool-engravings"></a>**tool-engravings. A new tool gets a drawn picture** · live after its landing · 4 min · signed in: [Your tools](https://practicelabmusic.com/tools), on a computer (phones don't show the pictures)
+  1. Build a small tool with AI, run it once and go back to Your tools. Within a couple of minutes its card has an engraving like the built-in tools' cards, of something that fits the tool.
+  2. Its ⋯ menu › "Draw a different picture": another drawing comes. "Remove the picture": the card shows its category's drawing instead.
+  3. Switch to dark mode: the drawing's ink turns light with the app.
+  - Result (tool-engravings), and the tool's name if the picture didn't fit:
 - [ ] <a id="security-round"></a>**security-round. Admin's fresh sign-in, and separating a song** · live after its landing · 5 min · the website in Chrome
   1. Signed in for more than 10 minutes, open Admin, add a made-up admin address and remove it. It asks you to sign in again first, then does it.
   2. After the separation service is redeployed: separate a song of about 30 seconds in [Song Studio](https://practicelabmusic.com/practice/song-chords-tempo-key-score). The parts come back as before.
   - Result (security-round), and which step:
+- [ ] <a id="docs-date"></a>**docs-date. Admin's Docs say how old they are** · live 29 December · 1 min · signed in as staff
+  1. Open Admin, then Docs. Under Contents it says "Docs as of" with a date and time, close to the last release.
+  2. The same on the phone: the line fits under Contents.
+  - Result (docs-date):
 - [ ] <a id="song-parts"></a>**song-parts. Song Studio takes a song apart, free** · live 21 December · 6 min, plus waiting · [Song Studio](https://practicelabmusic.com/practice/song-chords-tempo-key-score)
   1. Signed in, open a real song you know and press "Separate the instruments". It costs nothing and says how many are left today, out of 10. Signed out it is out of 2.
   2. In Stems, press Solo on the drums, then the bass, while it plays. You hear only those two, from the same place in the song. Do the guitar and piano parts sound right?

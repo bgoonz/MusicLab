@@ -2,4 +2,6 @@
 declare module "virtual:practice-lab-repo-files" {
   const files: string[];
   export default files;
+  /** The date of the commit it was built from (ISO), or "". */
+  export const builtFrom: string;
 }
