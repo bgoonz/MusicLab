@@ -1011,9 +1011,12 @@ export function ToolFrame({
           return;
         }
         if (event.kind === "media-offer") {
-          forgetChooser.current?.();
-          forgetChooser.current = null;
           const { offer, mode } = event;
+          // A new press asks again. An offer the tool makes by itself leaves the musician choosing.
+          if (!offer || event.pressed) {
+            forgetChooser.current?.();
+            forgetChooser.current = null;
+          }
           const show = (pressed: boolean, file?: File) =>
             setMediaOffer(
               offer && {

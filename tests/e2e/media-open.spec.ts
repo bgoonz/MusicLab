@@ -84,6 +84,35 @@ test("cancelling the chooser with nothing open leaves no stray player", async ({
   await expect(page.getByTestId("media-panel")).toHaveCount(0);
 });
 
+test("an offer the tool makes by itself while the chooser is open doesn't lose the file", async ({
+  page,
+}) => {
+  const frame = await openRecording(page);
+  const chooser = page.waitForEvent("filechooser");
+  await frame.getByRole("button", { name: "Open a recording" }).press("Enter");
+  const files = await chooser;
+  await page.mouse.click(2, 2);
+  await toolRealm(page).evaluate(() =>
+    (
+      window as unknown as {
+        lab: { media: { offer(o: object): Promise<void> } };
+      }
+    ).lab.media.offer({ kind: "any" }),
+  );
+  await expect(page.getByTestId("media-panel")).toBeVisible();
+  await files.setFiles({
+    name: "solo.wav",
+    mimeType: "audio/wav",
+    buffer: Buffer.from(
+      await page.evaluate(async (code) => {
+        const blob = (0, eval)(code) as Blob;
+        return [...new Uint8Array(await blob.arrayBuffer())];
+      }, TONE_WAV),
+    ),
+  });
+  await expect(frame.locator("#file")).toHaveText("solo.wav");
+});
+
 test("a cancel nobody could have pressed (a chooser that never showed) keeps the player", async ({
   page,
 }) => {

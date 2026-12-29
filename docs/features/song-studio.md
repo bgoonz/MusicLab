@@ -12,7 +12,8 @@ score), one Play with the song's waveform, the page, then Speed, Key and Loop. *
 are screens that take the page's place** on a press and give it back (Back, or the same button again): nothing is
 stacked under anything else.
 
-- **One press in.** Open a song opens the file chooser at once; Record yourself starts the microphone and ends in a
+- **One press in.** Open a song opens the file chooser at once, in Safari too, and the player is drawn only once a file
+  is chosen ([why](../investigations/open-a-song-chooser.md)); Record yourself starts the microphone and ends in a
   written page; Saved recordings lists the musician's takes, loops and audio in My files. A YouTube link (its sound
   recorded from the tab, kept in memory only) is built but off: the `videoLink` feature waits for Bryan.
 - **Listens by itself** (up to the first six minutes): beats and chords first, then every note, each shown as soon
