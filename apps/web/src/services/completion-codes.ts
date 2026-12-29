@@ -50,6 +50,8 @@ async function post<T>(
       idToken,
       body,
       appCheck: true,
+      // The Worker only signs or checks a code, and keeps nothing.
+      retry: "read",
     });
     return response.ok ? ((await response.json()) as T) : null;
   } catch {

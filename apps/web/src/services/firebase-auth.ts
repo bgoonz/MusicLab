@@ -1,3 +1,4 @@
+import { withRetry } from "@practice-lab/protocol";
 import type { FirebaseApp } from "firebase/app";
 import {
   GoogleAuthProvider,
@@ -310,7 +311,9 @@ export class FirebaseAuthService implements LoadedAuth {
   }
 
   async idToken() {
-    return (await this.auth.currentUser?.getIdToken()) ?? null;
+    const user = this.auth.currentUser;
+    // Firebase refreshes the token about once an hour, and doesn't try again itself.
+    return user ? withRetry("once", () => user.getIdToken()) : null;
   }
 
   async confirmRecentSignIn() {

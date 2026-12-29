@@ -1,3 +1,4 @@
+import { apiFetch, type RetryPolicyName } from "@practice-lab/protocol";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
@@ -335,13 +336,22 @@ class KeyEnded extends Error {}
 type Fetch = typeof fetch;
 
 /** The four things we ask Google (docs/plans/my-files-sync.md has the pages). */
-export function google(client: GoogleClient, send: Fetch) {
-  const post = (url: string, values: Record<string, string>) =>
-    send(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams(values).toString(),
-    });
+export function google(client: GoogleClient, send?: Fetch) {
+  const post = (
+    policy: RetryPolicyName,
+    url: string,
+    values: Record<string, string>,
+  ) =>
+    apiFetch(
+      policy,
+      url,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams(values).toString(),
+      },
+      { fetch: send },
+    );
   return {
     async allowUrl(state: string, verifier: string, hint: string | undefined) {
       const digest = await crypto.subtle.digest(
@@ -366,15 +376,20 @@ export function google(client: GoogleClient, send: Fetch) {
       return url.toString();
     },
 
+    /** Never repeated: the code works once. */
     async exchange(code: string, verifier: string) {
-      const response = await post("https://oauth2.googleapis.com/token", {
-        grant_type: "authorization_code",
-        code,
-        code_verifier: verifier,
-        client_id: client.id,
-        client_secret: client.secret,
-        redirect_uri: client.redirectUri,
-      });
+      const response = await post(
+        "never",
+        "https://oauth2.googleapis.com/token",
+        {
+          grant_type: "authorization_code",
+          code,
+          code_verifier: verifier,
+          client_id: client.id,
+          client_secret: client.secret,
+          redirect_uri: client.redirectUri,
+        },
+      );
       if (!response.ok) throw new Error(`code exchange ${response.status}`);
       return (await response.json()) as {
         access_token?: string;
@@ -384,12 +399,16 @@ export function google(client: GoogleClient, send: Fetch) {
     },
 
     async refresh(refreshToken: string) {
-      const response = await post("https://oauth2.googleapis.com/token", {
-        grant_type: "refresh_token",
-        refresh_token: refreshToken,
-        client_id: client.id,
-        client_secret: client.secret,
-      });
+      const response = await post(
+        "once",
+        "https://oauth2.googleapis.com/token",
+        {
+          grant_type: "refresh_token",
+          refresh_token: refreshToken,
+          client_id: client.id,
+          client_secret: client.secret,
+        },
+      );
       const body = (await response.json().catch(() => null)) as {
         access_token?: string;
         expires_in?: number;
@@ -404,9 +423,11 @@ export function google(client: GoogleClient, send: Fetch) {
 
     /** Which Google account it is, as Drive's own id for it. No email address is asked for. */
     async account(accessToken: string): Promise<string> {
-      const response = await send(
+      const response = await apiFetch(
+        "once",
         "https://www.googleapis.com/drive/v3/about?fields=user(permissionId)",
         { headers: { Authorization: `Bearer ${accessToken}` } },
+        { fetch: send },
       );
       const body = (await response.json().catch(() => null)) as {
         user?: { permissionId?: unknown };
@@ -419,9 +440,13 @@ export function google(client: GoogleClient, send: Fetch) {
 
     /** Google cancels everything this project was given for that account, so never while another connection uses it. */
     async revoke(refreshToken: string): Promise<boolean> {
-      const response = await post("https://oauth2.googleapis.com/revoke", {
-        token: refreshToken,
-      });
+      const response = await post(
+        "once",
+        "https://oauth2.googleapis.com/revoke",
+        {
+          token: refreshToken,
+        },
+      );
       return response.ok;
     },
   };
@@ -474,7 +499,7 @@ async function cancel(
     const vault = await deps.vault();
     const key = await vault?.open(row.token, placeOf(row.uid, row.service));
     if (!deps.client || !key) return false;
-    return await google(deps.client, deps.fetch ?? fetch).revoke(key);
+    return await google(deps.client, deps.fetch).revoke(key);
   } catch {
     return false;
   }
@@ -484,7 +509,6 @@ const OFF = { status: "off" } as const;
 
 export function createCloudApp(deps: CloudDeps) {
   const now = deps.now ?? (() => Date.now());
-  const send = deps.fetch ?? fetch;
   const app = new Hono<{
     Variables: { user: VerifiedUser; platform: Platform };
   }>();
@@ -522,7 +546,7 @@ export function createCloudApp(deps: CloudDeps) {
       return null;
     if (!deps.everyone && !deps.staff.includes(c.get("user").uid)) return null;
     const vault = await deps.vault();
-    return vault && { vault, ask: google(deps.client, send) };
+    return vault && { vault, ask: google(deps.client, deps.fetch) };
   };
   const bodyOf = async (c: Context) =>
     ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>;

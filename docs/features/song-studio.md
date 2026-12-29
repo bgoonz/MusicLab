@@ -229,7 +229,11 @@ The app checks the press was real (`controller.ts` `#pressedInTool`, as for the 
 happened in the tool, not on which button, so community, AI-built and edited tools (and the Workshop's
 `/edit` page) get the player's own button instead (`ToolFrame.tsx`, only where `openTool` is given). The app takes a ticket (`POST /free/stems/ticket`, App Check), posts the file straight to the
 service and gets the parts back (seven since 20 December, below), kept in the browser's private files under the
-song's name, size and length, so the next visit uploads nothing (and works signed out or offline). Until then nothing about stems shows anywhere.
+song's name, size and length, so the next visit uploads nothing (and works signed out or offline). **A song is sent once** (Bryan, 29 December): it
+goes on the first press that needs its parts, never just because it was opened, and everything after uses the kept
+parts. Opened again, or in a second tab, while it is being separated, it waits for the same parts
+(`separateAndKeep`, `separationOf`). Two things still send it again: the same song under another file name, and
+the browser having cleared its private files. Until then nothing about stems shows anywhere.
 
 **Limits, no paywall** (Bryan, 21 December 2026; before, 5 free signed out, 10 per account, then 5 cents of credit
 a song, [plan](../archive/plans/song-studio.md#decided-stems-behind-credits-bryan-17-december-2026)). Free for everyone, a
@@ -263,7 +267,7 @@ UTC day at a time, nothing charged:
 
 - Code: `apps/web/src/sandbox/stems.ts` (ticket, upload, zip, keeping, mixing), `MediaPanel.tsx` (Instruments),
   `media-transcribe.ts` (one stem for `analyze` and `transcribe`), `apps/worker/src/stems.ts` (the daily limits),
-  `services/stems/app.py`. Tests: `apps/worker/src/app.test.ts` ("Song Studio stems"), `stems.test.ts` (seven
+  `services/stems/app.py`. Tests: `apps/worker/src/app-song-studio.test.ts` ("Song Studio stems"), `stems.test.ts` (seven
   files, four, a missing one of the four; a piece of other left out is the whole less it; waveforms and levels;
   the saved file's name), `packages/protocol/src/media.test.ts`, `packages/sdk/src/media.test.ts`,
   `services/stems/test_ticket.py` (which files the zip holds), and `tests/e2e/song-studio.spec.ts` (one press on the template's page, the
@@ -380,6 +384,6 @@ unchanged: it gives the sound of each part (Stems: Solo, Mute, Save, slowed down
   benchmarks.
 - Tests: `apps/web/src/sandbox/hosted-parts.test.ts`, `local-parts.test.ts`, `media-transcribe.test.ts`,
   `packages/sdk/src/song/song.test.ts` (the named parts, beams, voices, octaves, swung sixteenths),
-  `packages/sdk/src/sheet-sounds.test.ts`, the Worker's `app.test.ts` ("Song Studio notes"), and four in
+  `packages/sdk/src/sheet-sounds.test.ts`, the Worker's `app-song-studio.test.ts` ("Song Studio notes"), and four in
   `tests/e2e/song-studio.spec.ts` (the service with a stand-in Worker, run with `E2E_FREE_API`; the developer's
   switch; the dialog, staves and a staff tapped; and no trace of it when off).

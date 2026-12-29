@@ -344,13 +344,17 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
      few minutes to build; until then deleting an account says it isn't finished and to try again.
   2. ~~Say yes to redeploying the stems service on Modal.~~ **Done 29 December**, v9 is live. Left: separate
      one short song (about 30 seconds) in Song Studio.
-  3. In Stripe: Developers → Webhooks → the Practice Lab endpoint → add the event `refund.failed`.
-  4. Sign in to the Admin page and change something small (add and remove a test admin). It should ask you to sign
-     in again when your sign-in is more than a few minutes old.
+  3. ~~In Stripe: Developers → Webhooks → the Practice Lab endpoint → add the event `refund.failed`.~~ **Done 29 December.**
+  4. ~~Sign in to the Admin page and change something small.~~ **Done 29 December:** it asked for the sign-in, and
+     changed nothing when the window was closed.
   5. **Then the site's security policy** (`claude/csp-enforce-419cf4`): in Chrome with the console open (View → Developer →
      JavaScript Console), sign in, build a tool, separate a song in Song Studio and open the credits checkout. No
      line may say "[Report Only]" for practicelabmusic.com; send any that does to a session. If it is clean, say yes.
      A session lands it (`app`) and you watch the console once more.
+     **Checked 29 December** in Chrome, signed in: a build, a separated song and the Admin page gave no report. Checkout
+     (a real $5 purchase) gave one, Google's purchase hit, now allowed on the branch. Not covered: a full sign-in, and
+     the notes service. **Your yes, 29 December** (by voice): it goes live by itself, after the song splitting and
+     the retries. Left: once it is live, sign out and in again, and write down one song in Song Studio.
 - [ ] **E4. More ad spend.** **Waits (Bryan, 17 December):** ads and outreach wait until the app is greatly improved, so nothing to decide now. The $150 Google Search pilot (plus a $150 reserve) is unfunded, and Reddit Ads is linked but has no approved spend. The current budget is about $50 to 5 January.
   - The pilot's gate: the real-phone sitting C1 and GA4 attribution pass first.
   - Sources: [exposure-plan.md](plans/exposure-plan.md), [growth-and-search.md](proposals/growth-and-search.md).

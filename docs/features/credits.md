@@ -37,7 +37,7 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
 - **Your own key pays first, until you choose otherwise** (changed 4 December 2026). Options, beside Build, lesson cleanup and the planner, picks your OpenRouter key, the one-time free allowance, or paid credits, and the model and effort for a key or credits. Until an effort is chosen, the planner runs at low and tool builds and lesson cleanup at medium. With nothing saved, a key still wins, then the free allowance, then credits.
 - **The free allowance (decided 7 December): 2 tool builds on Claude Opus 5.5** (`FREE_TIERS`; at high effort until 11 December, medium since: Bryan, after a high-effort build took over four minutes; was 2 Opus low + 10 GPT-6.2 Sol before 7 December), plus 10 DeepSeek requests (`FREE_ASSISTS`) for lesson notes and the planner. Building and fixing no longer fall back onto those requests (decided 7 December, to bring the paid moment forward): after the 2 builds, and each build's 2 free fixes, building uses credits or the musician's own key. `GET /free/status` reports `repairsRemaining` so the app keeps Fix with AI open while free fixes are left. The public `GET /free/offer` also lists the packs on sale, for the `/pricing` page.
 - **The free allowance is once per account.** Builds, fixes and the other free requests are lifetime counts on `free_users`. A new month does not give them back. The monthly cap (`MONTHLY_CAP_USD`) is only the shared pool Practice Lab pays for, so new people can still start after the pool refills.
-- **Refunds are automatic (decided 2 December).** Unused purchased credit is refunded on request, with no approval, and automatically when an account is deleted. `POST /free/credits/refund` (`refundToCards` in `apps/worker/src/app.ts`) goes through the account's purchases newest first. For each payment it takes the unused credit off the balance as a `refund` entry under the payment's `pi_…:` ref, then asks Stripe to refund that share of what the payment charged, sales tax included (`POST /v1/refunds`, with an idempotency key). Because the credit comes off first, it can't be spent while the refund runs. The `charge.refunded` webhook that follows finds the credit already taken (`refundedFor`), so nothing is taken twice. If Stripe refuses, the entry is cancelled (`…:undo`) and the remaining credit falls back to `refund_requests` for a person to refund by hand. In the admin panel: Admin › Money › Refund requests, **Refund in Stripe** opens
+- **Refunds are automatic (decided 2 December).** Unused purchased credit is refunded on request, with no approval, and automatically when an account is deleted. `POST /free/credits/refund` (`refundToCards` in `apps/worker/src/routes/billing.ts`) goes through the account's purchases newest first. For each payment it takes the unused credit off the balance as a `refund` entry under the payment's `pi_…:` ref, then asks Stripe to refund that share of what the payment charged, sales tax included (`POST /v1/refunds`, with an idempotency key). Because the credit comes off first, it can't be spent while the refund runs. The `charge.refunded` webhook that follows finds the credit already taken (`refundedFor`), so nothing is taken twice. If Stripe refuses, the entry is cancelled (`…:undo`) and the remaining credit falls back to `refund_requests` for a person to refund by hand. In the admin panel: Admin › Money › Refund requests, **Refund in Stripe** opens
   the account's newest card payment, refund it there (the `charge.refunded` webhook takes the credit back),
   then **Mark refunded** (`POST /free/admin/refunds/done`, logged in the audit log). Open requests and card
   disputes are also in the [daily alert](admin-alerts.md). From a terminal:
@@ -114,7 +114,7 @@ paying customers. So:
 
 - **Two OpenRouter keys.** `OPENROUTER_API_KEY` ("MusicLab", **$35/month** limit in OpenRouter) pays for free
   AI and the publish-time check. `OPENROUTER_PAID_KEY` ("MusicLabPaidAutoTopUp") pays for requests paid with
-  credits (`paidChat` in `app.ts`), so the free key's tight limit can't stop paid AI. The credit check
+  credits (`paidChat` in `run-engine.ts`), so the free key's tight limit can't stop paid AI. The credit check
   (`/free/upstream`) reads the paid key when there's no management key.
 - **Free caps: $30** for the launch period (to 31 December) and **$30 every month** after (`LAUNCH_CAP_USD`,
   `MONTHLY_CAP_USD`; raised from $15 on Bryan's OK of 20 December), below the free key's $35 with the $4 for pictures added, so people see "budget used up"
@@ -275,12 +275,12 @@ the paid-build rules (they don't make a build busy and don't count as failed bui
 
 Bryan's answers to the questions in [build reliability](../archive/plans/build-reliability.md#paid-hold-findings-and-decisions):
 
-| Question | Answer | What it does (`apps/worker/src/app.ts`) |
+| Question | Answer | What it does (`apps/worker/src/run-engine.ts`) |
 |---|---|---|
 | Paid build hold | "About $2" | `PAID_BUILD_HOLD_USD = 2` for builds and fixes (`buildHold` → `paidRun` `holdUpToUsd`). With less available, the hold is what's available, down to `PAID_HOLD_USD` ($1). Lesson notes and the planner still hold $1. New calls stop at half the hold, so an Opus build ($0.60–0.85 a call) can now retry a file that failed the checks. |
 | Paid retry after a dropped connection | "Yes, within the hold" | `metered()` counts an unreported call at a quarter of the hold instead of refusing every further call. With $2 held, a dropped call leaves room for one retry; two drops stop the request. |
 | Full hold charge | "Charge only the known cost" | `respond()` charges a paid request the cost OpenRouter reported, never the whole hold. Free runs still count the whole reservation against the free budget when a cost is unknown, to stay under the $30 cap. |
 | Visitor fixes count | "Count builds only" | `VISITOR_DAILY_BUILDS` counts visitor builds only (`store.ts`), and a visitor's fix isn't checked against it. The shared free budget still caps visitor spending. |
 
-Tests: `apps/worker/src/app.test.ts` "paid hold decisions".
+Tests: `apps/worker/src/app-paid-runs.test.ts` "paid hold decisions".
 

@@ -1,3 +1,4 @@
+import { RetryNotice } from "../app/RetryNotice";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { useEffect, useId, useState } from "react";
 import { Link } from "react-router";
@@ -20,7 +21,7 @@ import {
 import { SavedVideoPicker, VideoLinkForm } from "./VideoForms";
 import { VideoThumbnail } from "./VideoThumbnail";
 import { YouTubePlayer, type VideoQueue } from "./YouTubePlayer";
-import { Button, Card, EmptyState, Field, Notice, Section } from "../ui";
+import { Button, Card, EmptyState, Field, Section } from "../ui";
 import styles from "./VideoResources.module.css";
 import { t } from "../i18n";
 
@@ -179,11 +180,7 @@ export function VideoResources({
   const attachedIds = new Set(attached.map(({ videoId }) => videoId));
   const waitingForPlaylists =
     needPlaylists && choices === null && !playlistError;
-  const retry = (
-    <button type="button" onClick={() => setAttempt((n) => n + 1)}>
-      {t("Try again")}
-    </button>
-  );
+  const retry = () => setAttempt((n) => n + 1);
 
   return (
     <Section
@@ -229,9 +226,10 @@ export function VideoResources({
         </p>
       )}
       {playlistError && (
-        <Notice tone="bad" role="alert">
-          {t("Couldn't load your playlists.")} {retry}
-        </Notice>
+        <RetryNotice
+          message={t("Couldn't load your playlists.")}
+          onRetry={retry}
+        />
       )}
       {waitingForPlaylists && (
         <LoadingStatus>{t("Loading playlists…")}</LoadingStatus>
@@ -251,9 +249,10 @@ export function VideoResources({
       )}
       {mode === "saved" &&
         (catalogError ? (
-          <Notice tone="bad" role="alert">
-            {t("Couldn't load your saved videos.")} {retry}
-          </Notice>
+          <RetryNotice
+            message={t("Couldn't load your saved videos.")}
+            onRetry={retry}
+          />
         ) : catalog === null ? (
           <LoadingStatus>{t("Loading your videos…")}</LoadingStatus>
         ) : (

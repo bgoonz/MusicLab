@@ -1,3 +1,4 @@
+import { apiFetch } from "@practice-lab/protocol";
 import {
   CloudError,
   type ChangePage,
@@ -125,7 +126,7 @@ function readCursor(text: string): Cursor {
 
 export class GoogleDrive implements CloudService {
   readonly #tokens: AccessTokens;
-  readonly #send: typeof fetch;
+  readonly #fetch: typeof fetch | undefined;
   readonly #now: () => number;
   /** Our folders by id, without trashed ones; null until listed. */
   #folders: Map<string, Folder> | null = null;
@@ -142,7 +143,7 @@ export class GoogleDrive implements CloudService {
     options: { fetch?: typeof fetch; now?: () => number } = {},
   ) {
     this.#tokens = tokens;
-    this.#send = options.fetch ?? ((...args) => fetch(...args));
+    this.#fetch = options.fetch;
     this.#now = options.now ?? (() => Date.now());
   }
 
@@ -159,7 +160,13 @@ export class GoogleDrive implements CloudService {
       headers.set("Authorization", `Bearer ${token}`);
       let response: Response;
       try {
-        response = await this.#send.call(undefined, url, { ...init, headers });
+        // The sync engine asks again itself, in its next round (docs/retries.md).
+        response = await apiFetch(
+          "never",
+          url,
+          { ...init, headers },
+          { fetch: this.#fetch },
+        );
       } catch {
         // No connection, or stopped; fetch doesn't say more.
         throw new CloudError("offline");

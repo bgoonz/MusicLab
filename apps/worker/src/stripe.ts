@@ -3,6 +3,13 @@
  * creating a Checkout Session and verifying webhook signatures.
  */
 
+import {
+  apiFetch,
+  isTemporaryStatus,
+  retryAfterMs,
+  withRetry,
+} from "@practice-lab/protocol";
+
 export interface CreditPack {
   id: string;
   /** What the musician pays, in US cents, including applicable tax. */
@@ -51,7 +58,7 @@ export function formEncode(values: Record<string, string | number>): string {
 export const PACK_PRICE_IS_TOTAL = "pack_price_is_total";
 
 export async function createCheckoutSession(options: {
-  fetch: typeof fetch;
+  fetch?: typeof fetch | undefined;
   secretKey: string;
   uid: string;
   pack: CreditPack;
@@ -59,6 +66,8 @@ export async function createCheckoutSession(options: {
   cancelUrl: string;
   /** Stripe Tax: calculate the tax included in the listed price from the buyer's address. */
   automaticTax?: boolean;
+  /** One per press of the button: Stripe answers a repeat with the session it already made. */
+  idempotencyKey: string;
 }): Promise<{ id: string; url: string }> {
   const { pack, uid } = options;
   const metadata = {
@@ -99,17 +108,20 @@ export async function createCheckoutSession(options: {
       ]),
     ),
   });
-  // Call fetch on its own, not as options.fetch(…): the Workers runtime refuses a fetch whose
-  // `this` is another object ("Illegal invocation").
-  const send = options.fetch;
-  const response = await send("https://api.stripe.com/v1/checkout/sessions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${options.secretKey}`,
-      "Content-Type": "application/x-www-form-urlencoded",
+  const response = await apiFetch(
+    "keyed",
+    "https://api.stripe.com/v1/checkout/sessions",
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${options.secretKey}`,
+        "Content-Type": "application/x-www-form-urlencoded",
+        "Idempotency-Key": options.idempotencyKey,
+      },
+      body,
     },
-    body,
-  });
+    { fetch: options.fetch, timeoutMs: STRIPE_TIMEOUT_MS },
+  );
   const json = (await response.json()) as {
     id?: string;
     url?: string;
@@ -124,19 +136,17 @@ export async function createCheckoutSession(options: {
 
 /** What a payment charged and how much of it is already refunded, in cents (tax included). */
 export async function paymentCharge(options: {
-  fetch: typeof fetch;
+  fetch?: typeof fetch | undefined;
   secretKey: string;
   paymentIntent: string;
 }): Promise<{ amount: number; amountRefunded: number; currency: string }> {
-  const send = options.fetch;
   // The charges list, filtered by payment: it reads the same on every Stripe API version (a payment
   // intent's `latest_charge` only exists from 2022-11-15 on, and accounts can be on older ones).
-  const response = await send(
+  const response = await apiFetch(
+    "once",
     `https://api.stripe.com/v1/charges?payment_intent=${encodeURIComponent(options.paymentIntent)}&limit=10`,
-    {
-      headers: { Authorization: `Bearer ${options.secretKey}` },
-      signal: AbortSignal.timeout(STRIPE_TIMEOUT_MS),
-    },
+    { headers: { Authorization: `Bearer ${options.secretKey}` } },
+    { fetch: options.fetch, timeoutMs: STRIPE_TIMEOUT_MS },
   );
   type Charge = {
     amount?: number;
@@ -164,11 +174,22 @@ export async function paymentCharge(options: {
   };
 }
 
-/** How long one call about a refund may take: a payment's charge and two tries fit inside its lock (LOCK_MS). */
+/** How long one try may take: a payment's charge and its refund, tried twice each, fit inside its lock (LOCK_MS). */
 export const STRIPE_TIMEOUT_MS = 15_000;
 
 /** Stripe never said whether it made a refund: it may have, so it must not be made again another way. */
 export class RefundUnknownError extends Error {}
+
+/** Stripe's answer to one try at a refund that may still come good: worth asking again with the same key. */
+class RefundNotYet extends Error {
+  readonly transient = true;
+  constructor(
+    message: string,
+    readonly retryAfterMs?: number,
+  ) {
+    super(message);
+  }
+}
 
 /**
  * Refund part of a payment to the card that paid. An answer that never came, or a fault on Stripe's side,
@@ -176,53 +197,54 @@ export class RefundUnknownError extends Error {}
  * RefundUnknownError when Stripe still hasn't said, and an ordinary Error when it refused.
  */
 export async function createRefund(options: {
-  fetch: typeof fetch;
+  fetch?: typeof fetch | undefined;
   secretKey: string;
   paymentIntent: string;
   amountCents: number;
   idempotencyKey: string;
   metadata: Record<string, string>;
+  /** For tests: the pause before the second try. */
+  sleep?: (ms: number) => Promise<void>;
 }): Promise<{ id: string }> {
-  const send = options.fetch;
   let unsure = false;
-  let why = "";
-  for (let attempt = 0; attempt < 2; attempt++) {
+  const attempt = async () => {
     let response: Response;
     let json: { id?: string; status?: string; error?: { message?: string } };
     try {
-      response = await send("https://api.stripe.com/v1/refunds", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${options.secretKey}`,
-          "Content-Type": "application/x-www-form-urlencoded",
-          "Idempotency-Key": options.idempotencyKey,
+      response = await apiFetch(
+        "never", // withRetry below repeats it, the reading of the answer included.
+        "https://api.stripe.com/v1/refunds",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${options.secretKey}`,
+            "Content-Type": "application/x-www-form-urlencoded",
+            "Idempotency-Key": options.idempotencyKey,
+          },
+          body: formEncode({
+            payment_intent: options.paymentIntent,
+            amount: options.amountCents,
+            reason: "requested_by_customer",
+            ...Object.fromEntries(
+              Object.entries(options.metadata).map(([k, v]) => [
+                `metadata[${k}]`,
+                v,
+              ]),
+            ),
+          }),
         },
-        body: formEncode({
-          payment_intent: options.paymentIntent,
-          amount: options.amountCents,
-          reason: "requested_by_customer",
-          ...Object.fromEntries(
-            Object.entries(options.metadata).map(([k, v]) => [
-              `metadata[${k}]`,
-              v,
-            ]),
-          ),
-        }),
-        signal: AbortSignal.timeout(STRIPE_TIMEOUT_MS),
-      });
+        { fetch: options.fetch, timeoutMs: STRIPE_TIMEOUT_MS },
+      );
       json = (await response.json()) as typeof json;
     } catch (error) {
       unsure = true;
-      why = (error as Error).message;
-      continue;
+      throw new RefundNotYet((error as Error).message);
     }
-    why = json.error?.message ?? `Stripe answered ${response.status}`;
+    const why = json.error?.message ?? `Stripe answered ${response.status}`;
     // 409: the first try is still being worked on. 429: this try wasn't looked at.
-    if (response.status >= 500 || response.status === 409) {
-      unsure = true;
-      continue;
-    }
-    if (response.status === 429) continue;
+    if (response.status >= 500 || response.status === 409) unsure = true;
+    if (response.status === 409 || isTemporaryStatus(response.status))
+      throw new RefundNotYet(why, retryAfterMs(response.headers));
     if (
       !response.ok ||
       !json.id ||
@@ -231,8 +253,17 @@ export async function createRefund(options: {
     )
       throw new Error(why);
     return { id: json.id };
+  };
+  try {
+    return await withRetry("keyed", attempt, {
+      temporary: (error) => error instanceof RefundNotYet,
+      ...(options.sleep ? { sleep: options.sleep } : {}),
+    });
+  } catch (error) {
+    if (unsure && error instanceof RefundNotYet)
+      throw new RefundUnknownError(error.message);
+    throw error;
   }
-  throw unsure ? new RefundUnknownError(why) : new Error(why);
 }
 
 const hex = (buffer: ArrayBuffer) =>

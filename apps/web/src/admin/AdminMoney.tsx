@@ -100,24 +100,26 @@ export function AdminMoneySection() {
       setMoney("none");
       return;
     }
-    let live = true;
+    const leaving = new AbortController();
+    const { signal } = leaving;
     void auth
       .idToken()
       .then(async (token) => {
         const response = await workerFetch("/free/admin/money", {
           idToken: token,
           appCheck: false,
+          signal,
         });
-        if (!live) return;
+        if (signal.aborted) return;
         if (response.status === 403) return setMoney("staff");
         const json = response.ok
           ? ((await response.json()) as AdminMoney & { enabled: boolean })
           : null;
         setMoney(json?.enabled ? json : "none");
       })
-      .catch(() => live && setMoney("none"));
+      .catch(() => !signal.aborted && setMoney("none"));
     return () => {
-      live = false;
+      leaving.abort();
     };
   }, [auth, reload]);
 

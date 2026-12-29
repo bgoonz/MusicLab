@@ -26,8 +26,6 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `claude/owner-email-419cf4` (one commit, after the security work of 29 December): **must not land before Bryan's address is in the live
     `admin/config.adminEmails`** (E18 in [human-tasks](docs/human-tasks.md)).
-  - `claude/csp-enforce-419cf4` (one commit, after the same work): the site's security policy enforced; waits for Bryan's check
-    of the signed-in pages.
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
 - **Waiting on Bryan:** his ranked list, [docs/human-tasks.md](docs/human-tasks.md). E30, E31, A32 and most of section E
@@ -47,7 +45,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **29 Dec, cloud sessions:** the `Music Lab` environment is saved on claude.ai and its first test passed (checks in
   1 min 23 s). The `git push` rule moved from the repository to the Mac's own settings (`~/.claude` and `~/.claude-t3`), so
   cloud chats can push their own `claude/...` branch; it works there once Bryan pushes `main`. The landing tests are skipped
-  on Linux. Still failing in GitHub's own checks, not in the cloud: 3 tests in `scripts/cloud.test.ts`, 1 in `land-merge.test.ts`.
+  on Linux. The four tests that failed in GitHub's own checks (three in `scripts/cloud.test.ts`, one in
+  `land-merge.test.ts`) are fixed, so a red Checks run there now means a real fault.
 - 29 Dec — Looper live (`3a709363`): AirPods microphone, count-in on one clock, the loop taken out of speaker overdubs, presses lost in Safari ([AirPods](docs/log/2026-12-28-looper-airpods.md), [speaker](docs/log/2026-12-28-looper-speaker-bleed.md)). Not confirmed on a phone. Open fault: if the sound pauses while the app answers Play, the click stays apart from the loop until Stop. Next: a TestFlight build with Bryan's OK, then [C30](docs/test-later.md#c30). Detail in `98973c3a`.
 - 29 Dec — Bug hunt of 25 December live (`f7e1e338`): about 65 fixes, Looper v13, Chord Play-Along v15 ([report](docs/plans/bug-hunt-2026-12-25.md)). Nothing tried on a phone, by ear or on a real call. Next: Bryan's [C28](docs/human-tasks.md#c28) and E33. Known: `song-studio.spec.ts:534` can lose a checkbox click, on old code too.
 - 29 Dec — Sheet music, first wave of the Aria plan, landed (`9f2e33c0`): Score Player v12, Song Studio v6 ([what was built](docs/plans/aria-sheet-music.md#built-first-wave)). Nobody has listened. Next: Bryan's [C29](docs/human-tasks.md#c29), then A17 by itself. A count-in before a pickup still counts whole bars, then the pickup.
@@ -116,11 +115,92 @@ Bryan wants Drive to connect by itself after a Google sign-in, with no folder to
   (`files/sync/drive-files.ts`): one press and Google's Allow, then every device finds the connection and keeps the files in the
   browser's own folder. [Plan](docs/plans/my-files-sync.md#automatic-and-no-folder-to-pick).
 - **Off twice:** flag `filesSync`, and `CLOUD_SYNC = ""` in `wrangler.toml`.
+- **After the Worker split and the shared retry** (main `84a4d518` merged in): Drive's requests go through `apiFetch` ([retries](docs/retries.md)).
+- **Migration and code go together:** `deploy.mjs` runs waiting migrations before every Worker deploy, so once this is on `main`, any
+  Worker release would run `0026`. `land` asks for `--bryan-ok`. It only adds two empty tables.
+- **Nothing for a person to test** while Drive is off.
 - **Checked:** `npm run checks`. **Not yet:** `tests/e2e/my-files-drive.spec.ts`, `npm run e2e:changed`, and the real Drive.
 - **Step 1 alone** (the engine, nothing calls it) is commit `9dfd009d`, part app.
 
 **Next step:** merge main, run the browser tests, land switched off with Bryan's OK for the migration. Then try the real Drive with
 Bryan's account only. The privacy wording is approved ([A34](docs/human-tasks.md#a34)): put it in the policy with the change that turns Drive on.
+### 29 December 2026 — The Worker's app.ts and its tests split by area (Claude Opus, cloud session)
+
+Bryan asked for this as top-priority work, so several agents can change the Worker at once. Branch `claude/split-worker-app`, part `worker`.
+**Not landed.** Code moved, nothing rewritten: B1 to B3 of the [refactor plan](docs/plans/refactor-plan.md).
+
+- **Where things are now:** a route is in its area's file in `apps/worker/src/routes/`, its tests in `app-<area>.test.ts`, their
+  `setup()` in `test-app.ts`. `run-engine.ts` has `run`, `paidRun` and `respond`. `app.ts` (231 lines, was 3,827) keeps the setup,
+  middleware and the order routes register in; `app-context.ts` is what they share. Imports from `./app` still work.
+- **Proof:** the Worker's 386 test names are the same before and after, and no test file changed once B1 was done. The 76 registered
+  handlers and middleware are the same, in the same order, with the same source.
+- **A branch that changes the old files:** put its change in the new file by hand. `claude/my-files-sync-215bb3` has one, two lines
+  in "free builds", now in `app-builds.test.ts`.
+- **Left:** B4 (the upload size and start-up time).
+
+**Next step:** on the Mac, review, then `npm run land -- worker "The Worker's app.ts split by area"`, then one free build.
+
+### 29 December 2026 — A pushed branch gets its browser tests on GitHub (Claude Opus, side session)
+
+Branch `claude/branch-tests-on-github`, part none. Built and run once on GitHub, not landed.
+
+- **What:** a push of a `claude/...` branch runs the browser specs its changes reach on GitHub's free machines, nine at most
+  (`.github/workflows/branch-browser.yml`, `scripts/github-browser.mjs`). `node scripts/github-browser.mjs answer` waits for the one
+  answer. WebKit specs and four tests GitHub's machines can't judge are named in it as left for the Mac. `land` never reads
+  it ([how it works](docs/proposals/branch-tests-on-github.md)).
+- **Also here:** the race in `delete-restore.spec.ts:225` fixed, `layout-shift.spec.ts` says what moved, the four unit tests that fail
+  on GitHub's Checks (landed already with `claude/checks-green-on-linux`), and three test titles without a `›`. Both changed specs ran there.
+- **Rules:** a short text in `docs/rules.md` and `docs/cloud-sessions.md`, agreed by Bryan on 29 December.
+- **First run** (`b8486a36`, [52627466342](https://github.com/bgoonz/MusicLab/actions/runs/52627466342)): 49 of 50 passed, 4 min 10 s from push to answer.
+- **`/about` fails on GitHub and it isn't your branch:** `layout-shift.spec.ts:226` measures 0.240 on its Linux machine, under 0.1 on the Mac.
+  Until the site's font arrives, the buttons under the intro take two rows; then the page jumps up. Visitors on Linux may see it;
+  Windows is unchecked. It's in `scripts/github-browser-known-faults.json`: the test still runs, the answer names it, and any other error in
+  it fails the branch. The fix is `claude/font-stand-in`, not measured yet, and needs Bryan's yes.
+
+**Next step:** the Handoff chat lands it: `npm run land -- none "A pushed branch gets its browser tests on GitHub"`.
+### 29 December 2026 — The site's security policy is enforced (Claude Opus, side session)
+
+Branch `claude/csp-enforce-419cf4`, part app; lands alone, so it can be rolled back alone. Bryan's yes by voice, 29 December: "Do
+you want the security policy to go live on the website, after the song splitting and retries?" "Yes."
+
+- **What:** `firebase.json` sends `Content-Security-Policy` instead of the report-only one, so the browser now blocks what the
+  list leaves out. `hosting-csp.test.ts` checks the list against the services in the code.
+- **Checked signed in** (Chrome, report-only): a build, a separated song, the Admin page and a real purchase. The one report,
+  Google's purchase hit, is allowed now. **Not checked signed in:** a full sign-in, and the notes service.
+- **If something breaks:** the console names the blocked address. Roll the app back, add the address, land again.
+
+**Next step:** right after the deploy, `scripts/heavy.sh npx tsx scripts/csp-sweep.ts`, then Bryan signs out and in, and writes down a song.
+
+### 29 December 2026 — One retry for every service call (Claude Opus, side session)
+
+Bryan, on a call: every API call that may fail should have a sensible retry, through one reusable piece. Branch
+`claude/api-retries-8ac4a4`, parts `sandbox,worker,app`. **Not landed.**
+
+- **The table:** [docs/retries.md](docs/retries.md) lists every service we call, its policy and why, and what the person sees.
+- **The piece:** `packages/protocol/src/retry.ts` (`apiFetch`, `withRetry`, named policies). It honours `Retry-After`, and stops when
+  the person leaves or the device is offline. Eight one-off versions are gone; `scripts/one-retry.test.ts` fails on a new bare `fetch`.
+- **What people see:** `<RetryNotice>`, one small notice floating at the bottom with the reason and Try again. Nothing on the page moves;
+  it also acts by itself when the connection returns. A page that didn't load at all still says so itself.
+- **New behaviour:** reads try up to three times; starting a checkout sends Stripe an idempotency key; page help, the planner,
+  lesson notes and the publish check ask again when the AI service turns them away before starting, which costs nothing.
+- **Never repeated by itself:** AI builds, checkout, refunds and posts from the website, feedback, song separation.
+- **Song separation too busy** (the live 503): no automatic retry; a clear message and "Try again" ([why](docs/retries.md#song-separation-and-notes-modal)).
+- **Not changed:** the Python services on Modal, which already report twice, safely.
+- **Checked on `8be2ede1`** (`main` `f451acc7` merged in): `npm run checks` passes; 390 browser tests pass in the 53 specs this
+  reaches, 3 skipped (feedback, which needs the live form's settings). The notice looks right at 320, 390 and 1280 px, light and dark
+  (pictures in the main checkout's `scratch/retry-notice/`).
+- **Song Studio's own specs** (`E2E_FREE_API=https://free.test`) ran again after `split-song-once` (`ab8a58ef`) was merged in.
+- **After the Handoff chat's review** (no double charge, duplicate job or lost save found): a slow sign-in shows its notice (it had no
+  place on that screen); the publish check tries once more at most, then says "unchecked"; saves outlast a moment offline.
+
+- **Bryan's yes** (29 December, by voice to the "Show who is working on what" chat, which passed it on): asked "If those pass, do you
+  want the retry message and automatic retries to go live on the website in an upcoming release?", he said "Yes." "Those" are the
+  browser tests. He also said the message looks right. A change to what musicians see, or to payments or refunds, needs a new yes.
+
+- **`split-song-once` is in here** (`ab8a58ef`), so the two go live together or that one first.
+
+**Next step:** the Handoff chat signs this up, parts `sandbox,worker,app`. After it, Bryan's
+[try-again](docs/test-later.md#try-again).
 
 ### 29 December 2026 — Docs-only branches land beside a running release (Claude Opus, side session)
 
@@ -140,9 +220,24 @@ failed with it. Branch `claude/docs-only-landing`, part none, built on `claude/s
 branch gets the fast route once it has this `land.mjs`, and only beside a release that has it too, so merge `main` into
 long-lived branches. Watch `land.jsonl` for lines with `"route":"docs"`.
 
+### 29 December 2026 — A song is never sent to be separated twice (Claude Opus, side session)
+
+Branch `split-song-once`, part app. Bryan asked for it; live with "Yes" by voice, if its browser tests pass. The retries
+(`claude/api-retries-8ac4a4`) build on this branch.
+
+- **On this page:** a song opened again while it is being separated joins that separation and gets the same parts
+  (`separateAndKeep`, `separationOf` in `sandbox/stems.ts`). A failed one is forgotten, so a new press tries again.
+- **Across tabs:** where the browser has Web Locks, a second tab waits its turn, then takes the parts the first one kept.
+- **Later visits:** kept on the device, as before. If the device can't store them, the page holds them until it closes.
+- **Still sent again:** the same song under another file name, or after the browser's storage is cleared.
+
+**Next step:** none, once it is live. `song-studio.spec.ts` needs `E2E_FREE_API=https://free.test` for the separating tests.
+Its MuScriptor test can lose a checkbox click, the known fault; it passed run again.
+
 ### 29 December 2026 — A release waits for room for its browsers (Claude Opus, side session)
 
-Branch `claude/release-browser-count`, part none. Measured, ready to land; not landed.
+`claude/release-browser-count` is on `main` since `5f410e9d`. Its follow-up, `claude/release-light-neighbours`, part none, is
+ready to land; not landed.
 
 - **Why:** a browser suite keeps the count it starts with. Eight releases since 21 December began beside another heavy run,
   kept 2 browsers and took 33 to 40 minutes instead of 17 to 23. In five of them the neighbours were gone within 6 minutes.
@@ -161,6 +256,15 @@ Branch `claude/release-browser-count`, part none. Measured, ready to land; not l
 
 **Next step:** `npm run land -- none "A release waits for room for its browsers"`. After it, look for `checks: waited` and
 `Browser workers: 5` in the output of the next release that starts beside other work.
+- **The first release with it** (`677d3880`, 29 December 15:58, 1,118 tests): the browser stage took 24.2 minutes, 7.9 waiting and
+  16.4 testing with 6 browsers on a quiet Mac, nothing flaky. T3's layout-shift suite held a slot for the whole wait while the load
+  fell to 4. Starting at once with 3 browsers would have taken about 25.
+- **The follow-up:** when the load alone leaves room for 5 browsers for 90 seconds, the release starts with 5 beside the light run
+  (`LIGHT_RUNS`). That release would have waited about 2.5 minutes, not 8. `heavy.sh` now counts `test:layout-shift`, `test:app`,
+  `test:acceptance` and `test:e2e` as browser suites, so a release holds them back. Unit tests only; not seen in a real release yet.
+
+**Next step:** `npm run land -- none "A release goes ahead beside a run that barely uses the Mac"`. Then look for `the runs beside this
+one are light` and `Browser workers: 5` in the next release that starts beside a small run.
 
 ### 29 December 2026 — The phone items from the iPhone review, E12 (Claude Opus, side session)
 
@@ -250,14 +354,17 @@ replaced before the button is let go. All 25 other tools were run in WebKit, wit
 
 ### 29 December 2026 — New tools get an engraving like the template cards (Claude Opus, side session)
 
-Live since 29 December 20:11 UTC, but **the first tool built got no picture** ("Tap Beat Counter", and again from its menu). Most likely
-cause, not yet proven live: the text model (DeepSeek V4.1 Flash) reasons first, and 200 tokens weren't enough for that and an
-answer. Branch `claude/picture-empty-answer`, part worker: 2,000 tokens, an empty answer counts as none, and a failure names its
-step (the answer's `step`, and `wrangler tail`). The publish check had the same limit, so it may have been flagging tools for an answer it
-couldn't read; it gets the room too. [How it works](docs/features/tool-pictures.md).
+**Live and working.** The first tool built after the release (20:11 UTC), "Tap Beat Counter", got no picture. The fix
+(`claude/picture-empty-answer`, Worker, live about 21:25 UTC) gives the text model 2,000 tokens instead of 200, because it reasons
+before it answers. Bryan then pressed "Draw a picture" on that tool and it worked. The cause fits, but no log of the failures was kept.
+A failure now names its step (`step` in the answer, and `wrangler tail`). [How it works](docs/features/tool-pictures.md).
 
-**Next step:** once it is live, Bryan presses "Draw a picture" on Tap Beat Counter. No picture? Read `step` in the answer of
-`/free/picture`. Tools already published are unchanged; redrawing them needs his OK. `PICTURES_MONTHLY_USD = "0"` turns pictures off.
+- The publish check had the same 200 limit and gets the room too, so it may flag fewer good tools and block some it missed.
+- **Not seen live yet:** a picture arriving by itself after a build, "Draw a different picture", "Remove the picture"
+  and dark mode ([tool-engravings](docs/test-later.md#tool-engravings)).
+
+**Next step:** none. Tools already published are unchanged; redrawing them needs Bryan's OK. `PICTURES_MONTHLY_USD = "0"` turns
+pictures off.
 
 ### 29 December 2026 — Security and account fixes, task 6 of the pickup note (Claude Opus 5.6, side session)
 

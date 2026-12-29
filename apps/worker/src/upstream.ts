@@ -7,6 +7,8 @@
  * page and the daily alert say so (the key's limit alone can't see the shared account running dry).
  */
 
+import { apiFetch } from "@practice-lab/protocol";
+
 export type UpstreamLevel = "ok" | "low" | "out" | "unknown";
 
 /**
@@ -48,14 +50,17 @@ export function levelFor(
 
 /** One OpenRouter read; null when it fails or answers something that isn't JSON (bug-hunt N). */
 async function readJson<T>(
-  doFetch: typeof fetch,
+  doFetch: typeof fetch | undefined,
   url: string,
   key: string,
 ): Promise<T | null> {
   try {
-    const response = await doFetch(url, {
-      headers: { Authorization: `Bearer ${key}` },
-    });
+    const response = await apiFetch(
+      "once",
+      url,
+      { headers: { Authorization: `Bearer ${key}` } },
+      { fetch: doFetch, timeoutMs: 8_000 },
+    );
     if (!response.ok) return null;
     return (await response.json()) as T;
   } catch {
@@ -77,7 +82,7 @@ export async function upstreamCredit(options: {
   fetch?: typeof fetch;
 }): Promise<UpstreamCredit> {
   if (cache && options.now - cache.checkedAt < CACHE_MS) return cache;
-  const doFetch = options.fetch ?? fetch;
+  const doFetch = options.fetch;
   const [credits, key] = await Promise.all([
     options.managementKey
       ? readJson<{ data?: { total_credits?: number; total_usage?: number } }>(
