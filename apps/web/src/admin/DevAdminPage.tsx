@@ -294,13 +294,21 @@ const devDocsSource: DocsSource = {
     }),
 };
 
+/** The same docs from a Worker that sends no date. */
+const undatedDocsSource: DocsSource = { ...devDocsSource, asOf: async () => "" };
+
 export default function DevAdminPage() {
-  // ?docs=real opens Docs on the real docs/ folder (dev-docs.ts), for looking at real pages.
-  const realDocs =
-    new URLSearchParams(window.location.search).get("docs") === "real";
+  // ?docs=real opens Docs on the real docs/ folder (dev-docs.ts), for looking at real pages; ?docs=undated,
+  // on made-up docs without a date.
+  const docsParam = new URLSearchParams(window.location.search).get("docs");
+  const realDocs = docsParam === "real";
   const [group, setGroup] = useState<GroupId>(realDocs ? "docs" : "home");
   const [docsSource, setDocsSource] = useState<DocsSource | null>(
-    realDocs ? null : devDocsSource,
+    realDocs
+      ? null
+      : docsParam === "undated"
+        ? undatedDocsSource
+        : devDocsSource,
   );
   useEffect(() => {
     if (realDocs)

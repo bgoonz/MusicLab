@@ -102,9 +102,10 @@ date. Branch `claude/admin-docs-date`, parts worker and app. Not landed.
 
 - **What changed:** "Docs as of <date>" over the contents: the date of the commit the Worker was built from (`builtFrom` in
   `apps/worker/repo-files-plugin.ts`, `asOf` in `GET /free/admin/docs`). An older Worker sends none, and no line shows.
-- **Not looked at in a browser** (no browser tests while the Mac's audio service is faulty).
+- **Checked:** `tests/e2e/admin-docs.spec.ts` passes (9 of 9, muted Chromium), with the date shown and with none sent
+  (`/dev/admin?docs=undated`), and it looks right wide and on a phone.
 
-**Next step:** look at Admin › Docs on `/dev/admin`, wide and on a phone, then
+**Next step:** after the Looper round is live,
 `npm run land -- worker,app "Admin Docs shows how old its docs are"`.
 
 ### 29 December 2026 — Docs: one archive, true statuses, shorter indexes (Claude Opus, side session)
