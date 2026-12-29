@@ -13,7 +13,7 @@ export const SUBJECTS: Record<string, string> = {
   "upright piano":
     "an old upright piano seen from the front at a slight angle; its front panel is marigold",
   "acoustic guitar":
-    "a whole acoustic guitar leaning at an angle; its body is marigold",
+    "a whole acoustic guitar seen from the front, leaning at an angle, from its head and tuning pegs down its solid black neck to its round black sound hole and bridge; its body is marigold",
   "electric guitar":
     "a whole electric guitar leaning at an angle; its body is marigold",
   "bass guitar":
