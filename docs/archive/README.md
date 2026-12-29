@@ -5,7 +5,8 @@ describe the day it was written, not today. What is live and in progress is in [
 [plans](../plans/README.md); how things work now is in [features](../README.md#features-and-runbooks).
 
 `docs/history/`, `docs/resume/` and `docs/status.md` were folded into this folder on 29 December 2026. A code comment
-naming a plan that has left `docs/plans/` means the file of the same name [below](#plans).
+naming a plan that has left `docs/plans/` means the file of the same name [below](#plans);
+`docs/archive/07-token-spend.md` is now in [research](#research).
 
 | Folder | What it holds |
 | --- | --- |
