@@ -34,7 +34,7 @@ the branch's own `HANDOFF.md`. Start with `git log --oneline main..<branch>`.
 | Drawn tool pictures                     | `claude/image-style-test-d3ccf4`        | All 26 drawn, with a review page              | Bryan looks at the review page                                         | 3                 |
 | Sheet music, first wave                 | `claude/sheet-music-mac-a11f71`         | Ready                                         | Land (already agreed)                                                  | –                 |
 | Retire Your audio                       | `claude/retire-audio-mac-f0644d`        | Ready                                         | Land: `sandbox,worker,app`                                             | –                 |
-| Security and accounts                   | `claude/security-accounts-mac-419cf4`   | Built; browser tests to repeat                | Lands alone, with Bryan's OK                                           | Goes regardless   |
+| Security and accounts                   | `claude/security-accounts-mac-419cf4`   | Landed 29 December with Bryan's OK            | Stems redeploy, Stripe event, Admin check (E2)                         | Goes regardless   |
 | Enforced content policy                 | `claude/csp-enforce-419cf4`             | On hold                                       | Bryan's own yes                                                        | –                 |
 | Owner email out of the code             | `claude/owner-email-419cf4`             | On hold                                       | Only after Bryan is in `admin/config.adminEmails`, and a yes           | –                 |
 | My files sync (Drive, Dropbox)          | `claude/my-files-sync*`                 | Improving the plan, then step 1, switched off | Finish step 1, then park                                               | Parked after that |
@@ -44,7 +44,7 @@ the branch's own `HANDOFF.md`. Start with `git log --oneline main..<branch>`.
 | Chord Play-Along chart, an earlier fix  | `claude/chord-chart-overflow`           | Uncommitted; another fix went live instead    | Bryan's OK to delete it and worktree `agent-a42b47b5449dbe75d`         | –                 |
 | Security audit                          | none yet                                | Planned                                       | Start after the security work is live                                  | Reports only      |
 
-**Next to land,** through the "Musiclab handoff resume" chat: security and accounts, alone; then `claude/community-engravings`
+**Next to land,** through the "Musiclab handoff resume" chat, now that security and accounts is live: `claude/community-engravings`
 and `claude/admin-docs-date` (Admin › Docs says how old its docs are).
 
 **Live, rows still to remove** (29 December): sheet music's first wave and Your audio retired. The rows beside them are being

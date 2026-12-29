@@ -566,6 +566,9 @@ function Workshop() {
           <ToolFrame
             key={runKey}
             tool={tool}
+            fromCommunity={
+              subject.kind === "saved" && subject.record.fromCommunity === true
+            }
             countFailures={false}
             theme={theme}
             progress={progress}

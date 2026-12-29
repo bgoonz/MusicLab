@@ -41,8 +41,8 @@ The picture is part of what building a tool costs (Bryan, 19 December 2026), nev
 ## The monthly cap
 
 `PICTURES_MONTHLY_USD` in `apps/worker/wrangler.toml` is **$4** (Bryan, 19 December 2026), about 75 pictures; `"0"` turns
-pictures off, paid ones too. Our pictures use the free AI key, whose own limit is $20 a month, so keep this plus
-`MONTHLY_CAP_USD` ($15) at or under that. Raising free AI first needs the key's limit raised
+pictures off, paid ones too. Our pictures use the free AI key, whose own limit is $35 a month, so keep this plus
+`MONTHLY_CAP_USD` ($30) at or under that. Raising free AI first needs the key's limit raised
 ([A30](../human-tasks.md)). Pictures paid with credits use the paid key and don't count toward the cap
 (`PICTURES_PAID_PER_DAY`, 20 an account).
 

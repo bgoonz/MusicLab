@@ -255,6 +255,38 @@ describe("IndexedDbToolRepository", () => {
     const kept = await tools.keepOnly(copy.manifest.id, updated.version.id);
     expect(kept.record.basedOnVersion).toBe(3);
   });
+
+  it("remembers that a copy came from the community through every later change (E1)", async () => {
+    const tools = repo();
+    const copy = asNewTool(tool("drone", "Drone"));
+    const id = copy.manifest.id;
+    const added = await tools.addVersion({
+      tool: copy,
+      label: "Added from the community (Drone)",
+      kind: "copied",
+      basedOn: "abcdefghij-drone",
+      fromCommunity: true,
+    });
+    expect(added.record.fromCommunity).toBe(true);
+    const edited = await tools.addVersion({
+      tool: copy,
+      label: "Louder",
+      kind: "changed",
+    });
+    expect(edited.record.fromCommunity).toBe(true);
+    await tools.keepOnly(id, edited.version.id);
+    await tools.trash(id);
+    await tools.restore(id);
+    expect((await tools.get(id))?.fromCommunity).toBe(true);
+    // Only a community copy is one: `basedOn` alone says nothing.
+    const own = await tools.addVersion({
+      tool: asNewTool(tool("mine", "Mine")),
+      label: "Copied",
+      kind: "copied",
+      basedOn: "mine",
+    });
+    expect(own.record).not.toHaveProperty("fromCommunity");
+  });
 });
 
 describe("Recently deleted (IndexedDB)", () => {

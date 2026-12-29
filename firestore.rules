@@ -21,6 +21,15 @@ service cloud.firestore {
         && request.auth.token.email in get(/databases/$(database)/documents/admin/config).data.get('adminEmails', []);
     }
 
+    // E2 (Bryan, 20 December 2026): what changes someone else's account or work, or who is an admin, also needs
+    // a sign-in from the last 10 minutes, so a browser left signed in isn't enough. The admin page asks for it
+    // first (apps/web/src/admin/fresh-sign-in.ts); the Worker's FRESH_SIGN_IN_MS says the same.
+    function freshAdmin() {
+      return isAdmin()
+        && request.auth.token.auth_time is int
+        && request.auth.token.auth_time * 1000 > request.time.toMillis() - 10 * 60 * 1000;
+    }
+
     // Public profile links are https URLs only. Rules can't loop, so each of the four slots is checked.
     function httpsLink(link) {
       return link is string && link.size() <= 200 && link.matches('^https://[^\\s]+$');
@@ -54,6 +63,14 @@ service cloud.firestore {
     match /{path=**}/sessions/{sessionId} { allow read: if isAdmin(); }
     match /{path=**}/calendar/{weekId} { allow read: if isAdmin(); }
 
+    // Deleting an account finds what it left with other people: its own comments and the recaps it sent.
+    match /{path=**}/comments/{commentId} {
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+    match /{path=**}/recaps/{recapId} {
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
     // Model comparison runs (admin dashboard): one document per run, one per generated tool.
     match /bench/{runId} {
       allow read, write: if isAdmin();
@@ -68,8 +85,9 @@ service cloud.firestore {
 
     // Admin-only documents (configuration, later announcements and feature flags).
     match /admin/{docId} {
-      allow read, delete: if isAdmin();
-      allow create, update: if isAdmin()
+      allow read: if isAdmin();
+      allow delete: if docId == 'config' ? freshAdmin() : isAdmin();
+      allow create, update: if (docId == 'config' ? freshAdmin() : isAdmin())
         && (docId != 'config' || (request.resource.data.get('adminEmails', []) is list
           && request.resource.data.get('adminEmails', []).size() <= 50));
     }
@@ -330,6 +348,11 @@ service cloud.firestore {
         // The guest: their side of the call.
         || (resource.data.guestId == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['guestName', 'guestSession', 'answer', 'recordingBy']))
+        // The guest, deleting their account: their name and id go, and the seat stays taken.
+        || (resource.data.guestId == request.auth.uid
+          && request.resource.data.guestId == 'former-member' && request.resource.data.guestName == 'Former member'
+          && request.resource.data.guestSession == null && request.resource.data.answer == null
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['guestId', 'guestName', 'guestSession', 'answer', 'recordingBy']))
         // Taking the empty guest seat, only in an open room that hasn't expired.
         || (resource.data.guestId == null && resource.data.hostId != request.auth.uid
           && resource.data.status == 'open' && resource.data.expiresAt > request.time
@@ -348,7 +371,8 @@ service cloud.firestore {
           && request.resource.data.from == (liveRoom(roomId).hostId == request.auth.uid ? 'host' : 'guest')
           && liveExpiryOk(request.resource.data)
           && request.resource.data.candidate is string && request.resource.data.candidate.size() <= 2000;
-        allow delete: if request.auth != null && liveRoom(roomId).hostId == request.auth.uid;
+        allow delete: if request.auth != null
+          && (resource.data.uid == request.auth.uid || liveRoom(roomId).hostId == request.auth.uid);
       }
 
       // One document per finished phrase, written by the person who said it.
@@ -361,7 +385,8 @@ service cloud.firestore {
           && request.resource.data.speakerName is string && request.resource.data.speakerName.size() <= 80
           && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000
           && request.resource.data.at is int;
-        allow delete: if request.auth != null && liveRoom(roomId).hostId == request.auth.uid;
+        allow delete: if request.auth != null
+          && (resource.data.speakerId == request.auth.uid || liveRoom(roomId).hostId == request.auth.uid);
       }
     }
 
@@ -475,14 +500,20 @@ service cloud.firestore {
         && request.resource.data.at is int && request.resource.data.free is bool
         && existsAfter(profile())
         && (!exists(profile()) || get(profile()).data.username != getAfter(profile()).data.username);
-      allow delete: if isAdmin();
+      allow delete: if freshAdmin();
+    }
+
+    // E2 (Bryan, 20 December 2026): the name on a post or a comment is the one on the writer's public
+    // profile, never whatever the browser sends. No profile, no post or comment.
+    function myPublicProfile() {
+      return get(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data;
     }
 
     // Posts on profiles: drafts only for their author; likes one per person; comments one level
     // deep, removable by their author, the post's author, or an admin.
     match /posts/{postId} {
       allow read: if resource.data.status == 'published' || (request.auth != null && resource.data.uid == request.auth.uid) || isAdmin();
-      allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || isAdmin());
+      allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || freshAdmin());
       allow create, update: if request.auth != null
         && request.resource.data.uid == request.auth.uid
         && (resource == null || resource.data.uid == request.auth.uid)
@@ -492,12 +523,11 @@ service cloud.firestore {
         && request.resource.data.title is string && request.resource.data.title.size() <= 120
         && request.resource.data.body is string && request.resource.data.body.size() <= 10000
         && shortStrings(request.resource.data.toolIds, 100)
-        && request.resource.data.username is string && request.resource.data.username.size() <= 24
-        && request.resource.data.displayName is string && request.resource.data.displayName.size() <= 60
+        && request.resource.data.username == myPublicProfile().username
+        && request.resource.data.displayName == myPublicProfile().displayName
         && request.resource.data.youtube is string && request.resource.data.youtube.size() <= 500
         && notFuture(request.resource.data.createdAt) && createdKept()
-        && notFuture(request.resource.data.updatedAt)
-        && exists(/databases/$(database)/documents/publicProfiles/$(request.auth.uid));
+        && notFuture(request.resource.data.updatedAt);
 
       function postAuthor() {
         return get(/databases/$(database)/documents/posts/$(postId)).data.uid;
@@ -512,11 +542,10 @@ service cloud.firestore {
 
       match /likes/{uid} {
         allow read: if postVisible();
-        allow create: if isOwner(uid) && postPublic()
-          && request.resource.data.keys().hasOnly(['createdAt'])
-          && (!('createdAt' in request.resource.data) || notFuture(request.resource.data.createdAt));
+        // The app has no likes. Until it does, none can be added, so deleting an account has none to find.
+        allow create: if false;
         // F-4 (16 December 2026): the post's author and an admin too, so deleting a post takes them.
-        allow delete: if isOwner(uid) || (request.auth != null && postAuthor() == request.auth.uid) || isAdmin();
+        allow delete: if isOwner(uid) || (request.auth != null && postAuthor() == request.auth.uid) || freshAdmin();
       }
 
       match /comments/{commentId} {
@@ -530,10 +559,16 @@ service cloud.firestore {
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.id == commentId
           && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
-          && request.resource.data.name is string && request.resource.data.name.size() <= 40
+          && request.resource.data.name == myPublicProfile().displayName
           && notFuture(request.resource.data.createdAt);
+        // E2: deleting an account takes its name and id off its comments and keeps the words
+        // (FORMER_OWNER_ID in community.ts, DELETED_USER_NAME in public-profiles.ts).
+        allow update: if request.auth != null && resource.data.uid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'name'])
+          && request.resource.data.uid == 'former-member'
+          && request.resource.data.name == 'Deleted user';
         // F-4: a comment's author may also delete the replies to it, so they go with it.
-        allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || postAuthor() == request.auth.uid || isAdmin()
+        allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || postAuthor() == request.auth.uid || freshAdmin()
           || (resource.data.get('parentId', null) is string
             && get(/databases/$(database)/documents/posts/$(postId)/comments/$(resource.data.parentId)).data.uid == request.auth.uid));
       }
@@ -656,8 +691,8 @@ service cloud.firestore {
 
     match /moderation/{uid} {
       allow read: if isOwner(uid) || isAdmin();
-      allow delete: if isAdmin();
-      allow create, update: if isAdmin()
+      allow delete: if freshAdmin();
+      allow create, update: if freshAdmin()
         && request.resource.data.keys().hasOnly(['uid', 'status', 'note', 'name', 'at', 'by'])
         && request.resource.data.uid == uid
         && request.resource.data.status in ['warned', 'banned']
@@ -727,12 +762,34 @@ service cloud.firestore {
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['drawing'])
         && request.resource.data.drawing is string && request.resource.data.drawing.size() <= 200000;
-      allow delete: if request.auth != null && (ownsEntry(resource.data) || isAdmin());
+      allow delete: if request.auth != null && (ownsEntry(resource.data) || freshAdmin());
     }
 
     // A former member's entry is nobody's, even an account whose uid happens to be 'former-member'.
     function ownsEntry(data) {
       return data.ownerId == request.auth.uid && data.ownerId != 'former-member';
+    }
+
+    // A valid tool file (E2, Bryan 20 December 2026): the shape of ToolSchema and ToolManifestSchema in
+    // packages/protocol/src/manifest.ts. Each setting's own shape is checked by the app, which leaves out
+    // an entry that doesn't pass.
+    function validTool(tool) {
+      let m = tool.manifest;
+      return tool is map && tool.keys().hasOnly(['manifest', 'html'])
+        && tool.html is string && tool.html.size() > 0 && tool.html.size() <= 256000
+        && m is map
+        && m.keys().hasOnly(['id', 'version', 'sdkVersion', 'title', 'description', 'category', 'instructions', 'permissions', 'settings', 'review', 'excerpt'])
+        && m.id is string && m.id.matches('^[a-z0-9][a-z0-9-]{1,79}$')
+        && m.version is int && m.version >= 1
+        && m.sdkVersion == '0'
+        && m.title is string && m.title.size() > 0 && m.title.size() <= 80
+        && m.get('description', '') is string && m.get('description', '').size() <= 300
+        && m.category in ['Metronome', 'Play-along', 'Rhythm', 'Ear training', 'Technique', 'Sight-reading', 'Theory']
+        && m.get('instructions', '') is string && m.get('instructions', '').size() <= 1000
+        && m.get('permissions', []) is list && m.get('permissions', []).size() <= 8
+        && m.get('permissions', []).hasOnly(['microphone', 'midi', 'youtube', 'audio', 'video', 'media', 'export', 'record'])
+        && m.get('settings', []) is list && m.get('settings', []).size() <= 24
+        && m.get('review', false) is bool && m.get('excerpt', false) is bool;
     }
 
     // Matches publishVersion and PublishedTool in apps/web/src/services/community.ts. The lists are
@@ -759,8 +816,7 @@ service cloud.firestore {
         && data.category in ['Metronome', 'Play-along', 'Rhythm', 'Ear training', 'Technique', 'Sight-reading', 'Theory']
         && (!('instrument' in data) || data.instrument in ['piano and keys', 'guitar', 'bass', 'voice', 'strings', 'winds and brass', 'drums and percussion'])
         && (!('level' in data) || data.level in ['beginner', 'intermediate', 'advanced'])
-        && data.tool is map && data.tool.manifest is map
-        && data.tool.html is string && data.tool.html.size() <= 256000
+        && validTool(data.tool)
         // The device's clock: at most an hour ahead, so nobody can pin an entry to the top of the list
         // (sorted by updatedAt) for long; any amount behind, so a wrong clock can still publish.
         && data.updatedAt is int && data.updatedAt > 0 && data.updatedAt <= now + 3600000
@@ -784,7 +840,12 @@ service cloud.firestore {
         && request.resource.data.rating is int
         && request.resource.data.rating >= 1 && request.resource.data.rating <= 10
         && request.resource.data.text is string && request.resource.data.text.size() <= 1000
-        && request.resource.data.name is string && request.resource.data.name.size() <= 40;
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        // Sorted by updatedAt. The device's clock: at most an hour ahead, as for community entries.
+        && request.resource.data.updatedAt is int
+        && request.resource.data.updatedAt <= request.time.toMillis() + 3600000
+        && request.resource.data.createdAt is int && createdKept()
+        && (resource != null || request.resource.data.createdAt <= request.time.toMillis() + 3600000);
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
 

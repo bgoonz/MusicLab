@@ -6,9 +6,11 @@ import ast, base64, hashlib, hmac, json, pathlib, sys
 here = pathlib.Path(__file__).parent
 source = (here / "app.py").read_text()
 tree = ast.parse(source)
-fns = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in ("ticket_nonce", "signed_report")]
+fns = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in ("ticket_nonce", "signed_report", "time_left")]
+limits = [n for n in tree.body if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name)
+          and n.targets[0].id in ("ANSWER_WITHIN", "SHORTEST")]
 scope = {"base64": base64, "hashlib": hashlib, "hmac": hmac, "json": json}
-exec(compile(ast.Module(fns, []), "app.py", "exec"), scope)
+exec(compile(ast.Module(limits + fns, []), "app.py", "exec"), scope)
 ticket_nonce = scope["ticket_nonce"]
 signed_report = scope["signed_report"]
 sys.path.insert(0, str(here))
@@ -38,6 +40,12 @@ def make(secret, exp, nonce=NONCE, v=1):
 
 
 assert ticket_nonce(make("s", 200), "s", 100) == NONCE
+
+# The time a separation may take counts from the start of the request, upload included.
+time_left = scope["time_left"]
+assert time_left(1000, 1000) == 135
+assert time_left(1000, 1060) == 75
+assert time_left(1000, 1106) is None
 assert ticket_nonce(make("s", 50), "s", 100) is None, "expired"
 assert ticket_nonce(make("other", 200), "s", 100) is None, "wrong secret"
 assert ticket_nonce(make("s", 200, v=2), "s", 100) is None, "unknown version"
