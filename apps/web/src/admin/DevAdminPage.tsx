@@ -280,6 +280,7 @@ const devDocsSource: DocsSource = {
     },
   ],
   text: async (path) => devDocs[path] ?? "",
+  asOf: async () => "2026-12-21T21:53:00Z",
   repoFiles: async () => [
     "apps/worker/src/app.ts",
     "docs/README.md",

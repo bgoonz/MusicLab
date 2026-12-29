@@ -95,6 +95,18 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 29 December 2026 — Admin › Docs says how old its docs are (Claude Opus, side session)
+
+Docs land without a deploy, so Admin › Docs can lag `main` until the next release that ships the Worker. Bryan asked for the
+date. Branch `claude/admin-docs-date`, parts worker and app. Not landed.
+
+- **What changed:** "Docs as of <date>" over the contents: the date of the commit the Worker was built from (`builtFrom` in
+  `apps/worker/repo-files-plugin.ts`, `asOf` in `GET /free/admin/docs`). An older Worker sends none, and no line shows.
+- **Not looked at in a browser** (no browser tests while the Mac's audio service is faulty).
+
+**Next step:** look at Admin › Docs on `/dev/admin`, wide and on a phone, then
+`npm run land -- worker,app "Admin Docs shows how old its docs are"`.
+
 ### 29 December 2026 — Docs: one archive, true statuses, shorter indexes (Claude Opus, side session)
 
 Bryan asked for the docs to be reorganized and brought up to date. Branch `claude/docs-cleanup`, parts worker and app (the admin

@@ -17,6 +17,7 @@ import { LoadingStatus } from "../ui/LoadingStatus";
 import {
   DocsUnavailable,
   HOME_DOC,
+  asOfLabel,
   contentsTree,
   filterDocs,
   folderName,
@@ -43,6 +44,13 @@ import styles from "./AdminDocs.module.css";
 
 const c = classes(styles);
 
+interface Listing {
+  docs: DocEntry[];
+  /** The repository's file names and the docs' date: an older Worker sends neither. */
+  repo?: string[];
+  asOf?: string;
+}
+
 /** The Worker's docs (staff only): GET /free/admin/docs and /free/admin/docs/file. */
 export function useWorkerDocs(): DocsSource | null {
   const { auth } = useServices();
@@ -59,11 +67,11 @@ export function useWorkerDocs(): DocsSource | null {
     };
     const file = (path: string) =>
       `/free/admin/docs/file?path=${encodeURIComponent(path)}`;
-    // One request gives both the docs and the repository's file names (an older Worker sends no `repo`).
-    let listing: Promise<{ docs: DocEntry[]; repo?: string[] }> | null = null;
+    // One request gives all three.
+    let listing: Promise<Listing> | null = null;
     const load = () =>
       (listing ??= get("/free/admin/docs")
-        .then((r) => r.json() as Promise<{ docs: DocEntry[]; repo?: string[] }>)
+        .then((r) => r.json() as Promise<Listing>)
         .catch((error: unknown) => {
           listing = null;
           throw error;
@@ -71,6 +79,7 @@ export function useWorkerDocs(): DocsSource | null {
     return {
       list: async () => (await load()).docs,
       repoFiles: async () => (await load()).repo ?? [],
+      asOf: async () => (await load()).asOf ?? "",
       text: async (path) =>
         ((await (await get(file(path))).json()) as { text: string }).text,
       file: async (path) => (await get(file(path))).blob(),
@@ -126,6 +135,7 @@ export function AdminDocs({ source }: { source: DocsSource }) {
   const narrow = useNarrow();
   const [docs, setDocs] = useState<DocEntry[] | "staff" | "none" | null>(null);
   const [repoFiles, setRepoFiles] = useState<string[]>([]);
+  const [asOf, setAsOf] = useState("");
   const [query, setQuery] = useState("");
   const [openFolders, setOpenFolders] = useState<Set<string>>(() => new Set());
   const section = useRef<HTMLElement>(null);
@@ -137,9 +147,11 @@ export function AdminDocs({ source }: { source: DocsSource }) {
     Promise.all([
       source.list(),
       source.repoFiles?.().catch(() => []) ?? Promise.resolve([]),
+      source.asOf?.().catch(() => "") ?? Promise.resolve(""),
     ])
-      .then(([list, files]) => {
+      .then(([list, files, date]) => {
         if (!live) return;
+        setAsOf(date);
         setRepoFiles(files);
         setDocs(list);
       })
@@ -273,6 +285,7 @@ export function AdminDocs({ source }: { source: DocsSource }) {
         <Contents
           tree={tree}
           total={list.length}
+          asOf={asOfLabel(asOf)}
           query={query}
           onQuery={setQuery}
           docs={list}
@@ -343,6 +356,7 @@ function DocLink({
 function Contents({
   tree,
   total,
+  asOf,
   query,
   onQuery,
   docs,
@@ -353,6 +367,7 @@ function Contents({
 }: {
   tree: DocFolder;
   total: number;
+  asOf: string | null;
   query: string;
   onQuery: (query: string) => void;
   docs: DocEntry[];
@@ -400,6 +415,15 @@ function Contents({
       <div className={c("contents-head")}>
         <h2 className={c("contents-title")}>Contents</h2>
         <span className={c("count")}>{total} files</span>
+        {asOf && (
+          <p
+            className={c("as-of")}
+            title="The Worker's copy. It updates when the Worker is deployed."
+            data-testid="docs-as-of"
+          >
+            {asOf}
+          </p>
+        )}
       </div>
       <div className={c("search")}>
         <svg
