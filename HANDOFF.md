@@ -110,6 +110,8 @@ replaced before the button is let go. All 25 other tools were run in WebKit, wit
   test page, and 20 of 20 on the app's own media Pause). Start then Stop, held, worked 5 of 5 in every tool and mode with one.
 - **Not checked:** a finger on an iPhone ([held-stop](docs/test-later.md#held-stop)); a separated song's Mute and Solo in
   WebKit, whose test browser can't store the parts (10 of 10 in Chromium, and nothing writes them again while it plays).
+- **Not the same thing:** `templates.spec.ts:261` (chord shapes), about 1 failure in 10. Chromium, a plain button: the
+  test's click right after a scroll landed on the app's `<iframe>` (4 of 60; 0 of 60 once scrolled earlier). It presses a key now.
 - **Test:** `held-presses-webkit.spec.ts`; each of its four tests failed on the old code.
 
 **Proposal: how the AI builder should carry this rule** (its prompt is another chat's, so nothing there is changed):
