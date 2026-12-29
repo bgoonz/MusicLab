@@ -18,4 +18,5 @@ export { Badge, type Tone } from "./Badge";
 export { Notice, EmptyState } from "./Notice";
 export { Segmented } from "./Segmented";
 export { SketchCards } from "./Sketch";
+export { TryAgain, useWhenBackOnline } from "./TryAgain";
 export { Dictation, MicButton, dictationAvailable } from "./Dictation";

@@ -6,6 +6,8 @@
  * field, and Cloudflare's cache keeps the answer for a day.
  */
 
+import { apiFetch } from "@practice-lab/protocol";
+
 /** Published ids as the app makes them: an owner prefix, a dash and the tool's manifest id. */
 export const PUBLISHED_ID = /^[a-z0-9][a-z0-9-]{2,100}$/;
 const PATH = /^\/community-image\/([a-z0-9-]+)\.jpg$/;
@@ -63,11 +65,11 @@ export async function communityImage(
   if (cached)
     return request.method === "HEAD" ? new Response(null, cached) : cached;
 
-  const send = options.fetch ?? fetch;
   const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(options.projectId)}/databases/(default)/documents/community/${id}?mask.fieldPaths=image`;
-  const answer = await send(url, { signal: AbortSignal.timeout(8_000) }).catch(
-    () => null,
-  );
+  const answer = await apiFetch("once", url, undefined, {
+    fetch: options.fetch,
+    timeoutMs: 8_000,
+  }).catch(() => null);
   if (!answer)
     return new Response("Unavailable", {
       status: 503,

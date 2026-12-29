@@ -1,3 +1,5 @@
+import { apiFetch } from "@practice-lab/protocol";
+
 /**
  * The phone apps' version check (docs/plans/capacitor-app.md#the-reload-banner-becomes-a-version-check).
  *
@@ -134,7 +136,7 @@ export function decideUpdate(
  */
 export async function fetchAppVersions(
   url: string,
-  fetchImpl: typeof fetch = fetch,
+  fetchImpl?: typeof fetch,
   timeoutMs = VERSION_CHECK_TIMEOUT_MS,
 ): Promise<unknown> {
   if (!url.startsWith("https://")) return null;
@@ -148,11 +150,16 @@ export async function fetchAppVersions(
   });
   const request = (async () => {
     try {
-      const response = await fetchImpl(url, {
-        cache: "no-store",
-        credentials: "omit",
-        signal: controller.signal,
-      });
+      const response = await apiFetch(
+        "never",
+        url,
+        {
+          cache: "no-store",
+          credentials: "omit",
+          signal: controller.signal,
+        },
+        { fetch: fetchImpl },
+      );
       if (response.status !== 200) return null;
       return (await response.json()) as unknown;
     } catch {

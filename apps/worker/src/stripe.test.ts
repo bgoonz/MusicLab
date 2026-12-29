@@ -77,6 +77,7 @@ describe("createCheckoutSession", () => {
         pack: { id: "small", priceCents: 500, creditMicro: 2_500_000 },
         successUrl: "https://a/s",
         cancelUrl: "https://a/c",
+        idempotencyKey: "checkout:1",
         automaticTax,
       });
       expect(session).toEqual({
@@ -129,6 +130,7 @@ describe("createCheckoutSession", () => {
         pack: { id: "small", priceCents: 500, creditMicro: 2_500_000 },
         successUrl: "https://a/s",
         cancelUrl: "https://a/c",
+        idempotencyKey: "checkout:1",
       }),
     ).resolves.toEqual({ id: "cs_1", url: "https://checkout.stripe.com/x" });
   });

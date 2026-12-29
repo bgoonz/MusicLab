@@ -1,3 +1,4 @@
+import { apiFetch } from "@practice-lab/protocol";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import {
   collection,
@@ -46,23 +47,25 @@ export function useOverview(): AdminOverview | null | "staff" | "none" {
       setOverview("none");
       return;
     }
-    let live = true;
+    const leaving = new AbortController();
+    const { signal } = leaving;
     void auth
       .idToken()
       .then(async (token) => {
         const response = await workerFetch("/free/admin/overview", {
           idToken: token,
           appCheck: false,
+          signal,
         });
-        if (!live) return;
+        if (signal.aborted) return;
         if (response.status === 403) return setOverview("staff");
         setOverview(
           response.ok ? ((await response.json()) as AdminOverview) : "none",
         );
       })
-      .catch(() => live && setOverview("none"));
+      .catch(() => !signal.aborted && setOverview("none"));
     return () => {
-      live = false;
+      leaving.abort();
     };
   }, [auth]);
   return overview;
@@ -150,7 +153,7 @@ export function AdminHome({ db }: { db: Firestore }) {
         failed7: sum("gen_failed"),
       });
     });
-    fetch(`${SANDBOX_ORIGIN}/sounds/ms-basic/manifest.json`, {
+    apiFetch("never", `${SANDBOX_ORIGIN}/sounds/ms-basic/manifest.json`, {
       cache: "no-store",
     })
       .then((r) => setSandboxOk(r.ok))

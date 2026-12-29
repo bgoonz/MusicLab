@@ -1,3 +1,4 @@
+import { RetryNotice } from "../app/RetryNotice";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { Suspense, useEffect, useState } from "react";
 import { lazyChunk } from "../app/chunk-recovery";
@@ -41,7 +42,7 @@ import { classes } from "../app/classes";
 import { Badge, Button, Card, Notice, PageHeader } from "../ui";
 import { useDeleteTool } from "../tool/useDeleteTool";
 import { useConfirm } from "../app/ConfirmDialog";
-import { NotFoundPage, explainError, pageRead } from "../app/load";
+import { NotFoundPage, SlowNotice, explainError, pageRead } from "../app/load";
 import { explainActionError } from "../app/load-state";
 import { ActionError, useAction } from "../app/action";
 import { intlLocale, msg, t } from "../i18n";
@@ -613,21 +614,16 @@ export function CommunityToolLoading({
       data-testid="community-tool-loading"
     >
       {error || slow ? (
-        <Notice
-          role="alert"
-          data-testid="community-load-failed"
-          action={
-            <Button data-testid="community-load-retry" onClick={onRetry}>
-              {t("Retry")}
-            </Button>
-          }
-        >
-          {error
-            ? `${t("This tool didn't load.")} ${explainError(error)}`
-            : t(
-                "This is taking longer than it should. Check your connection, then press Retry.",
-              )}
-        </Notice>
+        error ? (
+          <RetryNotice
+            testId="community-load-failed"
+            message={t("This tool didn't load.")}
+            detail={explainError(error)}
+            onRetry={onRetry}
+          />
+        ) : (
+          <SlowNotice onRetry={onRetry} />
+        )
       ) : null}
       <div className="tool-stage">
         <p className={c("sketch-bar")}>

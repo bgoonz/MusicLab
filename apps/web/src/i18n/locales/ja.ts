@@ -706,8 +706,10 @@ const catalog: Catalog = {
   "Something went wrong on our side. Try again; if it keeps happening, reload the page.": "こちら側で問題が起きました。もう一度お試しください。繰り返し起きる場合は、ページを再読み込みしてください。",
 
   // app/load.tsx
-  "Retry": "再試行",
-  "This is taking longer than it should. Check your connection, then press Retry.": "通常より時間がかかっています。接続を確認してから「再試行」を押してください。",
+  "This is taking longer than it should.": "通常より時間がかかっています。",
+  "Check your connection, then press Try again.": "接続を確認してから「もう一度試す」を押してください。",
+  "Some of this page didn't load.": "このページの一部を読み込めませんでした。",
+  "Your files couldn't be listed.": "ファイルの一覧を表示できませんでした。",
   "This page didn't load": "このページを読み込めませんでした",
   "Back to the library": "ライブラリに戻る",
   "Not found": "ページが見つかりません",
@@ -1467,6 +1469,7 @@ const catalog: Catalog = {
   "All at full": "すべて最大",
   "Separating the song. This takes about a minute, up to two for a long song; keep this page open.": "曲を分離しています。約1分（長い曲は最大2分）かかります。このページを開いたままにしてください。",
   "Separate this song into vocals, drums, bass and the other instruments, to hear or silence each one. For this the song is sent to Practice Lab's separation service, which deletes it as soon as the parts come back. The parts are kept on this device.": "この曲をボーカル、ドラム、ベース、その他の楽器に分離して、それぞれを聴いたりミュートしたりできます。そのために曲を Practice Lab の分離サービスへ送信します。パートが戻るとすぐに曲は削除されます。パートはこの端末に保存されます。",
+  "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "現在、分離サービスが混み合っているため、曲を分離できませんでした。今日の曲数には数えられていません。数分後にもう一度お試しください。",
   "Separate the instruments": "楽器を分離",
   "Marker {number}": "マーカー{number}",
   "Removed the marker \"{name}\".": "マーカー「{name}」を削除しました。",

@@ -17,6 +17,8 @@ export async function requestWelcomeEmail(
       idToken: await idToken(),
       appCheck: false,
       body: {},
+      // The Worker claims the account's one email before it sends it, so a repeat can't send two.
+      retry: "quiet",
     });
   } catch {
     // Offline or the Worker is down: no welcome email, nothing else changes.

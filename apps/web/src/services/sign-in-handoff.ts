@@ -1,3 +1,4 @@
+import { apiFetch } from "@practice-lab/protocol";
 import type { AppUser, AuthService } from "./auth";
 
 /**
@@ -35,11 +36,16 @@ export async function withHandoff(
   try {
     const token = await idToken();
     if (!token) return url;
-    const response = await (options.fetch ?? fetch)(`${api}/handoff/create`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
-      signal: abort.signal,
-    });
+    const response = await apiFetch(
+      "once",
+      `${api}/handoff/create`,
+      {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        signal: abort.signal,
+      },
+      { fetch: options.fetch },
+    );
     if (!response.ok) return url;
     const { code } = (await response.json()) as { code?: unknown };
     if (typeof code !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(code))
@@ -74,11 +80,17 @@ export async function redeemHandoff(
   const api = options.api ?? API;
   if (!api) return null;
   try {
-    const response = await (options.fetch ?? fetch)(`${api}/handoff/redeem`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code }),
-    });
+    // A code works once: if the first answer was lost, the second says no, and nothing changes.
+    const response = await apiFetch(
+      "once",
+      `${api}/handoff/redeem`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      },
+      { fetch: options.fetch },
+    );
     if (!response.ok) return null;
     const { customToken } = (await response.json()) as {
       customToken?: unknown;
