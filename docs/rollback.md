@@ -46,6 +46,7 @@ updated stays updated after a rollback, and that's harmless.
 
 | When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
 |---|---|---|---|---|---|
+| 29 Dec 01:23 UTC | Phones no longer download the template drawings they hide | app | `40fff237` + this row | app `a305a51d` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
 | 29 Dec 00:49 UTC | Template cards: 26 pen-and-ink engravings on the Templates page, home and practice pages | app | `ff91c880` + this row | app `8ee63198` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
 | 28 Dec 23:26 UTC | Looper: no false interruption, count-in on one clock, ring matches the loop, layers renumber; Instrument sounds: 16 new free sounds (Rhodes, Wurlitzer, saxes, guitars, organs, vibraphone, marimba, banjo) | sandbox, app | `b6371c6e` + this row | sandbox `fd9f5aa6`, app `fd9f5aa6` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
 | 21 Dec 21:53 UTC | U8 closed: its log and the resume file moved to done (docs only); Instrument sounds: choose each instrument's sound under Settings (every past sound kept; guitar defaults to the recorded soft takes) | sandbox, worker, app | `0c323520` + this row | sandbox `47b9e3d8`, worker `47b9e3d8`, app `47b9e3d8` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
