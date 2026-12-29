@@ -844,12 +844,12 @@ const catalog: Catalog = {
   "Publish": "公開",
   "Publish to community": "コミュニティに公開",
   "Not published. Share it in the Community so other musicians can use it.": "未公開です。コミュニティで共有すると、ほかのミュージシャンも使えます。",
-  "Couldn't publish: {message}": "公開できませんでした：{message}",
 
   // community/Ratings.tsx
   "Your rating out of {max}": "あなたの評価（{max}点満点）",
   "{rating} out of {max}": "{max}点中{rating}点",
   "Your review was deleted.": "レビューを削除しました。",
+  "Couldn't delete your review.": "レビューを削除できませんでした。",
   "Ratings and reviews": "評価とレビュー",
   "No ratings yet": "まだ評価はありません",
   "You wrote this post, so you can't rate it.": "自分の投稿なので評価できません。",

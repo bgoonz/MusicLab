@@ -49,6 +49,13 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* Building the first tool on a narrower screen: the progress, the request and its plan come first, in view
+   without scrolling; the prompt waits under them. */
+@media (max-width: 1199px) {
+  .first-build > .ai-status {
+    order: -1;
+  }
+}
 @media (pointer: coarse) {
   .build-panel summary {
     min-height: 44px;

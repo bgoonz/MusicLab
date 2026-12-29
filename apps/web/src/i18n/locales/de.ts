@@ -844,12 +844,12 @@ const catalog: Catalog = {
   "Publish": "Veröffentlichen",
   "Publish to community": "In der Community veröffentlichen",
   "Not published. Share it in the Community so other musicians can use it.": "Nicht veröffentlicht. Teile es in der Community, damit andere Musiker es nutzen können.",
-  "Couldn't publish: {message}": "Veröffentlichen fehlgeschlagen: {message}",
 
   // community/Ratings.tsx
   "Your rating out of {max}": "Deine Bewertung von {max}",
   "{rating} out of {max}": "{rating} von {max}",
   "Your review was deleted.": "Deine Bewertung wurde gelöscht.",
+  "Couldn't delete your review.": "Löschen deiner Bewertung fehlgeschlagen.",
   "Ratings and reviews": "Bewertungen und Rezensionen",
   "No ratings yet": "Noch keine Bewertungen",
   "You wrote this post, so you can't rate it.": "Du hast diesen Beitrag geschrieben, daher kannst du ihn nicht bewerten.",

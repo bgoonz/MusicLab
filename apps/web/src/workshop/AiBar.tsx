@@ -127,7 +127,7 @@ export function AiBar(props: AiBarProps) {
   return (
     <Card
       as="section"
-      className={c("ai-bar")}
+      className={c("ai-bar", state.busy && !props.hasTool && "first-build")}
       aria-label="Build with AI"
       data-ai-bar
     >
@@ -351,10 +351,9 @@ function BuildPanel({
 }) {
   const { busy, building, brief, error } = state;
   // Kept after the build ends, when the state no longer has them.
-  const [made, setMade] = useState<Pick<
-    GenerationState,
-    "brief"
-  > & { prompt?: string }>({});
+  const [made, setMade] = useState<
+    Pick<GenerationState, "brief"> & { prompt?: string }
+  >({});
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!busy) return;

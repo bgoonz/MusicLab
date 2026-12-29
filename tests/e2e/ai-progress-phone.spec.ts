@@ -116,12 +116,14 @@ test("the line keeps changing: thinking, then characters, the time so far, and a
 
   const detail = page.getByTestId("ai-progress-detail");
   await expect(detail).toHaveText(/^Thinking before writing · 0:0\d$/);
-  // On a phone the same line shows where the tool will appear.
-  await expect(page.getByTestId("stage-progress-detail")).toBeVisible();
+  // One line on a phone, not a second where the tool will appear.
+  await expect(detail).toBeVisible();
+  await expect(page.getByTestId("stage-progress-detail")).toBeHidden();
   // The request and its plan are open while the tool builds (Bryan, 20 December).
   const panel = page.getByTestId("build-panel");
   await expect(panel).toHaveAttribute("open", "");
   await expect(page.getByTestId("build-request")).toHaveText("a tapping game");
+  await expect(page.getByTestId("build-request")).toBeInViewport();
   await page.clock.fastForward(5_000);
   await expect(detail).toHaveText(/Thinking before writing · 0:0[5-9]/);
 
@@ -170,7 +172,5 @@ test("the line keeps changing: thinking, then characters, the time so far, and a
   );
   await page.getByTestId("to-prompt").click();
   await expect(page.locator("[data-ai-bar] textarea").first()).toBeFocused();
-  await expect(
-    page.locator("[data-ai-bar] textarea").first(),
-  ).toBeInViewport();
+  await expect(page.locator("[data-ai-bar] textarea").first()).toBeInViewport();
 });

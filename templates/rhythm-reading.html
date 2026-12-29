@@ -352,9 +352,18 @@
     .score-card {
       padding: 2px 8px;
     }
-    /* Two lines kept for what to do now, as on a desktop, at this size's line height. */
+    /* Two lines kept for what to do now, and as tall as Hear your timing, which comes after a take. Its label
+       takes two lines, so the summary beside it fits in two as well. */
     .feedback {
-      min-height: 36px;
+      min-height: 44px;
+      gap: var(--lab-space-2);
+    }
+    #replay {
+      width: min-content;
+      min-width: 88px;
+      padding: 2px 10px;
+      font-size: 14px;
+      line-height: 1.2;
     }
     .feedback #phase {
       font-size: 14px;
@@ -920,11 +929,9 @@
         ? `you drag ${by}`
         : result.tendency === "early"
           ? `you rush ${by}`
-          : "nicely centered";
-    const timing =
-      avg === null || avg <= goodMs
-        ? "right on time"
-        : `${avg} ms average, ${tendency}`;
+          : `${avg} ms off either way`;
+    // Short enough for two lines on a phone: the average itself is in the row of figures below.
+    const timing = avg === null || avg <= goodMs ? "right on time" : tendency;
     const worst = result.bars
       .filter((b) => b.notes)
       .sort((a, b) => a.score - b.score)[0];

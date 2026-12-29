@@ -421,7 +421,7 @@ function Workshop() {
       {subject.kind === "saved" && tool && !gen.busy && <SignInNudge />}
 
       {subject.kind === "template" && (
-        <Notice data-testid="template-banner">
+        <Notice className={c("pg-template-note")} data-testid="template-banner">
           This is the <strong>{subject.tool.manifest.title}</strong> template.
           Changes you make are saved as your own copy.
         </Notice>
@@ -438,7 +438,9 @@ function Workshop() {
           lede={
             tool && (
               <>
-                {tool.manifest.description}{" "}
+                <span className={c("pg-about")}>
+                  {tool.manifest.description}
+                </span>{" "}
                 <PermissionBadges permissions={tool.manifest.permissions} />
               </>
             )
@@ -549,7 +551,7 @@ function Workshop() {
           "pg-stage",
           !previewing && "idle",
           !previewing && !showCode && "tall",
-          !tool && "waiting",
+          !tool && (gen.busy ? "building" : "waiting"),
         )}
       >
         {previewing ? (
@@ -574,8 +576,8 @@ function Workshop() {
                 </Button>
               </>
             ) : gen.busy ? (
-              // Building the first version: the progress where the tool will appear, too (on a
-              // phone the AI bar's own line can be scrolled away).
+              // Building the first version: the progress where the tool will appear, too. Wide screens only:
+              // on a phone the AI bar comes first and has the same line (WorkshopPage.module.css).
               <AiProgress progress={gen} testId="stage-progress" />
             ) : (
               <p className={c("muted")}>

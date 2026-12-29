@@ -1,6 +1,6 @@
 import { devices, expect, test, type Page } from "@playwright/test";
 import { MUTE_SCRIPT } from "../mute";
-import { toolFrame } from "./helpers";
+import { runTool, toolFile, toolFrame } from "./helpers";
 
 // The phone changes Bryan approved on 20 December 2026 (docs/human-tasks.md, E12), in WebKit at phone size.
 // The build panel and the Workshop's order are in ai-progress-phone.spec.ts; Rhythm Reading's takes in
@@ -37,10 +37,67 @@ test("Templates starts with the ones opened last, newest first", async ({
   await expect(strip).toHaveCount(0);
 });
 
+/** A few published tools, kept on this device: a rated one with a long category and name, and two plain ones. */
+async function seedCommunity(page: Page) {
+  await page.addInitScript(() =>
+    localStorage.setItem("practice-lab:community", "device"),
+  );
+  await page.goto("/community");
+  await page.evaluate(async () => {
+    const path = "/src/services/community.ts";
+    const { DeviceCommunity } = (await import(
+      /* @vite-ignore */ path
+    )) as typeof import("../../apps/web/src/services/community");
+    const store = new DeviceCommunity();
+    const titles = [
+      "Swing Eighths Drill",
+      "Bow Speed",
+      "Neapolitan and Augmented Sixth Chord Recognition",
+    ];
+    for (const [i, title] of titles.entries()) {
+      const toolId = `tool-${i}-abc123`;
+      const id = `someone-${i}_${toolId}`;
+      const category = i === 2 ? "Ear training" : "Rhythm";
+      const description = "Practice it slowly, then a little faster.";
+      await store.publish({
+        id,
+        ownerId: `someone-${i}`,
+        ownerName: "Maximiliana Featherstonehaugh",
+        toolId,
+        version: 1,
+        title,
+        description,
+        category,
+        tool: {
+          manifest: {
+            id: toolId,
+            version: 1,
+            sdkVersion: "0",
+            title,
+            description,
+            category,
+            permissions: [],
+          },
+          html: `<p id="ok">${title}</p>`,
+        },
+      });
+      if (i === 2)
+        await store.saveReview({
+          toolKey: `community:${id}`,
+          uid: "a",
+          name: "Kim",
+          rating: 10,
+          text: "",
+        });
+    }
+  });
+  await page.reload();
+}
+
 for (const width of [360, 390, 430])
   test(`Community cards stand two across at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto("/community");
+    await seedCommunity(page);
     const cards = page.getByTestId("community-card");
     await expect(cards.nth(1)).toBeVisible();
     const [a, b] = [
@@ -49,6 +106,16 @@ for (const width of [360, 390, 430])
     ];
     expect(Math.abs(a.y - b.y)).toBeLessThan(2);
     expect(b.x).toBeGreaterThan(a.x + a.width);
+    // The rating never runs into the category.
+    const rated = cards.filter({ hasText: "10.0" });
+    const [category, score] = [
+      (await rated.getByText("Ear training").boundingBox())!,
+      (await rated.getByText("10.0").boundingBox())!,
+    ];
+    expect(
+      score.y >= category.y + category.height ||
+        score.x >= category.x + category.width,
+    ).toBe(true);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth - innerWidth,
@@ -114,4 +181,135 @@ test("Key Signatures' writing staff is large on a touch screen and never changes
     await page.waitForTimeout(150);
     expect(await measure(), `after ${letter}`).toEqual(empty);
   }
+});
+
+test("adding a Community tool: a double press makes one copy, and a failure is said on the card", async ({
+  page,
+}) => {
+  await seedCommunity(page);
+  const card = page
+    .getByTestId("community-card")
+    .filter({ hasText: "Bow Speed" });
+  const add = card.getByTestId("card-add");
+  await expect(add).toBeVisible();
+  // The device's storage refuses the first save.
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    const add = IDBObjectStore.prototype.add;
+    const refuse = () => {
+      throw new DOMException("full", "QuotaExceededError");
+    };
+    IDBObjectStore.prototype.put = refuse;
+    IDBObjectStore.prototype.add = refuse;
+    Object.assign(window, {
+      __storageBack: () =>
+        Object.assign(IDBObjectStore.prototype, { put, add }),
+    });
+  });
+  await add.tap();
+  await expect(card.getByRole("alert")).toContainText(
+    "Couldn't add it to your library.",
+  );
+  await page.evaluate(() =>
+    (window as unknown as { __storageBack: () => void }).__storageBack(),
+  );
+  await add.evaluate((button: HTMLElement) => {
+    button.click();
+    button.click();
+  });
+  await expect(page).toHaveURL(/\/t\/bow-speed-/);
+  await page.goto("/tools");
+  await expect(
+    page.getByRole("link", { name: /Bow Speed/ }).first(),
+  ).toBeVisible();
+  const copies = await page.evaluate(async () => {
+    const names = (await indexedDB.databases()).map((d) => d.name!);
+    let count = 0;
+    for (const name of names.filter((n) => !n.includes("community"))) {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const open = indexedDB.open(name);
+        open.onsuccess = () => resolve(open.result);
+        open.onerror = () => reject(open.error);
+      });
+      if (db.objectStoreNames.contains("tools"))
+        count += await new Promise<number>((resolve) => {
+          const all = db.transaction("tools").objectStore("tools").getAll();
+          all.onsuccess = () =>
+            resolve(
+              (all.result as { title?: string }[]).filter(
+                (r) => r.title === "Bow Speed",
+              ).length,
+            );
+        });
+      db.close();
+    }
+    return count;
+  });
+  expect(copies).toBe(1);
+});
+
+/** The device's storage refuses every delete until `__deleteBack()`. */
+const refuseDeletes = (page: Page) =>
+  page.evaluate(() => {
+    const real = IDBObjectStore.prototype.delete;
+    IDBObjectStore.prototype.delete = () => {
+      throw new DOMException("no", "UnknownError");
+    };
+    Object.assign(window, {
+      __deleteBack: () => (IDBObjectStore.prototype.delete = real),
+    });
+  });
+const deleteBack = (page: Page) =>
+  page.evaluate(() => {
+    (window as unknown as { __deleteBack: () => void }).__deleteBack();
+  });
+
+test("a failed Unpublish says so once, in its own words", async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("practice-lab:community", "device"),
+  );
+  await runTool(
+    page,
+    toolFile("bow-speed-abc123", `<p id="ok">Bow</p>`, { title: "Bow Speed" }),
+  );
+  await page.goto("/t/bow-speed-abc123");
+  await page.getByTestId("publish").click();
+  await page.getByTestId("publish-name").fill("Sam");
+  await page.getByTestId("confirm-publish").click();
+  const panel = page.getByTestId("publish-panel");
+  await expect(panel).toContainText("Published (version 1) as Sam");
+  await refuseDeletes(page);
+  await panel.getByRole("button", { name: "Unpublish" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Unpublish" })
+    .click();
+  await expect(panel.getByRole("alert")).toHaveText(
+    /^Couldn't unpublish it\. /,
+  );
+  await expect(panel).not.toContainText("Couldn't publish");
+});
+
+test("a review that can't be deleted stays, with the reason; the next press deletes it", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("practice-lab:community", "device"),
+  );
+  await page.goto("/practice/interval-ear-training");
+  const ratings = page.getByTestId("ratings");
+  await page.getByRole("radio", { name: "9 out of 10" }).click();
+  await page.getByTestId("review-text").fill("Helps my ear.");
+  await page.getByTestId("save-review").click();
+  await expect(page.getByTestId("reviews")).toContainText("Helps my ear.");
+  await refuseDeletes(page);
+  const remove = ratings.getByRole("button", { name: "Delete my review" });
+  await remove.click();
+  await expect(ratings.getByRole("alert")).toContainText(
+    "Couldn't delete your review.",
+  );
+  await expect(page.getByTestId("reviews")).toContainText("Helps my ear.");
+  await deleteBack(page);
+  await remove.click();
+  await expect(ratings).not.toContainText("Helps my ear.");
 });

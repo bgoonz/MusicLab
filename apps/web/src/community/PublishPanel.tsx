@@ -414,7 +414,7 @@ export function PublishPanel({
       )}
       {state.kind === "error" && (
         <p className={c("error small")} role="alert">
-          {t("Couldn't publish: {message}", { message: state.message })}
+          {state.message}
         </p>
       )}
     </div>
