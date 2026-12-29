@@ -1678,7 +1678,7 @@ async function standInStems(
   await page.route("**/free/stems/status", (route) =>
     answer(route, { pay: "free", left: 2, of: 2, signedIn: false }),
   );
-  const sent = { tickets: [] as unknown[], uploads: 0 };
+  const sent = { tickets: [] as unknown[], uploads: 0, held: Promise.resolve() };
   await page.route("**/free/stems/ticket", (route) => {
     if (route.request().method() === "POST")
       sent.tickets.push(route.request().postDataJSON());
@@ -1708,10 +1708,11 @@ async function standInStems(
       names.map((name) => [`${name}.wav`, wav(set[name], set.rate)]),
     ),
   );
-  await page.route("https://stems.test/**", (route) => {
+  await page.route("https://stems.test/**", async (route) => {
     if (route.request().method() === "OPTIONS")
       return route.fulfill({ status: 204, headers: cors });
     sent.uploads += 1;
+    await sent.held;
     return route.fulfill({
       status: 200,
       headers: { ...cors, "Content-Type": "application/zip" },
@@ -1776,6 +1777,29 @@ test("one press on Separate the instruments separates the song, signed out, with
   await frame.getByRole("button", { name: "Show the full score" }).press("Enter");
   await expect(frame.locator("#staves")).toContainText(/^Staves, top to bottom: .*Drums\. Tap a staff/, { timeout: 30_000 });
   await expect(frame.locator("#offer")).toBeHidden();
+});
+
+// A song is never sent to be separated twice (Bryan, 29 December 2026).
+test("a song opened again while it is being separated waits for the same parts, sent once", async ({ page }) => {
+  test.setTimeout(240_000);
+  const { offered, sent } = await standInStems(page);
+  let release = () => {};
+  sent.held = new Promise<void>((done) => (release = done));
+  await page.goto("/templates/song-studio");
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  test.skip(!(await offered), NO_WORKER);
+  await frame.getByRole("button", { name: "Stems", exact: true }).press("Enter");
+  await frame.getByRole("button", { name: "Separate the instruments" }).press("Enter");
+  await expect.poll(() => sent.uploads).toBe(1);
+
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  await expect(page.getByTestId("media-stems")).toContainText("Separating the song");
+  release();
+  await expect(frame.locator("#hear")).toBeVisible({ timeout: 60_000 });
+  expect(sent.uploads).toBe(1);
+  expect(sent.tickets).toHaveLength(1);
 });
 
 // A developer's own computer separates instead of the service (local-stems.ts, services/stems/local_server.py):

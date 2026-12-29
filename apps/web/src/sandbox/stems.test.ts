@@ -6,6 +6,7 @@ import {
   playableStem,
   separate,
   separateAndKeep,
+  separationOf,
   stemAlone,
   stemFile,
   stemGains,
@@ -48,9 +49,61 @@ describe("stems", () => {
 
   it("keeps a finished separation under its own song, whatever is open by then", async () => {
     const set = stemsFromZip(zip());
-    const keep = vi.fn(async () => {});
+    const keep = vi.fn(async () => true);
     expect(await separateAndKeep(async () => set, "file:a", keep)).toBe(set);
     expect(keep).toHaveBeenCalledWith("file:a", set);
+  });
+
+  // A song is never sent twice (Bryan, 29 December 2026).
+  describe("separates a song once", () => {
+    const set = stemsFromZip(zip());
+    const none = async () => null;
+
+    it("gives everyone who asks while it runs the same stems", async () => {
+      let finish = (_: StemSet) => {};
+      const run = vi.fn(() => new Promise<StemSet>((done) => (finish = done)));
+      const keep = vi.fn(async () => true);
+      const first = separateAndKeep(run, "file:twice", keep, none);
+      const second = separateAndKeep(run, "file:twice", keep, none);
+      expect(separationOf("file:twice")).toBe(first);
+      await vi.waitFor(() => expect(run).toHaveBeenCalled());
+      finish(set);
+      expect(await first).toBe(set);
+      expect(await second).toBe(set);
+      expect(run).toHaveBeenCalledTimes(1);
+      // Stored, so the device answers from here on.
+      expect(separationOf("file:twice")).toBeNull();
+    });
+
+    it("takes the stems another tab kept", async () => {
+      const run = vi.fn(async () => set);
+      const kept = stemsFromZip(zip());
+      expect(
+        await separateAndKeep(run, "file:tab", undefined, async () => kept),
+      ).toBe(kept);
+      expect(run).not.toHaveBeenCalled();
+    });
+
+    it("holds them for the page when the device can't store them", async () => {
+      const run = vi.fn(async () => set);
+      const lost = async () => false;
+      await separateAndKeep(run, "file:held", lost, none);
+      expect(await separationOf("file:held")).toBe(set);
+      await separateAndKeep(run, "file:held", lost, none);
+      expect(run).toHaveBeenCalledTimes(1);
+    });
+
+    it("can be tried again after it failed", async () => {
+      const run = vi
+        .fn<() => Promise<StemSet>>()
+        .mockRejectedValueOnce(new Error("Too long"))
+        .mockResolvedValueOnce(set);
+      const keep = async () => true;
+      await expect(
+        separateAndKeep(run, "file:again", keep, none),
+      ).rejects.toThrow("Too long");
+      expect(await separateAndKeep(run, "file:again", keep, none)).toBe(set);
+    });
   });
 
   it("needs all four stems", () => {
@@ -168,11 +221,7 @@ describe("stems", () => {
     const device = [...kept.values()][0]!;
     expect(device).toMatch(/^[\w-]{16,64}$/);
     expect(stemsDevice(storage)).toBe(device);
-    expect(bodies).toEqual([
-      { device },
-      { device },
-      {},
-    ]);
+    expect(bodies).toEqual([{ device }, { device }, {}]);
     expect(tokens).toEqual([null, null, "id"]);
   });
 

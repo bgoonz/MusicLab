@@ -195,9 +195,7 @@ function readQuote(json: unknown): StemsQuote | null {
 }
 
 /** Whether the next song can be separated, before anything is sent. Null when the Worker can't say. */
-export async function stemsQuote(
-  env: SeparateEnv,
-): Promise<StemsQuote | null> {
+export async function stemsQuote(env: SeparateEnv): Promise<StemsQuote | null> {
   const idToken = await env.idToken().catch(() => null);
   const ask = env.ticket ?? workerFetch;
   const answer = await ask("/free/stems/status", {
@@ -213,10 +211,7 @@ export async function stemsQuote(
  * Sends the song to the separation service and returns its stems; throws a sentence to show (a
  * StemsRefusal when the Worker said no).
  */
-export async function separate(
-  file: Blob,
-  env: SeparateEnv,
-): Promise<StemSet> {
+export async function separate(file: Blob, env: SeparateEnv): Promise<StemSet> {
   if (file.size > STEMS_MAX_BYTES)
     throw new Error("This file is too large to separate (60 MB at most).");
   const idToken = await env.idToken().catch(() => null);
@@ -276,7 +271,8 @@ async function folder(key: string, create: boolean) {
   return all.getDirectoryHandle(name, { create });
 }
 
-export async function saveStems(key: string, set: StemSet): Promise<void> {
+/** Whether the stems are on the device now. */
+export async function saveStems(key: string, set: StemSet): Promise<boolean> {
   try {
     const dir = await folder(key, true);
     for (const stem of stemParts(set)) {
@@ -285,20 +281,60 @@ export async function saveStems(key: string, set: StemSet): Promise<void> {
       await writer.write(set[stem]!);
       await writer.close();
     }
+    return true;
   } catch {
-    // No private file system here (older WebKit): the stems last until the song is closed.
+    // No private file system here (older WebKit): separateAndKeep holds them until the page closes.
+    return false;
   }
 }
 
-/** Separate a song and keep its stems under `key`, whatever the player has open by then: it used one of the day's songs. */
-export async function separateAndKeep(
+/** Songs being separated on this page, by key, and any whose stems the device couldn't store. */
+const separations = new Map<string, Promise<StemSet>>();
+
+/** The separation this page already has for a song, running or held; null when there is none. */
+export function separationOf(key: string): Promise<StemSet> | null {
+  return separations.get(key) ?? null;
+}
+
+/** One at a time for a song across this browser's tabs, where it has Web Locks. */
+function inTurn<T>(key: string, work: () => Promise<T>): Promise<T> {
+  const locks = globalThis.navigator?.locks;
+  return locks
+    ? (locks.request(`practice-lab:stems:${key}`, work) as Promise<T>)
+    : work();
+}
+
+/**
+ * Separate a song and keep its stems under `key`, whatever the player has open by then: it used one of
+ * the day's songs. A song is never sent twice (Bryan, 29 December 2026): asked again while it is being
+ * separated, both get the same stems; another tab waits its turn, then takes the ones that were kept.
+ * A separation that failed is forgotten, so the next press can try again.
+ */
+export function separateAndKeep(
   run: () => Promise<StemSet>,
   key: string,
   keep = saveStems,
+  load = loadStems,
 ): Promise<StemSet> {
-  const set = await run();
-  void keep(key, set);
-  return set;
+  const already = separations.get(key);
+  if (already) return already;
+  const work = inTurn(key, async () => {
+    const kept = await load(key);
+    if (kept) return { set: kept, stored: true };
+    const set = await run();
+    return { set, stored: await keep(key, set) };
+  }).then(
+    ({ set, stored }) => {
+      if (stored) separations.delete(key);
+      return set;
+    },
+    (error: unknown) => {
+      separations.delete(key);
+      throw error;
+    },
+  );
+  separations.set(key, work);
+  return work;
 }
 
 export async function loadStems(key: string): Promise<StemSet | null> {
@@ -369,8 +405,7 @@ export function stemGains(
     ["bass", at("bass")],
   ];
   if (fine && FINE_STEMS.some((stem) => at(stem) !== 1))
-    for (const stem of FINE_STEMS)
-      gains.push([stem, at("other") * at(stem)]);
+    for (const stem of FINE_STEMS) gains.push([stem, at("other") * at(stem)]);
   else gains.push(["other", at("other")]);
   return gains;
 }
@@ -385,10 +420,7 @@ export function stemsAtFull(levels: StemLevels, fine: boolean): boolean {
  * The one part playing alone at full level, or null. Its own file is then what the player plays, with
  * nothing to decode or mix, so a part is heard alone at once. `fine`: the set has guitar, piano and rest.
  */
-export function stemAlone(
-  levels: StemLevels,
-  fine = false,
-): StemPart | null {
+export function stemAlone(levels: StemLevels, fine = false): StemPart | null {
   const on = stemGains(levels, fine).filter(([, gain]) => gain > 0);
   return on.length === 1 && on[0]![1] === 1 ? on[0]![0] : null;
 }
@@ -550,7 +582,10 @@ export async function stemFile(
       .replace(/\s+/g, " ")
       .trim()
       .slice(0, 80) || "Song";
-  return { name: `${base} - ${STEM_FILE_NAMES[stem]}.${extension}`, blob: sound };
+  return {
+    name: `${base} - ${STEM_FILE_NAMES[stem]}.${extension}`,
+    blob: sound,
+  };
 }
 
 /**
