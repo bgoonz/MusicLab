@@ -25,6 +25,11 @@ flat style and stay as they are.
 **No fretboards, keys or staves on the list.** The image model can't count: in the test a guitar neck came back with
 three notes when asked for two, then with too few strings. Whole instruments come out right.
 
+**When none comes**, the Worker's answer (`step`, in the browser's network list) and one line in `wrangler tail` say where it
+stopped: `check` or `choice` (the text model didn't answer), `nothing_fits`, `drawing` (OpenRouter refused or didn't answer) or
+`unreadable`. The text model reasons before it answers and that counts toward its token limit: at 200 it could answer nothing, so
+it has 2,000 (`SHORT_ANSWER_TOKENS`, the publish check's too).
+
 ## When a picture is wrong
 
 On **Your tools**, a tool's ⋯ menu has **Draw a different picture** and **Remove the picture**. Each works at once, on the
