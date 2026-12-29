@@ -171,3 +171,12 @@ export const withPartsHint = (page: string, source: string): string => {
   const parts = [...partsNamedIn(source)];
   return parts.length ? `${page}#${parts.join(",")}` : page;
 };
+
+/** The parts named in such an address (`location.hash`). */
+export const hintedParts = (hash: string): PartName[] =>
+  hash
+    .slice(1)
+    .split(",")
+    .filter((name): name is PartName =>
+      (PART_NAMES as readonly string[]).includes(name),
+    );

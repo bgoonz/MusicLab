@@ -468,7 +468,7 @@ export class SandboxController {
     iframe.referrerPolicy = "no-referrer";
     iframe.title = tool.manifest.title;
     iframe.className = styles["tool-iframe"] ?? "tool-iframe";
-    iframe.removeAttribute("style");
+    if (early) iframe.removeAttribute("style");
     iframe.dataset.testid = "tool-iframe";
     this.#iframe = iframe;
 

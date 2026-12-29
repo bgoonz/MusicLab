@@ -1,3 +1,4 @@
+import { TEMPLATE_DETAILS } from "./template-details";
 import { ENABLE_TAB_RIFF_TRAINER } from "../../../../templates/feature-flags";
 import { practiceFile, practiceSlug } from "./practice-routes";
 import { pageBySlug } from "./seo";
@@ -14,13 +15,19 @@ import {
 } from "./templates";
 
 describe("templates: manifests up front, HTML on demand", () => {
-  it("lists every template from its manifest alone, the same manifest the full file gives", async () => {
+  it("lists every template from its manifest alone: the full file's, without its instructions and settings", async () => {
     expect(TEMPLATES.length).toBeGreaterThan(20);
     for (const template of TEMPLATES) {
       expect(template.tool, template.file).not.toBeNull();
       expect(template.tool).not.toHaveProperty("html");
       const tool = await loadTemplate(template.file);
-      expect(tool?.manifest, template.file).toEqual(template.tool!.manifest);
+      const { instructions, settings, ...card } = tool!.manifest;
+      expect(template.tool!.manifest, template.file).toEqual(card);
+      expect(TEMPLATE_DETAILS.get(template.file), template.file).toEqual({
+        ...card,
+        ...(instructions === undefined ? {} : { instructions }),
+        ...(settings === undefined ? {} : { settings }),
+      });
       expect(tool?.html.length, template.file).toBeGreaterThan(0);
     }
   });

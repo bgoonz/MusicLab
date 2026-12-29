@@ -23,6 +23,8 @@ import {
   FirestoreCommunity,
   type CommunityRepository,
 } from "../services/community";
+import type { CommunityRest } from "../services/firestore-rest";
+import { PublicDocs } from "../services/public-docs";
 import { NoProfiles, type ProfileRepository } from "../services/profiles";
 import { AccountCacheAuth } from "../services/account-cache";
 import { forgetAccountProgress } from "../services/offline-progress";
@@ -111,6 +113,8 @@ export interface Services {
   /** The database supplied to signed-in accounts and public routes that query it directly. */
   db: Firestore | null;
   loadDb: (() => Promise<Firestore>) | null;
+  /** The site's public documents for someone not signed in (services/public-docs.ts); null: use the database. */
+  publicDocs: PublicDocs | null;
   secrets: SecretStore;
   /** This device's guest storage, so what was made as a guest can be moved into an account after signing in. */
   device: {
@@ -145,6 +149,8 @@ export interface Platform {
   } | null;
   community: CommunityRepository;
   analytics: Analytics;
+  /** Reads the documents every page follows without the Firestore client; null in the phone app, which has it. */
+  publicDocs: PublicDocs | null;
 }
 
 const noProfiles = new NoProfiles();
@@ -160,9 +166,15 @@ export function createPlatform(): Platform {
       account: null,
       community: new DeviceCommunity(),
       analytics: new NoAnalytics(),
+      publicDocs: null,
     };
   const firebase = connectFirebase(config);
   const { loadDb } = firebase;
+  const rest: CommunityRest = {
+    // firebaseConfig() has one, or there is no Firebase here.
+    projectId: config.projectId!,
+    emulatorHost: emulatorHost(),
+  };
   // The phone app counts nothing (privacy policy); it also runs on localhost.
   const live =
     import.meta.env.PROD &&
@@ -204,7 +216,7 @@ export function createPlatform(): Platform {
     };
   }
   // Only the built site counts usage; local development and tests don't.
-  const analytics = live ? new FirestoreAnalytics(loadDb) : new NoAnalytics();
+  const analytics = live ? new FirestoreAnalytics(rest) : new NoAnalytics();
   setFailureSink((failure) => analytics.count(failure));
   let accountStorage: AccountStorage | null = null;
   let loadingAccount: Promise<AccountStorage> | undefined;
@@ -233,11 +245,10 @@ export function createPlatform(): Platform {
       : new FirestoreCommunity(
           loadDb,
           // The list reads cards and pictures by Firestore's REST API (services/community.ts).
-          config.projectId
-            ? { projectId: config.projectId, emulatorHost: emulatorHost() }
-            : null,
+          rest,
         ),
     analytics,
+    publicDocs: IS_NATIVE ? null : new PublicDocs(rest),
   };
 }
 
@@ -331,6 +342,7 @@ export function ServicesProvider({
       analytics: platform.analytics,
       db: cloud?.db ?? null,
       loadDb: platform.loadDb,
+      publicDocs: cloud ? null : platform.publicDocs,
       device,
       ...(cloud?.repositories(user.id) ?? device),
       scores: user.isGuest
@@ -397,7 +409,8 @@ function DatabaseStatus({
 }) {
   const slow = useSlow(!error);
   // Outside the router (App.tsx), so no "back" link: Retry is the way on.
-  if (error) return <PageLoadFailed error={error} onRetry={onRetry} back={null} />;
+  if (error)
+    return <PageLoadFailed error={error} onRetry={onRetry} back={null} />;
   return <PageLoading slow={slow} onRetry={onRetry} />;
 }
 

@@ -168,11 +168,7 @@ describe("stems", () => {
     const device = [...kept.values()][0]!;
     expect(device).toMatch(/^[\w-]{16,64}$/);
     expect(stemsDevice(storage)).toBe(device);
-    expect(bodies).toEqual([
-      { device },
-      { device },
-      {},
-    ]);
+    expect(bodies).toEqual([{ device }, { device }, {}]);
     expect(tokens).toEqual([null, null, "id"]);
   });
 

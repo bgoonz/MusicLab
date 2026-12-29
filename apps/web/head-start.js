@@ -32,6 +32,18 @@
     script.crossOrigin = "";
     script.src = facts.app;
     document.head.appendChild(script);
+    // Safari can't move a frame yet, but shares what one frame downloaded with the next: fetch the tool's code
+    // beside the app's (apps/sandbox/parts-plugin.ts, warm.html). Chrome shares nothing between such frames.
+    if (!document.head.moveBefore && !window.__headStart) {
+      var warm = document.createElement("iframe");
+      warm.setAttribute("sandbox", "allow-scripts");
+      warm.hidden = true;
+      warm.src = facts.frame.replace("/run", "/warm");
+      document.documentElement.appendChild(warm);
+      setTimeout(function () {
+        warm.remove();
+      }, 15000);
+    }
   }
 
   var place;

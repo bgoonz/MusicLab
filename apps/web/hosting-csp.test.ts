@@ -1,3 +1,4 @@
+import { headStartScript } from "./prerender.ts";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -57,6 +58,13 @@ describe("the app's Content-Security-Policy", () => {
       expect(sources("script-src")).toContain(hash);
     }
     expect(sources("script-src")).not.toContain("'unsafe-inline'");
+  });
+
+  it("allows the head start each practice page has in its HTML, by its hash", () => {
+    // The page's facts are JSON beside it, so the script, and its hash, are the same everywhere. After a change
+    // to head-start.js, put the hash this test names in firebase.json.
+    const hash = `'sha256-${createHash("sha256").update(headStartScript()).digest("base64")}'`;
+    expect(sources("script-src")).toContain(hash);
   });
 
   it("lets the app reach the sandbox, the Worker and its own hosts", () => {

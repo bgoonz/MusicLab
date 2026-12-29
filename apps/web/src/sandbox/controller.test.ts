@@ -44,6 +44,7 @@ it("still passes on lab.result after the tool's output passed the display limit"
     sandboxOrigin: "https://sandbox.example",
     tool: {
       manifest: { id: "t", title: "T", permissions: [] },
+      html: "",
     } as unknown as Tool,
     onEvent: (event: SandboxEvent) => events.push(event),
   } as unknown as ConstructorParameters<typeof SandboxController>[0]);
@@ -105,6 +106,7 @@ function fakeController(
     sandboxOrigin: "https://sandbox.example",
     tool: {
       manifest: { id: "t", title: "T", permissions: [] },
+      html: "",
     } as unknown as Tool,
     onEvent: (event: SandboxEvent) => events.push(event),
     ...extra,
@@ -299,6 +301,7 @@ describe("a sandbox page that loaded but never said ready (mixed sandbox rollout
       sandboxOrigin: "https://sandbox.example",
       tool: {
         manifest: { id: "t", title: "T", permissions: [] },
+        html: "",
       } as unknown as Tool,
       onEvent: (event: SandboxEvent) => events.push(event),
       ...extra,
@@ -360,6 +363,7 @@ describe("lab.media.offer after a press (Song Studio 2)", () => {
   const media = {
     tool: {
       manifest: { id: "t", title: "T", permissions: ["media"] },
+      html: "",
     } as unknown as Tool,
   };
 

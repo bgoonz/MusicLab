@@ -12,22 +12,28 @@ export function cachedFlag(name: string, fallback = false): boolean {
 
 /** Read a feature flag set on the admin page; `fallback` until it loads or when it isn't set. */
 export function useFlag(name: string, fallback = false): boolean {
-  const { loadDb } = useServices();
+  const { loadDb, publicDocs } = useServices();
   const [flags, setFlags] = useState<Flags>(cache);
-  // Listening opens a Firestore channel; it waits until the page is on screen (unfinished features
+  // Listening may open a Firestore channel; it waits until the page is on screen (unfinished features
   // stay hidden until then, as they do while the flags load).
   useEffect(() => {
     if (!loadDb) return;
     let active = true;
     let stop: (() => void) | undefined;
+    const follow = (next: Flags) => {
+      cache = next;
+      setFlags(next);
+    };
     const cancel = afterStartup(() => {
+      if (publicDocs) {
+        stop = publicDocs.watch("flags/public", (data) =>
+          follow((data?.flags as Flags | undefined) ?? {}),
+        );
+        return;
+      }
       void Promise.all([loadDb(), import("../services/moderation")])
         .then(([db, { watchFlags }]) => {
-          if (active)
-            stop = watchFlags(db, (next) => {
-              cache = next;
-              setFlags(next);
-            });
+          if (active) stop = watchFlags(db, follow);
         })
         .catch(() => {});
     });
@@ -36,6 +42,6 @@ export function useFlag(name: string, fallback = false): boolean {
       cancel();
       stop?.();
     };
-  }, [loadDb]);
+  }, [loadDb, publicDocs]);
   return name in flags ? flags[name]! : fallback;
 }

@@ -16,6 +16,7 @@
  *
  * --warm first opens the same page in a separate tab in the same context, then measures a
  * repeat visit with the HTTP cache intact. --trace lists local resources by completion time.
+ * --safari takes away what the head start needs, so the page starts as it does in Safari.
  * --transfer-only checks bytes through readiness independently of the longer-term time goal.
  *
  * The build step makes the two production builds into their own folders (the app into
@@ -39,7 +40,13 @@ import {
 async function oneRun(
   browser: Browser,
   page: DailyPage,
-  { inspect = false, throttle = true, warm = false, trace = false } = {},
+  {
+    inspect = false,
+    throttle = true,
+    warm = false,
+    trace = false,
+    safari = false,
+  } = {},
 ): Promise<{
   readyMs: number | null;
   fcpMs: number | null;
@@ -49,6 +56,9 @@ async function oneRun(
     ...devices["Pixel 7"],
     serviceWorkers: "block",
   });
+  // As Safari, which can't move a running frame: no head start (apps/web/head-start.js).
+  if (safari)
+    await context.addInitScript("delete Element.prototype.moveBefore");
   try {
     if (warm) {
       const first = await context.newPage();
@@ -138,6 +148,7 @@ async function main() {
   const reportOnly = args.includes("--report-only");
   const warm = args.includes("--warm");
   const trace = args.includes("--trace");
+  const safari = args.includes("--safari");
   const inspect = args.includes("--inspect");
   // For comparison only: the same load with no slowdown (the verdict is then meaningless).
   const throttle = !args.includes("--no-throttle");
@@ -165,7 +176,13 @@ async function main() {
       const results = [];
       for (let i = 0; i < runs; i += 1)
         results.push(
-          await oneRun(browser, page, { inspect, throttle, warm, trace }),
+          await oneRun(browser, page, {
+            inspect,
+            throttle,
+            warm,
+            trace,
+            safari,
+          }),
         );
       const transfer = judgeTransfer(results, warm);
       if (!transfer.ok) {
@@ -185,7 +202,7 @@ async function main() {
     }
     const verdict = judgeReady(measured, READY_BUDGET_MS);
     console.log(
-      `\nTime to ready on a slowed phone (Pixel 7, ${PHONE_PROFILE.cpuRate}x CPU, Slow 4G, ${warm ? "warm" : "cold"} cache), median of ${runs}:`,
+      `\nTime to ready on a slowed phone (Pixel 7, ${PHONE_PROFILE.cpuRate}x CPU, Slow 4G, ${warm ? "warm" : "cold"} cache${safari ? ", started as in Safari" : ""}), median of ${runs}:`,
     );
     for (const result of verdict.results)
       console.log(

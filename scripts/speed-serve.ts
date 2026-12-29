@@ -220,7 +220,7 @@ export async function startServers(): Promise<Server[]> {
     await serve(SANDBOX_DIST, SANDBOX_PORT, {
       extensionless: true,
       headers: (path) =>
-        path === "/run.html" || path === "/run"
+        /^\/(run|warm)(\.html)?$/.test(path)
           ? documentHeaders(origins)
           : {
               ...assetHeaders(),
@@ -239,7 +239,8 @@ export async function toolFrame(page: Page, timeout: number): Promise<Frame> {
     const frame = page
       .frames()
       .find(
-        (f) => f !== page.mainFrame() && f.url().startsWith(SANDBOX_ORIGIN),
+        (f) =>
+          f !== page.mainFrame() && f.url().startsWith(`${SANDBOX_ORIGIN}/run`),
       );
     if (frame) return frame;
     if (Date.now() > deadline) throw new Error("the tool frame never appeared");

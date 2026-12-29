@@ -53,10 +53,23 @@ export function partFiles(): Plugin {
           walk(start.fileName);
           files[name] = [...wanted].map((file) => `/${file}`);
         }
-        page.source = html.replace(
-          "</title>",
-          () => `</title>\n    <script>${script(files)}</script>`,
-        );
+        const parts = `<script>${script(files)}</script>`;
+        page.source = html.replace("</title>", () => `</title>\n    ${parts}`);
+        // The same downloads and nothing run, for browsers that can't start a tool before the app
+        // (apps/web/head-start.js): the page asks for them in a hidden frame while the app loads.
+        const scripts = [
+          ...html.matchAll(/(?:src|href)="(\/assets\/[^"]+\.js)"/g),
+        ];
+        this.emitFile({
+          type: "asset",
+          fileName: "warm.html",
+          source: `<!doctype html><title>Practice Lab</title>${scripts
+            .map(
+              ([, file]) =>
+                `<link rel="modulepreload" crossorigin href="${file}">`,
+            )
+            .join("")}${parts}`,
+        });
       },
     },
   };

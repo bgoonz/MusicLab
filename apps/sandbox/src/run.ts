@@ -17,7 +17,11 @@ import {
   type Theme,
   type Tool,
 } from "@practice-lab/protocol";
-import { installPanel, prepareLab } from "@practice-lab/sdk/lean";
+import {
+  hintedPartsLoaded,
+  installPanel,
+  prepareLab,
+} from "@practice-lab/sdk/lean";
 import "./fonts.css";
 import { postToParent } from "./parent-origin";
 import { requestTimeout } from "./request-timeouts";
@@ -396,8 +400,10 @@ async function start(init: Extract<HostMessage, { type: "init" }>) {
   try {
     sdk = await prepareLab(init.tool.html, Boolean(init.excerpt));
   } catch (error) {
-    // As when the runtime itself doesn't load: no "loaded", so the app says the tool couldn't start.
+    // Only for an app that named no parts (one installed before they were split off), after every retry. Leaving
+    // the page is what it knows how to report, with Restart tool.
     send({ type: "error", source: "load", message: clip(describe(error)) });
+    location.reload();
     return;
   }
   runTool(
@@ -549,4 +555,9 @@ function receive(message: HostMessage) {
   }
 }
 
-send({ type: "ready", sdkVersion: SDK_VERSION });
+// Ready once the parts of the SDK the app named are here. If one never comes the page stays silent, as when the
+// runtime itself doesn't load, and the app loads it once more (READY_AFTER_LOAD_MS in its controller.ts).
+void hintedPartsLoaded(location.hash).then(
+  () => send({ type: "ready", sdkVersion: SDK_VERSION }),
+  () => undefined,
+);
