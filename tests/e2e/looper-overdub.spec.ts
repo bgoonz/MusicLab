@@ -417,6 +417,103 @@ test("the overdub's count-in numbers change as each click is heard, after the ou
   }
 });
 
+// Bryan, 28 December (TestFlight 1.0.2 (43), AirPods in): the first take used the phone's microphone and the
+// overdub the AirPods', and the numbers still ran ahead of the clicks. The page's device list here moves the
+// input in use to the front, as Safari's engine does, and an open that names no device gets the AirPods.
+test("with AirPods: both takes ask for the phone's microphone by id, and it is open before the first click", async ({
+  page,
+}) => {
+  test.setTimeout(45_000);
+  await page.addInitScript(() => {
+    if (window.top !== window) return;
+    const devices = navigator.mediaDevices;
+    const open = devices.getUserMedia.bind(devices);
+    const input = (deviceId: string, label: string) => ({
+      kind: "audioinput",
+      deviceId,
+      label,
+      groupId: "",
+    });
+    let list = [
+      input("airpods", "AirPods Pro"),
+      input("phone", "iPhone Microphone"),
+    ];
+    const opens: { got: string; at: number }[] = [];
+    (window as unknown as { __opens: typeof opens }).__opens = opens;
+    devices.enumerateDevices = async () => list as unknown as MediaDeviceInfo[];
+    devices.getUserMedia = async (constraints) => {
+      const audio = constraints?.audio as MediaTrackConstraints;
+      const got =
+        (audio.deviceId as { exact?: string } | undefined)?.exact ?? "airpods";
+      const { deviceId: _asked, ...rest } = audio;
+      const stream = await open({ audio: rest });
+      list = [...list].sort(
+        (a, b) => Number(b.deviceId === got) - Number(a.deviceId === got),
+      );
+      opens.push({ got, at: performance.timeOrigin + performance.now() });
+      return stream;
+    };
+  });
+  await open(page, true, 90);
+  const opens = () =>
+    page.evaluate(
+      () =>
+        (window as unknown as { __opens: { got: string; at: number }[] })
+          .__opens,
+    );
+  const firstClick = async () => {
+    const { clicks } = await log(page);
+    return toolRealm(page).evaluate(
+      (time) =>
+        performance.timeOrigin +
+        performance.now() +
+        (time - (window.lab.clock.now() - 0.1)) * 1000,
+      clicks[0]!.time,
+    );
+  };
+  const frame = await recordStopped(page);
+  // The permission step opens it too: each open, that one included, names the phone's.
+  const before = (await opens()).length;
+  expect(before).toBeGreaterThan(0);
+  await toolRealm(page).evaluate(() => {
+    (window as unknown as { __log: Log }).__log.clicks = [];
+  });
+  // A press within 0.7 s of a layer closing is taken as meant for that layer.
+  await page.waitForTimeout(800);
+  await frame.locator("#pedal").click();
+  await expect(frame.locator("#status")).toHaveText("Overdubbing", {
+    timeout: 10_000,
+  });
+  const all = await opens();
+  expect(all.length).toBeGreaterThan(before);
+  expect(new Set(all.map((o) => o.got))).toEqual(new Set(["phone"]));
+  // The count-in began only once the microphone was open and the sound steady.
+  expect((await firstClick()) - all.at(-1)!.at).toBeGreaterThan(200);
+  await expect
+    .poll(async () => (await log(page)).finished, { timeout: 10_000 })
+    .toBe(2);
+  // Both count-ins are in the report, drawn no earlier than they should have been heard; and no names.
+  const report = await page.evaluate(
+    () => localStorage.getItem("practice-lab:looper-report") ?? "[]",
+  );
+  expect(report).not.toContain("AirPods");
+  const counted = (
+    JSON.parse(report) as {
+      what: string;
+      data: {
+        layer: string;
+        counts: { heard: number; drawn: number }[];
+      };
+    }[]
+  ).filter((note) => note.what === "count-in");
+  expect(counted.map((note) => note.data.layer)).toEqual(["first", "overdub"]);
+  for (const { data } of counted) {
+    expect(data.counts).toHaveLength(4);
+    for (const count of data.counts)
+      expect(count.drawn - count.heard).toBeGreaterThan(-30);
+  }
+});
+
 // Bryan, 21 December (TestFlight 1.0.2 (42)): "the visual count-in finishes before the metronome clicks
 // even start". When the microphone opens, the phone pauses its sound a moment and the audio clock stands
 // still; the numbers ran on their own timers and finished first. Here every audio context (the tool's

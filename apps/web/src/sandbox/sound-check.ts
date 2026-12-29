@@ -10,6 +10,7 @@ import {
   saveOutputOffset,
   type OutputDevice,
 } from "../services/output-device";
+import { isHeadphoneMic } from "../services/phone-mic";
 import { InputBroker, type InputFrame } from "./input";
 import { chirp, findProbes, LONGEST_DELAY, median, probeTimes } from "./probe";
 
@@ -233,6 +234,8 @@ function keep(
   reportedMs: number,
   stage: "first" | "hold",
   heard: { spread: number; heard: number },
+  /** The microphone isn't the headphones' own. */
+  phoneMic: boolean,
 ) {
   const output = currentOutput();
   const microphone = loadLatency()?.latencyMs ?? 0;
@@ -246,6 +249,7 @@ function keep(
     saveOutputOffset({
       offsetMs: reportedMs + latencyMs - microphone,
       totalMs: reportedMs + latencyMs,
+      ...(phoneMic ? { phoneMic } : {}),
       spreadMs,
       taps: heard.heard,
       kind: onHeadphones(output) ? output.kind : late ? "bluetooth" : "wired",
@@ -338,7 +342,13 @@ export async function runSoundCheck(options: {
         details.clarity = Math.round(result.clarity * 10) / 10;
         details.peak = Math.round(result.peak * 1000) / 1000;
         if (result.latencyMs === null) continue;
-        const latencyMs = keep(result.latencyMs, result.reportedMs, stage, result);
+        const latencyMs = keep(
+          result.latencyMs,
+          result.reportedMs,
+          stage,
+          result,
+          !!track?.label && !isHeadphoneMic(track.label),
+        );
         onState?.({ kind: "done", stage });
         if (stage === "hold") await options.ready?.();
         else await sleep(500, signal).catch(() => undefined);

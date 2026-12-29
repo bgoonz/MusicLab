@@ -65,6 +65,8 @@ export interface LooperRecordOptions {
 type LayerRef = string | { id: string };
 
 export interface LooperDeps {
+  /** The output delay in use (s), whether it was measured, and the browser's own figure. */
+  delay?(): { offset: number; measured: boolean; browser: number };
   /** Audio-clock time now (the scheduler's). */
   now(): number;
   toWall(time: number): number;
@@ -430,6 +432,32 @@ export function createLooper(
      */
     async monitor(on = true): Promise<void> {
       await send({ action: "monitor", on });
+    },
+    /**
+     * For the app's Looper sound report: a count-in just shown. `counts`: each count's `due` time and the
+     * time it was drawn (`drawn`), on the audio clock, and `page`, performance.now() then. Never rejects.
+     */
+    counted(
+      layer: "first" | "overdub",
+      counts: { due: number; drawn: number; page: number }[],
+    ): void {
+      const figures = deps.delay?.();
+      const start = counts[0];
+      if (!allowed || !start || !figures) return;
+      const ms = (seconds: number) => Math.round(seconds * 1000);
+      send({
+        action: "counted",
+        layer,
+        offsetMs: ms(figures.offset),
+        measured: figures.measured,
+        browserMs: Math.round(figures.browser * 10_000) / 10,
+        counts: counts.slice(0, 16).map((count) => ({
+          due: ms(count.due - start.due),
+          heard: ms(count.due - start.due + figures.offset),
+          drawn: ms(count.drawn - start.due),
+          page: Math.round(count.page - start.page),
+        })),
+      }).catch(() => {});
     },
     /**
      * Add an audio file the musician picks as a layer (the loop, if there isn't one yet).

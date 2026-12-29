@@ -126,6 +126,18 @@ item 1 is live.
 
 ## Latest
 
+### 28 December 2026 — Looper with AirPods: overdub microphone and count-in (Claude Opus, side session)
+
+Branch `claude/looper-airpods-mic-countin-10cf04`. Parts app, sandbox and worker (the SDK's name list). Not
+live, and **not confirmed on a phone**.
+
+- **Why:** the overdub opened "the default" microphone, which lets iOS pick the AirPods; the count-in trusted a
+  delay from WebKit that can be old or tiny. Table of earlier attempts and every cause weighed:
+  [log](docs/log/2026-12-28-looper-airpods.md).
+- **Changed:** microphone by id with any headset; one delay rule for the numbers and the layers; the microphone
+  opens before the count-in; the sound check uses the phone's microphone; a Looper sound report in Settings.
+- **Next:** land, then a TestFlight build with Bryan's OK, then [C28](docs/human-tasks.md#c28) with its report.
+
 ### 21 December 2026 — Instrument sounds: 16 new free sounds (Claude Opus, side session)
 
 Branch `claude/alt-sounds-in-settings` (with `claude/alt-sound-sets` merged in for

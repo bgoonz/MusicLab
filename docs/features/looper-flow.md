@@ -569,3 +569,9 @@ phone microphone with headphones (18 December) works and stays. Log:
   a delete, undo or redo. Template v12.
 - **Not checked:** a real phone. The interruption fix needs the next TestFlight build (Swift); the rest is
   in the app's and the sandbox's code, also bundled in the app.
+
+## With AirPods, 28 December (TestFlight 1.0.2 (43))
+
+The microphone is asked for by id whenever a headset is listed, and a press opens it before the count-in
+("Get ready"); the recording takes it over. Causes, evidence and what isn't proven on a phone:
+[log](../log/2026-12-28-looper-airpods.md).

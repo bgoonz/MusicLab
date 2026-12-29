@@ -45,7 +45,8 @@ import {
 } from "../services/raw-mic";
 import { onCaptureChange, preferPlayback } from "../services/audio-session";
 import { inputConstraints } from "../services/record-input";
-import { openDefaultInput } from "../services/phone-mic";
+import { openDefaultInput, phoneMicEnv } from "../services/phone-mic";
+import { followMic, noteLooper } from "../services/looper-report";
 import { headphoneDelay, refreshOutput } from "../services/output-device";
 import {
   countingMicFailures,
@@ -386,6 +387,17 @@ const LEFT_APP =
   "Recording stopped because Practice Lab went to the background. Press Record to record again.";
 /** An input check stops by itself after this long. */
 const MONITOR_MS = 60_000;
+interface Monitor {
+  mic: MicCapture | null;
+  ctx: LooperContext | null;
+  startedAt: number;
+  openedAt: number;
+  level: number;
+  hear: (frame: number, samples: Float32Array) => void;
+  ended: () => void;
+}
+/** How long (ms) a microphone opened by an input check can be taken over by a recording. */
+const READY_MIC_MS = 10_000;
 
 /** How loud counts as playing, given the quietest moment after the press. */
 export function soundThreshold(quietest: number): number {
@@ -564,12 +576,11 @@ export class LooperHost {
   #channel = 0;
   /** Channels the input delivered when last opened (0: not opened yet). */
   #channels = 0;
-  /** Checking the input: its capture, when it began, its level. */
-  #monitor: {
-    mic: MicCapture | null;
-    startedAt: number;
-    level: number;
-  } | null = null;
+  /**
+   * Checking the input: its capture, when it began, its level. A recording that begins soon after takes the
+   * open microphone over (`hear`, `ended`), so a count-in started once it is open isn't disturbed by it.
+   */
+  #monitor: Monitor | null = null;
   /** True until the microphone prompt this call opened has finished. */
   #asking = false;
   /** Where the sound comes out, as far as outputRoute() could tell. */
@@ -621,11 +632,18 @@ export class LooperHost {
   async handle(request: LooperRequest, activated: boolean): Promise<unknown> {
     switch (request.action) {
       case "record": {
-        if (!activated)
+        // A press opened the microphone just now (monitor) for this recording: it still counts.
+        if (!activated && !this.#readyMic())
           throw new Error(
             "Start recording from a button the musician presses.",
           );
-        return this.record(request);
+        try {
+          return await this.record(request);
+        } catch (error) {
+          // The microphone opened ahead for it doesn't stay open.
+          if (!this.#recording) this.stopMonitor();
+          throw error;
+        }
       }
       case "finish":
         this.finish(false, request.at);
@@ -685,6 +703,9 @@ export class LooperHost {
           );
         if (request.on) await this.monitor();
         else this.stopMonitor();
+        return null;
+      case "counted":
+        noteLooper("count-in", { ...request });
         return null;
       case "file":
         if (!activated)
@@ -753,8 +774,8 @@ export class LooperHost {
       );
     this.#starts = [...this.#starts.filter((at) => now - at < 60_000), now];
     this.#lookUpRoute();
-    // The input check holds the input: let it go so the recording can open it.
-    this.stopMonitor();
+    // An input check holds the input: the recording takes it over (below), or opens its own.
+    if (!this.#readyMic() || options.systemCancel) this.stopMonitor();
 
     const interrupts = this.#interrupts;
     this.#starting += 1;
@@ -892,17 +913,26 @@ export class LooperHost {
       if (this.#source === "midi") {
         mic = await env.openMidi(ctx, hear);
       } else {
+        const onEnded = () => {
+          if (this.#recording === recording)
+            this.#abandon(recording, MIC_STOPPED);
+        };
+        const ready = this.#readyMic();
+        if (ready && ready.ctx !== ctx) this.stopMonitor();
         this.#armAsking();
         try {
-          mic = await env.openMic(ctx, hear, {
-            deviceId: this.#deviceId || undefined,
-            channel: this.#channel,
-            ...(recording.systemCancel ? { systemCancel: true } : {}),
-            onEnded: () => {
-              if (this.#recording === recording)
-                this.#abandon(recording, MIC_STOPPED);
-            },
-          });
+          if (ready && ready === this.#monitor) {
+            mic = ready.mic!;
+            ready.hear = hear;
+            ready.ended = onEnded;
+            this.#monitor = null;
+          } else
+            mic = await env.openMic(ctx, hear, {
+              deviceId: this.#deviceId || undefined,
+              channel: this.#channel,
+              ...(recording.systemCancel ? { systemCancel: true } : {}),
+              onEnded,
+            });
           this.#permission = "granted";
           if (mic.channels) this.#channels = Math.min(32, mic.channels);
         } finally {
@@ -1042,11 +1072,26 @@ export class LooperHost {
       this.#monitor.startedAt = env.now();
       return;
     }
-    const monitor: {
-      mic: MicCapture | null;
-      startedAt: number;
-      level: number;
-    } = { mic: null, startedAt: env.now(), level: 0 };
+    const monitor: Monitor = {
+      mic: null,
+      ctx: null,
+      startedAt: env.now(),
+      openedAt: 0,
+      level: 0,
+      hear: (_frame, samples) => {
+        if (this.#monitor !== monitor) return;
+        let sum = 0;
+        for (let i = 0; i < samples.length; i++)
+          sum += samples[i]! * samples[i]!;
+        monitor.level = Math.min(
+          1,
+          Math.sqrt(sum / Math.max(1, samples.length)) * 4,
+        );
+      },
+      ended: () => {
+        if (this.#monitor === monitor) this.stopMonitor();
+      },
+    };
     this.#monitor = monitor;
     const ctx = await this.#context();
     let mic: MicCapture;
@@ -1054,17 +1099,12 @@ export class LooperHost {
     try {
       mic = await env.openMic(
         ctx,
-        (_frame, samples) => {
-          if (this.#monitor !== monitor) return;
-          let sum = 0;
-          for (let i = 0; i < samples.length; i++)
-            sum += samples[i]! * samples[i]!;
-          monitor.level = Math.min(
-            1,
-            Math.sqrt(sum / Math.max(1, samples.length)) * 4,
-          );
+        (frame, samples) => monitor.hear(frame, samples),
+        {
+          deviceId: this.#deviceId || undefined,
+          channel: this.#channel,
+          onEnded: () => monitor.ended(),
         },
-        { deviceId: this.#deviceId || undefined, channel: this.#channel },
       );
       this.#permission = "granted";
       if (mic.channels) this.#channels = Math.min(32, mic.channels);
@@ -1085,7 +1125,24 @@ export class LooperHost {
       return;
     }
     monitor.mic = mic;
+    monitor.ctx = ctx;
+    monitor.openedAt = env.now();
+    // As in record(): opening the microphone can stop this context on an iPhone.
+    this.#resumeSoon();
     this.#tick();
+  }
+
+  /**
+   * The input check whose open microphone a recording can take over: opened a moment ago, so its delay
+   * (worked out as it opened, for the speakers or headphones then in use) still holds.
+   */
+  #readyMic() {
+    const monitor = this.#monitor;
+    return monitor?.mic &&
+      this.#source === "microphone" &&
+      this.#o.env.now() - monitor.openedAt < READY_MIC_MS
+      ? monitor
+      : null;
   }
 
   /** Stop checking the input (nothing happens if it wasn't). */
@@ -2737,8 +2794,11 @@ export function browserLooperEnv(
         // Ask immediately: an await first would drop the click, and the browser wouldn't prompt.
         stopTracks(
           await countingMicFailures(
+            // Asked for as a take would be, so the prompt doesn't leave AirPods on their call profile.
             async () =>
-              mediaDevicesOrThrow().getUserMedia({ audio: rawAudio() }),
+              openDefaultInput(phoneMicEnv(mediaDevicesOrThrow()), (id) =>
+                id ? inputConstraints(id, 0) : rawAudio(),
+              ),
             onMicError,
           ),
         );
@@ -2777,8 +2837,12 @@ export function browserLooperEnv(
     },
     async openMic(context, onSamples, options) {
       const raw = context as unknown as AudioContext;
+      let asked: MediaTrackConstraints | undefined;
       const audioFor = (deviceId?: string) => {
-        const audio = inputConstraints(deviceId, options?.channel ?? 0);
+        const audio = (asked = inputConstraints(
+          deviceId,
+          options?.channel ?? 0,
+        ));
         // An overdub on the speaker may ask for the device's own echo cancelling (an iPhone's voice
         // processing); noise suppression and gain control stay off, as they'd pump the instrument.
         if (options?.systemCancel) audio.echoCancellation = true;
@@ -2786,20 +2850,16 @@ export function browserLooperEnv(
       };
       // With headphones in and no input chosen, the phone's own microphone, not the headset's
       // (services/phone-mic.ts); a chosen input opens as chosen.
+      const listed = await Promise.resolve(
+        navigator.mediaDevices?.enumerateDevices?.(),
+      ).catch(() => undefined);
       const stream = await countingMicFailures(
         async () =>
           options?.deviceId
             ? mediaDevicesOrThrow().getUserMedia({
                 audio: audioFor(options.deviceId),
               })
-            : openDefaultInput(
-                {
-                  open: (audio) =>
-                    mediaDevicesOrThrow().getUserMedia({ audio }),
-                  list: () => mediaDevicesOrThrow().enumerateDevices(),
-                },
-                audioFor,
-              ),
+            : openDefaultInput(phoneMicEnv(mediaDevicesOrThrow()), audioFor),
         onMicError,
       );
       try {
@@ -2851,14 +2911,19 @@ export function browserLooperEnv(
       const inputLatency =
         (track?.getSettings() as { latency?: number } | undefined)?.latency ??
         0.01;
+      const delay =
+        outputLatency +
+        inputLatency +
+        micLatency +
+        (Number.isFinite(extra)
+          ? Math.max(-outputLatency, Math.min(0.5, extra))
+          : 0);
+      const unfollow = followMic(raw, track, asked, listed ?? [], delay * 1000);
       return {
-        delay:
-          outputLatency +
-          inputLatency +
-          micLatency +
-          (Number.isFinite(extra) ? Math.max(0, Math.min(0.5, extra)) : 0),
+        delay,
         channels,
         stop() {
+          unfollow();
           track?.removeEventListener("ended", ended);
           node.port.onmessage = null;
           source.disconnect();

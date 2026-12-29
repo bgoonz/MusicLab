@@ -180,6 +180,30 @@ export const LooperRequestSchema = z.discriminatedUnion("action", [
    * sign that it's listening, until `on: false`, a recording starts, or 60 seconds pass. From a press.
    */
   z.object({ action: z.literal("monitor"), on: z.boolean() }),
+  /**
+   * A count-in just shown, for the app's Looper sound report (no sound, no names): when each count was due,
+   * should have been heard and was drawn, in ms from the first one's due time. Apps from before it refuse
+   * it, and the SDK drops the refusal.
+   */
+  z.object({
+    action: z.literal("counted"),
+    layer: z.enum(["first", "overdub"]),
+    /** The output delay the numbers waited for, whether it was measured, and the browser's own figure. */
+    offsetMs: z.number(),
+    measured: z.boolean(),
+    browserMs: z.number(),
+    counts: z
+      .array(
+        z.object({
+          due: z.number(),
+          heard: z.number(),
+          drawn: z.number(),
+          /** The page's clock as it was drawn: against `drawn`, whether the audio clock stood still. */
+          page: z.number(),
+        }),
+      )
+      .max(16),
+  }),
   /** Open an audio file and add it as a layer. From a press. The app shows the file picker. */
   z.object({ action: z.literal("file") }),
   /**

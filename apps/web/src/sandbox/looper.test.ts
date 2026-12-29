@@ -1866,9 +1866,11 @@ describe("the app's looper", () => {
       input: { channels: 2 },
     });
     expect(host.state.level).toBeGreaterThan(0.5);
-    // Recording takes over the input from the check.
-    await host.handle({ action: "record", bars: 1, bpm: 240 }, true);
-    expect(mics[0]!.open).toBe(false);
+    // Recording takes over the microphone the check opened: closing and opening it again would change an
+    // iPhone's audio under the count-in. The press that opened it counts for the recording too.
+    await host.handle({ action: "record", bars: 1, bpm: 240 }, false);
+    expect(mics).toHaveLength(1);
+    expect(mics[0]!.open).toBe(true);
     expect(host.state.monitoring).toBe(false);
     expect(chosen.channel).toBe(2);
     advance(1_300);
@@ -1897,6 +1899,28 @@ describe("the app's looper", () => {
     await expect(
       host.handle({ action: "monitor", on: true }, true),
     ).rejects.toThrow(/microphone or audio interface/);
+  });
+
+  it("opens its own microphone when the check's is old, and closes a waiting one when the recording fails", async () => {
+    const { host, advance, mics } = setup({ signal: () => 0.4 });
+    await host.handle({ action: "monitor", on: true }, true);
+    advance(11_000);
+    await expect(
+      host.handle({ action: "record", bars: 1, bpm: 240 }, false),
+    ).rejects.toThrow(/button the musician presses/);
+    await host.handle({ action: "record", bars: 1, bpm: 240 }, true);
+    expect(mics.map((mic) => mic.open)).toEqual([false, true]);
+    advance(1_300);
+    await host.handle({ action: "clear" }, true);
+    await host.handle({ action: "monitor", on: true }, true);
+    await expect(
+      host.handle(
+        { action: "record", bars: 32, bpm: 20, beatsPerBar: 16 },
+        true,
+      ),
+    ).rejects.toThrow(/at most/);
+    expect(mics.every((mic) => !mic.open)).toBe(true);
+    expect(host.state.monitoring).toBe(false);
   });
 
   it("explains a missing microphone, and pauses only after the musician refuses it", async () => {

@@ -453,6 +453,13 @@ const catalog: Catalog = {
   "Nothing measured yet. It happens the first time a rhythm tool listens to you on headphones.": "Nada medido ainda. Acontece na primeira vez que uma ferramenta de ritmo ouve você com fones.",
   "Forget": "Esquecer",
   "Forget the timing for {name}": "Esquecer a medição de {name}",
+  "If a Looper recording or its count-in sounds wrong, copy this report and send it to us. It has timings and which microphone was used, never sound or names.":
+    "Se uma gravação do Looper ou a contagem soar errada, copie este relatório e envie para nós. Ele tem tempos e qual microfone foi usado, nunca som nem nomes.",
+  "Copy the Looper sound report": "Copiar o relatório de som do Looper",
+  "Report copied. Paste it into a message.":
+    "Relatório copiado. Cole em uma mensagem.",
+  "The report couldn't be copied. Try again.":
+    "Não foi possível copiar o relatório. Tente de novo.",
   "My files": "Meus arquivos",
   "Everything you save, sorted into folders: takes, tool files, MIDI and score files, and backups. They're also in the Files app.": "Tudo o que você salva, organizado em pastas: takes, arquivos de ferramentas, arquivos MIDI e de partituras, e backups. Eles também ficam no app Arquivos.",
   "Choose a folder on this computer, and everything you save goes into it, sorted into folders: takes, tool files, MIDI and score files, and backups.": "Escolha uma pasta neste computador e tudo o que você salvar vai para ela, organizado em pastas: takes, arquivos de ferramentas, arquivos MIDI e de partituras, e backups.",

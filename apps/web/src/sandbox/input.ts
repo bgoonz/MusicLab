@@ -13,6 +13,7 @@ import {
   stopTracks,
 } from "../services/raw-mic";
 import { isMicBlocked, micProblem } from "../services/mic-access";
+import { openDefaultInput, phoneMicEnv } from "../services/phone-mic";
 import { midiUnsupportedText } from "./midi-support";
 import { IS_NATIVE } from "../platform";
 
@@ -287,7 +288,13 @@ export class InputBroker {
       if (asking && !allowed) this.#onAsking("microphone", true);
     });
     try {
-      stream = await devices.getUserMedia({ audio: rawAudio() });
+      // With headphones in, the phone's own microphone, as the Looper records with (services/phone-mic.ts):
+      // the headphones' own would also move AirPods to their call profile, in quality and in delay, and the
+      // sound check would time that instead of what the tool plays in.
+      stream = await openDefaultInput(phoneMicEnv(devices), (id) => ({
+        ...rawAudio(),
+        ...(id ? { deviceId: { exact: id } } : {}),
+      }));
     } catch (error) {
       if (isMicBlocked(error)) this.#onBlocked("microphone");
       else if (!cancelled()) this.#onFailed("microphone");

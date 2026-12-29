@@ -60,7 +60,8 @@ land when the sound is heard (it allows for `lab.timing`'s output delay). `setTi
 - Raw Web Audio loops use the lookahead pattern: a 50 ms timer schedules what falls in the next 250 ms
   on the audio clock (1.2 s while the tab is hidden). `live/useSharedMetronome.ts` is the model.
 - Compare taps to clicks in audio time, never `Date.now()` (`packages/sdk/src/input/time.ts`). Output
-  delay comes from `outputLatency`/`baseLatency` and the measured figure (`lab.timing`).
+  delay comes from the measured figure (`lab.timing`), else the SDK's `outputDelay()`: on an iPhone
+  `outputLatency` alone can be out of date or next to nothing.
 - Tone: `Tone.immediate()` is now; `Tone.now()` (and `lab.clock.now()`, and a `lab.sound` call with no
   time) adds the 0.1 s look-ahead. A sound that answers a press plays at `lab.sound.pressTime()`, as
   `<lab-keyboard>` and `<lab-fretboard>` do (`press-sound.spec.ts`). A `Synth` plays one note, a

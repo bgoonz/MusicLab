@@ -271,11 +271,21 @@ pay for or land on.
 <a id="c27"></a>
 
 - [ ] **C27. Looper fixes from your 21 December test, about 10 minutes** (the TestFlight build after 1.0.2 (42); the website after the 21 December release). Free mode, headphones in, as you tested. [Log](log/2026-12-21-looper-four-fixes.md)
+  - **28 December, on 1.0.2 (43), AirPods in:** the count-in (step 2) still leads the clicks, and the overdub recorded from the AirPods. Follow-up in [C28](#c28); steps 1, 3 and 4 not reported.
   1. A fresh start of the app, then Record on the very first recording: no "Stopped because the phone needed the sound" note, and it starts on your first note. Also: press Record, then before playing let a real interruption happen (Siri, or an alarm): the note shows, and nothing records afterwards until you press Record again.
   2. Record a loop, Play, then "Count in, add a layer": each number (4, 3, 2, 1) changes as its click is heard, with and without headphones; the layer starts right after "1".
   3. While it plays, and during an overdub: the ring goes once round per loop and is back at the top just as the loop starts again.
   4. Record two layers, delete Layer 2, record again: the new one is "Layer 2", not "Layer 3". With three, deleting Layer 2 makes the old Layer 3 "Layer 2".
   Say which step, if any, was wrong, and on what (speaker, AirPods, wired).
+
+<a id="c28"></a>
+
+- [ ] **C28. Looper with AirPods: the overdub's microphone and the count-in, about 5 minutes** (needs a TestFlight build after 1.0.2 (43)). [Log](log/2026-12-28-looper-airpods.md)
+  1. Put the AirPods in and open the Looper. Record a loop with a count-in. The numbers should change with the clicks.
+  2. Press Overdub and record again. The numbers should change with the clicks, and the layer should sound as good as the first.
+  3. Press Overdub once more: the third layer should sound the same.
+  4. Take the AirPods out and do steps 1 and 2 on the speaker.
+  5. Open Settings, then Timing measurements, press "Copy the Looper sound report" and paste it into the chat, even if all was well.
 
 <a id="c8"></a>
 
