@@ -206,7 +206,7 @@ One fix covers both. It isn't live yet; its check, C30, joins this list when it 
 Built, but not live yet. No need to test; each gets its entry above when it goes live.
 
 - **The Looper fix** for AirPods and the phone's speaker (see "Being fixed" at the top).
-- **Accounts and security:** deleting an account, names on posts, a fresh sign-in for admin actions.
+- **Accounts and security:** a round of fixes.
 - **The phone layout pass:** nine changes, not finished.
 - **Your audio page goes away:** Song Studio and My files replace it.
 
