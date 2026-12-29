@@ -104,7 +104,9 @@ and in [docs/archive](archive/README.md).
   `main`** (21 December). The agent that built it:
   1. Reviews its committed code (`git diff main...<branch>`): correctness, security (rules, auth, staff-only
      routes, what's public), anything that could hide or break content for everyone, and that tests and docs
-     came with it. Runs the rules suite itself when `firestore.rules` changed.
+     came with it. Runs the rules suite itself when `firestore.rules` changed. If a person would notice the
+     change, it adds or updates its entry in [test-later.md](test-later.md) on the same branch; if not, it says
+     "nothing for a person to test". Bryan says it works: remove the entry. He says it's wrong: that is work.
   2. Runs, in its own worktree on its branch with everything committed:
      `npm run land -- <parts|none> "<what goes out>"` (`scripts/land.mjs`). It signs up in `land-queue/` in
      the shared folder and waits for the land lock. Whoever takes the lock lands a **merge train**: its own

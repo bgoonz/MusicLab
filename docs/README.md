@@ -8,7 +8,8 @@ Which file to open for what. Every kind of document has one home.
 | What was in flight before an account or provider switch (Claude ↔ Claude, Claude ↔ Codex), and where to pick it up | [agent-handoff.md](agent-handoff.md). Overwrite its snapshot before a switch. |
 | A gotcha in the area you're touching | [gotchas/](gotchas/README.md), one file per area |
 | What a session did | [HANDOFF.md](../HANDOFF.md)'s Recent and Latest; before 19 December 2026, [log/](log/README.md) |
-| What only Bryan can do (dashboards, secrets, decisions, real-device tests, outreach), ranked | [human-tasks.md](human-tasks.md). Add the item there when the work needs him. |
+| What only Bryan can do (dashboards, secrets, decisions, outreach), ranked | [human-tasks.md](human-tasks.md). Add the item there when the work needs him. |
+| What changed that a person should try, with steps (phones, headphones, listening) | [test-later.md](test-later.md). Add an entry with any change a person would notice. |
 | What can charge the owners or maintainers | [spend.md](spend.md): usage, renewals, fees, free-plan cliffs, paused ads, and commands that spend. |
 | How to work here: starting, committing, deploying | [AGENTS.md](../AGENTS.md), then [rules.md](rules.md) |
 | What was live before each deploy, and how to roll back | [rollback.md](rollback.md). `node scripts/deploy.mjs row …` adds the row before a deploy. |

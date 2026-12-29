@@ -126,6 +126,14 @@ item 1 is live.
 
 ## Latest
 
+### 28 December 2026 — Test later: one list of what a person should try (Claude Opus, side session)
+
+[docs/test-later.md](docs/test-later.md) lists what went live since 16 December and needs Bryan's ears, hands or
+phone, with a 30-minute "Start here". Section C of the task list moved there, same ids. Add an entry with any change a
+person would notice ([rule](docs/rules.md#deploying)). Docs only, parts none.
+
+**Next step:** Bryan starts at "Start here"; branches still adding C28 and C29 to the task list move them over.
+
 ### 21 December 2026 — Instrument sounds: 16 new free sounds (Claude Opus, side session)
 
 Branch `claude/alt-sounds-in-settings` (with `claude/alt-sound-sets` merged in for
