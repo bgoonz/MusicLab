@@ -1374,6 +1374,7 @@ const catalog: Catalog = {
   "overdubbing": "grabando encima",
   "playing": "sonando",
   "stopped": "detenido",
+  "Use headphones for clean layers: the microphone hears the speaker.": "Usa auriculares para capas limpias: el micrófono oye el altavoz.",
   "Use headphones for clean overdubs: the speaker's sound gets into the microphone.": "Usa auriculares para grabar capas limpias: el sonido del altavoz se mete en el micrófono.",
   "Loop": "Loop",
   "{count} layers": { one: "{count} capa", other: "{count} capas" },

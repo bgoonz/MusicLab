@@ -1,3 +1,4 @@
+import { askWithRetry } from "./memory";
 import {
   LOOPER_EMPTY,
   LooperRequestSchema,
@@ -53,7 +54,7 @@ export interface LooperRecordOptions {
   trim?: boolean;
   /** Overdubs: take the loop's own sound (from a speaker) back out of the take when sure of it (default false). */
   cancelBleed?: boolean;
-  /** Overdubs: play the loop this many times louder while recording (1–4), soft-clipped, for a speaker. */
+  /** Overdubs: play the loop louder while recording, for a speaker: this many times (1–4) where its peaks leave room, more in its quiet parts. */
   louder?: number;
   /**
    * Overdubs: open the microphone with the device's own echo cancelling (on an iPhone, Apple's voice
@@ -92,6 +93,12 @@ const idOf = (layer: LayerRef) => {
  * from the microphone and plays them looped, sample-aligned, on its own audio clock. The tool gets
  * the state (layers, position, level) and waveforms, never the audio. Needs "record".
  */
+const AGAIN = new Set<LooperRequest["action"]>([
+  "sources",
+  "monitor",
+  "headphones",
+]);
+
 export function createLooper(
   allowed: boolean,
   request: (method: RequestMethod, params?: unknown) => Promise<unknown>,
@@ -135,7 +142,10 @@ export function createLooper(
         `lab.looper.${params.action}: ${issue ? `${issue.path.join(".")} ${issue.message}`.trim() : "invalid options"}`,
       );
     }
-    return request("looper", parsed.data);
+    const ask = () => request("looper", parsed.data);
+    // Turned away because the tool asked a lot this second: these can wait a moment and go again, so a quick
+    // press of the pedal isn't lost. The others are commands in order, or have their time in them.
+    return AGAIN.has(params.action) ? askWithRetry(ask) : ask();
   }
 
   /** The loop position (s) at this frame's wall-clock `ms`, from the last `heard`. */
@@ -472,9 +482,17 @@ export function createLooper(
     /**
      * Tell the app whether the musician wears headphones (a setting in the tool): it then stops
      * suggesting them. `state.route` is where the app thinks the sound goes, to default the setting.
+     * A tool that shows `state.headphonesTip` itself passes `shown: true`, and the app leaves its own out.
      */
-    async headphones(on: boolean): Promise<void> {
-      await send({ action: "headphones", on });
+    async headphones(
+      on: boolean,
+      options: { shown?: boolean } = {},
+    ): Promise<void> {
+      await send({
+        action: "headphones",
+        on,
+        ...(options.shown ? { shown: true } : {}),
+      });
     },
     /** Seconds into the loop now, as heard (0 when it isn't playing). */
     position(): number {

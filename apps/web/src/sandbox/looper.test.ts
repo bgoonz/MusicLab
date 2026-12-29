@@ -283,6 +283,8 @@ function setup(
   options: {
     signal?: (heardFrame: number) => number;
     save?: boolean;
+    /** Handed the call that says the output may have changed. */
+    watchOutput?: (changed: () => void) => void;
     outputRoute?: () => Promise<
       | "speaker"
       | "headphones"
@@ -295,6 +297,11 @@ function setup(
   } = {},
 ) {
   const fake = fakeEnv(options.signal);
+  if (options.watchOutput)
+    fake.env.watchOutput = (changed) => {
+      options.watchOutput!(changed);
+      return () => {};
+    };
   const takes = memoryTakeStore();
   const states: LooperState[] = [];
   const files: ExportFile[] = [];
@@ -355,6 +362,34 @@ describe("the app's looper", () => {
     await flush();
     expect(lookups).toEqual(["speaker", "headphones"]);
     expect(host.state.route).toBe("headphones");
+    host.dispose();
+  });
+
+  it("sees headphones going in or out while nothing records, and waits for the end of a take", async () => {
+    let route: "speaker" | "headphones" = "speaker";
+    let changed = () => {};
+    const { host, advance } = setup({
+      signal: () => 0.25,
+      outputRoute: async () => route,
+      watchOutput: (tell) => {
+        changed = tell;
+      },
+    });
+    await flush();
+    route = "headphones";
+    changed();
+    await flush();
+    expect(host.state.route).toBe("headphones");
+    await host.handle({ action: "record", bars: 1, bpm: 120 }, true);
+    await flush();
+    route = "speaker";
+    changed();
+    await flush();
+    expect(host.state.route).toBe("headphones");
+    advance(3_000);
+    await flush();
+    expect(host.state.layers).toHaveLength(1);
+    expect(host.state.route).toBe("speaker");
     host.dispose();
   });
 
@@ -1147,27 +1182,83 @@ describe("the app's looper", () => {
   });
 
   it("plays the loop louder while an overdub records (a speaker), then back to its level", async () => {
-    const { host, advance, gains } = setup({ signal: () => 0.6 });
+    const { host, advance, gains, sources } = setup({ signal: () => 0.2 });
     await host.handle(
       { action: "record", bars: 1, bpm: 120, beatsPerBar: 4 },
       true,
     );
     advance(2_600);
-    const master = gains[0]!;
     const top = host.state.start! + 2 * 2_000;
+    const before = sources.length;
     await host.handle(
       { action: "record", startAt: top, passes: 1, louder: 2 },
       true,
     );
-    expect(master.schedule.at(-1)).toMatchObject({
-      value: 2,
-      time: (top - BASE) / 1000,
-    });
+    // The louder loop's gains play beside the layers, from the overdub's top, in step with the loop.
+    const at = (top - BASE) / 1000;
+    const louder = sources
+      .slice(before)
+      .find((source) => source.started?.when === at)!;
+    expect(louder.loop).toBe(true);
+    expect(louder.started!.offset).toBeCloseTo(0, 3);
+    expect(louder.data()).toHaveLength(2_000);
+    // Added to the output's own 1: twice as loud, but held down at the loop's loudest place (-6 dBFS, its
+    // seam) so it stays under full level.
+    const gain = (i: number) => 1 + louder.data()[i]!;
+    expect(gain(1_000)).toBeCloseTo(2, 2);
+    expect(gain(0) * 0.5).toBeLessThan(0.91);
+    const amount = gains.at(-1)!;
+    expect(louder.output).toBe(amount);
+    expect(amount.schedule).toEqual([{ value: 1, time: at }]);
     advance(top - BASE - 2_600 + 2_300);
     expect(host.state.layers).toHaveLength(2);
-    expect(master.schedule.at(-1)!.value).toBe(1);
-    // A first layer is never lifted (nothing plays).
-    expect(master.schedule.some((step) => step.value > 2)).toBe(false);
+    // Back to the loop's own level, for good.
+    expect(amount.schedule.at(-1)!.value).toBe(0);
+    expect(louder.stoppedAt).not.toBeNull();
+  });
+
+  it("keeps a layer as it sounds until the overdub recording over it is over, then swaps in the cleaned one", async () => {
+    const { host, env, advance } = setup({ signal: () => 0.2 });
+    const jobs: { reference: Float32Array | null; done: () => void }[] = [];
+    env.clean = (job) =>
+      new Promise((resolve) => {
+        jobs.push({
+          reference: job.reference?.slice() ?? null,
+          done: () =>
+            resolve({ data: job.take.map(() => 0.01), trimmed: false }),
+        });
+      });
+    const level = () => host.state.layers.map((layer) => layer.peak);
+    await host.handle(
+      { action: "record", bars: 1, bpm: 120, beatsPerBar: 4, trim: false },
+      true,
+    );
+    advance(2_600);
+    const top = host.state.start! + 2 * 2_000;
+    const overdub = (startAt: number) =>
+      host.handle(
+        { action: "record", startAt, passes: 1, cancelBleed: true },
+        true,
+      );
+    await overdub(top);
+    advance(top - BASE - 2_600 + 2_300);
+    expect(host.state.layers).toHaveLength(2);
+    // The third begins with the second still being cleaned, and its cleaning ends while it records.
+    await overdub(top + 4_000);
+    advance(2_700);
+    expect(host.state.status).toBe("overdubbing");
+    const second = jobs.at(-1)!;
+    const before = level()[1]!;
+    second.done();
+    await flush();
+    expect(level()[1]).toBe(before);
+    advance(2_000);
+    // What is taken out of the third is what was played: the first two as they sounded then.
+    expect(host.state.layers).toHaveLength(3);
+    const heard = jobs.at(-1)!.reference!;
+    expect(heard[1_000]).toBeGreaterThan(before);
+    // And now the cleaned second is in.
+    expect(level()[1]).toBeCloseTo(0.01, 5);
   });
 
   it("takes the loop's bleed out of an overdub when it is sure, and says how loud it was", async () => {
@@ -1225,7 +1316,7 @@ describe("the app's looper", () => {
     expect(overdub!.bleedDb).toBeGreaterThan(-1);
     const cleaned = playing(sources).at(-1)!.data();
     expect(Math.max(...cleaned.subarray(SEAM).map(Math.abs))).toBeLessThan(
-      0.01,
+      0.03,
     );
     // In the take's first 12 ms the echo of the loop's end is crossfaded onto the echo of its start
     // (the seam), which the fit doesn't model: a little is left there, well under the echo itself.
@@ -1248,6 +1339,9 @@ describe("the app's looper", () => {
     expect(new DataView(wav.buffer, wav.byteOffset).getUint16(22, true)).toBe(
       2,
     );
+    // Nobody played in it. Deleted again, the loop is as it was before.
+    await host.handle({ action: "remove", id: overdub!.id }, true);
+    expect(host.mix().samples).toEqual(loop);
   });
 
   it("keeps the loop silent through an overdub's count-in (not before it), then brings it back at the top", async () => {

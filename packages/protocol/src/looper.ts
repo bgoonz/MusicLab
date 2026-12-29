@@ -89,10 +89,14 @@ export const LooperRequestSchema = z.discriminatedUnion("action", [
     trim: z.boolean().optional(),
     /**
      * Overdubs: take the loop's own sound back out of the take (it bleeds into the microphone from
-     * a speaker). Only when the fit is sure; otherwise the take stays as recorded. Default false.
+     * a speaker), and move the take into time with where that sound was. Only when it is clearly found;
+     * otherwise the take stays as recorded. Default false.
      */
     cancelBleed: z.boolean().optional(),
-    /** Overdubs: the loop plays this many times louder while the layer records (a speaker), soft-clipped. 1–4, default 1. */
+    /**
+     * Overdubs: the loop plays louder while the layer records (a speaker): this many times where its peaks
+     * leave room, and more in its quiet parts. 1–4, default 1 (as it is).
+     */
     louder: z.number().min(1).max(4).optional(),
     /**
      * Overdubs: open the microphone with the device's own echo cancelling (getUserMedia's
@@ -208,9 +212,13 @@ export const LooperRequestSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("file") }),
   /**
    * The musician says they're wearing headphones (or not): the app stops suggesting them. Sent back
-   * in state.headphones.
+   * in state.headphones. `shown`: the tool shows state.headphonesTip itself, so the app doesn't as well.
    */
-  z.object({ action: z.literal("headphones"), on: z.boolean() }),
+  z.object({
+    action: z.literal("headphones"),
+    on: z.boolean(),
+    shown: z.boolean().optional(),
+  }),
 ]);
 export type LooperRequest = z.infer<typeof LooperRequestSchema>;
 export type LooperAction = LooperRequest["action"];
@@ -243,6 +251,8 @@ export const LooperLayerSchema = z.object({
       outcome: z.enum(["cancelled", "unclear", "unsure"]),
       delayMs: z.number(),
       sure: z.boolean(),
+      movedMs: z.number().optional(),
+      slipMs: z.number().optional(),
       echoDb: z.number().optional(),
       fit: z.number().optional(),
       tailMs: z.number().optional(),
@@ -337,6 +347,10 @@ export const LooperStateSchema = z.object({
   wireless: z.boolean().optional(),
   /** What the tool said with the "headphones" request; null until it says. Missing on older hosts. */
   headphones: z.boolean().nullable().optional(),
+  /** Why headphones are worth wearing, one sentence in the app's language. Missing on older hosts. */
+  headphonesTip: z.string().max(300).optional(),
+  /** The tool said it shows that itself. */
+  headphonesShown: z.boolean().optional(),
   /** A layer that just finished recording (sent once). */
   finished: LooperLayerSchema.optional(),
   /** Why something stopped by itself, in plain words. */

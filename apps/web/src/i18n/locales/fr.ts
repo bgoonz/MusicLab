@@ -1374,6 +1374,7 @@ const catalog: Catalog = {
   "overdubbing": "superposition",
   "playing": "lecture",
   "stopped": "arrêté",
+  "Use headphones for clean layers: the microphone hears the speaker.": "Un casque pour des couches nettes\u00a0: le micro entend le haut-parleur.",
   "Use headphones for clean overdubs: the speaker's sound gets into the microphone.": "Utilisez un casque pour des superpositions propres\u00a0: le son du haut-parleur passe dans le micro.",
   "Loop": "Boucle",
   "{count} layers": { one: "{count} couche", other: "{count} couches" },

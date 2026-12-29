@@ -1374,6 +1374,7 @@ const catalog: Catalog = {
   "overdubbing": "Overdub",
   "playing": "spielt",
   "stopped": "gestoppt",
+  "Use headphones for clean layers: the microphone hears the speaker.": "Nimm Kopfhörer für saubere Spuren: Das Mikrofon hört den Lautsprecher.",
   "Use headphones for clean overdubs: the speaker's sound gets into the microphone.": "Nimm Kopfhörer für saubere Overdubs: Der Lautsprecherklang gelangt sonst ins Mikrofon.",
   "Loop": "Loop",
   "{count} layers": { one: "{count} Spur", other: "{count} Spuren" },

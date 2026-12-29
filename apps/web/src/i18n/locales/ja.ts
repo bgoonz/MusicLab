@@ -1374,6 +1374,7 @@ const catalog: Catalog = {
   "overdubbing": "重ね録り中",
   "playing": "再生中",
   "stopped": "停止中",
+  "Use headphones for clean layers: the microphone hears the speaker.": "きれいに重ねるにはヘッドホンを。マイクはスピーカーの音も拾います。",
   "Use headphones for clean overdubs: the speaker's sound gets into the microphone.": "きれいに重ね録りするにはヘッドホンを使ってください。スピーカーの音がマイクに入ります。",
   "Loop": "ループ",
   "{count} layers": "{count}レイヤー",

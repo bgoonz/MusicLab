@@ -18,7 +18,8 @@ Tests:
 - `tests/e2e/looper-overdub.spec.ts` (every transition below, headless, muted, with Chromium's fake mic).
 - `tests/e2e/clock-start-webkit.spec.ts` (WebKit: the loop is silent in the count-in and heard while
   overdubbing).
-- `apps/web/src/sandbox/looper-dsp.test.ts` (trim and bleed cancelling, with measurements) and
+- `apps/web/src/sandbox/looper-dsp.test.ts` (trim), `looper-bleed.test.ts` (the loop taken out of overdubs,
+  with measurements, and the louder loop) and
   `tests/e2e/looper-round2.spec.ts` (the ring, By sound, the speaker options).
 - `tests/e2e/looper-seam.spec.ts` (no silence at the seam of a loop played straight through) and
   `tests/e2e/looper-messages.spec.ts` (the line under the pedal after a silent take).
@@ -575,3 +576,13 @@ phone microphone with headphones (18 December) works and stays. Log:
 The microphone is asked for by id whenever a headset is listed, and a press opens it before the count-in
 ("Get ready"); the recording takes it over. Causes, evidence and what isn't proven on a phone:
 [log](../log/2026-12-28-looper-airpods.md).
+
+## On the phone's speaker, 28 December (replaces the bleed cancelling of rounds 2 and 3)
+
+An overdub's take goes through `looper-bleed.ts`: find the loop in it and follow its delay all the way
+through (`followDelay`), fit the path from speaker to microphone in each band and subtract it (`fitEcho`),
+turn down what is left (`suppressResidual`), then move the take earlier by the delay found, so the layer lands
+in time. Takes ended early and sound on sound are covered. While an overdub records on a speaker the loop
+plays through `loudness` (a limiter that sees peaks coming), and the same gains make the reference. Without
+a clear loop in the take nothing changes. The headphones line at the top (`#wear`) is the app's sentence. Why, numbers and limits:
+[log](../log/2026-12-28-looper-speaker-bleed.md).

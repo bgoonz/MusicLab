@@ -41,6 +41,41 @@
   .looper > * {
     min-width: 0;
   }
+  /* Use headphones: said where nobody can miss it, whenever the sound comes out of a speaker. */
+  .wear {
+    display: flex;
+    align-items: center;
+    gap: var(--lab-space-3);
+    margin: 0;
+    padding: var(--lab-space-2) var(--lab-space-3);
+    border: 1px solid var(--lab-accent);
+    border-radius: var(--lab-radius);
+    background: var(--lab-accent-soft);
+    color: var(--lab-ink);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .wear[hidden] {
+    display: none;
+  }
+  /* Headphones went in after the first recording: its place stays, so nothing under it moves. */
+  .wear.done {
+    visibility: hidden;
+  }
+  /* The first overdub on a speaker, when it matters most. */
+  .wear.now {
+    background: var(--lab-accent);
+    color: var(--lab-accent-ink);
+  }
+  .wear svg {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
   .deck {
     display: grid;
     gap: var(--lab-space-4);
@@ -523,6 +558,16 @@
     .looper > * {
       grid-column: 1 / -1;
     }
+    .wear {
+      gap: 10px;
+      padding: 4px 10px;
+      font-size: var(--lab-text-sm);
+      line-height: 1.25;
+    }
+    .wear svg {
+      width: 22px;
+      height: 22px;
+    }
     .looper > details:not([open]) {
       grid-column: auto;
     }
@@ -640,6 +685,14 @@
     .transport > button:only-of-type {
       grid-column: 1 / -1;
     }
+    /* Before the first loop on a phone up to about 410 px (the frame is narrower), no row is kept for Undo
+       and Redo: the headphones line needs it. */
+    @media (max-width: 375px) {
+      .transport #undo.unseen,
+      .transport #redo.unseen {
+        display: none;
+      }
+    }
     .deck > .beats {
       grid-column: 1;
       grid-row: 5;
@@ -730,6 +783,14 @@
 </style>
 
 <div class="looper">
+  <p class="wear" id="wear" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z"
+      />
+    </svg>
+    <span id="wear-text"></span>
+  </p>
   <section class="lab-card deck" aria-label="Looper">
     <div class="status-line">
       <strong id="status">Ready to record</strong>
@@ -1065,6 +1126,9 @@
 
   // ---------- settings ----------
 
+  /** Where the sound comes from: "microphone", "midi" or "file". */
+  let source = "microphone";
+
   // The loop's shape: a click loop of `length` bars, or a free one. `bars` in settings is "free" for a free loop.
   const values = {
     mode: "click",
@@ -1203,9 +1267,11 @@
     const system = b.systemCancel
       ? " The phone's own echo cancelling was on."
       : "";
-    const late = b.sure
-      ? ` It reached the microphone ${Math.round(b.delayMs)} ms after the beat.`
-      : "";
+    const late = !b.sure
+      ? ""
+      : b.movedMs
+        ? ` It arrived ${Math.abs(Math.round(b.movedMs))} ms ${b.movedMs > 0 ? "late" : "early"}, so the layer was moved into time.`
+        : ` It arrived ${Math.round(b.delayMs)} ms from the beat.`;
     const taken = (b.linearDb ?? 0) + (b.residualDb ?? 0);
     report.textContent =
       b.outcome === "cancelled"
@@ -1214,8 +1280,8 @@
           ? `Layer ${layer.number}: the loop's sound couldn't be told from your playing, so the take was kept as recorded.${late}${system}`
           : `Layer ${layer.number}: no clear loop sound was found in the take.${system}`;
   };
-  /** How much louder the loop plays while an overdub records on a speaker: +6 dB, soft-clipped by the app. */
-  const LOUDER = 2;
+  /** How much louder the loop plays while an overdub records on a speaker (the app holds its peaks under full level). */
+  const LOUDER = 3;
   const preferences = () => ({
     bpm: options().bpm,
     bars: values.mode === "click" ? values.length : values.mode,
@@ -1310,10 +1376,39 @@
   let toldHeadphones = null;
   function tellHeadphones() {
     const on = wearingHeadphones();
-    if (on === toldHeadphones || typeof lab.looper.headphones !== "function")
+    // Headphones taken off with a loop there: the line has no place here any more, so the app says it below.
+    const shown =
+      !$("wear").hidden ||
+      source !== "microphone" ||
+      lab.looper.state.status === "empty";
+    const told = `${on} ${shown}`;
+    if (told === toldHeadphones || typeof lab.looper.headphones !== "function")
       return;
-    toldHeadphones = on;
-    lab.looper.headphones(on).catch(() => {});
+    toldHeadphones = told;
+    lab.looper.headphones(on, { shown }).catch(() => {});
+  }
+  /**
+   * The headphones line. It comes and goes only while there's no loop; after that its place is kept, so the
+   * tool never moves while someone plays. The first overdub on a speaker lights it up.
+   */
+  let firstOverdub = "ahead";
+  function showWear(state) {
+    const line = $("wear");
+    const wearing = wearingHeadphones();
+    if (state.status === "empty") {
+      line.hidden = wearing || source !== "microphone";
+      firstOverdub = "ahead";
+    }
+    line.classList.toggle("done", wearing || source !== "microphone");
+    $("wear-text").textContent =
+      state.headphonesTip ??
+      "Use headphones for clean layers: the microphone hears the speaker.";
+    const overdub =
+      state.status === "overdubbing" ||
+      (state.status === "waiting" && state.layers.length > 0);
+    if (overdub && firstOverdub === "ahead") firstOverdub = "now";
+    else if (!overdub && firstOverdub === "now") firstOverdub = "over";
+    line.classList.toggle("now", firstOverdub === "now");
   }
   $("start").addEventListener("change", () => {
     values.start = $("start").value;
@@ -1336,7 +1431,6 @@
 
   // ---------- where the sound comes from ----------
 
-  let source = "microphone";
   let devices = [];
   let refreshing = false;
   let permission = "unknown";
@@ -2639,6 +2733,7 @@
   }
 
   function render(state) {
+    showWear(state);
     const o = options();
     const recording =
       state.status === "recording" || state.status === "overdubbing";
@@ -2928,8 +3023,8 @@
       }
     showBleed(state);
     if (values.headphones === null) showHeadphones();
-    tellHeadphones();
     render(state);
+    tellHeadphones();
     if (
       state.input &&
       state.input.permission === "granted" &&

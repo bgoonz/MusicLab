@@ -125,9 +125,10 @@ export interface Memory {
 
 /**
  * The app answers at most a few requests a second. Keeping things should never fail for that, so a
- * memory request turned away as "Too many requests" waits a moment and goes again (up to ~2 s).
+ * memory request turned away as "Too many requests" waits a moment and goes again (up to ~2 s). Also for the
+ * looper's requests that open the microphone (looper.ts).
  */
-async function askWithRetry<T>(
+export async function askWithRetry<T>(
   send: () => Promise<T>,
   waits = [250, 500, 1_000],
 ): Promise<T> {
@@ -181,7 +182,8 @@ export function createMemory(request: Request): Memory {
       list,
       async get(item) {
         return (await ask({ action: "get", id: idOf(item) })) as
-          (MemoryItemWithData & { data: T }) | null;
+          | (MemoryItemWithData & { data: T })
+          | null;
       },
       async add(item) {
         if (!item || typeof item !== "object")

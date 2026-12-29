@@ -280,12 +280,15 @@ pay for or land on.
 
 <a id="c28"></a>
 
-- [ ] **C28. Looper with AirPods: the overdub's microphone and the count-in, about 5 minutes** (needs a TestFlight build after 1.0.2 (43)). [Log](log/2026-12-28-looper-airpods.md)
+- [ ] **C28. Looper with AirPods, then on the phone alone, about 10 minutes** (needs a TestFlight build after 1.0.2 (43)). Logs: [AirPods](log/2026-12-28-looper-airpods.md), [speaker](log/2026-12-28-looper-speaker-bleed.md)
   1. Put the AirPods in and open the Looper. Record a loop with a count-in. The numbers should change with the clicks.
   2. Press Overdub and record again. The numbers should change with the clicks, and the layer should sound as good as the first.
   3. Press Overdub once more: the third layer should sound the same.
-  4. Take the AirPods out and do steps 1 and 2 on the speaker.
-  5. Open Settings, then Timing measurements, press "Copy the Looper sound report" and paste it into the chat, even if all was well.
+  4. Take the AirPods out. A line at the top should say to use headphones. Record a loop, then press Overdub: the numbers should change with the clicks, and you should hear the loop clearly while you play. Say if it is still too quiet, and where the phone's volume was.
+  5. Wait about 3 seconds after the overdub, then mute the first layer. You should hear only what you just played, without the first recording behind it.
+  6. Press Overdub again, then mute the first two layers. The third should be clean too, and all three in time together.
+  7. If you still hear the old loop: open Settings, then Advanced, press "Save the last overdub for checking", and send that file.
+  8. Open Settings, then Timing measurements, press "Copy the Looper sound report" and paste it into the chat, even if all was well.
 
 <a id="c8"></a>
 

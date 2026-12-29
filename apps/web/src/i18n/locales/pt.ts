@@ -1374,6 +1374,7 @@ const catalog: Catalog = {
   "overdubbing": "sobrepondo",
   "playing": "tocando",
   "stopped": "parado",
+  "Use headphones for clean layers: the microphone hears the speaker.": "Use fones para camadas limpas: o microfone ouve o alto-falante.",
   "Use headphones for clean overdubs: the speaker's sound gets into the microphone.": "Use fones de ouvido para sobreposições limpas: o som do alto-falante entra no microfone.",
   "Loop": "Loop",
   "{count} layers": { one: "{count} camada", other: "{count} camadas" },

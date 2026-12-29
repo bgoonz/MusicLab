@@ -1,169 +1,17 @@
 /**
- * The Looper's clean-up of a take, after it is recorded (Bryan, 10 December, rounds 2 and 3):
+ * The Looper's clean-up of a take, after it is recorded:
  *
- * - `gateSilence`: "every take should clip silence on either side". The quiet before the first note and
- *   after the last is set to true silence (with a short fade), judged against the take's own noise
- *   floor. The take keeps its length and its place in the loop, so a loop in bars keeps its beat.
- * - The loop's bleed: on a phone's speaker the loop comes back into the microphone, so every overdub
- *   adds a faint copy of it. Unlike a phone call's echo canceller (WebRTC's AEC3, speexdsp's MDF), the
- *   Looper knows exactly what it played, and has the whole take before it decides anything. Three
- *   stages, each left out when it isn't sure:
- *   1. `findDelay`: where the loop's sound really lands in the take. Phones don't report their speaker's
- *      delay (WebKit has no outputLatency), so the calibrated alignment can be tens of milliseconds out;
- *      a whitened cross-correlation finds the direct sound within −30 … +250 ms.
- *   2. `cancelBleed`: the speaker → room → microphone path, fitted to the whole take at once (least
- *      squares: the loop's autocorrelation, its correlation with the take, a Toeplitz solve), then its
- *      echo subtracted. The musician's playing doesn't follow the loop sample by sample, so over a whole
- *      pass it averages out of the fit, which a filter adapting as it goes can't manage (the earlier
- *      NLMS experiment made an overdub 7 dB worse while the musician played). The path's length (30,
- *      80 or 160 ms of the room) is chosen on the half of the take each fit didn't see, as is whether to
- *      subtract at all.
- *   3. `suppressResidual`: what a linear path can't model — the room's longer tail, and a small speaker's
- *      distortion when it is driven loud — taken down per frequency band (a short-time spectrum), by
- *      how much of the loop's sound each band still carries, learned from the take itself. Where the
- *      playing is much louder than that, the band is left alone, so the instrument isn't hollowed out.
+ * - `gateSilence`: "every take should clip silence on either side" (Bryan, 10 December). The quiet before
+ *   the first note and after the last is set to true silence (with a short fade), judged against the take's
+ *   own noise floor. The take keeps its length.
+ * - The loop's bleed: on a phone's speaker the loop comes back into the microphone, so every overdub adds a
+ *   copy of it. Unlike a phone call's echo canceller, the Looper knows exactly what it played and has the
+ *   whole take before it decides anything. looper-bleed.ts finds that sound and subtracts it;
+ *   `suppressResidual` turns down what is left; and as the loop's sound also shows how late the take is,
+ *   `cleanTake` moves the take into time with the loop.
  */
-
-// ---------- a radix-2 FFT (in place, on separate real and imaginary arrays) ----------
-
-function fft(re: Float64Array, im: Float64Array, inverse = false) {
-  const n = re.length;
-  for (let i = 1, j = 0; i < n; i++) {
-    let bit = n >> 1;
-    for (; j & bit; bit >>= 1) j ^= bit;
-    j ^= bit;
-    if (i < j) {
-      let t = re[i]!;
-      re[i] = re[j]!;
-      re[j] = t;
-      t = im[i]!;
-      im[i] = im[j]!;
-      im[j] = t;
-    }
-  }
-  for (let size = 2; size <= n; size <<= 1) {
-    const angle = ((inverse ? 2 : -2) * Math.PI) / size;
-    const wr = Math.cos(angle);
-    const wi = Math.sin(angle);
-    const half = size >> 1;
-    for (let start = 0; start < n; start += size) {
-      let cr = 1;
-      let ci = 0;
-      for (let k = 0; k < half; k++) {
-        const a = start + k;
-        const b = a + half;
-        const tr = re[b]! * cr - im[b]! * ci;
-        const ti = re[b]! * ci + im[b]! * cr;
-        re[b] = re[a]! - tr;
-        im[b] = im[a]! - ti;
-        re[a] = re[a]! + tr;
-        im[a] = im[a]! + ti;
-        const next = cr * wr - ci * wi;
-        ci = cr * wi + ci * wr;
-        cr = next;
-      }
-    }
-  }
-  if (inverse)
-    for (let i = 0; i < n; i++) {
-      re[i] = re[i]! / n;
-      im[i] = im[i]! / n;
-    }
-}
-
-const pow2 = (n: number) => 2 ** Math.ceil(Math.log2(Math.max(2, n)));
-
-interface Spectrum {
-  re: Float64Array;
-  im: Float64Array;
-}
-
-/** The spectrum of `values`, zero-padded to `size`. */
-function spectrum(values: ArrayLike<number>, size: number): Spectrum {
-  const re = new Float64Array(size);
-  const im = new Float64Array(size);
-  for (let i = 0; i < values.length && i < size; i++) re[i] = values[i]!;
-  fft(re, im);
-  return { re, im };
-}
-
-/**
- * c[k] = Σ_i a[i]·b[i + k] for k = 0 … count − 1, from a's spectrum (a.length + count and b.length at
- * most the spectrum's size).
- */
-function correlateWith(a: Spectrum, b: ArrayLike<number>, count: number) {
-  const { re, im } = spectrum(b, a.re.length);
-  for (let i = 0; i < re.length; i++) {
-    // conj(A)·B
-    const r = a.re[i]! * re[i]! + a.im[i]! * im[i]!;
-    const m = a.re[i]! * im[i]! - a.im[i]! * re[i]!;
-    re[i] = r;
-    im[i] = m;
-  }
-  fft(re, im, true);
-  return re.subarray(0, count);
-}
-
-/** Linear convolution of a (by its spectrum) and b: the first `count` samples (a + b − 1 at most the size). */
-function convolveWith(a: Spectrum, b: ArrayLike<number>, count: number) {
-  const { re, im } = spectrum(b, a.re.length);
-  for (let i = 0; i < re.length; i++) {
-    const r = a.re[i]! * re[i]! - a.im[i]! * im[i]!;
-    const m = a.re[i]! * im[i]! + a.im[i]! * re[i]!;
-    re[i] = r;
-    im[i] = m;
-  }
-  fft(re, im, true);
-  return re.subarray(0, count);
-}
-
-/**
- * Solve the symmetric Toeplitz system T·x = y, T[i][j] = t[|i − j|] (Levinson recursion, O(n²)).
- * Null if it breaks down (a singular system). With `orders`, also returns the solution of each of
- * those leading sizes (the recursion passes through them on its way).
- */
-export function solveToeplitz(
-  t: ArrayLike<number>,
-  y: ArrayLike<number>,
-  orders: readonly number[] = [],
-): (Float64Array & { orders?: Map<number, Float64Array> }) | null {
-  const n = y.length;
-  const x: Float64Array & { orders?: Map<number, Float64Array> } =
-    new Float64Array(n);
-  const kept = new Map<number, Float64Array>();
-  // The forward and backward vectors (the backward is the forward reversed, as T is symmetric).
-  let f = new Float64Array(n);
-  let next = new Float64Array(n);
-  if (!(t[0]! > 0)) return null;
-  f[0] = 1 / t[0]!;
-  x[0] = y[0]! / t[0]!;
-  if (orders.includes(1)) kept.set(1, x.slice(0, 1));
-  for (let k = 1; k < n; k++) {
-    // The error of the forward vector extended by a zero.
-    let ef = 0;
-    for (let i = 0; i < k; i++) ef += t[k - i]! * f[i]!;
-    const denom = 1 - ef * ef;
-    if (!Number.isFinite(denom) || Math.abs(denom) < 1e-12) return null;
-    // f' = (f, 0)·a − (0, b)·c, with b[i] = f[k − 1 − i]; then b' is f' reversed.
-    for (let i = 0; i <= k; i++) {
-      const fi = i < k ? f[i]! : 0;
-      const bi = i > 0 ? f[k - i]! : 0;
-      next[i] = (fi - ef * bi) / denom;
-    }
-    [f, next] = [next, f];
-    let ex = 0;
-    for (let i = 0; i < k; i++) ex += t[k - i]! * x[i]!;
-    const step = y[k]! - ex;
-    // b'[i] = f'[k − i].
-    for (let i = 0; i <= k; i++) x[i] = x[i]! + step * f[k - i]!;
-    if (orders.includes(k + 1)) kept.set(k + 1, x.slice(0, k + 1));
-  }
-  for (const value of x) if (!Number.isFinite(value)) return null;
-  for (const solution of kept.values())
-    for (const value of solution) if (!Number.isFinite(value)) return null;
-  if (orders.length) x.orders = kept;
-  return x;
-}
+import { findLoop, fitEcho, followed } from "./looper-bleed";
+import { fft, pow2 } from "./looper-fft";
 
 // ---------- the speaker's soft clipper (the output stage's curve, so the reference matches it) ----------
 
@@ -180,330 +28,90 @@ export function softClip(x: number): number {
 }
 
 /**
- * What the speaker was sent for a loop mix played at `drive` (the loop's volume, times the louder
- * loop while overdubbing): through the output's soft clipper, scaled back by `drive` so it stays the
- * mix's size. A loop played twice as loud clips; the bleed in the take is the clipped sound.
+ * What the speaker was sent for a loop mix played at `volume`, with the louder loop's gains (`loudness`)
+ * when there were any: through the output's soft clipper, scaled back by `volume` so it stays the mix's size.
  */
-export function speakerFeed(mix: Float32Array, drive: number): Float32Array {
-  if (!(drive > 0)) return mix;
-  const out = new Float32Array(mix.length);
-  for (let i = 0; i < mix.length; i++)
-    out[i] = softClip(mix[i]! * drive) / drive;
-  return out;
+export function speakerFeed(
+  mix: Float32Array,
+  volume: number,
+  gains: Float32Array | null = null,
+): Float32Array {
+  if (!(volume > 0)) return mix;
+  return mix.map((v, i) => softClip(v * (gains?.[i] ?? 1) * volume) / volume);
 }
 
-// ---------- 1. where the loop's sound lands in the take ----------
+// ---------- the loop, louder while an overdub records on a speaker ----------
 
-export interface DelayOptions {
-  /** Delays searched (seconds), from `earliest` (negative: before the calibrated alignment) to `latest`. */
-  earliest?: number;
-  latest?: number;
-}
+/** Each time louder asked for brings the loop's loud moments to this much level (RMS), by three times as much at most. */
+const LOUD_RMS = 0.2;
+const MOST_LOUDER = 3;
+/** Peaks stay under this, where the clipper only just begins to round them. */
+const LOUD_PEAK = 0.9;
 
-export const DELAY_DEFAULTS = { earliest: -0.03, latest: 0.25 } as const;
-
-/** A linear predictor's error filter for `x` (circular), order `order`: [1, −a1, …]; null if none. */
-function whitener(x: Float64Array, order: number): Float64Array | null {
-  const n = x.length;
-  const r = new Float64Array(order + 1);
-  for (let k = 0; k <= order; k++) {
-    let sum = 0;
-    for (let i = 0; i < n; i++) sum += x[i]! * x[(i + k) % n]!;
-    r[k] = sum;
-  }
-  if (!(r[0]! > 0)) return null;
-  const t = r.slice(0, order);
-  t[0] = t[0]! * 1.001;
-  const a = solveToeplitz(t, r.subarray(1));
-  if (!a) return null;
-  const filter = new Float64Array(order + 1);
-  filter[0] = 1;
-  for (let j = 0; j < order; j++) filter[j + 1] = -a[j]!;
-  return filter;
-}
-
-/** `filter` applied to `x` circularly. */
-function applyCircular(x: Float64Array, filter: Float64Array) {
-  const n = x.length;
-  const out = new Float64Array(n);
+/**
+ * The gain to play each sample of a loop at so it can be heard over the playing (28 December, Bryan: "at
+ * full volume"). iOS turns an app down while its microphone is open, and a plucked loop's peaks leave no
+ * room to simply turn it up: until then it played twice as loud, clipped. So quiet moments come up, by at
+ * least `least` times where the peaks allow, and peaks are held down: a limiter that knows what comes next.
+ * The loop comes round, so the gains do too.
+ */
+export function loudness(
+  mix: Float32Array,
+  rate: number,
+  least: number,
+): Float32Array {
+  const n = mix.length;
+  const block = Math.max(1, Math.round(rate / 1000));
+  const count = Math.ceil(n / block);
+  const peaks = new Float32Array(count);
   for (let i = 0; i < n; i++) {
+    const b = Math.floor(i / block);
+    peaks[b] = Math.max(peaks[b]!, Math.abs(mix[i]!));
+  }
+  const rms: number[] = [];
+  const window = Math.round(rate * 0.05);
+  for (let from = 0; from < n; from += window) {
+    const end = Math.min(n, from + window);
     let sum = 0;
-    for (let j = 0; j < filter.length; j++)
-      sum += filter[j]! * x[(i - j + n) % n]!;
-    out[i] = sum;
+    for (let i = from; i < end; i++) sum += mix[i]! * mix[i]!;
+    rms.push(Math.sqrt(sum / (end - from)));
+  }
+  rms.sort((a, b) => a - b);
+  const loud = rms[Math.floor(rms.length * 0.9)]!;
+  const wanted = Math.max(
+    least,
+    Math.min(MOST_LOUDER * least, (LOUD_RMS * least) / (loud || 1)),
+  );
+  // Down 5 ms before a peak, and back up in about 0.05 s; twice round, so the start knows the end.
+  const ahead = 5;
+  const held = new Float32Array(count);
+  let gain = wanted;
+  for (let pass = 0; pass < 2; pass++)
+    for (let b = 0; b < count; b++) {
+      let peak = 0;
+      for (let j = -1; j <= ahead * 2; j++)
+        peak = Math.max(peak, peaks[(b + j + count) % count]!);
+      const allowed = Math.min(wanted, LOUD_PEAK / Math.max(1e-6, peak));
+      gain = Math.min(allowed, gain + (wanted - gain) / 50);
+      held[b] = gain;
+    }
+  // Averaged over the look-ahead, so the gain bends instead of stepping.
+  const bent = held.map((_, b) => {
+    let sum = 0;
+    for (let j = -ahead; j <= ahead; j++)
+      sum += held[(b + j + 2 * count) % count]!;
+    return sum / (2 * ahead + 1);
+  });
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const at = i / block;
+    const b = Math.floor(at);
+    out[i] = bent[b]! + (bent[(b + 1) % count]! - bent[b]!) * (at - b);
   }
   return out;
 }
 
-/**
- * Where the loop's direct sound lands in the take, in samples after the calibrated alignment (loop
- * position i heard at take[i]), from a cross-correlation of the two after whitening both with the
- * loop's own predictor (so its notes' pitches don't smear the peak). The earliest peak at least half
- * as tall as the tallest: the direct sound comes before the room's reflections, and a loop that
- * repeats itself within the window gives later peaks as tall. `sure` when it stands clear of the rest.
- */
-export function findDelay(
-  take: Float32Array,
-  reference: Float32Array,
-  rate: number,
-  options: DelayOptions = {},
-): { delay: number; sure: boolean } {
-  const none = { delay: 0, sure: false };
-  try {
-    const o = { ...DELAY_DEFAULTS, ...options };
-    const n = take.length;
-    if (n !== reference.length || n < rate * 0.25) return none;
-    const earliest = Math.round(o.earliest * rate);
-    const count = Math.min(
-      Math.round((o.latest - o.earliest) * rate) + 1,
-      Math.floor(n / 2),
-    );
-    const x = Float64Array.from(reference);
-    const filter = whitener(x, 24);
-    if (!filter) return none;
-    const xw = applyCircular(x, filter);
-    const yw = applyCircular(Float64Array.from(take), filter);
-    // c[j] = Σ xw[i]·yw[(i + earliest + j) mod n].
-    const ext = new Float64Array(n + count);
-    for (let m = 0; m < ext.length; m++)
-      ext[m] = yw[(((m + earliest) % n) + n) % n]!;
-    const c = correlateWith(spectrum(xw, pow2(n + count + 1)), ext, count);
-    let tallest = 0;
-    for (let j = 0; j < count; j++) tallest = Math.max(tallest, Math.abs(c[j]!));
-    if (!(tallest > 0)) return none;
-    let at = 0;
-    for (let j = 0; j < count; j++)
-      if (Math.abs(c[j]!) >= tallest * 0.5) {
-        at = j;
-        break;
-      }
-    // Sure: the peak stands well over the correlation's typical size (its median, away from the peak).
-    const rest: number[] = [];
-    const guard = Math.round(0.002 * rate);
-    for (let j = 0; j < count; j++)
-      if (Math.abs(j - at) > guard) rest.push(Math.abs(c[j]!));
-    rest.sort((p, q) => p - q);
-    const typical = rest[Math.floor(rest.length / 2)] ?? tallest;
-    return {
-      delay: earliest + at,
-      sure: Math.abs(c[at]!) > typical * 8,
-    };
-  } catch {
-    return none;
-  }
-}
-
-// ---------- 2. the room's path, fitted and subtracted ----------
-
-export interface BleedOptions {
-  /** Where the direct sound lands, samples after the calibrated alignment (findDelay). */
-  delay?: number;
-  /** Taps kept before the direct sound (seconds). */
-  before?: number;
-  /** The room's lengths tried after the direct sound (seconds): the one that does best on the unseen half is used. */
-  tails?: readonly number[];
-  /** Takes longer than this (seconds) are left as they are (the fit's cost grows with the length). */
-  maxSeconds?: number;
-  /**
-   * On the half of the take the fit didn't see, the share of the echo it predicts that subtracting
-   * it must really take out (1: all of it; at or under 0 it is following the playing, not the room).
-   */
-  minFit?: number;
-  /**
-   * Bleed quieter than this, relative to the take (dB), isn't subtracted: it is masked by the playing,
-   * and there the fit is least sure (measured: with the playing 14 dB over the bleed, an 8 s take came
-   * out 1.6 dB worse). The residual stage still takes what it can.
-   */
-  minEchoDb?: number;
-}
-
-export const BLEED_DEFAULTS = {
-  delay: 0,
-  before: 0.002,
-  tails: [0.03, 0.08, 0.16],
-  maxSeconds: 24,
-  minFit: 0.5,
-  minEchoDb: -10,
-} as const;
-
-export interface BleedResult {
-  /** The take with the loop's echo taken out. */
-  data: Float32Array;
-  /** The echo that was subtracted. */
-  echo: Float32Array;
-  /** How loud the bleed taken out was, relative to the take (dB). */
-  echoDb: number;
-  /** The check, on the half of the take each fit didn't see: the least share of the predicted echo really taken out. */
-  fit: number;
-  /** The room's length used (seconds after the direct sound). */
-  tail: number;
-}
-
-/**
- * Fit the echo of `reference` (what the loop played, one pass, lined up with the take by the round
- * trip) in `take` (the microphone, one pass long: loop position i was playing when take[i] was heard,
- * give or take `delay`), and return the take without it. Null when it isn't confident: nothing to
- * cancel, too long, or no fit that holds up on the half of the take it didn't see (the musician's own
- * playing would be cut). Never throws.
- */
-export function cancelBleed(
-  take: Float32Array,
-  reference: Float32Array,
-  rate: number,
-  options: BleedOptions = {},
-): BleedResult | null {
-  try {
-    const o = { ...BLEED_DEFAULTS, ...options };
-    const n = take.length;
-    if (n !== reference.length || n < rate * 0.25 || n > o.maxSeconds * rate)
-      return null;
-    const lead = Math.max(0, Math.round(o.before * rate));
-    // Tap j is the path at delay offset + j.
-    const offset = Math.round(o.delay) - lead;
-    const lengths = [
-      ...new Set(
-        o.tails
-          .map((tail) => lead + Math.max(1, Math.round(tail * rate)))
-          .filter((taps) => taps * 8 <= n),
-      ),
-    ].sort((a, b) => a - b);
-    if (!lengths.length) return null;
-    const taps = lengths[lengths.length - 1]!;
-    const x = Float64Array.from(reference);
-    const y = Float64Array.from(take);
-    let xPower = 0;
-    let yPower = 0;
-    for (let i = 0; i < n; i++) {
-      xPower += x[i]! * x[i]!;
-      yPower += y[i]! * y[i]!;
-    }
-    if (xPower < 1e-9 * n || yPower < 1e-12 * n) return null;
-
-    const size = pow2(n + 2 * taps + 2);
-    const X = spectrum(x, size);
-    // The loop, wrapped round: it repeats, so the echo of its end lands on the take's start.
-    const wrapped = new Float64Array(n + taps);
-    for (let m = 0; m < n + taps; m++) wrapped[m] = x[m % n]!;
-    // Its autocorrelation at 0 … taps − 1 (circular).
-    const auto = Float64Array.from(correlateWith(X, wrapped, taps));
-    // xw[m] = x[(m − taps + 1 − offset) mod n], so (xw ∗ h)[i + taps − 1] = e[i].
-    const xw = new Float64Array(n + taps - 1);
-    for (let m = 0; m < xw.length; m++)
-      xw[m] = x[(((m - taps + 1 - offset) % n) + n) % n]!;
-    const XW = spectrum(xw, size);
-
-    /** The fit from the samples `mask` keeps (all when null), for every length. */
-    const fit = (mask: ((i: number) => boolean) | null) => {
-      const kept = mask ? y.map((v, i) => (mask(i) ? v : 0)) : y;
-      // yext[m] = kept[(m + offset) mod n]: cross[j] = Σ x[i]·kept[(i + offset + j) mod n].
-      const yext = new Float64Array(n + taps);
-      for (let m = 0; m < n + taps; m++)
-        yext[m] = kept[(((m + offset) % n) + n) % n]!;
-      const cross = correlateWith(X, yext, taps);
-      // A half sees its own part of the loop: the loop samples whose echo lands in it.
-      const t = mask
-        ? Float64Array.from(
-            correlateWith(
-              spectrum(
-                x.map((v, i) =>
-                  mask((((i + offset + (taps >> 1)) % n) + n) % n) ? v : 0,
-                ),
-                size,
-              ),
-              wrapped,
-              taps,
-            ),
-          )
-        : auto.slice();
-      t[0] = t[0]! * 1.01 + 1e-9; // a touch of ridge: never singular, and calmer on a tonal loop
-      const h = solveToeplitz(t, cross, lengths);
-      return h?.orders ?? null;
-    };
-
-    /** The echo the weights predict: e[i] = Σ_j h[j]·x[(i − offset − j) mod n]. */
-    const echoOf = (h: Float64Array) =>
-      convolveWith(XW, h, n + taps - 1).subarray(taps - 1, taps - 1 + n);
-
-    const powerOf = (values: ArrayLike<number>, from: number, to: number) => {
-      let sum = 0;
-      for (let i = from; i < to; i++) sum += values[i]! * values[i]!;
-      return sum;
-    };
-
-    // The check: fit on one half, measure on the other (both ways round), as a musician's notes that
-    // happen to match the loop for a while don't line up again in the other half; the room does.
-    // Each length is scored by what's left of the unseen halves: a longer room that only follows the
-    // playing leaves more.
-    const half = Math.floor(n / 2);
-    const scores = new Map<number, { left: number; checked: number }>();
-    for (const firstHalf of [true, false]) {
-      const solutions = fit((i) => i < half === firstHalf);
-      if (!solutions) return null;
-      const from = firstHalf ? half : 0;
-      const to = firstHalf ? n : half;
-      const seen = powerOf(y, from, to);
-      for (const length of lengths) {
-        const h = solutions.get(length);
-        if (!h) return null;
-        const echo = echoOf(h);
-        let left = 0;
-        for (let i = from; i < to; i++) {
-          const r = y[i]! - echo[i]!;
-          left += r * r;
-        }
-        const predicted = powerOf(echo, from, to);
-        const score = scores.get(length) ?? { left: 0, checked: Infinity };
-        score.left += left;
-        // Subtracting a right prediction e takes Σe² out of the take; a wrong one takes out less, or adds.
-        score.checked = Math.min(
-          score.checked,
-          predicted > 0 ? (seen - left) / predicted : -Infinity,
-        );
-        scores.set(length, score);
-      }
-    }
-    let best = -1;
-    for (const length of lengths) {
-      const score = scores.get(length)!;
-      if (!(score.checked >= o.minFit)) continue;
-      if (best < 0 || score.left < scores.get(best)!.left) best = length;
-    }
-    if (best < 0) return null;
-
-    const solutions = fit(null);
-    const h = solutions?.get(best);
-    const shortest = solutions?.get(lengths[0]!);
-    if (!h || !shortest) return null;
-    // How loud the bleed is, judged by the shortest path: a longer one also fits some of the playing
-    // (more so when the playing repeats with the loop), which would pass for louder bleed.
-    const level =
-      10 *
-      Math.log10(Math.max(1e-30, powerOf(echoOf(shortest), 0, n)) / yPower);
-    if (!(level >= o.minEchoDb)) return null;
-    const echo = echoOf(h);
-    const data = new Float32Array(n);
-    let left = 0;
-    for (let i = 0; i < n; i++) {
-      const r = y[i]! - echo[i]!;
-      data[i] = r;
-      left += r * r;
-    }
-    const echoPower = powerOf(echo, 0, n);
-    const echoDb = 10 * Math.log10(Math.max(1e-30, echoPower) / yPower);
-    if (!(left < yPower)) return null;
-    return {
-      data,
-      echo: Float32Array.from(echo),
-      echoDb,
-      fit: scores.get(best)!.checked,
-      tail: (best - lead) / rate,
-    };
-  } catch {
-    return null;
-  }
-}
-
-// ---------- 3. what's left of it, taken down band by band ----------
+// ---------- what's left of the loop, taken down band by band ----------
 
 export interface ResidualOptions {
   /** How long the room rings (seconds to fall 60 dB): the loop's sound is expected this long after it. */
@@ -522,6 +130,11 @@ export interface ResidualOptions {
   spread?: number;
   /** The share of the loop's loud frames in a band assumed free of playing (the leak is learned from those). */
   quantile?: number;
+  /**
+   * The most of the loop's sound a band can be thought to still carry (power). After `fitEcho` little is
+   * left, so a band that seems to carry more is really the playing: a part that doubles the loop.
+   */
+  most?: number;
 }
 
 export const RESIDUAL_DEFAULTS = {
@@ -533,6 +146,7 @@ export const RESIDUAL_DEFAULTS = {
   smooth: 0.8,
   spread: 6,
   quantile: 0.1,
+  most: 0.01,
 } as const;
 
 export interface Gains {
@@ -607,19 +221,18 @@ function framing(rate: number) {
 }
 
 /**
- * Turn the loop's leftover sound down in `take` (after `cancelBleed`, or the raw take when that wasn't
- * sure), band by band. The loop's expected sound in each frame and band comes from `reference` at
- * `delay`, held as the room rings; how much of it each band still carries is learned from the frames
- * where the loop is loud and the take is quietest (there the musician isn't playing in that band),
- * then smoothed across bands so a held note can't pass for the room. Each band's gain follows how far
- * the take stands over that expected leftover (a Wiener gain, its estimate smoothed frame to frame),
- * never below `floor`. Null when there's nothing to take down. Never throws.
+ * Turn the loop's leftover sound down in `take` (after `fitEcho`), band by band. The loop's expected sound
+ * in each frame and band comes from `reference` (the echo that was fitted), held as the room rings; how much
+ * of it each band still carries is learned from the frames where the loop is loud and the take is quietest
+ * (there the musician isn't playing in that band), then smoothed across bands so a held note can't pass for
+ * the room. Each band's gain follows how far the take stands over that expected leftover (a Wiener gain, its
+ * estimate smoothed frame to frame), never below `floor`. Null when there's nothing to take down. Never
+ * throws.
  */
 export function suppressResidual(
   take: Float32Array,
   reference: Float32Array,
   rate: number,
-  delay: number,
   options: ResidualOptions = {},
 ): ResidualResult | null {
   try {
@@ -629,12 +242,8 @@ export function suppressResidual(
     const { frame, hop } = framing(rate);
     const bins = frame / 2 + 1;
     const frames = Math.ceil(n / hop);
-    // The loop as heard: shifted by the delay.
-    const shift = Math.round(delay);
-    const heard = new Float32Array(n);
-    for (let i = 0; i < n; i++) heard[i] = reference[(((i - shift) % n) + n) % n]!;
     const loopPower = new Float32Array(frames * bins);
-    shortTime(heard, frame, hop, (m, re, im) => {
+    shortTime(reference, frame, hop, (m, re, im) => {
       for (let k = 0; k < bins; k++)
         loopPower[m * bins + k] = re[k]! * re[k]! + im[k]! * im[k]!;
     });
@@ -681,7 +290,10 @@ export function suppressResidual(
       }
       if (ratios.length < 8) continue;
       ratios.sort((p, q) => p - q);
-      raw[k] = ratios[Math.floor(ratios.length * o.quantile)]!;
+      raw[k] = Math.min(
+        o.most,
+        ratios[Math.floor(ratios.length * o.quantile)]!,
+      );
     }
     // Smoothed across bands (a median, then an average), so one band a held note filled can't stand out.
     const leak = new Float64Array(bins);
@@ -689,7 +301,11 @@ export function suppressResidual(
     const window: number[] = [];
     for (let k = 0; k < bins; k++) {
       window.length = 0;
-      for (let j = Math.max(0, k - span); j <= Math.min(bins - 1, k + span); j++)
+      for (
+        let j = Math.max(0, k - span);
+        j <= Math.min(bins - 1, k + span);
+        j++
+      )
         window.push(raw[j]!);
       window.sort((p, q) => p - q);
       leak[k] = window[window.length >> 1]!;
@@ -739,7 +355,8 @@ export function suppressResidual(
     return {
       data,
       gains,
-      removedDb: 10 * Math.log10(Math.max(1e-30, before) / Math.max(1e-30, after)),
+      removedDb:
+        10 * Math.log10(Math.max(1e-30, before) / Math.max(1e-30, after)),
     };
   } catch {
     return null;
@@ -747,7 +364,10 @@ export function suppressResidual(
 }
 
 /** The same per-band gains applied to any signal of the take's length (the tests measure the playing and the echo apart). */
-export function applyGains(signal: ArrayLike<number>, gains: Gains): Float32Array {
+export function applyGains(
+  signal: ArrayLike<number>,
+  gains: Gains,
+): Float32Array {
   const { values, frame, hop, bins } = gains;
   return shortTime(
     signal,
@@ -891,18 +511,30 @@ export interface CleanJob {
   rate: number;
   /** What the speaker played, one pass (cancel its bleed), or null. */
   reference: Float32Array | null;
+  /** The part recorded: from this sample of the loop, for this many (more than one pass: sound on sound). Default: one pass. */
+  heard?: {
+    start: number;
+    length: number;
+    /** The loop was silent until the recording began (a count-in, or it started with it). */
+    silentBefore?: boolean;
+  };
   trim: boolean;
 }
 
 /** What happened to the loop's bleed in one overdub: shown in the debug view, and kept for checking. */
 export interface BleedReport {
-  /** "cancelled": taken out (by either stage). Otherwise why it was left: no clear bleed found, or both stages unsure. */
+  /** "cancelled": taken out. "unclear": no clear sound of the loop was found, so the take was left. */
   outcome: "cancelled" | "unclear" | "unsure";
   /** Where the loop's sound landed, ms after the calibrated alignment, and whether that was clear. */
   delayMs: number;
   sure: boolean;
-  /** The subtracted echo, dB relative to the take; the fit's check; the room's length used (ms). */
+  /** The take was moved earlier by this much (ms), so the loop's sound in it, and the playing, land in time. */
+  movedMs?: number;
+  /** How far the delay changed during the take (ms), when it did. */
+  slipMs?: number;
+  /** The subtracted echo, dB relative to the take. */
   echoDb?: number;
+  /** Older apps: the fit's check, and the room's length used (ms). */
   fit?: number;
   tailMs?: number;
   /** dB taken out of the take by each stage. */
@@ -919,60 +551,88 @@ export interface CleanAnswer {
 }
 
 const round1 = (value: number) => Math.round(value * 10) / 10;
-const powerDb = (before: Float32Array, after: Float32Array) => {
-  let a = 0;
-  let b = 0;
-  for (let i = 0; i < before.length; i++) {
-    a += before[i]! * before[i]!;
-    b += after[i]! * after[i]!;
-  }
-  return 10 * Math.log10(Math.max(1e-30, a) / Math.max(1e-30, b));
+const powerOf = (values: ArrayLike<number>) => {
+  let sum = 0;
+  for (let i = 0; i < values.length; i++) sum += values[i]! * values[i]!;
+  return Math.max(1e-30, sum);
 };
+const dbOver = (a: ArrayLike<number>, b: ArrayLike<number>) =>
+  round1(10 * Math.log10(powerOf(a) / powerOf(b)));
 
-/** The loop's bleed out (each stage when sure), then the quiet at either end silenced (in place when nothing else changed it). */
-export function cleanTake(job: CleanJob): CleanAnswer {
-  let data = job.take;
-  let bleedDb: number | undefined;
-  let bleed: BleedReport | undefined;
-  if (job.reference) {
-    const found = findDelay(data, job.reference, job.rate);
-    // Unclear: try the calibrated alignment, which the fit's own check still guards.
-    const delay = found.sure ? found.delay : 0;
-    bleed = {
-      outcome: found.sure ? "unsure" : "unclear",
-      delayMs: round1((found.delay / job.rate) * 1000),
-      sure: found.sure,
-    };
-    const linear = cancelBleed(data, job.reference, job.rate, { delay });
-    if (linear) {
-      bleed.linearDb = round1(powerDb(data, linear.data));
-      bleed.echoDb = round1(linear.echoDb);
-      bleed.fit = Math.round(linear.fit * 100) / 100;
-      bleed.tailMs = Math.round(linear.tail * 1000);
-      data = linear.data;
-      bleed.outcome = "cancelled";
-      bleedDb = bleed.echoDb;
-    }
-    // The residual stage needs to know where the loop's sound is: found, or confirmed by the fit.
-    const residual =
-      found.sure || linear
-        ? suppressResidual(data, job.reference, job.rate, delay)
-        : null;
-    if (residual && residual.removedDb > 0.05) {
-      bleed.residualDb = round1(residual.removedDb);
-      data = residual.data;
-      bleed.outcome = "cancelled";
-      // What it took out, relative to the take.
-      bleedDb ??= round1(
-        10 * Math.log10(1 - 10 ** (-residual.removedDb / 10)),
-      );
-    }
+/** A take this close to the loop's time (seconds) isn't moved. */
+const IN_TIME_S = 0.002;
+/** Nor one with the loop this faint in it (dB under the take): too little to tell the time by. */
+const FAINT_DB = -35;
+
+/**
+ * How many times the loop is in the take at each of its `n` samples; undefined for once each. A loop that was
+ * silent before the take is heard `delay` samples into it, not from its first.
+ */
+function passesOf(n: number, heard: CleanJob["heard"], delay: number) {
+  const late = heard?.silentBefore ? Math.max(0, Math.round(delay)) : 0;
+  if (!heard || (heard.length === n && !late)) return undefined;
+  const passes = new Uint8Array(n).fill(Math.floor(heard.length / n));
+  for (let i = 0; i < heard.length % n; i++) {
+    const at = (heard.start + i) % n;
+    passes[at] = passes[at]! + 1;
   }
+  for (let i = 0; i < Math.min(late, heard.length); i++) {
+    const at = (heard.start + i) % n;
+    passes[at] = passes[at]! - 1;
+  }
+  return passes;
+}
+
+/** `reference` out of `take`, and the take moved into time with it; as it was when the loop isn't clearly in it. */
+function removeLoop({ take, rate, heard }: CleanJob, reference: Float32Array) {
+  const found = findLoop(take, reference, rate);
+  const bleed: BleedReport = {
+    outcome: "unclear",
+    delayMs: round1(((found?.delay ?? 0) / rate) * 1000),
+    sure: found?.sure ?? false,
+  };
+  if (!found?.sure) return { data: take, bleed };
+  const echo = fitEcho(take, followed(take, reference, rate, found), rate, {
+    passes: passesOf(take.length, heard, found.delay),
+    // Once round from the loop's start: its end is never heard before its start.
+    silentBefore:
+      heard?.silentBefore && heard.start === 0 && heard.length <= take.length,
+  });
+  let data: Float32Array = take.map((v, i) => v - echo[i]!);
+  bleed.outcome = "cancelled";
+  bleed.echoDb = dbOver(echo, take);
+  bleed.linearDb = dbOver(take, data);
+  const residual = suppressResidual(data, echo, rate);
+  if (residual) {
+    bleed.residualDb = round1(residual.removedDb);
+    data = residual.data;
+  }
+  const slip = Math.max(...found.path) - Math.min(...found.path);
+  if (slip > rate * 0.0005) bleed.slipMs = round1((slip / rate) * 1000);
+  // The musician played to what they heard, and the microphone heard both: so however late the loop landed,
+  // the playing is as late. (That is why the leftover loop was heard as an echo.) The take is one pass of a
+  // loop, so what comes before its start belongs at its end, and turning it leaves no seam.
+  if (Math.abs(found.delay) > rate * IN_TIME_S && bleed.echoDb > FAINT_DB) {
+    const by = ((found.delay % data.length) + data.length) % data.length;
+    const moved = new Float32Array(data.length);
+    moved.set(data.subarray(by));
+    moved.set(data.subarray(0, by), data.length - by);
+    data = moved;
+    bleed.movedMs = bleed.delayMs;
+  }
+  return { data, bleed };
+}
+
+/** The loop's sound out of the take (when it is clearly there), then the quiet at either end silenced. */
+export function cleanTake(job: CleanJob): CleanAnswer {
+  const { data, bleed } = job.reference
+    ? removeLoop(job, job.reference)
+    : { data: job.take, bleed: undefined };
   const trimmed = job.trim ? gateSilence(data, job.rate) !== null : false;
   return {
     data,
     trimmed,
-    ...(bleedDb === undefined ? {} : { bleedDb }),
+    ...(bleed?.echoDb === undefined ? {} : { bleedDb: bleed.echoDb }),
     ...(bleed ? { bleed } : {}),
   };
 }

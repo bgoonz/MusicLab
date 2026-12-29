@@ -59,6 +59,7 @@ item 1 is live.
 
 ## Recent
 
+- 21 Dec — Instrument sounds: 16 new free sounds to choose in Settings (Rhodes, Wurlitzer, saxes, guitars, organs, vibraphone, marimba, banjo), defaults unchanged, credits in LICENSE.md and /about. Next: Bryan listens to them. Detail in `b6371c6e`.
 - 21 Dec — Instrument sounds: choose each instrument's sound under Settings (`claude/sound-choices`, live): every past sound kept in `sets/`, guitar defaults to the recorded soft takes. See [band-sound.md](docs/features/band-sound.md#instrument-sounds-settings).
 - 21 Dec — Chord Play-Along: Next chord, extension buttons, Ready-made shows its pick, Random progressions (template 13, app). Next: Bryan on his phone; the AI builder's copy is still the old picker.
 - 20 Dec — My files: the account remembers the website's folder (`UserSettings.filesFolder`, `files/remembered.ts`). Next: Bryan's report after a cache clear.
@@ -126,40 +127,24 @@ item 1 is live.
 
 ## Latest
 
-### 28 December 2026 — Looper with AirPods: overdub microphone and count-in (Claude Opus, side session)
+### 28 December 2026 — Looper: AirPods microphone and count-in; the loop out of overdubs on the speaker (Claude Opus, side session)
 
 Branch `claude/looper-airpods-mic-countin-10cf04`. Parts app, sandbox and worker (the SDK's name list). Not
-live, and **not confirmed on a phone**.
+live, and **not confirmed on a phone**: the speaker numbers are from simulated phones.
 
-- **Why:** the overdub opened "the default" microphone, which lets iOS pick the AirPods; the count-in trusted a
-  delay from WebKit that can be old or tiny. Table of earlier attempts and every cause weighed:
-  [log](docs/log/2026-12-28-looper-airpods.md).
-- **Changed:** microphone by id with any headset; one delay rule for the numbers and the layers; the microphone
-  opens before the count-in; the sound check uses the phone's microphone; a Looper sound report in Settings.
-- **Next:** land, then a TestFlight build with Bryan's OK, then [C28](docs/human-tasks.md#c28) with its report.
-
-### 21 December 2026 — Instrument sounds: 16 new free sounds (Claude Opus, side session)
-
-Branch `claude/alt-sounds-in-settings` (with `claude/alt-sound-sets` merged in for
-`scripts/render-alt-samples.ts`). Parts sandbox and app (the manifest, sets and LICENSE.md are the
-sandbox's; /about is the app's).
-
-- **New choices** under Settings › Instrument sounds, files in `sounds/ms-basic/sets/<instrument>/<set>/`
-  (358 MP3s, 14 MB; `sets/` is now 27 MB): electric piano Rhodes (jRhodes3d, CC BY 4.0) and Wurlitzer EP200
-  (Greg Sullivan, CC BY 3.0); alto Weresax, baritone Bear Sax, tenor VCSL, soprano VCSL saxello; clean guitar
-  FSBS jazz, Emilyguitar, Shinyguitar; organ FreePats drawbar, percussive, rock and VCSL pipe organ; VCSL
-  vibraphone and marimba; ganjo banjo (all CC0). The Kay 5-string banjo is GPL and left out.
-- **Defaults unchanged:** the guitar stays "Recorded, soft takes"; the nine instruments that had only MS
-  Basic keep it, now named (`set: "ms-basic"`, "MuseScore Basic") so Settings lists them. Only the choir is
-  still unlisted. Manifest 58 → 99 KB (6 → 9 KB gzipped); no set downloads unless chosen, `sets/` stays out
-  of the offline copy.
-- **Pitch:** `retune-samples --dry --only` on every new file: one note to change, the percussive organ's
-  E3 (a lower line left after the render's one comb), retuned; then nothing.
-- **Credits:** LICENSE.md ("More sounds to choose") and /about, with the exact CC BY lines for jRhodes3d and
-  the Wurlitzer. Tests: `recorded.test.ts` (sets, files, labels), `instrument-sound-choices.test.ts`, a new
-  Settings spec in `instrument-sounds.spec.ts` (the Rhodes and Wurlitzer in the list).
-
-Not heard by a person yet. **Next step:** Bryan listens to the new choices under Settings (▶ beside each).
+- **AirPods** ([log](docs/log/2026-12-28-looper-airpods.md)): the overdub opened "the default" microphone,
+  which lets iOS pick the AirPods; the count-in trusted a delay from WebKit that can be old or tiny. Now the
+  microphone is asked for by id with any headset, one delay rule serves the numbers and the layers, and the
+  microphone opens before the count-in. A Looper sound report is in Settings.
+- **Phone alone** ([log](docs/log/2026-12-28-looper-speaker-bleed.md)): the first recording was heard again,
+  late, in overdubs. The old removal gave up when the playing was louder than the loop. `looper-bleed.ts`
+  follows the loop through the take, fits and subtracts it (about 4 dB before, 21 now, with the playing 10 dB
+  over it), and moves the layer into time. The loop also plays louder while overdubbing. A headphones line is on
+  the main screen, in the app's language. The "Looper bleed research"
+  session (branch `claude/looper-bleed-research-62fae6`) has two more ideas that wait for real recordings (its C29).
+- **Weak spots:** a part that doubles the loop, and 2 s loops.
+- **Next:** land, then a TestFlight build with Bryan's OK, then [C28](docs/human-tasks.md#c28) with its report
+  and, if the old loop is still heard, its "overdub for checking" file.
 
 ### 21 December 2026 — Clean electric guitar: the recorded guitar is back (Claude Opus, orchestrator)
 ### 21 December 2026 — Song Studio: separating is free with daily limits, no credits (Claude Opus, side session)

@@ -183,6 +183,26 @@ describe("lab.looper", () => {
     expect(requests).toHaveLength(0);
   });
 
+  it("asks again for the microphone when the app turned it away for asking too much", async () => {
+    let refusals = 2;
+    const { looper, requests } = setup({
+      answer: () => {
+        if (refusals-- > 0)
+          throw new Error("Too many requests. Try again in a moment.");
+        return null;
+      },
+    });
+    await looper.monitor(true);
+    expect(requests.map(([, { action }]) => action)).toEqual([
+      "monitor",
+      "monitor",
+      "monitor",
+    ]);
+    // A command isn't sent later than it was given.
+    refusals = 1;
+    await expect(looper.stop()).rejects.toThrow("Too many requests");
+  });
+
   it("sends pedal presses as requests", async () => {
     const { looper, requests } = setup();
     await looper.mute("layer-abcd1234");

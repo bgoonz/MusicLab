@@ -692,13 +692,15 @@ async function outputIs(page: Page, label: string) {
     if (window.top !== window) return;
     const devices = navigator.mediaDevices;
     const real = devices.enumerateDevices.bind(devices);
+    const output = window as unknown as { __output: string };
+    output.__output = name;
     devices.enumerateDevices = async () => [
       ...(await real()).filter((d) => d.kind !== "audiooutput"),
       {
         kind: "audiooutput",
         deviceId: "default",
         groupId: "",
-        label: name,
+        label: output.__output,
         toJSON() {
           return this;
         },
@@ -707,31 +709,64 @@ async function outputIs(page: Page, label: string) {
   }, label);
 }
 
-test("I'm wearing headphones follows the app's headphones, and on the speaker saying so hides the tip", async ({
+test("I'm wearing headphones follows the app's headphones, and on the speaker the headphones line is there until it is ticked", async ({
   page,
 }) => {
   test.setTimeout(45_000);
   await outputIs(page, "Default - MacBook Pro Speakers (Built-in)");
   const frame = await open(page);
+  // On the main screen before anything is recorded, and still there, in its place, with a loop.
+  const line = frame.locator("#wear");
+  await expect(line).toBeVisible({ timeout: 5_000 });
+  await expect(line).toContainText("Use headphones for clean layers");
   await firstLayer(page);
-  const tip = page.getByTestId("looper-headphones-tip");
-  await expect(tip).toBeVisible({ timeout: 5_000 });
+  await expect(line).toBeVisible();
+  // The app doesn't say it a second time under the tool.
+  await expect(page.getByTestId("looper-headphones-tip")).toHaveCount(0);
+  const pedal = frame.locator("#pedal");
+  const before = await pedal.evaluate((el) => el.getBoundingClientRect().top);
   // Keys, not clicks: the frame grows as More options opens, and a click there can miss (testing gotchas).
   await frame.locator("#more-options summary").press("Enter");
   await expect(frame.locator("#headphones")).not.toBeChecked();
   await frame.locator("#headphones").press("Space");
   await expect(frame.locator("#headphones")).toBeChecked();
-  await expect(tip).toHaveCount(0);
+  await expect(line).toBeHidden();
+  expect(await pedal.evaluate((el) => el.getBoundingClientRect().top)).toBe(
+    before,
+  );
+});
+
+test.describe("in German", () => {
+  test.use({ locale: "de-DE" });
+  test("the headphones line is in the app's language", async ({ page }) => {
+    await outputIs(page, "Default - MacBook Pro Speakers (Built-in)");
+    const frame = await open(page);
+    await expect(frame.locator("#wear")).toContainText("Nimm Kopfhörer");
+  });
 });
 
 test("with headphones in, the setting starts on", async ({ page }) => {
   test.setTimeout(45_000);
   await outputIs(page, "AirPods Pro");
   const frame = await open(page);
+  await expect(frame.locator("#wear")).toBeHidden({ timeout: 5_000 });
   await firstLayer(page);
   await frame.locator("#more-options summary").click();
   await expect(frame.locator("#headphones")).toBeChecked();
   await expect(frame.locator("#headphones-note")).toContainText(
     "found headphones",
   );
+  // Taken off with a loop there: the line would move everything, so the app says it under the tool.
+  const tip = page.getByTestId("looper-headphones-tip");
+  await expect(tip).toHaveCount(0);
+  await page.evaluate(() => {
+    (window as unknown as { __output: string }).__output =
+      "Default - MacBook Pro Speakers (Built-in)";
+    navigator.mediaDevices.dispatchEvent(new Event("devicechange"));
+  });
+  await expect(frame.locator("#headphones")).not.toBeChecked({
+    timeout: 5_000,
+  });
+  await expect(tip).toBeVisible();
+  await expect(frame.locator("#wear")).toBeHidden();
 });
