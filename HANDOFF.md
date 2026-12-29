@@ -125,6 +125,16 @@ Branch `claude/release-browser-count`, part none. Measured, ready to land; not l
 
 **Next step:** `npm run land -- none "A release waits for room for its browsers"`. After it, look for `checks: waited` and
 `Browser workers: 5` in the output of the next release that starts beside other work.
+### 29 December 2026 — The phone items from the iPhone review, E12 (Claude Opus, side session)
+
+Branch `claude/phone-interface-nine-items-bf4833`, parts app, sandbox, worker. **Not landed.** What changed:
+[log](docs/log/2026-12-29-phone-nine-items.md). New tests: `tests/e2e/e12-phone.spec.ts`.
+
+**Bryan's OK to go live:** 29 December 2026, on a voice call, as passed on by the "Show who is working on what" chat.
+Asked "Do you want the phone interface changes to go live on the website in an upcoming release?", he said "Yes."
+
+**Next step:** the "Musiclab handoff resume" chat signs up the landing, parts app, sandbox, worker. Then
+Bryan tries [C32](docs/test-later.md#c32), about 8 minutes on his iPhone.
 
 ### 29 December 2026 — Admin › Docs says how old its docs are (Claude Opus, side session)
 
@@ -200,18 +210,14 @@ replaced before the button is let go. All 25 other tools were run in WebKit, wit
 **Next step:** Bryan's held-stop; then whoever has the builder's prompt takes 1 to 3.
 ### 29 December 2026 — New tools get an engraving like the template cards (Claude Opus, side session)
 
-Bryan asked for the engraving style on tools people build, kept the limit at $4 a month and said "Yes, put it live". Branch
-`claude/community-engravings`, parts worker and app. [How it works](docs/features/tool-pictures.md).
+Live since 29 December 20:11 UTC, but **the first tool built got no picture** ("Tap Beat Counter", and again from its menu). Most likely
+cause, not yet proven live: the text model (DeepSeek V4.1 Flash) reasons first, and 200 tokens weren't enough for that and an
+answer. Branch `claude/picture-empty-answer`, part worker: 2,000 tokens, an empty answer counts as none, and a failure names its
+step (the answer's `step`, and `wrangler tail`). The publish check had the same limit, so it may have been flagging tools for an answer it
+couldn't read; it gets the room too. [How it works](docs/features/tool-pictures.md).
 
-- **Drawing:** the Worker runs the publish check on the title and description, a text model picks one or two objects from
-  our own list, and Recraft draws them through OpenRouter, about $0.06. Only the shapes are kept, so a picture follows the theme.
-  Nothing waits for it, and without one the card shows its category's drawing.
-- **Wrong picture:** Your tools › ⋯ › Draw a different picture, or Remove the picture. Phones don't fetch pictures they hide.
-- **Unchanged:** tools already published. Redrawing them needs Bryan's OK.
-- **Tried:** nine pictures through OpenRouter ($0.495) and eight on Bryan's Recraft credits (582 left).
-
-**Next step:** build one tool on the live site, signed in, and look at its picture: the whole chain (check, choice, drawing) has only
-run with stand-ins. `PICTURES_MONTHLY_USD = "0"` in `apps/worker/wrangler.toml` turns pictures off.
+**Next step:** once it is live, Bryan presses "Draw a picture" on Tap Beat Counter. No picture? Read `step` in the answer of
+`/free/picture`. Tools already published are unchanged; redrawing them needs his OK. `PICTURES_MONTHLY_USD = "0"` turns pictures off.
 
 ### 29 December 2026 — Security and account fixes, task 6 of the pickup note (Claude Opus 5.6, side session)
 
@@ -221,7 +227,7 @@ parts rules, worker and app ([rollback](docs/rollback.md) has the row once it is
 - **Credits:** refunds, disputes and abandoned holds are settled exactly ([credits.md](docs/features/credits.md)); a
   refund that didn't arrive reaches a person once Stripe sends `refund.failed`.
 - **Pictures** finish if the app leaves; **reviews'** times are checked; **recent posts** has its index; the **stems**
-  time limit counts the upload (needs a Modal redeploy).
+  time limit counts the upload (live, Modal v9).
 - **Names** on posts and comments come from the public profile.
 - **Admin:** refunds, awards, the admin list, warnings, bans and take-downs need a sign-in from the last 10 minutes.
 - **Deleting an account** also removes sent recaps and live lessons, takes the name off comments elsewhere, retries each
@@ -232,7 +238,7 @@ parts rules, worker and app ([rollback](docs/rollback.md) has the row once it is
 **Two commits wait on their own branches** (Parked branches, above): the owner's email out of the code, and the
 enforced security policy.
 
-**Next step:** the one stems redeploy (Bryan, 29 December: "Yes to Modal"), then his Stripe event and Admin check ([his steps](docs/human-tasks.md#e2-live)).
+**Next step:** Bryan separates one short song, then his Stripe event and Admin check ([his steps](docs/human-tasks.md#e2-live)).
 Then the policy; the email whenever step 1 of E18 is done. Open: the notes service drops its answer when the download
 breaks off, so the app's retry finds nothing (`services/transcription/app.py`).
 

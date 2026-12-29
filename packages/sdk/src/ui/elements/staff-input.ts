@@ -40,6 +40,10 @@ const LENGTH_LABELS: Record<string, string> = {
   sixteenth: "16th",
 };
 let count = 0;
+/** A finger, not a mouse: a key signature's staff is drawn larger, so each line and space is easier to hit. */
+const TOUCH_SIGNATURE_SCALE = 2.1;
+const touchScreen = () =>
+  typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
 
 /** The <lab-staff-input> element, given the SDK services it uses. */
 export function staffInput({ notation }: Pick<Deps, "notation">) {
@@ -665,7 +669,11 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
         : this.#rhythm
           ? "Tap the line or press Space to add a note. Left and right arrows select; 2 to 6 set the length, . dots it; 0 adds a rest, | a bar line; Backspace deletes."
           : "Tap the staff to add a note. Letters A to G add one; up and down arrows move it (Shift: an octave); left and right select; 2 to 6 set the length, . dots it; # - = sharp, flat, natural; Shift and a letter adds to the chord; 0 rest; | bar line; Backspace deletes.";
-      const scale = numberAttr(this, "scale", 1.4);
+      const scale = numberAttr(
+        this,
+        "scale",
+        this.#keyMode && touchScreen() ? TOUCH_SIGNATURE_SCALE : 1.4,
+      );
       const abc = this.#keyMode
         ? signatureAbc(this.#signature, this.#clef)
         : staffInputAbc(this.#tokens, {
