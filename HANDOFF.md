@@ -120,6 +120,10 @@ live, and **not confirmed on a phone**: the speaker numbers are from simulated p
 - **Count-in lights, fixed:** in an overdub's count-in the beat lights went by the click's own times and the numbers
   and clicks by the loop's, lined up once through wall time, so audio that ran slow or paused left the lights late.
   All three go by one time now. Not the fault Bryan heard: the numbers were already on their clicks.
+- **Open fault, older than this branch:** if the sound slows or pauses while the app answers Play, the click stays apart
+  from the loop until the loop is stopped (0.3 s for a 0.3 s pause, in a model). The click keeps the beats
+  `startClock` gave it (`play()` and the `lab.clock.onBeat` callback in `templates/looper.html`), while the app places
+  the loop from a wall time worked out before the pause (`play` in `apps/web/src/sandbox/looper.ts`). Not seen on a phone.
 - **WebKit tests are muted** from the Playwright configs (`tests/mute-webkit.ts`), so a new spec needs nothing.
 - **Next:** land, then a TestFlight build with Bryan's OK, then [C30](docs/test-later.md#c30) with its report
   and, if the old loop is still heard, its "overdub for checking" file.
