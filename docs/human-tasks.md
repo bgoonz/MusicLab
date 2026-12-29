@@ -163,7 +163,7 @@ pay for or land on.
   - The record gate and first take on a slow connection, and the Looper with headphones.
   - The inline Buy button, and checkout with App Check. A real purchase also confirms the GA4/Ads `purchase` event.
   - Score Player pinch zoom, the Tab Riff Trainer editor, wake lock, typing a tempo, taps not registering as swipes, full screen, Reset, `.ics` import, and YouTube, TikTok and Facebook links.
-  - Sources: [performance-next.md](plans/performance-next.md), [mobile-performance.md](plans/mobile-performance.md), [exposure-plan.md](plans/exposure-plan.md), [former queue](archive/records/handoff-snapshot-2026-12-10.md#open-tasks), tasks 8, 10 and 12.
+  - Sources: [performance-next.md](plans/performance-next.md), [mobile-performance.md](plans/mobile-performance.md), [exposure-plan.md](plans/exposure-plan.md), [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), tasks 8, 10 and 12.
 <a id="c20"></a>
 
 - [x] **C20. Try TestFlight 1.0.2 (39) on your iPhone** ([upload log](log/2026-12-17-ios-build-39.md)). After testing, say “submit 1.0.2 for review” if you want it submitted. The Looper checks below and [C22](#c22) can be done together.
@@ -203,7 +203,7 @@ pay for or land on.
 
 <a id="c11"></a>
 
-- [ ] **C11. The Looper on a phone, about 30 minutes, ** (11 December. Part A, the first four checks and the no-count-in check, is in TestFlight 1.0 (31); the press, the lines under the pedal, Measure and the wireless line (Part B, branch `claude/looper-seamless-9011e1`) need the next build; [the plan, Part C](archive/plans/looper-seamless.md#part-c-checks-only-a-phone-can-make-for-bryan-after-the-testflight-build)). Nothing here can be checked headless.
+- [ ] **C11. The Looper on a phone, about 30 minutes, ** (11 December. Part A, the first four checks and the no-count-in check, is in TestFlight 1.0 (31); the press, the lines under the pedal, Measure and the wireless line (Part B, branch `claude/looper-seamless-9011e1`) need the next build; [the plan, Part C](plans/looper-seamless.md#part-c-checks-only-a-phone-can-make-for-bryan-after-the-testflight-build)). Nothing here can be checked headless.
   - **Your complaint:** With a click, 2 bars, 90 BPM. Strum from the count-in to past the end, then Play: no pause and no tick at the restart.
   - **Free:** play a phrase, wait a second, press. Play: it comes round straight after the last note rings.
   - **Free, "As soon as I press Record"** (Advanced): press, wait, play, press. The quiet at both ends is gone.
@@ -229,7 +229,7 @@ pay for or land on.
   - Strum a real chord into "Check my chord" and Transcribe by Ear's **Find the chords**.
   - The competitor-research templates: pure vs equal drones, subdivisions, and interval and chord ear v4.
   - Group D templates (polyrhythm, functional ear, chord-change minute, sight-reading).
-  - Sources: [former queue](archive/records/handoff-snapshot-2026-12-10.md#open-tasks), tasks 15 and 17; [template-competitor-research.md](plans/template-competitor-research.md), history/autonomous-tasks.md.
+  - Sources: [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), tasks 15 and 17; [template-competitor-research.md](plans/template-competitor-research.md), history/autonomous-tasks.md.
 - [ ] **C4. Hardware and files sitting, about 45 minutes.**
   - A USB MIDI keyboard in wait mode.
   - Real Guitar Pro files (GP3/4/5/GPX/GP8) and text tabs.
@@ -243,7 +243,7 @@ pay for or land on.
   - Press Admin › Growth › "Tell search engines" once, then check Bing's IndexNow report the next day.
   - Send one real feedback message, to check the email and GitHub-issue split.
   - Feedback rewards end to end, with a second account.
-  - Sources: [ag-grid-tables.md](archive/plans/ag-grid-tables.md), [admin-and-operations.md](proposals/admin-and-operations.md), [former queue](archive/records/handoff-snapshot-2026-12-10.md#open-tasks), task 16.
+  - Sources: [ag-grid-tables.md](archive/ag-grid-tables.md), [admin-and-operations.md](proposals/admin-and-operations.md), [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), task 16.
 - [ ] **C6. Accessibility sitting, about 1 hour, on a phone with VoiceOver.**
   - `<lab-staff-input>`, the lyrics lanes and the staff.
   - Routine Play scrolling, export and save, and markers on real video embeds.
@@ -252,7 +252,7 @@ pay for or land on.
 
 <a id="c26"></a>
 
-- [ ] **C26. Song Studio's Play on your iPhone, about 3 minutes** (18 December; the website now, the app from its next build). In Safari open Song Studio, open any song, and press the tool's big Play once. Does the song start on that first press? If a second Play button and "Press Play to start" appear instead, say so: that fallback works, but the first press should do it. Then, with a song you have separated, open Instruments and press Solo on a part while it plays: does it carry on from the same place with only that part? Then open Lead sheet and press Play: the chart should play (a piano: the tune over its chords), not your recording. Repeat in the phone app once a build has the new Song Studio. Only you can check this: the test browser's Safari engine ends this kind of file at once in a hidden player, so no machine check proves it. [Plan](archive/plans/song-studio-3.md#checked)
+- [ ] **C26. Song Studio's Play on your iPhone, about 3 minutes** (18 December; the website now, the app from its next build). In Safari open Song Studio, open any song, and press the tool's big Play once. Does the song start on that first press? If a second Play button and "Press Play to start" appear instead, say so: that fallback works, but the first press should do it. Then, with a song you have separated, open Instruments and press Solo on a part while it plays: does it carry on from the same place with only that part? Then open Lead sheet and press Play: the chart should play (a piano: the tune over its chords), not your recording. Repeat in the phone app once a build has the new Song Studio. Only you can check this: the test browser's Safari engine ends this kind of file at once in a hidden player, so no machine check proves it. [Plan](plans/song-studio-3.md#checked)
 
 <a id="c24"></a>
 
@@ -587,7 +587,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 ## Already done, but the docs may still say otherwise
 
-The original setup instructions and decisions are in [completed owner tasks](archive/records/completed-owner-tasks-2026-12-10.md).
+The original setup instructions and decisions are in [completed owner tasks](archive/completed-owner-tasks-2026-12-10.md).
 
 - **Admin click-through after the refactor (11 Dec):** Home, People, Money, Messages, Growth, System and Docs on the live site. Bryan: "Admin clickthrough is done and good."
 - **Intonation Drone instruments heard (11 Dec):** the real cello, double bass and clarinet recordings. Bryan: "This is working properly."
@@ -603,47 +603,47 @@ The original setup instructions and decisions are in [completed owner tasks](arc
 - <a id="e17"></a>**E17.** Daily cap on uncharged paid runs chosen.
 - <a id="e19"></a>**E19.** Paid prompt pilot completed. Hosted per-call records have a 90-day retention window.
 
-Archived 16 December ([full text](archive/records/completed-owner-tasks-2026-12-16.md)):
+Archived 16 December ([full text](archive/completed-owner-tasks-2026-12-16.md)):
 
-- <a id="a28"></a>**A28.** Give Apple your EU trader status. [Details](archive/records/completed-owner-tasks-2026-12-16.md#a28)
-- <a id="a27"></a>**A27.** Sign Xcode back in to App Store Connect. [Details](archive/records/completed-owner-tasks-2026-12-16.md#a27)
-- <a id="a26"></a>**A26.** Get the AI build tests ready to run. [Details](archive/records/completed-owner-tasks-2026-12-16.md#a26)
-- <a id="a24"></a>**A24.** Submit the iPhone app for App Review. [Details](archive/records/completed-owner-tasks-2026-12-16.md#a24)
-- <a id="a23"></a>**A23.** Turn on 2-Step Verification for the Google account that owns Google Ads and Firebase. [Details](archive/records/completed-owner-tasks-2026-12-16.md#a23)
-- <a id="a19"></a>**A19.** Delete the Hugging Face Read token. [Details](archive/records/completed-owner-tasks-2026-12-16.md#a19)
-- <a id="a2"></a>**A2.** Check the paid OpenRouter key's headroom. [Details](archive/records/completed-owner-tasks-2026-12-16.md#a2)
-- <a id="a7"></a>**A7.** Approve the page-help privacy sentence. [Details](archive/records/completed-owner-tasks-2026-12-16.md#a7)
-- <a id="a9"></a>**A9.** `PRACTICE_CODE_SECRET`. [Details](archive/records/completed-owner-tasks-2026-12-16.md#a9)
-- <a id="a11"></a>**A11.** Say when and where the build-reliability check may read D1. [Details](archive/records/completed-owner-tasks-2026-12-16.md#a11)
-- <a id="a12"></a>**A12.** Give four tools their picture. [Details](archive/records/completed-owner-tasks-2026-12-16.md#a12)
-- <a id="a14"></a>**A14.** Close GitHub issue #12. [Details](archive/records/completed-owner-tasks-2026-12-16.md#a14)
-- <a id="c9"></a>**C9.** Blind-rate the AI build tests. [Details](archive/records/completed-owner-tasks-2026-12-16.md#c9)
-- <a id="c19"></a>**C19.** Timing with AirPods on your iPhone, about 5 minutes. [Details](archive/records/completed-owner-tasks-2026-12-16.md#c19)
-- <a id="c18"></a>**C18.** Sound with the silent switch on, in the app, about 5 minutes. [Details](archive/records/completed-owner-tasks-2026-12-16.md#c18)
-- <a id="c16"></a>**C16.** The app on an iPad, about 5 minutes, only if you have one. [Details](archive/records/completed-owner-tasks-2026-12-16.md#c16)
-- <a id="c17"></a>**C17.** Sound with the screen locked, about 10 minutes. [Details](archive/records/completed-owner-tasks-2026-12-16.md#c17)
-- <a id="c15"></a>**C15.** Home-screen shortcuts in the app, about 2 minutes. [Details](archive/records/completed-owner-tasks-2026-12-16.md#c15)
-- <a id="c14"></a>**C14.** Dark launch, sideways and taps in the app, about 5 minutes. [Details](archive/records/completed-owner-tasks-2026-12-16.md#c14)
-- <a id="c13"></a>**C13.** The app at your text size, about 5 minutes. [Details](archive/records/completed-owner-tasks-2026-12-16.md#c13)
-- <a id="c12"></a>**C12.** Calls, Siri, alarms and headphones in the app, about 10 minutes. [Details](archive/records/completed-owner-tasks-2026-12-16.md#c12)
-- <a id="c10"></a>**C10.** Sound review, 30–45 minutes, on headphones. [Details](archive/records/completed-owner-tasks-2026-12-16.md#c10)
-- <a id="c7"></a>**C7.** iPhone app after the plugin fix. [Details](archive/records/completed-owner-tasks-2026-12-16.md#c7)
-- <a id="d10"></a>**D10.** Move the repository out of iCloud. [Details](archive/records/completed-owner-tasks-2026-12-16.md#d10)
+- <a id="a28"></a>**A28.** Give Apple your EU trader status. [Details](archive/completed-owner-tasks-2026-12-16.md#a28)
+- <a id="a27"></a>**A27.** Sign Xcode back in to App Store Connect. [Details](archive/completed-owner-tasks-2026-12-16.md#a27)
+- <a id="a26"></a>**A26.** Get the AI build tests ready to run. [Details](archive/completed-owner-tasks-2026-12-16.md#a26)
+- <a id="a24"></a>**A24.** Submit the iPhone app for App Review. [Details](archive/completed-owner-tasks-2026-12-16.md#a24)
+- <a id="a23"></a>**A23.** Turn on 2-Step Verification for the Google account that owns Google Ads and Firebase. [Details](archive/completed-owner-tasks-2026-12-16.md#a23)
+- <a id="a19"></a>**A19.** Delete the Hugging Face Read token. [Details](archive/completed-owner-tasks-2026-12-16.md#a19)
+- <a id="a2"></a>**A2.** Check the paid OpenRouter key's headroom. [Details](archive/completed-owner-tasks-2026-12-16.md#a2)
+- <a id="a7"></a>**A7.** Approve the page-help privacy sentence. [Details](archive/completed-owner-tasks-2026-12-16.md#a7)
+- <a id="a9"></a>**A9.** `PRACTICE_CODE_SECRET`. [Details](archive/completed-owner-tasks-2026-12-16.md#a9)
+- <a id="a11"></a>**A11.** Say when and where the build-reliability check may read D1. [Details](archive/completed-owner-tasks-2026-12-16.md#a11)
+- <a id="a12"></a>**A12.** Give four tools their picture. [Details](archive/completed-owner-tasks-2026-12-16.md#a12)
+- <a id="a14"></a>**A14.** Close GitHub issue #12. [Details](archive/completed-owner-tasks-2026-12-16.md#a14)
+- <a id="c9"></a>**C9.** Blind-rate the AI build tests. [Details](archive/completed-owner-tasks-2026-12-16.md#c9)
+- <a id="c19"></a>**C19.** Timing with AirPods on your iPhone, about 5 minutes. [Details](archive/completed-owner-tasks-2026-12-16.md#c19)
+- <a id="c18"></a>**C18.** Sound with the silent switch on, in the app, about 5 minutes. [Details](archive/completed-owner-tasks-2026-12-16.md#c18)
+- <a id="c16"></a>**C16.** The app on an iPad, about 5 minutes, only if you have one. [Details](archive/completed-owner-tasks-2026-12-16.md#c16)
+- <a id="c17"></a>**C17.** Sound with the screen locked, about 10 minutes. [Details](archive/completed-owner-tasks-2026-12-16.md#c17)
+- <a id="c15"></a>**C15.** Home-screen shortcuts in the app, about 2 minutes. [Details](archive/completed-owner-tasks-2026-12-16.md#c15)
+- <a id="c14"></a>**C14.** Dark launch, sideways and taps in the app, about 5 minutes. [Details](archive/completed-owner-tasks-2026-12-16.md#c14)
+- <a id="c13"></a>**C13.** The app at your text size, about 5 minutes. [Details](archive/completed-owner-tasks-2026-12-16.md#c13)
+- <a id="c12"></a>**C12.** Calls, Siri, alarms and headphones in the app, about 10 minutes. [Details](archive/completed-owner-tasks-2026-12-16.md#c12)
+- <a id="c10"></a>**C10.** Sound review, 30–45 minutes, on headphones. [Details](archive/completed-owner-tasks-2026-12-16.md#c10)
+- <a id="c7"></a>**C7.** iPhone app after the plugin fix. [Details](archive/completed-owner-tasks-2026-12-16.md#c7)
+- <a id="d10"></a>**D10.** Move the repository out of iCloud. [Details](archive/completed-owner-tasks-2026-12-16.md#d10)
 - <a id="e28"></a>**E28.** Intuitive app: five decisions. Yes to all five, 17 Dec ([decisions](archive/plans/intuitive-app.md#decisions-for-bryan)).
-- <a id="e25"></a>**E25.** Bug hunt of 15 December: twelve decisions. [Details](archive/records/completed-owner-tasks-2026-12-16.md#e25) Built and live 16 Dec ([log](log/2026-12-16-bug-hunt-e25.md)).
-- <a id="e24"></a>**E24.** Professional phone app plan: four decisions. [Details](archive/records/completed-owner-tasks-2026-12-16.md#e24)
-- <a id="e23"></a>**E23.** Privacy wording for the two counters (return and errors). [Details](archive/records/completed-owner-tasks-2026-12-16.md#e23)
-- <a id="e22"></a>**E22.** Professional tool plan: nine decisions. [Details](archive/records/completed-owner-tasks-2026-12-16.md#e22)
-- <a id="e21"></a>**E21.** Free builds: Opus at high or medium effort? [Details](archive/records/completed-owner-tasks-2026-12-16.md#e21)
-- <a id="e3"></a>**E3.** Free AI budget. [Details](archive/records/completed-owner-tasks-2026-12-16.md#e3)
-- <a id="e8"></a>**E8.** Feedback rewards. [Details](archive/records/completed-owner-tasks-2026-12-16.md#e8)
-- <a id="e9"></a>**E9.** Score Player. [Details](archive/records/completed-owner-tasks-2026-12-16.md#e9)
-- <a id="e10"></a>**E10.** Find the chords (was Song Chord Map). [Details](archive/records/completed-owner-tasks-2026-12-16.md#e10)
-- <a id="e11"></a>**E11.** "Name it" twice in Fretboard Shapes. [Details](archive/records/completed-owner-tasks-2026-12-16.md#e11)
-- <a id="e13"></a>**E13.** zod to zod/mini. [Details](archive/records/completed-owner-tasks-2026-12-16.md#e13)
-- <a id="e15"></a>**E15.** Hosting rules. [Details](archive/records/completed-owner-tasks-2026-12-16.md#e15)
-- <a id="e16"></a>**E16.** Open Music Theory proposal (Cursor). [Details](archive/records/completed-owner-tasks-2026-12-16.md#e16)
-- <a id="e20"></a>**E20.** Decide the 10 December improvement round's findings A–U. [Details](archive/records/completed-owner-tasks-2026-12-16.md#e20)
+- <a id="e25"></a>**E25.** Bug hunt of 15 December: twelve decisions. [Details](archive/completed-owner-tasks-2026-12-16.md#e25) Built and live 16 Dec ([log](log/2026-12-16-bug-hunt-e25.md)).
+- <a id="e24"></a>**E24.** Professional phone app plan: four decisions. [Details](archive/completed-owner-tasks-2026-12-16.md#e24)
+- <a id="e23"></a>**E23.** Privacy wording for the two counters (return and errors). [Details](archive/completed-owner-tasks-2026-12-16.md#e23)
+- <a id="e22"></a>**E22.** Professional tool plan: nine decisions. [Details](archive/completed-owner-tasks-2026-12-16.md#e22)
+- <a id="e21"></a>**E21.** Free builds: Opus at high or medium effort? [Details](archive/completed-owner-tasks-2026-12-16.md#e21)
+- <a id="e3"></a>**E3.** Free AI budget. [Details](archive/completed-owner-tasks-2026-12-16.md#e3)
+- <a id="e8"></a>**E8.** Feedback rewards. [Details](archive/completed-owner-tasks-2026-12-16.md#e8)
+- <a id="e9"></a>**E9.** Score Player. [Details](archive/completed-owner-tasks-2026-12-16.md#e9)
+- <a id="e10"></a>**E10.** Find the chords (was Song Chord Map). [Details](archive/completed-owner-tasks-2026-12-16.md#e10)
+- <a id="e11"></a>**E11.** "Name it" twice in Fretboard Shapes. [Details](archive/completed-owner-tasks-2026-12-16.md#e11)
+- <a id="e13"></a>**E13.** zod to zod/mini. [Details](archive/completed-owner-tasks-2026-12-16.md#e13)
+- <a id="e15"></a>**E15.** Hosting rules. [Details](archive/completed-owner-tasks-2026-12-16.md#e15)
+- <a id="e16"></a>**E16.** Open Music Theory proposal (Cursor). [Details](archive/completed-owner-tasks-2026-12-16.md#e16)
+- <a id="e20"></a>**E20.** Decide the 10 December improvement round's findings A–U. [Details](archive/completed-owner-tasks-2026-12-16.md#e20)
 
 Earlier completions:
 

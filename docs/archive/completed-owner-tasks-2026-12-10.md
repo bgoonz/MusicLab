@@ -1,6 +1,6 @@
 # Completed owner tasks through 10 December 2026
 
-These entries preserve the setup instructions and decisions attached to completed checklist items. For remaining checks and new decisions use [Bryan’s active list](../../human-tasks.md).
+These entries preserve the setup instructions and decisions attached to completed checklist items. For remaining checks and new decisions use [Bryan’s active list](../human-tasks.md).
 
 ## A1. Admin alert delivery enabled
 
@@ -11,13 +11,13 @@ These entries preserve the setup instructions and decisions attached to complete
     3. Run `wrangler secret put ALERT_TO` and `ALERT_FROM`.
     4. Tell a session. It adds the `[[send_email]]` binding and redeploys the Worker.
   - Why: until then, refund requests, card disputes, low OpenRouter credit and key-expiry warnings reach no one. The check only writes to the logs.
-  - Source: [admin-alerts.md](../../features/admin-alerts.md).
+  - Source: [admin-alerts.md](../features/admin-alerts.md).
 
 ## A8. OpenRouter balance reporting configured
 
 - [x] **A8. `OPENROUTER_MANAGEMENT_KEY`** (done 9 December 2026: Bryan set the secret) (~10 min): create a management key at openrouter.ai → Settings → Management keys, then in your own terminal run `cd apps/worker && npx wrangler secret put OPENROUTER_MANAGEMENT_KEY` (it isn't set today).
   - Why: without it the Worker can't see the shared account balance, only the paid key's own limit. On 8 December the account fell to $2.82 and paid requests failed instead of pausing. Until it's set, admin Home and the daily alert warn "account balance not visible".
-  - Sources: [credits.md](../../features/credits.md#money-limit-or-moderation-refusal-8-december-2026), [admin-panel.md](../../proposals/admin-panel.md), [bug-hunt](../../plans/bug-hunt-2026-12-06.md).
+  - Sources: [credits.md](../features/credits.md#money-limit-or-moderation-refusal-8-december-2026), [admin-panel.md](../proposals/admin-panel.md), [bug-hunt](../plans/bug-hunt-2026-12-06.md).
 
 ## A15. December worktree cleanup completed
 
@@ -27,7 +27,7 @@ These entries preserve the setup instructions and decisions attached to complete
 ## A16. Welcome email delivery verified
 
 - [x] **A16. Turn on the welcome email** (~20 min, free). Done 9 December: Resend set up, domain verified, both secrets on the Worker, and Bryan's test sign-up got the email.
-  - Steps (details in [welcome-email.md](../../features/welcome-email.md#bryans-setup-once-20-minutes)):
+  - Steps (details in [welcome-email.md](../features/welcome-email.md#bryans-setup-once-20-minutes)):
     1. Make a free Resend account (resend.com). Don't add a card: the free plan stops at 100 a day instead of charging.
     2. Resend › Domains › add `practicelabmusic.com`, and add the DNS records it shows in Cloudflare DNS (or use its Cloudflare auto-configure). Wait for **Verified**.
     3. Resend › API Keys › create one with **Sending access** for that domain.
@@ -40,7 +40,7 @@ These entries preserve the setup instructions and decisions attached to complete
 - [x] **A17. Register the Sign in with Apple key** (done 9 December: Bryan entered it in Firebase). Apple sign-in in the iPhone app already works without it (Bryan tested it, 9 December). The key is what lets Practice Lab cancel someone's Apple sign-in when they delete their account (App Review 5.1.1); without it that step quietly fails. Needed before App Store submission, and for Apple sign-in on the website later.
   1. On developer.apple.com › Keys, the form is already filled in ("Practice Lab Sign in with Apple", primary App ID `com.practicelabmusic.app`): click **Continue**, **Register**, then **Download**. The `.p8` file downloads only once, so keep an offline copy.
   2. Firebase console › Authentication › Sign-in method › Apple › OAuth code flow configuration: enter team ID `9DN5X6UGGU`, the **Key ID** and the `.p8` contents, then **Save**.
-  - Details: [capacitor-app.md](../../plans/capacitor-app.md#sign-in-with-apple-required-and-on-the-website-too).
+  - Details: [capacitor-app.md](../plans/capacitor-app.md#sign-in-with-apple-required-and-on-the-website-too).
 
 ## A18. Google consent branding published
 
@@ -66,10 +66,10 @@ These entries preserve the setup instructions and decisions attached to complete
   - (a) charge what a cancelled run cost, capped at the hold, and say so on the cancel button;
   - (b, suggested) allow a few uncharged failed or cancelled paid runs per account a day, then refuse until
     tomorrow. Normal use doesn't change.
-  - Source: [audit finding 2](../../security/audit-2026-12-09.md#2-medium-fixed-a-cancelled-paid-build-is-free-for-the-user-not-for-us).
+  - Source: [audit finding 2](../security/audit-2026-12-09.md#2-medium-fixed-a-cancelled-paid-build-is-free-for-the-user-not-for-us).
 
 ## E19. Paid prompt pilot completed
 
-- [x] **E19. Token-spend pilot: ran 10 December** with Bryan's OK ("$15 cap, lighter models"): Sonnet 5.5 and Haiku 5.5 at medium effort, full prompt vs `curated-v1`, 12 fixtures each, on a separate OpenRouter key with a $15 total limit. **Spent $8.22** (OpenRouter's count; $8.30 by reported call costs) of $15. All 48 tools built; the smaller prompt cost about half on both models. Results and blind rating: Admin → System → Prompt comparison ([proposal](../../proposals/reduce-ai-token-spend.md#pilot-results-10-december)). Bryan rated all 24 pairs blind: smaller prompt better in 5, full in 6, the same in 13 (all 10 edits and repairs the same). **Still Bryan's:** which tools, if any, to publish (Publish… on each tool), and whether to run the next step (a larger comparison or an internal canary). Original ask, kept for reference: **E19. Token-spend pilot** (Investigation 07, 10 December). A smaller builder prompt (13 examples instead of 50, 61% less text) against today's, on 12 synthetic tools, same model. Estimate about $14, proposed hard cap **$40** (the runner stops before passing it), on the **paid** OpenRouter key ($300 total, expires 31 May 2027), never the free one ($15/month). Then about 45 minutes of blind review of 24 tools. Say yes with a cap, and a session runs `npm run bench -- --cap-usd <cap>`.
+- [x] **E19. Token-spend pilot: ran 10 December** with Bryan's OK ("$15 cap, lighter models"): Sonnet 5.5 and Haiku 5.5 at medium effort, full prompt vs `curated-v1`, 12 fixtures each, on a separate OpenRouter key with a $15 total limit. **Spent $8.22** (OpenRouter's count; $8.30 by reported call costs) of $15. All 48 tools built; the smaller prompt cost about half on both models. Results and blind rating: Admin → System → Prompt comparison ([proposal](../proposals/reduce-ai-token-spend.md#pilot-results-10-december)). Bryan rated all 24 pairs blind: smaller prompt better in 5, full in 6, the same in 13 (all 10 edits and repairs the same). **Still Bryan's:** which tools, if any, to publish (Publish… on each tool), and whether to run the next step (a larger comparison or an internal canary). Original ask, kept for reference: **E19. Token-spend pilot** (Investigation 07, 10 December). A smaller builder prompt (13 examples instead of 50, 61% less text) against today's, on 12 synthetic tools, same model. Estimate about $14, proposed hard cap **$40** (the runner stops before passing it), on the **paid** OpenRouter key ($300 total, expires 31 May 2027), never the free one ($15/month). Then about 45 minutes of blind review of 24 tools. Say yes with a cap, and a session runs `npm run bench -- --cap-usd <cap>`.
   - Also decide: may per-build call records (model, tokens, cost; no prompts or code) be stored for hosted builds, and for how long?
-  - Source: [pilot plan](../../proposals/reduce-ai-token-spend.md#pilot-results-10-december).
+  - Source: [pilot plan](../proposals/reduce-ai-token-spend.md#pilot-results-10-december).
