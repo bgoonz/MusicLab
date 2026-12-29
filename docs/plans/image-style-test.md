@@ -60,7 +60,8 @@ Bryan asked on 28 December 2026 whether these can change too, and whether OpenRo
    - With only the name, category and description, one of three was right; the YouTube looper became a metronome. So a
      **text model must choose the subject first**: one or two real objects, one marigold part.
 2. **New tools:** built with stand-ins on `claude/community-engravings` (29 December 2026), not live: how it works is in
-   [tool pictures](../features/tool-pictures.md). Bryan chooses the monthly limit first.
+   [tool pictures](../features/tool-pictures.md). Bryan kept the limit at $4 a month (29 December). Still
+   needs his OK: a few real test drawings (under $1), then going live.
 3. **Published tools:** Admin's "Draw N missing pictures" only fills gaps. It needs a "redraw all" that keeps each old
    picture until the new one arrives (`redrawTool` does that for one tool). Changing live data needs Bryan's OK.
 4. **Private tools:** only the owner can write to them, so each is redrawn when its owner next opens it.
