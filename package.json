@@ -51,6 +51,7 @@
     "card-thumbs": "tsx scripts/card-thumbs.ts",
     "tool": "tsx scripts/tool.ts",
     "status": "node scripts/status.mjs",
+    "who": "node scripts/who.mjs",
     "checks": "node scripts/checks.mjs",
     "land": "node scripts/land.mjs",
     "claim": "node scripts/claim.mjs",

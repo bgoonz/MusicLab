@@ -207,6 +207,7 @@ Several of those files are two or more older tools behind one mode switch. The A
 | `release-select.mjs` | `checks -- release`, `checks.mjs plan` | Which browser specs a release runs: those the changes since the last passing release reach (import graph included), or all |
 | `land.mjs`, `deploy-parts.mjs` | `land` | The only way onto main: one landing at a time, release checks on the exact commit, main fast-forwarded, the parts the change needs deployed |
 | `status.mjs` | `status` | Live commits, worktrees, claims, resume files |
+| `who.mjs` | `who` | Unfinished branches and worktrees, and which Claude account is on each |
 | `claim.mjs`, `board.mjs` | `claim`, `board` | Path claims, retired 19 December 2026 (who is on what is in HANDOFF.md) |
 | `render-sounds.ts`, `render-piano.ts`, `render-drums.ts` | `sounds`, `sounds:acoustic` | The sample library |
 | `render-band-samples.ts` and `build-*.ts` | `sounds:band` | The band's grooves, comping and bass phrases |

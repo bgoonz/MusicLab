@@ -1,6 +1,6 @@
 # Setting up a machine
 
-How to get a copy of Practice Lab running, and how to publish. What is deployed, the open tasks and who is on what are in [HANDOFF.md](../HANDOFF.md); `npm run status` reads the live commits and worktrees. Build scripts, env vars, and the deploy order are in [chapter 9](code-architecture/09-build-deploy-and-config.md).
+How to get a copy of Practice Lab running, and how to publish. What is deployed and the open tasks are in [HANDOFF.md](../HANDOFF.md); `npm run who` lists the unfinished work and who is on it; `npm run status` reads the live commits and worktrees. Build scripts, env vars, and the deploy order are in [chapter 9](code-architecture/09-build-deploy-and-config.md).
 
 Follow the [working rules](rules.md): don't open env files or handle sign-ins, commit only your own files by name, and use a branch worktree for larger changes. Reviewed work goes onto `main` and live only through `npm run land`. Pushing to GitHub needs Bryan’s approval each time.
 

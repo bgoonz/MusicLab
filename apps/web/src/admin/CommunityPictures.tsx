@@ -4,22 +4,23 @@ import { useServices } from "../app/services";
 import type { PublishedTool } from "../services/community";
 import { requestDrawing } from "../services/drawings";
 import { FREE_API } from "../services/generation";
-import { showableImage } from "../services/tools";
+import { showableDrawing } from "../services/tools";
 import { Button } from "../ui";
 import { logAdminAction } from "./audit-log";
 
 /** What one drawing costs, about (docs/spend.md). */
-const EACH_USD = 0.053;
+const EACH_USD = 0.06;
 
 const WHY = {
   off: "Pictures are off: set PICTURES_MONTHLY_USD in apps/worker/wrangler.toml and deploy the Worker.",
   limit: "Stopped: the month's picture budget or today's limit is used up.",
+  blocked: "",
   failed: "",
 };
 
 /**
  * Draws the Community tools that have no drawing yet (they were published before there were any), one after
- * another, from the screenshot each was published with (services/drawings.ts). It spends the owners' money, so
+ * another, from its title and description (services/drawings.ts). One its owner took off stays off. It spends the owners' money, so
  * the button says how many and about how much.
  */
 export function CommunityPictures({
@@ -35,7 +36,9 @@ export function CommunityPictures({
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const stop = useRef(false);
-  const missing = published.filter((entry) => !showableImage(entry.drawing));
+  const missing = published.filter(
+    (entry) => entry.drawing !== "" && !showableDrawing(entry.drawing),
+  );
   if (!missing.length && !note) return null;
 
   async function drawAll() {
@@ -54,12 +57,11 @@ export function CommunityPictures({
           title: entry.title,
           category: entry.category,
           description: entry.description,
-          ...(showableImage(entry.image) ? { image: entry.image } : {}),
         },
       );
       if ("none" in answer) {
         failed++;
-        if (answer.none === "failed") continue;
+        if (answer.none === "failed" || answer.none === "blocked") continue;
         why = WHY[answer.none];
         break;
       }

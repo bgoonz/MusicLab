@@ -208,7 +208,7 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
     pictures: {
       model:
         String(env.PICTURES_MODEL ?? "").trim() ||
-        "openai/gpt-image-2.6-sunburst",
+        "recraft/recraft-v4-styles-vector",
       monthlyUsd: number("PICTURES_MONTHLY_USD", 0),
       perDay: number("PICTURES_PER_DAY", 5),
       staffPerDay: number("PICTURES_STAFF_PER_DAY", 60),
