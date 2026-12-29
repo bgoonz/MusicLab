@@ -22,7 +22,7 @@ import {
   type SetupRecord,
   type SetupTool,
 } from "../services/setups";
-import { Notice } from "../ui";
+import { Button, Notice } from "../ui";
 import type { ToolCommand } from "./commands";
 import shared from "./SettingsLink.module.css";
 import styles from "./SaveSetup.module.css";
@@ -55,7 +55,9 @@ export function useToolSetup(
   const missing =
     wanted !== null && read.status === "loaded" && read.value === null;
   const setup = wanted && read.status === "loaded" ? read.value : null;
-  const waiting = wanted !== null && tool !== null && read.status === "loading";
+  // A setup that couldn't be read holds the tool back too: started without it, the tool would show and save
+  // its own state instead of the setup's.
+  const waiting = wanted !== null && tool !== null && read.status !== "loaded";
 
   const store = useMemo(
     () => (setup ? setupProgress(progress, setup, setups) : progress),
@@ -105,6 +107,25 @@ export function useToolSetup(
       setup={setup}
       onRenamed={(name) => read.set({ ...setup, name })}
     />
+  ) : waiting && read.status === "failed" ? (
+    <Notice
+      tone="bad"
+      role="alert"
+      className={c("tool-before", "shared-notice")}
+      data-testid="setup-failed"
+      action={
+        <span className="row">
+          <Button size="sm" data-testid="load-retry" onClick={read.retry}>
+            {t("Retry")}
+          </Button>
+          <Link to={setupToolPath(tool.ref)}>
+            {t("Open the tool without it")}
+          </Link>
+        </span>
+      }
+    >
+      {t("The tool didn't load.")} {explainError(read.error)}
+    </Notice>
   ) : missing ? (
     <Notice
       role="status"
@@ -119,7 +140,7 @@ export function useToolSetup(
 
   return {
     setup,
-    /** True while a setup named in the address is still being read: don't start the tool yet. */
+    /** True until a setup named in the address has been read (a failed read says so): don't start the tool yet. */
     waiting,
     /** ToolFrame's storageKey and progress for the setup, if one is open. */
     storageKey: setup ? setupKey(setup.id) : undefined,

@@ -1,7 +1,7 @@
 # Faster checks and deploys (17 December 2026)
 
 Session: faster-checks (Claude Opus 5.5, desktop app), branch `claude/faster-checks-f49799`. Plan:
-[faster-checks.md](../plans/faster-checks.md). Nothing deployed: only scripts and docs changed, and nothing
+[faster-checks.md](../archive/plans/faster-checks.md). Nothing deployed: only scripts and docs changed, and nothing
 in them runs on the live site.
 
 ## Timings (this Mac, M-series, 12 cores, measured)

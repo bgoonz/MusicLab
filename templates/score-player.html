@@ -1,13 +1,13 @@
 <script type="application/lab-manifest">
   {
     "id": "score-player",
-    "version": 11,
+    "version": 12,
     "sdkVersion": "0",
     "title": "Score Player",
     "description": "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: the notes light up as they sound, and you can slow it down, loop the bars you tap, and silence a part or a hand to play it yourself.",
     "category": "Play-along",
     "permissions": ["midi"],
-    "instructions": "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML), or press Try a sample and pick one. Play, Stop and the speed are under the music; drag the slider to start from another bar. Press Loop bars, then tap the first and the last bar of the passage. Under Hear, switch off the part or hand you want to play yourself. Tap a stave to see it on its own while everything still plays. Settings has the count-in, a click, a little faster each loop, the note size, and Wait for me, which holds the music until you play each note on a MIDI keyboard; after a run with wrong notes it offers to loop the bars you slipped on. Every score you open is kept under Your scores with its own speed and loop.",
+    "instructions": "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML), or press Try a sample and pick one. Play, Stop and the speed are under the music; drag the slider to start from another bar, or press Pick start bar and tap that bar on the music. Press Loop bars, then tap the first and the last bar of the passage; Play once plays it a single time. Scroll the music to look ahead while it plays, and press Back to playing to follow it again. Under Hear, switch off the part or hand you want to play yourself. Tap a stave to see it on its own while everything still plays. Settings has the count-in, a click, a little faster each loop, the note size, and Wait for me, which holds the music until you play each note on a MIDI keyboard; after a run with wrong notes it offers to loop the bars you slipped on. Every score you open is kept under Your scores with its own speed and loop.",
     "settings": [
       { "key": "speed", "label": "Speed", "type": "number", "default": 100, "min": 25, "max": 200, "unit": "%" },
       { "key": "loop", "label": "Loop", "type": "select", "default": "off",
@@ -130,11 +130,27 @@
     border: 1px solid var(--lab-line);
     border-radius: var(--lab-radius);
   }
-  #hint {
+  /* What a tap on the music does, and the button that changes it. */
+  #touch {
     grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--lab-space-3);
+    min-height: 44px;
+  }
+  #hint {
     margin: 0;
-    min-height: 1.5em;
+    min-width: 0;
     text-align: center;
+  }
+  #touch button {
+    flex: none;
+  }
+  /* Choosing the bar to start from: the music itself is the button. */
+  #reader.picking #sheet .lab-sheet-view {
+    outline: 3px solid var(--lab-accent);
+    outline-offset: -1px;
   }
   #transport {
     display: grid;
@@ -190,9 +206,29 @@
     align-items: center;
     gap: var(--lab-space-2);
     overflow-x: auto;
+    /* A switch reached with the keyboard stops clear of the fade. */
+    scroll-padding-inline-end: 3.5rem;
   }
   #parts .lab-chips {
+    flex: none;
     flex-wrap: nowrap;
+  }
+  /* More parts past the edge: the row fades out under an arrow. Taps go through it to the switch below. */
+  #parts.more::after {
+    content: "›";
+    content: "›" / "";
+    position: sticky;
+    inset-inline-end: 0;
+    flex: none;
+    display: grid;
+    place-items: center end;
+    align-self: stretch;
+    width: 3rem;
+    margin-inline-start: calc(-3rem - var(--lab-space-2));
+    font-size: var(--lab-text-3xl);
+    line-height: 1;
+    pointer-events: none;
+    background: linear-gradient(to right, transparent, var(--lab-bg) 65%);
   }
   #parts label {
     min-height: 44px;
@@ -232,7 +268,7 @@
     }
     /* One phone page (iPhone Safari shows 393 × 659, about 524 of it the tool): the music gives way to what shows under it. */
     #reader {
-      --room: 242px;
+      --room: 222px;
     }
     #reader:has(#creditText:not(:empty)) {
       --credit: 44px;
@@ -271,9 +307,17 @@
       margin-inline-start: auto;
     }
     #parts,
-    #hint {
+    #touch {
       flex: 1 0 100%;
       min-width: 0;
+    }
+    #touch {
+      justify-content: space-between;
+      gap: var(--lab-space-2);
+    }
+    #hint {
+      text-align: start;
+      line-height: 1.3;
     }
     .wide {
       display: none;
@@ -312,7 +356,7 @@
   }
   /* On its side: only the music, and one row to play it. */
   @media (max-height: 480px) {
-    :root[data-lab-full-page] #reader :is(#hint, #parts) {
+    :root[data-lab-full-page] #reader :is(#touch, #parts) {
       display: none;
     }
   }
@@ -371,7 +415,7 @@
       Keep<span class="wide"> in your scores</span>
     </button>
   </div>
-  <lab-sheet id="sheet" scrolls no-title></lab-sheet>
+  <lab-sheet id="sheet" scrolls look-ahead no-title></lab-sheet>
   <!-- After a Wait for me run with wrong notes: loop the weakest bars until clean, then in time. -->
   <div class="lines" id="drill" hidden>
     <span id="drillNote" role="status"></span>
@@ -410,7 +454,11 @@
       <button type="button" data-step="5" aria-label="Faster">+</button>
     </div>
     <button type="button" id="loop" aria-pressed="false">Loop bars</button>
-    <p class="lab-muted" id="hint" role="status"></p>
+    <div id="touch">
+      <p class="lab-muted" id="hint" role="status"></p>
+      <button type="button" id="pick">Pick start bar</button>
+      <button type="button" id="playOnce" hidden>Play once</button>
+    </div>
     <div id="parts" hidden>
       <span class="lab-muted">Hear</span>
       <div
@@ -431,14 +479,25 @@
   ></lab-keyboard>
   <p class="lab-muted" id="creditText"></p>
   <lab-settings-section>
-    <label><input type="checkbox" id="countIn" checked /> Count-in</label>
+    <label
+      ><span class="lab-label">Count-in</span>
+      <select id="countIn">
+        <option value="0">Off</option>
+        <option value="1" selected>1 bar</option>
+        <option value="2">2 bars</option>
+      </select></label
+    >
     <label><input type="checkbox" id="click" /> Click on every beat</label>
     <label
       ><input type="checkbox" id="ramp" /> A little faster each loop
       <span class="lab-muted"
-        >5% each time round, up to full speed.</span
+        >5% each time round, up to the speed below.</span
       ></label
     >
+    <label
+      ><span class="lab-label">Stop getting faster at</span>
+      <select id="rampTo"></select
+    ></label>
     <label
       ><input type="checkbox" id="wait" /> Wait for me
       <span class="lab-muted"
@@ -477,11 +536,13 @@
   let open = null; // { id (kept) or sample (its id), credit }
   let rate = 1;
   let start = 1; // the bar Play starts from
+  let picking = false; // the next tap on the music chooses the bar to start from
   let once = null; // { from, to }: bars a routine asks to play without looping
   let loop = null; // { from, to }
   let firstTap = null; // the first bar of a new loop, waiting for the last
   let silent = []; // the parts or hands switched off: { part, staff? }
   let running = false;
+  let onePass = false; // Play once: the bars of the loop, without going round again
   let saved = { last: null, samples: {} };
 
   // ---- The three views ----
@@ -717,17 +778,23 @@
   }
   // ---- Practice: what Play plays ----
   for (let percent = 25; percent <= 200; percent += 5)
-    $("rate").append(new Option(`${percent}%`, percent));
+    for (const id of ["rate", "rampTo"])
+      $(id).append(new Option(`${percent}%`, percent));
   const toEnd = (bar) =>
     Math.min(sheet.info.bars, Math.max(1, Math.round(bar) || 1));
 
+  /** A little faster each loop: how much, and the speed it stops at. */
+  const speedTrainer = () => ({
+    ramp: $("ramp").checked ? 0.05 : 0,
+    rampTo: Number($("rampTo").value) / 100,
+  });
   /** A score's own practice, kept with it. */
   const practice = () => ({
     kept: true,
     rate,
     loop: !!loop,
     ...loop,
-    ramp: $("ramp").checked ? 0.05 : 0,
+    ...speedTrainer(),
     isolate: sheet.isolated,
     silent,
     ...(open?.credit ? { credit: open.credit } : {}),
@@ -743,6 +810,7 @@
     start = loop?.from ?? 1;
     once = null;
     $("ramp").checked = data.ramp > 0;
+    $("rampTo").value = Math.round((data.rampTo ?? 1) * 100); // kept since version 12; 100% before
     if (preset) {
       const { from, to } = range(Number(preset.from), Number(preset.to));
       rate = Number(preset.speed) / 100;
@@ -750,8 +818,10 @@
       once = !loop && to - from < sheet.info.bars - 1 ? { from, to } : null;
       start = from;
       $("ramp").checked = preset.ramp === "on";
+      $("rampTo").value = 100;
     }
     firstTap = null;
+    picking = false;
     listParts(data.silent ?? []);
     if (data.isolate) sheet.isolate(data.isolate);
     $("position").max = $("from").max = $("to").max = sheet.info.bars;
@@ -801,6 +871,8 @@
         return label;
       }),
     );
+    $("parts").scrollLeft = 0;
+    moreParts();
     $("showField").hidden = staves.length < 2;
     $("show").replaceChildren(
       new Option("All staves", ""),
@@ -810,10 +882,21 @@
     );
   }
 
+  /** Show the fade and arrow at the end of the Hear row while there are parts past it. */
+  function moreParts() {
+    const row = $("parts");
+    row.classList.toggle(
+      "more",
+      row.scrollWidth - row.clientWidth - row.scrollLeft > 4,
+    );
+  }
+  $("parts").addEventListener("scroll", moreParts, { passive: true });
+  new ResizeObserver(moreParts).observe($("parts"));
+
   /** Everything the controls say, from the state above. */
   function render() {
     if (!sheet.info) return;
-    const { bars, bpm, staves } = sheet.info;
+    const { bars, staves } = sheet.info;
     $("play").playing = running;
     $("loop").setAttribute("aria-pressed", String(!!loop));
     $("position").hidden = !!loop;
@@ -832,14 +915,19 @@
     $("rate").value = percent;
     if (!running)
       $("now").textContent =
-        `Bar ${start} of ${bars} · ♩ = ${Math.round(bpm * rate)}`;
+        `Bar ${start} of ${bars} · ${tempo(writtenAt(start), rate)}`;
     const marked =
       drill ??
       loop ??
       once ??
       (start > 1 && !running ? { from: start, to: start } : null);
     sheet.markBars(firstTap ? { from: firstTap, to: firstTap } : marked);
-    if (loop) sheet.setAttribute("tap", "bars");
+    $("reader").classList.toggle("picking", picking);
+    $("pick").textContent = picking ? "Cancel" : "Pick start bar";
+    $("pick").hidden = !!loop;
+    $("playOnce").hidden = !loop;
+    $("pick").disabled = $("playOnce").disabled = !!drill;
+    if (loop || picking) sheet.setAttribute("tap", "bars");
     else sheet.removeAttribute("tap");
     $("show").value = sheet.isolated
       ? `${sheet.isolated.part}.${sheet.isolated.staff ?? 0}`
@@ -848,16 +936,26 @@
       firstTap
         ? `From bar ${firstTap}. Now tap the last bar.`
         : loop
-          ? "Tap the first and the last bar to loop."
-          : once
-            ? `Plays bars ${once.from} to ${once.to}, once.`
-            : sheet.isolated
-              ? "Every part still plays. Tap the stave again to see them all."
-              : staves.length > 1
-                ? "Tap a stave to see it on its own."
-                : "",
+          ? running && onePass
+            ? `Plays ${barLabel(loop)} once.`
+            : "Tap the first and the last bar to loop."
+          : picking
+            ? "Tap the bar you want to start from."
+            : once
+              ? `Plays bars ${once.from} to ${once.to}, once.`
+              : start > 1 && !running
+                ? `Play starts from bar ${start}.`
+                : sheet.isolated
+                  ? "Every part still plays. Tap the stave again to see them all."
+                  : staves.length > 1
+                    ? "Tap a stave to see it on its own."
+                    : "",
     );
   }
+  /** The tempo written where a bar starts (an older reader knows only the opening one). */
+  const writtenAt = (bar) => sheet.bpmAt?.(bar) || sheet.info.bpm;
+  /** The tempo heard: the one written there at the speed it plays. */
+  const tempo = (bpm, speed) => `♩ = ${Math.round(bpm * speed)}`;
   function hint(text) {
     if ($("hint").textContent !== text) $("hint").textContent = text;
   }
@@ -869,31 +967,36 @@
     sheet.stop();
     lab.sound.cancelScheduled();
   }
-  async function play() {
+  /** Wait on what isn't heard: the parts, or the one hand, the musician plays. */
+  const waitFor = (range) =>
+    sheet.wait({
+      ...range,
+      parts: silent
+        .filter((one) => one.staff === undefined)
+        .map((one) => one.part),
+      staves: silent.filter((one) => one.staff !== undefined),
+    });
+  async function play(single = false) {
+    onePass = single && !!loop;
     hideDrill();
     firstTap = null;
+    picking = false;
     running = true;
     render();
     const range = loop
-      ? { ...loop, loop: true }
+      ? { ...loop, loop: !onePass }
       : (once ?? { from: start, to: sheet.info.bars });
     if ($("wait").checked) {
       wrongBars = new Map();
-      running = await sheet.wait({
-        ...range,
-        parts: silent
-          .filter((one) => one.staff === undefined)
-          .map((one) => one.part),
-        staves: silent.filter((one) => one.staff !== undefined),
-      });
+      running = await waitFor(range);
       return render();
     }
     await sheet.play({
       ...range,
       rate,
-      countIn: $("countIn").checked ? 1 : 0,
+      countIn: Number($("countIn").value),
       click: $("click").checked,
-      ramp: loop && $("ramp").checked ? 0.05 : 0,
+      ...(loop && !onePass ? speedTrainer() : {}),
     });
   }
   function stop() {
@@ -915,7 +1018,7 @@
       switching = false;
     }
     apply();
-    if (restart) play();
+    if (restart) play(onePass);
     else render();
     persist();
   }
@@ -924,6 +1027,7 @@
   let dragging = false;
   $("position").addEventListener("input", () => {
     dragging = true;
+    picking = false;
     start = Number($("position").value);
     sheet.showBar(start);
     if (!running) render();
@@ -937,16 +1041,33 @@
     });
   });
 
+  // Or touch it on the music: the button makes the next tap choose the bar, then taps are as they were.
+  function pick(on) {
+    picking = on;
+    render();
+  }
+  $("pick").addEventListener("click", () => pick(!picking));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && picking) pick(false);
+  });
+
   // Looping: the button loops four bars from where you are, then two taps on the music choose others.
   $("loop").addEventListener("click", () => {
     change(() => {
       firstTap = once = null;
+      picking = false;
       if (loop) start = loop.from;
       loop = loop ? null : { from: start, to: toEnd(start + 3) };
     });
   });
   sheet.addEventListener("bar", (event) => {
     const { bar, to } = event.detail;
+    if (picking)
+      return change(() => {
+        picking = false;
+        start = bar;
+        once = null;
+      });
     if (!loop) return;
     if (!firstTap) {
       firstTap = bar;
@@ -955,6 +1076,11 @@
     const first = firstTap;
     firstTap = null;
     setLoop(Math.min(first, bar), Math.max(first, to));
+  });
+  // The same bars one time through, then back at the first of them. Play still loops.
+  $("playOnce").addEventListener("click", () => {
+    if (running) pause();
+    play(true);
   });
   function setLoop(from, to) {
     change(() => {
@@ -972,7 +1098,7 @@
     sheet.adjust({
       rate,
       click: $("click").checked,
-      ramp: $("ramp").checked ? 0.05 : 0,
+      ...(drill ? {} : speedTrainer()), // the weakest bars climb to a speed of their own
     });
     render();
     persist();
@@ -987,7 +1113,8 @@
     rate = Math.min(2, Math.max(0.25, Math.round(rate * 100 + step) / 100));
     adjust();
   });
-  for (const id of ["click", "ramp"]) $(id).addEventListener("change", adjust);
+  for (const id of ["click", "ramp", "rampTo"])
+    $(id).addEventListener("change", adjust);
   $("countIn").addEventListener("change", persist);
   $("wait").addEventListener("change", () => change(() => {}));
   $("size").addEventListener("change", () => {
@@ -1013,7 +1140,7 @@
     played = false,
     bestSpeed = 0;
   sheet.addEventListener("move", (event) => {
-    const { bar, pass, rate: speed, notes } = event.detail;
+    const { bar, pass, rate: speed, bpm, notes } = event.detail;
     played = true;
     passes = Math.max(passes, pass);
     bestSpeed = Math.max(bestSpeed, Math.round(speed * 100));
@@ -1024,10 +1151,8 @@
     $("now").textContent = [
       pass ? `Bar ${bar}` : `Bar ${bar} of ${sheet.info.bars}`,
       pass && `pass ${pass + 1}`,
-      speed &&
-        (pass
-          ? `${Math.round(speed * 100)}%`
-          : `♩ = ${Math.round(sheet.info.bpm * speed)}`),
+      pass && speed && `${Math.round(speed * 100)}%`,
+      speed && tempo(bpm ?? sheet.info.bpm, speed), // no running tempo while it waits for you
     ]
       .filter(Boolean)
       .join(" · ");
@@ -1041,7 +1166,10 @@
     if (switching) return;
     // It came to the end by itself: next time from the top again.
     if (once) start = once.from;
-    else if (running && !loop) start = 1;
+    else if (running && onePass) {
+      start = loop.from;
+      sheet.showBar(start);
+    } else if (running && !loop) start = 1;
     running = false;
     report(event.detail);
     afterRun(event.detail);
@@ -1154,7 +1282,7 @@
       top: null,
     };
     wrongBars = new Map();
-    running = await sheet.wait({ from: bars.from, to: bars.to, loop: true });
+    running = await waitFor({ from: bars.from, to: bars.to, loop: true });
     if (!running) {
       drill = null;
       return showDrill("Wait for me needs a MIDI keyboard.");
@@ -1230,7 +1358,7 @@
     if (open?.id) saved.last = open.id;
     else if (open?.sample) saved.samples[open.sample] = practice();
     saved.settings = {
-      countIn: $("countIn").checked,
+      countIn: Number($("countIn").value),
       click: $("click").checked,
       keyboard: $("keyboard").checked,
       size: $("size").value,
@@ -1263,12 +1391,13 @@
   lab.load().then(async (before) => {
     saved = { ...saved, ...before };
     const {
-      countIn = true,
+      countIn = 1,
       click = false,
       keyboard = false,
       size = "1",
     } = saved.settings ?? {};
-    $("countIn").checked = countIn;
+    // Until version 12 this was a switch: true is one bar, false is none.
+    $("countIn").value = Math.min(2, Number(countIn) || 0);
     $("click").checked = click;
     $("keyboard").checked = preset ? preset.keyboard === "on" : keyboard;
     keys.hidden = !$("keyboard").checked;

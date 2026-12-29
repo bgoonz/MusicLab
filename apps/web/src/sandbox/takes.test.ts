@@ -323,6 +323,71 @@ describe("the app's take recorder", () => {
     });
   });
 
+  /** The browser's microphone prompt stays open until `allow` is called. */
+  function promptOpen(fake: ReturnType<typeof setup>) {
+    const open = fake.env.openInput;
+    const presses: (() => void)[] = [];
+    fake.env.openInput = async () => {
+      await new Promise<void>((resolve) => presses.push(resolve));
+      return open();
+    };
+    return { presses, allow: () => presses.forEach((press) => press()) };
+  }
+
+  it("doesn't record when Stop was pressed while the browser asked for the microphone", async () => {
+    const fake = setup();
+    const prompt = promptOpen(fake);
+    const record = fake.host.handle({ action: "record" }, true);
+    const outcome = expect(record).rejects.toThrow(/was stopped/);
+    await flush();
+    expect(await fake.host.stop()).toBeNull();
+    prompt.allow();
+    await outcome;
+    expect(fake.recorders).toHaveLength(0);
+    expect(fake.tracks[0]!.stopped).toBe(true);
+    // The next take isn't held back by that Stop.
+    fake.advance(1_000);
+    const again = fake.host.handle({ action: "record" }, true);
+    await flush();
+    prompt.allow();
+    await again;
+    expect(fake.recorders).toHaveLength(1);
+  });
+
+  it("doesn't listen when Stop was pressed while the browser asked for the microphone", async () => {
+    const fake = setup();
+    const prompt = promptOpen(fake);
+    const listen = fake.host.handle({ action: "listen", seconds: 2 }, true);
+    void listen.catch(() => {});
+    await flush();
+    await fake.host.stop();
+    prompt.allow();
+    await flush();
+    expect(fake.recorders).toHaveLength(0);
+    expect(fake.tracks[0]!.stopped).toBe(true);
+    await expect(listen).rejects.toThrow(/was stopped/);
+  });
+
+  it("opens one microphone when more is asked for while listening waits for the prompt", async () => {
+    const fake = setup();
+    const prompt = promptOpen(fake);
+    const first = fake.host.handle({ action: "listen", seconds: 2 }, true);
+    await flush();
+    fake.advance(1_000);
+    const more = [
+      fake.host.handle({ action: "listen", seconds: 2 }, true),
+      fake.host.handle({ action: "record" }, true),
+    ];
+    for (const request of more) void request.catch(() => {});
+    await flush();
+    expect(prompt.presses).toHaveLength(1);
+    for (const request of more) await expect(request).rejects.toThrow();
+    prompt.allow();
+    await flush();
+    fake.advance(2_500);
+    expect(await first).toMatchObject({ seconds: 2 });
+  });
+
   it("stops by itself at the time limit and when the take gets too large", async () => {
     const { host, advance, states, recorders } = setup();
     await host.handle({ action: "record", maxSeconds: 2 }, true);

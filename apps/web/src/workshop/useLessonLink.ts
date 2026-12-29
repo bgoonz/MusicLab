@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useServices } from "../app/services";
 import type { LessonLink } from "../lessons/LessonPage";
+import { changeLesson } from "../services/lessons";
 
 /**
  * Building for a lesson's plan item: the first tool built is linked to that item. The link stays
@@ -26,12 +27,12 @@ export function useLessonLink(lessonLink: LessonLink | null) {
         pending.current = false; // the lesson or item is gone: nothing to link
         return false;
       }
-      await lessons.save({
-        ...lesson,
-        plan: lesson.plan.map((item) =>
+      await changeLesson(lessons, lesson, (current) => ({
+        ...current,
+        plan: current.plan.map((item) =>
           item.id === lessonLink.itemId ? { ...item, toolId } : item,
         ),
-      });
+      }));
       pending.current = false;
       setFailure(null);
       return true;

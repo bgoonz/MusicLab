@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  hasSwing,
   noteSeconds,
   stepAt,
   stepRange,
+  swingOf,
+  clicksIn,
   timeSteps,
   type Step,
 } from "./sheet-timing";
@@ -72,6 +73,26 @@ describe("sheet timing", () => {
   });
 });
 
+describe("the click in a bar", () => {
+  const at = (beats: number, meter: number, pickup = false) =>
+    clicksIn(beats, { meter, pickup }).map(
+      ({ at, accent }) => `${at}${accent ? "!" : ""}`,
+    );
+  it("clicks every beat of a full bar, the first one accented", () => {
+    expect(at(4, 4)).toEqual(["0!", "1", "2", "3"]);
+    expect(at(6, 6)).toEqual(["0!", "1", "2", "3", "4", "5"]);
+  });
+  it("clicks only a pickup's own beats, with no accent, counted back from the bar line", () => {
+    expect(at(1, 3, true)).toEqual(["0"]);
+    expect(at(1.5, 4, true)).toEqual(["0.5"]);
+    expect(at(0.5, 4, true)).toEqual([]);
+    expect(at(2, 4, true)).toEqual(["0", "1"]);
+  });
+  it("ends a short last bar where the music ends", () => {
+    expect(at(3, 4)).toEqual(["0!", "1", "2"]);
+  });
+});
+
 describe("swung eighths", () => {
   const eighth = 0.125;
   /** Two bars of 4/4 in eighths at 120 (a beat is 0.5 s), on a grid starting at 0. */
@@ -97,14 +118,15 @@ describe("swung eighths", () => {
     expect(plain.every((s) => s.warp === undefined)).toBe(true);
     // The same steps without a grid (other meters) are untouched even when swing is asked for.
     const gridless = steps.map(({ grid: _grid, ...rest }) => rest);
-    expect(timeSteps(gridless, true)).toEqual(timeSteps(gridless));
+    expect(timeSteps(gridless, "eighth")).toEqual(timeSteps(gridless));
+    expect(timeSteps(gridless, "16th")).toEqual(timeSteps(gridless));
     expect(JSON.stringify(timeSteps(steps))).toBe(
-      JSON.stringify(timeSteps(steps, false)),
+      JSON.stringify(timeSteps(steps, null)),
     );
   });
 
   it("puts the off-beat eighth at two thirds of the beat and keeps beats where they are", () => {
-    const timed = timeSteps(eighths(), true);
+    const timed = timeSteps(eighths(), "eighth");
     expect(timed[0]!.time).toBeCloseTo(0, 9);
     expect(timed[1]!.time).toBeCloseTo((2 / 3) * 0.5, 9);
     expect(timed[2]!.time).toBeCloseTo(0.5, 9);
@@ -113,7 +135,7 @@ describe("swung eighths", () => {
   });
 
   it("swings note lengths: the long eighth is two thirds of a beat, the short one a third", () => {
-    const timed = timeSteps(eighths(), true);
+    const timed = timeSteps(eighths(), "eighth");
     expect(noteSeconds(timed[0]!, timed[0]!.notes[0]!)).toBeCloseTo(1 / 3, 9);
     expect(noteSeconds(timed[1]!, timed[1]!.notes[0]!)).toBeCloseTo(1 / 6, 9);
   });
@@ -136,7 +158,7 @@ describe("swung eighths", () => {
         grid: 0,
       })),
     ];
-    const timed = timeSteps(steps, true);
+    const timed = timeSteps(steps, "eighth");
     expect(timed[1]!.time).toBeCloseTo(0.5 / 3, 9);
     expect(timed[2]!.time).toBeCloseTo(1 / 3, 9);
     expect(noteSeconds(timed[2]!, timed[2]!.notes[0]!)).toBeCloseTo(0.5 / 3, 9);
@@ -161,7 +183,7 @@ describe("swung eighths", () => {
         grid: 0,
       },
     ];
-    const timed = timeSteps(steps, true);
+    const timed = timeSteps(steps, "eighth");
     expect(timed[1]!.time).toBeCloseTo(0.25, 9);
   });
 
@@ -183,13 +205,13 @@ describe("swung eighths", () => {
         grid: eighth,
       },
     ];
-    const timed = timeSteps(steps, true);
+    const timed = timeSteps(steps, "eighth");
     expect(noteSeconds(timed[0]!, timed[0]!.notes[0]!)).toBeCloseTo(1 / 6, 9);
     expect(timed[1]!.time).toBeCloseTo(1 / 6, 9);
   });
 
   it("keeps the cursor, range and loop length in step with the sound", () => {
-    const timed = timeSteps(eighths(2), true);
+    const timed = timeSteps(eighths(2), "eighth");
     // 1.0 s is the third beat: the on-beat eighth. 0.4 s is inside the swung long eighth's second note.
     expect(stepAt(timed, 0.32)).toBe(0);
     expect(stepAt(timed, 0.34)).toBe(1);
@@ -202,24 +224,90 @@ describe("swung eighths", () => {
 
   it("reads the standard swing direction from the MusicXML", () => {
     const swing = (inner: string) => `<sound><swing>${inner}</swing></sound>`;
+    const type = (name: string, first = 2) =>
+      swing(
+        `<first>${first}</first><second>1</second><swing-type>${name}</swing-type>`,
+      );
+    expect(swingOf(type("eighth"))).toBe("eighth");
+    expect(swingOf(type("16th"))).toBe("16th");
+    expect(swingOf(swing("<first>2</first><second>1</second>"))).toBe("eighth");
+    expect(swingOf(swing("<straight/>"))).toBeNull();
+    expect(swingOf(type("eighth", 3))).toBeNull();
+    expect(swingOf(type("16th", 3))).toBeNull();
     expect(
-      hasSwing(
-        swing(
-          "<first>2</first><second>1</second><swing-type>eighth</swing-type>",
-        ),
-      ),
-    ).toBe(true);
-    expect(hasSwing(swing("<first>2</first><second>1</second>"))).toBe(true);
-    expect(hasSwing(swing("<straight/>"))).toBe(false);
-    expect(
-      hasSwing(
-        swing(
-          "<first>3</first><second>1</second><swing-type>eighth</swing-type>",
-        ),
-      ),
-    ).toBe(false);
-    expect(
-      hasSwing("<score-partwise><words>Swing</words></score-partwise>"),
-    ).toBe(false);
+      swingOf("<score-partwise><words>Swing</words></score-partwise>"),
+    ).toBeNull();
+  });
+});
+
+describe("swung sixteenths", () => {
+  const sixteenth = 1 / 16;
+  /** Notes of the given lengths (in sixteenths) one after another at 120 (a beat is 0.5 s), in 4/4. */
+  function line(lengths: number[], grid = 0): Step[] {
+    let at = 0;
+    return lengths.map((length, i) => {
+      const step = {
+        at: at * sixteenth,
+        bpm: 120,
+        measure: Math.floor(at / 16),
+        notes: [{ midi: 60 + i, length: length * sixteenth, part: 0 }],
+        grid,
+      };
+      at += length;
+      return step;
+    });
+  }
+  const times = (steps: Step[]) => timeSteps(steps, "16th").map((s) => s.time);
+
+  it("puts the second of each pair at two thirds of the pair, and keeps eighths and beats", () => {
+    const at = times(line([1, 1, 1, 1, 2, 2, 4]));
+    [0, 1 / 6, 1 / 4, 5 / 12, 1 / 2, 3 / 4, 1].forEach((time, i) =>
+      expect(at[i]).toBeCloseTo(time, 9),
+    );
+    const timed = timeSteps(line([1, 1]), "16th");
+    expect(noteSeconds(timed[0]!, timed[0]!.notes[0]!)).toBeCloseTo(1 / 6, 9);
+    expect(noteSeconds(timed[1]!, timed[1]!.notes[0]!)).toBeCloseTo(1 / 12, 9);
+  });
+
+  it("plays a dotted eighth and a sixteenth, and a note tied over the beat, to the swung place", () => {
+    const timed = timeSteps(line([3, 3, 2, 8]), "16th");
+    expect(timed[1]!.time).toBeCloseTo(1 / 4 + 1 / 6, 9);
+    // Tied from the last sixteenth of the first beat to the middle of the second.
+    expect(noteSeconds(timed[1]!, timed[1]!.notes[0]!)).toBeCloseTo(1 / 3, 9);
+    expect(timed[2]!.time).toBeCloseTo(3 / 4, 9);
+  });
+
+  it("leaves true triplets even, eighths and sixteenths alike, and swings what follows", () => {
+    const at = times(line([4 / 3, 4 / 3, 4 / 3, 2 / 3, 2 / 3, 2 / 3, 1, 1]));
+    [0, 1 / 6, 1 / 3, 1 / 2, 7 / 12, 2 / 3, 3 / 4, 3 / 4 + 1 / 6].forEach(
+      (time, i) => expect(at[i]).toBeCloseTo(time, 9),
+    );
+  });
+
+  it("plays a one-sixteenth pickup short, on the grid of the bar after it", () => {
+    const timed = timeSteps(line([1, 4], -3 * sixteenth), "16th");
+    expect(timed[1]!.time).toBeCloseTo(1 / 12, 9);
+  });
+
+  it("loops as long as the same bars played straight, tempo change included", () => {
+    const steps = line(Array(32).fill(1));
+    for (const step of steps.slice(16)) step.bpm = 60;
+    const straight = timeSteps(steps);
+    const swung = timeSteps(steps, "16th");
+    for (const [from, to, length] of [
+      [0, 0, 2],
+      [1, 1, 4],
+      [0, 1, 6],
+    ] as const)
+      for (const timed of [straight, swung]) {
+        const range = stepRange(timed, from, to, () => 1)!;
+        expect(range.endTime - range.startTime).toBeCloseTo(length, 9);
+      }
+    // Every eighth is where it was; every other sixteenth is late.
+    swung.forEach((step, i) =>
+      i % 2
+        ? expect(step.time).toBeGreaterThan(straight[i]!.time + 0.04)
+        : expect(step.time).toBeCloseTo(straight[i]!.time, 9),
+    );
   });
 });

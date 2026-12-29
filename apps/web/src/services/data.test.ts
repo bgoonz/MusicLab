@@ -1,13 +1,17 @@
 import "fake-indexeddb/auto";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
 import { addSlot, emptyWeek, withDay, type CalendarWeek } from "./calendar";
 import type { CommunityRepository } from "./community";
+import type { ExcerptRecord } from "./excerpts";
 import {
+  clearGuestData,
+  countAll,
   deleteAllLessons,
   deleteAllTools,
   deleteEverything,
   exportAll,
+  exportFileName,
   importAll,
   parseExport,
 } from "./data";
@@ -63,6 +67,8 @@ class MemorySettings implements SettingsRepository {
     this.value = null;
   }
 }
+
+afterEach(() => vi.unstubAllEnvs());
 
 let n = 0;
 const stores = (owner: string) => {
@@ -151,6 +157,20 @@ describe("export and import", () => {
     expect(await target.progress.load("drill")).toEqual({ best: 3 });
   });
 
+  it("brings a tool back showing the version it showed, not the newest", async () => {
+    const [first] = await source.tools.versions("drill");
+    await source.tools.setCurrent("drill", first!.id);
+    const data = parseExport(JSON.stringify(await exportAll(source)));
+    const target = stores("b");
+    await importAll(target, data);
+    expect((await target.tools.current("drill"))?.tool.html).toContain("v1");
+    expect(await target.tools.versions("drill")).toHaveLength(2);
+    // A copy under a new id too.
+    await importAll(target, data);
+    const copy = (await target.tools.list()).find((t) => t.id !== "drill")!;
+    expect((await target.tools.current(copy.id))?.tool.html).toContain("v1");
+  });
+
   it("exports lesson scores and brings them back with their lesson (bug hunt B)", async () => {
     const score = (owner: string) =>
       new IndexedDbRecords<ScoreRecord>(
@@ -206,6 +226,13 @@ describe("export and import", () => {
     await expect(
       importAll(stores("c"), parseExport(JSON.stringify(older))),
     ).resolves.toBeTruthy();
+  });
+
+  it("names an evening's export with that day, not the next one's", () => {
+    vi.stubEnv("TZ", "America/New_York");
+    expect(exportFileName("2026-12-26T01:30:00.000Z")).toBe(
+      "practice-lab-2026-12-25.json",
+    );
   });
 
   it("imports a tool whose id is taken as a copy, and skips what's already there", async () => {
@@ -460,6 +487,25 @@ describe("export and import", () => {
     expect(await source.lessons.list()).toEqual([]);
     expect(await source.routines.list()).toEqual([]);
     expect(await source.progress.list()).toEqual([]);
+  });
+
+  it("clearing this device takes the passages too, and the confirmation counts them", async () => {
+    const excerpts = new IndexedDbRecords<ExcerptRecord>(
+      "a",
+      "excerpts",
+      `data-excerpts-${n}`,
+    );
+    await excerpts.save({ id: "passage-1" } as ExcerptRecord);
+    const device = { ...source, excerpts };
+    expect(await countAll(device)).toMatchObject({ passages: 1, tools: 1 });
+    await clearGuestData(device);
+    expect(await excerpts.list()).toEqual([]);
+    expect(await countAll(device)).toMatchObject({
+      passages: 0,
+      tools: 0,
+      lessons: 0,
+      routines: 0,
+    });
   });
 
   it("deletes lesson scores with the lessons, and stops shared routines before deleting routines", async () => {

@@ -25,7 +25,7 @@ import {
 import { FloatingCall } from "./FloatingCall";
 import { Stage } from "./Stage";
 import type { AppUser } from "../services/auth";
-import { newLesson } from "../services/lessons";
+import { changeLesson, newLesson } from "../services/lessons";
 import {
   LIVE_KEEP_DAYS,
   addSegment,
@@ -59,7 +59,8 @@ import { useSharedMetronome } from "./useSharedMetronome";
 import { useFullScreen } from "./useFullScreen";
 import { useRecorder } from "./useRecorder";
 import { Button, ButtonLink, Card, Notice, PageHeader } from "../ui";
-import { shouldAutoSave } from "./auto-save";
+import { BoundedNumber } from "../ui/BoundedNumber";
+import { shouldAutoSave, withWholeTranscript } from "./auto-save";
 import { ActionError, useSignOut } from "../app/action";
 import { NotFoundPage, PageLoadFailed, pageRead } from "../app/load";
 import { explainActionError } from "../app/load-state";
@@ -449,6 +450,27 @@ function Room({
     autoSaved.current = true;
     void save(false);
   }, [ended, saving, lessonId, text, save]);
+
+  // Saved before the end ("Save to Lessons now", or left and rejoined): what was said since is added to
+  // that lesson, one change after another (the last phrases can arrive after the end). A lesson deleted
+  // since stays deleted.
+  const topUps = useRef(Promise.resolve());
+  useEffect(() => {
+    if (!ended || saving || !lessonId || !text.trim()) return;
+    topUps.current = topUps.current.then(async () => {
+      try {
+        const lesson = await lessons.get(lessonId);
+        if (!lesson || !withWholeTranscript(lesson, text)) return;
+        await changeLesson(
+          lessons,
+          lesson,
+          (now) => withWholeTranscript(now, text) ?? now,
+        );
+      } catch (e) {
+        setSaveError(explainActionError(t("Couldn't save the lesson."), e));
+      }
+    });
+  }, [ended, saving, lessonId, text, lessons]);
 
   /** Take the call back in this tab: a new session id makes the other side reconnect to it. */
   function rejoin() {
@@ -926,21 +948,13 @@ function Room({
                   </div>
                   <div className={c("controls")} data-testid="shared-metronome">
                     <span className={c("small")}>Shared metronome</span>
-                    <input
-                      type="number"
+                    <BoundedNumber
                       min={30}
                       max={260}
                       value={metroBpm}
                       aria-label="Metronome tempo in BPM"
                       className={c("bpm")}
-                      onChange={(event) =>
-                        setMetroBpm(
-                          Math.max(
-                            30,
-                            Math.min(260, Number(event.target.value) || 80),
-                          ),
-                        )
-                      }
+                      onCommit={setMetroBpm}
                     />
                     <span className={c("small")}>BPM</span>
                     {metronome.running ? (

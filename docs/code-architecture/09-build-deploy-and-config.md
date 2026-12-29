@@ -15,7 +15,8 @@ How a commit becomes the website, the sandbox, the Worker and the phone bundle. 
 | `test:rules`, `test:tool-edit` | Firestore emulator |
 | `test:app` | The phone bundle in WebKit |
 | `test:e2e:live`, `test:acceptance`, `test:layout-shift` | The other Playwright configs ([testing](10-testing.md)) |
-| `status`, `claim`, `plans`, `board` | Who is doing what |
+| `status`, `plans` | Live commits and worktrees; every plan and its status |
+| `claim`, `board` | Path claims, retired 19 December 2026 |
 | `golden-path` | The live daily-five pages |
 | `sounds`, `sounds:acoustic`, `sounds:band` | Rebuild samples |
 | `bench` | Model comparison |

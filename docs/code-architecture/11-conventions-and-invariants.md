@@ -1,6 +1,6 @@
 # 11. Conventions and invariants
 
-Rules that must stay true, and the first file to open for a common change. Session rules (claims, commits, deploys) are in [rules.md](../rules.md). How to set up a machine is [setup.md](../setup.md).
+Rules that must stay true, and the first file to open for a common change. Session rules (worktrees, commits, deploys) are in [rules.md](../rules.md). How to set up a machine is [setup.md](../setup.md).
 
 ## Invariants — things that must stay true
 
@@ -123,4 +123,4 @@ These are true on purpose, or true until someone does the work. They are not lef
 - **Discover, Your audio, and page help** ship behind flags that default off (`app/features.ts`).
 - **The pre-rendered HTML is English.** The in-app catalogs translate after JavaScript loads. Hosting is not configured to serve a per-language HTML file.
 
-Open product work is in [status.md](../status.md) and [proposals](../proposals/README.md).
+Open product work is in [HANDOFF.md](../../HANDOFF.md) and [proposals](../proposals/README.md).

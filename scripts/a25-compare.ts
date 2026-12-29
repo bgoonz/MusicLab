@@ -35,7 +35,7 @@ FROM run_results WHERE started_at >= :since_ms GROUP BY status, paid, error_code
 FROM credit_holds WHERE created_at >= :since_ms GROUP BY outcome, failure_reason;`,
 } as const;
 
-/** The 7 December baseline (docs/archive/archive-build-reliability.md): two windows, two denominators. */
+/** The 7 December baseline (docs/archive/plans/build-reliability.md): two windows, two denominators. */
 export const BASELINE = {
   browser: {
     started: 48,

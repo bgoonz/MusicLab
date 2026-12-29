@@ -36,6 +36,7 @@ import {
 import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
 import { showUndo } from "../app/undo";
+import { sentOrQueued } from "../services/queued-write";
 
 const c = classes(styles);
 
@@ -123,10 +124,13 @@ function RoutineDetail({ routineId }: { routineId: string }) {
     latest.current = null;
     const write = writes.current.then(async () => {
       try {
-        await routines.patch(toSave.id, {
-          title: toSave.title,
-          drills: toSave.drills,
-        });
+        // Offline the write waits on this device: the next edit and Start don't wait for the server.
+        await sentOrQueued(
+          routines.patch(toSave.id, {
+            title: toSave.title,
+            drills: toSave.drills,
+          }),
+        );
         if (writes.current === write && !latest.current) setSaveState("saved");
       } catch {
         if (writes.current === write && !latest.current) setSaveState("error");

@@ -49,10 +49,10 @@ function rig() {
   const parts = { create: part } as unknown as Parts;
   const sound = { load: async () => {} } as unknown as Sound;
   const band = createBand(clock, parts, sound);
-  /** Play `bars` bars of 4/4 at 60 bpm (a beat a second). */
-  const play = (bars: number) => {
+  /** Play `bars` bars at 60 bpm (a beat a second), in 4/4 unless `beats` says otherwise. */
+  const play = (bars: number, beats = 4) => {
     for (let bar = 0, time = 0; bar < bars; bar++) {
-      for (let beat = 0; beat < 4; beat++, time++) {
+      for (let beat = 0; beat < beats; beat++, time++) {
         handle!({
           time,
           bar,
@@ -66,7 +66,7 @@ function rig() {
           pass: 0,
           passStart: false,
           done: false,
-          meter: { beats: 4, unit: 4 },
+          meter: { beats, unit: 4 },
           onBeat: true,
           ui: () => {},
         } as BeatInfo);
@@ -165,6 +165,34 @@ describe("lab.band: styles written in the chart", () => {
       "C2",
       "G1",
     ]);
+  });
+});
+
+describe("lab.band: several chords, or none, in a bar", () => {
+  const strict = { feel: "strict", groove: "off", bass: false } as const;
+
+  it("plays a bar in the chart's own meter where its chords are written", () => {
+    const { band, played, play } = rig();
+    band({ chart: "| 3/4 C | C G |", comping: "pulse", ...strict });
+    play(2, 3);
+    const chords = played.filter((p) => p.part === "chords");
+    expect(chords.map((p) => [p.chord, p.time])).toEqual([
+      ["C", 0],
+      ["C", 3],
+      ["G", 4.5],
+    ]);
+  });
+
+  it("strikes the second chord of a bar when the rhythm holds one chord", () => {
+    const { band, played, play } = rig();
+    band({ chart: "| C G |", comping: "sustain", ...strict });
+    play(1);
+    const chords = played.filter((p) => p.part === "chords");
+    expect(chords.map((p) => [p.chord, p.time])).toEqual([
+      ["C", 0],
+      ["G", 2],
+    ]);
+    expect(beatsOf(chords[1]!.pattern)).toEqual([0]);
   });
 });
 

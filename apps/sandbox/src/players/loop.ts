@@ -203,6 +203,8 @@ export function createLoopPlayer(provider: VideoProvider, video: Video) {
         break;
       case "pause":
         clearTimeout(gapTimer);
+        // Cleared, or playing on by hand would never watch the passage's end again (playingChanged).
+        gapTimer = 0;
         player.pause();
         break;
       case "seek":

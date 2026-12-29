@@ -64,6 +64,36 @@ function recordingType() {
   return "";
 }
 
+/**
+ * One recording starting at a time. `stop()` while the browser still asks for the microphone throws the
+ * recording away once it opens; `begin()` then gives null, as it does while another is starting.
+ */
+export function recordingStarter(
+  start: () => Promise<Recording> = () => startRecording(),
+) {
+  let starting = false;
+  let stopped = false;
+  return {
+    stop() {
+      stopped = true;
+    },
+    async begin(): Promise<Recording | null> {
+      // Record pressed again at the same prompt: it is wanted after all.
+      stopped = false;
+      if (starting) return null;
+      starting = true;
+      try {
+        const recording = await start();
+        if (!stopped) return recording;
+        recording.cancel();
+        return null;
+      } finally {
+        starting = false;
+      }
+    },
+  };
+}
+
 export async function startRecording(now = new Date()): Promise<Recording> {
   const type = recordingType();
   if (type === null) throw new Error("MediaRecorder isn't available");

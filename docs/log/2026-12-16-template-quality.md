@@ -4,7 +4,7 @@ Claude Fable 5.2, then Claude Opus 5.5 for the merge and deploy; branch `claude/
 Bryan asked for the templates "exceptional", on a computer and a phone: issues, friction, performance (the SDK
 too), rival and open-source research, UI and above all UX. Three Opus 5.5 helper sessions did per-tool work,
 one at a time; their diffs were read here before merging. What was done, the rival research and what is left:
-[plan](../plans/template-quality.md).
+[plan](../archive/plans/template-quality.md).
 
 **What changed**
 

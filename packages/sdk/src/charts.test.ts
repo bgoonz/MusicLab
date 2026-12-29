@@ -40,6 +40,17 @@ describe("lab.charts.parse", () => {
       "A",
     ]);
     expect(symbols("|: C | F :| G |")).toEqual(["C", "F", "C", "F", "G"]);
+    // A first ending of two bars: neither is played the second time.
+    expect(symbols("|: Dm7 | G7 | 1. Cmaj7 | A7 :| 2. Cmaj7 | F |")).toEqual([
+      "Dm7",
+      "G7",
+      "Cmaj7",
+      "A7",
+      "Dm7",
+      "G7",
+      "Cmaj7",
+      "F",
+    ]);
   });
 
   it("names sections and takes N.C. and other meters", () => {
@@ -104,6 +115,11 @@ describe("section styles and time signatures", () => {
       { bar: 5, meter: { beats: 6, unit: 8 } },
     ]);
     expect(parseChart("| C | G |").meterMap).toEqual([]);
+    // % after a new time signature fills the new bar.
+    expect(parseChart("| C G | 3/4 % |").bars[1]!.chords).toEqual([
+      { symbol: "C", beat: 0, beats: 1.5 },
+      { symbol: "G", beat: 1.5, beats: 1.5 },
+    ]);
   });
 
   it("keeps each bar's meter through repeats", () => {
