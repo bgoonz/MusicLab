@@ -78,7 +78,8 @@ trap 'exit 143' TERM
 case " $* " in
   *checks.mjs*) job=checks ;;
   *deploy.mjs*) job=deploy ;;
-  *playwright*|*e2e-run.mjs*) job=browser ;;
+  # The package scripts that run Playwright don't have its name in the command.
+  *playwright*|*e2e-run.mjs*|*test:layout-shift*|*test:app*|*test:acceptance*|*test:e2e*) job=browser ;;
   *) job=other ;;
 esac
 queued=$(date +%s)
