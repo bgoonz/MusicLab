@@ -279,7 +279,7 @@ pay for or land on.
 
 <a id="c28"></a>
 
-- [ ] **C28. Bug hunt of 25 December: five things to try by hand, about 15 minutes** (after the branch `claude/bug-hunt-wide-e9730c` is live). [Report](plans/bug-hunt-2026-12-25.md)
+- [ ] **C28. Bug hunt of 25 December: five things to try by hand, about 15 minutes** (after the branch `claude/bug-hunt-mac-176a78` is live). [Report](plans/bug-hunt-2026-12-25.md)
   1. Live lesson, two devices: press Mute while the page is still opening the microphone, and again before Rejoin. The other side should hear nothing.
   2. Any tool with a backing band: press Stop, then Play straight away. The first notes should sound, and nothing of the old music should come back.
   3. Play It as Written with a tune that starts on a pickup: the click and bar numbers should fit from the first bar line.

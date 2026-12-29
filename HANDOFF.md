@@ -24,7 +24,6 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
   [Pick up here](#pick-up-here-19-december-2026-2220-local).
   - Orchestrator (Claude Opus, main chat, 20 Dec): everything finished is live (`62f462fd`). The Song Studio stems stack was merged by the Song Studio session (`0f163762`) and is live on `7145e705`.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
-  - `claude/bug-hunt-wide-e9730c` (25 Dec): the wide bug hunt's fixes, checked but not landed. Parts: `app sandbox`. See Latest.
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
 - **Waiting on Bryan:** his ranked list, [docs/human-tasks.md](docs/human-tasks.md). E30, E31, A32 and most of section E
@@ -127,28 +126,26 @@ item 1 is live.
 
 ## Latest
 
-### 25 December 2026 — Wide bug hunt: about 65 fix commits on a branch, not landed (Claude Fable, bug-hunt chat, Windows PC)
+### 28 December 2026 — Wide bug hunt: about 65 fixes, browser-tested on the Mac (Claude Opus, side session)
 
-- **What:** a hunt over the whole repository. [Report](docs/plans/bug-hunt-2026-12-25.md): what was fixed (one commit
-  and one regression test each), what is open, what was not covered. Branch `claude/bug-hunt-wide-e9730c`, cut
-  from `fd8e2e08`.
+- **What:** the hunt of 25 December over the whole repository, written on the Windows PC and finished here on
+  `claude/bug-hunt-mac-176a78`. [Report](docs/plans/bug-hunt-2026-12-25.md): each fix with its commit, what is open,
+  what was not covered.
 - **Worst of what was fixed:** live lessons could leave you heard while the page said muted; moving to an account
   with full storage deleted a guest's scores; routines overwrote saved settings in four tools; a chord played in any
   order but the written one was marked wrong; the My files chooser gave up after ten seconds; a failed Continue lost
   a paused AI build.
-- **Not live.** Nothing was pushed, landed or deployed. It needs `npm run land -- app sandbox "<what>"` from a Mac
-  (`land`, `checks` and `heavy.sh` need `lockf`, and this PC's git is too old for the merge train).
-- **Checks on Windows, final tree:** typecheck clean; ESLint clean on the changed app files; the 63 changed test
-  files: 60 pass. The other three fail for this PC only: `scripts/land.test.ts` (scratch landings),
-  `scripts/coordination.test.ts` (skill links are symlinks), two tests in `templates/sight-reading-listen.test.ts`
-  (they expect LF line endings). Not run: the full unit suite, Worker tests, rules emulator, any browser spec.
-  `land` must run them.
-- **Open, for other chats:** eight Worker and rules findings (some only in Bryan's private handoff file), and findings for the
-  sheet-music, phone and retire-audio chats. They are in the report and were not edited here.
-- **Open, for a Mac session:** `scripts/land.mjs`: a landing interrupted after the merge later reports success
-  with nothing deployed.
-- **For Bryan:** [C28](docs/human-tasks.md#c28) (five things to try by hand) and [E33](docs/human-tasks.md) (three decisions).
-- **Next step:** on the Mac, `git diff main...claude/bug-hunt-wide-e9730c`, then land with `app sandbox`.
+- **Joined with the Looper's four fixes:** layers are numbered by place (theirs), an undone loop's length comes back
+  when a new first recording fails (ours), and an interruption gives up before that length is dropped. Looper is
+  template v13, Chord Play-Along v15.
+- **Changed after the browser run:** `d9b7b84a` made Wait for me miss right notes (its spec failed 5 of 8 times
+  alone, never with the old tracker). A pitch taken with the attack can be a fraction of a ms before it on the audio
+  clock, and was dropped; `reading/tracker.ts` now allows 10 ms.
+- **Tested:** typecheck, lint, unit and Worker tests; the three files that failed on the PC pass here;
+  `e2e:changed` (148 of 153 specs): 1068 passed, 12 skipped, and the one failure above, fixed since.
+- **Unproven:** nothing was tried on a phone, by ear or on a real live-lesson call. By hand:
+  [C28](docs/human-tasks.md#c28). Decisions: [E33](docs/human-tasks.md).
+- **Next step:** land with `app sandbox`; then Bryan tries C28.
 
 ### 21 December 2026 — Instrument sounds: 16 new free sounds (Claude Opus, side session)
 

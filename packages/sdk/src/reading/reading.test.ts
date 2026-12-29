@@ -177,6 +177,15 @@ describe("NoteTracker", () => {
     expect(notes[1]!.time).toBeCloseTo(0.41, 3);
   });
 
+  it("counts a reading taken with the attack, though clock rounding puts it just before", () => {
+    // Both times are converted to the audio clock on their own, which can move them a fraction of a ms.
+    const tracker = new NoteTracker();
+    tracker.onset(0.5001);
+    tracker.pitch(0.5, 64);
+    tracker.pitch(0.525, 64);
+    expect(tracker.notes().map((n) => [n.pitch, n.time])).toEqual([[64, 0.5001]]);
+  });
+
   it("keeps the attack's time when one reading after it still has the old pitch", () => {
     const tracker = new NoteTracker();
     for (let i = 0; i < 16; i++) tracker.pitch(i * 0.025, 60);
