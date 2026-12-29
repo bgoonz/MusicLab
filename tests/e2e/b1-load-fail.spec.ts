@@ -306,6 +306,33 @@ test("a read that never answers shows the page's sketch, then Try again after 10
   );
 });
 
+for (const hold of ["sign-in", "account"])
+  test(`waiting for ${hold} as the app starts says it is slow, with Try again`, async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await page.addInitScript((value) => {
+      if (!sessionStorage.getItem("test:let-go"))
+        localStorage.setItem("test:hold-start", value);
+    }, hold);
+    await page.goto("/tools");
+    // main.tsx draws the app after 4 seconds even when it doesn't know who is signed in.
+    await page.clock.fastForward(4_000);
+    await expect(page.getByTestId("page-placeholder")).toBeVisible();
+    await expect(page.getByTestId("load-slow")).toHaveCount(0);
+    await page.clock.fastForward(10_000);
+    const slow = page.getByTestId("load-slow");
+    await expect(slow).toContainText("taking longer than it should");
+    await expect(slow.getByTestId("load-retry")).toBeVisible();
+    if (hold !== "sign-in") return;
+    await page.evaluate(() => {
+      sessionStorage.setItem("test:let-go", "1");
+      localStorage.removeItem("test:hold-start");
+    });
+    await slow.getByTestId("load-retry").click();
+    await expect(page.locator("main h1")).toHaveText("Your tools");
+  });
+
 test("an address the app doesn't have is the same Not-found page (pass 3, B1)", async ({
   page,
 }) => {

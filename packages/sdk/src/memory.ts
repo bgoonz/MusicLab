@@ -131,8 +131,7 @@ export interface Memory {
  * looper's requests that open the microphone (looper.ts).
  */
 export function askWithRetry<T>(send: () => Promise<T>): Promise<T> {
-  // The app is on this device, so being offline is no reason to stop.
-  return withRetry("busy", send, { temporary: isBusy, online: () => true });
+  return withRetry("busy", send, { temporary: isBusy });
 }
 
 /** The app turned a request away because the tool asked too often. */

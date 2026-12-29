@@ -1,4 +1,4 @@
-import { apiFetch, withRetry } from "@practice-lab/protocol";
+import { apiFetch, isTemporaryError, withRetry } from "@practice-lab/protocol";
 import * as Tone from "tone";
 import {
   SAMPLED_INSTRUMENTS,
@@ -438,9 +438,12 @@ export function createSampleLibrary(
     const url = versioned(new URL(path, base).href, base);
     let buffer = buffers.get(url);
     if (!buffer) {
-      buffer = withRetry("once", () => Tone.ToneAudioBuffer.fromUrl(url)).then(
-        trimLeadingSilence,
-      );
+      buffer = withRetry("once", () => Tone.ToneAudioBuffer.fromUrl(url), {
+        // Tone's words for an answer that isn't the sound (a 503); it doesn't say which status.
+        temporary: (error) =>
+          isTemporaryError(error) ||
+          /could not load url/.test(String((error as Error)?.message)),
+      }).then(trimLeadingSilence);
       buffers.set(url, buffer);
       buffer.catch(() => buffers.delete(url));
     }

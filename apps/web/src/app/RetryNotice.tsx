@@ -80,7 +80,10 @@ export function RetryNotice({
   );
 }
 
-/** Draws the notice. Rendered once, in UndoMessage.tsx, above the Undo message. */
+/**
+ * Draws the notice, in UndoMessage.tsx above the Undo message. A screen without one shows no notice at all:
+ * App.tsx has it, and so do the waits before the app (services.tsx).
+ */
 export function RetryNoticeHost() {
   const all = useSyncExternalStore(
     subscribeRetries,
@@ -92,7 +95,12 @@ export function RetryNoticeHost() {
   const several = notes.length > 1;
   return (
     // Always in the page, so screen readers read out what appears in it.
-    <div role="status" aria-live="polite" aria-atomic="true">
+    <div
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      data-testid="retry-host"
+    >
       {first && (
         <div className={c("retry-notice")} data-testid={first.testId}>
           <p className={c("text")}>

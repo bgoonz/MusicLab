@@ -15,6 +15,8 @@ export interface RetryPolicy {
   readonly limitMs: number;
   /** Each wait is moved by up to this share, either way, so many devices don't all ask again at once. */
   readonly jitter: number;
+  /** Tried again even while the device says it is offline: work that would be lost, or that never leaves it. */
+  readonly evenOffline?: boolean;
 }
 
 export const RETRY_POLICIES = {
@@ -31,13 +33,28 @@ export const RETRY_POLICIES = {
   /** A model call: its service is often busy for a few seconds, and the person is told it is trying again. */
   model: { waitsMs: [1_500, 4_000], limitMs: Infinity, jitter: 0.2 },
   /** Keeping or deleting a person's own work: the same write again leaves the same result. */
-  save: { waitsMs: [1_000, 3_000], limitMs: Infinity, jitter: 0 },
+  save: {
+    waitsMs: [1_000, 3_000],
+    limitMs: Infinity,
+    jitter: 0,
+    evenOffline: true,
+  },
   /** An order just paid for: Stripe's message about it can be some seconds behind. */
   order: { waitsMs: [2_000, 4_000, 8_000, 16_000], limitMs: 60_000, jitter: 0 },
   /** A tool's request the app turned away because the tool asked a lot this second. */
-  busy: { waitsMs: [250, 500, 1_000], limitMs: Infinity, jitter: 0 },
+  busy: {
+    waitsMs: [250, 500, 1_000],
+    limitMs: Infinity,
+    jitter: 0,
+    evenOffline: true,
+  },
   /** The same for lab.save(), which may wait a little longer. */
-  busySave: { waitsMs: [250, 500, 1_000, 2_000], limitMs: Infinity, jitter: 0 },
+  busySave: {
+    waitsMs: [250, 500, 1_000, 2_000],
+    limitMs: Infinity,
+    jitter: 0,
+    evenOffline: true,
+  },
 } as const satisfies Record<string, RetryPolicy>;
 
 export type RetryPolicyName = keyof typeof RETRY_POLICIES;
@@ -88,9 +105,7 @@ const isOnline = () =>
 
 /** Statuses that may pass by themselves: a timeout, too many requests, and the server's own failures. */
 export function isTemporaryStatus(status: number): boolean {
-  return (
-    status === 408 || status === 429 || (status >= 500 && status !== 501)
-  );
+  return status === 408 || status === 429 || (status >= 500 && status !== 501);
 }
 
 /** A browser's, Node's or the Workers runtime's words for a request that got no answer. */
@@ -129,7 +144,7 @@ export function retryAfterMs(
 
 /**
  * Runs `attempt`, and again as the policy says while it fails in a way that may pass. It stops at once when
- * `signal` aborts, when the device is offline, or when the service asks for more time than there is; the
+ * `signal` aborts, when the device is offline (unless the policy says otherwise), or when the service asks for more time than there is; the
  * last error is then thrown, or the last answer returned.
  */
 export async function withRetry<T>(
@@ -137,7 +152,7 @@ export async function withRetry<T>(
   attempt: () => Promise<T>,
   options: RetryOptions<T> = {},
 ): Promise<T> {
-  const { waitsMs, limitMs, jitter }: RetryPolicy =
+  const { waitsMs, limitMs, jitter, evenOffline }: RetryPolicy =
     typeof policy === "string" ? RETRY_POLICIES[policy] : policy;
   const signal = options.signal ?? undefined;
   const temporary = options.temporary ?? isTemporaryError;
@@ -168,7 +183,7 @@ export async function withRetry<T>(
       wait === undefined ||
       waitMs > LONGEST_WAIT_MS ||
       now() - started + waitMs > limitMs ||
-      !(options.online ?? isOnline)()
+      !(evenOffline || (options.online ?? isOnline)())
     ) {
       if ("value" in failed) return failed.value;
       throw failed.error;

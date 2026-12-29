@@ -10,7 +10,7 @@ Bryan, 29 December 2026: every call that may fail gets a retry that makes sense 
   the id sent with it. The person presses again instead.
 - Tried again: no answer, a timeout, 408, 429 and the server's own failures (5xx but 501). Any other 4xx is an answer.
 - A service's `Retry-After` is honoured up to 30 seconds; a longer one ends the trying.
-- It stops when the person leaves or cancels (the `signal`), and at once when the device is offline.
+- It stops when the person leaves or cancels (the `signal`), and at once when the device is offline, except for saving.
 - One layer only. Where a library or a loop already asks again, the call inside it is `never`.
 - When the tries run out on something a person waits for, one small notice floats at the bottom of the screen with the reason and
   **Try again**: `<RetryNotice>` (`apps/web/src/app/RetryNotice.tsx`). Nothing on the page moves. One press does it, and a read is also
@@ -40,7 +40,8 @@ at random (not `save`, `order` and `busy`), so many devices don't all ask again 
 | Call | Policy | Why |
 |---|---|---|
 | Building or changing a tool | `model`, then once on the backup model after 8 s | As before. The Worker's cost limit counts every try |
-| Page help, planner, lesson notes, publish check, admin chat | `model`, only when refused before it began | Being refused is free. A call that broke off may have been billed, so the person decides |
+| Page help, planner, lesson notes, admin chat | `model`, only when refused before it began | Being refused is free. A call that broke off may have been billed, so the person decides |
+| Publish check | `once`, only when refused before it began | Publishing waits for it with no way to cancel, and goes on "unchecked" without it |
 | Picking the model, the build brief | `never` | They fall back at once |
 | Drawing a tool's picture | `never` | May have been billed; the card keeps its category's drawing |
 | Model list, checking a person's own key, credit left | `read`, `read`, `once` | Free reads |

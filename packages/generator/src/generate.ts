@@ -266,14 +266,18 @@ export async function completeWithRetry(
 /**
  * One model call for a short answer (help, the planner, lesson notes, the publish check). Asked again only
  * when the service turned it away before it began (overloaded, rate limited), which costs nothing; a call
- * that broke off part-way may have been paid for, so the person decides about that one.
+ * that broke off part-way may have been paid for, so the person decides about that one. `once` where nobody
+ * can cancel and the answer can be done without.
  */
 export function completeUnlessRefused(
   chat: ChatModel,
   request: CompletionRequest,
-  sleep?: GenerateOptions["sleep"],
+  {
+    policy = "model",
+    sleep,
+  }: { policy?: "model" | "once"; sleep?: GenerateOptions["sleep"] } = {},
 ): Promise<CompletionResult> {
-  return withRetry("model", () => chat.complete(request), {
+  return withRetry(policy, () => chat.complete(request), {
     signal: request.signal,
     temporary: (error) =>
       isTransient(error) && (error as OpenRouterError).status !== undefined,

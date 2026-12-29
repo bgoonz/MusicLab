@@ -71,7 +71,7 @@ export function createSaver(
         await send(data);
         return "sent" as const;
       },
-      { temporary: isBusy, online: () => true },
+      { temporary: isBusy },
     );
   }
 

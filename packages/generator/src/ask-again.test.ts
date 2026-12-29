@@ -25,16 +25,18 @@ const noWait = async () => {};
 describe("completeUnlessRefused", () => {
   it("asks again when the service turned the call away before it ran", async () => {
     const { chat, complete } = chatThat(refused, answer);
-    expect(await completeUnlessRefused(chat, request, noWait)).toBe(answer);
+    expect(await completeUnlessRefused(chat, request, { sleep: noWait })).toBe(
+      answer,
+    );
     expect(complete).toHaveBeenCalledTimes(2);
   });
 
   it("doesn't repeat a call that broke off, which may have been billed, or a plain refusal", async () => {
     for (const error of [dropped, new OpenRouterError("no credit", 402)]) {
       const { chat, complete } = chatThat(error);
-      await expect(completeUnlessRefused(chat, request, noWait)).rejects.toBe(
-        error,
-      );
+      await expect(
+        completeUnlessRefused(chat, request, { sleep: noWait }),
+      ).rejects.toBe(error);
       expect(complete).toHaveBeenCalledTimes(1);
     }
   });

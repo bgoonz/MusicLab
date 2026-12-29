@@ -67,9 +67,9 @@ describe("withRetry", () => {
     const attempt = vi.fn(async () => {
       throw Object.assign(new Error("no"), { code: "permission-denied" });
     });
-    await expect(
-      withRetry("read", attempt, clock().options),
-    ).rejects.toThrow("no");
+    await expect(withRetry("read", attempt, clock().options)).rejects.toThrow(
+      "no",
+    );
     expect(attempt).toHaveBeenCalledTimes(1);
   });
 
@@ -81,6 +81,14 @@ describe("withRetry", () => {
       withRetry("read", attempt, { ...clock().options, online: () => false }),
     ).rejects.toThrow();
     expect(attempt).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps trying to save a person's work through a moment offline", async () => {
+    const attempt = vi.fn(async () => "saved").mockRejectedValueOnce(dropped());
+    await expect(
+      withRetry("save", attempt, { ...clock().options, online: () => false }),
+    ).resolves.toBe("saved");
+    expect(attempt).toHaveBeenCalledTimes(2);
   });
 
   it("starts no try after the policy's limit: a slow failure isn't made twice as slow", async () => {
@@ -141,11 +149,9 @@ describe("withRetry", () => {
     await withRetry("model", busy(9_000), time.options).catch(() => {});
     expect(time.waited).toEqual([9_000, 9_000]);
     const long = clock();
-    await withRetry(
-      "model",
-      busy(LONGEST_WAIT_MS + 1),
-      long.options,
-    ).catch(() => {});
+    await withRetry("model", busy(LONGEST_WAIT_MS + 1), long.options).catch(
+      () => {},
+    );
     expect(long.waited).toEqual([]);
   });
 });
@@ -153,7 +159,10 @@ describe("withRetry", () => {
 describe("the policies", () => {
   it("grow their waits, and none but never is without one", () => {
     for (const [name, { waitsMs }] of Object.entries(RETRY_POLICIES)) {
-      expect([...waitsMs].sort((a, b) => a - b), name).toEqual([...waitsMs]);
+      expect(
+        [...waitsMs].sort((a, b) => a - b),
+        name,
+      ).toEqual([...waitsMs]);
       expect(waitsMs.length > 0, name).toBe(name !== "never");
     }
   });
@@ -172,7 +181,9 @@ describe("what may pass by itself", () => {
   it("408, 429 and the server's own failures; no other 4xx", () => {
     for (const status of [408, 429, 500, 502, 503, 504, 520])
       expect(isTemporaryStatus(status), String(status)).toBe(true);
-    for (const status of [200, 304, 400, 401, 402, 403, 404, 409, 422, 425, 501])
+    for (const status of [
+      200, 304, 400, 401, 402, 403, 404, 409, 422, 425, 501,
+    ])
       expect(isTemporaryStatus(status), String(status)).toBe(false);
   });
 

@@ -3047,19 +3047,24 @@ export function createFreeApp(deps: FreeAppDeps) {
         429,
       );
     try {
-      const result = await completeUnlessRefused(deps.chat, {
-        model: config.moderation.model,
-        effort: config.moderation.effort,
-        maxTokens: SHORT_ANSWER_TOKENS,
-        messages: moderationPrompt({
-          title: input.title.slice(0, MODERATION_LIMITS.title),
-          description: String(input.description ?? "").slice(
-            0,
-            MODERATION_LIMITS.description,
-          ),
-          text: String(input.text ?? "").slice(0, MODERATION_LIMITS.text),
-        }),
-      });
+      // Publishing waits for this with no way to cancel, and carries on unchecked without it: one quick try more.
+      const result = await completeUnlessRefused(
+        deps.chat,
+        {
+          model: config.moderation.model,
+          effort: config.moderation.effort,
+          maxTokens: SHORT_ANSWER_TOKENS,
+          messages: moderationPrompt({
+            title: input.title.slice(0, MODERATION_LIMITS.title),
+            description: String(input.description ?? "").slice(
+              0,
+              MODERATION_LIMITS.description,
+            ),
+            text: String(input.text ?? "").slice(0, MODERATION_LIMITS.text),
+          }),
+        },
+        { policy: "once" },
+      );
       await store.charge(period, toMicro(result.usage?.cost ?? 0.001));
       return c.json({
         ...parseVerdict(result.text),
