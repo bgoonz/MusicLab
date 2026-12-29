@@ -41,6 +41,10 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Recent
 
+- **29 Dec, cloud sessions:** the `Music Lab` environment is saved on claude.ai and its first test passed (checks in
+  1 min 23 s). The `git push` rule moved from the repository to the Mac's own settings (`~/.claude` and `~/.claude-t3`), so
+  cloud chats can push their own `claude/...` branch; it works there once Bryan pushes `main`. The landing tests are skipped
+  on Linux. Still failing in GitHub's own checks, not in the cloud: 3 tests in `scripts/cloud.test.ts`, 1 in `land-merge.test.ts`.
 - 29 Dec — Bug hunt of 25 December live (`f7e1e338`): about 65 fixes, Looper v13, Chord Play-Along v15 ([report](docs/plans/bug-hunt-2026-12-25.md)). Nothing tried on a phone, by ear or on a real call. Next: Bryan's [C28](docs/human-tasks.md#c28) and E33. Known: `song-studio.spec.ts:534` can lose a checkbox click, on old code too.
 - 29 Dec — Sheet music, first wave of the Aria plan, landed (`9f2e33c0`): Score Player v12, Song Studio v6 ([what was built](docs/plans/aria-sheet-music.md#built-first-wave)). Nobody has listened. Next: Bryan's [C29](docs/human-tasks.md#c29), then A17 by itself. A count-in before a pickup still counts whole bars, then the pickup.
 - 29 Dec — Eleven open topics researched, and the common-sense decisions made ([list](docs/proposals/README.md#researched-and-decided-29-december-2026)); packs sold in the US only (`SELL_COUNTRIES`), honest pack estimates, inquiry credit fix (`d11c5bc5`). Known, not fixed: an inquiry holds the credit until it closes (needs `charge.dispute.funds_withdrawn` on the live webhook first); refunds of payments the app didn't start get a 503, fix before the teacher pilot. Next: the rest of TE1 once the security branch lands. Bryan: [E35](docs/human-tasks.md#e35), one date, 12 January.
@@ -117,6 +121,19 @@ failed with it. Branch `claude/docs-only-landing`, part none, built on `claude/s
 branch gets the fast route once it has this `land.mjs`, and only beside a release that has it too, so merge `main` into
 long-lived branches. Watch `land.jsonl` for lines with `"route":"docs"`.
 
+### 29 December 2026 — Looper speaker bleed: the research and its bench (Claude Opus, side session)
+
+Branch `claude/looper-bleed-research-62fae6`; docs and bench only, parts none.
+
+- [The findings](docs/proposals/looper-bleed.md): on seven of Bryan's phone recordings, the clean-up live since 29 December
+  takes out 21 to 26 dB of the old loop whatever is played, 23 to 26 with the seam fix it includes. The one it replaced
+  dropped to 14 to 16 under a loud solo and harmed the solo more.
+- Not worth building: a round recorded with nobody playing (1 to 2 dB more), choosing the room's length per take, refitting in stretches.
+- [The bench](tests/bench/bleed/README.md): `phone.mjs` scores a silent overdub saved on a phone. The recordings aren't in Git.
+  It now loads the app's own files; it wasn't rerun after that change or on the final Looper commit.
+
+**Next step:** when Bryan sends the silent overdub of [C30](docs/test-later.md#c30), run `phone.mjs` on it to judge the louder loop.
+
 ### 29 December 2026 — Security and account fixes, task 6 of the pickup note (Claude Opus 5.6, side session)
 
 Branch `claude/security-accounts-mac-419cf4`, landed with Bryan's OK (29 December, "Yes, land it") for D1 migration 0025;
@@ -142,8 +159,8 @@ breaks off, so the app's retry finds nothing (`services/transcription/app.py`).
 
 ### 28 December 2026 — Looper: AirPods microphone and count-in; the loop out of overdubs on the speaker (Claude Opus, side session)
 
-Branch `claude/looper-airpods-mic-countin-10cf04`. Parts app, sandbox and worker (the SDK's name list). Not
-live, and **not confirmed on a phone**: the speaker numbers are from simulated phones.
+**Live 29 December** (`7d7f8941`: app, sandbox and worker), **passed on Bryan's phone** the same day with AirPods and
+without ([C30](docs/test-later.md#c30)). In the iPhone app from TestFlight 1.0.2 (44) ([log](docs/log/2026-12-29-ios-build-44.md)).
 
 - **AirPods** ([log](docs/log/2026-12-28-looper-airpods.md)): the overdub opened "the default" microphone,
   which lets iOS pick the AirPods; the count-in trusted a delay from WebKit that can be old or tiny. Now the
@@ -170,8 +187,9 @@ live, and **not confirmed on a phone**: the speaker numbers are from simulated p
   `startClock` gave it (`play()` and the `lab.clock.onBeat` callback in `templates/looper.html`), while the app places
   the loop from a wall time worked out before the pause (`play` in `apps/web/src/sandbox/looper.ts`). Not seen on a phone.
 - **WebKit tests are muted** from the Playwright configs (`tests/mute-webkit.ts`), so a new spec needs nothing.
-- **Next:** land, then a TestFlight build with Bryan's OK, then [C30](docs/test-later.md#c30) with its report
-  and, if the old loop is still heard, its "overdub for checking" file.
+- **Known, accepted by Bryan (29 Dec), don't fix:** without headphones, a new layer's first pass can briefly play the
+  old loop too, until its clean version is ready; replay is clean ([why](docs/log/2026-12-28-looper-speaker-bleed.md#the-first-chord-doubled)).
+- **Next:** none for these faults.
 
 ### 29 December 2026 — Test later: one list of what a person should try (Claude Opus, side session)
 
