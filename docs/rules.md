@@ -30,6 +30,11 @@ and in [docs/archive](archive/README.md).
   restore or discard files you didn't change.
 - **Each agent works in its own worktree on its own branch.** When it's done, `npm run land` from there
   puts it on `main` and live (Deploying).
+- **Name the worktree folder and its branch after the work** (Bryan, 28 December): two to four words anyone would
+  recognise, such as `.claude/worktrees/sheet-music` on `claude/sheet-music`. The app may add a short code at the
+  end; that's fine. If it opened you in a random name (`kind-moore-3250ac`), make a named worktree before your
+  first edit and work there. New work gets a new worktree, never an old one under another task's name. When you
+  start a chat, give its branch a name; a subagent's `agent-…` worktree is for throwaway work only.
 - **`pnpm install` in every new worktree.** Without its own `node_modules`, imports resolve to the main
   checkout's, so tests and builds quietly use the wrong code. Every package imports only what its own
   `package.json` declares: add one with `pnpm add <name> --filter <workspace>`. After someone adds a
