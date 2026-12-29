@@ -23,9 +23,9 @@ import {
 } from "@practice-lab/protocol";
 import type { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import type { RunKind } from "../store";
+import type { RunKind } from "../ai/store";
 import type { Env, AppContext } from "../app-context";
-import { RUN_DEADLINE_MS, CostLimitError, paidRuns } from "../run-engine";
+import { RUN_DEADLINE_MS, CostLimitError, paidRuns } from "../ai/run-engine";
 
 /** The AI requests: builds, lesson notes, the planner and page help, and what became of a run. */
 

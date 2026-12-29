@@ -7,7 +7,7 @@ import {
   SHORT_ANSWER_TOKENS,
   moderationPrompt,
   parseVerdict,
-} from "../moderation";
+} from "../community/moderation";
 import type { Env, AppContext } from "../app-context";
 
 /** The publish-time check of a tool. */

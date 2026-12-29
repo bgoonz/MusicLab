@@ -1,17 +1,17 @@
-import { submitIndexNow } from "../indexnow";
-import { PAID_KEY } from "../admin-reports";
+import { submitIndexNow } from "../admin/indexnow";
+import { PAID_KEY } from "../admin/admin-reports";
 import { failureMessage, completeUnlessRefused } from "@practice-lab/generator";
 import type { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { stream } from "hono/streaming";
 import { budgetPeriod, toMicro } from "../config";
-import { classifyRefusal } from "../refusals";
+import { classifyRefusal } from "../ai/refusals";
 import {
   AdminChatRequestSchema,
   adminChatMessages,
   adminChatPeriod,
   type AdminChatEvent,
-} from "../admin-chat";
+} from "../admin/admin-chat";
 import { type Env, type AppContext, APP_CHECK_FAILED } from "../app-context";
 
 /** The admin page's routes, staff only: overview, account, docs, money, build calls and the admin chat. */

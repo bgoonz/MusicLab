@@ -1,29 +1,29 @@
-import type { ReportAlertDeps } from "./report-alert";
-import type { StemsLimits, StemsUses } from "./stems";
-import type { NotesLimits, NotesUses } from "./notes";
-import type { DrawOutcome, PictureUses } from "./picture";
-import type { DocsLibrary } from "./docs-library";
-import type { AdminReports } from "./admin-reports";
+import type { ReportAlertDeps } from "./community/report-alert";
+import type { StemsLimits, StemsUses } from "./song-studio/stems";
+import type { NotesLimits, NotesUses } from "./song-studio/notes";
+import type { DrawOutcome, PictureUses } from "./pictures/picture";
+import type { DocsLibrary } from "./admin/docs-library";
+import type { AdminReports } from "./admin/admin-reports";
 import {
   summarizeTemplates,
   type ChatModel,
   type GeneratorSources,
 } from "@practice-lab/generator";
-import type { BuildCallStore } from "./build-calls";
+import type { BuildCallStore } from "./ai/build-calls";
 import type { Context } from "hono";
 import type { z } from "zod";
-import type { VerifiedUser, VerifyAppCheck, VerifyToken } from "./auth";
-import type { WelcomeConfig, WelcomeEmailStore } from "./welcome-email";
-import type { ModerationUses } from "./moderation-uses";
+import type { VerifiedUser, VerifyAppCheck, VerifyToken } from "./accounts/auth";
+import type { WelcomeConfig, WelcomeEmailStore } from "./accounts/welcome-email";
+import type { ModerationUses } from "./community/moderation-uses";
 import type { FreeConfig } from "./config";
-import type { FreeStore } from "./store";
-import type { CreditLedger } from "./ledger";
-import type { PaymentRecords } from "./payments";
-import type { UpstreamCredit } from "./upstream";
-import type { AdminContext } from "./admin-context";
-import type { ReadLessonRoom } from "./lesson-room";
-import type { RewardFeedbackStore } from "./reward-feedback";
-import type { RunEngine } from "./run-engine";
+import type { FreeStore } from "./ai/store";
+import type { CreditLedger } from "./credits/ledger";
+import type { PaymentRecords } from "./credits/payments";
+import type { UpstreamCredit } from "./ai/upstream";
+import type { AdminContext } from "./admin/admin-context";
+import type { ReadLessonRoom } from "./teaching/lesson-room";
+import type { RewardFeedbackStore } from "./feedback/reward-feedback";
+import type { RunEngine } from "./ai/run-engine";
 
 /** What the Worker's app (app.ts), its run engine (run-engine.ts) and its route groups (routes/) share. */
 

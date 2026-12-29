@@ -5,7 +5,7 @@ import {
   REWARD_TOPICS,
   type RewardFeedback,
   type RewardTopic,
-} from "../reward-feedback";
+} from "../feedback/reward-feedback";
 import type { Env, AppContext } from "../app-context";
 
 /** Feedback that can earn credits: the sender's own, and staff's awards. */

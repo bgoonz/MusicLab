@@ -1,8 +1,8 @@
-import { reportAlert } from "../report-alert";
+import { reportAlert } from "../community/report-alert";
 import type { FreeOffer, FreeStatus } from "@practice-lab/protocol";
 import type { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { sendWelcome } from "../welcome-email";
+import { sendWelcome } from "../accounts/welcome-email";
 import { budgetPeriod, tierFor, toMicro } from "../config";
 import type { Env, AppContext } from "../app-context";
 

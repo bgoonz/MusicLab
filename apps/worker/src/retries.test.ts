@@ -3,10 +3,10 @@ import {
   RefundUnknownError,
   createCheckoutSession,
   createRefund,
-} from "./stripe";
-import { submitIndexNow } from "./indexnow";
-import { drawPicture } from "./picture";
-import { sendWithResend } from "./welcome-email";
+} from "./credits/stripe";
+import { submitIndexNow } from "./admin/indexnow";
+import { drawPicture } from "./pictures/picture";
+import { sendWithResend } from "./accounts/welcome-email";
 
 /** What the Worker asks again, and what it never does (docs/retries.md). */
 

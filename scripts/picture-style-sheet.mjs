@@ -40,7 +40,7 @@ svg{position:absolute;left:60px;top:62px;width:1080px;height:675px}</style>${svg
     pictures.push(png.toString("base64"));
   }
   writeFileSync(
-    join(root, "apps/worker/src/picture-style.ts"),
+    join(root, "apps/worker/src/pictures/picture-style.ts"),
     `/** Eight of the site's engravings, the style every tool picture is asked to match. Made by scripts/picture-style-sheet.mjs. */
 // prettier-ignore
 export const STYLE_PICTURES: readonly string[] = [
