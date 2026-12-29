@@ -143,7 +143,12 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
 
 ## Deploying
 
-- **Ready work ships when it's checked** (Bryan, 9 December), and **only `npm run land` puts work on
+- **Who says it goes live** (Bryan, 29 December: "very permissive unless something is really unsafe", until the app is
+  more mature): finished work lands once reviewed and tested, without asking, even when musicians will notice it.
+  Tell Bryan in a line afterwards. Borderline work lands too. Only [the list above](#secrets-money-and-live-data),
+  and anything that weakens a security protection or a permission setting, asks first. Reviews, tests and rollback
+  rows stay as strict.
+- **Ready work ships when it's checked**, and **only `npm run land` puts work on
   `main`** (21 December). The agent that built it:
   1. Reviews its committed code (`git diff main...<branch>`): correctness, security (rules, auth, staff-only
      routes, what's public), anything that could hide or break content for everyone, and that tests and docs
