@@ -239,7 +239,7 @@ test("rhythm reading: the latest take stays on screen, earlier ones fold into th
       timeout: 12_000,
     });
   };
-  await expect(frame.locator("#earlier-count")).toHaveText("none yet");
+  await expect(frame.locator("#earlier-count")).toHaveText("–");
   await take();
   // The take just played is the chart on screen; nothing is folded yet.
   await expect(frame.locator("#timeline .tl-dot.good")).toHaveCount(1);

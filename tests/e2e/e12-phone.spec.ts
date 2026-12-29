@@ -313,3 +313,46 @@ test("a review that can't be deleted stays, with the reason; the next press dele
   await remove.click();
   await expect(ratings).not.toContainText("Helps my ear.");
 });
+
+for (const width of [360, 393])
+  test(`Rhythm Reading keeps one phone screen's height through its takes at ${width} px`, async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width, height: 659 });
+    await page.goto("/templates/rhythm-reading");
+    const tool = toolFrame(page);
+    const play = tool.locator("lab-play-button button");
+    await expect(play).toBeVisible();
+    const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
+    await sandbox.evaluate("lab.clock.bpm = 140");
+    /** The tool's height, and where the pad stands in it. */
+    const layout = () =>
+      sandbox.evaluate(() =>
+        [
+          document.querySelector(".rhythm")!.getBoundingClientRect().height,
+          document.querySelector("#pad")!.getBoundingClientRect().top,
+        ].map(Math.round),
+      );
+    const before = await layout();
+    for (const offset of [0.01, 0.06]) {
+      await play.press("Enter");
+      await expect(tool.locator("#phase")).toHaveText(/Your turn: bar 1/, {
+        timeout: 15_000,
+      });
+      // The first note may come after a rest.
+      await expect
+        .poll(() => sandbox.evaluate("expected.length"), { intervals: [20] })
+        .toBeGreaterThan(0);
+      await sandbox.evaluate(`tap(expected[0].time + ${offset})`);
+      expect(await layout()).toEqual(before);
+      await expect(tool.locator("#replay")).toBeVisible({ timeout: 15_000 });
+      expect(await layout()).toEqual(before);
+    }
+    // Take 1 opens from its cell in the figures row, without scrolling the row away.
+    await tool.locator("#earlier > summary").tap();
+    await expect(tool.locator("#takes li").first()).toContainText("Take 1");
+    expect((await layout())[1]).toBe(before[1]);
+    await tool.locator("#earlier > summary").tap();
+    expect(await layout()).toEqual(before);
+  });

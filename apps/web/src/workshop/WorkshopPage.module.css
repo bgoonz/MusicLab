@@ -98,11 +98,11 @@
     height: calc(100dvh - 160px);
     min-height: 420px;
   }
-  /* The tool starts as high up as it can: two lines of its description, and the actions in one row that
+  /* The tool starts as high up as it can: one line of its description, and the actions in one row that
      scrolls sideways to the screen's edges, as the categories on Templates do. */
   .pg-about {
     display: -webkit-box;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 1;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }

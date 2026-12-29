@@ -255,6 +255,14 @@
     font-weight: 600;
     color: var(--lab-muted);
   }
+  .earlier strong {
+    color: var(--lab-ink);
+  }
+  #takes:empty::before {
+    content: "When you play another take, the one before it is kept here.";
+    font-size: var(--lab-text-sm);
+    color: var(--lab-muted);
+  }
   #takes {
     height: 220px;
     overflow-y: auto;
@@ -278,7 +286,7 @@
   /* Phones: the whole round on one screen. */
   @media (max-width: 520px) {
     .rhythm {
-      gap: 6px;
+      gap: 5px;
     }
     .head {
       gap: 6px;
@@ -377,8 +385,8 @@
       padding: 6px;
     }
     .results {
-      padding: 4px 8px;
-      gap: 4px;
+      padding: 3px 8px;
+      gap: 3px;
     }
     .timeline {
       gap: 2px;
@@ -388,7 +396,7 @@
       gap: var(--lab-space-1h);
     }
     .tl-track {
-      height: 20px;
+      height: 19px;
     }
     .tl-dot,
     .tl-tick {
@@ -405,7 +413,48 @@
       height: 14px;
       margin-left: -7px;
     }
-    .earlier summary {
+    /* Earlier takes is the sixth figure of the row above, so it takes no height of its own (the tool fits one
+       phone screen); its list opens under the row. */
+    [data-mode="practice"] .stats.lab-card {
+      padding-right: 56px;
+    }
+    .stats .lab-label,
+    #earlier .lab-label {
+      font-size: 11px;
+      letter-spacing: 0;
+    }
+    #earlier {
+      margin-top: -44px;
+    }
+    #earlier > summary {
+      display: grid;
+      justify-items: center;
+      align-content: center;
+      position: relative;
+      width: 56px;
+      height: 39px;
+      margin-left: auto;
+      line-height: 1;
+      list-style: none;
+    }
+    #earlier > summary::-webkit-details-marker {
+      display: none;
+    }
+    #earlier > summary strong {
+      font-size: var(--lab-text-md);
+      line-height: 1.2;
+    }
+    #earlier > summary strong::after {
+      content: " ▾";
+      color: var(--lab-muted);
+    }
+    #earlier[open] > summary strong::after {
+      content: " ▴";
+    }
+    .earlier .wide {
+      display: none;
+    }
+    .earlier details > summary {
       min-height: 32px;
       padding-block: 6px;
     }
@@ -459,6 +508,10 @@
       padding-inline: 6px;
       white-space: normal;
       line-height: 1.15;
+    }
+    /* Hits and missed are in the row of figures too; without them the summary keeps to its two lines. */
+    .phase .counts {
+      display: none;
     }
   }
 </style>
@@ -549,10 +602,6 @@
       <span><i class="missed"></i>missed</span>
       <span><i class="extra"></i>extra</span>
     </div>
-    <details class="earlier" id="earlier">
-      <summary>Earlier takes: <span id="earlier-count">none yet</span></summary>
-      <ol id="takes"></ol>
-    </details>
   </div>
   <div class="stats lab-stats lab-card">
     <div><span class="lab-label">Hits</span><strong id="hits">–</strong></div>
@@ -563,6 +612,13 @@
     <div><span class="lab-label">Score</span><strong id="score">–</strong></div>
     <div><span class="lab-label">Best</span><strong id="best">–</strong></div>
   </div>
+  <details class="earlier practice-only" id="earlier">
+    <summary>
+      <span class="lab-label">Earlier<span class="wide"> takes</span></span>
+      <strong id="earlier-count">–</strong>
+    </summary>
+    <ol id="takes"></ol>
+  </details>
 </div>
 
 <script>
@@ -793,10 +849,7 @@
     pad.classList.remove("hit", "miss", "tap");
     void pad.offsetWidth; // restart the flash
     if (note) {
-      $("last").textContent = lab.score.words(
-        note.offsetMs,
-        windows().goodMs,
-      );
+      $("last").textContent = lab.score.words(note.offsetMs, windows().goodMs);
       pad.classList.add(note.rating === "off" ? "miss" : "hit");
     } else {
       $("last").textContent = "no note there";
@@ -936,10 +989,15 @@
       .filter((b) => b.notes)
       .sort((a, b) => a.score - b.score)[0];
     // One take (and an excerpt) counts its bars from 0; practice from 1, after the warm-up bar 0.
-    $("phase").textContent =
+    const counts = document.createElement("span");
+    counts.className = "counts";
+    if (missed || avg === null)
+      counts.textContent = `${result.matched} hits, ${missed} missed or extra. `;
+    const words =
       missed === 0 && avg !== null
         ? `Clean run: ${timing}. Score ${result.score}.`
-        : `${result.matched} hits, ${missed} missed or extra. ${avg !== null ? `${timing[0].toUpperCase()}${timing.slice(1)}. ` : ""}${worst && worst.score < 100 ? `Bar ${oneTake() ? worst.bar + 1 : worst.bar} was hardest.` : ""}`;
+        : `${avg !== null ? `${timing[0].toUpperCase()}${timing.slice(1)}. ` : ""}${worst && worst.score < 100 ? `Bar ${oneTake() ? worst.bar + 1 : worst.bar} was hardest.` : ""}`;
+    $("phase").replaceChildren(counts, words);
     lab.announce($("phase").textContent);
     $("root").classList.add("summed");
     if (missed === 0 && avg !== null && (best === null || avg < best)) {

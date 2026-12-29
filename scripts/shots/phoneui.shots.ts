@@ -405,9 +405,7 @@ const SCENES: Record<string, Scene> = {
       await expect
         .poll(
           () =>
-            box.evaluate(
-              `expected.filter((e) => e.pass === ${pass}).length`,
-            ),
+            box.evaluate(`expected.filter((e) => e.pass === ${pass}).length`),
           { timeout: 20_000, intervals: [20] },
         )
         .toBeGreaterThan(0);
