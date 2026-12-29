@@ -119,10 +119,10 @@ Bryan, on a call: every API call that may fail should have a sensible retry, thr
 - **Never repeated by itself:** AI builds, checkout, refunds and posts from the website, feedback, song separation.
 - **Song separation too busy** (the live 503): no automatic retry; a clear message and "Try again" ([why](docs/retries.md#song-separation-and-notes-modal)).
 - **Not changed:** the Python services on Modal, which already report twice, safely.
-- **Checked so far:** unit tests for the parts changed, typecheck, lint. **Not yet:** `npm run checks`, any browser spec, and how the
-  notice looks on a phone and a desktop (the Mac was kept quiet for a measurement on 29 December).
+- **Checked:** `npm run checks` passes; the notice looks right at 320, 390 and 1280 px, light and dark (pictures in the main
+  checkout's `scratch/retry-notice/`). **Not yet:** the browser specs, which wait for the phone interface round to be live.
 
-**Next step:** those checks, with screenshots of the notice for Bryan. Then Bryan's yes, then merge `main` and land `sandbox,worker,app` through the "Musiclab handoff resume" chat. After it,
+**Next step:** merge `main` after that round, run the browser specs. Then Bryan's yes, then merge `main` and land `sandbox,worker,app` through the "Musiclab handoff resume" chat. After it,
 his [try-again](docs/test-later.md#try-again).
 
 ### 29 December 2026 — Admin › Docs says how old its docs are (Claude Opus, side session)
