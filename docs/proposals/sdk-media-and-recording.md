@@ -8,6 +8,7 @@ TikTok, Facebook and Instagram videos with passage looping where the site allows
 plays the musician's own audio or video in a host player with pitch-kept speed, transpose, a low, mid
 or high band focus, one A–B loop, markers and named loops, a gap, a speed trainer, mirroring and waveform peaks. The host's
 hidden `/audio` page (roadmap phase 16) already records takes and saves named sections. Tools record with `lab.takes` and `lab.looper` (live). They still can't pick a file from `/audio`.
+**The page was [retired](../archive/retired-pages/README.md) on 25 December;** read `/audio` below as history.
 
 As with the microphone, **the file and any recording stay with the host**: tools get control and
 derived data, never the audio itself.

@@ -20,7 +20,7 @@ files and store files from any tool that uses files… not show ineligible optio
   folder; not the phone apps' plugin). Folders the musician made show while empty; the app's own top folders
   show only while they hold files.
 - **One chooser for opening** (`files/pick.tsx`): `PickFileDialog` lists only the files an opener's `accept`
-  takes (`acceptsFile` in `packages/protocol/src/file-pick.ts`, by extension and media type; "audio/*" never
+  takes (`acceptsFile` in `packages/protocol/src/file-pick.ts`, by extension and media type; "audio/\*" never
   takes MIDI), newest first, with search past eight. Tools get it through `lab.files.pick({ accept })` and their
   own `<input type="file">` (the SDK answers it while the app says My files is there), with From this device
   beside it; the tool gets only the file picked. App pages get a **From My files** button beside their own Open
@@ -31,27 +31,27 @@ files and store files from any tool that uses files… not show ineligible optio
 
 ## Bryan's decisions (16 December, a short question form)
 
-| Question | Decision |
-| --- | --- |
+| Question                        | Decision                                                                                                                                                                   |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Where My files lives in the app | **A My files row on Library, a row in Settings → Your data, and a toast after every save** ("Saved to My files › Recordings › Looper", with Share and Open). No fifth tab. |
-| What a save does in the app | **It goes straight into My files** and the toast offers Share. The share sheet opens only from Share, on the toast or later from My files (today it opens at once). |
-| How files are organized | **By kind, with a folder per tool inside where that helps**, the same in the app and in the website's folder. My files adds search and a Recent list on top. |
-| The iPhone Files app | **Yes:** the app's My files is its Documents folder, shown in Files under On My iPhone › Practice Lab (`UIFileSharingEnabled`, `LSSupportsOpeningDocumentsInPlace`). |
+| What a save does in the app     | **It goes straight into My files** and the toast offers Share. The share sheet opens only from Share, on the toast or later from My files (today it opens at once).        |
+| How files are organized         | **By kind, with a folder per tool inside where that helps**, the same in the app and in the website's folder. My files adds search and a Recent list on top.               |
+| The iPhone Files app            | **Yes:** the app's My files is its Documents folder, shown in Files under On My iPhone › Practice Lab (`UIFileSharingEnabled`, `LSSupportsOpeningDocumentsInPlace`).       |
 
 ## What gets saved today
 
 Every save goes through `downloadBlob` (`services/download.ts`): a `blob:` link on the website, the share
 sheet in the iOS app (`native/save-file.ts` → `SaveFilePlugin.swift`). The callers:
 
-| What | Where it's saved from | File |
-| --- | --- | --- |
-| A tool file (`.html`), every tool (`practice-lab-tools.zip`) | Tool page, Your tools | `library/files.ts` |
-| A tool's own file (`lab.export`: MIDI, MusicXML, ABC, SVG, PNG, CSV, text, WAV, PDF) | Inside a tool, after "Save Groove 3.mid?" | `sandbox/save-file.ts`, `sandbox/ToolFrame.tsx` |
-| A take recorded in a tool, a looper bounce | The tool's takes panel | `sandbox/ToolFrame.tsx` (`TakeHost`, `LooperHost`) |
-| A take on the Your audio page | `/audio` | `audio/AudioPracticePage.tsx` (its own `<a download>` today, which does nothing in the app) |
-| A lesson recording, a live lesson's transcript | Live lessons | `live/useRecorder.ts`, `live/RecordingPanel.tsx`, `live/LiveRoomPage.tsx` |
-| Export my data (`practice-lab-YYYY-MM-DD.json`), Download your files (zip) | Settings → Your data | `services/data.ts`, `app/SettingsPage.tsx` |
-| A calendar file (`.ics`) | Calendar | `calendar/AddToCalendar.tsx` |
+| What                                                                                 | Where it's saved from                     | File                                                                                        |
+| ------------------------------------------------------------------------------------ | ----------------------------------------- | ------------------------------------------------------------------------------------------- |
+| A tool file (`.html`), every tool (`practice-lab-tools.zip`)                         | Tool page, Your tools                     | `library/files.ts`                                                                          |
+| A tool's own file (`lab.export`: MIDI, MusicXML, ABC, SVG, PNG, CSV, text, WAV, PDF) | Inside a tool, after "Save Groove 3.mid?" | `sandbox/save-file.ts`, `sandbox/ToolFrame.tsx`                                             |
+| A take recorded in a tool, a looper bounce                                           | The tool's takes panel                    | `sandbox/ToolFrame.tsx` (`TakeHost`, `LooperHost`)                                          |
+| A take on the Your audio page (retired 28 December)                                  | `/audio`                                  | `audio/AudioPracticePage.tsx` (its own `<a download>` today, which does nothing in the app) |
+| A lesson recording, a live lesson's transcript                                       | Live lessons                              | `live/useRecorder.ts`, `live/RecordingPanel.tsx`, `live/LiveRoomPage.tsx`                   |
+| Export my data (`practice-lab-YYYY-MM-DD.json`), Download your files (zip)           | Settings → Your data                      | `services/data.ts`, `app/SettingsPage.tsx`                                                  |
+| A calendar file (`.ics`)                                                             | Calendar                                  | `calendar/AddToCalendar.tsx`                                                                |
 
 Live lessons' "record to a folder" (`useRecorder.ts`, Chrome and Edge) writes pieces into a folder it asks
 for itself. It stays as it is in phase 1. Phase 4 offers My files' folder as the default.
@@ -85,12 +85,12 @@ and Linux (the rules in `device-files.ts` and `protocol/export.ts`).
 One interface, `FileStore` (`files/store.ts`): list a folder, list everything (for Recent and search), save,
 read, rename, move, delete, and share or download one file. Three ways to back it:
 
-| Where | Backed by | Notes |
-| --- | --- | --- |
-| **iPhone app** | The app's Documents folder, through a new plugin `FileLibraryPlugin.swift` | Writes in 2 MB pieces like `SaveFilePlugin` (M-6). Reads through `Capacitor.convertFileSrc`, so a take plays and a file opens without its bytes crossing the bridge. Share opens the share sheet on the file itself. Every path is checked to stay inside Documents. Also in the Files app. |
-| **Website, Chrome and Edge on a computer** | A folder the musician picks (`showDirectoryPicker`) | The handle is kept in IndexedDB. Picking a folder not named "Practice Lab" makes a `Practice Lab` folder inside it, so picking Documents doesn't scatter folders there. After a browser restart, Chrome asks again: the first save or a visit to My files shows "Allow access to Practice Lab", one click. Rename uses `FileSystemHandle.move` where the browser has it, else copy then delete. |
-| **Website, Safari, Firefox and phones' browsers** | Nothing: saves are downloads, as today | My files says so and how to get the folder (Chrome or Edge on a computer). |
-| **Android app** | App-private storage through `FileLibraryPlugin.java` | The same `FileStore` and chunked writes as iPhone. Share grants temporary read access to one file. |
+| Where                                             | Backed by                                                                  | Notes                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **iPhone app**                                    | The app's Documents folder, through a new plugin `FileLibraryPlugin.swift` | Writes in 2 MB pieces like `SaveFilePlugin` (M-6). Reads through `Capacitor.convertFileSrc`, so a take plays and a file opens without its bytes crossing the bridge. Share opens the share sheet on the file itself. Every path is checked to stay inside Documents. Also in the Files app.                                                                                                     |
+| **Website, Chrome and Edge on a computer**        | A folder the musician picks (`showDirectoryPicker`)                        | The handle is kept in IndexedDB. Picking a folder not named "Practice Lab" makes a `Practice Lab` folder inside it, so picking Documents doesn't scatter folders there. After a browser restart, Chrome asks again: the first save or a visit to My files shows "Allow access to Practice Lab", one click. Rename uses `FileSystemHandle.move` where the browser has it, else copy then delete. |
+| **Website, Safari, Firefox and phones' browsers** | Nothing: saves are downloads, as today                                     | My files says so and how to get the folder (Chrome or Edge on a computer).                                                                                                                                                                                                                                                                                                                      |
+| **Android app**                                   | App-private storage through `FileLibraryPlugin.java`                       | The same `FileStore` and chunked writes as iPhone. Share grants temporary read access to one file.                                                                                                                                                                                                                                                                                              |
 
 A save to the folder that fails (permission refused, disk full, the folder moved) falls back to a download
 and the toast says why, so nothing is ever lost silently.

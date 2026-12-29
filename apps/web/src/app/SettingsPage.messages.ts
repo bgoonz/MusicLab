@@ -205,6 +205,12 @@ export const SETTINGS = {
     ),
     forget: msg("Forget"),
     forgetLabel: (name: string) => t("Forget the timing for {name}", { name }),
+    reportIntro: msg(
+      "If a Looper recording or its count-in sounds wrong, copy this report and send it to us. It has timings and which microphone was used, never sound or names.",
+    ),
+    reportCopy: msg("Copy the Looper sound report"),
+    reportCopied: msg("Report copied. Paste it into a message."),
+    reportFailed: msg("The report couldn't be copied. Try again."),
   },
 
   data: {

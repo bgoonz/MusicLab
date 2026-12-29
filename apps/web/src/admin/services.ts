@@ -550,10 +550,7 @@ export function servicesFor(config: ServiceConfig): Service[] {
     npm("react", "The app's interface."),
     npm("react-router", "Pages and links."),
     npm("firebase", "Sign-in, Firestore and Analytics from the browser."),
-    npm(
-      "idb",
-      "Guest storage and recorded takes (lab.takes, /audio) in IndexedDB.",
-    ),
+    npm("idb", "Guest storage and recorded takes (lab.takes) in IndexedDB."),
     npm(
       "zod",
       "Checking every message between the app, the sandbox and the Worker.",

@@ -120,7 +120,7 @@ These are true on purpose, or true until someone does the work. They are not lef
 
 - **Signed-in Firestore is not covered by the default Playwright project.** That suite runs as a guest. Rules are covered by `npm run test:rules` against the emulator.
 - **Android sign-in is not built.** iOS has the native Apple and Google plugin. Android does not.
-- **Discover, Your audio, and page help** ship behind flags that default off (`app/features.ts`).
+- **Discover and page help** ship behind flags that default off (`app/features.ts`).
 - **The pre-rendered HTML is English.** The in-app catalogs translate after JavaScript loads. Hosting is not configured to serve a per-language HTML file.
 
 Open product work is in [HANDOFF.md](../../HANDOFF.md) and [proposals](../proposals/README.md).

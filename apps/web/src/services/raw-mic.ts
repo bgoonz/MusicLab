@@ -1,5 +1,5 @@
 /**
- * One raw microphone for the host: tools (pitch, onsets, the looper, takes), the /audio page and
+ * One raw microphone for the host: tools (pitch, onsets, the looper, takes) and
  * live lessons in music mode all ask for the same unprocessed input.
  *
  * Voice processing is off: echo cancellation and noise suppression remove the very notes the tools
