@@ -20,6 +20,13 @@ export default defineConfig({
     sourcemap: process.env.SANDBOX_OUT_DIR ? "hidden" : true,
     chunkSizeWarningLimit: 1500,
     rollupOptions: {
+      treeshake: {
+        // tonal's packages only fill their own tables as they load, but don't say so: without this every one
+        // of them is in whatever chunk first imports a single name from "tonal".
+        moduleSideEffects: [
+          { test: /[\\/]node_modules[\\/](?:@tonaljs[\\/]|tonal[\\/])/, sideEffects: false },
+        ],
+      },
       input: {
         run: "run.html",
         youtube: "youtube.html",

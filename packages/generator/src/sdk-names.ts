@@ -333,7 +333,6 @@ export const SDK_NAMESPACES: Readonly<Record<string, readonly string[] | "*">> =
       "isNamedPitch",
       "isPitch",
       "midi",
-      "module.exports",
       "namingSystems",
       "note",
       "noteLabel",

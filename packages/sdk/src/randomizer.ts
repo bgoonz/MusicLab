@@ -11,7 +11,7 @@
  * a borrowed iv or bVII in major, or a borrowed major IV in minor.
  */
 
-import { Chord, Note } from "tonal";
+import { Chord, Key, Note, Scale } from "tonal";
 import { formatLength } from "./notation";
 import {
   createRandom,
@@ -20,10 +20,9 @@ import {
   seedNumber,
   type Random,
 } from "./random";
-import { createTheory } from "./theory";
+import { scaleNotes } from "./theory";
 
 import { followsHarmony, type HarmonyOptions } from "./harmony-rules";
-const theory = createTheory();
 
 export const RANDOMIZER_KEYS = {
   major: ["C", "G", "D", "A", "E", "F", "Bb", "Eb"],
@@ -252,13 +251,13 @@ function diatonicSymbol(
   sevenths: boolean,
 ): string {
   if (mode === "major") {
-    const key = theory.Key.majorKey(tonic);
+    const key = Key.majorKey(tonic);
     const list = sevenths ? key.chords : key.triads;
     if (!list?.length)
       throw new RangeError(`randomizer: unknown key "${tonic}"`);
     return list[degree]!;
   }
-  const key = theory.Key.minorKey(tonic);
+  const key = Key.minorKey(tonic);
   const natural = sevenths ? key.natural.chords : key.natural.triads;
   const harmonic = sevenths ? key.harmonic.chords : key.harmonic.triads;
   if (!natural?.length || !harmonic?.length)
@@ -797,11 +796,11 @@ function scalePitches(
   high: number,
 ): { scale: string; pitches: ScalePitch[] } {
   const scale = mode === "major" ? `${tonic} major` : `${tonic} minor`;
-  const info = theory.Scale.get(scale);
+  const info = Scale.get(scale);
   if (info.empty) throw new RangeError(`randomizer: unknown key "${tonic}"`);
   const chromas = info.notes.map((note) => Note.chroma(note) ?? -1);
   const pitches: ScalePitch[] = [];
-  for (const note of theory.scaleNotes(scale, 0, 9)) {
+  for (const note of scaleNotes(scale, 0, 9)) {
     const midi = Note.midi(note);
     if (midi === null || midi < low || midi > high) continue;
     const degree = chromas.indexOf(midi % 12);

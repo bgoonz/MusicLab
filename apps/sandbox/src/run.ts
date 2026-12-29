@@ -17,7 +17,7 @@ import {
   type Theme,
   type Tool,
 } from "@practice-lab/protocol";
-import { installLab, installPanel } from "@practice-lab/sdk";
+import { installPanel, prepareLab } from "@practice-lab/sdk/lean";
 import "./fonts.css";
 import { postToParent } from "./parent-origin";
 import { requestTimeout } from "./request-timeouts";
@@ -268,7 +268,10 @@ function reportResult(message: SandboxToHost) {
   );
 }
 
+type PreparedLab = Awaited<ReturnType<typeof prepareLab>>;
+
 function runTool(
+  sdk: PreparedLab,
   tool: Tool,
   theme: Theme,
   settings?: SettingValues,
@@ -293,7 +296,7 @@ function runTool(
 ) {
   applyTheme(theme);
   document.title = tool.manifest.title;
-  installLab({
+  sdk.install({
     manifest: tool.manifest,
     request,
     onInput: (listener) => inputListeners.add(listener),
@@ -381,6 +384,55 @@ function reportSize() {
   queue();
 }
 
+type HostMessage = ReturnType<typeof HostToSandboxSchema.parse>;
+
+/** Messages for a tool whose parts of the SDK are still coming, in order; null once it runs. */
+let early: HostMessage[] | null = [];
+
+/** Load the parts of the SDK this tool names, run it, then fetch the rest while nothing else is going on. */
+async function start(init: Extract<HostMessage, { type: "init" }>) {
+  applyTheme(init.theme);
+  let sdk: PreparedLab;
+  try {
+    sdk = await prepareLab(init.tool.html, Boolean(init.excerpt));
+  } catch (error) {
+    // As when the runtime itself doesn't load: no "loaded", so the app says the tool couldn't start.
+    send({ type: "error", source: "load", message: clip(describe(error)) });
+    return;
+  }
+  runTool(
+    sdk,
+    init.tool,
+    init.theme,
+    init.settings,
+    init.review,
+    init.defaults,
+    init.inputLatencyMs,
+    init.excerpt,
+    init.reviewItems,
+    init.panel,
+    init.phone,
+    init.output,
+    init.lockScreen,
+    init.mediaAnalyze,
+    init.mediaSession,
+    init.mediaOpen,
+    init.mediaLink,
+    init.mediaLines,
+    init.mediaParts,
+    init.pickPassage,
+    init.myFiles,
+    init.sounds,
+  );
+  const waiting = early ?? [];
+  early = null;
+  for (const message of waiting) receive(message);
+  const rest = () => void sdk.loadRest().catch(() => undefined);
+  if ("requestIdleCallback" in window)
+    setTimeout(() => requestIdleCallback(rest, { timeout: 5000 }), 1500);
+  else setTimeout(rest, 3000);
+}
+
 window.addEventListener("message", (event: MessageEvent<unknown>) => {
   if (event.source !== window.parent || !allowedOrigins.has(event.origin))
     return;
@@ -390,44 +442,26 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
   if (!parsed.success) return;
   const message = parsed.data;
 
+  if (message.type === "init") {
+    if (started) return;
+    started = true;
+    hostOrigin = event.origin;
+    // Optional on tool pages. Keep the port out of the tool's window message handlers.
+    if (event.ports[0]) {
+      event.stopImmediatePropagation();
+      const port = event.ports[0];
+      listenForToolSwipe(document.documentElement, port.postMessage.bind(port));
+    }
+    void start(message);
+    return;
+  }
+  // The answer to a ping says this page is alive; the rest is for the tool.
+  if (early && message.type !== "ping") early.push(message);
+  else receive(message);
+});
+
+function receive(message: HostMessage) {
   switch (message.type) {
-    case "init":
-      if (started) return;
-      started = true;
-      hostOrigin = event.origin;
-      // Optional on tool pages. Keep the port out of the tool's window message handlers.
-      if (event.ports[0]) {
-        event.stopImmediatePropagation();
-        const port = event.ports[0];
-        listenForToolSwipe(
-          document.documentElement,
-          port.postMessage.bind(port),
-        );
-      }
-      runTool(
-        message.tool,
-        message.theme,
-        message.settings,
-        message.review,
-        message.defaults,
-        message.inputLatencyMs,
-        message.excerpt,
-        message.reviewItems,
-        message.panel,
-        message.phone,
-        message.output,
-        message.lockScreen,
-        message.mediaAnalyze,
-        message.mediaSession,
-        message.mediaOpen,
-        message.mediaLink,
-        message.mediaLines,
-        message.mediaParts,
-        message.pickPassage,
-        message.myFiles,
-        message.sounds,
-      );
-      break;
     case "ping":
       send({ type: "pong", id: message.id });
       break;
@@ -513,6 +547,6 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
       break;
     }
   }
-});
+}
 
 send({ type: "ready", sdkVersion: SDK_VERSION });
