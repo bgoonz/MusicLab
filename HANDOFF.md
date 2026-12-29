@@ -108,13 +108,14 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ### 29 December 2026 — The first key plays the real piano sooner; speed after the first load measured (Claude Opus, cloud session)
 
-Branch `claude/vibrant-cannon-1wjxs7`, parts sandbox. **Not landed: going live needs Bryan's yes.**
+Branch `claude/vibrant-cannon-1wjxs7`, parts sandbox. **Not landed.**
 
 - **What changed:** a note played on an instrument nobody loaded beforehand is fetched first, then an octave either side, then
   the rest (`playedFirst` in `packages/sdk/src/samples.ts`; `voice` in `sound.ts`). Keyboard and Scales does this, and AI-built
   tools that play without loading. A far-off key keeps the stand-in sound until its sample is in (`reaches`).
 - **Measured** (`scripts/measure-journeys.ts --only notes`, new): first key 8,963 to 779 ms on an imitated slow phone, 210 to 60 ms
-  on desktop. The whole piano takes 0.45 s longer (9.4 s).
+  on desktop. The whole piano is in after 9.3 s instead of 9.0 s.
+- **Reviewed:** a file of the octave that fails no longer keeps the rest from loading (unit test).
 - **Tested:** a unit test and a browser test, both failing on the old code. In the cloud, Chromium only: 377 of the browser specs
   this can reach pass. `offline.spec.ts:200` (Community offline) fails there on the old code too. WebKit isn't installed there, so the
   release checks are its first run. `scripts/cloud.test.ts` fails on and off there, before this change as well.
@@ -122,7 +123,10 @@ Branch `claude/vibrant-cannon-1wjxs7`, parts sandbox. **Not landed: going live n
   waits are in the tools. Next there: a tool's code downloads again at every opening (after `faster-first-visit` lands), and
   Song Studio hears a song again from the start each time.
 
-**Next step:** with Bryan's yes, `npm run land -- sandbox "The first key plays the real piano sooner"`. Then he tries
+- **`computer-keys.spec.ts` fails by chance about 1 time in 16**, on any code: Keyboard Shapes picks a random triad, and one on B4
+  (or an augmented one on B♭4) is wider than the computer keys reach in any octave. The spec should choose the chord. Not fixed here.
+
+**Next step:** merge `main` once the sound retries are on GitHub and test both together, then `npm run land -- sandbox "The first key plays the real piano sooner"`. Then he tries
 [first-key](docs/test-later.md#first-key).
 
 ### 29 December 2026 — Docs-only branches land beside a running release (Claude Opus, side session)

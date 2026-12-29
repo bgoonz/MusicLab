@@ -253,6 +253,36 @@ describe("loading only the notes asked for (S-1 of professionalization pass 3)",
     }
   });
 
+  it("a file of the octave around the first note that fails doesn't keep the rest from loading", async () => {
+    const { ToneAudioBuffer } = await import("tone");
+    const fromUrl = vi.mocked(ToneAudioBuffer.fromUrl);
+    const before = fromUrl.getMockImplementation()!;
+    let failures = 0;
+    fromUrl.mockImplementation(async (url: string) => {
+      if (url.endsWith("/66.mp3") && failures++ === 0) throw new Error("503");
+      return before(url);
+    });
+    try {
+      const notes = [24, 36, 48, 54, 60, 66, 72, 84, 96];
+      serve({
+        instruments: { piano: { release: 1, range: [21, 108], notes } },
+        drums: {},
+      });
+      const library = createSampleLibrary(
+        () => ({}) as never,
+        new URL("https://sandbox.test/octave-fails/"),
+      );
+      expect(await library.load("piano", [60])).toBe(true);
+      const sampler = library.sampler("piano") as unknown as {
+        notes: number[];
+      };
+      expect(sampler.notes.sort((a, b) => a - b)).toEqual(notes);
+      expect(failures).toBeGreaterThan(1);
+    } finally {
+      fromUrl.mockImplementation(before);
+    }
+  });
+
   it("loads only the drums asked for, and says the drums are loaded only when none is on its way", async () => {
     serve({
       instruments: {},

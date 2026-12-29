@@ -31,7 +31,7 @@ Community's times include two made-up database answers of 200 ms each, so they s
 ### 1. Fetch the pressed note first
 
 **Built 29 December, not live** (same branch as this file). Measured the same way: the first key went from 8,963 to **779 ms** on
-the phone and from 210 to **60 ms** on desktop. The whole piano is in after 9.4 s instead of 8.9 s, because it now comes in
+the phone and from 210 to **60 ms** on desktop. The whole piano is in after 9.3 s instead of 9.0 s, because it now comes in
 three steps: the pressed note, an octave either side, the rest. A key more than half an octave from anything loaded keeps the
 stand-in sound until its own sample is in.
 

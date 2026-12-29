@@ -783,7 +783,8 @@ export function createSampleLibrary(
       const around = midis.flatMap((midi) =>
         Array.from({ length: 25 }, (_, i) => midi - 12 + i),
       );
-      await loadNotes(id, around, false);
+      // A file that fails here mustn't keep the rest from being asked for: the full load tries it again.
+      await loadNotes(id, around, false).catch(() => {});
       return await loadNotes(id, undefined, true);
     } finally {
       filling.delete(id);
