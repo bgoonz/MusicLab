@@ -120,7 +120,7 @@ Bryan, on a call: every API call that may fail should have a sensible retry, thr
 - **Song separation too busy** (the live 503): no automatic retry; a clear message and "Try again" ([why](docs/retries.md#song-separation-and-notes-modal)).
 - **Not changed:** the Python services on Modal, which already report twice, safely.
 - **Checked:** `npm run checks` passes; the notice looks right at 320, 390 and 1280 px, light and dark (pictures in the main
-  checkout's `scratch/retry-notice/`). **Not yet:** the browser specs, which wait for the phone interface round to be live.
+  checkout's `scratch/retry-notice/`). **Not yet:** the browser specs, and the full checks since `main` `8d5a7b52` (the phone round and credit follow-ups) was merged in.
 
 - **Bryan's yes** (29 December, by voice to the "Show who is working on what" chat, which passed it on): asked "If those pass, do you
   want the retry message and automatic retries to go live on the website in an upcoming release?", he said "Yes." "Those" are the
@@ -129,8 +129,8 @@ Bryan, on a call: every API call that may fail should have a sensible retry, thr
 - **`split-song-once` goes first,** and its `cd75c9f3` is already merged here (`070d6eff`). If it fails its own tests, take it out
   before anything else (`git revert -m 1 070d6eff`), or the retries carry it live.
 
-**Next step:** wait for the "Show who is working on what" chat's message with that branch's final commit, then merge `main` and that commit
-(or `main` alone, after the revert), and run the browser specs. If they pass, send the
+**Next step:** wait for the "Show who is working on what" chat's message with that branch's final commit, then merge that commit
+(or revert, as above) and any newer `main`, and run `npm run checks` and the browser specs. If they pass, send the
 commit and its parts (`sandbox,worker,app`) to the Handoff chat, which signs it up. After it, his [try-again](docs/test-later.md#try-again).
 
 ### 29 December 2026 — A release waits for room for its browsers (Claude Opus, side session)

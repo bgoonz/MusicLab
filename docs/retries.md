@@ -93,7 +93,7 @@ notice and the button say **Try again**. In Song Studio the tool itself shows th
 | The order after paying | `order` | Nothing; looked up again on a later visit |
 | Contact form (Formspree), feedback | `never` | The reason; the message stays in the box |
 | Saving a finished build | `save` | It is kept on the device, with Save again |
-| Deleting an account, each step | `save` | What is left, and that deleting again finishes it |
+| Deleting an account, each step (its refund too: the Worker only refunds what is still unused) | `save` | What is left, and that deleting again finishes it |
 | Sign-in token, App Check token | `once` | The reason from the request that needed it |
 | Signing in on the website from the app | `once` | The website opens signed out |
 | Community cards and drawings (Firestore over HTTP) | `once` | Falls back to the Firestore library, then Try again |
