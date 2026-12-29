@@ -43,6 +43,15 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
 
 ## Any phone
 
+- [ ] <a id="c32"></a>**C32. The nine phone changes** · live 29 December · 8 min · iPhone Safari
+  1. [Templates](https://practicelabmusic.com/templates): open any two, then go back. Both are under "Recently opened"; the row slides sideways and a tap opens the tool.
+  2. [Community](https://practicelabmusic.com/community): cards are two across. Press + on one: it is added once. Names and stars are easy to read.
+  3. Open one of your own tools to change it. The tool comes first; the box to ask for a change is below it.
+  4. Build one small tool (uses one build). The plan is in view while it builds, folds away when the tool is ready, and opens again with a tap.
+  5. [Rhythm Reading](https://practicelabmusic.com/practice/rhythm-reading-practice): two takes, one close and one clearly late. Close notes get a green circle and no figure; late ones say how late. Nothing jumps, and "Earlier" in the bottom row opens take 1.
+  6. [Key Signatures: Read and Write](https://practicelabmusic.com/practice/key-signature-identification): write a key signature with your thumb. The staff is big enough to hit the right line.
+  7. [Metronome](https://practicelabmusic.com/practice/online-metronome): the tempo slider is coloured up to its handle. Greyed-out buttons can still be read.
+  - Result (C32):
 - [ ] <a id="c26"></a>**C26. Song Studio's Play** · live 18 December · 3 min · iPhone Safari, then the app: [Song Studio](https://practicelabmusic.com/practice/song-chords-tempo-key-score)
   1. Open any song and press the big Play once. The song starts on that first press. If a second Play button and "Press Play to start" appear, that is wrong.
   2. With a song you have separated, open Stems and press Solo on a part while it plays. It carries on from the same place with only that part.
@@ -119,16 +128,21 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
 
 ## Computer
 
-- [ ] <a id="tool-engravings"></a>**tool-engravings. A new tool gets a drawn picture** · live after its landing · 4 min · signed in: [Your tools](https://practicelabmusic.com/tools), on a computer (phones don't show the pictures)
+- [ ] <a id="tool-engravings"></a>**tool-engravings. A new tool gets a drawn picture** · live 29 December, its fix the same day · 4 min · signed in: [Your tools](https://practicelabmusic.com/tools), on a computer (phones don't show the pictures)
   1. Build a small tool with AI, run it once and go back to Your tools. Within a couple of minutes its card has an engraving like the built-in tools' cards, of something that fits the tool.
   2. Its ⋯ menu › "Draw a different picture": another drawing comes. "Remove the picture": the card shows its category's drawing instead.
   3. Switch to dark mode: the drawing's ink turns light with the app.
-  - Result (tool-engravings), and the tool's name if the picture didn't fit:
-- [ ] <a id="security-round"></a>**security-round. Admin's fresh sign-in, and separating a song** · live after its landing · 5 min · the website in Chrome
+  - Result (tool-engravings), and the tool's name if the picture didn't fit: 29 December, "Draw a picture" on Tap Beat Counter works. Steps 1 to 3 still to try.
+- [ ] <a id="try-again"></a>**try-again. A dropped connection mends itself** · live after its landing · 4 min · the website in Chrome, signed in
+  1. Open [Community](https://practicelabmusic.com/community), turn Wi-Fi off, and open one of the tools. A small notice floats at the bottom, saying why, with "Try again". Nothing on the page jumps.
+  2. Turn Wi-Fi back on and press nothing. The page loads by itself within a few seconds.
+  3. Only if it happens: when separating a song in Song Studio fails because the service is busy, it says so, says it didn't use one of today's songs, and the button under it is "Try again".
+  - Result (try-again), and which step:
+- [ ] <a id="security-round"></a>**security-round. Admin's fresh sign-in, and separating a song** · live 29 December · 5 min · the website in Chrome
   1. Signed in for more than 10 minutes, open Admin, add a made-up admin address and remove it. It asks you to sign in again first, then does it.
-  2. After the separation service is redeployed: separate a song of about 30 seconds in [Song Studio](https://practicelabmusic.com/practice/song-chords-tempo-key-score). The parts come back as before.
+  2. Separate a song of about 30 seconds in [Song Studio](https://practicelabmusic.com/practice/song-chords-tempo-key-score). The parts come back as before.
   - Result (security-round), and which step:
-- [ ] <a id="docs-date"></a>**docs-date. Admin's Docs say how old they are** · live after its landing · 1 min · signed in as staff
+- [ ] <a id="docs-date"></a>**docs-date. Admin's Docs say how old they are** · live 29 December · 1 min · signed in as staff
   1. Open Admin, then Docs. Under Contents it says "Docs as of" with a date and time, close to the last release.
   2. The same on the phone: the line fits under Contents.
   - Result (docs-date):

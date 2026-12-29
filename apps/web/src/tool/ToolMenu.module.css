@@ -28,9 +28,6 @@
 .tool-menu-list [role="menuitem"]:focus-visible {
   background: var(--surface-2);
 }
-.tool-menu-list [role="menuitem"]:disabled {
-  color: var(--muted);
-}
 .tool-menu-list .danger {
   color: var(--bad);
 }

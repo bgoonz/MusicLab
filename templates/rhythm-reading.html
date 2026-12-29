@@ -1,12 +1,12 @@
 <script type="application/lab-manifest">
   {
     "id": "rhythm-reading",
-    "version": 9,
+    "version": 10,
     "sdkVersion": "0",
     "title": "Rhythm Reading",
     "description": "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.",
     "category": "Rhythm",
-    "instructions": "Press Play: after a bar of count-in the rhythm plays once as a warm-up. Tap along with it, then keep tapping for four bars, which are scored; tap the pad, or Space, F or J on a computer (two hands, if you like). Each dot shows where your note landed (left is early, right is late); aim for under 30 ms average, then raise the tempo. The choices at the top set a harder level, the microphone instead of taps, and sight-reading: four new bars in one take, or a passage you import from MusicXML above the tool.",
+    "instructions": "Press Play: after a bar of count-in the rhythm plays once as a warm-up. Tap along with it, then keep tapping for four bars, which are scored; tap the pad, or Space, F or J on a computer (two hands, if you like). A green circle around a written note means you got it; a dot shows a note that landed early (left) or late (right). When the circles come easily, raise the tempo. Your latest take stays on screen, and Earlier takes keeps the ones before it. The choices at the top set a harder level, the microphone instead of taps, and sight-reading: four new bars in one take, or a passage you import from MusicXML above the tool.",
     "permissions": ["microphone"],
     "excerpt": true,
     "settings": [
@@ -191,9 +191,16 @@
     background: var(--lab-muted);
     border: 2px solid transparent;
   }
-  /* The dots, and the legend's swatches of them. */
+  /* The dots, and the legend's swatches of them. A note you got: a green circle around its line. */
   :is(.tl-dot, .legend i).good {
-    background: var(--lab-good);
+    background: none;
+    border: 2px solid var(--lab-good);
+  }
+  .tl-dot.good {
+    top: 0;
+    width: 16px;
+    height: 16px;
+    margin-left: -8px;
   }
   :is(.tl-dot, .legend i).ok {
     background: var(--lab-accent);
@@ -240,6 +247,36 @@
     padding-block: var(--lab-space-3);
     gap: var(--lab-space-2);
   }
+  /* The takes before the one on screen, each folded. The row is always there and the open list has one height,
+     so a new take never moves the tool. */
+  .earlier summary {
+    cursor: pointer;
+    font-size: var(--lab-text-sm);
+    font-weight: 600;
+    color: var(--lab-muted);
+  }
+  .earlier strong {
+    color: var(--lab-ink);
+  }
+  #takes:empty::before {
+    content: "When you play another take, the one before it is kept here.";
+    font-size: var(--lab-text-sm);
+    color: var(--lab-muted);
+  }
+  #takes {
+    height: 220px;
+    overflow-y: auto;
+    margin: var(--lab-space-1) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  #takes li {
+    border-top: 1px solid var(--lab-line);
+    padding-block: var(--lab-space-1);
+  }
+  #takes .timeline {
+    padding-block: var(--lab-space-1);
+  }
   [data-mode="practice"] .one-take-only,
   [data-mode="one-take"] .practice-only,
   [data-source="excerpt"] .generated-only,
@@ -249,7 +286,7 @@
   /* Phones: the whole round on one screen. */
   @media (max-width: 520px) {
     .rhythm {
-      gap: 6px;
+      gap: 5px;
     }
     .head {
       gap: 6px;
@@ -323,9 +360,18 @@
     .score-card {
       padding: 2px 8px;
     }
-    /* Two lines kept for what to do now, as on a desktop, at this size's line height. */
+    /* Two lines kept for what to do now, and as tall as Hear your timing, which comes after a take. Its label
+       takes two lines, so the summary beside it fits in two as well. */
     .feedback {
-      min-height: 36px;
+      min-height: 44px;
+      gap: var(--lab-space-2);
+    }
+    #replay {
+      width: min-content;
+      min-width: 88px;
+      padding: 2px 10px;
+      font-size: 14px;
+      line-height: 1.2;
     }
     .feedback #phase {
       font-size: 14px;
@@ -339,8 +385,8 @@
       padding: 6px;
     }
     .results {
-      padding: 4px 8px;
-      gap: 4px;
+      padding: 3px 8px;
+      gap: 3px;
     }
     .timeline {
       gap: 2px;
@@ -350,7 +396,7 @@
       gap: var(--lab-space-1h);
     }
     .tl-track {
-      height: 20px;
+      height: 19px;
     }
     .tl-dot,
     .tl-tick {
@@ -360,6 +406,60 @@
       width: 8px;
       height: 8px;
       margin-left: -4px;
+    }
+    .tl-dot.good {
+      top: -1px;
+      width: 14px;
+      height: 14px;
+      margin-left: -7px;
+    }
+    /* Earlier takes is the sixth figure of the row above, so it takes no height of its own (the tool fits one
+       phone screen); its list opens under the row. */
+    [data-mode="practice"] .stats.lab-card {
+      padding-right: 56px;
+    }
+    .stats .lab-label,
+    #earlier .lab-label {
+      font-size: 11px;
+      letter-spacing: 0;
+    }
+    #earlier {
+      margin-top: -44px;
+    }
+    #earlier > summary {
+      display: grid;
+      justify-items: center;
+      align-content: center;
+      position: relative;
+      width: 56px;
+      height: 39px;
+      margin-left: auto;
+      line-height: 1;
+      list-style: none;
+    }
+    #earlier > summary::-webkit-details-marker {
+      display: none;
+    }
+    #earlier > summary strong {
+      font-size: var(--lab-text-md);
+      line-height: 1.2;
+    }
+    #earlier > summary strong::after {
+      content: " ▾";
+      color: var(--lab-muted);
+    }
+    #earlier[open] > summary strong::after {
+      content: " ▴";
+    }
+    .earlier .wide {
+      display: none;
+    }
+    .earlier details > summary {
+      min-height: 32px;
+      padding-block: 6px;
+    }
+    #takes {
+      height: 170px;
     }
     .tl-tick {
       height: 8px;
@@ -408,6 +508,10 @@
       padding-inline: 6px;
       white-space: normal;
       line-height: 1.15;
+    }
+    /* Hits and missed are in the row of figures too; without them the summary keeps to its two lines. */
+    .phase .counts {
+      display: none;
     }
   }
 </style>
@@ -478,11 +582,17 @@
   </div>
   <button class="pad lab-pad" id="pad">Tap the rhythm</button>
   <div class="lab-card lab-stack results practice-only">
-    <div class="timeline" id="timeline"></div>
+    <div
+      class="timeline"
+      id="timeline"
+      role="group"
+      aria-label="Your timing, latest take"
+    ></div>
     <div class="legend" id="legend">
       <span
-        ><i class="good"></i><span class="wide">within </span
-        ><span id="good-ms">30</span> ms</span
+        ><i class="good"></i>you got it<span class="wide">
+          (within <span id="good-ms">30</span> ms)</span
+        ></span
       >
       <span
         ><i class="ok"></i><span class="wide">within </span
@@ -502,6 +612,13 @@
     <div><span class="lab-label">Score</span><strong id="score">–</strong></div>
     <div><span class="lab-label">Best</span><strong id="best">–</strong></div>
   </div>
+  <details class="earlier practice-only" id="earlier">
+    <summary>
+      <span class="lab-label">Earlier<span class="wide"> takes</span></span>
+      <strong id="earlier-count">–</strong>
+    </summary>
+    <ol id="takes"></ol>
+  </details>
 </div>
 
 <script>
@@ -603,7 +720,30 @@
     resetStats();
   }
 
+  // The take on screen once it's finished. The next one, or a new rhythm, folds it into Earlier takes.
+  const TAKES_KEPT = 10;
+  let finished = null; // { name, rows }
+  let takes = 0;
+  function foldTake() {
+    if (!finished) return;
+    const item = document.createElement("li");
+    const take = document.createElement("details");
+    const name = document.createElement("summary");
+    name.textContent = finished.name;
+    const chart = document.createElement("div");
+    chart.className = "timeline";
+    chart.append(...finished.rows);
+    take.append(name, chart);
+    item.append(take);
+    $("takes").prepend(item);
+    while ($("takes").children.length > TAKES_KEPT)
+      $("takes").lastElementChild.remove();
+    $("earlier-count").textContent = $("takes").children.length;
+    finished = null;
+  }
+
   function resetStats() {
+    foldTake();
     expected = [];
     played = [];
     for (const id of ["hits", "missed", "avg", "score"])
@@ -709,11 +849,7 @@
     pad.classList.remove("hit", "miss", "tap");
     void pad.offsetWidth; // restart the flash
     if (note) {
-      const ms = Math.round(note.offsetMs);
-      $("last").textContent =
-        ms === 0
-          ? "dead on"
-          : `${Math.abs(ms)} ms ${ms > 0 ? "late" : "early"}`;
+      $("last").textContent = lab.score.words(note.offsetMs, windows().goodMs);
       pad.classList.add(note.rating === "off" ? "miss" : "hit");
     } else {
       $("last").textContent = "no note there";
@@ -766,17 +902,21 @@
       const summary = result?.bars.find((b) => b.bar === barIndex);
       for (const note of result?.results ?? []) {
         if (note.bar !== barIndex || note.rating === "pending") continue;
+        // Got it: a circle around the written note. Further off: a dot where it landed, and by how much.
+        const good = note.rating === "good";
         const shift =
-          note.offsetMs === null ? 0 : note.offsetMs / 1000 / secondsPerBeat;
+          note.offsetMs === null || good
+            ? 0
+            : note.offsetMs / 1000 / secondsPerBeat;
         const dot = document.createElement("div");
         dot.className = `tl-dot ${note.rating}`;
         dot.style.left = at(note.id + shift);
         dot.title =
           note.offsetMs === null
             ? "missed"
-            : `${Math.abs(Math.round(note.offsetMs))} ms ${note.offsetMs < 0 ? "early" : "late"}`;
+            : lab.score.words(note.offsetMs, good ? Infinity : 0);
         track.append(dot);
-        if (note.offsetMs !== null && Math.abs(note.offsetMs) >= 10) {
+        if (note.offsetMs !== null && !good) {
           const ms = document.createElement("span");
           ms.className = "tl-ms";
           ms.style.left = at(note.id + shift);
@@ -818,6 +958,13 @@
     showStats(result);
     drawTimeline(result);
     if (oneTake()) $("passage-score").mark(result);
+    else {
+      takes += 1;
+      finished = {
+        name: `Take ${takes}: score ${result.score}, ${Math.round(lab.clock.bpm)} BPM`,
+        rows: [...$("timeline").children].map((row) => row.cloneNode(true)),
+      };
+    }
     lastRun = {
       expected: expected.map((e) => e.time),
       played: [...played],
@@ -825,22 +972,32 @@
     };
     const missed = result.missed + result.extra;
     const avg = result.meanAbsOffsetMs;
-    // Which way, and by how much on average: "you drag by 25 ms" says what to fix.
+    // Close on average: said so, with no figure. Further off, by how much and which way: "you drag by
+    // 45 ms" says what to fix.
+    const { goodMs } = windows();
     const lean = Math.abs(result.meanOffsetMs ?? 0);
+    const by = lean > goodMs ? `by ${lean} ms` : "a little";
     const tendency =
       result.tendency === "late"
-        ? `you drag by ${lean} ms`
+        ? `you drag ${by}`
         : result.tendency === "early"
-          ? `you rush by ${lean} ms`
-          : "nicely centered";
+          ? `you rush ${by}`
+          : `${avg} ms off either way`;
+    // Short enough for two lines on a phone: the average itself is in the row of figures below.
+    const timing = avg === null || avg <= goodMs ? "right on time" : tendency;
     const worst = result.bars
       .filter((b) => b.notes)
       .sort((a, b) => a.score - b.score)[0];
     // One take (and an excerpt) counts its bars from 0; practice from 1, after the warm-up bar 0.
-    $("phase").textContent =
+    const counts = document.createElement("span");
+    counts.className = "counts";
+    if (missed || avg === null)
+      counts.textContent = `${result.matched} hits, ${missed} missed or extra. `;
+    const words =
       missed === 0 && avg !== null
-        ? `Clean run: ${avg} ms average, ${tendency}. Score ${result.score}.`
-        : `${result.matched} hits, ${missed} missed or extra. ${avg !== null ? `${avg} ms average, ${tendency}. ` : ""}${worst && worst.score < 100 ? `Bar ${oneTake() ? worst.bar + 1 : worst.bar} was hardest.` : ""}`;
+        ? `Clean run: ${timing}. Score ${result.score}.`
+        : `${avg !== null ? `${timing[0].toUpperCase()}${timing.slice(1)}. ` : ""}${worst && worst.score < 100 ? `Bar ${oneTake() ? worst.bar + 1 : worst.bar} was hardest.` : ""}`;
+    $("phase").replaceChildren(counts, words);
     lab.announce($("phase").textContent);
     $("root").classList.add("summed");
     if (missed === 0 && avg !== null && (best === null || avg < best)) {

@@ -24,6 +24,7 @@ import {
   type ReactNode,
 } from "react";
 import { afterStartup } from "../services/after-startup";
+import { useWhenBackOnline } from "../ui/TryAgain";
 import {
   FREE_API,
   browserGenerator,
@@ -219,12 +220,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
     };
   }, [auth, user.id, user.isGuest, freeChecks]);
   // Ask again once the connection is back.
-  useEffect(() => {
-    if (!freeFailed) return;
-    const again = () => setFreeChecks((n) => n + 1);
-    window.addEventListener("online", again);
-    return () => window.removeEventListener("online", again);
-  }, [freeFailed]);
+  useWhenBackOnline(Boolean(freeFailed), refreshFree);
 
   useEffect(() => {
     void Promise.all([

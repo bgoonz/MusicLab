@@ -5,6 +5,9 @@ The Worker, D1, Firestore rules, Stripe, Wrangler, the CSP and deploys.
 _Read this file only when you touch its area. Add a gotcha as one dated bullet in the closest file. When a test
 starts enforcing one with a clear failure message, delete its bullet. All areas: [README](README.md)._
 
+- **Every request names its retry** (29 December): `workerFetch`, `apiFetch` or `withRetry`, never a bare `fetch`
+  ([retries](../retries.md)). A test of a failing call waits for real: pass `sleep`, or fake `setTimeout`. A call that must fit in a
+  time limit counts its tries: a payment's lock is 60 s, and one read plus one refund, twice each, is about 52 s.
 - **The stems service on Modal** (17 December, E27): the web address comes from the function's name: the front
   door is `stems_web` so the address stays `…--practice-lab-stems-stems-web.us-east.modal.run`, which the Worker's
   `STEMS_URL` and the CSP name. Renaming it (or moving it into a class) changes the address and breaks Separate live
