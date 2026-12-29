@@ -28,7 +28,7 @@ the branch's own `HANDOFF.md`. Start with `git log --oneline main..<branch>`.
 
 | Work                                    | Branch                                  | State on 28 December                          | Next step                                                              | Focus             |
 | --------------------------------------- | --------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------- | ----------------- |
-| Looper: AirPods microphone and count-in | `claude/looper-airpods-mic-countin*`    | Live 29 December, not confirmed on a phone    | iPhone build 44 (`claude/ios-build-44`, Bryan's OK), then his C30      | 1                 |
+| Looper: AirPods microphone and count-in | `claude/looper-airpods-mic-countin*`    | Live 29 December, passed on Bryan's iPhone    | None                                                                   | 1                 |
 | Phone interface, nine items             | `claude/phone-interface-nine-items-bf4833` | Built, tests cleared, not live               | Bryan's yes to it going live, then land; then his C32                  | 1, 3              |
 | Cheaper AI builds                       | `claude/ai-call-savings-326e94`         | Report and benchmark written                  | Free trial, then Bryan's yes to the paid test (about $26, $32 at most) | 2                 |
 | Drawn tool pictures                     | `claude/image-style-test-d3ccf4`        | All 26 drawn, with a review page              | Bryan looks at the review page                                         | 3                 |

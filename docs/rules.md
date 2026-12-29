@@ -114,7 +114,7 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
   or sign-ins. Bryan pastes secrets into `wrangler secret put` and signs in to every console himself.
 - **Bryan's OK each time:** live database changes (D1 or Firestore; write them to apply once, with a `WHERE`
   on the current state), payments and refunds, spending (ads, `npm run bench`, anything paid), pushing to
-  GitHub, and anything irreversible. An approval relayed by another agent doesn't count.
+  GitHub (except a cloud session's own `claude/...` branch), and anything irreversible. An approval relayed by another agent doesn't count.
 - **Key reminders.** Paid AI: **$300 total, expires 31 May 2027**. Free AI: **$30 a month**. Remind Bryan only
   when one is close (spend near the cap, or the paid key within two months of expiry).
 - **No dollar values for credits in the UI.**
@@ -227,7 +227,11 @@ commit as the `git rm`. Any other discarded tool worth a second look gets its ow
 The "never" rules a tool can enforce are enforced:
 
 - **Claude** (`.claude/settings.json`, deny rules only; never loosen them): reading or editing the env files;
-  `git add -A`, `--all` or `.`; `git commit -a`; `git stash`; `git push`; raw `wrangler`/`firebase` deploys.
+  `git add -A`, `--all` or `.`; `git commit -a`; `git stash`; raw `wrangler`/`firebase` deploys. `git push` is
+  denied in each computer's own Claude settings instead (`~/.claude/settings.json`, and
+  `~/.claude-t3/settings.json` for the T3 chats), so that cloud sessions can push.
+- **Cloud sessions** (Bryan, 28 December): may push their own `claude/...` branch without asking.
+  `.githooks/pre-push` refuses every other branch there. Never `main`; every other push is still Bryan's.
 - **Every tool** (git hooks in `.githooks/`, on through `core.hooksPath`): a commit that stages a `.env`,
   `.dev.vars` or key file, or conflict markers, is refused; a checkout that moves the main checkout off
   `main` warns, and so does a worktree made outside the project folder.

@@ -4,13 +4,13 @@ What has changed and needs a person: ears, hands, a real phone, real headphones 
 it whenever he likes, in any order. The computer already tests the rest.
 
 **How to use it:** tell any chat the name and "works" or "wrong: what happened", for example "C26 works". It fills in the
-result. All of it is on the website, and in the phone app from TestFlight **1.0.2 (43)** unless the entry says otherwise.
+result. All of it is on the website, and in the phone app from TestFlight **1.0.2 (44)** (uploaded 29 December). Update the app first.
 
 ## Start here (about 30 minutes)
 
 1. iPhone: [C26, Song Studio's Play](#c26), 3 minutes.
-2. iPhone: [C27, the Looper fixes](#c27), 5 minutes. In the phone app, leave out step 2: it needs the TestFlight build after 43. Once you have that build, do [C30](#c30) as well, 10 minutes.
-3. iPhone: [C28, the bug hunt's fixes](#c28), 8 minutes. Leave out step 4, which needs the next TestFlight build.
+2. iPhone: [C27, the Looper fixes](#c27), 3 minutes. Steps 2 and 4 have passed; steps 1 and 3 are left.
+3. iPhone: [C28, the bug hunt's fixes](#c28), 10 minutes. Step 4 needs the phone app 1.0.2 (44).
 4. iPhone: [C29, sheet music](#c29), 8 minutes.
 5. Computer: [new-sounds](#new-sounds), 6 minutes.
 
@@ -20,16 +20,10 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
 
 - [ ] <a id="c27"></a>**C27. Looper fixes from your 21 December test** · live 28 December · 5 min · phone app, [Looper Pedal](https://practicelabmusic.com/practice/online-looper-pedal), Free, headphones in
   1. Close the app fully, open it, and press Record for your very first recording. It starts on your first note, with no "Stopped because the phone needed the sound". Then press Record and set off Siri before you play: now that note should show, and nothing records until you press Record again.
-  2. **Phone app, TestFlight build after 43:** "Count in, add a layer". Each number changes as its click is heard, with and without headphones, and the layer starts right after "1".
+  2. **Phone app, TestFlight 1.0.2 (44):** "Count in, add a layer". Each number changes as its click is heard, with and without headphones, and the layer starts right after "1".
   3. While the loop plays: the ring goes round once per loop and is back at the top just as the loop starts again, also while you add a layer.
   4. Record two layers, delete Layer 2, record again: the new one is "Layer 2", not "Layer 3". With three, deleting Layer 2 makes the old Layer 3 "Layer 2".
-  - Result (C27), and on what (speaker, AirPods, wired): step 2 wrong on build 43, changed since: try it again with C30.
-- [ ] <a id="c30"></a>**C30. The Looper with AirPods, then on the phone alone** · live 29 December, nothing confirmed on a phone yet · 10 min · phone app, **TestFlight build after 43**, [Looper Pedal](https://practicelabmusic.com/practice/online-looper-pedal). Steps 2 and 3 also work in iPhone Safari.
-  1. **AirPods in, phone app:** record a loop with a count-in, then press Overdub and record two more layers, one after the other. Each time the numbers change with the clicks, and each layer sounds as good as the first.
-  2. **AirPods out:** a line at the top says to use headphones. Record a loop, then press Overdub and play: the numbers change with the clicks, and you hear the loop clearly. (Too quiet? Say so, and where the phone's volume was.) Wait 3 seconds, then mute the first layer: you hear only what you just played. Add one more layer and mute the first two: that one is clean too, and all three are in time together. If you still hear the old loop, open the Looper's Settings, then Advanced, press "Save the last overdub for checking" and send that file.
-  3. Still without headphones, press Overdub and don't play, so it records only the room. Wait 3 seconds, press "Save the last overdub for checking" and send that file too. It shows whether the louder loop distorts.
-  4. In the app's own Settings, open Timing measurements, press "Copy the Looper sound report" and paste it into the chat, even if all was well.
-  - Result (C30), and which step:
+  - Result (C27), and on what (speaker, AirPods, wired): **step 2 works** on 1.0.2 (44), Bryan, 29 December: "The numbers changed perfectly in time with the clicks." **Step 4 works**, the same day: "The layer numbering is working correctly now." Steps 1 and 3 to do.
 - [ ] <a id="sound-check"></a>**sound-check. The app checks your headphones by itself** · live 20 December · 4 min · [Play It as Written](https://practicelabmusic.com/practice/sight-reading-practice)
   1. AirPods in, start the tool and allow the microphone. "Checking your sound" shows, with a few chirps.
   2. If it asks, hold one side against the phone's microphone. It should say "All set" and go on by itself.
@@ -43,7 +37,7 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
 - [ ] <a id="c11"></a>**C11. The Looper, start to finish** · live since 11 December, changed up to 28 December · 25 min · phone app, [Looper Pedal](https://practicelabmusic.com/practice/online-looper-pedal)
   1. With a click, 2 bars, 90 BPM: strum from the count-in to past the end, then Play. No gap and no tick where it starts again. Then Free: play a phrase, wait a second, press. Play comes round straight after your last note.
   2. In Settings, "As soon as I press Record": press, wait, play, press. The quiet at both ends is gone. Then turn "Count in one bar" off and record a loop: the first note is there, or a line says the microphone opened late.
-  3. Add one layer on the speaker, one with AirPods and one with wired headphones (phone app: TestFlight build after 43). Each sits in time, also with the count-in off, and a layer you end yourself ("Until I press again") has no tick on each pass. Say if the loop gets quieter, or echoes, while you record on the speaker, and whether a "Wireless headphones" line shows with AirPods.
+  3. Add one layer on the speaker, one with AirPods and one with wired headphones (phone app: TestFlight 1.0.2 (44)). Each sits in time, also with the count-in off, and a layer you end yourself ("Until I press again") has no tick on each pass. Say if the loop gets quieter, or echoes, while you record on the speaker, and whether a "Wireless headphones" line shows with AirPods.
   4. Turn the click off and let a loop play for 2 minutes: the screen stays on. In Settings, press Measure on the speaker: it finishes and gives a figure.
   - Result (C11):
 
@@ -58,7 +52,7 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   1. In [Chord Play-Along](https://practicelabmusic.com/practice/chord-progression-play-along), press Stop, then Play straight away. The first notes sound, and nothing of the old music comes back.
   2. In [Play It as Written](https://practicelabmusic.com/practice/sight-reading-practice), choose Amazing Grace, which starts on a single note before the first full bar. The loud click and the bar numbers fit from the first bar line.
   3. Start a routine, turn on airplane mode and press Save and finish. It ends within a few seconds. Back online, the session is in History, once.
-  4. **Phone app, next TestFlight build after 43:** open the [Tuner](https://practicelabmusic.com/practice/chromatic-tuner) and let it listen, then leave it and play music from another app. It sounds normal, not like a phone call. If it ever does sound like a call, say what you did just before.
+  4. **Phone app, TestFlight 1.0.2 (44):** open the [Tuner](https://practicelabmusic.com/practice/chromatic-tuner) and let it listen, then leave it and play music from another app. It sounds normal, not like a phone call. If it ever does sound like a call, say what you did just before.
   - Result (C28), and which step:
 - [ ] <a id="c29"></a>**C29. Sheet music: picking bars, looping and looking ahead** · live 29 December · 8 min · iPhone Safari: [Score Player](https://practicelabmusic.com/practice/musicxml-score-player), Try a sample
   1. Open "Eine kleine Nachtmusik", which has four instruments. Is it clear from the arrow at the end of the Hear row that there are more? Swipe the row, and tap a switch under the arrow.
@@ -213,6 +207,7 @@ Built, but not live yet. No need to test; each gets its entry above when it goes
 
 ## Passed
 
+- <a id="c30"></a>29 December, build 1.0.2 (44): C30, the Looper with AirPods ("working incredibly well") and without headphones, one layer and several ("Everything sounds great"). **Known and accepted by Bryan:** without headphones, a new layer's first pass can briefly play the old loop too; replay is clean ([why](log/2026-12-28-looper-speaker-bleed.md#the-first-chord-doubled)). The silent layer and the sound report were left out: nothing waits on them.
 - 21 December, build 42: Score Player on the phone ("All three pass"); the phone's microphone with headphones in the Looper.
 - 18 December, build 1.0.2: ending a Free loop, adding a layer, the app in another language, the app's sign-in link to the website.
 - What Bryan said about C20 and C25, in full: [finished tasks](archive/completed-owner-tasks-2026-12-16.md#c20).

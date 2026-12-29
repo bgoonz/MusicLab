@@ -20,8 +20,7 @@ lands their work. Why it is set up this way, and Bryan's one-time steps:
 2. Work on one `claude/...` branch. `npm run who` can't see the Mac's work from here.
 3. Check with `npm run checks` and `npm run e2e:changed`. If `ready.sh` asked for it, put
    `PRACTICE_LAB_HEAVY_HELD=1` in front. Run anything over ten minutes in the background.
-   Tests of the landing scripts (`scripts/land.test.ts`, `scripts/land-merge.test.ts`) can fail on Linux:
-   say so, don't fix them there.
+   The end-to-end landing tests in `scripts/land.test.ts` are skipped on Linux: they need the Mac's `lockf`.
 4. Commit and push the branch as you go. Only pushed commits survive if the machine is taken away, and the
    repository is public, so a push publishes the work. `.githooks/pre-push` refuses any other branch.
 5. Never land, deploy, or ask for a key. End with the branch name, what changed, the parts it would ship,
