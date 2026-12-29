@@ -107,6 +107,22 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 29 December 2026 — The Worker's app.ts and its tests split by area (Claude Opus, cloud session)
+
+Bryan asked for this as top-priority work, so several agents can change the Worker at once. Branch `claude/split-worker-app`, part `worker`.
+**Not landed.** Code moved, nothing rewritten: B1 to B3 of the [refactor plan](docs/plans/refactor-plan.md).
+
+- **Where things are now:** a route is in its area's file in `apps/worker/src/routes/`, its tests in `app-<area>.test.ts`, their
+  `setup()` in `test-app.ts`. `run-engine.ts` has `run`, `paidRun` and `respond`. `app.ts` (231 lines, was 3,827) keeps the setup,
+  middleware and the order routes register in; `app-context.ts` is what they share. Imports from `./app` still work.
+- **Proof:** the Worker's 386 test names are the same before and after, and no test file changed once B1 was done. The 76 registered
+  handlers and middleware are the same, in the same order, with the same source.
+- **A branch that changes the old files:** put its change in the new file by hand. `claude/my-files-sync-215bb3` has one, two lines
+  in "free builds", now in `app-builds.test.ts`.
+- **Left:** B4 (the upload size and start-up time).
+
+**Next step:** on the Mac, review, then `npm run land -- worker "The Worker's app.ts split by area"`, then one free build.
+
 ### 29 December 2026 — A pushed branch gets its browser tests on GitHub (Claude Opus, side session)
 
 Branch `claude/branch-tests-on-github`, part none. Built and run once on GitHub, not landed.
