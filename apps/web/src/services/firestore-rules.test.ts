@@ -28,6 +28,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
 import { COUNTERS } from "./analytics";
 import { addToCounters, readDocs } from "./public-docs";
+import { firestoreSwapCard, swapPictures } from "../admin/picture-swap";
 import { loadRatings, saveRating } from "../admin/sound-review-store";
 import type { AppUser } from "./auth";
 import {
@@ -626,6 +627,86 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
         await denied(updateDoc(at(admin), { drawing: bad }));
         await denied(updateDoc(at(alice), { drawing: bad }));
       }
+    });
+
+    describe("an admin swapping pictures (admin/picture-swap.ts)", () => {
+      const OLD = "data:image/jpeg;base64,AAAA";
+      const NEW = "engraving1;640 400;iM0 0L10 0L10 10Z";
+      const OTHER = "data:image/jpeg;base64,BBBB";
+      const pictures = [
+        { id: ENTRY, title: "Drill", original: OLD, replacement: NEW },
+      ];
+      const deps = (db: Firestore, userId: string) => ({
+        userId,
+        tools: createAccountStorage(db).repositories(userId).tools,
+        swapCard: firestoreSwapCard(db),
+      });
+      const shown = async () => (await getDoc(at(guest))).data()!.drawing;
+      const adminId = "the-admin";
+
+      it("replaces and puts back the picture alone; the owner's private copy in another account stays", async () => {
+        const admin = await listedAdmin();
+        const before = entry({ drawing: OLD });
+        await setDoc(at(alice), before);
+        const copy = doc(alice, "users", OWNER, "tools", "drill-abc");
+        await seed(copy.path, { id: "drill-abc", drawing: OLD });
+        expect(
+          await swapPictures(deps(admin, adminId), pictures, "replace"),
+        ).toEqual([{ title: "Drill", card: "done", copy: "theirs" }]);
+        expect((await getDoc(at(guest))).data()).toEqual({
+          ...before,
+          drawing: NEW,
+        });
+        expect((await getDoc(copy)).data()!.drawing).toBe(OLD);
+        // Pressed again, there is nothing left to do.
+        expect(
+          (await swapPictures(deps(admin, adminId), pictures, "replace"))[0]!
+            .card,
+        ).toBe("already");
+        await swapPictures(deps(admin, adminId), pictures, "putBack");
+        expect((await getDoc(at(guest))).data()).toEqual(before);
+      });
+
+      it("changes the private copy too when the entry is the signed-in account's own", async () => {
+        await setDoc(at(alice), entry({ drawing: OLD }));
+        const copy = doc(alice, "users", OWNER, "tools", "drill-abc");
+        await setDoc(copy, {
+          id: "drill-abc",
+          ownerId: OWNER,
+          title: "Drill",
+          versionCount: 1,
+          drawing: OLD,
+        });
+        expect(
+          await swapPictures(deps(alice, OWNER), pictures, "replace"),
+        ).toEqual([{ title: "Drill", card: "done", copy: "done" }]);
+        expect((await getDoc(copy)).data()!.drawing).toBe(NEW);
+      });
+
+      it("is refused for anyone else", async () => {
+        await setDoc(at(alice), entry({ drawing: OLD }));
+        await denied(firestoreSwapCard(bob)(ENTRY, OLD, NEW));
+        await denied(firestoreSwapCard(guest)(ENTRY, OLD, NEW));
+        expect(await shown()).toBe(OLD);
+      });
+
+      it("never loses a picture changed before or during the swap", async () => {
+        const admin = await listedAdmin();
+        await setDoc(at(alice), entry({ drawing: OTHER }));
+        expect(await firestoreSwapCard(admin)(ENTRY, OLD, NEW)).toMatchObject({
+          card: "changed",
+        });
+        expect(await shown()).toBe(OTHER);
+        // The emulator makes clashing writes wait for each other, for seconds at times.
+        for (let i = 0; i < 3; i++) {
+          await updateDoc(at(alice), { drawing: OLD });
+          await Promise.all([
+            firestoreSwapCard(admin)(ENTRY, OLD, NEW),
+            updateDoc(at(alice), { drawing: OTHER }),
+          ]);
+          expect(await shown()).toBe(OTHER);
+        }
+      }, 60_000);
     });
 
     it("the publisher can hand an entry to Former member, changing nothing else", async () => {
