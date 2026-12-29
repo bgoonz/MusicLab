@@ -4,7 +4,7 @@ Bryan, recording with only the phone: "I'm hearing a lot of … the signal from 
 playing in the background delayed." He asked for it to be taken out of overdubs and the overdubs after them,
 and for the loop to play at "kind of full volume" while overdubbing. Branch
 `claude/looper-airpods-mic-countin-10cf04`. Every number here is from **simulated phones; nothing is
-confirmed on a real one yet** ([C28](../human-tasks.md#c28)).
+confirmed on a real one yet** ([C30](../human-tasks.md#c30)).
 
 ## Why it was still there
 
@@ -90,7 +90,7 @@ The bleed research session (its write-up, `docs/proposals/looper-bleed.md`, land
 on scenes of its own: 27 dB removed on average, 16 before. Taken from it: `suppressResidual`'s `most` at 0.01 instead
 of 0.05, half a dB better here for a part that doubles the loop, nothing lost where there is a loop to remove. Not yet: choosing the length of
 the room's tail per take (up to 7 dB in an echoing room, 1 to 1.5 s more work), and learning the speaker from a round
-nobody plays in. Real recordings come first (its C29).
+nobody plays in. Real recordings come first (its C31).
 
 ## How loud
 

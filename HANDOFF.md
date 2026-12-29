@@ -141,9 +141,9 @@ live, and **not confirmed on a phone**: the speaker numbers are from simulated p
   follows the loop through the take, fits and subtracts it (about 4 dB before, 21 now, with the playing 10 dB
   over it), and moves the layer into time. The loop also plays louder while overdubbing. A headphones line is on
   the main screen, in the app's language. The "Looper bleed research"
-  session (branch `claude/looper-bleed-research-62fae6`) has two more ideas that wait for real recordings (its C29).
+  session (branch `claude/looper-bleed-research-62fae6`) has two more ideas that wait for real recordings (its C31).
 - **Weak spots:** a part that doubles the loop, and 2 s loops.
-- **Next:** land, then a TestFlight build with Bryan's OK, then [C28](docs/human-tasks.md#c28) with its report
+- **Next:** land, then a TestFlight build with Bryan's OK, then [C30](docs/human-tasks.md#c30) with its report
   and, if the old loop is still heard, its "overdub for checking" file.
 
 ### 21 December 2026 — Clean electric guitar: the recorded guitar is back (Claude Opus, orchestrator)
