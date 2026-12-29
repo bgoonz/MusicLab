@@ -454,6 +454,13 @@ const catalog: Catalog = {
   "Nothing measured yet. It happens the first time a rhythm tool listens to you on headphones.": "Aún no se ha medido nada. Ocurre la primera vez que una herramienta de ritmo te escucha con auriculares.",
   "Forget": "Olvidar",
   "Forget the timing for {name}": "Olvidar la medición de {name}",
+  "If a Looper recording or its count-in sounds wrong, copy this report and send it to us. It has timings and which microphone was used, never sound or names.":
+    "Si una grabación del Looper o su cuenta de entrada suena mal, copia este informe y envíanoslo. Contiene tiempos y qué micrófono se usó, nunca sonido ni nombres.",
+  "Copy the Looper sound report": "Copiar el informe de sonido del Looper",
+  "Report copied. Paste it into a message.":
+    "Informe copiado. Pégalo en un mensaje.",
+  "The report couldn't be copied. Try again.":
+    "No se pudo copiar el informe. Inténtalo de nuevo.",
   "My files": "Mis archivos",
   "Everything you save, sorted into folders: takes, tool files, MIDI and score files, and backups. They're also in the Files app.": "Todo lo que guardas, ordenado en carpetas: tomas, archivos de herramientas, archivos MIDI y de partituras, y copias de seguridad. También están en la app Archivos.",
   "Choose a folder on this computer, and everything you save goes into it, sorted into folders: takes, tool files, MIDI and score files, and backups.": "Elige una carpeta en esta computadora y todo lo que guardes irá ahí, ordenado en carpetas: tomas, archivos de herramientas, archivos MIDI y de partituras, y copias de seguridad.",
@@ -729,8 +736,6 @@ const catalog: Catalog = {
   "This address isn't allowed to sign in. Add it under Authentication → Settings → Authorized domains.": "Esta dirección no tiene permiso para iniciar sesión. Añádela en Authentication → Settings → Authorized domains.",
   "Sign-in didn't work. Please try again.": "No se pudo iniciar sesión. Vuelve a intentarlo.",
 
-  // audio/AudioPracticePage.tsx
-  "Bars at {time}": "Compases en {time}",
   "Name": "Nombre",
 
   // calendar/CalendarPage.tsx
@@ -1368,6 +1373,7 @@ const catalog: Catalog = {
   "overdubbing": "grabando encima",
   "playing": "sonando",
   "stopped": "detenido",
+  "Use headphones for clean layers: the microphone hears the speaker.": "Usa auriculares para capas limpias: el micrófono oye el altavoz.",
   "Use headphones for clean overdubs: the speaker's sound gets into the microphone.": "Usa auriculares para grabar capas limpias: el sonido del altavoz se mete en el micrófono.",
   "Loop": "Loop",
   "{count} layers": { one: "{count} capa", other: "{count} capas" },

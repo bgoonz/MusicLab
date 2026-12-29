@@ -80,6 +80,7 @@ export const SDK_NAMESPACES: Readonly<Record<string, readonly string[] | "*">> =
     load: ["length", "name"],
     looper: [
       "clear",
+      "counted",
       "finish",
       "headphones",
       "keep",

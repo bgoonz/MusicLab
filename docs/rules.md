@@ -101,7 +101,7 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
   folder). One fails alone: the check fails. Playwright itself never retries, so nothing runs twice under load.
 - **Deploys still go out one at a time:** they ship `main`, and `deploy.mjs` refuses two deploys of a part.
 - **Tests make no sound.** Bryan uses the site while tests run. Every browser test launches muted through
-  `tests/mute.ts`; a new `chromium.launch()`, script or config uses it too.
+  `tests/mute.ts`; a new `chromium.launch()`, script or config uses it too, and a config calls `muteWebKit()` for WebKit.
 - **Stop the dev servers, watchers and background runs you started.**
 - **Many WebKit tests timing out at once** usually means the display went to sleep: run
   `caffeinate -u -d -t <seconds>` beside the run.
@@ -139,7 +139,9 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
   `main`** (21 December). The agent that built it:
   1. Reviews its committed code (`git diff main...<branch>`): correctness, security (rules, auth, staff-only
      routes, what's public), anything that could hide or break content for everyone, and that tests and docs
-     came with it. Runs the rules suite itself when `firestore.rules` changed.
+     came with it. Runs the rules suite itself when `firestore.rules` changed. If a person would notice the
+     change, it adds or updates its entry in [test-later.md](test-later.md) on the same branch; if not, it says
+     "nothing for a person to test". Bryan says it works: remove the entry. He says it's wrong: that is work.
   2. Runs, in its own worktree on its branch with everything committed:
      `npm run land -- <parts|none> "<what goes out>"` (`scripts/land.mjs`). It signs up in `land-queue/` in
      the shared folder and waits for the land lock. Whoever takes the lock lands a **merge train**: its own
