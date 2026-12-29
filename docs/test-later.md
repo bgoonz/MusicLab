@@ -139,6 +139,7 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   3. Only if it happens: when separating a song in Song Studio fails because the service is busy, it says so, says it didn't use one of today's songs, and the button under it is "Try again".
   - Result (try-again), and which step:
 - [ ] <a id="security-round"></a>**security-round. Admin's fresh sign-in, and separating a song** · live after its landing · 5 min · the website in Chrome
+  - Result (tool-engravings), and the tool's name if the picture didn't fit: 29 December, "Draw a picture" on Tap Beat Counter works. Steps 1 to 3 still to try.
 - [ ] <a id="security-round"></a>**security-round. Admin's fresh sign-in, and separating a song** · live 29 December · 5 min · the website in Chrome
   1. Signed in for more than 10 minutes, open Admin, add a made-up admin address and remove it. It asks you to sign in again first, then does it.
   2. Separate a song of about 30 seconds in [Song Studio](https://practicelabmusic.com/practice/song-chords-tempo-key-score). The parts come back as before.

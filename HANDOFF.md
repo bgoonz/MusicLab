@@ -279,14 +279,17 @@ replaced before the button is let go. All 25 other tools were run in WebKit, wit
 
 ### 29 December 2026 — New tools get an engraving like the template cards (Claude Opus, side session)
 
-Live since 29 December 20:11 UTC, but **the first tool built got no picture** ("Tap Beat Counter", and again from its menu). Most likely
-cause, not yet proven live: the text model (DeepSeek V4.1 Flash) reasons first, and 200 tokens weren't enough for that and an
-answer. Branch `claude/picture-empty-answer`, part worker: 2,000 tokens, an empty answer counts as none, and a failure names its
-step (the answer's `step`, and `wrangler tail`). The publish check had the same limit, so it may have been flagging tools for an answer it
-couldn't read; it gets the room too. [How it works](docs/features/tool-pictures.md).
+**Live and working.** The first tool built after the release (20:11 UTC), "Tap Beat Counter", got no picture. The fix
+(`claude/picture-empty-answer`, Worker, live about 21:25 UTC) gives the text model 2,000 tokens instead of 200, because it reasons
+before it answers. Bryan then pressed "Draw a picture" on that tool and it worked. The cause fits, but no log of the failures was kept.
+A failure now names its step (`step` in the answer, and `wrangler tail`). [How it works](docs/features/tool-pictures.md).
 
-**Next step:** once it is live, Bryan presses "Draw a picture" on Tap Beat Counter. No picture? Read `step` in the answer of
-`/free/picture`. Tools already published are unchanged; redrawing them needs his OK. `PICTURES_MONTHLY_USD = "0"` turns pictures off.
+- The publish check had the same 200 limit and gets the room too, so it may flag fewer good tools and block some it missed.
+- **Not seen live yet:** a picture arriving by itself after a build, "Draw a different picture", "Remove the picture"
+  and dark mode ([tool-engravings](docs/test-later.md#tool-engravings)).
+
+**Next step:** none. Tools already published are unchanged; redrawing them needs Bryan's OK. `PICTURES_MONTHLY_USD = "0"` turns
+pictures off.
 
 ### 29 December 2026 — Security and account fixes, task 6 of the pickup note (Claude Opus 5.6, side session)
 
