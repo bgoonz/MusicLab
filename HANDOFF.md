@@ -152,6 +152,23 @@ you want the security policy to go live on the website, after the song splitting
 - **If something breaks:** the console names the blocked address. Roll the app back, add the address, land again.
 
 **Next step:** right after the deploy, `scripts/heavy.sh npx tsx scripts/csp-sweep.ts`, then Bryan signs out and in, and writes down a song.
+### 29 December 2026 — Community pictures: replace them from a file, and put them back (Claude Opus, side session)
+
+Bryan, by voice through the orchestrator: replace the Community tools' pictures with ones drawn through the Recraft connector's
+credits in the engraving style, not OpenRouter. Branch `community-picture-swap`, part app. **Not landed.** No rules or Worker change.
+
+- **The pictures:** all 16 published tools are drawn (176 credits, 406 left); [before and after](https://claude.ai/artifact/Hcy32pE3ZtgnwyVxjBhj6j),
+  private to Bryan. The pictures file, with every original, is `scratch/community-redraw/community-pictures.json` in the main
+  checkout, not in git; `originals.json` beside it is a second copy. **Keep both.** All 16 originals matched the live site on 29 December.
+- **The button:** Admin › Moderation › Published tools › Open a pictures file, then Replace or Put back for the ticked ones
+  ([how it works](docs/features/tool-pictures.md#swapping-pictures-for-ones-made-elsewhere), `admin/picture-swap.ts`). A card changes only if its
+  picture is still the one in the file. Another account's private copy
+  can't be changed; publishing such a tool again may bring its old picture back.
+- **Checked:** 7 unit tests, 4 emulator tests with the real rules, 1 browser test on `/dev/admin`. Not tried on the live site.
+- **Bryan's yes** (29 December, by voice, passed on by the orchestrator) to the button going live once the full checks and a review
+  pass: "Yeah, it can go live." Pressing Replace is Bryan's own step, and which numbers stay as they are is still to be said.
+
+**Next step:** the Handoff chat reviews and signs it up, part `app`. Then Bryan's [community-pictures](docs/test-later.md#community-pictures).
 
 ### 29 December 2026 — One retry for every service call (Claude Opus, side session)
 
