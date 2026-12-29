@@ -48,6 +48,9 @@ files is taken as written, except those below.
 | [Translating the tools](translating-the-tools.md) (E29) | Read Analytics first, then test one tool; AI-built tools in the musician's language now | TR1–TR5 |
 | [Android launch](android-launch.md) (F6) | Not yet; look again 1 March 2027 | AN1–AN4 |
 
+Measured the same day, not decided yet: [Speed after the first load](speed-after-first-load.md). Fetch the pressed note first,
+stop downloading every tool's code again, keep what Song Studio heard.
+
 ## Ranked
 
 | # | Proposal | Value | Effort | Depends on | Where |

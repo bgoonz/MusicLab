@@ -41,6 +41,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Recent
 
+- 29 Dec — Admin › Docs says how old its docs are (`builtFrom` in `apps/worker/repo-files-plugin.ts`), deployed (`b167fae2`). Next: Bryan looks at [docs-date](docs/test-later.md#docs-date).
 - **29 Dec, cloud sessions:** the `Music Lab` environment is saved on claude.ai and its first test passed (checks in
   1 min 23 s). The `git push` rule moved from the repository to the Mac's own settings (`~/.claude` and `~/.claude-t3`), so
   cloud chats can push their own `claude/...` branch; it works there once Bryan pushes `main`. The landing tests are skipped
@@ -104,18 +105,19 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
-### 29 December 2026 — Admin › Docs says how old its docs are (Claude Opus, side session)
+### 29 December 2026 — Speed after the first load, measured (Claude Opus, cloud session)
 
-Docs land without a deploy, so Admin › Docs can lag `main` until the next release that ships the Worker. Bryan asked for the
-date. Branch `claude/admin-docs-date`, parts worker and app. Not landed.
+Branch `claude/vibrant-cannon-1wjxs7`; docs and a measuring script only, parts none. Not landed.
 
-- **What changed:** "Docs as of <date>" over the contents: the date of the commit the Worker was built from (`builtFrom` in
-  `apps/worker/repo-files-plugin.ts`, `asOf` in `GET /free/admin/docs`). An older Worker sends none, and no line shows.
-- **Checked:** `tests/e2e/admin-docs.spec.ts` passes (9 of 9, muted Chromium), with the date shown and with none sent
-  (`/dev/admin?docs=undated`), and it looks right wide and on a phone.
+- [The findings](docs/proposals/speed-after-first-load.md): pages and typing are quick; the waits are in the tools. A tool's code
+  downloads again at every opening (Chrome keeps nothing for a sealed frame), a first piano note waits for the whole piano
+  (9 s on a slow phone), and Song Studio hears a song again from the start each time.
+- `scripts/measure-journeys.ts` times these; it needs no key and reaches no live data.
+- **Not measured:** real Safari or iPhone, signed-in pages, server times, separated parts, AI builds.
 
-**Next step:** it goes live together with the Community pictures (parts worker and app). Then Bryan looks at
-[docs-date](docs/test-later.md#docs-date).
+**Next step:** Bryan picks. First is the pressed note (small, in `packages/sdk/src/sound.ts`); the tool downloads wait for
+`faster-first-visit` to land.
+
 ### 29 December 2026 — `npm run who`: each Claude account sees the other's work (Claude Opus, side session)
 
 Bryan runs two Claude accounts here, the desktop app and T3, whose chats can't see each other. Branch
