@@ -142,7 +142,11 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
 
 ## Deploying
 
-- **Ready work ships when it's checked** (Bryan, 9 December), and **only `npm run land` puts work on
+- **Who says it goes live** (Bryan, 29 December; replaces the 9 December OK for all finished work): changes
+  musicians wouldn't notice (tests, notes, scripts, tidying code) land once reviewed and tested, without asking.
+  Ask Bryan first about anything musicians would see, security, and [the list above](#secrets-money-and-live-data).
+  In doubt, ask.
+- **Ready work ships when it's checked**, and **only `npm run land` puts work on
   `main`** (21 December). The agent that built it:
   1. Reviews its committed code (`git diff main...<branch>`): correctness, security (rules, auth, staff-only
      routes, what's public), anything that could hide or break content for everyone, and that tests and docs

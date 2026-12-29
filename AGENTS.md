@@ -36,7 +36,10 @@ One to three agents (Claude, Codex, Cursor) work on this project at a time. This
 
 ## Shipping
 
-Bryan's standing OK (9 December): when your work is finished, review your own diff (`git diff main...<branch>`),
+**Ask Bryan before landing** anything musicians would see, or that touches security. Changes they wouldn't notice
+(tests, notes, scripts, tidying code) land without asking, once reviewed and tested (29 December). In doubt, ask.
+
+When your work is finished, review your own diff (`git diff main...<branch>`),
 then, in your worktree on your branch, `npm run land -- <parts|none> "<what goes out>"`. It signs up and waits;
 the landing ahead takes everyone waiting as one train: merges each onto main (resolving HANDOFF.md and
 rollback-row conflicts itself), runs the release checks once on the result, moves main to it and deploys
