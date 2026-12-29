@@ -405,10 +405,19 @@
   .foot > :global(.go) {
     display: none;
   }
-  /* Opens downwards: upwards it covered the name on a card this short, and the name is the way in. */
+  /* Opens downwards: upwards it covered the name on a card this short, and the name is the way in.
+     As wide as the card's text: wider, a left-hand card's menu left the screen at 360px. */
+  .foot {
+    position: relative;
+  }
+  .owner {
+    position: static;
+  }
   .owner-links {
     top: calc(100% + var(--space-1));
     bottom: auto;
+    left: 0;
+    min-width: 0;
   }
   .published-head h2 {
     font-size: var(--text-2xl);

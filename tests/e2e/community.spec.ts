@@ -771,7 +771,7 @@ test("Unpublish and Delete are in the card's ⋯, Delete last; Delete is last an
     "Published (version 1)",
   );
 
-  for (const width of [1280, 390]) {
+  for (const width of [1280, 390, 360]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/community");
     const card = page
@@ -783,6 +783,8 @@ test("Unpublish and Delete are in the card's ⋯, Delete last; Delete is last an
     expect(del.y).toBeGreaterThanOrEqual(unpublish.y + unpublish.height);
     // The whole menu is on the screen, also on a phone.
     expect(del.x).toBeGreaterThanOrEqual(0);
+    const menu = (await card.locator("[class*=owner-links]").boundingBox())!;
+    expect(menu.x).toBeGreaterThanOrEqual(0);
     expect(del.x + del.width).toBeLessThanOrEqual(width);
     if (process.env.SHOT_DIR)
       await card.screenshot({

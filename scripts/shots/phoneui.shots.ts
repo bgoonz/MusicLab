@@ -225,6 +225,8 @@ const SCENES: Record<string, Scene> = {
     );
     await page.waitForTimeout(500);
     await shot("2-community");
+    await page.getByTestId("card-manage").first().click();
+    await shot("2-community-menu");
   },
   async workshop(page, shot) {
     const send = await mockBuilder(page);
