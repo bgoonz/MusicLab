@@ -176,8 +176,9 @@ const playwright = (command, args, env) =>
   }).status === 0;
 
 const TIMES = "github-browser-times.json";
-/** Tests GitHub's machines can't judge, by timeKey, each with why. A test goes in only when it fails there twice
- * and passes on the Mac, for a reason in the machine and not in the app. */
+/** Tests GitHub's machines can't judge, each with why, by timeKey or as a whole spec ("a.spec.ts"). One goes in only
+ * when it fails there twice and passes on the Mac, for a reason in the machine and not in the app; a whole spec, when
+ * that reason holds for all it tests. */
 const LIMITS = "github-browser-limits.json";
 /** Faults of the site that are already on main, by timeKey: `error`, what the failure says, and `why`. The test still
  * runs. That one failure is named in the answer but doesn't fail the branch; any other error does. The fix for a fault
@@ -239,7 +240,10 @@ export function knownFault(failure, faults) {
 
 /** Tests for GitHub, and those only the Mac can judge, with why. */
 export function setAside(tests, limits) {
-  const why = (t) => limits[timeKey(t.name)];
+  const why = (t) => {
+    const key = timeKey(t.name);
+    return limits[key] ?? limits[key.split(" › ")[0] ?? ""];
+  };
   return {
     here: tests.filter((t) => !why(t)),
     limits: tests.filter(why).map((t) => ({ name: t.name, why: why(t) })),
@@ -479,7 +483,7 @@ export function verdict(plan, outputs, shares, faults = {}) {
     );
     list(
       "Not run here, left for the Mac: tests GitHub's machines can't judge",
-      plan.limits.map((l) => `${l.name} (${l.why})`),
+      limitLines(plan.limits),
     );
     lines.push("", "The Mac's release checks run those.");
   }
@@ -492,6 +496,19 @@ export function verdict(plan, outputs, shares, faults = {}) {
     state: bad || untested ? "failed" : plan.tests ? "passed" : "nothing",
     text: lines.join("\n"),
   };
+}
+
+/** The tests left for the Mac, a line for each spec and reason: a whole spec would fill the answer. */
+function limitLines(limits) {
+  const groups = new Map();
+  for (const { name, why } of limits) {
+    const key = `${timeKey(name).split(" › ")[0]}\0${why}`;
+    groups.set(key, [...(groups.get(key) ?? []), name]);
+  }
+  return [...groups].map(([key, names]) => {
+    const [spec, why] = key.split("\0");
+    return `${names.length === 1 ? names[0] : `${spec}, ${names.length} tests`} (${why})`;
+  });
 }
 
 const LEVELS = { passed: "notice", nothing: "warning", failed: "error" };
@@ -558,12 +575,23 @@ async function github(path) {
 
 /** Waits for a commit's answer and prints it. Exit 0 passed, 1 failed, 2 no answer to be had, 3 nothing was run. */
 async function answer(rev = "HEAD") {
-  const commit = git(process.cwd(), [
-    "rev-parse",
-    "--verify",
-    "--end-of-options",
-    rev + "^{commit}",
-  ]);
+  let commit = rev;
+  // A whole id needs nothing from this computer.
+  if (!/^[0-9a-f]{40}$/.test(rev))
+    try {
+      commit = git(process.cwd(), [
+        "rev-parse",
+        "--verify",
+        "--quiet",
+        "--end-of-options",
+        rev + "^{commit}",
+      ]);
+    } catch {
+      console.log(
+        `Browser tests on GitHub: this computer doesn't know ${rev}. Run git fetch, then ask again.`,
+      );
+      return 2;
+    }
   const short = commit.slice(0, 8);
   const started = Date.now();
   for (let said = false; ; ) {

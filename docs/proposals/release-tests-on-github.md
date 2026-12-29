@@ -115,3 +115,44 @@ Checkout and install take 17 seconds today; installing Chromium there hasn't bee
 **Risks of the switch.** Every release would be uploaded, and public, before it is tested, which needs Bryan's standing
 OK. A GitHub outage or queue would hold releases up, so the Mac must still be able to run everything. A test that passes on
 Linux can still fail on a Mac, so a full Mac run would stay, say once a day.
+
+## What the trial found: three runs
+
+Run 52623381250, attempts 1 to 3, commit `ae487c13`, 29 December 2026: 959 Chromium tests a run on 13 machines. The Mac's side is release
+`677d3880` (15:58). Nothing has been switched: a release is still decided on the Mac.
+
+| | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| Start to last result | 11 min 25 s | about 11 min | 10 min 49 s |
+| Failed twice | 4 | 5 | 5 |
+| Passed only when rerun alone | 3 | 5 | 6 |
+
+17 tests failed at least once; 942 never did.
+
+| Test | Runs 1, 2, 3 (F failed twice, a passed alone, - passed) | Why |
+|---|---|---|
+| layout-shift:226 /about | F F F | a real fault of the site; its fix is a branch of its own |
+| polyrhythm-clap:158 | F F F | microphone delay 64-65 ms, limit 60 |
+| song-studio:1237, 1431, 229, 507 | F a F, - F -, a a a, a a a | too slow writing the song down |
+| song-studio:819 | - F - | tempo not back after Half tempo; cause unknown |
+| song-studio:349 | - a - | not looked into |
+| looper-overdub:667, 423 | - F F, - - F | a checkbox click is lost (the fault HANDOFF.md already lists) |
+| looper-bleed:82 | - - a | status text late |
+| delete-restore:225 | F - - | race in the test, fixed since |
+| staff-reading:142, :59, settings:20, offline:200, stop-silence:150 | one `a` each | passed alone |
+
+### If Song Studio, Looper and polyrhythm-clap stay on the Mac (66 tests, plus WebKit's 147)
+
+- GitHub would take 893 of 1,106. In all three runs, everything else passed or passed alone, except delete-restore (fixed) and /about.
+  That choice was made after seeing the failures, so it needs fresh runs to confirm it.
+- Mac browser time: about 6 min (simulated 4.7, times 1.24, the gap between simulation and the real 16.4 today).
+- GitHub: 3 to 5 min of tests by simulation on 13 or 9 machines, plus setup and reruns: about 6 to 8 min. An estimate.
+- So the browser stage goes from 16.4 min on a quiet Mac to about 6 to 8.
+
+### What it would take
+
+1. The exact commit being released must be on GitHub before it's tested. Today only Bryan pushes. Nothing works without a decision here.
+2. `land` must wait for the answer for that exact commit, and refuse on anything but a pass.
+3. If GitHub is down or slow, the Mac runs everything, as now.
+4. A full Mac run now and then, since Chromium on Linux isn't Chromium on a Mac.
+5. The known faults list must be empty for a release: a release never lets a known failure through.
