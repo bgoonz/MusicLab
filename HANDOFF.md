@@ -147,6 +147,8 @@ live, and **not confirmed on a phone**: the speaker numbers are from simulated p
   session (branch `claude/looper-bleed-research-62fae6`) measured it on seven real recordings of Bryan's, which led
   to two fixes: the loop is taken out above 16 kHz too, and a 12 ms tick of it at the layer's start is gone.
 - **Weak spots:** a part that doubles the loop, and 2 s loops.
+- **Known flaky:** `clock-start-webkit.spec.ts:184` (the overdub's count-in) failed under load on 21 and 29
+  December, before this branch, and passed alone; 6 of 6 here, one browser at a time. Cause not found.
 - **Next:** land, then a TestFlight build with Bryan's OK, then [C30](docs/human-tasks.md#c30) with its report
   and, if the old loop is still heard, its "overdub for checking" file.
 

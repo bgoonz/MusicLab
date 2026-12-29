@@ -9,7 +9,7 @@
  * same measure for the clean-up before 28 December 2026, on these takes: silent 24, as loud 15, 10 dB over 4,
  * 20 dB over 4.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { followDelay } from "./looper-bleed";
 import { cleanTake, loudness, softClip, speakerFeed } from "./looper-dsp";
 import { fft } from "./looper-fft";
@@ -319,6 +319,9 @@ function clean(s: ReturnType<typeof phone>) {
   };
 }
 
+// Each works through seconds of sound: on a busy Mac the 48 kHz ones pass the usual 5 s.
+vi.setConfig({ testTimeout: 60_000 });
+
 describe("the loop's own sound out of an overdub on a phone's speaker", () => {
   it.each<[string, Phone, number]>([
     ["nobody playing", { over: null }, 25],
@@ -461,7 +464,7 @@ describe("the loop's own sound out of an overdub on a phone's speaker", () => {
     console.log(`8 s at 48 kHz: ${seconds.toFixed(2)} s`);
     expect(bleed.outcome).toBe("cancelled");
     expect(seconds).toBeLessThan(20);
-  }, 60_000);
+  });
 });
 
 describe("the loop, louder while an overdub records", () => {
