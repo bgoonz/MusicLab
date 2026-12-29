@@ -23,7 +23,7 @@ with no model called:
 
 **A small paid check instead of the full run:** 8 builds, about **$2, capped at $4**. It builds four requests with the shorter
 prompt, on today's Sonnet 5.5 and on 5.6, and runs the automatic checks. It shows whether they still work, not which is
-better. The full run (about $26, capped at $32) stays ready for when Bryan wants to know that.
+better. **Bryan said yes to this one on 28 December, once the free browser trial passes.** The full run (about $26, capped at $32) stays ready for when Bryan wants to know that.
 
 ```bash
 npx tsx scripts/bench-savings-run.ts --size small          # the plan and price, free
