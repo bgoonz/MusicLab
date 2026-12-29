@@ -47,6 +47,36 @@ the work, using the next free id in the right section. Put only that id in the t
   21 December nothing in it is paid: separating has daily limits only). Open practicelabmusic.com/admin, find the
   Templates list, and press **Restore** beside Song Studio. Only an admin account can write it.
 
+<a id="a34"></a>
+
+- [ ] **A34. My files sync: let Practice Lab connect to Google Drive** (~20 min, free; added 28 December). Step 1 is
+  built and switched off. Step 2 (Drive on the website) can't start without these. Do them when a session is about to
+  start step 2, not long before: Google deletes a client nobody uses for six months. [The plan](plans/my-files-sync.md).
+  1. Open [console.cloud.google.com](https://console.cloud.google.com) and pick the project
+     `practice-lab-dev-9d0aa3` at the top.
+  2. **Turn on Drive:** APIs & Services › Library, search "Google Drive API", press **Enable**. If anything offers a
+     paid or "Scaled" tier, say no: the standard one never charges.
+  3. **Check it's published:** Google Auth Platform › Audience. Publishing status must say **In production**. If it says
+     Testing, press Publish app. (In Testing, everyone's connection would stop after 7 days.)
+  4. **Add the permission:** Google Auth Platform › Data access › Add or remove scopes. Tick the one ending in
+     `/auth/drive.file` ("only the specific Google Drive files you use with this app"), press Update, then Save. Tick no
+     other Drive line: the others need a longer Google review, some of them paid. If Google asks you to verify the brand
+     again, press yes; it takes minutes, or up to 3 working days.
+  5. **Make the client:** Google Auth Platform › Clients › Create client.
+     - Application type: **Web application**. Name: `Practice Lab My files`.
+     - Authorized JavaScript origins: leave empty.
+     - Authorized redirect URIs: add `https://practicelabmusic.com/files/connect`, exactly that.
+     - Press Create. The **client secret is shown only once**: copy it now, or download the file and keep it offline.
+  6. **Give the server its two secrets.** In your own terminal, in `apps/worker`:
+     - `npx wrangler secret put GOOGLE_DRIVE_CLIENT_SECRET`, then paste the client secret.
+     - `openssl rand -base64 32 | npx wrangler secret put CLOUD_TOKEN_KEY`. This makes the key that scrambles
+       everyone's connection and hands it straight over, so there is nothing to copy. If it is ever lost, people only
+       have to connect again.
+     - Each should answer "Success! Uploaded secret". Never paste either one into a chat.
+  7. **Read the privacy wording** in [the plan](plans/my-files-sync.md#privacy-and-store-rules) and say yes, or what to change.
+  8. Tell the session: "A34 is done", the **client ID** (it ends in `.apps.googleusercontent.com`, and isn't secret), and
+     your answer on the wording. It then builds step 2, still switched off, and asks you before anyone sees it.
+
 <a id="a29"></a>
 
 - [x] **A29. Turn on sign-in links from the app to the website** (~10 min, free; added 16 December; **wait until a session says the sign-in links code is live**). Someone signed in inside the iPhone app (Apple or Google) who taps "Build your own on the website" then arrives signed in. The Worker needs a key that can sign people in; only you can make it. [The plan](plans/app-to-web-sign-in.md#what-bryan-does).

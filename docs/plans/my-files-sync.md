@@ -1,18 +1,37 @@
 # My files sync: through the musician's own Google Drive or Dropbox
 
-**Not scheduled: Bryan, 21 Dec.** Plan only, nothing is built. Bryan decided (21 December 2026) that My files
-syncs through the musician's own cloud storage, on the website and in the iPhone and Android apps: a file
-saved in the app shows up on the website, and the other way round. Practice Lab stores none of the files.
-Replaces the 20 December draft (a synced desktop folder first, built-in services only if needed).
+**Status, 28 December 2026:** the plan was checked against the official docs and our code, and step 1 is built on
+`claude/my-files-sync-215bb3`, switched off (flag `filesSync`). Nothing connects to Google or Dropbox yet. Step 2
+waits on Bryan: [A34](../human-tasks.md#a34).
+
+Bryan's decisions (21 December): My files syncs through the musician's own cloud storage, on the website and in the
+apps. Google Drive first, then Dropbox. Practice Lab stores none of the files. The copy on the device stays: sync adds
+to the folder on disk and doesn't replace it.
+
+## What changed in this plan on 28 December
+
+| The 21 December plan said | What is true | What we do |
+|---|---|---|
+| Apps sign in with Google's own SDK or the Android Authorization API, each with its own OAuth client | Google doesn't document whether two clients in one project see the same `drive.file` files. The app has no Google SDK today and doesn't need one | **One web OAuth client, one sign-in flow for every platform**, through our own page and the Worker |
+| "The account remembers which service" (in settings) | `users/{uid}/settings/prefs` is at the 20 fields its rule allows | The Worker's connection row is the memory. No Firestore change |
+| iPhone and Android together | **Android has no sign-in at all** (`NativeSignInPlugin.swift` is iOS only), and a connection needs an account | iPhone first. Android waits for its sign-in |
+| "We collect nothing new" | The Worker keeps an encrypted key to the musician's folder | Privacy policy, Apple's privacy label and Play's form each say so |
+| API calls are free | True on Google's default tier. From 1 April 2027 its opt-in Scaled Tier is billed | Never enrol in the Scaled Tier. Over the limit we are slowed down, not charged |
+| On a conflict the incoming file is renamed | Two devices would each rename the other's file and never agree | The device holding the unsent change renames **its own** copy |
+| A delete follows everywhere | A folder on a disk that isn't plugged in, a second folder or a lost permission can all look like "everything was deleted" | Only **Delete in My files**, or the service's own trash, deletes elsewhere. See [Deletes](#deletes) |
+| Browsers without a picked folder use a private one | True, but Safari writes to it only from version 26, and may clear it after 7 days without a visit | Such a copy counts as a cache. Uploads go at once and unsent files are shown |
+| Dropbox approval past 50 users | At 50 there are two weeks to get approval; the hard limit before it is 500 | Ask early, in step 4 |
+| (not covered) | **Two accounts on one computer share one folder**, so the second person would upload the first one's files | The folder itself remembers its connection, in a small hidden file; sync stops until the musician chooses |
 
 ## Today
 
-- **Website** (Chrome, Edge): files go into a folder the musician picks on the computer
-  (`apps/web/src/files/location.ts`, `directory-store.ts`). The account remembers the folder's name and offers
-  it again after a cache clear (`remembered.ts`, live since `fcc3fd34`). Other browsers: each save is a download.
+- **Website** (Chrome, Edge on a computer): files go into a folder the musician picks (`location.ts`,
+  `directory-store.ts`). The account remembers the folder's name (`remembered.ts`). Other browsers: each save is a
+  download.
 - **Apps:** files go into the app's own folder (`native-store.ts` → `FileLibraryPlugin.swift` / `.java`).
-- Nothing moves between them. Every store implements `FileStore` (`store.ts`), so a cloud store is one more
-  class behind the same page.
+- Nothing moves between them. Every store implements `FileStore` (`store.ts`). It has no "overwrite" (a taken name gets
+  " (2)") and no file ids, so sync keeps its own index.
+- Takes a tool keeps (`tool-takes.ts`) live in IndexedDB, not in My files. **They don't sync** until saved to My files.
 
 ### What My files does in the apps today (read from the code, 21 Dec)
 
@@ -30,102 +49,305 @@ Replaces the 20 December draft (a synced desktop folder first, built-in services
 | Sync with the website or another device | No | No |
 | Build without FileLibraryPlugin | Partly: share sheet only | Partly: share sheet only |
 
-## The idea
+## How it works
 
-The musician presses **Connect Google Drive** (or Dropbox) once on My files, on any device. Practice Lab
-makes a `Practice Lab` folder there with the same folders as today: **Recordings, Sheet music & MIDI, Notes &
-data, Tools, Backups, Calendar** (and Other), names from `layout.ts`, English and fixed. Every save goes to a
-local copy first (as today) and is uploaded; My files lists the cloud folder merged with local copies.
-Signing in to the same Practice Lab account on another device offers "Connect the same Google Drive" (the
-account remembers which service, never the token in Firestore).
+The musician presses **Connect Google Drive** once on My files. Practice Lab makes a `Practice Lab` folder there with
+the same folders as today (`layout.ts`, English and fixed). Every save goes to the local copy first, as today, and is
+then uploaded. My files lists local files and those only in the cloud, together. On another device with the same
+Practice Lab account, sync is one press (**Sync this device too**) with no second Google screen: the connection belongs
+to the account, but no device uploads until its musician says so.
+
+The files travel straight between the device and Google or Dropbox. They never pass through our Worker.
+
+### The pieces
+
+| Piece | Where | Does |
+|---|---|---|
+| `CloudStore` | `files/sync/cloud-store.ts` | A `FileStore` over the local one, so the page and every save work unchanged |
+| `SyncEngine` | `files/sync/sync-engine.ts` | Finds what changed on each side and settles it |
+| `SyncIndex` | `files/sync/sync-index.ts` | One record per file: the copy here, the file there, what is still to send. IndexedDB |
+| `FolderOwner` | `files/sync/folder-owner.ts` | The hidden file `.practice-lab-sync` in the folder: an opaque id of the connection it belongs to |
+| `CloudService` | `files/sync/cloud-service.ts` | What Drive and Dropbox each implement. Step 1 has only a fake one |
+
+**The queue is the folder.** A file on disk without a record is an upload waiting, so a crash between saving and queueing
+loses nothing. Work is repeated safely: a new file gets a token before its upload starts, and a repeat with the same
+token can't make a second copy ([Drive's pre-made ids](https://developers.google.com/workspace/drive/api/guides/create-file)).
+
+**One round:** look at the folder → ask the service what changed → send deletes, renames, edits and new files (small ones
+first) → download small new files. When: opening My files, after a save, coming back to the page or app, coming back
+online, and every few minutes while My files is open. One tab at a time does it (Web Locks).
+
+**What downloads by itself:** files up to 5 MB. Bigger takes are listed at once and download when opened.
+
+### First connect, with files on both sides
+
+- Before the first upload the page says how many files and how much, and the musician confirms. The engine enforces it:
+  a folder nobody has said yes for stays at "not started", and nothing leaves it.
+- Same place and same bytes (by checksum): linked, nothing is sent. This is checked in every round, not only the first.
+- Same place, different bytes: both are kept, and the one here becomes `Take (2).m4a`.
+- Only here: uploaded. Only there: listed.
+- The same file under two different names stays two files. We don't guess.
+
+### Conflicts and renames
+
+- **Both sides changed the bytes:** the cloud's version keeps the name. This device renames its own to
+  `Name (from Chrome on Mac).ext`, uploads it as a new file and says so once.
+- **Renamed or moved:** followed by id. If both sides renamed, the last to sync wins; no bytes are at stake. A file
+  renamed in Finder is recognised by its exact size and time, if only one fits.
+- **Two devices made the same new name at once** (Drive allows two files with one name): every device picks the same one
+  to rename, by id.
+- **The same bytes twice under one name** (two browsers uploading one shared folder) are one file; the extra goes to the
+  service's trash.
+- **Backups** are never merged. They are ordinary files with dated names.
+- Names no disk allows (`a/b?.mid`) get a safe name here. The cloud's name is left alone.
+
+### Deletes
+
+| What happened | Here | In the cloud |
+|---|---|---|
+| Delete in My files | Deleted | To the service's trash ([30 days on Drive](https://developers.google.com/workspace/drive/api/guides/delete); [30 or more on Dropbox](https://help.dropbox.com/delete-restore/deleted-files)). If this device had only an older version, the newer one goes there too |
+| Delete pressed on a row that another device's file has just replaced | Refused; the list refreshes | Untouched |
+| Removed from the folder in Finder, or the folder is missing | Listed as "in your Drive"; downloads when opened | Untouched |
+| Put in the trash in Drive or Dropbox | The copy here goes, if it hasn't changed since | In the trash |
+| Deleted for good, or access lost | **Stays**, and isn't uploaded again unless asked | Gone |
+| 3 or more at once, and over half of all synced files (the whole Practice Lab folder put in the trash is one of these) | **All stay**, and the page says so, with **Upload again** and **Delete here** | In the trash |
+| Changed on one side, deleted on the other | The change wins | The change wins |
+
+### When something goes wrong
+
+| Case | What happens |
+|---|---|
+| Upload interrupted | Resumed from where it got to ([Drive: up to a week](https://developers.google.com/workspace/drive/api/guides/manage-uploads); [Dropbox: 7 days](https://docs.dropboxapi.com/dropbox-api/api-reference/user-endpoints/files/upload-session-start)), else started again |
+| Offline | Everything local works; the round stops and tries later. Opening a cloud-only file says it needs a connection |
+| Their storage is full | Saves still land on the device. Uploads stop; deletes and renames still go. One plain message, with no storage offers |
+| This device is full | The file opens without being kept |
+| Permission taken back or run out | Sync stops and My files offers Connect again. Files stay |
+| Too many requests | Waits and retries, longer each time, up to an hour |
+| One file keeps failing | Only that file waits; the rest carry on |
+| Index lost (cleared browsing data) | Sync goes back to "not started" and asks before uploading anything, then rebuilds as on first connect. Unsent deletes and renames are lost; files aren't |
+
+### Large takes and mobile data (step 3)
+
+- Over mobile data, only files under 20 MB go or come by themselves. Bigger ones wait for Wi-Fi, with **Send now**. The
+  app needs a small native check for a metered connection; a web view can't tell.
+- iOS pauses the web view soon after the app is left. A long upload then carries on at the next opening. Say "Keep
+  Practice Lab open while this uploads" on takes over 50 MB. A native background upload comes later, if it's needed.
+- To measure on a real iPhone before release: memory while uploading a 200 MB take through `convertFileSrc`. If it isn't
+  read in pieces, the upload moves into the plugin.
+
+### Safari, Firefox and phones' browsers
+
+They can't pick a folder, but they can sync: the local copy is the browser's private folder (`DirectoryStore` already
+works on it). Writing to it needs [Safari 26 or Firefox 111](https://developer.mozilla.org/en-US/docs/Web/API/FileSystemFileHandle/createWritable).
+Safari [may clear it](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)
+after 7 days without a visit, so ask for `navigator.storage.persist()` and warn while anything is unsent. Older versions
+keep downloading as today. Not connected: nothing changes.
+
+Nobody can see that private folder in Finder, so **while it holds files, My files stays open there with a download for
+each**, whatever the flag or the connection says. Otherwise switching sync off would hide someone's music.
+
+## Signing in, and the key we keep
+
+One flow for the website and the apps, and later for Dropbox:
+
+1. The signed-in app asks the Worker to start (`POST /cloud/start`). The Worker makes a one-time `state` and a PKCE
+   verifier, keeps the state's hash with the account id and the platform for 10 minutes, and returns Google's address,
+   with `access_type=offline` and `prompt=consent`: without both, a second connect gets no refresh token. If none comes
+   anyway, connecting fails with a plain message; it never half-connects. The website starts only from
+   `practicelabmusic.com`, since the return page is there and the sign-in kept in the browser is per address.
+2. The address opens: on the website in the same tab; on iPhone in the system sign-in window
+   (`ASWebAuthenticationSession`, as `NativeSignInPlugin.swift` does); on Android in a Custom Tab. Never in the web view,
+   [which Google blocks](https://developers.google.com/identity/protocols/oauth2/policies).
+3. Google returns to one page of ours, `https://practicelabmusic.com/files/connect`. The platform is written
+   in the state; for an app the page hands the code to the app's one fixed address, never to one read from the URL.
+4. The app sends code and state to the Worker (`POST /cloud/finish`) **with its sign-in token**. The Worker refuses it
+   unless the same account started it. Without this, someone could send a musician a link that ties the musician's
+   Drive to the sender's account.
+5. The Worker swaps the code for tokens and checks that `drive.file` was really granted
+   ([people can untick it](https://developers.google.com/identity/protocols/oauth2/web-server)). It keeps the refresh
+   token encrypted. The device asks for a one-hour access token when it needs one (`POST /cloud/token`), held in memory
+   only. The answer names the connection it is for, and a device whose folder belongs to another one stops before it
+   calls Drive.
+
+Why a server at all: a browser alone gets [no refresh token](https://developers.google.com/identity/oauth2/web/guides/choose-authorization-model)
+from Google, so the musician would face a Google window about every hour. It also makes the second device one press.
+
+Google's docs disagree on whether a web client must send its secret
+([required](https://developers.google.com/identity/openid-connect/openid-connect),
+[optional](https://developers.google.com/identity/protocols/oauth2/web-server)). We send it from the Worker, plus PKCE.
+
+### Where the key lives
+
+| Question | Answer |
+|---|---|
+| Stored | D1 table `cloud_connections`: account id, service, the refresh token encrypted (AES-GCM with the Worker secret `CLOUD_TOKEN_KEY`, bound to account and service), key version, a scrambled id of the cloud account (from Drive's [`about.get`](https://developers.google.com/workspace/drive/api/reference/rest/v3/about/get) `permissionId`; to confirm that it works under `drive.file`), dates. **No email address, no file names** |
+| Reach | Only files Practice Lab made in that Drive. It can't list or open anything else |
+| On devices | Only the one-hour access token, in memory. Never in local storage, logs, analytics or a tool's sandbox |
+| Disconnect | One press, on all devices: told to Google or Dropbox, then deleted. Google [cancels every token the project has](https://developers.google.com/identity/protocols/oauth2/web-server) for that Google account, so its next Google sign-in here asks again. Files stay on both sides |
+| Two Practice Lab accounts, one Google account | Cancelling at Google would end both. Disconnecting one deletes only its row while the other still uses that Google account, and the message says "removed from this account", not "cancelled" |
+| Sign-out | This device forgets the access token and the names of files that are only in the cloud. It keeps which file here is which in the cloud, and the yes to syncing, so the same account carries on after signing in again and nothing is uploaded twice. The connection stays with the account |
+| Shared computer | Signing out or disconnecting offers **Remove the copies on this device** for files that are safely in the cloud. Anything unsent is never removed |
+| Account deleted | New builds call `/cloud/disconnect` first. The Worker also disconnects inside `POST /free/credits/refund` with `account_deleted`, which **every** build already calls, 1.0 included. That hook has to run **before** the route's balance checks and its AI-key check, or it is skipped for most accounts. If the call never arrives, the unused-key sweep removes the key |
+| Unused | Google ends a token [after 6 months](https://developers.google.com/identity/protocols/oauth2); the sweep deletes ours then |
+| Database leaked | Useless without the Worker secret. Secret leaked too: change the OAuth client's secret and the encryption key; everyone connects again |
+
+### The Worker's endpoints
+
+`POST /cloud/start`, `/finish`, `/token`, `/disconnect` and `GET /cloud/connections`, in their own file like
+`handoff.ts`, with the same rules: verified Firebase token, our origins only, 1 to 4 KB bodies, per-account limits,
+`Cache-Control: no-store`, nothing secret logged. The return page is fixed, so there is no open redirect. The state is used
+once. `/files/connect` loads no analytics and clears its address first, because the code is in it. It needs its own page or
+route and a rewrite in `firebase.json`.
+
+**The switch.** `CLOUD_SYNC` lists the platforms that may sync (`web`, `ios`, `android`), and a second setting lists
+accounts that may use it before everyone. `GET /cloud/connections` returns the answer for that account and platform, and
+the page shows Connect only then. We need this because our flags are for everyone or nobody, and never reach the
+apps. Off stops `/start`, `/finish` and `/token` only: **disconnecting, account deletion and the sweep always work.** A
+device that already has an access token can go on for up to an hour.
+
+### Accounts and devices
+
+- **Guests** can't connect: the key needs an account. The button offers sign-in. Files saved before that are included in
+  the first-connect count.
+- **Two accounts on one computer:** the hidden file in the folder keeps the id of the connection it was last synced with,
+  past sign-out, cleared browsing data and picking the folder again. Another connection finds "These files were synced
+  with another account" and nothing moves until the musician chooses. On a computer: pick another folder, or add them to
+  mine too. In the iPhone app there is only one folder, so: add them to mine too, or don't sync on this iPhone.
+- **A different Google account on reconnect:** a different connection, so the same question.
 
 ## Each service
 
 ### Google Drive (first)
 
-- **Sign-in:** Google OAuth 2.0, asked only when the musician connects, separate from the Firebase Google
-  sign-in. Website: code flow with PKCE, exchanged through the Worker for a refresh token. Apps: native
-  Google sign-in (iOS `GoogleSignIn`, Android Authorization API) asking for the extra scope.
-- **Scope:** `drive.file` only (files Practice Lab created or the musician opened with it). Non-sensitive:
-  no restricted-scope security assessment, only brand verification of the consent screen. Never `drive` or
-  `drive.readonly`. Consequence: a file dropped into the folder from Drive's own app is invisible to us
-  until opened through the Google Picker; files Practice Lab made are always visible, which is all app ↔
-  website sync needs.
-- **Changes:** `changes.list` with a saved page token per device.
-- **Size:** resumable uploads for takes; the musician's own quota (15 GB free).
+- **Scope:** `drive.file` only: [non-sensitive](https://developers.google.com/workspace/drive/api/guides/api-specific-auth),
+  so no security assessment, and [no 100-user cap or warning screen](https://support.google.com/cloud/answer/15549945).
+  Brand verification is done for this project (9 December); adding this scope may ask for it again
+  ([minutes, or 2 to 3 working days](https://developers.google.com/identity/protocols/oauth2/production-readiness/brand-verification)).
+- **Publishing status must be "In production".** In "Testing" the key
+  [dies after 7 days](https://developers.google.com/identity/protocols/oauth2).
+- **What it can't see:** a file the musician drops in the folder in Drive itself. The help text says "Add it in My
+  files instead". Google's Picker can open single files later; not in step 2.
+- **Changes:** [`changes.list`](https://developers.google.com/workspace/drive/api/reference/rest/v3/changes/list) accepts
+  `drive.file` and its page tokens don't expire. `removed`
+  [doesn't tell deletion from lost access](https://developers.google.com/workspace/drive/api/guides/about-changes), which is
+  why it never deletes here; we act only on `trashed`.
+- **Folders:** Drive thinks in folder ids, and a renamed folder may not report the files in it. The Drive class keeps a
+  folder map, and merges two folders with one name (two devices connecting at once).
+- **Edits:** Drive has no documented "only if unchanged" update. Check `headRevisionId` just before writing. The tiny gap
+  left is covered by Drive's own version history.
+- **Uploads:** up to 5 MB in one request, above that [resumable](https://developers.google.com/workspace/drive/api/guides/manage-uploads)
+  in multiples of 256 KB.
+- **Limits:** [1,000,000 units a minute for everyone, 325,000 per person](https://developers.google.com/workspace/drive/api/guides/limits);
+  asking for changes costs 100, an upload 50. That is about 10,000 checks a minute.
+- **Cost:** the default Standard Tier
+  ["never produces a charge"](https://developers.google.com/workspace/guides/quota-pricing). Charges from 1 April 2027 need
+  someone to enrol the project in the Scaled Tier.
+- **Upkeep:** Google [deletes OAuth clients](https://support.google.com/cloud/answer/15549257) unused for six months, so
+  don't make the client long before step 2 starts.
 
 ### Dropbox (second)
 
-- **Sign-in:** OAuth 2 code flow with PKCE, `token_access_type=offline` for a refresh token; browser and app
-  (redirect back through a universal link / app link).
-- **Scope:** an **App folder** app: it sees only `Apps/Practice Lab`. Scopes `files.content.read`,
-  `files.content.write`, `files.metadata.read`.
-- **Changes:** `list_folder` cursor and `list_folder/continue` (`longpoll` on the website).
-- Production approval from Dropbox past 50 users (a free form).
-- Files the musician drops into `Apps/Practice Lab` from Dropbox do show up.
+- **Access:** an **App folder** app sees only [`Apps/Practice Lab`](https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/developer-guide).
+  Files dropped there by the musician do show up.
+- **Sign-in:** the same flow, with `token_access_type=offline`. Access tokens last about 4 hours. Revoking one
+  [ends its refresh token](https://docs.dropboxapi.com/dropbox-api/api-reference/user-endpoints/auth/token-revoke) too.
+- **Scopes:** `files.metadata.read`, `files.content.read`, `files.content.write`.
+- **Changes:** `list_folder` with a cursor; an expired one answers
+  [`reset`](https://docs.dropboxapi.com/dropbox-api/docs/detecting-changes) and we list again. A rename arrives as a
+  delete and a new entry with the same id; the class turns it into one move. Waiting for changes (longpoll) isn't needed.
+- **Uploads:** [150 MB in one request](https://docs.dropboxapi.com/dropbox-api/api-reference/user-endpoints/files/upload),
+  sessions above that. "Only if unchanged" is built in (`update` with the revision).
+- **The whole app folder deleted** looks like every file deleted: the rule for many at once keeps the copies here.
+- **Approval:** at [50 people](https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/developer-guide) there are
+  two weeks to get it, and the name can't change afterwards. "Practice Lab" fits the
+  [name rules](https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/branding-guide).
 
-### OneDrive (fits, later)
+### OneDrive and iCloud Drive
 
-- Microsoft identity platform with PKCE, `Files.ReadWrite.AppFolder` (an app folder) and `offline_access`;
-  delta queries for changes. Free Azure app registration and publisher verification. Only if musicians ask.
+- **OneDrive** fits the same shape (an app folder and changes since a cursor). Only if musicians ask.
+- **iCloud Drive** has no way in for a website, except picking a folder inside it on a Mac, which works today. An
+  iPhone-only "Keep in iCloud Drive" stays a possible extra.
 
-### iCloud Drive (partly fits)
+## Simpler ways, and why not
 
-- No web API for other companies, so the website can't reach it, except by picking a folder inside iCloud
-  Drive on a Mac (Choose a folder in Chrome, works today).
-- In the iPhone app an iCloud ubiquity container (an entitlement, no sign-in) syncs between the musician's
-  Apple devices only. Not the main path; maybe later "Keep in iCloud Drive" for iPhone-only musicians.
+| Way | Good | Why it isn't the plan |
+|---|---|---|
+| Pick a folder that Drive, Dropbox or iCloud already syncs on the computer | **Works today**, free, no code | Nothing for the iPhone app, Safari or Firefox. Worth one line of help on My files now |
+| iPhone app picks a folder in the Files app | No sign-in | Needs that service's own app, and folder picking there varies. Doesn't help the website |
+| Browser-only Google sign-in, no Worker | No key kept | A Google window about every hour, and connecting again on every device |
+| Upload only (a backup) | Much less to get wrong | Not what Bryan asked for. But it is the safe fallback: if incoming changes misbehave, sync can run upload-only |
+| Practice Lab's own storage | Simplest to use | Bryan decided against it; cost grows with every take |
 
-## How saves cross over, and conflicts
+## Privacy and store rules
 
-- **Local first:** every save writes the local copy (website: the picked folder, or the browser's private
-  folder if none; app: today's folder) and queues an upload. Offline works; the queue drains when online.
-- **Picking up the other side's saves:** on opening My files, on app resume, and every few minutes while it
-  is open, ask the service for changes since the saved cursor. New files are listed at once; a take's bytes
-  download only when opened. Small files (notes, tool files, backups, calendar) download straight away.
-- **Identity:** files are matched by cloud id; each device keeps a small index (cloud id, path, revision,
-  local modified time) in IndexedDB or the app's folder.
-- **Conflicts:** never overwrite. If both sides changed a file since the last sync, keep both: the incoming
-  one as `Name (from iPhone).ext`, and say so once in a toast. Renames and moves follow by id. A delete goes
-  to the service's own trash, so it can be brought back.
-- **Backups:** whole-account snapshots, never merged, kept side by side by date.
+**Privacy policy, to publish with step 2** (Bryan approves the wording):
 
-## Cost to us
+> **Google Drive and Dropbox (only if you connect one):** My files can keep a copy of what you save in your own Google
+> Drive or Dropbox. The files go directly between your device and that service; we don't receive or store them.
+> Practice Lab can see only the files it puts there. So you don't have to sign in each time, our server keeps an
+> encrypted key for that connection, with your account ID and the date. We use it only to sync My files, and we don't
+> share it. Disconnect at any time in My files: the key is cancelled and deleted, and your files stay where they are.
+> Deleting your account does the same.
 
-- **Storage:** nothing. Files use the musician's own quota.
-- **API calls:** free (Drive and Dropbox don't charge for API use; quotas are far above our size).
-- **Worker:** token exchange and refresh, a few requests per musician a day: within the current plan.
-- **One-off:** Google brand verification and Dropbox production approval are free.
+"Neither is sent to us" about recordings stays true. "Saved only on your device" needs "unless you connect Google Drive or
+Dropbox", in both places in `legal/messages.ts` and its five translations.
 
-## App store rules
+- **Google:** the [user data policy](https://developers.google.com/terms/api-services-user-data-policy) asks for that
+  disclosure and safe keeping. Its stricter Limited Use part is written for sensitive scopes; we meet it anyway.
+- **Apple:** [connecting storage isn't an account login](https://developer.apple.com/app-store/review/guidelines/), so 4.8
+  shouldn't apply (our reading). 5.1.1 wants consent and an easy way out: Connect and Disconnect. It also wants
+  *social network* keys kept only on the device; Drive isn't one, but the review notes explain the server-held key. The
+  files aren't "collected", since we can't reach them; the account id we keep is already declared. Check the label again
+  at step 3. Never sell or advertise storage.
+- **Google Play:** [transfers the person starts](https://support.google.com/googleplay/android-developer/answer/10787469)
+  aren't "shared". Deleting an account must also work from the web; it does.
 
-- **Apple:** third-party storage is fine. Sign-in through `ASWebAuthenticationSession` or the provider's
-  SDK, never a web view (Google blocks web-view sign-in anyway). Sign in with Apple (4.8) is already met.
-  Privacy label: we collect nothing new (files go to the musician's account), but the privacy policy must
-  name the connection. No mention of paid storage tiers.
-- **Google Play:** Data safety form: files are sent to the service the musician chooses, encrypted in
-  transit. No storage permission needed (API, not the file system).
-- **Google API user data policy:** `drive.file` used only for My files; the privacy policy says so
-  (required for brand verification).
+## The apps already out
 
-## Order of steps
+App Store build 1.0 can't be told to update, and it doesn't need to. It has no sync code, its folder stays as it is, and
+nothing it calls changes. The new endpoints are additions. After an update its files are uploaded once the musician
+connects. Feature flags never reach the apps (`featureNow` is always off there, for App Review), so the way to stop
+sync in a released app is the Worker's `CLOUD_SYNC`.
 
-1. **`CloudStore` behind `FileStore`**: local-first queue and sync index, tested against a fake service (like
-   `fake-directory.ts`). Website only, no keys.
-2. **Google Drive on the website:** OAuth client and consent screen (Bryan), Worker token exchange
-   (secret: Bryan's OK), `GoogleDriveStore`, Connect button on My files, privacy policy line.
-3. **Google Drive in the apps:** native sign-in plugin on iOS and Android, same `GoogleDriveStore` in the
-   web view; an app release.
-4. **Dropbox** on both (Bryan makes the Dropbox app; production approval).
-5. **Polish:** the kept-both toast, retries, a quota-full message.
-6. Later, only if asked: OneDrive; iCloud Drive for iPhone-only musicians.
+## Steps
 
-**Bryan does:** the Google OAuth client, consent screen and brand verification; the Dropbox app; paste the
-keys; OK the Worker secret and each app release.
+Each lands switched off, and is turned on on its own.
 
-## Not doing
+| Step | What | Switched off by | Undo |
+|---|---|---|---|
+| **1. Engine** (built) | `CloudStore`, engine, index, a fake service, tests. Nothing in the app opens it | Flag `filesSync`, and no code calls it | Redeploy the app; nothing is stored |
+| **2a. Worker** | `/cloud/*`, one new D1 migration (0026 or later: 0025 is taken by the security branch), the sweep, the deletion hook | `CLOUD_SYNC` empty | Empty it again; the tables only add |
+| **2b. Drive on the website** | Drive class, `/files/connect`, Connect and Disconnect, first-connect count, the "another account" question, "in your Drive" and waiting marks, status messages, privacy policy. Listed accounts first, then everyone | Flag, `CLOUD_SYNC` | Flag off: the plain folder is back at once, files and all |
+| **3. iPhone** | System sign-in window for step 2's flow, mobile-data rule, resume on opening, privacy label. A TestFlight build, then a release | `CLOUD_SYNC` without `ios` | Same |
+| **3b. Android** | The same, once Android can sign in | `CLOUD_SYNC` without `android` | Same |
+| **4. Dropbox** | One more class and Worker entry; approval asked for early | Its own setting | Same |
 
-- Practice Lab's own cloud storage for everyone (Firebase Storage costs grow with every take). If ever
-  wanted: a paid extra with a per-account limit.
+**Before 2b goes to everyone,** try with a real test account, because the docs don't say: whether `changes.list` under
+`drive.file` lists only our files and reports the trash; whether old files come back after disconnecting and
+connecting; whether a browser may read the resumable upload's answers (CORS), from the website and from the iPhone app's own address (`capacitor://localhost`); how a renamed folder is
+reported; whether `about.get` gives the account's id. If one
+fails, the change is inside the Drive class.
 
-**Next step:** when Bryan schedules it, step 1 (`CloudStore` with a fake service), which needs no keys.
+**Step 2 also touches:** `location.ts` (wrap the store), `flags.ts` and `useMyFilesHere.ts` (My files opens in Safari, and a
+save there stops being a plain download, once connected), the delete question in `FileList.tsx` ("This can't be undone"
+becomes "It goes to your Drive's trash"), sign-out in `account-cache.ts`, the CSP in `firebase.json`
+(`*.googleapis.com` is allowed already; Dropbox's hosts aren't).
+
+## Tests
+
+- **Step 1 (unit):** every rule above against a fake service that fails on demand, plus random runs of two devices
+  that must end identical with nothing lost. The suite runs 60 of those; about 3,600 more were run by hand after the last fix,
+  and each fault they found has its own fixed test.
+- **Step 2:** the same contract tests against the Drive class with recorded answers; Worker tests for a wrong account, a
+  reused or old state, a missing scope, `off`, limits and deletion; one browser test with a fake Drive. A live check by hand.
+- **Step 3:** the app tests' fake plugin; a real iPhone: a 200 MB take, leaving the app halfway, flight mode, mobile data.
+
+## Cost
+
+Storage: the musician's own. Drive and Dropbox calls: free as above. Worker: a few requests per musician a day. Brand
+verification and Dropbox approval: free.
+
+## Bryan does
+
+[A34](../human-tasks.md#a34) before step 2: the OAuth client, the Drive scope, two Worker secrets, and a yes to the
+privacy wording. Later: each app release, and the Dropbox app.
