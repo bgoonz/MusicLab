@@ -207,9 +207,34 @@ Run on copies of December's saved tools, with no model calls:
 - The stand-in judge, which just prefers the longer tool, was correctly refused as untrustworthy.
 - All of it works end to end with stand-in answers, and its tests pass.
 
-**Not checked:** the new browser measurements (timing of sounds, Stop, phone width) pass the type check but haven't run
-in a browser, because browser suites are on hold until the bug hunt work is on `main`. They need one free trial on
-December's tools before any money is spent.
+### The browser trial so far (29 December, paused)
+
+Free and muted, on December's saved tools. Paused because the Mac was busy with a release. Two of the three December runs
+are done (61 tools), plus nine control tools; the third run (16 tools) and the acceptance fixtures are left.
+
+**The first try showed faults in the checks, not the tools.** Fixed:
+
+- It hung when Start turned into Stop without a sound, as in a microphone tool, and recorded nothing for 10 of 77 tools.
+- It pressed a mode button called "Play it" instead of "Start".
+- The timing check compared sounds with a clock that already runs slightly ahead, so correct tools failed it. It now asks
+  whether each sound was given a planned time.
+- It counted the browser's harmless "ResizeObserver loop" message as an error.
+
+**Now:**
+
+- All 61 tools get a result, and all nine controls came out right: the two that play from a browser timer have no planned
+  sounds, the one with a planted error shows it, and the good ones, four templates included, are clean.
+- Five of the 61 fail a check: three for errors or not starting that look real, and two because of a warning (below).
+- **They still catch only one of the three tools Bryan called broken.** Caught: the rudiments tool with a brief, which
+  crashes. Missed: the other rudiments tool, and the worksheet from the older prompt, which open and run without an error but
+  don't do their job. So a pass means "opens, starts, keeps time", not "a good tool".
+
+**Not settled:** two tools log "The AudioContext is suspended" when Start is pressed. It is a warning from the sound library,
+and those tools had none in December. It may be harmless, a first sound lost, or a change in our own sound code since. It
+needs a look before the paid check, or it could fail good tools.
+
+**Timing:** the Mac's load was about 20 to 28 during these runs, so rerun anything close. **Left, when told to resume:** the
+warning, the third run, the acceptance fixtures (their shared Start check changed), then the paid check.
 
 ### First paid run
 

@@ -47,7 +47,7 @@ import {
   gatesFor,
   median,
   scoreRun,
-  soundsAhead,
+  soundsPlanned,
   verdict,
   type SavingsResult,
 } from "./bench-score";
@@ -264,17 +264,9 @@ describe("the automatic checks", () => {
     expect(fails(["lab.save"])).not.toContain("starts");
   });
 
-  it("tell sounds asked for ahead from sounds played on the spot", () => {
-    // Page time 1000 ms is audio time 5 s.
+  it("tell sounds with a planned time from sounds played on the spot", () => {
     expect(
-      soundsAhead(
-        [
-          { t: 5.1, wall: 1000 },
-          { t: 5.5, wall: 1500 },
-          { t: 6.08, wall: 2000 },
-        ],
-        4,
-      ),
+      soundsPlanned([{ planned: true }, { planned: false }, { planned: true }]),
     ).toEqual({ sounds: 3, ahead: 2 });
   });
 });

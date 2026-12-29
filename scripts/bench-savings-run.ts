@@ -103,7 +103,12 @@ export function stepsFor(
               "--project=chromium",
               "--workers=2",
             ],
-            env: { FIRST_RUN_BENCH: `bench/results/prompt/${run}.json` },
+            env: {
+              FIRST_RUN_BENCH: `bench/results/prompt/${run}.json`,
+              // Another chat's servers are often on the usual ports.
+              E2E_APP_PORT: "5273",
+              E2E_SANDBOX_PORT: "5274",
+            },
           },
         ]
       : []),

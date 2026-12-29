@@ -54,23 +54,17 @@ function timerSound(html: string): boolean {
   );
 }
 
-/**
- * How many of a tool's own sounds were asked for ahead of their moment, as lab.clock and explicit times
- * do. `offset` turns the page's milliseconds into the audio clock's seconds, read once in the tool.
- */
-export function soundsAhead(
-  sounds: readonly { t: number; wall: number }[],
-  offset: number,
-) {
+/** How many of a tool's sounds were given a time of their own, as lab.clock's callbacks do, not just "now". */
+export function soundsPlanned(sounds: readonly { planned?: boolean }[]) {
   return {
     sounds: sounds.length,
-    ahead: sounds.filter((s) => s.t - (s.wall / 1000 + offset) > 0.02).length,
+    ahead: sounds.filter((s) => s.planned).length,
   };
 }
 
 /** Fewer sounds than this (a single cue on Start) say nothing about timing. */
 const ENOUGH_SOUNDS = 4;
-/** Share of a tool's sounds that must be asked for ahead of time to count as on the clock. */
+/** Share of a tool's sounds that must have a planned time to count as on the clock. */
 const AHEAD = 0.8;
 
 export function gatesFor(
@@ -120,7 +114,7 @@ export function gatesFor(
           ? first.scheduled.ahead / first.scheduled.sounds >= AHEAD
           : null,
       note: first?.scheduled
-        ? `${first.scheduled.ahead} of ${first.scheduled.sounds} sounds asked for ahead of time`
+        ? `${first.scheduled.ahead} of ${first.scheduled.sounds} sounds had a planned time`
         : "",
     },
   );
