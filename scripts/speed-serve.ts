@@ -85,6 +85,12 @@ export function serve(
       found = await stat(page).catch(() => null);
       if (found?.isFile()) file = page;
     }
+    // A pre-rendered page: /practice/online-metronome is a folder with an index.html, as the host serves it.
+    if (found?.isDirectory()) {
+      const page = join(file, "index.html");
+      found = await stat(page).catch(() => null);
+      if (found?.isFile()) file = page;
+    }
     if (!found?.isFile()) {
       if (!options.fallback || extname(file)) {
         return void response.writeHead(404).end();
@@ -169,6 +175,21 @@ export function build() {
     "@practice-lab/web",
     "run",
     "build",
+  );
+  // The practice pages and the home page as visitors get them: pre-rendered, as the live build does.
+  run(
+    "the pre-rendered pages",
+    {
+      VITE_SANDBOX_ORIGIN: SANDBOX_ORIGIN,
+      PRERENDER_FIREBASE_PROJECT: "",
+      PRERENDER_ONLY: "/practice",
+    },
+    "pnpm",
+    "exec",
+    "tsx",
+    "apps/web/prerender-snapshots.ts",
+    APP_DIST,
+    APP_ORIGIN,
   );
 }
 

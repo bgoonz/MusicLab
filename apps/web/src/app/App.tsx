@@ -22,13 +22,12 @@ import {
   useLocation,
   useNavigationType,
 } from "react-router";
-import { LibraryPage } from "../library/LibraryPage";
-import { TemplatesPage } from "../library/TemplatesPage";
 import { ToolRoute } from "../tool/ToolRoute";
 import { TemplateGate } from "../library/TemplateGate";
 import { practiceFile } from "../library/practice-routes";
 import { LEGACY_LINKS, legacyLink } from "./legacy-links";
 import { loadTemplate } from "../library/templates";
+import type { Tool } from "@practice-lab/protocol";
 import { FEEDBACK_FORM } from "./ContactForm";
 import { lazyRoute, type LazyRoute } from "./lazy-route";
 import {
@@ -98,8 +97,16 @@ const WEB_ONLY: LazyRoute = Object.assign(WebOnlyPage, {
   preload: () => Promise.resolve(),
 });
 
-// The home page and the templates come with the app. Every other page loads its code when it's
-// opened; when a visit lands on one, main.tsx loads it before the first render (preloadPage).
+// Every page loads its code when it's opened; when a visit lands on one, main.tsx loads it before the first
+// render (preloadPage), and the pre-rendered page names its files (apps/web/prerender.ts, pageScripts).
+const LibraryPage = lazyRoute(
+  () => import("../library/LibraryPage"),
+  (m) => m.LibraryPage,
+);
+const TemplatesPage = lazyRoute(
+  () => import("../library/TemplatesPage"),
+  (m) => m.TemplatesPage,
+);
 const PracticePage = lazyRoute(
   () => import("../library/PracticePage"),
   (m) => m.PracticePage,
@@ -263,6 +270,8 @@ const AdminPage = IS_NATIVE
 
 /** Which lazy page each address opens, for preloading the landing page's code (same paths as <Routes>). */
 const LAZY_PAGES: [string, LazyRoute][] = [
+  ["/", LibraryPage],
+  ["/templates", TemplatesPage],
   ["/practice/:slug", PracticePage],
   ["/new", WorkshopPage],
   ["/calendar", CalendarPage],
@@ -318,13 +327,24 @@ function templateOf(pathname: string): string | null {
  * Load what the page at `pathname` needs before it can draw itself: its code, if it loads on demand,
  * and the template it runs, if any. main.tsx waits for this before the first render.
  */
+/** What the landing tool's page loads for its permissions, so the page doesn't find it out a round trip later. */
+async function preloadToolParts(tool: Tool | null) {
+  if (!tool) return;
+  const { preloadFrame } = await import("../sandbox/ToolFrame");
+  if (tool.manifest.excerpt)
+    void import("../excerpts/passage-slot").then((m) =>
+      m.preloadPassagePicker(),
+    );
+  await preloadFrame(tool);
+}
+
 export function preloadPage(pathname: string): Promise<void> {
   // "/lessons/new" before "/lessons/:lessonId": the first exact match wins.
   const found = LAZY_PAGES.find(([pattern]) => matchPath(pattern, pathname));
   const file = templateOf(pathname);
   return Promise.all([
     found?.[1].preload(),
-    file ? loadTemplate(file) : null,
+    file ? loadTemplate(file).then(preloadToolParts) : null,
   ]).then(() => {});
 }
 

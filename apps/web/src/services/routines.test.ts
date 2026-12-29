@@ -1,3 +1,4 @@
+import { TEMPLATE_DETAILS } from "../library/template-details";
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
 import { resolveSettings } from "@practice-lab/protocol";
@@ -30,7 +31,7 @@ describe("routines", () => {
       const template = TEMPLATES.find(
         (t) => drill.source.kind === "template" && t.file === drill.source.file,
       );
-      const fields = template?.tool?.manifest.settings;
+      const fields = TEMPLATE_DETAILS.get(template?.file ?? "")?.settings;
       expect(fields, drill.title).toBeTruthy();
       // Every value given is kept as given (a merged tool fills in its other modes' defaults).
       expect(resolveSettings(fields!, drill.settings)).toMatchObject(
@@ -135,7 +136,7 @@ describe("routines", () => {
       );
       // Every preset and renamed key is a setting the survivor accepts.
       const keys = new Set(
-        templateManifest(survivor)?.settings?.map((s) => s.key),
+        TEMPLATE_DETAILS.get(survivor)?.settings?.map((s) => s.key),
       );
       for (const key of [
         ...Object.keys(RETIRED_PRESETS[retired] ?? {}),

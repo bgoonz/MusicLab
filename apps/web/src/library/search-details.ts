@@ -84,6 +84,7 @@ const PRACTICE_DETAILS: Record<string, string> = {
     "Music theory calculator for chords, intervals, scales and Roman numerals, on a piano keyboard, a guitar, a bass or the staff. Press the notes you are playing and read what they make: the chord with its inversion, the interval or the scale, what it is made of, and every key it belongs to with its Roman numeral. Choose a key to see the chord's job there and the chords that go with it. Or turn it around: choose a chord, a scale, an interval or a numeral, and see and hear its notes on your instrument, with playable guitar shapes and each scale's chords as buttons that play. The staff and the text box keep the spelling you write, so F sharp and G flat are different notes and a German augmented sixth is named as one, not as a dominant seventh that only sounds the same. Free in the browser, with no account. Use it to name a chord you found by ear, to check homework, or to find a chord on the neck.",
 };
 
+/** The build writes it into the page's JSON-LD (prerender.ts); no page loads this file. */
 export function practiceDetail(file: string): string {
   const detail = PRACTICE_DETAILS[file];
   if (!detail) throw new Error(`Missing search detail for template ${file}`);

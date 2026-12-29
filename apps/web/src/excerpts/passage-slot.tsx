@@ -1,5 +1,6 @@
 import type { Excerpt } from "@practice-lab/protocol";
 import {
+  Suspense,
   useCallback,
   useLayoutEffect,
   useRef,
@@ -7,7 +8,14 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { ExcerptPicker, type PassageFileOpener } from "./ExcerptPicker";
+import { lazyChunk } from "../app/chunk-recovery";
+import type { PassageFileOpener } from "./ExcerptPicker";
+
+/** The picker and its score readers, for the few tools that take a passage. */
+const loadPicker = () => import("./ExcerptPicker");
+const ExcerptPicker = lazyChunk(loadPicker, (m) => m.ExcerptPicker);
+/** Fetch it early, for a visit that lands on such a tool (preloadPage). */
+export const preloadPassagePicker = () => void loadPicker().catch(() => {});
 
 /**
  * The passage picker for a tool page ("excerpt": true tools): above the tool on the page, and under the
@@ -55,12 +63,14 @@ export function usePassageSlot(
       <div className="tool-before" ref={setHomeEl}>
         {box &&
           createPortal(
-            <ExcerptPicker
-              key={toolKey}
-              toolKey={toolKey}
-              onChange={onChange}
-              opener={picker}
-            />,
+            <Suspense fallback={null}>
+              <ExcerptPicker
+                key={toolKey}
+                toolKey={toolKey}
+                onChange={onChange}
+                opener={picker}
+              />
+            </Suspense>,
             box,
           )}
       </div>

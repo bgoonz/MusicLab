@@ -18,6 +18,7 @@ import {
   type MediaControl,
   type MediaOffer,
   type MediaState,
+  type Permission,
   type SettingValues,
   type TakesState,
   type Theme,
@@ -54,24 +55,8 @@ import {
 } from "./controller";
 import { classes } from "../app/classes";
 import styles from "./ToolFrame.module.css";
-import { VideoPanel } from "./VideoPanel";
-import { MediaPanel } from "./MediaPanel";
 import { tabAudioSupport } from "./tab-audio";
 import { featureNow } from "../app/features";
-import { cancelChordAnalysis, analyseSamples } from "./chord-analysis";
-import {
-  createMediaAnalyser,
-  createMediaTranscriber,
-  decodeOnce,
-} from "./media-transcribe";
-import { SAMPLE_RATE, monoSamples, transcribeSamples } from "./transcribe";
-import { createLocalParts, localPartsOrigin } from "./local-parts";
-import { createLocalSeparator, localStemsOrigin } from "./local-stems";
-import {
-  createHostedParts,
-  notesAreOffered,
-  notesOfferedNow,
-} from "./hosted-parts";
 import { SoundCheckBar, SoundCheckCover } from "./SoundCheck";
 import { judgesTaps, judgesTiming, type SoundCheckState } from "./sound-check";
 
@@ -86,8 +71,6 @@ import {
   pausedByRouteLoss,
   stopsTheTool,
 } from "../services/phone-sound";
-import { separate, stemSamples, stemsAreOffered, stemsQuote } from "./stems";
-import { drumHits } from "./drum-hits";
 import { IS_NATIVE } from "../platform";
 import {
   addToolForHelp,
@@ -101,6 +84,7 @@ import {
   type Failure,
 } from "../services/failures";
 import { useConfirm } from "../app/ConfirmDialog";
+import { loadChunk } from "../app/chunk-recovery";
 import { downloadBlob } from "../services/download";
 import {
   createExportGate,
@@ -120,14 +104,33 @@ import { StatusPill, StatusPillButton, StatusPillLabel } from "./StatusPill";
 import { LevelMeter } from "./LevelMeter";
 import { Button } from "../ui";
 
-// Whether the app's MuScriptor service is offered, asked as soon as tools can open: a tool learns it when its
-// page has loaded (partsMedia below), and by then the answer is in.
-if (typeof window !== "undefined") void notesAreOffered();
-
-// Loaded only for tools with the "record" permission, as the frame starts. The media and video panels
-// stay in this chunk: mounting them late let a tool drive its player before the panel was there.
+// Loaded only for tools with the "record" permission, as the frame starts.
 const loadRecordKit = () => import("./record-kit");
 type RecordKit = Awaited<ReturnType<typeof loadRecordKit>>;
+
+// The media and video panels, for tools with a permission that shows one. Loaded before the frame is made, not
+// as it starts: mounting them late let a tool drive its player before the panel was there.
+type MediaKit = typeof import("./media-kit");
+let mediaKit: MediaKit | null = null;
+const MEDIA_PERMISSIONS: readonly Permission[] = [
+  "media",
+  "audio",
+  "video",
+  "youtube",
+];
+const needsMediaKit = (tool: Tool) =>
+  tool.manifest.permissions.some((one) => MEDIA_PERMISSIONS.includes(one));
+
+/** Fetch what this tool's frame needs beyond this file. main.tsx's landing tool asks early (preloadPage). */
+export async function preloadFrame(tool: Tool): Promise<void> {
+  if (tool.manifest.permissions.includes("record"))
+    void loadRecordKit().catch(() => {});
+  if (needsMediaKit(tool) && !mediaKit)
+    mediaKit = await loadChunk(
+      () => import("./media-kit"),
+      (kit) => kit,
+    );
+}
 
 const c = classes(styles);
 
@@ -342,7 +345,36 @@ function useToolMemory(): MemoryBackend {
 }
 
 /** Runs a tool in an isolated iframe and shows a recovery screen if it has to be stopped. */
-export function ToolFrame({
+export function ToolFrame(props: ToolFrameProps) {
+  const { tool, bar } = props;
+  const waits = needsMediaKit(tool) && !mediaKit;
+  const [error, setError] = useState<unknown>(null);
+  const [, ready] = useState(false);
+  useEffect(() => {
+    if (!waits) return;
+    let gone = false;
+    preloadFrame(tool).then(
+      () => !gone && ready(true),
+      (reason: unknown) => !gone && setError(reason),
+    );
+    return () => {
+      gone = true;
+    };
+  }, [waits, tool]);
+  // As a page whose code didn't load: "just updated", or try again (app/PageErrorBoundary.tsx).
+  if (error) throw error;
+  if (waits)
+    return (
+      <ToolFrameWaiting
+        title={tool.manifest.title}
+        toolId={tool.manifest.id}
+        bar={bar}
+      />
+    );
+  return <RunningFrame {...props} />;
+}
+
+function RunningFrame({
   tool,
   theme,
   progress,
@@ -546,19 +578,19 @@ export function ToolFrame({
   const mediaFile = useRef<File | null>(null);
   const services = useOptionalServices();
   /** The open song's stems as samples for lab.media.analyze and transcribe; null until separated. */
-  const mediaStems = useRef<ReturnType<typeof stemSamples> | null>(null);
+  const mediaStems = useRef<ReturnType<MediaKit["stemSamples"]> | null>(null);
   // Whether the app's separation service is set up (the Worker's public offer says so).
   const [stemsOffered, setStemsOffered] = useState(false);
   const wantsStems = Boolean(mediaOffer?.offer.stems);
   // Separation on this computer instead, in a development build told where it runs (local-stems.ts).
   const [localStems] = useState(() => {
-    const origin = localStemsOrigin();
-    return origin ? createLocalSeparator(origin) : null;
+    const origin = mediaKit?.localStemsOrigin();
+    return origin ? mediaKit!.createLocalSeparator(origin) : null;
   });
   useEffect(() => {
-    if (!wantsStems || localStems) return;
+    if (!wantsStems || localStems || !mediaKit) return;
     let stale = false;
-    void stemsAreOffered().then((yes) => {
+    void mediaKit.stemsAreOffered().then((yes) => {
       if (!stale) setStemsOffered(yes);
     });
     return () => {
@@ -793,44 +825,46 @@ export function ToolFrame({
       ...(tool.manifest.permissions.includes("media") && linkAvailableNow()
         ? { mediaLink: true }
         : {}),
-      ...(tool.manifest.permissions.includes("media")
+      ...(tool.manifest.permissions.includes("media") && mediaKit
         ? (() => {
+            const kit = mediaKit;
             // One decoded copy of the open file for both: the notes and the chord analysis.
-            const decode = decodeOnce(async (file) =>
-              monoSamples(await file.arrayBuffer()),
+            const decode = kit.decodeOnce(async (file) =>
+              kit.monoSamples(await file.arrayBuffer()),
             );
             // MuScriptor writing each instrument named: on this computer in a development build told where it
             // runs, else on the app's service when the Worker offers it (asked as the tool starts).
-            const local = localPartsOrigin();
-            if (!local) void notesAreOffered();
+            const local = kit.localPartsOrigin();
+            if (!local) void kit.notesAreOffered();
             const hearParts = local
-              ? createLocalParts(local)
-              : createHostedParts({
+              ? kit.createLocalParts(local)
+              : kit.createHostedParts({
                   idToken: () =>
                     services?.auth.idToken() ?? Promise.resolve(null),
                 });
             return {
-              transcribeMedia: createMediaTranscriber(
+              transcribeMedia: kit.createMediaTranscriber(
                 () => mediaFile.current,
                 () => mediaState.current,
                 {
                   decode,
                   transcribe: (samples, range) =>
-                    transcribeSamples(samples, range),
+                    kit.transcribeSamples(samples, range),
                   parts: hearParts,
-                  rate: SAMPLE_RATE,
+                  rate: kit.SAMPLE_RATE,
                 },
                 () => mediaStems.current,
               ),
-              partsMedia: () => local !== null || notesOfferedNow() === true,
-              analyzeMedia: createMediaAnalyser(
+              partsMedia: () =>
+                local !== null || kit.notesOfferedNow() === true,
+              analyzeMedia: kit.createMediaAnalyser(
                 () => mediaFile.current,
                 () => mediaState.current,
                 {
                   decode,
-                  analyse: analyseSamples,
-                  cancel: cancelChordAnalysis,
-                  drums: (samples) => drumHits(samples, SAMPLE_RATE),
+                  analyse: kit.analyseSamples,
+                  cancel: kit.cancelChordAnalysis,
+                  drums: (samples) => kit.drumHits(samples, kit.SAMPLE_RATE),
                 },
                 () => mediaStems.current,
               ),
@@ -1299,8 +1333,8 @@ export function ToolFrame({
       }
     >
       {!showBar && fullPage.bar}
-      {mediaOffer && !failure && (
-        <MediaPanel
+      {mediaOffer && !failure && mediaKit && (
+        <mediaKit.MediaPanel
           offer={mediaOffer.offer}
           mode={mediaOffer.mode}
           ask={mediaOffer.ask}
@@ -1317,16 +1351,20 @@ export function ToolFrame({
             : stemsOffered && services
               ? {
                   separator: (file: Blob) =>
-                    separate(file, { idToken: () => services.auth.idToken() }),
+                    mediaKit!.separate(file, {
+                      idToken: () => services.auth.idToken(),
+                    }),
                   stemsQuote: () =>
-                    stemsQuote({ idToken: () => services.auth.idToken() }),
+                    mediaKit!.stemsQuote({
+                      idToken: () => services.auth.idToken(),
+                    }),
                   onSignIn: () => services.auth.signIn().then(() => undefined),
                 }
               : {})}
           onStems={(set) => {
             mediaStems.current = set
-              ? stemSamples(set, async (blob) =>
-                  monoSamples(await blob.arrayBuffer()),
+              ? mediaKit!.stemSamples(set, async (blob) =>
+                  mediaKit!.monoSamples(await blob.arrayBuffer()),
                 )
               : null;
           }}
@@ -1374,8 +1412,8 @@ export function ToolFrame({
           }}
         />
       )}
-      {video && !failure && (
-        <VideoPanel
+      {video && !failure && mediaKit && (
+        <mediaKit.VideoPanel
           key={JSON.stringify(video)}
           video={video}
           theme={theme}

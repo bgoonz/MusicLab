@@ -38,10 +38,14 @@ import {
   practiceJsonLd,
   primaryImage,
   sitemapEntry,
+  pageScripts,
   sitemapUrl,
+  withHeadStart,
   type CommunityFacts,
+  type HeadStartFacts,
 } from "./prerender.ts";
 import { llmsFullTxt } from "./llms.ts";
+import { withPartsHint } from "@practice-lab/sdk/source";
 import { ABOUT_FAQ, GUIDES_FAQ } from "./src/app/public-faq.ts";
 import {
   HOME_DESCRIPTION,
@@ -75,6 +79,15 @@ if (!distArg || !siteArg) {
 }
 const dist = resolve(distArg);
 const site = siteArg.replace(/\/$/, "");
+/** Where tools run (deploy.json's sandboxOrigin); without it, practice pages get no head start. */
+const sandbox = process.env.VITE_SANDBOX_ORIGIN;
+/** The media query sandbox/controller.ts asks before it tells a tool it is on a phone. */
+const PANEL_PHONE = "(max-width: 520px)";
+/** The sandbox page's address: its host strips .html (sandbox/offline-sandbox.ts, sandboxPage). */
+const sandboxPage = (origin: string) =>
+  origin.startsWith("https:") ? "/run" : "/run.html";
+/** PRERENDER_ONLY="/practice" keeps to the pages below it: the speed checks need no others. */
+const only = process.env.PRERENDER_ONLY;
 const shell = readFileSync(join(dist, "index.html"), "utf8");
 const PAGE_META = /<!-- page-meta -->[\s\S]*?<!-- \/page-meta -->/;
 
@@ -314,13 +327,36 @@ interface Snapshot {
   styles: string[];
   /** The font files it loaded (fontPreloads). */
   fonts: string[];
+  /** The scripts it had loaded when it first drew itself (pageScripts), later and idle ones left out. */
+  scripts: string[];
+  /** The message its tool was started with (sandbox/head-start.ts), where the page runs one. */
+  start: HeadStartFacts["start"] | null;
 }
+
+/** In the page before its scripts: note what it has loaded as it draws, and how it starts its tool. */
+const WATCH_START = `(() => {
+  const scripts = () => performance.getEntriesByType("resource")
+    .map((entry) => new URL(entry.name))
+    .filter((url) => url.origin === location.origin && url.pathname.endsWith(".js"))
+    .map((url) => url.pathname);
+  window.__toolStart = (init) => {
+    window.__toolStart = undefined;
+    window.__start = JSON.parse(JSON.stringify({ ...init, tool: { manifest: init.tool.manifest } }));
+    window.__scripts = scripts();
+  };
+  new MutationObserver((_changes, observer) => {
+    if (!document.querySelector("#root main")) return;
+    observer.disconnect();
+    window.__scripts ??= scripts();
+  }).observe(document, { childList: true, subtree: true });
+})()`;
 
 async function snapshot(
   browser: import("@playwright/test").Browser,
   url: string,
 ): Promise<Snapshot> {
   const page = await browser.newPage();
+  await page.addInitScript(WATCH_START);
   try {
     await page.goto(url, { waitUntil: "load" });
     await page.waitForSelector("#root main", { timeout: 15_000 });
@@ -368,6 +404,8 @@ async function snapshot(
           .map((entry) => new URL(entry.name))
           .filter((url) => url.origin === location.origin && url.pathname.endsWith(".woff2"))
           .map((url) => url.pathname),
+        scripts: window.__scripts ?? [],
+        start: window.__start ?? null,
         entry: (() => {
           const article = document.querySelector('[data-testid="community-entry"]');
           return article ? { ...article.dataset } : null;
@@ -377,6 +415,30 @@ async function snapshot(
   } finally {
     await page.close();
   }
+}
+
+/** How a practice page starts its tool before the app has loaded, or null for any other page. */
+function headStart(
+  path: string,
+  snap: Snapshot,
+): Omit<HeadStartFacts, "app"> | null {
+  const file = PRACTICE_PAGES.find((p) => path === `/practice/${p.slug}`)?.file;
+  if (!file || !snap.start || !sandbox) return null;
+  const tool = snap.scripts.find((script) =>
+    new RegExp(`^/assets/${file}-[\\w-]{8}\\.js$`).test(script),
+  );
+  if (!tool) throw new Error(`${path} started its tool without its file.`);
+  return {
+    scripts: pageScripts(shell, snap.scripts),
+    fonts: [...new Set(snap.fonts)],
+    tool,
+    frame: withPartsHint(
+      new URL(sandboxPage(sandbox), sandbox).href,
+      readFileSync(resolve(`templates/${file}.html`), "utf8"),
+    ),
+    phone: PANEL_PHONE,
+    start: snap.start,
+  };
 }
 
 function write(path: string, html: string) {
@@ -400,7 +462,9 @@ const page = (
     headTags({ ...meta, image, jsonLd: jsonLd?.(meta), noindex }),
     snap.html,
     snap.styles,
-    snap.fonts,
+    // A practice page's fonts and scripts are head-start.js's to ask for.
+    headStart(path, snap) ? [] : snap.fonts,
+    headStart(path, snap) ? [] : snap.scripts,
   );
 };
 
@@ -411,6 +475,7 @@ try {
   const guides: { path: string; title: string }[] = [];
   const published: CommunityFacts[] = [];
   for (const { path, jsonLd, image, noindex } of PAGES) {
+    if (only && path !== "/" && !path.startsWith(only)) continue;
     const snap = await snapshot(browser, `${origin}${path}`);
     if (!snap.html.includes("<h1"))
       throw new Error(
@@ -420,7 +485,9 @@ try {
       throw new Error(
         `${path} rendered "Not found": does its template still exist?`,
       );
-    write(path, page(snap, path, jsonLd, image, noindex));
+    const html = page(snap, path, jsonLd, image, noindex);
+    const facts = headStart(path, snap);
+    write(path, facts ? withHeadStart(html, facts) : html);
     console.log(`Pre-rendered ${path}: ${snap.title}`);
     if (path.startsWith("/guides"))
       guides.push({

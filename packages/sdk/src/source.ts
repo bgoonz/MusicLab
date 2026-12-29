@@ -162,3 +162,12 @@ export function partsNamedIn(source: string): Set<PartName> {
     for (const needed of NEEDS[name] ?? []) named.add(needed);
   return named;
 }
+
+/**
+ * The sandbox page's address with the parts its tool names after the #, so the page asks for them beside its own
+ * code instead of a round trip later (apps/sandbox/parts-plugin.ts). Only a hint: the sandbox reads the tool.
+ */
+export const withPartsHint = (page: string, source: string): string => {
+  const parts = [...partsNamedIn(source)];
+  return parts.length ? `${page}#${parts.join(",")}` : page;
+};

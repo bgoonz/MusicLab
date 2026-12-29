@@ -8,15 +8,18 @@ import {
   type ToolManifest,
 } from "@practice-lab/protocol";
 
+/** What every page knows of a template. Its instructions and settings come with loadTemplate(). */
+export type TemplateCard = Omit<ToolManifest, "instructions" | "settings">;
+
 /**
- * A template as the app lists and searches it: its manifest (title, category, description,
- * settings), without its HTML. loadTemplate() gives the whole tool when one is opened, so the app
+ * A template as the app lists and searches it: its manifest (title, category, description),
+ * without its HTML. loadTemplate() gives the whole tool when one is opened, so the app
  * doesn't download every template's HTML on the first visit.
  */
 export interface Template {
   file: string;
   /** The manifest only; null when the file is invalid. */
-  tool: { manifest: ToolManifest } | null;
+  tool: { manifest: TemplateCard } | null;
 }
 
 type ManifestModule = { manifest: unknown } | { error: string };
@@ -25,7 +28,7 @@ type ManifestModule = { manifest: unknown } | { error: string };
 // "?lab-manifest" gives just the manifest (template-manifests.ts); "?raw" the whole file, on demand.
 const manifests = import.meta.glob<ManifestModule>(
   "../../../../templates/*.html",
-  { query: "?lab-manifest", import: "default", eager: true },
+  { query: "?lab-manifest-card", import: "default", eager: true },
 );
 const sources = import.meta.glob<string>("../../../../templates/*.html", {
   query: "?raw",

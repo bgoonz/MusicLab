@@ -12,6 +12,7 @@ import { App, preloadPage } from "./app/App";
 import { createPlatform } from "./app/services";
 import { holdForFirstTool } from "./services/after-startup";
 import { IS_NATIVE } from "./platform";
+import { keepHeadStart } from "./sandbox/head-start";
 import { recoverFromStaleChunk, watchForLeaving } from "./app/chunk-recovery";
 import { installCaptureTracking } from "./services/audio-session";
 import { setLanguage, startingLanguage } from "./i18n";
@@ -82,6 +83,7 @@ const ready = Promise.all([
 ]);
 const waited = new Promise((resolve) => setTimeout(resolve, START_WAIT_MS));
 void Promise.race([ready, waited]).then(() => {
+  keepHeadStart();
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       <App platform={platform} />
