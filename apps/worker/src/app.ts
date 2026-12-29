@@ -19,10 +19,10 @@ import {
   type NotesWho,
 } from "./notes";
 import {
+  makePicture,
   PICTURE_HOLD_PREFIX,
   pictureRequest,
   type DrawOutcome,
-  type PictureRequest,
   type PictureUses,
 } from "./picture";
 import type { DocsLibrary } from "./docs-library";
@@ -178,7 +178,7 @@ export interface FreeAppDeps {
   /** Drawn pictures of the tools people build (picture.ts); absent, or a monthly cap of 0, turns them off. */
   pictures?: {
     uses: PictureUses;
-    draw(request: PictureRequest, paid: boolean): Promise<DrawOutcome>;
+    draw(prompt: string, paid: boolean): Promise<DrawOutcome>;
   };
   /** Paid generation credits (phase 17); absent until billing is set up. */
   ledger?: CreditLedger;
@@ -2956,8 +2956,17 @@ export function createFreeApp(deps: FreeAppDeps) {
     if (!(await appChecked(c)))
       return c.json({ status: "none", reason: "app_check" }, 403);
     const request = pictureRequest(await c.req.json().catch(() => null));
-    if (!request)
-      return c.json({ error: "Send the tool's title and screenshot." }, 400);
+    if (!request) return c.json({ error: "Send the tool's title." }, 400);
+    const { pictures } = deps;
+    /** Whoever pays for the drawing pays for the check and the choice before it. */
+    const make = (paid: boolean) =>
+      makePicture(request, {
+        chat: (paid && deps.paidChat) || deps.chat,
+        text: config.moderation,
+        draw: (prompt) => pictures.draw(prompt, paid),
+      });
+    const none = (drawn: { blocked?: boolean }) =>
+      c.json({ status: "none", reason: drawn.blocked ? "blocked" : "failed" });
     const uid = c.get("uid");
     const id = crypto.randomUUID();
     // Who paid for the build is read from its own record, never taken from the app.
@@ -2991,7 +3000,7 @@ export function createFreeApp(deps: FreeAppDeps) {
         // Asked twice at once: the other one has it.
         .catch(() => ({ ok: false }));
       if (!paid.ok) return c.json({ status: "none", reason: "credits" });
-      const drawn = await deps.pictures.draw(request, true);
+      const drawn = await make(true);
       // Charged only for a picture they get, and only what OpenRouter says it cost.
       const settled = await deps.ledger.settle({
         id: holdId,
@@ -3000,7 +3009,7 @@ export function createFreeApp(deps: FreeAppDeps) {
         now: now().getTime(),
         late: true,
       });
-      if (!drawn.ok) return c.json({ status: "none", reason: "failed" });
+      if (!drawn.ok) return none(drawn);
       // What the build cost in all, for the app's one cost line.
       const chargedMicro = build.chargedMicro + (settled?.chargedMicro ?? 0);
       const balance = await deps.ledger.balance(uid).catch(() => null);
@@ -3029,13 +3038,10 @@ export function createFreeApp(deps: FreeAppDeps) {
       perDay: deps.staff?.includes(uid) ? limits.staffPerDay : limits.perDay,
     });
     if (!held) return c.json({ status: "none", reason: "limit" });
-    const drawn = await deps.pictures.draw(request, false);
-    if (!drawn.ok) {
-      if (drawn.free) await deps.pictures.uses.settle(id, 0);
-      return c.json({ status: "none", reason: "failed" });
-    }
+    const drawn = await make(false);
     if (drawn.costUsd !== undefined)
       await deps.pictures.uses.settle(id, toMicro(drawn.costUsd));
+    if (!drawn.ok) return none(drawn);
     return c.json({ status: "drawn", image: drawn.image });
   });
 
