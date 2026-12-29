@@ -26,7 +26,7 @@ This is a test only. It ends in a page comparing new pictures with today's, and 
 ## The full template set in style B
 
 All 26 template cards are drawn, 28 December 2026: [private review page](https://claude.ai/artifact/3R3H5h6wgU8gJQ3uqzeaeK),
-or [the page and its 26 SVGs](../proposals/template-cards-engraving/index.html), named by template file. Bryan approved them for the live site the same day.
+or [the same page here](../proposals/template-cards-engraving/index.html). The SVGs are in `apps/web/src/art/engraved/`. Bryan approved them for the live site the same day.
 
 - **Cost:** 52 more pictures, 208 credits, inside the 320 Bryan allowed ("as long as it doesn't lead to another charge").
   Balance 822 to 614. 416 credits used in all.
