@@ -47,6 +47,13 @@ The repository is public: work that must stay private, such as an unfixed securi
 
 If `git push` is refused by the permission rules, stop and say so. Don't look for another way to push.
 
+## Browser tests on GitHub
+
+Every push of a `claude/...` branch runs the browser specs its changes reach. Wait for the answer in the background with
+`node scripts/github-browser.mjs answer`. It names what it left for the Mac; say so in your report, and never call that
+"all passed". A branch made on the Mac gets this only when Bryan pushes it. A push publishes the work, so an unfixed
+security hole stays on the Mac.
+
 ## On the Mac: landing a cloud branch
 
 One chat does this, in the order the orchestrator sets. From the main checkout, with the branch's name in

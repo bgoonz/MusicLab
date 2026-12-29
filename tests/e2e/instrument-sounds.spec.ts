@@ -11,7 +11,7 @@ function soundRequests(page: Page) {
   return paths;
 }
 
-test("Settings › Instrument sounds: hear a set, choose it, and tools play it (only it downloads)", async ({
+test("Settings, Instrument sounds: hear a set, choose it, and tools play it (only it downloads)", async ({
   page,
 }) => {
   const asked = soundRequests(page);
@@ -71,7 +71,7 @@ test("Settings › Instrument sounds: hear a set, choose it, and tools play it (
   await expect(select).toHaveValue("vsco");
 });
 
-test("Settings › Instrument sounds: the electric piano offers the Rhodes and the Wurlitzer, MS Basic by default", async ({
+test("Settings, Instrument sounds: the electric piano offers the Rhodes and the Wurlitzer, MS Basic by default", async ({
   page,
 }) => {
   const asked = soundRequests(page);

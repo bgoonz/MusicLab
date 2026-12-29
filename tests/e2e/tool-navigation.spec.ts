@@ -306,7 +306,7 @@ test.describe("one tool page", () => {
 
   // Copying the link and "Link copied" are in settings-link.spec.ts; here, the link without settings, the switch,
   // Escape handing focus back to Share, and the link opening with the shared-settings notice.
-  test("About this tool sits under it and ⋯ › About scrolls to it; Share shows the link, a switch adds my settings", async ({
+  test("About this tool sits under it and ⋯, About scrolls to it; Share shows the link, a switch adds my settings", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });

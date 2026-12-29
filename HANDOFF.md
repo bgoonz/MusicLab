@@ -26,8 +26,6 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `claude/owner-email-419cf4` (one commit, after the security work of 29 December): **must not land before Bryan's address is in the live
     `admin/config.adminEmails`** (E18 in [human-tasks](docs/human-tasks.md)).
-  - `claude/csp-enforce-419cf4` (one commit, after the same work): the site's security policy enforced; waits for Bryan's check
-    of the signed-in pages.
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
 - **Waiting on Bryan:** his ranked list, [docs/human-tasks.md](docs/human-tasks.md). E30, E31, A32 and most of section E
@@ -128,6 +126,37 @@ Branch `claude/vibrant-cannon-1wjxs7`, parts sandbox. **Not landed.**
 
 **Next step:** it goes out with the next website release, part sandbox:
 `npm run land -- sandbox "The first key plays the real piano sooner"`. Then Bryan tries [first-key](docs/test-later.md#first-key).
+
+### 29 December 2026 — A pushed branch gets its browser tests on GitHub (Claude Opus, side session)
+
+Branch `claude/branch-tests-on-github`, part none. Built and run once on GitHub, not landed.
+
+- **What:** a push of a `claude/...` branch runs the browser specs its changes reach on GitHub's free machines, nine at most
+  (`.github/workflows/branch-browser.yml`, `scripts/github-browser.mjs`). `node scripts/github-browser.mjs answer` waits for the one
+  answer. WebKit specs and four tests GitHub's machines can't judge are named in it as left for the Mac. `land` never reads
+  it ([how it works](docs/proposals/branch-tests-on-github.md)).
+- **Also here:** the race in `delete-restore.spec.ts:225` fixed, `layout-shift.spec.ts` says what moved, the four unit tests that fail
+  on GitHub's Checks (landed already with `claude/checks-green-on-linux`), and three test titles without a `›`. Both changed specs ran there.
+- **Rules:** a short text in `docs/rules.md` and `docs/cloud-sessions.md`, agreed by Bryan on 29 December.
+- **First run** (`b8486a36`, [52627466342](https://github.com/bgoonz/MusicLab/actions/runs/52627466342)): 49 of 50 passed, 4 min 10 s from push to answer.
+- **`/about` fails on GitHub and it isn't your branch:** `layout-shift.spec.ts:226` measures 0.240 on its Linux machine, under 0.1 on the Mac.
+  Until the site's font arrives, the buttons under the intro take two rows; then the page jumps up. Visitors on Linux may see it;
+  Windows is unchecked. It's in `scripts/github-browser-known-faults.json`: the test still runs, the answer names it, and any other error in
+  it fails the branch. The fix is `claude/font-stand-in`, not measured yet, and needs Bryan's yes.
+
+**Next step:** the Handoff chat lands it: `npm run land -- none "A pushed branch gets its browser tests on GitHub"`.
+### 29 December 2026 — The site's security policy is enforced (Claude Opus, side session)
+
+Branch `claude/csp-enforce-419cf4`, part app; lands alone, so it can be rolled back alone. Bryan's yes by voice, 29 December: "Do
+you want the security policy to go live on the website, after the song splitting and retries?" "Yes."
+
+- **What:** `firebase.json` sends `Content-Security-Policy` instead of the report-only one, so the browser now blocks what the
+  list leaves out. `hosting-csp.test.ts` checks the list against the services in the code.
+- **Checked signed in** (Chrome, report-only): a build, a separated song, the Admin page and a real purchase. The one report,
+  Google's purchase hit, is allowed now. **Not checked signed in:** a full sign-in, and the notes service.
+- **If something breaks:** the console names the blocked address. Roll the app back, add the address, land again.
+
+**Next step:** right after the deploy, `scripts/heavy.sh npx tsx scripts/csp-sweep.ts`, then Bryan signs out and in, and writes down a song.
 
 ### 29 December 2026 — One retry for every service call (Claude Opus, side session)
 
