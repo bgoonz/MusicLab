@@ -1,4 +1,6 @@
 import { PageLoadFailed, PageLoading, useSlow } from "./load";
+import { UndoMessage } from "./UndoMessage";
+import { heldStart } from "./held-start";
 import {
   createContext,
   useContext,
@@ -160,6 +162,7 @@ export function createPlatform(): Platform {
       account: null,
       community: new DeviceCommunity(),
       analytics: new NoAnalytics(),
+      ...(import.meta.env.DEV ? heldStart() : null),
     };
   const firebase = connectFirebase(config);
   const { loadDb } = firebase;
@@ -354,14 +357,23 @@ export function ServicesProvider({
 
   // Until Firebase knows whether someone is signed in, a sketch of the page rather than the wrong
   // library, or nothing at all (pass 3, E-9). Retry reloads: sign-in itself has nothing to retry.
-  if (!ready) return <DatabaseStatus error={null} onRetry={reloadPage} />;
+  if (!ready)
+    return (
+      <>
+        <DatabaseStatus error={null} onRetry={reloadPage} />
+        <UndoMessage />
+      </>
+    );
   // Signed-in reads and writes must use the account repositories as soon as pages mount.
   if (!user.isGuest && platform.account && !account)
     return (
-      <DatabaseStatus
-        error={accountFailed}
-        onRetry={() => setAccountAttempt((n) => n + 1)}
-      />
+      <>
+        <DatabaseStatus
+          error={accountFailed}
+          onRetry={() => setAccountAttempt((n) => n + 1)}
+        />
+        <UndoMessage />
+      </>
     );
   return (
     <ServicesContext.Provider value={services}>
@@ -386,7 +398,7 @@ const reloadPage = () => location.reload();
 
 /**
  * Waiting for sign-in or for the account's storage: the page's sketch, with Retry once it takes long;
- * a failure says why (offline, unreachable) with Retry, never "Connecting…" for ever (pass 3, E-9).
+ * <UndoMessage> beside it draws the notice, as the app that usually does isn't there yet. A failure says why (offline, unreachable) with Retry, never "Connecting…" for ever (pass 3, E-9).
  */
 function DatabaseStatus({
   error,

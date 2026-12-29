@@ -1,4 +1,12 @@
-import type { Effort, GenerateUsage, ModelInfo } from "@practice-lab/protocol";
+import {
+  NETWORK_FAILURE,
+  apiFetch,
+  isTemporaryStatus,
+  retryAfterMs,
+  type Effort,
+  type GenerateUsage,
+  type ModelInfo,
+} from "@practice-lab/protocol";
 
 /**
  * A minimal OpenRouter chat client built on fetch, so the same code runs in the browser (with
@@ -111,6 +119,8 @@ export class OpenRouterError extends Error {
    * the provider sent mid-stream, a network failure, or a stream that dropped before finishing.
    */
   readonly transient: boolean;
+  /** How long OpenRouter asked to wait (its Retry-After), which withRetry honours. */
+  readonly retryAfterMs?: number;
   /**
    * What OpenRouter itself said, for logs and telling refusals apart (a 402 out of credit, a 403 key
    * limit, a 403 moderation refusal): its error code, its message, and the moderation reasons. The
@@ -122,11 +132,13 @@ export class OpenRouterError extends Error {
     readonly status?: number,
     transient?: boolean,
     upstream?: UpstreamErrorDetail,
+    retryAfter?: number,
   ) {
     super(message);
     this.transient =
-      transient ?? (status !== undefined && isTransientStatus(status));
+      transient ?? (status !== undefined && isTemporaryStatus(status));
     if (upstream) this.upstream = upstream;
+    if (retryAfter !== undefined) this.retryAfterMs = retryAfter;
   }
 }
 
@@ -161,11 +173,6 @@ export function upstreamDetail(
   if (typeof metadata.provider_name === "string")
     detail.provider = metadata.provider_name;
   return Object.keys(detail).length ? detail : undefined;
-}
-
-/** HTTP statuses that mean "try again": timeouts, rate limits, and the provider's own failures. */
-export function isTransientStatus(status: number) {
-  return status === 408 || status === 425 || status === 429 || status >= 500;
 }
 
 function isAbort(error: unknown) {
@@ -210,35 +217,40 @@ export function createOpenRouterModel(options: {
   referer?: string;
   fetch?: typeof fetch;
 }): ChatModel {
-  const doFetch = options.fetch ?? globalThis.fetch.bind(globalThis);
   return {
     async complete(request) {
       let response: Response;
       try {
-        response = await doFetch(`${API}/chat/completions`, {
-          method: "POST",
-          signal: request.signal,
-          headers: {
-            Authorization: `Bearer ${options.apiKey}`,
-            "Content-Type": "application/json",
-            "X-Title": options.appTitle ?? "Practice Lab",
-            ...(options.referer ? { "HTTP-Referer": options.referer } : {}),
+        // Not repeated here: a call can cost money. completeWithRetry and completeUnlessRefused decide.
+        response = await apiFetch(
+          "never",
+          `${API}/chat/completions`,
+          {
+            method: "POST",
+            signal: request.signal,
+            headers: {
+              Authorization: `Bearer ${options.apiKey}`,
+              "Content-Type": "application/json",
+              "X-Title": options.appTitle ?? "Practice Lab",
+              ...(options.referer ? { "HTTP-Referer": options.referer } : {}),
+            },
+            body: JSON.stringify({
+              model: request.model,
+              messages: request.messages,
+              stream: true,
+              max_tokens: request.maxTokens ?? 64_000,
+              ...(request.sessionId
+                ? { session_id: request.sessionId.slice(0, 256) }
+                : {}),
+              // Reasoning improves the code; its text isn't needed, only the answer.
+              reasoning: { effort: request.effort, exclude: true },
+              // Ask for the final usage chunk both ways OpenRouter understands.
+              usage: { include: true },
+              stream_options: { include_usage: true },
+            }),
           },
-          body: JSON.stringify({
-            model: request.model,
-            messages: request.messages,
-            stream: true,
-            max_tokens: request.maxTokens ?? 64_000,
-            ...(request.sessionId
-              ? { session_id: request.sessionId.slice(0, 256) }
-              : {}),
-            // Reasoning improves the code; its text isn't needed, only the answer.
-            reasoning: { effort: request.effort, exclude: true },
-            // Ask for the final usage chunk both ways OpenRouter understands.
-            usage: { include: true },
-            stream_options: { include_usage: true },
-          }),
-        });
+          { fetch: options.fetch },
+        );
       } catch (error) {
         if (isAbort(error) || request.signal?.aborted) throw error;
         throw new OpenRouterError(
@@ -257,6 +269,7 @@ export function createOpenRouterModel(options: {
           response.status,
           undefined,
           upstreamDetail(body?.error),
+          retryAfterMs(response.headers),
         );
       }
 
@@ -384,11 +397,7 @@ export function createOpenRouterModel(options: {
  */
 function detail(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
-  return /load failed|failed to fetch|networkerror|network connection was lost/i.test(
-    message,
-  ) || !message
-    ? ""
-    : `: ${message}`;
+  return NETWORK_FAILURE.test(message) || !message ? "" : `: ${message}`;
 }
 
 /** How often, at most, a quiet stretch (the model thinking) is reported as progress. */
@@ -452,10 +461,10 @@ interface RawModel {
 }
 
 /** OpenRouter's public model list (no key needed), recommended models first. */
-export async function listModels(
-  doFetch: typeof fetch = globalThis.fetch.bind(globalThis),
-): Promise<ModelInfo[]> {
-  const response = await doFetch(`${API}/models`);
+export async function listModels(doFetch?: typeof fetch): Promise<ModelInfo[]> {
+  const response = await apiFetch("read", `${API}/models`, undefined, {
+    fetch: doFetch,
+  });
   if (!response.ok)
     throw new OpenRouterError(
       `Couldn't load the model list (${response.status}).`,
@@ -489,13 +498,13 @@ export async function listModels(
 }
 
 /** Checks a key against OpenRouter; resolves to a short description or throws. */
-export async function checkApiKey(
-  apiKey: string,
-  doFetch: typeof fetch = globalThis.fetch.bind(globalThis),
-) {
-  const response = await doFetch(`${API}/key`, {
-    headers: { Authorization: `Bearer ${apiKey}` },
-  });
+export async function checkApiKey(apiKey: string, doFetch?: typeof fetch) {
+  const response = await apiFetch(
+    "read",
+    `${API}/key`,
+    { headers: { Authorization: `Bearer ${apiKey}` } },
+    { fetch: doFetch },
+  );
   if (!response.ok)
     throw new OpenRouterError(
       explain(response.status, "key check failed"),

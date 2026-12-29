@@ -1,3 +1,4 @@
+import { apiFetch, type RetryPolicyName } from "@practice-lab/protocol";
 import { appCheckHeaders } from "./app-check";
 import { FREE_API } from "./generation";
 
@@ -17,6 +18,13 @@ export interface WorkerRequest {
   appCheck: boolean;
   /** The Worker's address; the free-AI Worker by default. */
   api?: string;
+  /**
+   * How often it may be asked again (docs/retries.md). A GET is a "read"; a POST is sent once ("never")
+   * unless it names a policy, which only one that can't charge, use up or send anything twice may do.
+   */
+  retry?: RetryPolicyName;
+  /** Stops the request, and any more tries, when the person leaves or cancels. */
+  signal?: AbortSignal;
 }
 
 /**
@@ -34,11 +42,13 @@ export async function workerFetch(
     ...(request.appCheck ? await appCheckHeaders() : {}),
   };
   const url = `${request.api ?? FREE_API}${path}`;
+  const signal = request.signal ? { signal: request.signal } : {};
   return post
-    ? fetch(url, {
+    ? apiFetch(request.retry ?? "never", url, {
         method: "POST",
         headers,
         body: JSON.stringify(request.body),
+        ...signal,
       })
-    : fetch(url, { headers });
+    : apiFetch(request.retry ?? "read", url, { headers, ...signal });
 }

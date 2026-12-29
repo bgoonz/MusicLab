@@ -1,0 +1,72 @@
+/* The retry notice (RetryNotice.tsx): the same floating card as the Undo message, in the same region. */
+.retry-notice {
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-pop), var(--edge);
+  color: var(--ink);
+  font-size: var(--text-md);
+  animation: retry-rise var(--dur-3) var(--ease-out);
+}
+.text {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.text strong {
+  display: block;
+  font-weight: 600;
+}
+.detail {
+  color: var(--muted);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.close {
+  display: grid;
+  place-items: center;
+  align-self: start;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--muted);
+}
+.close:hover {
+  background: var(--sunken);
+  color: var(--ink);
+}
+/* On a phone the words get the full width and the button a row of its own. */
+@media (max-width: 560px) {
+  .retry-notice {
+    grid-template-columns: 1fr auto;
+  }
+  .actions {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .retry-notice {
+    animation: none;
+  }
+}
+@keyframes retry-rise {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}

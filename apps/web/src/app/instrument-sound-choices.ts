@@ -1,3 +1,4 @@
+import { apiFetch } from "@practice-lab/protocol";
 import {
   nearestSample,
   resolveSoundSet,
@@ -52,7 +53,9 @@ let manifest: Promise<SoundChoice[]> | null = null;
  * Settings, past the year-long cache the sandbox gives its sounds). Rejects when it can't be fetched.
  */
 export function loadSoundChoices(): Promise<SoundChoice[]> {
-  manifest ??= fetch(`${SOUND_LIBRARY}manifest.json`, { cache: "no-cache" })
+  manifest ??= apiFetch("read", `${SOUND_LIBRARY}manifest.json`, {
+    cache: "no-cache",
+  })
     .then((response) => {
       if (!response.ok) throw new Error(`manifest ${response.status}`);
       return response.json();
@@ -109,7 +112,9 @@ export function createSoundPreview() {
   const buffer = (ctx: AudioContext, path: string) => {
     let found = decoded.get(path);
     if (!found) {
-      found = fetch(new URL(path, SOUND_LIBRARY).href, { cache: "no-cache" })
+      found = apiFetch("read", new URL(path, SOUND_LIBRARY).href, {
+        cache: "no-cache",
+      })
         .then((response) => {
           if (!response.ok) throw new Error(`${path} ${response.status}`);
           return response.arrayBuffer();
