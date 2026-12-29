@@ -107,7 +107,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 ### 29 December 2026 — One retry for every service call (Claude Opus, side session)
 
 Bryan, on a call: every API call that may fail should have a sensible retry, through one reusable piece. Branch
-`claude/api-retries-8ac4a4`, parts `sandbox,worker,app`. **Not landed: it waits for Bryan's yes to going live.**
+`claude/api-retries-8ac4a4`, parts `sandbox,worker,app`. **Not landed.**
 
 - **The table:** [docs/retries.md](docs/retries.md) lists every service we call, its policy and why, and what the person sees.
 - **The piece:** `packages/protocol/src/retry.ts` (`apiFetch`, `withRetry`, named policies). It honours `Retry-After`, and stops when
@@ -122,8 +122,12 @@ Bryan, on a call: every API call that may fail should have a sensible retry, thr
 - **Checked:** `npm run checks` passes; the notice looks right at 320, 390 and 1280 px, light and dark (pictures in the main
   checkout's `scratch/retry-notice/`). **Not yet:** the browser specs, which wait for the phone interface round to be live.
 
-**Next step:** merge `main` after that round, run the browser specs. Then Bryan's yes, then merge `main` and land `sandbox,worker,app` through the "Musiclab handoff resume" chat. After it,
-his [try-again](docs/test-later.md#try-again).
+- **Bryan's yes** (29 December, by voice to the "Show who is working on what" chat, which passed it on): asked "If those pass, do you
+  want the retry message and automatic retries to go live on the website in an upcoming release?", he said "Yes." "Those" are the
+  browser tests. He also said the message looks right. A change to what musicians see, or to payments or refunds, needs a new yes.
+
+**Next step:** once the orchestrator says the phone interface round is live, merge `main` and run the browser specs. If they pass, send the
+commit and its parts (`sandbox,worker,app`) to the Handoff chat, which signs it up. After it, his [try-again](docs/test-later.md#try-again).
 
 ### 29 December 2026 — Admin › Docs says how old its docs are (Claude Opus, side session)
 
