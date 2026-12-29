@@ -5,13 +5,23 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Tool } from "@practice-lab/protocol";
 import { SandboxController, type SandboxEvent } from "./controller";
 import type { HeadStart } from "./head-start";
+import { LocalProgressRepository } from "../services/progress";
 
 const tool = {
   manifest: { id: "t", title: "T", permissions: [] },
   html: "<p>hi</p>",
 } as unknown as Tool;
 
-function start(change: (init: Record<string, unknown>) => void = () => {}) {
+function start(
+  change: (init: Record<string, unknown>) => void = () => {},
+  saved: { data: unknown } | null = null,
+) {
+  const store = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => store.set(key, value),
+  });
+  const listeners = new Set<(event: unknown) => void>();
   const posted: { type: string }[] = [];
   const frameOf = () => ({
     setAttribute: () => {},
@@ -42,7 +52,7 @@ function start(change: (init: Record<string, unknown>) => void = () => {}) {
     frame: early,
     init,
     port: null,
-    saved: null,
+    saved,
     loads: 1,
     stop,
     messages: [
@@ -53,8 +63,10 @@ function start(change: (init: Record<string, unknown>) => void = () => {}) {
   } as unknown as HeadStart;
   const page = {
     __headStart: headStart as HeadStart | undefined,
-    addEventListener: () => {},
-    removeEventListener: () => {},
+    addEventListener: (_type: string, listener: (event: unknown) => void) =>
+      listeners.add(listener),
+    removeEventListener: (_type: string, listener: (event: unknown) => void) =>
+      listeners.delete(listener),
     setTimeout: () => 0,
     clearTimeout: () => {},
     setInterval: () => 0,
@@ -74,8 +86,27 @@ function start(change: (init: Record<string, unknown>) => void = () => {}) {
     tool,
     theme: "dark",
     onEvent: (event: SandboxEvent) => events.push(event),
+    progress: new LocalProgressRepository(),
   } as unknown as ConstructorParameters<typeof SandboxController>[0]);
-  return { controller, container, events, posted, early, made, page, stop };
+  /** The early frame's page says something. */
+  const say = (data: unknown, origin = "null") => {
+    for (const listener of [...listeners])
+      listener({ data, origin, source: early.contentWindow });
+  };
+  const kept = () =>
+    JSON.parse(store.get("practice-lab:progress:t") ?? "null") as unknown;
+  return {
+    controller,
+    container,
+    events,
+    posted,
+    early,
+    made,
+    page,
+    stop,
+    say,
+    kept,
+  };
 }
 
 describe("a tool the page started before the app", () => {
@@ -99,6 +130,41 @@ describe("a tool the page started before the app", () => {
     ]);
     // It has its start message; what may have changed since is sent again.
     expect(posted.map((message) => message.type)).toEqual(["theme", "input"]);
+  });
+
+  it("saves what the tool saved before the app came, then what it saves later", async () => {
+    const { say, kept } = start(undefined, { data: { step: 1 } });
+    await Promise.resolve();
+    expect(kept()).toEqual({ step: 1 });
+    say({
+      type: "request",
+      id: 7,
+      method: "storage.save",
+      params: { step: 2 },
+    });
+    expect(kept()).toEqual({ step: 2 });
+  });
+
+  it("keeps the save a tool sends as its frame is taken away, and only a save from that frame", () => {
+    const { say, kept } = start((init) => (init.settings = { bpm: 90 }));
+    say({ type: "request", id: 7, method: "storage.load" });
+    say(
+      { type: "request", id: 8, method: "storage.save", params: { step: 1 } },
+      "https://elsewhere.example",
+    );
+    expect(kept()).toBeNull();
+    say({
+      type: "request",
+      id: 9,
+      method: "storage.save",
+      params: { step: 2 },
+    });
+    expect(kept()).toEqual({ step: 2 });
+  });
+
+  it("keeps a tool that runs when only the phone was turned", () => {
+    const { container, early } = start((init) => (init.phone = true));
+    expect(container.moveBefore).toHaveBeenCalledWith(early, null);
   });
 
   it("doesn't mind whether the note service had answered yet", () => {

@@ -36,7 +36,8 @@
   function app() {
     if (started) return;
     started = true;
-    facts.scripts.forEach(ask.bind(null, "modulepreload"));
+    // The entry too: its script may wait for the page (below), its download shouldn't.
+    [facts.app].concat(facts.scripts).forEach(ask.bind(null, "modulepreload"));
     // The app draws into #root, so it runs once the page is parsed, as the page's own module script would. With its
     // files cached it could otherwise run before a slow page has sent that far, and nothing would start it again.
     if (document.readyState === "loading")
@@ -56,10 +57,15 @@
     }
   }
 
+  /** Where the app keeps what this tool saves (services/progress.ts). */
+  var kept = "practice-lab:progress:" + facts.start.tool.manifest.id;
   var place;
   var known = true;
   try {
-    known = localStorage.getItem("practice-lab:guest-id") !== null;
+    // Or saved by the tool on a visit that ended before the app was there.
+    known =
+      localStorage.getItem("practice-lab:guest-id") !== null ||
+      localStorage.getItem(kept) !== null;
   } catch (e) {
     /* storage blocked: the app decides */
   }
@@ -171,6 +177,8 @@
     var message = event.data || {};
     if (message.type === "ready" && !early.init) {
       tool.then(function (source) {
+        // The app gave up waiting and took the frame away.
+        if (!frame.contentWindow) return;
         var init = Object.assign({}, facts.start, {
           tool: {
             manifest: facts.start.tool.manifest,
@@ -194,14 +202,26 @@
           early.port = channel.port1;
           send(init, [channel.port2]);
         } else send(init);
-      });
+      }, app);
       return;
     }
     // Nothing is saved on this device but what the tool saves now. Answered here, or the SDK would hold every
-    // later save back until the app is there; the app keeps the newest (src/sandbox/head-start.ts).
+    // later save back until the app is there. Kept at once, as the visitor may leave before that; the app
+    // saves the newest again as it takes the tool, and says so if the device has no room (controller.ts).
     if (message.type === "request" && /^storage\./.test(message.method)) {
-      if (message.method === "storage.save")
+      if (message.method === "storage.save") {
         early.saved = { data: message.params };
+        try {
+          localStorage.setItem(
+            kept,
+            JSON.stringify(
+              message.params === undefined ? null : message.params,
+            ),
+          );
+        } catch (e) {
+          /* full or blocked: the app tells */
+        }
+      }
       return send({
         type: "response",
         id: message.id,

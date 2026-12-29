@@ -123,6 +123,30 @@ describe("the parts of lab a tool names", () => {
     expect(parts(script)).toEqual(ALL);
   });
 
+  it("loads everything when lab is read whole or by a name worked out", () => {
+    for (const code of [
+      "Reflect.get(lab, name).draw()",
+      "const mine = lab; Reflect.get(mine, name)",
+      "Object.values(lab).forEach((part) => part.go())",
+      "Object.entries(window.lab).map(([, part]) => part)",
+      "const { sound, ...rest } = lab; use(rest)",
+      "const { [name]: part } = lab; part.go()",
+      "with (lab) { go() }",
+    ])
+      expect(partsNamedIn(`<script>${code}</script>`).size, code).toBe(
+        PART_NAMES.length,
+      );
+    // The parts themselves, or another object, hide nothing.
+    for (const code of [
+      "Object.values(lab.patterns.grooves)",
+      "const { a, ...rest } = saved",
+      "Object.entries(labels)",
+    ])
+      expect(partsNamedIn(`<script>${code}</script>`).size, code).toBeLessThan(
+        3,
+      );
+  });
+
   it("stays light where lab goes nowhere", () => {
     expect(parts(`if (typeof lab !== "undefined") cells[i] = 1;`)).toEqual([]);
     expect(parts(`const L = lab; L.sound.click(); cells[i + 1] = 0;`)).toEqual(

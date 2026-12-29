@@ -41,7 +41,7 @@ Every page is `lazyRoute` (`app/lazy-route.tsx`). A chunk that 404s after a depl
 - The browser can move a frame without reloading it (`moveBefore`: Chrome 133, Firefox 144; not Safari yet).
 - The message the app would start the tool with is the one the tool got. `prerender-snapshots.ts` records it from the app itself at build time, so the two can't drift.
 
-What the tool saves before the app is there is kept: the script answers each save, and the app stores the newest as it takes the tool over, or before it starts the tool again. If the visitor follows a link first, the frame goes.
+What the tool saves before the app is there is kept: the script answers each save and puts it where the app keeps progress, so it is there even if the visitor leaves first. The app saves the newest again as it takes the tool over, which is when a full device is reported. If the visitor follows a link first, the frame goes.
 
 In Safari the page downloads the tool's code beside the app's instead, through a hidden `warm.html` frame.
 

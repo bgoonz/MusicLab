@@ -224,6 +224,19 @@ export function hidesNames(bare: string): boolean {
       lost = true;
     }
   }
+  // Read whole, or by a name worked out, without an index: `Reflect.get(lab, name)`, `Object.values(lab)`,
+  // `const { ...rest } = lab`, `const { [name]: part } = lab`, `with (lab)`.
+  const any = [...names].map((name) => name.replace(/\$/g, "\\$")).join("|");
+  const own = `(?:(?:window|self|globalThis)\\s*\\.\\s*)?(?:${any})(?![\\w$-])(?!\\s*(?:\\?\\.|\\.|\\[))`;
+  if (
+    new RegExp(
+      `\\b(?:Reflect\\s*\\.\\s*get|Object\\s*\\.\\s*(?:values|entries)|with)\\s*\\(\\s*${own}`,
+    ).test(text) ||
+    new RegExp(
+      `[{,]\\s*(?:\\.\\.\\.\\s*${ID}|\\[[^\\]]*\\]\\s*:[^{}]*)\\s*\\}\\s*=\\s*${own}`,
+    ).test(text)
+  )
+    return true;
   // Indexed with anything but a number or a whole string.
   const KEY = `\\[(?!\\s*(?:\\d+|["'\`][\\w$]*["'\`])\\s*\\])`;
   for (const name of names)

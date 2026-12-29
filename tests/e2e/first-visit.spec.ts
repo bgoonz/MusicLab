@@ -292,6 +292,26 @@ test("what a tool saved before the app came is kept as the app takes it over @re
     .toEqual({ step: 12 });
 });
 
+test("what a tool saved is kept when the visitor leaves before the app came @release", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(!movesFrames(browserName), "this browser reloads a moved frame");
+  const release = await holdApp(page);
+  await page.goto("/practice/online-metronome", { waitUntil: "commit" });
+  const sandbox = await sandboxOf(page);
+  await sandbox.getByRole("button", { name: "Play", exact: true }).waitFor();
+  await saveOften(sandbox);
+  await expect.poll(() => load(sandbox)).toEqual({ step: 12 });
+  await page.goto("about:blank");
+  release();
+  await page.goto("/practice/online-metronome");
+  await appHasTool(page);
+  await expect
+    .poll(async () => load(await sandboxOf(page)))
+    .toEqual({ step: 12 });
+});
+
 test("a phone turned before the app comes keeps its running tool @release", async ({
   page,
   browserName,

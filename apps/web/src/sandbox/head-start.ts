@@ -18,7 +18,7 @@ export interface HeadStart {
   init: Record<string, unknown> | null;
   /** The app's end of the swipe channel (SandboxController), on a touch screen. */
   port: MessagePort | null;
-  /** The newest data the tool saved, told it was kept: it isn't yet. */
+  /** The newest data the tool saved. The page kept it on the device; the app checks it and saves it again. */
   saved: { data: unknown } | null;
   messages: { data: unknown; origin: string }[];
   loads: number;
@@ -64,8 +64,9 @@ export function keepHeadStart() {
 }
 
 /**
- * Take the frame away. The tool may be in use, so what it saved is kept, also the save it sends as its page
- * closes: the app starts the tool again from it. Nobody is signed in on a device that gets a head start.
+ * Take the frame away. The tool may be in use: the page kept what it saved, and the save it sends as its page
+ * closes is kept here, so the app starts the tool again from it. Nobody is signed in on a device that gets a
+ * head start.
  */
 function dropHeadStart() {
   const early = window.__headStart;
@@ -76,7 +77,6 @@ function dropHeadStart() {
       ?.manifest.id;
     const source = early.frame.contentWindow;
     if (id) {
-      if (early.saved) keep(id, early.saved.data);
       const last = (event: MessageEvent<unknown>) => {
         if (event.source === null || event.source !== source) return;
         const parsed = SandboxToHostSchema.safeParse(event.data);
