@@ -555,7 +555,8 @@ try {
     const gone = PRACTICE_PAGES.filter((p) => !listedPractice.includes(p)).map(
       (p) => `<loc>${sitemapUrl(site, `/practice/${p.slug}`)}</loc>`,
     );
-    if (gone.length)
+    // A build with no site address has no sitemap (scripts/layout-shift-site.mjs).
+    if (gone.length && existsSync(sitemap))
       writeFileSync(
         sitemap,
         readFileSync(sitemap, "utf8")

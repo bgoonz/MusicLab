@@ -12,20 +12,23 @@
 (function () {
   var facts = JSON.parse(document.getElementById("head-start").textContent);
   var started = false;
+  function early(rel, href) {
+    var link = document.createElement("link");
+    link.rel = rel;
+    if (rel === "preload") link.as = "font";
+    link.crossOrigin = "";
+    link.href = href;
+    document.head.appendChild(link);
+  }
+  /** The page's own fonts, which a first visit leaves until the tool can be played (global.css). */
+  function fonts() {
+    delete document.documentElement.dataset.headStart;
+    facts.fonts.forEach(early.bind(null, "preload"));
+  }
   /** Load the app: its entry, and the files this page is known to need beside it. */
   function app() {
     if (started) return;
     started = true;
-    delete document.documentElement.dataset.headStart;
-    function early(rel, href) {
-      var link = document.createElement("link");
-      link.rel = rel;
-      if (rel === "preload") link.as = "font";
-      link.crossOrigin = "";
-      link.href = href;
-      document.head.appendChild(link);
-    }
-    facts.fonts.forEach(early.bind(null, "preload"));
     facts.scripts.forEach(early.bind(null, "modulepreload"));
     var script = document.createElement("script");
     script.type = "module";
@@ -59,8 +62,22 @@
     // A named setup, a sign-in code or anything else the app acts on. Where a link was found doesn't matter.
     if (!/^(utm_\w+|gclid|fbclid|ref)$/.test(key)) known = true;
   });
-  if (known || location.hash || !document.head.moveBefore) return app();
+  // An opened device has the fonts already.
+  if (known) {
+    fonts();
+    return app();
+  }
   document.documentElement.dataset.headStart = "";
+  function played(event) {
+    if (event.data && event.data.type === "loaded") done();
+  }
+  function done() {
+    window.removeEventListener("message", played);
+    if (document.documentElement.dataset.headStart === "") fonts();
+  }
+  window.addEventListener("message", played);
+  setTimeout(done, 8000);
+  if (location.hash || !document.head.moveBefore) return app();
 
   /** The settings in the address (a shared link), as tool/settings-link.ts reads them; the app checks this. */
   var settings = null;
