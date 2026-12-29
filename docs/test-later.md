@@ -132,7 +132,7 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   1. Build a small tool with AI, run it once and go back to Your tools. Within a couple of minutes its card has an engraving like the built-in tools' cards, of something that fits the tool.
   2. Its ⋯ menu › "Draw a different picture": another drawing comes. "Remove the picture": the card shows its category's drawing instead.
   3. Switch to dark mode: the drawing's ink turns light with the app.
-  - Result (tool-engravings), and the tool's name if the picture didn't fit:
+  - Result (tool-engravings), and the tool's name if the picture didn't fit: 29 December, "Draw a picture" on Tap Beat Counter works. Steps 1 to 3 still to try.
 - [ ] <a id="security-round"></a>**security-round. Admin's fresh sign-in, and separating a song** · live 29 December · 5 min · the website in Chrome
   1. Signed in for more than 10 minutes, open Admin, add a made-up admin address and remove it. It asks you to sign in again first, then does it.
   2. Separate a song of about 30 seconds in [Song Studio](https://practicelabmusic.com/practice/song-chords-tempo-key-score). The parts come back as before.
