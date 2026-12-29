@@ -282,5 +282,5 @@ Bryan's answers to the questions in [build reliability](../archive/plans/build-r
 | Full hold charge | "Charge only the known cost" | `respond()` charges a paid request the cost OpenRouter reported, never the whole hold. Free runs still count the whole reservation against the free budget when a cost is unknown, to stay under the $30 cap. |
 | Visitor fixes count | "Count builds only" | `VISITOR_DAILY_BUILDS` counts visitor builds only (`store.ts`), and a visitor's fix isn't checked against it. The shared free budget still caps visitor spending. |
 
-Tests: `apps/worker/src/app.test.ts` "paid hold decisions".
+Tests: `apps/worker/src/app-paid-runs.test.ts` "paid hold decisions".
 
