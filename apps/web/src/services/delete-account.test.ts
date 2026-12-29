@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  AccountNotDeletedError,
   deleteAccountInOrder,
   SIGN_IN_NOT_CONFIRMED,
   type AccountDeletionSteps,
@@ -17,9 +18,14 @@ function fakeSteps(signIn: () => Promise<void>) {
       calls.push("sign-in");
       await signIn();
     },
-    deleteData: async () => {
-      calls.push("data");
-    },
+    deleteData: [
+      async () => {
+        calls.push("data");
+      },
+      async () => {
+        calls.push("comments");
+      },
+    ],
     requestRefund: async () => {
       calls.push("refund");
     },
@@ -44,7 +50,7 @@ describe("deleteAccountInOrder", () => {
   it("signs in again first, then deletes the data, files the refund and deletes the account", async () => {
     const { calls, steps } = fakeSteps(async () => {});
     await deleteAccountInOrder(steps);
-    expect(calls).toEqual(["sign-in", "data", "refund", "user"]);
+    expect(calls).toEqual(["sign-in", "data", "comments", "refund", "user"]);
   });
 
   it("asks for the sign-in synchronously, before any other await", () => {
@@ -53,14 +59,42 @@ describe("deleteAccountInOrder", () => {
     expect(calls).toEqual(["sign-in"]);
   });
 
+  it("tries a step again, and keeps the account when it still fails", async () => {
+    const waits: number[] = [];
+    const wait = async (ms: number) => void waits.push(ms);
+    const { calls, steps } = fakeSteps(async () => {});
+    let failures = 2;
+    steps.deleteData[0] = async () => {
+      calls.push("data");
+      if (failures-- > 0) throw new Error("offline");
+    };
+    await deleteAccountInOrder(steps, wait);
+    expect(calls).toEqual([
+      "sign-in",
+      ...["data", "data", "data"],
+      ...["comments", "refund", "user"],
+    ]);
+    expect(waits).toEqual([1000, 3000]);
+
+    calls.length = 0;
+    failures = 3;
+    await expect(deleteAccountInOrder(steps, wait)).rejects.toThrow(
+      AccountNotDeletedError,
+    );
+    expect(calls).toEqual(["sign-in", "data", "data", "data"]);
+  });
+
   it("still deletes the account when filing the refund fails", async () => {
     const { calls, steps } = fakeSteps(async () => {});
     steps.requestRefund = async () => {
       calls.push("refund");
       throw new Error("offline");
     };
-    await deleteAccountInOrder(steps);
-    expect(calls).toEqual(["sign-in", "data", "refund", "user"]);
+    await deleteAccountInOrder(steps, async () => {});
+    expect(calls).toEqual([
+      ...["sign-in", "data", "comments"],
+      ...["refund", "refund", "refund", "user"],
+    ]);
   });
 });
 

@@ -8,7 +8,7 @@ import { d1 } from "./test-d1";
 
 const APP = "https://practice-lab.example";
 
-function setup() {
+function setup(signedInAgoMs = 0) {
   const db = d1();
   const ledger = new CreditLedger(db);
   const config = readConfig({
@@ -22,7 +22,12 @@ function setup() {
     ledger,
     rewardFeedback: new RewardFeedbackStore(db),
     verify: async (token) =>
-      token.startsWith("good-") ? { uid: token.slice(5) } : null,
+      token.startsWith("good-")
+        ? {
+            uid: token.slice(5),
+            authTimeMs: Date.parse("2026-12-06T12:00:00Z") - signedInAgoMs,
+          }
+        : null,
     chat: {
       complete: async () => {
         throw new Error("no AI here");
@@ -51,6 +56,20 @@ function setup() {
 }
 
 describe("feedback rewards", () => {
+  it("asks staff to sign in again before awarding credits", async () => {
+    const t = setup(11 * 60_000);
+    const refused = await t.call("/free/admin/reward-feedback/award", "boss", {
+      id: "f1",
+      credits: 500,
+    });
+    expect(refused.status).toBe(403);
+    expect(refused.json.code).toBe("sign_in_again");
+    // Reading the list needs no fresh sign-in.
+    expect((await t.call("/free/admin/reward-feedback", "boss")).status).toBe(
+      200,
+    );
+  });
+
   it("keeps a signed-in person's feedback and shows it back to them only", async () => {
     const t = setup();
     expect(

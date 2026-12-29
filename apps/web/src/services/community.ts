@@ -2,6 +2,7 @@ import { isPublishedToolAvailable } from "../../../../templates/feature-flags";
 import {
   CATEGORIES,
   ToolSchema,
+  describeIssues,
   type Category,
   type Tool,
 } from "@practice-lab/protocol";
@@ -108,6 +109,31 @@ const PublishedToolSchema = z.object({
   publishedAt: z.number().int().nonnegative(),
   updatedAt: z.number().int().nonnegative(),
 });
+
+/** The entry can't be published: its tool isn't a valid tool file, or something in it is too big. */
+export class InvalidPublishError extends Error {
+  constructor(readonly problem: string) {
+    super(
+      t(
+        "This tool can't be published: its file isn't valid or is too big. Open it in the workshop, fix it and try again.",
+      ),
+    );
+  }
+}
+
+/**
+ * The check every publish passes before it's written, with or without the AI check (E2, Bryan 20 December
+ * 2026): a valid tool file within the size limits. firestore.rules (validPublished, validTool) checks the
+ * same for a write that didn't come through here.
+ */
+function checkedEntry(entry: PublishedTool): PublishedTool {
+  const parsed = PublishedToolSchema.safeParse(entry);
+  if (!parsed.success)
+    throw new InvalidPublishError(describeIssues(parsed.error, "entry"));
+  if (!parsed.data.tool.html.trim())
+    throw new InvalidPublishError("tool.html: empty");
+  return parsed.data;
+}
 
 /** How far ahead of this device's clock an entry's updatedAt may be before it's ignored. */
 const FUTURE_SLACK_MS = 24 * 60 * 60 * 1000;
@@ -531,10 +557,9 @@ export function communityImageUrl(
 }
 
 /** Publishing the same version again without a picture keeps the one it had; a drawing is kept for every version. */
-function keepImage<T extends { version: number; image?: string; drawing?: string }>(
-  entry: T,
-  existing: PublishedTool | null,
-): T {
+function keepImage<
+  T extends { version: number; image?: string; drawing?: string },
+>(entry: T, existing: PublishedTool | null): T {
   return {
     ...entry,
     ...(!entry.image && existing?.image && existing.version === entry.version
@@ -639,11 +664,11 @@ export class FirestoreCommunity implements CommunityRepository {
     ]);
     const existing = await this.get(entry.id);
     const now = Date.now();
-    const saved: PublishedTool = {
+    const saved = checkedEntry({
       ...keepImage(entry, existing),
       publishedAt: existing?.publishedAt ?? now,
       updatedAt: now,
-    };
+    });
     await setDoc(doc(db, "community", entry.id), saved);
     return saved;
   }
@@ -836,11 +861,11 @@ export class DeviceCommunity implements CommunityRepository {
   async publish(entry: Omit<PublishedTool, "publishedAt" | "updatedAt">) {
     const existing = await this.get(entry.id);
     const now = Date.now();
-    const saved: PublishedTool = {
+    const saved = checkedEntry({
       ...keepImage(entry, existing),
       publishedAt: existing?.publishedAt ?? now,
       updatedAt: now,
-    };
+    });
     await (await this.#db).put("community", saved);
     return saved;
   }
@@ -851,8 +876,7 @@ export class DeviceCommunity implements CommunityRepository {
 
   async setDrawing(id: string, drawing: string) {
     const entry = await this.get(id);
-    if (entry)
-      await (await this.#db).put("community", { ...entry, drawing });
+    if (entry) await (await this.#db).put("community", { ...entry, drawing });
   }
 
   async #all(toolKey: string) {

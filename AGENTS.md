@@ -52,7 +52,7 @@ what** line. Anything only Bryan can do goes in [docs/human-tasks.md](docs/human
 a branch, tag it `archive/<branch>`; a retired template goes to [docs/archive](docs/archive/README.md).
 
 **Paid AI key:** remind Bryan only when the paid OpenRouter key ($300 total, expires 31 May 2027) or free AI
-($15/month) is close to its limit; `/health-check` tracks both.
+($30/month) is close to its limit; `/health-check` tracks both.
 
 Skills live in `.claude/skills/<name>/SKILL.md`, linked from `.agents/skills/`. Which doc to open for what:
 [docs/README.md](docs/README.md). Setting up a computer: [docs/setup.md](docs/setup.md). How the code fits

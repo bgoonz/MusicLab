@@ -26,7 +26,7 @@ land when the sound is heard (it allows for `lab.timing`'s output delay). `setTi
 ## 2. Context lifecycle
 
 - Create or `resume()` the context **inside the press**. On an iPhone, a context made after the
-  microphone prompt or from a timer stays suspended (see `audio/AudioPracticePage.tsx`'s count-in).
+  microphone prompt or from a timer stays suspended (it silenced the count-in on the retired `/audio` page).
 - `tone-stand-in.ts` stays the SDK index's first import: no context exists until the first press.
 - App-page sound calls `preferPlayback()` first (else the silent switch mutes it), and anything that
   opens a mic sets play-and-record before `getUserMedia` (`services/audio-session.ts`, [phones
@@ -60,7 +60,8 @@ land when the sound is heard (it allows for `lab.timing`'s output delay). `setTi
 - Raw Web Audio loops use the lookahead pattern: a 50 ms timer schedules what falls in the next 250 ms
   on the audio clock (1.2 s while the tab is hidden). `live/useSharedMetronome.ts` is the model.
 - Compare taps to clicks in audio time, never `Date.now()` (`packages/sdk/src/input/time.ts`). Output
-  delay comes from `outputLatency`/`baseLatency` and the measured figure (`lab.timing`).
+  delay comes from the measured figure (`lab.timing`), else the SDK's `outputDelay()`: on an iPhone
+  `outputLatency` alone can be out of date or next to nothing.
 - Tone: `Tone.immediate()` is now; `Tone.now()` (and `lab.clock.now()`, and a `lab.sound` call with no
   time) adds the 0.1 s look-ahead. A sound that answers a press plays at `lab.sound.pressTime()`, as
   `<lab-keyboard>` and `<lab-fretboard>` do (`press-sound.spec.ts`). A `Synth` plays one note, a

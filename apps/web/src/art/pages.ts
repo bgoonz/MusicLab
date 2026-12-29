@@ -14,9 +14,6 @@ export const toolsScene = scene(
 export const calendarScene = scene(
   `${HILL}<rect class="p" x="86" y="40" width="148" height="140" rx="14"/><path class="g" d="M100 40h120c9 0 14 5 14 14v22H86V54c0-9 5-14 14-14z"/><path class="l" style="stroke-width:5" d="M122 28v24M198 28v24"/><path class="s" style="stroke-width:7" d="M112 98h1M144 98h1M176 98h1M208 98h1M112 126h1M208 126h1M112 154h1M144 154h1"/><circle class="y" cx="160" cy="126" r="17"/><path class="l" d="M152 126l6 6 11-12"/>${note(204, 160, "i", "l", 0.9)}${rays(264, 56, 40, 1.3)}`,
 );
-export const audioScene = scene(
-  `${HILL}<rect class="p" x="52" y="64" width="216" height="92" rx="14"/><path class="l" style="stroke-width:6" d="M74 106v8M88 96v28M102 86v48M208 92v36M222 100v20M236 88v44M250 104v12"/><rect class="g" x="114" y="64" width="82" height="92"/><path class="d" d="M124 100h6v20h-6zM138 88h6v44h-6zM152 80h6v60h-6zM166 92h6v36h-6zM180 100h6v20h-6z"/><path class="l" d="M114 54v112M196 54v112"/><circle class="k" cx="114" cy="50" r="7"/><circle class="k" cx="196" cy="50" r="7"/>${rays(282, 46, 40, 1.2)}`,
-);
 export const accuracyScene = scene(
   `${HILL}${GROUND}<path class="p" d="M70 182v-12a90 90 0 0 1 180 0v12z"/><path class="t" style="stroke-width:12" d="M142 106a68 68 0 0 1 36 0"/><path class="s" style="stroke-width:5" d="M94 160l11 2M100 136l10 5M114 117l8 8M226 160l-11 2M220 136l-10 5M206 117l-8 8"/><path class="l" style="stroke-width:5" d="M160 168l7-54"/><circle class="k" cx="160" cy="168" r="10"/>${rays(264, 78, 46, 1.3)}`,
 );

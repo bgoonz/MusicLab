@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const sdk = vi.hoisted(() => ({
   initializeAppCheck: vi.fn(),
-  getToken: vi.fn(),
+  getLimitedUseToken: vi.fn(),
   loads: 0,
 }));
 
@@ -11,7 +11,7 @@ vi.mock("firebase/app-check", () => {
   sdk.loads++;
   return {
     initializeAppCheck: (...args: unknown[]) => sdk.initializeAppCheck(...args),
-    getToken: (...args: unknown[]) => sdk.getToken(...args),
+    getLimitedUseToken: (...args: unknown[]) => sdk.getLimitedUseToken(...args),
     ReCaptchaEnterpriseProvider: class {
       constructor(readonly siteKey: string) {}
     },
@@ -34,7 +34,7 @@ describe("App Check on demand", () => {
   beforeEach(() => {
     vi.stubEnv("VITE_APP_CHECK_SITE_KEY", "site-key");
     sdk.initializeAppCheck.mockReset().mockReturnValue(instance);
-    sdk.getToken.mockReset().mockResolvedValue({ token: "token-1" });
+    sdk.getLimitedUseToken.mockReset().mockResolvedValue({ token: "token-1" });
     sdk.loads = 0;
   });
   afterEach(() => {
@@ -61,10 +61,25 @@ describe("App Check on demand", () => {
     expect(calledApp).toBe(app);
     expect(options).toMatchObject({
       provider: { siteKey: "site-key" },
-      isTokenAutoRefreshEnabled: true,
+      isTokenAutoRefreshEnabled: false,
     });
     expect(await appCheckHeaders()).toEqual(HEADER);
     expect(sdk.initializeAppCheck).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives every request its own limited-use token, never one used before (E1)", async () => {
+    let n = 0;
+    sdk.getLimitedUseToken.mockImplementation(async () => ({
+      token: `token-${++n}`,
+    }));
+    const { appCheckHeaders } = await appCheck();
+    expect(await appCheckHeaders()).toEqual({
+      "X-Firebase-AppCheck": "token-1",
+    });
+    expect(await appCheckHeaders()).toEqual({
+      "X-Firebase-AppCheck": "token-2",
+    });
+    expect(sdk.getLimitedUseToken).toHaveBeenCalledWith(instance);
   });
 
   it("retries a start that failed, within the same request", async () => {
@@ -77,10 +92,10 @@ describe("App Check on demand", () => {
   });
 
   it("retries a token that failed (a passing network error)", async () => {
-    sdk.getToken.mockRejectedValueOnce(new Error("fetch failed"));
+    sdk.getLimitedUseToken.mockRejectedValueOnce(new Error("fetch failed"));
     const { appCheckHeaders } = await appCheck();
     expect(await appCheckHeaders()).toEqual(HEADER);
-    expect(sdk.getToken).toHaveBeenCalledTimes(2);
+    expect(sdk.getLimitedUseToken).toHaveBeenCalledTimes(2);
   });
 
   it("after a failed retry sends no header (the Worker then asks to reload), and the next request starts again", async () => {
@@ -96,7 +111,7 @@ describe("App Check on demand", () => {
 
   it("gives up waiting for a token after 15 seconds", async () => {
     vi.useFakeTimers();
-    sdk.getToken.mockReturnValue(new Promise(() => {}));
+    sdk.getLimitedUseToken.mockReturnValue(new Promise(() => {}));
     const { appCheckHeaders } = await appCheck();
     const result = appCheckHeaders();
     await vi.advanceTimersByTimeAsync(15_000);
@@ -113,10 +128,13 @@ describe("App Check on demand", () => {
     expect(sdk.initializeAppCheck).not.toHaveBeenCalled();
   });
 
-  it("warming starts App Check and fetches a token ahead of the request", async () => {
+  it("warming starts App Check ahead of the request, and spends no token", async () => {
     const { appCheckHeaders, warmAppCheck } = await appCheck();
     warmAppCheck();
-    await vi.waitFor(() => expect(sdk.getToken).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() =>
+      expect(sdk.initializeAppCheck).toHaveBeenCalledTimes(1),
+    );
+    expect(sdk.getLimitedUseToken).not.toHaveBeenCalled();
     expect(await appCheckHeaders()).toEqual(HEADER);
     expect(sdk.initializeAppCheck).toHaveBeenCalledTimes(1);
   });
