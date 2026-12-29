@@ -1,3 +1,4 @@
+import { apiFetch } from "@practice-lab/protocol";
 import { fromRestFields, restBase, type CommunityRest } from "./firestore-rest";
 
 /**
@@ -90,12 +91,17 @@ export async function readDocs(
 ): Promise<Map<string, Record<string, unknown> | null>> {
   const base = restBase(rest);
   const prefix = `${base.replace(/^https?:\/\/[^/]+\/v1\//, "")}/`;
-  const answer = await (rest.fetch ?? fetch)(`${base}:batchGet`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ documents: paths.map((path) => prefix + path) }),
-    signal: AbortSignal.timeout(15_000),
-  });
+  // Nobody waits for it, but the next read is minutes away.
+  const answer = await apiFetch(
+    "quiet",
+    `${base}:batchGet`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ documents: paths.map((path) => prefix + path) }),
+    },
+    { fetch: rest.fetch, timeoutMs: 15_000 },
+  );
   if (!answer.ok) throw new Error(`Firestore answered ${answer.status}.`);
   const rows = (await answer.json()) as {
     found?: { name: string; fields?: Record<string, unknown> };
@@ -122,26 +128,32 @@ export async function addToCounters(
   changes: ReadonlyMap<string, number>,
 ): Promise<void> {
   const base = restBase(rest);
-  const answer = await (rest.fetch ?? fetch)(`${base}:commit`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      writes: [
-        {
-          update: {
-            name: `${base.replace(/^https?:\/\/[^/]+\/v1\//, "")}/${path}`,
-            fields: {},
+  // Never sent twice: it would count twice.
+  const answer = await apiFetch(
+    "never",
+    `${base}:commit`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        writes: [
+          {
+            update: {
+              name: `${base.replace(/^https?:\/\/[^/]+\/v1\//, "")}/${path}`,
+              fields: {},
+            },
+            updateMask: { fieldPaths: [] },
+            updateTransforms: [...changes].map(([fieldPath, by]) => ({
+              fieldPath,
+              increment: { integerValue: String(by) },
+            })),
           },
-          updateMask: { fieldPaths: [] },
-          updateTransforms: [...changes].map(([fieldPath, by]) => ({
-            fieldPath,
-            increment: { integerValue: String(by) },
-          })),
-        },
-      ],
-    }),
-    // Counts are written as the page closes too.
-    keepalive: true,
-  });
+        ],
+      }),
+      // Counts are written as the page closes too.
+      keepalive: true,
+    },
+    { fetch: rest.fetch },
+  );
   if (!answer.ok) throw new Error(`Firestore answered ${answer.status}.`);
 }

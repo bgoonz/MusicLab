@@ -77,6 +77,38 @@ describe("the public documents every page follows", () => {
     expect(banner).not.toHaveBeenCalled();
   });
 
+  it("tries a failed read once more soon, not only at the next one minutes later", async () => {
+    const send = vi
+      .fn(async () =>
+        answer([
+          {
+            found: {
+              name: `${NAME}announcements/current`,
+              fields: { text: { stringValue: "Hello" } },
+            },
+          },
+        ]),
+      )
+      .mockResolvedValueOnce(new Response("", { status: 503 }));
+    const docs = new PublicDocs({ projectId: "p", fetch: send });
+    const banner = vi.fn();
+    docs.watch("announcements/current", banner);
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(banner).toHaveBeenCalledWith({ text: "Hello" });
+  });
+
+  it("never counts twice", async () => {
+    const send = vi.fn(async () => new Response("", { status: 503 }));
+    const counted = addToCounters(
+      { projectId: "p", fetch: send },
+      "analytics/2026-12-29",
+      new Map([["visits", 1]]),
+    );
+    await expect(counted).rejects.toThrow("503");
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
   it("adds to counters as an increment that makes the document", async () => {
     const send = vi.fn(async (_url: unknown, _init?: RequestInit) =>
       answer({}),
