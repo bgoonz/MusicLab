@@ -205,7 +205,9 @@ describe("the one answer", () => {
       2,
     );
     expect(ok).toBe(true);
-    expect(text).toContain("PASSED: 12 tests on 2 machines.");
+    expect(text.split("\n")[0]).toBe(
+      "PASSED: 12 tests on 2 machines. Not everything ran: 1 WebKit spec and 1 test left for the Mac.",
+    );
     expect(text).toContain("rerun alone:\n  - a.spec.ts:5 › x");
     expect(text).toContain("w.spec.ts");
     expect(text).toContain("claps [main] (too slow)");

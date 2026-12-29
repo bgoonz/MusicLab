@@ -378,6 +378,13 @@ export function verdict(plan, outputs, shares) {
   const broken = reports.filter(
     (r) => r.why && !/failed alone too$/.test(r.why),
   );
+  // In the first line, so nobody reads a pass as "all passed".
+  const left = [
+    plan.webkit.length && plural(plan.webkit.length, "WebKit spec"),
+    plan.limits.length && plural(plan.limits.length, "test"),
+  ]
+    .filter(Boolean)
+    .join(" and ");
   const lines = [];
   const list = (heading, items) => {
     if (items.length)
@@ -401,7 +408,7 @@ export function verdict(plan, outputs, shares) {
     lines.push("NOTHING RUN HERE: only the Mac can run what this reaches.");
   else
     lines.push(
-      `PASSED: ${plural(ran, "test")} on ${plural(shares, "machine")}.`,
+      `PASSED: ${plural(ran, "test")} on ${plural(shares, "machine")}.${left ? ` Not everything ran: ${left} left for the Mac.` : ""}`,
     );
   list(
     "Failed",
