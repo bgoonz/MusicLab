@@ -388,6 +388,9 @@ export function ToolPage() {
             {...(toolSetup.storageKey
               ? { storageKey: toolSetup.storageKey }
               : {})}
+            fromCommunity={
+              loaded.kind === "saved" && loaded.record.fromCommunity === true
+            }
             settings={toolSetup.settings}
             excerpt={excerpt ?? null}
             onSnapshot={snapshot}

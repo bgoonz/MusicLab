@@ -8,6 +8,7 @@ import { workerFetch } from "../services/worker-request";
 import { Badge, ButtonLink, Card } from "../ui";
 import { DataGrid, type GridColumn } from "../ui/DataGrid";
 import { logAdminAction } from "./audit-log";
+import { useFreshSignIn } from "./fresh-sign-in";
 import { usd } from "./home";
 import styles from "./AdminPage.module.css";
 
@@ -88,6 +89,7 @@ type Refund = AdminMoney["refunds"][number];
 export function AdminMoneySection() {
   const { auth, db, user } = useServices();
   const { confirm, dialog } = useConfirm();
+  const freshSignIn = useFreshSignIn();
   const [money, setMoney] = useState<AdminMoney | null | "staff" | "none">(
     null,
   );
@@ -133,6 +135,7 @@ export function AdminMoneySection() {
       })
         .then(async (ok) => {
           if (!ok) return;
+          await freshSignIn();
           const response = await workerFetch("/free/admin/refunds/done", {
             idToken: await auth.idToken(),
             appCheck: false,
@@ -157,7 +160,7 @@ export function AdminMoneySection() {
         })
         .catch((e: unknown) => setMessage((e as Error).message));
     },
-    [auth, confirm, db, user.email],
+    [auth, confirm, db, freshSignIn, user.email],
   );
 
   if (money === "staff")

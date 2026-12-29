@@ -120,6 +120,8 @@ export function PlayRoutinePage() {
     undefined,
   );
   const [drillTools, setDrillTools] = useState<(Tool | null)[]>([]);
+  /** Per drill: whether its tool is a copy of someone else's Community tool (ToolRecord.fromCommunity). */
+  const [communityCopies, setCommunityCopies] = useState<boolean[]>([]);
   /** Per drill: what to bring back this time, with each item's review box. */
   const [reviews, setReviews] = useState<ScheduledItem[][]>([]);
   const [index, setIndex] = useState(0);
@@ -214,9 +216,16 @@ export function PlayRoutinePage() {
           setRestored(true);
         }
         keeping.current = true;
-        const [loadedTools, history] = await Promise.all([
+        const [loadedTools, history, copies] = await Promise.all([
           Promise.all(found.drills.map((d) => loadDrillTool(d.source, tools))),
           sessions.list(),
+          Promise.all(
+            found.drills.map(
+              async ({ source }) =>
+                source.kind === "tool" &&
+                (await tools.get(source.id))?.fromCommunity === true,
+            ),
+          ),
         ]);
         setReviews(
           found.drills.map((d, i) =>
@@ -225,7 +234,10 @@ export function PlayRoutinePage() {
               : [],
           ),
         );
-        if (live) setDrillTools(loadedTools);
+        if (live) {
+          setCommunityCopies(copies);
+          setDrillTools(loadedTools);
+        }
       },
       (error: unknown) => live && setLoadError(error ?? new Error("No answer")),
     );
@@ -814,6 +826,7 @@ export function PlayRoutinePage() {
             tool={tool}
             theme={theme}
             progress={progress}
+            fromCommunity={communityCopies[index] === true}
             settings={drillSettings(drill!)}
             review={reviews[index]}
             onEvent={(event) => {

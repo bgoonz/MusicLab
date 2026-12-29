@@ -24,6 +24,10 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **Who is on what** (one line each; add yours before you start, remove it when you stop). Every unfinished branch is
   in [focus and parked work](docs/focus-and-parked-work.md).
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
+  - `claude/owner-email-419cf4` (one commit, after the security work of 29 December): **must not land before Bryan's address is in the live
+    `admin/config.adminEmails`** (E18 in [human-tasks](docs/human-tasks.md)).
+  - `claude/csp-enforce-419cf4` (one commit, after the same work): the site's security policy enforced; waits for Bryan's check
+    of the signed-in pages.
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
 - **Waiting on Bryan:** his ranked list, [docs/human-tasks.md](docs/human-tasks.md). E30, E31, A32 and most of section E
@@ -127,6 +131,29 @@ replaced before the button is let go. All 25 other tools were run in WebKit, wit
    itself. It would reach every old tool, but it makes up clicks in all of them, so it needs its own testing.
 
 **Next step:** Bryan's held-stop; then whoever has the builder's prompt takes 1 to 3.
+
+### 29 December 2026 — Security and account fixes, task 6 of the pickup note (Claude Opus 5.6, side session)
+
+Branch `claude/security-accounts-mac-419cf4`, landed with Bryan's OK (29 December, "Yes, land it") for D1 migration 0025;
+parts rules, worker and app ([rollback](docs/rollback.md) has the row once it is live). One commit per item:
+
+- **Credits:** refunds, disputes and abandoned holds are settled exactly ([credits.md](docs/features/credits.md)); a
+  refund that didn't arrive reaches a person once Stripe sends `refund.failed`.
+- **Pictures** finish if the app leaves; **reviews'** times are checked; **recent posts** has its index; the **stems**
+  time limit counts the upload (needs a Modal redeploy).
+- **Names** on posts and comments come from the public profile.
+- **Admin:** refunds, awards, the admin list, warnings, bans and take-downs need a sign-in from the last 10 minutes.
+- **Deleting an account** also removes sent recaps and live lessons, takes the name off comments elsewhere, retries each
+  step and keeps the account if one fails. Terms, privacy policy and Settings say so. The app has no likes, so the
+  rules refuse them.
+- **Publishing:** the app and the rules refuse a tool that isn't a valid file or is too big.
+
+**Two commits wait on their own branches** (Parked branches, above): the owner's email out of the code, and the
+enforced security policy.
+
+**Next step:** the one stems redeploy (Bryan, 29 December: "Yes to Modal"), then his Stripe event and Admin check ([his steps](docs/human-tasks.md#e2-live)).
+Then the policy; the email whenever step 1 of E18 is done. Open: the notes service drops its answer when the download
+breaks off, so the app's retry finds nothing (`services/transcription/app.py`).
 
 ### 29 December 2026 — Test later: one list of what a person should try (Claude Opus, side session)
 
