@@ -515,7 +515,9 @@ const indexName = ({ id, folder }: Pick<Opened, "id" | "folder">) =>
   `${id}:${folder ? "folder" : "browser"}`;
 
 /** Changes to files and records, with no round in between, in any tab. */
-const holdChanges = <T>(work: () => Promise<T>) => webLocks.hold(CHANGE, work);
+function holdChanges<T>(work: () => Promise<T>): Promise<T> {
+  return webLocks.hold(CHANGE, work);
+}
 
 /** The files in the browser's folder that Drive has exactly so, and how many it doesn't. */
 async function sortOut(id: string, local: DirectoryStore) {

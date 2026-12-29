@@ -105,6 +105,22 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 29 December 2026 — My files: Google Drive on the website, switched off (Claude Opus, side session)
+
+Bryan wants Drive to connect by itself after a Google sign-in, with no folder to pick. Branch
+`claude/my-files-sync-215bb3`, parts worker and app, D1 migration `0026`. Not landed.
+
+- **Built:** the Worker's connection (`apps/worker/src/cloud.ts`), the Drive class, and My files on top
+  (`files/sync/drive-files.ts`): one press and Google's Allow, then every device finds the connection and keeps the files in the
+  browser's own folder. [Plan](docs/plans/my-files-sync.md#automatic-and-no-folder-to-pick).
+- **Off twice:** flag `filesSync`, and `CLOUD_SYNC = ""` in `wrangler.toml`.
+- **Checked:** `npm run checks`. **Not yet:** `tests/e2e/my-files-drive.spec.ts`, `npm run e2e:changed`, and the real Drive.
+- **Step 1 alone** (the engine, nothing calls it) is commit `9dfd009d`, part app.
+
+**Next step:** merge main, run the browser tests, land switched off with Bryan's OK for the migration. Then try the real Drive with
+Bryan's account only. The privacy wording needs a plain yes before anyone else ([A34](docs/human-tasks.md#a34)).
+
+
 ### 29 December 2026 — Admin › Docs says how old its docs are (Claude Opus, side session)
 
 Docs land without a deploy, so Admin › Docs can lag `main` until the next release that ships the Worker. Bryan asked for the
