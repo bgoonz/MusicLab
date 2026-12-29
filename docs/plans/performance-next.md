@@ -15,35 +15,35 @@ was and still over; see [what is left](#what-is-left).
 ### Before and after
 
 Median milliseconds until the tool's first button works, three visits each, a new browser every time. Both versions were
-built and measured one after the other on 29 December (`a13b895e` before, `7d99a767` after), pre-rendered as the live site
-is. The Mac was busy (1-minute load 15 for the first runs, 5 to 8 for the rest). Runs of one page agreed within about
-150 ms at every load, so the difference is not noise.
+built and measured on 29 December (`a13b895e` before, `13b1fd58` after), pre-rendered as the live site is. The Mac was busy, and
+Bryan said to go ahead: the 1-minute load was 15 before the first visits and 7 before the repeats of the old version, and
+16 to 19 for the new. First visits to one page agreed within about 150 ms at any load, so the difference is not noise.
 
-| Practice entry | Before, first | After, first | After, as in Safari | Before, repeat | After, repeat |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Standard Metronome | 5552 | 1783 | SAFARI1 | 946 | 653 |
-| Tuner and Drone, tuner | 5565 | 2002 | SAFARI2 | 994 | 814 |
-| Tuner and Drone, drone | 5597 | 2028 | SAFARI3 | 1012 | 795 |
-| Chord Play-Along | 5739 | 2257 | SAFARI4 | 1056 | 773 |
-| Loop a Passage, online video | 5652 | 2089 | SAFARI5 | 936 | 781 |
-| Loop a Passage, my recording | 5597 | 2090 | SAFARI6 | 986 | 1080 |
-| Looper Pedal | 5687 | 2022 | SAFARI7 | 920 | 599 |
+| Practice entry               | Before, first | After, first | After, as in Safari | Before, repeat | After, repeat |
+| ---------------------------- | ------------: | -----------: | ------------------: | -------------: | ------------: |
+| Standard Metronome           |          5552 |         1738 |                3690 |            946 |           633 |
+| Tuner and Drone, tuner       |          5565 |         1998 |                3941 |            994 |           673 |
+| Tuner and Drone, drone       |          5597 |         2009 |                3933 |           1012 |           685 |
+| Chord Play-Along             |          5739 |         2296 |                4218 |           1056 |           700 |
+| Loop a Passage, online video |          5652 |         2081 |                4134 |            936 |           699 |
+| Loop a Passage, my recording |          5597 |         2079 |                4200 |            986 |           696 |
+| Looper Pedal                 |          5687 |         2002 |                4084 |            920 |           592 |
 
-Downloaded before the tool can be played: 819 to 863 KiB before, 235 to 309 KiB after. The homepage's scripts, idle loads
-included: 360.7 KiB before, 212.4 KiB after (its entry 203.7 and 166.1).
+Downloaded before the tool can be played: 819 to 863 KiB before, 235 to 309 KiB after (516 to 591 as in Safari). The homepage's scripts, idle loads
+included: 360.7 KiB before, 212.5 KiB after (its entry 203.7 and 166.2).
 
 "As in Safari" is Chromium without `moveBefore`, not Safari itself. No real phone was measured.
 
 ### The designs compared
 
 The plan named two: a smaller app shell for direct links, and optional SDK code split out of the sandbox runtime. Both
-were prototyped, and a third came out of the timeline.
+were prototyped, and a third came out of the timeline. (These three were timed before the check served pre-rendered pages.)
 
-| | What a metronome visit downloads | Metronome, first visit |
-| --- | --- | ---: |
-| Before | app 321 KiB of scripts, runtime about 330 | 5390 |
-| Split SDK and smaller shell | app 264, runtime 184 | 4570 |
-| Those, with the tool started before the app | 235 in all before it plays | 1780 |
+|                                             | What a metronome visit downloads          | Metronome, first visit |
+| ------------------------------------------- | ----------------------------------------- | ---------------------: |
+| Before                                      | app over 321 KiB of scripts, runtime about 330|                   5390 |
+| Split SDK and smaller shell                 | app 264, runtime 184                      |                   4570 |
+| Those, with the tool started before the app | 235 in all before it plays                |                   1780 |
 
 The first two took 230 KiB off and won 0.8 s. The timeline showed why it was not more: everything ran in a row. The page
 fetched the app, then thirty small files, then the tool's page, then its runtime. So the third design changes the order.
@@ -58,8 +58,8 @@ The page's own fonts (82 KiB) also wait until the tool can be played, on a first
 
 - **Safari and every iPhone** can't move a running frame yet ([support](https://caniuse.com/mdn-api_element_movebefore)). The
   head start asks the browser, so it begins there by itself when Safari can. Until then the app comes first and the rest
-  is bytes: 2.5 s would need about 250 KiB less. zod/mini would give about 30 of them (below). Most of the rest is React,
-  the router and the app's shell, which means a separate small app for practice links, weeks of work and a second thing to
+  is bytes: 2.5 s would need 250 to 350 KiB less. zod/mini would give about 30 of them (below). Most of the rest is React,
+  the router and the app's shell, which means a separate small app for practice links: a much larger job, and a second thing to
   keep right. Not worth it while Safari may solve it.
 - **Song Studio has no head start.** It asks as it starts whether the app's note service is there, which only the running
   app knows. An SDK event for that would fix it.
@@ -70,8 +70,9 @@ The page's own fonts (82 KiB) also wait until the tool can be played, on a first
 
 ### Keeping it
 
-`npm run checks -- release` holds the built site to download limits (`npm run speed:check`, `scripts/speed-budget.mjs`): bytes,
-because they are the same on a busy Mac. Times are still measured by hand.
+`npm run checks -- release` holds the built site to download limits (`npm run speed:check`, `scripts/speed-budget.mjs`; about a
+minute): bytes, because they are the same on a busy Mac. It also waits for the app to take each tool over. Times are measured
+by hand against 2.4 s. `npm run test:layout-shift` has the browser tests of the hand-over, in three browsers.
 
 ## Speed as a test (11 December, task 0.9 of the [professional tool plan](professional-tool.md))
 
@@ -86,13 +87,13 @@ npm run speed:home                      # reads that app build (apps/web/dist-e2
 ```
 
 - **`npm run speed:home`** (`scripts/measure-home-js.mjs`): every script the homepage loads, idle loads included,
-  in Brotli bytes, against the **300 KiB** budget. It exits 1 over the budget (`--report-only` never fails;
+  in Brotli bytes, against a **225 KiB** budget (the goal was 300). It exits 1 over the budget (`--report-only` never fails;
   `--budget-kib N` tries another). The budget is on the total, as this plan has always defined it; the entry chunk
   alone is printed beside it.
 - **`npm run speed:ready`** (`scripts/measure-ready.ts`): time from opening a daily-five page to its first action
   being enabled (Play, Start drone, Start listening, Record, Search YouTube, Open a recording), on a Pixel 7
   screen with Lighthouse's Slow 4G (1.6 Mbps, 150 ms) and a 4x slower processor, a cold cache and a new browser
-  for every run, the median of three against **2.5 s**. Chromium runs muted (`tests/mute.ts`) and with site
+  for every run, the median of three against **2.4 s** (the goal is 2.5). Chromium runs muted (`tests/mute.ts`) and with site
   isolation off, as Chrome on a phone runs the tool's frame in the page's own process, so the slowdown covers
   the tool as well. It leaves out what a real visit also loads (reCAPTCHA, Google Analytics), so real visits are
   slower than these figures. `--runs N`, `--page <part of the path>`, `--no-build`, `--report-only`,

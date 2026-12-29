@@ -104,6 +104,25 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 29 December 2026 — First visits: a practice tool plays in about 2 seconds, not 5.6 (Claude Opus, T3)
+
+Branch `faster-first-visit`, parts sandbox, Worker and app. Numbers, the designs compared and what is left:
+[performance-next.md](docs/plans/performance-next.md).
+
+- **Slowed phone profile, cold:** the seven daily entries 5.55–5.74 s → 1.74–2.30 s; repeat visits about 1.0 → 0.7 s. The
+  homepage's scripts 360.7 → 212.5 KiB. In Safari, which can't hand a running tool over, about 3.7–4.2 s (imitated in Chromium).
+- **The tool starts before the app** (`apps/web/head-start.js`, in each pre-rendered practice page), on a device that never opened
+  the app; `SandboxController` takes the running frame over. Not Song Studio.
+- **The sandbox loads only the parts of the SDK a tool names** (`packages/sdk/src/optional.ts`, `source.ts`), the rest just after.
+  `lab` is the same to a tool. `lab.ts` is the old `index.ts`.
+- **Signed out, no Firestore client** for banners, flags, hidden templates and the visit count: small REST requests, read again every
+  five minutes and on coming back (`services/public-docs.ts`). Signed in, as before.
+- **The release checks hold it there:** a `speed` stage, about a minute (`npm run speed:check`).
+- **Fixed on the way:** `npm run test:layout-shift` couldn't build on main (no sitemap).
+
+**Next step:** Bryan's [first-visit](docs/test-later.md#first-visit). Then, if wanted, repeat visits in real Chrome, which
+downloads a tool's runtime every time.
+
 ### 29 December 2026 — Admin › Docs says how old its docs are (Claude Opus, side session)
 
 Docs land without a deploy, so Admin › Docs can lag `main` until the next release that ships the Worker. Bryan asked for the

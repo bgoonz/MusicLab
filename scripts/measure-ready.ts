@@ -2,7 +2,7 @@
  * Time to ready for the daily-five pages: how long after a musician opens the page until the tool's Play
  * (or Start) button is enabled, on a slowed phone: a Pixel 7 screen, 4x slower processor and Lighthouse's
  * "Slow 4G" network (1.6 Mbps, 150 ms), cold cache, a new browser context for every run. The plan's
- * budget is 2.5 seconds (docs/plans/professional-tool.md, the bar's "Speed" row); the median of the runs
+ * goal is 2.5 seconds, its budget a little less (docs/plans/professional-tool.md, the bar's "Speed" row); the median of the runs
  * is compared with it and the script exits 1 when a page passes it (--report-only: print and exit 0).
  *
  * What is measured: production builds of the app and the sandbox, served from this machine with Brotli
@@ -197,7 +197,10 @@ async function main() {
             safari,
           }),
         );
-      const transfer = judgeTransfer(results, warm);
+      const transfer = judgeTransfer(
+        results,
+        warm ? "warm" : safari ? "safari" : "first",
+      );
       if (!transfer.ok) {
         transferOk = false;
         console.log(

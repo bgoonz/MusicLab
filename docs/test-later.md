@@ -43,6 +43,12 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
 
 ## Any phone
 
+- [ ] <a id="first-visit"></a>**first-visit. A practice tool on a first visit** · from 29 December · 2 min · iPhone Safari, a **private** tab, on mobile data
+  1. Open the [Metronome](https://practicelabmusic.com/practice/online-metronome) and press Play as soon as you see it. The click starts at once and stays even while the rest of the page fills in.
+  2. In another private tab, the same with [Chord Play-Along](https://practicelabmusic.com/practice/chord-progression-play-along).
+  - Wrong: no sound, a gap or a double click in the first seconds, or the tool starting over by itself.
+  - Result (first-visit):
+
 - [ ] <a id="c26"></a>**C26. Song Studio's Play** · live 18 December · 3 min · iPhone Safari, then the app: [Song Studio](https://practicelabmusic.com/practice/song-chords-tempo-key-score)
   1. Open any song and press the big Play once. The song starts on that first press. If a second Play button and "Press Play to start" appear, that is wrong.
   2. With a song you have separated, open Stems and press Solo on a part while it plays. It carries on from the same place with only that part.
