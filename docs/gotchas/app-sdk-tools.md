@@ -14,7 +14,7 @@ starts enforcing one with a clear failure message, delete its bullet. All areas:
   `firebase.json` (`hosting-csp.test.ts` names it). Test it with `npm run test:layout-shift`; the dev server has no
   pre-rendered pages, so it never happens there.
 - **`TEMPLATES` has no instructions or settings** (29 December): they come with `loadTemplate()`, or from
-  `library/template-details.ts` in code that loads on its own. In the shared list they were 15 KB of every page.
+  `library/templates/template-details.ts` in code that loads on its own. In the shared list they were 15 KB of every page.
 - **A page header's glow is its own background, reaching 400px down** (20 December, page glow): `PageHeader glow` draws `--glow-image` as the header's background with `padding-bottom` and an equal negative `margin-bottom`, so nothing moves and the cards after it paint over it. Don't make it a `::before` layer: in the header's own stacking context it paints over the cards below, and without one it goes under `.app`'s background (the sidebar gradient) and vanishes. Keep later siblings of a glowing header opaque or plain paper, and don't give the header a background of its own.
 - **Chord shapes are a checked list first, then worked out** (19 December): `lab.voicings.guitar` takes standard
   guitar and ukulele shapes from `packages/sdk/src/chords/chord-shapes.ts`, built from chords-db by
@@ -120,7 +120,7 @@ starts enforcing one with a clear failure message, delete its bullet. All areas:
 - **A template off the list still works** (19 December): `UNLISTED_TEMPLATES` in `templates/catalog-status.ts`
   hides it from the Library, search, Today and the sitemap (its page is `noindex`), while links, routines and the AI
   builder still use the file. Where the app suggests a tool, filter with
-  `templateListed(status, file)` or use `LISTED_PRACTICE_PAGES` (`library/seo.ts`).
+  `templateListed(status, file)` or use `LISTED_PRACTICE_PAGES` (`library/practice-pages/seo.ts`).
 - **A merged tool's mode drops only the listeners its harness tracks** (20 December): `tracked()` in the six merged
   templates wraps `lab.*.on…`, `on` and `every` and drops what they return when the mode is left; a listener
   added any other way (a `document` listener, a custom element's event) must go through `__mode.on(...)` or the

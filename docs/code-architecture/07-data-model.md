@@ -110,10 +110,10 @@ Adding an analytics counter means editing `COUNTERS` in `services/analytics/anal
 Admins hide or delete a built-in template on the live site without a deploy. One document, `templateCatalog/status`: `{ hidden, deleted, updatedAt }`, file names without `.html`. The shared reader is `templates/catalog-status.ts`.
 
 - **Hidden:** left out of the Templates page, search, suggestions, the routine picker, the planner's list and the AI builder's examples, for everyone except admins, who see it marked Hidden. Its own page still opens from a link and is marked noindex. The next app build leaves it out of the sitemap.
-- **Deleted:** the same, admins included, except in Admin → Messages → Templates, where it can be restored. Its pages redirect to `/templates` at runtime (`library/TemplateGate.tsx`).
+- **Deleted:** the same, admins included, except in Admin → Messages → Templates, where it can be restored. Its pages redirect to `/templates` at runtime (`library/templates/TemplateGate.tsx`).
 - **The HTML stays either way.** Routines, saved copies and shared links still load the file. Removing a template from the repository is a code change (`REMOVED_TEMPLATES`, plus the redirects in `firebase.json`).
 
-The app listens to the document (`library/template-status.ts`) and caches the last copy in localStorage. The Worker reads it through Firestore's public REST API and keeps it for about a minute per isolate (`apps/worker/src/ai/template-status.ts`). The production build reads it the same way when it prerenders. Admins write it through `setTemplateState()`, and the change is written to the admin audit log.
+The app listens to the document (`library/templates/template-status.ts`) and caches the last copy in localStorage. The Worker reads it through Firestore's public REST API and keeps it for about a minute per isolate (`apps/worker/src/ai/template-status.ts`). The production build reads it the same way when it prerenders. Admins write it through `setTemplateState()`, and the change is written to the admin audit log.
 
 The catalog lives in Firestore, not D1, because "admin" here is `isAdmin()` in the rules. D1 is guarded by the Worker's `STAFF_UIDS`, a different list. A second admin check would be free to disagree.
 

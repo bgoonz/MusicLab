@@ -10,7 +10,7 @@ const MANIFEST_TAG =
 /**
  * `import manifest from "x.html?lab-manifest"` gives just a tool file's manifest: its title,
  * category, description and settings, without the HTML. The app lists and searches every template
- * from these, and loads a template's HTML only when it opens it (src/library/templates.ts).
+ * from these, and loads a template's HTML only when it opens it (src/library/templates/templates.ts).
  * `?lab-manifest-card` leaves out the instructions and settings, five sixths of it: every page has these.
  * The value is `{ manifest }` (unchecked JSON; the app validates it) or `{ error }`.
  */

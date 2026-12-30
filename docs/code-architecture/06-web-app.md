@@ -100,7 +100,7 @@ Each area is a folder under `apps/web/src/`. The notes below are the behavior th
 
 `library/LibraryPage.tsx` is the home page: a builder box, recent tools, and featured templates. Template lists load manifests only (`file.html?lab-manifest`, via `template-manifests.ts`). The HTML is fetched when a page is about to run the tool (`loadTemplate` / `useTemplateTool`). That split is what keeps the Templates page small.
 
-`PracticePage` is the public, indexed page for one template. Its title and description live in `library/seo.ts`. A hidden or deleted template is handled by `TemplateGate` and the catalog document ([data model](07-data-model.md#template-catalog-status)).
+`PracticePage` is the public, indexed page for one template. Its title and description live in `library/practice-pages/seo.ts`. A hidden or deleted template is handled by `TemplateGate` and the catalog document ([data model](07-data-model.md#template-catalog-status)).
 
 ### Workshop
 

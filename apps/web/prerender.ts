@@ -70,7 +70,7 @@ export function lastChanged(paths: string[]): string | undefined {
 }
 
 /**
- * The day (YYYY-MM-DD) of the last commit that changed one tool's own entry in library/seo.ts, so a change to
+ * The day (YYYY-MM-DD) of the last commit that changed one tool's own entry in library/practice-pages/seo.ts, so a change to
  * one practice page doesn't date them all. Undefined outside a git checkout.
  */
 function entryChanged(file: string): string | undefined {

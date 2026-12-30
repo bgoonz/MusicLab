@@ -199,7 +199,7 @@ export interface SandboxOptions {
    */
   storageKey?: string;
   /**
-   * Storage keys of templates retired into this one (library/templates.ts, retiredInto), whose saved
+   * Storage keys of templates retired into this one (library/templates/templates.ts, retiredInto), whose saved
    * progress the tool may read with lab.carried(). Only for a template opened as itself.
    */
   carriedFrom?: readonly string[];
@@ -322,7 +322,7 @@ export interface SandboxOptions {
   retryStart?: boolean;
   /**
    * The tool is one of the site's own templates, unchanged, and this is its file (templateSource in
-   * library/templates.ts): the sandbox loads only the parts of the SDK it names. Without it, the whole SDK.
+   * library/templates/templates.ts): the sandbox loads only the parts of the SDK it names. Without it, the whole SDK.
    */
   template?: string;
 }

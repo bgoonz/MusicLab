@@ -1327,7 +1327,7 @@ const catalog: Catalog = {
   "Already in the community:": "コミュニティにあるもの：",
   "Try one, or build your own.": "試してみるか、自分で作りましょう。",
 
-  // library/PracticePage.tsx
+  // library/practice-pages/PracticePage.tsx
   "That practice page doesn't exist.": "その練習ページは存在しません。",
   "See all tools": "すべてのツールを見る",
   "Couldn't add it to your tools.": "マイツールに追加できませんでした。",
@@ -1351,10 +1351,10 @@ const catalog: Catalog = {
   "Restore": "復元",
   "Delete now": "今すぐ削除",
 
-  // library/RelatedPractice.tsx
+  // library/practice-pages/RelatedPractice.tsx
   "Free tools for the same practice": "同じ練習に使える無料ツール",
 
-  // library/TemplatesPage.tsx
+  // library/templates/TemplatesPage.tsx
   "Ready-made practice tools. Open one and press Start.": "すぐ使える練習ツールです。開いて「スタート」を押してください。",
   "Search templates": "テンプレートを検索",
   "Search: metronome, ear training, theory…": "検索：メトロノーム、イヤートレーニング、理論…",
@@ -1461,7 +1461,7 @@ const catalog: Catalog = {
   "None of your tools match “{query}”. {action}": "「{query}」に一致するツールはありません。{action}",
   "Clear the search": "検索をクリア",
 
-  // library/files.ts
+  // library/export/files.ts
   "The tool player didn't load. Try the export again.": "ツールのプレーヤーを読み込めませんでした。もう一度エクスポートしてください。",
   "There are no tools to export.": "エクスポートするツールがありません。",
   "You already have {title}": "{title} はすでにあります",
@@ -1511,7 +1511,7 @@ const catalog: Catalog = {
   "Name intervals, chords, scales and progressions.": "音程、コード、スケール、コード進行を答えます。",
   "Record a loop and play over it.": "ループを録音して、その上で演奏。",
 
-  // library/template-update.ts
+  // library/templates/template-update.ts
   "{title} (old copy)": "{title}（古いコピー）",
   "Kept before updating to the latest {title}": "最新の {title} に更新する前に残したコピー",
   "Updated to the latest {title}": "最新の {title} に更新",
@@ -2073,7 +2073,7 @@ const catalog: Catalog = {
   "That picture is too large. Try a smaller one.": "その画像は大きすぎます。小さいものをお試しください。",
   "You can attach up to 3 pictures. Remove one to add another.": "画像は3枚まで添付できます。追加するには1枚削除してください。",
 
-  // library/site-meta.ts
+  // library/practice-pages/site-meta.ts
   "Practice Lab Music · Metronome, Tuner and Practice Tools": "Practice Lab Music · メトロノーム、チューナーと練習ツール",
   "Start practicing in one press: a free metronome, tuner, chord play-along and looper, with no account. When nothing fits, describe a tool and AI builds it.": "ワンタップで練習を開始：無料のメトロノーム、チューナー、コード伴奏、ルーパー。アカウント不要。合うものがなければ、ツールを説明するとAIが作ります。",
   "Practice Lab Music · Music Practice Tools": "Practice Lab Music · 音楽の練習ツール",
@@ -2081,7 +2081,7 @@ const catalog: Catalog = {
   "Free Music Practice Templates · Practice Lab Music": "無料の音楽練習テンプレート · Practice Lab Music",
   "Browse free metronomes, ear trainers, rhythm and sight-reading drills, tuners and play-alongs. Open any tool in your browser without an account.": "無料のメトロノーム、イヤートレーニング、リズムや初見のドリル、チューナー、伴奏ツールを見てみましょう。どのツールもアカウントなしでブラウザで開けます。",
 
-  // library/seo.ts
+  // library/practice-pages/seo.ts
   "Metronome": "メトロノーム",
   "Play-along": "伴奏に合わせて演奏",
   "Rhythm": "リズム",

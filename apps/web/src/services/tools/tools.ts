@@ -35,7 +35,7 @@ export interface ToolRecord {
   basedOn?: string;
   /**
    * For a copy of a template: the template's manifest `version` when the copy was made, or last
-   * updated from it. Copies saved before 9 December 2026 don't have it (library/template-update.ts).
+   * updated from it. Copies saved before 9 December 2026 don't have it (library/templates/template-update.ts).
    */
   basedOnVersion?: number;
   /**

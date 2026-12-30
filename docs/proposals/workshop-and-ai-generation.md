@@ -17,7 +17,7 @@ Sources: [roadmap](../archive/records/roadmap.md) (R), [custom tool ideas](../ar
 ## Before a build
 
 - **Send prompts that match a template to the template** (A, fix 2): **shipped 3 December**
-  (`library/template-match.ts`). A local keyword match (no AI
+  (`library/templates/template-match.ts`). A local keyword match (no AI
   cost) against template names and descriptions while the musician types, with "Gap Click Ramp already
   does this. Open it" above Build and "Build my own anyway" beside it. Protects the free allowance.
 - **Sign-in as the way in for building** (A, fix 1): **shipped 3 December** (`app/SignInCard.tsx`). Signed out, Build opens a short "Build your first

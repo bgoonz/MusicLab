@@ -1327,7 +1327,7 @@ const catalog: Catalog = {
   "Already in the community:": "Schon in der Community:",
   "Try one, or build your own.": "Probier eins aus oder erstelle dein eigenes.",
 
-  // library/PracticePage.tsx
+  // library/practice-pages/PracticePage.tsx
   "That practice page doesn't exist.": "Diese Übeseite gibt es nicht.",
   "See all tools": "Alle Tools ansehen",
   "Couldn't add it to your tools.": "Konnte nicht zu deinen Tools hinzugefügt werden.",
@@ -1351,10 +1351,10 @@ const catalog: Catalog = {
   "Restore": "Wiederherstellen",
   "Delete now": "Jetzt löschen",
 
-  // library/RelatedPractice.tsx
+  // library/practice-pages/RelatedPractice.tsx
   "Free tools for the same practice": "Kostenlose Tools für dieselbe Übung",
 
-  // library/TemplatesPage.tsx
+  // library/templates/TemplatesPage.tsx
   "Ready-made practice tools. Open one and press Start.": "Fertige Übe-Tools. Öffne eins und tippe auf „Start“.",
   "Search templates": "Vorlagen durchsuchen",
   "Search: metronome, ear training, theory…": "Suchen: Metronom, Gehörbildung, Theorie…",
@@ -1461,7 +1461,7 @@ const catalog: Catalog = {
   "None of your tools match “{query}”. {action}": "Keines deiner Tools passt zu „{query}“. {action}",
   "Clear the search": "Suche zurücksetzen",
 
-  // library/files.ts
+  // library/export/files.ts
   "The tool player didn't load. Try the export again.": "Der Tool-Player wurde nicht geladen. Versuch den Export erneut.",
   "There are no tools to export.": "Es gibt keine Tools zum Exportieren.",
   "You already have {title}": "Du hast {title} schon",
@@ -1511,7 +1511,7 @@ const catalog: Catalog = {
   "Name intervals, chords, scales and progressions.": "Benenne Intervalle, Akkorde, Skalen und Akkordfolgen.",
   "Record a loop and play over it.": "Nimm einen Loop auf und spiel darüber.",
 
-  // library/template-update.ts
+  // library/templates/template-update.ts
   "{title} (old copy)": "{title} (alte Kopie)",
   "Kept before updating to the latest {title}": "Behalten vor dem Update auf die neueste {title}",
   "Updated to the latest {title}": "Auf die neueste {title} aktualisiert",
@@ -2073,7 +2073,7 @@ const catalog: Catalog = {
   "That picture is too large. Try a smaller one.": "Das Bild ist zu groß. Versuch es mit einem kleineren.",
   "You can attach up to 3 pictures. Remove one to add another.": "Du kannst bis zu 3 Bilder anhängen. Entferne eins, um ein anderes hinzuzufügen.",
 
-  // library/site-meta.ts
+  // library/practice-pages/site-meta.ts
   "Practice Lab Music · Metronome, Tuner and Practice Tools": "Practice Lab Music · Metronom, Stimmgerät und Übe-Tools",
   "Start practicing in one press: a free metronome, tuner, chord play-along and looper, with no account. When nothing fits, describe a tool and AI builds it.": "Fang mit einem Tipp an zu üben: kostenloses Metronom, Stimmgerät, Akkord-Begleitung und Looper, ohne Konto. Passt nichts, beschreib ein Tool, und die KI erstellt es.",
   "Practice Lab Music · Music Practice Tools": "Practice Lab Music · Übe-Tools für Musik",
@@ -2081,7 +2081,7 @@ const catalog: Catalog = {
   "Free Music Practice Templates · Practice Lab Music": "Kostenlose Übevorlagen für Musik · Practice Lab Music",
   "Browse free metronomes, ear trainers, rhythm and sight-reading drills, tuners and play-alongs. Open any tool in your browser without an account.": "Entdecke kostenlose Metronome, Gehörbildungstrainer, Rhythmus- und Blattspielübungen, Stimmgeräte und Play-Alongs. Öffne jedes Tool ohne Konto im Browser.",
 
-  // library/seo.ts
+  // library/practice-pages/seo.ts
   "Metronome": "Metronom",
   "Play-along": "Mitspielen",
   "Rhythm": "Rhythmus",

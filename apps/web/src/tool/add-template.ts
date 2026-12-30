@@ -5,7 +5,7 @@ import { asNewTool, type ToolRecord, type ToolRepository } from "../services/too
 /**
  * "Add to your tools" on a template (U2): a copy of it as it is, no change first. Like a copy made by
  * Customize, it remembers the template and its version, so the template's later updates are offered on it
- * (library/template-update.ts).
+ * (library/templates/template-update.ts).
  */
 export async function addTemplateToTools(
   tools: Pick<ToolRepository, "addVersion">,

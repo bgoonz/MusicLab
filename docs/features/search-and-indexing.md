@@ -93,7 +93,7 @@ Every public page is pre-rendered at build time, so search engines and link prev
 description, canonical link, share image, structured data and text before any JavaScript runs:
 
 - `/`, `/about`, `/accuracy`, `/guides` and its articles, `/templates`, `/terms`, `/privacy`, `/community`, one `/practice/{slug}` page per built-in tool
-  (short snippets in `apps/web/src/library/seo.ts`; longer structured-data descriptions in `apps/web/src/library/search-details.ts`; WebApplication and BreadcrumbList structured data) and
+  (short snippets in `apps/web/src/library/practice-pages/seo.ts`; longer structured-data descriptions in `apps/web/src/library/practice-pages/search-details.ts`; WebApplication and BreadcrumbList structured data) and
   every published community tool (`/community/{id}`): rendered from the real app in headless Chromium
   by `apps/web/prerender-snapshots.ts`, which `scripts/build-prod.mjs` runs after the build, so the
   HTML always matches the app's scoped CSS-module class names. The community tools are read from
@@ -130,13 +130,13 @@ Everything else is kept out of results:
   stops the build if they're missing, so the tools never silently drop out of search.
 - **Page dates.** Every page's `<lastmod>`, and `dateModified` in its search data, is the day that page last changed
   (`pageChanged` in `apps/web/prerender.ts`): a guide's day in `guides/dates.ts`, a legal page's own date, the later of
-  a tool's template and its own entry in `library/seo.ts`, otherwise the page's own files (`PAGE_SOURCES`). Shared code
+  a tool's template and its own entry in `library/practice-pages/seo.ts`, otherwise the page's own files (`PAGE_SOURCES`). Shared code
   and styles don't count. A guide also shows its day and says it is by Practice Lab Music; `guide-dates.test.ts` asks for
   a new day when its words change. Community tools carry the day of their last update.
 - **Pictures for Pricing and Accuracy** come from their own drawings: `npx tsx scripts/page-pictures.ts`, then
   `npm run card-thumbs`.
 - **Links.** Each community tool page links up to three built-in practice pages for the same kind of
-  practice ("Free tools for the same practice", `apps/web/src/library/RelatedPractice.tsx`), pre-rendered.
+  practice ("Free tools for the same practice", `apps/web/src/library/practice-pages/RelatedPractice.tsx`), pre-rendered.
 - **`/llms.txt`** ([llmstxt.org](https://llmstxt.org)): written by the pre-render. Site summary, every
   practice page and guide, and the indexable community tools, each with its description.
   Since 16 December it also has key facts and a question-to-page map, and `/llms-full.txt` carries every
@@ -169,7 +169,7 @@ Everything else is kept out of results:
 Bryan asked for both on 7 December ("Yes, send it") so Google can show a page's picture beside its result.
 
 - **`<meta name="robots" content="max-image-preview:large">` on every indexable page.** Without a robots
-  rule Google may limit itself to small previews. `robotsContent(index)` in `apps/web/src/library/site-meta.ts`
+  rule Google may limit itself to small previews. `robotsContent(index)` in `apps/web/src/library/practice-pages/site-meta.ts`
   is the one source: `max-image-preview:large` when indexable, `noindex` otherwise. `headTags` in
   `apps/web/prerender.ts` always writes exactly one robots tag, so the app shell, `shell.html` and every
   pre-rendered page carry the large-preview rule, while `app.html`, `404.html`, thin community tools and

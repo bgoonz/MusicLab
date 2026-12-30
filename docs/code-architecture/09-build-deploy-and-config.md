@@ -113,7 +113,7 @@ The language cookie `firebase-language-override` is written by the app. `firebas
 
 Indexed pages get `max-image-preview:large`. Everything else gets `noindex`. Both come from `robotsContent` in the site-meta helpers. A test that expects the robots tag to be absent is wrong. It is always present.
 
-Practice-page copy lives in `library/seo.ts` (title length included) and the search-detail files. A new template's images and sitemap obligations are in [gotchas](../gotchas/app-sdk-tools.md). The Search Console runbook is [search and indexing](../features/search-and-indexing.md).
+Practice-page copy lives in `library/practice-pages/seo.ts` (title length included) and the search-detail files. A new template's images and sitemap obligations are in [gotchas](../gotchas/app-sdk-tools.md). The Search Console runbook is [search and indexing](../features/search-and-indexing.md).
 
 ## Deployment
 

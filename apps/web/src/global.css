@@ -2306,7 +2306,7 @@ progress {
   min-height: 0;
 }
 
-/* Admin Hide/Delete controls on a template (library/TemplateAdminControls.tsx). */
+/* Admin Hide/Delete controls on a template (library/templates/TemplateAdminControls.tsx). */
 .template-admin {
   display: flex;
   flex-wrap: wrap;
