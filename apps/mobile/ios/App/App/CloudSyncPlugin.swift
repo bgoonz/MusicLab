@@ -74,7 +74,8 @@ public class CloudSyncPlugin: CAPPlugin, CAPBridgedPlugin {
             call.reject("That isn't a sign-in page.", "argument-error")
             return
         }
-        DispatchQueue.main.async {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
             guard self.session == nil else {
                 call.reject("A sign-in window is already open.", "failed")
                 return

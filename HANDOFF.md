@@ -122,13 +122,13 @@ the whole Drive branch. Parts worker and app; the iPhone part needs an app build
 - **Shared code changed:** a new file's token says what it holds (`reserve`), the engine can hold big uploads, and `drive-files.ts` and My files' texts
   name the service. Drive's own tests pass.
 - **Tested** with pretend services: unit tests, the ways to lose a file at sign-out for each service, and 800 more random two-device runs.
-  On GitHub (`6e9f118a`) the browser tests of the Drive and Dropbox journeys pass. The page that hands over to the app failed there and is
-  fixed since; `offline.spec.ts:200` failed too, as it now and then does on other branches. **Not run yet:** the app tests, and any build of
-  the Swift code, so `CloudSyncPlugin.swift` has never been compiled. **Not tried:** the real Dropbox ([what to try](docs/plans/my-files-sync.md#dropbox-second)) and a real
+  GitHub passed `fc30f11d` (912 browser tests), and so did the 44 app tests on the Mac. The Swift code builds. In the Simulator, with a
+  throwaway page, the plugin answers whether the connection is metered (only Wi-Fi could be tried), refuses other sites, opens one sign-in window at a time, and passes on an answer,
+  Cancel at the service and a closed window. **Not tried:** the real Dropbox ([what to try](docs/plans/my-files-sync.md#dropbox-second)) and a real
   iPhone ([iphone-sync](docs/test-later.md#iphone-sync)).
 - **Android** stays without it: the app has no sign-in.
 
-**Next step:** run what is listed as not run, with the sign-in window tried in the Simulator. After Drive is live and tried, merge main in and land this switched off. Then ask Bryan for [A35](docs/human-tasks.md#a35) and a TestFlight build.
+**Next step:** after Drive is live and tried, merge main in (with the room made for the Worker's settings, which are at the free plan's limit) and land this switched off. Then ask Bryan for [A35](docs/human-tasks.md#a35) and a TestFlight build.
 
 ### 29 December 2026 — My files: Google Drive on the website, switched off (Claude Opus, side session)
 
