@@ -120,6 +120,7 @@ Part `app` (web pages and `firebase.json`). Nothing was posted, bought or change
   exercise, 3 against 2, solo over your own chords, slow down and loop a song); the silent-bar, build and developer guides corrected; Templates, accuracy and
   Pricing in the footer; a made-up guide address is a real 404.
 - **Tested:** a test opens every ready-made link in a guide against its tool's settings, so a changed setting can't break one quietly.
+- **Bryan's yes, 30 December:** the FAQ, the "Your data" guide and `llms.txt` say when Song Studio sends a recording to our processing service.
 - **Left out:** a bass and alto clef guide (too few tunes yet). A11 waits for the first export (B3).
 
 **Next step:** the Handoff chat's review, then `npm run land -- app "New practice guides, and clearer pages for search"`. Then Bryan's B1.
