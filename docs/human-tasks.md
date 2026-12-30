@@ -28,7 +28,7 @@ When he finishes one, tick it here.
 | **paused 10 Dec** | Google Ads: paused by Bryan until the product is better; recheck when he turns it back on                     | [A5](#a5) |
 | **before 21 Dec**             | Search Console: which page brand searches land on (two weeks after the domain move)                   | [D3](#d3) |
 | **31 Dec 2026**               | Free AI launch period ends; the cap becomes $30/month automatically (no action expected, just glance) | [G9](#g9) |
-| **1 Jan 2027**                | Download the NJ Business Registration and Sales Tax Certificate (not mailed)                          | [A3](#a3) |
+| **1 Jan 2027**                | Download the NJ Business Registration and Sales Tax Certificate (not mailed). Bryan has this: no reminders | [A3](#a3) |
 | **12 Jan 2027**               | Apple: answer the two new age-rating questions, Shared Location and Dating (both No), for the app     | [E35](#e35) |
 | **20 Jan 2027**               | First NJ ST-50 sales tax return (Q4 2026), even if $0                                                 | [B1](#b1) |
 | **1 Feb 2027**                | Google Play trader status (only if you go ahead with Android)                                         | [F6](#f6) |
@@ -184,6 +184,7 @@ When he finishes one, tick it here.
   - **20 December: step 1 done.** Bryan raised the MusicLab key's monthly limit on OpenRouter to $35, and gave his OK for the $30 cap ("Yes, I approve it"). **Built 25 December, in the landing of 29 December**: both caps are $30, December's and the monthly one that takes over on 1 January, so with $4 of pictures the most is $34 of the key's $35. **Live 29 December,** with the security work's Worker deploy ([rollback](rollback.md)).
 
 - [ ] **A3. Download the two NJ documents** (Business Registration, Sales Tax Certificate of Authority) from the NJ portal (~10 min).
+  - **Bryan handles this without the AI** (29 December 2026). Agents: leave it out of reminders, plans, status reports and health checks.
   - Deadline: before **1 January 2027**. They aren't mailed, and may not be retrievable later.
   - Source: notes/maintenance.md.
 
