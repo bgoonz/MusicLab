@@ -30,7 +30,7 @@ visit; Tuner's repeat visits were 822, 830 and 618.
 | Looper Pedal                 |          5634 |         1988 |                4061 |            797 |           569 |
 
 Downloaded before the tool can be played: 825 to 869 KiB before, 238 to 322 KiB after (522 to 606 as in Safari). The homepage's
-scripts, idle loads included: 360.7 KiB before, 212.5 KiB after.
+scripts, idle loads included: 360.7 KiB before, 222.8 KiB after (212.5 before the gear and My files came in with `main`).
 
 These were served over HTTP/1.1, before the last change to the SDK's files (below). The live site answers over HTTP/2, so two
 starts were timed again that way later the same evening, with main `3a3f8cd9` merged in. First visits:
