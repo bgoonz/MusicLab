@@ -9,7 +9,7 @@ import type {
   PairRating,
   PromptBenchFixture,
   PromptBenchRun,
-} from "../apps/web/src/admin/prompt-bench";
+} from "../apps/web/src/admin/models/prompt-bench";
 import type { JudgeTally, Scored } from "./bench-score";
 
 export interface JudgePair {

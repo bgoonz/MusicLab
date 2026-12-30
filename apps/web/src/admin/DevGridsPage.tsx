@@ -30,7 +30,7 @@ import {
   type DayCounts,
 } from "./admin-grids";
 import { COUNTERS, type Counter } from "../services/analytics";
-import type { Service } from "./services";
+import type { Service } from "./system/services";
 
 /**
  * Local development only (/dev/grids): every admin dashboard grid with made-up rows, so the grids

@@ -19,17 +19,28 @@ describe("the docs library's repository files", () => {
     expect(
       trackedOnly(
         {
-          "../../../README.md": "# Practice Lab",
-          "../../../NOTES.md": "# Untracked notes",
+          "../../../../README.md": "# Practice Lab",
+          "../../../../NOTES.md": "# Untracked notes",
         },
         ["README.md", "docs/rules.md"],
       ),
-    ).toEqual({ "../../../README.md": "# Practice Lab" });
+    ).toEqual({ "../../../../README.md": "# Practice Lab" });
+  });
+
+  // Vite names these from the Worker's folder ("../../../mobile/README.md"), without the "apps/".
+  it("lists the Markdown in each app's folder", () => {
+    const paths = docsLibrary.list().map((doc) => doc.path);
+    const apps = docsLibrary
+      .repoFiles()
+      .filter((path) => /^apps\/[^/]+\/[^/]+\.md$/.test(path));
+    expect(apps).toContain("apps/mobile/README.md");
+    expect(paths).toEqual(expect.arrayContaining(apps));
+    expect(docsLibrary.text("apps/mobile/README.md")).toMatch(/^# /m);
   });
 
   it("scrubs secrets from what it serves", () => {
     const library = createDocsLibrary(
-      { "../../../docs/a.md": "# A\n\nGITHUB_TOKEN=ghp_abcdefghijklmnopqrstuvwxyz0123456789\n" },
+      { "../../../../docs/a.md": "# A\n\nGITHUB_TOKEN=ghp_abcdefghijklmnopqrstuvwxyz0123456789\n" },
       {},
       ["docs/a.md"],
     );

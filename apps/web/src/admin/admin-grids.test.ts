@@ -8,7 +8,7 @@ import {
   share,
   sumDays,
 } from "./admin-grids";
-import type { BenchResult } from "./bench-config";
+import type { BenchResult } from "./models/bench-config";
 
 const ALL = Object.keys(COUNTERS) as Counter[];
 

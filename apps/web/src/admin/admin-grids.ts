@@ -1,5 +1,5 @@
 import type { Counter } from "../services/analytics";
-import type { BenchRun, BenchSetup } from "./bench-config";
+import type { BenchRun, BenchSetup } from "./models/bench-config";
 
 /**
  * Rows for the admin dashboard's grids, as plain functions (tested in admin-grids.test.ts). The

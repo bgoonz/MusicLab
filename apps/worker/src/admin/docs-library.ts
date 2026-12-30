@@ -64,7 +64,16 @@ export interface DocsLibrary {
   file(path: string): { type: string; body: Uint8Array<ArrayBuffer> } | null;
 }
 
-const repoPath = (path: string) => path.replace(/^(\.\.\/)+/, "");
+/** This file's folder: Vite names a globbed file from here, so apps/mobile's README is "../../../mobile/README.md". */
+const HERE = "apps/worker/src/admin";
+function repoPath(path: string): string {
+  if (!path.startsWith("../")) return path;
+  const parts = HERE.split("/");
+  for (const part of path.split("/"))
+    if (part === "..") parts.pop();
+    else parts.push(part);
+  return parts.join("/");
+}
 const fileName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 
 export function titleOf(path: string, text: string): string {

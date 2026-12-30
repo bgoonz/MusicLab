@@ -6,18 +6,18 @@ import {
   AccountView,
   type AccountFirestore,
   type AdminAccountRecord,
-} from "./AdminAccount";
+} from "./people/AdminAccount";
 import { HomeView } from "./AdminHome";
-import { MoneyView, type AdminMoney } from "./AdminMoney";
+import { MoneyView, type AdminMoney } from "./money/AdminMoney";
 import { AdminNav, AdminShortcuts } from "./AdminNav";
-import { Services } from "./ServicesSection";
-import { SetupView } from "./SetupStatus";
-import { PictureSwaps } from "./PictureSwaps";
+import { Services } from "./system/ServicesSection";
+import { SetupView } from "./system/SetupStatus";
+import { PictureSwaps } from "./pictures/PictureSwaps";
 import type { AdminLogEntry } from "./audit-log";
 import { attentionItems, type AdminOverview, type GroupId } from "./home";
-import { AdminDocs } from "./AdminDocs";
-import { swapStep } from "./picture-swap";
-import { linkTargets, type DocEntry, type DocsSource } from "./docs";
+import { AdminDocs } from "./docs/AdminDocs";
+import { swapStep } from "./pictures/picture-swap";
+import { linkTargets, type DocEntry, type DocsSource } from "./docs/docs";
 import styles from "./AdminPage.module.css";
 
 /**
@@ -349,7 +349,7 @@ export default function DevAdminPage() {
   );
   useEffect(() => {
     if (realDocs)
-      void import("./dev-docs").then((m) => setDocsSource(m.realDocsSource));
+      void import("./docs/dev-docs").then((m) => setDocsSource(m.realDocsSource));
   }, [realDocs]);
   const items = attentionItems({
     overview,

@@ -95,5 +95,5 @@ doesn't read), live database contents, and the phone apps beyond App Store Conne
 ## Changing this check
 
 Add a dashboard: a row here. The skill opens every distinct address in the **Open** column of the tables above (rows 1 to 5 share one `/admin` tab), so a new row is all it takes. Change a threshold: here only.
-A new Admin › Services link (`apps/web/src/admin/services.ts`) that tells us about daily health belongs
+A new Admin › Services link (`apps/web/src/admin/system/services.ts`) that tells us about daily health belongs
 in one of the tables above.

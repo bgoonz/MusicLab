@@ -177,12 +177,12 @@ export function setup(
       ? {
           docs: createDocsLibrary(
             {
-              "../../../docs/rules.md":
+              "docs/rules.md":
                 "# Working rules\n\nSee [setup](setup.md).",
-              "../../../packages/sdk/REFERENCE.md":
+              "packages/sdk/REFERENCE.md":
                 "# SDK reference\n\nOPENROUTER_API_KEY=sk-or-v1-abcdefghijklmnop\n",
             },
-            { "../../../docs/a/pic.png": "data:image/png;base64,iVBORw==" },
+            { "docs/a/pic.png": "data:image/png;base64,iVBORw==" },
             ["apps/worker/src/app.ts", "docs/rules.md"],
             [],
             "2026-12-21T21:53:00+00:00",

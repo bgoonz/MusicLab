@@ -7,7 +7,7 @@ import { templateManifests } from "./template-manifests.ts";
 import { changelog } from "./changelog-plugin.ts";
 import { repoFiles } from "../worker/repo-files-plugin.ts";
 import { templateAdded } from "./template-added-plugin.ts";
-import { armTotals, normalizePromptRun } from "./src/admin/prompt-bench.ts";
+import { armTotals, normalizePromptRun } from "./src/admin/models/prompt-bench.ts";
 
 const TEMPLATES = fileURLToPath(new URL("../../templates", import.meta.url));
 const BENCH_RESULTS = fileURLToPath(
