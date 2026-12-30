@@ -13,7 +13,6 @@ import {
   appendFileSync,
   mkdtempSync,
   readFileSync,
-  readdirSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -24,6 +23,7 @@ import { RERUN_ARGS, rerunPlan, rerunVerdict, testsOf } from "./e2e-rerun.mjs";
 import { changedFiles, specsFor } from "./e2e-changed.mjs";
 import { opensWebkit } from "./e2e-workers.mjs";
 import { git } from "./shared-dir.mjs";
+import { readSpecs, specFiles } from "./spec-files.mjs";
 
 const ROOT = join(import.meta.dirname, "..");
 const SPECS = join(ROOT, "tests/e2e");
@@ -48,15 +48,12 @@ export function groupOf(source) {
   return word ? { group: "sound", why: word } : { group: "plain" };
 }
 
-/** Every spec file, sorted by name, with its group. */
+/** Every spec, by its path in tests/e2e, with its group. */
 export const specGroups = (dir = SPECS) =>
-  readdirSync(dir)
-    .filter((name) => name.endsWith(".spec.ts"))
-    .sort()
-    .map((name) => ({
-      name,
-      ...groupOf(readFileSync(join(dir, name), "utf8")),
-    }));
+  specFiles(dir).map((name) => ({
+    name,
+    ...groupOf(readFileSync(join(dir, name), "utf8")),
+  }));
 
 /** Seconds there for a test that isn't in github-browser-times.json, which lists those of 12 s or more. */
 export const USUAL_SECONDS = 4.6;
@@ -88,9 +85,9 @@ export function deal(tests, shares) {
   return out.map((share) => share.tests);
 }
 
-/** "file.spec.ts:12 › describe › title [main]" without its line and project, which times are kept under. */
+/** "tools/file.spec.ts:12 › describe › title [main]" without its folder, line and project, which times are kept under. */
 export const timeKey = (name) =>
-  name.replace(/^([^:]+):\d+/, "$1").replace(/ \[\w+\]$/, "");
+  name.replace(/^(?:[^:/]+\/)*([^:/]+):\d+/, "$1").replace(/ \[\w+\]$/, "");
 
 /**
  * A test's line for Playwright's --test-list, which leaves out a describe with no title. It splits on ›, so a
@@ -258,12 +255,7 @@ const output = (name, value) => {
 };
 
 function plan() {
-  const specs = new Map(
-    specGroups().map(({ name }) => [
-      `tests/e2e/${name}`,
-      readFileSync(join(SPECS, name), "utf8"),
-    ]),
-  );
+  const specs = readSpecs(ROOT);
   const parts = split({ changed: changedFiles(ROOT, "origin/main"), specs });
   const tests = parts.specs.length
     ? inFolder((files) => listTests(parts.specs, files))

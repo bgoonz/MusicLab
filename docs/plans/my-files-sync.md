@@ -1,8 +1,8 @@
 # My files sync: through the musician's own Google Drive or Dropbox
 
-**Status, 29 December 2026:** steps 1, 2a and 2b (Google Drive on the website) are built on `claude/my-files-sync-215bb3`,
-switched off and not landed. They are tested against a pretend Drive (`files/sync/fake-drive.ts`), never yet the real
-one. Bryan did [A34](../human-tasks.md#a34) on 29 December, so the first try with the real Drive is next, with Bryan's OK.
+**Status, 29 December 2026:** steps 1, 2a and 2b (Google Drive on the website) are live since `682fefc4`, switched off for everyone. They are
+tested against a pretend Drive (`files/sync/fake-drive.ts`), never yet the real one. Next is [Bryan's own try](../human-tasks.md#a34-try),
+with Bryan's yes: branch `claude/drive-on-for-staff` holds the one line.
 
 Bryan's decisions (21 December): My files syncs through the musician's own cloud storage, on the website and in the
 apps. Google Drive first, then Dropbox. Practice Lab stores none of the files. The copy on the device stays: sync adds
@@ -410,15 +410,17 @@ failure keeps the account, to try again. Where Drive is off and this browser nev
 (`forgetDeletedAccount`). Disconnect says so when Google didn't cancel the key; deleting an account doesn't. If a deletion stops after the
 key has gone, the files here count as only here, and have to be downloaded or deleted before the next try.
 
-**Must be done before `CLOUD_SYNC` is set, for anyone, Bryan's account included:** the browser tests of these fixes
-run, Bryan's yes to switching on, and two choices that are Bryan's:
+**Needed before `CLOUD_SYNC` is set, for anyone, Bryan's account included:** Bryan's yes to switching on, and two choices that are
+Bryan's ([asked with a recommendation](../human-tasks.md#a34-try)):
 
 1. **Files left on a shared computer.** After a sign-out that Drive didn't answer, the files stay in that browser and the page says so.
    Should it also offer to remove them? Removing them could delete the last copy.
 2. **A second Google account.** Connecting one moves the first one's files in this browser into it, and they go up to the second Drive.
    The reviewer suggests asking first.
 
-**Then Bryan's account only:** he tries the real Drive there himself before anyone else gets it.
+**Then staff accounts only:** Bryan tries the real Drive before anyone else gets it. `CLOUD_SYNC` isn't enough to see it: the app's flag
+`filesSync` is off too, and the try turns it on in one browser only (`practice-lab:features`), not on the admin page, where it is for everyone.
+The privacy wording goes out with the change that opens Drive to everyone.
 
 **Before 2b goes to everyone,** try with a real test account, because the docs don't say: whether `changes.list` under
 `drive.file` lists only our files and reports the trash; whether old files come back after disconnecting and

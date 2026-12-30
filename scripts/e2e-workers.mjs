@@ -6,10 +6,11 @@
 // when other heavy.sh slots are held (each held slot takes a share), clamped to 2..6. `--workers` on the
 // command line or PW_WORKERS wins; the factor is heavy.sh's PRACTICE_LAB_HEAVY_MAX_LOAD.
 // WebKit specs run in their own project, capped at PW_WEBKIT_WORKERS (default 2).
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { availableParallelism, loadavg } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { heavyDir, lockHeld } from "./lockf.mjs";
+import { specFiles } from "./spec-files.mjs";
 
 export const MIN_WORKERS = 2;
 export const MAX_WORKERS = 6;
@@ -44,10 +45,11 @@ export function webkitWorkers(total, env = process.env) {
 /** A spec that opens WebKit: sets browserName "webkit" or launches it itself. */
 export const opensWebkit = (source) => /browserName:\s*["']webkit["']|\bwebkit\.launch\(/.test(source);
 
-/** The spec files in a folder that open WebKit, by file name. */
+/** The specs below a folder that open WebKit, by file name. */
 export function webkitSpecFiles(dir) {
-  return readdirSync(dir)
-    .filter((name) => name.endsWith(".spec.ts") && opensWebkit(readFileSync(join(dir, name), "utf8")))
+  return specFiles(dir)
+    .filter((file) => opensWebkit(readFileSync(join(dir, file), "utf8")))
+    .map((file) => basename(file))
     .sort();
 }
 

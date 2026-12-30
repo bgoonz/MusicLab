@@ -7,7 +7,7 @@ import {
   latestSiteChange,
   parseGitLog,
   type ChangeEntry,
-} from "./src/admin/change-log.ts";
+} from "./src/admin/system/change-log.ts";
 
 const ID = "virtual:practice-lab-changelog";
 const RESOLVED = `\0${ID}`;

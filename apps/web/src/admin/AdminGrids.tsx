@@ -8,7 +8,7 @@ import type { Profile } from "../services/profiles";
 import type { AdminRewardFeedback } from "../services/reward-feedback";
 import { DataGrid, type GridColumn } from "../ui/DataGrid";
 import { clip, DAY_COLUMNS, type DayRow, type TotalRow } from "./admin-grids";
-import type { Service } from "./services";
+import type { Service } from "./system/services";
 
 /**
  * The admin dashboard's grids, without data loading: each takes rows and callbacks, so the dev-only

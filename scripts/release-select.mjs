@@ -17,6 +17,7 @@ import { readdirSync, readFileSync } from "node:fs";
 // Repository paths have "/" on every system; Windows's own join would write "\" and match nothing.
 import { dirname, join, normalize } from "node:path/posix";
 import { specsFor } from "./e2e-changed.mjs";
+import { readSpecs } from "./spec-files.mjs";
 import { readResults } from "./checks.mjs";
 import { git } from "./shared-dir.mjs";
 
@@ -48,7 +49,7 @@ export const FOUNDATIONS = [
   /^playwright\.config\.ts$/,
   /^tests\/(mute\.ts|package\.json|e2e\/(helpers|origins)\.ts)$/,
   /^tests\/fixtures\//,
-  /^scripts\/(e2e-run|e2e-workers|e2e-v8-guard|e2e-rerun|verify-servers|build-[\w-]+|checks|release-select|e2e-changed|heavy|shared-dir)\.(mjs|ts|sh)$/,
+  /^scripts\/(e2e-run|e2e-workers|e2e-v8-guard|e2e-rerun|verify-servers|build-[\w-]+|checks|release-select|e2e-changed|spec-files|heavy|shared-dir)\.(mjs|ts|sh)$/,
 ];
 
 /** Changes no tests/e2e spec can reach, beyond e2e-changed's IGNORED list. */
@@ -411,7 +412,7 @@ export function planBrowser(input) {
     if (UNREACHED.some((re) => re.test(file))) continue;
     // Unit tests reach no browser spec; a deleted spec has nothing left to run.
     if (/\.test\.[a-z]+$/.test(file)) continue;
-    if (/^tests\/e2e\/[^/]+\.spec\.ts$/.test(file) && !specs.has(file))
+    if (/^tests\/e2e\/.+\.spec\.ts$/.test(file) && !specs.has(file))
       continue;
     if (specs.has(file)) rest.push(file);
     else if (FOUNDATIONS.some((re) => re.test(file))) foundations.push(file);
@@ -503,16 +504,6 @@ export function readSources(root) {
 export const isGraphFile = (/** @type {string} */ file) =>
   (SOURCE.test(file) || PACKAGE_TEXT.test(file)) &&
   !/\.test\.[a-z]+$/.test(file);
-
-/** Every tests/e2e spec and its text. @param {string} root */
-export function readSpecs(root) {
-  const dir = join(root, "tests/e2e");
-  return new Map(
-    readdirSync(dir)
-      .filter((f) => f.endsWith(".spec.ts"))
-      .map((f) => [`tests/e2e/${f}`, readFileSync(join(dir, f), "utf8")]),
-  );
-}
 
 /**
  * The nearest ancestor of `head` (itself excluded) with a passing browser-full run, or `base` when given.

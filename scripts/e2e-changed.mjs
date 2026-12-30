@@ -11,13 +11,11 @@
 // This is a fast guess for while you work; more than a few specs go through scripts/heavy.sh. Before a
 // deploy, `npm run checks -- release` uses the same map with stricter fallbacks (scripts/release-select.mjs).
 import { spawnSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { git, topLevel } from "./shared-dir.mjs";
+import { readSpecs } from "./spec-files.mjs";
 import { shellScript, useReleaseTools } from "./windows.mjs";
-
-const SPEC_DIR = "tests/e2e";
 
 /** Changes that can reach every page: the map can't narrow these, so the full suite is the check. */
 const BROAD = [
@@ -175,16 +173,6 @@ export function changedFiles(root, base) {
     "--exclude-standard",
   ]).split("\n");
   return [...new Set([...tracked, ...untracked].filter(Boolean))].sort();
-}
-
-/** @param {string} root @returns {Map<string, string>} */
-function readSpecs(root) {
-  const dir = join(root, SPEC_DIR);
-  return new Map(
-    readdirSync(dir)
-      .filter((f) => f.endsWith(".spec.ts"))
-      .map((f) => [`${SPEC_DIR}/${f}`, readFileSync(join(dir, f), "utf8")]),
-  );
 }
 
 // For large selections, return feedback from edited specs first. Never split

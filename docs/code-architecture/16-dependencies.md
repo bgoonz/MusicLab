@@ -24,7 +24,7 @@ Measured again on 17 December, commit `936987e3` ([the table](../archive/plans/p
 | Calendar dates | Local `YYYY-MM-DD` keys and ISO week ids | `apps/web/src/services/calendar.ts` |
 | Community list | Card projection, capped at 200 | `LIST_LIMIT` in `apps/web/src/services/community.ts` |
 | Ordering a routine | The platform's own drag events | `apps/web/src/practice/RoutinesSection.tsx` |
-| Staff-doc HTML | An allowlist sanitizer. Unknown tags such as `<lesson title>` stay visible as placeholders | `sanitizeHtml` in `apps/web/src/admin/docs.ts` |
+| Staff-doc HTML | An allowlist sanitizer. Unknown tags such as `<lesson title>` stay visible as placeholders | `sanitizeHtml` in `apps/web/src/admin/docs/docs.ts` |
 
 ## Considered on 17 December 2026
 

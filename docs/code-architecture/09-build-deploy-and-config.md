@@ -84,7 +84,11 @@ Names only. Values live in `.env`, `apps/web/.env.local`, or Worker secrets. Ses
 
 ### The Worker (`apps/worker/wrangler.toml`)
 
-Vars (not secrets) include the Firebase project id, `APP_ORIGINS`, the free-tier JSON, repair and assist counts, launch and monthly caps, `BILLING_LIVE`, `CREDIT_PACKS`, hold sizes, TURN prices, `PAID_MODELS`, help and admin-chat limits, `APP_CHECK`, `SIGN_IN_HANDOFF`, `INDEXNOW_KEY`.
+Cloudflare allows 64 settings per Worker, secrets included, and refuses the deploy past that. So `wrangler.toml` holds what somebody may
+want to change quickly (switches, caps, limits, models), and `apps/worker/src/settings.ts` the fixed names and numbers; a value in the
+environment wins. `scripts/worker-settings.mjs` counts them all, with the secrets by name: `npm run checks` and the Worker's preflight stop past 60.
+
+The two together (none secret) include the Firebase project id, `APP_ORIGINS`, the free-tier JSON, repair and assist counts, launch and monthly caps, `BILLING_LIVE`, `CREDIT_PACKS`, hold sizes, TURN prices, `PAID_MODELS`, help and admin-chat limits, `APP_CHECK`, `SIGN_IN_HANDOFF`, `INDEXNOW_KEY`.
 
 Secrets, set with Wrangler and never written into the repo, include the two OpenRouter keys, `GITHUB_TOKEN`, the Stripe keys, `PRACTICE_CODE_SECRET`, Resend, the handoff signing key, `STAFF_UIDS`, and the alert addresses. A missing secret removes that feature. The table of what disappears is in [Integrated services](13-integrated-services.md).
 

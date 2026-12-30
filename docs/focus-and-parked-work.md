@@ -44,7 +44,7 @@ the branch's own `HANDOFF.md`. Start with `git log --oneline main..<branch>`.
 | Faster practice startup                 | `claude/performance-startup-cc93f8`     | Its aim is met by the row above; kept for [repeat visits in Chrome](plans/performance-next.md#what-is-left) | Take the hand-over idea, not the branch | Parked            |
 | Song Studio beat and guitar experiments | `claude/song-studio-experiments-2aaa42` | Test harness done, no results                 | Run it on a quiet Mac                                                  | Parked            |
 | Chord Play-Along chart, an earlier fix  | `claude/chord-chart-overflow`           | Uncommitted; another fix went live instead    | Bryan's OK to delete it and worktree `agent-a42b47b5449dbe75d`         | –                 |
-| Files grouped into folders              | `claude/group-folders`                  | Plan and the Worker's folder done, not live   | Land: `sandbox,worker,app`; then `admin` ([plan](plans/folder-grouping.md)) | –                 |
+| Files grouped into folders              | `claude/group-admin`                    | The Worker is live; the staff pages are ready | Land: `worker,app`; then the next folder ([plan](plans/folder-grouping.md)) | –                 |
 | One retry for every service call        | `claude/api-retries-8ac4a4`             | Built and tested, not live                    | The browser specs, then land: `sandbox,worker,app` (Bryan said yes)          | –                 |
 | Security audit                          | none yet                                | Planned                                       | Start after the security work is live                                  | Reports only      |
 
