@@ -861,10 +861,19 @@ select {
   lab-play-button .lab-play { width: 56px; height: 56px; }
   lab-play-button .lab-play svg { width: 22px; height: 22px; }
   lab-play-button .lab-play.counting .lab-play-count { font-size: 1.5rem; }
-  lab-tempo .lab-tempo-top { gap: 14px; }
-  lab-tempo .lab-tempo-number { font-size: 2rem; }
+  /* Beside the wide Start button or a menu, as AI-built tools set it (29 December 2026), the row ran up to 22px
+     past the screen, or squashed the - and +. The gaps and the spare room around the number give way first, and a
+     menu beside it narrows. Never less than three digits of the number's own size. */
+  lab-tempo { min-width: min(100%, 168px); }
+  /* What two 44px buttons and three digits (150px) leave over. */
+  lab-tempo .lab-tempo-top { gap: clamp(2px, calc((100% - 150px) / 2), 14px); }
+  lab-tempo .lab-tempo-value { flex-shrink: 100; }
+  /* A width in %, not 4ch: Safari counts a fixed width in full when it works out how narrow the row can get. */
+  lab-tempo .lab-tempo-number { width: 100%; min-width: 3ch; max-width: 4ch; font-size: 2rem; }
   lab-tempo .lab-tempo-step { width: 44px; height: 44px; font-size: 1.25rem; }
-  lab-tempo .lab-tempo-bottom { margin-top: 6px; }
+  /* With no room for both, the slider gets a line of its own instead of a stub beside the tap button. */
+  lab-tempo .lab-tempo-bottom { flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+  lab-tempo .lab-tempo-bottom input[type="range"] { flex: 1 1 64px; }
   lab-beats { gap: 8px; }
   lab-beats .lab-beat { width: 20px; height: 20px; }
   lab-beats .lab-beat.accent { width: 26px; height: 26px; }
