@@ -121,12 +121,15 @@ it("uses an address no real server can have", () => {
   expect(new URL(HOSTED_API).hostname).toMatch(/\.test$/);
 });
 
-it("finds Song Studio's hosted tests by the setting they name, and runs the whole suite when this logic changes", () => {
+it("finds the hosted tests' specs by the setting they name, and runs the whole suite when this logic changes", () => {
   const naming = [...readSpecs(process.cwd())].filter(([, text]) =>
     text.includes("E2E_FREE_API"),
   );
-  expect(naming.map(([file]) => file)).toContain(
-    "tests/e2e/song-studio.spec.ts",
+  expect(naming.map(([file]) => file)).toEqual(
+    expect.arrayContaining([
+      "tests/e2e/feedback.spec.ts",
+      "tests/e2e/song-studio.spec.ts",
+    ]),
   );
   expect(FOUNDATIONS.some((re) => re.test("scripts/e2e-hosted.mjs"))).toBe(
     true,

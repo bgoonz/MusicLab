@@ -215,7 +215,7 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
     helpers, Vite config, a package's `package.json`, the root `package.json` or the lockfile, the build and
     check scripts;
   - a changed file reaches no spec, or `npm run checks -- release --full` asks for it.
-  Either way the hosted Song Studio tests, which skip in the suite as its app has no Worker address, then run by themselves
+  Either way the hosted Song Studio tests and the feedback form's, which skip in the suite as its app has no Worker address, then run by themselves
   with a stand-in one, and a skip there fails the check (30 December, `scripts/e2e-hosted.mjs`).
   Unit tests and deleted specs reach no spec. The limits count from the last passing `browser-full`, so a
   map mistake is caught by the full run within a day or four releases.

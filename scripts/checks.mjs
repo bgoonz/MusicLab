@@ -13,7 +13,7 @@
 //   --force                                run even if it already passed
 // A browser run that fails reruns only its failed tests, one worker at a time (scripts/e2e-rerun.mjs): it
 // passes when each passes alone, and the result and the log list them as flaky under load.
-// Tests that skipped only because the test app has no Worker address (the hosted Song Studio tests) then run by
+// Tests that skipped only because the test app has no Worker address (the hosted Song Studio and feedback tests) then run by
 // themselves with a stand-in one, and there a skip fails the check (scripts/e2e-hosted.mjs).
 // A result is recorded only when the worktree is clean (no uncommitted or untracked files), since only
 // then does it belong to the commit. Browser suites are recorded the same way when run through `run`.
