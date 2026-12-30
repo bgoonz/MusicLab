@@ -217,6 +217,53 @@ async function choose(page: Page, id: string, value: string) {
 }
 
 /**
+ * Staff Reader's Scales picks a scale at random, and its staff followed the notes: C♯ minor, on a ledger line, ran
+ * 4 px past the screen in about one opening of six (30 December 2026). The staff keeps one height for them all.
+ */
+test("note-reader in scales keeps its height and fits, whatever scale is drawn", async ({
+  page,
+}) => {
+  await page.goto("/templates/note-reader");
+  await overflowBelow(page);
+  const tool = toolPage(page);
+  await tool.evaluate(() =>
+    document.querySelector<HTMLElement>('[data-read="scales"]')!.click(),
+  );
+  await overflowBelow(page);
+  const heights: number[] = [];
+  for (const notes of [
+    "F4 G4 A4 Bb4 C5 D5 E5 F5",
+    "C#4 D#4 E4 F#4 G#4 A4 B4 C#5",
+    "B4 C#5 D5 E5 F#5 G5 A#5 B5",
+  ]) {
+    await tool.evaluate((notes) => {
+      const staff = document.querySelector("#staff")!;
+      staff.querySelector("svg")!.dataset.old = "";
+      staff.setAttribute("notes", notes);
+    }, notes);
+    await expect
+      .poll(() =>
+        tool.evaluate(() => {
+          const drawn = document.querySelectorAll("#staff svg");
+          return (
+            drawn.length === 1 && !("old" in (drawn[0] as SVGElement).dataset)
+          );
+        }),
+      )
+      .toBe(true);
+    expect(await overflowBelow(page), notes).toBeLessThanOrEqual(0);
+    heights.push(
+      await tool.evaluate(() =>
+        Math.round(
+          document.querySelector(".staff-card")!.getBoundingClientRect().height,
+        ),
+      ),
+    );
+  }
+  expect(new Set(heights).size, `staff heights ${heights}`).toBe(1);
+});
+
+/**
  * Key Signature Reader on the grand staff (9 December: after an answer it ran 12–32px past the screen). Every way
  * of asking, right and wrong (a wrong answer explains itself in up to four lines), fits, nothing hidden: Hear the
  * key and Next stand beside the staff, or share the Major/Minor switch's row when both keys are named.
@@ -300,10 +347,9 @@ test("staff reader: Intervals after a wrong answer, with its hint, fits one phon
       .querySelector<HTMLElement>('#read-switch [data-read="intervals"]')!
       .click(),
   );
-  await expect(tool.locator('#read-switch [data-read="intervals"]')).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(
+    tool.locator('#read-switch [data-read="intervals"]'),
+  ).toHaveAttribute("aria-pressed", "true");
   // The first answer (a minor 2nd) is wrong unless the question is a minor 2nd: then go on to the next one.
   const first = tool.locator("#rowSingle .lab-choices button").first();
   await expect(first).toBeVisible();

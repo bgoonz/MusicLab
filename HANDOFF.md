@@ -151,6 +151,18 @@ Branch `claude/worker-stuck-promise`, part worker. About 1 live request in 15 fa
   reproduced.
 
 **Next step:** after it is live, probe `/free/offer` again and count the 1101s.
+### 30 December 2026 — Staff Reader's Scales always fits a phone (`claude/note-reader-fits-phone`, Claude Opus, side session)
+
+- **Why:** `phone-fit.spec.ts` "note-reader in scales" failed now and then. The page was at fault: it picks a scale at random, and one on ledger
+  lines drew a taller staff. Of 30 openings, 25 had 4 to 5 px to spare and 5 ran 1 to 4 px past the screen (C♯ minor was the tallest).
+- **What changed:** on phones the staff keeps one height in Scales and a taller scale is drawn a little smaller, so the answers don't move
+  between scales either (template version 14). The grand staff is as before.
+- **Test:** "note-reader in scales keeps its height and fits, whatever scale is drawn" draws the lowest and highest on purpose.
+
+- **Run on the Mac (muted):** 30 openings all end 3 px above the bottom of the screen; the two scales tests passed 20 times each in a row; the 48
+  tests of `note-reader` and `phone-fit` that name a reader passed; the new test fails on the old page. Not measured: the grand staff.
+
+**Next step:** `npm run checks` hasn't run on this branch (the Mac was kept quiet for a landing). Then review and `npm run land -- worker,app "Staff Reader's Scales always fits a phone"` (`land` checks the parts).
 
 ### 29 December 2026 — Room for the Worker's settings (Claude Opus, side session)
 
