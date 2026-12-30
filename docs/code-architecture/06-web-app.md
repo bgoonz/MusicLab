@@ -130,7 +130,7 @@ The calendar (`calendar/`) is week and month views plus the planner chat ([flow 
 
 ### Settings, billing, help, admin
 
-`SettingsPage` holds practice defaults, the language, appearance, the data export, and account deletion. Plan & billing is the `#billing` panel (`app/Credits.tsx`), fed by `services/credits/billing.ts`. It is a website page. The phone does not ship it.
+`SettingsPage` holds practice defaults, the language, appearance, the data export, and account deletion. Plan & billing is the `#billing` panel (`app/credits/Credits.tsx`), fed by `services/credits/billing.ts`. It is a website page. The phone does not ship it.
 
 Page help is `help/`, loaded on first open, behind the `help` flag ([flow 9](03-runtime-architecture.md#flow-9-page-help)).
 

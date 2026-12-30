@@ -19,7 +19,7 @@ const PUBLIC = join(import.meta.dirname, "..", "apps", "web", "public");
 /** The marigold highlight from global.css (--highlight). */
 const HIGHLIGHT = "#ffc24b";
 
-/** The metronome from the sidebar logo (app/Sidebar.tsx), with slightly heavier lines so it reads at 16 px. */
+/** The metronome from the sidebar logo (app/frame/Sidebar.tsx), with slightly heavier lines so it reads at 16 px. */
 const iconSvg = (rounded = true) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34"><rect width="34" height="34"${rounded ? ' rx="9"' : ""} fill="#16181D"/><path d="M11 26 L15.5 8 H18.5 L23 26 Z" fill="none" stroke="${HIGHLIGHT}" stroke-width="2.4" stroke-linejoin="round"/><path d="M17 22 L22 12" stroke="#F4F4F0" stroke-width="2.4" stroke-linecap="round"/><circle cx="22" cy="12" r="2" fill="#F4F4F0"/></svg>\n`;
 const ICON_SVG = iconSvg();

@@ -8,7 +8,7 @@ const catalog: Catalog = {
   // accuracy/AccuracyLink.tsx
   "How accurate is this?": "Quelle précision\u00a0?",
 
-  // app/AboutPage.tsx
+  // app/public/AboutPage.tsx
   "About Practice Lab": "À propos de Practice Lab",
   "Practice Lab Music turns lessons and ideas into custom music practice tools. Try a free ear trainer and learn how your data is handled.": "Practice Lab Music transforme vos cours et vos idées en outils d'entraînement musical sur mesure. Essayez gratuitement un entraîneur d'oreille et découvrez comment vos données sont traitées.",
   "About {site}": "À propos de {site}",
@@ -53,7 +53,7 @@ const catalog: Catalog = {
   "This form is also the private place to report a security problem. It is emailed and is not posted on GitHub. Don't include a live key or password.": "Ce formulaire est aussi l'endroit privé pour signaler un problème de sécurité. Il est envoyé par e-mail et n'est pas publié sur GitHub. N'y mettez ni clé active ni mot de passe.",
   "Thanks! Your message was sent. You can send another below.": "Merci\u00a0! Votre message a été envoyé. Vous pouvez en envoyer un autre ci-dessous.",
 
-  // app/Account.tsx
+  // app/account/Account.tsx
   "Sign in": "Se connecter",
   "Saved on this device": "Enregistré sur cet appareil",
   "Account: {name}": "Compte\u00a0: {name}",
@@ -63,7 +63,7 @@ const catalog: Catalog = {
   "Admin": "Administration",
   "Sign out": "Se déconnecter",
 
-  // app/AiOptions.tsx
+  // app/ai/AiOptions.tsx
   "Your key": "Votre clé",
   "Free": "Gratuit",
   "Credits": "Crédits",
@@ -117,11 +117,11 @@ const catalog: Catalog = {
   "More": "Plus",
   "Skipped": "Ignoré",
 
-  // app/AiProgress.tsx
+  // app/ai/AiProgress.tsx
   "Working…": "En cours…",
   "Choose a model": "Choisir un modèle",
 
-  // app/AnnouncementBanner.tsx
+  // app/banners/AnnouncementBanner.tsx
   "Dismiss announcement": "Masquer l'annonce",
 
   // app/App.tsx
@@ -139,13 +139,13 @@ const catalog: Catalog = {
   "Skip to content": "Aller au contenu",
   "Skip to the tool": "Aller à l'outil",
 
-  // app/BannerText.tsx
+  // app/banners/BannerText.tsx
   "Less": "Moins",
 
-  // app/BuildingElsewhereNotice.tsx
+  // app/banners/BuildingElsewhereNotice.tsx
   "Your tool is still being built. A note will show here when it's ready, and it will be in [Your tools](/tools).": "Votre outil est encore en cours de création. Un message s'affichera ici quand il sera prêt, et vous le trouverez dans [Vos outils](/tools).",
 
-  // app/BuyCredits.tsx
+  // app/credits/BuyCredits.tsx
   "Buy credits": "Acheter des crédits",
   "Checkout didn't open (the server answered {status}).": "Le paiement ne s'est pas ouvert (le serveur a répondu {status}).",
   "Opening checkout…": "Ouverture du paiement…",
@@ -153,11 +153,11 @@ const catalog: Catalog = {
   "Buy {credits} credits, {price}": "Acheter {credits} crédits, {price}",
   "About {count} more builds. [Other packs](/settings#billing)": "Environ {count} créations de plus. [Autres packs](/settings#billing)",
 
-  // app/ConfirmDialog.tsx
+  // app/interaction/ConfirmDialog.tsx
   "Type {word} to confirm": "Tapez {word} pour confirmer",
   "Cancel": "Annuler",
 
-  // app/ContactForm.tsx
+  // app/feedback/ContactForm.tsx
   "Speak your message": "Dictez votre message",
   "Message": "Message",
   "Send": "Envoyer",
@@ -180,7 +180,7 @@ const catalog: Catalog = {
   "The same message, without your email, is also posted as an issue on Practice Lab's public GitHub page. The email and the issue are sent separately, so one can succeed if the other doesn't. Leave out anything private, including keys.": "Le même message, sans votre e-mail, est aussi publié comme ticket sur la page GitHub publique de Practice Lab. L'e-mail et le ticket sont envoyés séparément\u00a0: l'un peut réussir même si l'autre échoue. N'incluez rien de privé, ni clés.",
   "Pictures are never posted. They are emailed privately to the person who builds Practice Lab, and only they see them.": "Les images ne sont jamais publiées. Elles sont envoyées par e-mail en privé à la personne qui crée Practice Lab, et personne d'autre ne les voit.",
 
-  // app/Credits.messages.ts
+  // app/credits/Credits.messages.ts
   "What you have, what's left, and what you can buy. Questions about a payment? [Contact us](/feedback).": "Ce que vous avez, ce qu'il vous reste et ce que vous pouvez acheter. Une question sur un paiement\u00a0? [Contactez-nous](/feedback).",
   "Your plan and credits belong to your account.": "Votre forfait et vos crédits sont liés à votre compte.",
   "Sign in with Google": "Se connecter avec Google",
@@ -237,10 +237,10 @@ const catalog: Catalog = {
   "Credits you've already used, and credits Practice Lab added for you, can't be refunded. You can buy credits again any time.": "Les crédits déjà utilisés et ceux ajoutés par Practice Lab ne sont pas remboursables. Vous pouvez racheter des crédits à tout moment.",
   "Refund now": "Rembourser maintenant",
 
-  // app/Credits.tsx
+  // app/credits/Credits.tsx
   "Your credits didn't load.": "Vos crédits n'ont pas pu être chargés.",
 
-  // app/FeedbackPage.tsx
+  // app/feedback/FeedbackPage.tsx
   "Feedback | Practice Lab": "Commentaires | Practice Lab",
   "Send feedback about Practice Lab.": "Envoyez vos commentaires sur Practice Lab.",
   "Report the AI limit": "Signaler la limite d'IA",
@@ -257,11 +257,11 @@ const catalog: Catalog = {
   "Reporting a security problem? Use the [About page form](/about#contact) instead. That message is emailed privately and is not posted on GitHub.": "Vous signalez un problème de sécurité\u00a0? Utilisez plutôt le [formulaire de la page À propos](/about#contact). Ce message est envoyé par e-mail en privé et n'est pas publié sur GitHub.",
   "Thanks! Your message was sent. Got another? Write it below.": "Merci\u00a0! Votre message a été envoyé. Un autre\u00a0? Écrivez-le ci-dessous.",
 
-  // app/GetAppBanner.tsx
+  // app/banners/GetAppBanner.tsx
   "Practice Lab for {device}": "Practice Lab pour {device}",
   "Get the app": "Obtenir l'app",
 
-  // app/KeySettings.tsx
+  // app/ai/KeySettings.tsx
   "Checking with OpenRouter…": "Vérification auprès d'OpenRouter…",
   "That doesn't look like an OpenRouter key. OpenRouter keys start with sk-or-v1-.": "Cela ne ressemble pas à une clé OpenRouter. Les clés OpenRouter commencent par sk-or-v1-.",
   "Saved. Tools are now generated with your key.": "Enregistrée. Les outils sont maintenant générés avec votre clé.",
@@ -287,7 +287,7 @@ const catalog: Catalog = {
   "OpenRouter API key": "Clé d'API OpenRouter",
   "Close": "Fermer",
 
-  // app/NativeVersionGate.tsx
+  // app/banners/NativeVersionGate.tsx
   "the App Store": "l'App Store",
   "Google Play": "Google Play",
   "Update Practice Lab": "Mettez à jour Practice Lab",
@@ -298,7 +298,7 @@ const catalog: Catalog = {
   "Update": "Mettre à jour",
   "Dismiss": "Ignorer",
 
-  // app/PageBack.tsx
+  // app/frame/PageBack.tsx
   "Back": "Retour",
   "Back to the previous page": "Retour à la page précédente",
 
@@ -310,10 +310,10 @@ const catalog: Catalog = {
   "Loading the new version…": "Chargement de la nouvelle version…",
   "This page needs the new version. {reload} to get it; anything you were building carries on.": "Cette page a besoin de la nouvelle version. {reload} pour l'obtenir\u00a0; ce que vous étiez en train de créer continue.",
 
-  // app/PagePlaceholder.tsx
+  // app/frame/PagePlaceholder.tsx
   "Loading page…": "Chargement de la page…",
 
-  // app/PageShare.tsx
+  // app/frame/PageShare.tsx
   "Link copied": "Lien copié",
   "Couldn’t copy automatically": "Copie automatique impossible",
   "Share on {site}": "Partager sur {site}",
@@ -325,7 +325,7 @@ const catalog: Catalog = {
   "More sharing options": "Plus d'options de partage",
   "Page link": "Lien de la page",
 
-  // app/PageTip.tsx
+  // app/frame/PageTip.tsx
   "Tip for this page": "Astuce pour cette page",
   "About this page: {title}": "À propos de cette page\u00a0: {title}",
   "Works well with": "Fonctionne bien avec",
@@ -337,7 +337,7 @@ const catalog: Catalog = {
   "Hide on this page": "Masquer sur cette page",
   "Turn tips off in [Settings](/settings#appearance).": "Désactivez les astuces dans les [Réglages](/settings#appearance).",
 
-  // app/PaidLimitNotice.tsx
+  // app/credits/PaidLimitNotice.tsx
   "Couldn't refund right now. Try again from Settings › Plan & billing, or report it below.": "Remboursement impossible pour le moment. Réessayez depuis Réglages › Forfait et facturation, ou signalez-le ci-dessous.",
   "Refunded {amount} to your card. Banks usually show it within 5–10 business days.": "{amount} remboursés sur votre carte. Les banques l'affichent en général sous 5 à 10 jours ouvrés.",
   "Your refund is on its way; we'll finish it by hand within a few days.": "Votre remboursement est en cours\u00a0; nous le finaliserons manuellement d'ici quelques jours.",
@@ -347,7 +347,7 @@ const catalog: Catalog = {
   "**Or report it:** tell us what you were doing, and we'll add **$5 of credits** (500) to your account once we've read it.": "**Ou signalez-le\u00a0:** dites-nous ce que vous faisiez, et nous ajouterons **5\u00a0$ de crédits** (500) à votre compte une fois votre message lu.",
   "Report it, get $5 of credits": "Signalez-le, recevez 5\u00a0$ de crédits",
 
-  // app/PricingPage.tsx
+  // app/credits/PricingPage.tsx
   "Practicing on Practice Lab Music is free. An account adds free AI tool builds, and optional credit packs pay for more. Your own OpenRouter key is free and unlimited.": "S'exercer sur Practice Lab Music est gratuit. Un compte ajoute des créations d'outils gratuites avec l'IA, et des packs de crédits facultatifs en financent davantage. Votre propre clé OpenRouter est gratuite et illimitée.",
   "{page} · Practice Lab Music": "{page} · Practice Lab Music",
   "Practicing is free. You only pay if you want more AI tool builds than your account's free ones, and you pay once, for credits that never expire.": "S'exercer est gratuit. Vous ne payez que si vous voulez plus de créations d'outils avec l'IA que celles offertes avec votre compte, et vous payez une seule fois, pour des crédits qui n'expirent jamais.",
@@ -379,18 +379,18 @@ const catalog: Catalog = {
   "**Credit packs are sold in the United States only for now.** Everything free works everywhere.": "**Pour l'instant, les packs de crédits ne sont vendus qu'aux États-Unis.** Tout ce qui est gratuit fonctionne partout.",
   "Questions? [Get in touch](/about#contact), or read [how building a tool works](/guides/build-a-tool).": "Des questions\u00a0? [Contactez-nous](/about#contact), ou lisez [comment fonctionne la création d'un outil](/guides/build-a-tool).",
 
-  // app/PromotionBanner.tsx
+  // app/banners/PromotionBanner.tsx
   "Give feedback": "Donner votre avis",
   "Dismiss promotion": "Masquer la promotion",
 
-  // app/RequestError.tsx
+  // app/ai/RequestError.tsx
   "Abort and start": "Annuler et commencer",
 
-  // app/RetryNotice.tsx
+  // app/interaction/RetryNotice.tsx
   "Some of this page didn't load.": "Une partie de cette page ne s'est pas chargée.",
   "Try again": "Réessayer",
 
-  // app/RewardFeedbackForm.tsx
+  // app/feedback/RewardFeedbackForm.tsx
   "Waiting to be read": "En attente de lecture",
   "Used: credits added": "Utilisé\u00a0: crédits ajoutés",
   "Read, not used this time": "Lu, non retenu cette fois",
@@ -402,7 +402,7 @@ const catalog: Catalog = {
   "Used: {count} credits added": "Utilisé\u00a0: {count} crédits ajoutés",
   "Credits you're given show in [Settings › Plan & billing](/settings#billing).": "Les crédits qui vous sont offerts apparaissent dans [Réglages › Forfait et facturation](/settings#billing).",
 
-  // app/SettingsPage.messages.ts
+  // app/settings/SettingsPage.messages.ts
   "Settings | Practice Lab": "Réglages | Practice Lab",
   "Your Practice Lab preferences.": "Vos préférences Practice Lab.",
   "Saved in this browser.": "Enregistré dans ce navigateur.",
@@ -564,10 +564,10 @@ const catalog: Catalog = {
   "Build {commit}, {date}": "Build {commit}, {date}",
   "Build {commit}": "Build {commit}",
 
-  // app/SettingsPage.tsx
+  // app/settings/SettingsPage.tsx
   "Someone": "Quelqu'un",
 
-  // app/Sidebar.tsx
+  // app/frame/Sidebar.tsx
   "Close menu": "Fermer le menu",
   "Open menu": "Ouvrir le menu",
   "Main": "Principal",
@@ -579,21 +579,21 @@ const catalog: Catalog = {
   "Theme: Dark": "Thème\u00a0: sombre",
   "Theme: Light": "Thème\u00a0: clair",
 
-  // app/SignInCard.tsx
+  // app/account/SignInCard.tsx
   "Build your first tool": "Créez votre premier outil",
   "Free AI needs an account. Sign in to get {count} free AI tool builds; anything you've already saved on this device comes with you. Or build without signing in, using your own OpenRouter key.": { one: "L'IA gratuite nécessite un compte. Connectez-vous pour obtenir {count} création d'outil gratuite avec l'IA\u00a0; tout ce que vous avez déjà enregistré sur cet appareil vous suit. Ou créez sans vous connecter, avec votre propre clé OpenRouter.", other: "L'IA gratuite nécessite un compte. Connectez-vous pour obtenir {count} créations d'outils gratuites avec l'IA\u00a0; tout ce que vous avez déjà enregistré sur cet appareil vous suit. Ou créez sans vous connecter, avec votre propre clé OpenRouter." },
   "Free AI needs an account. Sign in to get free AI tool builds; anything you've already saved on this device comes with you. Or build without signing in, using your own OpenRouter key.": "L'IA gratuite nécessite un compte. Connectez-vous pour obtenir des créations d'outils gratuites avec l'IA\u00a0; tout ce que vous avez déjà enregistré sur cet appareil vous suit. Ou créez sans vous connecter, avec votre propre clé OpenRouter.",
   "Use my own OpenRouter key": "Utiliser ma propre clé OpenRouter",
 
-  // app/SignInChooser.tsx
+  // app/account/SignInChooser.tsx
   "Your tools, lessons and routines follow you to your other devices. Already use Practice Lab on the website? Sign in the same way you did there.": "Vos outils, cours et routines vous suivent sur vos autres appareils. Vous utilisez déjà Practice Lab sur le site web\u00a0? Connectez-vous de la même façon que là-bas.",
   "Sign in with Apple": "Se connecter avec Apple",
   "Not now": "Pas maintenant",
 
-  // app/SignInNudge.tsx
+  // app/account/SignInNudge.tsx
   "Keep this on all your devices:": "Retrouvez-le sur tous vos appareils\u00a0:",
 
-  // app/StartPage.tsx
+  // app/public/StartPage.tsx
   "Pick tools": "Choisissez des outils",
   "Ready to play": "Prêts à jouer",
   "Make a routine": "Créez une routine",
@@ -624,10 +624,10 @@ const catalog: Catalog = {
   "Rather not use AI? Turn on [No AI](/settings#ai) and the site works without any AI features.": "Vous préférez vous passer de l'IA\u00a0? Activez [Sans IA](/settings#ai) et le site fonctionne sans aucune fonction d'IA.",
   "The **?** in the top-right corner of each page says what it's for and what it works with. You can turn these off in Settings.": "Le **?** en haut à droite de chaque page indique à quoi elle sert et avec quoi elle fonctionne. Vous pouvez les désactiver dans les Réglages.",
 
-  // app/TabBar.tsx
+  // app/frame/TabBar.tsx
   "Tabs": "Onglets",
 
-  // app/ToolMemory.tsx
+  // app/settings/ToolMemory.tsx
   "{count} items": { one: "{count} élément", other: "{count} éléments" },
   "{size} of files on this device": "{size} de fichiers sur cet appareil",
   "A community tool": "Un outil de la communauté",
@@ -640,18 +640,18 @@ const catalog: Catalog = {
   "Nothing yet.": "Rien pour l'instant.",
   "Delete what {name} keeps": "Supprimer ce que {name} conserve",
 
-  // app/UndoMessage.tsx
+  // app/interaction/UndoMessage.tsx
   "Couldn't bring it back.": "Impossible de le rétablir.",
   "Undo": "Annuler",
 
-  // app/UpdateBanner.tsx
+  // app/banners/UpdateBanner.tsx
   "Practice Lab was just updated. Reload to get the new version; anything you were building carries on.": "Practice Lab vient d'être mis à jour. Rechargez pour obtenir la nouvelle version\u00a0; ce que vous étiez en train de créer continue.",
   "A new version of Practice Lab is available.": "Une nouvelle version de Practice Lab est disponible.",
 
-  // app/action.tsx
+  // app/interaction/action.tsx
   "Couldn't sign out.": "Impossible de se déconnecter.",
 
-  // app/ai-progress.ts
+  // app/ai/ai-progress.ts
   "Low": "Faible",
   "Medium": "Moyen",
   "High": "Élevé",
@@ -670,7 +670,7 @@ const catalog: Catalog = {
   "Auto couldn't choose this time, so {model} is used.": "Auto n'a pas pu choisir cette fois, {model} est donc utilisé.",
   "Auto chose {model}: {reason}": "Auto a choisi {model}\u00a0: {reason}",
 
-  // app/ai.tsx
+  // app/ai/ai.tsx
   "Add your OpenRouter key in Options.": "Ajoutez votre clé OpenRouter dans Options.",
   "Paid credits can't cover a request right now. Buy credits in Settings › Plan & billing, or add your own OpenRouter key.": "Les crédits payants ne couvrent pas une requête pour le moment. Achetez des crédits dans Réglages › Forfait et facturation, ou ajoutez votre propre clé OpenRouter.",
   "Paid credits can't cover a request right now. Add your own OpenRouter key.": "Les crédits payants ne couvrent pas une requête pour le moment. Ajoutez votre propre clé OpenRouter.",
@@ -684,7 +684,7 @@ const catalog: Catalog = {
   "You've used your {count} free AI requests for lesson notes and the planner. They're once per account and don't come back. Add your own OpenRouter key to keep using them.": "Vous avez utilisé vos {count} requêtes d'IA gratuites pour les notes de cours et le planificateur. Elles sont valables une fois par compte et ne reviennent pas. Ajoutez votre propre clé OpenRouter pour continuer à les utiliser.",
   "Free AI needs an account. Sign in to get {count} free AI requests for lesson notes and the planner, or add your own OpenRouter key (no sign-in needed).": "L'IA gratuite nécessite un compte. Connectez-vous pour obtenir {count} requêtes d'IA gratuites pour les notes de cours et le planificateur, ou ajoutez votre propre clé OpenRouter (sans connexion).",
 
-  // app/free-ai.tsx
+  // app/ai/free-ai.tsx
   "the first {count} on {model}": "les {count} premières avec {model}",
   "then {count} on {model}": "puis {count} avec {model}",
   "{count} free AI tool builds on {model}": { one: "{count} création d'outil gratuite avec l'IA sur {model}", other: "{count} créations d'outils gratuites avec l'IA sur {model}" },
@@ -725,7 +725,7 @@ const catalog: Catalog = {
   "You've used all your free AI. {addKey} to keep building.": "Vous avez utilisé toute votre IA gratuite. {addKey} pour continuer à créer.",
   "Add your own key": "Ajoutez votre propre clé",
 
-  // app/leave-warning.tsx
+  // app/frame/leave-warning.tsx
   "Leave without saving?": "Quitter sans enregistrer\u00a0?",
   "You have changes that aren't saved. If you leave now, you'll lose them.": "Vous avez des modifications non enregistrées. Si vous quittez maintenant, elles seront perdues.",
   "Leave": "Quitter",
@@ -752,19 +752,19 @@ const catalog: Catalog = {
   "Your tools": "Vos outils",
   "Discover": "Découvrir",
 
-  // app/offline.ts
+  // app/banners/offline.ts
   "Offline. Templates and your saved tools still work.": "Hors ligne. Les modèles et vos outils enregistrés fonctionnent toujours.",
   "{feature} needs a connection. Templates and your saved tools still work offline.": "{feature} nécessite une connexion. Les modèles et vos outils enregistrés fonctionnent hors ligne.",
   "This page needs a connection. It opens by itself when you're back online.": "Cette page nécessite une connexion. Elle s’ouvre toute seule dès que vous êtes de nouveau en ligne.",
   "This part needs a connection. Reload when you're back online to open it.": "Cette partie nécessite une connexion. Rechargez quand vous êtes de nouveau en ligne pour l’ouvrir.",
   "Signing in needs a connection. You can keep practising without an account.": "La connexion au compte nécessite Internet. Vous pouvez continuer à vous exercer sans compte.",
 
-  // app/public-feedback.ts
+  // app/feedback/public-feedback.ts
   "The form service answered {status}.": "Le service de formulaire a répondu {status}.",
   "The email couldn't be sent.": "L'e-mail n'a pas pu être envoyé.",
   "The public issue couldn't be filed.": "Le ticket public n'a pas pu être publié.",
 
-  // app/sign-in-error.ts
+  // app/account/sign-in-error.ts
   "Your browser blocked the sign-in window. Allow pop-ups for this site, then press Sign in again.": "Votre navigateur a bloqué la fenêtre de connexion. Autorisez les fenêtres pop-up pour ce site, puis appuyez de nouveau sur Se connecter.",
   "Couldn't reach Google to sign in. Check your connection and try again.": "Impossible de joindre Google pour la connexion. Vérifiez votre connexion et réessayez.",
   "Google sign-in isn't enabled for this project yet.": "La connexion avec Google n'est pas encore activée pour ce projet.",
@@ -2252,7 +2252,7 @@ const catalog: Catalog = {
   "Press a key to start your own chord, and read its name as you add notes.": "Appuyez sur une touche pour commencer votre propre accord et lisez son nom à mesure que vous ajoutez des notes.",
   "Music Theory Calculator": "Calculatrice de théorie musicale",
 
-  // app/public-faq.ts
+  // app/credits/public-faq.ts
   "Is Practice Lab Music free?": "Practice Lab Music est-il gratuit\u00a0?",
   "The built-in practice tools are free to play without an account. Free AI tool builds need an account: sign in with Google to get them, while the shared free budget lasts. Without an account you can still build with your own OpenRouter key. Signed-in musicians can buy optional credits for more hosted AI.": "Les outils d'entraînement intégrés sont gratuits et sans compte. Les créations gratuites avec l'IA nécessitent un compte\u00a0: connectez-vous avec Google pour les obtenir, dans la limite du budget gratuit partagé. Sans compte, vous pouvez quand même créer avec votre propre clé OpenRouter. Une fois connecté, vous pouvez acheter des crédits facultatifs pour plus d'IA.",
   "Where is my practice data kept?": "Où sont conservées mes données d'entraînement\u00a0?",

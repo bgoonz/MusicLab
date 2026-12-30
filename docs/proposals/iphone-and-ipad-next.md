@@ -249,7 +249,7 @@ We also have the scene set-up that new SDKs insist on. Nothing blocks an upload.
 **What decides the layout today:** CSS only, by window size, never by device.
 
 - Width up to 960, **or** height up to 500: phone layout with the tab bar
-  ([TabBar.module.css](../../apps/web/src/app/TabBar.module.css)). Anything bigger gets the sidebar.
+  ([TabBar.module.css](../../apps/web/src/app/frame/TabBar.module.css)). Anything bigger gets the sidebar.
 - Page content tightens again at 720 and below. Tools use 520 for their own width.
 - Swift only allows the directions and one window (`UIApplicationSupportsMultipleScenes` is off). That is fine.
 

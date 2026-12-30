@@ -203,7 +203,7 @@ Android user can open the menu and add it to the home screen today. It has no ad
 connection.
 
 **Recommendation: tell Android users about that first.** The website shows "Get the app" to iPhone browsers only
-(`apps/web/src/app/GetAppBanner.tsx`). A calm "Add to your home screen" for Android, shown after a finished practice,
+(`apps/web/src/app/banners/GetAppBanner.tsx`). A calm "Add to your home screen" for Android, shown after a finished practice,
 is a small job. Add a cropped-safe icon (called "maskable") and an `id` to the manifest at the same time. This belongs
 inside the phone interface work rather than as a new item, and it is worth doing only when that work is live.
 

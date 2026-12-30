@@ -122,14 +122,14 @@ beta features in settings."_
 On a phone the app looks and moves like a phone app, not the website in a frame:
 
 - **Tabs are the whole navigation.** Library, Community, Templates and Settings along the bottom
-  (`app/TabBar.tsx`). A tab stays lit on the pages under it (`tabFor`): a template open from Templates keeps
+  (`app/frame/TabBar.tsx`). A tab stays lit on the pages under it (`tabFor`): a template open from Templates keeps
   Templates lit, your own tools and routines are under Library, About and Guides under Settings. The top bar
   has no menu button (`Sidebar.module.css`, `html.native-app`); what the website's drawer alone held is on the
   Settings tab: theme, account, feedback, and an **Open** button for each beta page that is turned on.
   Tablets keep the sidebar.
 - **The lit tab does something** (12 December, [phone app M5](professional-phone-app.md#wave-2-the-habits-of-an-iphone-app-101)).
   On a page under it, it goes back to the tab's first page; on that first page, it scrolls to the top
-  (smoothly, at once with reduced motion). `tabTap` in `app/TabBar.tsx`. A tab does not remember the page it
+  (smoothly, at once with reduced motion). `tabTap` in `app/frame/TabBar.tsx`. A tab does not remember the page it
   was on: the app has one history, which the back swipe and the ← button follow.
 - **A tool is one screen.** A tool's page (`/templates/…`, `/t/…`, `/practice/…`) is the tool and one row,
   **About this tool** (`tool/ToolAbout.tsx`), which opens a sheet with everything the website puts around
@@ -139,7 +139,7 @@ On a phone the app looks and moves like a phone app, not the website in a frame:
 - **Short pages don't scroll.** The page area fills the screen between the top bar and the tabs
   (`App.module.css`); the phone website gets the same rule.
 - **Share opens the phone's share sheet** straight away where the web view has one (iOS); Android keeps
-  the menu (`app/PageShare.tsx`).
+  the menu (`app/frame/PageShare.tsx`).
 
 ### How the build leaves things out
 
@@ -150,7 +150,7 @@ On a phone the app looks and moves like a phone app, not the website in a frame:
 - **Routes are left out, not just hidden.** In `App.tsx:194-235`, the Workshop, Admin and dev routes are
   wrapped in `isNative ? null : …`, so their lazy chunks are never in the app's bundle. A reviewer who digs
   through the binary finds no builder.
-- **AI off is forced.** `useAiOff()` (`app/settings.tsx:78`) becomes `isNative || settings.aiOff`, and
+- **AI off is forced.** `useAiOff()` (`app/settings/settings.tsx:78`) becomes `isNative || settings.aiOff`, and
   Settings hides the No AI section on native.
 - **Beta features use the existing setting.** Defaults stay off. They're stored per account, so turning
   Live lessons on in the app turns it on for the website too. That's fine and expected. Today a beta page is
@@ -261,7 +261,7 @@ would never show. Fetching the live site's file instead would say "new version" 
 which an app can't act on.
 
 - **Native: no `UpdateBanner`.** In its place, `NativeVersionGate` (built 11 December,
-  `apps/web/src/app/NativeVersionGate.tsx`, rules in `app-versions.ts`) fetches
+  `apps/web/src/app/banners/NativeVersionGate.tsx`, rules in `app-versions.ts`) fetches
   `https://practicelabmusic.com/app-versions.json` (`apps/web/public/app-versions.json`, a static file on
   Hosting) once the first page is up, and again when the app comes back to the front, at most every 10
   minutes after a good answer:
@@ -781,7 +781,7 @@ a build-time choice made before resubmitting, never a remote switch.
 | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Keep the screen on** while a tool, routine or media plays | `@capacitor-community/keep-awake` 8.x (_verify_ Capacitor 9) or Capawesome's equivalent; or the web Screen Wake Lock API if the spike finds it works in both web views | The app already knows when music plays: `activity` messages from the sandbox (`LabHost.activity`)                                                                                                               |
 | **Haptics**                                                 | `@capacitor/haptics`                                                                                                                                                   | App UI only: the tab bar, switches, a routine step done, a destructive confirm, a failed action (`services/sound/haptics.ts`, [M9](professional-phone-app.md#wave-2-the-habits-of-an-iphone-app-101)). A haptic beat for tools would mean a new protocol request mediated by the host; design it against 4.7.2 later                                             |
-| **Share sheet**                                             | `@capacitor/share`                                                                                                                                                     | `app/PageShare.tsx:15,69` already uses `navigator.share`; on native, call the plugin with the `siteUrl()` link. Share a take or recording as a file (below)                                                     |
+| **Share sheet**                                             | `@capacitor/share`                                                                                                                                                     | `app/frame/PageShare.tsx:15,69` already uses `navigator.share`; on native, call the plugin with the `siteUrl()` link. Share a take or recording as a file (below)                                                     |
 | **Files in and out**                                        | `@capawesome/capacitor-file-picker`, `@capacitor/filesystem`, `@capacitor/share`                                                                                       | [Below](#files-in-and-out)                                                                                                                                                                                      |
 | **Open in Practice Lab** (Files, AirDrop, Mail)             | iOS `CFBundleDocumentTypes` + `UTImportedTypeDeclarations`; Android intent filters for `ACTION_VIEW`/`ACTION_SEND`                                                     | MusicXML (`.musicxml`, `.mxl`), audio (`.mp3`, `.m4a`, `.wav`, `.aiff`), later Guitar Pro (`.gp`, `.gp5`, `.gpx`)                                                                                               |
 | **Deep and universal links**                                | `@capacitor/app` `appUrlOpen`                                                                                                                                          | [Below](#deep-links-and-universal-links)                                                                                                                                                                        |

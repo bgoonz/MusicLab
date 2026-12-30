@@ -91,7 +91,7 @@ export function LiveRoomPage() {
 }
 
 /**
- * The lesson's place on its page. The call itself is handed to the app's live dock (app/live-dock.tsx),
+ * The lesson's place on its page. The call itself is handed to the app's live dock (app/frame/live-dock.tsx),
  * which keeps it going when you go to another page; there it shows as a small window you can move.
  * Coming back draws it here again, with nothing lost.
  */

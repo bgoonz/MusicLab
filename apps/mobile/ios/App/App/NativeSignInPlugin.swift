@@ -15,7 +15,7 @@ import CryptoKit
 ///   project's iOS OAuth client and PKCE (RFC 8252: no client secret on a phone), then the code is swapped
 ///   for an ID token. No Google or Firebase SDK in the app.
 ///
-/// Errors carry Firebase-style codes so the web side words them like the website's (app/sign-in-error.ts):
+/// Errors carry Firebase-style codes so the web side words them like the website's (app/account/sign-in-error.ts):
 /// `auth/user-cancelled` when the person closes the sheet, which says nothing.
 @objc(NativeSignInPlugin)
 public class NativeSignInPlugin: CAPPlugin, CAPBridgedPlugin {
@@ -41,7 +41,7 @@ public class NativeSignInPlugin: CAPPlugin, CAPBridgedPlugin {
         DispatchQueue.main.async {
             // A second tap while Apple's sheet is up (M-5 of professionalization pass 3): the first sheet
             // carries on and this call is turned away. Its code is one the web side says nothing about
-            // (app/sign-in-error.ts), as Firebase does for a second popup. Replacing the first call
+            // (app/account/sign-in-error.ts), as Firebase does for a second popup. Replacing the first call
             // instead would leave its promise to be answered by the wrong sheet.
             if self.appleCall != nil {
                 call.reject("Apple sign-in is already open.", "auth/cancelled-popup-request")

@@ -5,7 +5,7 @@
  *
  * Everything that belongs to one component lives in that component's CSS module (Component.module.css
  * next to Component.tsx), where class names are scoped automatically so they can't collide. In a
- * component: `const c = classes(styles)` (app/classes.ts), then `className={c("my-class", "muted")}`;
+ * component: `const c = classes(styles)` (app/interaction/classes.ts), then `className={c("my-class", "muted")}`;
  * module names become scoped names and global ones pass through. From a module, refer to a global
  * class as :global(.name). Add a class here only when several components really share it.
  */
@@ -857,7 +857,7 @@ textarea {
   font-size: var(--text-sm);
   font-weight: 650;
 }
-/* An AI request's progress (app/AiProgress.tsx): what it's doing, then characters and time. */
+/* An AI request's progress (app/ai/AiProgress.tsx): what it's doing, then characters and time. */
 .ai-progress-text {
   display: grid;
   gap: 2px;
@@ -1969,7 +1969,7 @@ dialog:modal::backdrop {
   }
 }
 
-/* Page tips (app/PageTip.tsx) and the "How it fits together" page (app/StartPage.tsx). */
+/* Page tips (app/frame/PageTip.tsx) and the "How it fits together" page (app/public/StartPage.tsx). */
 /* The page tip: a "?" in the page's top-right corner, outside the layout, that opens a card below it. */
 .page-actions {
   display: flex;

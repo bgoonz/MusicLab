@@ -28,7 +28,7 @@ A one-to-one video lesson inside Practice Lab, live on the website as a beta (Se
 |---|---|
 | `apps/web/src/live/LivePage.tsx` | `/live`: start a lesson, join from a link, past lessons; the sign-in gate |
 | `apps/web/src/live/LiveRoomPage.tsx` | `/live/:roomId`: the call, transcript, saving, recording |
-| `apps/web/src/app/live-dock.tsx` | Holds the lesson outside the routes, so it keeps going on other pages |
+| `apps/web/src/app/frame/live-dock.tsx` | Holds the lesson outside the routes, so it keeps going on other pages |
 | `apps/web/src/live/FloatingCall.tsx` | The small movable window the call shows in away from its page |
 | `apps/web/src/live/Stage.tsx` | The call's picture (theirs large, yours in the corner), on the page and in the window |
 | `apps/web/src/live/useCall.ts` | Camera and mic, music mode, the peer connection, stats |
@@ -227,7 +227,7 @@ playing early by `outputLatency`.
 Bryan asked for this: with a lesson going, open another page (a tool, your Lessons, the calendar) and the call keeps
 running in a small window you can move around.
 
-- **How.** The lesson's page no longer owns the call. `RoomSlot` hands it to the live dock (`app/live-dock.tsx`),
+- **How.** The lesson's page no longer owns the call. `RoomSlot` hands it to the live dock (`app/frame/live-dock.tsx`),
   which the app renders once, outside `<Routes>`. On the lesson's page the call draws itself into the page through
   a portal, as before. Anywhere else, `FloatingCall` shows it as a small window. The peer connection, data
   channel, transcript, recording, shared click and wake lock carry on as they were: nothing is torn down on

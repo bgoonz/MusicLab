@@ -9,7 +9,7 @@
  * to the row. It runs on launch, when the app comes back to the front, and after each change in the app.
  * Changing the language in the Settings app restarts the app, so the launch sync picks it up.
  *
- * Only the app's build loads this (IS_NATIVE, through a dynamic import in app/settings.tsx), so the
+ * Only the app's build loads this (IS_NATIVE, through a dynamic import in app/settings/settings.tsx), so the
  * website never ships the plugin. A build without the plugin (Android, older iPhone builds) stops quietly.
  */
 import {

@@ -184,7 +184,7 @@ The player appears when the musician asks. A pasted link may load immediately on
 3. `services/account/move.ts` copies tools version by version, renaming an id the account already has, and deletes the device copy only after the copy has landed. The rename map is in localStorage so a failed move resumes.
 4. Lessons, routines, sessions, calendar weeks, excerpts and the rest follow, with drill and plan references rewritten through that map.
 
-Sign-in failures are worded in `app/sign-in-error.ts`. The person never sees Firebase's raw message.
+Sign-in failures are worded in `app/account/sign-in-error.ts`. The person never sees Firebase's raw message.
 
 ## Flow 9: page help
 

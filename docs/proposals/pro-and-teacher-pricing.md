@@ -34,7 +34,7 @@ PR3 needs separate OKs when it starts: the invitations, the granted credits, and
 All _checked_ in the code on 29 December.
 
 - **For sale:** three one-time packs, $5, $10 and $25 (`CREDIT_PACKS` in
-  [settings.ts](../../apps/worker/src/settings.ts)). [Pricing](../../apps/web/src/app/PricingPage.tsx) says
+  [settings.ts](../../apps/worker/src/settings.ts)). [Pricing](../../apps/web/src/app/credits/PricingPage.tsx) says
   "**No subscriptions.** Nothing renews." A plan would change that promise in five more languages.
 - **Free:** every template, routines, calendar, recaps, sync of the account's data, two Opus builds, ten AI requests for
   lessons and planning, and Song Studio with daily limits ([song-studio.md](../features/song-studio.md)).
@@ -145,7 +145,7 @@ Jersey's 6.625% out of the listed price, since our prices include it.
 An international card adds 1.5% and currency conversion 1% (_reported_). One dispute costs $15 (_reported_), as much as
 twenty $5 packs leave us. So never sell a monthly plan under about $5; if a small plan is ever sold, make it yearly.
 
-**The pack estimate is wrong.** [credit-math.ts](../../apps/web/src/app/credit-math.ts) divides a pack by $0.22 (a $0.17 Opus
+**The pack estimate is wrong.** [credit-math.ts](../../apps/web/src/app/credits/credit-math.ts) divides a pack by $0.22 (a $0.17 Opus
 build, from the [30 November test](../../apps/web/src/workshop/model-guide.ts), plus the picture). Builds have since grown.
 Prices are fine, because each build is charged at its real cost, but the promise isn't:
 

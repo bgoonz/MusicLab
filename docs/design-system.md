@@ -80,8 +80,8 @@ automatic (like the Looper's make-up gain) is, by default. Bryan's decisions:
 | `Dictation` / `MicButton` (`value`, `onChange`, `label`)                                                 | every box where people talk to the AI: wrap the textarea in `Dictation` (mic in its corner) or put `MicButton` beside an input. Speech appears as it is heard; hidden in Firefox and the phone apps                                                                                                          | `.dictation .mic-button .listening`                                                               |
 | `DataGrid` (`ui/DataGrid.tsx`: `rows`, `columns`, `rowId`, `label`, `search`, `pageSize`, `empty`)       | any list of records with columns. AG Grid Community, lazy-loaded (its own ~240 kB gzip chunk), themed from the tokens in `ui/data-grid.ts`; columns can `hideBelow` a width and the first one pins on phones. Import it from `ui/DataGrid`, not `ui/index`. See [ag-grid-tables](archive/plans/ag-grid-tables.md). | `.data-grid .grid-actions .grid-stack .grid-detail`                                               |
 
-Dialogs use `app/Modal.tsx` and get the shared box, shadow and backdrop from `global.css`; their module
-sets only width and layout. Pop-ups use `app/Popover.tsx` and the `.pop-surface` class.
+Dialogs use `app/interaction/Modal.tsx` and get the shared box, shadow and backdrop from `global.css`; their module
+sets only width and layout. Pop-ups use `app/interaction/Popover.tsx` and the `.pop-surface` class.
 
 Older global classes still work and now match: `.card`/`.cards` (tool tiles), `.tag` (≈ neutral badge),
 `.banner` (≈ info notice), `.empty-shelf` (≈ empty state), `.small-button` (= `.button-sm`), `.tool-head`.

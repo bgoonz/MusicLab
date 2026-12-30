@@ -23,7 +23,7 @@ const SITE_URL: string = String(import.meta.env.VITE_SITE_URL ?? "").replace(
 );
 
 /**
- * The phone apps' version file on the live site (apps/web/public/app-versions.json, app/app-versions.ts).
+ * The phone apps' version file on the live site (apps/web/public/app-versions.json, app/banners/app-versions.ts).
  * Always the live address, never the copy inside the app's own bundle, which never changes. Empty where
  * there's no live site (local development), and the app then skips the check.
  */

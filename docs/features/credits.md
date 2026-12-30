@@ -294,7 +294,7 @@ the paid-build rules (they don't make a build busy and don't count as failed bui
 ## Funnel events and inline buy button (7 December 2026)
 
 - **Funnel events** (`apps/web/src/services/analytics/funnel.ts`, Google Analytics on the live site only): `sign_up` / `login`, `build_start` / `build_done` / `build_failed` (mode, who pays: visitor, free, credits, browser or server key; a failure's code, never its message), `build_delivered` / `build_delivery_failed` (after `build_done`: the tool was saved and ran with no errors, or the fixed stage delivery stopped at, with `path` direct or reconnect and `step` first pass, automatic or manual fix; `workshop/delivery.ts`), `free_builds_used` (once a tab), `begin_checkout` (pack, price, where: `settings` or `free_builds_used`), `checkout_cancelled`, and `purchase` (`purchase-measurement.ts`). No account, email, prompt or payment detail is sent.
-- **Inline buy button** (`app/BuyCredits.tsx`): where a signed-in person's free builds run out, "Buy 500 credits, $5.00" goes straight to Stripe Checkout for the smallest pack on sale (`GET /free/offer` packs), with "Other packs" linking to Plan & billing. Not in the iOS and Android apps.
+- **Inline buy button** (`app/credits/BuyCredits.tsx`): where a signed-in person's free builds run out, "Buy 500 credits, $5.00" goes straight to Stripe Checkout for the smallest pack on sale (`GET /free/offer` packs), with "Other packs" linking to Plan & billing. Not in the iOS and Android apps.
 
 ## Paid hold decisions (7 December 2026)
 

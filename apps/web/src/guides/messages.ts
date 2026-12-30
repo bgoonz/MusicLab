@@ -4,7 +4,7 @@ import { msg } from "../i18n";
 /**
  * The words of /guides and every guide page (phase 18): short walkthroughs for musicians, an
  * explanation of where data goes, and a developer guide. Markup inside strings is described in
- * app/rich-text.ts. Every text is marked with msg() and shown through localize() or t(); the developer
+ * app/text/rich-text.ts. Every text is marked with msg() and shown through localize() or t(); the developer
  * guide's body stays English (its title and summary are translated). Each guide is one page at /guides/:slug; keep slugs.ts in step with GUIDES.
  */
 

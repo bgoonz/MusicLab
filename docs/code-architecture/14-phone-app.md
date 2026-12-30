@@ -22,7 +22,7 @@ Shared links (a routine, a lesson invite) use `siteUrl()` → the live `VITE_SIT
 
 ## What the person sees
 
-The phone draws a tab bar (`app/TabBar.tsx`) instead of the website's sidebar and footer. A tool's page is the tool plus an About sheet. Share uses the system sheet. Settings → About shows the installed version from `App.getInfo()`, and the commit the bundle was built from (`VITE_APP_BUILD`).
+The phone draws a tab bar (`app/frame/TabBar.tsx`) instead of the website's sidebar and footer. A tool's page is the tool plus an About sheet. Share uses the system sheet. Settings → About shows the installed version from `App.getInfo()`, and the commit the bundle was built from (`VITE_APP_BUILD`).
 
 `NativeVersionGate` fetches `https://practicelabmusic.com/app-versions.json` (the live file, not the copy inside the bundle). Below `minimum`, it asks for an update and blocks the app. Below `latest`, it shows a note the musician can dismiss. `minimum` must stay at or under `latest`. Build 1.0 on the store can never be told to update by a mechanism that did not ship in 1.0, so message shapes and rules that 1.0 depends on stay compatible ([conventions](11-conventions-and-invariants.md)).
 

@@ -50,7 +50,7 @@ sheet in the iOS app (`native/save-file.ts` → `SaveFilePlugin.swift`). The cal
 | A take recorded in a tool, a looper bounce                                           | The tool's takes panel                    | `sandbox/ToolFrame.tsx` (`TakeHost`, `LooperHost`)                                          |
 | A take on the Your audio page (retired 28 December)                                  | `/audio`                                  | `audio/AudioPracticePage.tsx` (its own `<a download>` today, which does nothing in the app) |
 | A lesson recording, a live lesson's transcript                                       | Live lessons                              | `live/useRecorder.ts`, `live/RecordingPanel.tsx`, `live/LiveRoomPage.tsx`                   |
-| Export my data (`practice-lab-YYYY-MM-DD.json`), Download your files (zip)           | Settings → Your data                      | `services/data.ts`, `app/SettingsPage.tsx`                                                  |
+| Export my data (`practice-lab-YYYY-MM-DD.json`), Download your files (zip)           | Settings → Your data                      | `services/data.ts`, `app/settings/SettingsPage.tsx`                                                  |
 | A calendar file (`.ics`)                                                             | Calendar                                  | `calendar/AddToCalendar.tsx`                                                                |
 
 Live lessons' "record to a folder" (`useRecorder.ts`, Chrome and Edge) writes pieces into a folder it asks

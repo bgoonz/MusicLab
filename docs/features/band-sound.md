@@ -24,7 +24,7 @@ the basses and guitar are ordinary sampled instruments.
 These are the defaults. Every sound an instrument has had is kept as a choice: see
 [Instrument sounds](#instrument-sounds-settings) below.
 
-Credits are shown under **Sound credits** on /about (`apps/web/src/app/AboutPage.tsx`) and in
+Credits are shown under **Sound credits** on /about (`apps/web/src/app/public/AboutPage.tsx`) and in
 `apps/sandbox/public/sounds/ms-basic/LICENSE.md`, which the build scripts write.
 
 ## How it plays

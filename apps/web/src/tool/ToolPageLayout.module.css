@@ -36,7 +36,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Phones and small tablets: ← is in the app's top bar (app/PageBack.tsx), so the bar keeps today's look:
+/* Phones and small tablets: ← is in the app's top bar (app/frame/PageBack.tsx), so the bar keeps today's look:
    the name, then the icons. */
 @media (max-width: 960px), (max-height: 500px) {
   .tool-back {

@@ -61,7 +61,7 @@ option 2 from that plan: a copy of the sandbox ships inside the app, on an origi
 
 ## The offline note
 
-`app/OfflineNote.tsx` listens to `online`/`offline`. Offline, a small note under the banners says
+`app/banners/OfflineNote.tsx` listens to `online`/`offline`. Offline, a small note under the banners says
 "Offline. Templates and your saved tools still work." On Community, Discover, profiles, posts and Live
 lessons the page is replaced by a calm "needs a connection" panel, and the sign-in chooser says signing in
 needs a connection. Back online, the page comes back by itself. This also runs on the website.

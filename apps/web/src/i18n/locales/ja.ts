@@ -8,7 +8,7 @@ const catalog: Catalog = {
   // accuracy/AccuracyLink.tsx
   "How accurate is this?": "精度はどのくらい？",
 
-  // app/AboutPage.tsx
+  // app/public/AboutPage.tsx
   "About Practice Lab": "Practice Lab について",
   "Practice Lab Music turns lessons and ideas into custom music practice tools. Try a free ear trainer and learn how your data is handled.": "Practice Lab Music は、レッスンやアイデアをあなた専用の練習ツールに変えます。無料のイヤートレーニングを試し、データの扱いについても確認できます。",
   "About {site}": "{site} について",
@@ -53,7 +53,7 @@ const catalog: Catalog = {
   "This form is also the private place to report a security problem. It is emailed and is not posted on GitHub. Don't include a live key or password.": "このフォームは、セキュリティの問題を非公開で報告する窓口でもあります。メールで送られ、GitHub には投稿されません。有効なキーやパスワードは書かないでください。",
   "Thanks! Your message was sent. You can send another below.": "ありがとうございます。メッセージを送信しました。下から続けて送れます。",
 
-  // app/Account.tsx
+  // app/account/Account.tsx
   "Sign in": "ログイン",
   "Saved on this device": "このデバイスに保存済み",
   "Account: {name}": "アカウント：{name}",
@@ -63,7 +63,7 @@ const catalog: Catalog = {
   "Admin": "管理",
   "Sign out": "ログアウト",
 
-  // app/AiOptions.tsx
+  // app/ai/AiOptions.tsx
   "Your key": "自分のキー",
   "Free": "無料",
   "Credits": "クレジット",
@@ -117,11 +117,11 @@ const catalog: Catalog = {
   "More": "その他",
   "Skipped": "省略",
 
-  // app/AiProgress.tsx
+  // app/ai/AiProgress.tsx
   "Working…": "処理中…",
   "Choose a model": "モデルを選ぶ",
 
-  // app/AnnouncementBanner.tsx
+  // app/banners/AnnouncementBanner.tsx
   "Dismiss announcement": "お知らせを閉じる",
 
   // app/App.tsx
@@ -139,13 +139,13 @@ const catalog: Catalog = {
   "Skip to content": "コンテンツへ移動",
   "Skip to the tool": "ツールへ移動",
 
-  // app/BannerText.tsx
+  // app/banners/BannerText.tsx
   "Less": "閉じる",
 
-  // app/BuildingElsewhereNotice.tsx
+  // app/banners/BuildingElsewhereNotice.tsx
   "Your tool is still being built. A note will show here when it's ready, and it will be in [Your tools](/tools).": "ツールはまだ作成中です。完成するとここにお知らせが表示され、[マイツール](/tools)に追加されます。",
 
-  // app/BuyCredits.tsx
+  // app/credits/BuyCredits.tsx
   "Buy credits": "クレジットを購入",
   "Checkout didn't open (the server answered {status}).": "購入画面を開けませんでした（サーバーの応答：{status}）。",
   "Opening checkout…": "購入画面を開いています…",
@@ -153,11 +153,11 @@ const catalog: Catalog = {
   "Buy {credits} credits, {price}": "{credits} クレジットを購入（{price}）",
   "About {count} more builds. [Other packs](/settings#billing)": "あと約 {count} 回作成できます。[ほかのパック](/settings#billing)",
 
-  // app/ConfirmDialog.tsx
+  // app/interaction/ConfirmDialog.tsx
   "Type {word} to confirm": "確認のため {word} と入力してください",
   "Cancel": "キャンセル",
 
-  // app/ContactForm.tsx
+  // app/feedback/ContactForm.tsx
   "Speak your message": "メッセージを話す",
   "Message": "メッセージ",
   "Send": "送信",
@@ -180,7 +180,7 @@ const catalog: Catalog = {
   "The same message, without your email, is also posted as an issue on Practice Lab's public GitHub page. The email and the issue are sent separately, so one can succeed if the other doesn't. Leave out anything private, including keys.": "同じメッセージが、メールアドレスを除いて Practice Lab の公開 GitHub ページにも Issue として投稿されます。メールと Issue は別々に送られるため、片方が失敗してももう片方は届くことがあります。キーなどの個人的な情報は書かないでください。",
   "Pictures are never posted. They are emailed privately to the person who builds Practice Lab, and only they see them.": "画像が公開されることはありません。Practice Lab の開発者にメールで非公開に送られ、ほかの人が見ることはありません。",
 
-  // app/Credits.messages.ts
+  // app/credits/Credits.messages.ts
   "What you have, what's left, and what you can buy. Questions about a payment? [Contact us](/feedback).": "持っているもの、残り、購入できるもの。支払いについての質問は[お問い合わせ](/feedback)ください。",
   "Your plan and credits belong to your account.": "プランとクレジットはアカウントに紐づいています。",
   "Sign in with Google": "Google でログイン",
@@ -237,10 +237,10 @@ const catalog: Catalog = {
   "Credits you've already used, and credits Practice Lab added for you, can't be refunded. You can buy credits again any time.": "使用済みのクレジットと、Practice Lab が追加したクレジットは返金できません。クレジットはいつでも再度購入できます。",
   "Refund now": "今すぐ返金",
 
-  // app/Credits.tsx
+  // app/credits/Credits.tsx
   "Your credits didn't load.": "クレジットを読み込めませんでした。",
 
-  // app/FeedbackPage.tsx
+  // app/feedback/FeedbackPage.tsx
   "Feedback | Practice Lab": "フィードバック | Practice Lab",
   "Send feedback about Practice Lab.": "Practice Lab へのフィードバックを送る。",
   "Report the AI limit": "AI の上限を報告",
@@ -257,11 +257,11 @@ const catalog: Catalog = {
   "Reporting a security problem? Use the [About page form](/about#contact) instead. That message is emailed privately and is not posted on GitHub.": "セキュリティの問題を報告する場合は、[概要ページのフォーム](/about#contact)をお使いください。そちらはメールで非公開に送られ、GitHub には投稿されません。",
   "Thanks! Your message was sent. Got another? Write it below.": "ありがとうございます。メッセージを送信しました。ほかにもあれば下に書いてください。",
 
-  // app/GetAppBanner.tsx
+  // app/banners/GetAppBanner.tsx
   "Practice Lab for {device}": "{device} 版 Practice Lab",
   "Get the app": "アプリを入手",
 
-  // app/KeySettings.tsx
+  // app/ai/KeySettings.tsx
   "Checking with OpenRouter…": "OpenRouter で確認しています…",
   "That doesn't look like an OpenRouter key. OpenRouter keys start with sk-or-v1-.": "OpenRouter のキーではないようです。OpenRouter のキーは sk-or-v1- で始まります。",
   "Saved. Tools are now generated with your key.": "保存しました。これからはあなたのキーでツールを作成します。",
@@ -287,7 +287,7 @@ const catalog: Catalog = {
   "OpenRouter API key": "OpenRouter API キー",
   "Close": "閉じる",
 
-  // app/NativeVersionGate.tsx
+  // app/banners/NativeVersionGate.tsx
   "the App Store": "App Store",
   "Google Play": "Google Play",
   "Update Practice Lab": "Practice Lab をアップデート",
@@ -298,7 +298,7 @@ const catalog: Catalog = {
   "Update": "アップデート",
   "Dismiss": "閉じる",
 
-  // app/PageBack.tsx
+  // app/frame/PageBack.tsx
   "Back": "戻る",
   "Back to the previous page": "前のページに戻る",
 
@@ -310,10 +310,10 @@ const catalog: Catalog = {
   "Loading the new version…": "新しいバージョンを読み込んでいます…",
   "This page needs the new version. {reload} to get it; anything you were building carries on.": "このページには新しいバージョンが必要です。{reload}して取得してください。作成中のものはそのまま続きます。",
 
-  // app/PagePlaceholder.tsx
+  // app/frame/PagePlaceholder.tsx
   "Loading page…": "ページを読み込んでいます…",
 
-  // app/PageShare.tsx
+  // app/frame/PageShare.tsx
   "Link copied": "リンクをコピーしました",
   "Couldn’t copy automatically": "自動でコピーできませんでした",
   "Share on {site}": "{site} で共有",
@@ -325,7 +325,7 @@ const catalog: Catalog = {
   "More sharing options": "その他の共有方法",
   "Page link": "ページのリンク",
 
-  // app/PageTip.tsx
+  // app/frame/PageTip.tsx
   "Tip for this page": "このページのヒント",
   "About this page: {title}": "このページについて：{title}",
   "Works well with": "相性のよいページ",
@@ -337,7 +337,7 @@ const catalog: Catalog = {
   "Hide on this page": "このページでは表示しない",
   "Turn tips off in [Settings](/settings#appearance).": "ヒントは[設定](/settings#appearance)でオフにできます。",
 
-  // app/PaidLimitNotice.tsx
+  // app/credits/PaidLimitNotice.tsx
   "Couldn't refund right now. Try again from Settings › Plan & billing, or report it below.": "今は返金できませんでした。設定 › プランとお支払いからもう一度お試しいただくか、下から報告してください。",
   "Refunded {amount} to your card. Banks usually show it within 5–10 business days.": "{amount} をカードに返金しました。銀行での反映には通常 5〜10 営業日かかります。",
   "Your refund is on its way; we'll finish it by hand within a few days.": "返金を手続き中です。数日以内に手作業で完了します。",
@@ -347,7 +347,7 @@ const catalog: Catalog = {
   "**Or report it:** tell us what you were doing, and we'll add **$5 of credits** (500) to your account once we've read it.": "**または報告する：** そのとき何をしていたか教えてください。読み次第、**5 ドル分のクレジット**（500）をアカウントに追加します。",
   "Report it, get $5 of credits": "報告して 5 ドル分のクレジットを受け取る",
 
-  // app/PricingPage.tsx
+  // app/credits/PricingPage.tsx
   "Practicing on Practice Lab Music is free. An account adds free AI tool builds, and optional credit packs pay for more. Your own OpenRouter key is free and unlimited.": "Practice Lab Music での練習は無料です。アカウントがあれば AI によるツール作成を無料で使え、さらに必要ならクレジットパックを購入できます。自分の OpenRouter キーなら無料で無制限です。",
   "{page} · Practice Lab Music": "{page} · Practice Lab Music",
   "Practicing is free. You only pay if you want more AI tool builds than your account's free ones, and you pay once, for credits that never expire.": "練習は無料です。アカウントの無料分を超えて AI でツールを作りたいときだけ、期限のないクレジットを1回払いで購入します。",
@@ -379,18 +379,18 @@ const catalog: Catalog = {
   "**Credit packs are sold in the United States only for now.** Everything free works everywhere.": "**クレジットパックの販売は現在アメリカ国内のみです。** 無料の機能はどこでも使えます。",
   "Questions? [Get in touch](/about#contact), or read [how building a tool works](/guides/build-a-tool).": "ご質問は[お問い合わせ](/about#contact)ください。[ツール作成のしくみ](/guides/build-a-tool)もご覧いただけます。",
 
-  // app/PromotionBanner.tsx
+  // app/banners/PromotionBanner.tsx
   "Give feedback": "フィードバックする",
   "Dismiss promotion": "キャンペーンを閉じる",
 
-  // app/RequestError.tsx
+  // app/ai/RequestError.tsx
   "Abort and start": "中止して開始",
 
-  // app/RetryNotice.tsx
+  // app/interaction/RetryNotice.tsx
   "Some of this page didn't load.": "このページの一部を読み込めませんでした。",
   "Try again": "もう一度試す",
 
-  // app/RewardFeedbackForm.tsx
+  // app/feedback/RewardFeedbackForm.tsx
   "Waiting to be read": "未読",
   "Used: credits added": "採用：クレジットを追加済み",
   "Read, not used this time": "既読（今回は不採用）",
@@ -402,7 +402,7 @@ const catalog: Catalog = {
   "Used: {count} credits added": "採用：{count} クレジットを追加済み",
   "Credits you're given show in [Settings › Plan & billing](/settings#billing).": "受け取ったクレジットは[設定 › プランとお支払い](/settings#billing)に表示されます。",
 
-  // app/SettingsPage.messages.ts
+  // app/settings/SettingsPage.messages.ts
   "Settings | Practice Lab": "設定 | Practice Lab",
   "Your Practice Lab preferences.": "Practice Lab の設定です。",
   "Saved in this browser.": "このブラウザに保存されます。",
@@ -564,10 +564,10 @@ const catalog: Catalog = {
   "Build {commit}, {date}": "ビルド {commit}、{date}",
   "Build {commit}": "ビルド {commit}",
 
-  // app/SettingsPage.tsx
+  // app/settings/SettingsPage.tsx
   "Someone": "名前なし",
 
-  // app/Sidebar.tsx
+  // app/frame/Sidebar.tsx
   "Close menu": "メニューを閉じる",
   "Open menu": "メニューを開く",
   "Main": "メイン",
@@ -579,21 +579,21 @@ const catalog: Catalog = {
   "Theme: Dark": "テーマ：ダーク",
   "Theme: Light": "テーマ：ライト",
 
-  // app/SignInCard.tsx
+  // app/account/SignInCard.tsx
   "Build your first tool": "最初のツールを作る",
   "Free AI needs an account. Sign in to get {count} free AI tool builds; anything you've already saved on this device comes with you. Or build without signing in, using your own OpenRouter key.": "無料の AI を使うにはアカウントが必要です。ログインすると AI によるツール作成が {count} 回無料になります。このデバイスに保存済みのものも引き継がれます。ログインせずに、ご自身の OpenRouter キーで作成することもできます。",
   "Free AI needs an account. Sign in to get free AI tool builds; anything you've already saved on this device comes with you. Or build without signing in, using your own OpenRouter key.": "無料の AI を使うにはアカウントが必要です。ログインすると AI によるツール作成を無料で使えます。このデバイスに保存済みのものも引き継がれます。ログインせずに、ご自身の OpenRouter キーで作成することもできます。",
   "Use my own OpenRouter key": "自分の OpenRouter キーを使う",
 
-  // app/SignInChooser.tsx
+  // app/account/SignInChooser.tsx
   "Your tools, lessons and routines follow you to your other devices. Already use Practice Lab on the website? Sign in the same way you did there.": "ツール、レッスン、ルーティンはほかのデバイスでも使えます。ウェブサイトで Practice Lab をお使いの場合は、そちらと同じ方法でログインしてください。",
   "Sign in with Apple": "Apple でログイン",
   "Not now": "今はしない",
 
-  // app/SignInNudge.tsx
+  // app/account/SignInNudge.tsx
   "Keep this on all your devices:": "すべてのデバイスで使うには：",
 
-  // app/StartPage.tsx
+  // app/public/StartPage.tsx
   "Pick tools": "ツールを選ぶ",
   "Ready to play": "すぐに使える",
   "Make a routine": "ルーティンを作る",
@@ -624,10 +624,10 @@ const catalog: Catalog = {
   "Rather not use AI? Turn on [No AI](/settings#ai) and the site works without any AI features.": "AI を使いたくない場合は、[AI なし](/settings#ai)をオンにすると、AI 機能なしでサイトを使えます。",
   "The **?** in the top-right corner of each page says what it's for and what it works with. You can turn these off in Settings.": "各ページ右上の **?** で、そのページの目的と連携するページを確認できます。設定でオフにできます。",
 
-  // app/TabBar.tsx
+  // app/frame/TabBar.tsx
   "Tabs": "タブ",
 
-  // app/ToolMemory.tsx
+  // app/settings/ToolMemory.tsx
   "{count} items": "{count} 件",
   "{size} of files on this device": "このデバイスのファイル {size}",
   "A community tool": "コミュニティのツール",
@@ -640,18 +640,18 @@ const catalog: Catalog = {
   "Nothing yet.": "まだありません。",
   "Delete what {name} keeps": "{name} が保存しているデータを削除",
 
-  // app/UndoMessage.tsx
+  // app/interaction/UndoMessage.tsx
   "Couldn't bring it back.": "元に戻せませんでした。",
   "Undo": "元に戻す",
 
-  // app/UpdateBanner.tsx
+  // app/banners/UpdateBanner.tsx
   "Practice Lab was just updated. Reload to get the new version; anything you were building carries on.": "Practice Lab が更新されました。再読み込みすると新しいバージョンになります。作成中のものはそのまま続きます。",
   "A new version of Practice Lab is available.": "Practice Lab の新しいバージョンがあります。",
 
-  // app/action.tsx
+  // app/interaction/action.tsx
   "Couldn't sign out.": "ログアウトできませんでした。",
 
-  // app/ai-progress.ts
+  // app/ai/ai-progress.ts
   "Low": "低",
   "Medium": "中",
   "High": "高",
@@ -670,7 +670,7 @@ const catalog: Catalog = {
   "Auto couldn't choose this time, so {model} is used.": "今回は Auto が選べなかったため、{model} を使います。",
   "Auto chose {model}: {reason}": "Auto が {model} を選びました：{reason}",
 
-  // app/ai.tsx
+  // app/ai/ai.tsx
   "Add your OpenRouter key in Options.": "オプションで OpenRouter キーを追加してください。",
   "Paid credits can't cover a request right now. Buy credits in Settings › Plan & billing, or add your own OpenRouter key.": "今は有料クレジットが足りません。設定 › プランとお支払いでクレジットを購入するか、自分の OpenRouter キーを追加してください。",
   "Paid credits can't cover a request right now. Add your own OpenRouter key.": "今は有料クレジットが足りません。自分の OpenRouter キーを追加してください。",
@@ -684,7 +684,7 @@ const catalog: Catalog = {
   "You've used your {count} free AI requests for lesson notes and the planner. They're once per account and don't come back. Add your own OpenRouter key to keep using them.": "レッスンメモとプランナー用の無料 AI リクエスト {count} 回を使い切りました。アカウントごとに1回限りで、戻ることはありません。引き続き使うには、自分の OpenRouter キーを追加してください。",
   "Free AI needs an account. Sign in to get {count} free AI requests for lesson notes and the planner, or add your own OpenRouter key (no sign-in needed).": "無料の AI を使うにはアカウントが必要です。ログインすると、レッスンメモとプランナー用の AI リクエストが {count} 回無料になります。ログインせずに、自分の OpenRouter キーを追加することもできます。",
 
-  // app/free-ai.tsx
+  // app/ai/free-ai.tsx
   "the first {count} on {model}": "最初の {count} 回は {model}",
   "then {count} on {model}": "その後の {count} 回は {model}",
   "{count} free AI tool builds on {model}": "{model} による AI ツール作成が {count} 回無料",
@@ -725,7 +725,7 @@ const catalog: Catalog = {
   "You've used all your free AI. {addKey} to keep building.": "無料の AI をすべて使い切りました。作成を続けるには{addKey}してください。",
   "Add your own key": "自分のキーを追加",
 
-  // app/leave-warning.tsx
+  // app/frame/leave-warning.tsx
   "Leave without saving?": "保存せずに離れますか？",
   "You have changes that aren't saved. If you leave now, you'll lose them.": "保存していない変更があります。今離れると失われます。",
   "Leave": "離れる",
@@ -752,19 +752,19 @@ const catalog: Catalog = {
   "Your tools": "マイツール",
   "Discover": "見つける",
 
-  // app/offline.ts
+  // app/banners/offline.ts
   "Offline. Templates and your saved tools still work.": "オフラインです。テンプレートと保存したツールは引き続き使えます。",
   "{feature} needs a connection. Templates and your saved tools still work offline.": "{feature}を使うにはインターネット接続が必要です。テンプレートと保存したツールはオフラインでも使えます。",
   "This page needs a connection. It opens by itself when you're back online.": "このページを開くにはインターネット接続が必要です。接続が戻ると自動で開きます。",
   "This part needs a connection. Reload when you're back online to open it.": "この部分を開くにはインターネット接続が必要です。接続が戻ったら再読み込みしてください。",
   "Signing in needs a connection. You can keep practising without an account.": "ログインにはインターネット接続が必要です。アカウントなしでも練習を続けられます。",
 
-  // app/public-feedback.ts
+  // app/feedback/public-feedback.ts
   "The form service answered {status}.": "フォームのサービスが {status} を返しました。",
   "The email couldn't be sent.": "メールを送信できませんでした。",
   "The public issue couldn't be filed.": "公開 Issue を登録できませんでした。",
 
-  // app/sign-in-error.ts
+  // app/account/sign-in-error.ts
   "Your browser blocked the sign-in window. Allow pop-ups for this site, then press Sign in again.": "ブラウザがログイン画面をブロックしました。このサイトのポップアップを許可してから、もう一度「ログイン」を押してください。",
   "Couldn't reach Google to sign in. Check your connection and try again.": "ログインのために Google に接続できませんでした。接続を確認して、もう一度お試しください。",
   "Google sign-in isn't enabled for this project yet.": "このプロジェクトでは、Google ログインがまだ有効になっていません。",
@@ -2252,7 +2252,7 @@ const catalog: Catalog = {
   "Press a key to start your own chord, and read its name as you add notes.": "鍵を押して自分のコードを作り始め、音を足しながらその名前を読みます。",
   "Music Theory Calculator": "音楽理論電卓",
 
-  // app/public-faq.ts
+  // app/credits/public-faq.ts
   "Is Practice Lab Music free?": "Practice Lab Music は無料ですか？",
   "The built-in practice tools are free to play without an account. Free AI tool builds need an account: sign in with Google to get them, while the shared free budget lasts. Without an account you can still build with your own OpenRouter key. Signed-in musicians can buy optional credits for more hosted AI.": "内蔵の練習ツールは、アカウントなしで無料で使えます。AI によるツール作成を無料で使うにはアカウントが必要で、Google でログインすると、共有の無料予算がある間使えます。アカウントがなくても、自分の OpenRouter キーで作成できます。ログインすると、オプションのクレジットを購入して AI をさらに使えます。",
   "Where is my practice data kept?": "練習データはどこに保存されますか？",

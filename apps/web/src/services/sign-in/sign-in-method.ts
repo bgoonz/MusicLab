@@ -13,7 +13,7 @@ type Chooser = () => Promise<SignInMethod | null>;
 let chooser: Chooser | null = null;
 let waiting: ((next: Chooser) => void)[] = [];
 
-/** The app's choice sheet (app/SignInChooser.tsx) registers itself here while it's mounted. */
+/** The app's choice sheet (app/account/SignInChooser.tsx) registers itself here while it's mounted. */
 export function setSignInChooser(next: Chooser | null): void {
   chooser = next;
   if (!next) return;
@@ -36,7 +36,7 @@ export function chooseSignInMethod(
   );
 }
 
-/** Thrown when someone closes the choice or the sign-in sheet: app/sign-in-error.ts says nothing. */
+/** Thrown when someone closes the choice or the sign-in sheet: app/account/sign-in-error.ts says nothing. */
 export function signInCancelled(): Error {
   return Object.assign(new Error("Sign-in was cancelled."), {
     code: "auth/user-cancelled",
