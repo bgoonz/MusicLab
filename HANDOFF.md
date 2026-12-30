@@ -130,8 +130,8 @@ Bryan wants Drive to connect by itself after a Google sign-in, with no folder to
 - **Step 1 alone** (the engine, nothing calls it) is commit `9dfd009d`, part app.
 
 **Next step:** land switched off. Bryan said yes on 29 December, migration `0026` as it stands included. **The ways to lose a file at
-sign-out are fixed on `claude/drive-never-loses-files`** (built on this branch, parts app; land it after this one, before Drive is switched
-on). The two things about the key at Google are on `claude/drive-key-at-google`, part app, for a later landing. Browser specs haven't run on either ([plan](docs/plans/my-files-sync.md#steps)). Then try the real Drive with
+sign-out, and the two things about the key at Google, are fixed on `claude/drive-key-at-google`**, which holds this whole branch: land that
+one, parts sandbox, worker and app. Its browser specs haven't run yet, and two choices wait for Bryan before Drive is switched on ([plan](docs/plans/my-files-sync.md#steps)). Then try the real Drive with
 Bryan's account only. The privacy wording is approved ([A34](docs/human-tasks.md#a34)): put it in the policy with the change that turns Drive on.
 ### 29 December 2026 — The first key plays the real piano sooner; speed after the first load measured (Claude Opus, cloud session)
 
