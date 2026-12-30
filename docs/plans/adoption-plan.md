@@ -46,18 +46,20 @@ there are no A/B tests here. We use three kinds of evidence, and say which one i
 
 ## Part A: steps an agent can do alone
 
+✓ means built on 30 December 2026 on `claude/adoption-plan`. It counts from the day it is live.
+
 In order of value. Each is a small commit with its tests. None changes how a tool looks or works.
 
 | # | Step | Why | Effort | How we'll know | Stop when |
 | --- | --- | --- | --- | --- | --- |
-| A1 | **Keep retired pages out of search.** Seven tools were taken off the list on 19 December, but their pages tell Google "index me" again once they load. | Retired, thinner pages compete with the good ones. | Hours | A test; later, gone from Search Console | Done once |
-| A2 | **Say what the metronome does.** The page people should find for silent bars and random silent beats is titled only "Online Metronome". Fix titles and descriptions that are too long or too thin elsewhere too. | It's our best match to a weak search, and the page that used to hold it is retired. | Hours | Impressions for "silent bars" searches | 12 weeks without any |
-| A3 | **Link every tool from other tools.** Three practice pages get no link from a related tool, five get one. | Google and visitors find pages by links. | Hours | A test: every listed page has at least two | Done once |
-| A4 | **Correct the guides.** Old button names, wrong setup commands. | A wrong guide loses the visitor it won. | Hours | Checked against the app | Done once, then with each change |
-| A5 | **A guide for teachers: send a student an exercise that is already set up.** | Point 1 above. Part B sends people to it. | A day | A teacher uses it (B2) | Two teachers say it's no use |
-| A6 | **Guides for jobs our tools do and search answers badly**, one at a time: 3 against 2 with both hands; soloing over your own chord changes; reading bass or alto clef into the microphone; a metronome that drops beats at random (a part of the silent-bar guide, not a page of its own). | Point 2 above. | Half a day each | Impressions after 8 to 12 weeks | No impressions at 12 weeks: fold it into its tool's page and write no more like it |
-| A7 | **Link the guides and the tools both ways**, and put Templates, Pricing and Accuracy in the footer. | Only one practice page links to a guide. | Hours | A test | Done once |
-| A8 | **A real "not found" for guide addresses that don't exist.** | They answer "fine" today, which confuses search engines. | Hours | A test | Done once |
+| A1 ✓ | **Keep retired pages out of search.** Seven tools were taken off the list on 19 December, but their pages tell Google "index me" again once they load. | Retired, thinner pages compete with the good ones. | Hours | A test; later, gone from Search Console | Done once |
+| A2 ✓ | **Say what the metronome does.** The page people should find for silent bars and random silent beats is titled only "Online Metronome". Fix titles and descriptions that are too long or too thin elsewhere too. | It's our best match to a weak search, and the page that used to hold it is retired. | Hours | Impressions for "silent bars" searches | 12 weeks without any |
+| A3 ✓ | **Link every tool from other tools.** Three practice pages get no link from a related tool, five get one. | Google and visitors find pages by links. | Hours | A test: every listed page has at least two | Done once |
+| A4 ✓ | **Correct the guides.** Old button names, wrong setup commands. | A wrong guide loses the visitor it won. | Hours | Checked against the app | Done once, then with each change |
+| A5 ✓ | **A guide for teachers: send a student an exercise that is already set up.** | Point 1 above. Part B sends people to it. | A day | A teacher uses it (B2) | Two teachers say it's no use |
+| A6 | **Guides for jobs our tools do and search answers badly**, one at a time: 3 against 2 with both hands; soloing over your own chord changes; a metronome that drops beats at random (a part of the silent-bar guide, not a page of its own). All three are written. Reading bass or alto clef into the microphone **waits**: the tool has three bass tunes and one alto, too few for an honest guide. | Point 2 above. | Half a day each | Impressions after 8 to 12 weeks | No impressions at 12 weeks: fold it into its tool's page and write no more like it |
+| A7 ✓ | **Link the guides and the tools both ways**, and put Templates, Pricing and Accuracy in the footer. | Only one practice page links to a guide. | Hours | A test | Done once |
+| A8 ✓ | **A real "not found" for guide addresses that don't exist.** | They answer "fine" today, which confuses search engines. | Hours | A test | Done once |
 | A9 | **Share pictures and page data:** a real picture for Pricing and Accuracy, a true "last changed" date for each page, author and date on guides. | Links look better when shared. | A day | Checked in the built pages | **Waits** for the faster first visit work, which is changing the same files |
 | A10 | **Looping and slowing a recording** (Song Studio): a guide for "Amazing Slow Downer in the browser" searches. | Weak results, and a strong tool. | Half a day | As A6 | **Waits** for [B1](#b1): the page may be hidden |
 | A11 | **Read the numbers each month** and act by [these rules](#reading-the-numbers). | So the plan changes with what happens. | An hour a month | A dated line in this file | Needs [B3](#b3) |

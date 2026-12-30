@@ -109,6 +109,21 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 30 December 2026 — Reaching musicians: one plan, and its first steps built (`claude/adoption-plan`, Claude Opus, cloud session)
+
+Part `app` (web pages and `firebase.json`). Nothing was posted, bought or changed outside the repository.
+
+- **One plan:** [adoption-plan](docs/plans/adoption-plan.md), with its [research](docs/plans/adoption-research.md). Part A is for an agent
+  alone, Part B is Bryan's, with ready texts. The older growth and outreach files are in the [archive](docs/archive/README.md#adoption).
+- **Built (A1 to A8):** retired tools' pages stay out of search after the app loads; every listed tool gets two links from others; the
+  metronome's title and description name silent bars and random silent beats; three new guides in all six languages (send a student an
+  exercise, 3 against 2, solo over your own chords); the silent-bar, build and developer guides corrected; Templates, accuracy and
+  Pricing in the footer; a made-up guide address is a real 404.
+- **Tested:** a test opens every ready-made link in a guide against its tool's settings, so a changed setting can't break one quietly.
+- **Left out:** a bass and alto clef guide (too few tunes yet). A9 waits for the faster first visit, A10 for Song Studio to be listed (B1).
+
+**Next step:** the Handoff chat's review, then `npm run land -- app "New practice guides, and clearer pages for search"`. Then Bryan's B1.
+
 ### 29 December 2026 — The Worker no longer waits for another request's read (Claude Opus, side session)
 
 Branch `claude/worker-stuck-promise`, part worker. About 1 live request in 15 failed with Cloudflare error 1101.
