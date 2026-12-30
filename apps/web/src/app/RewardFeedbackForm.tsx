@@ -1,12 +1,12 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { timeAgo } from "../library/files";
-import { FREE_API } from "../services/generation";
+import { FREE_API } from "../services/ai/generation";
 import {
   myRewardFeedback,
   sendRewardFeedback,
   type RewardFeedback,
   type RewardTopic,
-} from "../services/reward-feedback";
+} from "../services/credits/reward-feedback";
 import { classes } from "./classes";
 import { FEEDBACK_FORM } from "./ContactForm";
 import { deliverFeedback } from "./public-feedback";

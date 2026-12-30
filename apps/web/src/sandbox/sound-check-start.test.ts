@@ -31,8 +31,8 @@ vi.mock("./sound-check", async (original) => ({
     return { ok: true };
   },
 }));
-vi.mock("../services/output-device", async (original) => ({
-  ...(await original<typeof import("../services/output-device")>()),
+vi.mock("../services/sound/output-device", async (original) => ({
+  ...(await original<typeof import("../services/sound/output-device")>()),
   refreshOutput: () =>
     new Promise<void>((resolve) => {
       fake.output = resolve;

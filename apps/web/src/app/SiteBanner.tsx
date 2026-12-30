@@ -41,7 +41,7 @@ function writeCache(key: string, value: unknown) {
 export function useBannerDoc<T>(
   cacheKey: string,
   path: string,
-  pick: (moderation: typeof import("../services/moderation")) => Watch<T>,
+  pick: (moderation: typeof import("../services/community/moderation")) => Watch<T>,
 ): T | null {
   const { loadDb, publicDocs } = useServices();
   const [value, setValue] = useState<T | null>(() => readCache<T>(cacheKey));
@@ -58,7 +58,7 @@ export function useBannerDoc<T>(
         stop = publicDocs.watch(path, (data) => follow(data as T | null));
         return;
       }
-      void Promise.all([loadDb(), import("../services/moderation")])
+      void Promise.all([loadDb(), import("../services/community/moderation")])
         .then(([db, moderation]) => {
           if (!active) return;
           stop = pick(moderation)(db, follow);

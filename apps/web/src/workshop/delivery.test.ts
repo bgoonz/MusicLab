@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Counter } from "../services/analytics";
-import type { FunnelEvent, FunnelParams } from "../services/funnel";
+import type { Counter } from "../services/analytics/analytics";
+import type { FunnelEvent, FunnelParams } from "../services/analytics/funnel";
 import {
   deliveryParams,
   deliveryReport,

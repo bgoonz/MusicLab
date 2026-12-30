@@ -21,7 +21,7 @@ const { FIXED_SHORTCUTS, lastToolShortcut, nativeLastTool } =
   await import("./shortcuts");
 const { appPathFor } = await import("./shell");
 const { forgetLastOpened, rememberOpened, setOpenedListener } =
-  await import("../services/recent");
+  await import("../services/tools/recent");
 
 const noClear = async () => {};
 
@@ -167,7 +167,7 @@ describe("signing out or deleting the account takes the last tool away (M13)", (
   it("is called by Firebase's sign-out and account deletion", async () => {
     const { readFileSync } = await import("node:fs");
     const auth = readFileSync(
-      new URL("../services/firebase-auth.ts", import.meta.url),
+      new URL("../services/sign-in/firebase-auth.ts", import.meta.url),
       "utf8",
     );
     expect(auth).toMatch(

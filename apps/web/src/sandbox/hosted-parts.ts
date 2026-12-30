@@ -1,5 +1,5 @@
 import { apiFetch, pause } from "@practice-lab/protocol";
-import { fetchFreeOffer } from "../services/generation";
+import { fetchFreeOffer } from "../services/ai/generation";
 import { workerFetch } from "../services/worker-request";
 import {
   namedOf,

@@ -37,31 +37,31 @@ vi.mock("../app/services", () => ({
     auth: { idToken: async () => "t" },
   }),
 }));
-vi.mock("../services/build-history", () => ({
+vi.mock("../services/ai/build-history", () => ({
   collectableBuilds: () => [],
   finishBuild: () => {},
   heldRuns: async () => new Set(),
   holdRun: () => () => {},
   startBuild: () => ({ id: "h1" }),
 }));
-vi.mock("../services/funnel", () => ({
+vi.mock("../services/analytics/funnel", () => ({
   reportFunnel: () => {},
   reportFunnelOnce: () => {},
   funnelConnected: () => false,
   failureReason: () => "other",
 }));
-vi.mock("../services/checkout-measurement", () => ({
+vi.mock("../services/credits/checkout-measurement", () => ({
   measureCheckoutReturn: () => {},
   withoutOrderDetails: (s: string) => s,
 }));
 vi.mock("../app/checkout-measurement-deps", () => ({
   checkoutMeasurement: () => ({}),
 }));
-vi.mock("../services/billing", () => ({ lookUpOrder: async () => null }));
-vi.mock("../services/generation", () => ({ FREE_API: "" }));
+vi.mock("../services/credits/billing", () => ({ lookUpOrder: async () => null }));
+vi.mock("../services/ai/generation", () => ({ FREE_API: "" }));
 
-import { savePausedBuild, loadPausedBuild } from "../services/paused-build";
-import { ServerError } from "../services/paid-limit";
+import { savePausedBuild, loadPausedBuild } from "../services/ai/paused-build";
+import { ServerError } from "../services/credits/paid-limit";
 import type { RunOutcome } from "./delivery";
 import { useGeneration } from "./useGeneration";
 

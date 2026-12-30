@@ -6,7 +6,7 @@ import { useServices } from "./services";
 import {
   setSignInChooser,
   type SignInMethod,
-} from "../services/sign-in-method";
+} from "../services/sign-in/sign-in-method";
 import styles from "./SignInChooser.module.css";
 import { SIGN_IN_OFFLINE, useOnline } from "./offline";
 import { t } from "../i18n";

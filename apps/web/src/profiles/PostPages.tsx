@@ -4,9 +4,9 @@ import { useServices } from "../app/services";
 import { Ratings } from "../community/Ratings";
 import { CommunityToolCards } from "./CommunityToolCards";
 import { canBlock, useBlockPerson, useBlocking } from "../community/blocking";
-import { FORMER_OWNER_ID, postKey } from "../services/community";
+import { FORMER_OWNER_ID, postKey } from "../services/community/community";
 import { usePageMeta } from "../app/page-meta";
-import type { PublishedTool } from "../services/community";
+import type { PublishedTool } from "../services/community/community";
 import {
   POST_LIMITS,
   addComment,
@@ -23,7 +23,7 @@ import {
   type Post,
   type PostComment,
   type PublicProfile,
-} from "../services/public-profiles";
+} from "../services/community/public-profiles";
 import { classes } from "../app/classes";
 import { Text } from "../app/RichText";
 import { useConfirm } from "../app/ConfirmDialog";

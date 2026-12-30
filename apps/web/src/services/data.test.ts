@@ -1,9 +1,9 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
-import { addSlot, emptyWeek, withDay, type CalendarWeek } from "./calendar";
-import type { CommunityRepository } from "./community";
-import type { ExcerptRecord } from "./excerpts";
+import { addSlot, emptyWeek, withDay, type CalendarWeek } from "./practice/calendar";
+import type { CommunityRepository } from "./community/community";
+import type { ExcerptRecord } from "./lessons/excerpts";
 import {
   clearGuestData,
   countAll,
@@ -15,18 +15,18 @@ import {
   importAll,
   parseExport,
 } from "./data";
-import { DeviceCommunity, publishedId } from "./community";
-import type { ScoreRecord } from "./scores";
-import { IndexedDbLessonRepository, newLesson } from "./lessons";
-import type { ProgressRepository } from "./progress";
+import { DeviceCommunity, publishedId } from "./community/community";
+import type { ScoreRecord } from "./lessons/scores";
+import { IndexedDbLessonRepository, newLesson } from "./lessons/lessons";
+import type { ProgressRepository } from "./tools/progress";
 import { IndexedDbRecords } from "./records";
 import {
   starterRoutine,
   type RoutineRecord,
   type SessionRecord,
-} from "./routines";
-import { IndexedDbToolRepository } from "./tools";
-import type { SettingsRepository } from "./user-settings";
+} from "./practice/routines";
+import { IndexedDbToolRepository } from "./tools/tools";
+import type { SettingsRepository } from "./account/user-settings";
 import type { UserSettings } from "@practice-lab/protocol";
 import {
   appendVideo,
@@ -35,7 +35,7 @@ import {
   savedVideoId,
   type SavedVideo,
   type VideoPlaylist,
-} from "./youtube-library";
+} from "./tools/youtube-library";
 
 class MemoryProgress implements ProgressRepository {
   data = new Map<string, unknown>();

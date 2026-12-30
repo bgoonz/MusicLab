@@ -1,4 +1,4 @@
-import { lastUse } from "../services/practiced";
+import { lastUse } from "../services/practice/practiced";
 import { intlLocale, msg, t } from "../i18n";
 import { useEffect, useState, type HTMLAttributes } from "react";
 import { IS_NATIVE } from "../platform";
@@ -11,10 +11,10 @@ import {
   communityKey,
   publishedId,
   type RatingSummary,
-} from "../services/community";
-import { redrawTool, replaceDrawing } from "../services/drawings";
-import { FREE_API } from "../services/generation";
-import { showableDrawing, type ToolRecord } from "../services/tools";
+} from "../services/community/community";
+import { redrawTool, replaceDrawing } from "../services/tools/drawings";
+import { FREE_API } from "../services/ai/generation";
+import { showableDrawing, type ToolRecord } from "../services/tools/tools";
 import { useNoDrawings } from "../art/Art";
 import { ToolPicture } from "../art/ToolPicture";
 import { categoryArt } from "../art/categories";

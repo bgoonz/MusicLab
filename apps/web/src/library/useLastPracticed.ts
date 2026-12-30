@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useServices } from "../app/services";
-import { lastPracticedByTool } from "../services/practiced";
+import { lastPracticedByTool } from "../services/practice/practiced";
 
 /**
  * When each tool was last practiced (see services/practiced.ts), read from this device's or account's

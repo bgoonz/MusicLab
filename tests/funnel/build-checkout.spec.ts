@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { FreeOffer, FreeStatus } from "@practice-lab/protocol";
-import type { FunnelParams } from "../../apps/web/src/services/funnel";
+import type { FunnelParams } from "../../apps/web/src/services/analytics/funnel";
 
 const buildTier = { model: "test-build", effort: "high", builds: 2 } as const;
 const assistTier = { model: "test-assist", effort: "low", builds: 10 } as const;
@@ -91,7 +91,7 @@ const funnelTest = test.extend<{
       },
     );
     // Capture the app's telemetry at its sender boundary. Google Analytics is off in local dev.
-    await page.route(/\/src\/services\/funnel\.ts(?:\?.*)?$/, async (route) => {
+    await page.route(/\/src\/services\/analytics\/funnel\.ts(?:\?.*)?$/, async (route) => {
       const response = await route.fetch();
       await route.fulfill({
         response,

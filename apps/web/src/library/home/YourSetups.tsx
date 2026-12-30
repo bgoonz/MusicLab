@@ -11,8 +11,8 @@ import {
   restoreSetup,
   setupPath,
   type SetupRecord,
-} from "../../services/setups";
-import type { ToolRecord } from "../../services/tools";
+} from "../../services/tools/setups";
+import type { ToolRecord } from "../../services/tools/tools";
 import { Section } from "../../ui";
 import { timeAgo } from "../files";
 import home from "./Home.module.css";

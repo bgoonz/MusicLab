@@ -1,4 +1,4 @@
-import { decodeAudio } from "../services/decode-audio";
+import { decodeAudio } from "../services/recordings/decode-audio";
 import { localOrigin } from "./local-origin";
 import { stemsFromZip, wavBlob, type StemSet } from "./stems";
 

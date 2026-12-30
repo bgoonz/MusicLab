@@ -2,7 +2,7 @@ import { LoadingStatus } from "../ui/LoadingStatus";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
-import type { LessonRecord } from "../services/lessons";
+import type { LessonRecord } from "../services/lessons/lessons";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
 import { ButtonLink, Notice, PageHeader } from "../ui";

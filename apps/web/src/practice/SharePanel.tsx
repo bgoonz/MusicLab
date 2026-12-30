@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
-import type { RoutineRecord } from "../services/routines";
+import type { RoutineRecord } from "../services/practice/routines";
 import {
   shareOf,
   shareRoutine,
@@ -9,12 +9,12 @@ import {
   SHARE_LIMITS,
   type SharedRoutine,
   UnpublishedToolsError,
-} from "../services/shared-routines";
+} from "../services/practice/shared-routines";
 import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
 import { useConfirm } from "../app/ConfirmDialog";
 import { classes } from "../app/classes";
-import { hasVideoResources } from "../services/youtube-library";
+import { hasVideoResources } from "../services/tools/youtube-library";
 import { siteUrl } from "../platform";
 import { ActionError, useSignIn } from "../app/action";
 import { Button, Card, Field } from "../ui";

@@ -13,8 +13,8 @@ import {
   effectivePromotion,
   promotionLive,
   type Promotion,
-} from "../../services/announcement";
-import { setPromotion, watchPromotion } from "../../services/moderation";
+} from "../../services/community/announcement";
+import { setPromotion, watchPromotion } from "../../services/community/moderation";
 import {
   adminRewardFeedback,
   awardRewardFeedback,
@@ -22,7 +22,7 @@ import {
   type AdminRewardFeedback,
   type AdminRewardList,
   type RewardStatus,
-} from "../../services/reward-feedback";
+} from "../../services/credits/reward-feedback";
 import { RewardsGrid } from "../AdminGrids";
 import { useFreshSignIn } from "../fresh-sign-in";
 import styles from "../AdminPage.module.css";

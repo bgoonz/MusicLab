@@ -1,4 +1,4 @@
-import { addDays, fromDateKey } from "../services/calendar";
+import { addDays, fromDateKey } from "../services/practice/calendar";
 
 export const label = (key: string, options: Intl.DateTimeFormatOptions) =>
   fromDateKey(key).toLocaleDateString(undefined, options);

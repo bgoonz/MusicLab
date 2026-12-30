@@ -1,5 +1,5 @@
-import { describeCode, verifyCode } from "../services/completion-codes";
-import { FREE_API } from "../services/generation";
+import { describeCode, verifyCode } from "../services/practice/completion-codes";
+import { FREE_API } from "../services/ai/generation";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
@@ -15,7 +15,7 @@ import {
   listRecaps,
   type SharedRecap,
   type SharedRoutine,
-} from "../services/shared-routines";
+} from "../services/practice/shared-routines";
 import { classes } from "../app/classes";
 import { Button, EmptyState, Field, Notice, PageHeader, Section } from "../ui";
 import { routineScene } from "../art/pages";

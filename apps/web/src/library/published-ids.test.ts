@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { CommunityRepository } from "../services/community";
+import type { CommunityRepository } from "../services/community/community";
 import {
   PUBLISHED_IDS_FOR_MS,
   forgetPublishedIds,

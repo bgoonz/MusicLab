@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { warmAppCheck } from "../services/app-check";
+import { warmAppCheck } from "../services/sign-in/app-check";
 
 /**
  * Start App Check in the background while `when` holds, on a page or panel whose button sends a

@@ -10,7 +10,7 @@ import {
 import { useEffect, useState } from "react";
 import { useServices } from "../../app/services";
 import { HelpGrid, type HelpPeriod } from "../AdminGrids";
-import { FREE_API } from "../../services/generation";
+import { FREE_API } from "../../services/ai/generation";
 import { workerFetch } from "../../services/worker-request";
 import { classes } from "../../app/classes";
 import { Card } from "../../ui";

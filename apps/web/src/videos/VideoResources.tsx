@@ -17,7 +17,7 @@ import {
   type VideoPlaylist,
   type VideoReference,
   type VideoResources as Resources,
-} from "../services/youtube-library";
+} from "../services/tools/youtube-library";
 import { SavedVideoPicker, VideoLinkForm } from "./VideoForms";
 import { VideoThumbnail } from "./VideoThumbnail";
 import { YouTubePlayer, type VideoQueue } from "./YouTubePlayer";

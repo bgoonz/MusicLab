@@ -1,7 +1,7 @@
 import { useCallback, useMemo, type ReactNode } from "react";
 import { useUserSettings } from "../app/settings";
 import { showUndo } from "../app/undo";
-import { FORMER_OWNER_ID } from "../services/community";
+import { FORMER_OWNER_ID } from "../services/community/community";
 import { t } from "../i18n";
 
 /**

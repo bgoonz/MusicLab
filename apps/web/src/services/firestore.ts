@@ -1,5 +1,5 @@
 import { parseUserSettings, type UserSettings } from "@practice-lab/protocol";
-import { offlineFirstProgress } from "./offline-progress";
+import { offlineFirstProgress } from "./tools/offline-progress";
 import {
   collection,
   deleteDoc,
@@ -18,22 +18,22 @@ import {
   writeBatch,
   type Firestore,
 } from "firebase/firestore";
-import type { AppUser } from "./auth";
-import type { CalendarWeek } from "./calendar";
-import type { ExcerptRecord } from "./excerpts";
-import type { SavedVideo, VideoPlaylist } from "./youtube-library";
-import type { RoutineRecord, SessionRecord } from "./routines";
-import type { Profile, ProfileRepository } from "./profiles";
+import type { AppUser } from "./sign-in/auth";
+import type { CalendarWeek } from "./practice/calendar";
+import type { ExcerptRecord } from "./lessons/excerpts";
+import type { SavedVideo, VideoPlaylist } from "./tools/youtube-library";
+import type { RoutineRecord, SessionRecord } from "./practice/routines";
+import type { Profile, ProfileRepository } from "./account/profiles";
 import {
   sortLessons,
   type LessonRecord,
   type LessonRepository,
-} from "./lessons";
+} from "./lessons/lessons";
 import type { EditableRecords, OwnedRecord } from "./records";
-import { pickSettings, type SettingsRepository } from "./user-settings";
-import type { ProgressRepository } from "./progress";
-import type { SetupRecord } from "./setups";
-import type { MemoryRepository, StoredMemoryRecord } from "./memory";
+import { pickSettings, type SettingsRepository } from "./account/user-settings";
+import type { ProgressRepository } from "./tools/progress";
+import type { SetupRecord } from "./tools/setups";
+import type { MemoryRepository, StoredMemoryRecord } from "./tools/memory";
 import type { MemoryRecord } from "@practice-lab/protocol";
 import {
   communityCopy,
@@ -43,7 +43,7 @@ import {
   type ToolRepository,
   type ToolThumbnail,
   type ToolVersionRecord,
-} from "./tools";
+} from "./tools/tools";
 
 /**
  * The account's tools in Firestore, mirroring IndexedDbToolRepository:

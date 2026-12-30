@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useServices } from "../app/services";
-import { FREE_API } from "../services/generation";
+import { FREE_API } from "../services/ai/generation";
 import { workerFetch } from "../services/worker-request";
 import { STUN } from "./useCall";
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { classes } from "../app/classes";
-import { formatTime } from "../services/takes";
+import { formatTime } from "../services/recordings/takes";
 import styles from "./ToolFrame.module.css";
 
 const c = classes(styles);

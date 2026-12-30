@@ -1,6 +1,6 @@
 import type { Tool } from "@practice-lab/protocol";
 import { t } from "../i18n";
-import { asNewTool, type ToolRecord, type ToolRepository } from "../services/tools";
+import { asNewTool, type ToolRecord, type ToolRepository } from "../services/tools/tools";
 
 /**
  * "Add to your tools" on a template (U2): a copy of it as it is, no change first. Like a copy made by

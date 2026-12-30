@@ -17,7 +17,7 @@
  */
 import { registerPlugin } from "@capacitor/core";
 import { templatePath } from "../library/practice-routes";
-import type { OpenedListener } from "../services/recent";
+import type { OpenedListener } from "../services/tools/recent";
 
 export interface HomeShortcutsPlugin {
   setLastTool(options: { path: string; title: string }): Promise<void>;

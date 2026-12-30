@@ -1,10 +1,10 @@
 import { useRef, useState } from "react";
 import type { Firestore } from "firebase/firestore";
 import { useServices } from "../../app/services";
-import type { PublishedTool } from "../../services/community";
-import { requestDrawing } from "../../services/drawings";
-import { FREE_API } from "../../services/generation";
-import { showableDrawing } from "../../services/tools";
+import type { PublishedTool } from "../../services/community/community";
+import { requestDrawing } from "../../services/tools/drawings";
+import { FREE_API } from "../../services/ai/generation";
+import { showableDrawing } from "../../services/tools/tools";
 import { Button } from "../../ui";
 import { logAdminAction } from "../audit-log";
 

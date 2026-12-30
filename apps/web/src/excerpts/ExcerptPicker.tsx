@@ -7,7 +7,7 @@ import {
   newExcerptRecord,
   toExcerpt,
   type ExcerptRecord,
-} from "../services/excerpts";
+} from "../services/lessons/excerpts";
 import { practiceExamples } from "./practice-examples";
 import type { ParsedPart, ParsedScore } from "./musicxml";
 import { readPastedTab, readScoreFile } from "./read-score";

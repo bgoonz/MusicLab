@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { FREE_API } from "../services/generation";
+import { FREE_API } from "../services/ai/generation";
 import { classes } from "./classes";
 import {
   deliverFeedback,

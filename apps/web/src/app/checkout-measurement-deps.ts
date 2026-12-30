@@ -1,8 +1,8 @@
 import type {
   CheckoutMeasurementDeps,
   OrderAnswer,
-} from "../services/checkout-measurement";
-import { reportFunnel, type FunnelEvent } from "../services/funnel";
+} from "../services/credits/checkout-measurement";
+import { reportFunnel, type FunnelEvent } from "../services/analytics/funnel";
 
 function safeLocal() {
   try {

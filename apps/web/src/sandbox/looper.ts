@@ -1,7 +1,7 @@
 import {
   micBlockedText,
   micProblem as describeMicProblem,
-} from "../services/mic-access";
+} from "../services/sound/mic-access";
 import {
   LOOPER_EMPTY,
   LOOPER_LIMITS,
@@ -30,7 +30,7 @@ import {
   type CleanJob,
 } from "./looper-dsp";
 import { t } from "../i18n";
-import { bucketPeaks } from "../services/peaks";
+import { bucketPeaks } from "../services/recordings/peaks";
 import { HEADPHONES_LINE } from "./looper-tip";
 import { midiUnsupportedText } from "./midi-support";
 import {
@@ -38,28 +38,28 @@ import {
   MAKEUP_TARGET,
   makeupGain,
   peakOf,
-} from "../services/makeup-gain";
+} from "../services/recordings/makeup-gain";
 import {
   addWorklet,
   isNoMicrophone,
   mediaDevicesOrThrow,
   rawAudio,
   stopTracks,
-} from "../services/raw-mic";
-import { onCaptureChange, preferPlayback } from "../services/audio-session";
-import { inputConstraints } from "../services/record-input";
-import { openDefaultInput, phoneMicEnv } from "../services/phone-mic";
-import { followMic, noteLooper } from "../services/looper-report";
+} from "../services/sound/raw-mic";
+import { onCaptureChange, preferPlayback } from "../services/sound/audio-session";
+import { inputConstraints } from "../services/sound/record-input";
+import { openDefaultInput, phoneMicEnv } from "../services/sound/phone-mic";
+import { followMic, noteLooper } from "../services/recordings/looper-report";
 import {
   headphoneDelay,
   onOutputChange,
   refreshOutput,
-} from "../services/output-device";
+} from "../services/sound/output-device";
 import {
   countingMicFailures,
   type MicFailureReport,
-} from "../services/failures";
-import type { StoredTake, TakeStore } from "../services/tool-takes";
+} from "../services/analytics/failures";
+import type { StoredTake, TakeStore } from "../services/recordings/tool-takes";
 import {
   SAMPLE_RATE as TRANSCRIBE_RATE,
   transcribeSamples,

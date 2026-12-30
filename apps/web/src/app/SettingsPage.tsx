@@ -31,9 +31,9 @@ import { KeySettings } from "./KeySettings";
 import { OutputTimings } from "./OutputTimings";
 import { InstrumentSounds } from "./InstrumentSounds";
 import { ToolMemoryPanel } from "./ToolMemory";
-import { deviceFiles } from "../services/device-files";
+import { deviceFiles } from "../services/files/device-files";
 import { zipBlobs } from "../library/zip";
-import { downloadBlob } from "../services/download";
+import { downloadBlob } from "../services/files/download";
 import { savesToMyFiles as savesToFolder } from "../files/flags";
 import { endDriveKey, whyNotDelete } from "../files/account-files";
 import { useMyFilesHere } from "../files/useMyFilesHere";
@@ -42,8 +42,8 @@ import { useServices } from "./services";
 import {
   anonymizeComments,
   deletePublicProfile,
-} from "../services/public-profiles";
-import { deleteAccountInOrder } from "../services/delete-account";
+} from "../services/community/public-profiles";
+import { deleteAccountInOrder } from "../services/account/delete-account";
 import { useUserSettings } from "./settings";
 import { ModelPicker } from "../workshop/ModelPicker";
 import { AUTO_MODEL, effortLevel, isAuto } from "./ai-progress";
@@ -61,7 +61,7 @@ import { SignInButton } from "./SignInButton";
 import { ActionError, useSignIn, useSignOut } from "./action";
 import { Button, ButtonLink, Card, Field, Notice, PageHeader } from "../ui";
 import { BoundedNumber } from "../ui/BoundedNumber";
-import { feel } from "../services/haptics";
+import { feel } from "../services/sound/haptics";
 import {
   localize,
   browserLanguage,
@@ -196,7 +196,7 @@ export function SettingsPage() {
     db && !user.isGuest
       ? async () => {
           await (
-            await import("../services/shared-routines")
+            await import("../services/practice/shared-routines")
           ).unshareAll(db, user.id);
         }
       : undefined;
@@ -252,10 +252,10 @@ export function SettingsPage() {
                 () => anonymizeComments(db, user.id),
                 async () =>
                   (
-                    await import("../services/shared-routines")
+                    await import("../services/practice/shared-routines")
                   ).deleteSentRecaps(db, user.id),
                 async () =>
-                  (await import("../services/live")).deleteMyRooms(db, user.id),
+                  (await import("../services/lessons/live")).deleteMyRooms(db, user.id),
               ]
             : []),
           // Last: once Drive is disconnected, its files count as only here if the deletion has to be tried again.

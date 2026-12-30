@@ -8,7 +8,7 @@ import {
   type Firestore,
 } from "firebase/firestore";
 import { useEffect, useMemo, useState } from "react";
-import { COUNTERS, dayKey, type Counter } from "../../services/analytics";
+import { COUNTERS, dayKey, type Counter } from "../../services/analytics/analytics";
 import { DaysGrid, TotalsGrid } from "../AdminGrids";
 import {
   analyticsTotals,

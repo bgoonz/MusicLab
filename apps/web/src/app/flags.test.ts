@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { Flags } from "../services/moderation";
+import type { Flags } from "../services/community/moderation";
 
 const database = vi.hoisted(() => ({
   say: (_flags: Record<string, boolean>) => {},
 }));
-vi.mock("../services/moderation", () => ({
+vi.mock("../services/community/moderation", () => ({
   watchFlags: (_db: unknown, listener: (flags: Flags) => void) => {
     database.say = listener;
     return () => {};

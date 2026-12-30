@@ -46,8 +46,8 @@ import {
 } from "./offline-sandbox";
 import { PLACEHOLDER_FADE_MS, stillStarting } from "./tool-starting";
 import { rememberHeight, rememberedHeight } from "./frame-height";
-import type { ProgressRepository } from "../services/progress";
-import { memoryBackend } from "../services/memory";
+import type { ProgressRepository } from "../services/tools/progress";
+import { memoryBackend } from "../services/tools/memory";
 import { useOptionalServices } from "../app/services";
 import {
   SandboxController,
@@ -72,7 +72,7 @@ import {
   onPhoneSound,
   pausedByRouteLoss,
   stopsTheTool,
-} from "../services/phone-sound";
+} from "../services/sound/phone-sound";
 import { IS_NATIVE } from "../platform";
 import {
   addToolForHelp,
@@ -84,10 +84,10 @@ import {
   failuresOfOneRun,
   micFailure,
   type Failure,
-} from "../services/failures";
+} from "../services/analytics/failures";
 import { useConfirm } from "../app/ConfirmDialog";
 import { loadChunk } from "../app/chunk-recovery";
-import { downloadBlob } from "../services/download";
+import { downloadBlob } from "../services/files/download";
 import {
   createExportGate,
   downloadFile,
@@ -96,7 +96,7 @@ import {
 } from "./save-file";
 import type { TakeHost, TakeReference } from "./takes";
 import type { LooperHost } from "./looper";
-import { loadLatency } from "../services/latency";
+import { loadLatency } from "../services/sound/latency";
 import { offersTuner } from "./tuner-offer";
 import { retiredInto, TEMPLATE_IDS } from "../library/templates";
 import { TunerDialog } from "./TunerDialog";

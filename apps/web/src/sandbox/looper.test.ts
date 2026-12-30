@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { ExportFile, LooperState } from "@practice-lab/protocol";
 import { LooperRequestSchema } from "@practice-lab/protocol";
-import { memoryTakeStore } from "../services/tool-takes";
-import { MAKEUP_MAX, MAKEUP_TARGET } from "../services/makeup-gain";
+import { memoryTakeStore } from "../services/recordings/tool-takes";
+import { MAKEUP_MAX, MAKEUP_TARGET } from "../services/recordings/makeup-gain";
 import {
   LooperHost,
   applyMidi,

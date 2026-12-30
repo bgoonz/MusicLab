@@ -15,7 +15,7 @@ import {
   askAdminChat,
   type AdminChatInfo,
   type AdminChatUsage,
-} from "../../services/admin-chat";
+} from "../../services/ai/admin-chat";
 import { markdownBlocks } from "../../app/markdown";
 import styles from "./AdminChat.module.css";
 import admin from "../AdminPage.module.css";

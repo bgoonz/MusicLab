@@ -22,7 +22,7 @@ import {
   setupToolPath,
   type SetupRecord,
   type SetupTool,
-} from "../services/setups";
+} from "../services/tools/setups";
 import { Notice } from "../ui";
 import type { ToolCommand } from "./commands";
 import shared from "./SettingsLink.module.css";

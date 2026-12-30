@@ -2,9 +2,9 @@ import "fake-indexeddb/auto";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
-import { DeviceCommunity } from "../services/community";
-import { NoAnalytics } from "../services/analytics";
-import { BrowserSecretStore } from "../services/secrets";
+import { DeviceCommunity } from "../services/community/community";
+import { NoAnalytics } from "../services/analytics/analytics";
+import { BrowserSecretStore } from "../services/ai/secrets";
 import { heldStart } from "./held-start";
 import { ServicesProvider } from "./services";
 

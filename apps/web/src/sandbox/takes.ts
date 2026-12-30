@@ -1,4 +1,4 @@
-import { keepDataOnDevice } from "../services/keep-data";
+import { keepDataOnDevice } from "../services/account/keep-data";
 import {
   TAKES_IDLE,
   TAKES_LIMITS,
@@ -10,22 +10,22 @@ import {
   type TakesState,
   type Transcription,
 } from "@practice-lab/protocol";
-import { makeupGain } from "../services/makeup-gain";
-import { bucketPeaks, roundPeak } from "../services/peaks";
+import { makeupGain } from "../services/recordings/makeup-gain";
+import { bucketPeaks, roundPeak } from "../services/recordings/peaks";
 import {
   isMicBlocked,
   micBlockedText,
   micProblem,
-} from "../services/mic-access";
-import { isNoMicrophone } from "../services/raw-mic";
-import { preferPlayback } from "../services/audio-session";
-import { loadRecordInput, openRecordInput } from "../services/record-input";
-import type { MicFailureReport } from "../services/failures";
+} from "../services/sound/mic-access";
+import { isNoMicrophone } from "../services/sound/raw-mic";
+import { preferPlayback } from "../services/sound/audio-session";
+import { loadRecordInput, openRecordInput } from "../services/sound/record-input";
+import type { MicFailureReport } from "../services/analytics/failures";
 import {
   summarizeTake,
   type StoredTake,
   type TakeStore,
-} from "../services/tool-takes";
+} from "../services/recordings/tool-takes";
 import { transcribeBlob } from "./transcribe";
 
 /**

@@ -5,8 +5,8 @@ import { t, tn } from "../i18n";
 import { DAILY_FIVE } from "../library/home/daily-five";
 import { TEMPLATES } from "../library/templates";
 import { useListedTemplates } from "../library/useTemplateStatus";
-import type { DrillSource } from "../services/routines";
-import type { ToolRecord } from "../services/tools";
+import type { DrillSource } from "../services/practice/routines";
+import type { ToolRecord } from "../services/tools/tools";
 import { Button } from "../ui";
 import styles from "./StepPicker.module.css";
 

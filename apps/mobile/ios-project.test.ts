@@ -218,7 +218,7 @@ describe("the Xcode project", () => {
     expect(plugin).toMatch(/static let restoreLimit = [1-5]\b/);
     expect(plugin).toMatch(/static let restoreWindow: TimeInterval = \d+/);
     // The page leaves "auto" at start-up too.
-    const page = read("../web/src/services/audio-session.ts");
+    const page = read("../web/src/services/sound/audio-session.ts");
     expect(page).toMatch(
       /export function installCaptureTracking\([\s\S]*?\): boolean \{\s*\/\/[^\n]*\n\s*preferPlayback\(\);/,
     );

@@ -7,7 +7,7 @@ import { classes } from "../app/classes";
 import { useConfirm } from "../app/ConfirmDialog";
 import { usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
-import { changeLesson } from "../services/lessons";
+import { changeLesson } from "../services/lessons/lessons";
 import {
   appendVideo,
   RESOURCE_VIDEO_MAX,
@@ -16,7 +16,7 @@ import {
   VIDEO_TITLE_MAX,
   type SavedVideo,
   type VideoResources,
-} from "../services/youtube-library";
+} from "../services/tools/youtube-library";
 import { PlaylistLibrary } from "../videos/PlaylistLibrary";
 import { VideoThumbnail } from "../videos/VideoThumbnail";
 import { YouTubePlayer, type VideoQueue } from "../videos/YouTubePlayer";

@@ -11,9 +11,9 @@ import {
   mediaDevicesOrThrow,
   rawAudio,
   stopTracks,
-} from "../services/raw-mic";
-import { isMicBlocked, micProblem } from "../services/mic-access";
-import { openDefaultInput, phoneMicEnv } from "../services/phone-mic";
+} from "../services/sound/raw-mic";
+import { isMicBlocked, micProblem } from "../services/sound/mic-access";
+import { openDefaultInput, phoneMicEnv } from "../services/sound/phone-mic";
 import { midiUnsupportedText } from "./midi-support";
 import { IS_NATIVE } from "../platform";
 

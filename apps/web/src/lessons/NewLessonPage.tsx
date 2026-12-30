@@ -2,7 +2,7 @@ import { LESSON_LIMITS } from "@practice-lab/protocol";
 import { useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useServices } from "../app/services";
-import { newLesson, today } from "../services/lessons";
+import { newLesson, today } from "../services/lessons/lessons";
 import { tidyTranscript } from "./transcript";
 import { CleanupStatus, useLessonCleanup } from "./useCleanup";
 import { usePageMeta } from "../app/page-meta";

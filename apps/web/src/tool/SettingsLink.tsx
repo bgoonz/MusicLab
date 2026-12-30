@@ -20,7 +20,7 @@ import {
   encodeSettings,
   withSettingsParam,
 } from "./settings-link";
-import { SETUP_PARAM } from "../services/setups";
+import { SETUP_PARAM } from "../services/tools/setups";
 import styles from "./SettingsLink.module.css";
 
 const c = classes(styles);

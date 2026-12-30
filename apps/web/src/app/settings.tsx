@@ -14,13 +14,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { legacySettings } from "../services/user-settings";
+import { legacySettings } from "../services/account/user-settings";
 import { useServices } from "./services";
 import { IS_NATIVE } from "../platform";
 import { WEB_ONLY_BETA } from "./features";
 import { LanguageProvider } from "./language";
 import { SettingsSync } from "./settings-sync";
-import { setInstrumentSounds } from "../services/instrument-sounds";
+import { setInstrumentSounds } from "../services/sound/instrument-sounds";
 
 /** This device's settings from before the settings page, or the defaults (never throws in private mode). */
 function startingSettings(): UserSettings {

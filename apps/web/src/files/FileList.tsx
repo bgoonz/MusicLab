@@ -10,7 +10,7 @@ import { useServices } from "../app/services";
 import { t, tn } from "../i18n";
 import { askImport, importToolFile, timeAgo } from "../library/files";
 import { TEMPLATE_IDS } from "../library/templates";
-import { downloadCopy } from "../services/download";
+import { downloadCopy } from "../services/files/download";
 import { Button, Notice } from "../ui";
 import {
   FOLDERS,

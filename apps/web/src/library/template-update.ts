@@ -1,11 +1,11 @@
 import { t } from "../i18n";
 import type { Tool } from "@practice-lab/protocol";
-import type { ProgressRepository } from "../services/progress";
+import type { ProgressRepository } from "../services/tools/progress";
 import {
   asNewTool,
   type ToolRecord,
   type ToolRepository,
-} from "../services/tools";
+} from "../services/tools/tools";
 import { TEMPLATES, type Template } from "./templates";
 
 /**

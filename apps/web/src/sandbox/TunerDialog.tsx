@@ -1,4 +1,4 @@
-import type { ProgressRepository } from "../services/progress";
+import type { ProgressRepository } from "../services/tools/progress";
 import type { Theme, Tool } from "@practice-lab/protocol";
 import { useEffect, useState } from "react";
 import { t } from "../i18n";

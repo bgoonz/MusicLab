@@ -6,7 +6,7 @@ import {
   LESSON_SCORE_MAX,
   scoreFromFile,
   type ScoreRecord,
-} from "../services/scores";
+} from "../services/lessons/scores";
 import { ScoreFrame } from "./ScoreFrame";
 import { Button, Notice, Section } from "../ui";
 import styles from "./LessonPage.module.css";

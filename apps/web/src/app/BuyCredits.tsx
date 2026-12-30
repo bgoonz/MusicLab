@@ -2,13 +2,13 @@ import type { FreeOffer } from "@practice-lab/protocol";
 import { useState } from "react";
 import { Link } from "react-router";
 import { IS_NATIVE } from "../platform";
-import { CheckoutError, startCheckout } from "../services/billing";
+import { CheckoutError, startCheckout } from "../services/credits/billing";
 import { explainError } from "./load-state";
-import { checkoutParams, reportFunnel } from "../services/funnel";
+import { checkoutParams, reportFunnel } from "../services/analytics/funnel";
 import {
   checkoutCreated,
   checkoutFailed,
-} from "../services/checkout-measurement";
+} from "../services/credits/checkout-measurement";
 import { checkoutMeasurement } from "./checkout-measurement-deps";
 import { Button } from "../ui";
 import { count, estimatedBuilds, money } from "./credit-math";

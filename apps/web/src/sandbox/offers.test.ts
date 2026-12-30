@@ -2,7 +2,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
 const offer = vi.hoisted(() => ({ fetch: vi.fn() }));
-vi.mock("../services/generation", () => ({ fetchFreeOffer: offer.fetch }));
+vi.mock("../services/ai/generation", () => ({ fetchFreeOffer: offer.fetch }));
 
 beforeEach(() => {
   vi.resetModules();

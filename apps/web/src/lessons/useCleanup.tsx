@@ -7,12 +7,12 @@ import { useEffect, useRef, useState } from "react";
 import { useAi } from "../app/ai";
 import { RequestError } from "../app/RequestError";
 import { useServices } from "../app/services";
-import { ServerError } from "../services/paid-limit";
+import { ServerError } from "../services/credits/paid-limit";
 import {
   RECONNECTING,
   friendlyError,
   withRecovery,
-} from "../services/run-recovery";
+} from "../services/ai/run-recovery";
 import { DEFAULT_MODEL } from "@practice-lab/generator";
 import { AiProgress, PickedModel } from "../app/AiProgress";
 import {

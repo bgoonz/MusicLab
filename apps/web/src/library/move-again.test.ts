@@ -62,8 +62,8 @@ vi.mock("./TemplatesPage", () => ({
   matchesQuery: () => true,
 }));
 const moveDeviceTools = vi.hoisted(() => vi.fn());
-vi.mock("../services/move", async (original) => ({
-  ...(await original<typeof import("../services/move")>()),
+vi.mock("../services/account/move", async (original) => ({
+  ...(await original<typeof import("../services/account/move")>()),
   otherProgressCount: async () => 0,
   moveDeviceTools,
 }));

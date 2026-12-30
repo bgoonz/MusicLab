@@ -44,10 +44,10 @@ async function seedCommunity(page: Page) {
   );
   await page.goto("/community");
   await page.evaluate(async () => {
-    const path = "/src/services/community.ts";
+    const path = "/src/services/community/community.ts";
     const { DeviceCommunity } = (await import(
       /* @vite-ignore */ path
-    )) as typeof import("../../apps/web/src/services/community");
+    )) as typeof import("../../apps/web/src/services/community/community");
     const store = new DeviceCommunity();
     const titles = [
       "Swing Eighths Drill",

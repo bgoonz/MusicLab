@@ -1,7 +1,7 @@
 import type { TakeSummary, TakesState } from "@practice-lab/protocol";
 import { useEffect, useState } from "react";
 import { classes } from "../app/classes";
-import { formatTime } from "../services/takes";
+import { formatTime } from "../services/recordings/takes";
 import type { TakeHost } from "./takes";
 import { t, intlLocale } from "../i18n";
 import { Button } from "../ui";

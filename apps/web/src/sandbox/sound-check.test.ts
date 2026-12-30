@@ -100,7 +100,7 @@ class FakeBroker {
   }
 }
 vi.mock("./input", () => ({ InputBroker: FakeBroker }));
-vi.mock("../services/audio-session", () => ({
+vi.mock("../services/sound/audio-session", () => ({
   describeAudioSession: async () => ({}),
 }));
 
@@ -122,9 +122,9 @@ const {
   skipSoundCheck,
   lastSoundCheckDetails,
 } = await import("./sound-check");
-const { loadLatency } = await import("../services/latency");
+const { loadLatency } = await import("../services/sound/latency");
 const { currentOutput, listOutputOffsets, refreshOutput, resetOutputForTests } =
-  await import("../services/output-device");
+  await import("../services/sound/output-device");
 
 const use = async (label?: string) => {
   outputs = label ? [{ kind: "audiooutput", label, deviceId: "default" }] : [];

@@ -5,7 +5,7 @@ import {
   createFreePlayTracker,
   freePlayRecord,
   type FreePlayTracker,
-} from "../services/free-play";
+} from "../services/practice/free-play";
 
 /**
  * Practice time for a tool played outside a routine: give the returned function to the tool's

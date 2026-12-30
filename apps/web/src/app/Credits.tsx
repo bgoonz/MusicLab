@@ -1,19 +1,19 @@
 import { intlLocale, t } from "../i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FREE_API } from "../services/generation";
+import { FREE_API } from "../services/ai/generation";
 import { workerFetch } from "../services/worker-request";
 import {
   checkoutParams,
   funnelConnected,
   reportFunnel,
   reportFunnelOnce,
-} from "../services/funnel";
+} from "../services/analytics/funnel";
 import {
   checkoutCreated,
   checkoutFailed,
   measureCheckoutReturn,
   withoutOrderDetails,
-} from "../services/checkout-measurement";
+} from "../services/credits/checkout-measurement";
 import { checkoutMeasurement } from "./checkout-measurement-deps";
 import { useAi, useFreeOffer } from "./ai";
 import { useConfirm } from "./ConfirmDialog";
@@ -63,14 +63,14 @@ export function toCredits(micro: number, creditsPerUsd = 100) {
   return Math.round((micro / 1_000_000) * creditsPerUsd);
 }
 
-export { requestCreditRefund, type RefundResult } from "../services/billing";
+export { requestCreditRefund, type RefundResult } from "../services/credits/billing";
 import {
   lookUpOrder,
   requestCreditRefund,
   startCheckout,
   CheckoutError,
   type RefundResult,
-} from "../services/billing";
+} from "../services/credits/billing";
 import { pricingScene } from "../art/scenes";
 
 function describe(entry: HistoryEntry) {

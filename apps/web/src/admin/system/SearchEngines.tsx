@@ -2,7 +2,7 @@ import type { Firestore } from "firebase/firestore";
 import { useState } from "react";
 import { classes } from "../../app/classes";
 import { useServices } from "../../app/services";
-import { FREE_API } from "../../services/generation";
+import { FREE_API } from "../../services/ai/generation";
 import { workerFetch } from "../../services/worker-request";
 import { Card } from "../../ui";
 import { logAdminAction } from "../audit-log";

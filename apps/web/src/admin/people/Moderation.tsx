@@ -20,7 +20,7 @@ import {
   ReportsGrid,
   type ReportRow,
 } from "../AdminGrids";
-import { forModeration, type PublishedTool } from "../../services/community";
+import { forModeration, type PublishedTool } from "../../services/community/community";
 import {
   liftModeration,
   listModeration,
@@ -28,7 +28,7 @@ import {
   setModeration,
   type ModerationRecord,
   type ModerationStatus,
-} from "../../services/moderation";
+} from "../../services/community/moderation";
 import { classes } from "../../app/classes";
 import { Card } from "../../ui";
 import { CommunityPictures } from "../pictures/CommunityPictures";

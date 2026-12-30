@@ -14,25 +14,25 @@ import {
   guestUser,
   type AppUser,
   type AuthService,
-} from "../services/auth";
+} from "../services/sign-in/auth";
 import {
   FirestoreAnalytics,
   NoAnalytics,
   type Analytics,
-} from "../services/analytics";
+} from "../services/analytics/analytics";
 import {
   DeviceCommunity,
   FirestoreCommunity,
   type CommunityRepository,
-} from "../services/community";
+} from "../services/community/community";
 import type { CommunityRest } from "../services/firestore-rest";
 import { PublicDocs } from "../services/public-docs";
-import { NoProfiles, type ProfileRepository } from "../services/profiles";
+import { NoProfiles, type ProfileRepository } from "../services/account/profiles";
 import { accountFiles } from "../files/account-files";
-import { AccountCacheAuth } from "../services/account-cache";
-import { forgetAccountProgress } from "../services/offline-progress";
+import { AccountCacheAuth } from "../services/account/account-cache";
+import { forgetAccountProgress } from "../services/tools/offline-progress";
 import { afterStartup } from "../services/after-startup";
-import { setFailureSink } from "../services/failures";
+import { setFailureSink } from "../services/analytics/failures";
 import { currentPlatform } from "../sandbox/offline-sandbox";
 import { IS_NATIVE } from "../platform";
 import type { createAccountStorage } from "../services/firestore";
@@ -47,36 +47,36 @@ import {
 import {
   IndexedDbLessonRepository,
   type LessonRepository,
-} from "../services/lessons";
+} from "../services/lessons/lessons";
 import {
   IndexedDbRecords,
   type EditableRecords,
   type RecordRepository,
 } from "../services/records";
-import type { RoutineRecord, SessionRecord } from "../services/routines";
-import type { CalendarWeek } from "../services/calendar";
-import type { ExcerptRecord } from "../services/excerpts";
-import type { SetupRecord, SetupRepository } from "../services/setups";
-import type { ScoreRecord } from "../services/scores";
-import type { SavedVideo, VideoPlaylist } from "../services/youtube-library";
+import type { RoutineRecord, SessionRecord } from "../services/practice/routines";
+import type { CalendarWeek } from "../services/practice/calendar";
+import type { ExcerptRecord } from "../services/lessons/excerpts";
+import type { SetupRecord, SetupRepository } from "../services/tools/setups";
+import type { ScoreRecord } from "../services/lessons/scores";
+import type { SavedVideo, VideoPlaylist } from "../services/tools/youtube-library";
 import {
   LocalSettingsRepository,
   type SettingsRepository,
-} from "../services/user-settings";
+} from "../services/account/user-settings";
 import {
   LocalProgressRepository,
   type ProgressRepository,
-} from "../services/progress";
+} from "../services/tools/progress";
 import {
   DeviceMemoryRepository,
   MemoryFileStore,
   type MemoryRepository,
-} from "../services/memory";
-import { BrowserSecretStore, type SecretStore } from "../services/secrets";
+} from "../services/tools/memory";
+import { BrowserSecretStore, type SecretStore } from "../services/ai/secrets";
 import {
   IndexedDbToolRepository,
   type ToolRepository,
-} from "../services/tools";
+} from "../services/tools/tools";
 import type { Firestore } from "firebase/firestore";
 
 /**

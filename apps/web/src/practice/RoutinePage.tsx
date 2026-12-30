@@ -10,8 +10,8 @@ import {
   totalMinutes,
   type Drill,
   type RoutineRecord,
-} from "../services/routines";
-import type { ToolRecord } from "../services/tools";
+} from "../services/practice/routines";
+import type { ToolRecord } from "../services/tools/tools";
 import { SettingsForm } from "./SettingsForm";
 import { StepPicker, type PickedStep } from "./StepPicker";
 import { Icon } from "../app/icons";
@@ -19,13 +19,13 @@ import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
 import { Button, Card, Field } from "../ui";
 import { BoundedNumber } from "../ui/BoundedNumber";
-import { DRILL_PLANNED_MAX_MINUTES } from "../services/drill-timer";
+import { DRILL_PLANNED_MAX_MINUTES } from "../services/practice/drill-timer";
 import styles from "./RoutinePage.module.css";
 import { SharePanel } from "./SharePanel";
-import { unshareRoutine } from "../services/shared-routines";
+import { unshareRoutine } from "../services/practice/shared-routines";
 import { useConfirm } from "../app/ConfirmDialog";
 import { VideoResources } from "../videos/VideoResources";
-import { hasVideoResources } from "../services/youtube-library";
+import { hasVideoResources } from "../services/tools/youtube-library";
 import {
   NotFoundPage,
   PageLoadFailed,

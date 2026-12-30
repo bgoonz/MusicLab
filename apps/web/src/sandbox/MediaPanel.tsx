@@ -28,8 +28,8 @@ import {
   useState,
   type DragEvent,
 } from "react";
-import { clampLoop, formatTime, waveformPeaks } from "../services/takes";
-import { decodeAudio } from "../services/decode-audio";
+import { clampLoop, formatTime, waveformPeaks } from "../services/recordings/takes";
+import { decodeAudio } from "../services/recordings/decode-audio";
 import { classes } from "../app/classes";
 import { createMediaGraph, type MediaGraph } from "./mediaGraph";
 import { CHOOSER_SHOWN_MS } from "./choose-now";
@@ -45,7 +45,7 @@ import { LinkCapture } from "./LinkCapture";
 import { RecordingNow } from "./RecordingNow";
 import { SavedRecordingsDialog } from "./SavedRecordingsDialog";
 import { FromMyFiles } from "../files/pick";
-import type { SavedSources } from "../services/saved-recordings";
+import type { SavedSources } from "../services/recordings/saved-recordings";
 import {
   loadMarkers,
   mediaMarkerKey,

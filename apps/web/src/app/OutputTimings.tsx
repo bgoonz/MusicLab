@@ -5,8 +5,8 @@ import {
   forgetOutputOffset,
   listOutputOffsets,
   onOutputChange,
-} from "../services/output-device";
-import { hasLooperReport, looperReportText } from "../services/looper-report";
+} from "../services/sound/output-device";
+import { hasLooperReport, looperReportText } from "../services/recordings/looper-report";
 import { Button } from "../ui";
 import { feedbackAppLine } from "./app-versions";
 import { useAppVersion } from "./use-app-version";

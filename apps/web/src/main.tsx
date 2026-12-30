@@ -20,7 +20,7 @@ import {
   warmChunk,
   watchForLeaving,
 } from "./app/chunk-recovery";
-import { installCaptureTracking } from "./services/audio-session";
+import { installCaptureTracking } from "./services/sound/audio-session";
 import { setLanguage, startingLanguage } from "./i18n";
 
 /** The longest the pre-rendered page waits for the app before the app draws anyway. */
@@ -65,7 +65,7 @@ const native = IS_NATIVE
 // another account is signed in here (docs/plans/app-to-web-sign-in.md).
 const handoffCode = IS_NATIVE ? null : claimHandoffCode();
 if (handoffCode)
-  void import("./services/sign-in-handoff").then(
+  void import("./services/sign-in/sign-in-handoff").then(
     ({ completeHandoff, switchQuestion }) =>
       completeHandoff(handoffCode, platform.auth, (current) =>
         window.confirm(switchQuestion(current)),

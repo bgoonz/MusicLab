@@ -6,13 +6,13 @@ import { classes } from "../../app/classes";
 import { useServices } from "../../app/services";
 import { MyFilesRow } from "../../files/MyFilesRow";
 import { t, tn } from "../../i18n";
-import { savedByTool } from "../../services/memory";
-import { lastOpened } from "../../services/recent";
+import { savedByTool } from "../../services/tools/memory";
+import { lastOpened } from "../../services/tools/recent";
 import {
   listLibrary,
   remainingDeleted,
   type ToolRecord,
-} from "../../services/tools";
+} from "../../services/tools/tools";
 import { onToolRestored } from "../../tool/tool-events";
 import { ButtonLink, Section } from "../../ui";
 import { LoadingStatus } from "../../ui/LoadingStatus";

@@ -5,8 +5,8 @@ import {
   replaceSlot,
   routineMinutes,
   type CalendarDay,
-} from "../services/calendar";
-import { type RoutineRecord, type SessionRecord } from "../services/routines";
+} from "../services/practice/calendar";
+import { type RoutineRecord, type SessionRecord } from "../services/practice/routines";
 import { ROUTINE_TYPE, SLOT_TYPE } from "./drag";
 import { Menu, MenuHeading, MenuItem } from "./Menu";
 import { classes } from "../app/classes";

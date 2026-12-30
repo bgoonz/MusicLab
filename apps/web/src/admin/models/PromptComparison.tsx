@@ -10,7 +10,7 @@ import {
   asNewTool,
   type ToolRecord,
   type ToolVersionRecord,
-} from "../../services/tools";
+} from "../../services/tools/tools";
 import { Badge, Button, Card } from "../../ui";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
 import { LoadingStatus } from "../../ui/LoadingStatus";

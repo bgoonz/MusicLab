@@ -9,9 +9,9 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useAi } from "../app/ai";
 import { useServices } from "../app/services";
-import { rememberBuildRun } from "../services/drawings";
-import { ServerError } from "../services/paid-limit";
-import type { VersionKind } from "../services/tools";
+import { rememberBuildRun } from "../services/tools/drawings";
+import { ServerError } from "../services/credits/paid-limit";
+import type { VersionKind } from "../services/tools/tools";
 import {
   collectableBuilds,
   finishBuild,
@@ -19,13 +19,13 @@ import {
   holdRun,
   startBuild,
   type BuildEntry,
-} from "../services/build-history";
+} from "../services/ai/build-history";
 import {
   RECONNECTING,
   friendlyError,
   waitForRun,
   withRecovery,
-} from "../services/run-recovery";
+} from "../services/ai/run-recovery";
 import type { GenerateResult } from "@practice-lab/generator";
 import {
   clearPausedBuild,
@@ -36,8 +36,8 @@ import {
   runningBuild,
   savePausedBuild,
   type PausedBuild,
-} from "../services/paused-build";
-import { reportFunnelOnce } from "../services/funnel";
+} from "../services/ai/paused-build";
+import { reportFunnelOnce } from "../services/analytics/funnel";
 import {
   UNSAVED_TEXT,
   clearUnsavedBuild,
@@ -45,17 +45,17 @@ import {
   loadUnsavedBuild,
   saveWithRetry,
   type UnsavedBuild,
-} from "../services/unsaved-build";
+} from "../services/ai/unsaved-build";
 import {
   measureCheckoutReturn,
   withoutOrderDetails,
-} from "../services/checkout-measurement";
+} from "../services/credits/checkout-measurement";
 import { checkoutMeasurement } from "../app/checkout-measurement-deps";
-import { lookUpOrder } from "../services/billing";
-import { FREE_API } from "../services/generation";
-import { funnelConnected } from "../services/funnel";
+import { lookUpOrder } from "../services/credits/billing";
+import { FREE_API } from "../services/ai/generation";
+import { funnelConnected } from "../services/analytics/funnel";
 import { CREDITS_SHORT_CODE } from "@practice-lab/protocol";
-import { failureReason, reportFunnel } from "../services/funnel";
+import { failureReason, reportFunnel } from "../services/analytics/funnel";
 import {
   deliveryReport,
   stepFor,

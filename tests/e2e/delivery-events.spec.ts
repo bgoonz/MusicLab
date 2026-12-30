@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
-import type { FunnelParams } from "../../apps/web/src/services/funnel";
+import type { FunnelParams } from "../../apps/web/src/services/analytics/funnel";
 import { status, toolFrame } from "./helpers";
 
 // The delivered stage (Investigation 03, apps/web/src/workshop/delivery.ts): after build_done, the
@@ -62,7 +62,7 @@ async function setUp(page: Page) {
     "recordFunnel",
     (event: string, params: FunnelParams) => events.push({ event, params }),
   );
-  await page.route(/\/src\/services\/funnel\.ts(?:\?.*)?$/, async (route) => {
+  await page.route(/\/src\/services\/analytics\/funnel\.ts(?:\?.*)?$/, async (route) => {
     const response = await route.fetch();
     await route.fulfill({
       response,

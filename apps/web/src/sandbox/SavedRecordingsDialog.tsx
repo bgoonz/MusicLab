@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Modal } from "../app/Modal";
 import { classes } from "../app/classes";
 import { Button, EmptyState } from "../ui";
-import { formatTime } from "../services/takes";
+import { formatTime } from "../services/recordings/takes";
 import {
   deviceSources,
   listSavedRecordings,
@@ -11,7 +11,7 @@ import {
   type SavedFilesStatus,
   type SavedRecording,
   type SavedSources,
-} from "../services/saved-recordings";
+} from "../services/recordings/saved-recordings";
 import styles from "./ToolFrame.module.css";
 
 const c = classes(styles);

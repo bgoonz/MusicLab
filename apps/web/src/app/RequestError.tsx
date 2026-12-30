@@ -1,4 +1,4 @@
-import { friendlyError } from "../services/run-recovery";
+import { friendlyError } from "../services/ai/run-recovery";
 import { t } from "../i18n";
 
 /** Shown with a free-AI error. `replaceable` means a request is already running and this one can take its place. */
