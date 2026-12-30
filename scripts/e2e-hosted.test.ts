@@ -127,8 +127,8 @@ it("finds the hosted tests' specs by the setting they name, and runs the whole s
   );
   expect(naming.map(([file]) => file)).toEqual(
     expect.arrayContaining([
-      "tests/e2e/feedback.spec.ts",
-      "tests/e2e/song-studio.spec.ts",
+      "tests/e2e/people/feedback.spec.ts",
+      "tests/e2e/tools/songs/song-studio.spec.ts",
     ]),
   );
   expect(FOUNDATIONS.some((re) => re.test("scripts/e2e-hosted.mjs"))).toBe(
