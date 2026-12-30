@@ -107,6 +107,15 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 29 December 2026 — The tempo fits beside Start on a phone (`claude/tempo-row-fits-phone`, Claude Opus, side session)
+
+- **What changed:** on a phone, `<lab-tempo>` beside the wide Start button or a menu gives up its spare space, so an AI-built tool no longer
+  runs up to 22 px past the screen or squashes the − and +. CSS only (`packages/sdk/src/ui/styles.ts`).
+- **Tested in `phone-fit.spec.ts`** (Start and a menu beside the tempo, at 393 px). Not run yet on the final version, and our own templates
+  haven't been compared before and after: both wait for a quiet Mac or GitHub's run. At 360 px a third digit may be cut off beside Start.
+
+**Next step:** those two checks, then review, then `npm run land -- sandbox "The tempo fits beside Start on a phone"`.
+
 ### 29 December 2026 — A chosen file opens in automated Firefox again (Claude Opus, orchestrator)
 
 Branch `firefox-early-cancel`, part app. After the "Open a song" fix the live check failed in Firefox (Loop a Passage, my

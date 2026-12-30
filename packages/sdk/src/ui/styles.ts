@@ -861,8 +861,13 @@ select {
   lab-play-button .lab-play { width: 56px; height: 56px; }
   lab-play-button .lab-play svg { width: 22px; height: 22px; }
   lab-play-button .lab-play.counting .lab-play-count { font-size: 1.5rem; }
-  lab-tempo .lab-tempo-top { gap: 14px; }
-  lab-tempo .lab-tempo-number { font-size: 2rem; }
+  /* Beside the wide Start button or a menu, as AI-built tools set it (29 December 2026), the row ran up to 22px
+     past the screen, or squashed the - and +. The gaps and the spare room around the number give way first, and a
+     menu beside it narrows. Never less than three digits of the number's own size. */
+  lab-tempo { min-width: min(100%, 168px); }
+  lab-tempo .lab-tempo-top { gap: min(14px, 5%); }
+  lab-tempo .lab-tempo-value { flex-shrink: 100; }
+  lab-tempo .lab-tempo-number { min-width: 3ch; max-width: 100%; font-size: 2rem; }
   lab-tempo .lab-tempo-step { width: 44px; height: 44px; font-size: 1.25rem; }
   lab-tempo .lab-tempo-bottom { margin-top: 6px; }
   lab-beats { gap: 8px; }

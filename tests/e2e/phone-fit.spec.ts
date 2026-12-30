@@ -2,7 +2,7 @@ import { devices, expect, test, type Page } from "@playwright/test";
 import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { isTemplateAvailable } from "../../templates/feature-flags";
-import { runTool, toolFile } from "./helpers";
+import { runTool, toolFile, toolFrame } from "./helpers";
 
 /**
  * Every tool fits one phone screen (Bryan, 8 December 2026: "This needs to be fixed for ALL tools").
@@ -139,6 +139,63 @@ for (const id of TEMPLATES) {
     expect(loops, "ResizeObserver loop errors").toEqual([]);
   });
 }
+
+/**
+ * A row AI-built tools make (29 December 2026): the tempo beside the wide Start button, or beside a menu, straight on
+ * the page. Two of four test tools ran 18 to 21 px past the side of an iPhone's screen, or squashed the - and +.
+ */
+const TEMPO_ROWS: [string, string, string][] = [
+  [
+    "Start",
+    '<lab-play-button kind="start"></lab-play-button>',
+    "flex: 1; min-width: 0; max-width: 380px",
+  ],
+  [
+    "a menu",
+    '<label><span class="lab-label">Pattern</span><select><option>1 · Quarter downs</option></select></label>',
+    "flex: 1.2",
+  ],
+];
+for (const [name, beside, tempoStyle] of TEMPO_ROWS)
+  test(`the tempo beside ${name} fits a phone's width, three digits and full-size buttons`, async ({
+    page,
+  }) => {
+    await runTool(
+      page,
+      toolFile(
+        "tempo-row",
+        `<div style="display: grid"><div style="display: flex; gap: 12px; align-items: center">${beside}<lab-tempo style="${tempoStyle}" min="30" max="240" value="188"></lab-tempo></div></div>`,
+      ),
+    );
+    const number = toolFrame(page).locator(".lab-tempo-number");
+    await expect(number).toHaveValue("188");
+    const sizes = await number.evaluate((input: HTMLInputElement) => {
+      const pen = document.createElement("canvas").getContext("2d")!;
+      const style = getComputedStyle(input);
+      pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const tempo = document
+        .querySelector("lab-tempo")!
+        .getBoundingClientRect();
+      const steps = [...document.querySelectorAll(".lab-tempo-step")].map((s) =>
+        s.getBoundingClientRect(),
+      );
+      return {
+        digits: pen.measureText("240").width,
+        room: input.clientWidth,
+        buttons: Math.min(...steps.map((s) => s.width)),
+        // How far the buttons stick out of the control, over its neighbour or off the screen.
+        out: Math.max(
+          ...steps.map((s) =>
+            Math.max(tempo.left - s.left, s.right - tempo.right),
+          ),
+        ),
+      };
+    });
+    expect((await sideways(page)).tool).toBeLessThanOrEqual(0);
+    expect(sizes.out).toBeLessThanOrEqual(0.5);
+    expect(sizes.buttons).toBeGreaterThanOrEqual(43.5);
+    expect(sizes.room).toBeGreaterThanOrEqual(sizes.digits);
+  });
 
 /** The tool's own frame (the sandbox page inside the tool's iframe). */
 const toolPage = (page: Page) =>
@@ -300,10 +357,9 @@ test("staff reader: Intervals after a wrong answer, with its hint, fits one phon
       .querySelector<HTMLElement>('#read-switch [data-read="intervals"]')!
       .click(),
   );
-  await expect(tool.locator('#read-switch [data-read="intervals"]')).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(
+    tool.locator('#read-switch [data-read="intervals"]'),
+  ).toHaveAttribute("aria-pressed", "true");
   // The first answer (a minor 2nd) is wrong unless the question is a minor 2nd: then go on to the next one.
   const first = tool.locator("#rowSingle .lab-choices button").first();
   await expect(first).toBeVisible();
