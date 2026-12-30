@@ -518,7 +518,8 @@ function SkipLink() {
         if (to.tagName !== "IFRAME" && !to.hasAttribute("tabindex"))
           to.setAttribute("tabindex", "-1");
         to.scrollIntoView({ block: "start" });
-        to.focus();
+        // Just after the press: Firefox won't move the focus into the tool's frame while a key is being handled.
+        setTimeout(() => to.focus());
       }}
     >
       {label}
