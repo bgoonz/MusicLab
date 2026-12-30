@@ -176,7 +176,9 @@ function play(context: AudioContext, times: readonly number[], level: number) {
  * times still need taken off, since both sides use the conversions tools use.
  */
 async function round(broker: InputBroker, level: number, signal: AbortSignal) {
-  const { context } = broker.microphone!;
+  const { microphone } = broker;
+  if (!microphone) throw new Error(t("The microphone was disconnected."));
+  const { context } = microphone;
   const rate = context.sampleRate;
   const start = context.currentTime + 0.25;
   const times = probeTimes(start, CHIRPS);

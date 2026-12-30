@@ -5,6 +5,7 @@ import {
   createMidiNoteStream,
   rms,
 } from "@practice-lab/sdk/analysis";
+import { clockShift } from "@practice-lab/sdk/output-time";
 import type { InputEvent, InputSource } from "@practice-lab/protocol";
 import {
   addWorklet,
@@ -24,7 +25,7 @@ import { IS_NATIVE } from "../platform";
  * raw audio. Everything stops when the tool is closed.
  */
 
-/** Wall-clock milliseconds both the app and the sandbox can convert to their own clocks. */
+/** Wall-clock milliseconds by this page's own clock; clockShift() makes it a time the sandbox can convert to its own. */
 const wallClock = () => performance.timeOrigin + performance.now();
 
 /**
@@ -324,13 +325,31 @@ export class InputBroker {
       throw new Error("Listening was stopped.");
     }
 
+    const release = keepRunning(context, stream.getAudioTracks()[0] ?? null);
+    try {
+      this.#hear(stream, context, release, chords);
+    } catch (error) {
+      release();
+      stopTracks(stream);
+      void context.close();
+      this.#onFailed("microphone");
+      throw error;
+    }
+  }
+
+  /** Wire the open microphone in, and pass on what it hears. */
+  #hear(
+    stream: MediaStream,
+    context: AudioContext,
+    release: () => void,
+    chords: boolean,
+  ) {
     const source = context.createMediaStreamSource(stream);
     const track = stream.getAudioTracks()[0];
     track?.addEventListener("ended", () => {
       if (this.#mic?.stream === stream)
         this.stop("microphone", "The microphone was disconnected.");
     });
-    const release = keepRunning(context, track ?? null);
     if (chords) {
       const spectrum = context.createAnalyser();
       spectrum.fftSize = context.sampleRate > 60000 ? 16384 : 8192;
@@ -383,7 +402,7 @@ export class InputBroker {
           ...(typeof message.bright === "number"
             ? { bright: Math.min(1, Math.max(0, message.bright)) }
             : {}),
-          at: toWallClock(message.time),
+          at: toWallClock(message.time) + clockShift(),
         });
         return;
       }
@@ -404,13 +423,17 @@ export class InputBroker {
           kind: "pitch",
           hz: pitch.hz,
           clarity: pitch.clarity,
-          at: toWallClock(
-            message.time - samples.length / 2 / context.sampleRate,
-          ),
+          at:
+            toWallClock(
+              message.time - samples.length / 2 / context.sampleRate,
+            ) + clockShift(),
         });
       } else if (!silent) {
         silent = true;
-        this.#send({ kind: "silence", at: toWallClock(message.time) });
+        this.#send({
+          kind: "silence",
+          at: toWallClock(message.time) + clockShift(),
+        });
       }
     };
 
@@ -443,7 +466,7 @@ export class InputBroker {
           velocity: note.velocity,
           channel: note.channel,
           input: (input.name ?? "MIDI input").slice(0, 200),
-          at: performance.timeOrigin + at,
+          at: performance.timeOrigin + at + clockShift(),
         });
     };
     const attach = (input: MIDIInput) => {

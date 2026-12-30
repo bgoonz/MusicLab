@@ -18,6 +18,7 @@ import {
   type Transcription,
 } from "@practice-lab/protocol";
 import { parseMidiMessage } from "@practice-lab/sdk/analysis";
+import { clockShift } from "@practice-lab/sdk/output-time";
 import { encodeWav as encodePcmWav } from "@practice-lab/sdk/wav";
 import {
   cleanTake,
@@ -30,9 +31,10 @@ import {
   type CleanJob,
 } from "./looper-dsp";
 import { t } from "../i18n";
+import { IS_NATIVE } from "../platform";
 import { bucketPeaks } from "../services/peaks";
 import { HEADPHONES_LINE } from "./looper-tip";
-import { midiUnsupportedText } from "./midi-support";
+import { isAndroid, isAppleMobile, midiUnsupportedText } from "./midi-support";
 import {
   applyGain,
   MAKEUP_TARGET,
@@ -99,6 +101,8 @@ export interface SourceLike extends NodeLike {
   playbackRate: { value: number };
   start(when: number, offset?: number): void;
   stop(when?: number): void;
+  /** Missing in fakes. */
+  onended?: ((event: Event) => unknown) | null;
 }
 export interface LooperContext {
   readonly currentTime: number;
@@ -168,6 +172,8 @@ export interface LooperEnv {
   transcribe(samples: Float32Array, sampleRate: number): Promise<Transcription>;
   setInterval(fn: () => void, ms: number): number;
   clearInterval(id: number): void;
+  /** A computer goes on hearing its microphone behind another tab; a phone or tablet doesn't. Missing in fakes: no. */
+  recordsHidden?: boolean;
   /**
    * Calls `onChange(visible)` when the page is hidden (the app goes to the background) or shown again.
    * Returns the cleanup. Missing in fakes.
@@ -210,6 +216,12 @@ export interface LooperHostOptions {
   onState?(state: LooperState): void;
   /** Takes were added (refresh the takes list). */
   onTakes?(): void;
+  /**
+   * The tool cleared the loop or deleted a layer: it is kept aside, for `restoreAside` to bring back, until
+   * `releaseAside`, a new recording or file, or the next removal. Null: what was aside can't come back any
+   * more. Missing: nothing is kept.
+   */
+  onAside?(aside: LooperAside | null): void;
   /** The browser is asking for the microphone (and it wasn't already allowed). */
   onAsking?(asking: boolean): void;
   /**
@@ -223,6 +235,12 @@ export interface LooperHostOptions {
     | "unknown"
     | { route: "speaker" | "headphones" | "unknown"; wireless?: boolean }
   >;
+}
+
+/** What a tool took out of the loop, as `onAside` offers it back. */
+export interface LooperAside {
+  /** The deleted layer's number; null when the whole loop was cleared. */
+  layer: number | null;
 }
 
 // ---------- the looper ----------
@@ -354,6 +372,8 @@ const LEAD = 0.04;
  */
 const SEAM_S = 0.012;
 const QUARTER = Math.PI / 2;
+/** A layer that stops fades out over about this long (s): cut mid-wave, a held note ticks. */
+const STOP_FADE_S = 0.012;
 /**
  * Waiting for sound: how loud counts as playing (sample level), the quiet moment after the press, the
  * input kept from before it, and how long to wait. "Playing" is 6 times the quietest moment after
@@ -526,6 +546,41 @@ export function applyMidi(
   for (const voice of voices) if (voice.midi === midi) voice.release = true;
 }
 
+/** A key pressed or let go, at a frame of the looper's context. */
+export interface MidiChange {
+  frame: number;
+  type: "note-on" | "note-off";
+  midi: number;
+  velocity: number;
+}
+
+/**
+ * The `count` frames from `from`, with each waiting key change taking effect at its own frame (one from
+ * before `from` came too late for the last block: at once). The changes used are taken out of `changes`.
+ */
+export function renderMidiBlock(
+  voices: MidiVoice[],
+  changes: MidiChange[],
+  from: number,
+  count: number,
+  sampleRate: number,
+): Float32Array {
+  const out = new Float32Array(count);
+  let done = 0;
+  while (done < count) {
+    while (changes.length && changes[0]!.frame <= from + done) {
+      const { type, midi, velocity } = changes.shift()!;
+      applyMidi(voices, type, midi, velocity);
+    }
+    const until = changes.length
+      ? Math.min(count, changes[0]!.frame - from)
+      : count;
+    out.set(renderMidiVoices(voices, sampleRate, until - done), done);
+    done = until;
+  }
+  return out;
+}
+
 /** A short plucked tone for each sounding note. Advances and drops voices that have faded. */
 export function renderMidiVoices(
   voices: MidiVoice[],
@@ -569,6 +624,18 @@ export class LooperHost {
     null;
   #layers: Layer[] = [];
   #redo: Layer[] = [];
+  /** What the tool cleared or deleted, while it can still come back (options.onAside). */
+  #aside: {
+    offer: LooperAside;
+    layers: Layer[];
+    /** Where in the loop they were, and the loop's length and tempo. */
+    at: number;
+    frames: number;
+    bars: number | null;
+    bpm: number | null;
+    beatsPerBar: number | null;
+    playing: boolean;
+  } | null = null;
   /** Loop length in frames (0: no loop yet). */
   #frames = 0;
   #bars: number | null = null;
@@ -581,6 +648,8 @@ export class LooperHost {
   #recording: Recording | null = null;
   /** A record() call still getting its context ready, before it holds #recording. */
   #starting = 0;
+  /** Counts Stops while #starting: that record() gives up. */
+  #stops = 0;
   /** Counts interrupt()s: a record() begun before one gives up when it sees the count change. */
   #interrupts = 0;
   #starts: number[] = [];
@@ -675,7 +744,14 @@ export class LooperHost {
             "Start recording from a button the musician presses.",
           );
         try {
-          return await this.record(request);
+          const own = (at?: number) =>
+            at === undefined ? undefined : at - clockShift();
+          const { id, startAt } = await this.record({
+            ...request,
+            startAt: own(request.startAt),
+            quietFrom: own(request.quietFrom),
+          });
+          return { id, startAt: startAt + clockShift() };
         } catch (error) {
           // The microphone opened ahead for it doesn't stay open.
           if (!this.#recording) this.stopMonitor();
@@ -683,10 +759,18 @@ export class LooperHost {
         }
       }
       case "finish":
-        this.finish(false, request.at);
+        this.finish(
+          false,
+          request.at === undefined ? undefined : request.at - clockShift(),
+        );
         return null;
       case "play":
-        await this.play(request.startAt, request.from);
+        await this.play(
+          request.startAt === undefined
+            ? undefined
+            : request.startAt - clockShift(),
+          request.from,
+        );
         return null;
       case "stop":
         this.stop();
@@ -829,6 +913,7 @@ export class LooperHost {
     if (!this.#readyMic() || options.systemCancel) this.stopMonitor();
 
     const interrupts = this.#interrupts;
+    const stops = this.#stops;
     this.#starting += 1;
     let ctx: LooperContext;
     try {
@@ -838,6 +923,7 @@ export class LooperHost {
     }
     // The phone took the sound while the context was waking: this recording never begins.
     if (interrupts !== this.#interrupts) throw new Error(INTERRUPTED);
+    if (stops !== this.#stops) throw new Error("Recording was stopped.");
     const rate = ctx.sampleRate;
     const undone =
       first && this.#redo.length
@@ -851,6 +937,7 @@ export class LooperHost {
     // An undone layer brought back while the context was waking: this would no longer be the first.
     if (first && this.#layers.length)
       throw new Error("The loop changed just now. Press Record again.");
+    this.#dropAside();
     if (first) this.#reset();
     const layer = this.#newLayer(first ? 0 : this.#frames);
     const startTime = Math.max(
@@ -1233,14 +1320,17 @@ export class LooperHost {
 
   /** Add an audio file as a layer. Null when the musician cancels the picker. */
   async loadFile(): Promise<{ id: string; trimmed: boolean } | null> {
-    if (this.#recording)
-      throw new Error("Finish the recording before adding a file.");
-    if (this.#layers.length >= LOOPER_LIMITS.maxLayers)
-      throw new Error(
-        `A loop holds ${LOOPER_LIMITS.maxLayers} layers. Undo or delete one first.`,
-      );
-    if (this.#layers.length && (this.#speed !== 1 || this.#reverse))
-      throw new Error("Add a file at normal speed, forwards.");
+    const check = () => {
+      if (this.#recording)
+        throw new Error("Finish the recording before adding a file.");
+      if (this.#layers.length >= LOOPER_LIMITS.maxLayers)
+        throw new Error(
+          `A loop holds ${LOOPER_LIMITS.maxLayers} layers. Undo or delete one first.`,
+        );
+      if (this.#layers.length && (this.#speed !== 1 || this.#reverse))
+        throw new Error("Add a file at normal speed, forwards.");
+    };
+    check();
     const picked = await this.#o.env.pickFile();
     if (!picked) return null;
     if (
@@ -1265,6 +1355,9 @@ export class LooperHost {
     const trimmed =
       picked.samples.length / picked.sampleRate >
       LOOPER_LIMITS.maxSeconds + 0.05;
+    // A recording, a layer or another speed may have begun while the file was chosen and read.
+    check();
+    this.#dropAside();
     // With every layer undone, the file sets a new loop's length.
     if (!this.#layers.length) this.#reset();
     const data = this.#frames ? fitToLoop(samples, this.#frames) : samples;
@@ -1293,7 +1386,14 @@ export class LooperHost {
   finish(stopAfter = false, at?: number) {
     const recording = this.#recording;
     const ctx = this.#ctx;
+    // Pressed while the sound was still waking: that recording never begins.
+    if (!recording && this.#starting) this.#stops += 1;
     if (!recording || !ctx) return;
+    // Its input is still opening, so nothing was played into it: it would record for this long after Stop.
+    if (recording.mic === null) {
+      this.#abandon(recording, "Recording was stopped before it began.");
+      return;
+    }
     const rate = ctx.sampleRate;
     recording.stopAfter ||= stopAfter;
     const now = this.#o.env.now();
@@ -1742,13 +1842,16 @@ export class LooperHost {
       .then((answer) => {
         if (!answer) return;
         const swap = () => {
-          // Undone, cleared or replaced meanwhile: nothing to swap.
-          if (layer.data !== sent || !this.#layers.includes(layer)) return;
+          // Gone or replaced meanwhile: nothing to swap. Undone or aside, it is cleaned for when it comes back.
+          const heard = this.#layers.includes(layer);
+          const waiting =
+            this.#redo.includes(layer) || this.#aside?.layers.includes(layer);
+          if (layer.data !== sent || !(heard || waiting)) return;
           this.#cleaned(layer, answer, system);
           layer.peak = peakOf(layer.data);
           layer.forward = null;
           layer.reversed = null;
-          if (this.#play && this.#ctx)
+          if (heard && this.#play && this.#ctx)
             this.#startSource(layer, this.#ctx.currentTime + LEAD);
           // Not "finished" again: the layer's summary in state.layers carries what was cleaned.
           this.#emit();
@@ -1854,7 +1957,7 @@ export class LooperHost {
     this.#recording = null;
     this.#loud();
     this.#lower();
-    if (recording.layer.source) recording.layer.source.stop();
+    this.#fadeOut(recording.layer);
     this.#release(recording.layer);
     // An overdub from a stopped loop, cancelled before it began: the loop stays stopped, as it was.
     const ctx = this.#ctx;
@@ -1924,7 +2027,7 @@ export class LooperHost {
   /** Stop playing; a recording in progress ends now and is kept. */
   stop() {
     this.#loud();
-    if (this.#recording) this.finish(true);
+    if (this.#recording || this.#starting) this.finish(true);
     this.#stopPlaying();
     this.#emit();
   }
@@ -1933,7 +2036,7 @@ export class LooperHost {
     const ctx = this.#ctx;
     if (!ctx) return;
     this.#stopSources(ctx.currentTime);
-    if (this.#recording?.layer.source) this.#recording.layer.source.stop();
+    if (this.#recording) this.#fadeOut(this.#recording.layer);
     this.#play = null;
   }
 
@@ -1981,10 +2084,19 @@ export class LooperHost {
   }
 
   #stopSources(time: number) {
-    for (const layer of [...this.#layers, ...this.#redo]) {
-      layer.source?.stop(time);
-      layer.source = null;
-    }
+    for (const layer of [...this.#layers, ...this.#redo])
+      this.#fadeOut(layer, time);
+  }
+
+  /** Stop a layer's sound at `time` (now, when left out), with a quick fade. Its next start gets a gain of its own. */
+  #fadeOut(layer: Layer, time = this.#ctx?.currentTime ?? 0) {
+    const { source, gain } = layer;
+    if (!source) return;
+    layer.source = null;
+    layer.gain = null;
+    gain?.gain.setTargetAtTime(0, time, STOP_FADE_S / 5);
+    source.onended = () => gain?.disconnect();
+    source.stop(time + STOP_FADE_S);
   }
 
   #buffer(data: Float32Array) {
@@ -2058,10 +2170,9 @@ export class LooperHost {
     if (this.#recording)
       throw new Error("Finish recording before deleting a layer.");
     const layer = this.#find(id);
-    this.#layers = this.#layers.filter((other) => other !== layer);
-    layer.source?.stop();
-    this.#release(layer);
+    this.#setAside([layer], layer.number);
     this.#afterRemoving();
+    this.#offerAside();
   }
 
   undo() {
@@ -2072,8 +2183,7 @@ export class LooperHost {
     }
     const layer = this.#layers.pop();
     if (!layer) return;
-    layer.source?.stop();
-    layer.source = null;
+    this.#fadeOut(layer);
     this.#redo.push(layer);
     this.#afterRemoving();
   }
@@ -2092,26 +2202,94 @@ export class LooperHost {
     this.#emit();
   }
 
+  /** The tool's own Clear: an empty loop, nothing to redo. Its layers are aside for the Undo message (onAside). */
   clear() {
     this.#loud();
     this.#check = null;
-    if (this.#recording) {
-      this.#recording.mic?.stop();
-      this.#recording.layer.source?.stop();
-      this.#release(this.#recording.layer);
+    const recording = this.#recording;
+    if (recording) {
+      recording.mic?.stop();
+      this.#fadeOut(recording.layer);
+      this.#release(recording.layer);
       this.#recording = null;
+      this.#lower();
     }
+    if (this.#layers.length) this.#setAside(this.#layers, null);
     this.#stopPlaying();
-    for (const layer of [...this.#layers, ...this.#redo]) this.#release(layer);
-    this.#layers = [];
+    for (const layer of this.#redo) this.#release(layer);
     this.#redo = [];
     this.#reset();
     this.#emit();
+    if (recording) this.#afterTake();
+    this.#offerAside();
+  }
+
+  /** Take `layers` out of the loop, keeping their sound and place where the app offers them back. */
+  #setAside(layers: readonly Layer[], number: number | null) {
+    this.#dropAside();
+    const at = this.#layers.indexOf(layers[0]!);
+    this.#layers = this.#layers.filter((layer) => !layers.includes(layer));
+    for (const layer of layers) {
+      this.#fadeOut(layer);
+      this.#release(layer);
+    }
+    if (!this.#o.onAside) return;
+    this.#aside = {
+      offer: { layer: number },
+      layers: [...layers],
+      at,
+      frames: this.#frames,
+      bars: this.#bars,
+      bpm: this.#bpm,
+      beatsPerBar: this.#beatsPerBar,
+      playing: this.#play !== null,
+    };
+  }
+
+  #offerAside() {
+    if (this.#aside) this.#o.onAside?.(this.#aside.offer);
+  }
+
+  /** What is aside can't come back any more: its sound is let go, and the app told. */
+  #dropAside() {
+    if (!this.#aside) return;
+    this.#aside = null;
+    this.#o.onAside?.(null);
+  }
+
+  /** The Undo message for `offer` went: let its sound go. */
+  releaseAside(offer: LooperAside) {
+    if (this.#aside?.offer === offer) this.#aside = null;
+  }
+
+  /** Put back what the tool cleared or deleted, where it was, playing if it was. False when it can't be. */
+  restoreAside(offer: LooperAside): boolean {
+    const aside = this.#aside;
+    if (
+      aside?.offer !== offer ||
+      this.#recording ||
+      this.#layers.length + aside.layers.length > LOOPER_LIMITS.maxLayers
+    )
+      return false;
+    this.#aside = null;
+    const alone = !this.#layers.length;
+    if (alone)
+      this.#setLength(aside.frames, aside.bars, aside.bpm, aside.beatsPerBar);
+    this.#layers.splice(aside.at, 0, ...aside.layers);
+    this.#renumber();
+    const ctx = this.#ctx;
+    if (ctx && this.#play)
+      for (const layer of aside.layers)
+        this.#startSource(layer, ctx.currentTime + LEAD);
+    else if (ctx && alone && aside.playing)
+      this.#startPlaying(ctx.currentTime + LEAD, 0);
+    this.#emit();
+    return true;
   }
 
   /**
    * Clear the loop but keep its layers aside, as undone layers, so the Undo message can bring the sound back
-   * (the Clear loop button; a tool's own `clear` request still throws everything away). A recording in
+   * (the Clear loop button; a tool's own `clear` keeps them aside instead, out of its Redo). A recording in
    * progress is thrown away. Returns how many layers were kept, which `restoreCleared` needs.
    */
   clearKeeping(): number {
@@ -2119,13 +2297,11 @@ export class LooperHost {
     this.#check = null;
     if (this.#recording)
       this.#abandon(this.#recording, "The loop was cleared.");
+    this.#dropAside();
     // Layers undone earlier stay gone; the ones on screen move to the end of the redo list, first layer last.
     for (const layer of this.#redo) this.#release(layer);
     const kept = [...this.#layers].reverse();
-    for (const layer of kept) {
-      layer.source?.stop();
-      layer.source = null;
-    }
+    for (const layer of kept) this.#fadeOut(layer);
     this.#layers = [];
     this.#redo = kept;
     this.#afterRemoving();
@@ -2401,6 +2577,7 @@ export class LooperHost {
     if (!ctx || !this.#layers.length)
       throw new Error("There's no loop to keep yet.");
     this.#busy = true;
+    const ids: string[] = [];
     try {
       const existing = await this.#o.takes.all();
       const mine = existing.filter((take) => take.owner === this.#o.owner);
@@ -2420,7 +2597,6 @@ export class LooperHost {
             sampleRate: ctx.sampleRate,
             layer: layer.number,
           });
-      const ids: string[] = [];
       const kept: StoredTake[] = [...existing];
       for (const item of items) {
         const room = takesRoom(kept);
@@ -2457,14 +2633,16 @@ export class LooperHost {
         kept.push(take);
         ids.push(take.id);
       }
-      this.#o.onTakes?.();
       return { ids };
     } finally {
+      // Also when room ran out part way: the takes kept until then are there to see.
+      if (ids.length) this.#o.onTakes?.();
       this.#busy = false;
     }
   }
 
   dispose() {
+    this.#dropAside();
     this.#disposed = true;
     this.#unwatch?.();
     this.#unwatch = null;
@@ -2549,9 +2727,13 @@ export class LooperHost {
   #pageChanged(visible: boolean) {
     if (!visible) {
       // iOS takes the microphone away in the background: end the layer now, rather than keep one
-      // with a gap in it.
+      // with a gap in it. A computer goes on hearing it behind another tab.
       const recording = this.#recording;
-      if (recording && this.#source === "microphone")
+      if (
+        recording &&
+        this.#source === "microphone" &&
+        !this.#o.env.recordsHidden
+      )
         this.#abandon(recording, LEFT_APP);
       this.stopMonitor();
       return;
@@ -2692,7 +2874,9 @@ export class LooperHost {
         ) / rate;
       const intoPass =
         (this.#reverse ? this.#frames - pos : pos) / (rate * this.#speed);
-      start = Math.round(this.#o.env.wallTime(ctx, now - intoPass));
+      start = Math.round(
+        this.#o.env.wallTime(ctx, now - intoPass) + clockShift(),
+      );
       pass = Math.floor(this.#travel(now) / this.#frames);
     }
     const round = (value: number) => Math.round(value * 1000) / 1000;
@@ -2720,7 +2904,8 @@ export class LooperHost {
                 recording.endFrame === null
                   ? null
                   : Math.round(
-                      this.#o.env.wallTime(ctx, recording.endFrame / rate),
+                      this.#o.env.wallTime(ctx, recording.endFrame / rate) +
+                        clockShift(),
                     ),
               ...(recording.sound ? { sound: true } : {}),
             }
@@ -3016,23 +3201,31 @@ export function browserLooperEnv(
       } catch {
         /* the speaker's figures, as before */
       }
-      const source = raw.createMediaStreamSource(stream);
-      const channels = Math.max(
-        1,
-        stream.getAudioTracks()[0]?.getSettings().channelCount ??
-          source.channelCount ??
+      let source: MediaStreamAudioSourceNode;
+      let node: AudioWorkletNode;
+      let channels: number;
+      try {
+        source = raw.createMediaStreamSource(stream);
+        channels = Math.max(
           1,
-      );
-      // "max" with an explicit count: the worklet sees every channel of the input, not a stereo down-mix.
-      const node = new AudioWorkletNode(raw, "lab-looper-input", {
-        numberOfInputs: 1,
-        numberOfOutputs: 1,
-        outputChannelCount: [1],
-        channelCount: Math.min(32, channels),
-        channelCountMode: "explicit",
-        channelInterpretation: "discrete",
-        processorOptions: { channel: options?.channel ?? 0 },
-      });
+          stream.getAudioTracks()[0]?.getSettings().channelCount ??
+            source.channelCount ??
+            1,
+        );
+        // "max" with an explicit count: the worklet sees every channel of the input, not a stereo down-mix.
+        node = new AudioWorkletNode(raw, "lab-looper-input", {
+          numberOfInputs: 1,
+          numberOfOutputs: 1,
+          outputChannelCount: [1],
+          channelCount: Math.min(32, channels),
+          channelCountMode: "explicit",
+          channelInterpretation: "discrete",
+          processorOptions: { channel: options?.channel ?? 0 },
+        });
+      } catch (error) {
+        stopTracks(stream);
+        throw error;
+      }
       // The worklet must reach the output to keep running; its output is silent.
       const sink = raw.createGain();
       sink.gain.value = 0;
@@ -3082,14 +3275,32 @@ export function browserLooperEnv(
         );
       }
       const raw = context as unknown as AudioContext;
+      // Keys are played with the loop as it is heard, later than the context's clock by the output's delay
+      // (as for the microphone, less a microphone's own).
+      const outputLatency = raw.outputLatency || raw.baseLatency || 0;
+      let extra = 0;
+      try {
+        extra = await outputExtra(outputLatency, 0);
+      } catch {
+        /* the browser's figure */
+      }
       const voices: MidiVoice[] = [];
+      const changes: MidiChange[] = [];
       let frame = Math.round(raw.currentTime * raw.sampleRate);
       let stopped = false;
       const attach = (input: MIDIInput) => {
         input.onmidimessage = (event) => {
           if (stopped || !event.data) return;
           const note = parseMidiMessage(event.data);
-          if (note) applyMidi(voices, note.type, note.midi, note.velocity);
+          if (!note) return;
+          // When the key moved, not when the page heard of it or the next block begins.
+          const ago = Math.max(0, performance.now() - event.timeStamp) / 1000;
+          changes.push({
+            frame: Math.round((raw.currentTime - ago) * raw.sampleRate),
+            type: note.type,
+            midi: note.midi,
+            velocity: note.velocity,
+          });
         };
       };
       for (const input of access.inputs.values()) attach(input);
@@ -3103,11 +3314,18 @@ export function browserLooperEnv(
         const now = Math.round(raw.currentTime * raw.sampleRate);
         const count = Math.min(raw.sampleRate, now - frame);
         if (count <= 0) return;
-        onSamples(frame, renderMidiVoices(voices, raw.sampleRate, count));
+        onSamples(
+          frame,
+          renderMidiBlock(voices, changes, frame, count, raw.sampleRate),
+        );
         frame += count;
       }, 20);
       return {
-        delay: 0,
+        delay:
+          outputLatency +
+          (Number.isFinite(extra)
+            ? Math.max(-outputLatency, Math.min(0.5, extra))
+            : 0),
         stop() {
           stopped = true;
           window.clearInterval(timer);
@@ -3180,6 +3398,7 @@ export function browserLooperEnv(
       });
     },
     setInterval: (fn, ms) => window.setInterval(fn, ms),
+    recordsHidden: !IS_NATIVE && !isAppleMobile() && !isAndroid(),
     watchPage(onChange) {
       const changed = () => onChange(document.visibilityState === "visible");
       document.addEventListener("visibilitychange", changed);
