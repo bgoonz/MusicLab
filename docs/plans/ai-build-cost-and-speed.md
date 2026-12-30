@@ -1,7 +1,8 @@
 # Cheaper and faster AI builds, without losing quality
 
-**Status, checked 29 December 2026: steps 1 to 4 are live** (11 December; [results](#status-11-december)). Left: step 5, and
-the next round of savings, which is being measured on `claude/ai-call-savings-326e94`. Written 11 December 2026.
+**Status, checked 29 December 2026: steps 1 to 4 are live** (11 December; [results](#status-11-december)). The next
+round of savings is live too (29 December, [report](../proposals/ai-call-savings.md)); its shorter prompt stays switched off. Left:
+step 5. Written 11 December 2026.
 It follows the [token-spend proposal](../archive/plans/reduce-ai-token-spend.md), which cut the prompt from 52
 examples to 13 and is live. This plan covers what that work left: the price of a build when the cache is
 cold, the time a build and a change take, and how to check that tools still work the first time.
