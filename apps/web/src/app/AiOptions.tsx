@@ -425,7 +425,7 @@ export function AiOptions({
                       ["short", t("Shorter")],
                     ]}
                     hint={t(
-                      "What the AI reads about building tools. Shorter costs a little less, but the tool may need more fixing.",
+                      "What the AI reads about building tools. Shorter costs a little less, but the tool may need more fixing or fit a phone less well.",
                     )}
                   />
                 </BuildMore>
