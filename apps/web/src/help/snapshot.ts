@@ -301,8 +301,10 @@ function name(element: Element): string {
   const given = element.getAttribute("data-help-name");
   if (given) return given;
   const aria = element.getAttribute("aria-label");
-  // It repeats the words inside, so with private ones among them it isn't read either.
-  if (aria && !element.querySelector(PRIVATE)) return aria;
+  // A control's repeats the words inside, so with private ones among them it isn't read either. A menu's or a
+  // dialog's is its own title.
+  if (aria && !(element.matches(CONTROL) && element.querySelector(PRIVATE)))
+    return aria;
   const labelledBy = element.getAttribute("aria-labelledby");
   if (labelledBy) {
     // A label kept in a private area (a lesson's title, say) isn't read through the control it names.
