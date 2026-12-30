@@ -108,6 +108,17 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 30 December 2026 — Staff Reader's Scales always fits a phone (`claude/note-reader-fits-phone`, Claude Opus, side session)
+
+- **Why:** `phone-fit.spec.ts` "note-reader in scales" failed now and then. The page was at fault: it picks a scale at random, and one on ledger
+  lines drew a taller staff. Of 30 openings, 25 had 4 to 5 px to spare and 5 ran 1 to 4 px past the screen (C♯ minor was the tallest).
+- **What changed:** on phones the staff keeps one height in Scales and a taller scale is drawn a little smaller, so the answers don't move
+  between scales either (template version 14). The grand staff is as before.
+- **Test:** "note-reader in scales keeps its height and fits, whatever scale is drawn" draws the lowest and highest on purpose.
+
+**Next step:** not run in a browser yet. On the Mac: 20 passes in a row of the two scales tests, the new test failing on the old page, and a look
+at the pictures. Then review and `npm run land -- worker,app "Staff Reader's Scales always fits a phone"` (`land` checks the parts).
+
 ### 29 December 2026 — My files: Google Drive on the website, switched off (Claude Opus, side session)
 
 Bryan wants Drive to connect by itself after a Google sign-in, with no folder to pick. Branch
