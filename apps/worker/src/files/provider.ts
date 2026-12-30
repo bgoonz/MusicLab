@@ -26,8 +26,6 @@ export interface CloudProvider {
   revoke(key: string): Promise<boolean>;
   /** Cancelling one key cancels every key we have for that cloud account. */
   endsAll: boolean;
-  /** The service ends an unused key itself (Google, after six months). */
-  keysRunOut: boolean;
 }
 
 /** The service said the key is over (taken back, unused, revoked), not that something went wrong. */

@@ -124,7 +124,5 @@ export function dropbox(
 
     // Each connection has a key of its own, and the others go on.
     endsAll: false,
-    // Dropbox never ends a key by itself, so an unused one has to be cancelled.
-    keysRunOut: false,
   };
 }
