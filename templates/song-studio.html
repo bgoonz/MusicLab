@@ -1485,6 +1485,7 @@
       $("heard-instruments").append(label);
       // Ticked several at once: written again once, a moment after the last.
       box.addEventListener("change", () => {
+        maySend = true;
         clearTimeout(namedTimer);
         namedTimer = setTimeout(() => {
           keep();
@@ -1499,11 +1500,15 @@
    * Asked as a song is opened, where MuScriptor runs (Bryan, 20 December 2026: naming the instruments makes
    * the notes far more accurate, so it is asked first, not left in Settings). The answer ticks Settings'
    * list, and listen() waits for it before writing the notes, so they are written once, the right way; the
-   * beat and chords are found meanwhile. Not asked again for a song answered before.
+   * beat and chords are found meanwhile. Not asked again for a song answered before, unless the answer sends the
+   * song to MuScriptor: then the question comes ticked as it was, because only a press may send a recording.
    */
   let asking = null; // the question up: a promise of the answer
   let askOpen = null; // the same while the dialog is open: asked again meanwhile, it stays as ticked
   const askedSongs = new Set(); // songs whose instruments were asked (kept with each song)
+  // Since this song was opened they pressed "Write it down" or ticked an instrument. Never kept: only a press may
+  // send a recording to MuScriptor, so hearNotes() asks when there was none.
+  let maySend = false;
   function askInstruments() {
     if (!canName) return Promise.resolve();
     // The song "opened" again while asked (an MP3's length settles a second later): the question stays.
@@ -1537,6 +1542,7 @@
       const done = (write) => {
         for (const [id] of INSTRUMENTS)
           $(`heard-${id}`).checked = write && $(`ask-${id}`).checked;
+        maySend = write;
         if (current) askedSongs.add(current);
         keep();
         $("ask-write").onclick = $("ask-skip").onclick = dialog.oncancel = null;
@@ -2183,7 +2189,17 @@
     const step = (from, share, text) => (f) =>
       late() || progress(at(from + share * f), text);
     // The instruments named: MuScriptor writes the band apart, separated or not (no separation needed).
-    const band = chosenOne() ? null : namedBand();
+    let band = chosenOne() ? null : namedBand();
+    if (band && !maySend) {
+      // Remembered from another day, and nothing pressed yet for this one.
+      progress(
+        at(0),
+        "Which instruments are playing? Waiting for your answer…",
+      );
+      await askInstruments();
+      if (late()) return;
+      band = chosenOne() ? null : namedBand();
+    }
     if (band && (await hearNamed(band, to, late, at, troubles))) return;
     namedHeard = "";
     // Not separated, or the musician chose one instrument's page: the whole recording at once. (A separated
@@ -4191,6 +4207,7 @@
     if (!next.playing && ahead) readAhead(false);
     if (id !== current && !next.recording) {
       current = id;
+      maySend = false;
       readAhead(false);
       choosing = false;
       $("title").value = (next.name || "Song")
@@ -4211,7 +4228,8 @@
       recall();
       place();
       asking =
-        canName && !askedSongs.has(current)
+        canName &&
+        (!askedSongs.has(current) || (!chosenOne() && namedBand()))
           ? askInstruments().finally(() => (asking = null))
           : null;
       listen();

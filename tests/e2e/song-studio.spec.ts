@@ -770,6 +770,22 @@ test("MuScriptor on the app's service: free, a ticket from the Worker, the song 
   await expect(frame.locator("#status")).toContainText("used up for everyone this month", { timeout: 60_000 });
   await expect(frame.locator("#status")).toContainText("Written the usual way instead");
   expect(sent.filter((s) => s.method === "POST")).toHaveLength(1);
+
+  // Opened another day: the answer is remembered, and still nothing is sent until they press.
+  refuse = false;
+  tickets.length = sent.length = asks = 0;
+  await page.goto("/templates/song-studio/edit");
+  await expect(status(page)).toHaveText("running");
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  await expect(ask.getByRole("checkbox", { name: "Piano", exact: true })).toBeChecked();
+  await expect(ask.getByRole("checkbox", { name: "Drums", exact: true })).not.toBeChecked();
+  // The beat and the chords are found on the device meanwhile.
+  await expect(frame.locator("#status")).toContainText("Waiting for your answer", { timeout: 200_000 });
+  expect([tickets, sent]).toEqual([[], []]);
+  await ask.getByRole("button", { name: "Write it down" }).press("Enter");
+  await expect(frame.locator("#status")).toContainText("Written down by MuScriptor", { timeout: 120_000 });
+  expect(sent.filter((s) => s.method === "POST")).toHaveLength(1);
 });
 
 /** The service offered, and every ticket asked for or song sent to it. */
