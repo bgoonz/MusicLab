@@ -148,6 +148,7 @@ export class FirestoreToolRepository implements ToolRepository {
       tool,
       createdAt: now,
       ...(input.usage ? { usage: input.usage } : {}),
+      ...(input.madeWith ? { madeWith: input.madeWith } : {}),
       ...(input.replaces ? { replaces: input.replaces } : {}),
     };
     const basedOn = existing?.basedOn ?? input.basedOn;

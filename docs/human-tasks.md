@@ -28,7 +28,7 @@ When he finishes one, tick it here.
 | **paused 10 Dec** | Google Ads: paused by Bryan until the product is better; recheck when he turns it back on                     | [A5](#a5) |
 | **before 21 Dec**             | Search Console: which page brand searches land on (two weeks after the domain move)                   | [D3](#d3) |
 | **31 Dec 2026**               | Free AI launch period ends; the cap becomes $30/month automatically (no action expected, just glance) | [G9](#g9) |
-| **1 Jan 2027**                | Download the NJ Business Registration and Sales Tax Certificate (not mailed)                          | [A3](#a3) |
+| **1 Jan 2027**                | Download the NJ Business Registration and Sales Tax Certificate (not mailed). Bryan has this: no reminders | [A3](#a3) |
 | **12 Jan 2027**               | Apple: answer the two new age-rating questions, Shared Location and Dating (both No), for the app     | [E35](#e35) |
 | **20 Jan 2027**               | First NJ ST-50 sales tax return (Q4 2026), even if $0                                                 | [B1](#b1) |
 | **1 Feb 2027**                | Google Play trader status (only if you go ahead with Android)                                         | [F6](#f6) |
@@ -50,14 +50,86 @@ When he finishes one, tick it here.
 
 <a id="a34"></a>
 
-- [x] **A34. My files sync: let Practice Lab connect to Google Drive** (~20 min, free; added 28 December). Drive on
-  the website is built and switched off; trying it with the real Drive needs these. [The plan](plans/my-files-sync.md).
+- [ ] **A34. My files sync: let Practice Lab connect to Google Drive** (free; added 28 December). Drive on the website is live and
+  switched off for everyone. The setup (steps 1 to 8 at the end) is done. **Left: [your own try of the real Drive](#a34-try)**, about
+  20 minutes, when a session asks for it. [The plan](plans/my-files-sync.md).
   - **Done 29 December.** Steps 2 to 4 by a session in Bryan's Chrome, with their yes: Drive API on, In production,
     `drive.file` the only scope, branding verified, no further check needed. Steps 5 and 6 by Bryan: the client `Practice Lab My files`
-    (its ID is in `apps/worker/wrangler.toml`) and both Worker secrets.
+    (its ID is in `apps/worker/src/settings.ts`) and both Worker secrets.
   - **Step 7, yes, 29 December.** By voice, relayed by the orchestrator: "I don't really care about the Google Drive wording. I
     trust that whatever you wrote is accurate." So it was checked against the code, and [corrected](plans/my-files-sync.md#privacy-and-store-rules)
     where it said too much or too little. It is published only together with Drive; turning Drive on still needs Bryan's own yes.
+
+  <a id="a34-try"></a>**Your own try of the real Drive** (sessions: give Bryan one step at a time)
+
+  **First, two choices**, one sentence each:
+  - **Leftover files on a shared computer:** when Drive can't be reached as someone signs out, their files stay in that browser and the
+    page says so; should it also offer to remove them? _Recommended: no, keep it as it is, because one press could delete the only copy._
+  - **A second Google account:** connecting another one copies the files in this browser into that account's Drive too; should it ask first?
+    _Recommended: yes, ask, because someone's music could land in a Drive they didn't mean. A session builds that before anyone but staff gets
+    Drive. Until then, use one Google account in the try._
+
+  **1. Check Google's side** (2 min). All of it was done on 29 December, so only look. In
+  [Google's console](https://console.cloud.google.com), with the project `practice-lab-dev-9d0aa3` at the top:
+  - Google Auth Platform › Audience: publishing status **In production**.
+  - Google Auth Platform › Data access: `/auth/drive.file` is there, and no other Drive line.
+  - Google Auth Platform › Clients › `Practice Lab My files`: the redirect address is exactly `https://practicelabmusic.com/files/connect`.
+  - APIs & Services › Enabled APIs: **Google Drive API** is in the list.
+
+  **2. Check the two secrets are there** (1 min). In your own terminal, in the main folder. This shows names only, never the values:
+
+  ```bash
+  cd "/Users/bryan/Developer/Music Tool/apps/worker" && npx wrangler secret list
+  ```
+
+  `GOOGLE_DRIVE_CLIENT_SECRET` and `CLOUD_TOKEN_KEY` should both be in the list. If they are, go to step 3. Only for one that is missing:
+
+  - Google's secret. Run this, and paste the secret when it asks. If you no longer have it, make another one in Google's console, on the
+    page of that client.
+
+    ```bash
+    cd "/Users/bryan/Developer/Music Tool/apps/worker" && npx wrangler secret put GOOGLE_DRIVE_CLIENT_SECRET
+    ```
+
+  - The key that scrambles the connections. This makes one and hands it straight to Cloudflare, so it is never shown and there is nothing to
+    copy. Don't run it again later: everyone would have to connect again.
+
+    ```bash
+    cd "/Users/bryan/Developer/Music Tool/apps/worker" && openssl rand -base64 32 | npx wrangler secret put CLOUD_TOKEN_KEY
+    ```
+
+  Each should answer "Success! Uploaded secret". Never paste either value into a chat.
+
+  **3. Say yes to switching it on for staff accounts only.** A session then lands the branch `claude/drive-on-for-staff` (part worker). It
+  changes one line, `CLOUD_SYNC = "web"`. `CLOUD_SYNC_EVERYONE` stays `"false"`, so the server refuses everybody who isn't staff.
+
+  **4. Try it** (15 min), once the session says it's live. Use Chrome on your Mac with a **new Chrome profile** (your picture at the top right ›
+  Add Chrome profile), so your own My files folder isn't part of it.
+  1. Open [My files](https://practicelabmusic.com/files). Drive also has a switch in the browser: press Option + Command + J, paste this line, press
+     Enter, and reload the page. If Chrome refuses to paste, type `allow pasting` first.
+
+     ```js
+     localStorage.setItem("practice-lab:features", "filesSync")
+     ```
+
+  2. Sign in with the account that opens the admin page, and go back to My files. It should offer **Connect Google Drive**.
+  3. Press it, and allow it at Google. You should come back to My files, with "Google Drive › Practice Lab" and "Up to date".
+  4. Press **Add files** and add one small file, then a song bigger than 5 MB. In [your Drive](https://drive.google.com) there should be a
+     `Practice Lab` folder with both, in folders by kind.
+  5. In Drive, rename the small file. Back in My files the new name should show within a few minutes.
+  6. Delete the small file in My files. It should be in your Drive's trash.
+  7. Make a second new Chrome profile and do 1 and 2 there. The song should be there **without** a Google screen.
+  8. In the first profile, sign out: the song should go from the page. Sign in again: it should come back.
+  9. Press **Disconnect**. The song should stay in both places. Press Connect again: it should be there once, not twice.
+
+  Tell the session what was different, and where. Leave your usual Chrome out of this try: if it has a My files folder, "Sync this folder too" sends
+  everything in it to your Drive.
+
+  **5. Switch it off again.** Press **Disconnect** in My files: that deletes our key and asks Google to cancel it. Then tell the session
+  "switch Drive off": it lands `CLOUD_SYNC = ""`, and nobody can connect or sync. A page that is already open can go on for up to an hour.
+  No file is deleted, in the browser or in your Drive. If you're done with the two Chrome profiles, delete them.
+
+  **The setup, done 29 December:**
   1. Open [console.cloud.google.com](https://console.cloud.google.com) and pick the project
      `practice-lab-dev-9d0aa3` at the top.
   2. **Turn on Drive:** APIs & Services › Library, search "Google Drive API", press **Enable**. If anything offers a
@@ -128,6 +200,7 @@ When he finishes one, tick it here.
   - **20 December: step 1 done.** Bryan raised the MusicLab key's monthly limit on OpenRouter to $35, and gave his OK for the $30 cap ("Yes, I approve it"). **Built 25 December, in the landing of 29 December**: both caps are $30, December's and the monthly one that takes over on 1 January, so with $4 of pictures the most is $34 of the key's $35. **Live 29 December,** with the security work's Worker deploy ([rollback](rollback.md)).
 
 - [ ] **A3. Download the two NJ documents** (Business Registration, Sales Tax Certificate of Authority) from the NJ portal (~10 min).
+  - **Bryan handles this without the AI** (29 December 2026). Agents: leave it out of reminders, plans, status reports and health checks.
   - Deadline: before **1 January 2027**. They aren't mailed, and may not be retrievable later.
   - Source: notes/maintenance.md.
 

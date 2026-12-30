@@ -1,4 +1,10 @@
-import type { BriefSummary, ModelPick } from "@practice-lab/protocol";
+import type {
+  BriefSummary,
+  BuildChoices,
+  MadeWith,
+  ModelPick,
+} from "@practice-lab/protocol";
+import { DEFAULT_EFFORT } from "@practice-lab/generator";
 import { intlLocale, msg, t, tn } from "../i18n";
 import type { Effort } from "@practice-lab/protocol";
 
@@ -41,6 +47,44 @@ export function modelFields(
   return isAuto(choice)
     ? { model: fallback, autoModel: true }
     : { model: choice };
+}
+
+/**
+ * The gear's choices on a request, by name. Nothing when they are all on their defaults or free AI pays (its
+ * way of building is fixed); a change or fix has no plan and no examples, so only the prompt's size counts.
+ */
+export function choiceFields(
+  mode: "create" | "refine" | "repair",
+  choices: BuildChoices,
+  payer: "key" | "free" | "credits",
+): BuildChoices {
+  if (payer === "free") return {};
+  const { planModel, plan, examples, promptSize } = choices;
+  return {
+    ...(promptSize ? { promptSize } : {}),
+    ...(mode !== "create"
+      ? {}
+      : {
+          ...(plan ? { plan } : planModel ? { planModel } : {}),
+          ...(examples ? { examples } : {}),
+        }),
+  };
+}
+
+/** What to keep with the version a request makes: its choices that weren't the defaults, or nothing. */
+export function madeWithOf(
+  sent: BuildChoices,
+  model: string,
+  effort: Effort,
+  payer: "key" | "free" | "credits",
+): MadeWith | undefined {
+  if (payer === "free") return undefined;
+  const made: MadeWith = {
+    ...sent,
+    ...(isAuto(model) ? {} : { model }),
+    ...(effort === DEFAULT_EFFORT ? {} : { effort }),
+  };
+  return Object.keys(made).length ? made : undefined;
 }
 
 /** What the progress line shows while an AI request runs. */

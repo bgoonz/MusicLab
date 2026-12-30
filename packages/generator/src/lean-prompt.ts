@@ -1,4 +1,4 @@
-import type { GenerateRequest } from "@practice-lab/protocol";
+import type { ExampleChoice, GenerateRequest } from "@practice-lab/protocol";
 import { pickScore, words } from "./example-picker";
 import {
   exampleCandidates,
@@ -398,6 +398,13 @@ export function sectionsFor(
 /** Most example text a new tool's request gets (UTF-16 units); the largest templates are ~110k. */
 export const LEAN_EXAMPLE_CHARS = 100_000;
 export const LEAN_MAX_EXAMPLES = 3;
+/** The musician's own number of examples (the gear). All stay within LEAN_EXAMPLE_CHARS, so none costs more than the default can. */
+export const EXAMPLE_COUNT: Record<ExampleChoice, number> = {
+  none: 0,
+  one: 1,
+  two: 2,
+  three: 3,
+};
 /** For a request that names nothing the chooser recognises: a timing tool and a quiz. */
 export const LEAN_DEFAULT_EXAMPLES: readonly string[] = [
   "gap-click-ramp.html",
@@ -415,7 +422,11 @@ export function leanExamples(
   prefer: readonly string[] = [],
   /** Already choosing for nothing in particular: don't go round again. */
   fallingBack = false,
+  /** Exactly this many (fewer only when the next wouldn't fit), instead of as many as help. */
+  exactly?: number,
 ): TemplateSource[] {
+  const most = exactly ?? LEAN_MAX_EXAMPLES;
+  if (most === 0) return [];
   const request = words(text);
   // Capabilities at the level templates show them: lab.x, lab-x, perm:x.
   const wanted = new Set(
@@ -434,7 +445,7 @@ export function leanExamples(
   const covered = new Set<string>();
   let chars = 0;
   const take = (t: TemplateSource, shows: ReadonlySet<string>) => {
-    if (picked.includes(t) || picked.length >= LEAN_MAX_EXAMPLES) return false;
+    if (picked.includes(t) || picked.length >= most) return false;
     if (chars + t.source.length > LEAN_EXAMPLE_CHARS && picked.length)
       return false;
     picked.push(t);
@@ -449,7 +460,7 @@ export function leanExamples(
   // Greedy: each time, the template that shows the most of what's still missing (three points a
   // capability), plus how well its name matches the request's words (at most six); smaller files win
   // ties.
-  while (picked.length < LEAN_MAX_EXAMPLES) {
+  while (picked.length < most) {
     let best: (typeof candidates)[number] | undefined;
     let bestScore = 0;
     for (const candidate of candidates) {
@@ -463,7 +474,13 @@ export function leanExamples(
         (c) => candidate.shows.has(c) && !covered.has(c),
       ).length;
       // After the first, a template must add something or match the request's words well.
-      if (picked.length && !adds && candidate.match.strong < 4) continue;
+      if (
+        exactly === undefined &&
+        picked.length &&
+        !adds &&
+        candidate.match.strong < 4
+      )
+        continue;
       // Name matches help choose, but never outweigh showing what the request needs.
       const score = adds * 3 + Math.min(candidate.match.score, 6);
       if (
@@ -476,7 +493,15 @@ export function leanExamples(
         bestScore = score;
       }
     }
-    if (!best || bestScore <= 0) break;
+    if (!best && exactly !== undefined && picked.length)
+      best = candidates
+        .filter(
+          (x) =>
+            !picked.includes(x.t) &&
+            chars + x.t.source.length <= LEAN_EXAMPLE_CHARS,
+        )
+        .sort((a, b) => a.t.source.length - b.t.source.length)[0];
+    if (!best || (bestScore <= 0 && exactly === undefined)) break;
     take(best.t, best.shows);
   }
   if (!picked.length) {
@@ -492,6 +517,7 @@ export function leanExamples(
         templates,
         [],
         true,
+        exactly,
       );
   }
   return picked;
@@ -543,6 +569,8 @@ export function leanSelection(
           // curated prompt does.
           exampleCandidates(sources.templates, sources.examples),
           brief?.examples,
+          false,
+          request.examples && EXAMPLE_COUNT[request.examples],
         )
       : [];
   return { sections, examples };
