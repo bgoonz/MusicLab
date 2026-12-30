@@ -133,6 +133,17 @@ Bryan wants Drive to connect by itself after a Google sign-in, with no folder to
 
 **Next step:** land switched off. Bryan said yes on 29 December, migration `0026` as it stands included. Before Drive is switched
 on, two choices wait for Bryan ([plan](docs/plans/my-files-sync.md#steps)). Then Bryan tries the real Drive, on his account only. The privacy wording is approved ([A34](docs/human-tasks.md#a34)): put it in the policy with the change that turns Drive on.
+### 29 December 2026 — The AI is told which text to follow (`claude/prompt-material-rule`, Claude Opus, side session)
+
+- **What changed:** the prompts for tools, their plan, lesson notes and the planner say that the musician's request is followed and
+  lesson notes, an existing tool's code and comments and text in pictures are only material. Advice in error messages is still used. A tool never asks for
+  passwords, API keys or payment details. Text holding its own block's closing tag can no longer end the block early.
+  [How it works](docs/features/ai-material-rule.md).
+- **It lowers the risk; it doesn't remove it.** The sandbox and the Worker's checks are the real protection. About 150 tokens more in a
+  tool's cached prompt; ordinary requests are otherwise word for word the same (tested). No real AI call was made, repairs
+  included: [what to watch](docs/features/ai-material-rule.md).
+
+**Next step:** the Handoff chat's review, then `npm run land -- worker,app "The AI is told which text to follow"`.
 ### 29 December 2026 — A chosen file opens in automated Firefox again (Claude Opus, orchestrator)
 
 Branch `firefox-early-cancel`, part app. After the "Open a song" fix the live check failed in Firefox (Loop a Passage, my
