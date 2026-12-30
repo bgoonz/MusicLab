@@ -4,7 +4,7 @@
 //   node scripts/group-folder.mjs moves <folder>   git mv, import paths, and paths in the code's own strings
 //   node scripts/group-folder.mjs refs <folder>    then, in a commit of its own: comments, docs and skills. A comment
 //                                                  in a part the moves don't ship is listed and left (add "all")
-// The places are in group-folder.lists.mjs. `moves` prints "look:" for what it can't decide by itself.
+// All of it again on a newer main: sh scripts/group-folder-redo.sh. The places are in group-folder.lists.mjs. `moves` prints "look:" for what it can't decide by itself.
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -212,7 +212,9 @@ async function run(command, folder, all) {
     console.log(`${changed} files name the new places`);
     return;
   }
-  const { moves, problems } = placesFor(folder, list, files);
+  const { moves, problems: found } = placesFor(folder, list, files);
+  // "old": this is an older main, which can lack files the list has a place for by now.
+  const problems = found.filter((p) => all !== "old" || !/no such file$/.test(p));
   const counts = {};
   for (const to of moves.values()) counts[dirname(to).slice(folder.length + 1)] = (counts[dirname(to).slice(folder.length + 1)] ?? 0) + 1;
   console.log(folder, moves.size, "to move", JSON.stringify(counts));
@@ -230,6 +232,7 @@ async function run(command, folder, all) {
   }
   for (const [where, old, now] of list.edits ?? []) {
     const file = where.split("|").find((f) => existsSync(f));
+    if (!file && all === "old") continue;
     const text = next.get(file) ?? readFileSync(file, "utf8");
     if (text.split(old).length !== 2) throw new Error(`${file}: expected once, found ${text.split(old).length - 1}: ${old}`);
     next.set(file, text.replace(old, () => now));
