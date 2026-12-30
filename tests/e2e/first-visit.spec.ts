@@ -1,7 +1,13 @@
 import type {} from "../../packages/sdk/src/index"; // window.lab typing
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { expect, test, type Frame, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Frame,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 
 /**
  * A first visit to a practice page, on the built and pre-rendered site (playwright.layout-shift.config.ts; the dev
@@ -66,6 +72,26 @@ async function sandboxOf(page: Page): Promise<Frame> {
     .poll(() => page.frames().some((f) => f.url().includes("/run.html")))
     .toBe(true);
   return page.frames().find((f) => f.url().includes("/run.html"))!;
+}
+
+/**
+ * Press a button of the tool as soon as it is drawn. For about 0.1 s Chromium can still give a press over a new frame to
+ * the page around it (2 in 500 on a busy Mac), so one the tool never got is sent again; one it got has to work.
+ */
+async function press(sandbox: Frame, button: Locator) {
+  await sandbox.evaluate(() => {
+    const w = window as unknown as { __got?: boolean };
+    w.__got = false;
+    document.addEventListener("pointerdown", () => (w.__got = true), true);
+  });
+  await expect(async () => {
+    await button.click();
+    expect(
+      await sandbox.evaluate(
+        () => (window as unknown as { __got?: boolean }).__got,
+      ),
+    ).toBe(true);
+  }).toPass({ intervals: [0], timeout: 5_000 });
 }
 
 /** The player grows as it opens a recording and pushes the tool down: a press in that moment misses the button. */
@@ -141,7 +167,10 @@ test("the tool plays before the app is there, and plays on evenly as the app tak
   const release = await holdApp(page);
   await page.goto("/practice/online-metronome", { waitUntil: "commit" });
   const sandbox = await sandboxOf(page);
-  await sandbox.getByRole("button", { name: "Play", exact: true }).click();
+  await press(
+    sandbox,
+    sandbox.getByRole("button", { name: "Play", exact: true }),
+  );
   await markFrame(page);
   await sandbox.evaluate(() => {
     const w = window as unknown as { __clicks: number[] };
@@ -396,7 +425,10 @@ test.describe("with the security policy enforced", () => {
       );
       await appHasTool(page);
       const sandbox = await sandboxOf(page);
-      await sandbox.getByRole("button", { name: "Play", exact: true }).click();
+      await press(
+        sandbox,
+        sandbox.getByRole("button", { name: "Play", exact: true }),
+      );
       await expect
         .poll(() => sandbox.evaluate(() => window.lab.clock.running))
         .toBe(true);
@@ -427,7 +459,7 @@ test.describe("with the security policy enforced", () => {
     await page.goto("/practice/loop-tiktok-instagram-video");
     await appHasTool(page);
     const sandbox = await sandboxOf(page);
-    await sandbox.locator('[data-switch="recording"]').click();
+    await press(sandbox, sandbox.locator('[data-switch="recording"]'));
     await sandbox.getByRole("button", { name: "Open a recording" }).click();
     const panel = page.getByTestId("media-panel");
     await panel.getByTestId("media-panel-file").setInputFiles({
@@ -437,7 +469,10 @@ test.describe("with the security policy enforced", () => {
     });
     await expect(sandbox.locator("#file")).toHaveText("solo.wav");
     await toolStandsStill(page);
-    await sandbox.getByRole("button", { name: "Play", exact: true }).click();
+    await press(
+      sandbox,
+      sandbox.getByRole("button", { name: "Play", exact: true }),
+    );
     await expect
       .poll(() =>
         page.evaluate(() =>
