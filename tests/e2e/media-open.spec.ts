@@ -113,7 +113,7 @@ test("an offer the tool makes by itself while the chooser is open doesn't lose t
   await expect(frame.locator("#file")).toHaveText("solo.wav");
 });
 
-test("a cancel nobody could have pressed (a chooser that never showed) keeps the player", async ({
+test("a cancel nobody could have pressed keeps the player, and a file that follows it opens", async ({
   page,
 }) => {
   // As automated Firefox does: "cancel" within milliseconds of the click.
@@ -128,9 +128,20 @@ test("a cancel nobody could have pressed (a chooser that never showed) keeps the
   const frame = await openRecording(page);
   const chooser = page.waitForEvent("filechooser");
   await frame.getByRole("button", { name: "Open a recording" }).press("Enter");
-  await chooser;
+  const files = await chooser;
   await page.waitForTimeout(400);
   await expect(page.getByTestId("media-panel-open")).toBeVisible();
+  await files.setFiles({
+    name: "solo.wav",
+    mimeType: "audio/wav",
+    buffer: Buffer.from(
+      await page.evaluate(async (code) => {
+        const blob = (0, eval)(code) as Blob;
+        return [...new Uint8Array(await blob.arrayBuffer())];
+      }, TONE_WAV),
+    ),
+  });
+  await expect(frame.locator("#file")).toHaveText("solo.wav");
 });
 
 test("an offer made as the tool loads only shows the player", async ({

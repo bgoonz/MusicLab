@@ -392,7 +392,7 @@ test("the play-along reads a chart with sections and repeats, walks the bass, an
   expect([6, 8]).toContain(line[3]);
   // The bassist takes the bass; a pianist takes the chords.
   await frame.locator("#bass").selectOption("off");
-  await frame.locator("#chords").uncheck();
+  await frame.locator("#chords").press("Space");
   expect(
     await sandbox.evaluate("[band.options.bass, band.parts.chords.muted]"),
   ).toEqual([false, true]);
