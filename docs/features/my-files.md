@@ -76,6 +76,9 @@ The toast after a save says where the file went, with **Show** (opens My files a
   `files/eligible.ts`; matching is `acceptsFile` in `packages/protocol/src/file-pick.ts`. Pass the same
   `accept` constant to your `<input type="file">` and to `FromMyFiles`; never a separate list. Tools: the
   SDK's `lab.files` (`packages/sdk/src/files.ts`) and the `file.pick` request (`sandbox/controller.ts`).
+- While a file goes up, the bar says "Uploading 2 files, 40%" (all of them together, by size) and the file's row "Uploading, 40%" in
+  place of its age, so nothing moves (`uploading` in `files/sync/sync-engine.ts`). It uses XMLHttpRequest
+  (`send-with-progress.ts`), because fetch can't say how far an upload is.
 - Google Drive needs the browser's private file storage: Chrome and Edge 86, Chrome on Android 109, Firefox 111, Safari 26 (Mac, iPhone, iPad). In an older
   one, or a private window that refuses the storage, Connect isn't offered and My files works as without Drive (`browserRoot` in
   `files/sync/drive-files.ts`).

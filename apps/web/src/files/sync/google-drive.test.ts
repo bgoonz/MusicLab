@@ -278,6 +278,35 @@ describe("one upload", () => {
     expect((puts[1]![1]!.body as Blob).size).toBe(up.blob.size - 3_000_000);
   });
 
+  it("says how far it is, also when it carries on from where it stopped", async () => {
+    const drive = new FakeDrive();
+    const heard: number[] = [];
+    const service = new GoogleDrive(tokens(), {
+      fetch: drive.fetch,
+      // The browser says it is half way, then done.
+      sender: (onProgress) => (url, init) => {
+        onProgress(0.5);
+        onProgress(1);
+        return drive.fetch(url, init);
+      },
+    });
+    const more = { onProgress: (bytes: number) => heard.push(bytes) };
+    await service.create(
+      await service.reserve(signal),
+      upload(REC, "Take.m4a", text("four"), more),
+    );
+    expect(heard.splice(0)).toEqual([2, 4]);
+
+    const token = await service.reserve(signal);
+    const up = upload(["Other"], "Long.wav", big("x"), more);
+    const { size } = up.blob;
+    drive.faults = [{ method: "PUT", bytes: 3_000_000 }];
+    await expect(service.create(token, up)).rejects.toBeInstanceOf(CloudError);
+    expect(heard.splice(0)).toEqual([size / 2, size]);
+    await service.create(token, { ...up, session: up.sessions[0]! });
+    expect(heard).toEqual([3_000_000 + (size - 3_000_000) / 2, size]);
+  });
+
   it("of a big file starts again when Google forgot it, and knows when it had finished", async () => {
     const drive = new FakeDrive();
     const service = connect(drive);

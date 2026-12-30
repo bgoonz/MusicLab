@@ -929,6 +929,7 @@ const catalog: Catalog = {
 
   // files/DriveBar.tsx
   "Syncing…": "Wird synchronisiert …",
+  "Uploading {count} files": { one: "{count} Datei wird hochgeladen", other: "{count} Dateien werden hochgeladen" },
   "Offline: {count} files wait to go up": { one: "Offline: {count} Datei wartet aufs Hochladen", other: "Offline: {count} Dateien warten aufs Hochladen" },
   "Offline": "Offline",
   "Not connected any more": "Nicht mehr verbunden",
@@ -963,6 +964,7 @@ const catalog: Catalog = {
   "It goes from this browser. This can't be undone.": "Sie verschwindet aus diesem Browser. Das lässt sich nicht rückgängig machen.",
   "It goes from the folder on this computer. This can't be undone.": "Sie verschwindet aus dem Ordner auf diesem Computer. Das lässt sich nicht rückgängig machen.",
   "Open in Library": "In der Bibliothek öffnen",
+  "Uploading, {count}%": "Wird hochgeladen, {count} %",
   "Open in {tool}": "In {tool} öffnen",
   "Opening…": "Wird geöffnet…",
   "This file is too big to open in a tool (over {count} MB).": "Diese Datei ist zu groß, um sie in einem Tool zu öffnen (über {count} MB).",

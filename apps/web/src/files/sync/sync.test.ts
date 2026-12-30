@@ -54,6 +54,43 @@ describe("My files sync, one device to the other", () => {
     expect((await pc.store.read(long)).size).toBe(big.length);
   });
 
+  it("says which file is going up and how far all of them are", async () => {
+    const { mac } = await fakePair();
+    // Straight into the folder, so that nothing goes up before both are there.
+    await mac.local.save(REC, "A.m4a", text("x".repeat(1_000)));
+    await mac.local.save(REC, "B.m4a", text("x".repeat(3_000)));
+    const seen: string[] = [];
+    mac.engine.onStatus(({ uploading }) => {
+      const line = uploading
+        ? `${uploading.file.name} ${uploading.percent} of ${uploading.files}: ${uploading.allPercent}`
+        : "none";
+      if (line !== seen.at(-1)) seen.push(line);
+    });
+    await mac.engine.sync();
+    // 50.1% isn't news after 50%.
+    expect(seen).toEqual([
+      "none",
+      "A.m4a 0 of 2: 0",
+      "A.m4a 50 of 2: 12",
+      "A.m4a 99 of 2: 25",
+      "B.m4a 0 of 2: 25",
+      "B.m4a 50 of 2: 62",
+      "B.m4a 99 of 2: 99",
+      "none",
+    ]);
+  });
+
+  it("isn't uploading any more when the connection goes", async () => {
+    const { service, mac } = await fakePair();
+    await mac.store.save(REC, "Take.m4a", text("one"));
+    service.offline = true;
+    await mac.engine.sync();
+    expect(mac.engine.status).toMatchObject({
+      state: "offline",
+      uploading: null,
+    });
+  });
+
   it("dates a downloaded file by when it was saved", async () => {
     const { mac, pc, both } = await fakePair();
     const saved = await mac.store.save(REC, "Take.m4a", text("one"));

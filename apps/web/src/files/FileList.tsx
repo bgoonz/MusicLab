@@ -24,6 +24,7 @@ import {
   kindOf,
   typeFor,
 } from "./layout";
+import { useStatus } from "./DriveBar";
 import { defaultToolFor, handToTool, type DefaultTool } from "./open-in";
 import { readEntry } from "./read-entry";
 import { placeText } from "./SavedToast";
@@ -111,6 +112,8 @@ export function FileList({
       : undefined;
     return found ? keyOf(found) : null;
   });
+  const state = useFilesState();
+  const uploading = useStatus("sync" in state ? state.sync : null)?.uploading;
   return (
     <ul className={c("file-list")} data-testid="file-list">
       {list.map((file) => {
@@ -124,6 +127,13 @@ export function FileList({
             open={open === key}
             scrollTo={picked === file.name && open === key}
             showPlace={showPlace}
+            uploading={
+              uploading &&
+              uploading.file.name === file.name &&
+              samePath(uploading.file.path, file.path)
+                ? uploading.percent
+                : null
+            }
             onToggle={() => setOpen(open === key ? null : key)}
             onChange={(next) => {
               if (next) setOpen(keyOf(next));
@@ -143,6 +153,7 @@ function FileRow({
   open,
   scrollTo,
   showPlace,
+  uploading,
   onToggle,
   onChange,
 }: {
@@ -152,6 +163,8 @@ function FileRow({
   open: boolean;
   scrollTo: boolean;
   showPlace?: boolean;
+  /** How much of it has gone up, in percent, while it does. */
+  uploading: number | null;
   onToggle: () => void;
   onChange: (renamedOrMoved?: FileEntry) => void;
 }) {
@@ -176,7 +189,11 @@ function FileRow({
           <strong className={c("file-name")}>{file.name}</strong>
           <span className={c("muted")}>
             {showPlace && file.path.length > 0 && `${placeText(file.path)} · `}
-            {sizeText(file.size)} · {timeAgo(file.modified)}
+            {sizeText(file.size)} ·{" "}
+            {/* In place of its age, so the line stays one line. */}
+            {uploading === null
+              ? timeAgo(file.modified)
+              : t("Uploading, {count}%", { count: uploading })}
             {file.away && ` · ${t("in your Google Drive")}`}
           </span>
         </span>

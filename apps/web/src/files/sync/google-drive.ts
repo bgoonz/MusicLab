@@ -9,6 +9,7 @@ import {
   type Place,
   type Upload,
 } from "./cloud-service";
+import { sendWithProgress } from "./send-with-progress";
 
 /**
  * The musician's Google Drive, behind `CloudService` (docs/plans/my-files-sync.md#google-drive-first). The files go
@@ -127,6 +128,7 @@ function readCursor(text: string): Cursor {
 export class GoogleDrive implements CloudService {
   readonly #tokens: AccessTokens;
   readonly #fetch: typeof fetch | undefined;
+  readonly #sender: (onProgress: (share: number) => void) => typeof fetch;
   readonly #now: () => number;
   /** Our folders by id, without trashed ones; null until listed. */
   #folders: Map<string, Folder> | null = null;
@@ -140,10 +142,17 @@ export class GoogleDrive implements CloudService {
 
   constructor(
     tokens: AccessTokens,
-    options: { fetch?: typeof fetch; now?: () => number } = {},
+    options: {
+      fetch?: typeof fetch;
+      /** A fetch for a file's bytes that says how far it is. */
+      sender?: (onProgress: (share: number) => void) => typeof fetch;
+      now?: () => number;
+    } = {},
   ) {
     this.#tokens = tokens;
     this.#fetch = options.fetch;
+    const { fetch: given } = options;
+    this.#sender = options.sender ?? (given ? () => given : sendWithProgress);
     this.#now = options.now ?? (() => Date.now());
   }
 
@@ -153,6 +162,7 @@ export class GoogleDrive implements CloudService {
     init: RequestInit & { signal: AbortSignal },
     accept: (status: number) => boolean = (status) =>
       status >= 200 && status < 300,
+    send = this.#fetch,
   ): Promise<Response> {
     for (let attempt = 0; ; attempt++) {
       const token = await this.#tokens.get(init.signal);
@@ -165,7 +175,7 @@ export class GoogleDrive implements CloudService {
           "never",
           url,
           { ...init, headers },
-          { fetch: this.#fetch },
+          { fetch: send },
         );
       } catch {
         // No connection, or stopped; fetch doesn't say more.
@@ -184,8 +194,9 @@ export class GoogleDrive implements CloudService {
   async #json<T>(
     url: string,
     init: RequestInit & { signal: AbortSignal },
+    send = this.#fetch,
   ): Promise<T> {
-    const response = await this.#ask(url, init);
+    const response = await this.#ask(url, init, undefined, send);
     try {
       return (await response.json()) as T;
     } catch {
@@ -637,6 +648,7 @@ export class GoogleDrive implements CloudService {
           ]),
           signal,
         },
+        this.#sender((share) => upload.onProgress?.(share * blob.size)),
       );
     }
     const started = await this.#ask(
@@ -664,7 +676,7 @@ export class GoogleDrive implements CloudService {
   /** The rest of an upload, from `start`. Null when Google wants it started again. */
   async #sendFrom(
     session: string,
-    { blob, signal }: Upload,
+    { blob, signal, onProgress }: Upload,
     start: number,
   ): Promise<DriveFile | null> {
     const response = await this.#ask(
@@ -683,6 +695,9 @@ export class GoogleDrive implements CloudService {
       },
       // 404: the address ran out, after a week.
       (status) => status === 200 || status === 201 || status === 404,
+      this.#sender((share) =>
+        onProgress?.(start + share * (blob.size - start)),
+      ),
     );
     if (response.status === 404) return null;
     return (await response.json()) as DriveFile;

@@ -172,6 +172,34 @@ test("one press connects Google Drive, and every device has the files with no fo
   await other.close();
 });
 
+test("a file going up says how far it is, and nothing on the page moves", async ({
+  page,
+}) => {
+  const cloud = new Cloud();
+  cloud.connected = true;
+  await cloud.serve(page);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("https://www.googleapis.com/upload/**", async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await cloud.open(page, "/files");
+  const bar = page.getByTestId("drive-bar");
+  await expect(bar).toContainText("Up to date");
+  await add(page, "Set list.txt", "Blue in Green");
+  const row = page.getByTestId("file-row");
+  // Its bytes have left, and Google hasn't answered yet.
+  await expect(bar).toContainText(/Uploading 1 file, \d+%/);
+  await expect(row).toContainText(/Uploading, \d+%/);
+  const during = [await bar.boundingBox(), await row.boundingBox()];
+  release();
+  await expect(bar).toContainText("Up to date");
+  await expect(row).not.toContainText("Uploading");
+  expect([await bar.boundingBox(), await row.boundingBox()]).toEqual(during);
+  expect(cloud.drive.tree()).toHaveLength(1);
+});
+
 test("after disconnecting, the files stay open with a download each", async ({
   page,
 }) => {
