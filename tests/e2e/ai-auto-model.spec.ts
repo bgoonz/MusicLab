@@ -224,4 +224,13 @@ test("the gear on a phone: models for the plan and the build, the rest under Mor
   await expect(page.getByTestId("ai-choices-reset")).toHaveCount(0);
   for (const id of ["ai-plan-step", "ai-examples", "ai-prompt-size"])
     await expect(page.getByTestId(id)).toHaveValue("");
+
+  // On home the panel sits in the "Build your own music tool" card: its names stay small, not in that heading's style.
+  await page.goto("/");
+  await gear.click();
+  await page.getByTestId("ai-more").click();
+  const name = page.locator("label", { has: page.getByTestId("ai-examples") });
+  expect(
+    await name.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
+  ).toBeLessThanOrEqual(16);
 });
