@@ -7,8 +7,9 @@ export const CHOOSER_SHOWN_MS = 250;
  * November 2026), so one opened from a React effect never came, though `userActivation.isActive` was true
  * (docs/investigations/open-a-song-chooser.md).
  *
- * `done` hears the file, "cancelled", or "not-shown" where the browser closed it by itself. Safari says
- * nothing when it refuses. Returns a function that forgets the question: a file chosen after it is dropped.
+ * `done` hears the file, "cancelled", or "not-shown" where the browser says "cancel" by itself. A file can still
+ * follow "not-shown" (automated Firefox says "cancel" at once, then hands the file over), and `done` hears it too.
+ * Safari says nothing when it refuses. Returns a function that forgets the question: a file chosen after it is dropped.
  */
 export function chooseNow(
   accept: string,
@@ -34,13 +35,14 @@ export function chooseNow(
   input.addEventListener("change", () =>
     settle(input.files?.[0] ?? "cancelled"),
   );
-  input.addEventListener("cancel", () =>
-    settle(
-      performance.now() - askedAt < CHOOSER_SHOWN_MS
-        ? "not-shown"
-        : "cancelled",
-    ),
-  );
+  input.addEventListener("cancel", () => {
+    if (settled) return;
+    if (performance.now() - askedAt >= CHOOSER_SHOWN_MS)
+      return settle("cancelled");
+    // Out of the page, since the player now shows its own; still listening.
+    input.remove();
+    done("not-shown");
+  });
   doc.body.appendChild(input);
   input.click();
   return forget;

@@ -18,6 +18,9 @@ them. Built-in templates have their own ([design system](../design-system.md#the
 6. The app keeps it as `drawing` on the tool and on its Community entry (`apps/web/src/services/drawings.ts`). It takes
    the theme's colours, so it goes dark with the app.
 
+**One picture a tool.** It is stored twice, on the private tool and on its Community entry. Your tools shows the
+entry's once a tool is published, and a tool without one takes its entry's before anything new is drawn.
+
 A tool is drawn once; later versions keep the drawing. A tool published without one is drawn then, after the publish
 check. Whenever there is none, the card shows its category's drawing. Pictures from before 29 December are JPEGs in the
 flat style and stay as they are.
@@ -79,7 +82,7 @@ Admin › Moderation › Published tools has **Open a pictures file**: JSON, `{"
 "pictures": [{"id", "title", "original", "replacement"}]}`, with `id` the Community entry's and both pictures as the
 app keeps them (`drawing`). Untick any to leave alone, then **Replace** or, from the same file, **Put back**. A tool
 whose picture is no longer the one in the file is left alone and named. Your own private copies change with their
-cards; another account's can't, and the report names those tools. The code is `admin/pictures/picture-swap.ts`.
+cards, and one without a picture gets the card's; another account's can't, and the report names those tools. The code is `admin/pictures/picture-swap.ts`.
 
 ## Changing the style
 

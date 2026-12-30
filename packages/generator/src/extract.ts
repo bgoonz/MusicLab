@@ -4,7 +4,7 @@ import {
   parseToolFile,
   type Tool,
 } from "@practice-lab/protocol";
-import { fencedBlocks, manifestSpan } from "./html-scan";
+import { fencedBlocks, manifestSpan, nextScript } from "./html-scan";
 import { structureProblems } from "./structure";
 
 function hasScriptElement(html: string): boolean {
@@ -28,16 +28,67 @@ function withoutClosingFence(text: string, html = false): string {
   return text.slice(i - 3, i) === "```" ? text.slice(0, i - 3) : text;
 }
 
+/** The ``` that closes a tool's fence, from just after its manifest: not one inside a script, such as in a string. */
+function closingFence(text: string, from: number): number {
+  for (;;) {
+    const fence = text.indexOf("```", from);
+    const script = fence < 0 ? null : nextScript(text, from);
+    if (!script || script.start > fence) return fence;
+    from = script.end;
+  }
+}
+
+/**
+ * When a reply holds more than one tool (a draft, then a rewrite), the last whole one; null when it holds one
+ * or none, or none is whole. Each starts at a manifest with a fence before it and runs to its closing fence.
+ */
+function lastWholeTool(reply: string): string | null {
+  const files: string[] = [];
+  let at = 0;
+  for (;;) {
+    const span = manifestSpan(reply.slice(at));
+    if (!span) break;
+    const start = at + span.start;
+    const end = at + span.end;
+    if (reply.slice(at, start).includes("```")) {
+      // Only up to the next tool: a draft that stopped mid-script has no end of its own.
+      const next = manifestSpan(reply.slice(end));
+      const own = reply.slice(start, next ? end + next.start : undefined);
+      const fence = closingFence(own, end - start);
+      files.push(own.slice(0, fence < 0 ? undefined : fence).trim());
+    }
+    at = end;
+  }
+  if (files.length < 2) return null;
+  const whole = (file: string) =>
+    /<\/(?:script|html|body)>$/i.test(
+      file.replace(/(?:\s|<!--[^>]*-->)+$/, ""),
+    ) &&
+    hasScriptElement(file.slice(manifestSpan(file)!.end)) &&
+    !structureProblems(file).length;
+  return files.reverse().find(whole) ?? null;
+}
+
 /** Pull the tool file and the short summary out of a model reply. */
 export function extractToolFile(
   reply: string,
 ): { file: string; summary: string } | null {
+  const rewritten = lastWholeTool(reply);
+  if (rewritten) {
+    const intro = reply.slice(0, reply.indexOf("```"));
+    return {
+      file: rewritten,
+      summary: intro.trim().replace(/\s+/g, " ").slice(0, 400),
+    };
+  }
   const fences = fencedBlocks(reply);
   const fenced = fences.find((block) => manifestSpan(block.body));
   let file: string | undefined;
   let before = "";
   if (fenced) {
-    file = fenced.body;
+    const body = reply.slice(reply.indexOf("\n", fenced.index) + 1);
+    const fence = closingFence(body, manifestSpan(fenced.body)!.end);
+    file = body.slice(0, fence < 0 ? undefined : fence);
     before = reply.slice(0, fenced.index);
   } else {
     // No closing fence (or no fence at all): take everything from the manifest on.
