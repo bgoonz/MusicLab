@@ -10,10 +10,14 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App, preloadPage } from "./app/App";
 import { createPlatform } from "./app/services";
-import { holdForFirstTool } from "./services/after-startup";
+import { afterStartup, holdForFirstTool } from "./services/after-startup";
 import { IS_NATIVE } from "./platform";
 import { keepHeadStart } from "./sandbox/head-start";
-import { recoverFromStaleChunk, watchForLeaving } from "./app/chunk-recovery";
+import {
+  onPreloadError,
+  warmChunk,
+  watchForLeaving,
+} from "./app/chunk-recovery";
 import { installCaptureTracking } from "./services/audio-session";
 import { setLanguage, startingLanguage } from "./i18n";
 
@@ -24,9 +28,7 @@ const START_WAIT_MS = 4000;
 // address (which keeps history.state) to get the new version: once per build, so a real outage can't
 // loop (app/chunk-recovery.ts). The error still reaches the page, which shows "just updated" if the
 // reload can't happen. Not cancelled: a cancelled preload error hands the importer an empty module.
-window.addEventListener("vite:preloadError", () => {
-  recoverFromStaleChunk();
-});
+window.addEventListener("vite:preloadError", onPreloadError);
 // Except while the page is being left, which makes its downloads fail too.
 watchForLeaving(window);
 
@@ -90,4 +92,7 @@ void Promise.race([ready, waited]).then(() => {
     </StrictMode>,
   );
   void native?.then((shell) => requestAnimationFrame(() => shell.hideSplash()));
+  // Home and Templates (which it holds) open at once, and still open if the connection goes. The app has every page.
+  if (!IS_NATIVE)
+    afterStartup(() => void warmChunk(() => import("./library/LibraryPage")));
 });

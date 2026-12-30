@@ -212,6 +212,8 @@ test("Community says it needs a connection instead of failing", async ({
   await expect(
     page.getByRole("link", { name: "Community" }).first(),
   ).toBeVisible();
+  // The home page's last part, which loads after the rest is drawn.
+  await expect(page.getByTestId("home-popular")).toBeAttached();
   await context.setOffline(true);
   await page.getByRole("link", { name: "Community" }).first().click();
   await expect(page.getByTestId("needs-connection")).toHaveText(
@@ -219,6 +221,31 @@ test("Community says it needs a connection instead of failing", async ({
   );
   await context.setOffline(false);
   await expect(page.getByTestId("needs-connection")).toHaveCount(0);
+});
+
+test("on the website, Templates and Home open offline after landing on a practice page", async ({
+  page,
+  context,
+}) => {
+  let fetched = false;
+  page.on("requestfinished", (request) => {
+    if (/\/TemplatesPage\.tsx/.test(request.url())) fetched = true;
+  });
+  await page.goto("/practice/online-metronome");
+  await expect(
+    toolFrame(page).getByRole("button", { name: "Play", exact: true }),
+  ).toBeVisible();
+  // Fetched once the tool has started and the browser is idle (main.tsx).
+  await expect.poll(() => fetched, { timeout: 15_000 }).toBe(true);
+  await page.waitForLoadState("networkidle");
+  await context.setOffline(true);
+  await page.getByRole("link", { name: "Templates" }).first().click();
+  await expect(
+    page.getByRole("heading", { name: "Templates", level: 1 }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Library" }).first().click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 
 test("online but unable to reach the live sandbox, a tool moves to the app's copy", async ({
