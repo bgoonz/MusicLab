@@ -1,4 +1,4 @@
-import "./zod-config";
+import "../zod-config";
 import { z } from "zod";
 import { DRUM_HITS_MAX, DrumHitSchema, STEM_SOURCES } from "./stems";
 

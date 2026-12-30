@@ -8,8 +8,8 @@ import {
   fileTypes,
   FILE_PICK_MAX_BYTES,
 } from "./file-pick";
-import { MEDIA_ACCEPT } from "./media";
-import { HostToSandboxSchema, REQUEST_METHODS } from "./messages";
+import { MEDIA_ACCEPT } from "../media/media";
+import { HostToSandboxSchema, REQUEST_METHODS } from "../messages";
 
 const SCORES =
   ".musicxml,.xml,.mxl,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml";

@@ -1,4 +1,4 @@
-import "./zod-config";
+import "../zod-config";
 import { z } from "zod";
 import {
   EFFORTS,
@@ -7,7 +7,7 @@ import {
   type GenerateUsage,
   type ModelPick,
 } from "./generate";
-import { SettingValuesSchema } from "./settings";
+import { SettingValuesSchema } from "../settings";
 
 /**
  * The practice planner (phase 12): a chat on the calendar page. The model reads a summary of the

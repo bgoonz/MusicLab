@@ -1,13 +1,13 @@
 import "./zod-config";
 import { z } from "zod";
 import { LIMITS, ToolSchema } from "./manifest";
-import { ExcerptSchema } from "./excerpt";
-import { OpenFileEventSchema } from "./file-pick";
-import { AudioStateSchema } from "./audio";
-import { MediaStateSchema } from "./media";
-import { VideoStateSchema } from "./video";
-import { TakesStateSchema } from "./takes";
-import { LooperStateSchema } from "./looper";
+import { ExcerptSchema } from "./media/excerpt";
+import { OpenFileEventSchema } from "./storage/file-pick";
+import { AudioStateSchema } from "./media/audio";
+import { MediaStateSchema } from "./media/media";
+import { VideoStateSchema } from "./media/video";
+import { TakesStateSchema } from "./media/takes";
+import { LooperStateSchema } from "./media/looper";
 import { InstrumentSoundsSchema } from "./user-settings";
 import {
   ReviewItemsSchema,

@@ -1,4 +1,4 @@
-import "./zod-config";
+import "../zod-config";
 import {
   MediaStemsSchema,
   STEM_PARTS,

@@ -1,6 +1,6 @@
-import "./zod-config";
+import "../zod-config";
 import { z } from "zod";
-import { ToolSchema } from "./manifest";
+import { ToolSchema } from "../manifest";
 
 /** API between the app and the generation server (POST /api/generate). */
 

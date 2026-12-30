@@ -5,7 +5,7 @@ import {
   formatFileSize,
   prepareExport,
 } from "./export";
-import { SandboxToHostSchema } from "./messages";
+import { SandboxToHostSchema } from "../messages";
 
 const ascii = (text: string) =>
   new Uint8Array([...text].map((char) => char.charCodeAt(0)));

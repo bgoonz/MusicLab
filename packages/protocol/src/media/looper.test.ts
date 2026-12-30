@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { InputEventSchema, REQUEST_METHODS } from "./index";
+import { InputEventSchema, REQUEST_METHODS } from "../index";
 import {
   LOOPER_EMPTY,
   LOOPER_LIMITS,

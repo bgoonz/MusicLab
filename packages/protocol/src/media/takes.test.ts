@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { InputEventSchema, REQUEST_METHODS, ToolManifestSchema } from "./index";
+import { InputEventSchema, REQUEST_METHODS, ToolManifestSchema } from "../index";
 import {
   TAKES_LIMITS,
   TakesRequestSchema,

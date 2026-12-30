@@ -5,7 +5,7 @@
  * Keep the wording here in step with the pages when a feature changes.
  */
 
-import { BETA_FEATURES, type BetaFeature } from "./user-settings";
+import { BETA_FEATURES, type BetaFeature } from "../user-settings";
 
 export interface TipLink {
   to: string;

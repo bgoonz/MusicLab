@@ -8,7 +8,7 @@ import {
 } from "./media";
 import { z } from "zod";
 import { AudioOfferSchema } from "./audio";
-import { InitMessage } from "./messages";
+import { InitMessage } from "../messages";
 import {
   FINE_STEMS,
   MediaStemsSchema,

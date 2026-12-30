@@ -1,4 +1,4 @@
-import "./zod-config";
+import "../zod-config";
 import { z } from "zod";
 import { youtubeVideoId } from "./youtube";
 import { MARKER_CONTROLS, MarkersSchema } from "./media";
