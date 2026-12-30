@@ -1,6 +1,6 @@
 import type { Onset } from "../input/analysis";
 import type { Mic } from "../input/mic";
-import { musicXmlFromMxl, xmlText } from "../zip";
+import { musicXmlFromMxl, xmlText } from "../saving/zip";
 import { parseAbc } from "./abc";
 import { matchReading } from "./match";
 import { parseMidi } from "./midi";

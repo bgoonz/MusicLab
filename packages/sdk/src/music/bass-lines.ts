@@ -1,6 +1,6 @@
 import { Chord, Interval, Note } from "tonal";
-import { splitSlash } from "../chord-symbol";
-import { walkingBass } from "../bass";
+import { splitSlash } from "../chords/chord-symbol";
+import { walkingBass } from "./bass";
 import type { BassStyle } from "./feel";
 
 /**

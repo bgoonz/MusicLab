@@ -158,7 +158,7 @@ export function decodeFile(path: string): Float32Array {
 async function basicPitchEngine(samples: Float32Array): Promise<Estimate[]> {
   const tf = await import("@tensorflow/tfjs");
   const bp = await import("@spotify/basic-pitch");
-  const { chordTimeline } = await import("../packages/sdk/src/chord-timeline");
+  const { chordTimeline } = await import("../packages/sdk/src/recordings/chord-timeline");
   const { toNotes } = await import("../apps/web/src/sandbox/transcribe");
   const { decodePoly } = await import("../apps/web/src/sandbox/note-lines");
   await tf.setBackend("cpu");
@@ -210,7 +210,7 @@ async function basicPitchEngine(samples: Float32Array): Promise<Estimate[]> {
 async function featuresEngine(samples: Float32Array): Promise<Estimate[]> {
   const { analyseChords } =
     await import("../apps/web/src/sandbox/chord-features");
-  const { chordTimeline } = await import("../packages/sdk/src/chord-timeline");
+  const { chordTimeline } = await import("../packages/sdk/src/recordings/chord-timeline");
   const analysis = await analyseChords(samples, RATE);
   return chordTimeline(analysis).map((item) => ({ ...item }));
 }

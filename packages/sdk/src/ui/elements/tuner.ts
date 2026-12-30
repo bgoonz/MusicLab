@@ -1,5 +1,5 @@
 import { Note } from "tonal";
-import { NAMING_SYSTEMS, type NamingSystem } from "../../note-names";
+import { NAMING_SYSTEMS, type NamingSystem } from "../../theory/note-names";
 import { announce } from "../announce";
 import {
   createPitchFollower,
@@ -10,14 +10,14 @@ import {
   nearestCourse,
   tunerInstrument,
   type TunerCourse,
-} from "../../tuner-instruments";
+} from "../../theory/tuner-instruments";
 import {
   centsFromNote,
   noteName,
   transposition,
   tune,
   type TuningOptions,
-} from "../../tuning";
+} from "../../theory/tuning";
 import {
   historyStrokes,
   historySummary,

@@ -1,7 +1,7 @@
 // Frozen copy of packages/sdk/src/song/score.ts at commit bb8100c6 (the first release of Song Studio): the
 // round-trip bench's baseline writer (--writer=old). Do not edit; only the import paths changed.
 import type { ChordAnalysis, TranscribedNote } from "@practice-lab/protocol";
-import type { ChordKey } from "../../../packages/sdk/src/chord-beats";
+import type { ChordKey } from "../../../packages/sdk/src/recordings/chord-beats";
 import type { SongMap } from "../../../packages/sdk/src/song/form";
 
 /**

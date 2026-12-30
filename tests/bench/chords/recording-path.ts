@@ -17,7 +17,7 @@ import {
   type Posterior,
 } from "../../../apps/web/src/sandbox/note-lines";
 import { toNotes } from "../../../apps/web/src/sandbox/transcribe";
-import { fullTheory } from "../../../packages/sdk/src/theory-full";
+import { fullTheory } from "../../../packages/sdk/src/theory/theory-full";
 
 export const MODEL_RATE = 22_050;
 

@@ -1,5 +1,5 @@
 import type { Excerpt } from "@practice-lab/protocol";
-import { createExcerpt } from "../excerpt";
+import { createExcerpt } from "../score/excerpt";
 
 /** The most bars a melody without bar lines (a MIDI file) is laid out in. */
 const MAX_BARS = 10_000;

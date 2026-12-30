@@ -15,7 +15,7 @@ import {
   keySpeller,
   parseLength as parseBeats,
   type Clef,
-} from "../notation";
+} from "../score/notation";
 
 export { keySignature };
 

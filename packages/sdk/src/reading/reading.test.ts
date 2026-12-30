@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toMidi } from "../midi-file";
+import { toMidi } from "../score/midi-file";
 import { parseAbc, parseAbcKey } from "./abc";
 import { matchReading, type HeardNote, type WrittenNote } from "./match";
 import { parseMidi } from "./midi";

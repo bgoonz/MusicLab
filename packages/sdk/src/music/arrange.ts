@@ -1,7 +1,7 @@
 import { Chord, Note } from "tonal";
-import { splitSlash } from "../chord-symbol";
-import type { Pattern } from "../patterns";
-import { mulberry32, seedNumber } from "../random";
+import { splitSlash } from "../chords/chord-symbol";
+import type { Pattern } from "./patterns";
+import { mulberry32, seedNumber } from "../theory/random";
 import { bassLine, type BassNote } from "./bass-lines";
 import { drumBar } from "./drummer";
 import {

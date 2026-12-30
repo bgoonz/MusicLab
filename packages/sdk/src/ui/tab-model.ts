@@ -23,7 +23,7 @@
  * Frets count from the capo, as tab is written.
  */
 import { Note } from "tonal";
-import { formatLength, parseLength, TAB_TUNINGS } from "../notation";
+import { formatLength, parseLength, TAB_TUNINGS } from "../score/notation";
 
 /** Highest fret a pitch is placed on. */
 export const MAX_FRET = 24;

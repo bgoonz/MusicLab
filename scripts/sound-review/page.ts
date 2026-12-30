@@ -6,20 +6,20 @@
  * scripts/band-render does. Nothing is ever heard: the browser is muted and the context offline.
  */
 import * as Tone from "tone";
-import { createClock } from "../../packages/sdk/src/clock";
+import { createClock } from "../../packages/sdk/src/timing/clock";
 import { compNameFor } from "../../packages/sdk/src/music/recorded-comp";
-import { createParts, createBand } from "../../packages/sdk/src/parts";
-import { STYLES } from "../../packages/sdk/src/patterns";
-import { createRender } from "../../packages/sdk/src/render";
+import { createParts, createBand } from "../../packages/sdk/src/music/parts";
+import { STYLES } from "../../packages/sdk/src/music/patterns";
+import { createRender } from "../../packages/sdk/src/sound/render";
 import {
   LayeredSampler,
   loadBassPhrases,
   loadRecordedComp,
   loadRecordedGroove,
-} from "../../packages/sdk/src/samples";
-import { createSound, type Instrument } from "../../packages/sdk/src/sound";
-import { encodeWav } from "../../packages/sdk/src/wav";
-import { mulberry32, seedNumber } from "../../packages/sdk/src/random";
+} from "../../packages/sdk/src/sound/samples";
+import { createSound, type Instrument } from "../../packages/sdk/src/sound/sound";
+import { encodeWav } from "../../packages/sdk/src/recordings/wav";
+import { mulberry32, seedNumber } from "../../packages/sdk/src/theory/random";
 import type { Job } from "./clips";
 
 const RATE = 44_100;

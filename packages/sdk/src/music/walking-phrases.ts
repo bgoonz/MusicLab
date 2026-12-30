@@ -1,6 +1,6 @@
 import { Chord, Interval, Note } from "tonal";
-import { chordScale } from "../bass";
-import { splitSlash } from "../chord-symbol";
+import { chordScale } from "./bass";
+import { splitSlash } from "../chords/chord-symbol";
 import type { BassNote } from "./bass-lines";
 
 /**
