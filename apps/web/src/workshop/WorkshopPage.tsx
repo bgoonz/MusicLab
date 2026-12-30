@@ -34,7 +34,7 @@ import { COST_WAIT_MS, withTotal } from "./run-cost";
 import { useGeneration } from "./useGeneration";
 import { useLessonLink } from "./useLessonLink";
 import { useToolRun } from "./useToolRun";
-import { useToolVersions } from "./useToolVersions";
+import { hasTypedCode, useToolVersions } from "./useToolVersions";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
 import { Badge, Button, Card, Notice, PageHeader, type Crumb } from "../ui";
@@ -59,6 +59,14 @@ import { t } from "../i18n";
 const c = classes(styles);
 
 const CODE_KEY = "practice-lab:workshop-code";
+/** Whether the code was left open; a browser that blocks storage starts with it closed. */
+function codeWasOpen(): boolean {
+  try {
+    return localStorage.getItem(CODE_KEY) === "open";
+  } catch {
+    return false;
+  }
+}
 /** Where the AI panel stands beside the tool instead of under it (WorkshopPage.module.css). */
 const BESIDE = "(min-width: 1200px)";
 /** The run status badge: green while running, red when the sandbox had to stop it. */
@@ -147,17 +155,25 @@ function Workshop() {
   // The text last run or shown: when the editor differs, the typed code isn't in a saved version yet.
   const [cleanSource, setCleanSource] = useState("");
   const { dialog: leaveDialog } = useLeaveWarning(source !== cleanSource);
+  const editor = useRef({ source, cleanSource });
+  editor.current = { source, cleanSource };
+  /** An AI result arrived while the editor held typed code: the typed code stayed. */
+  const [typedKept, setTypedKept] = useState(false);
   const [parseError, setParseError] = useState("");
   // The code editor and console stay out of the way unless you open them; the choice is remembered.
   const [showCode, setShowCodeState] = useState(
     () =>
-      localStorage.getItem(CODE_KEY) === "open" ||
+      codeWasOpen() ||
       (location.pathname === "/new" &&
         new URLSearchParams(location.search).has("code")),
   );
   const setShowCode = (open: boolean) => {
-    localStorage.setItem(CODE_KEY, open ? "open" : "closed");
     setShowCodeState(open);
+    try {
+      localStorage.setItem(CODE_KEY, open ? "open" : "closed");
+    } catch {
+      // The browser keeps nothing for this site: open or closed for now, just not remembered.
+    }
   };
 
   const handoff = location.state as Handoff | null;
@@ -194,6 +210,7 @@ function Workshop() {
   /** Put a tool in the editor and run it; null empties the workshop. */
   const show = useCallback(
     (next: Tool | null) => {
+      setTypedKept(false);
       if (!next) {
         setSource("");
         setCleanSource("");
@@ -208,6 +225,18 @@ function Workshop() {
     [startRun, clearTool],
   );
 
+  /** Run an AI result, or the version Undo went back to. Code typed and not run yet stays in the editor. */
+  const showResult = useCallback(
+    (next: Tool) => {
+      const { source, cleanSource } = editor.current;
+      if (!hasTypedCode(source, cleanSource)) return show(next);
+      setCleanSource(serializeToolFile(next));
+      setTypedKept(true);
+      startRun(next);
+    },
+    [show, startRun],
+  );
+
   const {
     subject,
     retry,
@@ -218,7 +247,7 @@ function Workshop() {
     keep,
     undo,
     editable,
-  } = useToolVersions({ id, file, show });
+  } = useToolVersions({ id, file, show, showResult });
   const slow = useSlow(subject.kind === "loading", `${id}:${file}`);
   const [deciding, setDeciding] = useState(false);
   async function decide(action: () => Promise<void>) {
@@ -235,9 +264,10 @@ function Workshop() {
     useLessonLink(lessonLink);
   const generation = useGeneration({
     save,
-    show,
+    show: showResult,
     watch: run.watch,
     linkCreated: linkToLesson,
+    picturesUsed: pictures.clear,
   });
   const { state: gen, setState: setGen } = generation;
   // A tool built with AI gets its card picture the first time each new version runs here.
@@ -275,8 +305,8 @@ function Workshop() {
       top.current?.scrollIntoView({ block: "start" });
   }, [gen.busy, gen.error]);
 
-  /** Run what's in the editor, saving it as a version if it changed. */
-  async function runSource(text = source) {
+  /** Run what's in the editor, saving it as a version if it changed. The tool as saved, or null if it can't be. */
+  async function runSource(text = source): Promise<Tool | null> {
     let parsed: Tool;
     try {
       parsed = parseToolFile(text);
@@ -284,29 +314,57 @@ function Workshop() {
       setParseError(
         error instanceof ToolFileError ? error.message : String(error),
       );
-      return;
+      return null;
     }
     const unchanged =
       tool !== null && serializeToolFile(tool) === serializeToolFile(parsed);
     if (unchanged) {
       setCleanSource(text);
-      return startRun(parsed);
+      setTypedKept(false);
+      startRun(parsed);
+      return tool;
     }
     try {
-      startRun(await saveEdited(parsed));
+      const saved = await saveEdited(parsed);
+      startRun(saved);
       setCleanSource(text);
+      setTypedKept(false);
+      return saved;
     } catch (error) {
       setParseError((error as Error).message);
+      return null;
+    }
+  }
+
+  const keepingTyped = useRef(false);
+  /**
+   * Ask the AI for something. Code typed and not run yet is run and saved first: the AI then works from it,
+   * and its result can't replace it. If it can't be read or saved, nothing is sent.
+   */
+  async function askAi(send: (target: ReturnType<typeof editable>) => void) {
+    if (!hasTypedCode(source, cleanSource)) return send(editable(tool));
+    if (keepingTyped.current) return;
+    keepingTyped.current = true;
+    try {
+      const saved = await runSource();
+      // Only its layout differed, so nothing was saved: a template still needs its own copy.
+      if (saved) return send(saved === tool ? editable(tool) : { base: saved });
+      setShowCodeState(true);
+      setGen({
+        busy: false,
+        error:
+          "The code you typed couldn't be saved, so nothing was sent. The reason is under the code: fix it, or clear the code, and try again.",
+      });
+    } finally {
+      keepingTyped.current = false;
     }
   }
 
   function fixErrors() {
-    const target = editable(tool);
-    if (target)
-      generation.fix(
-        errorLines.map((l) => l.text),
-        target,
-      );
+    const errors = errorLines.map((l) => l.text);
+    void askAi((target) => {
+      if (target) generation.fix(errors, target);
+    });
   }
 
   // A prompt handed over from the library starts building as soon as the AI settings are known.
@@ -513,7 +571,7 @@ function Workshop() {
           className={c("pg-error-bar")}
           action={
             <div className={c("row")}>
-              {ai.toolSource !== "none" && !aiOff && (
+              {ai.fixSource !== "none" && !aiOff && (
                 <Button
                   size="sm"
                   data-testid="fix-with-ai"
@@ -618,12 +676,15 @@ function Workshop() {
           onNeedAi={ai.askForAi}
           pictures={pictures}
           onCreate={(prompt, lesson, images) =>
-            generation.create(prompt, lesson.trim() || undefined, images)
+            void askAi(() =>
+              generation.create(prompt, lesson.trim() || undefined, images),
+            )
           }
-          onRefine={(prompt, images) => {
-            const target = editable(tool);
-            if (target) generation.refine(prompt, target, images);
-          }}
+          onRefine={(prompt, images) =>
+            void askAi((target) => {
+              if (target) generation.refine(prompt, target, images);
+            })
+          }
           onCancel={generation.cancel}
           onReplace={generation.replaceRunning}
           onContinue={generation.continuePaused}
@@ -668,6 +729,20 @@ function Workshop() {
                 {parseError}
               </p>
             )}
+            {typedKept && tool && source !== cleanSource && (
+              <p
+                className={c("muted small")}
+                role="status"
+                data-testid="typed-kept"
+              >
+                The new version is running, and what you typed is still here,
+                not saved. Press Run to use yours instead, or{" "}
+                <Button variant="link" onClick={() => show(tool)}>
+                  show the new code
+                </Button>
+                .
+              </p>
+            )}
           </Card>
           <Card as="section" className={c("pg-panel")}>
             <div className={c("pg-panel-head")}>
@@ -675,7 +750,7 @@ function Workshop() {
               <div className={c("row")}>
                 {errorLines.length > 0 &&
                   tool &&
-                  ai.toolSource !== "none" &&
+                  ai.fixSource !== "none" &&
                   !aiOff && (
                     <Button
                       size="sm"

@@ -68,7 +68,9 @@ export function AiOptions({
   const titleId = useId();
   const can = ai.canPay[kind];
   const building = kind === "build";
-  const choosing = ai.payer === "key" || ai.payer === "credits";
+  // Building and lesson requests can be paid differently when nobody has chosen.
+  const payer = ai.payers[kind];
+  const choosing = payer === "key" || payer === "credits";
   // No saved model is Auto, for the planner as for tools.
   const currentModel =
     model === "planner" ? (settings.plannerModel ?? AUTO_MODEL) : ai.model;
@@ -78,13 +80,13 @@ export function AiOptions({
       ? (settings.effort ?? DEFAULT_PLANNER_EFFORT)
       : ai.effort;
   const setCurrentModel = (id: string) => {
-    if (ai.payer === "credits" && !isAuto(id) && !PAID_MODELS.has(id)) return;
+    if (payer === "credits" && !isAuto(id) && !PAID_MODELS.has(id)) return;
     if (model === "planner")
       update({ plannerModel: isAuto(id) ? null : id || null });
     else ai.setModel(id);
   };
   const setPlanModel = (id: string) => {
-    if (ai.payer === "credits" && !isAuto(id) && !PAID_MODELS.has(id)) return;
+    if (payer === "credits" && !isAuto(id) && !PAID_MODELS.has(id)) return;
     ai.setChoices({ planModel: isAuto(id) ? undefined : id });
   };
   const { choices } = ai;
@@ -138,7 +140,7 @@ export function AiOptions({
       panel.style.width = "";
       panel.style.left = "";
     };
-  }, [open, ai.payer, building]);
+  }, [open, payer, building]);
 
   function close() {
     setOpen(false);
@@ -218,9 +220,7 @@ export function AiOptions({
         {building ? <Icon name="settings" size={18} /> : t("Options")}
         {/* Only once the account is loaded: before then the default isn't known yet. */}
         {!building && ai.ready && (
-          <span className={c("options-current")}>
-            {t(PAYER_LABEL[ai.payer])}
-          </span>
+          <span className={c("options-current")}>{t(PAYER_LABEL[payer])}</span>
         )}
       </button>
       {open && (
@@ -245,7 +245,7 @@ export function AiOptions({
                 type="radio"
                 name="ai-payer"
                 data-testid="ai-payer-key"
-                checked={ai.payer === "key"}
+                checked={payer === "key"}
                 onChange={() => choose("key")}
               />
               <span>
@@ -261,15 +261,15 @@ export function AiOptions({
             </label>
             <label
               className={c(
-                `choice ${can.free || ai.payer === "free" ? "" : "disabled"}`,
+                `choice ${can.free || payer === "free" ? "" : "disabled"}`,
               )}
             >
               <input
                 type="radio"
                 name="ai-payer"
                 data-testid="ai-payer-free"
-                checked={ai.payer === "free"}
-                disabled={!can.free && ai.payer !== "free"}
+                checked={payer === "free"}
+                disabled={!can.free && payer !== "free"}
                 onChange={() => choose("free")}
               />
               <span>
@@ -279,15 +279,15 @@ export function AiOptions({
             </label>
             <label
               className={c(
-                `choice ${can.credits || ai.payer === "credits" ? "" : "disabled"}`,
+                `choice ${can.credits || payer === "credits" ? "" : "disabled"}`,
               )}
             >
               <input
                 type="radio"
                 name="ai-payer"
                 data-testid="ai-payer-credits"
-                checked={ai.payer === "credits"}
-                disabled={!can.credits && ai.payer !== "credits"}
+                checked={payer === "credits"}
+                disabled={!can.credits && payer !== "credits"}
                 onChange={() => choose("credits")}
               />
               <span>
@@ -301,7 +301,7 @@ export function AiOptions({
               </span>
             </label>
           </div>
-          {ai.payer === "key" && (
+          {payer === "key" && (
             <button
               type="button"
               className={c("key-link button-sm")}
@@ -315,7 +315,7 @@ export function AiOptions({
                   : t("Add API key")}
             </button>
           )}
-          {ai.payer === "free" &&
+          {payer === "free" &&
             (kind === "build" ? (
               <p className={c("hint")}>
                 {t(
@@ -343,7 +343,7 @@ export function AiOptions({
                       onChange={setPlanModel}
                       label={t("Plan")}
                       testId="ai-plan-model"
-                      access={ai.payer === "key" ? "key" : "credits"}
+                      access={payer === "key" ? "key" : "credits"}
                     />
                   )}
                   <p className={c("hint")} data-testid="ai-plan-hint">
@@ -373,7 +373,7 @@ export function AiOptions({
                         : t("Model")
                   }
                   testId="ai-model"
-                  access={ai.payer === "key" ? "key" : "credits"}
+                  access={payer === "key" ? "key" : "credits"}
                 />
                 {building && isAuto(currentModel) && (
                   <p className={c("hint")} data-testid="ai-auto-hint">
@@ -465,7 +465,7 @@ export function AiOptions({
                   )}
                 </p>
               )}
-              {ai.payer === "credits" && (
+              {payer === "credits" && (
                 <p className={c("hint")}>
                   {t("Credits can use the recommended models.")}
                 </p>

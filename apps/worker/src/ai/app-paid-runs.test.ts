@@ -8,7 +8,14 @@ import { readConfig, type FreeConfig } from "../config";
 import { CreditLedger } from "../credits/ledger";
 import { d1 } from "../test-d1";
 import type { UpstreamCredit } from "./upstream";
-import { TOOL_REPLY, LESSON_REPLY, setup } from "../test-app";
+import {
+  TOOL_REPLY,
+  LESSON_REPLY,
+  fix,
+  numberedTools,
+  setup,
+  toolOf,
+} from "../test-app";
 
 describe("paid requests stay within bounds", () => {
   const paidSetup = (
@@ -101,6 +108,71 @@ describe("paid requests stay within bounds", () => {
     });
     expect(t.calls.at(-1)?.model).toBe("openai/gpt-6.2-sol");
     expect(t.calls.at(-1)?.maxTokens).toBeLessThanOrEqual(32_000);
+  });
+
+  // The order the app shows (apps/web ai-payer.ts), for a request that names no purse.
+  it("uses credits when free AI can't pay and nobody chose, and never when free was chosen", async () => {
+    for (const reason of ["used_up", "failing", "budget"] as const) {
+      const t = paidSetup(0.1);
+      Object.assign(t.store, {
+        begin: async () => ({ ok: false as const, reason }),
+      });
+      await t.ledger.credit({
+        uid: "a",
+        kind: "grant",
+        amountMicro: 5_000_000,
+        now: 1,
+      });
+      const body = { mode: "create", prompt: "a drone" };
+      expect(
+        (await t.build("a", { ...body, payWith: "free" })).json,
+      ).toMatchObject({ code: reason });
+      expect((await t.ledger.balance("a")).balanceMicro).toBe(5_000_000);
+      expect((await t.build("a", body)).events?.at(-1)).toMatchObject({
+        type: "tool",
+        cost: { paid: true },
+      });
+    }
+  });
+
+  it("a fix that names no purse is free for a tool the free AI made, and uses credits for another", async () => {
+    const ledger = new CreditLedger(d1());
+    const t = setup({
+      ledger,
+      reply: numberedTools(),
+      config: {
+        limits: { builds: 1, repairsPerBuild: 2, assists: 1, failures: 6 },
+        billing: {
+          ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing,
+          live: true,
+          holdUsd: 1,
+          paidModels: ["openai/gpt-6.2-sol"],
+        },
+      },
+    });
+    await ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
+    const free = toolOf(await t.build("a"));
+    expect((await t.build("a", fix(free))).events?.at(-1)).toMatchObject({
+      cost: { paid: false, kind: "repair" },
+    });
+    const paid = toolOf(
+      await t.build("a", {
+        mode: "create",
+        prompt: "a drone",
+        payWith: "credits",
+      }),
+    );
+    expect((await t.build("a", fix(paid))).events?.at(-1)).toMatchObject({
+      cost: { paid: true },
+    });
+    expect(
+      (await t.build("a", { ...fix(paid), payWith: "free" })).json,
+    ).toMatchObject({ code: "used_up" });
   });
 
   it("starts no new model call once the request has used half its hold", async () => {

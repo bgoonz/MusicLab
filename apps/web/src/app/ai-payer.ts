@@ -1,3 +1,5 @@
+import type { FreeStatus } from "@practice-lab/protocol";
+
 /** Who pays for AI: key, the once-per-account free allowance, or paid credits. */
 export type Payer = "key" | "free" | "credits";
 
@@ -7,11 +9,44 @@ export interface PayerAvailability {
   credits: boolean;
 }
 
+/**
+ * What a request is for: making or changing a tool ("build"), fixing a tool's errors ("fix", with an
+ * allowance of its own), or lesson notes and the planner ("assist").
+ */
+export type RequestKind = "build" | "fix" | "assist";
+export type Availability = Record<RequestKind, PayerAvailability>;
+
+/** Which ways of paying can run each kind of request now. `free` is null when signed out or unknown. */
+export function availability(account: {
+  key: boolean;
+  guest: boolean;
+  free: FreeStatus | null;
+}): Availability {
+  const free = account.guest ? null : account.free;
+  // The allowance: accounts only (Bryan, 8 December), while it isn't paused and the shared budget lasts.
+  const open = Boolean(free && free.budgetOpen && !free.paused);
+  const builds = open ? free!.remaining : 0;
+  const fixes = open ? (free!.repairsRemaining ?? 0) : 0;
+  const assists = open ? free!.assists.remaining : 0;
+  // Credits are the musician's own money: a paused or used-up free allowance doesn't touch them.
+  const pay = (left: number): PayerAvailability => ({
+    key: account.key,
+    free: left > 0,
+    credits: Boolean(free?.credits?.ready),
+  });
+  // Fixing a tool the free AI didn't make counts as a build, so a free build can pay for a fix too.
+  return {
+    build: pay(builds),
+    fix: pay(builds + fixes),
+    assist: pay(assists),
+  };
+}
+
 /** What Practice Lab uses when nobody has chosen: your key, then the free allowance, then credits. */
-export function defaultPayer(build: PayerAvailability): Payer {
-  if (build.key) return "key";
-  if (build.free) return "free";
-  if (build.credits) return "credits";
+export function defaultPayer(can: PayerAvailability): Payer {
+  if (can.key) return "key";
+  if (can.free) return "free";
+  if (can.credits) return "credits";
   return "key";
 }
 
@@ -19,22 +54,65 @@ export function defaultPayer(build: PayerAvailability): Payer {
  * The payer the Options panel shows and requests use (Bryan, 10 December: "It should always default to
  * what we are using by default and the user should be able to override it with their selection").
  *
- * - No saved choice: the default.
+ * - No saved choice: the default for this kind of request, so free lesson requests are used while they
+ *   last even when the free builds are gone, and the other way round.
  * - A saved choice is kept: it is the musician's override.
- * - Except the free allowance once it is used up: it never comes back, so a saved "free" then shows
- *   the default instead of a choice that can't run. Only once the account's allowance is known
- *   (`known`), so a slow load doesn't flip a working choice.
+ * - A saved "free" with nothing free left (once the account's allowance is known, `known`, so a slow
+ *   load doesn't flip a working choice) shows a key instead of a choice that can't run. Never credits:
+ *   those are only spent by someone who chose them, or chose nothing.
  * - Saved credits that ran out stay chosen: the message says to buy more, and the app doesn't move
  *   a paying musician onto another purse by itself.
  */
-export function effectivePayer(
+export function payerFor(
+  kind: RequestKind,
   saved: Payer | null,
-  can: { build: PayerAvailability; assist: PayerAvailability },
+  can: Availability,
   known: boolean,
 ): Payer {
-  const fallback = defaultPayer(can.build);
-  if (saved === null) return fallback;
-  if (saved === "free" && known && !can.build.free && !can.assist.free)
-    return fallback;
+  const anyFree = can.build.free || can.fix.free || can.assist.free;
+  const own = can[kind];
+  if (saved === null) {
+    // Nothing can pay for this kind, but another is still free: "free", so the message says what is used up.
+    if (!own.key && !own.free && !own.credits && anyFree) return "free";
+    return defaultPayer(own);
+  }
+  if (saved === "free" && known && !anyFree && (own.key || !own.credits))
+    return "key";
   return saved;
+}
+
+/** Whether `payer` can run this kind of request now. */
+export function canRun(
+  kind: RequestKind,
+  payer: Payer,
+  can: Availability,
+): boolean {
+  // Builds used up but fixes left, and no credits to turn to: still "free", as the line under the box
+  // explains (what stays free, and what a new build needs).
+  if (kind === "build" && payer === "free")
+    return can.build.free || (can.fix.free && !can.build.credits);
+  return can[kind][payer];
+}
+
+/**
+ * The purse a hosted request names. Left out only for a fix when nobody has chosen, the free builds are
+ * gone and credits are ready: only the Worker knows whether the free AI made the tool, so it uses a free
+ * fix if it did, and credits if not (the default order, run-engine.ts).
+ */
+export function payWithFor(
+  kind: RequestKind,
+  saved: Payer | null,
+  payer: Payer,
+  can: Availability,
+): "free" | "credits" | undefined {
+  if (payer === "credits") return "credits";
+  if (
+    kind === "fix" &&
+    saved === null &&
+    !can.build.free &&
+    can.fix.credits &&
+    !can.fix.key
+  )
+    return undefined;
+  return "free";
 }

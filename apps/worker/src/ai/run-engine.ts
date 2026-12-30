@@ -67,7 +67,7 @@ export const REFUSALS: Record<
     status: 403,
     message: ({ kind, limit, model }) =>
       kind === "assist"
-        ? `You've used your ${limit} free AI requests for lesson notes and the planner. Add your own OpenRouter key to keep using them.`
+        ? `You've used your ${limit} free AI requests for lesson notes and the planner. Buy credits in Settings › Plan & billing, from $5, or add your own OpenRouter key to keep using them.`
         : "You've used your free tool builds (or this tool's free fixes). Buy credits in Settings › Plan & billing, from $5, or add your own OpenRouter key to keep building.",
   },
   busy: {
@@ -78,7 +78,7 @@ export const REFUSALS: Record<
   failing: {
     status: 403,
     message: () =>
-      "Free AI is paused for your account because several of your free requests ended without a result. Add your own OpenRouter key to keep going, or send feedback if something's wrong.",
+      "Free AI is paused for your account because several of your free requests ended without a result. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep going. If something's wrong, send feedback.",
   },
   budget: {
     status: 503,
@@ -100,6 +100,10 @@ const PAID_LIMIT =
  */
 export const PAID_UNCHARGED_LIMIT_CODE = "paid_uncharged_limit";
 const PAID_UNCHARGED_LIMIT = `Paid AI is paused on your account for now. ${PAID_UNCHARGED_DAILY_LIMIT} of your paid requests today were cancelled or didn't finish. Those aren't charged, so that's as many as we allow in a day. Your credits haven't been touched. Paid AI starts again at midnight UTC.`;
+
+/** A hosted request refused because of Practice Lab's own OpenRouter account or key: nothing the musician can fix. */
+const OUR_PROBLEM =
+  "Practice Lab's AI has a problem on our side. Try again later, or add your own OpenRouter key.";
 
 /** How often a free run checks that it still holds the user's slot. A newer request can take it. */
 const SLOT_CHECK_MS = 1_000;
@@ -139,7 +143,7 @@ export class CostLimitError extends Error {
 
 /** Said when a paid build stopped because the credit it could hold ran out partway. */
 export const CREDITS_SHORT =
-  "You ran out of credits partway through. Add credits, then Continue: it carries on from where it stopped. This part was charged what it cost so far.";
+  "You don't have enough credits left to finish this. Add credits, then Continue: it carries on from where it stopped. This part was charged what it cost so far.";
 
 interface RunLimits {
   stopAtUsd: number;
@@ -280,10 +284,11 @@ export function createRunEngine({
         replace,
       });
     let begun = await begin();
-    // Choosing free AI never falls through onto paid credits. Omitting payWith keeps the old order.
+    // Choosing free AI never falls through onto paid credits. Omitting payWith keeps the default order,
+    // the app's too (apps/web ai-payer.ts): free AI, then credits when free AI can't pay for this.
     if (
       !begun.ok &&
-      begun.reason === "used_up" &&
+      begun.reason !== "busy" &&
       chosen?.payWith !== "free" &&
       billingFor(uid) &&
       deps.ledger
@@ -736,7 +741,11 @@ export function createRunEngine({
           overdue,
         ]);
         if (await lostSlot()) await tellReplaced();
-        else {
+        else if (cancelled || (await cancelAsked())) {
+          // Cancelled in the last moment, since the watch last looked: not counted or charged as a build.
+          errorCode = "cancelled";
+          outcome = { ok: false, error: "Cancelled" };
+        } else {
           outcome = {
             ok: true,
             title,
@@ -807,7 +816,10 @@ export function createRunEngine({
               ? CONTENT_REFUSED
               : code === "paid_limit"
                 ? PAID_LIMIT
-                : failureMessage(error, failure);
+                : refusal === "spending_limit" ||
+                    (error instanceof OpenRouterError && error.status === 401)
+                  ? OUR_PROBLEM
+                  : failureMessage(error, failure);
           outcome = { ok: false, error: message, reason };
           errorCode = code;
           if (!controller.signal.aborted)
