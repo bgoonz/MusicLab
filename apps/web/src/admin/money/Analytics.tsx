@@ -8,7 +8,7 @@ import {
   type Firestore,
 } from "firebase/firestore";
 import { useEffect, useMemo, useState } from "react";
-import { COUNTERS, dayKey, type Counter } from "../../services/analytics";
+import { COUNTERS, type Counter } from "../../services/analytics";
 import { DaysGrid, TotalsGrid } from "../AdminGrids";
 import {
   analyticsTotals,
@@ -19,7 +19,7 @@ import {
 import { classes } from "../../app/classes";
 import { Card } from "../../ui";
 import styles from "../AdminPage.module.css";
-import { since } from "../since";
+import { firstDay } from "../since";
 
 const c = classes(styles);
 
@@ -34,7 +34,7 @@ export function Analytics({ db }: { db: Firestore }) {
     getDocs(
       query(
         collection(db, "analytics"),
-        where(documentId(), ">=", dayKey(new Date(since(30)))),
+        where(documentId(), ">=", firstDay(30)),
       ),
     )
       .then((snapshot) =>
