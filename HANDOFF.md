@@ -120,7 +120,8 @@ Bryan asked for folders with 30 or more files side by side to be grouped into su
 - **Proof:** the same 386 test names, the same 76 routes and middleware in the same order, and a bundle that differs only in path
   comments, glob keys and the file names Admin → Docs lists.
 - **Only the Worker?** The app and sandbox are named because of one commit of comments, "Comments in the web app and protocol name…".
-  Leave it out and the part is `worker`.
+  It also makes the release run the full browser suite. Leave it out (`git revert 5d219636`) and the part is `worker`, with no
+  browser specs to run.
 - **A branch that changes the Worker:** git follows the renames; new files and import lines are fixed by hand. What
   `claude/my-files-sync-215bb3` needs is in [the plan](docs/plans/folder-grouping.md#the-worker-done).
 - **Found, not fixed:** Admin → Docs never lists `apps/mobile/README.md`, though it means to (also in the plan).

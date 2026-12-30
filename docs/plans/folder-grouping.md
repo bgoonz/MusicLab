@@ -96,7 +96,7 @@ that differ only in path comments, glob keys and the list of file names Admin â†
 - Old paths kept: `services/` (comments there would make a landing wait for Bryan: fix them with its next real change), migrations
   already applied, and the log and archive (their links are fixed).
 - The comment fixes in the web app and protocol are one commit, because they alone make this ship the app and sandbox as well as the
-  Worker. Leave that commit out to ship only the Worker.
+  Worker, and run the full browser suite. Leave that commit out to ship only the Worker.
 
 **For `my-files-sync-215bb3`:** git carries its edits to `auth.ts` and `app-builds.test.ts` into the new places. By hand: the import
 lines of `index.ts` conflict; `cloud.ts` and `cloud.test.ts` belong in a new `files/`, with their imports of `auth`, `handoff`, `store`
