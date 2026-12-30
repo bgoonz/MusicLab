@@ -81,7 +81,15 @@ layers itself; a tool gets summaries, waveforms and notes, never the audio. A to
 permission prompt names the app, the app shows a "Listening" indicator with Stop buttons outside
 the sandbox, and input stops when the tool is closed. The app re-checks the manifest on every
 request, so a tool that skips the SDK and posts `input.start` itself is refused (tested).
-Turning listening or recording off is answered even when the tool has used up its ten requests a second (tested).
+Stopping, pausing or hiding something is answered even when the tool has used up its ten requests a second (tested).
+
+## Recordings opened in the player
+
+A tool with `"media"` never gets the sound of a song opened in the app's player. The app may send that song to one of
+its services only for its own templates on their own pages (`openTool` in `ToolFrame.tsx`), and MuScriptor also for a
+routine's step that is one of them, unchanged (`ownTemplate`: the page checks the loaded tool itself with
+`templateSource`, never a name or a manifest). Any other tool is told that MuScriptor isn't there, a request for it is refused before the song is read (tested), and separating a song takes the
+player's own button.
 
 ## Video and links
 

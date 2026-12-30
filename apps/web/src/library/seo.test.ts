@@ -13,7 +13,12 @@ import {
   guideDetail,
   practiceDetail,
 } from "./search-details";
-import { PRACTICE_PAGES, practicePageTitle, relatedPages } from "./seo";
+import {
+  LISTED_PRACTICE_PAGES,
+  PRACTICE_PAGES,
+  practicePageTitle,
+  relatedPages,
+} from "./seo";
 import { homeJsonLd, practiceJsonLd } from "../../prerender.ts";
 
 const templates = readdirSync("templates")
@@ -76,6 +81,14 @@ describe("public practice pages", () => {
   it("links every page to related ones", () => {
     for (const page of PRACTICE_PAGES)
       expect(relatedPages(page).length, page.slug).toBeGreaterThan(0);
+  });
+
+  it("gives every listed page at least two links from other pages", () => {
+    const links = new Map(LISTED_PRACTICE_PAGES.map((p) => [p.file, 0]));
+    for (const page of LISTED_PRACTICE_PAGES)
+      for (const { file } of relatedPages(page))
+        links.set(file, (links.get(file) ?? 0) + 1);
+    expect([...links].filter(([, count]) => count < 2)).toEqual([]);
   });
 
   it("leaves templates an admin hid or deleted out of related pages", () => {

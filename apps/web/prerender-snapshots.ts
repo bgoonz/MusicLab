@@ -26,10 +26,12 @@ import {
 } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize, resolve } from "node:path";
+import { GUIDE_DATES } from "./src/guides/dates";
 import { GUIDE_SLUGS } from "./src/guides/slugs";
 import { chromium } from "@playwright/test";
 import {
   communityJsonLd,
+  dateModified,
   fillShell,
   headTags,
   homeJsonLd,
@@ -37,6 +39,8 @@ import {
   pageImagePath,
   practiceJsonLd,
   primaryImage,
+  pageChanged,
+  siteOrganization,
   sitemapEntry,
   canHeadStart,
   headStartMessage,
@@ -184,6 +188,10 @@ const PAGE_LIST: {
       abstract: description,
       url,
       image: `${site}${guideArt(slug)}`,
+      datePublished: GUIDE_DATES[slug].published,
+      dateModified: GUIDE_DATES[slug].updated,
+      author: siteOrganization(site),
+      publisher: siteOrganization(site),
     }),
   })),
   {
@@ -194,6 +202,9 @@ const PAGE_LIST: {
       name: title,
       description,
       url,
+      image: `${site}${PAGE_ART.accuracy}`,
+      primaryImageOfPage: primaryImage(`${site}${PAGE_ART.accuracy}`, title),
+      ...dateModified("/accuracy"),
     }),
   },
   {
@@ -204,6 +215,9 @@ const PAGE_LIST: {
       name: title,
       description,
       url,
+      image: `${site}${PAGE_ART.pricing}`,
+      primaryImageOfPage: primaryImage(`${site}${PAGE_ART.pricing}`, title),
+      ...dateModified("/pricing"),
     }),
   },
   {
@@ -215,6 +229,7 @@ const PAGE_LIST: {
       description: TERMS_DETAIL,
       abstract: description,
       url,
+      ...dateModified("/terms"),
     }),
   },
   {
@@ -226,6 +241,7 @@ const PAGE_LIST: {
       description: PRIVACY_DETAIL,
       abstract: description,
       url,
+      ...dateModified("/privacy"),
     }),
   },
   {
@@ -563,6 +579,25 @@ try {
           .split("\n")
           .filter((line) => !gone.some((loc) => line.includes(loc)))
           .join("\n"),
+      );
+  }
+
+  // The Community page also changes when a tool on it does: date it by the newest, if that is later.
+  {
+    const sitemap = join(dist, "sitemap.xml");
+    const newest = published
+      .map((tool) => tool.updated)
+      .filter((day) => /^\d{4}-\d{2}-\d{2}$/.test(day))
+      .sort()
+      .at(-1);
+    const own = pageChanged("/community");
+    if (newest && own && newest > own && existsSync(sitemap))
+      writeFileSync(
+        sitemap,
+        readFileSync(sitemap, "utf8").replace(
+          `<loc>${sitemapUrl(site, "/community")}</loc><lastmod>${own}</lastmod>`,
+          `<loc>${sitemapUrl(site, "/community")}</loc><lastmod>${newest}</lastmod>`,
+        ),
       );
   }
 

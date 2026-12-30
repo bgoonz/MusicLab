@@ -91,7 +91,7 @@ The toast after a save says where the file went, with **Show** (opens My files a
   `/files?try-new`; everyone else uploads with fetch and sees "Syncing…" (`triesNew` in `files/flags.ts`).
   When the new way fails, the same upload is tried at once with fetch, which is then used until the page is loaded again (`#orPlainly` in `files/sync/google-drive.ts`).
 - Google Drive needs the browser's private file storage: Chrome and Edge 86, Chrome on Android 109, Firefox 111, Safari 26 (Mac, iPhone, iPad). In an older
-  one, or a private window that refuses the storage, Connect isn't offered and My files works as without Drive (`browserRoot` in
+  one Connect isn't offered and My files works as without Drive (`browserRoot` in
   `files/browser-storage.ts`).
 - **Whether this browser keeps files** (`files/browser-storage.ts`): Connect is offered only after its storage has taken a small file and given it
   back. Where it refuses, as in many private windows, a line on My files says that Drive needs an ordinary one.

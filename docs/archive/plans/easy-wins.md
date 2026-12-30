@@ -86,5 +86,5 @@ These came up in ideation and stay there.
 - **Printable staff paper, push reminders, weekly email.** Staff paper needs the PDF path. Push needs a service worker, and on iPhone only after the site is added to the home screen. The weekly email needs a scheduled job and an email service.
 - **Practice pill, undo toast, tips by behaviour, forgiving streaks.** Larger bets in the Apple report. The pill means lifting a running routine out of its page into the whole app.
 - **Modify on every tool, visual pulse, spectrum, chords from the microphone.** More than one surface, or a new protocol, or signal processing.
-- **Reaching musicians and the five-person usability round.** Already the [exposure plan](../../plans/exposure-plan.md). That round is someone's time, not a code change.
+- **Reaching musicians and the five-person usability round.** Already the [exposure plan](exposure-plan.md). That round is someone's time, not a code change.
 - **My Repertoire.** Removed on purpose on 1 December.
