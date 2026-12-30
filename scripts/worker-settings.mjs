@@ -37,15 +37,15 @@ export const SECRETS = [
   "SIGN_IN_HANDOFF_KEY",
   "GOOGLE_DRIVE_CLIENT_SECRET",
   "CLOUD_TOKEN_KEY",
+  "DROPBOX_APP_SECRET",
 ];
 /**
- * Not set (the names Bryan listed on 29 December 2026 are the ones above), and counted already, so there is room on
- * the day they are: the relay for live lessons, and My files with Dropbox (A35).
+ * Not set (the names Bryan listed on 29 December 2026, and Dropbox's of 30 December, are the ones above), and counted
+ * already, so there is room on the day they are: the relay for live lessons.
  */
 export const COMING_SECRETS = [
   "TURN_KEY_ID",
   "TURN_KEY_API_TOKEN",
-  "DROPBOX_APP_SECRET",
 ];
 
 /** The names under [vars] in wrangler.toml, repeats included. */

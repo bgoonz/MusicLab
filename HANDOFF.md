@@ -98,26 +98,25 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ### 30 December 2026 — Dropbox in My files for staff accounts, prepared (Claude, cloud session)
 
-Branch `claude/eloquent-mayer-3zinw7`, parts **worker,app**. **Not landed: it waits for the Dropbox app key.**
+Branch `claude/eloquent-mayer-3zinw7`, parts **worker,app**. **Not landed: the main chat does that.**
 
 - **Switched on for staff, on the website only:** `CLOUD_SYNC_DROPBOX = "web"`, `CLOUD_SYNC_DROPBOX_EVERYONE = "false"`, and Dropbox's two hosts in
   `connect-src` in `firebase.json`. The iPhone app stays off.
 - **The privacy page** has Dropbox's paragraph and the three changed sentences, word for word from [the plan](docs/plans/my-files-sync.md#privacy-dropbox).
   Everybody sees this. Each sentence was compared with the code and is true. An older one isn't: "Recordings you make stay on your device" under Live lessons,
   with Drive too. Left as it was; the plan has a suggested wording for Bryan.
+- **Bryan's yes to the paragraph:** shown in full as on `85e9f690`, Bryan typed "Yes, publish it" in the main chat on 30 December (passed on by that chat). Any change to it needs
+  a new yes. It covers Dropbox for staff only.
 - **Who sees Dropbox:** a test reads the real `wrangler.toml` and `settings.ts`: staff on the website are offered it, others and the iPhone app aren't, and without the key
   or the secret staff get only Drive, as today. The code people load is the same; only the policy header and the privacy page change for everyone.
-- **Not tested:** the real Dropbox, and anything on the live site.
+- **The Dropbox app exists** (30 December, [A35](docs/human-tasks.md#a35)): its key is in `settings.ts`, and Bryan stored the secret, so landing this shows Dropbox to staff at once.
+- **Not tested:** the real Dropbox, with this key or otherwise, and anything on the live site.
 
 **Next step, in this order:**
 
-1. Bryan does [A35](docs/human-tasks.md#a35): makes the Dropbox app, stores `DROPBOX_APP_SECRET`, and gives the **App key**.
-2. Put that key in the marked place in `apps/worker/src/settings.ts` (`DROPBOX_APP_KEY`), and move `DROPBOX_APP_SECRET` from `COMING_SECRETS` to `SECRETS` in
-   `scripts/worker-settings.mjs`. Landing without the key is harmless but publishes the privacy text for nothing.
-3. **Check the privacy page's date:** it says 31 December 2026. Landing on another day? Change it in `legal/messages.ts` and twice in `legal/messages.test.ts`.
-4. Show Bryan the final Dropbox paragraph: their yes of 30 December came before it was read out.
-5. Merge `main` again (a branch with many fixes in `files/` lands first), then `npm run land -- worker,app "Dropbox in My files, for staff accounts only"`.
-6. [Bryan's try](docs/human-tasks.md#a35-try), one step at a time. Everyone else only after a separate yes.
+1. **Check the privacy page's date:** it says 31 December 2026. Landing on another day? Change it in `legal/messages.ts` and twice in `legal/messages.test.ts`.
+2. Merge `main` again (a branch with many fixes in `files/` lands first), then `npm run land -- worker,app "Dropbox in My files, for staff accounts only"`.
+3. [Bryan's try](docs/human-tasks.md#a35-try), one step at a time. Everyone else only after a separate yes.
 
 - **Rollback row** when it lands: "To undo, set `CLOUD_SYNC_DROPBOX = ""` and take Dropbox's two hosts out of `connect-src`, then land worker and app. Keep the secret `DROPBOX_APP_SECRET`, and
   don't go back to a Worker from before `22971268` ([why](docs/rollback.md#dropbox-off))."

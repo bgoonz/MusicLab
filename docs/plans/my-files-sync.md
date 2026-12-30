@@ -2,7 +2,7 @@
 
 **Status, 30 December 2026:** Google Drive works on the website for every account, live since 30 December, tried by Bryan with the real one.
 [How to switch it off](../rollback.md#how-to-roll-back). Steps 3 (iPhone) and 4 (Dropbox, on the website and the iPhone) are live switched off since
-30 December. Dropbox for staff on the website is prepared on `claude/eloquent-mayer-3zinw7`, not landed: it waits for the Dropbox app's key.
+30 December. Dropbox for staff on the website is prepared on `claude/eloquent-mayer-3zinw7`, approved for staff and not landed yet.
 
 Bryan's decisions (21 December): My files syncs through the musician's own cloud storage, on the website and in the
 apps. Google Drive first, then Dropbox. Practice Lab stores none of the files. The copy on the device stays: sync adds
@@ -336,7 +336,7 @@ a pretend Dropbox (`fake-dropbox.ts`), `files/dropbox.ts` in the Worker, and the
 
 **To switch Dropbox on**, in this order:
 
-Steps 1 and 3 are prepared on `claude/eloquent-mayer-3zinw7` (30 December); step 2 is what it waits for.
+Steps 1 to 3 are done on `claude/eloquent-mayer-3zinw7` (30 December), not landed.
 
 1. Bryan approves the [privacy text](#privacy-dropbox), and it goes on the page.
 2. [A35](../human-tasks.md#a35): the Dropbox app, its key in `src/settings.ts` and its secret.
@@ -391,8 +391,8 @@ against the code and corrected on 29 December:
 - **Checked again for everyone, 29 December:** still true with the folder button, the second-account question, the offer to remove leftovers and
   Disconnect. One thing it doesn't say: a folder you pick syncs everything in it, your own files too. My files says so before it starts ("Sync this folder too").
 
-<a id="privacy-dropbox"></a>**Dropbox's part, published together with Dropbox for staff.** Bryan said yes by voice on 30 December, before the text was read out, so the main
-chat shows them the final text before it lands. A paragraph after Google Drive's:
+<a id="privacy-dropbox"></a>**Dropbox's part, published together with Dropbox for staff.** Bryan was shown this paragraph in full and typed "Yes, publish it" in
+the main chat on 30 December (passed on by that chat), for staff only. Keep it word for word: any change needs a new yes. A paragraph after Google Drive's:
 
 > **Dropbox (only if you connect it):** My files can keep a copy of what you save in your own Dropbox. The files go directly
 > between your device and Dropbox; we don't receive or store them. Practice Lab can see only its own folder there (Apps › Practice Lab),

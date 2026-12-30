@@ -177,8 +177,9 @@ first is one minute. The items about it below only point there. The Google Ads c
 
 <a id="a35"></a>
 
-- [ ] **A35. My files sync: make the Dropbox app** (~15 min, free; added 29 December; **ready to do now**: Drive is live and Dropbox is
-  next). The Dropbox part is built and switched off. [The plan](plans/my-files-sync.md#dropbox-second).
+- [x] **A35. My files sync: make the Dropbox app** (~15 min, free; added 29 December; **done 30 December**). [The plan](plans/my-files-sync.md#dropbox-second).
+  - **Done, as the main chat passed on:** the App folder app `Practice Lab` in Bryan's Dropbox account, with the three permissions and the redirect address below; its app key
+    is in `apps/worker/src/settings.ts`, and Bryan stored `DROPBOX_APP_SECRET`. **Still to do:** [the try](#a35-try), once Dropbox for staff is live.
   1. Open [dropbox.com/developers/apps](https://www.dropbox.com/developers/apps), sign in with the Dropbox account you will also try it with (only
      that account can connect until **Enable additional users**, below), and press **Create app**.
   2. Choose **Scoped access**, then **App folder**, and name it `Practice Lab`. The name can't change once Dropbox has approved the app.
