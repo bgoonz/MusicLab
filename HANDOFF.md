@@ -39,6 +39,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Recent
 
+- **29 Dec, first visits:** a practice tool plays in about 2 s on a slowed phone, not 5.6 (3.7–4.2 as in Safari). The page starts the tool, then the app
+  takes the running frame over; [numbers and what is left](docs/plans/performance-next.md). Next: Bryan's [first-visit](docs/test-later.md#first-visit).
 - 30 Dec — **Play after Stop is heard in Chrome again** (`claude/score-player-first-sound`, parts **sandbox,app**). A Stop pressed while a click sounded, then a wait of more than 2.5 s, left the whole next Play silent: Chrome 159 drops a planned volume change when the sound ends before it is due. Fixed in the one place every sound but drones passes (`createStopGate`, `sound/sound.ts`). `play-after-stop.spec.ts` listens in real sound; its @release test runs in three browsers at every release. Also: Score Player's Stop test listens from the press, and three microphone specs say why they are Chromium only. Left, as before: Play within 0.3 s of Stop lets old notes ring on ([follow-ups](docs/plans/follow-ups.md#sound)). Undo by reverting this branch's merge.
 - 30 Dec — "Skip to the tool" works in Firefox (`claude/skip-link-firefox`, part **app**). Firefox won't move the focus into a tool's frame while a key is being handled, so the link did nothing there, on every tool's page tried; the focus now moves just after the press. Test in `hands-free.spec.ts`. Next: land it.
 - 30 Dec — The clock no longer doubles or drops a beat after a quick stop and start (`claude/no-missing-first-beats`, parts **sandbox,app**). Stop now drops the ticks Tone hasn't handed out yet (`dropWaitingTicks` in `packages/sdk/src/timing/clock.ts`). The doubled beat was seen in a real browser only with Stop 9 to 54 ms after Repeat (24 of 300 runs on the old clock), never with presses a person makes; it failed the tempo switch test in two releases. The missing beat was seen only in simulation. **The change to undo if** beats go missing at the start of a take, or Stop reacts late. Tests on the real Tone: `clock-real-tone.test.ts`.
@@ -93,6 +95,21 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ## Latest
 
+### 30 December 2026 — Firebase's core loads only when something needs it (`claude/firebase-core-later`, Claude Opus, side session)
+
+The home page's JavaScript was about to pass its 225 KiB limit with the My files branches. A signed-out visitor now downloads none of
+Firebase until the first tap, or until Analytics starts on the live site. `connectFirebase` (`services/firebase.ts`) gives out
+`loadApp()`; Auth, Firestore, App Check and Analytics ask for it together with their own code, never before it. Nothing else about them changed.
+The first half, the feedback form's id in its own file, is `claude/feedback-link-apart` (`7895b367`). Both with
+the three My files branches: 217.3 KiB, against 224.6 without this one.
+
+- **Tried in Chromium and WebKit** against the emulators, production builds of `main` and this in turn: the sign-in window opens about
+  0.78 s after a first tap on both (every file 150 ms away, Google's script imitated), with the tap still counting. Signed in, the core comes beside the
+  sign-in code (Chromium). Analytics starts after the page, only away from localhost. App Check sends a new token with each request (Chromium).
+- **Only a real Google sign-in can show:** the real window from Google and its answer, on a computer and an iPhone, and staying signed in after a reload.
+- **Known, and the same on `main`:** `tests/live` `template-admin` and `tool-memory` fail in Chromium.
+
+**Next step:** land with part `app`, then one real sign-in on the live site.
 ### 30 December 2026 — Live lessons notice speakers that leak (Claude Opus, cloud session)
 
 Branch `claude/lesson-echo`, part `app`. Not landed; accepted in review, and its tests passed on the Mac at `1bd64ecc`.
@@ -191,38 +208,6 @@ help and the dialogs say so in the banner, with Reload once online. After a depl
 and help specs. **Not covered:** a network that is on but gets nothing through (`navigator.onLine` says yes): that still reloads, as before.
 **Next:** review, then land with part `app`. No Worker, sandbox or data change.
 
-### 29 December 2026 — First visits: a practice tool plays in about 2 seconds, not 5.6 (Claude Opus, side session)
-
-Branch `claude/faster-first-visit-8bab11` (from T3's `faster-first-visit`), parts sandbox, Worker and app. Numbers, the designs
-compared and what is left: [performance-next.md](docs/plans/performance-next.md).
-
-- **Slowed phone profile, cold:** the seven daily entries 5.50–5.63 s → 1.77–2.31 s, old and new timed in turn on a quiet Mac.
-  Over HTTP/2, as the live site: the metronome 5.3 → 1.7 s, someone's own tool 5.97 → 5.89 s.
-  Repeat visits 0.80–0.86 → 0.57–0.86 s. In Safari, which can't hand a running tool over, 3.7–4.2 s (imitated in Chromium).
-- **The tool starts before the app** (`apps/web/head-start.js`, in each pre-rendered practice page), on a device that never opened
-  the app; `SandboxController` takes the running frame over. Not Song Studio.
-- **For the site's own unchanged templates the sandbox loads only the parts of the SDK they name**, the rest just after
-  ([how](docs/code-architecture/05-practice-sdk.md#parts-loaded-only-for-the-sites-own-templates)). Any other tool (made, edited, remixed,
-  imported, community) starts with the whole SDK, in one file: reading a stranger's source for its parts missed some. `lab.ts` is the old `index.ts`.
-- **A tool's page that doesn't start is really loaded again**, with the whole SDK: the same address with a `#` part only jumps
-  within the page. Safari remembers a missing file a part imports, so there this is all that helps.
-- **Signed out, no Firestore client** for banners, flags, hidden templates and the visit count: small REST requests, read again every
-  five minutes and on coming back (`services/public-docs.ts`). Signed in, as before.
-- **Home and Templates are asked for quietly after the app starts**, so they still open offline. Templates' category row fits before
-  its font comes.
-- **Fixed in the review:** what a visitor saves is kept when they leave before the app comes; the passage picker no longer pushes a
-  running tool down 95 px (layout shift 0.46 → 0.03 on the tab page).
-- **The security policy:** `head-start.js` is inline, so its hash is in `firebase.json`. Change the script and `hosting-csp.test.ts`
-  names the new hash. Without it no practice page opened directly gets its tool, in any browser. The built-site tests now run under
-  the live policy.
-- **The release checks hold it there:** a `speed` stage, about a minute (`npm run speed:check`), and `first-visit` in three browsers.
-
-**Live** since `2baa0c1a`. Timed on the live site afterwards, same slowed phone, Firebase blocked, on a busy Mac: the metronome's page
-2.04–2.07 s on a first visit and 0.5 s on a repeat, someone's own tool 6.13–6.15 s and 0.6 s. The golden path then failed all seven pages in
-WebKit while the tools worked: it read Safari's hidden `/warm` frame. It now takes only `/run`, 7 of 7.
-
-**Next step:** Bryan's [first-visit](docs/test-later.md#first-visit), the one check in real Safari. Then, if wanted, repeat visits in
-real Chrome, which downloads a tool's runtime every time.
 ### 30 December 2026 — Every stop always works (Claude Opus, side session)
 
 Branch `claude/stops-always-work`, part app, cut from `claude/tuner-mic-stays-on` (the entry below). Not landed.

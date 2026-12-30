@@ -4,11 +4,7 @@ import {
   isMeasuredFile,
   landedDirectly,
 } from "./practice-milestone";
-import {
-  initializeApp,
-  type FirebaseApp,
-  type FirebaseOptions,
-} from "firebase/app";
+import type { FirebaseApp, FirebaseOptions } from "firebase/app";
 import { setAppCheckApp } from "./app-check";
 import type { Firestore } from "firebase/firestore";
 import { connectFunnel } from "./funnel";
@@ -71,7 +67,9 @@ type StartedAuth = ReturnType<
 >;
 
 export interface FirebaseHandles {
-  app: FirebaseApp;
+  config: FirebaseOptions;
+  /** Firebase's core, imported and started with the first of its services that is needed: Auth, Firestore, App Check or Analytics. */
+  loadApp: () => Promise<FirebaseApp>;
   /** Firebase Auth, imported and started on first call (see DeferredAuthService in auth.ts). */
   loadAuth: () => Promise<StartedAuth>;
   loadDb: () => Promise<Firestore>;
@@ -179,14 +177,21 @@ export function emulatorHost(): string | null {
 
 export function connectFirebase(config: FirebaseOptions): FirebaseHandles {
   if (handles) return handles;
-  const app = initializeApp(config);
+  let app: Promise<FirebaseApp> | undefined;
+  const loadApp = () =>
+    (app ??= import("firebase/app")
+      .then(({ initializeApp }) => initializeApp(config))
+      .catch((error: unknown) => {
+        app = undefined;
+        throw error;
+      }));
   // App Check starts when a request to the Worker first needs a token (services/app-check.ts).
-  setAppCheckApp(app);
+  setAppCheckApp(loadApp);
   let db: Promise<Firestore> | undefined;
   const emulators = emulatorHost();
   const loadDb = () =>
-    (db ??= import("firebase/firestore")
-      .then((sdk) => {
+    (db ??= Promise.all([loadApp(), import("firebase/firestore")])
+      .then(([app, sdk]) => {
         const firestore = sdk.initializeFirestore(app, {
           localCache: localCacheFor(sdk, IS_NATIVE),
           ignoreUndefinedProperties: true,
@@ -202,19 +207,20 @@ export function connectFirebase(config: FirebaseOptions): FirebaseHandles {
 
   let auth: Promise<StartedAuth> | undefined;
   const loadAuth = () =>
-    (auth ??= import("./firebase-auth")
-      .then((sdk) => sdk.startFirebaseAuth(app, emulators))
+    (auth ??= Promise.all([loadApp(), import("./firebase-auth")])
+      .then(([app, sdk]) => sdk.startFirebaseAuth(app, emulators))
       .catch((error: unknown) => {
         auth = undefined;
         throw error;
       }));
-  handles = { app, loadAuth, loadDb };
+  const connected = { config, loadApp, loadAuth, loadDb };
+  handles = connected;
   // Clear a signed-out account's cache now, not whenever a page first reads Firestore.
   if (accountCacheToClear()) void loadDb().catch(() => {});
   // The visit-to-purchase events (funnel.ts) go to Google Analytics on the live site only.
-  if (liveMeasurement && app.options.measurementId) {
+  if (liveMeasurement && config.measurementId) {
     connectFunnel((event, params) => {
-      void startGoogleAnalytics(app)
+      void startGoogleAnalytics(connected)
         .then((google) => {
           if (google)
             google.logEvent(google.analytics, event as string, params);
@@ -224,7 +230,7 @@ export function connectFirebase(config: FirebaseOptions): FirebaseHandles {
         });
     });
   }
-  return handles;
+  return connected;
 }
 
 const liveMeasurement =
@@ -233,11 +239,11 @@ const liveMeasurement =
   !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 
 /** Initialize once, either after startup or when a fast first interaction arrives before idle. */
-async function loadGoogleAnalytics(app: FirebaseApp) {
-  if (!liveMeasurement || !app.options.measurementId) return;
+async function loadGoogleAnalytics({ config, loadApp }: FirebaseHandles) {
+  if (!liveMeasurement || !config.measurementId) return;
   try {
-    const { initializeAnalytics, isSupported, logEvent } =
-      await import("firebase/analytics");
+    const [app, { initializeAnalytics, isSupported, logEvent }] =
+      await Promise.all([loadApp(), import("firebase/analytics")]);
     if (await isSupported()) {
       const analytics = initializeAnalytics(app, {
         config: {
@@ -253,8 +259,8 @@ async function loadGoogleAnalytics(app: FirebaseApp) {
 }
 
 let googleAnalytics: ReturnType<typeof loadGoogleAnalytics> | undefined;
-export function startGoogleAnalytics(app: FirebaseApp) {
-  return (googleAnalytics ??= loadGoogleAnalytics(app));
+export function startGoogleAnalytics(firebase: FirebaseHandles) {
+  return (googleAnalytics ??= loadGoogleAnalytics(firebase));
 }
 
 /** Investigations 01 and 05: begun / qualified first use of the measured practice pages (practice-milestone.ts). */
@@ -262,7 +268,7 @@ const practiceMilestones = createPracticeMilestones(
   () => window.sessionStorage,
   (event, params) => {
     if (!handles) return;
-    void startGoogleAnalytics(handles.app)
+    void startGoogleAnalytics(handles)
       .then((google) => {
         if (google) google.logEvent(google.analytics, event, { ...params });
       })
@@ -299,7 +305,7 @@ const measureGapClick = createGapClickMeasurement(
   () => window.sessionStorage,
   (event, params) => {
     if (!handles) return;
-    void startGoogleAnalytics(handles.app)
+    void startGoogleAnalytics(handles)
       .then((google) => {
         if (google) google.logEvent(google.analytics, event, params);
       })
@@ -310,5 +316,5 @@ const measureGapClick = createGapClickMeasurement(
 );
 
 export function reportGapClickPractice(completed: 0 | 1) {
-  if (handles?.app.options.measurementId) measureGapClick(completed);
+  if (handles?.config.measurementId) measureGapClick(completed);
 }

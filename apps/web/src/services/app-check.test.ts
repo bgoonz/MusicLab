@@ -26,7 +26,7 @@ const HEADER = { "X-Firebase-AppCheck": "token-1" };
 async function appCheck(withApp = true) {
   vi.resetModules();
   const module = await import("./app-check");
-  if (withApp) module.setAppCheckApp(app);
+  if (withApp) module.setAppCheckApp(async () => app);
   return module;
 }
 

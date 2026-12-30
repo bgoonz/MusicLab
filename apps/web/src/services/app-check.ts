@@ -17,7 +17,7 @@ import type { AppCheck } from "firebase/app-check";
  * don't enforce App Check (docs/features/credits.md), so they don't need it at startup either.
  */
 
-let firebaseApp: FirebaseApp | null = null;
+let loadFirebaseApp: (() => Promise<FirebaseApp>) | null = null;
 let starting: Promise<AppCheck | null> | null = null;
 
 /** How long a request waits for a token before going without one (the Worker then says to reload). */
@@ -26,9 +26,9 @@ const TOKEN_TIMEOUT_MS = 15_000;
 const siteKey = () =>
   (import.meta.env.VITE_APP_CHECK_SITE_KEY as string | undefined) || undefined;
 
-/** Called by connectFirebase: remembers the app. Nothing is loaded until a token is needed. */
-export function setAppCheckApp(app: FirebaseApp) {
-  firebaseApp = app;
+/** Called by connectFirebase: remembers how to load the app. Nothing is loaded until a token is needed. */
+export function setAppCheckApp(loadApp: () => Promise<FirebaseApp>) {
+  loadFirebaseApp = loadApp;
 }
 
 /**
@@ -37,16 +37,17 @@ export function setAppCheckApp(app: FirebaseApp) {
  */
 export function startAppCheck(): Promise<AppCheck | null> {
   const key = siteKey();
-  if (!key || !firebaseApp) return Promise.resolve(null);
+  if (!key || !loadFirebaseApp) return Promise.resolve(null);
   if (!starting) {
-    const app = firebaseApp;
-    const attempt = import("firebase/app-check").then(
-      ({ initializeAppCheck, ReCaptchaEnterpriseProvider }) =>
-        initializeAppCheck(app, {
-          provider: new ReCaptchaEnterpriseProvider(key),
-          // Every request gets its own token, so there is no kept one to refresh.
-          isTokenAutoRefreshEnabled: false,
-        }),
+    const attempt = Promise.all([
+      loadFirebaseApp(),
+      import("firebase/app-check"),
+    ]).then(([app, { initializeAppCheck, ReCaptchaEnterpriseProvider }]) =>
+      initializeAppCheck(app, {
+        provider: new ReCaptchaEnterpriseProvider(key),
+        // Every request gets its own token, so there is no kept one to refresh.
+        isTokenAutoRefreshEnabled: false,
+      }),
     );
     starting = attempt;
     attempt.catch(() => {
