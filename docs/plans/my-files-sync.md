@@ -410,7 +410,13 @@ failure keeps the account, to try again. Where Drive is off and this browser nev
 (`forgetDeletedAccount`). Disconnect says so when Google didn't cancel the key; deleting an account doesn't. If a deletion stops after the
 key has gone, the files here count as only here, and have to be downloaded or deleted before the next try.
 
-**Before `CLOUD_SYNC` is set, for anyone, Bryan's account included:** these fixes reviewed, their browser tests run, and Bryan's yes.
+**Must be done before `CLOUD_SYNC` is set, for anyone, Bryan's account included:** these fixes reviewed, their browser tests run, Bryan's
+yes to switching on, and two choices that are Bryan's:
+
+1. **Files left on a shared computer.** After a sign-out that Drive didn't answer, the files stay in that browser and the page says so.
+   Should it also offer to remove them? Removing them could delete the last copy.
+2. **A second Google account.** Connecting one moves the first one's files in this browser into it, and they go up to the second Drive.
+   The reviewer suggests asking first.
 
 **Before 2b goes to everyone,** try with a real test account, because the docs don't say: whether `changes.list` under
 `drive.file` lists only our files and reports the trash; whether old files come back after disconnecting and
