@@ -32,6 +32,7 @@ import { clampLoop, formatTime, waveformPeaks } from "../services/takes";
 import { decodeAudio } from "../services/decode-audio";
 import { classes } from "../app/classes";
 import { createMediaGraph, type MediaGraph } from "./mediaGraph";
+import { CHOOSER_SHOWN_MS } from "./choose-now";
 import { createPassGap } from "./pass-gap";
 import {
   RECORD_MAX_SECONDS,
@@ -87,8 +88,6 @@ const STEM_NAMES: Record<Stem, string> = {
   bass: msg("instrument\u0004Bass"),
   other: msg("Other instruments"),
 };
-/** Nobody closes a file chooser faster than this after asking for it. */
-const CHOOSER_SHOWN_MS = 250;
 
 const VIDEO_EXTENSIONS = /\.(mp4|m4v|mov|webm|ogv)$/i;
 /** Files bigger than this play, but aren't decoded for a waveform (it would take too much memory). */
@@ -121,6 +120,7 @@ export function MediaPanel({
   theme = "light",
   savedSources,
   playNow,
+  chooseFileNow,
 }: {
   offer: MediaOffer;
   /** "audio" for older lab.audio tools: audio files only. */
@@ -161,9 +161,18 @@ export function MediaPanel({
   onSaveStem?: (name: string, blob: Blob, onePress: boolean) => void;
   /**
    * The tool's latest offer, numbered: `pressed` when it came from a press in the tool, so the panel may
-   * do the offer's `open` at once (the file chooser, recording, saved recordings, a link).
+   * do the offer's `open` at once (recording, saved recordings, a link). `file`: the one the musician
+   * chose for it, before there was a panel (ToolFrame, chooseNow).
    */
-  ask?: { id: number; pressed: boolean };
+  ask?: { id: number; pressed: boolean; file?: File };
+  /**
+   * The file chooser for a press in the tool, opened straight from its message as `playNow` is: Safari
+   * refuses one a task later. Given the offer and what to accept, it answers whether that offer was for a
+   * file (and the chooser asked for).
+   */
+  chooseFileNow?: {
+    current: ((asked: MediaOffer, accept: string) => boolean) | null;
+  };
   /** open "link" works here (a computer's Chrome or Edge, the feature on). */
   linkAvailable?: boolean;
   theme?: "light" | "dark";
@@ -1055,8 +1064,8 @@ export function MediaPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run each command once, when it arrives or the file changes
   }, [commands, file]);
 
-  // The tool's offer came from a press: do its `open` now, while the press still counts (Safari allows
-  // about a second for the file chooser). Without a press the panel shows, as before.
+  // The tool's offer came from a press: do its `open` now (a file is chosen before this, in the message's
+  // own task: chooseFileNow, or ToolFrame when there is no panel yet). Without a press the panel shows.
   const handledAsk = useRef(0);
   /** The file chooser was opened for the tool's press: cancelling it with nothing open closes the panel. */
   const choosingForTool = useRef(false);
@@ -1065,15 +1074,10 @@ export function MediaPanel({
   useEffect(() => {
     if (!ask || ask.id === handledAsk.current) return;
     handledAsk.current = ask.id;
+    if (ask.file) void open(ask.file);
     if (!ask.pressed) return;
     if (recorder.current) return;
-    const l = latest.current;
-    const wanted =
-      offer.open ?? (offer.record || l.file || linkMode ? null : "file");
-    switch (wanted) {
-      case "file":
-        chooseFile(true);
-        break;
+    switch (offer.open) {
       case "record":
         if (mode === "media") void record();
         break;
@@ -1093,6 +1097,22 @@ export function MediaPanel({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per offer; the rest is read as it is now
   }, [ask]);
+
+  useEffect(() => {
+    if (!chooseFileNow) return;
+    chooseFileNow.current = (asked, accept) => {
+      const input = fileInput.current;
+      if (!input || recorder.current) return false;
+      const other = asked.record || latest.current.file || linkMode;
+      if ((asked.open ?? (other ? null : "file")) !== "file") return false;
+      input.accept = accept;
+      chooseFile(true);
+      return true;
+    };
+    return () => {
+      chooseFileNow.current = null;
+    };
+  });
 
   /** Open the file chooser; `forTool`: for the tool's press, so a cancel with nothing open closes the panel. */
   function chooseFile(forTool = false) {
@@ -1772,6 +1792,7 @@ export function MediaPanel({
       )}
       {savedOpen && (
         <SavedRecordingsDialog
+          accept={MEDIA_ACCEPT[kind]}
           {...(savedSources ? { sources: savedSources } : {})}
           onClose={() => setSavedOpen(false)}
           onChoose={(chosen) => {

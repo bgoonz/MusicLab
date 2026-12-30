@@ -129,6 +129,28 @@ compared and what is left: [performance-next.md](docs/plans/performance-next.md)
 **Next step:** the Handoff chat's review, then it lands alone. After that Bryan's [first-visit](docs/test-later.md#first-visit). Then,
 if wanted, repeat visits in real Chrome, which downloads a tool's runtime every time.
 
+### 29 December 2026 — The first key plays the real piano sooner; speed after the first load measured (Claude Opus, cloud session)
+
+Branch `claude/vibrant-cannon-1wjxs7`, parts sandbox and app (downloaded tool files carry the same sound code). Landed with
+the "Open a song" fix.
+
+- **What changed:** a note played on an instrument nobody loaded beforehand is fetched first, then an octave either side, then
+  the rest (`playedFirst` in `packages/sdk/src/samples.ts`; `voice` in `sound.ts`). Keyboard and Scales does this, and AI-built
+  tools that play without loading. A far-off key keeps the stand-in sound until its sample is in (`reaches`).
+- **Measured** (`scripts/measure-journeys.ts --only notes`, new): first key 8,963 to 779 ms on an imitated slow phone, 210 to 60 ms
+  on desktop. The whole piano is in after 9.3 s instead of 9.0 s.
+- **With the shared retry** (`docs/retries.md`): a file that keeps failing is asked for twice in all, not twice for each step, and
+  keeps none of the others back. The note asks for it again the next time it is played. The piano's warm-up a second after the
+  first press used to ask again too; it now leaves a piano that already plays alone.
+- **Tested:** unit tests for a file failing once and always (the first note, one near it, a far one), and browser tests in
+  `instrument-sounds.spec.ts`. `first-key-webkit.spec.ts` checks the first key in Safari's engine; it
+  passes on the Mac.
+- **The research behind it:** [speed after the first load](docs/proposals/speed-after-first-load.md). Pages and typing are quick; the
+  waits are in the tools. Next there: a tool's code downloads again at every opening (after `faster-first-visit` lands), and
+  Song Studio hears a song again from the start each time.
+
+**Next step:** Bryan tries [first-key](docs/test-later.md#first-key).
+
 ### 29 December 2026 — The Worker's app.ts and its tests split by area (Claude Opus, cloud session)
 
 Bryan asked for this as top-priority work, so several agents can change the Worker at once. Branch `claude/split-worker-app`, part `worker`.
@@ -169,6 +191,29 @@ different for the moment before the font loads.
 - **The trial's three runs** are in [release-tests-on-github.md](docs/proposals/release-tests-on-github.md). Releases haven't changed.
 
 **Next step:** `npm run land -- none "GitHub leaves the tests it can't judge to the Mac"`.
+### 29 December 2026 — Open a song goes straight to the files in Safari (Claude Opus, cloud session)
+
+Branch `claude/awesome-johnson-0pdgmq`, part app. Not landed.
+
+- **Cause:** Safari opens a file chooser only in the very task that handles the press. The app asked from a React effect, a
+  task later, so Safari ignored it and left the "Open a song you have" box
+  ([report](docs/investigations/open-a-song-chooser.md)).
+- **Fix:** `sandbox/choose-now.ts`: the chooser is asked for in the task of the tool's message, and the player is drawn only
+  once there is a file, so no box in any browser. Loop a Passage and community tools get it too. No SDK or sandbox change.
+- **Saved files:** the box held From My files, so Song Studio's and Loop a Passage's own Saved recordings button now lists
+  My files' videos too, not only sound ([where everything is](docs/investigations/open-a-song-chooser.md#where-someone-reaches-their-saved-files-now)).
+- **Files:** `choose-now.ts` (new), a few lines each in `MediaPanel.tsx`, the `media-offer` part of `ToolFrame.tsx`
+  (`faster-first-visit` changes that file too), `SavedRecordingsDialog.tsx`, `saved-recordings.ts`; specs: `open-song-webkit`
+  (new; fails on the old code), `media-open`, `my-files`, and three that only find the file input elsewhere.
+- **Checked:** `npm run checks` passes. Real mouse presses in an unpatched WebKit: old code 0 of 3, new code 5 of 5. Not tried
+  in Safari itself. All 774 reachable specs ran before `main` was merged; 9 of the 15 failures were this change's and are
+  fixed, 4 fail on the old code here too (offline, clock-start, hands-free twice), 2 pass alone (looper-overdub, tapping).
+  After merging `main` again: the player's specs and Song Studio's 29 with separating on pass, except `held-presses-webkit:64`, which
+  fails when the machine is busy, on plain `main` too (7 of 8 there, 6 of 8 here), and passes 4 of 4 on both when it is quiet.
+- **On GitHub** (`c08e99ba`, 730 tests) two failed: this branch's WebKit spec, sent where WebKit isn't installed (now marked, so it is left
+  for the Mac), and `song-studio:1431`, out of time while still writing the song down there; it passes here.
+
+**Next step:** land (`app`; `main` up to `736c11e7`, with `split-song-once`, is merged in), then Bryan's [open-song](docs/test-later.md#open-song) on a Mac and an iPhone.
 
 ### 29 December 2026 — A pushed branch gets its browser tests on GitHub (Claude Opus, side session)
 

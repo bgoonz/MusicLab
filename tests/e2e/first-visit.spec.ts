@@ -461,8 +461,7 @@ test.describe("with the security policy enforced", () => {
     const sandbox = await sandboxOf(page);
     await press(sandbox, sandbox.locator('[data-switch="recording"]'));
     await sandbox.getByRole("button", { name: "Open a recording" }).click();
-    const panel = page.getByTestId("media-panel");
-    await panel.getByTestId("media-panel-file").setInputFiles({
+    await page.getByTestId("media-panel-file").setInputFiles({
       name: "solo.wav",
       mimeType: "audio/wav",
       buffer: silence(4),

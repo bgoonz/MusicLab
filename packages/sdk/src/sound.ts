@@ -504,10 +504,11 @@ export function createSound(
     return made;
   }
 
-  /** Whatever can play `name` right now: its samples once loaded, a synth stand-in until then. */
+  /** Whatever can play `frequencies` on `name` right now: its samples once loaded, a synth stand-in until then. */
   function voice(
     asked: string = "piano",
-    bus?: string,
+    bus: string | undefined,
+    frequencies: number[],
   ): Tone.PolySynth | Tone.Sampler {
     const name = current(asked);
     if (isSynthInstrument(name)) return synthVoice(name, bus);
@@ -515,15 +516,17 @@ export function createSound(
       throw new RangeError(
         `Unknown instrument "${name}". Use one of: ${INSTRUMENTS.join(", ")}`,
       );
+    const midis = frequencies.map((f) => Tone.Frequency(f).toMidi());
     const sampler = library.sampler(name);
-    if (sampler)
+    if (sampler && midis.every((midi) => library.reaches(name, midi)))
       return (
         (busVoice(bus, name, (input) => library.copy(name, input)) as
           | Tone.Sampler
           | undefined) ?? sampler
       );
-    // Some of its notes may be on their way already (loadNotes); otherwise fetch the whole instrument.
-    if (!library.asked(name)) void library.load(name);
+    // Some of its notes may be on their way already (loadNotes); otherwise fetch the whole instrument,
+    // these notes first.
+    if (!library.asked(name)) void library.load(name, midis);
     return synthVoice(STAND_IN[name], bus);
   }
 
@@ -826,7 +829,9 @@ export function createSound(
     if (warmed || library.asked()) return;
     warmed = true;
     globalThis.setTimeout(() => {
-      if (!library.asked()) void library.loadNotes("piano", WARM_PIANO);
+      // A piano that lost a file is no longer "asked for", but it plays: the note asks for that file itself.
+      if (!library.asked() && !library.sampler("piano"))
+        void library.loadNotes("piano", WARM_PIANO);
     }, WARM_PIANO_AFTER_MS);
   }
 
@@ -929,8 +934,8 @@ export function createSound(
       time?: number,
       options: NoteOptions = {},
     ) {
-      const instrument = voice(options.instrument, options.bus);
       const frequency = toFrequency(pitch);
+      const instrument = voice(options.instrument, options.bus, [frequency]);
       wantNotes(options.instrument, [frequency]);
       const at = time ?? Tone.now();
       const velocity = clamp01(options.velocity, 0.8);
@@ -967,8 +972,8 @@ export function createSound(
       options: NoteOptions = {},
     ) {
       if (pitches.length === 0) return;
-      const instrument = voice(options.instrument, options.bus);
       const frequencies = pitches.map(toFrequency);
+      const instrument = voice(options.instrument, options.bus, frequencies);
       wantNotes(options.instrument, frequencies);
       const at = time ?? Tone.now();
       const velocity = clamp01(options.velocity, 0.7);
@@ -1006,8 +1011,8 @@ export function createSound(
       pitch: Pitch,
       options: Omit<NoteOptions, "glide" | "muted"> = {},
     ): () => void {
-      const instrument = voice(options.instrument, options.bus);
       const frequency = toFrequency(pitch);
+      const instrument = voice(options.instrument, options.bus, [frequency]);
       wantNotes(options.instrument, [frequency]);
       const velocity = clamp01(options.velocity, 0.8);
       const at = Tone.immediate() + PRESS_LEAD;

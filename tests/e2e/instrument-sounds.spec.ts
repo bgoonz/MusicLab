@@ -91,3 +91,60 @@ test("Settings, Instrument sounds: the electric piano offers the Rhodes and the 
   // Listing them downloads none of their sounds.
   expect(asked).toEqual([]);
 });
+
+test("the first key plays the real piano from its own sample, without waiting for the other files", async ({
+  page,
+}) => {
+  // Only the first piano file gets through; the others wait until let in, as on a slow connection.
+  const asked: string[] = [];
+  let letIn = () => {};
+  const open = new Promise<void>((done) => (letIn = done));
+  await page.route(/\/sounds\/.*piano.*\.mp3/, async (route) => {
+    asked.push(route.request().url());
+    if (asked.length > 1) await open;
+    await route.continue().catch(() => {});
+  });
+  await page.goto("/templates/keyboard-shapes");
+  const key = toolFrame(page).locator("lab-keyboard .lab-key").first();
+  await expect(key).toBeVisible();
+  const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
+  const loaded = () => sandbox.evaluate(`lab.sound.isLoaded("piano")`);
+  expect(await loaded()).toBe(false);
+  await key.click();
+  await expect.poll(loaded).toBe(true);
+  // The rest still comes, once it can.
+  const before = asked.length;
+  letIn();
+  await expect.poll(() => asked.length).toBeGreaterThan(before);
+});
+
+for (const always of [false, true])
+  test(`a piano file near the first key ${always ? "keeps failing" : "fails once"}: the key still plays, the rest loads, and the file is asked for twice`, async ({
+    page,
+  }) => {
+    const asked = new Map<string, number>();
+    let failing = "";
+    await page.route(/\/sounds\/.*piano.*\.mp3/, async (route) => {
+      const url = route.request().url();
+      const times = (asked.get(url) ?? 0) + 1;
+      asked.set(url, times);
+      // The second file asked for is one of the octave around the key.
+      if (asked.size === 2 && !failing) failing = url;
+      if (url === failing && (always || times === 1))
+        await route.fulfill({ status: 503, body: "" });
+      else await route.continue().catch(() => {});
+    });
+    await page.goto("/templates/keyboard-shapes");
+    const key = toolFrame(page).locator("lab-keyboard .lab-key").first();
+    await expect(key).toBeVisible();
+    const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
+    await key.click();
+    await expect
+      .poll(() => sandbox.evaluate(`lab.sound.isLoaded("piano")`))
+      .toBe(true);
+    // The whole piano: more files than the octave has, then nothing more.
+    await expect.poll(() => asked.size).toBeGreaterThan(20);
+    await page.waitForTimeout(2_500);
+    expect(asked.get(failing)).toBe(2);
+    expect([...asked.values()].filter((times) => times > 1)).toHaveLength(1);
+  });

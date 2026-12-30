@@ -134,6 +134,14 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
 
 ## Computer
 
+- [ ] <a id="open-song"></a>**open-song. Open a song goes straight to your files in Safari** · live after its landing · 2 min · [Song Studio](https://practicelabmusic.com/practice/song-chords-tempo-key-score) in Safari on a Mac, then on an iPhone
+  1. Press Open a song once. The file chooser opens (on the iPhone, its menu), and no "Open a song you have" box shows above the tool.
+  2. Press Cancel: the tool is as it was. Press Open a song again and choose a song: it opens.
+  3. With that song open, press Another song, then Open a song: the chooser opens again from one press.
+  4. Press Record yourself once: the microphone starts, or Safari asks for it.
+  - Result (open-song), Mac and iPhone:
+
+- [ ] <a id="tool-engravings"></a>**tool-engravings. A new tool gets a drawn picture** · live after its landing · 4 min · signed in: [Your tools](https://practicelabmusic.com/tools), on a computer (phones don't show the pictures)
 - [ ] <a id="tool-engravings"></a>**tool-engravings. A new tool gets a drawn picture** · live 29 December, its fix the same day · 4 min · signed in: [Your tools](https://practicelabmusic.com/tools), on a computer (phones don't show the pictures)
   1. Build a small tool with AI, run it once and go back to Your tools. Within a couple of minutes its card has an engraving like the built-in tools' cards, of something that fits the tool.
   2. Its ⋯ menu › "Draw a different picture": another drawing comes. "Remove the picture": the card shows its category's drawing instead.
@@ -223,6 +231,11 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   2. Choose your favourite electric piano and play a tool that uses it. You hear the one you picked.
   3. Should any of them replace the default?
   - Result (new-sounds), and favourites:
+- [ ] <a id="first-key"></a>**first-key. The first key plays the real piano** · live after its landing · 3 min · phone off Wi-Fi: [Keyboard and Scales](https://practicelabmusic.com/templates/keyboard-shapes)
+  1. Open it fresh and press a key near the middle. The very first press may still be the stand-in sound. Wait a second and press again: it is the real piano.
+  2. Straight away, play up and down the keys near it, then one far off. A far key may use the stand-in for a few seconds. No key should sound stretched, chipmunk-like or out of tune.
+  3. After about ten seconds every key is the real piano, soft and loud, and sounds as it always has.
+  - Result (first-key):
 - [ ] <a id="orchestra-sounds"></a>**orchestra-sounds. Strings, brass and woodwinds re-recorded** · live 21 December · 4 min · the same place in Settings
   1. Press ▶ for violin, viola, strings, French horn, trombone, tuba, flute, oboe, bassoon and piccolo. Compare one or two with "MuseScore Basic": is the new one better?
   2. Listen for a note that is out of tune, or jumps from soft to loud.
