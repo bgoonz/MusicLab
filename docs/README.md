@@ -14,6 +14,7 @@ Which file to open for what. Every kind of document has one home.
 | What changed that a person should try, with steps (phones, headphones, listening) | [test-later.md](test-later.md). Add an entry with any change a person would notice. |
 | What can charge the owners or maintainers | [spend.md](spend.md): usage, renewals, fees, free-plan cliffs, paused ads, and commands that spend. |
 | How to work here: starting, committing, deploying | [AGENTS.md](../AGENTS.md), then [rules.md](rules.md) |
+| What stops a push to GitHub, and where work goes that mustn't be public yet | [push-check.md](push-check.md) |
 | What was live before each deploy, and how to roll back | [rollback.md](rollback.md). `node scripts/deploy.mjs row …` adds the row before a deploy. |
 | How to set up a computer and publish | [setup.md](setup.md) |
 | How the code fits together | [code-architecture/](code-architecture/README.md), and the SDK's [REFERENCE.md](../packages/sdk/REFERENCE.md) |

@@ -24,7 +24,7 @@ command -v pnpm >/dev/null || die "pnpm is missing: paste scripts/cloud/setup.sh
 pnpm install --frozen-lockfile || die "the packages did not install (see above)"
 ok "Node $have and this branch's packages"
 
-# The commit guard, and the push guard that only acts here (.githooks/pre-push).
+# The commit guard, and the push guard, which lets only claude/... branches go from here (.githooks/pre-push).
 git config core.hooksPath .githooks && ok "git guards on"
 
 # The Library reads when each template was added from the history; a short clone makes them all look new.

@@ -51,6 +51,16 @@ describe("drawTool", () => {
     expect(t.tools.setDrawing).toHaveBeenCalledWith("one", DRAWING);
     expect(t.community.setDrawing).toHaveBeenCalledWith("me-one", DRAWING);
   });
+  it("uses the picture its Community entry has instead of drawing a second", async () => {
+    const t = setup(
+      { image: DRAWING },
+      { id: "me-shared", ownerId: "me", drawing: OLD },
+    );
+    await t.draw({ id: "shared" });
+    expect(t.request).not.toHaveBeenCalled();
+    expect(t.tools.setDrawing).toHaveBeenCalledWith("shared", OLD);
+    expect(t.community.setDrawing).not.toHaveBeenCalled();
+  });
   it("says which hosted run built the tool, so its payer pays for the picture", async () => {
     const t = setup({ image: DRAWING });
     await t.draw({ id: "run-one" }, user, "run-1234");
