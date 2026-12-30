@@ -109,6 +109,19 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 29 December 2026 — A folder can be picked while Google Drive is connected (Claude Opus, side session)
+
+Branch `claude/folder-while-connected`, part app, on top of `claude/ask-before-second-account` (`407fb0fb`). Bryan asked for it in the try.
+
+- **What changed:** "Use a folder on this computer" is on the Drive bar, connected or not, and names the folder this account used before. The Drive card
+  names it too; before, that reminder was hidden there.
+- **One file stays one:** a file in the browser and in the picked folder became "name (2)" and went up twice. Now the folder's copy stays, and
+  Drive's file moves to where the folder keeps it.
+- **Not tested yet:** the new browser test in `tests/e2e/my-files-drive.spec.ts` hasn't run anywhere.
+
+**Next step:** run that test, then land it after the two My files branches below. After step 9 of the try, see "Not known yet" in
+[the plan](docs/plans/my-files-sync.md).
+
 ### 29 December 2026 — A second Google account gets no files without a yes (Claude Opus, side session)
 
 Branch `claude/ask-before-second-account`, part app, on top of `claude/offer-to-remove-leftovers`. Bryan's choice ("Yes, ask first").

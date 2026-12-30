@@ -4,6 +4,7 @@ import { Icon } from "../app/icons";
 import { showNotice } from "../app/undo";
 import { t, tn } from "../i18n";
 import { Button, Card, Notice } from "../ui";
+import { useFolderButton } from "./ChooseFolder";
 import { ConnectDrive } from "./ConnectDrive";
 import type { DriveSync, EarlierFiles, FilesState } from "./location";
 import type { FileStore } from "./store";
@@ -57,24 +58,37 @@ export function DriveBar({
   const { sync, connect, store } = state;
   const status = useStatus(sync);
   const [busy, setBusy] = useState(false);
+  const folder = useFolderButton(state, "sm");
+  // With a folder picked already, its own bar changes it.
+  const choose = state.status === "cloud" ? folder.button : null;
   if (!sync || !status) {
     const kept = state.status === "cloud";
     if (!kept && !connect) return null;
     return (
-      <Notice
-        tone={kept ? "warn" : "info"}
-        role="status"
-        data-testid="drive-off"
-        action={connect && <ConnectDrive connect={connect} size="sm" />}
-      >
-        {kept
-          ? t(
-              "These files are only in this browser. Download the ones you want to keep: clearing browsing data deletes them. New saves go to your Downloads folder.",
+      <>
+        <Notice
+          tone={kept ? "warn" : "info"}
+          role="status"
+          data-testid="drive-off"
+          action={
+            (connect || choose) && (
+              <span className={c("folder-bar-actions")}>
+                {connect && <ConnectDrive connect={connect} size="sm" />}
+                {choose}
+              </span>
             )
-          : t(
-              "Connect your Google Drive to have these files on every device you sign in on.",
-            )}
-      </Notice>
+          }
+        >
+          {kept
+            ? t(
+                "These files are only in this browser. Download the ones you want to keep: clearing browsing data deletes them. New saves go to your Downloads folder.",
+              )
+            : t(
+                "Connect your Google Drive to have these files on every device you sign in on.",
+              )}
+        </Notice>
+        {folder.problem}
+      </>
     );
   }
   const run = (work: () => Promise<void>) => {
@@ -104,6 +118,7 @@ export function DriveBar({
         </span>
         <span className={c("folder-bar-actions")}>
           {connect && <ConnectDrive connect={connect} size="sm" again />}
+          {choose}
           <Button
             size="sm"
             variant="ghost"
@@ -129,6 +144,7 @@ export function DriveBar({
           </Button>
         </span>
       </Card>
+      {folder.problem}
       {asks && <SyncFolder sync={sync} store={store} status={status} />}
       {status.full && (
         <Notice tone="warn" role="status">

@@ -385,7 +385,7 @@ export class DriveFiles {
     const local = folder
       ? (folder as DirectoryStore)
       : await this.#browserFolder(id, true);
-    if (folder) await this.#gather(folder, [id]);
+    if (folder) await this.#gather(folder, [id], id);
     await this.#lookBefore(this.#account!.account.id);
     const store =
       local &&
@@ -427,7 +427,7 @@ export class DriveFiles {
     const id = allKnown()[uid]?.id;
     const base = filesBase();
     this.#kept = null;
-    if (id && base.status === "ready") await this.#gather(base.store, [id]);
+    if (id && base.status === "ready") await this.#gather(base.store, [id], id);
     await this.#lookBefore(uid);
     const store = id ? await this.#browserFolder(id, false) : null;
     if (id && store && (await store.all()).length) this.#kept = { id, store };
@@ -458,8 +458,16 @@ export class DriveFiles {
    * Brings the files the browser kept for these connections into one place: those of the same connection when a
    * folder was picked after all, and those of an earlier one only after a yes. A file leaves its old place only once
    * it is in the new one, and what can't be moved stays where it is until the next time.
+   *
+   * A file the new place already has, with the same name and bytes, isn't put there twice. The folder's own copy stays
+   * where the musician keeps it; for files of the connection in use (`own`), the one in Drive then follows it.
    */
-  async #gather(into: FileStore, connections: readonly string[]) {
+  async #gather(
+    into: FileStore,
+    connections: readonly string[],
+    own: string | null = null,
+  ) {
+    const there = await into.all().catch(() => []);
     for (const from of connections) {
       try {
         const root = await this.deps.root();
@@ -467,7 +475,11 @@ export class DriveFiles {
         const store = await this.#folderIn(root, from, false);
         for (const file of store ? await store.all() : [])
           await holdChanges(async () => {
-            await into.save(file.path, file.name, await store!.read(file));
+            const bytes = await store!.read(file);
+            const to =
+              (await sameFileIn(into, there, file, bytes)) ??
+              (await into.save(file.path, file.name, bytes));
+            if (from === own) await handOver(from, file, to);
             await store!.remove(file);
           });
         // Another tab may have saved one there meanwhile.
@@ -779,6 +791,78 @@ export class DriveFiles {
     });
     return answer;
   }
+}
+
+/** The file in `store` with this one's name and bytes: at the same place, or else the only one elsewhere. */
+async function sameFileIn(
+  store: FileStore,
+  files: readonly FileEntry[],
+  file: FileEntry,
+  bytes: Blob,
+): Promise<FileEntry | null> {
+  const alike: FileEntry[] = [];
+  for (const one of files) {
+    if (one.name.toLowerCase() !== file.name.toLowerCase()) continue;
+    if (one.size !== bytes.size) continue;
+    // One that can't be read, or went meanwhile, counts as another file: then both stay.
+    const other = await store.read(one).catch(() => null);
+    if (!other || !(await equalBytes(other, bytes).catch(() => false)))
+      continue;
+    if (placeKey(one) === placeKey(file)) return one;
+    alike.push(one);
+  }
+  return alike.length === 1 ? alike[0]! : null;
+}
+
+const PART = 4 * 1024 * 1024;
+/** A part at a time: a recording can be large. */
+async function equalBytes(a: Blob, b: Blob): Promise<boolean> {
+  if (a.size !== b.size) return false;
+  for (let at = 0; at < a.size; at += PART) {
+    const [x, y] = await Promise.all(
+      [a, b].map(
+        async (blob) =>
+          new Uint8Array(await blob.slice(at, at + PART).arrayBuffer()),
+      ),
+    );
+    if (x!.length !== y!.length || x!.some((byte, i) => byte !== y![i]))
+      return false;
+  }
+  return true;
+}
+
+/**
+ * What is known of the browser's copy now goes for the one in the folder: the same file in Drive, which gets the
+ * folder's place. Without this, one with another name or folder than in Drive would be there twice. Nothing is sent
+ * before a yes.
+ */
+async function handOver(id: string, file: FileEntry, to: FileEntry) {
+  const record = (await new DeviceIndex(`${id}:browser`).all()).find(
+    ({ local }) => local && placeKey(local) === placeKey(file),
+  );
+  if (!record?.cloud || record.trash) return;
+  const index = new DeviceIndex(`${id}:folder`);
+  const known = await index.all();
+  const taken = known.some(
+    ({ local, cloud }) =>
+      local &&
+      (placeKey(local) === placeKey(to) || cloud?.id === record.cloud!.id),
+  );
+  if (taken) return;
+  const place = { path: [...to.path], name: to.name };
+  await index.write({
+    put: [
+      {
+        ...record,
+        local: { ...place, size: to.size, modified: to.modified },
+        want: placeKey(to) === placeKey(record.cloud) ? null : place,
+        session: null,
+      },
+    ],
+    drop: known
+      .filter(({ cloud }) => cloud?.id === record.cloud!.id)
+      .map(({ key }) => key),
+  });
 }
 
 const indexName = ({ id, folder }: Pick<Opened, "id" | "folder">) =>

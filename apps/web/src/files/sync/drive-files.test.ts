@@ -935,6 +935,86 @@ describe("a folder picked on this computer", () => {
     off();
   });
 
+  describe("with the same file in the browser and in the folder", () => {
+    const tree = () => drive.tree().sort();
+    /** Drive is connected with `Set.m4a` in Other; then a folder is picked that has these files. */
+    const pickWith = async (mine: Record<string, [string[], string]>) => {
+      worker.drives.set("ana", { id: "connection-ana", ended: false });
+      const files = newBrowser();
+      await files.follow(ana);
+      await save("Set.m4a");
+      await settled();
+      const folder = new FakeDirectory("Practice Lab");
+      for (const [name, [path, bytes]] of Object.entries(mine))
+        await new DirectoryStore(folder).save(path, name, text(bytes));
+      pickable(folder);
+      const off = files.watch();
+      await chooseFolder();
+      await vi.waitFor(() => {
+        expect(filesState().status).toBe("ready");
+        expect(filesState().sync?.status().state).toBe("not-started");
+      });
+      return { off, folder };
+    };
+    const begin = async () => {
+      await filesState().sync!.begin();
+      await settled();
+    };
+
+    it("has one, here and in Drive", async () => {
+      const { off } = await pickWith({ "Set.m4a": [["Other"], "Set.m4a"] });
+      expect(await shown()).toEqual(["Other/Set.m4a"]);
+      expect(await inBrowser("ana")).toEqual([]);
+      await begin();
+      expect(await shown()).toEqual(["Other/Set.m4a"]);
+      expect(tree()).toEqual(["Other/Set.m4a=Set.m4a"]);
+      off();
+    });
+
+    it("has one where the folder keeps it, and moves Drive's there only after the yes", async () => {
+      const { off } = await pickWith({
+        "Set.m4a": [["Other", "Song Studio"], "Set.m4a"],
+      });
+      expect(tree()).toEqual(["Other/Set.m4a=Set.m4a"]);
+      await begin();
+      expect(await shown()).toEqual(["Other/Song Studio/Set.m4a"]);
+      expect(tree()).toEqual(["Other/Song Studio/Set.m4a=Set.m4a"]);
+      // One file still: deleting it reaches Drive.
+      const { store } = filesState() as { store: FileStore };
+      await store.remove((await store.all())[0]!);
+      await vi.waitFor(() => expect(tree()).toEqual([]));
+      off();
+    });
+
+    it("keeps both when only the name is the same", async () => {
+      // As many bytes, too.
+      const { off } = await pickWith({ "Set.m4a": [["Other"], "Sat.m4a"] });
+      await begin();
+      expect(await shown()).toEqual(["Other/Set (2).m4a", "Other/Set.m4a"]);
+      expect(
+        tree()
+          .map((file) => file.split("=")[1])
+          .sort(),
+      ).toEqual(["Sat.m4a", "Set.m4a"]);
+      off();
+    });
+
+    it("keeps the browser's copy when the folder's can't be read", async () => {
+      const read = DirectoryStore.prototype.read;
+      vi.spyOn(DirectoryStore.prototype, "read").mockImplementation(function (
+        this: DirectoryStore,
+        file,
+      ) {
+        return this.label === "Practice Lab" && file.name === "Set.m4a"
+          ? Promise.reject(new DOMException("broken", "NotReadableError"))
+          : read.call(this, file);
+      });
+      const { off } = await pickWith({ "Set.m4a": [["Other"], "Set.m4a"] });
+      expect(await shown()).toEqual(["Other/Set (2).m4a", "Other/Set.m4a"]);
+      off();
+    });
+  });
+
   it("takes in what the browser kept, so nothing is out of sight", async () => {
     worker.drives.set("ana", { id: "connection-ana", ended: false });
     const files = newBrowser();

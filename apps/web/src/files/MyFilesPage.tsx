@@ -33,7 +33,10 @@ import {
 } from "./store";
 import { useAllFiles, useFilesState } from "./useFiles";
 import { useUserSettings } from "../app/settings";
+import { useFolderButton, useOfferedFolder } from "./ChooseFolder";
+import { usePick } from "./usePick";
 import {
+  folderText,
   folderToOffer,
   folderToPick,
   folderToRemember,
@@ -45,11 +48,6 @@ import { filesScene } from "../art/pages";
 const c = classes(styles);
 
 type Sort = "newest" | "name";
-
-/** "Documents › Practice Lab", or just the folder's name. */
-function folderText(folder: FolderName) {
-  return folder.parent ? `${folder.parent} › ${folder.name}` : folder.name;
-}
 
 /** A folder's name as the page shows it (the known ones translated). */
 const shownName = (name: string) => (isKnownFolder(name) ? t(name) : name);
@@ -103,13 +101,13 @@ function Body({ state }: { state: FilesState }) {
       return <LoadingStatus>{t("Opening your files…")}</LoadingStatus>;
     case "unavailable":
       return state.connect ? (
-        <ConnectCard connect={state.connect} />
+        <ConnectCard state={state} connect={state.connect} />
       ) : (
         <Unavailable why={state.why} />
       );
     case "none":
       return state.connect ? (
-        <ConnectCard connect={state.connect} orFolder />
+        <ConnectCard state={state} connect={state.connect} />
       ) : (
         <ChooseFolder />
       );
@@ -154,13 +152,14 @@ function LayoutPreview() {
 
 /** Google Drive first: there is nothing to pick, and the files are on every device. */
 function ConnectCard({
+  state,
   connect,
-  orFolder,
 }: {
+  state: FilesState;
   connect: Connect;
-  orFolder?: boolean;
 }) {
-  const { pick, problem } = usePick();
+  const offer = useOfferedFolder(state);
+  const { button, problem } = useFolderButton(state, "lg");
   return (
     <Card pad="lg" className={c("intro")} data-testid="connect-drive-card">
       <div className={c("intro-text")}>
@@ -175,24 +174,16 @@ function ConnectCard({
             "Google asks you to allow it. Practice Lab can only see the files it saves there, nothing else in your Drive.",
           )}
         </p>
+        {offer && (
+          <p className={c("muted")} data-testid="folder-before">
+            {t("You saved to {folder} before", { folder: folderText(offer) })}
+          </p>
+        )}
         <div className={c("intro-actions")}>
           <ConnectDrive connect={connect} size="lg" />
-          {orFolder && (
-            <Button
-              variant="ghost"
-              size="lg"
-              data-testid="choose-folder"
-              onClick={pick}
-            >
-              {t("Use a folder on this computer")}
-            </Button>
-          )}
+          {button}
         </div>
-        {problem && (
-          <Notice tone="bad" role="alert">
-            {problem}
-          </Notice>
-        )}
+        {problem}
       </div>
       <LayoutPreview />
     </Card>
@@ -215,22 +206,6 @@ function ChooseFolder() {
   if (!loaded) return <LoadingStatus>{t("Opening your files…")}</LoadingStatus>;
   const offer = folderToOffer({ status: "none" }, settings.filesFolder);
   return offer ? <ChooseAgain folder={offer} /> : <ChooseNew />;
-}
-
-/** Picks a folder from a click; says why when it couldn't be used. */
-function usePick() {
-  const [problem, setProblem] = useState("");
-  const pick = () => {
-    setProblem("");
-    chooseFolder().catch((error: unknown) =>
-      setProblem(
-        error instanceof Error
-          ? error.message
-          : t("That folder couldn't be used. Try another one."),
-      ),
-    );
-  };
-  return { pick, problem };
 }
 
 /**

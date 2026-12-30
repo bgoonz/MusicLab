@@ -119,7 +119,10 @@ When he finishes one, tick it here.
   6. Delete the small file in My files. It should be in your Drive's trash.
   7. Make a second new Chrome profile and do 1 and 2 there. The song should be there **without** a Google screen.
   8. In the first profile, sign out: the song should go from the page. Sign in again: it should come back.
-  9. Press **Disconnect**. The song should stay in both places. Press Connect again: it should be there once, not twice.
+  9. Do this last. Look in Drive that every file is there, and open the song once in My files: after step 8 a file over 5 MB is only in Drive until
+     it is opened. Press **Disconnect**. The song should stay in both places. Press Connect again: it should be there once, not twice.
+     If My files then says that files "went from your Google Drive", don't press Upload again and delete nothing: tell the session. They are still in
+     Drive, but Google may no longer show Practice Lab the files it made before.
 
   Tell the session what was different, and where. Leave your usual Chrome out of this try: if it has a My files folder, "Sync this folder too" sends
   everything in it to your Drive.

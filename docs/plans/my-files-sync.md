@@ -403,6 +403,11 @@ that, and only when `cloud_connections` is empty, because each row is the only w
 - **Flags that haven't come are not "off"** (`featureKnown` in `app/features.ts`): things stay as this browser last saw them. No flags at
   all, which is what offline and an error give, counts as not known. So after the flag is switched off, the first page load can still
   start a round before it hears so. `CLOUD_SYNC` stops everyone at once.
+- **A folder picked while Drive is connected** (Bryan asked in the try, 29 December): "Use a folder on this computer" is on the Drive bar too, or
+  "Choose … again" with the folder this account used before. The browser's files go into the folder. One the folder has already, with the same name
+  and bytes, isn't put there twice: Drive's file takes the folder's place for it (`handOver`), after "Sync this folder too".
+- **Not known yet:** whether Google shows the app its own files again after Disconnect cancelled the permission (`drive.file`). If not, nothing
+  is deleted, but My files would call them gone from Drive, and those only in Drive wouldn't be listed. Step 9 of the try (A34) shows it.
 - **Not tested:** a round stopped before it began, during a sign-out (`syncedAt` in `ask`), and the real Drive.
 
 **The key at Google:** deleting an account drops it as the last step before the refund (`endDriveKey` in `files/account-files.ts`), and a

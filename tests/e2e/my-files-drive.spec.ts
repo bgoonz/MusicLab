@@ -283,3 +283,58 @@ test("a second Google account gets the files of the first only after a yes", asy
     .poll(() => cloud.drive.tree())
     .toEqual(["Notes & data/Set list.txt=Blue in Green"]);
 });
+
+test("a folder can be picked while Google Drive is connected, and a file in both stays one", async ({
+  page,
+}) => {
+  const cloud = new Cloud();
+  cloud.connected = true;
+  await cloud.serve(page);
+  // Chrome's folder picker can't be answered here: it hands back a folder in the browser's private storage.
+  await page.addInitScript(() => {
+    (
+      window as unknown as { showDirectoryPicker: () => Promise<unknown> }
+    ).showDirectoryPicker = async () =>
+      (await navigator.storage.getDirectory()).getDirectoryHandle("Documents", {
+        create: true,
+      });
+  });
+  await cloud.open(page, "/files");
+  // The folder from before: the same set list, kept in a folder of its own.
+  await page.evaluate(async () => {
+    let dir = await navigator.storage.getDirectory();
+    for (const name of ["Documents", "Practice Lab", "Notes & data", "Gigs"])
+      dir = await dir.getDirectoryHandle(name, { create: true });
+    const file = await dir.getFileHandle("Set list.txt", { create: true });
+    const writable = await file.createWritable();
+    await writable.write("Blue in Green");
+    await writable.close();
+  });
+  const bar = page.getByTestId("drive-bar");
+  await expect(bar).toContainText("Up to date");
+  await add(page, "Set list.txt", "Blue in Green");
+  await expect
+    .poll(() => cloud.drive.tree())
+    .toEqual(["Notes & data/Set list.txt=Blue in Green"]);
+  await expect(bar).toContainText("Up to date");
+
+  await bar.getByTestId("choose-folder").click();
+  await expect(page.getByTestId("folder-bar")).toContainText(
+    "Documents › Practice Lab",
+  );
+  await expect(page.getByTestId("sync-folder")).toContainText("1 file");
+  await page.getByTestId("sync-folder-yes").click();
+  await expect(bar).toContainText("Up to date");
+  await expect
+    .poll(() => cloud.drive.tree())
+    .toEqual(["Notes & data/Gigs/Set list.txt=Blue in Green"]);
+  await expect(page.getByTestId("file-row")).toHaveCount(1);
+
+  // After disconnecting and giving the folder up, it can be picked again.
+  await page.getByTestId("disconnect-drive").click();
+  await expect(page.getByTestId("drive-off")).toBeVisible();
+  await page.getByTestId("forget-folder").click();
+  await page.getByTestId("choose-folder").click();
+  await expect(page.getByTestId("file-row")).toHaveCount(1);
+  expect(cloud.drive.tree()).toHaveLength(1);
+});
