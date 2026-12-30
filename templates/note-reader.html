@@ -2712,7 +2712,7 @@
         picks.root
       ) {
         event.preventDefault();
-        stopTyping();
+        // A name with no button (E♯) leaves the letter to be checked when its wait ends.
         const letter = picks.root[0],
           alt = picks.root.slice(1);
         const next =
@@ -3576,7 +3576,7 @@
         picks.tonic
       ) {
         event.preventDefault();
-        stopTyping();
+        // A name with no button (E♯) leaves the letter to be checked when its wait ends.
         const letter = picks.tonic[0],
           alt = picks.tonic.slice(1);
         const next =

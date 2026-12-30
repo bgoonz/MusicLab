@@ -193,6 +193,27 @@ test("key signature reader: names the key, and explains a miss", async ({
   await noConsoleErrors(page);
 });
 
+// E♯ has no button: the letter is still checked, once its wait for a sign is over (bug hunt, 30 December).
+for (const [entry, before] of [
+  ["key-signature-reader", null],
+  ["note-reader:scales", "#rowType button"],
+  ["note-reader:chords", "#rowQuality button"],
+] as const)
+  test(`${entry}: a typed letter is checked when the sign after it makes no name on the buttons`, async ({
+    page,
+  }) => {
+    const [id, read] = entry.split(":");
+    const { frame } = await open(page, id!, read);
+    // The other half of the answer first, so the letter is the last thing it waits for.
+    if (before) await press(frame.locator(before).first());
+    else await frame.locator("#modes").selectOption("major");
+    await settled(page);
+    await frame.locator("#staff").click();
+    await page.keyboard.press("e");
+    await page.keyboard.press("#");
+    await expect(frame.locator("#feedback")).toHaveText(/^(Right: |It's )/);
+  });
+
 // note-reader:scales is the Staff Reader's Scales (Scale Reader until 11 December 2026).
 for (const entry of ["note-reader:scales", "key-signature-reader"])
   // It used to lock them (batch 9: nothing half-applies).
