@@ -191,6 +191,52 @@ describe("Google Drive, through the sync engine", () => {
   });
 });
 
+describe("the first list", () => {
+  it("asks for folders and files at the same time", async () => {
+    const drive = new FakeDrive();
+    const a = connect(drive);
+    await a.create("f1", upload(REC, "Take.m4a", text("take")));
+    // Neither is answered before both have been asked.
+    let both = () => {};
+    const asked = new Promise<void>((resolve) => (both = resolve));
+    let lists = 0;
+    drive.meanwhile = (call) => {
+      if (call !== "GET /drive/v3/files") return;
+      if (++lists === 2) both();
+      return asked;
+    };
+    const { changes } = await connect(drive).changes(null, signal);
+    expect(changes).toMatchObject([
+      { type: "file", file: { name: "Take.m4a", path: REC } },
+    ]);
+  });
+
+  it("hears on the next page of a folder and a file made between the two", async () => {
+    const drive = new FakeDrive();
+    const a = connect(drive);
+    await a.create("f1", upload(REC, "Take.m4a", text("take")));
+    const b = connect(drive);
+    let lists = 0;
+    drive.meanwhile = async (call) => {
+      if (call !== "GET /drive/v3/files" || ++lists !== 2) return;
+      drive.meanwhile = null;
+      await a.create("f2", upload(["New"], "Late.m4a", text("late")));
+    };
+    const first = await b.changes(null, signal);
+    const next = await b.changes(first.cursor, signal);
+    const files = [...first.changes, ...next.changes].flatMap((change) =>
+      change.type === "file" ? [[...change.file.path, change.file.name]] : [],
+    );
+    expect(files).toContainEqual([...REC, "Take.m4a"]);
+    expect(next.changes).toContainEqual(
+      expect.objectContaining({
+        type: "file",
+        file: expect.objectContaining({ name: "Late.m4a", path: ["New"] }),
+      }),
+    );
+  });
+});
+
 describe("one upload", () => {
   it.each([
     ["before it arrived", false],

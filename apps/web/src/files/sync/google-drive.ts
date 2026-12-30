@@ -430,9 +430,12 @@ export class GoogleDrive implements CloudService {
       `${API}/changes/startPageToken`,
       { signal },
     );
-    await this.#listFolders(signal);
-    // Trashed ones too: that is how a file in a trashed folder is told from one out of reach.
-    const files = await this.#list(`mimeType != '${FOLDER}'`, signal);
+    // Together, to save a wait: what changes between the two is after the token, so the next page has it.
+    const [files] = await Promise.all([
+      // Trashed ones too: that is how a file in a trashed folder is told from one out of reach.
+      this.#list(`mimeType != '${FOLDER}'`, signal),
+      this.#listFolders(signal),
+    ]);
     const listed = new Set(files.map((file) => file.id));
     for (const id of this.#fresh.keys()) {
       if (listed.has(id) || !this.#isFresh(id) || this.#made.has(id)) continue;

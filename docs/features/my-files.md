@@ -71,6 +71,9 @@ The toast after a save says where the file went, with **Show** (opens My files a
   `files/eligible.ts`; matching is `acceptsFile` in `packages/protocol/src/file-pick.ts`. Pass the same
   `accept` constant to your `<input type="file">` and to `FromMyFiles`; never a separate list. Tools: the
   SDK's `lab.files` (`packages/sdk/src/files.ts`) and the `file.pick` request (`sandbox/controller.ts`).
+- Google Drive needs the browser's private file storage: Chrome and Edge 86, Chrome on Android 109, Firefox 111, Safari 26 (Mac, iPhone, iPad). In an older
+  one, or a private window that refuses the storage, Connect isn't offered and My files works as without Drive (`browserRoot` in
+  `files/sync/drive-files.ts`).
 - Sync with the musician's Google Drive: `files/sync/`, for every account on the website, not in the phone apps (`driveHere` in `files/flags.ts`).
   The Worker's `CLOUD_SYNC` switches it off for everyone.
   `FilesSync.tsx` starts `sync/drive-files.ts`, which follows the signed-in account and hands `location.ts` a synced
