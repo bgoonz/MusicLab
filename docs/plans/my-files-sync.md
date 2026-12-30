@@ -1,8 +1,8 @@
 # My files sync: through the musician's own Google Drive or Dropbox
 
-**Status, 29 December 2026:** steps 1, 2a and 2b (Google Drive on the website) are live since `682fefc4`, switched off for everyone. They are
-tested against a pretend Drive (`files/sync/fake-drive.ts`), never yet the real one. Next is [Bryan's own try](../human-tasks.md#a34-try),
-with Bryan's yes: branch `claude/drive-on-for-staff` holds the one line.
+**Status, 29 December 2026:** Google Drive works on the website, tried by Bryan with the real one. Branch `claude/drive-for-everyone` opens it to
+every account there, at Bryan's word the same day. The phone apps have none of it yet (step 3), and Dropbox is step 4.
+[How to switch it off](../rollback.md#how-to-roll-back).
 
 Bryan's decisions (21 December): My files syncs through the musician's own cloud storage, on the website and in the
 apps. Google Drive first, then Dropbox. Practice Lab stores none of the files. The copy on the device stays: sync adds
@@ -328,7 +328,7 @@ device that already has an access token can go on for up to an hour.
 
 ## Privacy and store rules
 
-**Privacy policy, to publish together with Drive, not before.** Bryan's yes is in [A34](../human-tasks.md#a34). Checked
+**Privacy policy, published together with Drive** (dated 30 December 2026). Bryan's yes is in [A34](../human-tasks.md#a34). Checked
 against the code and corrected on 29 December:
 
 > **Google Drive (only if you connect it):** My files can keep a copy of what you save in your own Google Drive. The files
@@ -342,6 +342,8 @@ against the code and corrected on 29 December:
 > where they are. Deleting your account also deletes the key, and leaves the files in your Drive. A key nobody has used for
 > six months is deleted too.
 
+- **Checked again for everyone, 29 December:** still true with the folder button, the second-account question, the offer to remove leftovers and
+  Disconnect. One thing it doesn't say: a folder you pick syncs everything in it, your own files too. My files says so before it starts ("Sync this folder too").
 - **What the check found** (`apps/worker/src/files/cloud.ts`, migration `0026`):
   - True as drafted: files never pass through the Worker, no email address or file name reaches the tables, and the key is encrypted.
   - Too strong: "the key is cancelled". We always delete ours, but Google may not answer, and we don't ask it while
@@ -351,7 +353,7 @@ against the code and corrected on 29 December:
   - Logs: our code writes only which step failed and why, such as Google's status number; no account, key or file name.
     `wrangler.toml` turns no stored logs on. The setting in Cloudflare's dashboard wasn't looked at.
   - Google's one-time code leaves the page address before analytics loads (`files/drive-return.ts`).
-- **Also to change then**, with the five translations: "saved only on your device" (twice in `legal/messages.ts`) needs
+- **Changed with it** (the page is in English only): "saved only on your device" (twice in `legal/messages.ts`) needs
   "unless you connect Google Drive", and the Cloudflare line under "Who else sees it" needs the Drive key.
 - **Google:** the [user data policy](https://developers.google.com/terms/api-services-user-data-policy) asks for that
   disclosure and safe keeping. Its stricter Limited Use part is written for sensitive scopes; we meet it anyway.
@@ -378,7 +380,7 @@ Each lands switched off, and is turned on on its own.
 |---|---|---|---|
 | **1. Engine** (built) | `CloudStore`, engine, index, a fake service, tests. Nothing in the app opens it | Flag `filesSync`, and no code calls it | Redeploy the app; nothing is stored |
 | **2a. Worker** (built) | `/cloud/*`, D1 migration 0026, the sweep, the deletion hook | `CLOUD_SYNC` empty | Empty it again; the tables only add |
-| **2b. Drive on the website** (built, except the privacy policy) | Drive class, `/files/connect`, Connect and Disconnect, first-connect count, the "another account" question, "in your Drive" and waiting marks, status messages, privacy policy. Listed accounts first, then everyone | Flag, `CLOUD_SYNC` | Flag off: the plain folder is back at once, files and all |
+| **2b. Drive on the website** (built, except the privacy policy) | Drive class, `/files/connect`, Connect and Disconnect, first-connect count, the "another account" question, "in your Drive" and waiting marks, status messages, privacy policy. Listed accounts first, then everyone | `CLOUD_SYNC` | Empty it: the plain folder is back, files and all |
 | **3. iPhone** | System sign-in window for step 2's flow, mobile-data rule, resume on opening, privacy label. A TestFlight build, then a release | `CLOUD_SYNC` without `ios` | Same |
 | **3b. Android** | The same, once Android can sign in | `CLOUD_SYNC` without `android` | Same |
 | **4. Dropbox** | One more class and Worker entry; approval asked for early | Its own setting | Same |
@@ -400,9 +402,8 @@ that, and only when `cloud_connections` is empty, because each row is the only w
   only after a yes (below).
 - **Deleting the account** stops when Drive can't be asked, instead of guessing that nothing is only here.
 - **Switched off while signed out:** the code loads wherever this browser remembers a connection (`mayHoldDriveFiles` in `files/flags.ts`).
-- **Flags that haven't come are not "off"** (`featureKnown` in `app/features.ts`): things stay as this browser last saw them. No flags at
-  all, which is what offline and an error give, counts as not known. So after the flag is switched off, the first page load can still
-  start a round before it hears so. `CLOUD_SYNC` stops everyone at once.
+- **Switched off with `CLOUD_SYNC` while a page is open:** the next token is refused with "off", and My files carries on without Drive, with the files the
+  browser has (`drive-account.ts`).
 - **A folder picked while Drive is connected** (Bryan asked in the try, 29 December): "Use a folder on this computer" is on the Drive bar too, or
   "Choose … again" with the folder this account used before. The browser's files go into the folder. One the folder has already, with the same name
   and bytes, isn't put there twice: Drive's file takes the folder's place for it (`handOver`), after "Sync this folder too".
@@ -432,11 +433,12 @@ Bryan's ([asked with a recommendation](../human-tasks.md#a34-try)):
    so in the Drive connected now. Not answering changes nothing, and connecting the first account again brings them back. They count as only
    here when the account is deleted, and are named at sign-out.
 
-**Then staff accounts only:** Bryan tries the real Drive before anyone else gets it. `CLOUD_SYNC` isn't enough to see it: the app's flag
-`filesSync` is off too, and the try turns it on in one browser only (`practice-lab:features`), not on the admin page, where it is for everyone.
-The privacy wording goes out with the change that opens Drive to everyone.
+**Staff first, then everyone:** staff accounts from 29 December, when Bryan tried it. Then everyone on the website, with `CLOUD_SYNC_EVERYONE = "true"`
+and no switch left in the browser: the flag `filesSync` is gone, from the admin page too. `driveHere` in `files/flags.ts` keeps it out of the phone apps, which
+load none of its code and ask the server nothing. A signed-out visitor doesn't load it either, unless the browser may still hold an
+account's files (`wantsDrive`). Emptying `CLOUD_SYNC` is enough to stop it for everyone.
 
-**Before 2b goes to everyone,** try with a real test account, because the docs don't say: whether `changes.list` under
+**Asked before 2b went to everyone,** because the docs don't say. The try answered the ones about our files, the trash, connecting again and uploads from the website; the rest is still open: whether `changes.list` under
 `drive.file` lists only our files and reports the trash; whether old files come back after disconnecting and
 connecting; whether a browser may read the resumable upload's answers (CORS), from the website and from the iPhone app's own address (`capacitor://localhost`); how a renamed folder is
 reported; whether `about.get` gives the account's id; whether `login_hint` skips the account chooser; whether the version

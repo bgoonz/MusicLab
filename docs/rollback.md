@@ -33,6 +33,18 @@ Run `pnpm install --frozen-lockfile --offline` in that checkout and provide the 
 
 **Worker (Cloudflare Workers).** Use the previous Worker version in the release row. Verify `GET /deploy-meta` against its recorded commit. Rolling back code leaves applied D1 migrations in place. Check compatibility and coupling in the row before choosing a version.
 
+**Google Drive, off for everyone.** Only the Worker is needed: set `CLOUD_SYNC = ""` in `apps/worker/wrangler.toml` and land part worker; leave
+`CLOUD_SYNC_EVERYONE` as it is, it does nothing then. In a hurry, Cloudflare dashboard → Workers & Pages → the Worker → Settings → Variables: empty
+`CLOUD_SYNC` there, and land the same line soon, because the next deploy puts the file's value back. What people see:
+
+- Nobody can connect. The privacy page still describes Drive, which stays true for the keys we keep.
+- Connected: My files stops syncing at the next page load, or within an hour on a page that is open, when its token runs out. No file is deleted, in
+  the browser or in Drive. The files in the browser stay in My files, and new saves are downloads again, or go to the folder they picked. Files that were only in Drive are
+  still there, in the folder `Practice Lab`, but not listed in My files.
+- Their connection is kept, so switching on again carries on where it stopped. Disconnecting and deleting the account still work.
+
+To go back to staff only, set `CLOUD_SYNC_EVERYONE = "false"` instead: the same happens to everyone else. Rolling the app back isn't needed.
+
 **Firestore rules.** Consult the row for the previous rules revision and the clients that depend on it. Rules have no deploy marker.
 
 **Code.** A rollback of the site doesn't change `main`. If the change itself is wrong, `git revert`

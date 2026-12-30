@@ -4,18 +4,6 @@ import type { Flags } from "../services/moderation";
 import { useServices } from "./services";
 
 let cache: Flags = {};
-let loaded = false;
-const arrivals = new Set<() => void>();
-
-/**
- * Whether the flags have come on this page. Until then a flag that is on looks off. No flags at all is what
- * `watchFlags` gives offline and after an error too, so that isn't an answer.
- */
-export const flagsLoaded = () => loaded;
-export function onFlagsLoaded(listener: () => void): () => void {
-  arrivals.add(listener);
-  return () => arrivals.delete(listener);
-}
 
 /** A flag as last loaded on this page (outside React); `fallback` until flags have loaded. */
 export function cachedFlag(name: string, fallback = false): boolean {
@@ -39,10 +27,6 @@ export function useFlag(name: string, fallback = false): boolean {
             stop = watchFlags(db, (next) => {
               cache = next;
               setFlags(next);
-              const known = Object.keys(next).length > 0;
-              if (known === loaded) return;
-              loaded = known;
-              for (const listener of arrivals) listener();
             });
         })
         .catch(() => {});

@@ -1,6 +1,6 @@
 import { IDBFactory } from "fake-indexeddb";
 import "fake-indexeddb/auto";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   REC,
   device,
@@ -20,10 +20,12 @@ import { FakeService } from "./fake-service";
 import { OWNER_FILE } from "./folder-owner";
 import { openCloudStore } from "./open-cloud-store";
 
-const flags = vi.hoisted(() => ({ loaded: false }));
-vi.mock("../../app/flags", async (original) => ({
-  ...(await original<typeof import("../../app/flags")>()),
-  flagsLoaded: () => flags.loaded,
+const platform = vi.hoisted(() => ({ native: false }));
+vi.mock("../../platform", async (original) => ({
+  ...(await original<typeof import("../../platform")>()),
+  get IS_NATIVE() {
+    return platform.native;
+  },
 }));
 
 beforeEach(() => {
@@ -627,25 +629,28 @@ describe("whose files they are", () => {
   });
 });
 
-describe("the switch", () => {
-  it("gives no syncing store while the flag is off", () => {
-    flags.loaded = true;
-    vi.stubGlobal("navigator", { locks: {} });
-    const local = new DirectoryStore(new FakeDirectory("Practice Lab"));
-    const who = { connection: "ana", device: "Mac", place: "folder" as const };
-    expect(openCloudStore(local, new FakeService(), who)).toBeNull();
-    vi.stubGlobal("localStorage", { getItem: () => "filesSync" });
-    expect(openCloudStore(local, new FakeService(), who)).not.toBeNull();
+describe("where it can sync", () => {
+  const open = () =>
+    openCloudStore(
+      new DirectoryStore(new FakeDirectory("Practice Lab")),
+      new FakeService(),
+      { connection: "ana", device: "Mac", place: "folder" },
+    );
+  afterEach(() => {
+    platform.native = false;
     vi.unstubAllGlobals();
   });
 
-  it("doesn't take flags that haven't come for off", () => {
+  it("is the website, not the phone apps", () => {
     vi.stubGlobal("navigator", { locks: {} });
-    const local = new DirectoryStore(new FakeDirectory("Practice Lab"));
-    const who = { connection: "ana", device: "Mac", place: "folder" as const };
-    flags.loaded = false;
-    expect(openCloudStore(local, new FakeService(), who)).not.toBeNull();
-    vi.unstubAllGlobals();
+    expect(open()).not.toBeNull();
+    platform.native = true;
+    expect(open()).toBeNull();
+  });
+
+  it("needs Web Locks", () => {
+    vi.stubGlobal("navigator", {});
+    expect(open()).toBeNull();
   });
 });
 

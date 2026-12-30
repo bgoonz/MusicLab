@@ -33,9 +33,13 @@ class Cloud {
   }
 
   async serve(page: Page) {
-    await page.addInitScript(() =>
-      localStorage.setItem("practice-lab:features", "filesSync"),
-    );
+    // Nobody is signed in for the page itself, and visitors don't load the Drive code: a browser that has held
+    // another account's files does.
+    await page.addInitScript(() => {
+      const key = "practice-lab:files-drive";
+      if (!localStorage.getItem(key))
+        localStorage.setItem(key, '{"someone":{"id":"someone-drive"}}');
+    });
     await page.route("**/cloud/*", async (route) => {
       const path = new URL(route.request().url()).pathname;
       const { id } = this;

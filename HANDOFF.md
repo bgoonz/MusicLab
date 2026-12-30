@@ -109,6 +109,20 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 29 December 2026 — Google Drive for everyone on the website (Claude Opus, side session)
+
+Branch `claude/drive-for-everyone`, parts **worker,app**, on top of `claude/folder-while-connected` (`aaeabd6f`). Bryan's word, on the call after the
+try worked.
+
+- **What changed:** `CLOUD_SYNC_EVERYONE` is `"true"`, and the browser switch `filesSync` is gone, from the admin page too. Every signed-in account on the
+  website can connect Drive, and is offered it once after signing in with Google. The phone apps load none of it, nor does a signed-out visitor.
+- **The privacy page** has the words Bryan accepted on 29 December, dated 30 December. Change the date if it lands on another day.
+- **Switching off:** empty `CLOUD_SYNC`, part worker alone. No file goes; [what people then see](docs/rollback.md#how-to-roll-back). A page that is
+  open notices too, instead of showing an error.
+- **Not tested yet:** `tests/e2e/my-files-drive.spec.ts` in a browser. Not tried with the real Drive: a rename there, and a second browser.
+
+**Next step:** run that spec on the Mac, then land. Then "Open in" a file's own tool, and the offer of Drive when a tool saves a file.
+
 ### 29 December 2026 — A folder can be picked while Google Drive is connected (Claude Opus, side session)
 
 Branch `claude/folder-while-connected`, part app, on top of `claude/ask-before-second-account` (`407fb0fb`). Bryan asked for it in the try.
@@ -121,8 +135,7 @@ Branch `claude/folder-while-connected`, part app, on top of `claude/ask-before-s
   ended. The list now shows before the files are downloaded, not after.
 - **Not tested yet:** the new browser test in `tests/e2e/my-files-drive.spec.ts` hasn't run anywhere.
 
-**Next step:** run that test, then land it after the two My files branches below. After step 9 of the try, see "Not known yet" in
-[the plan](docs/plans/my-files-sync.md).
+**Next step:** it lands with `claude/drive-for-everyone`, above.
 
 ### 29 December 2026 — A second Google account gets no files without a yes (Claude Opus, side session)
 

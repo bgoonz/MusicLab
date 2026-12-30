@@ -4,7 +4,6 @@ import { currentPlatform } from "../sandbox/offline-sandbox";
 import { Link, useSearchParams } from "react-router";
 import { classes } from "../app/classes";
 import { Icon } from "../app/icons";
-import { useFeature } from "../app/features";
 import { usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
 import { showNotice } from "../app/undo";
@@ -34,6 +33,7 @@ import {
   type FileEntry,
   type FileStore,
 } from "./store";
+import { driveHere } from "./flags";
 import { useAllFiles, useAtMost, useFilesState } from "./useFiles";
 import { useUserSettings } from "../app/settings";
 import { useFolderButton, useOfferedFolder } from "./ChooseFolder";
@@ -90,9 +90,11 @@ const FIRST_LIST_MS = 30_000;
 
 /** Signed in, and it isn't known yet whether Google Drive holds the files: no card to pick a folder flashes by. */
 function useDriveSoon(state: FilesState): boolean {
-  const on = useFeature("filesSync");
   const { user } = useServices();
-  return useAtMost(on && !user.isGuest && !driveKnown(state), DRIVE_SOON_MS);
+  return useAtMost(
+    driveHere() && !user.isGuest && !driveKnown(state),
+    DRIVE_SOON_MS,
+  );
 }
 
 function Header({ state }: { state: FilesState }) {

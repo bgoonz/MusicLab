@@ -57,6 +57,7 @@ class FakeWorker {
         this.drives.set(uid!, { id: `connection-${uid}`, ended: false });
         return answer({});
       case "/cloud/token":
+        if (!this.on) return answer({ status: "off" }, 503);
         if (!drive) return answer({}, 404);
         if (drive.ended) return answer({}, 409);
         return answer({
@@ -98,15 +99,27 @@ function newBrowser() {
   vi.stubGlobal("indexedDB", new IDBFactory());
   vi.stubGlobal("localStorage", storage());
   vi.stubGlobal("sessionStorage", storage());
-  localStorage.setItem("practice-lab:features", "filesSync");
   root = new FakeDirectory("");
   return reload();
 }
-/** The same browser, with the page opened again. */
+let page = 0;
+/** The same browser, with the page opened again. The page before is closed: it hears nothing more. */
 function reload() {
   resetFilesForTest();
+  const mine = ++page;
+  const ask: DriveDeps["ask"] = async (path, ...rest) => {
+    const answer =
+      mine === page ? await worker.ask!(path, ...rest).catch(() => null) : null;
+    if (mine === page) {
+      if (answer) return answer;
+      throw new TypeError("Failed to fetch");
+    }
+    // A round it was in ends, and lets go of its lock; it never learns how things stand.
+    if (path === "/cloud/token") throw new TypeError("Page closed");
+    return new Promise(() => {});
+  };
   return new DriveFiles({
-    ask: worker.ask,
+    ask,
     on: () => switchedOn,
     root: async () => (storageOpens ? root : null),
     service: (tokens) => new GoogleDrive(tokens, { fetch: drive.fetch }),
@@ -142,6 +155,7 @@ const inBrowser = async (name: string) => {
 };
 
 beforeEach(() => {
+  page++;
   worker = new FakeWorker();
   drive = new FakeDrive();
   went = [];
@@ -696,6 +710,28 @@ describe("a connected account", () => {
     },
   );
 
+  it("keeps them in a page that is open when the Worker is switched off", async () => {
+    const files = newBrowser();
+    await files.follow(ana);
+    await save("Take.m4a");
+    await settled();
+    worker.on = false;
+    drive.tokens.clear();
+    files.look(true);
+    await vi.waitFor(() => expect(filesState().sync).toBeNull());
+    expect(filesState()).toMatchObject({ status: "cloud", connect: null });
+    expect(await shown()).toEqual(["Other/Take.m4a"]);
+    expect(drive.tree()).toEqual(["Other/Take.m4a=Take.m4a"]);
+    expect(worker.drives.size).toBe(1);
+    // Switched on again: the same connection, and nothing twice.
+    worker.on = true;
+    drive.tokens.add("token");
+    await reload().follow(ana);
+    await settled();
+    expect(await shown()).toEqual(["Other/Take.m4a"]);
+    expect(drive.tree()).toEqual(["Other/Take.m4a=Take.m4a"]);
+  });
+
   it("says whether Google cancelled the key too", async () => {
     const files = newBrowser();
     await files.follow(ana);
@@ -1012,8 +1048,11 @@ describe("a folder picked on this computer", () => {
     expect(await shown()).toEqual(["Other/Old.m4a"]);
     await filesState().earlier!.add();
     expect(await shown()).toEqual(["Other/Old.m4a", "Other/Take.m4a"]);
-    // The folder itself still waits for its own yes.
-    expect(filesState().sync!.status().state).toBe("not-started");
+    // The folder itself still waits for its own yes, and nothing of it is in Drive.
+    await vi.waitFor(() =>
+      expect(filesState().sync!.status().state).toBe("not-started"),
+    );
+    expect(drive.tree()).toEqual(["Other/Take.m4a=Take.m4a"]);
     off();
   });
 

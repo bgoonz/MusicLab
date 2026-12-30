@@ -50,15 +50,16 @@ When he finishes one, tick it here.
 
 <a id="a34"></a>
 
-- [ ] **A34. My files sync: let Practice Lab connect to Google Drive** (free; added 28 December). Drive on the website is live and
-  switched off for everyone. The setup (steps 1 to 8 at the end) is done. **Left: [your own try of the real Drive](#a34-try)**, about
-  20 minutes, when a session asks for it. [The plan](plans/my-files-sync.md).
+- [x] **A34. My files sync: let Practice Lab connect to Google Drive** (free; added 28 December). **Done 29 December: the setup, [your try of the
+  real Drive](#a34-try), and your yes to everyone on the website** ("I would actually like to turn on the Google Drive feature and have it go live for
+  everyone", on the call, passed on by the orchestrator). Branch `claude/drive-for-everyone`. [How to switch it off](rollback.md#how-to-roll-back),
+  [the plan](plans/my-files-sync.md).
   - **Done 29 December.** Steps 2 to 4 by a session in Bryan's Chrome, with their yes: Drive API on, In production,
     `drive.file` the only scope, branding verified, no further check needed. Steps 5 and 6 by Bryan: the client `Practice Lab My files`
     (its ID is in `apps/worker/src/settings.ts`) and both Worker secrets.
   - **Step 7, yes, 29 December.** By voice, relayed by the orchestrator: "I don't really care about the Google Drive wording. I
     trust that whatever you wrote is accurate." So it was checked against the code, and [corrected](plans/my-files-sync.md#privacy-and-store-rules)
-    where it said too much or too little. It is published only together with Drive; turning Drive on still needs Bryan's own yes.
+    where it said too much or too little. It is published together with Drive.
 
   <a id="a34-try"></a>**Your own try of the real Drive** (sessions: give Bryan one step at a time)
 
@@ -104,13 +105,7 @@ When he finishes one, tick it here.
 
   **4. Try it** (15 min), once the session says it's live. Use Chrome on your Mac with a **new Chrome profile** (your picture at the top right ›
   Add Chrome profile), so your own My files folder isn't part of it.
-  1. Open [My files](https://practicelabmusic.com/files). Drive also has a switch in the browser: press Option + Command + J, paste this line, press
-     Enter, and reload the page. If Chrome refuses to paste, type `allow pasting` first.
-
-     ```js
-     localStorage.setItem("practice-lab:features", "filesSync")
-     ```
-
+  1. Open [My files](https://practicelabmusic.com/files). (During the try it also needed a switch in the browser; not any more.)
   2. Sign in with the account that opens the admin page, and go back to My files. It should offer **Connect Google Drive**.
   3. Press it, and allow it at Google. You should come back to My files, with "Google Drive › Practice Lab" and "Up to date".
   4. Press **Add files** and add one small file, then a song bigger than 5 MB. In [your Drive](https://drive.google.com) there should be a

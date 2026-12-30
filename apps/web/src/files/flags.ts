@@ -64,6 +64,19 @@ export function mayHoldDriveFiles(): boolean {
   return cloudFlag() !== null || /"id":/.test(read(DRIVE_RECORDS) ?? "");
 }
 
+/**
+ * Whether My files can use Google Drive here: on the website, not in the phone apps yet, which load none of its code
+ * and ask our server nothing. Whether an account may connect is the Worker's to say (CLOUD_SYNC in wrangler.toml).
+ */
+export const driveHere = (native = IS_NATIVE): boolean => !native;
+
+/** Whether the page loads the Drive code: for an account, for files it may have left here, and for Google's answer. */
+export const wantsDrive = (
+  { guest, connecting }: { guest: boolean; connecting: boolean },
+  native = IS_NATIVE,
+): boolean =>
+  driveHere(native) && (!guest || connecting || mayHoldDriveFiles());
+
 /** Whether a save goes into My files on the website, rather than to Downloads. */
 export function savesToMyFiles(): boolean {
   return hasFolderFlag() || cloudFlag() === "on";

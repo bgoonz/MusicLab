@@ -1,9 +1,8 @@
-import { featureKnown } from "../../app/features";
 import { showNotice } from "../../app/undo";
 import { t, tn } from "../../i18n";
 import { announce } from "../announce";
 import { DirectoryStore, type DirHandle } from "../directory-store";
-import { DRIVE_RECORDS as KNOWN, setCloudFlag } from "../flags";
+import { DRIVE_RECORDS as KNOWN, driveHere, setCloudFlag } from "../flags";
 import {
   filesBase,
   loadFiles,
@@ -202,7 +201,7 @@ async function browserRoot(): Promise<DirHandle | null> {
 }
 
 const usual: DriveDeps = {
-  on: () => featureKnown("filesSync"),
+  on: () => driveHere(),
   root: browserRoot,
   service: (tokens) => new GoogleDrive(tokens),
   go: (url) => location.assign(url),
