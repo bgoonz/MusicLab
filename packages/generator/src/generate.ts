@@ -32,6 +32,7 @@ import {
   toolAutoOptions,
   toolTask,
   type AutoOptions,
+  pickForChange,
 } from "./pick-model";
 import {
   BRIEF_ENABLED,
@@ -61,6 +62,7 @@ import {
   promptVersion,
   type PromptVariant,
   type PromptVersion,
+  isLean,
 } from "./prompt-variants";
 
 export class GenerationError extends Error {
@@ -496,6 +498,14 @@ export async function generateTool(
         };
     emit({ type: "model", pick });
     model = pick.model;
+  } else if (autoApplies && request.mode !== "create") {
+    const pick = pickForChange(
+      request,
+      (auto ? auto.candidates : undefined) ?? [],
+      fallbackModel,
+    );
+    emit({ type: "model", pick });
+    model = pick.model;
   } else {
     if (autoApplies) emit({ type: "status", message: "Choosing a model…" });
     role = "picker";
@@ -542,12 +552,11 @@ export async function generateTool(
     hints,
   );
   const picked = pickedExamplesFor(options.sources, request, variant, hints);
-  const sections =
-    variant === "lean-v1"
-      ? leanSelection(options.sources, request, hints).sections.map(
-          (s) => s.heading,
-        )
-      : [];
+  const sections = isLean(variant)
+    ? leanSelection(options.sources, request, hints).sections.map(
+        (s) => s.heading,
+      )
+    : [];
   const version = await versionOf(messages, variant, options.sources);
   const prompt = version
     ? {

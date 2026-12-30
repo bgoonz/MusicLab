@@ -174,7 +174,7 @@ test("polyrhythm Space presses receive timing scores without stopping playback",
   const sandbox = sandboxFrame(page);
   await frame.locator("#play").selectOption("a");
   await frame.locator("lab-tempo input[type=range]").fill("120");
-  await frame.locator("lab-play-button button").click();
+  await frame.locator("lab-play-button button").press("Enter");
   // The first cycle is for listening; the high voice's notes are expected from cycle 2.
   await expect
     .poll(() => sandbox.evaluate("expected.a.length"), {
@@ -255,7 +255,7 @@ test("polyrhythm: the count under the grid follows the ratio; a new ratio while 
 
   // Speed up when clean: the step itself (cleanSpeed) is unit-tested; here, the clock follows it.
   await frame.locator("#ratio").selectOption("3:2");
-  await frame.locator("#listen-first").uncheck();
+  await frame.locator("#listen-first").press("Space");
   await frame.locator("#speed-up").check();
   await frame.locator("lab-tempo input[type=range]").fill("120");
   // Every low-voice note played dead on, as soon as it is scheduled.

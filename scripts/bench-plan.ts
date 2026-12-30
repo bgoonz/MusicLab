@@ -5,6 +5,7 @@ import {
   buildMessages,
   buildSystemPrompt,
   examplesFor,
+  isLean,
   isPromptVariant,
   leanSelection,
   promptVersion,
@@ -79,6 +80,23 @@ export const KNOWN_PRICES: Record<
   "anthropic/claude-sonnet-5.5": {
     contextLength: 1_000_000,
     checkedAt: "2026-12-10",
+    rates: {
+      input: 2,
+      output: 10,
+      cacheRead: 0.1,
+      cacheWrite5m: 2.5,
+      cacheWrite1h: 4,
+    },
+  },
+  // The 5.6 models cost what the 5.5 ones do (read 28 December 2026).
+  "anthropic/claude-opus-5.6": {
+    contextLength: 1_000_000,
+    checkedAt: "2026-12-28",
+    rates: OPUS_55_RATES,
+  },
+  "anthropic/claude-sonnet-5.6": {
+    contextLength: 1_000_000,
+    checkedAt: "2026-12-28",
     rates: {
       input: 2,
       output: 10,
@@ -525,16 +543,15 @@ export function coverageRows(
     arms.map((given) => {
       const arm = typeof given === "string" ? parseArm(given)! : given;
       // What the model sees: the cached examples, a lean request's own examples, and the base tool.
-      const lean =
-        arm.variant === "lean-v1"
-          ? leanSelection(
-              sources,
-              fixtureRequest(fixture, fixtureBases(sources), {
-                model: "x/y",
-                effort: "medium",
-              }),
-            ).examples
-          : [];
+      const lean = isLean(arm.variant)
+        ? leanSelection(
+            sources,
+            fixtureRequest(fixture, fixtureBases(sources), {
+              model: "x/y",
+              effort: "medium",
+            }),
+          ).examples
+        : [];
       const examples = examplesFor(
         sources.templates,
         arm.variant,
@@ -599,10 +616,12 @@ export function capChat(
   options: {
     capUsd: number;
     settings: Pick<PilotSettings, "maxTokens" | "worstCharsPerToken">;
-    rates?: Rates;
+    /** One model's rates, or a lookup by model for a run whose arms use different ones. */
+    rates?: Rates | ((model: string) => Rates);
   },
 ) {
-  const rates = options.rates ?? OPUS_55_RATES;
+  const given = options.rates ?? OPUS_55_RATES;
+  const ratesOf = typeof given === "function" ? given : () => given;
   const state = { spentUsd: 0, unknownCalls: 0, calls: 0 };
   const model: ChatModel = {
     async complete(request) {
@@ -617,7 +636,11 @@ export function capChat(
               )),
         0,
       );
-      const worst = worstCallUsd(chars, options.settings, rates);
+      const worst = worstCallUsd(
+        chars,
+        options.settings,
+        ratesOf(request.model),
+      );
       if (state.spentUsd + worst > options.capUsd)
         throw new CapReached(
           `Stopped before a call that could cost up to $${worst.toFixed(2)}: $${state.spentUsd.toFixed(2)} of the $${options.capUsd.toFixed(2)} cap is used.`,

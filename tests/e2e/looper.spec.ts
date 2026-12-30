@@ -340,7 +340,7 @@ test("Looper Pedal records a loop in bars, overdubs, mutes, undoes, saves a WAV 
   }).toPass({ timeout: 10_000 });
   // An interface's input, and a level check before recording: the app shows its own sign meanwhile.
   await frame.getByLabel("Input channel").selectOption("1");
-  await frame.getByRole("button", { name: "Check input" }).click();
+  await frame.getByRole("button", { name: "Check input" }).press("Enter");
   await expect(page.getByTestId("looper-recording")).toContainText(
     "checking the input",
   );
