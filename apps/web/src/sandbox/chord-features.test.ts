@@ -1,5 +1,5 @@
-import { chordChart } from "../../../../packages/sdk/src/chord-beats";
-import { chordTimeline } from "../../../../packages/sdk/src/chord-timeline";
+import { chordChart } from "../../../../packages/sdk/src/recordings/chord-beats";
+import { chordTimeline } from "../../../../packages/sdk/src/recordings/chord-timeline";
 import { describe, expect, it } from "vitest";
 import {
   AnalysisError,

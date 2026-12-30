@@ -31,7 +31,7 @@ Most help to a reader first, unless an open branch is in the way (branches on Gi
 | 4 | `apps/web/src/services` | 171 | `my-files-sync`, faster first visit, `awesome-johnson` | app |
 | 5 | `apps/web/src/app` | 139 | `my-files-sync`, faster first visit | app |
 | 6 | `apps/web/src/sandbox` | 112 | `awesome-johnson`; the two parked branches there follow the renames | app |
-| 7 | `packages/sdk/src` | 134 | `vibrant-cannon` (samples), faster first visit | sandbox, app |
+| 7 | `packages/sdk/src` | 150 | Ready on `claude/group-sdk` | sandbox, app |
 | 8 | `packages/protocol/src` | 46 | Nothing current. Goes with 7, as both need the full browser suite | sandbox, worker, app |
 | 9 | `packages/generator/src` | 37 | Ready on `claude/group-generator` | worker, app |
 | 10 | `scripts` | 126 | `ai-call-savings`, and no landing under way | none |
@@ -171,17 +171,21 @@ a file added since goes by the same descriptions.
 | `recording/` | Takes and the input they are recorded from | takes, TakesPanel, record-kit, RecordInputPicker, input-check, SavedRecordingsDialog | 10 |
 | `sound-check/` | Microphone help, the timing check, the tuner popup | SoundCheck, sound-check, sound-check-start, probe, LevelMeter, MicBlocked, midi-support, TunerDialog, tuner-offer | 15 |
 
-### `packages/sdk/src` (134)
+### `packages/sdk/src` (150)
+
+Done on `claude/group-sdk`. The same 5,280 tests, the same sandbox file for file, and the same website, phone and Worker builds apart from dates. `input/`
+was left as it is. `optional.ts` must stay at the top: `apps/sandbox/parts-plugin.ts` reads its `import("./…")` lines.
 
 | Folder | What belongs there | Files (tests, styles and texts go along) | Count |
 | --- | --- | --- | --- |
-| stays at the top | `window.lab` itself, and what a downloaded tool uses in its place | index, standalone, standalone-memory, reference-coverage, view, activity | 9 |
+| stays at the top | `window.lab` itself, which parts of it a tool loads, and what a downloaded tool uses in its place | index, lab, lean, optional, source, source-scan, stand-in, standalone, standalone-memory, reference-coverage, view, activity | 17 |
+| `optional/` | One file for each part of `lab` that is made of pieces of several modules | optional-band, optional-hint, optional-numerals, optional-song, optional-song-map, optional-tonal | 6 |
 | `sound/` | Making sound: instruments, samples, effects, recovery, the phone's audio session | sound, sound-catalog, sound-sets, sound-renew, sound-recovery, sound-dispose, sound-retired, soft-clip, samples, effects, drone-loop, render, tone-stand-in, audio-session, interruptions | 22 |
 | `timing/` | The clock and everything hung on it | clock, position, timing, cancelable, count-in, remote, lock-screen | 13 |
 | `music/` | Backing parts; joins the band's insides already in `music/` | band, band-feel, bass, parts, parts-renew, patterns | 9 |
 | `chords/` | Chords: names, charts, shapes, voicings | chord-names, chord-shapes, chord-symbol, chord-tones, charts, voicings, fretting, harmony-rules | 12 |
-| `theory/` | Keys, notes, tunings and random exercises | theory, numerals, note-names, spelling, hints, random, randomizer, tone-row, tuning, tuner-instruments | 19 |
-| `score/` | Notation, sheet music, files made from it | notation, sheet, sheet-sounds, sheet-staves, sheet-timing, sheet-standalone-stub, excerpt, library, midi-file, pdf | 18 |
+| `theory/` | Keys, notes, tunings and random exercises | theory, theory-full, numerals, note-names, spelling, hints, random, randomizer, tone-row, tuning, tuner-instruments | 20 |
+| `score/` | Notation, sheet music, files made from it | notation, sheet, sheet-sounds, sheet-staves, sheet-timing, sheet-standalone-stub, tab-padding, excerpt, library, midi-file, pdf | 19 |
 | `recordings/` | The musician's songs, videos, loops and takes | audio, media, markers, video, youtube, open-link, looper, takes, chord-beats, chord-timeline, wav | 20 |
 | `saving/` | What a tool keeps | save, memory, files, zip, spaced, tally | 12 |
 

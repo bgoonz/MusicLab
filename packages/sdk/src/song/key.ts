@@ -1,4 +1,4 @@
-import { keyName, type ChordKey } from "../chord-names";
+import { keyName, type ChordKey } from "../chords/chord-names";
 
 /** Krumhansl–Kessler profiles, for a key from written notes alone. */
 const MAJOR = [

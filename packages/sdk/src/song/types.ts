@@ -1,4 +1,4 @@
-import type { ChordKey } from "../chord-beats";
+import type { ChordKey } from "../recordings/chord-beats";
 
 /**
  * A written-out song, shared by the score writer (score.ts), MusicXML and MIDI, and the printed chart and

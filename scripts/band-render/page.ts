@@ -3,22 +3,22 @@
  * so the file is what Improv Jam Tracks plays. Returns WAV bytes as base64.
  */
 import * as Tone from "tone";
-import { createSound } from "../../packages/sdk/src/sound";
-import { createClock } from "../../packages/sdk/src/clock";
+import { createSound } from "../../packages/sdk/src/sound/sound";
+import { createClock } from "../../packages/sdk/src/timing/clock";
 import {
   createParts,
   createBand,
   type BandOptions,
-} from "../../packages/sdk/src/parts";
+} from "../../packages/sdk/src/music/parts";
 import { compNameFor } from "../../packages/sdk/src/music/recorded-comp";
-import { encodeWav } from "../../packages/sdk/src/wav";
-import { STYLES } from "../../packages/sdk/src/patterns";
+import { encodeWav } from "../../packages/sdk/src/recordings/wav";
+import { STYLES } from "../../packages/sdk/src/music/patterns";
 import {
   LayeredSampler,
   loadBassPhrases,
   loadRecordedComp,
   loadRecordedGroove,
-} from "../../packages/sdk/src/samples";
+} from "../../packages/sdk/src/sound/samples";
 
 export interface RenderJob {
   /** One chord a bar: the form, played round and round. */

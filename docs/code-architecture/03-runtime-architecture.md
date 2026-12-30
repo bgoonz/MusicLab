@@ -155,7 +155,7 @@ The app draws a Listening indicator, with Stop, outside the sandbox, so a tool c
 
 MIDI is the same shape with `source: "midi"`. The browser's MIDI permission stays in the app. The tool receives note events.
 
-On iOS the native audio session (`apps/web/src/native/audio-session.ts`, `AudioSessionPlugin.swift`) prepares the session before the webview asks for the microphone. Interruptions (a call, Siri, the route changing) stop the tool through `packages/sdk/src/interruptions.ts`.
+On iOS the native audio session (`apps/web/src/native/audio-session.ts`, `AudioSessionPlugin.swift`) prepares the session before the webview asks for the microphone. Interruptions (a call, Siri, the route changing) stop the tool through `packages/sdk/src/sound/interruptions.ts`.
 
 ## Flow 7: video and the musician's files
 

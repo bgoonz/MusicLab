@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { GROOVES } from "../patterns";
-import { mulberry32 } from "../random";
+import { GROOVES } from "./patterns";
+import { mulberry32 } from "../theory/random";
 import { arrangeBar } from "./arrange";
 import { feelFor } from "./feel";
 import {
@@ -12,7 +12,7 @@ import {
   recordedFillAt,
   type RecordedGroove,
 } from "./recorded";
-import { samplePath, type ManifestInstrument } from "../sound-sets";
+import { samplePath, type ManifestInstrument } from "../sound/sound-sets";
 
 const SOUNDS = fileURLToPath(
   new URL("../../../../apps/sandbox/public/sounds/ms-basic/", import.meta.url),

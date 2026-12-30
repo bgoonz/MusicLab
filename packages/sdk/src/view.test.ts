@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { InputEvent } from "@practice-lab/protocol";
 import { createView } from "./view";
-import { sheetScale } from "./sheet";
+import { sheetScale } from "./score/sheet";
 
 function setup(answer: (params: { fullPage: boolean }) => unknown) {
   const requests: [string, unknown][] = [];

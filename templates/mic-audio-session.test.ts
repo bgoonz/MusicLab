@@ -20,7 +20,7 @@ import {
   connectAudioSession,
   createAudioSession,
   type ContextLike,
-} from "../packages/sdk/src/audio-session";
+} from "../packages/sdk/src/sound/audio-session";
 import { createMic } from "../packages/sdk/src/input/mic";
 
 /** Inventory order; Play It as Written is sight-reading-listen. */

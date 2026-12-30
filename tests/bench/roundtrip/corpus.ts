@@ -11,7 +11,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { ChordKey } from "../../../packages/sdk/src/chord-beats";
+import type { ChordKey } from "../../../packages/sdk/src/recordings/chord-beats";
 import { parseAbc } from "../../../packages/sdk/src/reading/abc";
 import {
   barTicks,

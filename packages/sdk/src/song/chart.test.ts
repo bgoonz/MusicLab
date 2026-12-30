@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { prepareExport } from "@practice-lab/protocol";
-import { createPdf } from "../pdf";
+import { createPdf } from "../score/pdf";
 import { songChart, writtenBars, chordChanges, keyFifthsOf } from "./chart";
 import { chordRun, missingCharacters, parseChord, textRun } from "./chart-font";
 import {

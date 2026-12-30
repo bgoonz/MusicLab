@@ -14,7 +14,7 @@
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { GROOVES } from "../packages/sdk/src/patterns";
+import { GROOVES } from "../packages/sdk/src/music/patterns";
 import { feelFor } from "../packages/sdk/src/music/feel";
 import {
   RECORDED_DRUMS,

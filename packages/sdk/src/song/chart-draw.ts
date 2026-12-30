@@ -4,7 +4,7 @@
  * y down. Glyphs are outlines defined once (an SVG <path> in <defs>, a PDF form XObject) and placed
  * by a matrix.
  */
-import { createPdf, type PdfPageSize } from "../pdf";
+import { createPdf, type PdfPageSize } from "../score/pdf";
 import { Q, type Run, type Shape } from "./chart-font";
 
 export type Op =

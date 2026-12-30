@@ -1,5 +1,5 @@
 import { Note } from "tonal";
-import type { Clef } from "../../notation";
+import type { Clef } from "../../score/notation";
 import { announce } from "../announce";
 import {
   LENGTHS,

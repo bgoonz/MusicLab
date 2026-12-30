@@ -11,7 +11,7 @@
  */
 
 // ---------- The feature's stated tolerance ----------
-// These are what the timing feature claims (lab.timing, packages/sdk/src/timing.ts), so the bench
+// These are what the timing feature claims (lab.timing, packages/sdk/src/timing/timing.ts), so the bench
 // asserts them; everything else it only reports.
 
 /**

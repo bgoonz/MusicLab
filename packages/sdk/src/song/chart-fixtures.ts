@@ -3,7 +3,7 @@
  * public-domain tunes entered by hand from the traditional melodies, a made-up 32-bar AABA tune with
  * the awkward things in it, and long charts. Ticks: 12 a quarter.
  */
-import type { ChordKey } from "../chord-beats";
+import type { ChordKey } from "../recordings/chord-beats";
 import type { ScoreNote, SongScore } from "./types";
 
 const key = (

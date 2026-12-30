@@ -44,7 +44,7 @@ import { fileURLToPath } from "node:url";
 import { decode, encode, RATE } from "./sample-io";
 import { measureReference } from "../tests/bench/tuner/reference";
 import { readWav } from "../tests/bench/tuner/samples";
-import { SAMPLED_INSTRUMENTS } from "../packages/sdk/src/sound-catalog";
+import { SAMPLED_INSTRUMENTS } from "../packages/sdk/src/sound/sound-catalog";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const CACHE = join(homedir(), ".cache/practice-lab-band-sound");

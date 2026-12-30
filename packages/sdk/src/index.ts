@@ -1,27 +1,27 @@
 // The whole SDK at once: downloaded tool files (standalone.ts) and the tests. The sandbox starts from lean.ts,
 // which loads only the parts a tool names (optional.ts).
 // First, before anything loads Tone: no audio context until the first press (tone-stand-in.ts).
-import "./tone-stand-in";
+import "./sound/tone-stand-in";
 import { installLabWith, type Lab, type LabHost } from "./lab";
 import type { AllModules } from "./optional";
-import * as theory from "./theory";
-import * as rareTonal from "./optional-tonal";
-import * as songMap from "./optional-song-map";
-import * as numerals from "./optional-numerals";
-import * as hint from "./optional-hint";
-import * as notation from "./notation";
-import * as song from "./optional-song";
-import * as voicings from "./voicings";
-import * as band from "./optional-band";
-import * as patterns from "./patterns";
-import * as charts from "./charts";
-import * as render from "./render";
-import * as pdf from "./pdf";
-import * as spaced from "./spaced";
-import * as randomizer from "./randomizer";
+import * as theory from "./theory/theory";
+import * as rareTonal from "./optional/optional-tonal";
+import * as songMap from "./optional/optional-song-map";
+import * as numerals from "./optional/optional-numerals";
+import * as hint from "./optional/optional-hint";
+import * as notation from "./score/notation";
+import * as song from "./optional/optional-song";
+import * as voicings from "./chords/voicings";
+import * as band from "./optional/optional-band";
+import * as patterns from "./music/patterns";
+import * as charts from "./chords/charts";
+import * as render from "./sound/render";
+import * as pdf from "./score/pdf";
+import * as spaced from "./saving/spaced";
+import * as randomizer from "./theory/randomizer";
 import * as reading from "./reading";
-import * as library from "./library";
-import * as excerpt from "./excerpt";
+import * as library from "./score/library";
+import * as excerpt from "./score/excerpt";
 import * as pads from "./ui/elements/pads";
 import * as keyboard from "./ui/elements/keyboard";
 import * as fretboard from "./ui/elements/fretboard";

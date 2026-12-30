@@ -53,7 +53,7 @@ the [language plan](../plans/i18n.md#second-pass-what-is-still-english-inventory
   in the copy of the manifest it sends, with no sandbox change.
 - **Preset labels in routines are English too.** `apps/web/src/practice/SettingsForm.tsx` shows the manifest's
   labels as written.
-- **Note names are mostly solved.** `packages/sdk/src/note-names.ts` has 11 systems, including German, fixed do
+- **Note names are mostly solved.** `packages/sdk/src/theory/note-names.ts` has 11 systems, including German, fixed do
   with Si or Ti, and Ut. Seven templates declare a "Note names" setting. There is no app-wide choice.
 - **Musicians can already ask the AI for a language** in Settings, under their instructions for the AI, but nothing
   sends the app's language automatically (`aboutTheMusician` in `packages/protocol/src/user-settings.ts`).

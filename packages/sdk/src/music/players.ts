@@ -1,4 +1,4 @@
-import { walkingBass } from "../bass";
+import { walkingBass } from "./bass";
 import {
   answerBelow,
   chordParts,
