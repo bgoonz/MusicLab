@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   addDays,
   addSlot,
@@ -179,6 +179,37 @@ describe("planner proposals", () => {
     const week = await s.calendar.get("2026-W49");
     expect(week?.days.wed.slots).toHaveLength(1);
     expect(week?.days.thu.slots).toHaveLength(1);
+  });
+
+  it("offline, sends only what changed in a week it knows, and doesn't guess at one it can't read", async () => {
+    const s = stores();
+    await s.calendar.save(emptyWeek("2026-W49", "g"));
+    const offline = Object.assign(new Error("offline"), {
+      code: "unavailable",
+    });
+    vi.spyOn(s.calendar, "update").mockRejectedValue(offline);
+    // The account's write settles only once it's connected again.
+    const patch = vi
+      .spyOn(s.calendar, "patch")
+      .mockReturnValue(new Promise(() => {}));
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const change = changeWeek(s.calendar, "2026-W49", "g", (week) =>
+        withDay(week, "2026-12-03", (day) => addSlot(day, "etude")),
+      );
+      await vi.waitFor(() => expect(patch).toHaveBeenCalled());
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect((await change).days.thu.slots).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(Object.keys(patch.mock.calls[0]![1])).toEqual(["days"]);
+    vi.spyOn(s.calendar, "get").mockRejectedValue(offline);
+    const save = vi.spyOn(s.calendar, "save");
+    await expect(
+      changeWeek(s.calendar, "2026-W50", "g", (week) => week),
+    ).rejects.toThrow("offline");
+    expect(save).not.toHaveBeenCalled();
   });
 
   it("names the musician's own tools on a card, never an id", () => {

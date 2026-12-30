@@ -28,11 +28,16 @@ export function embedToolSource(source: string): string {
   return source.replace(/<(\\*\/script)/gi, "<\\$1");
 }
 
-/** Undo {@link embedToolSource}. */
+/** Undo {@link embedToolSource}: also what the player in a downloaded tool runs (packages/sdk standalone.ts). */
+export function unembedToolSource(source: string): string {
+  return source.replace(/<\\(\\*\/script)/gi, "<$1");
+}
+
+/** The tool file inside a downloaded tool's page, or null when `source` isn't one. */
 export function extractEmbeddedTool(source: string): string | null {
   const wrapped = TOOL_TAG.exec(source);
   if (!wrapped) return null;
-  return (wrapped[1] ?? "").replace(/<\\(\\*\/script)/gi, "<$1");
+  return unembedToolSource(wrapped[1] ?? "");
 }
 
 export class ToolFileError extends Error {

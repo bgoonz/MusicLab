@@ -1545,6 +1545,8 @@
       });
     $("step").addEventListener("change", () => {
       lastStep = performance.now();
+      // "Stay on this note": the note it has moved to is the choice now.
+      if ($("step").value === "off") ownRoot = null;
       persist();
     });
     $("stepEvery").addEventListener("change", persist);

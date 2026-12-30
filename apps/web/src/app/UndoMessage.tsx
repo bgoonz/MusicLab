@@ -10,8 +10,9 @@ import {
   UNDO_MS,
   currentUndo,
   dismissUndo,
-  runUndo,
+  showNotice,
   subscribeUndo,
+  undoInTime,
   type UndoNote,
 } from "./undo";
 import styles from "./UndoMessage.module.css";
@@ -52,7 +53,11 @@ function Message({ note }: { note: UndoNote }) {
   async function undo() {
     setBusy(true);
     try {
-      if (await runUndo(note)) dismissUndo(note.id);
+      const late = () => {
+        // The message has gone; a newer one isn't replaced.
+        if (!currentUndo()) showNotice(t("Couldn't bring it back."));
+      };
+      if (await undoInTime(note, late)) dismissUndo(note.id);
     } catch {
       setFailed(true);
       setBusy(false);

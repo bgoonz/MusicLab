@@ -1,3 +1,5 @@
+import { WRITE_WAIT_MS, sentOrQueued } from "../services/queued-write";
+
 /**
  * The Undo message (docs/plans/intuitive-app.md U5, interaction standard rule 5): removing something small
  * happens at once, and this message offers to bring it back. Kept apart from the component so any code
@@ -51,6 +53,21 @@ export async function runUndo(note: UndoNote): Promise<boolean> {
   if (undone.has(note)) return false;
   undone.add(note);
   await note.onUndo?.();
+  return true;
+}
+
+/**
+ * Presses Undo, but doesn't wait for ever: a write made offline is kept on the device, and its promise only
+ * settles once the server has it. False for a press too many. A failure in time throws; a later one goes to `failedLate`.
+ */
+export async function undoInTime(
+  note: UndoNote,
+  failedLate: () => void,
+  ms = WRITE_WAIT_MS,
+): Promise<boolean> {
+  if (undone.has(note)) return false;
+  const work = runUndo(note);
+  if (!(await sentOrQueued(work, ms))) work.catch(failedLate);
   return true;
 }
 

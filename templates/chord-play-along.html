@@ -1296,12 +1296,10 @@ C G Am F</textarea
     let problem = "";
     if (!chartLike) {
       const tokens = text.split(/[\s,]+/).filter(Boolean);
-      const known = tokens.filter(
-        (symbol) => !lab.theory.Chord.get(symbol).empty,
-      );
-      const unknown = tokens.filter(
-        (symbol) => lab.theory.Chord.get(symbol).empty,
-      );
+      // As the picker reads them (chordTokens), so each bar's chord is the one a press there changes.
+      const reads = (symbol) => !lab.theory.Chord.get(plain(symbol)).empty;
+      const known = tokens.filter(reads).map(plain);
+      const unknown = tokens.filter((symbol) => !reads(symbol));
       if (unknown.length) problem = `Not recognized: ${unknown.join(", ")}`;
       const per = Number($("barsPerChord").value);
       written =
