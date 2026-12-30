@@ -1489,11 +1489,22 @@ const catalog: Catalog = {
   "Kept before updating to the latest {title}": "最新の {title} に更新する前に残したコピー",
   "Updated to the latest {title}": "最新の {title} に更新",
 
+  // live/EchoNotice.tsx
+  "Turn music mode off": "音楽モードをオフにする",
+  "{name} hears an echo of themselves.": "{name}さんに自分の音がエコーで聞こえています。",
+  "The other person hears an echo of themselves.": "相手に自分の音がエコーで聞こえています。",
+  "Your microphone is picking up your speakers. Headphones fix it. Turning music mode off helps most with talking, but can cut off long notes.": "マイクがスピーカーの音を拾っています。ヘッドホンを使えば解決します。音楽モードをオフにすると会話には効果的ですが、長い音が途切れることがあります。",
+
   // live/LiveRoomPage.tsx
   "Lost the connection to the lesson.": "レッスンとの接続が切れました。",
   "Couldn't end the lesson.": "レッスンを終了できませんでした。",
   "Back to live lessons": "ライブレッスンに戻る",
   "This live lesson doesn't exist. Check the link.": "このライブレッスンは存在しません。リンクを確認してください。",
+
+  // live/PreCallCheck.tsx
+  "The test sound came out of your speakers and into your microphone, so the other person would hear themselves back. Put headphones on and play it again, or turn music mode off.": "テスト音がスピーカーから出てマイクに入りました。このままだと相手に自分の音が返って聞こえます。ヘッドホンを着けてもう一度再生するか、音楽モードをオフにしてください。",
+  "Your microphone didn't pick up the test sound, so the other person won't hear themselves back. If you didn't hear it either, turn your volume up.": "マイクはテスト音を拾わなかったので、相手に自分の音が返ることはありません。あなたにも聞こえなかった場合は、音量を上げてください。",
+  "Couldn't tell whether your microphone heard it. Play it again while nothing else is sounding.": "マイクが拾ったかどうか判断できませんでした。ほかに音が鳴っていないときに、もう一度再生してください。",
 
   // practice/deliver-recap.ts
   "Your practice is saved, but the recap didn't reach {teacher}.": "練習は保存されましたが、振り返りは{teacher}さんに届きませんでした。",

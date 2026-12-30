@@ -13,6 +13,7 @@ import { Button, IconButton } from "../ui";
 import type { Role } from "../services/live";
 import type { CallStatus, useCall } from "./useCall";
 import { Stage } from "./Stage";
+import { EchoNotice } from "./EchoNotice";
 import styles from "./Live.module.css";
 
 const c = classes(styles);
@@ -103,6 +104,7 @@ export function FloatingCall({
   recording,
   otherRecording,
   metronome,
+  echo,
   onEnd,
   onClose,
 }: {
@@ -118,6 +120,8 @@ export function FloatingCall({
   recording: boolean;
   otherRecording: string | null;
   metronome: { bpm: number; stop: () => void } | null;
+  /** Set while this side's speakers leak into the call. */
+  echo: { musicOff: () => void; dismiss: () => void } | null;
   onEnd: () => void;
   onClose: () => void;
 }) {
@@ -294,6 +298,13 @@ export function FloatingCall({
           onUnmute={call.toggleMic}
         />
       </div>
+      {echo && !ended && (
+        <EchoNotice
+          other={other}
+          onMusicOff={echo.musicOff}
+          onDismiss={echo.dismiss}
+        />
+      )}
       {otherRecording && !ended && (
         <p className={c("small float-note")} role="status">
           <span className={c("rec-dot")} aria-hidden="true" />{" "}

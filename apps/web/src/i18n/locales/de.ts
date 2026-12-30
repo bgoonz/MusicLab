@@ -1489,11 +1489,22 @@ const catalog: Catalog = {
   "Kept before updating to the latest {title}": "Behalten vor dem Update auf die neueste {title}",
   "Updated to the latest {title}": "Auf die neueste {title} aktualisiert",
 
+  // live/EchoNotice.tsx
+  "Turn music mode off": "Musikmodus ausschalten",
+  "{name} hears an echo of themselves.": "{name} hört ein Echo vom eigenen Ton.",
+  "The other person hears an echo of themselves.": "Die andere Person hört ein Echo vom eigenen Ton.",
+  "Your microphone is picking up your speakers. Headphones fix it. Turning music mode off helps most with talking, but can cut off long notes.": "Dein Mikrofon nimmt deine Lautsprecher auf. Kopfhörer beheben das. Den Musikmodus auszuschalten hilft vor allem beim Sprechen, kann aber lange Töne abschneiden.",
+
   // live/LiveRoomPage.tsx
   "Lost the connection to the lesson.": "Die Verbindung zur Unterrichtsstunde ist abgebrochen.",
   "Couldn't end the lesson.": "Die Unterrichtsstunde konnte nicht beendet werden.",
   "Back to live lessons": "Zurück zu den Live-Stunden",
   "This live lesson doesn't exist. Check the link.": "Diese Live-Stunde gibt es nicht. Prüfe den Link.",
+
+  // live/PreCallCheck.tsx
+  "The test sound came out of your speakers and into your microphone, so the other person would hear themselves back. Put headphones on and play it again, or turn music mode off.": "Der Testton kam aus deinen Lautsprechern und ging in dein Mikrofon, die andere Person würde sich also selbst hören. Setz Kopfhörer auf und spiel ihn noch einmal ab, oder schalte den Musikmodus aus.",
+  "Your microphone didn't pick up the test sound, so the other person won't hear themselves back. If you didn't hear it either, turn your volume up.": "Dein Mikrofon hat den Testton nicht aufgenommen, die andere Person hört sich also nicht selbst. Falls du ihn auch nicht gehört hast, dreh lauter.",
+  "Couldn't tell whether your microphone heard it. Play it again while nothing else is sounding.": "Es war nicht zu erkennen, ob dein Mikrofon ihn gehört hat. Spiel ihn noch einmal ab, wenn sonst nichts klingt.",
 
   // practice/deliver-recap.ts
   "Your practice is saved, but the recap didn't reach {teacher}.": "Deine Übungseinheit ist gespeichert, aber der Rückblick ist nicht bei {teacher} angekommen.",
