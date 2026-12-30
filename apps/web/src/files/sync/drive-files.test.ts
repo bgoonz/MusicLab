@@ -346,6 +346,47 @@ describe("the offer after a download", () => {
     );
   });
 
+  /** They come back to this page. */
+  const back = async () => {
+    Object.assign(document, { visibilityState: "visible" });
+    document.dispatchEvent(new Event("visibilitychange"));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  };
+
+  it("ends with Not now after coming back, counts it once, and connecting in that tab still works", async () => {
+    await here();
+    offerAfterDownload(take);
+    await offers()[0]!.places[0]!("/practice/online-looper-pedal");
+    offers()[0]!.closed();
+    await back();
+    expect(offers()).toHaveLength(2);
+    offers()[1]!.notNow();
+    offers()[1]!.closed();
+    await back();
+    await back();
+    expect(offers()).toHaveLength(2);
+    expect(offerAfterDownload(take)).toBe(false);
+    const known = JSON.parse(localStorage.getItem("practice-lab:files-drive")!);
+    expect(known.ana.notNow).toBe(1);
+
+    // The tab was still open, and they allow it there after all.
+    worker.drives.set("ana", { id: "connection-ana", ended: false });
+    noted();
+    await vi.waitFor(() => expect(savesToMyFiles()).toBe(true));
+    expect(drive.tree()).toEqual([]);
+  });
+
+  it("comes only once more when they come back and let it pass", async () => {
+    await here();
+    offerAfterDownload(take);
+    await offers()[0]!.places[0]!("/practice/online-looper-pedal");
+    offers()[0]!.closed();
+    await back();
+    offers()[1]!.closed();
+    await back();
+    expect(offers()).toHaveLength(2);
+  });
+
   it("is only made where the new things are tried, for now", async () => {
     await here();
     localStorage.removeItem(TRIES_NEW);

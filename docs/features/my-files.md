@@ -80,7 +80,7 @@ The toast after a save says where the file went, with **Show** (opens My files a
   the note that says the file was downloaded (`offerDownload` in `files/sync/drive-files.ts`, `files/offer.ts`). It waits until the tool is quiet
   (`services/tool-busy.ts`) and goes when they play again. Google opens in a tab of its own, so the tool stays as it is; that tab closes
   itself, and the files downloaded meanwhile go to My files too. Where the browser blocks the tab, the page stays and says so, and the same
-  button works again; back from Google without connecting, the offer comes once more with the same files. Every file is in Downloads first.
+  button works again; back from Google without connecting, the offer comes once more with the same files, and "Not now" ends it. Every file is in Downloads first.
   At most once a day; "Not now" rests it for 30 days, and the second one for good. Never offline, in My files or in a live lesson. A visitor
   who isn't signed in sees nothing: they would first need an account, and signing in with Google offers Drive by itself.
   Until [Bryan's try](../human-tasks.md#a34-new-try) it is only made in a browser that opened `/files?try-new`.

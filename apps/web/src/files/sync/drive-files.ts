@@ -257,8 +257,15 @@ export class DriveFiles {
   #lastLook = 0;
   #offering: Offering | null = null;
   /** A tab is at Google, and these files go along once it is connected. */
-  #aside: { account: DriveAccount; files: Downloaded[]; until: number } | null =
-    null;
+  #aside: {
+    account: DriveAccount;
+    files: Downloaded[];
+    until: number;
+    /** They came back without connecting and were offered it once more, or said "Not now": no offer again. */
+    offeredAgain?: boolean;
+    /** "Not now" while the tab was open: connecting there still works, and the files stay in Downloads. */
+    declined?: boolean;
+  } | null = null;
   /** One change of account, folder or connection at a time. */
   #work: Promise<unknown> = Promise.resolve();
   readonly #listeners = new Set<() => void>();
@@ -808,6 +815,13 @@ export class DriveFiles {
       notNow: (allKnown()[uid]?.notNow ?? 0) + 1,
       quietUntil: Date.now() + NOT_NOW_MS,
     });
+    if (this.#aside)
+      this.#aside = {
+        ...this.#aside,
+        files: [],
+        offeredAgain: true,
+        declined: true,
+      };
   }
 
   /**
@@ -821,7 +835,7 @@ export class DriveFiles {
     }
     const account = this.#account;
     const uid = account?.account.id;
-    if (this.#atGoogle()) {
+    if (this.#atGoogle() && !this.#aside!.declined) {
       // The tab is still at Google: this one goes along too.
       this.#aside!.files.push(file);
       return true;
@@ -906,8 +920,10 @@ export class DriveFiles {
     const over = !this.#atGoogle();
     if (!this.#open && !over) {
       // They came back without connecting, or closed that tab: they can try again, with the same files.
-      if (back && !this.#offering && !elsewhere())
+      if (back && !aside.offeredAgain && !this.#offering && !elsewhere()) {
+        aside.offeredAgain = true;
         this.#offerFor(aside.files[0]!.name, aside.files);
+      }
       return;
     }
     this.#aside = null;
