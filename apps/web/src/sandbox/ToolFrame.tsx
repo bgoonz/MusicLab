@@ -854,6 +854,9 @@ function RunningFrame({
                   idToken: () =>
                     services?.auth.idToken() ?? Promise.resolve(null),
                 });
+            // Only the app's own templates, on their own pages, may send a song to the service. Any other tool
+            // is told there are no parts, and its notes are written on the device.
+            const mayHearParts = () => local !== null || onePress();
             return {
               transcribeMedia: kit.createMediaTranscriber(
                 () => mediaFile.current,
@@ -863,12 +866,14 @@ function RunningFrame({
                   transcribe: (samples, range) =>
                     kit.transcribeSamples(samples, range),
                   parts: hearParts,
+                  mayHearParts,
                   rate: kit.SAMPLE_RATE,
                 },
                 () => mediaStems.current,
               ),
               partsMedia: () =>
-                local !== null || kit.notesOfferedNow() === true,
+                mayHearParts() &&
+                (local !== null || kit.notesOfferedNow() === true),
               analyzeMedia: kit.createMediaAnalyser(
                 () => mediaFile.current,
                 () => mediaState.current,

@@ -356,6 +356,8 @@ conditions (Bryan); the page credits "Notes by MuScriptor (Kyutai, Mirelo)" anyw
 off switch: [services/transcription/README.md](../../services/transcription/README.md). The separation is
 unchanged: it gives the sound of each part (Stems: Solo, Mute, Save, slowed down); MuScriptor gives only notes.
 
+- **Where it runs:** only on Song Studio's own pages. An edited copy, like any other tool, writes the notes the usual
+  way (`ToolFrame.tsx`, only where `openTool` is given).
 - **Who gets it:** everyone, signed in or not, free up to a monthly budget (`NOTES_MONTHLY_MAX` songs, the Worker's
   `notes.ts`), with brakes: songs a day for everyone together, per account or browser, and per network. When the
   Worker says no, the song is written the usual way and the status says why. A development build can use MuScriptor
