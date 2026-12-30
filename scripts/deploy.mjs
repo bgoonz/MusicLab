@@ -55,6 +55,7 @@ import { checkAfterDeploy } from "./golden-path/after-deploy.mjs";
 import { writeRollbackRow } from "./rollback-row.mjs";
 import { warmSandbox } from "./warm-sandbox.mjs";
 import { useReleaseTools } from "./windows.mjs";
+import { readSettingsCount } from "./worker-settings.mjs";
 
 const root = join(import.meta.dirname, "..");
 useReleaseTools(root);
@@ -121,6 +122,17 @@ async function preflight(part) {
     rollback: args.rollback,
     allowUnknownLive: args.allowUnknownLive,
   });
+  // Cloudflare refuses a Worker with too many settings, and by then the database changes are out.
+  if (part === "worker") {
+    const settings = readSettingsCount(root);
+    if (settings.ok) result.notes.push(settings.text);
+    else {
+      result.ok = false;
+      result.errors.push(
+        `${settings.text}. Move fixed ones from wrangler.toml to apps/worker/src/settings.ts`,
+      );
+    }
+  }
   const lock = readLock(lockPath(commonDir, part));
   console.log(
     `\n[${part}] HEAD ${facts.head.slice(0, 7)}${live ? `, live ${live.commit ?? "unknown"}${live.deployedAt ? ` (deployed ${live.deployedAt})` : ""}` : ""}${fetched ? " (after git fetch)" : ""}`,

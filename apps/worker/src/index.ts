@@ -9,7 +9,10 @@ import { createFreeApp } from "./app";
 import { createFeedbackApp } from "./feedback/feedback";
 import { appCheckVerifier, firebaseVerifier } from "./accounts/auth";
 import { firestoreLessonRooms } from "./teaching/lesson-room";
-import { communityImage, isCommunityImagePath } from "./community/community-image";
+import {
+  communityImage,
+  isCommunityImagePath,
+} from "./community/community-image";
 import { budgetPeriod, readConfig } from "./config";
 import { sources } from "./ai/sources";
 import { listedSources } from "./ai/template-status";
@@ -22,6 +25,7 @@ import { buildAdminContext, type AdminContext } from "./admin/admin-context";
 import { adminDocs } from "./admin/admin-docs";
 import { docsLibrary } from "./admin/docs-library";
 import { deployMeta } from "./deploy-meta";
+import { withSettings } from "./settings";
 import { runDailyAlert, sendAlert, type SendEmail } from "./admin/alerts";
 import { WelcomeEmailStore, welcomeConfig } from "./accounts/welcome-email";
 import { HandoffStore, createHandoffApp, signerFrom } from "./accounts/handoff";
@@ -77,9 +81,10 @@ interface ExecutionContext {
 export default {
   async fetch(
     request: Request,
-    env: Env,
+    bindings: Env,
     context: ExecutionContext,
   ): Promise<Response> {
+    const env = withSettings(bindings);
     const { pathname } = new URL(request.url);
     // Public pictures of published community tools, for search results and link previews.
     if (isCommunityImagePath(pathname)) {
@@ -303,9 +308,10 @@ export default {
   /** The daily admin alert (cron in wrangler.toml): emails only when something needs Bryan. */
   async scheduled(
     _controller: unknown,
-    env: Env,
+    bindings: Env,
     context: ExecutionContext,
   ): Promise<void> {
+    const env = withSettings(bindings);
     // Apart from the alert: neither stops the other.
     context.waitUntil(
       new CloudConnections(env.DB)

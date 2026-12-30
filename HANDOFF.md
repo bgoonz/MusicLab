@@ -108,6 +108,20 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 29 December 2026 — Room for the Worker's settings (Claude Opus, side session)
+
+Branch `claude/worker-settings-room`, part worker. Cloudflare refused the Worker deploy of the Drive round: 67 settings, and our plan
+allows 64, secrets included.
+
+- **What changed:** 17 fixed names and numbers moved from `wrangler.toml` to `apps/worker/src/settings.ts`, values the same. The environment
+  still wins. 32 are left in `wrangler.toml`; with the deploy's commit, 17 secrets and 2 to come that is 52.
+- **Checked:** all 49 settings and what `readConfig` makes of them are equal before and after. Both builds gave the same answers in
+  Cloudflare's local runtime.
+- **Can't happen halfway again:** `scripts/worker-settings.mjs` stops at more than 60, in `npm run checks` and in the Worker's preflight, before
+  the database changes. A new secret goes in its list, by name.
+
+**Next step:** land it with the waiting round; that brings Drive's Worker and app live, switched off.
+
 ### 29 December 2026 — My files: Google Drive on the website, switched off (Claude Opus, side session)
 
 Bryan wants Drive to connect by itself after a Google sign-in, with no folder to pick. Branch

@@ -76,7 +76,7 @@ tool entries omit `lastmod` until the build can use a reliable publication or up
   with what users can see. Keep important instructions in HTML and give informative images meaningful
   alt text. Use `lastmod` for material content changes.
 - **IndexNow.** The key file is `apps/web/public/<key>.txt` (the key is public by design; it is
-  `INDEXNOW_KEY` in `apps/worker/wrangler.toml`). Admin › Growth › Search engines › **Tell search engines**
+  `INDEXNOW_KEY` in `apps/worker/src/settings.ts`). Admin › Growth › Search engines › **Tell search engines**
   has the Worker (`POST /free/admin/indexnow`) read the live sitemap and send its same-site URLs to
   `api.indexnow.org` (200 or 202 is accepted). Deploy the app (so the key file is served) before the Worker,
   then press it after releases that add or change public pages. Check the
