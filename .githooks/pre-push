@@ -1,14 +1,11 @@
 #!/bin/sh
-# Practice Lab: a cloud session (docs/cloud-sessions.md) may push only claude/... branches, never main.
-# GitHub's connection for cloud sessions doesn't limit branches itself. Does nothing on any other computer.
-[ "$CLAUDE_CODE_REMOTE" = true ] || exit 0
-fail=0
-while read -r _local _lsha remote _rsha; do
-  case "$remote" in
-    refs/heads/claude/?*) ;;
-    *)
-      echo "pre-push: refusing $remote: a cloud session pushes only its own claude/... branch; work reaches main through npm run land on the Mac." >&2
-      fail=1 ;;
-  esac
-done
-exit $fail
+# Practice Lab: what a push from this repository may publish, for every tool and for Bryan's own terminal. The checks
+# and their reasons are in scripts/push-check.mjs, taken from the same folder as this hook (the main checkout's on the
+# Mac), so a branch can't bring its own easier copy. The push goes only when the check says so in words: a check that
+# is missing, breaks or says nothing stops it.
+answer=$(node "${0%/*}/../scripts/push-check-run.mjs" "$@")
+code=$?
+[ "$code" = 0 ] && [ "$answer" = "push check: passed" ] && exit 0
+# 10 is a refusal, already explained; Node's own failures are 1.
+[ "$code" = 10 ] || echo "push stopped, nothing was published: the push check itself didn't run (it needs Node: does 'node --version' work here?). Never use --no-verify to get past this; tell Bryan." >&2
+exit 1

@@ -152,6 +152,24 @@ Branch `claude/ai-call-savings-326e94`, parts `worker,app`. Reviewed, ready to l
 
 **Next step:** land it, then Bryan's [quick-change](docs/test-later.md#quick-change). Once Bryan has put in a working
 `OPENROUTER_PAID_KEY`: `npx tsx scripts/bench-savings-run.ts --size small --paid`, which decides whether `lean-v2` becomes the default.
+### 29 December 2026 — Every push is checked before it is public (Claude Opus, side session)
+
+Branch `claude/push-check`, part none. Built for Bryan ("Build the push check"), reviewed, ready to land.
+
+- **What:** `.githooks/pre-push` runs `scripts/push-check.mjs` for every tool and for Bryan's own terminal. One branch at a time may go: `main`
+  once it ends in a landing and everything on it is live, or a `claude/...` branch under its own name. It stops another address, tags,
+  deletes, forced pushes, private files, and text that looks like a key, in any commit GitHub doesn't have, even one undone later. A
+  check that can't run stops the push.
+- **Work that mustn't be public yet,** such as a security fix, goes on a branch called `private/<name>`; `Keep-Private:` in a commit message
+  is the backup. How, and what the check can't see: [docs/push-check.md](docs/push-check.md).
+- **Who may push has not changed:** still only Bryan, except a cloud session's own `claude/...` branch. New for cloud sessions: they can't
+  replace what they pushed, and their address must be this repository's. Watch the first cloud push after this lands.
+- **Work that has landed but isn't live yet** holds back `main` and any `claude/...` branch cut from it, until the release is done.
+- **Attacked three times in review.** Tested in throwaway repositories (`scripts/push-check*.test.ts`); nothing was pushed. The branch was built
+  again as one commit, because the check refused its own history; the old one is the tag `archive/claude/push-check`.
+
+**Next step:** `npm run land -- none "Every push is checked before it is public"`. The rule words and this Mac's settings
+change afterwards, together, by Bryan.
 
 ### 29 December 2026 — The Worker's app.ts and its tests split by area (Claude Opus, cloud session)
 ### 29 December 2026 — Files grouped into folders: the plan, and the Worker (Claude Opus, cloud session)
