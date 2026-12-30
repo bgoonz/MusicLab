@@ -185,7 +185,7 @@ export function createPlatform(): Platform {
     !IS_NATIVE &&
     !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   // Google Analytics loads its own script; it starts once the page is on screen.
-  if (live) afterStartup(() => void startGoogleAnalytics(firebase.app));
+  if (live) afterStartup(() => void startGoogleAnalytics(firebase));
   // Tests (and anyone trying the community without an account) can keep it on the device.
   let deviceCommunity = false;
   try {

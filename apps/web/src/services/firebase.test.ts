@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const sdk = vi.hoisted(() => ({
   imported: vi.fn(),
-  initializeApp: vi.fn(() => ({})),
+  coreImported: vi.fn(),
+  initializeApp: vi.fn((): object => ({})),
   initializeAuth: vi.fn(() => ({})),
   initializeFirestore: vi.fn((): object => ({})),
   persistentLocalCache: vi.fn(() => ({})),
@@ -12,7 +13,10 @@ const sdk = vi.hoisted(() => ({
   waitForPendingWrites: vi.fn(async (_db: object) => {}),
 }));
 
-vi.mock("firebase/app", () => ({ initializeApp: sdk.initializeApp }));
+vi.mock("firebase/app", () => {
+  sdk.coreImported();
+  return { initializeApp: sdk.initializeApp };
+});
 vi.mock("firebase/auth", () => ({
   initializeAuth: sdk.initializeAuth,
   onAuthStateChanged: vi.fn(),
@@ -46,6 +50,28 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Firebase startup", () => {
+  it("loads Firebase's core with the first service that is needed, and once", async () => {
+    const { connectFirebase } = await import("./firebase");
+    const platform = connectFirebase({ projectId: "test" });
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(sdk.coreImported).not.toHaveBeenCalled();
+
+    await Promise.all([platform.loadAuth(), platform.loadDb()]);
+    expect(sdk.initializeApp).toHaveBeenCalledExactlyOnceWith({
+      projectId: "test",
+    });
+  });
+
+  it("starts the core again after it failed", async () => {
+    sdk.initializeApp.mockImplementationOnce(() => {
+      throw new Error("offline");
+    });
+    const { connectFirebase } = await import("./firebase");
+    const platform = connectFirebase({});
+    await expect(platform.loadAuth()).rejects.toThrow("offline");
+    await expect(platform.loadAuth()).resolves.toBeDefined();
+  });
+
   it("starts Auth only when asked, once, without Firestore", async () => {
     const { connectFirebase } = await import("./firebase");
     const platform = connectFirebase({});
@@ -69,7 +95,7 @@ describe("Firebase startup", () => {
 
     expect(await platform.loadDb()).toBe(db);
     expect(sdk.initializeFirestore).toHaveBeenCalledExactlyOnceWith(
-      platform.app,
+      await platform.loadApp(),
       {
         ignoreUndefinedProperties: true,
         localCache: sdk.persistentLocalCache.mock.results[0]?.value,
