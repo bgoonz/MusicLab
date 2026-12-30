@@ -40,7 +40,7 @@ Nobody we found claims full-quality music on open speakers. Telling the person w
 ## Noticing a leak: how, and how surely
 
 The app knows what it handed to the speakers, so it looks for that in the microphone with the Looper's `followDelay`
-([looper-bleed.ts](../../apps/web/src/sandbox/looper-bleed.ts), which now also returns how clear the match is and is
+([looper-bleed.ts](../../apps/web/src/sandbox/looper/looper-bleed.ts), which now also returns how clear the match is and is
 otherwise unchanged). Because it compares sound this device *received*, delay on the network doesn't matter. The rules and
 limits are in [echo-match.ts](../../apps/web/src/live/echo-match.ts):
 

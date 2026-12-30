@@ -9,7 +9,7 @@
  * D-6: a save this device's storage turned away (full, or blocked in a private window) is said once
  * per page load, instead of a tool failing without a word.
  *
- * The notices are shown by the tool frame (`StorageNotice` in sandbox/ToolTrouble.tsx).
+ * The notices are shown by the tool frame (`StorageNotice` in sandbox/tool-view/ToolTrouble.tsx).
  */
 
 import { msg } from "../../i18n";

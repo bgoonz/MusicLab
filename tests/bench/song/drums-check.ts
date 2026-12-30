@@ -3,7 +3,7 @@
  * `npx tsx tests/bench/song/drums-check.ts` (about a minute; no model, no sound).
  *
  * The song bench's eight songs, each with its true tune and bass (so only the rhythm reading is tested),
- * its real chord analysis, and the drum hits heard in its drum stem (apps/web/src/sandbox/drum-hits.ts).
+ * its real chord analysis, and the drum hits heard in its drum stem (apps/web/src/sandbox/chord-chart/drum-hits.ts).
  * Each is written twice: with the kit's evidence (rhythm.ts: kick, snare, backbeat) and without it.
  * 18 December 2026: 7 of the 7 songs with drums right with it, 6 of 7 without (pop-c-92 at double tempo);
  * later that day 7 of 7 both ways, so on these songs the kit no longer decides it (the band scores still need it).

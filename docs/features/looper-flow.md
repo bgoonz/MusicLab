@@ -10,15 +10,15 @@ Bryan asked for this flow on 10 December, after testing iPhone 1.0 (7):
 
 Code:
 - The template is `templates/looper.html` (the pedal, count-ins, click and display).
-- The app's audio is in `apps/web/src/sandbox/looper.ts` (`LooperHost`).
+- The app's audio is in `apps/web/src/sandbox/looper/looper.ts` (`LooperHost`).
 - The requests are in `packages/protocol/src/looper.ts` and the SDK in `packages/sdk/src/recordings/looper.ts`.
 
 Tests:
-- `apps/web/src/sandbox/looper.test.ts` (host).
+- `apps/web/src/sandbox/looper/looper.test.ts` (host).
 - `tests/e2e/looper-overdub.spec.ts` (every transition below, headless, muted, with Chromium's fake mic).
 - `tests/e2e/clock-start-webkit.spec.ts` (WebKit: the loop is silent in the count-in and heard while
   overdubbing).
-- `apps/web/src/sandbox/looper-dsp.test.ts` (trim), `looper-bleed.test.ts` (the loop taken out of overdubs,
+- `apps/web/src/sandbox/looper/looper-dsp.test.ts` (trim), `looper-bleed.test.ts` (the loop taken out of overdubs,
   with measurements, and the louder loop) and
   `tests/e2e/looper-round2.spec.ts` (the ring, By sound, the speaker options).
 - `tests/e2e/looper-seam.spec.ts` (no silence at the seam of a loop played straight through) and
@@ -142,7 +142,7 @@ speaker for the loop to play louder while overdubbing, with its bleed taken out 
   - Then it plays straight away, since your hands are on the instrument.
 - Meters and mixing stay in settings, as before.
 
-**Trimming every take** (`apps/web/src/sandbox/looper-dsp.ts`, `gateSilence`):
+**Trimming every take** (`apps/web/src/sandbox/looper/looper-dsp.ts`, `gateSilence`):
 - The quiet before the first note and after the last is set to silence, judged against the take's
   own floor: 10 ms windows, the quiet one in ten as the floor, playing ≥ 4× the floor and ≥ 2% of the
   peak.

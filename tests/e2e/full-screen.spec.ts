@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { toolFrame } from "./helpers";
 
-// Every tool gets the app's bar (sandbox/tool-bar.tsx): Full screen covers the window with just the
+// Every tool gets the app's bar (sandbox/tool-view/tool-bar.tsx): Full screen covers the window with just the
 // tool and an Exit bar; Exit, Escape and the browser's Back all put the page back, with the tool as it was.
 
 const ROUTE = "/practice/interval-ear-training";

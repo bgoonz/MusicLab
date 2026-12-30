@@ -645,7 +645,7 @@ test.describe("desktop", () => {
     await measure.click();
     await expect(line).toHaveText("Overdub timing: measuring…");
     await expect(measure).toBeDisabled();
-    // Measure runs the app's automatic sound check (apps/web/src/sandbox/sound-check.ts). Chromium's fake
+    // Measure runs the app's automatic sound check (apps/web/src/sandbox/sound-check/sound-check.ts). Chromium's fake
     // microphone plays its own tone and never hears the chirps, so after the first rounds the check asks for
     // one side of the headphones at the microphone; left alone it gives up after about 30 s. Skip ends it at
     // once, and the line and the button come back.

@@ -55,7 +55,7 @@ import { toolFrame } from "./helpers";
  *
  * On a speaker a round trip can't tell the speaker's unreported delay from the microphone's: the check keeps
  * it all as the microphone's, and taps are judged on what the browser reports for the speaker
- * (apps/web/src/sandbox/sound-check.ts). The speaker case passes only while the browser's figure is within
+ * (apps/web/src/sandbox/sound-check/sound-check.ts). The speaker case passes only while the browser's figure is within
  * the limit of L.
  *
  * For each simulated output, in a fresh page (the microphone's own delay stored as 0, playwright.config.ts),

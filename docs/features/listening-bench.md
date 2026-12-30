@@ -158,7 +158,7 @@ instrument in a room, and every note here is equally loud.
 **Two paths, as the app runs them.**
 
 - **Mic** (`lab.mic.start({ chords: true })`, what Chord Change Minute listens with): an 8192-point spectrum
-  every 80 ms through `chordPitches` (`apps/web/src/sandbox/chord-spectrum.ts`), then the tool's vote of two
+  every 80 ms through `chordPitches` (`apps/web/src/sandbox/chord-chart/chord-spectrum.ts`), then the tool's vote of two
   readings in three. "Right" is exactly the chord's pitch classes, which is close to the tool's own rule (it
   also lets a fifth the shown shape leaves out be missing). Readings are judged from 0.25 s in.
 - **Recording** (the old "Find the chords", and "Guess the notes"). **Find the chords now uses `lab.media.analyze`, which
@@ -173,7 +173,7 @@ app's source.
 
 **What it checks.** The output timing feature (`lab.timing`, `packages/sdk/src/timing/timing.ts`): every speaker
 or pair of headphones plays some time L late, which the browser may not report. The app's automatic sound
-check (`apps/web/src/sandbox/sound-check.ts`) plays a few chirps and finds them in what the microphone hears;
+check (`apps/web/src/sandbox/sound-check/sound-check.ts`) plays a few chirps and finds them in what the microphone hears;
 on headphones what it finds beyond the browser's figure becomes that output's offset, and on a speaker
 (where a round trip can't tell the speaker's unreported delay from the microphone's) the browser's own
 figure is kept and the rest goes to the microphone's latency. From then on beat lights wait for it (`info.ui()` runs at beat time + offset) and taps are

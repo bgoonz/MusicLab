@@ -14,7 +14,7 @@ import { onPhoneSound } from "./phone-sound";
  *
  * Every output is late by a different amount: a phone's speaker and wired headphones by a few tens of
  * milliseconds, Bluetooth headphones often by 150 to 250, each pair its own. The app's sound check
- * measures it once, by itself (sandbox/sound-check.ts), and this file keeps one result per output on
+ * measures it once, by itself (sandbox/sound-check/sound-check.ts), and this file keeps one result per output on
  * this device (localStorage: it belongs to the hardware, not the account, and never leaves the device).
  *
  * How well outputs can be told apart depends on where the app runs:

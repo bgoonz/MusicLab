@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { runTool, toolFile, toolFrame } from "./helpers";
 
-// The automatic sound check (apps/web/src/sandbox/sound-check.ts): the app plays chirps and finds them in
+// The automatic sound check (apps/web/src/sandbox/sound-check/sound-check.ts): the app plays chirps and finds them in
 // what the microphone hears. loopback() joins the two in the page, so a real browser plays, hears and
 // measures without a sound in the room. Without it Chromium's fake microphone plays its own A4 bursts and
 // never hears the app, which is the "nothing was heard" case.

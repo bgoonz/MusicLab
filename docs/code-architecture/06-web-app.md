@@ -110,7 +110,7 @@ The phone has no Workshop. Those routes render a short "on the website" page.
 
 ### Tool page
 
-`tool/ToolPage.tsx` runs a saved tool full size. Above every `ToolFrame`, `sandbox/tool-bar.tsx` draws Reset and Full screen (and Open tuner where the tool offers it). Pass `toolbar={false}` to leave the bar out. Full screen reuses `lab.view`'s full-page cover. Reset clears that tool's saved progress and restarts it. Takes and loops are kept.
+`tool/ToolPage.tsx` runs a saved tool full size. Above every `ToolFrame`, `sandbox/tool-view/tool-bar.tsx` draws Reset and Full screen (and Open tuner where the tool offers it). Pass `toolbar={false}` to leave the bar out. Full screen reuses `lab.view`'s full-page cover. Reset clears that tool's saved progress and restarts it. Takes and loops are kept.
 
 Free-play time is recorded here (`tool/use-free-play.ts`), not inside the tool.
 

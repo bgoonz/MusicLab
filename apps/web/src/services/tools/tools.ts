@@ -41,7 +41,7 @@ export interface ToolRecord {
   /**
    * This copy's code came from someone else's Community entry (added from its page, or with a shared
    * routine). It stays set however the copy is edited, moved or restored, and limits the tool as its
-   * Community page does: it sees only its own takes (sandbox/takes.ts). Copies made before 25 December
+   * Community page does: it sees only its own takes (sandbox/recording/takes.ts). Copies made before 25 December
    * 2026 don't have it. `basedOn` can't say this: edits and moves set it too.
    */
   fromCommunity?: true;

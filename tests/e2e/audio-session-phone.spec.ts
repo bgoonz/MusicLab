@@ -147,7 +147,7 @@ test("a musician's own file asks for playback again when it goes through Web Aud
       navigator as unknown as { audioSession: { type: string } }
     ).audioSession.type = "ambient";
   });
-  // Transposing builds the Web Audio graph (sandbox/mediaGraph.ts).
+  // Transposing builds the Web Audio graph (sandbox/media/mediaGraph.ts).
   await page
     .frames()
     .find((f) => f.url().includes("/run.html"))!

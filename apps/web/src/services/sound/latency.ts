@@ -1,7 +1,7 @@
 import { clampLatencyMs } from "@practice-lab/sdk/calibration";
 
 /**
- * (How late each output plays is kept per output in output-device.ts; sandbox/sound-check.ts measures both.)
+ * (How late each output plays is kept per output in output-device.ts; sandbox/sound-check/sound-check.ts measures both.)
  *
  * This device's microphone latency: the delay between a sound and the microphone hearing it that
  * the browser doesn't already report. It belongs to the device (speakers, microphone, sound card),

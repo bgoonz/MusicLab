@@ -125,7 +125,7 @@ become 1.0.1 and M1's note about 1.0 applies.
 **Status, 11 December.**
 
 - **M2 is merged** (`66833e2c`) and in **TestFlight 1.0 (30)** (`b89f01d1`). `ScreenAwakePlugin.swift` sets
-  `isIdleTimerDisabled`; `sandbox/wake-lock.ts` uses it in the app (every holder on the page shares one switch,
+  `isIdleTimerDisabled`; `sandbox/tool-view/wake-lock.ts` uses it in the app (every holder on the page shares one switch,
   off while the page is hidden), the website keeps the web API, and going to the background turns it off
   natively too. Checked: unit tests, the full suites, and in the Simulator (iOS 27.2) the plugin answers the
   app's page. Not checked: the screen actually staying on. The Simulator never auto-locks and this Mac has no

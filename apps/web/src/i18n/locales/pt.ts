@@ -1589,7 +1589,7 @@ const catalog: Catalog = {
   "Couldn't save your profile.": "Não foi possível salvar seu perfil.",
   "The musicians didn't load.": "Os músicos não carregaram.",
 
-  // sandbox/LooperPanel.tsx
+  // sandbox/looper/LooperPanel.tsx
   "Looper checking the input": "Looper verificando a entrada",
   "Stop": "Parar",
   "Looper records in a moment": "O looper grava em instantes",
@@ -1611,7 +1611,7 @@ const catalog: Catalog = {
   "Clear loop": "Apagar loop",
   "Got it": "Entendi",
 
-  // sandbox/MarkerList.tsx
+  // sandbox/media/MarkerList.tsx
   "Markers": "Marcadores",
   "Add marker": "Adicionar marcador",
   "Mark the intro, verse or solo to jump and loop between them.": "Marque a introdução, a estrofe ou o solo para pular entre eles e repeti-los em loop.",
@@ -1624,7 +1624,7 @@ const catalog: Catalog = {
   "Rename {name}": "Renomear {name}",
   "Remove {name}": "Remover {name}",
 
-  // sandbox/MediaPanel.tsx
+  // sandbox/media/MediaPanel.tsx
   "Full mix": "Mix completo",
   "band\u0004Bass": "Graves",
   "Middle": "Médios",
@@ -1692,10 +1692,10 @@ const catalog: Catalog = {
   "{left} of {of} free separations left today.": "Restam {left} de {of} separações grátis hoje.",
   "{left} of {of} free separations left today without an account.": "Restam {left} de {of} separações grátis hoje sem conta.",
 
-  // sandbox/MicBlocked.tsx
+  // sandbox/sound-check/MicBlocked.tsx
   "Open Settings": "Abrir Ajustes",
 
-  // sandbox/RecordInputPicker.tsx
+  // sandbox/recording/RecordInputPicker.tsx
   "That input isn't connected. Choose another one (or the built-in microphone) and try again.": "Essa entrada não está conectada. Escolha outra (ou o microfone integrado) e tente de novo.",
   "Default microphone": "Microfone padrão",
   "input {number}": "entrada {number}",
@@ -1713,7 +1713,7 @@ const catalog: Catalog = {
   "Too loud: turn down the gain on the interface.": "Alto demais: abaixe o ganho na interface.",
   "Play a few notes: set the gain so the bar moves well but doesn't reach the end.": "Toque algumas notas: ajuste o ganho para a barra se mover bem sem chegar ao fim.",
 
-  // sandbox/SoundCheck.tsx
+  // sandbox/sound-check/SoundCheck.tsx
   "All set": "Tudo pronto",
   "Hold one side to the microphone": "Encoste um lado no microfone",
   "Checking your sound": "Verificando seu som",
@@ -1731,7 +1731,7 @@ const catalog: Catalog = {
   "Bluetooth headphones play late, often by a quarter of a second. Check them once so your taps are judged fairly.": "Fones Bluetooth tocam com atraso, muitas vezes de um quarto de segundo. Verifique-os uma vez para que seus toques sejam avaliados direito.",
   "New speakers or headphones? Check them once so your taps are judged fairly.": "Caixas de som ou fones novos? Verifique-os uma vez para que seus toques sejam avaliados direito.",
 
-  // sandbox/TakesPanel.tsx
+  // sandbox/recording/TakesPanel.tsx
   "That didn't work.": "Não funcionou.",
   "Your takes": "Seus takes",
   "({count}, kept on this device)": "({count}, guardados neste dispositivo)",
@@ -1766,16 +1766,16 @@ const catalog: Catalog = {
   "This take will be removed from this device. This can't be undone.": "Este take será removido deste dispositivo. Isso não pode ser desfeito.",
   "Restart tool": "Reiniciar ferramenta",
 
-  // sandbox/ToolTrouble.tsx
+  // sandbox/tool-view/ToolTrouble.tsx
   "This tool hit a problem while starting": "Esta ferramenta teve um problema ao iniciar",
   "Part of it may be missing or not work. Press Restart tool to start it again.": "Parte dela pode estar faltando ou não funcionar. Toque em Reiniciar ferramenta para iniciar de novo.",
   "Some instrument sounds didn't load, so a simpler sound is playing instead. Check your internet connection, then press Restart tool.": "Alguns sons de instrumentos não carregaram, então um som mais simples está tocando no lugar. Verifique sua conexão com a internet e toque em Reiniciar ferramenta.",
 
-  // sandbox/TunerDialog.tsx
+  // sandbox/sound-check/TunerDialog.tsx
   "Tuner": "Afinador",
   "The tuner couldn't be opened.": "Não foi possível abrir o afinador.",
 
-  // sandbox/VideoPanel.tsx
+  // sandbox/media/VideoPanel.tsx
   "{name} practice video": "Vídeo de prática do {name}",
   "Exit full page": "Sair da página inteira",
   "Loading this player connects to {name}.": "Carregar este player conecta ao {name}.",
@@ -1785,17 +1785,17 @@ const catalog: Catalog = {
   "Full page": "Página inteira",
   "Dismiss video": "Fechar vídeo",
 
-  // sandbox/looper-tip.ts
+  // sandbox/looper/looper-tip.ts
   "Use headphones for clean overdubs: the speaker's sound gets into the microphone.": "Use fones de ouvido para sobreposições limpas: o som do alto-falante entra no microfone.",
   "Use headphones for clean layers: the microphone hears the speaker.": "Use fones para camadas limpas: o microfone ouve o alto-falante.",
 
-  // sandbox/sound-check.ts
+  // sandbox/sound-check/sound-check.ts
   "The microphone couldn't hear the test sound, so nothing was measured.": "O microfone não conseguiu ouvir o som de teste, então nada foi medido.",
 
-  // sandbox/stems.ts
+  // sandbox/media/stems.ts
   "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "O serviço de separação está muito ocupado agora, então sua música não foi separada. Isso não contou como uma das músicas de hoje. Tente de novo em alguns minutos.",
 
-  // sandbox/tool-bar.tsx
+  // sandbox/tool-view/tool-bar.tsx
   "Full screen": "Tela cheia",
   "Exit full screen": "Sair da tela cheia",
 

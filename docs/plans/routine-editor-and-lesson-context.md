@@ -52,7 +52,7 @@ characters. The play page (`PlayRoutinePage.tsx`) shows only that goal.
    - "Open full lesson"
 
    Load the lesson by `routine.lessonId` when the page opens. In full screen, add a "Lesson" button to the
-   tool bar (`sandbox/tool-bar.tsx`) that opens the panel.
+   tool bar (`sandbox/tool-view/tool-bar.tsx`) that opens the panel.
 
 4. **If the lesson is gone:** keep a copy of the item's title, details and passage on the drill when the
    routine is made, and show that copy if the lesson was deleted.

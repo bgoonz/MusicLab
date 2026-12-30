@@ -160,7 +160,7 @@ if people ask.
 | --- | --- | --- |
 | Metronome, sight reading, ear training | Low | Sound is scheduled ahead. A steady delay doesn't matter |
 | Tuner | Low to medium | Delay makes the needle late, not wrong. Phone noise filters could thin a held note |
-| Timing Trainer, taps and speaker | Medium | A steady delay can be measured and removed. The sound check already does that (`apps/web/src/sandbox/sound-check.ts`). A delay that wanders can't be |
+| Timing Trainer, taps and speaker | Medium | A steady delay can be measured and removed. The sound check already does that (`apps/web/src/sandbox/sound-check/sound-check.ts`). A delay that wanders can't be |
 | Timing Trainer, Bluetooth | High | Large delay that changes with phone and headphones |
 | Looper, speaker or wired | Medium | It needs one correct delay number, and the speaker leaks into the next layer |
 | **Looper, Bluetooth headphones** | **High** | The paired input and output problem above. For version 1, ask for wired headphones on Android |

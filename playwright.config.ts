@@ -77,7 +77,7 @@ export default defineConfig({
     baseURL: APP_ORIGIN,
     trace: "retain-on-failure",
     ...devices["Desktop Chrome"],
-    // This device's sound has been checked (apps/web/src/sandbox/sound-check.ts), so listening tools start at
+    // This device's sound has been checked (apps/web/src/sandbox/sound-check/sound-check.ts), so listening tools start at
     // once. sound-check.spec.ts clears it to see the check itself.
     storageState: {
       cookies: [],

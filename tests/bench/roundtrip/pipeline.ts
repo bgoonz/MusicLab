@@ -1,7 +1,7 @@
 /**
  * What the app does with a recording, in Node: the app's own chord analysis (chord-features.ts, at 22 050
  * Hz), `lab.theory.songMap`, Spotify's Basic Pitch (tests/bench/chords/recording-path.ts `hearClip`), then
- * the app's decoders (apps/web/src/sandbox/note-lines.ts: `decodePoly` for every note, `decodeLine` for a
+ * the app's decoders (apps/web/src/sandbox/transcription/note-lines.ts: `decodePoly` for every note, `decodeLine` for a
  * single line) and the score writer (writer.ts).
  *
  * Basic Pitch is slow on TensorFlow.js's CPU backend (about twice the clip's length), so its raw output is

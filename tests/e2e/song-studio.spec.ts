@@ -1731,7 +1731,7 @@ test("the page as chosen: each strum or held, kept for the song, no parts a sepa
 // Songs of other lengths than the fixtures' 40 seconds. The note model's library can't cut a recording
 // into its windows when one is left over after sixteens (17 windows, 33 … 129): about one song in
 // sixteen, of any length, got no notes at all, and the score's pages stayed shut. 26.887 seconds is such a
-// length. A song of ordinary length is heard a stretch at a time (apps/web/src/sandbox/model-pieces.ts).
+// length. A song of ordinary length is heard a stretch at a time (apps/web/src/sandbox/transcription/model-pieces.ts).
 for (const [seconds, what] of [
   [26.887, "a song whose length leaves the note model one window over"],
   [200, "a song over three minutes"],

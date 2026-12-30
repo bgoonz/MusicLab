@@ -17,7 +17,7 @@ re-tuning a sound (what it should sound like): also read [references/sound-desig
 |---|---|---|
 | Tool or template (sandbox) | `lab.sound`, `lab.clock`, `lab.render.wav`, `lab.mic`, `lab.timing` | `new AudioContext`/`OfflineAudioContext` (lint rule `audio-context`, `packages/protocol/src/lint.ts`), importing Tone |
 | SDK (`packages/sdk/src`) | Tone.js, on the one shared context | A second live context; Tone's old `Transport`/`Destination` exports (bound to `tone-stand-in.ts`) |
-| App pages (`apps/web/src`) | Raw Web Audio: mic (`sandbox/input.ts`), looper, takes, media transpose (`sandbox/mediaGraph.ts`), live lessons (`live/audio.ts`), routine chime | A new context where an existing one fits: each is an audio thread (three in a live lesson crackled) |
+| App pages (`apps/web/src`) | Raw Web Audio: mic (`sandbox/input.ts`), looper, takes, media transpose (`sandbox/media/mediaGraph.ts`), live lessons (`live/audio.ts`), routine chime | A new context where an existing one fits: each is an audio thread (three in a live lesson crackled) |
 
 In a tool, schedule every sound at the `time` the clock hands you, and move visuals inside `ui()` so they
 land when the sound is heard (it allows for `lab.timing`'s output delay). `setTimeout` is for UI only

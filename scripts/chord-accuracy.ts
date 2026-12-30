@@ -13,7 +13,7 @@
  * Engines:
  * - basic-pitch: today's (before Task 11) path, Basic Pitch's notes → lab.theory.chordTimeline, in
  *   90-second passages as the tool allows. Runs TensorFlow.js on the CPU: about a minute a recording.
- * - features: the chroma, bass and beat front end (apps/web/src/sandbox/chord-features.ts) →
+ * - features: the chroma, bass and beat front end (apps/web/src/sandbox/chord-chart/chord-features.ts) →
  *   chordTimeline on its beat features.
  * Decoding uses macOS's afconvert, so this runs on a Mac.
  * `--realism room|phone` decodes, then degrades the audio (tests/bench/realism: detune, room, noise, and for

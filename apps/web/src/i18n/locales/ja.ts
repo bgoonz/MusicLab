@@ -1589,7 +1589,7 @@ const catalog: Catalog = {
   "Couldn't save your profile.": "プロフィールを保存できませんでした。",
   "The musicians didn't load.": "ミュージシャンを読み込めませんでした。",
 
-  // sandbox/LooperPanel.tsx
+  // sandbox/looper/LooperPanel.tsx
   "Looper checking the input": "ルーパーが入力を確認中",
   "Stop": "停止",
   "Looper records in a moment": "ルーパーはまもなく録音します",
@@ -1611,7 +1611,7 @@ const catalog: Catalog = {
   "Clear loop": "ループを消去",
   "Got it": "了解",
 
-  // sandbox/MarkerList.tsx
+  // sandbox/media/MarkerList.tsx
   "Markers": "マーカー",
   "Add marker": "マーカーを追加",
   "Mark the intro, verse or solo to jump and loop between them.": "イントロ、Aメロ、ソロなどに印を付けると、そこへジャンプしたりループしたりできます。",
@@ -1624,7 +1624,7 @@ const catalog: Catalog = {
   "Rename {name}": "{name}の名前を変更",
   "Remove {name}": "{name}を削除",
 
-  // sandbox/MediaPanel.tsx
+  // sandbox/media/MediaPanel.tsx
   "Full mix": "フルミックス",
   "band\u0004Bass": "低域",
   "Middle": "中域",
@@ -1692,10 +1692,10 @@ const catalog: Catalog = {
   "{left} of {of} free separations left today.": "今日の無料の分離は残り{left}回です（全{of}回）。",
   "{left} of {of} free separations left today without an account.": "アカウントなしでの今日の無料の分離は残り{left}回です（全{of}回）。",
 
-  // sandbox/MicBlocked.tsx
+  // sandbox/sound-check/MicBlocked.tsx
   "Open Settings": "設定を開く",
 
-  // sandbox/RecordInputPicker.tsx
+  // sandbox/recording/RecordInputPicker.tsx
   "That input isn't connected. Choose another one (or the built-in microphone) and try again.": "その入力は接続されていません。別の入力（または内蔵マイク）を選んで、もう一度お試しください。",
   "Default microphone": "既定のマイク",
   "input {number}": "入力{number}",
@@ -1713,7 +1713,7 @@ const catalog: Catalog = {
   "Too loud: turn down the gain on the interface.": "音が大きすぎます。インターフェースのゲインを下げてください。",
   "Play a few notes: set the gain so the bar moves well but doesn't reach the end.": "いくつか音を弾いてください。バーがよく動き、端まで届かないようにゲインを合わせます。",
 
-  // sandbox/SoundCheck.tsx
+  // sandbox/sound-check/SoundCheck.tsx
   "All set": "準備できました",
   "Hold one side to the microphone": "片側をマイクに近づけてください",
   "Checking your sound": "音を確認しています",
@@ -1731,7 +1731,7 @@ const catalog: Catalog = {
   "Bluetooth headphones play late, often by a quarter of a second. Check them once so your taps are judged fairly.": "Bluetooth ヘッドホンは音が遅れ、0.25 秒ほどになることもあります。一度確認すると、タップが正しく判定されます。",
   "New speakers or headphones? Check them once so your taps are judged fairly.": "スピーカーやヘッドホンを変えましたか？ 一度確認すると、タップが正しく判定されます。",
 
-  // sandbox/TakesPanel.tsx
+  // sandbox/recording/TakesPanel.tsx
   "That didn't work.": "うまくいきませんでした。",
   "Your takes": "あなたのテイク",
   "({count}, kept on this device)": "（{count}件、この端末に保存）",
@@ -1766,16 +1766,16 @@ const catalog: Catalog = {
   "This take will be removed from this device. This can't be undone.": "このテイクはこのデバイスから削除されます。元に戻せません。",
   "Restart tool": "ツールを再起動",
 
-  // sandbox/ToolTrouble.tsx
+  // sandbox/tool-view/ToolTrouble.tsx
   "This tool hit a problem while starting": "このツールは開始時に問題が発生しました",
   "Part of it may be missing or not work. Press Restart tool to start it again.": "一部が欠けているか、動作しない可能性があります。「ツールを再起動」を押してもう一度開始してください。",
   "Some instrument sounds didn't load, so a simpler sound is playing instead. Check your internet connection, then press Restart tool.": "一部の楽器の音が読み込めなかったため、代わりに簡易的な音が鳴っています。インターネット接続を確認してから、「ツールを再起動」を押してください。",
 
-  // sandbox/TunerDialog.tsx
+  // sandbox/sound-check/TunerDialog.tsx
   "Tuner": "チューナー",
   "The tuner couldn't be opened.": "チューナーを開けませんでした。",
 
-  // sandbox/VideoPanel.tsx
+  // sandbox/media/VideoPanel.tsx
   "{name} practice video": "{name}の練習動画",
   "Exit full page": "全画面表示を終了",
   "Loading this player connects to {name}.": "このプレーヤーを読み込むと{name}に接続します。",
@@ -1785,17 +1785,17 @@ const catalog: Catalog = {
   "Full page": "全画面",
   "Dismiss video": "動画を閉じる",
 
-  // sandbox/looper-tip.ts
+  // sandbox/looper/looper-tip.ts
   "Use headphones for clean overdubs: the speaker's sound gets into the microphone.": "きれいに重ね録りするにはヘッドホンを使ってください。スピーカーの音がマイクに入ります。",
   "Use headphones for clean layers: the microphone hears the speaker.": "きれいに重ねるにはヘッドホンを。マイクはスピーカーの音も拾います。",
 
-  // sandbox/sound-check.ts
+  // sandbox/sound-check/sound-check.ts
   "The microphone couldn't hear the test sound, so nothing was measured.": "マイクがテスト音を聞き取れなかったため、何も測っていません。",
 
-  // sandbox/stems.ts
+  // sandbox/media/stems.ts
   "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "現在、分離サービスが混み合っているため、曲を分離できませんでした。今日の曲数には数えられていません。数分後にもう一度お試しください。",
 
-  // sandbox/tool-bar.tsx
+  // sandbox/tool-view/tool-bar.tsx
   "Full screen": "全画面",
   "Exit full screen": "全画面を終了",
 

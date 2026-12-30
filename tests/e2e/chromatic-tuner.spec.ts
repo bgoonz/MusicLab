@@ -366,7 +366,7 @@ test.describe("Tuner and Drone (Chromatic Tuner and Intonation Drone until 12 De
   test("the tuner popup in another tool opens the Tuner", async ({ page }) => {
     await open(page, "chromatic-tuner");
     await choose(page, "drone");
-    // Trade Fours hears the instrument, so its bar offers the tuner (sandbox/tuner-offer.ts).
+    // Trade Fours hears the instrument, so its bar offers the tuner (sandbox/sound-check/tuner-offer.ts).
     await open(page, "trade-fours");
     await page.getByTestId("open-tuner").click();
     const dialog = page.getByTestId("tuner-dialog");
