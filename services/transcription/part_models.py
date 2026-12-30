@@ -1,0 +1,262 @@
+"""Which model writes each part of a separated song, on this computer only (local_server.py --trial; never deployed).
+
+Bryan, 30 December 2026: Auto uses what our benchmarks found best for each part, and Song Studio's settings let a
+musician choose another. AUTO below is that choice: a new measurement changes one line of it. The numbers are in
+tests/bench/specialists/README.md. The models themselves are in model_workers.py; MuScriptor is notes.py, unchanged.
+
+How the parts are joined (the same README, Joining): every note is kept, and Dettato's notes in the leftover sound that
+it calls a keyboard or a guitar go back to those parts, because the splitter often leaves an electric piano or an organ
+there. A chosen model that fails is replaced by Auto's, and one of Auto's by MuScriptor; the answer's `fellBack` says so.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import io
+import time
+
+# The channels the app sends for a separated song, in this order (apps/web/src/sandbox/local-parts.ts).
+STEMS = ("bass", "vocals", "guitar", "piano", "rest", "drums")
+SHORTEST = 0.03
+MUSCRIPTOR = "muscriptor"
+WHOLE = "muscriptor-song"
+
+AUTO = {
+    "keys": "dettato",  # 0.55 on real songs, today 0.17
+    "guitar": "dettato",  # 0.50, today 0.44
+    "lead": "dettato",  # 0.60, today 0.16
+    "bass": MUSCRIPTOR,  # 0.78; Tsumugi 0.83, but what it learned from isn't stated
+    "voice": WHOLE,  # 0.69, from the separated voice 0.56
+    "drums": MUSCRIPTOR,  # 0.76; no steady winner, and Tsumugi's upset the bar lines
+}
+NAMES = {"dettato": "Dettato", MUSCRIPTOR: "MuScriptor", WHOLE: "MuScriptor, whole song", "transkun": "Transkun",
+         "tsumugi": "Tsumugi", "guitar-fl": "Guitar-FL", "adtof": "ADTOF"}
+# What each is good at, as Song Studio's settings say it. The first is Auto's.
+CHOICES = {
+    "keys": [("dettato", "Good at every kind of keyboard"), ("transkun", "Made for the piano: best when the piano is clear"),
+             ("tsumugi", "Close to Dettato in our tests"), (MUSCRIPTOR, "Fewer notes; misses many in real songs")],
+    "guitar": [("dettato", "Good at every kind of guitar"), ("guitar-fl", "Made for the guitar: best for one clean guitar"),
+               ("tsumugi", "Close to Dettato in our tests"), (MUSCRIPTOR, "Fewer notes")],
+    "lead": [("dettato", "Best for winds, strings and synths"), ("tsumugi", "Close to Dettato in our tests"),
+             (MUSCRIPTOR, "Fewer notes; misses many in real songs")],
+    "bass": [(MUSCRIPTOR, "Steady, and names no wrong high notes"), ("tsumugi", "A little more exact in our tests")],
+    "voice": [(WHOLE, "Best for a singer in a band"), (MUSCRIPTOR, "Hears the band without its bass and drums"),
+              ("dettato", "Best for a singer alone"), ("tsumugi", "Made for the voice")],
+    "drums": [(MUSCRIPTOR, "Steady on most kits"), ("adtof", "Made for the drums: best on real kits"),
+              ("tsumugi", "Good on full songs; can shift the bar lines")],
+}
+
+GROUPS = {"bass": ("electric_bass", "acoustic_bass", "contrabass"),
+          "guitar": ("acoustic_guitar", "clean_electric_guitar", "distorted_electric_guitar"),
+          "keys": ("acoustic_piano", "electric_piano", "organ"), "voice": ("voice",), "drums": ("drums",)}
+BASS_TOP = 67  # as notes.py: a bass part's notes above G4 are false
+
+# Dettato's names for the app's instruments, where a part has several named (a flute and a violin, a piano and an organ).
+SAME = {"flute": "flutes", "alto sax": "soprano_and_alto_sax", "soprano sax": "soprano_and_alto_sax",
+        "piano": "acoustic_piano", "electric guitar": "clean_electric_guitar", "vibraphone": "chromatic_percussion",
+        "celesta": "chromatic_percussion", "harp": "orchestral_harp"}
+
+
+def choices() -> list:
+    """What Song Studio's settings offer: each part, Auto's model first."""
+    return [{"part": part, "options": [{"id": m, "name": NAMES[m], "about": about} for m, about in options]}
+            for part, options in CHOICES.items()]
+
+
+def parse_choice(text: str) -> dict:
+    """`keys:transkun,bass:tsumugi`: the parts not left on Auto. ValueError for a part or a model not offered."""
+    chosen = {}
+    for one in filter(None, text.split(",")):
+        part, _, model = one.partition(":")
+        if model not in [m for m, _ in CHOICES.get(part, [])]:
+            raise ValueError(f"no model {one} here")
+        chosen[part] = model
+    return chosen
+
+
+def part_of(group: str) -> str:
+    """The part one of the app's instruments (MuScriptor's group names) belongs to."""
+    return next((part for part, groups in GROUPS.items() if group in groups), "lead")
+
+
+def named_part(name: str) -> str:
+    """The part a note belongs to by the name Dettato gives its instrument (tests/bench/specialists/join.py)."""
+    n = name.lower()
+    if "bass" in n and "bassoon" not in n:
+        return "bass"
+    if any(w in n for w in ("guitar", "banjo", "ukulele")):
+        return "guitar"
+    if any(w in n for w in ("piano", "organ", "harpsichord", "clavinet", "keyboard")):
+        return "keys"
+    if any(w in n for w in ("voice", "vocal", "choir")):
+        return "voice"
+    return "lead"
+
+
+def group_for(name, groups: list) -> str:
+    """The named instrument a note is written on: the one the model heard when it was named, else the part's first."""
+    n = (name or "").lower()
+    group = SAME.get(n, n.replace(" ", "_"))
+    return group if group in groups else groups[0]
+
+
+def parts_of(instruments: list) -> dict:
+    """{part: its instruments}, as named in Song Studio."""
+    by = {}
+    for group in instruments:
+        by.setdefault(part_of(group), []).append(group)
+    return by
+
+
+def stems_of(part: str, by: dict) -> list:
+    """The separated sound a part is in. With nobody singing, whatever fell into the voice part goes with the leftover."""
+    return {"bass": ["bass"], "guitar": ["guitar"], "keys": ["piano"], "voice": ["vocals"], "drums": ["drums"],
+            "lead": ["rest"] if "voice" in by else ["vocals", "rest"]}[part]
+
+
+def muscriptor_takes(by: dict, models: dict | None = None) -> list:
+    """What notes.py hears (the bass, everything else but the drums, the drums): all of it as the live service does, or
+    with `models` only what MuScriptor writes. An empty list is heard for the beat alone."""
+    writes = lambda part: models is None or models.get(part) == MUSCRIPTOR
+    others = [g for part, groups in by.items() if part not in ("bass", "drums") for g in groups]
+    return [by.get("bass", []) if writes("bass") else [],
+            others if any(writes(p) for p in by if p not in ("bass", "drums")) else [],
+            by.get("drums", []) if writes("drums") else []]
+
+
+def join(base: dict, models: dict, heard: dict, by: dict) -> dict:
+    """MuScriptor's answer (notes.py) with the other models' parts in place of its own. `heard`: {part: notes}, and "left":
+    Dettato's notes in the leftover sound, filed by the instrument it names."""
+    notes = [n for n in base["notes"] if models.get(part_of(n["instrument"])) == MUSCRIPTOR]
+    for file, found in heard.items():
+        for n in found if file != "drums" else []:
+            part = file
+            if file == "left":
+                part = named_part(n["instrument"])
+                part = part if part in ("guitar", "keys") and part in by else "lead"
+                # The tune is Dettato's here only when it writes the tune; a part MuScriptor writes has its own notes.
+                if part not in by or models[part] == MUSCRIPTOR or (part == "lead" and models[part] != "dettato"):
+                    continue
+            if n["duration"] < SHORTEST or (part == "bass" and n["midi"] > BASS_TOP):
+                continue
+            notes.append({"midi": n["midi"], "time": n["time"], "duration": n["duration"],
+                          "instrument": group_for(n["instrument"], by[part])})
+    notes.sort(key=lambda n: (n["time"], n["midi"]))
+    # The piano part and what is left can both hold a key: struck again, its earlier note ends there.
+    ringing = {}
+    for i, n in enumerate(notes):
+        key = (n["instrument"], n["midi"])
+        if key in ringing:
+            before = notes[ringing[key]]
+            if before["time"] + before["duration"] > n["time"] > before["time"]:
+                notes[ringing[key]] = {**before, "duration": round(n["time"] - before["time"], 4)}
+        ringing[key] = i
+    return {**base, "engine": "+".join(sorted(set(models.values()))), "notes": notes,
+            "drums": heard["drums"] if "drums" in heard else base["drums"] if models.get("drums") == MUSCRIPTOR else []}
+
+
+class Song:
+    """A separated song on its way to notes: each model's answer is kept while it is the one open, so choosing another
+    model for one part runs only that model. `run(model, part, samples, rate)` is model_workers.Workers.run."""
+
+    kept: dict = {}  # {the song: {what was asked: its answer}}, the last two songs
+
+    def __init__(self, notes, model, size: str, run, data, rate: int, instruments: list):
+        self.notes, self.model, self.size, self.run = notes, model, size, run
+        self.data, self.rate, self.instruments = data, rate, instruments
+        self.by = parts_of(instruments)
+        key = hashlib.sha1(data.tobytes()).hexdigest()
+        answers = Song.kept.pop(key, {})
+        Song.kept[key] = answers
+        while len(Song.kept) > 2:
+            Song.kept.pop(next(iter(Song.kept)))
+        self.answers = answers
+
+    def once(self, key, work):
+        if key not in self.answers:
+            t0 = time.time()
+            self.answers[key] = work()
+            print(f"{key[0]} on {key[1]}: {time.time() - t0:.1f}s", flush=True)
+        return self.answers[key]
+
+    def sound(self, stems: list):
+        return sum(self.data[:, STEMS.index(s)] for s in stems)
+
+    def hear(self, model: str, part: str):
+        """One model on one part's own sound (for "left", Dettato on the leftover)."""
+        stems = stems_of("lead" if part == "left" else part, self.by)
+        return self.once((model, part, tuple(stems)), lambda: self.run(model, part, self.sound(stems), self.rate))
+
+    def muscriptor(self, takes: list) -> dict:
+        import numpy as np
+        import soundfile as sf
+
+        def work():
+            three = [self.sound(["bass"]), self.sound(["vocals", "guitar", "piano", "rest"]), self.sound(["drums"])]
+            wav = io.BytesIO()
+            sf.write(wav, np.stack(three, axis=1), self.rate, subtype="FLOAT", format="WAV")
+            return self.notes.transcribe(self.model, wav.getvalue(), self.instruments, self.size, takes=takes)
+
+        return self.once(("MuScriptor", "|".join(",".join(t) or "-" for t in takes), *self.instruments), work)
+
+    def whole_song_voice(self, delay: float) -> list:
+        """The voice as MuScriptor writes it from the whole song, told of every instrument in it."""
+        import numpy as np
+        import torch
+        from muscriptor.events import NoteEndEvent, NoteStartEvent
+
+        def work():
+            mono = torch.from_numpy(np.ascontiguousarray(self.sound(list(STEMS)), dtype="float32"))
+            events = list(self.model.transcribe((mono, self.rate), instruments=self.instruments))
+            starts = {e.index: e for e in events if isinstance(e, NoteStartEvent)}
+            pairs = [(starts[e.start_event_index], e.end_time) for e in events if isinstance(e, NoteEndEvent)]
+            return [(int(s.pitch), s.start_time, end) for s, end in pairs if s.instrument == "voice"]
+
+        return [{"midi": midi, "time": round(max(0.0, start - delay), 4), "duration": round(max(0.0, end - start), 4),
+                 "instrument": "voice"} for midi, start, end in self.once((WHOLE, "voice", *self.instruments), work)]
+
+    def today(self) -> dict:
+        """The way that is live: MuScriptor for everything, in three takes."""
+        return self.muscriptor(muscriptor_takes(self.by))
+
+    def write(self, chosen: dict | None = None) -> dict:
+        """The song with Auto's model for each part, or the one chosen."""
+        t0 = time.time()
+        models = {part: (chosen or {}).get(part, AUTO[part]) for part in self.by}
+        heard, fell = {}, []
+
+        def fall(part, why):
+            print(f"{models[part]} failed on {part}: {why!r}", flush=True)
+            fell.append({"part": part, "wanted": NAMES[models[part]]})
+            models[part] = AUTO[part] if models[part] != AUTO[part] else MUSCRIPTOR
+
+        for part in [p for p, m in models.items() if m not in (MUSCRIPTOR, WHOLE, "dettato")]:
+            try:
+                heard[part] = self.hear(models[part], part)
+            except Exception as e:  # noqa: BLE001
+                fall(part, e)
+        # The leftover sound holds the tune, and often a keyboard. Not when another model writes the tune: it would
+        # have written that keyboard's notes as the tune already.
+        ours = [p for p, m in models.items() if m == "dettato"]
+        pitched = [models[p] for p in ("guitar", "keys", "lead") if p in models]
+        left = any(m != MUSCRIPTOR for m in pitched) and models.get("lead") in (None, "dettato", MUSCRIPTOR)
+        try:
+            found = {p: self.hear("dettato", p) for p in ours if p != "lead"}
+            if left:
+                found["left"] = self.hear("dettato", "left")
+            heard |= found
+        except Exception as e:  # noqa: BLE001
+            for part in ours:
+                fall(part, e)
+        base = self.muscriptor(muscriptor_takes(self.by, models))
+        if models.get("voice") == WHOLE:
+            try:
+                heard["voice"] = self.whole_song_voice(base["onsetDelay"])
+            except Exception as e:  # noqa: BLE001
+                fall("voice", e)
+                base = self.muscriptor(muscriptor_takes(self.by, models))
+        if "drums" in heard:
+            heard["drums"] = [{"drum": self.notes.DRUMS[n["midi"]], "time": n["time"], "strength": 1.0}
+                              for n in sorted(heard["drums"], key=lambda n: n["time"]) if n["midi"] in self.notes.DRUMS]
+        return {**join(base, models, heard, self.by), "secs": round(time.time() - t0, 2),
+                "models": {part: NAMES[m] for part, m in models.items()}, "fellBack": fell}

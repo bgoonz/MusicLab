@@ -1,10 +1,15 @@
 import {
   DRUM_HITS_MAX,
   MEDIA_PART_INSTRUMENTS,
+  MediaModelsSchema,
   TRANSCRIBE_LIMITS,
+  TranscriptionSchema,
   type DrumHit,
+  type MediaModelChoice,
   type MediaPartInstrument,
+  type MediaPartModels,
   type TranscribedPart,
+  type Transcription,
 } from "@practice-lab/protocol";
 import { localOrigin } from "./local-origin";
 import { wavBlob } from "./stems";
@@ -38,9 +43,11 @@ export interface PartsRange {
   takes?: readonly Take[];
   /** This computer's server only: a separated song's six parts, in LOCAL_STEMS_SENT's order, instead of takes. */
   six?: readonly Float32Array[];
+  /** With `six`: the parts not left on Auto. */
+  models?: MediaModelChoice;
 }
 
-/** The parts the server on this computer is sent (services/transcription/dettato_local.py, STEMS). */
+/** The parts the server on this computer is sent (services/transcription/part_models.py, STEMS). */
 export const LOCAL_STEMS_SENT = [
   "bass",
   "vocals",
@@ -49,6 +56,27 @@ export const LOCAL_STEMS_SENT = [
   "rest",
   "drums",
 ] as const;
+
+let models: readonly MediaPartModels[] = [];
+let asking: Promise<void> | null = null;
+/** The models the server at `origin` offers for each part (its --trial): asked once a page, again if it was down. */
+export function askLocalModels(
+  origin: string,
+  send: typeof fetch = (...a) => fetch(...a),
+): Promise<void> {
+  asking ??= send(`${origin}/health`)
+    .then((r) => r.json())
+    .then((health: { choices?: unknown } | null) => {
+      const offered = MediaModelsSchema.safeParse(health?.choices);
+      models = offered.success ? offered.data : [];
+    })
+    .catch(() => {
+      asking = null;
+    });
+  return asking;
+}
+/** What it answered: empty until then, and where it offers no choice. */
+export const localModels = () => models;
 
 /** What the private model answers, in the file's timeline. */
 export interface HeardParts {
@@ -59,9 +87,12 @@ export interface HeardParts {
   downbeats: number[];
   meter: number | null;
   seconds: number;
+  /** The parts whose chosen model failed, so another wrote them. */
+  fellBack?: NonNullable<Transcription["fellBack"]>;
 }
 
 interface Answer {
+  fellBack?: unknown;
   notes?: unknown;
   drums?: unknown;
   beats?: unknown;
@@ -245,10 +276,16 @@ export function createLocalParts(
   ): Promise<HeardParts> {
     const named = namedOf(range.instruments);
     const { six, from, to } = range;
+    const chosen = Object.entries(range.models ?? {})
+      .map(([part, model]) => `${part}:${model}`)
+      .join(",");
+    const parts = six
+      ? `&parts=${LOCAL_STEMS_SENT.join("%7C")}${chosen ? `&models=${encodeURIComponent(chosen)}` : ""}`
+      : "";
     let response: Response;
     try {
       response = await send(
-        `${origin}/transcribe${partsQuery(named, range.takes)}${six ? `&parts=${LOCAL_STEMS_SENT.join("%7C")}` : ""}`,
+        `${origin}/transcribe${partsQuery(named, range.takes)}${parts}`,
         {
           method: "POST",
           headers: { "Content-Type": "audio/wav" },
@@ -267,6 +304,10 @@ export function createLocalParts(
           ? `MuScriptor: ${answer.error}`
           : "MuScriptor couldn't write this recording.",
       );
-    return readHeard(answer, named, range);
+    const fell = TranscriptionSchema.shape.fellBack.safeParse(answer.fellBack);
+    return {
+      ...readHeard(answer, named, range),
+      ...(fell.data?.length ? { fellBack: fell.data } : {}),
+    };
   };
 }

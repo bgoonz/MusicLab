@@ -94,17 +94,19 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ## Latest
 
-### 30 December 2026 — Song Studio: Dettato on Bryan's Mac, to compare by ear (`claude/dettato-notes`, Claude Opus)
+### 30 December 2026 — Song Studio: a model for each part, on Bryan's Mac (`claude/dettato-notes`, Claude Opus)
 
-Bryan picked E31.4 (b). `services/transcription/trial.sh` starts separation, both ways of writing the notes and a page to hear them in step
-([README](services/transcription/README.md#the-dettato-trial-30-december-2026-never-deployed)). **Nothing is live and the branch is not landed**: it waits
-for his ear. The live way (`takes`, `hosted-parts.ts`, `notes.py`) is unchanged; the six parts go only to a server on this computer, from a development build.
+Bryan picked E31.4 (b), then asked for Auto to use the best model measured for each part, with others to choose in Song Studio's settings.
+`services/transcription/trial.sh` starts it with a page to hear them in step ([README](services/transcription/README.md#a-model-for-each-part-30-december-2026-never-deployed)).
+**Nothing is live and the branch is not landed**: it waits for Bryan's ear. The live way (`takes`, `hosted-parts.ts`, `notes.py`) is unchanged, and
+the live site shows no such setting: only a server on this computer, with a development build, offers models (init's `mediaModels`).
 
-- **Tried with the real models:** his neo-soul track (2 min): 254 electric piano notes today, 402 with Dettato, bass and drums the same. A 25-second
-  clip went through the page and through Song Studio, both ways. Whether 402 is better is for his ear; no written score of it exists.
+- **Auto:** Dettato for guitar, keys and tune; MuScriptor for bass, drums and beat, and for the voice from the whole song. One table: `AUTO` in `part_models.py`.
+- **Tried with the real models:** every one offered ran on the neo-soul track (2 min). Electric piano: 254 notes today, 402 Auto (Dettato), 258 Tsumugi,
+  167 Transkun. Which is best is for Bryan's ear; no written score of it exists. That track has no guitar, voice or tune, so those models were only shown to run.
 - **Known:** an electric piano or organ the splitter leaves out of the piano part may be written worse than today.
 
-**Next step:** Bryan listens. Yes: the licence question, a timed Modal run with his OK to the amount, then the release. No: tag and drop the branch.
+**Next step:** Bryan listens. Yes: the licence questions, a timed Modal run with Bryan's OK to the amount, then the release. No: tag and drop the branch.
 ### 30 December 2026 — Firebase's core loads only when something needs it (`claude/firebase-core-later`, Claude Opus, side session)
 
 The home page's JavaScript was about to pass its 225 KiB limit with the My files branches. A signed-out visitor now downloads none of

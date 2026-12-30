@@ -84,6 +84,44 @@ export const TranscribedPartSchema = z.object({
 });
 export type TranscribedPart = z.infer<typeof TranscribedPartSchema>;
 
+/** The parts of a separated song a note model can be chosen for (Song Studio's settings). */
+export const MEDIA_MODEL_PARTS = [
+  "keys",
+  "guitar",
+  "lead",
+  "bass",
+  "voice",
+  "drums",
+] as const;
+const ModelIdSchema = z.string().regex(/^[a-z0-9-]{1,32}$/);
+/**
+ * The models offered for one part, the one Auto uses first. Only from an app whose init says `mediaModels`: today a
+ * development build with services/transcription/local_server.py --trial (30 December 2026).
+ */
+export const MediaPartModelsSchema = z.object({
+  part: z.enum(MEDIA_MODEL_PARTS),
+  options: z
+    .array(
+      z.object({
+        id: ModelIdSchema,
+        name: z.string().min(1).max(40),
+        about: z.string().max(120),
+      }),
+    )
+    .min(1)
+    .max(8),
+});
+export type MediaPartModels = z.infer<typeof MediaPartModelsSchema>;
+export const MediaModelsSchema = z
+  .array(MediaPartModelsSchema)
+  .max(MEDIA_MODEL_PARTS.length);
+/** The parts not left on Auto, each with its model's id. */
+export const MediaModelChoiceSchema = z.partialRecord(
+  z.enum(MEDIA_MODEL_PARTS),
+  ModelIdSchema,
+);
+export type MediaModelChoice = z.infer<typeof MediaModelChoiceSchema>;
+
 export const TranscriptionSchema = z.object({
   notes: SongNotesSchema,
   /**
@@ -121,6 +159,16 @@ export const TranscriptionSchema = z.object({
    */
   parts: z.array(TranscribedPartSchema).max(48).optional(),
   drums: z.array(DrumHitSchema).max(DRUM_HITS_MAX).optional(),
+  /** With `models`: the parts whose chosen model failed, so another wrote them, and that model's name. */
+  fellBack: z
+    .array(
+      z.object({
+        part: z.enum(MEDIA_MODEL_PARTS),
+        wanted: z.string().max(40),
+      }),
+    )
+    .max(MEDIA_MODEL_PARTS.length)
+    .optional(),
   /** The beats and bar lines the same model found, seconds in the file (none when it found none). */
   grid: z
     .object({
@@ -146,6 +194,8 @@ export const TranscribeRangeSchema = z
      * Only where the app's init says `mediaParts` (lab.media only).
      */
     instruments: z.array(z.enum(MEDIA_PART_INSTRUMENTS)).max(16).optional(),
+    /** With `instruments`, for a separated song, where the app's init says `mediaModels`: the parts not on Auto. */
+    models: MediaModelChoiceSchema.optional(),
   })
   .refine(
     ({ from, to }) => from === undefined || to === undefined || to > from,

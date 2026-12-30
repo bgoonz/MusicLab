@@ -5,6 +5,7 @@ import {
   type ChordAnalysis,
   type DrumHit,
   type FineStem,
+  type MediaModelChoice,
   type MediaState,
   type StemSource,
   type Transcription,
@@ -75,10 +76,10 @@ export interface MediaTranscribeEnv {
    */
   mayHearParts?: () => boolean;
   /**
-   * Send a separated song as its six parts, for the trial of Dettato on this computer
-   * (services/transcription/dettato_local.py). Development only; the app's service takes `takes`.
+   * Send a separated song as its six parts, for the trial of a model for each part on this computer
+   * (services/transcription/part_models.py). Development only; the app's service takes `takes`.
    */
-  sixParts?: boolean;
+  sixParts?: () => boolean;
   /** The rate `decode` gives (Basic Pitch's). */
   rate?: number;
 }
@@ -177,6 +178,7 @@ export function createMediaTranscriber(
       stem?: StemSource;
       lines?: boolean;
       instruments?: readonly string[];
+      models?: MediaModelChoice;
     },
     onProgress?: (fraction: number) => void,
   ): Promise<Transcription> {
@@ -211,13 +213,19 @@ export function createMediaTranscriber(
       }
       onProgress?.(0);
       // A separated song: each part written with the instruments it holds.
-      const six = env.sixParts ? await readSix(stems, range.instruments) : null;
+      const six = env.sixParts?.()
+        ? await readSix(stems, range.instruments)
+        : null;
       const takes = six ? null : await readTakes(stems, range.instruments);
       const heard = await env.parts(samples, env.rate ?? 22_050, {
         from,
         to,
         instruments: range.instruments,
-        ...(six ? { six } : takes ? { takes } : {}),
+        ...(six
+          ? { six, ...(range.models ? { models: range.models } : {}) }
+          : takes
+            ? { takes }
+            : {}),
       });
       onProgress?.(1);
       const all = heard.parts
@@ -229,6 +237,7 @@ export function createMediaTranscriber(
         truncated: all.length > TRANSCRIBE_LIMITS.songNotes,
         parts: heard.parts,
         drums: heard.drums,
+        ...(heard.fellBack?.length ? { fellBack: heard.fellBack } : {}),
         grid: {
           beats: heard.beats.slice(0, 4000),
           downbeats: heard.downbeats.slice(0, 4000),

@@ -36,6 +36,7 @@ import {
   type TakesState,
   type MediaControl,
   type MediaOffer,
+  type MediaPartModels,
   type MediaState,
   type Video,
   type VideoControl,
@@ -295,6 +296,8 @@ export interface SandboxOptions {
    * the tool's page loads still counts.
    */
   partsMedia?: boolean | (() => boolean);
+  /** With partsMedia: the models offered for a separated song's parts, asked when the tool starts (local-parts.ts). */
+  mediaModels?: () => readonly MediaPartModels[];
   /**
    * The beat analysis of the file open in the media player (lab.media.analyze): the loop when neither
    * end is given, with progress; `cancel` stops it. Without it, tools are told this app can't.
@@ -580,7 +583,12 @@ export class SandboxController {
       (typeof this.#options.partsMedia === "function"
         ? this.#options.partsMedia()
         : this.#options.partsMedia)
-        ? { mediaParts: true }
+        ? {
+            mediaParts: true,
+            ...(this.#options.mediaModels?.().length
+              ? { mediaModels: [...this.#options.mediaModels()] }
+              : {}),
+          }
         : {}),
       ...(this.#options.openPassage ? { pickPassage: true } : {}),
       ...(this.#options.pickFile?.available() ? { myFiles: true } : {}),

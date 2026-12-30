@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  askLocalModels,
   createLocalParts,
+  localModels,
   LOCAL_PARTS_DEFAULT,
   LOCAL_PARTS_DOWN,
   localPartsOrigin,
@@ -146,5 +148,47 @@ describe("createLocalParts", () => {
     await expect(
       refused(samples, 22_050, { from: 0, to: 1, instruments: [] }),
     ).rejects.toThrow("MuScriptor: at most 390 seconds");
+  });
+});
+
+describe("a model for each part (the server's --trial)", () => {
+  const says = (body: unknown) =>
+    (async () => new Response(JSON.stringify(body))) as typeof fetch;
+  it("is offered once the server says so, asked again only when it was down", async () => {
+    await askLocalModels(LOCAL_PARTS_DEFAULT, async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    expect(localModels()).toEqual([]);
+    const choices = [
+      {
+        part: "keys",
+        options: [{ id: "dettato", name: "Dettato", about: "Good" }],
+      },
+    ];
+    await askLocalModels(LOCAL_PARTS_DEFAULT, says({ choices }));
+    expect(localModels()).toEqual(choices);
+    await askLocalModels(LOCAL_PARTS_DEFAULT, says({}));
+    expect(localModels()).toEqual(choices);
+  });
+  it("sends the parts not on Auto, and passes on the ones that failed", async () => {
+    const asked: string[] = [];
+    const fellBack = [{ part: "keys", wanted: "Transkun" }];
+    const hear = createLocalParts(LOCAL_PARTS_DEFAULT, async (url) => {
+      asked.push(String(url));
+      return new Response(JSON.stringify({ notes: [], drums: [], fellBack }));
+    });
+    const six = Array.from({ length: 6 }, () => new Float32Array(100));
+    const range = { from: 0, to: 1, instruments: ["organ", "electric_bass"] };
+    const heard = await hear(six[0]!, 100, {
+      ...range,
+      six,
+      models: { keys: "transkun", bass: "tsumugi" },
+    });
+    const sent = new URL(asked[0]!).searchParams;
+    expect(sent.get("models")).toBe("keys:transkun,bass:tsumugi");
+    expect(sent.get("parts")).toBe("bass|vocals|guitar|piano|rest|drums");
+    expect(heard.fellBack).toEqual(fellBack);
+    await hear(six[0]!, 100, { ...range, six, models: {} });
+    expect(new URL(asked[1]!).searchParams.get("models")).toBeNull();
   });
 });

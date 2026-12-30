@@ -5,6 +5,7 @@ import { ExcerptSchema } from "./excerpt";
 import { OpenFileEventSchema } from "./file-pick";
 import { AudioStateSchema } from "./audio";
 import { MediaStateSchema } from "./media";
+import { MediaModelsSchema } from "./transcribe";
 import { VideoStateSchema } from "./video";
 import { TakesStateSchema } from "./takes";
 import { LooperStateSchema } from "./looper";
@@ -307,6 +308,8 @@ export const InitMessage = z.object({
    * development build (services/transcription/README.md). Other hosts leave it out.
    */
   mediaParts: z.boolean().optional(),
+  /** With mediaParts: the models a musician may choose for a separated song's parts (transcribe.ts). */
+  mediaModels: MediaModelsSchema.optional(),
   /**
    * The page has a passage picker that takes a file from the tool (lab.reading.pickPassage). Hosts from before
    * it, and pages without a picker, leave it out.

@@ -5,8 +5,9 @@
 BS-RoFormer in seven parts and free with daily limits (21 December), and a separated song is written part by part. **Left:**
 the Beat This! measurement ([E30](../human-tasks.md#e30)), the one-guitar experiment ([E31](../human-tasks.md#e31)), fixing a
 single chord by hand, and a marker that follows the song on the lead sheet and full score. **Measured 30 December:** a
-different note model for each separated part beats today's way ([results](../../tests/bench/specialists/README.md)); Dettato
-on the guitar, keys and tune parts runs on Bryan's Mac only, for him to compare by ear ([how](../../services/transcription/README.md#the-dettato-trial-30-december-2026-never-deployed)).
+different note model for each separated part beats today's way ([results](../../tests/bench/specialists/README.md)); **Decided the
+same day (Bryan):** Auto uses the best one measured for each part, and Song Studio's settings may choose another; only
+models whose licence allows it go live. It runs on Bryan's Mac only, for him to compare by ear ([how](../../services/transcription/README.md#a-model-for-each-part-30-december-2026-never-deployed)).
 
 *As written on 19 December:* proposed, no implementation or spending approved. Start with a local comparison and a
 playable eight-bar passage. Decide on each model only after listening to the resulting written parts.

@@ -867,6 +867,7 @@ function RunningFrame({
             // runs, else on the app's service when the Worker offers it (asked as the tool starts).
             const local = kit.localPartsOrigin();
             if (!local) void kit.notesAreOffered();
+            else void kit.askLocalModels(local);
             const hearParts = local
               ? kit.createLocalParts(local)
               : kit.createHostedParts({
@@ -887,11 +888,14 @@ function RunningFrame({
                     kit.transcribeSamples(samples, range),
                   parts: hearParts,
                   mayHearParts,
-                  sixParts: local !== null,
+                  // Only a server that offers a model for each part knows the six (--trial).
+                  sixParts: () =>
+                    local !== null && kit.localModels().length > 0,
                   rate: kit.SAMPLE_RATE,
                 },
                 () => mediaStems.current,
               ),
+              mediaModels: () => (local ? kit.localModels() : []),
               partsMedia: () =>
                 mayHearParts() &&
                 (local !== null || kit.notesOfferedNow() === true),

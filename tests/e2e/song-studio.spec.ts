@@ -432,6 +432,7 @@ test("MuScriptor on this computer (a development build): the instruments named, 
     const request = route.request();
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     if (down) return route.abort("connectionrefused");
+    if (request.url().endsWith("/health")) return route.fulfill({ json: { ok: true }, headers: cors });
     asked.push({ url: request.url(), wav: (request.postDataBuffer() ?? Buffer.alloc(0)).subarray(0, 4).toString() === "RIFF" });
     return route.fulfill({ json: answer, headers: cors });
   });
@@ -482,7 +483,7 @@ test("MuScriptor on this computer (a development build): the instruments named, 
  * MuScriptor on this computer, stood in for: a bass, a piano and drums, whatever is sent. Returns each request's
  * address and how many channels its WAV had (a separated song's parts are a channel each).
  */
-async function standInModel(page: import("@playwright/test").Page) {
+async function standInModel(page: import("@playwright/test").Page, choices?: unknown, more: () => object = () => ({})) {
   await page.addInitScript(() => localStorage.setItem("practice-lab:local-parts", "1"));
   const asked: { url: string; channels: number }[] = [];
   const at = (i: number) => 0.5 + i * 0.5;
@@ -501,8 +502,9 @@ async function standInModel(page: import("@playwright/test").Page) {
     const request = route.request();
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     const body = request.postDataBuffer() ?? Buffer.alloc(0);
+    if (request.url().endsWith("/health")) return route.fulfill({ json: { ok: true, choices }, headers: cors });
     asked.push({ url: request.url(), channels: body.length > 24 ? body.readUInt16LE(22) : 0 });
-    return route.fulfill({ json: answer, headers: cors });
+    return route.fulfill({ json: { ...answer, ...more() }, headers: cors });
   });
   return asked;
 }
@@ -567,15 +569,62 @@ test("MuScriptor and a song separated after it was written: written again, once,
   await expect.poll(() => asked.length, { timeout: 120_000 }).toBe(2);
   const parts = new URL(asked[1]!.url).searchParams;
   expect(parts.get("instruments")).toBe("acoustic_piano,electric_bass,drums");
-  // This computer's server is sent the six parts and picks the way itself (services/transcription/dettato_local.py);
-  // the app's service, and a song with only four stems (the test above), get a channel per take.
-  expect(parts.get("parts")).toBe("bass|vocals|guitar|piano|rest|drums");
-  expect(parts.get("takes")).toBeNull();
-  expect(asked[1]!.channels).toBe(6);
+  expect(parts.get("takes")).toBe("electric_bass|acoustic_piano|drums");
+  expect(asked[1]!.channels).toBe(3);
   await expect(frame.locator("#status")).toContainText("Written down by MuScriptor", { timeout: 60_000 });
   // Nothing asked a third time.
   await page.waitForTimeout(2000);
   expect(asked).toHaveLength(2);
+});
+
+// Bryan, 30 December 2026: Auto is the best model for each part, and Settings may choose another. Only a developer's
+// computer offers any (services/transcription/part_models.py).
+test("A model for each part: Auto first, another chosen in Settings, remembered, and one that failed is said", async ({ page }) => {
+  test.setTimeout(300_000);
+  const two = (part: string, a: string, b: string) => ({
+    part,
+    options: [{ id: a.toLowerCase(), name: a, about: `${a} is steady` }, { id: b.toLowerCase(), name: b, about: `${b} is exact` }],
+  });
+  let fellBack: object[] = [];
+  const asked = await standInModel(page, [two("keys", "Dettato", "Transkun"), two("bass", "MuScriptor", "Tsumugi")], () => ({ fellBack }));
+  const { offered } = await standInStems(page);
+  await page.goto("/templates/song-studio");
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  test.skip(!(await offered), NO_WORKER);
+  const ask = frame.getByRole("dialog", { name: "What's playing in this song?" });
+  for (const name of ["Piano", "Bass guitar", "Drums"]) await setTick(ask.getByRole("checkbox", { name, exact: true }), true);
+  await ask.getByRole("button", { name: "Write it down" }).press("Enter");
+  await expect(frame.locator("#status")).toContainText("Written down by MuScriptor", { timeout: 200_000 });
+
+  // Separated: the six parts, everything on Auto.
+  await frame.getByRole("button", { name: "Stems", exact: true }).press("Enter");
+  await frame.getByRole("button", { name: "Separate the instruments" }).press("Enter");
+  await expect.poll(() => asked.length, { timeout: 120_000 }).toBe(2);
+  const sent = (i: number) => new URL(asked[i]!.url).searchParams;
+  expect(sent(1).get("parts")).toBe("bass|vocals|guitar|piano|rest|drums");
+  expect(sent(1).get("models")).toBeNull();
+  expect(asked[1]!.channels).toBe(6);
+  await expect(frame.locator("#status")).toContainText("Written down, each instrument named", { timeout: 60_000 });
+
+  // Another for the keys: written again at once, what it is good at beside it, and a failure said in the status.
+  await frame.locator("#advanced summary").press("Enter");
+  const set = frame.getByRole("region", { name: "Who writes each part" });
+  const keys = set.getByRole("combobox", { name: "Piano and keys" });
+  await expect(keys.locator("option")).toHaveText(["Auto (Dettato)", "Transkun"]);
+  await expect(set).toContainText("Dettato is steady");
+  fellBack = [{ part: "keys", wanted: "Transkun" }];
+  await keys.selectOption("transkun");
+  await expect(set).toContainText("Transkun is exact");
+  await expect.poll(() => asked.length, { timeout: 60_000 }).toBe(3);
+  expect(sent(2).get("models")).toBe("keys:transkun");
+  await expect(frame.locator("#status")).toContainText("Transkun couldn't write this part, so another model did: piano and keys.");
+
+  // Remembered; Auto again asks for none.
+  await page.reload();
+  await expect(toolFrame(page).locator("#model-keys")).toHaveValue("transkun", { timeout: 60_000 });
+  await expect(toolFrame(page).locator("#model-bass")).toHaveValue("auto");
 });
 
 test("MuScriptor on this computer: asked the instruments as the song opens, a staff each, one tapped to see and hear alone", async ({
@@ -603,6 +652,7 @@ test("MuScriptor on this computer: asked the instruments as the song opens, a st
   await page.route("http://127.0.0.1:8790/**", async (route) => {
     const request = route.request();
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    if (request.url().endsWith("/health")) return route.fulfill({ json: { ok: true }, headers: cors });
     asked.push(new URL(request.url()).searchParams.get("instruments") ?? "");
     return route.fulfill({ json: answer, headers: cors });
   });

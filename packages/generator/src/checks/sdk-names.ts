@@ -121,6 +121,7 @@ export const SDK_NAMESPACES: Readonly<Record<string, readonly string[] | "*">> =
       "markers",
       "offer",
       "onChange",
+      "partModels",
       "pause",
       "peaks",
       "play",

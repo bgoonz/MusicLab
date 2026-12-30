@@ -51,6 +51,8 @@ const UNDOCUMENTED: Record<string, string> = {
   "lab.sound.unlock": "the SDK resumes audio on every press itself",
   "lab.media.canHearParts":
     "MuScriptor on a developer's computer only, while its licence is asked about (services/transcription); false on the live site",
+  "lab.media.partModels":
+    "the note models a developer's computer offers for each part (services/transcription --trial); empty on the live site",
   "lab.sound.pressTime":
     "internal: <lab-keyboard> and <lab-fretboard> play a press at it; tools time sound with the clock's time",
   "lab.sound.effects": "the effects bus behind part.effects / band.effects, which are documented",

@@ -227,7 +227,7 @@ describe("lab.media.transcribe with the instruments named, on a separated song",
           decode: async () => new Float32Array(8),
           transcribe: vi.fn(),
           parts,
-          sixParts: true,
+          sixParts: () => true,
         },
         () => async (stem) => {
           const part = (set as Record<string, Float32Array>)[stem];

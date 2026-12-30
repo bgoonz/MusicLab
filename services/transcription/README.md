@@ -124,23 +124,40 @@ browser's console: `localStorage.setItem("practice-lab:local-parts", "1")` and r
 on this computer instead of the service. About 13 s of work per minute of audio on an M-series Mac once loaded
 (loading takes about 25 s).
 
-### The Dettato trial (30 December 2026, never deployed)
+### A model for each part (30 December 2026, never deployed)
 
-Dettato writes the guitar, the keys and the tune of a separated song; MuScriptor keeps the bass, the voice, the drums and
-the beat, as measured in [tests/bench/specialists](../../tests/bench/specialists/README.md). It needs the environment
-above, Dettato's own (`envs/dettato`, `dettato` 2.0.1 and `soxr`; its weights are already downloaded on Bryan's Mac) and
-the separation's ([services/stems](../stems/README.md)). One command starts all of it:
+Bryan: Auto uses the model that did best in our tests for each part, and Song Studio's settings may choose another.
+On Bryan's Mac only. It needs the environment above, Dettato's (`envs/dettato`), the specialists' (`scratch/split-specialists`
+in the main checkout, as [tests/bench/specialists](../../tests/bench/specialists/README.md) set it up) and the
+separation's ([services/stems](../stems/README.md)); nothing is downloaded. One command starts all of it:
 
 ```
 services/transcription/trial.sh
 ```
 
-- **<http://127.0.0.1:8790/>** plays the recording, today's notes and Dettato's in step, and writes any other song both
-  ways (about a minute and a half of work for a two-minute song, plus the separation). Songs tried are kept in the main
-  checkout's `scratch/song-studio-compare`; delete them there.
+| Part | Auto | May be chosen instead |
+| --- | --- | --- |
+| Piano and keys | Dettato | Transkun, Tsumugi, MuScriptor |
+| Guitar | Dettato | Guitar-FL, Tsumugi, MuScriptor |
+| Tune and other instruments | Dettato | Tsumugi, MuScriptor |
+| Bass | MuScriptor | Tsumugi |
+| Voice | MuScriptor on the whole song (0.69 on real songs; on the separated voice 0.56) | MuScriptor on the parts, Dettato, Tsumugi |
+| Drums | MuScriptor | ADTOF, Tsumugi |
+
+- **A new measurement changes one line:** `AUTO` in `part_models.py` (and that model goes first in `CHOICES`, which
+  `test_part_models.py` checks). `model_workers.py` loads a model the first time it is asked for. The beat is always MuScriptor's.
+- **When one fails:** a chosen model is replaced by Auto's, and one of Auto's by MuScriptor; the answer's `fellBack` says which
+  and Song Studio's status tells the musician. A choice no longer offered goes back to Auto, and Settings says so.
+- **<http://127.0.0.1:8790/>** plays the recording, today's notes, Auto and a choice of your own in step, whole or one part
+  alone, and writes any other song. Songs tried are kept in the main checkout's `scratch/song-studio-compare`; delete them there.
 - **In Song Studio** (`npm run dev`, then `localStorage` keys `practice-lab:local-parts` and `practice-lab:local-stems`
-  set to `"1"`): a separated band is sent as six parts, and the page's last buttons choose today's way or Dettato.
-- `dettato_local.py` has the rules, `test_dettato.py` their test (no model needed). Two things the measurement didn't
-  have: a key struck again while it sounds ends its earlier note, and what is left is read even with no tune named.
+  set to `"1"`): Settings, **Who writes each part**, once a song is separated. The app offers what the server's `/health`
+  lists (`choices`), so the live site shows nothing of it.
+- **Time, a two-minute song:** 68 s for today's way and Auto together; another model for a part 2 to 20 s more.
 - **Known:** when the splitter leaves an electric piano or organ out of the piano part, Dettato may write the keys
   worse than today. Not solved.
+
+**For a release, only what its licence allows.** MuScriptor: yes, Kyutai's permission. Dettato (Apache-2.0), Transkun and
+Tsumugi (MIT): each has an open question about its training music, to settle first. Guitar-FL: its authors say further use may
+need permission, asked on 20 December. ADTOF: no, CC BY-NC-SA 4.0. The research is
+`docs/investigations/instrument-transcription-models.md` on `claude/awesome-goldberg-lc10sw`.

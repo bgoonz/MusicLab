@@ -19,6 +19,7 @@ import {
   type SessionResult,
   type SettingValue,
   type ToolManifest,
+  type MediaPartModels,
 } from "@practice-lab/protocol";
 import { createActivityReporter } from "./activity";
 import { connectInterruptions } from "./sound/interruptions";
@@ -241,6 +242,8 @@ export interface LabHost {
   mediaLines?: boolean | null;
   /** lab.media.transcribe takes `instruments` (MuScriptor: the app's service, or a developer's computer). */
   mediaParts?: boolean | null;
+  /** The models offered for each part of a separated song (lab.media.partModels). */
+  mediaModels?: readonly MediaPartModels[] | null;
   /** The page's passage picker takes a file from the tool (lab.reading.pickPassage). */
   pickPassage?: boolean | null;
   /** The app answers lab.files.pick, with My files to choose from now (later changes come as input). */
@@ -512,6 +515,7 @@ function createLab(host: LabHost, loaded: LoadedModules) {
       { open: !!host.mediaOpen, link: !!host.mediaLink },
       !!host.mediaLines,
       !!host.mediaParts,
+      host.mediaModels ?? [],
     ),
     /**
      * Takes: the app records the musician and plays takes back, lined up with the clock or the
