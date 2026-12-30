@@ -13,7 +13,7 @@ const { flags, announce } = vi.hoisted(() => ({
   announce: vi.fn(),
 }));
 vi.mock("../files/flags", () => ({
-  hasFolderFlag: () => flags.folder,
+  savesToMyFiles: () => flags.folder,
   countDownloadForTip: () => flags.tip,
 }));
 vi.mock("../files/announce", () => ({ announce }));

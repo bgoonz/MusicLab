@@ -43,6 +43,8 @@ export function useAllFiles(store: FileStore | null) {
     };
   }, [store, version]);
 
+  useEffect(() => store?.onChange?.(() => setVersion((v) => v + 1)), [store]);
+
   useEffect(() => {
     const again = () => setVersion((v) => v + 1);
     const offSaved = onAnnouncement((note) => {

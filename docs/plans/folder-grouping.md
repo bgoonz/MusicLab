@@ -21,7 +21,7 @@ Most help to a reader first, unless an open branch is in the way (branches on Gi
 
 | # | Folder | Files | Wait for | Ships |
 | --- | --- | --- | --- | --- |
-| 1 | `apps/worker/src` | 81 | Done. `my-files-sync` adds two files there ([below](#the-worker-done)) | worker |
+| 1 | `apps/worker/src` | 81 | Done ([below](#the-worker-done)) | worker |
 | 2 | `apps/web/src/admin` | 70 | Nothing: no open branch touches it, and only staff see it | worker, app |
 | 3 | `apps/web/src/library` | 58 | The faster-first-visit branch, if it changes template loading | app |
 | 4 | `apps/web/src/services` | 171 | `my-files-sync`, faster first visit, `awesome-johnson` | app |
@@ -81,6 +81,7 @@ Things that break when a file moves. **Silent** means nothing fails: the behavio
 | `community/` | What people publish and report | community-image, moderation, moderation-uses, report-alert | 8 |
 | `credits/` | Money | ledger, payments, refunds, stripe | 8 |
 | `feedback/` | What people write to us | feedback, reward-feedback | 4 |
+| `files/` | My files' connection to Google Drive (came with `my-files-sync`) | cloud | 2 |
 | `pictures/` | The drawn picture on a tool's card | picture, picture-style, picture-subjects, engraving | 7 |
 | `song-studio/` | Tickets and limits for a song's instruments and notes | stems, notes | 3 |
 | `teaching/` | The lesson room behind the paid relay, completion codes | lesson-room, codes | 6 |
@@ -97,10 +98,6 @@ that differ only in path comments, glob keys and the list of file names Admin â†
   already applied, and the log and archive (their links are fixed).
 - The comment fixes in the web app and protocol are one commit, because they alone make this ship the app and sandbox as well as the
   Worker, and run the full browser suite. Leave that commit out to ship only the Worker.
-
-**For `my-files-sync-215bb3`:** git carries its edits to `auth.ts` and `app-builds.test.ts` into the new places. By hand: the import
-lines of `index.ts` conflict; `cloud.ts` and `cloud.test.ts` belong in a new `files/`, with their imports of `auth`, `handoff`, `store`
-and `test-d1` pointed at the new places.
 
 **Found, not changed:** Admin â†’ Docs means to list the Markdown in `apps/*/` (such as `apps/mobile/README.md`) but shows none. Vite gives those files
 as `../../mobile/README.md`, the `apps/` is lost, and the check for tracked files drops them. It was so before the move.
