@@ -111,7 +111,7 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   7. Sign out: the files are still in the app and in the Files app.
   - Result (iphone-sync):
 - [ ] <a id="c22"></a>**C22. My files on the iPhone** · live 17 December, more on 21 December · 6 min · phone app
-  1. On the first screen, is the My files row easy to see? Tap it: is the page clear?
+  1. On the first screen, is the My files row easy to see? Tap it: is the page clear? From the first build after 44, My files is also a tab: are all five names easy to read?
   2. Save a Looper take, then Settings › Your data › Export. Each time a note says "Saved to My files"; Show opens the right file and Share opens the share sheet.
   3. In Apple's Files app, On My iPhone › Practice Lab has Recordings and Backups, and the take plays there.
   4. Back in My files, rename the take, move it and delete it: the Files app shows the same. Then press Open a song in Song Studio: it offers only the kinds of file it can open.

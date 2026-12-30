@@ -496,7 +496,8 @@ const catalog: Catalog = {
   "The report couldn't be copied. Try again.": "Le rapport n'a pas pu être copié. Réessayez.",
   "My files": "Mes fichiers",
   "Everything you save, sorted into folders: takes, tool files, MIDI and score files, and backups. They're also in the Files app.": "Tout ce que vous enregistrez, rangé dans des dossiers\u00a0: prises, fichiers d'outils, fichiers MIDI et partitions, et sauvegardes. Ils sont aussi dans l'app Fichiers.",
-  "Choose a folder on this computer, and everything you save goes into it, sorted into folders: takes, tool files, MIDI and score files, and backups.": "Choisissez un dossier sur cet ordinateur, et tout ce que vous enregistrez y va, rangé dans des dossiers\u00a0: prises, fichiers d'outils, fichiers MIDI et partitions, et sauvegardes.",
+  "Choose a folder on this device, and everything you save goes into it, sorted into folders: takes, tool files, MIDI and score files, and backups.": "Choisissez un dossier sur cet appareil, et tout ce que vous enregistrez y va, rangé dans des dossiers\u00a0: prises, fichiers d'outils, fichiers MIDI et partitions, et sauvegardes.",
+  "Connect your own cloud storage, such as {cloud}, and everything you save goes there, sorted into folders.": "Connectez votre propre stockage en ligne, comme {cloud}, et tout ce que vous enregistrez y est rangé dans des dossiers.",
   "Open My files": "Ouvrir Mes fichiers",
   "Export everything": "Tout exporter",
   "One JSON file with every tool and version, saved progress, lessons and their scores, YouTube videos and playlists, routines, practice history and settings.": "Un fichier JSON avec chaque outil et version, la progression enregistrée, les cours et leurs partitions, les vidéos et playlists YouTube, les routines, l'historique d'entraînement et les réglages.",
@@ -747,6 +748,7 @@ const catalog: Catalog = {
   "That page doesn't exist.": "Cette page n'existe pas.",
 
   // app/nav.ts
+  "tab\u0004My files": "Fichiers",
   "Library": "Bibliothèque",
   "Community": "Communauté",
   "Your tools": "Vos outils",
@@ -925,7 +927,7 @@ const catalog: Catalog = {
 
   // files/ChooseFolder.tsx
   "Choose {folder} again": "Choisir {folder} à nouveau",
-  "Use a folder on this computer": "Utiliser un dossier de cet ordinateur",
+  "Use a folder on this device": "Utiliser un dossier de cet appareil",
 
   // files/ConnectDrive.tsx
   "{cloud} couldn't be opened. Try again.": "Impossible d'ouvrir {cloud}. Réessayez.",
@@ -1021,6 +1023,9 @@ const catalog: Catalog = {
   "Choose another folder": "Choisir un autre dossier",
   "The browser didn't allow it. Try again, or choose another folder.": "Le navigateur ne l'a pas autorisé. Réessayez ou choisissez un autre dossier.",
   "This browser saves each file to Downloads": "Ce navigateur enregistre chaque fichier dans Téléchargements",
+  "Sign in to connect {cloud}": "Se connecter pour associer {cloud}",
+  "Until then, each file you save is a download.": "D'ici là, chaque fichier que vous enregistrez est téléchargé.",
+  "To connect {cloud}, update your browser. It takes Safari 26 (on an iPhone or iPad, iOS 26), Chrome or Edge 109, Firefox 111, or a later version.": "Pour connecter {cloud}, mettez votre navigateur à jour. Il faut Safari 26 (sur un iPhone ou un iPad, iOS 26), Chrome ou Edge 109, Firefox 111 ou une version plus récente.",
   "To keep everything you save organized in a folder you choose, open Practice Lab in Chrome or Edge on a computer. Everything else works the same here.": "Pour ranger tout ce que vous enregistrez dans un dossier de votre choix, ouvrez Practice Lab dans Chrome ou Edge sur un ordinateur. Tout le reste fonctionne pareil ici.",
   "My files is coming to this app": "Mes fichiers arrive bientôt dans cette app",
   "For now, files you save open in the share sheet, as before.": "Pour l'instant, les fichiers que vous enregistrez s'ouvrent dans le menu de partage, comme avant.",

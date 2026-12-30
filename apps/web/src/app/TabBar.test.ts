@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TAB_PATHS, tabFor, tabTap } from "./TabBar";
+import { TAB_PATHS, labelFit, tabFor, tabTap } from "./TabBar";
 
 describe("the app's tab bar", () => {
   it("lights each tab on its own page", () => {
@@ -26,7 +26,26 @@ describe("the app's tab bar", () => {
       expect(tabFor(path)).toBe("/");
   });
 
+  it("has My files between Templates and Settings, lit on the pages under it", () => {
+    expect(TAB_PATHS).toEqual([
+      "/",
+      "/community",
+      "/templates",
+      "/files",
+      "/settings",
+    ]);
+    expect(tabFor("/files")).toBe("/files");
+    expect(tabFor("/files/connect")).toBe("/files");
+    expect(tabTap("/files", "/files")).toBe("scroll-top");
+    expect(tabTap("/files/connect", "/files")).toBe("first-page");
+  });
+
+  it("puts My files under Library in a build without the file library", () => {
+    expect(tabFor("/files", false)).toBe("/");
+  });
+
   it("matches whole path segments only", () => {
+    expect(tabFor("/filesystem")).toBe("/");
     expect(tabFor("/templates-old")).toBe("/");
     expect(tabFor("/aboutface")).toBe("/");
   });
@@ -50,5 +69,21 @@ describe("tapping a tab", () => {
     expect(tabTap("/", "/templates")).toBe("open");
     expect(tabTap("/templates/looper", "/")).toBe("open");
     expect(tabTap("/community/abc", "/settings")).toBe("open");
+  });
+});
+
+describe("the tabs' labels", () => {
+  it("keep their size where they fit, with room between them", () => {
+    expect(labelFit([40, 60, 50, 40, 50], 304)).toBe(1);
+  });
+  it("shrink alike to stay whole on a narrow phone", () => {
+    const widths = [74, 81, 64, 57, 99];
+    const fit = labelFit(widths, 304);
+    expect(fit).toBeLessThan(1);
+    const used = widths.reduce((sum, width) => sum + width * fit, 0);
+    expect(used + 5 * 6).toBeCloseTo(304);
+  });
+  it("stay as they are before the bar has a size", () => {
+    expect(labelFit([0, 0], 0)).toBe(1);
   });
 });

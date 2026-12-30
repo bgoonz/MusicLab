@@ -10,7 +10,7 @@ import { FILES_NAV, MAIN_NAV, MORE_NAV, type NavItem } from "./nav";
 import { useUserSettings } from "./settings";
 import { useTheme } from "./theme";
 import { IS_NATIVE } from "../platform";
-import { useMyFilesHere } from "../files/useMyFilesHere";
+import { myFilesHere } from "../files/flags";
 import styles from "./Sidebar.module.css";
 import { msg, t } from "../i18n";
 
@@ -83,8 +83,6 @@ export function Sidebar() {
     }
   };
 
-  // My files only where it can work (Chrome and Edge, or the app with FileLibraryPlugin).
-  const filesHere = useMyFilesHere();
   const link = (item: NavItem) => (
     <NavLink
       key={item.to}
@@ -154,7 +152,7 @@ export function Sidebar() {
       <div className={c("menu")} id="main-menu">
         <nav className={c("nav")} aria-label={t("Main")}>
           {MAIN_NAV.map(link)}
-          {filesHere && link(FILES_NAV)}
+          {myFilesHere() && link(FILES_NAV)}
           {(more.length > 0 || betaOff) && (
             <>
               <button

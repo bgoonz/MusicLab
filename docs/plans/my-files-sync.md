@@ -257,8 +257,8 @@ device that already has an access token can go on for up to an hour.
 
 ### Accounts and devices
 
-- **Guests** can't connect: the key needs an account. My files doesn't mention Drive to them yet; before it is on for
-  everyone, its card should offer sign-in.
+- **Guests** can't connect: the key needs an account. On the website My files offers them signing in for it (30 December). In the
+  app it says nothing of the cloud to them until [it is switched on there](#switch-on-iphone).
 - **Two accounts on one computer:** the hidden file in the folder keeps the id of the connection it was last synced with,
   past sign-out, cleared browsing data and picking the folder again. Another connection finds "These files were synced
   with another account" and nothing moves until the musician chooses. On a computer: pick another folder, or add them to
@@ -443,6 +443,29 @@ The app has a single My files folder, also in the Files app, whoever is signed i
 - The app has no flags, so it asks the Worker each time someone is signed in. While the Worker says no, My files is exactly as it was.
 - **Android** uses all of this but has no plugin (`cloudSyncApp()` gives nothing), so it offers nothing.
 
+<a id="switch-on-iphone"></a>
+
+### Switching it on in the iPhone app
+
+Not done. In this order (checked against the code on 30 December):
+
+1. **A new TestFlight build** (a session on the Mac, with Bryan's OK). Build 44 is older than `CloudSyncPlugin.swift`, so it can't connect
+   anything. The same build brings the My files tab.
+2. **Bryan's yes, then `CLOUD_SYNC = "web, ios"`** (a session, part `worker`). There is no staff-only stage for Drive: `CLOUD_SYNC_EVERYONE` counts for
+   every platform, so this opens it to every account in any build that has the sync code. App Store 1.0 has none, so nothing changes there. For
+   a staff-only stage, the Worker first needs a setting of its own for `ios`.
+3. **Bryan tries it on his iPhone:** [iphone-sync](../test-later.md#iphone-sync). It also answers what no test here can: whether Google lets
+   `capacitor://localhost` read a resumable upload's answers, and the memory a 200 MB take needs.
+4. **Dropbox** (a session, then Bryan): after the staff try on the website, Enable additional users and the icon ([A35](../human-tasks.md#a35)). The iPhone
+   needs `ios` in `CLOUD_SYNC_DROPBOX` too, and everyone needs `CLOUD_SYNC_DROPBOX_EVERYONE`.
+5. **Guests in the app** (a session): offer them signing in, as on the website (`NotConnected` in `MyFilesPage.tsx` leaves the app out). That
+   needs another build, so best before the release build.
+6. **The release** (a session prepares, Bryan sends it in): add the paragraph kept ready in the [review notes](app-store-listing.md#app-review-notes), read
+   the listing for sentences that say files stay on the device, and give the reviewer a way to try it. Have it on when it is sent in, or say in the
+   notes that it is there and off ([why](#privacy-and-store-rules)).
+
+Android waits for its sign-in (step 3b).
+
 ## The apps already out
 
 App Store build 1.0 can't be told to update, and it doesn't need to. It has no sync code, its folder stays as it is, and
@@ -524,7 +547,7 @@ reported; whether `about.get` gives the account's id; whether `login_hint` skips
 history (`revisions`) opens under `drive.file`. If one
 fails, the change is inside the Drive class.
 
-**Step 2 also touches:** `location.ts` (wrap the store), `flags.ts` and `useMyFilesHere.ts` (My files opens in Safari, and a
+**Step 2 also touches:** `location.ts` (wrap the store), `flags.ts` (My files opens in Safari, and a
 save there stops being a plain download, once connected), the delete question in `FileList.tsx` ("This can't be undone"
 becomes "It goes to your Drive's trash"), sign-out in `account-cache.ts`, the CSP in `firebase.json`
 (`*.googleapis.com` is allowed already; Dropbox's two hosts go in when it is [switched on](#dropbox-second)).

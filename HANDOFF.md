@@ -39,6 +39,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Recent
 
+- 30 Dec — Firebase's core loads only when something needs it (`claude/firebase-core-later`, part **app**): the home page is 217.3 KiB with the My files branches, not 224.6. Next: one real sign-in on the live site, on a computer and an iPhone.
 - **29 Dec, first visits:** a practice tool plays in about 2 s on a slowed phone, not 5.6 (3.7–4.2 as in Safari). The page starts the tool, then the app
   takes the running frame over; [numbers and what is left](docs/plans/performance-next.md). Next: Bryan's [first-visit](docs/test-later.md#first-visit).
 - 30 Dec — **Play after Stop is heard in Chrome again** (`claude/score-player-first-sound`, parts **sandbox,app**). A Stop pressed while a click sounded, then a wait of more than 2.5 s, left the whole next Play silent: Chrome 159 drops a planned volume change when the sound ends before it is due. Fixed in the one place every sound but drones passes (`createStopGate`, `sound/sound.ts`). `play-after-stop.spec.ts` listens in real sound; its @release test runs in three browsers at every release. Also: Score Player's Stop test listens from the press, and three microphone specs say why they are Chromium only. Left, as before: Play within 0.3 s of Stop lets old notes ring on ([follow-ups](docs/plans/follow-ups.md#sound)). Undo by reverting this branch's merge.
@@ -95,21 +96,24 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ## Latest
 
-### 30 December 2026 — Firebase's core loads only when something needs it (`claude/firebase-core-later`, Claude Opus, side session)
+### 30 December 2026 — My files in the navigation on phones (Claude Opus, cloud session)
 
-The home page's JavaScript was about to pass its 225 KiB limit with the My files branches. A signed-out visitor now downloads none of
-Firebase until the first tap, or until Analytics starts on the live site. `connectFirebase` (`services/firebase.ts`) gives out
-`loadApp()`; Auth, Firestore, App Check and Analytics ask for it together with their own code, never before it. Nothing else about them changed.
-The first half, the feedback form's id in its own file, is `claude/feedback-link-apart` (`7895b367`). Both with
-the three My files branches: 217.3 KiB, against 224.6 without this one.
+Branch `claude/funny-mccarthy-1ctrcm`, part `app`. Bryan, 30 December: he didn't see My files in the navigation, and it should be there in both
+mobile versions too, above all because of Google Drive and Dropbox. **Not landed.**
 
-- **Tried in Chromium and WebKit** against the emulators, production builds of `main` and this in turn: the sign-in window opens about
-  0.78 s after a first tap on both (every file 150 ms away, Google's script imitated), with the tap still counting. Signed in, the core comes beside the
-  sign-in code (Chromium). Analytics starts after the page, only away from localhost. App Check sends a new token with each request (Chromium).
-- **Only a real Google sign-in can show:** the real window from Google and its answer, on a computer and an iPhone, and staying signed in after a reload.
-- **Known, and the same on `main`:** `tests/live` `template-admin` and `tool-memory` fail in Chromium.
+- **The app:** My files is a tab between Templates and Settings, lit on `/files`, on iPhone and Android, in builds that have the file library. The five
+  names always stay whole on one line: the bar measures them and shrinks them alike when a language or the phone's text size needs it.
+- **The website:** always in the menu, in every browser and on computers too, signed in or not. One rule, `myFilesHere()`, known at once, so nothing
+  moves when it comes.
+- **The page says what is possible:** a visitor gets "Sign in to connect Google Drive"; an old browser is told which version it takes; a private
+  window that cloud storage doesn't work there. On a computer with Chrome or Edge a visitor now sees signing in first and the folder second.
+- **When Dropbox goes to everyone,** add it to `FOR_EVERY_ACCOUNT` (`files/cloud-name.ts`); a test fails until it matches `wrangler.toml`.
+- **Not switched on:** cloud storage in the iPhone app. [What is missing, step by step](docs/plans/my-files-sync.md#switch-on-iphone).
+- **Not tested:** WebKit (the cloud has only Chromium), a real iPhone or Android phone, a real Google sign-in from the new button. Nobody has read
+  the five translations.
 
-**Next step:** land with part `app`, then one real sign-in on the live site.
+**Next step:** `npm run test:app` and `my-files-drive.spec.ts` in WebKit on the Mac, land with part `app`, then a new TestFlight build for the tab.
+
 ### 30 December 2026 — My files: Dropbox, and the iPhone app, switched off (Claude Opus, side session)
 
 Steps 3 and 4 of the [plan](docs/plans/my-files-sync.md), together at Bryan's request, on `claude/my-files-dropbox-e27cb3`, parts worker and app; the iPhone
