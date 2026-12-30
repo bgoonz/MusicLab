@@ -114,7 +114,7 @@ Branch `claude/eloquent-mayer-3zinw7`, parts **worker,app**. **Not landed: the m
 
 **Next step, in this order:**
 
-1. **Check the privacy page's date:** it says 31 December 2026. Landing on another day? Change it in `legal/messages.ts` and twice in `legal/messages.test.ts`.
+1. **Privacy page's date:** set to 30 December 2026, the day it lands. Landing on another day? Change it in `legal/messages.ts` and twice in `legal/messages.test.ts`.
 2. Merge `main` again (a branch with many fixes in `files/` lands first), then `npm run land -- worker,app "Dropbox in My files, for staff accounts only"`.
 3. [Bryan's try](docs/human-tasks.md#a35-try), one step at a time. Everyone else only after a separate yes.
 

@@ -151,7 +151,7 @@ export const TERMS: LegalDocument = {
 };
 
 export const PRIVACY: LegalDocument = {
-  updated: "31 December 2026",
+  updated: "30 December 2026",
   meta: {
     title: "Privacy policy | Practice Lab",
     description:
