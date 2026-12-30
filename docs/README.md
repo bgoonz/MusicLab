@@ -18,6 +18,7 @@ Which file to open for what. Every kind of document has one home.
 | What was live before each deploy, and how to roll back | [rollback.md](rollback.md). `node scripts/deploy.mjs row …` adds the row before a deploy. |
 | How to set up a computer and publish | [setup.md](setup.md) |
 | How the code fits together | [code-architecture/](code-architecture/README.md), and the SDK's [REFERENCE.md](../packages/sdk/REFERENCE.md) |
+| How musicians find us: the one adoption plan, the texts ready to post, and what has been posted | [plans/adoption-plan.md](plans/adoption-plan.md) |
 | What to build next | [proposals/](proposals/README.md): one ranked list of open proposals, then the docs by area |
 | A piece of work with steps | [plans/](plans/README.md). A short session: [follow-ups](plans/follow-ups.md) |
 | Research findings and study designs | [investigations/](investigations/README.md) |

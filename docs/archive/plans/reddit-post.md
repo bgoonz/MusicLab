@@ -1,5 +1,7 @@
 # Reddit post draft
 
+**Archived 30 December 2026, never posted.** Replaced by the texts in the [adoption plan](../../plans/adoption-plan.md#part-b-steps-that-need-bryan).
+
 **Title:** I’m building Practice Lab: a music practice app that turns your ideas into custom tools
 
 **Body:**

@@ -1,6 +1,6 @@
 # Can teachers assign a drill students will repeat?
 
-**17 December 2026.** Fieldwork is deferred until after [first practice](../plans/first-practice-and-retention.md) and approval for [teacher outreach](../plans/tester-outreach.md#first-30-days-assignments-and-testimonials).
+**17 December 2026.** The first, small version is [step B2 of the adoption plan](../plans/adoption-plan.md#b2): one teacher, one exercise. The pilot below is for after that.
 
 Research investigation · 9 December 2026
 
@@ -21,7 +21,7 @@ The next investment depends on where teachers and students stall. That could be 
 
 ## Pilot design
 
-Use the existing [teacher outreach shortlist](../plans/tester-outreach.md#first-30-days-assignments-and-testimonials) for three consenting teacher–adult learner pairs. Include one teacher who teaches timing, one who teaches reading or ear training, and one whose usual assignment uses a passage or device-specific setup. Aim for varied phones and browsers and include people who already share practice instructions by message. Bryan approves recruitment and publication. Use ordinary adult instruction with a generic or de-identified assignment. Avoid collecting lesson recordings, raw notes, account names, or exact assignment links in the research log.
+Use people Bryan knows first ([step B2](../plans/adoption-plan.md#b2)) for three consenting teacher–adult learner pairs. Include one teacher who teaches timing, one who teaches reading or ear training, and one whose usual assignment uses a passage or device-specific setup. Aim for varied phones and browsers and include people who already share practice instructions by message. Bryan approves recruitment and publication. Use ordinary adult instruction with a generic or de-identified assignment. Avoid collecting lesson recordings, raw notes, account names, or exact assignment links in the research log.
 
 1. **Before the lesson.** Record the teacher's usual method and one assignment they plan to give anyway. For a timing example, ask them to prepare one short activity at an exact tempo with a clear criterion for progress. Give them the goal and watch without naming the UI controls. Time preparation, note where they ask for help, and open the result on a separate test device to compare settings.
 2. **At assignment.** Use a settings link for a single-drill assignment and a shared routine when the teacher wants a timer or recap. Offer both routes in a short observed exercise with different examples and vary their order across pairs. For the actual week, let the teacher choose the route that fits. The small sample and choice of route are suitable for finding friction, with no causal comparison implied.

@@ -70,6 +70,20 @@ Moved from [his list](../human-tasks.md): [to 10 December](completed-owner-tasks
 | [Age labels](plans/app-store-age-labels.md), [App Store legal wording](plans/app-store-legal-draft.md) | Shipped with 1.0. |
 | [AI build failures](plans/build-reliability.md), [builder prompt](plans/builder-prompt-capabilities.md), [token spend](plans/reduce-ai-token-spend.md) | Live. What is left: [reliability](../plans/build-reliability.md), [cost](../plans/ai-build-cost-and-speed.md). |
 
+<a id="adoption"></a>
+
+### Reaching musicians
+
+All replaced on 30 December by the [adoption plan](../plans/adoption-plan.md), the only one now.
+
+| Plan | How it ended |
+| --- | --- |
+| [Exposure plan](plans/exposure-plan.md) | Three Reddit posts went out and the ads were paused. Its $150 search pilot never ran. |
+| [Outreach checklist](plans/tester-outreach.md), 150 places | None of its messages were sent. Its best ideas are in the plan's Part B. |
+| [Growth and search](plans/growth-and-search.md) | Sitemap, consoles and the `www` redirect done; the rest moved to the plan's Part A. |
+| [First practice and retention](plans/first-practice-and-retention.md) | Events and return counters live. The study of eight people is the plan's step B4. |
+| [Reddit post draft](plans/reddit-post.md) | Never posted. |
+
 ### Code and ways of working
 
 | Plan | How it ended |
@@ -85,7 +99,8 @@ Moved from [his list](../human-tasks.md): [to 10 December](completed-owner-tasks
 | Research | What it led to |
 | --- | --- |
 | [Review of 10 December](research/review-2026-12-10.md) | The [investigations](../investigations/README.md) |
-| [Preflight of the three first-practice routes](research/01-05-preflight-2026-12-10.md) | [First practice and retention](../plans/first-practice-and-retention.md) |
+| [Preflight of the three first-practice routes](research/01-05-preflight-2026-12-10.md) | [First practice and retention](plans/first-practice-and-retention.md) |
+| [Exposure research](research/exposure-research.md), 3 to 7 December | The [adoption plan](../plans/adoption-plan.md), with [newer research](../plans/adoption-research.md) |
 | [iPhone microphone inventory](research/ios-mic-audio-inventory-2026-12-10.md) | The [audio checklist](../plans/iphone-mic-audio-checklist.md) |
 | [Builder token spend](research/07-token-spend.md) | [Cheaper and faster builds](../plans/ai-build-cost-and-speed.md) |
 | [Agent coordination](research/08-agent-coordination.md): [products](research/08-agent-coordination-notes/products.md), [tokens](research/08-agent-coordination-notes/tokens.md), [watching](research/08-agent-coordination-notes/watching.md) | Path claims, since dropped |
