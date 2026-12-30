@@ -90,6 +90,14 @@ interface Left {
   /** By connection. */
   places: Place[];
 }
+/** What a look at the browser's folders of some connections found. */
+interface Look {
+  places: Place[];
+  /** Surely nothing there: the browser's storage opened, and the folder is missing or empty. */
+  empty: string[];
+  /** Why the rest couldn't be read. Those may still hold files. */
+  problem: Error | null;
+}
 interface Place {
   id: string;
   files: Pick<FileEntry, "path" | "name" | "size" | "modified">[];
@@ -346,9 +354,13 @@ export class DriveFiles {
     else await this.#rest();
   }
 
+  /** Null when it isn't there, and also when the browser's storage can't be opened just now. */
   async #browserFolder(id: string, create: boolean) {
     const root = await this.deps.root();
-    if (!root) return null;
+    return root && this.#folderIn(root, id, create);
+  }
+
+  async #folderIn(root: DirHandle, id: string, create: boolean) {
     try {
       const all = await root.getDirectoryHandle(FOLDER, { create });
       const dir = await all.getDirectoryHandle(id, { create });
@@ -374,7 +386,7 @@ export class DriveFiles {
       ? (folder as DirectoryStore)
       : await this.#browserFolder(id, true);
     if (folder) await this.#gather(folder, [id]);
-    this.#earlier = await this.#countBefore(this.#account!.account.id);
+    await this.#lookBefore(this.#account!.account.id);
     const store =
       local &&
       openCloudStore(local, this.deps.service(this.#account!.tokens(id)), {
@@ -416,7 +428,7 @@ export class DriveFiles {
     const base = filesBase();
     this.#kept = null;
     if (id && base.status === "ready") await this.#gather(base.store, [id]);
-    this.#earlier = await this.#countBefore(uid);
+    await this.#lookBefore(uid);
     const store = id ? await this.#browserFolder(id, false) : null;
     if (id && store && (await store.all()).length) this.#kept = { id, store };
     this.#publish();
@@ -437,7 +449,7 @@ export class DriveFiles {
       if (!into) return;
       await this.#gather(into, before);
       if (!this.#open) return this.#rest();
-      this.#earlier = await this.#countBefore(uid);
+      await this.#lookBefore(uid);
       this.#publish();
       void this.#open.store.engine.sync();
     });
@@ -450,7 +462,9 @@ export class DriveFiles {
   async #gather(into: FileStore, connections: readonly string[]) {
     for (const from of connections) {
       try {
-        const store = await this.#browserFolder(from, false);
+        const root = await this.deps.root();
+        if (!root) continue;
+        const store = await this.#folderIn(root, from, false);
         for (const file of store ? await store.all() : [])
           await holdChanges(async () => {
             await into.save(file.path, file.name, await store!.read(file));
@@ -465,28 +479,45 @@ export class DriveFiles {
     }
   }
 
-  /** Files of accounts connected before, by connection. */
-  async #filesOf(before: readonly string[]): Promise<Place[]> {
-    const places: Place[] = [];
-    for (const id of before) {
-      const files = await (await this.#browserFolder(id, false))?.all();
-      if (files?.length) places.push({ id, files });
+  /** The files in the browser's folders of these connections. One that can't be read doesn't hide the others. */
+  async #lookIn(ids: readonly string[]): Promise<Look> {
+    const look: Look = { places: [], empty: [], problem: null };
+    for (const id of ids) {
+      try {
+        const root = await this.deps.root();
+        if (!root) throw new Error("The browser's storage couldn't be opened");
+        const files = await (await this.#folderIn(root, id, false))?.all();
+        if (files?.length) look.places.push({ id, files });
+        else look.empty.push(id);
+      } catch (error) {
+        look.problem ??=
+          error instanceof Error ? error : new Error(String(error));
+      }
     }
-    return places;
+    return look;
   }
 
-  /** How many there are. An account with none left is forgotten. */
-  async #countBefore(uid: string): Promise<number> {
-    const before = allKnown()[uid]?.before ?? [];
-    if (!before.length) return 0;
-    const places = await this.#filesOf(before);
-    if (places.length < before.length) {
-      const some = new Set(places.map(({ id }) => id));
-      for (const id of before)
-        if (!some.has(id)) await new DeviceIndex(`${id}:browser`).clear();
-      setKnown(uid, { before: [...some] });
+  /**
+   * Counts the files of accounts connected before, for the question in My files. Never throws: today's files must open
+   * whatever an old folder does. An account is forgotten only when there is surely nothing of it left.
+   */
+  async #lookBefore(uid: string): Promise<void> {
+    const look = await this.#lookIn(allKnown()[uid]?.before ?? []);
+    this.#earlier = countOf(look.places);
+    if (look.problem)
+      console.warn("My files couldn't read all earlier files", look.problem);
+    try {
+      for (const id of look.empty)
+        await new DeviceIndex(`${id}:browser`).clear();
+      if (look.empty.length)
+        setKnown(uid, {
+          before: (allKnown()[uid]?.before ?? []).filter(
+            (id) => !look.empty.includes(id),
+          ),
+        });
+    } catch (error) {
+      console.warn("My files couldn't forget an earlier account", error);
     }
-    return countOf(places);
   }
 
   #publish() {
@@ -546,7 +577,10 @@ export class DriveFiles {
       places.push({ id: here.kept.id, files: await here.kept.store.all() });
     }
     if (!countOf(places)) why = "earlier";
-    if (here) noteLeft(why, [...places, ...(await this.#filesOf(here.before))]);
+    if (!here) return;
+    // What can't be read can't be named. It stays, and is there at the next sign-in.
+    const before = await this.#lookIn(here.before);
+    noteLeft(why, [...places, ...before.places]);
   }
 
   /** Before signing out: the last files get a moment to go up, and Drive to say what it has. */
@@ -567,15 +601,20 @@ export class DriveFiles {
 
   /**
    * How many files are only in this browser: neither in Drive nor in a folder on the computer. Throws when that
-   * can't be said now, because nobody is known to be signed in yet or Drive doesn't answer.
+   * can't be said now, because nobody is known to be signed in yet, a folder can't be read or Drive doesn't answer.
    */
   async unsent(): Promise<number> {
     await this.#work;
     if (!this.#account) throw new Error("My files isn't open yet");
-    const before = await this.#countBefore(this.#account.account.id);
-    if (this.#kept) return before + (await this.#kept.store.all()).length;
+    const { id, before: earlier = [] } =
+      allKnown()[this.#account.account.id] ?? {};
     const open = this.#open;
-    if (!open || open.folder) return before;
+    const inUse = open !== null && !open.folder;
+    // Nothing in the browser's folders is in use then, so all that is there is only there.
+    const look = await this.#lookIn(id && !inUse ? [id, ...earlier] : earlier);
+    if (look.problem) throw look.problem;
+    const before = countOf(look.places);
+    if (!inUse) return before;
     const asked = await ask(open);
     const files = (await open.local.all()).length;
     if (!files) return before;

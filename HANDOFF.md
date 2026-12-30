@@ -115,6 +115,8 @@ Branch `claude/ask-before-second-account`, part app, on top of `claude/offer-to-
 
 - **What changed:** when someone connects another Google account, files of the first stay apart in the browser. My files says how many, with
   "Add them here"; only that copies them to the new Drive ([how](docs/plans/my-files-sync.md#steps)).
+- **A folder that can't be read:** an earlier account is forgotten only when its folder is surely empty, and never stops today's Drive from
+  opening. Deleting the account waits instead, because files could be lost.
 - **The settings count:** `scripts/worker-settings.mjs` now has the 17 secrets that are live, by the names Bryan listed. The two for the live lessons'
   relay aren't set ([D1](docs/human-tasks.md)); they are counted as still to come. The total stays 52.
 

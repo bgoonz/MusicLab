@@ -22,6 +22,7 @@ import type { FileStore } from "../store";
 import { deviceName, DriveFiles, type DriveDeps } from "./drive-files";
 import { FakeDrive } from "./fake-drive";
 import { GoogleDrive } from "./google-drive";
+import { DeviceIndex } from "./sync-index";
 import { memoryLocks } from "./sync-locks";
 
 /** The Worker as the website sees it: who is connected, and whether it is switched on. */
@@ -80,6 +81,8 @@ const storage = () => {
 let worker: FakeWorker;
 let drive: FakeDrive;
 let root: FakeDirectory;
+/** False: the browser's storage can't be opened just now. */
+let storageOpens: boolean;
 let went: string[];
 let heard: Announcement[];
 let stopHearing: () => void;
@@ -103,7 +106,7 @@ function reload() {
   return new DriveFiles({
     ask: worker.ask,
     on: () => switchedOn,
-    root: async () => root,
+    root: async () => (storageOpens ? root : null),
     service: (tokens) => new GoogleDrive(tokens, { fetch: drive.fetch }),
     go: (url) => went.push(url),
   });
@@ -142,6 +145,7 @@ beforeEach(() => {
   went = [];
   heard = [];
   switchedOn = true;
+  storageOpens = true;
   const locks = memoryLocks();
   vi.stubGlobal("navigator", {
     userAgent: "Chrome Mac",
@@ -776,6 +780,133 @@ describe("a folder picked on this computer", () => {
     await settled();
     expect(await shown()).toEqual(["Other/Old.m4a"]);
     off();
+  });
+
+  it("doesn't say nothing is only here while the browser's storage can't be opened", async () => {
+    worker.drives.set("ana", { id: "connection-ana", ended: false });
+    let files = newBrowser();
+    await files.follow(ana);
+    await save("Take.m4a");
+    await settled();
+    await filesState().sync!.disconnect();
+    storageOpens = false;
+    files = reload();
+    await files.follow(ana);
+    expect(mayHoldDriveFiles()).toBe(true);
+    await expect(files.unsent()).rejects.toThrow();
+    storageOpens = true;
+    expect(await files.unsent()).toBe(1);
+  });
+
+  describe("with files of an earlier account it can't get at", () => {
+    /** A folder on this computer is open with the second account; the first one's file is still in the browser. */
+    const withFolder = async () => {
+      worker.drives.set("ana", { id: "connection-ana", ended: false });
+      let files = newBrowser();
+      await files.follow(ana);
+      await save("Take.m4a");
+      await settled();
+      await filesState().sync!.disconnect();
+      worker.drives.set("ana", { id: "connection-other", ended: false });
+      await files.recheck();
+      pickable(new FakeDirectory("Practice Lab"));
+      await chooseFolder();
+      files = reload();
+      await files.follow(ana);
+      expect(filesState()).toMatchObject({
+        status: "ready",
+        earlier: { count: 1 },
+      });
+      return files;
+    };
+    /** Reading the first account's folder fails, and nothing else does. */
+    const breakFirst = async () => {
+      const all = (await root.getDirectoryHandle("my-files")) as FakeDirectory;
+      const first = (await all.getDirectoryHandle(
+        "connection-ana",
+      )) as FakeDirectory;
+      return vi.spyOn(first, "values").mockImplementation(() => {
+        throw new DOMException("broken", "NotReadableError");
+      });
+    };
+
+    it("still knows them after the browser's storage couldn't be opened", async () => {
+      const cleared = vi.spyOn(DeviceIndex.prototype, "clear");
+      await withFolder();
+      cleared.mockClear();
+      storageOpens = false;
+      let files = reload();
+      await files.follow(ana);
+      expect(filesState().status).toBe("ready");
+      expect(filesState().earlier ?? null).toBeNull();
+      await expect(files.unsent()).rejects.toThrow();
+      expect(cleared).not.toHaveBeenCalled();
+
+      storageOpens = true;
+      files = reload();
+      await files.follow(ana);
+      expect(filesState().earlier).toMatchObject({ count: 1 });
+      expect(await files.unsent()).toBe(1);
+    });
+
+    it("still has them checked before the account is deleted, with nothing connected", async () => {
+      await withFolder();
+      await forgetFolder();
+      await filesState().sync?.disconnect();
+      worker.drives.delete("ana");
+      worker.on = false;
+      storageOpens = false;
+      const files = reload();
+      await files.follow(ana);
+      expect(filesState().earlier ?? null).toBeNull();
+      expect(mayHoldDriveFiles()).toBe(true);
+      await expect(files.unsent()).rejects.toThrow();
+    });
+
+    it("opens today's Drive all the same when their folder can't be read", async () => {
+      await withFolder();
+      const broken = await breakFirst();
+      let files = reload();
+      await files.follow(ana);
+      expect(filesState().sync).toBeTruthy();
+      expect(filesState().earlier ?? null).toBeNull();
+      await expect(files.unsent()).rejects.toThrow("broken");
+      // And without a connection, and when signing out.
+      await filesState().sync!.disconnect();
+      expect(filesState().status).toBe("ready");
+      expect(filesState().sync ?? null).toBeNull();
+      await files.send();
+      await files.follow(null);
+      expect(filesState().connect ?? null).toBeNull();
+
+      broken.mockRestore();
+      worker.drives.set("ana", { id: "connection-other", ended: false });
+      files = reload();
+      await files.follow(ana);
+      expect(filesState().earlier).toMatchObject({ count: 1 });
+      expect(await files.unsent()).toBe(1);
+    });
+
+    it("counts those of another earlier account that it can read", async () => {
+      await withFolder();
+      const all = await root.getDirectoryHandle("my-files");
+      const third = await all.getDirectoryHandle("connection-third", {
+        create: true,
+      });
+      await new DirectoryStore(third).save([], "Third.m4a", text("3"));
+      const known = JSON.parse(
+        localStorage.getItem("practice-lab:files-drive")!,
+      ) as Record<string, { before: string[] }>;
+      known.ana!.before.push("connection-third");
+      localStorage.setItem("practice-lab:files-drive", JSON.stringify(known));
+      const broken = await breakFirst();
+      const files = reload();
+      await files.follow(ana);
+      expect(filesState().earlier).toMatchObject({ count: 1 });
+      await expect(files.unsent()).rejects.toThrow("broken");
+      broken.mockRestore();
+      expect(await files.unsent()).toBe(2);
+    });
   });
 
   it("doesn't take in another account's files without a yes", async () => {
