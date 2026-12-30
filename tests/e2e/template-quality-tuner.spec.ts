@@ -76,27 +76,39 @@ test("one stray reading does not end a hold, and a blip is not a best", async ({
 }) => {
   const frame = await openTuner(page);
   await frame.locator("#hold").check();
+  // The hold is timed on the test's own clock: on a busy Mac two readings meant 200 ms apart can come 309 ms
+  // apart, and the tuner forgives 300.
+  const sandbox = sandboxFrame(page);
+  await sandbox.evaluate(() => {
+    const w = window as unknown as { testNow: number };
+    w.testNow = performance.now();
+    performance.now = () => w.testNow;
+  });
+  const pass = (ms: number) =>
+    sandbox.evaluate((by) => {
+      (window as unknown as { testNow: number }).testNow += by;
+    }, ms);
+  const held = frame.locator("#held");
   // A blip: in tune for a moment, then gone. No best.
   await reading(page, true);
-  await page.waitForTimeout(100);
+  await pass(100);
   await reading(page, true);
-  await page.waitForTimeout(700);
+  await expect(held).toHaveText("0.1 s");
+  await pass(700);
+  await expect(held).toHaveText("0.0 s");
   await expect(frame.locator("#best")).toHaveText("Best: –");
   // A held note with one bad frame in the middle: the hold goes on through it.
   for (let i = 0; i < 6; i++) {
     await reading(page, true);
-    await page.waitForTimeout(100);
+    await pass(100);
   }
   await reading(page, false);
-  await page.waitForTimeout(100);
+  await pass(100);
   for (let i = 0; i < 8; i++) {
     await reading(page, true);
-    await page.waitForTimeout(100);
+    if (i < 7) await pass(100);
   }
-  const held = Number.parseFloat(
-    (await frame.locator("#held").innerText()) ?? "0",
-  );
-  expect(held).toBeGreaterThan(1.2);
-  await page.waitForTimeout(700);
-  await expect(frame.locator("#best")).toHaveText(/Best: 1\.\d s/);
+  await expect(held).toHaveText("1.4 s");
+  await pass(700);
+  await expect(frame.locator("#best")).toHaveText("Best: 1.4 s");
 });

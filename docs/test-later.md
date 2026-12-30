@@ -71,6 +71,10 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
 - [ ] <a id="held-stop"></a>**held-stop. Stop answers a finger while a recording plays** · live after its landing · 2 min · iPhone Safari: [Loop a Passage](https://practicelabmusic.com/practice/loop-tiktok-instagram-video)
   1. Choose My recording, open any recording and press Play. While it plays, press the word Stop with a normal, slightly slow press. It stops on that press. Play and stop it five times.
   - Result (held-stop), and how many of the five stopped:
+- [ ] <a id="quick-marker"></a>**quick-marker. Add marker right after a jump** · nothing changed, only a check · 2 min · iPhone Safari, then a computer: [Loop a Passage](https://practicelabmusic.com/practice/loop-tiktok-instagram-video), My recording, not playing. On a computer, 39 of 40 quick mouse presses put the marker in the right place; the miss had no gap at all between the presses, in a browser slowed 4 times. A fix is ready but not live (`claude/marker-where-you-jumped`), for if this goes wrong.
+  1. iPhone: tap a place in the sound picture, then Add marker as fast as you can. The marker is at the new place. Five times.
+  2. Computer: press the right arrow key, then M at once. The marker is 2 seconds further on. Five times.
+  - Result (quick-marker), and how many of the five were right in each:
 - [ ] <a id="c28"></a>**C28. The bug hunt's fixes** · live 29 December · 10 min · iPhone Safari, then the app for step 4
   1. In [Chord Play-Along](https://practicelabmusic.com/practice/chord-progression-play-along), press Stop, then Play straight away. The first notes sound, and nothing of the old music comes back.
   2. In [Play It as Written](https://practicelabmusic.com/practice/sight-reading-practice), choose Amazing Grace, which starts on a single note before the first full bar. The loud click and the bar numbers fit from the first bar line.

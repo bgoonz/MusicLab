@@ -206,6 +206,13 @@ and ask the user to review the conflict. Never silently discard an edit or attac
    against the recording on demand. Respect speed and pickup. A correction at bar 17 should not move
    bars 1–16. If two anchors contradict the meter, show the conflict and allow undo. Support sections
    with different meters only after the page, player and exporters support them together.
+   **Open point (30 December):** one marked bar now moves only the bar lines (`knownGrid` in `rhythm.ts`), so it
+   can no longer correct a misread meter. On real guitar with simulated taps and one true bar marked
+   (`tests/bench/guitarset/errors.ts`, mean page F1 before → after): exact notes, chords 84.0 → 86.5, solos
+   59.9 → 61.2; Basic Pitch notes, chords 67.1 → 65.8, solos 60.8 → 59.1. A single mark could correct a meter
+   that was clearly misread, as long as the tempo stays the tapped one. Leaving the meter free whenever the
+   beats divide the same way was tried: Basic Pitch 67.1 and 59.1, exact notes 84.2 and 60.5, and a mark can
+   then still turn 4/4 into 2/4. Not started.
 5. **Use the same timing everywhere.** Source seconds govern playback position, loop boundaries and
    stored edits. Map score ticks to seconds with local tempo. Use the event mapping for swung and
    strummed onsets because one printed position can represent several actual starts. Schedule from

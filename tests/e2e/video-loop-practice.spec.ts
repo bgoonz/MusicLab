@@ -756,9 +756,13 @@ test("the transcribing template marks a phrase and loops it slowed down", async 
 }) => {
   const { frame, panel } = await openFile(page, "solo.wav");
   await toolRealm(page).evaluate("lab.media.seek(1.2)");
-  await frame.getByRole("button", { name: "Add marker" }).click();
+  await expect
+    .poll(() => toolRealm(page).evaluate("lab.media.state.time"))
+    .toBe(1.2);
+  // By keyboard: the page scrolls to these, and a click can land on the frame's old picture (docs/gotchas/testing.md).
+  await frame.getByRole("button", { name: "Add marker" }).press("Enter");
   await expect(frame.locator("#markers li")).toHaveCount(1);
-  await frame.locator("#markers button.phrase").first().click();
+  await frame.locator("#markers button.phrase").first().press("Enter");
   await expect(frame.locator("#status")).toContainText(
     "Looping Phrase 1 at 75%",
   );
@@ -920,7 +924,10 @@ test("markers belong to the recording: a tool adds them, the panel shows, rename
   await expect(markers).toContainText("Mark the intro");
 
   await toolRealm(page).evaluate("lab.media.seek(1)");
-  await frame.getByRole("button", { name: "Add marker" }).click();
+  await expect
+    .poll(() => toolRealm(page).evaluate("lab.media.state.time"))
+    .toBe(1);
+  await frame.getByRole("button", { name: "Add marker" }).press("Enter");
   await toolRealm(page).evaluate('lab.media.addMarker("Ending", 3)');
   await expect(panel.getByTestId("marker-tick")).toHaveCount(2);
   await expect(
