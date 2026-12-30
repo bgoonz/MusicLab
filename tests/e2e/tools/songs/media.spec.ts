@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
-import { songChordDemo } from "../../../../scripts/song-chord-demo";
+import { songChordDemo } from "../../../../scripts/sounds/song-chord-demo";
 import { runTool, status, toolFile, toolFrame } from "../../helpers";
 
 // A press on Open opens the file chooser at once (lab.media.offer, Song Studio 2). Intercepting it keeps

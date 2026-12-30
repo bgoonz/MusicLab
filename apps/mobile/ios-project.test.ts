@@ -342,7 +342,7 @@ describe("the Xcode project", () => {
     expect(read("../web/vite.config.ts")).toContain(
       '"/src/native/shortcuts.ts"',
     );
-    expect(read("../../scripts/website-bundle.mjs")).toContain(
+    expect(read("../../scripts/release/website-bundle.mjs")).toContain(
       '"HomeShortcuts"',
     );
   });

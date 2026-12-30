@@ -81,7 +81,7 @@ export default defineConfig({
       timeout: 120_000,
     },
     {
-      command: `node scripts/layout-shift-site.mjs ${PORT} ${SANDBOX_ORIGIN}`,
+      command: `node scripts/checks/layout-shift-site.mjs ${PORT} ${SANDBOX_ORIGIN}`,
       url: SITE_ORIGIN,
       reuseExistingServer: false,
       timeout: 300_000,

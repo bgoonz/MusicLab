@@ -4,7 +4,7 @@ import {
   type FrameLocator,
   type Page,
 } from "@playwright/test";
-import { errorLines } from "../../scripts/bench-score";
+import { errorLines } from "../../scripts/bench/bench-score";
 import { openCode, status, toolFrame } from "../e2e/helpers";
 import { chordPitches, midiOf, pc } from "./music";
 

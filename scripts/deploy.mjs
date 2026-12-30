@@ -27,14 +27,14 @@ import { execSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { isAbsolute, join } from "node:path";
-import { carryLiveAssets, liveAssetsDir } from "./carry-live-assets.mjs";
-import { carrySandboxAssets } from "./carry-sandbox-assets.mjs";
+import { carryLiveAssets, liveAssetsDir } from "./release/carry-live-assets.mjs";
+import { carrySandboxAssets } from "./release/carry-sandbox-assets.mjs";
 import {
   changedUrls,
   fetchSitemap,
   indexNowKey,
   notifyIndexNow,
-} from "./indexnow-changes.mjs";
+} from "./release/indexnow-changes.mjs";
 import {
   acquireLock,
   describeLock,
@@ -47,15 +47,15 @@ import {
   parseArgs,
   readLock,
   releaseLock,
-} from "./deploy-guard.mjs";
-import { runRelease } from "./deploy-release.mjs";
-import { partIsLive } from "./land-pending.mjs";
+} from "./release/deploy-guard.mjs";
+import { runRelease } from "./release/deploy-release.mjs";
+import { partIsLive } from "./release/land-pending.mjs";
 import { sharedDir } from "./shared-dir.mjs";
 import { checkAfterDeploy } from "./golden-path/after-deploy.mjs";
-import { writeRollbackRow } from "./rollback-row.mjs";
-import { warmSandbox } from "./warm-sandbox.mjs";
+import { writeRollbackRow } from "./release/rollback-row.mjs";
+import { warmSandbox } from "./release/warm-sandbox.mjs";
 import { useReleaseTools } from "./windows.mjs";
-import { readSettingsCount } from "./worker-settings.mjs";
+import { readSettingsCount } from "./release/worker-settings.mjs";
 
 const root = join(import.meta.dirname, "..");
 useReleaseTools(root);

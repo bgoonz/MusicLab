@@ -5,7 +5,7 @@ import { defineConfig, devices } from "@playwright/test";
 import { APP_ORIGIN, APP_PORT, SANDBOX_ORIGIN, SANDBOX_PORT, SPARE_PORTS } from "./tests/e2e/origins";
 import { CHROMIUM_MUTE } from "./tests/mute";
 import { muteWebKit } from "./tests/mute-webkit";
-import { filePattern, suiteWorkers, webkitSpecFiles, webkitWorkers } from "./scripts/e2e-workers.mjs";
+import { filePattern, suiteWorkers, webkitSpecFiles, webkitWorkers } from "./scripts/checks/e2e-workers.mjs";
 
 // WebKit has no switch as Chromium does (below): every page it opens, in any spec, is muted from here.
 muteWebKit();
@@ -59,7 +59,7 @@ if (runId && !/^[0-9a-f-]{36}$/.test(runId)) throw Error("Invalid browser run id
 export default defineConfig({
   ...(runId && {
     outputDir: `test-results/${runId}`,
-    globalSetup: fileURLToPath(new URL("./scripts/verify-servers.mjs",import.meta.url)),
+    globalSetup: fileURLToPath(new URL("./scripts/checks/verify-servers.mjs",import.meta.url)),
   }),
   workers,
   testDir: "tests/e2e",
@@ -138,7 +138,7 @@ export default defineConfig({
         NODE_OPTIONS: [
           process.env.NODE_OPTIONS,
           // A file URL: the repository's path has a space, which NODE_OPTIONS would split on.
-          `--import=${new URL("./scripts/e2e-v8-guard.mjs", import.meta.url).href}`,
+          `--import=${new URL("./scripts/checks/e2e-v8-guard.mjs", import.meta.url).href}`,
         ]
           .filter(Boolean)
           .join(" "),

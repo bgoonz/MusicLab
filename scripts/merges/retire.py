@@ -190,7 +190,7 @@ def retire(spec: dict) -> None:
         write(p, s)
         done.append(f"search words moved: {len(words)}")
 
-    for p, required in [("apps/web/src/library/practice-pages/search-details.ts", True), ("scripts/template-images.ts", False)]:
+    for p, required in [("apps/web/src/library/practice-pages/search-details.ts", True), ("scripts/pictures/template-images.ts", False)]:
         s, n = drop_entries(read(p), file)
         assert n or not required, (p, file)
         write(p, s)

@@ -28,7 +28,7 @@ import {
   lockPath,
   markerUrl,
   readLock,
-} from "./deploy-guard.mjs";
+} from "./release/deploy-guard.mjs";
 import { heavyDir, lockHeld } from "./lockf.mjs";
 import { commonDir, git, sharedDir, topLevel } from "./shared-dir.mjs";
 

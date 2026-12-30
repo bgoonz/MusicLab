@@ -33,12 +33,12 @@ import { createHash, randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { git, sharedDir, topLevel } from "./shared-dir.mjs";
-import { describePlan, releasePlan } from "./release-select.mjs";
-import { RERUN_ARGS, rerunPlan, rerunVerdict } from "./e2e-rerun.mjs";
-import { HOSTED_API, SETTING, hostedTests, notRun } from "./e2e-hosted.mjs";
-import { readSpecs } from "./spec-files.mjs";
-import { LIGHT_RUNS, parseWorkers, waitForRoom } from "./e2e-workers.mjs";
-import { acquireLock, describeLock, releaseLock } from "./deploy-guard.mjs";
+import { describePlan, releasePlan } from "./checks/release-select.mjs";
+import { RERUN_ARGS, rerunPlan, rerunVerdict } from "./checks/e2e-rerun.mjs";
+import { HOSTED_API, SETTING, hostedTests, notRun } from "./checks/e2e-hosted.mjs";
+import { readSpecs } from "./checks/spec-files.mjs";
+import { LIGHT_RUNS, parseWorkers, waitForRoom } from "./checks/e2e-workers.mjs";
+import { acquireLock, describeLock, releaseLock } from "./release/deploy-guard.mjs";
 import { lockCommand } from "./lockf.mjs";
 import { shellScript, useReleaseTools } from "./windows.mjs";
 
@@ -259,7 +259,7 @@ export async function browserStages(root, check, light) {
   if (!suite.ok) return { ok: false };
   const { tests, args, why } = hostedTests(suite.report, readSpecs(root));
   if (why) {
-    console.log(`\nchecks: ${check.name} FAILED: ${why} (scripts/e2e-hosted.mjs).`);
+    console.log(`\nchecks: ${check.name} FAILED: ${why} (scripts/checks/e2e-hosted.mjs).`);
     return { ok: false };
   }
   if (!tests.length) return { ok: true, flaky: suite.flaky };

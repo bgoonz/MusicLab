@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { songChordDemo } from "../../../../scripts/song-chord-demo";
+import { songChordDemo } from "../../../../scripts/sounds/song-chord-demo";
 import {
   consolePanel,
   mockYouTubePlayer,

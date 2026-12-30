@@ -5,7 +5,7 @@ import {
   type Locator,
   type Page,
 } from "@playwright/test";
-import { songChordDemo } from "../../scripts/song-chord-demo";
+import { songChordDemo } from "../../scripts/sounds/song-chord-demo";
 import { runTool, toolFile, toolFrame } from "./helpers";
 
 // WebKit sends no click when the text or icon pressed on is replaced before the button is let go, so a tool

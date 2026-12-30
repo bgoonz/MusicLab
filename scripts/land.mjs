@@ -35,10 +35,10 @@ import { homedir, hostname } from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { BROWSER, identity, readResults, STANDARD } from "./checks.mjs";
-import { checkParts, PARTS, partsFor } from "./deploy-parts.mjs";
-import { landDocs, mainLock, notDocs } from "./land-docs.mjs";
-import { mergeOnto } from "./land-merge.mjs";
-import { readPending, writePending } from "./land-pending.mjs";
+import { checkParts, PARTS, partsFor } from "./release/deploy-parts.mjs";
+import { landDocs, mainLock, notDocs } from "./release/land-docs.mjs";
+import { mergeOnto } from "./release/land-merge.mjs";
+import { readPending, writePending } from "./release/land-pending.mjs";
 import {
   isSolo,
   markSolo,
@@ -47,10 +47,10 @@ import {
   takeOutcome,
   unregister,
   writeOutcome,
-} from "./land-queue.mjs";
-import { isAncestor, mover, run, say } from "./land-tools.mjs";
+} from "./release/land-queue.mjs";
+import { isAncestor, mover, run, say } from "./release/land-tools.mjs";
 import { holdLock, lockCommand, lockHeld } from "./lockf.mjs";
-import { readSources } from "./release-select.mjs";
+import { readSources } from "./checks/release-select.mjs";
 import { commonDir, git, sharedDir, topLevel } from "./shared-dir.mjs";
 import { samePath, shellScript, useReleaseTools } from "./windows.mjs";
 
@@ -449,7 +449,7 @@ function land(ctx, members) {
 
   /**
    * What has to go live once main is at `commit`: the train's parts and any still waiting, with one row.
-   * @param {string} commit @returns {import("./land-pending.mjs").Pending}
+   * @param {string} commit @returns {import("./release/land-pending.mjs").Pending}
    */
   const toDeploy = (commit) => {
     const oks = included.filter((m) => m.bryanOk);

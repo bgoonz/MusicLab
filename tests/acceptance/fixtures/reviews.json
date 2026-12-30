@@ -1,5 +1,5 @@
 {
-  "about": "Hand-checked reviewer answers for corpus fixtures: the dry path for musical correctness (scripts/acceptance-review.ts). One array per reviewer, one value per line of the case's reviewer list in corpus.json, in order. `expected` is what scoring must give. Tool labels are the acceptance spec's (`<case>: <file or template>`).",
+  "about": "Hand-checked reviewer answers for corpus fixtures: the dry path for musical correctness (scripts/bench/acceptance-review.ts). One array per reviewer, one value per line of the case's reviewer list in corpus.json, in order. `expected` is what scoring must give. Tool labels are the acceptance spec's (`<case>: <file or template>`).",
   "answers": {
     "numerals-memory: numerals-good.html": [
       {
