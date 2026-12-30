@@ -911,6 +911,8 @@ test("in a routine, Song Studio's step sends the song after its press, and anoth
   await frame.getByRole("button", { name: "Open a song" }).press("Enter");
   await page.getByTestId("media-panel-file").setInputFiles(song());
   const ask = frame.getByRole("dialog", { name: "What's playing in this song?" });
+  // Without the service there is no question, and this says so at once.
+  await expect(ask).toBeVisible({ timeout: 30_000 });
   for (const name of ["Piano", "Bass guitar"])
     await setTick(ask.getByRole("checkbox", { name, exact: true }), true);
   expect(left).toEqual([]);

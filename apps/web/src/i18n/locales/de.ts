@@ -928,6 +928,7 @@ const catalog: Catalog = {
 
   // files/ConnectDrive.tsx
   "Google Drive couldn't be opened. Try again.": "Google Drive ließ sich nicht öffnen. Versuch es noch einmal.",
+  "Your browser blocked the new tab, and this page stays as it is. Allow pop-ups for Practice Lab and try again, or connect Google Drive in My files.": "Dein Browser hat den neuen Tab blockiert, und diese Seite bleibt, wie sie ist. Erlaube Pop-ups für Practice Lab und versuch es noch einmal, oder verbinde Google Drive in „Meine Dateien“.",
   "Connect again": "Erneut verbinden",
   "Connect Google Drive": "Google Drive verbinden",
 
@@ -943,6 +944,7 @@ const catalog: Catalog = {
 
   // files/DriveBar.tsx
   "Syncing…": "Wird synchronisiert …",
+  "Uploading {count} files": { one: "{count} Datei wird hochgeladen", other: "{count} Dateien werden hochgeladen" },
   "Offline: {count} files wait to go up": { one: "Offline: {count} Datei wartet aufs Hochladen", other: "Offline: {count} Dateien warten aufs Hochladen" },
   "Offline": "Offline",
   "Not connected any more": "Nicht mehr verbunden",
@@ -977,6 +979,7 @@ const catalog: Catalog = {
   "It goes from this browser. This can't be undone.": "Sie verschwindet aus diesem Browser. Das lässt sich nicht rückgängig machen.",
   "It goes from the folder on this computer. This can't be undone.": "Sie verschwindet aus dem Ordner auf diesem Computer. Das lässt sich nicht rückgängig machen.",
   "Open in Library": "In der Bibliothek öffnen",
+  "Uploading, {count}%": "Wird hochgeladen, {count} %",
   "Open in {tool}": "In {tool} öffnen",
   "Opening…": "Wird geöffnet…",
   "This file is too big to open in a tool (over {count} MB).": "Diese Datei ist zu groß, um sie in einem Tool zu öffnen (über {count} MB).",
@@ -1068,6 +1071,8 @@ const catalog: Catalog = {
   "Remove from this browser": "Aus diesem Browser entfernen",
   "Keep": "Behalten",
   "Downloaded {name}": "{name} heruntergeladen",
+  "You can close this tab and go on in the other one.": "Du kannst diesen Tab schließen und im anderen weitermachen.",
+  "It's in your Downloads folder. Connect your own cloud storage, and it goes there too, with what you save from now on.": "Sie liegt in deinem Downloads-Ordner. Verbinde deinen eigenen Cloud-Speicher, dann kommt sie auch dorthin, mit allem, was du ab jetzt speicherst.",
   "Keep everything you save in one organized folder on this computer.": "Bewahre alles, was du speicherst, sortiert in einem Ordner auf diesem Computer auf.",
 
   // files/account-files.ts

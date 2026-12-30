@@ -41,6 +41,16 @@ const MAX_DEPTH = 6;
 const RETRY_FIRST_MS = 30_000;
 const RETRY_MOST_MS = 60 * 60_000;
 
+/** One go of sending files, and how far it is, in whole percents. */
+export interface Uploading {
+  /** The file on its way, as My files shows it. */
+  file: Place;
+  percent: number;
+  /** Every file of this go, and how far they are together, by size. */
+  files: number;
+  allPercent: number;
+}
+
 export interface SyncStatus {
   state:
     | "idle"
@@ -55,6 +65,8 @@ export interface SyncStatus {
     | "error";
   /** Files with something still to send. */
   waiting: number;
+  /** What is going up now; null when nothing is, or when the service hasn't said how far it is. */
+  uploading: Uploading | null;
   /** Files kept here after they went from the cloud: `uploadKept()`, or delete them in My files. */
   kept: number;
   /** The musician's cloud storage is full; uploads wait. */
@@ -143,9 +155,12 @@ export class SyncEngine {
   #running: Promise<void> | null = null;
   #again = false;
   #full = false;
+  /** This go of sending bytes: how many files, their size together, and what the files before this one were. */
+  #going = { files: 0, bytes: 0, before: 0 };
   #status: SyncStatus = {
     state: "idle",
     waiting: 0,
+    uploading: null,
     kept: 0,
     full: false,
     syncedAt: null,
@@ -227,6 +242,31 @@ export class SyncEngine {
     for (const listener of this.#statusListeners) listener(this.#status);
   }
 
+  /** `bytes` of this file have gone up. Told only when a percent changes. Null: it is sent in a way that can't say. */
+  #progress(copy: LocalCopy, bytes: number | null) {
+    if (bytes === null) return this.#set({ uploading: null });
+    if (this.#stop.signal.aborted) return;
+    const { files, bytes: all, before } = this.#going;
+    // 100 only once Google has said yes, and then nothing is uploading any more.
+    const percent = (part: number, whole: number) =>
+      Math.min(99, Math.floor((100 * part) / Math.max(1, whole)));
+    const next: Uploading = {
+      file: { path: copy.path, name: copy.name },
+      percent: percent(bytes, copy.size),
+      files,
+      allPercent: percent(before + bytes, all),
+    };
+    const was = this.#status.uploading;
+    if (
+      was?.percent === next.percent &&
+      was.allPercent === next.allPercent &&
+      was.files === files &&
+      atPlace(was.file, next.file)
+    )
+      return;
+    this.#set({ uploading: next });
+  }
+
   #tell(event: SyncEvent) {
     for (const listener of this.#eventListeners) listener(event);
   }
@@ -288,6 +328,7 @@ export class SyncEngine {
     const records = await index.all();
     this.#set({
       state,
+      uploading: null,
       waiting: records.filter(isWaiting).length,
       kept: records.filter((record) => record.kept).length,
       full: this.#full,
@@ -754,9 +795,16 @@ export class SyncEngine {
     for (const record of ready)
       if (!record.trash && record.want)
         await attempt(record, (key) => this.#sendPlace(key));
-    for (const record of ready) {
-      if (record.trash || !record.local) continue;
-      if (record.cloud && !record.edited) continue;
+    const going = ready.filter(
+      (record) =>
+        !record.trash && record.local && (!record.cloud || record.edited),
+    );
+    this.#going = {
+      files: going.length,
+      bytes: going.reduce((sum, record) => sum + record.local!.size, 0),
+      before: 0,
+    };
+    for (const record of going) {
       const failed = await attempt(record, (key) =>
         record.cloud ? this.#sendEdit(key) : this.#sendNew(key),
       );
@@ -764,7 +812,9 @@ export class SyncEngine {
         this.#full = true;
         break;
       }
+      this.#going.before += record.local!.size;
     }
+    if (this.#status.uploading) this.#set({ uploading: null });
     return surprised;
   }
 
@@ -879,6 +929,7 @@ export class SyncEngine {
         session: ready.session,
         onSession: (session) =>
           this.#edit(key, (record) => ({ ...record, session })),
+        onProgress: (bytes) => this.#progress(copy, bytes),
         signal,
       })
       .catch(async (error: unknown) => {
@@ -946,6 +997,7 @@ export class SyncEngine {
       session: record.session,
       onSession: (session) =>
         this.#edit(key, (current) => ({ ...current, session })),
+      onProgress: (bytes) => this.#progress(copy, bytes),
       signal: this.#stop.signal,
     });
     await this.#edit(key, (current) => ({

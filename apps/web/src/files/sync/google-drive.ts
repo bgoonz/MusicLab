@@ -9,6 +9,8 @@ import {
   type Place,
   type Upload,
 } from "./cloud-service";
+import { triesNew } from "../flags";
+import { sendWithProgress } from "./send-with-progress";
 
 /**
  * The musician's Google Drive, behind `CloudService` (docs/plans/my-files-sync.md#google-drive-first). The files go
@@ -124,9 +126,16 @@ function readCursor(text: string): Cursor {
   throw new CloudError("reset");
 }
 
+/** A fetch for a file's bytes that says how far it is. */
+type Sender = (onProgress: (share: number) => void) => typeof fetch;
+
 export class GoogleDrive implements CloudService {
   readonly #tokens: AccessTokens;
   readonly #fetch: typeof fetch | undefined;
+  /** The new way to send a file's bytes; null sends them with fetch, as everything else. */
+  readonly #sender: () => Sender | null;
+  /** The new way failed where fetch worked: this page goes on with fetch. */
+  #plain = false;
   readonly #now: () => number;
   /** Our folders by id, without trashed ones; null until listed. */
   #folders: Map<string, Folder> | null = null;
@@ -140,10 +149,18 @@ export class GoogleDrive implements CloudService {
 
   constructor(
     tokens: AccessTokens,
-    options: { fetch?: typeof fetch; now?: () => number } = {},
+    options: {
+      fetch?: typeof fetch;
+      /** A fetch for a file's bytes that says how far it is. */
+      sender?: Sender;
+      now?: () => number;
+    } = {},
   ) {
     this.#tokens = tokens;
     this.#fetch = options.fetch;
+    const { fetch: given } = options;
+    this.#sender = () =>
+      options.sender ?? (!given && triesNew() ? sendWithProgress : null);
     this.#now = options.now ?? (() => Date.now());
   }
 
@@ -153,6 +170,7 @@ export class GoogleDrive implements CloudService {
     init: RequestInit & { signal: AbortSignal },
     accept: (status: number) => boolean = (status) =>
       status >= 200 && status < 300,
+    send = this.#fetch,
   ): Promise<Response> {
     for (let attempt = 0; ; attempt++) {
       const token = await this.#tokens.get(init.signal);
@@ -165,7 +183,7 @@ export class GoogleDrive implements CloudService {
           "never",
           url,
           { ...init, headers },
-          { fetch: this.#fetch },
+          { fetch: send },
         );
       } catch {
         // No connection, or stopped; fetch doesn't say more.
@@ -184,8 +202,9 @@ export class GoogleDrive implements CloudService {
   async #json<T>(
     url: string,
     init: RequestInit & { signal: AbortSignal },
+    send = this.#fetch,
   ): Promise<T> {
-    const response = await this.#ask(url, init);
+    const response = await this.#ask(url, init, undefined, send);
     try {
       return (await response.json()) as T;
     } catch {
@@ -477,7 +496,56 @@ export class GoogleDrive implements CloudService {
     return this.#describe(file);
   }
 
-  async create(token: string, upload: Upload) {
+  create(token: string, upload: Upload) {
+    return this.#orPlainly(upload, (up) => this.#create(token, up));
+  }
+
+  update(id: string, rev: string, upload: Upload): Promise<CloudFile> {
+    return this.#orPlainly(upload, (up) => this.#update(id, rev, up));
+  }
+
+  #sending(onProgress: (share: number) => void): typeof fetch | undefined {
+    return (this.#plain ? null : this.#sender())?.(onProgress) ?? this.#fetch;
+  }
+
+  /**
+   * Sends in the new way, and when that fails once more with fetch. The second try is the one the sync engine would
+   * make in its next round: the same file id, and the same upload where one had started, so it can't make a second file.
+   */
+  async #orPlainly<T>(
+    upload: Upload,
+    send: (upload: Upload) => Promise<T>,
+  ): Promise<T> {
+    if (this.#plain || !this.#sender()) return send(upload);
+    let { session } = upload;
+    const noted: Upload = {
+      ...upload,
+      onSession: async (started) => {
+        session = started;
+        await upload.onSession(started);
+      },
+    };
+    // What another way of sending could change; not a full Drive, a limit or a file changed elsewhere.
+    const might = (error: unknown) =>
+      !(error instanceof CloudError) ||
+      ["offline", "failed"].includes(error.reason);
+    try {
+      return await send(noted);
+    } catch (error) {
+      if (upload.signal.aborted || !might(error)) throw error;
+    }
+    this.#plain = true;
+    upload.onProgress?.(null);
+    try {
+      return await send({ ...noted, session });
+    } catch (error) {
+      // Not the new way's fault: there is no connection, or Google refuses the file.
+      if (might(error)) this.#plain = false;
+      throw error;
+    }
+  }
+
+  async #create(token: string, upload: Upload) {
     const { signal } = upload;
     const existing = async () => {
       const file = await this.created(token, signal);
@@ -516,7 +584,7 @@ export class GoogleDrive implements CloudService {
     }
   }
 
-  async update(id: string, rev: string, upload: Upload): Promise<CloudFile> {
+  async #update(id: string, rev: string, upload: Upload): Promise<CloudFile> {
     const { signal } = upload;
     // Drive has no "only if unchanged": look just before, and again after (`#saveOverwritten`).
     const now = await this.#still(id, rev, signal);
@@ -637,6 +705,7 @@ export class GoogleDrive implements CloudService {
           ]),
           signal,
         },
+        this.#sending((share) => upload.onProgress?.(share * blob.size)),
       );
     }
     const started = await this.#ask(
@@ -664,7 +733,7 @@ export class GoogleDrive implements CloudService {
   /** The rest of an upload, from `start`. Null when Google wants it started again. */
   async #sendFrom(
     session: string,
-    { blob, signal }: Upload,
+    { blob, signal, onProgress }: Upload,
     start: number,
   ): Promise<DriveFile | null> {
     const response = await this.#ask(
@@ -683,6 +752,9 @@ export class GoogleDrive implements CloudService {
       },
       // 404: the address ran out, after a week.
       (status) => status === 200 || status === 201 || status === 404,
+      this.#sending((share) =>
+        onProgress?.(start + share * (blob.size - start)),
+      ),
     );
     if (response.status === 404) return null;
     return (await response.json()) as DriveFile;

@@ -928,6 +928,7 @@ const catalog: Catalog = {
 
   // files/ConnectDrive.tsx
   "Google Drive couldn't be opened. Try again.": "Não foi possível abrir o Google Drive. Tente de novo.",
+  "Your browser blocked the new tab, and this page stays as it is. Allow pop-ups for Practice Lab and try again, or connect Google Drive in My files.": "Seu navegador bloqueou a nova aba, e esta página continua como está. Permita pop-ups do Practice Lab e tente de novo, ou conecte o Google Drive em Meus arquivos.",
   "Connect again": "Conectar de novo",
   "Connect Google Drive": "Conectar o Google Drive",
 
@@ -943,6 +944,7 @@ const catalog: Catalog = {
 
   // files/DriveBar.tsx
   "Syncing…": "Sincronizando…",
+  "Uploading {count} files": { one: "Enviando {count} arquivo", other: "Enviando {count} arquivos" },
   "Offline: {count} files wait to go up": { one: "Sem conexão: {count} arquivo aguarda o envio", other: "Sem conexão: {count} arquivos aguardam o envio" },
   "Offline": "Sem conexão",
   "Not connected any more": "Não está mais conectado",
@@ -977,6 +979,7 @@ const catalog: Catalog = {
   "It goes from this browser. This can't be undone.": "Sai deste navegador. Isso não pode ser desfeito.",
   "It goes from the folder on this computer. This can't be undone.": "Ele sai da pasta neste computador. Não dá para desfazer.",
   "Open in Library": "Abrir na Biblioteca",
+  "Uploading, {count}%": "Enviando, {count}%",
   "Open in {tool}": "Abrir no {tool}",
   "Opening…": "Abrindo…",
   "This file is too big to open in a tool (over {count} MB).": "Este arquivo é grande demais para abrir em uma ferramenta (mais de {count} MB).",
@@ -1068,6 +1071,8 @@ const catalog: Catalog = {
   "Remove from this browser": "Remover deste navegador",
   "Keep": "Manter",
   "Downloaded {name}": "{name} foi baixado",
+  "You can close this tab and go on in the other one.": "Você pode fechar esta aba e continuar na outra.",
+  "It's in your Downloads folder. Connect your own cloud storage, and it goes there too, with what you save from now on.": "Está na sua pasta Downloads. Conecte seu próprio armazenamento na nuvem e ele também irá para lá, com o que você salvar a partir de agora.",
   "Keep everything you save in one organized folder on this computer.": "Guarde tudo em uma pasta organizada neste computador.",
 
   // files/account-files.ts

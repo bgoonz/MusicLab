@@ -25,6 +25,29 @@ export function takeDriveReturn(
   return state ? { state, code: params.get("code") } : null;
 }
 
+/** Which connecting has a tab of its own: that tab closes when it is done, and the page that opened it goes on. */
+const ASIDE = "practice-lab:files-connect-tab";
+
+export function noteAside(allowUrl: string) {
+  try {
+    const state = new URL(allowUrl).searchParams.get("state");
+    if (state) localStorage.setItem(ASIDE, state);
+  } catch {
+    // Storage blocked: the tab goes on to My files instead.
+  }
+}
+
+/** Whether this answer came to such a tab. True once. */
+export function takeAside(state: string): boolean {
+  try {
+    if (localStorage.getItem(ASIDE) !== state) return false;
+    localStorage.removeItem(ASIDE);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 let taken: DriveReturn | null = null;
 
 /** What the page opened with, once. */

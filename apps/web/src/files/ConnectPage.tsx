@@ -6,7 +6,7 @@ import { showNotice } from "../app/undo";
 import { t } from "../i18n";
 import { Notice, PageHeader } from "../ui";
 import { LoadingStatus } from "../ui/LoadingStatus";
-import { claimDriveReturn, type DriveReturn } from "./drive-return";
+import { claimDriveReturn, takeAside, type DriveReturn } from "./drive-return";
 import { filesState } from "./location";
 import { driveFiles } from "./sync/drive-files";
 import styles from "./MyFilesPage.module.css";
@@ -18,6 +18,9 @@ export function ConnectPage() {
   usePageMeta(t("Google Drive | Practice Lab"), "", { index: false });
   const navigate = useNavigate();
   const [problem, setProblem] = useState("");
+  /** In a tab of its own, which closes by itself where the browser lets it: what it came to. */
+  const [ended, setEnded] = useState("");
+  const aside = useRef(false);
   const signedIn = useSyncExternalStore(
     (listener) => driveFiles.subscribe(listener),
     () => driveFiles.signedIn,
@@ -27,8 +30,18 @@ export function ConnectPage() {
   const done = useRef(false);
   useEffect(() => {
     if (done.current) return;
-    if (returned.current === undefined) returned.current = claimDriveReturn();
+    if (returned.current === undefined) {
+      returned.current = claimDriveReturn();
+      aside.current = Boolean(
+        returned.current && takeAside(returned.current.state),
+      );
+    }
     const back = (message?: string) => {
+      if (aside.current) {
+        done.current = true;
+        setEnded(message ?? "");
+        return window.close();
+      }
       const to = driveFiles.takeReturn();
       done.current = true;
       if (message) showNotice(message);
@@ -53,7 +66,11 @@ export function ConnectPage() {
       (result) => {
         // A picked folder with files waits for a yes, and so do files of another account. My files asks for both.
         const now = filesState();
-        if (result === "connected" && (now.status === "ready" || now.earlier)) {
+        if (
+          result === "connected" &&
+          !aside.current &&
+          (now.status === "ready" || now.earlier)
+        ) {
           driveFiles.takeReturn();
           return void navigate("/files", { replace: true });
         }
@@ -88,6 +105,10 @@ export function ConnectPage() {
           action={<Link to="/files">{t("Open My files")}</Link>}
         >
           {problem}
+        </Notice>
+      ) : ended ? (
+        <Notice tone="info" role="status">
+          {ended} {t("You can close this tab and go on in the other one.")}
         </Notice>
       ) : (
         <LoadingStatus>{t("Connecting Google Drive…")}</LoadingStatus>
