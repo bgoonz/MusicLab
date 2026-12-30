@@ -80,8 +80,9 @@ export function PracticePage() {
   const { analytics, user, tools } = useServices();
   const adding = useAction();
   const { listed, state } = useListedTemplates();
-  // A hidden template's page still opens for anyone with the link, but search engines leave it out.
-  const hidden = Boolean(page && state(page.file) === "hidden");
+  // A hidden template's page, or one taken off the list, still opens for anyone with the link, but search
+  // engines leave it out, as the pre-rendered page says.
+  const indexed = Boolean(page && state(page.file) === "listed");
   const { theme } = useTheme();
   // Tools that take a passage (Tab Riff Trainer): the same import as on the template page, kept under the
   // same key, so a song opened on either page is there on both. Undefined until the saved one is read.
@@ -98,7 +99,7 @@ export function PracticePage() {
       : t("Not found | Practice Lab"),
     page ? t(page.description) : "",
     {
-      index: Boolean(page) && !hidden,
+      index: indexed,
       ...(page ? { image: shareImage(practiceImageSrc(page)) } : {}),
     },
   );

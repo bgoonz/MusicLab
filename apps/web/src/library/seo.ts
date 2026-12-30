@@ -63,6 +63,8 @@ export interface PracticePage {
   /** A guide that walks through using this tool. */
   guide?: { slug: string; label: string };
   skills: Skill[];
+  /** Tools (template files) that go naturally with this one, linked first under "Related practice". */
+  goesWith?: string[];
 }
 
 const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
@@ -122,6 +124,7 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     example:
       "Under Ready-made, choose Pop I–V–vi–IV in C. Play C, G, Am and F once each, counting four beats per chord. Press Loop bars, then the G bar and the Am bar, to repeat just that change.",
     skills: ["harmony", "timing", "guitar", "piano"],
+    goesWith: ["song-studio"],
   },
   {
     ...practiceRoute("groove-pads"),
@@ -203,6 +206,7 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     example:
       "In treble clef, the spaces from bottom to top spell F, A, C, E. Use the nearest space to work out a line note. For example, the line between F and A is G.",
     skills: ["reading", "piano", "harmony"],
+    goesWith: ["sight-reading-listen", "staff-paper"],
   },
   {
     ...practiceRoute("tab-riff-trainer"),
@@ -312,6 +316,7 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     example:
       "In Ode to Joy, press Loop bars, then tap bar 1 and bar 2. Slow the music to 75% and play the melody along with it. Then switch off Melody under Hear and play it with just the bass.",
     skills: ["reading", "piano"],
+    goesWith: ["sight-reading-listen", "song-studio"],
   },
   {
     ...practiceRoute("song-studio"),
@@ -352,6 +357,7 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     example:
       "For major keys, no sharps or flats means C. One sharp means G and one flat means F. For two or more flats, read the second-to-last flat to find the key.",
     skills: ["reading", "harmony"],
+    goesWith: ["staff-paper"],
   },
   {
     ...practiceRoute("keyboard-shapes"),
@@ -420,6 +426,7 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     example:
       "Press C, E and G: C major. Press E again to take it off, then press E♭. Lowering just the middle note turns the major chord into C minor. Press Play to hear it.",
     skills: ["harmony", "reading"],
+    goesWith: ["interval-ear"],
   },
 ];
 
@@ -448,7 +455,8 @@ export const practicePageTitle = (page: PracticePage) =>
   `${page.searchTitle ?? page.title} · ${SITE_NAME}`;
 
 /**
- * Other pages that share a skill, most shared skills first, topped up with the first pages listed.
+ * Pages that go with this one, then those that share the most skills, topped up with other listed pages. Ties go to
+ * the pages that follow this one in the list, so no page is left with hardly any links to it.
  * `listed` leaves out templates an admin hid or deleted.
  */
 export function relatedPages(
@@ -456,19 +464,17 @@ export function relatedPages(
   limit = 3,
   listed: (file: string) => boolean = () => true,
 ): PracticePage[] {
-  const others = LISTED_PRACTICE_PAGES.filter(
-    (other) => other.slug !== page.slug && listed(other.file),
-  );
-  const sharing = others
-    .map((other) => ({
-      other,
-      shared: other.skills.filter((s) => page.skills.includes(s)).length,
-    }))
-    .filter(({ shared }) => shared > 0)
-    .sort((a, b) => b.shared - a.shared)
-    .map(({ other }) => other);
-  return [
-    ...sharing,
-    ...others.filter((other) => !sharing.includes(other)),
-  ].slice(0, limit);
+  const at = PRACTICE_PAGES.findIndex(({ slug }) => slug === page.slug);
+  const closeness = (other: PracticePage) =>
+    page.goesWith?.includes(other.file)
+      ? Infinity
+      : other.skills.filter((s) => page.skills.includes(s)).length;
+  return [...PRACTICE_PAGES.slice(at + 1), ...PRACTICE_PAGES.slice(0, at)]
+    .filter(({ file }) => !UNLISTED_TEMPLATES.has(file) && listed(file))
+    .sort(
+      (a, b) =>
+        Number(closeness(b) > closeness(a)) -
+        Number(closeness(a) > closeness(b)),
+    )
+    .slice(0, limit);
 }
