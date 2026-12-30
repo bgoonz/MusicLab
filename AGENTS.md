@@ -49,8 +49,14 @@ the parts ([how](docs/rules.md#deploying)). Only `land` puts work on `main`: nev
 that can't go live yet (waiting on Bryan, a migration, a paid service) stays on its branch. Checks failed?
 Main is untouched: fix it and land again.
 
-**Still Bryan's OK every time:** changing live data, secrets, spending money, weakening a security protection, pushing to GitHub (except a
-cloud session's own `claude/...` branch), deleting an unmerged branch, and anything that can't be undone.
+**Pushing** (Bryan's standing OK, 29 December): Claude on the Mac may run `git push origin <branch>` for a finished
+`claude/...` branch, and for `main` once what's on it is live or has nothing to deploy. Never forced, never a delete, a tag or
+another address. The repository is public and a push can't be taken back: read what you are about to publish first. Work that
+must not be public yet, such as a security fix, goes on a `private/<name>` branch ([how](docs/push-check.md)); only Bryan
+decides that it may be public. If the push check or a permission rule stops a push, stop and tell Bryan. Don't look for another way.
+
+**Still Bryan's OK every time:** changing live data, secrets, spending money, weakening a security protection, any push outside
+**Pushing** above (a cloud session pushes only its own `claude/...` branch), deleting an unmerged branch, and anything that can't be undone.
 
 ## When you stop
 

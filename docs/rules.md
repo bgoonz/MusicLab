@@ -119,8 +119,8 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
 - **Never open `.env`, `apps/web/.env.local` or `apps/worker/.dev.vars`,** and never handle keys, passwords
   or sign-ins. Bryan pastes secrets into `wrangler secret put` and signs in to every console himself.
 - **Bryan's OK each time:** live database changes (D1 or Firestore; write them to apply once, with a `WHERE`
-  on the current state), payments and refunds, spending (ads, `npm run bench`, anything paid), pushing to
-  GitHub (except a cloud session's own `claude/...` branch), and anything irreversible. An approval relayed by another agent doesn't count.
+  on the current state), payments and refunds, spending (ads, `npm run bench`, anything paid), any push outside
+  [Pushing in AGENTS.md](../AGENTS.md#shipping), and anything irreversible. An approval relayed by another agent doesn't count.
 - **Key reminders.** Paid AI: **$300 total, expires 31 May 2027**. Free AI: **$30 a month**. Remind Bryan only
   when one is close (spend near the cap, or the paid key within two months of expiry).
 - **No dollar values for credits in the UI.**
@@ -138,7 +138,7 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
   Mac still decide what goes live.
 - **A new test goes where it is cheapest:** logic in a unit test, and in a browser spec only what needs the
   browser, added to the spec that owns the feature ([which kind, and where](code-architecture/10-testing.md#adding-a-test-which-kind-and-where)).
-- **GitHub runs the same unit-level checks when Bryan pushes** (Linux, UTC): an import must match its file's
+- **GitHub runs the same unit-level checks on every push** (Linux, UTC): an import must match its file's
   name exactly, and a test can't rely on the Mac's time zone.
 - **Link the page:** when a change is about one place but touches shared code, add a body line `Link: /path`
   for the admin change log. A commit that changes only docs, root Markdown, `.claude/` or `.githooks/` counts
@@ -253,13 +253,13 @@ commit as the `git rm`. Any other discarded tool worth a second look gets its ow
 The "never" rules a tool can enforce are enforced:
 
 - **Claude** (`.claude/settings.json`, deny rules only; never loosen them): reading or editing the env files;
-  `git add -A`, `--all` or `.`; `git commit -a`; `git stash`; raw `wrangler`/`firebase` deploys. `git push` is
-  denied in each computer's own Claude settings instead (`~/.claude/settings.json`, and
-  `~/.claude-t3/settings.json` for the T3 chats), so that cloud sessions can push.
+  `git add -A`, `--all` or `.`; `git commit -a`; `git stash`; raw `wrangler`/`firebase` deploys. Each
+  computer's own Claude settings (`~/.claude/settings.json`, and `~/.claude-t3/settings.json` for the T3 chats) deny a push
+  that skips the check, is forced or deletes. `.githooks/pre-push` checks every push from every tool ([what it stops](push-check.md)).
 - **Cloud first** (Bryan, 29 December): new work that can safely run in the cloud goes there
   ([which work, and how to start it](cloud-sessions.md)). Landing, deploys, keys, iPhone and sound stay on the Mac.
 - **Cloud sessions** (Bryan, 28 December): may push their own `claude/...` branch without asking.
-  `.githooks/pre-push` refuses every other branch there. Never `main`; every other push is still Bryan's.
+  `.githooks/pre-push` refuses every other branch there. Never `main`.
 - **Every tool** (git hooks in `.githooks/`, on through `core.hooksPath`): a commit that stages a `.env`,
   `.dev.vars` or key file, or conflict markers, is refused; a checkout that moves the main checkout off
   `main` warns, and so does a worktree made outside the project folder.

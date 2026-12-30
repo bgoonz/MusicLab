@@ -25,7 +25,7 @@ The repository is public: work that must stay private, such as an unfixed securi
 ## Starting one
 
 1. Check that GitHub has what the work builds on: `git fetch`, then `git rev-list --count origin/main..main`. If that
-   isn't 0 and the missing commits matter, ask Bryan to push `main` (Claude never pushes from the Mac).
+   isn't 0 and the missing commits matter, push `main` if [the rules](../AGENTS.md#shipping) allow it, else ask Bryan.
 2. Start the session with this repository and the `Music Lab` environment. In the desktop app, Claude can do it with
    `start_session` and target `cloud`; this rule is Bryan's standing request for that. If the app says the cloud isn't
    available, give Bryan the brief to paste into a new cloud session on claude.ai or their phone.
@@ -51,7 +51,7 @@ If `git push` is refused by the permission rules, stop and say so. Don't look fo
 
 Every push of a `claude/...` branch runs the browser specs its changes reach. Wait for the answer in the background with
 `node scripts/github-browser.mjs answer`. It names what it left for the Mac; say so in your report, and never call that
-"all passed". A branch made on the Mac gets this only when Bryan pushes it. A push publishes the work, so an unfixed
+"all passed". A branch made on the Mac gets this once it is pushed. A push publishes the work, so an unfixed
 security hole stays on the Mac.
 
 ## On the Mac: landing a cloud branch

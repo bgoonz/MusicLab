@@ -162,7 +162,8 @@ Branch `claude/push-check`, part none. Built for Bryan ("Build the push check"),
   check that can't run stops the push.
 - **Work that mustn't be public yet,** such as a security fix, goes on a branch called `private/<name>`; `Keep-Private:` in a commit message
   is the backup. How, and what the check can't see: [docs/push-check.md](docs/push-check.md).
-- **Who may push has not changed:** still only Bryan, except a cloud session's own `claude/...` branch. New for cloud sessions: they can't
+- **Who may push:** since later on 29 December, Claude on the Mac too, within *Pushing* in AGENTS.md (Bryan agreed). It works once Bryan
+  has run the settings command; until then the Mac's settings refuse. New for cloud sessions: they can't
   replace what they pushed, and their address must be this repository's. Watch the first cloud push after this lands.
 - **Work that has landed but isn't live yet** holds back `main` and any `claude/...` branch cut from it, until the release is done.
 - **Attacked three times in review.** Tested in throwaway repositories (`scripts/push-check*.test.ts`); nothing was pushed. The branch was built
