@@ -58,7 +58,7 @@ The toast after a save says where the file went, with **Show** (opens My files a
 
 ## For developers
 
-- Every save goes through `downloadBlob(name, blob, { hint })` (`services/download.ts`). Never use your own
+- Every save goes through `downloadBlob(name, blob, { hint })` (`services/files/download.ts`). Never use your own
   `<a download>`: it does nothing in the app, and it skips My files. `hint` is `{ folder, sub }` from
   `files/layout.ts`: the top folder and the folder inside it, usually the tool's title. Without a hint the
   folder comes from the file's extension.

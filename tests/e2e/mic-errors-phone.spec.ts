@@ -12,7 +12,7 @@ import { runTool, toolFile, toolFrame } from "./helpers";
  * `navigator.audioSession.type` is "playback", getUserMedia refuses with "AudioSession category is
  * not compatible with audio capture". On 1.0 (3) the app put its page back to playback whenever a
  * microphone closed, so the Looper's second open (Record after its permission check, or an overdub)
- * failed. services/audio-session.ts now switches to play-and-record before every open.
+ * failed. services/sound/audio-session.ts now switches to play-and-record before every open.
  */
 
 test.use({ viewport: { width: 375, height: 812 }, hasTouch: true });

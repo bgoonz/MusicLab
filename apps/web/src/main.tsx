@@ -35,7 +35,7 @@ window.addEventListener("vite:preloadError", onPreloadError);
 watchForLeaving(window);
 
 // Count every microphone this page opens, so the iPhone's shared audio session can follow it
-// (services/audio-session.ts). Before anything can ask for one. It also takes the page out of "auto",
+// (services/sound/audio-session.ts). Before anything can ask for one. It also takes the page out of "auto",
 // which the iPhone's silent switch mutes, before anything plays.
 installCaptureTracking();
 
@@ -52,7 +52,7 @@ if (
 // The iOS and Android app only (a build-time constant, so the website's bundle has none of this).
 const native = IS_NATIVE
   ? import("./native/shell").then((shell) => {
-      // Links to the website carry a one-time sign-in code for the account (services/sign-in-handoff.ts).
+      // Links to the website carry a one-time sign-in code for the account (services/sign-in/sign-in-handoff.ts).
       shell.startNativeShell({
         idToken: async () =>
           platform.auth.currentUser().isGuest ? null : platform.auth.idToken(),

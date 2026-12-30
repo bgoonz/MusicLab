@@ -423,7 +423,7 @@ function counter() {
 const toYourTools = (page: Page) =>
   page.getByRole("main").getByRole("link", { name: "Your tools" });
 
-/** A returning guest: tools opened on this device (newest first), as services/recent.ts keeps them. */
+/** A returning guest: tools opened on this device (newest first), as services/tools/recent.ts keeps them. */
 async function seedRecent(
   page: Page,
   list: { path: string; title: string; daysAgo: number }[],

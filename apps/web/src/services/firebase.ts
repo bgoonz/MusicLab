@@ -180,7 +180,7 @@ export function emulatorHost(): string | null {
 export function connectFirebase(config: FirebaseOptions): FirebaseHandles {
   if (handles) return handles;
   const app = initializeApp(config);
-  // App Check starts when a request to the Worker first needs a token (services/app-check.ts).
+  // App Check starts when a request to the Worker first needs a token (services/sign-in/app-check.ts).
   setAppCheckApp(app);
   let db: Promise<Firestore> | undefined;
   const emulators = emulatorHost();

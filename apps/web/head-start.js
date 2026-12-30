@@ -57,7 +57,7 @@
     }
   }
 
-  /** Where the app keeps what this tool saves (services/progress.ts). */
+  /** Where the app keeps what this tool saves (services/tools/progress.ts). */
   var kept = "practice-lab:progress:" + facts.start.tool.manifest.id;
   var place;
   var known = true;

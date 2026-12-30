@@ -4,7 +4,7 @@
  * at -6 can't add up past full scale. One gain for the whole recording, so nothing is compressed or clipped:
  * it sounds as it was played, only louder.
  *
- * Why recordings are quiet: the app's microphone has automatic gain off (services/raw-mic.ts, so
+ * Why recordings are quiet: the app's microphone has automatic gain off (services/sound/raw-mic.ts, so
  * the pitch and timing tools hear the real level), and the iPhone records in measurement mode,
  * which has a lower input level than calls or voice memos. A dynamic microphone (an SM57) on an
  * interface with no preamp gain is quieter still (-30 to -40 dBFS).

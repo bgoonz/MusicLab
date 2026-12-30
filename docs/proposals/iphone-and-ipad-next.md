@@ -60,7 +60,7 @@ B07 needs no decision: it is a check, and what it finds gets fixed. Locked-scree
   it can't: [pick.tsx](../../apps/web/src/files/pick.tsx) turns that off, so tools use iOS's own chooser.
 - **Locked-screen sound** is in [AudioSessionPlugin.swift](../../apps/mobile/ios/App/App/AudioSessionPlugin.swift)
   and [lock-screen.ts](../../packages/sdk/src/lock-screen.ts).
-- **Haptics** exist for the app's own controls ([haptics.ts](../../apps/web/src/services/haptics.ts)), never for
+- **Haptics** exist for the app's own controls ([haptics.ts](../../apps/web/src/services/sound/haptics.ts)), never for
   tools.
 - **Not there at all:** a rating prompt, an app group, a second target, any Android file handling.
 
@@ -311,7 +311,7 @@ switch already silences our taps. **Recommendation: no**, until such a slider is
 | 1 | Windows check in a muted Simulator: half, third, small window, both directions, playing; iPhone Duo open and closed. Never press Play unmuted. | Notes in [ipad-check.md](../archive/plans/ipad-check.md); CSS only if needed | Screenshots; add any failing size to `app-build.spec.ts` | S, half a day | Nothing |
 | 2 | "Open in…" on My files rows, `open-file` event, audio into the media panel. **Useful on the website by itself.** | `files/FileList.tsx`, a new kind-to-tool list, `protocol/messages.ts`, `sdk/files.ts`, `sandbox/controller.ts`, `ToolFrame.tsx`, `MediaPanel.tsx` | Unit tests, the 1.0 message test, `my-files.spec.ts` | S, 2 days | Nothing |
 | 3 | Document types and `IncomingFilePlugin.swift`: access, copy, Inbox clean-up, same-file check, one-time event | `Info.plist`, new Swift file, `CapacitorView.swift`, `native/shell.ts`, `fake-capacitor.ts` | `ios-project.test.ts`; app test for cold start, running app, reload, too big, unsupported | S, 2 days | 2 |
-| 4 | New folder; rating prompt with its rules as one pure function | `FileLibraryPlugin.swift` and `.java`, `native-store.ts`, new `ReviewPlugin.swift`, `services/review.ts` | Unit tests for every rule; a development build shows the prompt | S, 1 to 2 days | Can go beside 3 |
+| 4 | New folder; rating prompt with its rules as one pure function | `FileLibraryPlugin.swift` and `.java`, `native-store.ts`, new `ReviewPlugin.swift`, `services/practice/review.ts` | Unit tests for every rule; a development build shows the prompt | S, 1 to 2 days | Can go beside 3 |
 | 5 | TestFlight build and Bryan's phone check, below | Version numbers | The check | S | 3, 4 |
 | 6 | Submit as 1.1 | Store text | App Review | S | 5, **Bryan's OK** |
 

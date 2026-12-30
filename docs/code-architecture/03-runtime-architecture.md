@@ -77,8 +77,8 @@ While it runs, the sandbox also posts `console`, `error`, `request`, `result`, `
 
 ```
 Workshop or the Library's builder
-  └─ ToolGenerator.generate(request)          apps/web/src/services/generation.ts
-       ├─ own key  → browser → OpenRouter     apps/web/src/services/browser-generation.ts
+  └─ ToolGenerator.generate(request)          apps/web/src/services/ai/generation.ts
+       ├─ own key  → browser → OpenRouter     apps/web/src/services/ai/browser-generation.ts
        ├─ hosted   → Worker POST /free/generate
        └─ dev      → local API POST /api/generate
             └─ packages/generator generate.ts
@@ -103,7 +103,7 @@ PlayRoutinePage
        on finish, a SessionRecord is written (the calendar reads sessions; it does not store "done")
 ```
 
-Practice outside a routine is a free-play sitting on the same `sessions` store, with an empty `routineId`. Readers that want routine history use `routineSessions()` in `services/routines.ts`. Counting rules are in [practice time](../features/practice-time.md).
+Practice outside a routine is a free-play sitting on the same `sessions` store, with an empty `routineId`. Readers that want routine history use `routineSessions()` in `services/practice/routines.ts`. Counting rules are in [practice time](../features/practice-time.md).
 
 A shared routine (`/shared/:id`) is a public Firestore document. Time spent is reported to the Worker, which signs a completion code. The code proves the page was open, not that anyone practised.
 
@@ -181,7 +181,7 @@ The player appears when the musician asks. A pasted link may load immediately on
 
 1. Sign-in completes (Google popup on the website, Apple or Google on iOS, or a one-time handoff code from the app to the website). `ServicesProvider` builds Firestore repositories for that uid.
 2. The Library offers **Move to my account** when guest data is still on the device.
-3. `services/move.ts` copies tools version by version, renaming an id the account already has, and deletes the device copy only after the copy has landed. The rename map is in localStorage so a failed move resumes.
+3. `services/account/move.ts` copies tools version by version, renaming an id the account already has, and deletes the device copy only after the copy has landed. The rename map is in localStorage so a failed move resumes.
 4. Lessons, routines, sessions, calendar weeks, excerpts and the rest follow, with drill and plan references rewritten through that map.
 
 Sign-in failures are worded in `app/sign-in-error.ts`. The person never sees Firebase's raw message.

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { toolFrame } from "./helpers";
 
-// Investigations 01/05 (apps/web/src/services/practice-milestone.ts). Analytics is off on the dev
+// Investigations 01/05 (apps/web/src/services/analytics/practice-milestone.ts). Analytics is off on the dev
 // server, so these check the two things the milestone relies on in a real browser: the shipped
 // tool's result messages, and React Router's history index for direct versus internal arrival.
 

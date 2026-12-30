@@ -285,7 +285,7 @@ export class FirebaseAuthService implements LoadedAuth {
   }
 
   /**
-   * A sign-in link from the app (services/sign-in-handoff.ts, docs/plans/app-to-web-sign-in.md). The
+   * A sign-in link from the app (services/sign-in/sign-in-handoff.ts, docs/plans/app-to-web-sign-in.md). The
    * account already here is never replaced without a yes from `ask`.
    */
   async signInWithHandoff(

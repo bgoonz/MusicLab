@@ -20,7 +20,7 @@ const WHY = {
 
 /**
  * Draws the Community tools that have no drawing yet (they were published before there were any), one after
- * another, from its title and description (services/drawings.ts). One its owner took off stays off. It spends the owners' money, so
+ * another, from its title and description (services/tools/drawings.ts). One its owner took off stays off. It spends the owners' money, so
  * the button says how many and about how much.
  */
 export function CommunityPictures({

@@ -256,7 +256,7 @@ more often. Test that before calling it free.
 ## 5. Demand
 
 **What the repo knows: nothing by language or country.** The site's own daily counters have no language
-(`apps/web/src/services/analytics.ts`). The iPhone app is offered in 174 countries, and no download figures by
+(`apps/web/src/services/analytics/analytics.ts`). The iPhone app is offered in 174 countries, and no download figures by
 country are written down. The one ad campaign targeted English speakers in the United States and is paused.
 
 **What Google Analytics knows:** Language and Country are collected automatically. **Checked.** I can't see the

@@ -48,7 +48,7 @@ export interface ToolRecord {
   /** A picture of the tool, taken when a version built with AI first ran: its card image. */
   thumbnail?: ToolThumbnail;
   /**
-   * A drawing of the tool in the site's own style (services/drawings.ts), one for all its versions: an engraving
+   * A drawing of the tool in the site's own style (services/tools/drawings.ts), one for all its versions: an engraving
    * (art/engraving.ts), or a JPEG data: URL from before 29 December 2026. "" when its owner took it off, so none is
    * drawn again by itself.
    */
@@ -218,7 +218,7 @@ export interface ToolRepository {
   ): Promise<{ record: ToolRecord; version: ToolVersionRecord }>;
   /** Keep a picture of the tool (its card image). */
   setThumbnail(toolId: string, thumbnail: ToolThumbnail): Promise<void>;
-  /** Keep the drawing of the tool (services/drawings.ts). */
+  /** Keep the drawing of the tool (services/tools/drawings.ts). */
   setDrawing(toolId: string, drawing: string): Promise<void>;
   /** Move a tool to Recently deleted (soft delete): it keeps its version and progress. */
   trash(toolId: string, at?: number): Promise<void>;

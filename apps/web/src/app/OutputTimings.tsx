@@ -28,7 +28,7 @@ const dateOf = (iso: string) => {
 };
 
 /**
- * The timing measured for each output on this device (services/output-device.ts), each with Forget.
+ * The timing measured for each output on this device (services/sound/output-device.ts), each with Forget.
  * Only the app shows a device's name; tools never get it.
  */
 export function OutputTimings() {
@@ -79,7 +79,7 @@ export function OutputTimings() {
   );
 }
 
-/** The Looper sound report (services/looper-report.ts), once there has been a recording to report on. */
+/** The Looper sound report (services/recordings/looper-report.ts), once there has been a recording to report on. */
 function LooperReport() {
   const T = localize(SETTINGS);
   const app = useAppVersion();

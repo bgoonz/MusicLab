@@ -2,7 +2,7 @@ import { Haptics, ImpactStyle, NotificationType } from "@capacitor/haptics";
 import type { Feel } from "../services/sound/haptics";
 
 /**
- * The native side of services/haptics.ts (phone app plan M9), installed by native/shell.ts only, so the
+ * The native side of services/sound/haptics.ts (phone app plan M9), installed by native/shell.ts only, so the
  * website never loads it. Each kind is the feedback iOS's own controls give:
  *
  * - "tab": a light impact, as the tab bar has had since M3;

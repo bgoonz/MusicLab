@@ -24,8 +24,8 @@ import { chirp, findProbes, LONGEST_DELAY, median, probeTimes } from "./probe";
  * number is made up: the tool runs on the figures the browser or the phone reports, and the app says so.
  *
  * What is kept, for every tool on this device:
- * - on a speaker, the microphone's own delay (services/latency.ts);
- * - on headphones, how late that output plays (services/output-device.ts), which corrects taps too.
+ * - on a speaker, the microphone's own delay (services/sound/latency.ts);
+ * - on headphones, how late that output plays (services/sound/output-device.ts), which corrects taps too.
  */
 
 export type SoundCheckState =

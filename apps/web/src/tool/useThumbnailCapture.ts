@@ -69,7 +69,7 @@ export function useThumbnailCapture(
         version.number,
         thumbnail.image,
       ).catch(() => {});
-      // A tool AI made is drawn once in the site's own style (services/drawings.ts).
+      // A tool AI made is drawn once in the site's own style (services/tools/drawings.ts).
       if (AI_KINDS.includes(version.kind) && !aiOff)
         return drawTool(
           {

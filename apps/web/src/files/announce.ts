@@ -2,7 +2,7 @@ import type { FileEntry } from "./store";
 
 /**
  * What a save tells the musician (SavedToast.tsx): where the file went, that a folder couldn't take it, or,
- * once, that a folder or Google Drive can keep downloads organized. Kept apart from the stores so `services/download.ts`
+ * once, that a folder or Google Drive can keep downloads organized. Kept apart from the stores so `services/files/download.ts`
  * and the toast share it without loading either.
  */
 export type Announcement =

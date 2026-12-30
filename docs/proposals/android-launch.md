@@ -139,12 +139,12 @@ native figures, single reports and old tests. A phone check is the only honest a
 
 - It uses Android's modern low-delay audio path by default. Phones that say they don't support low delay get a buffer of
   2,048 samples or more, about 43 ms at 48 kHz, before the phone's own delay. **Cheap phones are the risk.**
-- We ask for a raw microphone with echo cancelling off (`apps/web/src/services/raw-mic.ts`). With input processing off,
+- We ask for a raw microphone with echo cancelling off (`apps/web/src/services/sound/raw-mic.ts`). With input processing off,
   Chromium avoids switching the phone into call mode. That is right for us.
 - **On phones, input and output are chosen as one pair.** Picking a Bluetooth microphone moves playback to the
   call-quality link. Chromium's own comment says a different input and output "wouldn't actually work".
 - Our fix for the iPhone, using the phone's own microphone while Bluetooth headphones play
-  (`apps/web/src/services/phone-mic.ts`), looks for names such as "iPhone" or "built-in". Chromium's Android list used
+  (`apps/web/src/services/sound/phone-mic.ts`), looks for names such as "iPhone" or "built-in". Chromium's Android list used
   "Speakerphone" when last checked (November 2024 source), so the fix would not fire. Adding the word may not be
   enough, because choosing it can also move playback to the speaker.
 

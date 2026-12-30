@@ -4,7 +4,7 @@ import type { SessionRecord } from "./routines";
  * When each tool was last practiced, from the practice record (docs/features/practice-time.md): the end of
  * the latest free-play sitting of a minute or more, keyed as the sitting names the tool (`tool:<id>`,
  * `template:<file>` or `community:<id>`). Opening a tool is not in here; that is `lastOpened`
- * (services/recent.ts), and a card says "Opened" for it, never "Practiced".
+ * (services/tools/recent.ts), and a card says "Opened" for it, never "Practiced".
  */
 export function lastPracticedByTool(
   sessions: readonly SessionRecord[],

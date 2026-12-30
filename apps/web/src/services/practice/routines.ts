@@ -66,7 +66,7 @@ export interface DrillOutcome {
 
 /**
  * What a free-play sitting adds to a session record: practice in a tool outside any routine
- * (services/free-play.ts). Such a record has no routine (`routineId` is ""), no drills, and this.
+ * (services/practice/free-play.ts). Such a record has no routine (`routineId` is ""), no drills, and this.
  */
 export interface FreePlay {
   /** Which tool: `template:<file>`, `tool:<id>` or `community:<id>`. */

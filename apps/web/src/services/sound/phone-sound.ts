@@ -49,7 +49,7 @@ export function onPhoneSound(listener: (event: PhoneSoundEvent) => void) {
 
 /**
  * An "interruption began" this soon (ms) after the page itself changed the audio session (asked for, opened
- * or closed a microphone; services/audio-session.ts) is iOS answering that change, not a call. TestFlight
+ * or closed a microphone; services/sound/audio-session.ts) is iOS answering that change, not a call. TestFlight
  * 1.0.1 (37): the Looper's Overdub opens the microphone, the app switches to play-and-record, iOS posts
  * "began" for it, and the tool stopped "because the phone needed the sound" with nothing on the phone.
  * The native switch runs on its own queue and settles within a few hundred ms; a real call, Siri or alarm

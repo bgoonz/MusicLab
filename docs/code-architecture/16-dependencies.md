@@ -21,8 +21,8 @@ Measured again on 17 December, commit `936987e3` ([the table](../archive/plans/p
 | Long-lived UI state | Five providers, rebuilt when the person signs in or out: services, settings, theme, AI, the live-lesson dock | [Web app](06-web-app.md#provider-stack) |
 | Shapes that cross a boundary | Zod 4, `jitless` | `packages/protocol` |
 | Tables | `DataGrid` (AG Grid), in its own chunk | `apps/web/src/ui/DataGrid.tsx` |
-| Calendar dates | Local `YYYY-MM-DD` keys and ISO week ids | `apps/web/src/services/calendar.ts` |
-| Community list | Card projection, capped at 200 | `LIST_LIMIT` in `apps/web/src/services/community.ts` |
+| Calendar dates | Local `YYYY-MM-DD` keys and ISO week ids | `apps/web/src/services/practice/calendar.ts` |
+| Community list | Card projection, capped at 200 | `LIST_LIMIT` in `apps/web/src/services/community/community.ts` |
 | Ordering a routine | The platform's own drag events | `apps/web/src/practice/RoutinesSection.tsx` |
 | Staff-doc HTML | An allowlist sanitizer. Unknown tags such as `<lesson title>` stay visible as placeholders | `sanitizeHtml` in `apps/web/src/admin/docs/docs.ts` |
 

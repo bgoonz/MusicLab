@@ -95,7 +95,7 @@ const EXPORT_FOLDERS: Record<ExportType, TopFolder> = {
 
 /**
  * Save a file from the app's own page (the sandbox can't): into My files' folder for its type, inside a
- * folder named after the tool, or the download it always was (services/download.ts).
+ * folder named after the tool, or the download it always was (services/files/download.ts).
  */
 export function downloadFile(
   file: ExportFile,

@@ -1,7 +1,8 @@
 # Grouping files into folders
 
-**Status, 30 December 2026: in progress.** The Worker (`apps/worker/src`) is live. The staff pages (`apps/web/src/admin`) are done on
-`claude/group-admin`. Bryan asked for all of them to be finished (30 December): each lands once the branches that touch it have.
+**Status, 30 December 2026: in progress.** The Worker (`apps/worker/src`) and the staff pages (`apps/web/src/admin`) have landed. Ready, each on a
+branch of its own: `claude/group-services`, `claude/group-sdk` and `claude/group-generator`. Next: `library` and `tests/e2e`, redone once those have
+landed, because they change the same import lines. Later: `app`, `sandbox`, `packages/protocol` and `scripts`.
 
 **How a folder is moved:** `node scripts/group-folder.mjs moves <folder>`, look at what it prints, prove it ([below](#how-to-prove-nothing-changed)),
 commit; then `refs <folder>` for comments and docs, and commit. The places are in `scripts/group-folder.lists.mjs`, one list per folder,
@@ -28,7 +29,7 @@ Most help to a reader first, unless an open branch is in the way (branches on Gi
 | 1 | `apps/worker/src` | 81 | Done ([below](#the-worker-done)) | worker |
 | 2 | `apps/web/src/admin` | 70 | Done ([below](#the-staff-pages-done)) | worker, app |
 | 3 | `apps/web/src/library` | 58 | The faster-first-visit branch, if it changes template loading | app |
-| 4 | `apps/web/src/services` | 171 | `my-files-sync`, faster first visit, `awesome-johnson` | app |
+| 4 | `apps/web/src/services` | 176 | Ready on `claude/group-services` | app |
 | 5 | `apps/web/src/app` | 139 | `my-files-sync`, faster first visit | app |
 | 6 | `apps/web/src/sandbox` | 112 | `awesome-johnson`; the two parked branches there follow the renames | app |
 | 7 | `packages/sdk/src` | 134 | `vibrant-cannon` (samples), faster first visit | sandbox, app |
@@ -124,14 +125,17 @@ file names made from them, and the text of `services.ts` that the staff chat rea
 Every file has one place; a script checked that none is missing or listed twice. Names are without endings. Recount before starting one:
 a file added since goes by the same descriptions.
 
-### `apps/web/src/services` (171)
+### `apps/web/src/services` (176)
+
+Done on `claude/group-services`. The same 5,280 tests, one of them named after the path of `secrets.ts`; the website, phone, Worker and sandbox builds the
+same apart from paths and dates. `teacher-links` adds `shared-links`, which goes in `practice/`; its and `feedback-images`' one clash each is an import line.
 
 | Folder | What belongs there | Files (tests, styles and texts go along) | Count |
 | --- | --- | --- | --- |
-| stays at the top | What every other service stands on | firebase, firestore, records, batch-writes, queued-write, worker-request, protected-requests, after-startup, data, firestore-rules, firestore-tools | 16 |
+| stays at the top | What every other service stands on | firebase, firestore, firestore-rest, public-docs, records, batch-writes, queued-write, worker-request, protected-requests, after-startup, data, firestore-rules, firestore-tools | 19 |
 | `sign-in/` | Proving who someone is | auth, firebase-auth, firebase-auth-handoff, sign-in-handoff, sign-in-method, native-sign-in, app-check | 11 |
 | `account/` | A person's own record: preferences, moving a guest's work, deleting | account-cache, delete-account, move, keep-data, user-settings, welcome-email, profiles | 11 |
-| `ai/` | Building and asking: requests, recovery, history, the person's own key | generation, browser-generation, build-history, run-recovery, unsaved-build, paused-build, free-auto, help, planner, admin-chat, secrets | 14 |
+| `ai/` | Building and asking: requests, recovery, history, the person's own key | generation, browser-generation, build-choices, build-history, run-recovery, unsaved-build, paused-build, free-auto, help, planner, admin-chat, secrets | 16 |
 | `credits/` | Paying: refunds, limits, rewarded feedback, what a purchase reports | billing, paid-limit, checkout-measurement, purchase-measurement, reward-feedback | 8 |
 | `community/` | Publishing, reports, moderation, public profiles | community, community-rules, community-suggest, rank, moderation, publish-check, report-alert, public-profiles, announcement | 14 |
 | `tools/` | A saved tool and what it keeps | tools, setups, memory, progress, offline-progress, recent, drawings, thumbnail, youtube-library | 17 |

@@ -5,7 +5,7 @@ import { practiceFile, templatePath } from "../practice-routes";
 /**
  * The home page's Continue row (U4 of docs/plans/intuitive-app.md): the last few tools this person
  * practiced or opened, newest first, each one press from the tool. "Practiced" comes only from the
- * practice record (services/practiced.ts); a tool that was only opened says "Opened" (interaction
+ * practice record (services/practice/practiced.ts); a tool that was only opened says "Opened" (interaction
  * standard, rule 4).
  */
 export interface ContinueItem {

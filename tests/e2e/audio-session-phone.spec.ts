@@ -14,7 +14,7 @@ test.beforeEach(({ page }) => {
  * while the app page listened, which on an iPhone turns the microphone off: calibration heard 2 of
  * 8 clicks and Gap Click Ramp played no count-in. Now the app page asks for play-and-record while
  * any microphone is open and tells the tool (the "capture" event), whose SDK follows it
- * (services/audio-session.ts, packages/sdk/src/audio-session.ts).
+ * (services/sound/audio-session.ts, packages/sdk/src/audio-session.ts).
  */
 
 test.use({ viewport: { width: 375, height: 812 }, hasTouch: true });
@@ -108,7 +108,7 @@ test("a tap with nothing listening asks for playback, so the metronome plays thr
 
 // Bryan, 15 December: "sometimes no sound", always with the silent switch on. Under "auto" WebKit plays
 // the app page's Web Audio as ambient sound, which the switch mutes, so the page leaves "auto" at once
-// and asks for playback again before its own sound (services/audio-session.ts).
+// and asks for playback again before its own sound (services/sound/audio-session.ts).
 test("the app page asks for playback at start-up, before any tap or microphone", async ({
   page,
 }) => {

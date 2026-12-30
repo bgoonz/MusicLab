@@ -520,7 +520,7 @@ try {
       path,
       title: snap.title.replace(/ \| Practice Lab community$/, ""),
       description: snap.description,
-      // Thin pages stay up for people but are kept out of search (searchIndexable in services/community.ts).
+      // Thin pages stay up for people but are kept out of search (searchIndexable in services/community/community.ts).
       indexable: data.indexable === "true",
       category: data.category ?? "",
       instrument: data.instrument ?? "",

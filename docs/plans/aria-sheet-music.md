@@ -209,7 +209,7 @@ Design that bundle once, before the first of those rows is built.
 
 - **Passing music between tools.** The [tool opener](../../apps/web/src/tool/open-template.ts) allows
   particular pairs and puts settings in a link. The [passage picker](../../apps/web/src/excerpts/ExcerptPicker.tsx)
-  imports files into its own tool and [saved excerpts](../../apps/web/src/services/excerpts.ts) may sync
+  imports files into its own tool and [saved excerpts](../../apps/web/src/services/lessons/excerpts.ts) may sync
   for signed-in users. Begin with a bundled score ID, staff and range. For private music, prefer a
   validated, temporary handoff inside the app. Keep notes and filenames out of URLs. Let the musician
   explicitly choose whether to save. A connection to Tab Riff Trainer only makes sense when string and

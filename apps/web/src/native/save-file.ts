@@ -1,7 +1,7 @@
 /**
  * The phone apps open the share sheet through SaveFilePlugin (Swift or Java), where the
  * musician picks Save to Files, AirDrop or another app. A `blob:` download link does nothing in the app's
- * web view, so services/download.ts sends files here in the app's build. Where the plugin is missing
+ * web view, so services/files/download.ts sends files here in the app's build. Where the plugin is missing
  * it falls back to the link.
  */
 import { registerPlugin } from "@capacitor/core";
@@ -48,7 +48,7 @@ export function blobToBase64(blob: Blob): Promise<string> {
  * Opens the share sheet for `blob` under `name`. Resolves true when the musician saved or sent it, false
  * when they closed the sheet. The bytes go in pieces of CHUNK_BYTES. `fallback` runs when the plugin isn't
  * in this app (it rejects with UNIMPLEMENTED). A file over MAX_BYTES, or one the phone couldn't write,
- * rejects with a message to show (services/download.ts shows it).
+ * rejects with a message to show (services/files/download.ts shows it).
  */
 export async function shareFile(
   name: string,

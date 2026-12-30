@@ -5,7 +5,7 @@ import { runTool, toolFile, toolFrame } from "./helpers";
 // A quiet microphone (Bryan, 10 December: "it picks up my voice extremely faintly, but in playback
 // you basically can't hear it"). The app page's microphone is a 440 Hz tone at -30 dBFS, about what a
 // dynamic microphone gives with no preamp gain; the recorded layer must come back at -6 dBFS
-// (services/makeup-gain.ts), with no clipping.
+// (services/recordings/makeup-gain.ts), with no clipping.
 
 const PROBE = toolFile(
   "looper-level",

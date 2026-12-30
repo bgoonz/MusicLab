@@ -23,7 +23,7 @@ import { memoryLocks } from "./sync/sync-locks";
 /**
  * Signing out and deleting an account, for someone who never had Google Drive on: the same files left in the
  * browser and the same calls as before My files could sync. "Before" is the code itself, copied word for word from
- * main at 2ecef760 (services/account-cache.ts), and run beside today's on a browser with the same things in it.
+ * main at 2ecef760 (services/account/account-cache.ts), and run beside today's on a browser with the same things in it.
  */
 type StepsBefore = Omit<AccountCacheSteps, "files">;
 const before = {

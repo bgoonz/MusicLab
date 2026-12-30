@@ -34,7 +34,7 @@ Planned 6 December 2026. Not started.
 ## 2. Show the lesson in routine mode
 
 **Today:** a routine keeps `lessonId`, but a drill doesn't remember which lesson plan item it came from.
-`routineFromLesson` (`services/routines.ts`) makes the goal from the item's title and details, cut to 300
+`routineFromLesson` (`services/practice/routines.ts`) makes the goal from the item's title and details, cut to 300
 characters. The play page (`PlayRoutinePage.tsx`) shows only that goal.
 
 **Change**

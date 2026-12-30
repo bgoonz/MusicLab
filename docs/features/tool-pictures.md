@@ -15,7 +15,7 @@ them. Built-in templates have their own ([design system](../design-system.md#the
    (`picture-style.ts`). It gets only our own words for the objects, never the person's.
 5. `engraving.ts` keeps the shapes and drops the rest of the SVG (its AI-content label too). Anything it doesn't know:
    no picture. The app checks it again before showing it (`apps/web/src/art/engraving.ts`).
-6. The app keeps it as `drawing` on the tool and on its Community entry (`apps/web/src/services/drawings.ts`). It takes
+6. The app keeps it as `drawing` on the tool and on its Community entry (`apps/web/src/services/tools/drawings.ts`). It takes
    the theme's colours, so it goes dark with the app.
 
 **One picture a tool.** It is stored twice, on the private tool and on its Community entry. Your tools shows the

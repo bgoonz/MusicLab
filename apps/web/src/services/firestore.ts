@@ -328,7 +328,7 @@ export class FirestoreProgressRepository implements ProgressRepository {
 
 /**
  * What tools keep with lab.memory, per account: users/{uid}/memory/{itemId}, one document per item,
- * the data as JSON text. Files aren't here: they stay on the device (services/memory.ts).
+ * the data as JSON text. Files aren't here: they stay on the device (services/tools/memory.ts).
  */
 export class FirestoreMemoryRepository implements MemoryRepository {
   constructor(

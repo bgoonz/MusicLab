@@ -7,7 +7,7 @@ The React app is the website and, with a different build, the inside of the phon
 `main.tsx`:
 
 1. On the website, `claimHandoffCode()` (`handoff-fragment.ts`) pulls a one-time sign-in code out of the URL before anything else can log it.
-2. Fonts, `global.css`, and the microphone-capture counter (`services/audio-session.ts`).
+2. Fonts, `global.css`, and the microphone-capture counter (`services/sound/audio-session.ts`).
 3. `createPlatform()` in `app/services.tsx` builds the long-lived pieces: auth, community, analytics, and a lazy handle on Firestore.
 4. In the phone build, `native/shell.ts` starts (splash, links, hardware back, haptics).
 5. If there is a handoff code, sign-in is completed before the first paint.
@@ -104,7 +104,7 @@ Each area is a folder under `apps/web/src/`. The notes below are the behavior th
 
 ### Workshop
 
-`workshop/WorkshopPage.tsx` is the builder: the prompt, the model and effort, the editor, the live `ToolFrame`, the console, and Keep change / Undo. Generation state lives in `useGeneration.ts`. A build that finishes after the musician has left is reported by `history/BuildHistory.tsx`. Runs can be resumed (`services/run-recovery.ts`, `paused-build.ts`) because a hosted build continues on the Worker after the tab closes.
+`workshop/WorkshopPage.tsx` is the builder: the prompt, the model and effort, the editor, the live `ToolFrame`, the console, and Keep change / Undo. Generation state lives in `useGeneration.ts`. A build that finishes after the musician has left is reported by `history/BuildHistory.tsx`. Runs can be resumed (`services/ai/run-recovery.ts`, `paused-build.ts`) because a hosted build continues on the Worker after the tab closes.
 
 The phone has no Workshop. Those routes render a short "on the website" page.
 
@@ -116,19 +116,19 @@ Free-play time is recorded here (`tool/use-free-play.ts`), not inside the tool.
 
 ### Routines
 
-`practice/RoutinePage.tsx` edits the drill list. `PlayRoutinePage.tsx` runs one drill at a time. The timer (`services/drill-timer.ts`) waits until the tool reports activity, and pauses while the sound is stopped. A shared routine is `SharedRoutinePage`, backed by `services/shared-routines.ts`.
+`practice/RoutinePage.tsx` edits the drill list. `PlayRoutinePage.tsx` runs one drill at a time. The timer (`services/practice/drill-timer.ts`) waits until the tool reports activity, and pauses while the sound is stopped. A shared routine is `SharedRoutinePage`, backed by `services/practice/shared-routines.ts`.
 
 ### Calendar, lessons, live, video, audio
 
-The calendar (`calendar/`) is week and month views plus the planner chat ([flow 5](03-runtime-architecture.md#flow-5-the-practice-planner)). Lessons (`lessons/`) store notes and can attach score files that stay on the device. Live (`live/`) is the call UI; the Firestore handshake is `services/live.ts`. The YouTube library (`videos/`) stores links and playlists. Your audio (`audio/`) practises against a file the musician opened, behind the `audio` flag.
+The calendar (`calendar/`) is week and month views plus the planner chat ([flow 5](03-runtime-architecture.md#flow-5-the-practice-planner)). Lessons (`lessons/`) store notes and can attach score files that stay on the device. Live (`live/`) is the call UI; the Firestore handshake is `services/lessons/live.ts`. The YouTube library (`videos/`) stores links and playlists. Your audio (`audio/`) practises against a file the musician opened, behind the `audio` flag.
 
 ### Community
 
-`community/` lists published tools, a tool's page, the publish panel and ratings. The list reads a card projection (no HTML, no image) and loads a picture for the cards on screen. Adding a tool to the library fetches the full entry. Publishing runs the Worker's moderation check first (`services/publish-check.ts`).
+`community/` lists published tools, a tool's page, the publish panel and ratings. The list reads a card projection (no HTML, no image) and loads a picture for the cards on screen. Adding a tool to the library fetches the full entry. Publishing runs the Worker's moderation check first (`services/community/publish-check.ts`).
 
 ### Settings, billing, help, admin
 
-`SettingsPage` holds practice defaults, the language, appearance, the data export, and account deletion. Plan & billing is the `#billing` panel (`app/Credits.tsx`), fed by `services/billing.ts`. It is a website page. The phone does not ship it.
+`SettingsPage` holds practice defaults, the language, appearance, the data export, and account deletion. Plan & billing is the `#billing` panel (`app/Credits.tsx`), fed by `services/credits/billing.ts`. It is a website page. The phone does not ship it.
 
 Page help is `help/`, loaded on first open, behind the `help` flag ([flow 9](03-runtime-architecture.md#flow-9-page-help)).
 
@@ -142,10 +142,10 @@ Page help is `help/`, loaded on first open, behind the `help` flag ([flow 9](03-
 
 | Where | How | Code |
 |---|---|---|
-| Website | Google popup, created on the first click | `services/firebase-auth.ts` |
-| iOS | Apple or Google, through the native plugin, then Firebase | `services/native-sign-in.ts` |
-| App → website | A one-time code, redeemed by the Worker | `services/sign-in-handoff.ts` |
-| No Firebase config | A local guest, everything on device | `services/auth.ts` |
+| Website | Google popup, created on the first click | `services/sign-in/firebase-auth.ts` |
+| iOS | Apple or Google, through the native plugin, then Firebase | `services/sign-in/native-sign-in.ts` |
+| App → website | A one-time code, redeemed by the Worker | `services/sign-in/sign-in-handoff.ts` |
+| No Firebase config | A local guest, everything on device | `services/sign-in/auth.ts` |
 
 Android does not have the native sign-in plugin yet. Guests are a `guest-…` id in localStorage. The move into an account is [flow 8](03-runtime-architecture.md#flow-8-guest--account).
 

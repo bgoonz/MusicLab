@@ -480,9 +480,9 @@ after 3 seconds".
 
 - **Overdub stopped by the app's own microphone.** Opening the microphone switches the iPhone's audio
   session to play-and-record (AudioSessionPlugin.swift), and iOS answers with an "interruption began" of
-  its own, which ToolFrame took for a call. `services/audio-session.ts` now notes when the page itself asks
+  its own, which ToolFrame took for a call. `services/sound/audio-session.ts` now notes when the page itself asks
   for, opens or closes a microphone (`ownSessionChangeAt()`), and `stopsTheTool` in
-  `services/phone-sound.ts` ignores a "began" within `OWN_CHANGE_MS` (2 s) of it. A call, Siri or an alarm
+  `services/sound/phone-sound.ts` ignores a "began" within `OWN_CHANGE_MS` (2 s) of it. A call, Siri or an alarm
   at any other moment still stops the tool. Web only: no native, protocol or Worker change.
 - **Free loop closed by a press kept the quiet.** The pedal ends a recording on `pointerdown` (B1), and the
   phone's microphone hears the finger landing: that thump, inside the take's last tenth of a second, made
@@ -518,7 +518,7 @@ hearing it in the headphones."
   code showed "4" 0.37 s before its click was heard.
 - **With headphones in, the phone's own microphone records.** When no input is chosen and the default
   input is a headphone's microphone (AirPods, a wired headset, "External Microphone" on a Mac), the Looper
-  opens the device's built-in one by its `deviceId` (`services/phone-mic.ts`). On an iPhone WebKit then makes
+  opens the device's built-in one by its `deviceId` (`services/sound/phone-mic.ts`). On an iPhone WebKit then makes
   it the session's preferred input, and AirPods stay on full-quality playback instead of hands-free call
   audio. Device names come only once the microphone is allowed, so a first open may get the headset's: its
   track names it, and it is reopened on the built-in one. A chosen input (an interface, or the headset on
@@ -526,7 +526,7 @@ hearing it in the headphones."
   Bluetooth hands-free (`AudioSessionPlugin.swift` `preferBuiltInMicrophone`, next build).
 - **The layer is placed where it was heard.** The recording's delay now adds, with headphones, their output
   delay less what the browser reports and less the speaker's own unreported delay already in the
-  microphone's measurement (`headphoneDelay` in `services/output-device.ts`): the AirPods' Measure result,
+  microphone's measurement (`headphoneDelay` in `services/sound/output-device.ts`): the AirPods' Measure result,
   else iOS's own figure for the route (the app), else nothing. Before, a layer recorded with AirPods sat late
   by their whole delay (0.15–0.25 s).
 - **What a browser allows.** Chrome and Edge (Mac, Windows) name their inputs after the microphone is

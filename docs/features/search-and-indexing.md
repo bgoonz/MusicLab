@@ -115,7 +115,7 @@ Everything else is kept out of results:
 
 ### Community tools in web and AI search (7 December)
 
-- **Quality gate.** `searchIndexable` in `apps/web/src/services/community.ts`: a tool needs a description
+- **Quality gate.** `searchIndexable` in `apps/web/src/services/community/community.ts`: a tool needs a description
   of at least 8 words and at least 30 words across title, description and practice instructions. A
   thinner tool stays public for people but its page says `noindex` (in the app and in the pre-render),
   and it is left out of the sitemap and `llms.txt`. On 7 December all 19 live tools passed.

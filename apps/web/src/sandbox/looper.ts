@@ -213,7 +213,7 @@ export interface LooperHostOptions {
   /** The browser is asking for the microphone (and it wasn't already allowed). */
   onAsking?(asking: boolean): void;
   /**
-   * Where the sound comes out (services/output-route.ts), sent in state.route so the tool can default
+   * Where the sound comes out (services/sound/output-route.ts), sent in state.route so the tool can default
    * its "I'm wearing headphones" setting, and whether it is wireless where that is known
    * (state.wireless). Asked at the start and when a recording begins; never throws.
    */
@@ -281,7 +281,7 @@ interface Recording {
   stopAfter: boolean;
   level: number;
   /**
-   * Make-up gain for a quiet microphone (services/makeup-gain.ts): decided once most of the layer
+   * Make-up gain for a quiet microphone (services/recordings/makeup-gain.ts): decided once most of the layer
    * is in (when its preview starts, or when it's kept), then applied to every later sample. Null
    * until then; 1 for MIDI, which is already at its level.
    */
@@ -436,7 +436,7 @@ const newLayerId = () =>
 const mod = (value: number, n: number) => ((value % n) + n) % n;
 
 /**
- * Plain words for a failed microphone open (services/mic-access.ts), plus the looper's other inputs
+ * Plain words for a failed microphone open (services/sound/mic-access.ts), plus the looper's other inputs
  * where they help. `refused` is a permission block, which pauses retries.
  */
 function micProblem(error: unknown): { text: string; refused: boolean } {
@@ -2984,7 +2984,7 @@ export function browserLooperEnv(
         return audio;
       };
       // With headphones in and no input chosen, the phone's own microphone, not the headset's
-      // (services/phone-mic.ts); a chosen input opens as chosen.
+      // (services/sound/phone-mic.ts); a chosen input opens as chosen.
       const listed = await Promise.resolve(
         navigator.mediaDevices?.enumerateDevices?.(),
       ).catch(() => undefined);

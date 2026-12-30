@@ -287,20 +287,23 @@ change afterwards, together, by Bryan.
 
 ### 29 December 2026 — The Worker's app.ts and its tests split by area (Claude Opus, cloud session)
 
-### 30 December 2026 — Files grouped into folders: the staff pages (Claude Opus, cloud session)
+### 30 December 2026 — Files grouped into folders: services, SDK and generator (Claude Opus, cloud session)
 
-Bryan asked for every crowded folder to be grouped into subfolders. The Worker is live; this is the second, on `claude/group-admin`, parts
-`worker,app`. **Not landed.** Moves and path fixes only, and one small fix.
+Bryan asked for every crowded folder to be grouped into subfolders. The Worker and the staff pages have landed. Three more are ready, each on a branch
+of its own from `2baa0c1a`, in any order. **Not landed.** Moves, the paths that follow them, and comments and docs; no code changed.
 
-- **Where the staff pages' files are now:** `apps/web/src/admin` has `people/`, `money/`, `system/`, `docs/`, `pictures/`, `models/` and
-  `sound-review/`; the shell they share stays at the top.
-- **The rest:** [folder-grouping.md](docs/plans/folder-grouping.md) has the order and what each folder waits for. The places are in
-  `scripts/group-folder.lists.mjs`, and `scripts/group-folder.mjs` moves a folder and fixes its paths, so each is redone on the newest
-  main when its turn comes.
-- **Fixed on the way:** Admin → Docs lists `apps/mobile/README.md`, which it always meant to.
-- **A branch that changes the staff pages:** git follows the renames; new files and import lines are fixed by hand.
+| Branch | Folder | Parts |
+| --- | --- | --- |
+| `claude/group-services` | `apps/web/src/services`: 12 folders, from `sign-in/` to `analytics/` | app |
+| `claude/group-sdk` | `packages/sdk/src`: `sound/`, `timing/`, `chords/`, `theory/`, `score/` and more; `input/` untouched | sandbox,app |
+| `claude/group-generator` | `packages/generator/src`: `prompt/`, `checks/`, `models/`, `assistants/` | worker,app |
 
-**Next step:** on the Mac, review, then `npm run land -- worker,app "The staff pages' files grouped into folders"`.
+- **Checked:** the same tests before and after, and the same website, phone, Worker and sandbox builds apart from paths and dates.
+- **A branch that changes one of these folders:** git follows the renames; new files and import lines are fixed by hand.
+- **Left:** `apps/web/src/library` and `tests/e2e`, after these three land; `app`, `sandbox`, `packages/protocol` and `scripts` later
+  ([the plan](docs/plans/folder-grouping.md)).
+
+**Next step:** on the Mac, review, then `npm run land -- app "The app's services grouped into folders"`, and the same for the other two.
 
 ### 29 December 2026 — Pages don't jump when the site's font arrives (Claude Opus, side session)
 

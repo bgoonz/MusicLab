@@ -100,7 +100,7 @@ function dropHeadStart() {
   shelf = null;
 }
 
-/** Where the app reads it as the tool starts again (services/progress.ts). */
+/** Where the app reads it as the tool starts again (services/tools/progress.ts). */
 function keep(toolId: string, data: unknown) {
   if (jsonByteLength(data) > LIMITS.stateBytes) return;
   void new LocalProgressRepository().save(toolId, data).catch(() => {

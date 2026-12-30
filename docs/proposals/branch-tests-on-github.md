@@ -88,7 +88,7 @@ days), with today's map and spec list. Test time is from the release of 29 Decem
   for one unit test, `recorded.test.ts`; they would have run 29 to 39 specs. A browser never loads these files. **Do it.**
 - **B is safe if the browser-test script itself still counts.** Adding `npm run who` made its branch run all 157 specs instead of none. **Do it.**
 - **C changes more than it gains.** `admin/docs/docs.ts` picks 42 specs because they contain the word "docs", and would pick 3. But
-  `services/takes.ts` goes from 44 to 2, and nobody has checked that the other 42 don't need it. **Not yet.**
+  `services/recordings/takes.ts` goes from 44 to 2, and nobody has checked that the other 42 don't need it. **Not yet.**
 - **The rest is real.** The other 20 change `global.css`, `App.tsx`, the protocol, or SDK code the tools load. Narrowing those means
   knowing which tool uses which part of the SDK, and a gap there would hide a real fault. For these, GitHub's machines are the better answer.
 
