@@ -369,3 +369,37 @@ for (const engine of ["webkit", "firefox"] as const) {
     }
   });
 }
+
+// Until 30 December 2026 the link did nothing in Firefox: the focus stayed on it. Here because this file opens Firefox.
+test("in firefox: Skip to the tool, by keyboard, puts the keyboard in the tool", async () => {
+  test.setTimeout(60_000);
+  const browser = await firefox.launch({ firefoxUserPrefs: FIREFOX_MUTE });
+  try {
+    const context = await browser.newContext({ baseURL: APP_ORIGIN });
+    const page = await context.newPage();
+    await page.goto("/practice/online-metronome");
+    const view = toolFrame(page);
+    await expect(view.getByRole("button", { name: "Play" })).toBeVisible({
+      timeout: 20_000,
+    });
+    const link = page.getByTestId("skip-link");
+    // The page may still be drawing: Tab from its top until the link has the focus.
+    await expect(async () => {
+      await page.evaluate(() =>
+        (document.activeElement as HTMLElement | null)?.blur(),
+      );
+      await page.keyboard.press("Tab");
+      await expect(link).toBeFocused({ timeout: 500 });
+    }).toPass({ timeout: 10_000 });
+    await expect(link).toHaveText("Skip to the tool");
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("tool-iframe")).toBeFocused();
+    // The next key goes to the tool.
+    await page.keyboard.press("?");
+    await expect(
+      view.getByRole("dialog", { name: "Keyboard keys" }),
+    ).toBeVisible();
+  } finally {
+    await browser.close();
+  }
+});

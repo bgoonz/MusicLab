@@ -39,6 +39,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Recent
 
+- 30 Dec — **Play after Stop is heard in Chrome again** (`claude/score-player-first-sound`, parts **sandbox,app**). A Stop pressed while a click sounded, then a wait of more than 2.5 s, left the whole next Play silent: Chrome 159 drops a planned volume change when the sound ends before it is due. Fixed in the one place every sound but drones passes (`createStopGate`, `sound/sound.ts`). `play-after-stop.spec.ts` listens in real sound; its @release test runs in three browsers at every release. Also: Score Player's Stop test listens from the press, and three microphone specs say why they are Chromium only. Left, as before: Play within 0.3 s of Stop lets old notes ring on ([follow-ups](docs/plans/follow-ups.md#sound)). Undo by reverting this branch's merge.
+- 30 Dec — "Skip to the tool" works in Firefox (`claude/skip-link-firefox`, part **app**). Firefox won't move the focus into a tool's frame while a key is being handled, so the link did nothing there, on every tool's page tried; the focus now moves just after the press. Test in `hands-free.spec.ts`. Next: land it.
 - 30 Dec — The clock no longer doubles or drops a beat after a quick stop and start (`claude/no-missing-first-beats`, parts **sandbox,app**). Stop now drops the ticks Tone hasn't handed out yet (`dropWaitingTicks` in `packages/sdk/src/timing/clock.ts`). The doubled beat was seen in a real browser only with Stop 9 to 54 ms after Repeat (24 of 300 runs on the old clock), never with presses a person makes; it failed the tempo switch test in two releases. The missing beat was seen only in simulation. **The change to undo if** beats go missing at the start of a take, or Stop reacts late. Tests on the real Tone: `clock-real-tone.test.ts`.
 - 30 Dec — Four browser tests no longer fail on a busy Mac (`claude/steadier-under-load`, tests and docs only). It was the tests' own timing each time, not the tools (three saved traces, and slowed runs for the video markers): two clicks landed beside the button and are now pressed by key, the rhythm test measures both marks in one go, and the tuner's hold runs on the test's clock. Next: land with `none`.
 - 30 Dec — Song Studio: a transcriber for each separated part beats today's way, measured only ([README](tests/bench/specialists/README.md)), `claude/split-transcribers-experiment-a77818`. Next: Bryan's pick on [E31.4](docs/human-tasks.md#e31).
@@ -94,7 +96,7 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 ### 30 December 2026 — My files: Dropbox, and the iPhone app, switched off (Claude Opus, side session)
 
 Steps 3 and 4 of the [plan](docs/plans/my-files-sync.md), together at Bryan's request, on `claude/my-files-dropbox-e27cb3`, parts worker and app; the iPhone
-part needs an app build. **Not landed.** Merged with main at `1dc9fbff`; since `f187ecb9` it has the upload progress and the offer after a download.
+part needs an app build. **Not landed.** Merged with main at `4364e1cc`; since `f187ecb9` it has the upload progress and the offer after a download.
 
 - **Dropbox:** the class (`files/sync/dropbox.ts`), the Worker's connection flow (`/cloud/*` takes a `service`), and the choice in My files. One service
   at a time. After changing over, the browser's files stay apart until "Add them here", as with a second Google account. No new migration.

@@ -348,6 +348,8 @@ test("tapping the beat through the silence says which way you drifted and where 
   expect(last.attempts).toBe(1);
 });
 
+// Chromium only: the fake microphone is one of its launch flags (playwright.config.ts). Firefox and WebKit have none,
+// so there this fails at the microphone, not in the tool.
 test("the microphone listens only when chosen, and its onsets count as beats played", async ({
   page,
 }) => {

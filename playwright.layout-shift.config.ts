@@ -13,6 +13,9 @@ muteWebKit();
  * first-visit.spec.ts runs only here: a tool that starts before the app does so from its pre-rendered page
  * (apps/web/head-start.js). It opens all three browsers: only Chromium and Firefox can hand a running frame over.
  *
+ * play-after-stop.spec.ts (its @release test) runs here too, for the three browsers; all of it also runs in the
+ * ordinary suite, in Chromium.
+ *
  * Ports: the site on E2E_LAYOUT_PORT (default 5491), the sandbox on E2E_LAYOUT_SANDBOX_PORT (5492).
  * Docs: docs/plans/layout-shift-e1.md.
  */
@@ -34,7 +37,11 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      testMatch: ["layout-shift.spec.ts", "first-visit.spec.ts"],
+      testMatch: [
+        "layout-shift.spec.ts",
+        "first-visit.spec.ts",
+        "play-after-stop.spec.ts",
+      ],
       use: {
         launchOptions: {
           args: [
@@ -48,7 +55,7 @@ export default defineConfig({
     },
     {
       name: "firefox",
-      testMatch: "first-visit.spec.ts",
+      testMatch: ["first-visit.spec.ts", "play-after-stop.spec.ts"],
       use: {
         ...devices["Desktop Firefox"],
         launchOptions: { firefoxUserPrefs: { "media.volume_scale": "0" } },
@@ -56,7 +63,7 @@ export default defineConfig({
     },
     {
       name: "webkit",
-      testMatch: "first-visit.spec.ts",
+      testMatch: ["first-visit.spec.ts", "play-after-stop.spec.ts"],
       use: { ...devices["Desktop Safari"] },
     },
   ],

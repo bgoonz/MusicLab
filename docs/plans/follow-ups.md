@@ -48,6 +48,14 @@ From [AI search](../archive/plans/ai-search-discoverability.md), on our own page
 - Date Home, About, Pricing, Community and Templates by their own files in the sitemap. Any commit under
   `apps/web/src` changes their `lastmod` today. Change `scripts/indexnow-changes.mjs` and the daily sitemap job with it.
 
+## Sound
+
+- Play within about 0.3 s of Stop lets the old take's dying notes through once the new take starts (piano at about half
+  its level when Play follows at 20 ms, almost nothing at 300 ms), and a part with a long delay is still heard after
+  1.5 s. Older than 30 December's Stop fix. A cure needs a bus of its own for each take.
+- An effect amount changed in the last 30 ms before the sound ends can stay halfway in Chrome (`setGain` in
+  `sound/sound.ts`) until it is changed again. `setTargetAtTime`, as the looper and live lessons use, doesn't have this.
+
 ## Speed
 
 - Once Search Console or PageSpeed has enough visits, follow the mobile 75th percentile: LCP 2.5 s or less, INP
