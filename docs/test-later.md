@@ -141,10 +141,9 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   2. Its ⋯ menu › "Draw a different picture": another drawing comes. "Remove the picture": the card shows its category's drawing instead.
   3. Switch to dark mode: the drawing's ink turns light with the app.
   - Result (tool-engravings), and the tool's name if the picture didn't fit: 29 December, "Draw a picture" on Tap Beat Counter works. Steps 1 to 3 still to try.
-- [ ] <a id="community-pictures"></a>**community-pictures. Put the new pictures on the Community tools** · live after its landing · 3 min · signed in as admin on the Mac: [Admin › Moderation](https://practicelabmusic.com/admin/people#moderation)
-  1. Under Published tools press "Open a pictures file" and choose `community-pictures.json` (in the file window press ⌘⇧G and paste `/Users/bryan/Developer/Music Tool/scratch/community-redraw/`).
-  2. Untick the numbers to keep as they are, press "Replace", and read the list of what changed. "Put back" undoes it.
-  - Result (community-pictures), with any tool it left alone:
+- [ ] <a id="community-pictures"></a>**community-pictures. Your tools and Community show the same picture** · live after its landing · 1 min · the website, signed in
+  1. Open [Your tools](https://practicelabmusic.com/tools). Each tool marked Published has the same engraving as its card in [Community](https://practicelabmusic.com/community).
+  - Result (community-pictures), with any that differ:
 - [ ] <a id="try-again"></a>**try-again. A dropped connection mends itself** · live after its landing · 4 min · the website in Chrome, signed in
   1. Open [Community](https://practicelabmusic.com/community), turn Wi-Fi off, and open one of the tools. A small notice floats at the bottom, saying why, with "Try again". Nothing on the page jumps.
   2. Turn Wi-Fi back on and press nothing. The page loads by itself within a few seconds.

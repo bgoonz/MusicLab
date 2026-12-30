@@ -80,9 +80,8 @@ async function swapCopy(
 ): Promise<Swapped> {
   const record = await tools.get(toolId, { includeDeleted: true });
   if (!record) return "gone";
-  // Without a drawing of its own the copy publishes with the card's.
-  if (record.drawing === undefined) return "already";
-  const step = swapStep(record.drawing, from, to);
+  // Without a drawing of its own the copy takes the card's: one picture a tool.
+  const step = swapStep(record.drawing ?? from, from, to);
   if (step !== "swap") return step;
   await tools.setDrawing(toolId, to);
   return "done";
