@@ -208,6 +208,17 @@ function metered(chat: ChatModel, limits?: RunLimits) {
   return { model, totals };
 }
 
+/** The answer to a request that needs an account. */
+export const SIGNED_OUT = {
+  error: REFUSALS.signed_out.message({
+    kind: "build",
+    limit: 0,
+    model: "",
+    resetsAt: "",
+  }),
+  code: "signed_out",
+};
+
 export function createRunEngine({
   deps,
   config,

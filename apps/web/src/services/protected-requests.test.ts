@@ -98,6 +98,37 @@ describe("requests the Worker checks with App Check", () => {
     });
   });
 
+  it("the month's free builds for anyone, signed out: App Check and this browser's id, no account", async () => {
+    const { fetchPool, freeGenerator } = await import("./generation");
+    reply = () => Response.json({ open: true, fixes: false });
+    expect(await fetchPool(null)).toEqual({ open: true, fixes: false });
+    const visitor = freeGenerator(async () => null, true);
+    reply = stream({ type: "tool", tool, summary: "" });
+    await visitor.generate({ prompt: "x" } as never, () => {}, signal, {
+      runId: "r",
+    });
+    for (const path of ["/free/pool", "/free/generate"]) {
+      const { headers, body } = sentTo(path);
+      expect(headers).toMatchObject(HEADER);
+      expect(headers).not.toHaveProperty("Authorization");
+      expect(JSON.parse(String(body)).device).toMatch(/^[\w-]{16,}$/);
+    }
+    reply = () => Response.json({ status: "running" });
+    await visitor.runStatus!("r");
+    expect(sentTo("/free/run/r").headers).toMatchObject(HEADER);
+    // Everything else still needs an account.
+    await expect(
+      visitor.plan({ messages: [] } as never, () => {}, signal),
+    ).rejects.toThrow(/needs an account/);
+    await expect(
+      freeGenerator(async () => null).generate(
+        { prompt: "x" } as never,
+        () => {},
+        signal,
+      ),
+    ).rejects.toThrow(/needs an account/);
+  });
+
   it("checkout and refunds", async () => {
     const { requestCreditRefund, startCheckout } = await import("./billing");
     reply = () => Response.json({ url: "https://checkout.stripe.test/pay" });

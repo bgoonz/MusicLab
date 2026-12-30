@@ -203,6 +203,23 @@ first is one minute. The items about it below only point there. The Google Ads c
   5. On TestFlight 38 or later, signed in with Apple: Library › Build your own on the website. The sheet opens signed in. Then, in the sheet, sign in as another Google account and tap the link again: it asks before switching.
 
 
+<a id="a36"></a>
+
+- [ ] **A36. Free builds for anyone, on your Claude plan's API credits** (~20 min; added 30 December). Built and switched off.
+  What Anthropic allows, the limits and the privacy words are in [the plan](plans/monthly-build-pool.md).
+  1. **Claim the credits.** claude.ai › Settings › Billing › API credits: link a Claude Console organization. The link can't be changed
+     without their support, and every key in that organization spends the same credits, so use one that nothing else uses.
+  2. **Make sure it can't cost money.** In that organization, at platform.claude.com › Billing: auto-reload **off**, and no bought credits.
+  3. **A workspace of its own**, "Practice Lab", with a monthly spend limit of $100, and one API key in it.
+  4. **Store the key** in your own terminal, then paste it when asked. Never in a chat or a file:
+
+     ```bash
+     cd "/Users/bryan/Developer/Music Tool/apps/worker" && npx wrangler secret put ANTHROPIC_POOL_KEY
+     ```
+
+  5. **Tell a session:** the day of the month your plan renews (Console › Billing shows when the credits came); yes or no to the
+     [privacy words](plans/monthly-build-pool.md#what-visitors-read); yes or no to migration 0027 on the live database; and yes to switching it on.
+
 <a id="a31"></a>
 
 - [x] **A31. Give the raw-deploy deny rules their pnpm twins** (~2 min, free; added 17 December; **done 17 December**, `24f77b60`). The repo

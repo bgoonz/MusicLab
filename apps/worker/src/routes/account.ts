@@ -36,6 +36,9 @@ export function offerRoute(app: Hono<Env>, ctx: AppContext) {
       ...(deps.notes && deps.notes.limits.monthly > 0
         ? { notes: { perDay: deps.notes.limits.perDay } }
         : {}),
+      ...(deps.pool
+        ? { pool: { perDay: config.pool.limits.personDaily } }
+        : {}),
     };
     c.header("Cache-Control", "public, max-age=300");
     return c.json(offer);

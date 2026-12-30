@@ -40,12 +40,14 @@ export const SECRETS = [
 ];
 /**
  * Not set (the names Bryan listed on 29 December 2026 are the ones above), and counted already, so there is room on
- * the day they are: the relay for live lessons, and My files with Dropbox (A35).
+ * the day they are: the relay for live lessons, and My files with Dropbox (A35),
+ * and the monthly pool of free builds.
  */
 export const COMING_SECRETS = [
   "TURN_KEY_ID",
   "TURN_KEY_API_TOKEN",
   "DROPBOX_APP_SECRET",
+  "ANTHROPIC_POOL_KEY",
 ];
 
 /** The names under [vars] in wrangler.toml, repeats included. */

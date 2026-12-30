@@ -513,7 +513,7 @@ export function LimitsCard({
   );
 }
 
-function Meter({
+export function Meter({
   label,
   value,
   max,

@@ -1,4 +1,6 @@
 import { BuildCallStore } from "./ai/build-calls";
+import { createAnthropicModel } from "./build-pool/anthropic";
+import { PoolStore } from "./build-pool/store";
 import { ModerationUses } from "./community/moderation-uses";
 import { NotesUses } from "./song-studio/notes";
 import { StemsUses } from "./song-studio/stems";
@@ -45,6 +47,8 @@ interface Env {
   OPENROUTER_API_KEY?: string;
   /** OpenRouter key for requests paid with credits (optional; without it they use OPENROUTER_API_KEY). */
   OPENROUTER_PAID_KEY?: string;
+  /** Anthropic API key for the monthly pool of free builds (docs/plans/monthly-build-pool.md); used only with POOL_LIVE. */
+  ANTHROPIC_POOL_KEY?: string;
   /** Optional OpenRouter management key, to read the account's remaining credit. */
   OPENROUTER_MANAGEMENT_KEY?: string;
   /** Comma-separated Firebase uids of staff (see FreeAppDeps.staff). A secret, so ids stay out of the repo. */
@@ -240,6 +244,15 @@ export default {
               secret: env.STEMS_SECRET,
               uses: new NotesUses(env.DB),
               limits: config.notes,
+            },
+          }
+        : {}),
+      ...(config.pool.live && config.pool.renewsDay && env.ANTHROPIC_POOL_KEY
+        ? {
+            pool: {
+              chat: createAnthropicModel({ apiKey: env.ANTHROPIC_POOL_KEY }),
+              store: new PoolStore(env.DB),
+              hashKey: `build-pool:${env.ANTHROPIC_POOL_KEY}`,
             },
           }
         : {}),

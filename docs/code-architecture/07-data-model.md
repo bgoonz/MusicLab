@@ -131,6 +131,7 @@ The Worker database `practice-lab-free`. Schema history is `apps/worker/migratio
 | `reward_feedback` | Feedback that can earn credits |
 | `welcome_emails`, `worker_settings` | The one welcome email, and staff switches |
 | `build_calls`, `run_results` | Per-call usage and a build's outcome, kept briefly, without the tool's source |
+| `pool_runs`, `pool_stop` | The monthly pool of free builds: each run's cost and keyed hashes of who it was for (35 days), and when Anthropic refused the key |
 | `feedback_sends` | Rate limit for GitHub issue reports |
 | `moderation_uses` | Checks per account a day for `POST /free/moderate`; rows go after a day |
 | `sign_in_handoffs` | One-time app → website sign-in codes |

@@ -36,6 +36,17 @@ export const FIXED_SETTINGS = {
   // Live-lesson TURN relay: credit per one-hour credential.
   TURN_HOUR_USD: "1",
 
+  // The monthly pool of free builds (docs/plans/monthly-build-pool.md; POOL_LIVE and POOL_RENEWS_DAY are in
+  // wrangler.toml). A little under the $100 of credits, then the brakes: a day's share, builds for one person (an
+  // account or a browser) and for one network, a day and a month.
+  POOL_CAP_USD: "95",
+  POOL_DAILY_USD: "8",
+  POOL_PERSON: "2:6",
+  POOL_NETWORK: "4:15",
+  // The most one build can cost, set aside while it runs: a cold Opus build is about $0.65, and a second try fits.
+  POOL_RESERVE_USD: "2",
+  POOL_MODEL: "anthropic/claude-opus-5.5:medium",
+
   // Page help, the "?" chat (docs/plans/page-help-chat.md): credits only, one fixed model, a hold of 10 credits per
   // question (credits are 140 per dollar of model cost, so $0.0715), and short answers. HELP_DAILY_MAX is in
   // wrangler.toml.

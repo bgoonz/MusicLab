@@ -95,6 +95,23 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ## Latest
 
+### 30 December 2026 — A monthly pool of free builds for anyone, switched off (Claude Opus, cloud session)
+
+On `claude/modest-brahmagupta-duldlf`, parts **worker,app**. **Not landed, nothing live.** [The plan](docs/plans/monthly-build-pool.md) has Anthropic's
+terms with links, the limits and why, and the switch-on steps. Bryan's Claude plan comes with $100 of API credits a month; the tool
+builder spends those first, for anyone, and is as today once they are gone.
+
+- **Worker:** `src/build-pool/` calls Anthropic itself (new dependency `@anthropic-ai/sdk`), sets $2 aside for each run and settles to the real cost;
+  `/free/generate` asks it first. Off, or in any trouble, the same request goes on by today's rules (tested for each kind of trouble).
+- **App:** a visitor can build while there is room, keeps the tool in the browser and takes it into an account; Pricing and "How free AI
+  works" name the pool only while it is on. Admin › Money has "Free builds for anyone".
+- **Changed even while it is off:** the About FAQ, the build guide and the page-help facts no longer say every free build needs an account.
+- **Not tried:** the real Anthropic (no key, no paid call). The builds-per-$100 figure is an estimate.
+- **`run-engine.ts` has one small addition,** so the big bug-fix branch should merge easily. `routes/ai.ts` moved the build into a function, so look there.
+
+**Next step:** once the bug-fix branch is on main, merge main into this branch, run the checks again and land `worker,app` (it stays off). `land` stops for
+migration 0027 and needs Bryan's yes. Then [A36](docs/human-tasks.md#a36), the privacy words, and `POOL_LIVE`.
+
 ### 30 December 2026 — Firebase's core loads only when something needs it (`claude/firebase-core-later`, Claude Opus, side session)
 
 The home page's JavaScript was about to pass its 225 KiB limit with the My files branches. A signed-out visitor now downloads none of

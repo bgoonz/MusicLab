@@ -67,10 +67,20 @@ export function PricingPage() {
             <li>{t("Routines, the practice calendar and recaps")}</li>
             <li>{t("Saved in this browser")}</li>
             <li>
-              {t(
-                "AI tool builds with your own OpenRouter key (free AI needs an account)",
-              )}
+              {offer?.pool
+                ? t("AI tool builds with your own OpenRouter key")
+                : t(
+                    "AI tool builds with your own OpenRouter key (free AI needs an account)",
+                  )}
             </li>
+            {offer?.pool && (
+              <li data-testid="pricing-pool">
+                {t(
+                  "Up to {count} free AI tool builds a day, while the month's shared pool lasts",
+                  { count: offer.pool.perDay },
+                )}
+              </li>
+            )}
           </ul>
           <ButtonLink to="/practice/online-metronome" size="lg">
             {t("Try a two-minute drill")}
@@ -102,9 +112,13 @@ export function PricingPage() {
                   )}
             </li>
             <li>
-              {t(
-                "Free AI needs an account: once per account, while the shared free budget lasts",
-              )}
+              {offer?.pool
+                ? t(
+                    "Your account's free AI is once per account, while the shared free budget lasts",
+                  )
+                : t(
+                    "Free AI needs an account: once per account, while the shared free budget lasts",
+                  )}
             </li>
           </ul>
           <ButtonLink to="/" variant="primary" size="lg">

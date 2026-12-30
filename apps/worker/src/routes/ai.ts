@@ -4,6 +4,8 @@ import {
   answerHelp,
   planPractice,
   type AttemptRecord,
+  type AutoOptions,
+  type ChatModel,
   type BuildDraft,
   DEFAULT_PROMPT_VARIANT,
 } from "@practice-lab/generator";
@@ -25,7 +27,15 @@ import type { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type { RunKind } from "../ai/store";
 import type { Env, AppContext } from "../app-context";
-import { RUN_DEADLINE_MS, CostLimitError, paidRuns } from "../ai/run-engine";
+import {
+  RUN_DEADLINE_MS,
+  SIGNED_OUT,
+  CostLimitError,
+  paidRuns,
+  type WorkResult,
+} from "../ai/run-engine";
+import { poolBuild, poolWho, VISITOR } from "../build-pool/run";
+import { mayUsePool } from "./build-pool";
 
 /** The AI requests: builds, lesson notes, the planner and page help, and what became of a run. */
 
@@ -78,7 +88,7 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
     if (!RunIdSchema.safeParse(id).success)
       return c.json({ error: "Not a run id." }, 400);
     c.header("Cache-Control", "no-store");
-    const row = await store.runResult(c.get("uid"), id);
+    const row = await store.runResult(c.get("uid") || VISITOR, id);
     if (!row) return c.json({ status: "unknown" } satisfies RunStatus);
     const paid = row.paid === 1;
     // Still "running" long after the deadline: the Worker was stopped before it could record the end.
@@ -120,7 +130,9 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
     const id = c.req.param("id");
     if (!RunIdSchema.safeParse(id).success)
       return c.json({ error: "Not a run id." }, 400);
-    return c.json({ cancelled: await store.cancelRunResult(c.get("uid"), id) });
+    return c.json({
+      cancelled: await store.cancelRunResult(c.get("uid") || VISITOR, id),
+    });
   });
 
   // A build can include the current tool plus up to three shrunk pictures (see PROMPT_IMAGE_LIMITS).
@@ -168,97 +180,146 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
                 )) ?? null,
             )
           : null;
+      const work = async (
+        tier: FreeTier,
+        chat: ChatModel,
+        signal: AbortSignal,
+        send: (event: GenerateEvent) => Promise<unknown>,
+        auto: AutoOptions,
+      ): Promise<WorkResult<GenerateEvent>> => {
+        const request = {
+          ...read.data,
+          model: tier.model,
+          effort: tier.effort,
+        };
+        // The plan's model is the musician's choice only on a paid run, and only from the paid list;
+        // anything else (a free build, a model we don't offer) plans as on Auto.
+        if (
+          request.mode === "create" &&
+          !(
+            paidRuns.has(chat) &&
+            request.planModel &&
+            config.billing.paidModels.includes(request.planModel)
+          )
+        )
+          delete request.planModel;
+        // The gear's other choices are for paid runs too: a free build is always the usual one.
+        if (!paidRuns.has(chat)) {
+          delete request.promptSize;
+          if (request.mode === "create") {
+            delete request.plan;
+            delete request.examples;
+          }
+        }
+        // Only after the chosen model's service has failed three times in a row (generate.ts); a paid
+        // build still stays within its hold (metered).
+        const fallbackModel = config.buildFallbackModel;
+        // Each upstream call's usage, for the cache and cost numbers on Admin → System.
+        const attempts: AttemptRecord[] = [];
+        let variant: string = DEFAULT_PROMPT_VARIANT;
+        const record = () =>
+          deps.buildCalls?.record(
+            {
+              buildId: newId(),
+              at: at.getTime(),
+              mode: read.data.mode,
+              paid: paidRuns.has(chat),
+              variant,
+            },
+            attempts,
+          );
+        const at = now();
+        let result: Awaited<ReturnType<typeof generateTool>>;
+        // The last answer that couldn't be used yet: kept if this build runs short of credits.
+        let draft: BuildDraft | undefined;
+        // Only a model this run may use (a paid draft's model came from the same list).
+        const resume =
+          resumeFrom && config.billing.paidModels.includes(resumeFrom.model)
+            ? resumeFrom
+            : undefined;
+        try {
+          result = await generateTool(request, {
+            chat,
+            sources: deps.sources,
+            signal,
+            fallbackModel,
+            auto,
+            ...(deps.retrySleep ? { sleep: deps.retrySleep } : {}),
+            ...(deps.brief !== undefined ? { brief: deps.brief } : {}),
+            ...(deps.edits !== undefined ? { edits: deps.edits } : {}),
+            onEvent: (event) => void send(event),
+            onAttempt: (attempt) => void attempts.push(attempt),
+            onDraft: (next) => {
+              draft = next;
+            },
+            ...(resume ? { resumeFrom: resume } : {}),
+          });
+        } catch (error) {
+          await record();
+          if (error instanceof CostLimitError) error.draft = draft ?? resume;
+          throw error;
+        }
+        variant = result.prompt?.variant ?? variant;
+        await record();
+        return {
+          title: result.tool.manifest.title,
+          outputHash: await fingerprint(result.tool.html),
+          ...(result.model ? { model: result.model } : {}),
+          // Sent once the run has settled, with what it cost.
+          final: {
+            type: "tool",
+            tool: result.tool,
+            summary: result.summary,
+            usage: result.usage,
+          },
+        };
+      };
+      // The monthly pool pays first, for anyone; what it doesn't take goes on below as if it weren't there.
+      if (deps.pool && !c.env?.withoutPool) {
+        const who =
+          !madeWith && mayUsePool(config, read.data)
+            ? await poolWho(c, ctx, read.data.device)
+            : null;
+        const fixOf =
+          who && read.data.mode === "repair"
+            ? await deps.pool.store
+                .madeBy(who.person, await fingerprint(read.data.base.html))
+                .catch(() => null)
+            : null;
+        const pooled =
+          who &&
+          (await poolBuild(c, ctx, {
+            who,
+            ...(fixOf ? { fixOf } : {}),
+            runId: read.data.runId,
+            work,
+            today: async () => {
+              return app.fetch(
+                new Request(c.req.url, {
+                  method: "POST",
+                  headers: c.req.raw.headers,
+                  body: JSON.stringify(read.data),
+                }),
+                { withoutPool: true },
+              );
+            },
+          }));
+        if (pooled) return pooled;
+      }
+      // Only the pool builds for somebody without an account.
+      if (!c.get("uid"))
+        return c.json(
+          {
+            ...SIGNED_OUT,
+            error:
+              "There's no free build without an account right now. Sign in to get your free builds, or use your own OpenRouter key without signing in.",
+          },
+          401,
+        );
       return run<GenerateEvent>(
         c,
         kind,
-        async (tier, chat, signal, send, auto) => {
-          const request = {
-            ...read.data,
-            model: tier.model,
-            effort: tier.effort,
-          };
-          // The plan's model is the musician's choice only on a paid run, and only from the paid list;
-          // anything else (a free build, a model we don't offer) plans as on Auto.
-          if (
-            request.mode === "create" &&
-            !(
-              paidRuns.has(chat) &&
-              request.planModel &&
-              config.billing.paidModels.includes(request.planModel)
-            )
-          )
-            delete request.planModel;
-          // The gear's other choices are for paid runs too: a free build is always the usual one.
-          if (!paidRuns.has(chat)) {
-            delete request.promptSize;
-            if (request.mode === "create") {
-              delete request.plan;
-              delete request.examples;
-            }
-          }
-          // Only after the chosen model's service has failed three times in a row (generate.ts); a paid
-          // build still stays within its hold (metered).
-          const fallbackModel = config.buildFallbackModel;
-          // Each upstream call's usage, for the cache and cost numbers on Admin → System.
-          const attempts: AttemptRecord[] = [];
-          let variant: string = DEFAULT_PROMPT_VARIANT;
-          const record = () =>
-            deps.buildCalls?.record(
-              {
-                buildId: newId(),
-                at: at.getTime(),
-                mode: read.data.mode,
-                paid: paidRuns.has(chat),
-                variant,
-              },
-              attempts,
-            );
-          const at = now();
-          let result: Awaited<ReturnType<typeof generateTool>>;
-          // The last answer that couldn't be used yet: kept if this build runs short of credits.
-          let draft: BuildDraft | undefined;
-          // Only a model this run may use (a paid draft's model came from the same list).
-          const resume =
-            resumeFrom && config.billing.paidModels.includes(resumeFrom.model)
-              ? resumeFrom
-              : undefined;
-          try {
-            result = await generateTool(request, {
-              chat,
-              sources: deps.sources,
-              signal,
-              fallbackModel,
-              auto,
-              ...(deps.retrySleep ? { sleep: deps.retrySleep } : {}),
-              ...(deps.brief !== undefined ? { brief: deps.brief } : {}),
-              ...(deps.edits !== undefined ? { edits: deps.edits } : {}),
-              onEvent: (event) => void send(event),
-              onAttempt: (attempt) => void attempts.push(attempt),
-              onDraft: (next) => {
-                draft = next;
-              },
-              ...(resume ? { resumeFrom: resume } : {}),
-            });
-          } catch (error) {
-            await record();
-            if (error instanceof CostLimitError) error.draft = draft ?? resume;
-            throw error;
-          }
-          variant = result.prompt?.variant ?? variant;
-          await record();
-          return {
-            title: result.tool.manifest.title,
-            outputHash: await fingerprint(result.tool.html),
-            ...(result.model ? { model: result.model } : {}),
-            // Sent once the run has settled, with what it cost.
-            final: {
-              type: "tool",
-              tool: result.tool,
-              summary: result.summary,
-              usage: result.usage,
-            },
-          };
-        },
+        work,
         "Generation failed",
         repairTier,
         {
