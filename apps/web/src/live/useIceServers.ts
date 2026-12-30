@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useServices } from "../app/services";
 import { FREE_API } from "../services/generation";
+import { ServerError } from "../services/paid-limit";
 import { workerFetch } from "../services/worker-request";
 import { STUN } from "./useCall";
 
@@ -82,9 +83,10 @@ export async function buyRelayHour(
     iceServers?: RTCIceServer | RTCIceServer[];
     expiresAt?: number;
     error?: string;
+    code?: string;
   };
   if (!response.ok || !json.iceServers || !json.expiresAt)
-    throw new Error(json.error ?? "Couldn't get the relay.");
+    throw new ServerError(json.error ?? "Couldn't get the relay.", json.code);
   return {
     iceServers: Array.isArray(json.iceServers)
       ? json.iceServers
@@ -137,12 +139,18 @@ export function useIceServers(roomId: string) {
       sessionStorage.removeItem(requestKey(roomId));
       location.reload();
     } catch (error) {
+      // That purchase went through and its hour is over: the next press buys a new one.
+      if (error instanceof ServerError && error.code === "turn_ended")
+        sessionStorage.removeItem(requestKey(roomId));
       setState({ kind: "error", message: (error as Error).message });
     }
   }, [auth, roomId]);
 
   return {
-    iceServers: relay ? [...STUN, ...relay.iceServers] : STUN,
+    iceServers:
+      relay && relay.expiresAt > Date.now()
+        ? [...STUN, ...relay.iceServers]
+        : STUN,
     /** When the bought relay hour ends, if this tab is using one. */
     relayUntil: relay?.expiresAt ?? null,
     offer,

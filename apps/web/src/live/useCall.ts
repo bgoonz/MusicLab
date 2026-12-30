@@ -19,7 +19,13 @@ import {
   type CallStats,
 } from "./call-stats";
 
-import { audioConstraints, openMedia, videoConstraints } from "./open-media";
+import {
+  audioConstraints,
+  micNeedsReopening,
+  openMedia,
+  videoConstraints,
+} from "./open-media";
+import { addMedia, senderFor, sendVideo, withTrack } from "./peer-media";
 
 export type { CallStats } from "./call-stats";
 
@@ -48,6 +54,8 @@ const DISCONNECT_GRACE_MS = 4000;
 const MAX_RESTARTS = 4;
 /** How long a restart waits for the route to come back before trying again. */
 const RESTART_WAIT_MS = 15_000;
+/** How long an unanswered call says "Connecting…": the other page may be closed, and only its last visit is known. */
+const NO_ANSWER_MS = 12_000;
 
 /**
  * "left": the other person left or closed their page (they said so on the way out), so there's
@@ -64,7 +72,10 @@ export type CallStatus =
   | "ended";
 
 /** Messages the call itself sends on the data channel (the metronome sends its own). */
-type CallMessage = { t: "bye" };
+type CallMessage =
+  | { t: "bye" }
+  /** The guest has a picture to send now, which takes a new offer from the host. Older pages ignore it. */
+  | { t: "offer" };
 
 export interface Devices {
   audio: MediaDeviceInfo[];
@@ -186,10 +197,21 @@ export function useCall({
   /** A connection the other person closed on purpose: not offered or answered again. */
   const goneRef = useRef("");
   const pendingRef = useRef<RTCIceCandidateInit[]>([]);
+  /** The stream this side's sound was sent with: a camera that comes later is sent as part of it. */
+  const sentRef = useRef<MediaStream | null>(null);
+  /** A new offer is wanted (the host makes it, the guest asks for it), as soon as one can be made. */
+  const offerAgainRef = useRef(false);
   const stopSignalsRef = useRef<(() => void) | null>(null);
   const localRef = useRef<MediaStream | null>(null);
   const cameraTrackRef = useRef<MediaStreamTrack | null>(null);
+  /** The mode the microphone was opened in, and the mode wanted now. */
   const musicRef = useRef(music);
+  const wantMusicRef = useRef(music);
+  const roleRef = useRef(role);
+  roleRef.current = role;
+  const roomIdRef = useRef("");
+  roomIdRef.current = room?.id ?? "";
+  wantMusicRef.current = music;
   const micOnRef = useRef(micOn);
   micOnRef.current = micOn;
   const cameraOnRef = useRef(cameraOn);
@@ -202,6 +224,25 @@ export function useCall({
   detailRef.current = detail;
   const restartsRef = useRef(0);
   const scaleRef = useRef(1);
+  /** The microphones there were at the last look, to notice the chosen one coming back. */
+  const micsRef = useRef<string[]>([]);
+  const recoveringMicRef = useRef(false);
+  /** What was last said about a lost microphone, to take it back once there is one. */
+  const micLostRef = useRef("");
+  const channelRef = useRef(channel);
+  channelRef.current = channel;
+
+  /** Tell the other side this page is going, so they wait for us instead of reporting a network fault. */
+  const sayBye = useCallback(() => {
+    const dc = peerRef.current ? channelRef.current : null;
+    if (dc?.readyState === "open") {
+      try {
+        dc.send(JSON.stringify({ t: "bye" } satisfies CallMessage));
+      } catch {
+        /* closing anyway */
+      }
+    }
+  }, []);
 
   const closePeer = useCallback(() => {
     stopSignalsRef.current?.();
@@ -211,6 +252,7 @@ export function useCall({
     keyRef.current = "";
     appliedRef.current = "";
     pendingRef.current = [];
+    offerAgainRef.current = false;
     restartsRef.current = 0;
     scaleRef.current = 1;
     setVideoReduced(false);
@@ -228,10 +270,13 @@ export function useCall({
     setSharing(false);
   }, []);
 
-  const refreshDevices = useCallback(() => {
-    void navigator.mediaDevices
+  const refreshDevices = useCallback(async () => {
+    await navigator.mediaDevices
       ?.enumerateDevices?.()
       .then((list) => {
+        micsRef.current = list
+          .filter((d) => d.kind === "audioinput" && d.deviceId)
+          .map((d) => d.deviceId);
         // Labels are empty until the page has been allowed a device; those lists aren't worth showing.
         const audio = list.filter((d) => d.kind === "audioinput" && d.label);
         const video = list.filter((d) => d.kind === "videoinput" && d.label);
@@ -252,10 +297,11 @@ export function useCall({
       return;
     }
     const kind = track.kind as "audio" | "video";
-    const sender = peerRef.current
-      ?.getSenders()
-      .find((s) => s.track?.kind === kind);
-    if (sender) await sender.replaceTrack(track);
+    const peer = peerRef.current;
+    if (peer && kind === "audio")
+      await senderFor(peer, "audio")?.replaceTrack(track);
+    else if (peer && (await sendVideo(peer, sentRef.current ?? stream, track)))
+      offerAgain(peer);
     for (const old of kind === "audio"
       ? stream.getAudioTracks()
       : stream.getVideoTracks()) {
@@ -264,32 +310,58 @@ export function useCall({
     }
     stream.addTrack(track);
     setLocal(new MediaStream(stream.getTracks()));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- offerAgain is defined below and only reaches refs
   }, []);
 
-  /** A new microphone track, for a mode or device change or an unplugged device. */
+  /**
+   * A new microphone track, for a mode or device change or an unplugged device. Gives true when the chosen
+   * microphone couldn't be opened and another one is used.
+   */
   const reopenMic = useCallback(async () => {
+    let another = false;
     const fresh = await navigator.mediaDevices
       .getUserMedia({
         audio: audioConstraints(musicRef.current, audioInputRef.current),
       })
       // A saved device that's gone: fall back to the default.
-      .catch(() =>
-        navigator.mediaDevices.getUserMedia({
+      .catch(() => {
+        another = Boolean(audioInputRef.current);
+        return navigator.mediaDevices.getUserMedia({
           audio: audioConstraints(musicRef.current),
-        }),
-      );
+        });
+      });
     const track = fresh.getAudioTracks()[0];
     if (!track || !localRef.current) {
       for (const t of fresh.getTracks()) t.stop();
-      return;
+      return false;
     }
     track.enabled = micOnRef.current;
     hintAudio(track, musicRef.current);
     watchEnded(track);
     await swapTrack(track);
-    refreshDevices();
+    void refreshDevices();
+    return another;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- watchEnded is rebuilt each render and only reaches refs and reopen functions
   }, [swapTrack, refreshDevices]);
+
+  /** The microphone went, or came back: open what there is, and say when it isn't the chosen one. */
+  const recoverMic = useCallback(async () => {
+    if (recoveringMicRef.current) return;
+    recoveringMicRef.current = true;
+    const lost = micLostRef.current;
+    try {
+      micLostRef.current = (await reopenMic())
+        ? "Your microphone was disconnected, so the lesson hears another one until you plug it back in."
+        : "";
+    } catch {
+      micLostRef.current =
+        "Your microphone was disconnected. Plug it back in or choose another one.";
+    } finally {
+      recoveringMicRef.current = false;
+    }
+    const now = micLostRef.current;
+    setMediaError((said) => now || (said === lost ? "" : said));
+  }, [reopenMic]);
 
   const reopenCamera = useCallback(async () => {
     const fresh = await navigator.mediaDevices
@@ -302,14 +374,16 @@ export function useCall({
       for (const t of fresh.getTracks()) t.stop();
       return;
     }
-    track.enabled = cameraOnRef.current;
+    // On unless they turned it off themselves: it may be the first camera of this call.
+    track.enabled = !cameraOffRef.current;
+    setCameraOn(track.enabled);
     hintVideo(track, detailRef.current);
     cameraTrackRef.current?.stop();
     cameraTrackRef.current = track;
     watchEnded(track);
     // While sharing the screen, the new camera waits until the sharing stops.
     if (!sharingRef.current) await swapTrack(track);
-    refreshDevices();
+    void refreshDevices();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- watchEnded is rebuilt each render and only reaches refs and reopen functions
   }, [swapTrack, refreshDevices]);
 
@@ -324,15 +398,20 @@ export function useCall({
         track !== cameraTrackRef.current
       )
         return;
-      if (track.kind === "audio")
-        void reopenMic().catch(() =>
-          setMediaError(
-            "Your microphone was disconnected. Plug it back in or choose another one.",
-          ),
-        );
+      if (track.kind === "audio") void recoverMic();
       else void reopenCamera().catch(() => setCameraOn(false));
     });
   };
+
+  /** A new microphone track with the processing of the mode wanted now. */
+  const switchMode = useCallback(() => {
+    musicRef.current = wantMusicRef.current;
+    void reopenMic().catch((error: unknown) =>
+      setMediaError(
+        `Couldn't switch the microphone: ${(error as Error).message}`,
+      ),
+    );
+  }, [reopenMic]);
 
   // Camera and microphone, once per active call.
   useEffect(() => {
@@ -363,18 +442,36 @@ export function useCall({
         localRef.current = stream;
         setLocal(stream);
         setCameraOn(Boolean(camera?.enabled));
-        refreshDevices();
+        void refreshDevices();
+        // Music mode was switched while this was opening.
+        if (wantMusicRef.current !== musicRef.current) switchMode();
       })
       .catch((error: unknown) => {
         if (live) setMediaError(mediaProblem(error));
       });
-    navigator.mediaDevices.addEventListener?.("devicechange", refreshDevices);
+    const onDevices = async () => {
+      const before = micsRef.current;
+      await refreshDevices();
+      const mic = localRef.current?.getAudioTracks()[0];
+      if (
+        live &&
+        mic &&
+        micNeedsReopening({
+          ended: mic.readyState === "ended",
+          inUse: mic.getSettings().deviceId,
+          chosen: audioInputRef.current,
+          before,
+          now: micsRef.current,
+        })
+      )
+        await recoverMic();
+    };
+    navigator.mediaDevices.addEventListener?.("devicechange", onDevices);
     return () => {
       live = false;
-      navigator.mediaDevices.removeEventListener?.(
-        "devicechange",
-        refreshDevices,
-      );
+      navigator.mediaDevices.removeEventListener?.("devicechange", onDevices);
+      // Signing out, opening another lesson and a crash end the call here too, not only Leave.
+      sayBye();
       closePeer();
       stopMedia();
     };
@@ -384,14 +481,8 @@ export function useCall({
 
   // Switching between music and talk mode: a new microphone track with the other processing.
   useEffect(() => {
-    if (!localRef.current || musicRef.current === music) return;
-    musicRef.current = music;
-    void reopenMic().catch((error: unknown) =>
-      setMediaError(
-        `Couldn't switch the microphone: ${(error as Error).message}`,
-      ),
-    );
-  }, [music, reopenMic]);
+    if (localRef.current && musicRef.current !== music) switchMode();
+  }, [music, switchMode]);
 
   const setAudioInput = useCallback(
     (id: string | null) => {
@@ -426,7 +517,7 @@ export function useCall({
 
   /** Set the video sender's encoding: its ceiling, priority below audio, and what gives way first. */
   const tuneVideo = useCallback(async (peer: RTCPeerConnection) => {
-    const sender = peer.getSenders().find((s) => s.track?.kind === "video");
+    const sender = senderFor(peer, "video");
     if (!sender) return;
     try {
       const params = sender.getParameters();
@@ -456,10 +547,16 @@ export function useCall({
         bundlePolicy: "max-bundle",
       });
       peerRef.current = peer;
-      for (const track of stream.getTracks()) peer.addTrack(track, stream);
+      sentRef.current = stream;
+      addMedia(peer, stream, myRole);
       // The host opens the data channel (before the offer, so it's negotiated); the guest receives it.
       const ready = (dc: RTCDataChannel) => {
-        dc.onopen = () => peerRef.current === peer && setChannel(dc);
+        dc.onopen = () => {
+          if (peerRef.current !== peer) return;
+          channelRef.current = dc;
+          setChannel(dc);
+          if (offerAgainRef.current) offerAgain(peer);
+        };
         dc.onclose = () => peerRef.current === peer && setChannel(null);
         dc.addEventListener("message", (event) => {
           let message: CallMessage | null = null;
@@ -474,6 +571,7 @@ export function useCall({
             closePeer();
             setStatus("left");
           }
+          if (message?.t === "offer" && myRole === "host") offerAgain(peer);
         });
       };
       if (myRole === "host")
@@ -488,8 +586,9 @@ export function useCall({
             candidate: event.candidate.toJSON(),
           }).catch(() => {});
       };
-      peer.ontrack = (event) =>
-        setRemote(event.streams[0] ?? new MediaStream([event.track]));
+      peer.ontrack = (event) => {
+        if (peerRef.current === peer) setRemote((now) => withTrack(now, event));
+      };
       let graceTimer: ReturnType<typeof setTimeout> | undefined;
       peer.onconnectionstatechange = () => {
         if (peerRef.current !== peer) return;
@@ -577,6 +676,33 @@ export function useCall({
     })().catch(() => peerRef.current === peer && setStatus("failed"));
   };
 
+  /**
+   * A new offer on the same connection, for a camera that wasn't there when it was made. The host's to make,
+   * once the offer before it is answered; the guest asks. The sound carries on meanwhile.
+   */
+  const offerAgain = (peer: RTCPeerConnection) => {
+    if (peerRef.current !== peer) return;
+    if (roleRef.current === "guest") {
+      const dc = channelRef.current;
+      offerAgainRef.current = dc?.readyState !== "open";
+      if (!offerAgainRef.current)
+        dc?.send(JSON.stringify({ t: "offer" } satisfies CallMessage));
+      return;
+    }
+    offerAgainRef.current =
+      peer.signalingState !== "stable" || !peer.remoteDescription;
+    if (offerAgainRef.current) return;
+    const key = keyRef.current;
+    void (async () => {
+      const offer = await peer.createOffer();
+      const sdp = tuneOpus(offer.sdp ?? "", MUSIC_KBPS);
+      await peer.setLocalDescription({ type: "offer", sdp });
+      if (peerRef.current === peer)
+        await setOffer(db, roomIdRef.current, { key, sdp });
+      // The call itself goes on as it was.
+    })().catch(() => {});
+  };
+
   const flushCandidates = useCallback(async (peer: RTCPeerConnection) => {
     for (const candidate of pendingRef.current.splice(0))
       await peer.addIceCandidate(candidate).catch(() => {});
@@ -592,12 +718,21 @@ export function useCall({
     if (!active || role !== "host" || !local || !room) return;
     if (hostSession !== session) return;
     if (!guestSession) {
-      if (!peerRef.current) setStatus("waiting");
+      // Leave gives their seat back, so this is known even when their goodbye didn't get through.
+      if (peerRef.current) {
+        closePeer();
+        setStatus("left");
+      } else setStatus((s) => (s === "left" ? s : "waiting"));
       return;
     }
     const key = `${session}:${guestSession}`;
     if (keyRef.current === key || goneRef.current === key) return;
     const peer = newPeer(key, local, "host");
+    // The guest's page may be long closed: then this side is waiting for them, not connecting.
+    setTimeout(() => {
+      if (peerRef.current === peer && !peer.remoteDescription)
+        setStatus((s) => (s === "connecting" ? "waiting" : s));
+    }, NO_ANSWER_MS);
     // Candidates for earlier connections aren't needed any more.
     void clearSignals(db, room.id, key).catch(() => {});
     void (async () => {
@@ -615,6 +750,7 @@ export function useCall({
     guestSession,
     session,
     newPeer,
+    closePeer,
     db,
   ]);
 
@@ -635,8 +771,13 @@ export function useCall({
     void peer
       .setRemoteDescription({ type: "answer", sdp: answer.sdp })
       .then(() => flushCandidates(peer))
+      .then(() => {
+        if (peer.connectionState === "connected") void tuneVideo(peer);
+        if (offerAgainRef.current) offerAgain(peer);
+      })
       .catch(() => peerRef.current === peer && setStatus("failed"));
-  }, [role, room, answerSdp, flushCandidates]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- offerAgain is rebuilt each render and only reaches refs
+  }, [role, room, answerSdp, flushCandidates, tuneVideo]);
 
   // Guest: answer the host's offer made for this page, and any restart of it.
   useEffect(() => {
@@ -656,9 +797,14 @@ export function useCall({
     void (async () => {
       await peer.setRemoteDescription({ type: "offer", sdp: offer });
       await flushCandidates(peer);
+      // A camera that opened after the connection was made goes into this answer.
+      const camera = localRef.current?.getVideoTracks()[0];
+      if (camera && senderFor(peer, "video")?.track !== camera)
+        await sendVideo(peer, sentRef.current ?? local, camera);
       const answer = await peer.createAnswer();
       const sdp = tuneOpus(answer.sdp ?? "", MUSIC_KBPS);
       await peer.setLocalDescription({ type: "answer", sdp });
+      if (peer.connectionState === "connected") void tuneVideo(peer);
       if (peerRef.current === peer) await setAnswer(db, room.id, { key, sdp });
     })().catch(() => peerRef.current === peer && setStatus("failed"));
   }, [
@@ -672,20 +818,26 @@ export function useCall({
     session,
     newPeer,
     flushCandidates,
+    tuneVideo,
     db,
   ]);
 
   // Guest waiting for the host's page.
   useEffect(() => {
-    if (active && role === "guest" && local && !peerRef.current) {
-      setStatus((s) =>
-        s === "left" && room?.offer?.key === goneRef.current
-          ? s
-          : hostSession
-            ? "connecting"
-            : "waiting",
-      );
-    }
+    if (!active || role !== "guest" || !local || peerRef.current) return;
+    setStatus((s) =>
+      s === "left" && room?.offer?.key === goneRef.current
+        ? s
+        : hostSession
+          ? "connecting"
+          : "waiting",
+    );
+    // The host's page may be long closed too: then no offer comes, and this side is waiting for them.
+    const timer = setTimeout(() => {
+      if (!peerRef.current)
+        setStatus((s) => (s === "connecting" ? "waiting" : s));
+    }, NO_ANSWER_MS);
+    return () => clearTimeout(timer);
   }, [active, role, local, hostSession, room?.offer?.key]);
 
   useEffect(() => {
@@ -694,20 +846,6 @@ export function useCall({
       setStatus("ended");
     }
   }, [active, closePeer]);
-
-  /** Tell the other side this page is going, so they wait for us instead of reporting a network fault. */
-  const sayBye = useCallback(() => {
-    const dc = peerRef.current ? channelRef.current : null;
-    if (dc?.readyState === "open") {
-      try {
-        dc.send(JSON.stringify({ t: "bye" } satisfies CallMessage));
-      } catch {
-        /* closing anyway */
-      }
-    }
-  }, []);
-  const channelRef = useRef(channel);
-  channelRef.current = channel;
 
   useEffect(() => {
     if (!active) return;
@@ -740,7 +878,7 @@ export function useCall({
           if (
             next.limitedBy === "bandwidth" ||
             next.limitedBy === "cpu" ||
-            (next.lossPct ?? 0) > 5
+            (next.lossOutPct ?? 0) > 5
           ) {
             calm = 0;
             if (++strained >= 3 && scaleRef.current < 4) {
@@ -789,12 +927,24 @@ export function useCall({
 
   const toggleCamera = useCallback(() => {
     const next = !cameraOnRef.current;
-    for (const track of localRef.current?.getVideoTracks() ?? [])
-      track.enabled = next;
-    if (cameraTrackRef.current) cameraTrackRef.current.enabled = next;
+    const camera = cameraTrackRef.current;
     cameraOffRef.current = !next;
+    // No camera so far (none, busy in another app, unplugged): open one now.
+    if (
+      next &&
+      localRef.current &&
+      (!camera || camera.readyState === "ended")
+    ) {
+      setMediaError("");
+      void reopenCamera().catch((error: unknown) =>
+        setMediaError(`Couldn't open a camera: ${(error as Error).message}`),
+      );
+      return;
+    }
+    // The camera only: while sharing, the picture the other person sees is the screen.
+    if (camera) camera.enabled = next;
     setCameraOn(next);
-  }, []);
+  }, [reopenCamera]);
 
   /** Share the screen (sheet music, a score, a DAW) in place of the camera, and back. */
   const toggleShare = useCallback(async () => {
