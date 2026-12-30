@@ -31,7 +31,8 @@ import { asNewTool, type ToolRepository } from "./tools";
  * sharedRoutines/{id}: the shared routine (anyone with the link can read it).
  * sharedRoutines/{id}/recaps/{uid}_{sessionId}: recaps students chose to send (the teacher and
  * that student can read them).
- * Ids are random; a teacher's shares are found by ownerId and routineId. Deleting the routine, all
+ * Ids are random; a teacher's shares are found by ownerId and routineId (shareKey: one drill shared on
+ * its own has its own share, so its link never turns into the whole routine's). Deleting the routine, all
  * routines or the account, or "Stop sharing", removes the recaps and then the share (stopSharing).
  *
  * Drills on templates are shared as they are. A drill on one of the teacher's own tools is shared
@@ -129,26 +130,40 @@ export async function toSharedDrills(
   return shared;
 }
 
-/** Share a routine (or update the existing share of it, keeping its link). */
+/** The routineId a share is kept under: the routine's own id, or `<routineId>--<drillId>` for one drill. */
+export const shareKey = (routineId: string, drillId?: string) =>
+  drillId ? `${routineId}--${drillId}` : routineId;
+
+/**
+ * Share a routine, or update the share made from the same thing, keeping its link. The share to update is
+ * looked up here by its key, so one drill's link can't be written over with the whole routine.
+ * `drillId` shares just that drill.
+ */
 export async function shareRoutine(
   db: Firestore,
   community: CommunityRepository,
   user: AppUser,
   routine: RoutineRecord,
   note: string,
-  existingId?: string,
+  drillId?: string,
 ): Promise<SharedRoutine> {
-  const drills = await toSharedDrills(routine.drills, user.id, community);
+  const drill = routine.drills.find((d) => d.id === drillId);
+  const key = shareKey(routine.id, drill?.id);
+  const drills = await toSharedDrills(
+    drill ? [drill] : routine.drills,
+    user.id,
+    community,
+  );
   const now = Date.now();
-  const previous = existingId ? await getShared(db, existingId) : null;
+  const [previous] = await sharesOfKeys(db, user.id, [key]);
   const shared: SharedRoutine = {
     id: previous?.id ?? newShareId(),
     ownerId: user.id,
     ownerName: (user.name || "Your teacher").slice(0, SHARE_LIMITS.name),
-    title: routine.title,
+    title: drill?.title ?? routine.title,
     note: note.trim().slice(0, SHARE_LIMITS.note),
     drills,
-    routineId: routine.id,
+    routineId: key,
     createdAt: previous?.createdAt ?? now,
     updatedAt: now,
   };
@@ -164,20 +179,44 @@ export async function getShared(
   return snapshot.exists() ? (snapshot.data() as SharedRoutine) : null;
 }
 
-/** This teacher's share of a routine, if they've shared it before. */
-export async function shareOf(
+/** Firestore takes at most this many values in one "in" query. */
+const IN_LIMIT = 30;
+
+/** This teacher's shares under these keys, the last updated first. */
+async function sharesOfKeys(
   db: Firestore,
   ownerId: string,
-  routineId: string,
-): Promise<SharedRoutine | null> {
-  const snapshot = await getDocs(
-    query(
-      shares(db),
-      where("ownerId", "==", ownerId),
-      where("routineId", "==", routineId),
+  keys: string[],
+): Promise<SharedRoutine[]> {
+  const chunks: string[][] = [];
+  for (let i = 0; i < keys.length; i += IN_LIMIT)
+    chunks.push(keys.slice(i, i + IN_LIMIT));
+  const found = await Promise.all(
+    chunks.map((chunk) =>
+      getDocs(
+        query(
+          shares(db),
+          where("ownerId", "==", ownerId),
+          where("routineId", "in", chunk),
+        ),
+      ),
     ),
   );
-  return (snapshot.docs[0]?.data() as SharedRoutine | undefined) ?? null;
+  return found
+    .flatMap((snapshot) => snapshot.docs.map((d) => d.data() as SharedRoutine))
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+/** Every link this teacher made from a routine: the whole of it, and each drill shared on its own. */
+export function sharesOfRoutine(
+  db: Firestore,
+  ownerId: string,
+  routine: Pick<RoutineRecord, "id" | "drills">,
+): Promise<SharedRoutine[]> {
+  return sharesOfKeys(db, ownerId, [
+    routine.id,
+    ...routine.drills.map((d) => shareKey(routine.id, d.id)),
+  ]);
 }
 
 /**

@@ -1382,6 +1382,10 @@ const catalog: Catalog = {
   "Back to live lessons": "ライブレッスンに戻る",
   "This live lesson doesn't exist. Check the link.": "このライブレッスンは存在しません。リンクを確認してください。",
 
+  // practice/deliver-recap.ts
+  "Your practice is saved, but the recap didn't reach {teacher}.": "練習は保存されましたが、振り返りは{teacher}さんに届きませんでした。",
+  "Your recap hasn't reached {teacher} yet. It will be sent when this device is back online.": "振り返りはまだ{teacher}さんに届いていません。この端末がオンラインに戻ると送信されます。",
+
   // practice/PlayRoutinePage.tsx
   "This device's storage is full, so this practice can't be picked up again after a reload. Save it when you finish.": "この端末の保存領域がいっぱいのため、再読み込みするとこの練習の続きから再開できません。終わったら保存してください。",
   "Back to the calendar": "カレンダーに戻る",
@@ -1392,6 +1396,7 @@ const catalog: Catalog = {
   "Discard this session?": "このセッションを破棄しますか？",
   "What you just practiced won't be saved, and it won't count toward your history or your streak.": "今練習した内容は保存されず、履歴や連続記録にも含まれません。",
   "Discard": "破棄",
+  "Finish without sending": "送信せずに終了",
 
   // practice/RoutinePage.tsx
   "Removed \"{title}\" from the routine.": "「{title}」をルーティンから削除しました。",
@@ -1402,6 +1407,7 @@ const catalog: Catalog = {
   // practice/SharePanel.tsx
   "Couldn't share the routine.": "ルーティンを共有できませんでした。",
   "Couldn't stop sharing.": "共有を停止できませんでした。",
+  "Just “{title}” (has its own link)": "「{title}」だけ（専用リンクあり）",
 
   // practice/SharedRoutinePage.tsx
   "Couldn't load the recaps.": "振り返りを読み込めませんでした。",
