@@ -76,6 +76,18 @@ describe("My files sync, one device to the other", () => {
     expect(await service.tree()).toEqual(want);
   });
 
+  it("says that a file waits while it is going up, and not any more once it is there", async () => {
+    const { service, mac } = await fakePair();
+    const during: number[] = [];
+    service.meanwhile = (call) => {
+      if (call === "create") during.push(mac.engine.status.waiting);
+    };
+    await mac.local.save(REC, "Take.m4a", text("one"));
+    await mac.engine.sync();
+    expect(during).toEqual([1]);
+    expect(mac.engine.status).toMatchObject({ state: "idle", waiting: 0 });
+  });
+
   it("renames and deletes a file that is only in the cloud", async () => {
     const { service, mac, pc, both } = await fakePair();
     const big = "x".repeat(AUTO_DOWNLOAD_BYTES + 1);

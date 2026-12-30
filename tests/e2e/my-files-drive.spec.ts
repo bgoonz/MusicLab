@@ -404,3 +404,45 @@ test("until Drive's first list is there, the place of the files says that they a
   await expect(bar).toContainText("Offline");
   await expect(opening).toHaveCount(0);
 });
+
+test("files that wait to go up, where the browser may clear them, say to keep the page open", async ({
+  page,
+}) => {
+  const cloud = new Cloud();
+  cloud.connected = true;
+  await cloud.serve(page);
+  await page.addInitScript(() => {
+    navigator.storage.persisted = async () => false;
+  });
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("https://www.googleapis.com/upload/**", async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await cloud.open(page, "/files");
+  await expect(page.getByTestId("drive-bar")).toContainText("Up to date");
+  await add(page, "Set list.txt", "Blue in Green");
+  const line = page.getByTestId("keep-page-open");
+  await expect(line).toBeVisible({ timeout: 20_000 });
+  release();
+  await expect(page.getByTestId("drive-bar")).toContainText("Up to date");
+  await expect(line).toHaveCount(0);
+});
+
+test("a window that refuses to keep files says why Google Drive isn't offered", async ({
+  page,
+}) => {
+  const cloud = new Cloud();
+  await cloud.serve(page);
+  await page.addInitScript(() => {
+    navigator.storage.getDirectory = async () => {
+      throw new DOMException("Unknown transient reason", "UnknownError");
+    };
+  });
+  await cloud.open(page, "/files");
+  await expect(page.getByTestId("storage-refused")).toContainText(
+    "private window",
+  );
+  await expect(page.getByTestId("connect-drive")).toHaveCount(0);
+});

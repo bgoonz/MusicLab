@@ -242,6 +242,11 @@ export class SyncEngine {
     });
   }
 
+  async #count(): Promise<void> {
+    const waiting = (await this.#options.index.all()).filter(isWaiting).length;
+    if (waiting !== this.#status.waiting) this.#set({ waiting });
+  }
+
   async #round(): Promise<void> {
     const { index, owner, connection } = this.#options;
     if (this.#stop.signal.aborted) return;
@@ -259,6 +264,8 @@ export class SyncEngine {
     let state: SyncStatus["state"] = "idle";
     try {
       await this.#scan();
+      // Now, not only at the end: a long upload is when it matters that files wait (DriveBar.tsx).
+      await this.#count();
       await this.#pull();
       // Shown now, not only once the small files have been downloaded too.
       if (!this.#status.heard) this.#set({ heard: true });
@@ -267,6 +274,7 @@ export class SyncEngine {
         await this.#pull();
         await this.#push();
       }
+      await this.#count();
       await this.#fetchSmall();
       this.#set({ syncedAt: this.#now() });
     } catch (error) {
