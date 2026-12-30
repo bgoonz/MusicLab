@@ -119,10 +119,26 @@ Branch `claude/feedback-images`, parts worker and app. Bryan asked for both on 2
 - **Left out on purpose:** the phone apps, the About page form and the feedback-for-credits form.
 - **The builder:** its picture errors are now translated, and a HEIC file with no type gets the "Couldn't read" message.
 - **Not tried:** a real email from the live Worker, a real phone, a real microphone.
+- **Two requests:** the message goes first, as before; the pictures follow in `POST /feedback/pictures`, because three full ones come near the
+  free plan's 10 ms of processor time ([measured](docs/features/feedback-pictures.md#processor-time)).
 
-**Next step:** land `worker,app`, the Worker first (an older Worker refuses a message with pictures, though its email still goes). The
+**Next step:** land `worker,app`, the Worker first (with an older one the message goes and the form says the pictures didn't). The
 privacy words are approved and in the policy. Run `feedback.spec.ts` on the Mac: GitHub skips it, having no form address. Then Bryan's
-test message ([E36](docs/human-tasks.md#e36)).
+test message ([E36](docs/human-tasks.md#e36)), and a look at the live processor time in Cloudflare's dashboard.
+
+### 29 December 2026 — The Worker no longer waits for another request's read (Claude Opus, side session)
+
+Branch `claude/worker-stuck-promise`, part worker. About 1 live request in 15 failed with Cloudflare error 1101.
+
+- **Cause:** `apps/worker/src/ai/template-status.ts` (since 9 December) kept the read of the hidden templates for other requests to wait for.
+  When the visitor who started it left, it never settled, and every later request on that instance failed.
+- **Fix:** only the result is kept, and each request that finds it old reads it itself. The key for sign-in links
+  (`accounts/handoff.ts`) was kept the same way, and is now kept as a plain key.
+- **The rule for the Worker:** keep plain values between requests, never a promise, a response or a stream.
+- **Tested** with a read that never settles (fails on the old code). The local runtime doesn't cut a request off, so the live error itself wasn't
+  reproduced.
+
+**Next step:** after it is live, probe `/free/offer` again and count the 1101s.
 
 ### 29 December 2026 — Room for the Worker's settings (Claude Opus, side session)
 

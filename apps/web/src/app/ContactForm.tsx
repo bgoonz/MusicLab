@@ -10,6 +10,7 @@ import {
 import { classes } from "./classes";
 import {
   deliverFeedback,
+  deliverPictures,
   messageHasSecret,
   type FeedbackDelivery,
 } from "./public-feedback";
@@ -125,6 +126,10 @@ export function ContactForm({
   const pictures = usePromptImages();
   const showPictures = speakAndShow && PICTURES_OK;
   const sending = state.kind === "sending";
+  /** The message whose pictures didn't go: trying again sends only the pictures. */
+  const [unsent, setUnsent] = useState("");
+  const [retry, setRetry] = useState<"" | "sending" | "sent">("");
+  const busy = sending || retry === "sending";
 
   if (!FEEDBACK_FORM)
     return (
@@ -135,6 +140,7 @@ export function ContactForm({
 
   async function send() {
     setState({ kind: "sending" });
+    setRetry("");
     const delivery = await deliverFeedback({
       formId: FEEDBACK_FORM,
       api: FREE_API,
@@ -156,8 +162,25 @@ export function ContactForm({
     }
     setState({ kind: "sent", delivery });
     setMessage("");
-    // Pictures that didn't go stay, to try again.
-    if (delivery.pictures?.ok) pictures.clear();
+    if (delivery.pictures) picturesDone(delivery.pictures.ok, message);
+  }
+
+  /** Pictures that didn't go stay, with the message they belong to. */
+  function picturesDone(ok: boolean, text: string) {
+    setUnsent(ok ? "" : text);
+    if (ok) pictures.clear();
+  }
+
+  async function sendPicturesAgain() {
+    setRetry("sending");
+    const { ok } = await deliverPictures({
+      api: FREE_API,
+      message: unsent,
+      page,
+      pictures: pictures.images,
+    });
+    picturesDone(ok, unsent);
+    setRetry(ok ? "sent" : "");
   }
 
   return (
@@ -170,8 +193,7 @@ export function ContactForm({
       onDragOver={showPictures ? pictures.onDragOver : undefined}
       onDrop={
         showPictures
-          ? (event) =>
-              sending ? event.preventDefault() : pictures.onDrop(event)
+          ? (event) => (busy ? event.preventDefault() : pictures.onDrop(event))
           : undefined
       }
     >
@@ -212,11 +234,29 @@ export function ContactForm({
             </p>
           </Notice>
         )}
-      {state.kind === "sent" && state.delivery.pictures?.ok === false && (
-        <Notice tone="bad" role="alert" data-testid="feedback-pictures-error">
-          {t(
-            "Your message was sent, but not the pictures. They're still below: write a line and send again to retry.",
-          )}
+      {unsent && pictures.images.length > 0 && !sending && (
+        <Notice
+          tone="bad"
+          role="alert"
+          data-testid="feedback-pictures-error"
+          action={
+            <Button
+              data-testid="feedback-pictures-again"
+              disabled={busy || pictures.busy}
+              onClick={() => void sendPicturesAgain()}
+            >
+              {retry === "sending"
+                ? t("Sending…")
+                : t("Send the pictures again")}
+            </Button>
+          }
+        >
+          {t("Your message was sent, but not the pictures.")}
+        </Notice>
+      )}
+      {retry === "sent" && (
+        <Notice tone="good" role="status" data-testid="feedback-pictures-sent">
+          {t("The pictures were sent.")}
         </Notice>
       )}
       <Field label={messageLabel}>
@@ -227,7 +267,7 @@ export function ContactForm({
             if (state.kind === "sent") setState({ kind: "idle" });
           }}
           pictures={speakAndShow ? pictures : undefined}
-          disabled={sending}
+          disabled={busy}
         />
       </Field>
       {showPictures && (
@@ -236,7 +276,7 @@ export function ContactForm({
             <PromptPictureList
               images={pictures.images}
               error={pictures.error}
-              remove={sending ? () => {} : pictures.remove}
+              remove={busy ? () => {} : pictures.remove}
               describe={(number) => t("Picture {number}", { number })}
             />
           ) : (
@@ -273,7 +313,7 @@ export function ContactForm({
           type="submit"
           variant="primary"
           data-testid="feedback-send"
-          disabled={sending || pictures.busy || !message.trim()}
+          disabled={busy || pictures.busy || !message.trim()}
         >
           {sending ? t("Sending…") : sendLabel}
         </Button>

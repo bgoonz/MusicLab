@@ -97,10 +97,21 @@ const png = (page: Page, size: number) =>
     return canvas.toDataURL("image/png").split(",")[1]!;
   }, size);
 
-/** Opens the form with the Worker's answers faked; what each side was sent. */
-async function openWithPictures(page: Page, answers: object[]) {
+/** Opens the form with the Worker's answers faked (one status for each send of pictures); what each side was sent. */
+async function openWithPictures(page: Page, statuses: number[]) {
   const emailed: unknown[] = [];
-  const filed: { message: string; pictures?: string[] }[] = [];
+  const filed: unknown[] = [];
+  const pictured: { message: string; pictures: string[] }[] = [];
+  await page.route("**/feedback/pictures", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const body = route.request().postDataJSON() as (typeof pictured)[number];
+    pictured.push(body);
+    const status = statuses[pictured.length - 1]!;
+    await route.fulfill({
+      status,
+      json: status === 200 ? { ok: true, pictures: body.pictures.length } : {},
+    });
+  });
   await page.route("https://formspree.io/**", async (route) => {
     emailed.push(route.request().postDataJSON());
     await route.fulfill({ json: { ok: true } });
@@ -112,7 +123,7 @@ async function openWithPictures(page: Page, answers: object[]) {
     )
       return route.fallback();
     filed.push(route.request().postDataJSON());
-    await route.fulfill({ json: answers[filed.length - 1] });
+    await route.fulfill({ json: { ok: true, issue: 7 } });
   });
   await page.goto("/feedback");
   await expect(
@@ -122,15 +133,13 @@ async function openWithPictures(page: Page, answers: object[]) {
     (await page.getByTestId("add-picture").count()) === 0,
     "No Formspree form or Worker address configured for this build",
   );
-  return { emailed, filed };
+  return { emailed, filed, pictured };
 }
 
 test("pictures can be chosen, pasted, dropped and removed, and go only to the Worker", async ({
   page,
 }) => {
-  const { emailed, filed } = await openWithPictures(page, [
-    { ok: true, issue: 7, pictures: 3 },
-  ]);
+  const { emailed, filed, pictured } = await openWithPictures(page, [200]);
   const shot = await png(page, 1600);
   const send = page.getByTestId("feedback-send");
   const before = await send.boundingBox();
@@ -172,19 +181,24 @@ test("pictures can be chosen, pasted, dropped and removed, and go only to the Wo
   await expect(page.getByTestId("feedback-sent")).toBeVisible();
   await expect(pictures).toHaveCount(0);
   await expect(page.getByTestId("feedback-pictures-error")).toHaveCount(0);
-  expect(filed[0]!.pictures).toHaveLength(3);
-  for (const picture of filed[0]!.pictures!)
+  expect(filed).toEqual([
+    { message: "See the pictures", page: "", pictures: 3 },
+  ]);
+  expect(pictured).toHaveLength(1);
+  expect(pictured[0]!.message).toBe("See the pictures");
+  expect(pictured[0]!.pictures).toHaveLength(3);
+  for (const picture of pictured[0]!.pictures)
     expect(picture).toMatch(/^data:image\/jpeg;base64,/);
   expect(JSON.stringify(emailed)).not.toContain("base64");
 });
 
-test("when the pictures can't be sent, the message still goes and the pictures stay", async ({
+test("when the pictures can't be sent, the message still goes, and trying again sends only the pictures", async ({
   page,
 }) => {
-  const { filed } = await openWithPictures(page, [
-    { ok: true, issue: 7, pictures: 0 },
-    { ok: true, issue: 8, pictures: 1 },
-  ]);
+  const { emailed, filed, pictured } = await openWithPictures(
+    page,
+    [503, 503, 200],
+  );
   const input = page.getByTestId("picture-file");
   await input.setInputFiles({
     name: "IMG_1.heic",
@@ -207,11 +221,21 @@ test("when the pictures can't be sent, the message still goes and the pictures s
   await expect(page.getByTestId("feedback-sent")).toBeVisible();
   await expect(page.getByTestId("feedback-pictures-error")).toBeVisible();
   await expect(pictures).toHaveCount(1);
-  await message.fill("Again");
-  await page.getByTestId("feedback-send").click();
-  await expect(page.getByTestId("feedback-issue")).toContainText("#8");
+  await expect(message).toHaveValue("");
+  const again = page.getByTestId("feedback-pictures-again");
+  await again.click();
+  await expect.poll(() => pictured.length).toBe(2);
+  await expect(again).toBeEnabled();
+  await expect(pictures).toHaveCount(1);
+  await again.click();
+  await expect(page.getByTestId("feedback-pictures-sent")).toBeVisible();
+  await expect(page.getByTestId("feedback-pictures-error")).toHaveCount(0);
   await expect(pictures).toHaveCount(0);
-  expect(filed).toHaveLength(2);
+  expect(pictured.map((sent) => sent.message)).toEqual(
+    Array(3).fill("See the picture"),
+  );
+  expect(filed).toHaveLength(1);
+  expect(emailed).toHaveLength(1);
 });
 
 test("the message can be spoken, then corrected before sending", async ({

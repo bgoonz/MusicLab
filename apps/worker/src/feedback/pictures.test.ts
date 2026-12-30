@@ -23,8 +23,36 @@ describe("feedbackPictures", () => {
     ).toMatchObject([{ name: "picture-1.png", type: "image/png" }]);
   });
 
+  it("refuses anything in the text that isn't base64", () => {
+    const good = JPEG.slice("data:image/jpeg;base64,".length);
+    const jpeg = (text: string) =>
+      feedbackPictures([`data:image/jpeg;base64,${text}`]);
+    expect(jpeg(good)).not.toBeNull();
+    const at = (i: number, text: string) =>
+      good.slice(0, i) + text + good.slice(i + text.length);
+    for (const [what, text] of [
+      ["a line break in the middle", at(16, "\n")],
+      ["four line breaks, the length still right", at(16, "\r\n\r\n")],
+      ["a line break added", good.slice(0, 16) + "\n" + good.slice(16)],
+      ["a space at the end", at(good.length - 1, " ")],
+      ["other white space", at(16, "\t")],
+      ["a wrong character at the very end", at(good.length - 1, "!")],
+      ["a letter outside base64", at(16, "é")],
+      ["the web alphabet", at(16, "-_")],
+      ["padding in the middle", at(16, "=")],
+      ["a wrong length", good.slice(0, -1)],
+      ["one character over", good + "A"],
+      ["padding too much", good + "===="],
+      ["a break before the padding", good.slice(0, -4) + "QQ=\n"],
+      ["nothing", ""],
+    ] as const)
+      expect(jpeg(text), what).toBeNull();
+  });
+
   it("refuses pages, SVG, other files, too many and too big", () => {
     for (const bad of [
+      // A text file named as a JPEG.
+      url("Just some notes, not a picture"),
       url("<html><script>alert(1)</script>"),
       url("<svg xmlns=", "image/png"),
       url("<svg xmlns=", "image/svg+xml"),
@@ -36,6 +64,7 @@ describe("feedbackPictures", () => {
       7,
     ])
       expect(feedbackPictures([JPEG, bad]), String(bad)).toBeNull();
+    expect(feedbackPictures([])).toBeNull();
     expect(feedbackPictures([JPEG, JPEG, JPEG, JPEG])).toBeNull();
     expect(
       feedbackPictures([
@@ -47,7 +76,7 @@ describe("feedbackPictures", () => {
 
 function setup({
   email = "works" as "works" | "fails" | "missing",
-  github = 201,
+  db = d1(),
 } = {}) {
   const issues: { title: string; body: string }[] = [];
   const emails: {
@@ -59,11 +88,11 @@ function setup({
     appOrigins: ["https://practicelabmusic.com"],
     repo: "owner/repo",
     token: "t0ken",
-    db: d1(),
+    db,
     now: () => new Date("2026-12-01T10:00:00Z"),
     fetch: (async (_url: string, init: RequestInit) => {
       issues.push(JSON.parse(String(init.body)));
-      return Response.json({ number: 41 }, { status: github });
+      return Response.json({ number: 41 }, { status: 201 });
     }) as typeof fetch,
     ...(email === "missing"
       ? {}
@@ -74,95 +103,146 @@ function setup({
           },
         }),
   });
-  const post = async (body: unknown) => {
-    const response = await app.request("/feedback", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    return { status: response.status, body: await response.json() };
+  const send =
+    (path: string) =>
+    (body: unknown, ip = "1.2.3.4") =>
+      app.request(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "CF-Connecting-IP": ip },
+        body: JSON.stringify(body),
+      });
+  return {
+    issues,
+    emails,
+    message: send("/feedback"),
+    pictures: send("/feedback/pictures"),
   };
-  return { issues, emails, post };
 }
 
-describe("feedback with pictures", () => {
-  it("emails them to the owner; the public issue only counts them", async () => {
-    const { issues, emails, post } = setup();
-    const answer = await post({
+describe("POST /feedback/pictures", () => {
+  it("emails the pictures with their message, and makes no issue", async () => {
+    const { issues, emails, pictures } = setup();
+    const answer = await pictures({
       message: "The tuner flickers",
       page: "/t/private-tool",
       pictures: [JPEG, PNG],
     });
-    expect(answer).toEqual({
-      status: 200,
-      body: { ok: true, issue: 41, pictures: 2 },
-    });
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toEqual({ ok: true, pictures: 2 });
     expect(emails).toHaveLength(1);
     expect(emails[0]!.subject).toBe("Practice Lab feedback: 2 pictures");
     expect(emails[0]!.text).toContain("The tuner flickers");
     expect(emails[0]!.pictures).toHaveLength(2);
-    expect(issues[0]!.body).toContain("2 pictures, sent privately.");
-    const issue = JSON.stringify(issues[0]);
-    for (const picture of emails[0]!.pictures)
-      expect(issue).not.toContain(picture.base64);
-    expect(issue).not.toMatch(/data:|base64|picture-1/);
-  });
-
-  it("files the message, and says no picture went, when they can't be sent", async () => {
-    for (const [options, pictures] of [
-      [{ email: "fails" }, [JPEG]],
-      [{ email: "missing" }, [JPEG]],
-      [{}, [url("<svg>")]],
-      [{}, [JPEG, JPEG, JPEG, JPEG]],
-    ] as const) {
-      const { issues, emails, post } = setup(options);
-      expect((await post({ message: "Hello", pictures })).body).toEqual({
-        ok: true,
-        issue: 41,
-        pictures: 0,
-      });
-      expect(emails).toHaveLength(0);
-      expect(issues[0]!.body).not.toContain("picture");
-    }
-  });
-
-  it("makes no issue of a message with a key, or one marked private", async () => {
-    const { issues, emails, post } = setup();
-    const answer = { ok: true, issue: null, pictures: 1 };
-    expect(
-      (await post({ message: "ghp_" + "a".repeat(20), pictures: [JPEG] })).body,
-    ).toEqual(answer);
-    expect(
-      (await post({ message: "Hi", private: true, pictures: [JPEG] })).body,
-    ).toEqual(answer);
-    expect(emails).toHaveLength(2);
     expect(issues).toHaveLength(0);
   });
 
-  it("says the pictures went even when GitHub refuses the issue", async () => {
-    const { post } = setup({ github: 500 });
-    expect(await post({ message: "Hi", pictures: [JPEG] })).toEqual({
-      status: 502,
-      body: { error: "Couldn't file the issue.", pictures: 1 },
-    });
-  });
-
-  it("keeps to the same sending limits", async () => {
-    const { emails, post } = setup();
+  it("refuses a request without a message or without 1 to 3 real pictures", async () => {
+    const { emails, pictures } = setup();
+    for (const body of [
+      { pictures: [JPEG] },
+      { message: "  ", pictures: [JPEG] },
+      { message: "x".repeat(5001), pictures: [JPEG] },
+      { message: "Hi" },
+      { message: "Hi", pictures: [] },
+      { message: "Hi", pictures: 2 },
+      { message: "Hi", pictures: [JPEG, JPEG, JPEG, JPEG] },
+      { message: "Hi", pictures: [JPEG, url("<svg>")] },
+      null,
+    ])
+      expect((await pictures(body)).status, JSON.stringify(body)).toBe(400);
+    expect(emails).toHaveLength(0);
+    // Nothing refused used up the sender's limit.
     for (let i = 0; i < FEEDBACK_LIMITS.perSenderPerHour; i++)
-      await post({ message: `idea ${i}`, pictures: [JPEG] });
-    expect((await post({ message: "more", pictures: [JPEG] })).status).toBe(
-      429,
-    );
-    expect(emails).toHaveLength(FEEDBACK_LIMITS.perSenderPerHour);
+      expect(
+        (await pictures({ message: "x".repeat(5000), pictures: [JPEG] }))
+          .status,
+      ).toBe(200);
   });
 
   it("refuses a request larger than a message and its pictures", async () => {
-    const { emails, issues, post } = setup();
+    const { emails, pictures } = setup();
     const huge = "x".repeat(PROMPT_IMAGE_LIMITS.maxDataUrlChars * 4);
-    await post({ message: "Hi", pictures: [huge] }).catch(() => {});
+    expect((await pictures({ message: "Hi", pictures: [huge] })).ok).toBe(
+      false,
+    );
     expect(emails).toHaveLength(0);
+  });
+
+  it("says so when the email can't be sent", async () => {
+    for (const [email, status] of [
+      ["fails", 502],
+      ["missing", 503],
+    ] as const)
+      expect(
+        (await setup({ email }).pictures({ message: "Hi", pictures: [JPEG] }))
+          .status,
+      ).toBe(status);
+  });
+
+  it("takes the pictures of a message that looks like a key; the message itself makes no issue", async () => {
+    const { issues, emails, message, pictures } = setup();
+    const secret = "ghp_" + "a".repeat(20);
+    expect((await message({ message: secret, pictures: 1 })).status).toBe(400);
+    expect((await pictures({ message: secret, pictures: [JPEG] })).status).toBe(
+      200,
+    );
+    expect(emails).toHaveLength(1);
     expect(issues).toHaveLength(0);
+  });
+
+  it("limits a sender's pictures and messages apart", async () => {
+    const { message, pictures } = setup();
+    const both = { message: "Hi", pictures: [JPEG] };
+    for (let i = 0; i < FEEDBACK_LIMITS.perSenderPerHour; i++)
+      expect((await pictures(both)).status).toBe(200);
+    expect((await pictures(both)).status).toBe(429);
+    expect((await pictures(both, "5.6.7.8")).status).toBe(200);
+    for (let i = 0; i < FEEDBACK_LIMITS.perSenderPerHour; i++)
+      expect((await message({ message: "Hi" })).status).toBe(200);
+    expect((await message({ message: "Hi" })).status).toBe(429);
+  });
+
+  it("counts everyone's day apart: pictures never use up messages, nor messages or reports pictures", async () => {
+    const fill = async (sender: string) => {
+      const db = d1();
+      const app = setup({ db });
+      await app.message({ message: "make the table" }, "8.8.8.8");
+      for (let i = 0; i < FEEDBACK_LIMITS.allPerDay; i++)
+        await db
+          .prepare("INSERT INTO feedback_sends (sender, sent_at) VALUES (?, ?)")
+          .bind(`${sender}${i}`, "2026-12-01T09:00:00.000Z")
+          .run();
+      return {
+        message: (await app.message({ message: "Hi" })).status,
+        pictures: (await app.pictures({ message: "Hi", pictures: [JPEG] }))
+          .status,
+      };
+    };
+    expect(await fill("pictures:")).toEqual({ message: 200, pictures: 429 });
+    expect(await fill("someone")).toEqual({ message: 429, pictures: 200 });
+    expect(await fill("report:")).toEqual({ message: 200, pictures: 200 });
+  });
+});
+
+describe("the public issue of a message with pictures", () => {
+  it("counts them, without saying they arrived", async () => {
+    const { issues, message } = setup();
+    await message({ message: "Hi", pictures: 2 });
+    await message({ message: "Hi", pictures: 1 });
+    expect(issues[0]!.body).toContain(
+      "The sender added 2 pictures. They are never posted here.",
+    );
+    expect(issues[1]!.body).toContain(
+      "The sender added 1 picture. It is never posted here.",
+    );
+  });
+
+  it("leaves out anything but a whole number from 1 to 3", async () => {
+    for (const pictures of [0, 4, -1, 1.5, "2", [JPEG], null, { a: 1 }]) {
+      const { issues, message } = setup();
+      expect((await message({ message: "Hi", pictures })).status).toBe(200);
+      expect(issues[0]!.body).not.toMatch(/picture|base64/);
+    }
   });
 });
 

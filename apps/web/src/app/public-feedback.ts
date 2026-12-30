@@ -18,10 +18,43 @@ export interface FeedbackDelivery {
 }
 
 /**
+ * Pictures (JPEG data URLs from preparePromptImage) to the Worker, which emails them to the owner with the message
+ * and never posts them. Also by itself, to try pictures again after their message went.
+ */
+export async function deliverPictures(
+  input: { api: string; message: string; page: string; pictures: string[] },
+  fetchImpl?: typeof fetch,
+): Promise<{ ok: boolean }> {
+  if (!input.api) return { ok: false };
+  try {
+    // Sent once: a repeat could be a second email.
+    const response = await apiFetch(
+      "never",
+      `${input.api.replace(/\/$/, "")}/feedback/pictures`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: input.message.trim(),
+          page: input.page,
+          pictures: input.pictures,
+        }),
+      },
+      { fetch: fetchImpl },
+    );
+    const body = (await response.json().catch(() => null)) as {
+      pictures?: unknown;
+    } | null;
+    return { ok: response.ok && body?.pictures === input.pictures.length };
+  } catch {
+    return { ok: false };
+  }
+}
+
+/**
  * Email through Formspree and, when asked, a public GitHub issue through the Worker.
  * Each request runs on its own: a failure of one does not stop the other. The issue never
- * includes the email address. Pictures go to the Worker with the message, which emails them to the owner
- * and never posts them.
+ * includes the email address. Pictures follow in a request of their own, whatever became of the message.
  */
 export async function deliverFeedback(
   input: {
@@ -33,7 +66,6 @@ export async function deliverFeedback(
     page: string;
     subject: string;
     extra: Record<string, string>;
-    /** JPEG data URLs from preparePromptImage. */
     pictures?: string[];
   },
   fetchImpl?: typeof fetch,
@@ -41,8 +73,8 @@ export async function deliverFeedback(
   const text = input.message.trim();
   const postIssue =
     input.fileIssue && Boolean(input.api) && !messageHasSecret(text);
+
   const pictures = input.pictures ?? [];
-  let picturesSent = false;
 
   // Sent once each: a repeat could be a second email or a second issue.
   const email = apiFetch(
@@ -59,7 +91,7 @@ export async function deliverFeedback(
         ...(input.email.trim() ? { email: input.email.trim() } : {}),
         ...input.extra,
         ...(pictures.length
-          ? { pictures: `${pictures.length}, in a separate email` }
+          ? { pictures: `${pictures.length} added, in a separate email` }
           : {}),
         page: input.page,
         _subject: input.subject,
@@ -84,55 +116,51 @@ export async function deliverFeedback(
       error: t("The email couldn't be sent."),
     }));
 
-  const issue =
-    postIssue || (pictures.length && input.api)
-      ? apiFetch(
-          "never",
-          `${input.api.replace(/\/$/, "")}/feedback`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              message: text,
-              page: input.page,
-              ...(pictures.length ? { pictures } : {}),
-              ...(postIssue ? {} : { private: true }),
-            }),
-          },
-          { fetch: fetchImpl },
-        )
-          .then(async (response) => {
-            const body = (await response.json().catch(() => null)) as {
-              issue?: unknown;
-              error?: unknown;
-              pictures?: unknown;
-            } | null;
-            picturesSent = body?.pictures === pictures.length;
-            if (!postIssue) return null;
-            if (response.ok && typeof body?.issue === "number")
-              return { ok: true as const, number: body.issue };
-            return {
-              ok: false as const,
-              error:
-                typeof body?.error === "string"
-                  ? body.error
-                  : t("The public issue couldn't be filed."),
-            };
-          })
-          .catch(() =>
-            postIssue
-              ? {
-                  ok: false as const,
-                  error: t("The public issue couldn't be filed."),
-                }
-              : null,
-          )
-      : Promise.resolve(null);
+  const issue = postIssue
+    ? apiFetch(
+        "never",
+        `${input.api.replace(/\/$/, "")}/feedback`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: text,
+            page: input.page,
+            ...(pictures.length ? { pictures: pictures.length } : {}),
+          }),
+        },
+        { fetch: fetchImpl },
+      )
+        .then(async (response) => {
+          const body = (await response.json().catch(() => null)) as {
+            issue?: unknown;
+            error?: unknown;
+          } | null;
+          if (response.ok && typeof body?.issue === "number")
+            return { ok: true as const, number: body.issue };
+          return {
+            ok: false as const,
+            error:
+              typeof body?.error === "string"
+                ? body.error
+                : t("The public issue couldn't be filed."),
+          };
+        })
+        .catch(() => ({
+          ok: false as const,
+          error: t("The public issue couldn't be filed."),
+        }))
+    : Promise.resolve(null);
 
   const [emailResult, issueResult] = await Promise.all([email, issue]);
   return {
     email: emailResult,
     issue: issueResult,
-    pictures: pictures.length ? { ok: picturesSent } : null,
+    pictures: pictures.length
+      ? await deliverPictures(
+          { api: input.api, message: text, page: input.page, pictures },
+          fetchImpl,
+        )
+      : null,
   };
 }

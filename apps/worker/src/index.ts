@@ -102,7 +102,7 @@ export default {
     // Which commit is live, read by scripts/deploy.mjs before the next Worker deploy.
     if (pathname === "/deploy-meta" && request.method === "GET")
       return deployMeta(env);
-    if (pathname === "/feedback") {
+    if (pathname === "/feedback" || pathname === "/feedback/pictures") {
       return createFeedbackApp({
         appOrigins: String(env.APP_ORIGINS ?? "")
           .split(",")
