@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { liveAudio } from "./audio";
-import { EchoChecker, listen } from "./echo-listen";
+import { EchoChecker, Ears } from "./echo-listen";
 import { EchoVerdict } from "./echo-match";
 
 /** Seconds of sound in a check. */
@@ -49,15 +49,23 @@ export function useEchoWatch({
     const verdict = new EchoVerdict();
     const stop = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
+    // Open only while a check runs and between the checks of a round.
+    let ears: Ears | null = null;
+    const closeEars = () => {
+      ears?.close();
+      ears = null;
+    };
     const look = async () => {
       const { context } = liveAudio();
       // Not resumed from here: browsers allow that only on a press, and other parts of the lesson do it.
       if (document.visibilityState === "hidden" || context.state !== "running")
         return;
-      const heard = await listen({
+      ears ??= await Ears.open(
         context,
-        played: new MediaStream([theirs]),
-        mic: new MediaStream([mic]),
+        new MediaStream([theirs]),
+        new MediaStream([mic]),
+      );
+      const heard = await ears.listen({
         seconds: STRETCH_S,
         floor: FLOOR,
         signal: stop.signal,
@@ -72,6 +80,7 @@ export function useEchoWatch({
           // A browser that can't do this has a lesson without the notice, as before.
           .catch(() => {})
           .then(() => {
+            if (stop.signal.aborted || !verdict.suspicious) closeEars();
             if (stop.signal.aborted) return;
             again(
               verdict.leaking
@@ -88,6 +97,7 @@ export function useEchoWatch({
       stop.abort();
       clearTimeout(timer);
       checker.close();
+      closeEars();
       setLeaking(false);
     };
   }, [watching, dismissed, mic, theirs]);

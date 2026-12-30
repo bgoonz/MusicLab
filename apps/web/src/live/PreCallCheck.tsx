@@ -6,7 +6,7 @@ import { openMedia } from "./open-media";
 import { mediaProblem, type Devices } from "./useCall";
 import { DevicePicker, LevelMeter } from "./MicLevel";
 import { liveAudio, resumeLiveAudio } from "./audio";
-import { EchoChecker, listen } from "./echo-listen";
+import { EchoChecker, Ears } from "./echo-listen";
 import { testHeard } from "./echo-match";
 import { TEST_LISTEN_S, testSound } from "./test-sound";
 import { t } from "../i18n";
@@ -125,11 +125,10 @@ export function PreCallCheck({
     testing.current = stop;
     setTest("listening");
     const checker = new EchoChecker();
+    let ears: Ears | null = null;
     try {
-      const heard = await listen({
-        context,
-        played: source,
-        mic: new MediaStream([mic]),
+      ears = await Ears.open(context, source, new MediaStream([mic]));
+      const heard = await ears.listen({
         seconds: TEST_LISTEN_S,
         wait: 0,
         signal: stop.signal,
@@ -144,6 +143,7 @@ export function PreCallCheck({
         setTest("");
       }
     } finally {
+      ears?.close();
       checker.close();
     }
   }

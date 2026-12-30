@@ -121,20 +121,19 @@ describe("EchoVerdict", () => {
     return verdict;
   };
 
-  it("speaks only when four checks of a round agree on the delay", () => {
-    expect(after(check(), check(), check()).leaking).toBe(false);
+  it("speaks only when five checks of a round agree on the delay", () => {
+    expect(after(check(), check(), check(), check()).leaking).toBe(false);
     expect(after(check()).suspicious).toBe(true);
-    expect(after(check(), nothing, check(), check(), check()).leaking).toBe(
-      true,
-    );
+    const missed = [check(), nothing, check(), check(), nothing, check()];
+    expect(after(...missed, check()).leaking).toBe(true);
     // Two devices' clocks drift apart a little.
-    const drifting = [0.05, 0.0504, 0.0508, 0.0512].map((delay) =>
+    const drifting = [0.05, 0.0506, 0.0512, 0.0518, 0.0524].map((delay) =>
       check({ delay }),
     );
     expect(after(...drifting).leaking).toBe(true);
     // The same sampled instrument in both rooms: a match each time, never at the same delay.
-    const matches = [0.01, 0.03, 0.017, 0.041, 0.024, 0.013].map((delay) =>
-      check({ delay }),
+    const matches = [0.01, 0.03, 0.017, 0.041, 0.024, 0.013, 0.036].map(
+      (delay) => check({ delay }),
     );
     expect(after(...matches).leaking).toBe(false);
     // That round is over, so it goes back to looking now and then.
@@ -143,13 +142,14 @@ describe("EchoVerdict", () => {
   });
   it("never counts the other side's leak, or a quiet stretch", () => {
     const theirs = check({ theirs: true });
-    expect(after(theirs, theirs, theirs, theirs).leaking).toBe(false);
+    expect(after(...Array<EchoCheck>(6).fill(theirs)).leaking).toBe(false);
     const quiet = check({ quiet: true });
     const pauses = [check(), quiet, check(), quiet, check(), check()];
-    expect(after(...pauses).leaking).toBe(true);
+    expect(after(...pauses).leaking).toBe(false);
+    expect(after(...pauses, check()).leaking).toBe(true);
   });
   it("clears after two quiet checks without it, later under loud playing, and not in a pause", () => {
-    const leak = [check(), check(), check(), check()];
+    const leak = Array<EchoCheck>(5).fill(check());
     expect(after(...leak, nothing).leaking).toBe(true);
     expect(after(...leak, nothing, nothing).leaking).toBe(false);
     const loud = check({ clear: 2.4, still: false });
@@ -157,6 +157,10 @@ describe("EchoVerdict", () => {
     expect(after(...leak, ...Array(6).fill(loud)).leaking).toBe(false);
     const pause = check({ quiet: true });
     expect(after(...leak, pause, pause, pause).leaking).toBe(true);
+    // The browser buffered it afresh: 10 ms later, and plainly the same leak.
+    expect(
+      after(...leak, nothing, check({ delay: 0.06 }), nothing).leaking,
+    ).toBe(true);
     // Fainter, but still there.
     expect(after(...leak, check({ clear: 9 }), nothing).leaking).toBe(true);
   });

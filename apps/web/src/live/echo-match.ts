@@ -6,14 +6,14 @@
  * The limits were measured on simulated lessons (tests/bench/lesson-echo, docs/investigations/lesson-echo.md),
  * and lean towards missing a leak rather than reporting one that isn't there:
  *
- * - Playing together, speech, silence and the shared click matched up to 12 times the median by chance, so a
+ * - Playing together, speech, silence and the shared click matched up to 15 times the median by chance, so a
  *   match has to stand LIMIT times over it.
  * - When the *other* person's speakers leak, their sound holds this person's own playing, late. That is a
  *   match backwards in time, and a repeating tune then also matches forwards, more weakly. So a match counts
  *   only if nothing at least as strong is found backwards.
  * - Two digital instruments, or two people on the same sampled one, really do send matching sound, and pass
- *   the limit in up to half the checks, each time at another delay. A leak keeps one delay, so four checks have
- *   to agree on it (`EchoVerdict`). Three would have been wrong in up to 16% of simulated hours; four in 1%.
+ *   the limit in up to a third of the checks, each time at another delay. A leak keeps its delay, to about
+ *   3 ms in Chromium, so five checks of seven have to agree on it (`EchoVerdict`).
  */
 import { followDelay } from "../sandbox/looper-bleed";
 
@@ -24,11 +24,13 @@ const TEST_LIMIT = 25;
 /** Once found, a leak at the same delay still counts at this much. */
 const STILL = 8;
 /** Checks agree when their delays are this close (seconds), and a little more for each second between them. */
-const AGREE_S = 0.001;
-const DRIFT = 50e-6;
+const AGREE_S = 0.003;
+const DRIFT = 100e-6;
+/** A browser that buffers a stream afresh (each new recording does) moves the delay by a block of 10 ms or two. */
+const JUMP_S = 0.022;
 /** This many checks have to agree before anything is said, in a round of ROUND. */
-const AGREEING = 4;
-const ROUND = 6;
+const AGREEING = 5;
+const ROUND = 7;
 /** Quieter than this (RMS) the other person isn't playing or talking, and nothing can be told. */
 const QUIET = 0.003;
 
@@ -150,7 +152,13 @@ export class EchoVerdict {
       one.delay !== null &&
       Math.abs(check.delay - one.delay) <= AGREE_S + DRIFT * (at - one.at);
     if (this.leaking) {
-      if (!check.theirs && check.clear >= STILL && near(this.known)) {
+      const moved =
+        check.clear >= LIMIT &&
+        Math.abs(check.delay - this.known.delay) <= JUMP_S;
+      if (
+        !check.theirs &&
+        ((check.clear >= STILL && near(this.known)) || moved)
+      ) {
         this.known = { delay: check.delay, at };
         this.missed = 0;
       } else {

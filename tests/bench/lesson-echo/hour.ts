@@ -32,13 +32,16 @@ function groupBy<T>(all: T[], key: (each: T) => string) {
 const LESSONS = 1000;
 const r = random(1);
 
+/** How far Chromium moved the delay from check to check in a real call (s): mostly 1 or 2 ms, now and then a block. */
+const wander = () =>
+  (r() - 0.5) * 0.003 + (r() < 0.2 ? (r() < 0.5 ? -0.01 : 0.01) : 0);
 /** Seconds until it says so, or null; pauses as in useEchoWatch.ts. */
 function lesson(pool: Row[], most: number) {
   const verdict = new EchoVerdict();
   for (let at = 5; at < most; ) {
     const row = pool[Math.floor(r() * pool.length)]!;
     at += 5;
-    if (verdict.add({ ...row, delay: row.found }, at)) return at;
+    if (verdict.add({ ...row, delay: row.found + wander() }, at)) return at;
     at += verdict.suspicious ? 1 : 20;
   }
   return null;

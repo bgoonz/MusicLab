@@ -13,44 +13,44 @@ export interface Heard {
 }
 
 /**
- * Keeps both inputs (mono) from the first moment the played one sounds, posts them once and stops. Until
+ * When asked, keeps both inputs (mono) from the first moment the played one sounds, and posts them once. Until
  * then it only looks at the level, so a pause in the lesson isn't recorded and checked for nothing.
  */
 const RECORDER = `registerProcessor("lesson-echo", class extends AudioWorkletProcessor {
-  constructor({ processorOptions: { frames, wait, floor } }) {
+  constructor() {
     super();
-    this.out = [new Float32Array(frames), new Float32Array(frames)];
-    this.at = 0;
-    this.wait = wait;
-    this.floor = floor;
-    this.done = false;
-    this.port.onmessage = () => { this.done = true; };
+    this.job = null;
+    this.open = true;
+    this.port.onmessage = ({ data }) => {
+      if (data) this.job = { ...data, at: 0, out: [new Float32Array(data.frames), new Float32Array(data.frames)] };
+      else this.open = false;
+    };
   }
   process(inputs) {
-    if (this.done) return false;
-    const played = inputs[0];
-    if (this.at === 0 && this.floor > 0) {
+    const job = this.job;
+    if (!this.open || !job) return this.open;
+    if (job.at === 0 && job.floor > 0) {
       let loud = false;
-      for (const channel of played) for (const v of channel) if (v > this.floor || v < -this.floor) loud = true;
+      for (const channel of inputs[0]) for (const v of channel) if (v > job.floor || v < -job.floor) loud = true;
       if (!loud) {
-        this.wait -= 128;
-        if (this.wait > 0) return true;
-        this.done = true;
-        this.port.postMessage(null);
-        return false;
+        job.wait -= 128;
+        if (job.wait <= 0) this.finish(null);
+        return true;
       }
     }
-    const count = Math.min(128, this.out[0].length - this.at);
+    const count = Math.min(128, job.frames - job.at);
     for (let i = 0; i < 2; i++) {
       const channels = inputs[i] || [];
       for (const channel of channels)
-        for (let j = 0; j < count; j++) this.out[i][this.at + j] += channel[j] / channels.length;
+        for (let j = 0; j < count; j++) job.out[i][job.at + j] += channel[j] / channels.length;
     }
-    this.at += count;
-    if (this.at < this.out[0].length) return true;
-    this.done = true;
-    this.port.postMessage(this.out, this.out.map((x) => x.buffer));
-    return false;
+    job.at += count;
+    if (job.at >= job.frames) this.finish(job.out);
+    return true;
+  }
+  finish(out) {
+    this.job = null;
+    this.port.postMessage(out, out ? out.map((x) => x.buffer) : []);
   }
 });`;
 
@@ -67,10 +67,6 @@ function ready(context: AudioContext) {
 }
 
 export interface ListenOptions {
-  context: AudioContext;
-  /** What the speakers play: the other person's stream, or a node (the test sound). */
-  played: MediaStream | AudioNode;
-  mic: MediaStream;
   seconds: number;
   /** Start only when the played sound is over this peak, and give up after `wait` seconds of quiet. */
   floor?: number;
@@ -80,54 +76,81 @@ export interface ListenOptions {
   started?: () => void;
 }
 
-/** Null when the played side stayed quiet, or `signal` stopped it. */
-export async function listen({
-  context,
-  played,
-  mic,
-  seconds,
-  floor = 0,
-  wait = 10,
-  signal,
-  started,
-}: ListenOptions): Promise<Heard | null> {
-  await ready(context);
-  if (signal.aborted) return null;
-  const recorder = new AudioWorkletNode(context, "lesson-echo", {
-    numberOfInputs: 2,
-    numberOfOutputs: 0,
-    processorOptions: {
-      frames: Math.round(seconds * context.sampleRate),
-      wait: wait * context.sampleRate,
-      floor,
-    },
-  });
-  const from =
-    played instanceof AudioNode
-      ? played
-      : context.createMediaStreamSource(played);
-  const ear = context.createMediaStreamSource(mic);
-  from.connect(recorder, 0, 0);
-  ear.connect(recorder, 0, 1);
-  let late: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await new Promise<Heard | null>((resolve) => {
-      signal.addEventListener("abort", () => resolve(null), { once: true });
-      // The context can stop underneath it (a phone call, a pulled-out device), and then nothing arrives.
-      late = setTimeout(() => resolve(null), (wait + seconds + 3) * 1000);
-      recorder.port.onmessage = ({
-        data,
-      }: MessageEvent<[Float32Array, Float32Array] | null>) =>
-        resolve(
-          data && { played: data[0], mic: data[1], rate: context.sampleRate },
-        );
-      started?.();
+/**
+ * The microphone beside what the speakers play: the other person's stream, or a node (the test sound). Kept
+ * open from one check to the next while delays are being compared: Chromium buffers a stream afresh for every
+ * new node, and that alone moves the delay by a block of 10 ms.
+ */
+export class Ears {
+  private constructor(
+    private context: AudioContext,
+    private from: AudioNode,
+    private ear: AudioNode,
+    private recorder: AudioWorkletNode,
+  ) {}
+
+  static async open(
+    context: AudioContext,
+    played: MediaStream | AudioNode,
+    mic: MediaStream,
+  ): Promise<Ears> {
+    await ready(context);
+    const recorder = new AudioWorkletNode(context, "lesson-echo", {
+      numberOfInputs: 2,
+      numberOfOutputs: 0,
     });
-  } finally {
-    clearTimeout(late);
-    recorder.port.postMessage("stop");
-    from.disconnect(recorder);
-    ear.disconnect();
+    const from =
+      played instanceof AudioNode
+        ? played
+        : context.createMediaStreamSource(played);
+    const ear = context.createMediaStreamSource(mic);
+    from.connect(recorder, 0, 0);
+    ear.connect(recorder, 0, 1);
+    return new Ears(context, from, ear, recorder);
+  }
+
+  /** Null when the played side stayed quiet, or `signal` stopped it. One at a time. */
+  async listen({
+    seconds,
+    floor = 0,
+    wait = 10,
+    signal,
+    started,
+  }: ListenOptions): Promise<Heard | null> {
+    if (signal.aborted) return null;
+    const { port } = this.recorder;
+    const rate = this.context.sampleRate;
+    let late: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await new Promise<Heard | null>((resolve) => {
+        signal.addEventListener("abort", () => resolve(null), { once: true });
+        // The context can stop underneath it (a phone call, a pulled-out device), and then nothing arrives.
+        late = setTimeout(() => resolve(null), (wait + seconds + 3) * 1000);
+        port.onmessage = ({
+          data,
+        }: MessageEvent<[Float32Array, Float32Array] | null>) =>
+          resolve(data && { played: data[0], mic: data[1], rate });
+        port.postMessage({
+          frames: Math.round(seconds * rate),
+          wait: wait * rate,
+          floor,
+        });
+        started?.();
+      });
+    } finally {
+      clearTimeout(late);
+    }
+  }
+
+  close() {
+    this.recorder.port.postMessage(null);
+    // A test sound may have ended and disconnected itself already; disconnecting twice throws.
+    try {
+      this.from.disconnect(this.recorder);
+    } catch {
+      // Nothing left to disconnect.
+    }
+    this.ear.disconnect();
   }
 }
 
