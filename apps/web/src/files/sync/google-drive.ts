@@ -9,6 +9,7 @@ import {
   type Place,
   type Upload,
 } from "./cloud-service";
+import { uploadProgress } from "../flags";
 import { sendWithProgress } from "./send-with-progress";
 
 /**
@@ -128,7 +129,9 @@ function readCursor(text: string): Cursor {
 export class GoogleDrive implements CloudService {
   readonly #tokens: AccessTokens;
   readonly #fetch: typeof fetch | undefined;
-  readonly #sender: (onProgress: (share: number) => void) => typeof fetch;
+  readonly #sender: (
+    onProgress: (share: number) => void,
+  ) => typeof fetch | undefined;
   readonly #now: () => number;
   /** Our folders by id, without trashed ones; null until listed. */
   #folders: Map<string, Folder> | null = null;
@@ -152,7 +155,10 @@ export class GoogleDrive implements CloudService {
     this.#tokens = tokens;
     this.#fetch = options.fetch;
     const { fetch: given } = options;
-    this.#sender = options.sender ?? (given ? () => given : sendWithProgress);
+    this.#sender =
+      options.sender ??
+      ((onProgress) =>
+        !given && uploadProgress() ? sendWithProgress(onProgress) : given);
     this.#now = options.now ?? (() => Date.now());
   }
 

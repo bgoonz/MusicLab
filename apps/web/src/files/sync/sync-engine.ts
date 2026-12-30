@@ -65,7 +65,7 @@ export interface SyncStatus {
     | "error";
   /** Files with something still to send. */
   waiting: number;
-  /** What is going up now; null when nothing is. */
+  /** What is going up now; null when nothing is, or when the service hasn't said how far it is. */
   uploading: Uploading | null;
   /** Files kept here after they went from the cloud: `uploadKept()`, or delete them in My files. */
   kept: number;
@@ -911,7 +911,6 @@ export class SyncEngine {
     // A repeat may find the first try's file, so what that one carried is kept.
     const sent = ready.sent ?? { size: copy.size, modified: copy.modified };
     await this.#edit(key, (record) => ({ ...record, token, sent }));
-    this.#progress(copy, 0);
     const { file, existed } = await service
       .create(token, {
         path: copy.path,
@@ -981,7 +980,6 @@ export class SyncEngine {
     const blob = await local.read(entryOf(copy));
     const sent = { size: copy.size, modified: copy.modified };
     await this.#edit(key, (current) => ({ ...current, sent }));
-    this.#progress(copy, 0);
     const file = await service.update(record.cloud.id, record.cloud.rev, {
       path: record.cloud.path,
       name: record.cloud.name,

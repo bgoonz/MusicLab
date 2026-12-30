@@ -120,6 +120,19 @@ When he finishes one, tick it here.
   **Done 29 December: everything worked.** After Disconnect and Connect each file was there once, in the same `Practice Lab` folder. Not tried: step 5
   (a rename in Drive) and step 7 (a second browser profile).
 
+  <a id="a34-upload-try"></a>**The new upload, tried once on the real Drive** (10 min; sessions: only once `claude/upload-progress` is live, one step at a time).
+  It shows how far an upload is. Until you have tried it, it is on only in a browser that opened the link in step 1; everyone else keeps today's way.
+  Use the Chrome profile from the try above, still connected.
+  1. Open [this link](https://practicelabmusic.com/files?upload-progress).
+  2. Press **Add files** and add one small file. The bar should end at "Up to date".
+  3. Add a file over 100 MB, such as the 112 MB one from last time. The bar and the file's row should count up in percent.
+  4. At about half, turn the Mac's Wi-Fi off, wait 20 seconds, and turn it on. It should go on by itself, from about where it was, to "Up to date".
+     This can take a few minutes.
+  5. Look in [your Drive](https://drive.google.com): both files are there once, and the big one plays.
+
+  Tell the session "it worked", or what was different. If it worked, a session turns it on for everyone.
+  [This link](https://practicelabmusic.com/files?upload-progress=off) puts the old way back in that browser.
+
   Tell the session what was different, and where. Leave your usual Chrome out of this try: if it has a My files folder, "Sync this folder too" sends
   everything in it to your Drive.
 

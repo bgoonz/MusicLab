@@ -184,7 +184,7 @@ test("a file going up says how far it is, and nothing on the page moves", async 
     await held;
     await route.fallback();
   });
-  await cloud.open(page, "/files");
+  await cloud.open(page, "/files?upload-progress");
   const bar = page.getByTestId("drive-bar");
   await expect(bar).toContainText("Up to date");
   await add(page, "Set list.txt", "Blue in Green");

@@ -70,10 +70,8 @@ describe("My files sync, one device to the other", () => {
     // 50.1% isn't news after 50%.
     expect(seen).toEqual([
       "none",
-      "A.m4a 0 of 2: 0",
       "A.m4a 50 of 2: 12",
       "A.m4a 99 of 2: 25",
-      "B.m4a 0 of 2: 25",
       "B.m4a 50 of 2: 62",
       "B.m4a 99 of 2: 99",
       "none",

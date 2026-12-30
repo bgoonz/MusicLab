@@ -79,6 +79,8 @@ The toast after a save says where the file went, with **Show** (opens My files a
 - While a file goes up, the bar says "Uploading 2 files, 40%" (all of them together, by size) and the file's row "Uploading, 40%" in
   place of its age, so nothing moves (`uploading` in `files/sync/sync-engine.ts`). It uses XMLHttpRequest
   (`send-with-progress.ts`), because fetch can't say how far an upload is.
+  Until it has been tried on the real Drive ([the steps](../human-tasks.md#a34-upload-try)), it is only on in a browser that opened
+  `/files?upload-progress`; everyone else uploads with fetch and sees "Syncing…" (`uploadProgress` in `files/flags.ts`).
 - Google Drive needs the browser's private file storage: Chrome and Edge 86, Chrome on Android 109, Firefox 111, Safari 26 (Mac, iPhone, iPad). In an older
   one, or a private window that refuses the storage, Connect isn't offered and My files works as without Drive (`browserRoot` in
   `files/sync/drive-files.ts`).
