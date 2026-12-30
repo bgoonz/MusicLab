@@ -187,8 +187,12 @@ compared and what is left: [performance-next.md](docs/plans/performance-next.md)
   the live policy.
 - **The release checks hold it there:** a `speed` stage, about a minute (`npm run speed:check`), and `first-visit` in three browsers.
 
-**Next step:** reviewed; it lands alone. Then one timing on the live site (a practice page and a tool of one's own), and Bryan's [first-visit](docs/test-later.md#first-visit). Then,
-if wanted, repeat visits in real Chrome, which downloads a tool's runtime every time.
+**Live** since `2baa0c1a`. Timed on the live site afterwards, same slowed phone, Firebase blocked, on a busy Mac: the metronome's page
+2.04–2.07 s on a first visit and 0.5 s on a repeat, someone's own tool 6.13–6.15 s and 0.6 s. The golden path then failed all seven pages in
+WebKit while the tools worked: it read Safari's hidden `/warm` frame. It now takes only `/run`, 7 of 7.
+
+**Next step:** Bryan's [first-visit](docs/test-later.md#first-visit), the one check in real Safari. Then, if wanted, repeat visits in
+real Chrome, which downloads a tool's runtime every time.
 
 ### 29 December 2026 — The Worker no longer waits for another request's read (Claude Opus, side session)
 
