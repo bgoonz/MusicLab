@@ -244,12 +244,14 @@ describe("before Connect is offered, the browser's storage", () => {
     expect(filesState()).toMatchObject({
       status: "unavailable",
       connect: null,
+      refused: true,
     });
   });
 
   it("is left as it was", async () => {
     await newBrowser().follow(ana);
     expect(filesState().connect).toBeTruthy();
+    expect(filesState().refused).toBe(false);
     expect([...root.entries.keys()]).toEqual([]);
   });
 });
