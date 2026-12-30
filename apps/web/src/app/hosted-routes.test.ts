@@ -50,4 +50,11 @@ describe("hosted routes", () => {
     );
     expect(missing).toEqual([]);
   });
+
+  it("gives an unknown guide a real 404, as every guide is built as its own page", () => {
+    const served = [...hosting.rewrites, ...hosting.redirects].map(
+      (r: { source: string }) => glob(r.source),
+    );
+    expect(served.some((re) => re.test("/guides/no-such-guide"))).toBe(false);
+  });
 });

@@ -348,7 +348,7 @@ practicelabmusic.com. Every allowlist that names the app's origin needs the app'
 
 ## Getting it adopted
 
-The [exposure plan](../../plans/exposure-plan.md) already chooses who to reach and how. The app adds these:
+The [exposure plan](exposure-plan.md) already chooses who to reach and how. The app adds these:
 
 **Turn web visitors into installs.**
 
@@ -370,7 +370,7 @@ The [exposure plan](../../plans/exposure-plan.md) already chooses who to reach a
 - Ask for a rating only after a completed routine, at most a few times a year (Apple's prompt limits it).
 
 **Teachers.** A teacher sends a routine link; it opens in the student's app; reminders do the nagging. This
-is the clearest reason to install, and the [teacher pilots](../../plans/exposure-plan.md#distribution-without-ads) can
+is the clearest reason to install, and the [teacher pilots](exposure-plan.md#distribution-without-ads) can
 test it.
 
 **Paid acquisition, later.** Apple Ads on "metronome" and "ear training" keywords once a week of organic

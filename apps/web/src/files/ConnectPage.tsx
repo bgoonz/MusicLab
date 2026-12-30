@@ -51,8 +51,9 @@ export function ConnectPage() {
     done.current = true;
     driveFiles.finish(state, code).then(
       (result) => {
-        // A picked folder with files waits for a yes, which My files asks for.
-        if (result === "connected" && filesState().status === "ready") {
+        // A picked folder with files waits for a yes, and so do files of another account. My files asks for both.
+        const now = filesState();
+        if (result === "connected" && (now.status === "ready" || now.earlier)) {
           driveFiles.takeReturn();
           return void navigate("/files", { replace: true });
         }

@@ -42,7 +42,7 @@ Music Tool/
 | The looper | `apps/web/src/sandbox/looper.ts` (host) and `packages/sdk/src/looper.ts` (what the tool calls) |
 | How a tool is executed | `apps/sandbox/src/run.ts` |
 | Sandbox security headers | `apps/sandbox/headers.mjs` |
-| A `lab.*` method | `packages/sdk/src/index.ts`, then [REFERENCE.md](../../packages/sdk/REFERENCE.md) |
+| A `lab.*` method | `packages/sdk/src/lab.ts`, then [REFERENCE.md](../../packages/sdk/REFERENCE.md) |
 | A custom element (`<lab-*>`) | `packages/sdk/src/ui/elements/` |
 | The tool-file schema or a permission | `packages/protocol/src/manifest.ts` |
 | A host ↔ sandbox message | `packages/protocol/src/messages.ts` |
@@ -175,7 +175,7 @@ Every schema both sides of a boundary share. Import `zod-config.ts` first in eac
 
 ## `packages/sdk` — `window.lab`
 
-`index.ts` exports `installLab()`, which freezes `window.lab`. The modules are grouped in [Practice SDK](05-practice-sdk.md). Custom elements are one file each under `ui/elements/`, registered from `ui/components.ts`. The prose contract is `REFERENCE.md`.
+`lab.ts` makes and freezes `window.lab`. `lean.ts` loads the parts one tool needs for it (the sandbox); `index.ts` has every part (downloaded tools, tests). The modules are grouped in [Practice SDK](05-practice-sdk.md). Custom elements are one file each under `ui/elements/`, registered from `optional.ts`. The prose contract is `REFERENCE.md`.
 
 ## `packages/generator` — AI
 

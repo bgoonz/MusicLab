@@ -3,8 +3,9 @@ import { Link } from "react-router";
 import { useServices } from "../app/services";
 import type { RoutineRecord } from "../services/routines";
 import {
-  shareOf,
+  shareKey,
   shareRoutine,
+  sharesOfRoutine,
   stopSharing,
   SHARE_LIMITS,
   type SharedRoutine,
@@ -31,28 +32,40 @@ export function SharePanel({
 }) {
   const { db, user, auth, community } = useServices();
   const [open, setOpen] = useState(false);
-  const [shared, setShared] = useState<SharedRoutine | null>(null);
-  const [note, setNote] = useState("");
+  /** Every link made from this routine: each shared thing keeps its own. */
+  const [shares, setShares] = useState<SharedRoutine[]>([]);
+  /** The note as typed; null shows the note of the link on screen. */
+  const [typed, setTyped] = useState<string | null>(null);
   /** "" for the whole routine, or one drill's id to share just that drill. */
   const [only, setOnly] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const { signIn, error: signInError } = useSignIn();
   const { confirm, dialog } = useConfirm();
+  const drill = routine.drills.find((d) => d.id === only);
+  const sharesUnder = (drillId?: string) =>
+    shares.filter((s) => s.routineId === shareKey(routine.id, drillId));
+  /** The link to what is chosen now, if there is one. */
+  const shared = sharesUnder(drill?.id)[0];
+  const note = typed ?? shared?.note ?? "";
 
   useEffect(() => {
     if (!db || user.isGuest) return;
     let live = true;
-    void shareOf(db, user.id, routine.id)
+    void sharesOfRoutine(db, user.id, routine)
       .then((found) => {
-        if (!live || !found) return;
-        setShared(found);
-        setNote(found.note);
+        // One shared while this was still loading is already here, and newer.
+        if (live)
+          setShares((now) => [
+            ...now,
+            ...found.filter((s) => !now.some((n) => n.id === s.id)),
+          ]);
       })
       .catch(() => {});
     return () => {
       live = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- each edit makes a new routine; its links are read once
   }, [db, user, routine.id]);
 
   if (!auth.canSignIn) return null;
@@ -78,20 +91,17 @@ export function SharePanel({
     setError("");
     try {
       await flush();
-      const drill = routine.drills.find((d) => d.id === only);
-      if (drill) {
-        // One drill on its own: a separate link, so the routine's own link stays as it is.
-        const single = {
-          ...routine,
-          id: `${routine.id}--${drill.id}`,
-          title: drill.title,
-          drills: [drill],
-        };
-        setShared(await shareRoutine(db, community, user, single, note));
-      } else
-        setShared(
-          await shareRoutine(db, community, user, routine, note, shared?.id),
-        );
+      const made = await shareRoutine(
+        db,
+        community,
+        user,
+        routine,
+        typed ?? shared?.note,
+        drill?.id,
+      );
+      setShares((now) => [made, ...now.filter((s) => s.id !== made.id)]);
+      // Typed on while it was shared: kept, for the next press.
+      setTyped((now) => (now === typed ? null : now));
     } catch (e) {
       // Which tools to publish first is already plain advice; anything else says why it failed.
       setError(
@@ -121,8 +131,8 @@ export function SharePanel({
     setError("");
     try {
       await stopSharing(db, shared.id);
-      setShared(null);
-      setNote("");
+      setShares((now) => now.filter((s) => s.id !== shared.id));
+      setTyped(null);
     } catch (e) {
       setError(explainActionError(t("Couldn't stop sharing."), e));
     } finally {
@@ -138,7 +148,7 @@ export function SharePanel({
           data-testid="share-routine"
           onClick={() => setOpen(true)}
         >
-          {shared ? "Shared with a link" : "Share with a student…"}
+          {shares.length ? "Shared with a link" : "Share with a student…"}
         </button>
       </p>
     );
@@ -169,14 +179,17 @@ export function SharePanel({
       {routine.drills.length > 1 && (
         <Field label="Share">
           <select
-            value={only}
+            value={drill?.id ?? ""}
+            disabled={busy}
             data-testid="share-only"
             onChange={(event) => setOnly(event.target.value)}
           >
             <option value="">The whole routine</option>
             {routine.drills.map((d) => (
               <option key={d.id} value={d.id}>
-                Just “{d.title}”
+                {sharesUnder(d.id).length
+                  ? t("Just “{title}” (has its own link)", { title: d.title })
+                  : `Just “${d.title}”`}
               </option>
             ))}
           </select>
@@ -188,7 +201,7 @@ export function SharePanel({
           maxLength={SHARE_LIMITS.note}
           value={note}
           placeholder="Twice before Thursday. Start slow."
-          onChange={(event) => setNote(event.target.value)}
+          onChange={(event) => setTyped(event.target.value)}
         />
       </Field>
       <div className={c("row")}>
@@ -206,8 +219,12 @@ export function SharePanel({
         </Button>
         <Button onClick={() => setOpen(false)}>Close</Button>
       </div>
-      {shared && (
-        <div className={c("row")}>
+      {/* Kept in place, unseen, for a choice with no link yet, so choosing moves nothing. */}
+      {shares.length > 0 && (
+        <div
+          className={c("row")}
+          style={shared ? undefined : { visibility: "hidden" }}
+        >
           <input
             readOnly
             value={link}
@@ -222,7 +239,9 @@ export function SharePanel({
           >
             Copy
           </button>
-          <Link to={`/shared/${shared.id}`}>Recaps from students</Link>
+          <Link to={shared ? `/shared/${shared.id}` : "/"}>
+            Recaps from students
+          </Link>
           <Button
             variant="danger"
             size="sm"

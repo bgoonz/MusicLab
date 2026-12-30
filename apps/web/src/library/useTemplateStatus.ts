@@ -18,12 +18,15 @@ import {
  * send the visitor on); otherwise it waits until the page has loaded, like the banners.
  */
 export function useTemplateStatus(eager = false): TemplateStatus {
-  const { loadDb } = useServices();
+  const { loadDb, publicDocs } = useServices();
   useEffect(() => {
     if (!loadDb || templateStatusStarted()) return;
-    if (eager) return afterFirstTool(() => void followTemplateStatus(loadDb));
-    return afterStartup(() => void followTemplateStatus(loadDb));
-  }, [loadDb, eager]);
+    if (eager)
+      return afterFirstTool(
+        () => void followTemplateStatus(loadDb, publicDocs),
+      );
+    return afterStartup(() => void followTemplateStatus(loadDb, publicDocs));
+  }, [loadDb, publicDocs, eager]);
   return useSyncExternalStore(
     subscribeTemplateStatus,
     currentTemplateStatus,

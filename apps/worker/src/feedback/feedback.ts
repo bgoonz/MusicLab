@@ -2,7 +2,13 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { apiFetch, messageHasSecret } from "@practice-lab/protocol";
+import type { EmailAttachment } from "../admin/alerts";
 import type { D1Database } from "../ai/store";
+import {
+  addedPictures,
+  feedbackPictures,
+  PICTURES_MAX_BYTES,
+} from "./pictures";
 
 export interface FeedbackDeps {
   appOrigins: string[];
@@ -11,11 +17,17 @@ export interface FeedbackDeps {
   /** A GitHub token that can create issues there (the GITHUB_TOKEN secret). Unset: feedback is refused. */
   token?: string;
   db: D1Database;
+  /** Emails the owner a message's pictures. Without it (no ALERT_EMAIL binding) pictures are refused. */
+  sendPictures?: (
+    subject: string,
+    text: string,
+    pictures: EmailAttachment[],
+  ) => Promise<void>;
   fetch?: typeof fetch;
   now?: () => Date;
 }
 
-/** How many messages one sender, and everyone together, can turn into issues. */
+/** How many messages one sender, and everyone together, can turn into issues. Pictures: the same, counted apart. */
 export const FEEDBACK_LIMITS = {
   perSenderPerHour: 5,
   perSenderPerDay: 20,
@@ -52,9 +64,15 @@ export function issueTitle(message: string) {
 
 /**
  * The issue body. The message is quoted as written, except that @mentions are broken (so a message
- * can't notify GitHub users) and nothing about the sender is included: no email, no account.
+ * can't notify GitHub users) and nothing about the sender is included: no email, no account. Pictures are
+ * only counted: the issue is public, and it is written before anyone knows whether they arrived.
  */
-export function issueBody(message: string, page: string | null, date: Date) {
+export function issueBody(
+  message: string,
+  page: string | null,
+  date: Date,
+  pictures = 0,
+) {
   const quoted = message
     .trim()
     .replace(/@(?=\w)/g, "@​")
@@ -67,7 +85,10 @@ export function issueBody(message: string, page: string | null, date: Date) {
       : page
         ? `Sent from \`${page.replace(/`/g, "")}\``
         : "Sent from the feedback form";
-  return `${quoted}\n\n---\n${where} on ${date.toISOString().slice(0, 10)}. Filed automatically from Practice Lab's feedback form.`;
+  const added = pictures
+    ? `\n\nThe sender added ${pictures === 1 ? "1 picture. It is" : `${pictures} pictures. They are`} never posted here.`
+    : "";
+  return `${quoted}${added}\n\n---\n${where} on ${date.toISOString().slice(0, 10)}. Filed automatically from Practice Lab's feedback form.`;
 }
 
 async function senderKey(ip: string) {
@@ -81,25 +102,71 @@ async function senderKey(ip: string) {
     .join("");
 }
 
+/** Who counts toward each daily limit for everyone. Report alerts ("report:<uid>") have their own (report-alert.ts). */
+const POOLS = {
+  messages: "sender NOT LIKE 'report:%' AND sender NOT LIKE 'pictures:%'",
+  pictures: "sender LIKE 'pictures:%'",
+};
+
+/** Records a send if every limit allows it; messages and pictures are counted apart. */
+async function takeSlot(
+  db: D1Database,
+  sender: string,
+  at: Date,
+  pool: keyof typeof POOLS,
+): Promise<boolean> {
+  const since = (ms: number) => new Date(at.getTime() - ms).toISOString();
+  // One statement checks every limit and records the send, so messages sent at the same moment
+  // can't all pass a count taken before any of them was recorded (security audit, task 32).
+  const recorded = await db
+    .prepare(
+      `INSERT INTO feedback_sends (sender, sent_at) SELECT ?1, ?2
+       WHERE (SELECT COUNT(*) FROM feedback_sends WHERE sender = ?1 AND sent_at > ?3) < ?4
+         AND (SELECT COUNT(*) FROM feedback_sends WHERE sender = ?1 AND sent_at > ?5) < ?6
+         AND (SELECT COUNT(*) FROM feedback_sends WHERE ${POOLS[pool]} AND sent_at > ?5) < ?7`,
+    )
+    .bind(
+      sender,
+      at.toISOString(),
+      since(3_600_000),
+      FEEDBACK_LIMITS.perSenderPerHour,
+      since(86_400_000),
+      FEEDBACK_LIMITS.perSenderPerDay,
+      FEEDBACK_LIMITS.allPerDay,
+    )
+    .run();
+  if (recorded.meta.changes !== 1) return false;
+  // Old rows are only needed for a day.
+  await db
+    .prepare("DELETE FROM feedback_sends WHERE sent_at < ?")
+    .bind(since(2 * 86_400_000))
+    .run();
+  return true;
+}
+
 /**
- * POST /feedback { message, page? } → { ok: true, issue: number }
+ * POST /feedback { message, page?, pictures? } → { ok: true, issue: number }
  *
  * Files a message from the app's feedback form as a GitHub issue labelled "feedback", so requests
  * become a queue of work. The email copy still goes through Formspree from the browser; this only
- * makes the issue, and never sees the sender's email.
+ * makes the issue, and never sees the sender's email. `pictures` is how many the sender added.
+ *
+ * POST /feedback/pictures { message, page?, pictures } → { ok: true, pictures: number }
+ *
+ * The pictures themselves (data URLs), emailed to the owner with the message. A request of its own, so that
+ * one that takes too long can never lose the message.
  */
 export function createFeedbackApp(deps: FeedbackDeps) {
   const now = deps.now ?? (() => new Date());
   const app = new Hono();
-  app.use(
-    "/feedback",
-    cors({
-      origin: deps.appOrigins,
-      allowMethods: ["POST", "OPTIONS"],
-      allowHeaders: ["Content-Type"],
-      maxAge: 86_400,
-    }),
-  );
+  const fromTheApp = cors({
+    origin: deps.appOrigins,
+    allowMethods: ["POST", "OPTIONS"],
+    allowHeaders: ["Content-Type"],
+    maxAge: 86_400,
+  });
+  app.use("/feedback", fromTheApp);
+  app.use("/feedback/pictures", fromTheApp);
 
   app.post("/feedback", bodyLimit({ maxSize: 32 * 1024 }), async (c) => {
     if (!deps.token)
@@ -110,6 +177,7 @@ export function createFeedbackApp(deps: FeedbackDeps) {
     const body = (await c.req.json().catch(() => null)) as {
       message?: unknown;
       page?: unknown;
+      pictures?: unknown;
     } | null;
     const message =
       typeof body?.message === "string" ? body.message.trim() : "";
@@ -134,29 +202,7 @@ export function createFeedbackApp(deps: FeedbackDeps) {
     const sender = await senderKey(
       c.req.header("CF-Connecting-IP") ?? "unknown",
     );
-    const since = (ms: number) => new Date(at.getTime() - ms).toISOString();
-    // One statement checks every limit and records the send, so messages sent at the same moment
-    // can't all pass a count taken before any of them was recorded (security audit, task 32).
-    // Report alerts share the table ("report:<uid>") and have their own limits (report-alert.ts).
-    const recorded = await deps.db
-      .prepare(
-        `INSERT INTO feedback_sends (sender, sent_at) SELECT ?1, ?2
-         WHERE (SELECT COUNT(*) FROM feedback_sends WHERE sender = ?1 AND sent_at > ?3) < ?4
-           AND (SELECT COUNT(*) FROM feedback_sends WHERE sender = ?1 AND sent_at > ?5) < ?6
-           AND (SELECT COUNT(*) FROM feedback_sends
-                WHERE sender NOT LIKE 'report:%' AND sent_at > ?5) < ?7`,
-      )
-      .bind(
-        sender,
-        at.toISOString(),
-        since(3_600_000),
-        FEEDBACK_LIMITS.perSenderPerHour,
-        since(86_400_000),
-        FEEDBACK_LIMITS.perSenderPerDay,
-        FEEDBACK_LIMITS.allPerDay,
-      )
-      .run();
-    if (recorded.meta.changes !== 1) {
+    if (!(await takeSlot(deps.db, sender, at, "messages"))) {
       return c.json(
         {
           error:
@@ -165,12 +211,6 @@ export function createFeedbackApp(deps: FeedbackDeps) {
         429,
       );
     }
-    // Old rows are only needed for a day.
-    await deps.db
-      .prepare("DELETE FROM feedback_sends WHERE sent_at < ?")
-      .bind(since(2 * 86_400_000))
-      .run();
-
     // A repeat would open a second issue, so the sender presses again instead.
     const response = await apiFetch(
       "never",
@@ -186,7 +226,7 @@ export function createFeedbackApp(deps: FeedbackDeps) {
         },
         body: JSON.stringify({
           title: issueTitle(message),
-          body: issueBody(message, page, at),
+          body: issueBody(message, page, at, addedPictures(body?.pictures)),
           labels: ["feedback"],
         }),
       },
@@ -203,5 +243,53 @@ export function createFeedbackApp(deps: FeedbackDeps) {
     const issue = (await response.json()) as { number: number };
     return c.json({ ok: true, issue: issue.number });
   });
+
+  app.post(
+    "/feedback/pictures",
+    bodyLimit({ maxSize: PICTURES_MAX_BYTES }),
+    async (c) => {
+      if (!deps.sendPictures)
+        return c.json({ error: "Pictures aren't set up." }, 503);
+      const body = (await c.req.json().catch(() => null)) as {
+        message?: unknown;
+        page?: unknown;
+        pictures?: unknown;
+      } | null;
+      const message =
+        typeof body?.message === "string" ? body.message.trim() : "";
+      if (!message || message.length > MAX_MESSAGE)
+        return c.json({ error: "Send the message with its pictures." }, 400);
+      const pictures = feedbackPictures(body?.pictures);
+      if (!pictures)
+        return c.json(
+          { error: "Send 1 to 3 pictures: JPEG, PNG or WebP." },
+          400,
+        );
+      const at = now();
+      const sender = await senderKey(
+        c.req.header("CF-Connecting-IP") ?? "unknown",
+      );
+      if (!(await takeSlot(deps.db, `pictures:${sender}`, at, "pictures")))
+        return c.json({ error: "Too many pictures just now." }, 429);
+      const page =
+        typeof body?.page === "string" && body.page
+          ? body.page.slice(0, 300)
+          : "the feedback form";
+      try {
+        await deps.sendPictures(
+          `Practice Lab feedback: ${pictures.length === 1 ? "1 picture" : `${pictures.length} pictures`}`,
+          `${message}\n\n---\nSent from ${page} on ${at.toISOString().slice(0, 10)}.\nThe pictures are private: they are in this email only. If the sender left an address, it is in the Formspree email with the same message.\n`,
+          pictures,
+        );
+      } catch (error) {
+        console.error(
+          "feedback pictures not sent",
+          error instanceof Error ? error.message : "",
+        );
+        return c.json({ error: "Couldn't send the pictures." }, 502);
+      }
+      return c.json({ ok: true, pictures: pictures.length });
+    },
+  );
   return app;
 }

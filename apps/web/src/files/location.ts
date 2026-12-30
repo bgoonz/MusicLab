@@ -24,7 +24,20 @@ import type { SyncStatus } from "./sync/sync-engine";
 export type FilesState = BaseState & {
   sync?: DriveSync | null;
   connect?: Connect | null;
+  earlier?: EarlierFiles | null;
+  /** Google Drive isn't offered because this browser could keep files, but doesn't here: nearly always a private window. */
+  refused?: boolean;
 };
+
+/**
+ * Files this browser holds from another cloud account connected before. They stay apart, and go nowhere, until the
+ * musician says so (Bryan, 29 December 2026): the account connected now may not be where they want them.
+ */
+export interface EarlierFiles {
+  count: number;
+  /** The musician's yes: puts them with the others, so they go to the account connected now. */
+  add(): Promise<void>;
+}
 
 /** Opens Google's Allow screen in this tab; comes back to `from`. */
 export type Connect = (from: string) => Promise<void>;
@@ -42,11 +55,13 @@ export interface DriveSync {
 /** What syncing adds. drive-files.ts hands it over, so this module stays small and works without it. */
 export interface CloudFiles {
   connect: Connect | null;
+  refused: boolean;
   sync: DriveSync | null;
   /** The browser's own folder, while it holds My files. */
   inBrowser: FileStore | null;
   /** The picked folder with sync, for the same folder without. */
   over: { folder: FileStore; store: FileStore } | null;
+  earlier: EarlierFiles | null;
 }
 
 type BaseState =
@@ -141,15 +156,15 @@ let cloudWait = new Promise<void>((resolve) => (cloudKnown = resolve));
 
 function combined(): FilesState {
   if (!cloud) return base;
-  const { connect, sync, inBrowser, over } = cloud;
+  const { connect, sync, inBrowser, over, earlier, refused } = cloud;
   if (base.status === "ready")
     return over?.folder === base.store
-      ? { ...base, store: over.store, sync, connect }
-      : { ...base, connect };
+      ? { ...base, store: over.store, sync, connect, earlier }
+      : { ...base, connect, earlier };
   if (base.status !== "none" && base.status !== "unavailable") return base;
   return inBrowser
-    ? { status: "cloud", store: inBrowser, sync, connect }
-    : { ...base, connect };
+    ? { status: "cloud", store: inBrowser, sync, connect, earlier }
+    : { ...base, connect, earlier, refused };
 }
 
 function changed() {
@@ -224,6 +239,17 @@ export function loadFiles(native = IS_NATIVE): Promise<void> {
     set({ status: "unavailable", why: "browser" }),
   );
   return started;
+}
+
+/**
+ * Whether this state is settled as far as Google Drive goes. Without a picked folder it isn't until drive-files.ts has
+ * said something (`setCloudFiles`): that there is a connection, that there could be one, or neither.
+ */
+export function driveKnown(state: FilesState): boolean {
+  return (
+    (state.status !== "none" && state.status !== "unavailable") ||
+    state.connect !== undefined
+  );
 }
 
 export function filesState(): FilesState {

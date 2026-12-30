@@ -33,6 +33,18 @@ Run `pnpm install --frozen-lockfile --offline` in that checkout and provide the 
 
 **Worker (Cloudflare Workers).** Use the previous Worker version in the release row. Verify `GET /deploy-meta` against its recorded commit. Rolling back code leaves applied D1 migrations in place. Check compatibility and coupling in the row before choosing a version.
 
+**Google Drive, off for everyone.** Only the Worker is needed: set `CLOUD_SYNC = ""` in `apps/worker/wrangler.toml` and land part worker; leave
+`CLOUD_SYNC_EVERYONE` as it is, it does nothing then. In a hurry, Cloudflare dashboard → Workers & Pages → the Worker → Settings → Variables: empty
+`CLOUD_SYNC` there, and land the same line soon, because the next deploy puts the file's value back. What people see:
+
+- Nobody can connect. The privacy page still describes Drive, which stays true for the keys we keep.
+- Connected: My files stops syncing at the next page load, or within an hour on a page that is open, when its token runs out. No file is deleted, in
+  the browser or in Drive. The files in the browser stay in My files, and new saves are downloads again, or go to the folder they picked. Files that were only in Drive are
+  still there, in the folder `Practice Lab`, but not listed in My files.
+- Their connection is kept, so switching on again carries on where it stopped. Disconnecting and deleting the account still work.
+
+To go back to staff only, set `CLOUD_SYNC_EVERYONE = "false"` instead: the same happens to everyone else. Rolling the app back isn't needed.
+
 **Firestore rules.** Consult the row for the previous rules revision and the clients that depend on it. Rules have no deploy marker.
 
 **Code.** A rollback of the site doesn't change `main`. If the change itself is wrong, `git revert`
@@ -46,6 +58,12 @@ updated stays updated after a rollback, and that's harmless.
 
 | When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
 |---|---|---|---|---|---|
+| 30 Dec 07:18 UTC | MuScriptor only for the app's own tools, and Song Studio sends a song only after a press; The tuner follows a wide vibrato instead of going blank; Stop recording, pause and hide always work, even in a busy second; Without a network, a page says it needs a connection instead of going blank; My files says when to keep the page open, and why a private window has no Google Drive; Pictures in the feedback form; The FAQ, llms.txt and Your data guide say when Song Studio sends a recording | sandbox, worker, app | `1cd86a1b` + this row | sandbox `e0a91dfc`, worker `04739304`, app `d7cb895f` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
+| 30 Dec 06:47 UTC | New guides, true page dates and share pictures | app | `20c04920` + this row | app `04739304` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
+| 30 Dec 06:01 UTC | My files: Google Drive for everyone on the website; The check after a landing looks at the tool on screen, not the hidden one; Stop always turns the microphone off, even in a busy second; Links a teacher shares keep working, and a recap that is not sent says so | worker, app | `6fb5c9ee` + this row | worker `2baa0c1a`, app `e0a91dfc` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
+| 30 Dec 05:27 UTC | Staff Reader: every scale fits a phone screen, and nothing moves between scales; Tools with Start beside the tempo fit small phones; an arrow on More in the gear | sandbox, app | `e1b62210` + this row | sandbox `2baa0c1a`, app `2baa0c1a` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
+| 30 Dec 04:41 UTC | Practice pages open much faster on a first visit | sandbox, worker, app | `d87b7abc` + this row | sandbox `3a3f8cd9`, worker `7e5bb823`, app `3a3f8cd9` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
+| 30 Dec 04:08 UTC | The server no longer gets stuck when a visitor leaves at the wrong moment; My files with Google Drive, switched on for staff accounts only | worker | `a648182c` + this row | worker `3a3f8cd9` | Bryan (claude/drive-on-for-staff): Yes, switch it on |
 | 30 Dec 03:41 UTC | A gear where tools are built: a model for the plan and one for the build, and a few quieter choices | sandbox, worker, app | `b141df5a` + this row | sandbox `b59dcd31`, worker `682fefc4`, app `682fefc4` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
 | 30 Dec 02:54 UTC | Room for the server settings, which brings My files with Google Drive live, switched off for everyone; The staff pages' files grouped into folders, nothing changed for visitors; Every script that picks browser tests sees subfolders; The rules for pushing, as Bryan agreed | worker, app | `36e2a608` + this row | worker `571b9392`, app `571b9392` | Bryan (claude/worker-settings-room): I give my consent for the going live with the feature turned off. |
 | 30 Dec 02:20 UTC | My files with Google Drive, switched off for everyone; The AI treats pasted text and other people's code as material, never as instructions; The paid AI check's results | sandbox, worker, app | `5a9702cc` + this row | sandbox `2ecef760`, worker `571b9392`, app `571b9392` | Bryan (claude/drive-key-at-google): I give my consent for the going live with the feature turned off. |

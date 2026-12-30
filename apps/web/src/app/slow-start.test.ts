@@ -21,6 +21,7 @@ it.each(["sign-in", "account"])(
           loadDb: null,
           community: new DeviceCommunity(),
           analytics: new NoAnalytics(),
+          publicDocs: null,
         },
         children: "the app",
       }),

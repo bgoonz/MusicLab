@@ -149,6 +149,8 @@ export function cloudflareHeadersFile(origins) {
     rule("/*", { "Strict-Transport-Security": HSTS }),
     rule("/run.html", doc),
     rule("/run", doc),
+    rule("/warm.html", doc),
+    rule("/warm", doc),
     ...PLAYERS.flatMap((provider) => [
       rule(`/${provider}.html`, playerHeaders(provider, origins)),
       rule(`/${provider}`, playerHeaders(provider, origins)),

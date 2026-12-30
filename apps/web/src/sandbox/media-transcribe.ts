@@ -67,6 +67,11 @@ export interface MediaTranscribeEnv {
     rate: number,
     range: PartsRange,
   ) => Promise<HeardParts>;
+  /**
+   * Whether this tool may have the song written by `parts`, asked at each request: the app's service is only for
+   * the app's own templates on their own pages (ToolFrame.tsx). Left out, it may.
+   */
+  mayHearParts?: () => boolean;
   /** The rate `decode` gives (Basic Pitch's). */
   rate?: number;
 }
@@ -173,7 +178,8 @@ export function createMediaTranscriber(
       ...(onProgress ? { onProgress } : {}),
     };
     if (range.instruments) {
-      if (!env.parts) throw new Error(NO_PARTS_MESSAGE);
+      if (!env.parts || env.mayHearParts?.() === false)
+        throw new Error(NO_PARTS_MESSAGE);
       if (to - from > TRANSCRIBE_LIMITS.songSeconds)
         throw new Error(
           `Choose a passage of up to ${TRANSCRIBE_LIMITS.songSeconds / 60} minutes first.`,

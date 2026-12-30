@@ -110,6 +110,7 @@ Everything else is kept out of results:
 - Any other address is served from `404.html` with a real 404 status (no catch-all rewrite in
   `firebase.json`). The app still starts there, so a route missing from `firebase.json` keeps working
   for people but returns 404 to search engines: add new public routes to the rewrites.
+  Every guide is built as its own page, so `/guides/**` has no rewrite and a made-up guide is a real 404.
 - Community tools published after the last deploy are served from `shell.html` (indexable); the app
   sets their title and canonical link.
 
@@ -127,7 +128,13 @@ Everything else is kept out of results:
   chose to keep allowing every crawler, AI ones included, in `robots.txt`. The pre-render reads these facts
   from the page's `data-*` attributes (`data-testid="community-entry"` in `CommunityToolPage.tsx`) and
   stops the build if they're missing, so the tools never silently drop out of search.
-- **Sitemap dates.** Community tools now carry `<lastmod>` from their last update.
+- **Page dates.** Every page's `<lastmod>`, and `dateModified` in its search data, is the day that page last changed
+  (`pageChanged` in `apps/web/prerender.ts`): a guide's day in `guides/dates.ts`, a legal page's own date, the later of
+  a tool's template and its own entry in `library/seo.ts`, otherwise the page's own files (`PAGE_SOURCES`). Shared code
+  and styles don't count. A guide also shows its day and says it is by Practice Lab Music; `guide-dates.test.ts` asks for
+  a new day when its words change. Community tools carry the day of their last update.
+- **Pictures for Pricing and Accuracy** come from their own drawings: `npx tsx scripts/page-pictures.ts`, then
+  `npm run card-thumbs`.
 - **Links.** Each community tool page links up to three built-in practice pages for the same kind of
   practice ("Free tools for the same practice", `apps/web/src/library/RelatedPractice.tsx`), pre-rendered.
 - **`/llms.txt`** ([llmstxt.org](https://llmstxt.org)): written by the pre-render. Site summary, every
@@ -195,7 +202,7 @@ the screenshots, and `npm run social-images` draws the site icons and the fallba
 
 ### Reach monitoring and sitemap refresh
 
-The daily sitemap automation is scheduled on Bryan's Mac for 10 a.m. Eastern. It is configured to compare eligible URL and `lastmod` mappings and deploy Hosting from the source revision already live when those change. It needs the Mac and Firebase login, and its first scheduled deploy is unverified. Standard app deploys still regenerate the sitemap and prerendered pages. Check the live version and URL set after the first scheduled change. Use Search Console weekly for page, query and device data, then GA4 for observed practice on those pages. Keep indexing, traffic, and actual practice as separate observations. [Growth check](../plans/exposure-plan.md#weekly-decisions-and-economics)
+The daily sitemap automation is scheduled on Bryan's Mac for 10 a.m. Eastern. It is configured to compare eligible URL and `lastmod` mappings and deploy Hosting from the source revision already live when those change. It needs the Mac and Firebase login, and its first scheduled deploy is unverified. Standard app deploys still regenerate the sitemap and prerendered pages. Check the live version and URL set after the first scheduled change. Use Search Console weekly for page, query and device data, then GA4 for observed practice on those pages. Keep indexing, traffic, and actual practice as separate observations. [How to read the numbers](../plans/adoption-plan.md#reading-the-numbers)
 
 ## Checking after a deploy
 

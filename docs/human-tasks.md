@@ -15,11 +15,10 @@ When he finishes one, tick it here.
 
 ---
 
-## Growth inputs AI needs from Bryan
+## Reaching musicians
 
-- **Paused (10 Dec).** Bryan paused the Google Ads campaign until the product is better. Nothing to check while it's paused; [A5](#a5) waits until he turns it back on.
-- **This week.** Supply aggregate Search Console landing page/query/device data, GA4 funnel and acquisition data, Ads delivery, and Stripe totals from the windows in the [first-week queue](plans/exposure-plan.md#phased-execution). Use an authorized session or exports with customer details removed. These inputs let AI reconcile the baseline without running a paid build or transaction.
-- **At the first organic pilot.** Play the timing drill on an iPhone and Android handset, and revisit the [deferred teacher pilot](plans/tester-outreach.md#first-30-days-assignments-and-testimonials) after C8. Approve invitations and the tutorial separately. When a real participant tries the assignment, ask about the next lesson and request publishing permission separately if their words would help explain the workflow.
+**The steps, ready to use and ranked, are [Part B of the adoption plan](plans/adoption-plan.md#part-b-steps-that-need-bryan)** (30 December). The
+first is one minute. The items about it below only point there. The Google Ads campaign stays paused ([A5](#a5)).
 
 ## Dates to know
 
@@ -50,24 +49,24 @@ When he finishes one, tick it here.
 
 <a id="a34"></a>
 
-- [ ] **A34. My files sync: let Practice Lab connect to Google Drive** (free; added 28 December). Drive on the website is live and
-  switched off for everyone. The setup (steps 1 to 8 at the end) is done. **Left: [your own try of the real Drive](#a34-try)**, about
-  20 minutes, when a session asks for it. [The plan](plans/my-files-sync.md).
+- [x] **A34. My files sync: let Practice Lab connect to Google Drive** (free; added 28 December). **Done 29 December: the setup, [your try of the
+  real Drive](#a34-try), and your yes to everyone on the website** ("I would actually like to turn on the Google Drive feature and have it go live for
+  everyone", on the call, passed on by the orchestrator). Branch `claude/drive-for-everyone`. [How to switch it off](rollback.md#how-to-roll-back),
+  [the plan](plans/my-files-sync.md).
   - **Done 29 December.** Steps 2 to 4 by a session in Bryan's Chrome, with their yes: Drive API on, In production,
     `drive.file` the only scope, branding verified, no further check needed. Steps 5 and 6 by Bryan: the client `Practice Lab My files`
     (its ID is in `apps/worker/src/settings.ts`) and both Worker secrets.
   - **Step 7, yes, 29 December.** By voice, relayed by the orchestrator: "I don't really care about the Google Drive wording. I
     trust that whatever you wrote is accurate." So it was checked against the code, and [corrected](plans/my-files-sync.md#privacy-and-store-rules)
-    where it said too much or too little. It is published only together with Drive; turning Drive on still needs Bryan's own yes.
+    where it said too much or too little. It is published together with Drive.
 
   <a id="a34-try"></a>**Your own try of the real Drive** (sessions: give Bryan one step at a time)
 
   **First, two choices**, one sentence each:
   - **Leftover files on a shared computer:** when Drive can't be reached as someone signs out, their files stay in that browser and the
-    page says so; should it also offer to remove them? _Recommended: no, keep it as it is, because one press could delete the only copy._
+    page says so; should it also offer to remove them? **Decided 29 December: yes, offer it.** Built on `claude/offer-to-remove-leftovers`.
   - **A second Google account:** connecting another one copies the files in this browser into that account's Drive too; should it ask first?
-    _Recommended: yes, ask, because someone's music could land in a Drive they didn't mean. A session builds that before anyone but staff gets
-    Drive. Until then, use one Google account in the try._
+    **Decided 29 December: yes, ask first.** Built on `claude/ask-before-second-account`. Until that is live, use one Google account in the try.
 
   **1. Check Google's side** (2 min). All of it was done on 29 December, so only look. In
   [Google's console](https://console.cloud.google.com), with the project `practice-lab-dev-9d0aa3` at the top:
@@ -105,13 +104,7 @@ When he finishes one, tick it here.
 
   **4. Try it** (15 min), once the session says it's live. Use Chrome on your Mac with a **new Chrome profile** (your picture at the top right ›
   Add Chrome profile), so your own My files folder isn't part of it.
-  1. Open [My files](https://practicelabmusic.com/files). Drive also has a switch in the browser: press Option + Command + J, paste this line, press
-     Enter, and reload the page. If Chrome refuses to paste, type `allow pasting` first.
-
-     ```js
-     localStorage.setItem("practice-lab:features", "filesSync")
-     ```
-
+  1. Open [My files](https://practicelabmusic.com/files). (During the try it also needed a switch in the browser; not any more.)
   2. Sign in with the account that opens the admin page, and go back to My files. It should offer **Connect Google Drive**.
   3. Press it, and allow it at Google. You should come back to My files, with "Google Drive › Practice Lab" and "Up to date".
   4. Press **Add files** and add one small file, then a song bigger than 5 MB. In [your Drive](https://drive.google.com) there should be a
@@ -120,7 +113,11 @@ When he finishes one, tick it here.
   6. Delete the small file in My files. It should be in your Drive's trash.
   7. Make a second new Chrome profile and do 1 and 2 there. The song should be there **without** a Google screen.
   8. In the first profile, sign out: the song should go from the page. Sign in again: it should come back.
-  9. Press **Disconnect**. The song should stay in both places. Press Connect again: it should be there once, not twice.
+  9. Do this last. Look in Drive that every file is there, and open the song once in My files: after step 8 a file over 5 MB is only in Drive until
+     it is opened. Press **Disconnect**. The song should stay in both places. Press Connect again: it should be there once, not twice.
+
+  **Done 29 December: everything worked.** After Disconnect and Connect each file was there once, in the same `Practice Lab` folder. Not tried: step 5
+  (a rename in Drive) and step 7 (a second browser profile).
 
   Tell the session what was different, and where. Leave your usual Chrome out of this try: if it has a My files folder, "Sync this folder too" sends
   everything in it to your Drive.
@@ -264,7 +261,7 @@ When he finishes one, tick it here.
 
 <a id="c8"></a>
 
-- [ ] **C8. First-practice study sessions** (8 × 10–15 min plus optional follow-up). After [D9](#d9), recruit eight new adult musicians on their own phones. Four start on the homepage and four on Timing Trainer. Try Loop a Passage and Ear Trainer if time permits. Use the [study kit](investigations/01-05-study-kit.md) and ask willing participants about days 2–7. Share anonymous observations for the [first-practice plan](plans/first-practice-and-retention.md).
+- [ ] **C8. First-practice study sessions** (8 × 10–15 min plus optional follow-up). After [D9](#d9), recruit eight new adult musicians on their own phones. Four start on the homepage and four on Timing Trainer. Try Loop a Passage and Ear Trainer if time permits. Use the [study kit](investigations/01-05-study-kit.md) and ask willing participants about days 2–7. Share anonymous observations for the [adoption plan, step B4](plans/adoption-plan.md#b4).
 
 ## D. Short dashboard and setup work (15–60 minutes, medium impact)
 
@@ -276,7 +273,7 @@ When he finishes one, tick it here.
   - Make `practice_activated` count once per session.
   - Reconcile the `exposure_preflight` QA sessions, and start the 7-day organic baseline report.
   - Remove the unrelated 2023 `lambda-prep` link.
-  - Source: [exposure-plan.md](plans/exposure-plan.md).
+  - Used by: [the adoption plan, step B3](plans/adoption-plan.md#b3).
     <a id="d3"></a>
 - [ ] **D3. Search Console recheck, around 21 December** (~15 min).
   - Which page do brand searches land on now?
@@ -296,7 +293,7 @@ When he finishes one, tick it here.
   - Decide whether to move to the pay-as-you-go Blaze plan with a budget alert.
   - Source: handoff Log.
 - [ ] **D7. Add the canonical site link to the GitHub repo description and your social profiles** (~15 min).
-  - Source: [growth-and-search.md](proposals/growth-and-search.md).
+  - Why: links from pages we own help people and Google tell us from other "Practice Labs".
 - [ ] **D8. Ask the three "Fretboard Intervals" publishers** to make their tools distinct or merge them (~15 min). The duplicates hurt search.
   - Source: [search-and-indexing.md](features/search-and-indexing.md).
 <a id="d12"></a>
@@ -323,6 +320,12 @@ When he finishes one, tick it here.
 ## E. Decisions: one sitting each (5–30 minutes), product and risk
 
 Quick yes/no calls a session can act on straight away. Sessions can bring these to you as a form.
+
+<a id="e36"></a>
+
+- [ ] **E36. Pictures in feedback: one test message (3 minutes, once it is live).** The privacy page's words are **approved**
+  and on the branch. Send yourself feedback with a picture and check that the email arrives. The page says picture emails are deleted once the
+  feedback is dealt with, so delete each one then ([how it works](features/feedback-pictures.md#privacy-page)).
 
 <a id="e35"></a>
 
@@ -429,8 +432,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
      the notes service. **Your yes, 29 December** (by voice): it goes live by itself, after the song splitting and
      the retries. Left: once it is live, sign out and in again, and write down one song in Song Studio.
 - [ ] **E4. More ad spend.** **Waits (Bryan, 17 December):** ads and outreach wait until the app is greatly improved, so nothing to decide now. The $150 Google Search pilot (plus a $150 reserve) is unfunded, and Reddit Ads is linked but has no approved spend. The current budget is about $50 to 5 January.
-  - The pilot's gate: the real-phone sitting C1 and GA4 attribution pass first.
-  - Sources: [exposure-plan.md](plans/exposure-plan.md), [growth-and-search.md](proposals/growth-and-search.md).
+  - Recommended 30 December: no ([why](plans/adoption-plan.md#decisions-only-you-can-make)). The old pilot is [archived](archive/plans/exposure-plan.md#google-search-pilot).
 - [x] **E5. Approve the paid benchmark** of the new models (`npm run bench`), and how much it may spend. **Decided 20 December: no, skipped** (with A32: no more AI comparisons).
   - Source: [former queue](archive/records/handoff-snapshot-2026-12-10.md#open-tasks), task 5.
 - [ ] **E6. One paid build with Worker logs** **Decided 29 December: replaced by a free count and a code fix ([OP1](proposals/operations-open-questions.md)); don't run it.** Before: (about $1), to find out why OpenRouter reports no cost for some paid calls. Those calls are now charged nothing. **Decided 20 December: yes** (one build, about $1, on the paid key). Queued; not started.
@@ -495,13 +497,12 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 ## F. Bigger pieces (hours to days): high impact, more effort
 
-- [ ] **F1. Email the three drum educators** (~45 min; the notes are drafted): That Swedish Drummer, Confident Drummer and Drum Ambition. Start with a teacher you know, if there is one.
-  - Source: [exposure-plan.md](plans/exposure-plan.md).
-- [ ] **F2. Reply to comments on the three Reddit posts** (r/alphaandbetausers, r/SideProject, r/IMadeThis) and note device feedback.
-  - Decide whether to post the generic draft in [reddit-post.md](plans/reddit-post.md).
-  - Source: [outreach-posting-log.md](plans/outreach-posting-log.md).
+- [ ] **F1. Ask teachers to try one exercise.** Start with one you know: [step B2](plans/adoption-plan.md#b2), text ready. The three drum
+  educators found in December come after that; their notes are [archived](archive/plans/exposure-plan.md#ready-to-share).
+- [ ] **F2. Reply to comments on the three Reddit posts** of 6 December ([links](plans/adoption-plan.md#what-has-been-posted)) and note device feedback.
+  <a id="f3"></a>
 - [ ] **F3. OSMD "Built with" showcase pull request** (~20 min): the fork is ready. Upload the screenshot and logo, then open the upstream pull request.
-  - Source: [tester-outreach.md](plans/tester-outreach.md), item 141.
+  - Source: [tester-outreach.md](archive/plans/tester-outreach.md), item 141 (archived).
 - [ ] **F4. Pricing: Pro (~$6/month) and Teacher (~$15/month)** **Decided 29 December: no Pro; Teacher by hand first, when outreach reopens ([proposal](proposals/pro-and-teacher-pricing.md)).** Before: (1–2 h to decide, then 30 min in Stripe).
   - Decide what each includes, whether to offer a trial, and student-pays.
   - Then a **10–20 teacher pilot**, which is your best first paying customer.
@@ -512,7 +513,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - later, FERPA and COPPA if schools ask;
   - CAN-SPAM (a postal address and opt-out) before any marketing email;
   - FTC disclosure of any paid creator endorsements.
-  - Sources: [billing-and-plans.md](proposals/billing-and-plans.md), [exposure-research.md](plans/exposure-research.md).
+  - Sources: [billing-and-plans.md](proposals/billing-and-plans.md), [exposure-research.md](archive/research/exposure-research.md).
     <a id="f6"></a>
 - [ ] **F6. Mobile app track** **Decided 29 December: Android not yet; look again on 1 March 2027 ([proposal](proposals/android-launch.md)). Play refuses PO boxes.** Before:, only if you're going ahead. Decided so far: Capacitor, Library/Community/Templates only, no AI builder, individual developer accounts.
   - Accounts and tools:
@@ -538,27 +539,14 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
     - Terms and Privacy changes, store listings, privacy labels and Data safety;
     - age ratings, a demo account, screenshots, TestFlight and Play closed test reviews, and launch posts.
   - Sources: [capacitor-app.md](plans/capacitor-app.md), [mobile-app.md](archive/plans/mobile-app.md).
-- [ ] **F7. Content to publish:**
-  - two 15–25 s vertical clips (silent click, four-second lick) and a YouTube Short;
-  - a DEV article on the metronome with intentional silence (needs your sign-in);
-  - a Medium lesson on keeping time through rests.
-  - Source: [tester-outreach.md](plans/tester-outreach.md).
-- [ ] **F8. Forum and teacher permission asks:**
-  - Drummerworld, TalkBass, Jazz Guitar Online;
-  - Midnight Music and Confident Drummer;
-  - about 12 independent teachers, in batches.
-  - Sources: [tester-outreach.md](plans/tester-outreach.md) "Start here", [exposure-plan.md](plans/exposure-plan.md).
-- [ ] **F9. The rest of the 150-destination outreach checklist:**
-  - forums, Discord servers, educator associations and publishers;
-  - article sites, social, AI directories, NYC groups, pedagogy journals;
-  - directories: AlternativeTo, WebCatalog, SaaSHub, Peerlist and others;
-  - Product Hunt, once the builder demo is solid and you can answer comments that day;
-  - r/VibeCodeDevs, which requires a human-written post.
-  - All permission-first.
-  - Source: [tester-outreach.md](plans/tester-outreach.md).
+- [ ] **F7. Clips and articles.** Not now: the [adoption plan](plans/adoption-plan.md) puts teachers and a few communities first. The December ideas
+  (two short clips, a DEV article, a Medium lesson) are [archived](archive/plans/tester-outreach.md#copy-ready-starts).
+- [ ] **F8. Ask forum staff, then post one exercise:** [steps B5 to B7](plans/adoption-plan.md#b5), texts ready.
+- [x] **F9. The 150-destination checklist.** Dropped 30 December for the ten steps of [Part B](plans/adoption-plan.md#part-b-steps-that-need-bryan). AlternativeTo is B8,
+  Show HN B9. The full list is [archived](archive/plans/tester-outreach.md).
 - [ ] **F10. Usability tests:** watch 5–8 people try a first visit, then three a month.
   - Paid tester services (BetaList, Maze, UserTesting and others) are a spend decision.
-  - Sources: [ux-and-accessibility.md](proposals/ux-and-accessibility.md), [tester-outreach.md](plans/tester-outreach.md).
+  - Sources: [ux-and-accessibility.md](proposals/ux-and-accessibility.md), and [step B4](plans/adoption-plan.md#b4), which comes first.
 - [x] **F11. Home page simplification:** **Done 17 December** (the practice-first home page, live after Bryan's OK, [log](log/2026-12-17-u4-home.md)). Was: approve the new order and the removals, then sign off. The one job was decided 11 December ([E22](#e22)): start practicing now, with the build box second.
   - Source: [home-page-simplification.md](archive/plans/home-page-simplification.md).
 - [ ] <a id="f12"></a>**F12. Pick what to build next** from the ranked proposals list, and approve starting the routine editor and lesson-context plan.
