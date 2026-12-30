@@ -1,6 +1,7 @@
 # Dev environment plan
 
-_Written 5 December 2026. Not started._
+**Status, 29 December 2026: decided, not building it** ([OP2](../proposals/operations-open-questions.md#decisions-for-bryan)).
+Instead, the golden path is to run before a release as well as after it. Reopen this only on the triggers listed there. Written 5 December 2026.
 
 Today every deploy goes straight to the live site: Hosting, the Worker, D1 and the sandbox all have one
 copy each, and real people, real Stripe money and the paid OpenRouter key sit behind them. This plan adds a

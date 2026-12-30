@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { flagsFor, type Manifest } from "../../apps/web/src/admin/sound-review";
+import { flagsFor, type Manifest } from "../../apps/web/src/admin/sound-review/sound-review";
 
 /**
  * Admin → System → Sound review, against the Auth and Firestore emulators and the real

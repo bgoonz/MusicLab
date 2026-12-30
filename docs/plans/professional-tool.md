@@ -8,7 +8,7 @@
   share one shape (2.2, 2.3, through the [intuitive app plan](../archive/plans/intuitive-app.md)), the practice-first home page
   with Continue (2.6, 3.2), [named setups](../features/setups.md) (3.1) and sound with the screen locked (3.5).
 - **Left, in order:** pedals, the main knobs and the pulse (2.1), the 2.5 s speed goal (2.5), a display readable from the
-  music stand (2.7), accessibility as a test (2.8), the log that writes itself (3.3, 3.4), then the circle of five and
+  music stand (2.7), accessibility as a test (2.8), then the circle of five and
   Phase 6. No new template until the daily five pass [the bar](#the-bar).
 
 Bryan asked for a plan to make Practice Lab "as professional as possible. Something people will really want
@@ -192,8 +192,8 @@ Nothing a visitor sees changes.
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------ | ------ |
 | 3.1 | **Setups.** "Save this setup" on any tool, with a name ("Étude 3 · 7/8 at 100"). It keeps the tool's settings and saved state, appears on the Library, and its link opens the same setup for someone else. "Link with settings" exists on tool pages today; this adds a name, a saved list, and the tool's saved state. | A teacher can send a named setup; a player has their own list.                                                           | M      | Strong |
 | 3.2 | **Continue.** The top of the Library, for anyone who has practiced before, is the last few setups and tools, one press from sound ([friction L6](../archive/plans/friction-review-leftovers.md#2-library-home)).                                                                                                                                   | The Yours rows of the bar pass.                                                                                          | S      | Sonnet |
-| 3.3 | **The log that writes itself.** From the sessions of 0.7 and what tools already report through `lab.result`: today and this week, minutes per day and per tool, the tempo reached, accuracy where a tool reports it (ranked proposal 15). It lives on the Library, not behind the Calendar beta (decision 4).           | A week of practice reads back correctly with nothing entered by hand.                                                    | M      | Strong |
-| 3.4 | **Share the week.** One link or one printed page for a teacher, on the recap and signed-code machinery that exists.                                                                                                                                                                                                     | A teacher sees what the student chose to send.                                                                           | S–M    | Sonnet |
+| 3.3 | **Declined by Bryan, 29 December 2026.** **The log that writes itself.** From the sessions of 0.7 and what tools already report through `lab.result`: today and this week, minutes per day and per tool, the tempo reached, accuracy where a tool reports it (ranked proposal 15). It lives on the Library, not behind the Calendar beta (decision 4).           | A week of practice reads back correctly with nothing entered by hand.                                                    | M      | Strong |
+| 3.4 | **Not offered: it needed 3.3, which Bryan declined.** **Share the week.** One link or one printed page for a teacher, on the recap and signed-code machinery that exists.                                                                                                                                                                                                     | A teacher sees what the student chose to send.                                                                           | S–M    | Sonnet |
 | 3.5 | **Sound with the screen locked, in the phone app** (decision 6), once App Review has approved the app: the metronome, drone and play-along keep playing when the screen locks or dims, with lock-screen controls. Reminders and MIDI keyboards were not chosen (Phase 4).                                               | On Bryan's iPhone, a running metronome keeps time for ten minutes with the screen locked and stops from the lock screen. | M      | Strong |
 | 3.6 | **Forgiving streaks** (ranked proposal 22), only after the log has run for two weeks and Bryan has looked at it. Off unless he wants it on.                                                                                                                                                                             | Bryan's call.                                                                                                            | M      | Sonnet |
 
@@ -252,7 +252,7 @@ Answered by Bryan on 11 December, in a form. Each line gives the question, what 
 1. **Who it is for and the promise.** Recommended: [as written](#who-it-is-for-and-the-promise). **Agreed.**
 2. **The daily five and the signatures.** Recommended: as listed, with Tab Riff Trainer or Trade Fours as the third signature. **As listed, with Tab Riff Trainer.**
 3. **The front door.** Recommended: the home page leads with "start practicing now" and the daily five, the build box second, and the page title changes to match. **Practice first, title included.** This replaces his 10 December call that the homepage copy stays, and decides the one job of the [home page plan](../archive/plans/home-page-simplification.md) (F11 on his list).
-4. **Where practice history lives.** Recommended: Continue and the log on the Library for everyone; Calendar, Lessons and the rest stay Beta. **On the Library.**
+4. **Where practice history lives.** Recommended: Continue and the log on the Library for everyone; Calendar, Lessons and the rest stay Beta. **On the Library.** 29 December: Continue stays, and Bryan declined the log (3.3).
 5. **Two small counters** (return visits, errors; fixed names, no content, first-party). Recommended: yes, after a privacy check. **Yes, after a session checks the privacy wording.**
 6. **The phone app after approval.** Recommended: sound with the screen locked, one daily reminder and MIDI keyboards, in that order. **Sound with the screen locked only** (task 3.5). Reminders and MIDI wait (Phase 4).
 7. **Fewer, better.** Recommended: a sound or style rated "cut" leaves the picker, and no new template until the daily five pass. **Both.**
@@ -301,7 +301,7 @@ Decision 5 said yes to the two counters **after a session checks the privacy wor
 - Hooks: tool errors from the frame's `error` events and failed statuses (`ToolFrame.tsx`), the microphone from
   `input-blocked` and failed opens; "sound that didn't start" needs a look at `packages/sdk/src/sound-recovery.ts` (it may need a
   new protocol message, which ships the sandbox and the app together).
-- Admin → Growth (`admin/Analytics.tsx`): the new counters beside the existing ones, and the cohort rate
+- Admin → Growth (`admin/money/Analytics.tsx`): the new counters beside the existing ones, and the cohort rate
   (`practice_return_*` over `practice_first`).
 
 #### What was built (12 December)

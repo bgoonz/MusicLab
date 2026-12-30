@@ -3,6 +3,7 @@ import {
   PromptImagesSchema,
   type GenerateRequest,
   type GenerateUsage,
+  type MadeWith,
   type Tool,
 } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
@@ -67,6 +68,8 @@ import { DEFAULT_MODEL } from "@practice-lab/generator";
 import {
   isAuto,
   modelFields,
+  choiceFields,
+  madeWithOf,
   progressAfter,
   startProgress,
 } from "../app/ai-progress";
@@ -83,7 +86,12 @@ interface GenerationDeps {
     tool: Tool,
     label: string,
     kind: VersionKind,
-    extra: { usage?: GenerateUsage; basedOn?: string; review?: boolean },
+    extra: {
+      usage?: GenerateUsage;
+      madeWith?: MadeWith;
+      basedOn?: string;
+      review?: boolean;
+    },
   ) => Promise<Tool>;
   /** Show and run a tool. */
   show: (tool: Tool) => void;
@@ -190,13 +198,26 @@ export function useGeneration(deps: GenerationDeps) {
     const owner = user.id;
     // A Worker request gets a run id: if its stream breaks, the result is collected from the Worker.
     const runId = generator.runStatus ? crypto.randomUUID() : undefined;
+    // The gear's choices: sent by name, and kept with the version this makes.
+    const choices = choiceFields(request.mode, ai.choices, ai.payer);
+    const madeWith = madeWithOf(choices, ai.model, ai.effort, ai.payer);
     const history = startBuild(owner, {
       mode: request.mode,
       prompt: "prompt" in request ? request.prompt : undefined,
       model: ai.model,
       baseToolId: "base" in request ? request.base.manifest.id : undefined,
       ...(runId
-        ? { run: { id: runId, label, attempt, basedOn, review, step } }
+        ? {
+            run: {
+              id: runId,
+              label,
+              attempt,
+              basedOn,
+              review,
+              step,
+              ...(madeWith ? { madeWith } : {}),
+            },
+          }
         : {}),
     });
     const releaseRun = runId ? holdRun(runId) : () => {};
@@ -234,6 +255,7 @@ export function useGeneration(deps: GenerationDeps) {
               ...request,
               ...(resume ? { resume } : {}),
               ...modelFields(ai.model, DEFAULT_MODEL),
+              ...choices,
               effort: ai.effort,
               ...(ai.about ? { about: ai.about } : {}),
             },
@@ -276,6 +298,7 @@ export function useGeneration(deps: GenerationDeps) {
         prompt: "prompt" in request ? request.prompt : undefined,
         images: request.images,
         pick,
+        ...(madeWith ? { madeWith } : {}),
         source: funnel.source,
         path,
         step,
@@ -352,6 +375,7 @@ export function useGeneration(deps: GenerationDeps) {
       prompt?: string;
       images?: string[];
       pick?: GenerationState["pick"];
+      madeWith?: MadeWith;
       source: string;
       path: DeliveryPath;
       step: DeliveryStep;
@@ -379,6 +403,7 @@ export function useGeneration(deps: GenerationDeps) {
       saved = await saveWithRetry(() =>
         deps.save(result.tool, run.label, kind, {
           usage: result.usage,
+          ...(run.madeWith ? { madeWith: run.madeWith } : {}),
           basedOn: run.basedOn,
           review: run.review,
         }),
