@@ -425,3 +425,73 @@ describe("lab.media.offer after a press (Song Studio 2)", () => {
     });
   });
 });
+
+describe("switching off when the tool has asked too much this second (tuner, 30 Dec)", () => {
+  afterEach(cleanUp);
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  /** A tool that has just used up its ten requests with saves; `ask` sends one more and gives the answer. */
+  async function busyTool(extra: Record<string, unknown> = {}) {
+    const { send, posted } = fakeController(() => 0, {
+      tool: {
+        manifest: {
+          id: "t",
+          title: "T",
+          permissions: ["microphone", "midi", "record"],
+        },
+      } as unknown as Tool,
+      progress: { save: async () => {} },
+      ...extra,
+    });
+    send({ type: "ready", sdkVersion: "1" });
+    let id = 0;
+    const ask = async (method: string, params: unknown) => {
+      send({ type: "request", id: ++id, method, params });
+      await settle();
+      return posted.find(
+        (m) =>
+          (m as { type: string }).type === "response" &&
+          (m as { id: number }).id === id,
+      );
+    };
+    for (let i = 0; i < 10; i++) await ask("storage.save", { i });
+    return { ask };
+  }
+  const refused = {
+    ok: false,
+    error: "Too many requests. Try again in a moment.",
+  };
+
+  it("still turns the microphone and MIDI off", async () => {
+    const { ask } = await busyTool();
+    for (const source of ["microphone", "midi"])
+      expect(await ask("input.stop", { source })).toMatchObject({ ok: true });
+  });
+
+  it("still ends a take and the looper's recording", async () => {
+    const takes = { handle: vi.fn(async () => null), dispose: () => {} };
+    const looper = { handle: vi.fn(async () => null), dispose: () => {} };
+    const { ask } = await busyTool({ takes, looper });
+    expect(await ask("takes", { action: "stop" })).toMatchObject({ ok: true });
+    expect(await ask("looper", { action: "stop" })).toMatchObject({ ok: true });
+    expect(await ask("looper", { action: "finish" })).toMatchObject({
+      ok: true,
+    });
+    expect(takes.handle).toHaveBeenCalledTimes(1);
+    expect(looper.handle).toHaveBeenCalledTimes(2);
+  });
+
+  it("goes on refusing everything else, however many stops came between", async () => {
+    const takes = { handle: vi.fn(async () => null), dispose: () => {} };
+    const { ask } = await busyTool({ takes });
+    await ask("input.stop", { source: "microphone" });
+    expect(await ask("input.start", { source: "microphone" })).toMatchObject(
+      refused,
+    );
+    expect(await ask("takes", { action: "list" })).toMatchObject(refused);
+    expect(await ask("storage.save", { action: "stop" })).toMatchObject(
+      refused,
+    );
+    expect(takes.handle).not.toHaveBeenCalled();
+  });
+});

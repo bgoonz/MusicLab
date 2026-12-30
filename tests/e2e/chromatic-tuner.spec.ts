@@ -433,6 +433,36 @@ test.describe("the drone", () => {
     );
   });
 
+  // The app answers ten requests a second. The one that turns the microphone off used to be refused with the
+  // rest, and nothing asked again: the microphone stayed on (30 December 2026).
+  test("measuring off turns the microphone off even when the tool has used up its requests", async ({
+    page,
+  }) => {
+    const frame = await openDrone(page);
+    const sandbox = sandboxFrame(page);
+    await setBox(frame.getByLabel("Measure my notes"), true);
+    await frame.locator("#play button").press("Enter");
+    await expect(page.getByTestId("listening")).toBeVisible();
+    await expect.poll(() => sandbox.evaluate("lab.mic.active")).toBe(true);
+    const refused = await sandbox.evaluate(async () => {
+      const asks = Array.from({ length: 20 }, () =>
+        window.lab.load().then(
+          () => false,
+          (error: Error) => /^Too many requests/.test(error.message),
+        ),
+      );
+      // Answered first: a load is sent a moment after it's called, and the press must come after them all.
+      const turnedAway = (await Promise.all(asks)).filter(Boolean).length;
+      document.querySelector<HTMLInputElement>("#measure")!.click();
+      return turnedAway;
+    });
+    expect(refused).toBeGreaterThan(0);
+    await expect(page.getByTestId("listening")).toBeHidden();
+    expect(await sandbox.evaluate("lab.mic.active")).toBe(false);
+    expect(await sandbox.evaluate("drones.length")).toBe(1);
+    await noErrors(page);
+  });
+
   // From Long Tones: Intonation Map (templates.spec.ts "long tones over a drone map how sharp or flat each note sits").
   test("measuring over the drone maps how sharp or flat each note sits, named for the instrument", async ({
     page,

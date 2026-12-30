@@ -355,6 +355,19 @@ const PANEL_PHONE = "(max-width: 520px)";
 /** The number of the request that keeps what a tool saved before the app was there (head-start.ts). */
 const SAVED_EARLY_ID = Number.MAX_SAFE_INTEGER;
 const MAX_REQUESTS_PER_SECOND = 10;
+/**
+ * A request that only ends listening or recording. Answered even when the tool has used up its requests, and
+ * not counted: refused, nothing asks again and the microphone stays on. Each costs next to nothing, and
+ * MAX_MESSAGES_PER_SECOND still holds back a flood of them.
+ */
+function endsRecording(method: RequestMethod, params: unknown): boolean {
+  if (method === "input.stop") return true;
+  const action = (params as { action?: unknown } | null | undefined)?.action;
+  return (
+    (method === "takes" && action === "stop") ||
+    (method === "looper" && (action === "stop" || action === "finish"))
+  );
+}
 const MAX_SIZES_PER_SECOND = 30;
 /** Every message of any kind, counted before it's even parsed, so a flood can't keep the app busy. */
 const MAX_MESSAGES_PER_SECOND = 300;
@@ -1308,7 +1321,7 @@ export class SandboxController {
           ...(code ? { code } : {}),
         });
     };
-    if (!this.#allowRequest()) {
+    if (!endsRecording(method, params) && !this.#allowRequest()) {
       respond(false, undefined, "Too many requests. Try again in a moment.");
       return;
     }
