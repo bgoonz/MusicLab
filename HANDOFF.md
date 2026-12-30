@@ -122,8 +122,9 @@ the whole Drive branch. Parts worker and app; the iPhone part needs an app build
 - **Shared code changed:** a new file's token says what it holds (`reserve`), the engine can hold big uploads, and `drive-files.ts` and My files' texts
   name the service. Drive's own tests pass.
 - **Tested** with pretend services: unit tests, the ways to lose a file at sign-out for each service, and 800 more random two-device runs.
-  **Not run yet** (the Mac was kept quiet on 29 December): the browser tests (`my-files-drive.spec.ts`), the app tests, and
-  any build of the Swift code, so `CloudSyncPlugin.swift` has never been compiled. **Not tried:** the real Dropbox ([what to try](docs/plans/my-files-sync.md#dropbox-second)) and a real
+  On GitHub (`6e9f118a`) the browser tests of the Drive and Dropbox journeys pass. The page that hands over to the app failed there and is
+  fixed since; `offline.spec.ts:200` failed too, as it now and then does on other branches. **Not run yet:** the app tests, and any build of
+  the Swift code, so `CloudSyncPlugin.swift` has never been compiled. **Not tried:** the real Dropbox ([what to try](docs/plans/my-files-sync.md#dropbox-second)) and a real
   iPhone ([iphone-sync](docs/test-later.md#iphone-sync)).
 - **Android** stays without it: the app has no sign-in.
 

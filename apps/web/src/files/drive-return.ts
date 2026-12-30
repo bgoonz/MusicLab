@@ -39,6 +39,20 @@ export function appAddress({ state, code }: DriveReturn): string | null {
   return `${APP_RETURN}?${answer}`;
 }
 
+/**
+ * Leaves for the app once this page has loaded. Sooner, Chromium stops loading it halfway, and where nothing takes the
+ * address (outside the sign-in window) the page with its link would be missing.
+ */
+export function leaveForApp(
+  address: string,
+  page: Pick<Document, "readyState"> = document,
+  view: Pick<Window, "addEventListener"> = window,
+  go: (address: string) => void = (to) => location.replace(to),
+) {
+  if (page.readyState === "complete") go(address);
+  else view.addEventListener("load", () => go(address), { once: true });
+}
+
 let taken: DriveReturn | null = null;
 let forApp: string | null = null;
 
@@ -57,6 +71,6 @@ if (!IS_NATIVE && typeof window !== "undefined") {
   forApp = taken && appAddress(taken);
   if (forApp) {
     taken = null;
-    location.replace(forApp);
+    leaveForApp(forApp);
   }
 }
