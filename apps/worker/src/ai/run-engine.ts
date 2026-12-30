@@ -2,6 +2,7 @@ import {
   OpenRouterError,
   failureMessage,
   type ChatModel,
+  type CompletionRequest,
   autoCandidates,
   type AutoOptions,
   type BuildDraft,
@@ -155,16 +156,18 @@ interface RunLimits {
 export const paidRuns = new WeakSet<ChatModel>();
 
 function metered(chat: ChatModel, limits?: RunLimits) {
-  const totals = { costUsd: 0, unknown: false, unknownCalls: 0 };
+  const totals = { costUsd: 0, unknown: false, unknownUsd: 0 };
   // Why the cost became unknown (a call that failed part-way), to say so instead of "cost limit".
   let unknownBecause = "";
+  /** What a call of unknown cost counts as: a call that knows its own most (the plan) says so. */
+  const unknownUsd = (request: CompletionRequest) =>
+    Math.min(
+      limits?.unknownCallUsd ?? 0,
+      request.mostUsd ?? Number.POSITIVE_INFINITY,
+    );
   const model: ChatModel = {
     async complete(request) {
-      if (
-        limits &&
-        totals.costUsd + totals.unknownCalls * limits.unknownCallUsd >=
-          limits.stopAtUsd
-      ) {
+      if (limits && totals.costUsd + totals.unknownUsd >= limits.stopAtUsd) {
         if (unknownBecause)
           throw new CostLimitError(
             `${unknownBecause} This paid request stopped there, so it can't cost more than it holds. Try again.`,
@@ -187,7 +190,7 @@ function metered(chat: ChatModel, limits?: RunLimits) {
           totals.costUsd += result.usage.cost;
         else {
           totals.unknown = true;
-          totals.unknownCalls += 1;
+          totals.unknownUsd += unknownUsd(request);
         }
         return result;
       } catch (error) {
@@ -195,7 +198,7 @@ function metered(chat: ChatModel, limits?: RunLimits) {
         // before anything streamed (overloaded, rate limited) was not, so a retry may still run.
         if (!(error instanceof OpenRouterError && error.status !== undefined)) {
           totals.unknown = true;
-          totals.unknownCalls += 1;
+          totals.unknownUsd += unknownUsd(request);
           unknownBecause ||= (error as Error).message;
         }
         throw error;

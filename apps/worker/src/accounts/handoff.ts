@@ -67,20 +67,24 @@ export interface Signer {
   key: CryptoKey;
 }
 
-/** The imported signing key, made once per secret value for the life of the Worker instance. */
-let cachedSigner: { source: string; signer: Promise<Signer | null> } | null =
-  null;
+/**
+ * The imported signing key, made once per secret value for the life of the Worker instance. The key, never the promise
+ * of it: one request must not wait for another's (ai/template-status.ts).
+ */
+let cachedSigner: { source: string; signer: Signer | null } | null = null;
 
-export function signerFrom(json: string | undefined): Promise<Signer | null> {
+export async function signerFrom(
+  json: string | undefined,
+): Promise<Signer | null> {
   const source = json ?? "";
   if (cachedSigner?.source === source) return cachedSigner.signer;
   const account = parseServiceAccount(json);
   const signer = account
-    ? importPKCS8(account.privateKey, "RS256").then(
+    ? await importPKCS8(account.privateKey, "RS256").then(
         (key) => ({ clientEmail: account.clientEmail, key }),
         () => null,
       )
-    : Promise.resolve(null);
+    : null;
   cachedSigner = { source, signer };
   return signer;
 }

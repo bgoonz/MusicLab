@@ -1,4 +1,4 @@
-import type { GenerateUsage, Tool } from "@practice-lab/protocol";
+import type { GenerateUsage, MadeWith, Tool } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { useServices } from "../app/services";
@@ -161,7 +161,12 @@ export function useToolVersions({
     {
       review,
       ...extra
-    }: { usage?: GenerateUsage; basedOn?: string; review?: boolean } = {},
+    }: {
+      usage?: GenerateUsage;
+      madeWith?: MadeWith;
+      basedOn?: string;
+      review?: boolean;
+    } = {},
   ) {
     const current = subjectRef.current;
     const sameTool =

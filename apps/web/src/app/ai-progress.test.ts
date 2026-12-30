@@ -6,10 +6,48 @@ import {
   describeProgress,
   modelFields,
   pickLine,
+  choiceFields,
+  madeWithOf,
   progressAfter,
   startProgress,
   type AiProgressState,
 } from "./ai-progress";
+
+describe("the gear's choices on a request", () => {
+  const all = {
+    planModel: "x/y",
+    examples: "one",
+    promptSize: "short",
+  } as const;
+  it("sends nothing for someone who never opened it, a saved model and effort included", () => {
+    for (const mode of ["create", "refine", "repair"] as const)
+      for (const payer of ["key", "credits", "free"] as const)
+        expect(choiceFields(mode, {}, payer)).toEqual({});
+  });
+  it("sends the names chosen for a new tool, and only the instructions' size for a change or fix", () => {
+    expect(choiceFields("create", all, "credits")).toEqual(all);
+    expect(choiceFields("create", all, "key")).toEqual(all);
+    expect(choiceFields("refine", all, "key")).toEqual({ promptSize: "short" });
+    expect(choiceFields("repair", all, "key")).toEqual({ promptSize: "short" });
+  });
+  it("sends no plan model when the plan is skipped, and nothing for free AI", () => {
+    expect(choiceFields("create", { ...all, plan: "skip" }, "key")).toEqual({
+      plan: "skip",
+      examples: "one",
+      promptSize: "short",
+    });
+    expect(choiceFields("create", all, "free")).toEqual({});
+  });
+  it("keeps with the version only what wasn't the default", () => {
+    expect(madeWithOf({}, "auto", "medium", "key")).toBeUndefined();
+    expect(madeWithOf({ plan: "skip" }, "x/y", "high", "credits")).toEqual({
+      plan: "skip",
+      model: "x/y",
+      effort: "high",
+    });
+    expect(madeWithOf({}, "x/y", "high", "free")).toBeUndefined();
+  });
+});
 
 describe("AI progress line", () => {
   it("keeps a new tool's brief for the Building line, and a new request starts without one", () => {

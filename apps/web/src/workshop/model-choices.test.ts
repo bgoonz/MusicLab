@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { RECOMMENDED_MODELS } from "@practice-lab/generator";
 import { describe, expect, it } from "vitest";
 import type { ModelInfo } from "@practice-lab/protocol";
 import { modelChoices, priceLabel } from "./model-choices";
@@ -73,5 +75,18 @@ describe("priceLabel", () => {
     const labels = others.flatMap((group) => group.options.map((o) => o.label));
     expect(labels).toContain("Auto Router");
     expect(labels.join("\n")).not.toContain("$-");
+  });
+});
+
+describe("the recommended models", () => {
+  it("are the ones credits may run and the picker shows first", () => {
+    const toml = readFileSync(
+      new URL("../../../worker/wrangler.toml", import.meta.url),
+      "utf8",
+    );
+    const paid = toml.match(/^PAID_MODELS = "([^"]+)"/m)![1]!.split(",");
+    const guide = MODEL_GUIDE.map((entry) => entry.id).sort();
+    expect([...paid].sort()).toEqual(guide);
+    expect([...RECOMMENDED_MODELS].sort()).toEqual(guide);
   });
 });
