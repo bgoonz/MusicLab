@@ -4,7 +4,7 @@ The 19 December web release `ebb83871` includes the first five improvements.
 [Microphone detection](../features/listening-bench.md#tap-results-19-december-2026) meets the 5 ms goal
 in quiet and through a simulated phone filter. Noise and a running click still need work. The release
 also includes [adaptive practice](../log/2026-12-19-adaptive-practice.md), [named setups](../features/setups.md),
-[recovery](../log/2026-12-19-recovery.md) and [faster startup](performance-next.md#practice-startup-on-19-december-2026).
+[recovery](../log/2026-12-19-recovery.md) and [faster startup](../archive/plans/performance-next.md#practice-startup-on-19-december-2026).
 Cold starts improved on all seven entry points but still exceed 2.5 seconds. The next new area is
 [AI tool quality](build-reliability.md), starting with the unpaid test cases.
 

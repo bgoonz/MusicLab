@@ -81,20 +81,22 @@ describe("counting a real practice", () => {
 
   it("writes a browser's first practice at once, and only once", async () => {
     browser();
-    const loadDb = vi.fn(() => Promise.reject(new Error("offline")));
-    const analytics = new FirestoreAnalytics(loadDb);
+    const send = vi.fn(() => Promise.reject(new Error("offline")));
+    const analytics = new FirestoreAnalytics({ projectId: "p", fetch: send });
     analytics.practiced();
-    await vi.waitFor(() => expect(loadDb).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
     analytics.practiced();
     await Promise.resolve();
-    expect(loadDb).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledTimes(1);
   });
 
   it("never throws when the browser keeps nothing", () => {
     browser();
     vi.stubGlobal("localStorage", undefined);
-    const loadDb = vi.fn();
-    expect(() => new FirestoreAnalytics(loadDb).practiced()).not.toThrow();
-    expect(loadDb).not.toHaveBeenCalled();
+    const send = vi.fn();
+    expect(() =>
+      new FirestoreAnalytics({ projectId: "p", fetch: send }).practiced(),
+    ).not.toThrow();
+    expect(send).not.toHaveBeenCalled();
   });
 });

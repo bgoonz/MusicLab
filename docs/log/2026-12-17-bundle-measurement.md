@@ -8,4 +8,4 @@ Ran the homepage budget and the source-map breakdown the refactor plan calls C0.
 
 **Unchanged, raw.** Zod is 89.1 KiB of the homepage entry and 88.8 KiB of the preloaded `src-*.js`. `guide.ts` is 17.0 KiB of the entry and 13.9 KiB of that preload. The generator is 54.3 KiB raw of the entry.
 
-The table is [Faster loading](../plans/performance-next.md#measurements-17-december-2026). The later commit `5857c8e6` only strips reward strings from the phone build, so it does not change these figures.
+The table is [Faster loading](../archive/plans/performance-next.md#measurements-17-december-2026). The later commit `5857c8e6` only strips reward strings from the phone build, so it does not change these figures.

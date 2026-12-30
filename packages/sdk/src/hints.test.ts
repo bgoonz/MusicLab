@@ -9,7 +9,7 @@ import {
   type Accidental,
 } from "./hints";
 import { numeral, numerals } from "./numerals";
-import { createTheory } from "./theory";
+import { fullTheory } from "./theory-full";
 
 /**
  * Walks every pair of answers each quiz domain can produce. Each hint must be non-empty, short, and
@@ -17,7 +17,7 @@ import { createTheory } from "./theory";
  * (what lab.theory is built on), not against hints.ts.
  */
 
-const theory = createTheory();
+const theory = fullTheory();
 const MAX = 170; // characters in one sentence of a hint; a multi-part hint may have one per part
 const covered: Record<string, number> = {};
 let longest = { text: "", domain: "" };

@@ -1,7 +1,6 @@
 import { UNLISTED_TEMPLATES } from "../../../../templates/catalog-status";
 import { isTemplateAvailable } from "../../../../templates/feature-flags";
 import { practiceRoute } from "./practice-routes";
-import { practiceDetail } from "./search-details";
 
 /**
  * Public, search-indexable pages for the built-in tools (/practice/:slug). The same copy is used
@@ -49,11 +48,6 @@ export interface PracticePage {
   searchTitle?: string;
   /** Meta description, under 160 characters. Shown under the title, and used for search snippets and link previews. */
   description: string;
-  /**
-   * Longer description for structured data. The build writes it into the page's JSON-LD, which search
-   * engines read from the HTML. It is not shown on the page. It only restates what the page already says.
-   */
-  detail: string;
   /** What it trains and why it helps. */
   trains: string;
   /** A starting action visible even when the instructions are folded. */
@@ -65,7 +59,7 @@ export interface PracticePage {
   skills: Skill[];
 }
 
-const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
+const PRACTICE_PAGE_SOURCES: PracticePage[] = [
   {
     ...practiceRoute("video-loop-practice"),
     title: "Loop a Video Lick or Transcribe by Ear",
@@ -425,10 +419,7 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
 
 export const PRACTICE_PAGES: PracticePage[] = PRACTICE_PAGE_SOURCES.filter(
   ({ file }) => isTemplateAvailable(file),
-).map((page) => ({
-  ...page,
-  detail: practiceDetail(page.file),
-}));
+);
 
 /** The pages of the tools on the templates list (not the ones taken off it, templates/catalog-status.ts). */
 export const LISTED_PRACTICE_PAGES = PRACTICE_PAGES.filter(

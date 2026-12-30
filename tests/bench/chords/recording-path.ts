@@ -17,7 +17,7 @@ import {
   type Posterior,
 } from "../../../apps/web/src/sandbox/note-lines";
 import { toNotes } from "../../../apps/web/src/sandbox/transcribe";
-import { createTheory } from "../../../packages/sdk/src/theory";
+import { fullTheory } from "../../../packages/sdk/src/theory-full";
 
 export const MODEL_RATE = 22_050;
 
@@ -125,7 +125,7 @@ export async function transcribeClip(audio: Float32Array, rate: number) {
   return toNotes(decodePoly(await hearClip(audio, rate)), 0);
 }
 
-export const theory = createTheory();
+export const theory = fullTheory();
 
 /** Tensors alive, to check the bench doesn't leak. */
 export function tensorCount() {

@@ -1577,7 +1577,8 @@ a.button svg {
     closest-side,
     color-mix(
       in srgb,
-      var(--glow-color) calc(var(--glow-mix) * var(--glow-strength) * var(--glow-amount)),
+      var(--glow-color)
+        calc(var(--glow-mix) * var(--glow-strength) * var(--glow-amount)),
       transparent
     ),
     transparent
@@ -1614,7 +1615,8 @@ a.button svg {
 .page-header.page-glow {
   --glow-amount: 0.75;
   --glow-height: 400px;
-  background: var(--glow-image) right top / var(--glow-width) var(--glow-height) no-repeat;
+  background: var(--glow-image) right top / var(--glow-width) var(--glow-height)
+    no-repeat;
   padding-bottom: var(--glow-height);
   margin-bottom: calc(-1 * var(--glow-height));
 }
@@ -1626,7 +1628,9 @@ a.button svg {
   }
 }
 /* More contrast or less transparency asked for: plain paper. */
-@media (prefers-contrast: more), (prefers-reduced-transparency: reduce), (forced-colors: active) {
+@media (prefers-contrast: more),
+  (prefers-reduced-transparency: reduce),
+  (forced-colors: active) {
   .page-glow {
     --glow-image: none;
   }
@@ -2425,4 +2429,21 @@ a:hover > .go,
   [role="menuitem"].phone-only {
     display: none;
   }
+}
+
+/* A first visit whose tool starts before the app (apps/web/head-start.js): the page keeps to the device's own
+   fonts until the tool can be played, so their 80 KB don't come before its code. The stand-ins (top of this file)
+   are on the device, and keep the lines where the real fonts will have them. The script takes the mark off. */
+:root[data-head-start],
+:root[data-head-start] body {
+  --display: "Space Grotesk Stand-in", ui-sans-serif, system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Consolas, monospace;
+  font-family:
+    "Inter Stand-in",
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
 }

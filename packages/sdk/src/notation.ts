@@ -1,4 +1,5 @@
 import { AbcNotation, Key, Mode, Note } from "tonal";
+import { TAB_PADDING } from "./tab-padding";
 
 type Abcjs = typeof import("abcjs");
 let abcjs: Promise<Abcjs> | null = null;
@@ -99,8 +100,6 @@ export type Tab = keyof typeof TAB_TUNINGS;
  * drop D, "B0 E1 A1 D2 G2" for five-string bass); the music is written an octave above where it
  * sounds, as guitar and bass music is. A capo raises every string.
  */
-/** abcjs counts a tab staff's height short and would cut off its lowest string: pad below it. */
-export const TAB_PADDING = 36;
 
 export function tablature(
   tab: string,

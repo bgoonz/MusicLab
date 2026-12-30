@@ -1,3 +1,4 @@
+import { fromRestValue } from "./firestore-rest";
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
@@ -10,7 +11,6 @@ import {
   CARD_FIELDS,
   fetchCards,
   fetchDrawings,
-  fromRestValue,
   FORMER_OWNER_ID,
   FORMER_OWNER_NAME,
   communityKey,
