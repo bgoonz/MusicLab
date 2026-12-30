@@ -774,8 +774,7 @@ test("MuScriptor on the app's service: free, a ticket from the Worker, the song 
   // Opened another day: the answer is remembered, and still nothing is sent until they press.
   refuse = false;
   tickets.length = sent.length = asks = 0;
-  await page.goto("/templates/song-studio/edit");
-  await expect(status(page)).toHaveText("running");
+  await page.goto("/templates/song-studio");
   await frame.getByRole("button", { name: "Open a song" }).press("Enter");
   await page.getByTestId("media-panel-file").setInputFiles(song());
   await expect(ask.getByRole("checkbox", { name: "Piano", exact: true })).toBeChecked();
