@@ -149,7 +149,6 @@ export class FakeDropbox {
     const text = content
       ? headers.get("dropbox-api-arg")!
       : new TextDecoder().decode(body);
-    // eslint-disable-next-line no-control-regex
     if (content && /[^\x00-\x7e]/.test(text)) return refuse("header", {}, 400);
     const args = JSON.parse(text) as Args;
     const turn = this.#turn.then(() =>
