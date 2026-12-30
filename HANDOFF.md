@@ -101,7 +101,11 @@ part needs an app build. **Not landed.** Merged with main at `f187ecb9`, which h
 - **Tested** with pretend services only. **Not tried:** the real Dropbox ([what to try](docs/plans/my-files-sync.md#dropbox-second)), a real iPhone, mobile data
   ([iphone-sync](docs/test-later.md#iphone-sync)).
 
-**Next step:** land it switched off, after `claude/firebase-core-later`, which makes room on the home page. Then Bryan's [A35](docs/human-tasks.md#a35) and a TestFlight build.
+- **Rollback row** when it lands: "Dropbox is off and nobody has a Dropbox key, so both can go back. Once Dropbox has users: `CLOUD_SYNC_DROPBOX = ""`, keep the secret
+  and the Worker version ([why](docs/rollback.md#dropbox-off))."
+
+**Next step:** land it switched off, after `claude/firebase-core-later`, which makes room on the home page. Then [the steps to switch on](docs/plans/my-files-sync.md#dropbox-second):
+Bryan's yes to the privacy text, his [A35](docs/human-tasks.md#a35), and a TestFlight build.
 
 ### 30 December 2026 — Live lessons notice speakers that leak (Claude Opus, cloud session)
 

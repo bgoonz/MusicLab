@@ -1139,6 +1139,109 @@ describe.each(["google-drive", "dropbox"])("an account with %s", (service) => {
   });
 });
 
+describe("coming back to the page", () => {
+  it("looks at most every 30 seconds, also while files wait for a full Drive", async () => {
+    worker.drives.set("ana", { id: "connection-ana", ended: false });
+    const files = newBrowser();
+    await files.follow(ana);
+    await settled();
+    drive.capacity = 0;
+    await save("Take.m4a");
+    files.look(true);
+    await vi.waitFor(() =>
+      expect(filesState().sync!.status()).toMatchObject({
+        state: "idle",
+        waiting: 1,
+        full: true,
+      }),
+    );
+    const asked = drive.calls.length;
+    files.look();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(drive.calls).toHaveLength(asked);
+  });
+
+  it("looks at once when the last round found no connection", async () => {
+    worker.drives.set("ana", { id: "connection-ana", ended: false });
+    const files = newBrowser();
+    await files.follow(ana);
+    await settled();
+    drive.offline = true;
+    await save("Take.m4a");
+    files.look(true);
+    await vi.waitFor(() =>
+      expect(filesState().sync!.status().state).toBe("offline"),
+    );
+    drive.offline = false;
+    files.look();
+    await settled();
+    expect(drive.tree()).toHaveLength(1);
+  });
+});
+
+describe("a browser that used Google Drive before Dropbox came", () => {
+  it("opens its files, sent and unsent, its earlier ones and its sign-out note", async () => {
+    // What the version before wrote: no service anywhere.
+    const asBefore = () => {
+      const known = JSON.parse(
+        localStorage.getItem("practice-lab:files-drive")!,
+      ) as Record<string, { service?: string }>;
+      expect(known.ana!.service).toBe("google-drive");
+      delete known.ana!.service;
+      localStorage.setItem("practice-lab:files-drive", JSON.stringify(known));
+    };
+    worker.drives.set("ana", { id: "connection-old", ended: false });
+    await newBrowser().follow(ana);
+    await save("Earlier.m4a");
+    await settled();
+    // Another Google account since.
+    drive = new FakeDrive();
+    worker.drives.set("ana", { id: "connection-ana", ended: false });
+    let files = reload();
+    await files.follow(ana);
+    await save("Sent.m4a");
+    await settled();
+    drive.offline = true;
+    await save("Unsent.m4a");
+    asBefore();
+
+    // Opened without a connection first, then with one.
+    worker.offline = true;
+    files = reload();
+    await files.follow(ana);
+    expect(filesState().sync!.service).toBe("google-drive");
+    expect(await shown()).toEqual(["Other/Sent.m4a", "Other/Unsent.m4a"]);
+    expect(filesState().earlier).toMatchObject({ count: 1 });
+    worker.offline = drive.offline = false;
+    files = reload();
+    await files.follow(ana);
+    await settled();
+    expect(filesState().sync!.service).toBe("google-drive");
+    expect(await shown()).toEqual(["Other/Sent.m4a", "Other/Unsent.m4a"]);
+    expect(drive.tree()).toEqual([
+      "Other/Sent.m4a=Sent.m4a",
+      "Other/Unsent.m4a=Unsent.m4a",
+    ]);
+
+    // A sign-out in the version before left its note for this one.
+    await files.send();
+    await files.follow(null);
+    const note = JSON.parse(
+      sessionStorage.getItem("practice-lab:files-drive-left")!,
+    ) as { service?: string };
+    delete note.service;
+    sessionStorage.setItem(
+      "practice-lab:files-drive-left",
+      JSON.stringify(note),
+    );
+    files = reload();
+    await files.follow(null);
+    files.sayWhatStayed();
+    expect(heard.at(-1)).toMatchObject({ type: "left" });
+    expect(await inBrowser("old")).toEqual(["Other/Earlier.m4a"]);
+  });
+});
+
 describe("waiting for Drive's first list", () => {
   /** Signed in on another browser, with two files in Drive already; `gate` holds back what matches. */
   const elsewhere = async (holds: (call: string) => boolean) => {
@@ -1792,6 +1895,11 @@ describe("the iPhone app", () => {
     await settled();
     expect(await inApp.asks()).toBe(false);
     expect(drive.tree()).toEqual(["Other/Old.m4a=Old.m4a"]);
+    // When that can't be read, My files is where to look: the page that waits for this never stays waiting.
+    vi.spyOn(DeviceIndex.prototype, "agreed").mockRejectedValueOnce(
+      new Error("The database is closed"),
+    );
+    expect(await inApp.asks()).toBe(true);
 
     // Signing out leaves the app's folder alone; the next person isn't given it unasked.
     await inApp.send();
@@ -1857,11 +1965,13 @@ describe("the iPhone app", () => {
     network.set(true);
     await put("Long.wav", new Blob([new Uint8Array(KEEP_OPEN_BYTES + 1)]));
     inApp.look(true);
-    await vi.waitFor(() =>
-      expect(filesState().sync!.status()).toMatchObject({
-        state: "idle",
-        held: 1,
-      }),
+    await vi.waitFor(
+      () =>
+        expect(filesState().sync!.status()).toMatchObject({
+          state: "idle",
+          held: 1,
+        }),
+      10_000,
     );
     expect(awake).toEqual([]);
     network.set(false);

@@ -175,6 +175,18 @@ describe("Dropbox, through the sync engine", () => {
     expect(mac.engine.status.kept).toBe(2);
   });
 
+  it("keeps the copy here of a file moved out of the folder when another takes its place", async () => {
+    const { cloud, mac, both } = await two();
+    await mac.store.save(["Other"], "A.txt", text("mine"));
+    await both();
+    cloud.moveOut("/Other/A.txt");
+    cloud.putThere("/Other/A.txt", "other");
+    await both();
+    const files = (await onDisk(mac)).map((line) => line.split("=")[1]);
+    expect(files.sort()).toEqual(["mine", "other"]);
+    expect(mac.engine.status.kept).toBe(1);
+  });
+
   it("lists everything again when its place in the changes is no longer good", async () => {
     const { cloud, mac, both } = await two();
     await mac.store.save(["Other"], "A.txt", text("a"));
@@ -302,7 +314,12 @@ describe("what changed", () => {
     const up = upload(["Other"], "A.txt", text("new"));
     await service.update(moved.id, rev, up);
     const { changes } = await service.changes(cursor, signal);
-    expect(changes).toContainEqual({ type: "gone", id: old.id, trashed: true });
+    // Whether it was deleted or moved out can't be told any more, so it doesn't count as deleted.
+    expect(changes).toContainEqual({
+      type: "gone",
+      id: old.id,
+      trashed: false,
+    });
   });
 
   it("tells a file from another that took its place", async () => {
@@ -315,7 +332,7 @@ describe("what changed", () => {
     expect(changes).toContainEqual({
       type: "gone",
       id: file.id,
-      trashed: true,
+      trashed: false,
     });
   });
 });

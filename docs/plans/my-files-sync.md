@@ -334,7 +334,20 @@ a pretend Dropbox (`fake-dropbox.ts`), `files/dropbox.ts` in the Worker, and the
   no one new can connect. So: watch the count, and ask on the day it reaches 50. The name can't change afterwards; "Practice Lab"
   fits the [name rules](https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/branding-guide).
 
-**Before Dropbox is switched on:** Drive live first; "Dropbox" in the privacy policy; [A35](../human-tasks.md#a35); Bryan's yes.
+**To switch Dropbox on**, in this order:
+
+1. Bryan approves the [privacy text](#privacy-dropbox), and it goes on the page.
+2. [A35](../human-tasks.md#a35): the Dropbox app, its key in `src/settings.ts` and its secret.
+3. Staff first, in one landing, parts worker and app: `CLOUD_SYNC_DROPBOX = "web"` with `CLOUD_SYNC_DROPBOX_EVERYONE = "false"`, and
+   `https://api.dropboxapi.com https://content.dropboxapi.com` in `connect-src` in `firebase.json`. `hosting-csp.test.ts` fails when only one of the two
+   is done. A page that was open before keeps the old policy: reload it.
+4. Try the list below with the real Dropbox. Then Bryan's yes for everyone (`CLOUD_SYNC_DROPBOX_EVERYONE = "true"`).
+
+**To switch it off** once people use it: only `CLOUD_SYNC_DROPBOX = ""`. Keep `DROPBOX_APP_SECRET` and never go back to a Worker from before Dropbox
+([why](../rollback.md#dropbox-off)).
+
+**A place taken again:** when a file went and another has its name, Dropbox no longer tells whether the first was deleted or moved out. The copy on other devices
+is then kept, with "Upload again" and "Delete here", never deleted.
 
 **To try with the real Dropbox, because the docs don't say:** what a deleted app folder answers; whether deletes carry `server_deleted` and files
 moved out don't; whether a deleted or moved folder names its files; whether a file keeps its id; whether a move makes the
@@ -376,10 +389,26 @@ against the code and corrected on 29 December:
 - **Checked again for everyone, 29 December:** still true with the folder button, the second-account question, the offer to remove leftovers and
   Disconnect. One thing it doesn't say: a folder you pick syncs everything in it, your own files too. My files says so before it starts ("Sync this folder too").
 
-**Dropbox's part, to publish together with Dropbox** (draft; Bryan hasn't seen it):
+<a id="privacy-dropbox"></a>**Dropbox's part, to publish before Dropbox is switched on** (draft, 30 December; Bryan hasn't approved it). A paragraph after Google Drive's:
 
-> **Dropbox (only if you connect it):** the same as for Google Drive above, with your own Dropbox instead. Practice Lab can see only its own
-> folder there (Apps › Practice Lab). When you disconnect, we delete the key and ask Dropbox to cancel it.
+> **Dropbox (only if you connect it):** My files can keep a copy of what you save in your own Dropbox. The files go directly
+> between your device and Dropbox; we don't receive or store them. Practice Lab can see only its own folder there (Apps › Practice Lab),
+> with everything in it, also files you put there yourself. So you don't have to connect again each time, our server keeps an encrypted key for the
+> connection. With it we keep your account ID, scrambled codes that stand for the connection and your Dropbox account, when you
+> connected, and when and how often it was last used. We don't keep your Dropbox email address or your files' names there. A note of each time you
+> press Connect is deleted within two days. We use all this only to run the connection, and we don't share it. If you haven't
+> picked a folder on your computer, your browser also keeps a copy of the files; signing out removes the ones that are safely in
+> your Dropbox. You can disconnect at any time in My files: we delete the key and ask Dropbox to cancel it, and your files stay
+> where they are. Deleting your account also deletes the key, and leaves the files in your Dropbox. A key nobody has used for six
+> months is deleted too.
+
+And in three sentences of `legal/messages.ts` that name Google Drive now:
+
+- "unless you connect Google Drive" (twice, about recordings) becomes "unless you connect Google Drive or Dropbox";
+- Cloudflare runs "the key for a Google Drive you connect" becomes "the key for a Google Drive or Dropbox you connect".
+
+The page's date changes with it. For the iPhone app, "your browser also keeps a copy" doesn't apply: the app has its own folder, and signing out leaves it as it is.
+
 - **What the check found** (`apps/worker/src/files/cloud.ts`, migration `0026`):
   - True as drafted: files never pass through the Worker, no email address or file name reaches the tables, and the key is encrypted.
   - Too strong: "the key is cancelled". We always delete ours, but Google may not answer, and we don't ask it while
@@ -498,7 +527,7 @@ fails, the change is inside the Drive class.
 **Step 2 also touches:** `location.ts` (wrap the store), `flags.ts` and `useMyFilesHere.ts` (My files opens in Safari, and a
 save there stops being a plain download, once connected), the delete question in `FileList.tsx` ("This can't be undone"
 becomes "It goes to your Drive's trash"), sign-out in `account-cache.ts`, the CSP in `firebase.json`
-(`*.googleapis.com` is allowed already; Dropbox's two hosts were added in step 4).
+(`*.googleapis.com` is allowed already; Dropbox's two hosts go in when it is [switched on](#dropbox-second)).
 
 ## Tests
 

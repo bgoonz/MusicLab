@@ -77,9 +77,6 @@ describe("the app's Content-Security-Policy", () => {
     expect(sources("connect-src")).toContain(
       new URL(deploy.stemsOrigin).origin,
     );
-    // My files goes straight to the musician's own Dropbox (files/sync/dropbox.ts).
-    expect(sources("connect-src")).toContain("https://api.dropboxapi.com");
-    expect(sources("connect-src")).toContain("https://content.dropboxapi.com");
     // Google sign-in runs its helper frame on the auth domain, one of the app's hosts.
     // The iOS and Android apps' origins (capacitor://localhost, https://localhost) are also in appOrigins, so the
     // sandbox lets them frame it, but they aren't website hosts and the website never frames them.
@@ -93,6 +90,24 @@ describe("the app's Content-Security-Policy", () => {
     expect(sources("frame-src")).not.toContain("capacitor://localhost");
     expect(sources("frame-src")).toContain(
       `https://${deploy.firebaseProject}.firebaseapp.com`,
+    );
+  });
+
+  it("lets My files reach Dropbox exactly while Dropbox is switched on for the website", () => {
+    // It goes straight to the musician's own Dropbox (files/sync/dropbox.ts). Switching it on takes both hosts in
+    // firebase.json in the same change, parts worker and app.
+    const setting = /^CLOUD_SYNC_DROPBOX = "([^"]*)"/m.exec(
+      read("apps/worker/wrangler.toml"),
+    );
+    expect(setting).not.toBeNull();
+    const on = setting![1]!.split(/[\s,]+/).includes("web");
+    const dropbox = sources("connect-src").filter((host) =>
+      host.includes("dropbox"),
+    );
+    expect(dropbox.sort()).toEqual(
+      on
+        ? ["https://api.dropboxapi.com", "https://content.dropboxapi.com"]
+        : [],
     );
   });
 

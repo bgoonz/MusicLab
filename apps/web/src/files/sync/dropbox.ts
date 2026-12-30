@@ -454,14 +454,16 @@ export class Dropbox implements CloudService {
 
   /**
    * Whether a file that went is among Dropbox's deleted files. Not when it was deleted for good, and not when it was
-   * moved out of our folder: that one is theirs to keep, and so is the copy here.
+   * moved out of our folder: that one is theirs to keep, and so is the copy here. Dropbox tells the two apart only for
+   * the last file at a path, so when something else has been there since, it doesn't count as deleted either.
    */
   async #isTrashed(id: string, path: string, signal: AbortSignal) {
     const versions = await this.#versions(path, signal);
-    if (!versions?.entries.some((entry) => entry.id === id)) return false;
-    // Another file has its place now, so the date says nothing of this one.
-    if (!versions.is_deleted || versions.entries[0]!.id !== id) return true;
-    return Boolean(versions.server_deleted);
+    return Boolean(
+      versions?.is_deleted &&
+      versions.entries[0]?.id === id &&
+      versions.server_deleted,
+    );
   }
 
   // Sending.

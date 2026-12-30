@@ -424,9 +424,12 @@ export class DriveFiles {
 
   look(now = false) {
     const status = this.#open?.store.engine.status;
-    // Something was cut off, such as an upload when the phone app was left: that doesn't wait.
+    // Something was cut off: that doesn't wait. An upload is when the phone app is left; on the website files wait for
+    // other reasons, such as a full Drive, and those stay the same from one glance to the next.
     const cutOff =
-      status && (status.state === "offline" || status.waiting > status.held);
+      status &&
+      (status.state === "offline" ||
+        (this.deps.app && status.waiting > status.held));
     if (!now && !cutOff && Date.now() - this.#lastLook < GLANCE_MS) return;
     this.#lastLook = Date.now();
     if (this.#unsure) void this.#next(() => this.#check());
@@ -1006,14 +1009,21 @@ export class DriveFiles {
     showNotice(answerText(service, result));
   }
 
-  /** Whether My files has a question before anything goes up: this folder had files, and nobody has said yes. */
+  /**
+   * Whether My files has a question before anything goes up: this folder had files, and nobody has said yes. Never
+   * throws: when it can't be read, My files is where to look.
+   */
   async asks(): Promise<boolean> {
     const open = this.#open;
     if (!open?.folder || open.begun) return false;
-    return (
-      (await open.owner.read()) !== open.id ||
-      !(await new DeviceIndex(indexName(open)).agreed())
-    );
+    try {
+      return (
+        (await open.owner.read()) !== open.id ||
+        !(await new DeviceIndex(indexName(open)).agreed())
+      );
+    } catch {
+      return true;
+    }
   }
 
   /** The service whose Allow screen this page went to. */
