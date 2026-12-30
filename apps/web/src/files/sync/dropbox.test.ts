@@ -493,8 +493,7 @@ describe("Dropbox's errors", () => {
 });
 
 describe("two devices doing anything on one Dropbox, with a bad connection", () => {
-  const RUNS = Number(process.env.SYNC_RUNS ?? 40);
-  it.each(Array.from({ length: RUNS }, (_, seed) => [seed + 1] as const))(
+  it.each(Array.from({ length: 40 }, (_, seed) => [seed + 1] as const))(
     "end the same with nothing lost (run %i)",
     async (seed) => {
       const cloud = new FakeDropbox();

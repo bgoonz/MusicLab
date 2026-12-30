@@ -82,6 +82,8 @@ export class FakeDropbox {
   /** Paths in the order they changed: a cursor is a place in it. */
   #log: string[] = [];
   #next = 0;
+  /** The request being answered: Dropbox lets no other in between its check and its change. */
+  #turn: Promise<unknown> = Promise.resolve();
   #oldest = 0;
   readonly #sessions = new Map<
     string,
@@ -138,7 +140,11 @@ export class FakeDropbox {
     // eslint-disable-next-line no-control-regex
     if (content && /[^\x00-\x7e]/.test(text)) return refuse("header", {}, 400);
     const args = JSON.parse(text) as Record<string, never>;
-    const answer = await this.#answer(call.replace("files/", ""), args, body);
+    const turn = this.#turn.then(() =>
+      this.#answer(call.replace("files/", ""), args, body),
+    );
+    this.#turn = turn.catch(() => {});
+    const answer = await turn;
     return fault ? fail() : answer;
   };
 
