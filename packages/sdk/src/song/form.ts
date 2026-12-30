@@ -1,5 +1,5 @@
 import type { ChordAnalysis } from "@practice-lab/protocol";
-import { chordChart, type ChartBar, type ChordKey } from "../chord-beats";
+import { chordChart, type ChartBar, type ChordKey } from "../recordings/chord-beats";
 
 /**
  * A song's map from lab.media.analyze (Song Studio, docs/plans/song-studio.md): the chart's bars grouped

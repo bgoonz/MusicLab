@@ -36,7 +36,7 @@ Order: transposing, then A22 and the bundle, then note fixing. Video only if peo
 
 All **Checked** in this branch.
 
-- **Drawing.** [sheet.ts](../../packages/sdk/src/sheet.ts) draws MusicXML with OpenSheetMusicDisplay (OSMD) 3.0.0.
+- **Drawing.** [sheet.ts](../../packages/sdk/src/score/sheet.ts) draws MusicXML with OpenSheetMusicDisplay (OSMD) 3.0.0.
   That is also the newest release on npm (21 November 2026). Nothing in our code sets a transposition.
 - **Playing and Wait for me use one list.** After loading, `collect()` walks the score once and builds `steps`.
   Playback, `expected()` and `played()` all read the `midi` numbers in that list. It already adds the part's
@@ -48,7 +48,7 @@ All **Checked** in this branch.
   [`songScore`](../../packages/sdk/src/song/score.ts), and `rename()` makes `shown` from the result. The chord
   chart, lead sheet, full score, PDFs, MusicXML and both MIDI files are made from `shown`.
 - **Fixes kept today:** tempo, meter, tapped beats, title, capo and which staves show. No chord or note fix.
-- **Sound to a file exists.** [render.ts](../../packages/sdk/src/render.ts) (`lab.render.wav`) renders up to two
+- **Sound to a file exists.** [render.ts](../../packages/sdk/src/sound/render.ts) (`lab.render.wav`) renders up to two
   minutes faster than real time. `<lab-sheet>` has no way to use it yet.
 - **Saving a file exists.** `lab.export` allows MIDI, MusicXML, PDF, PNG, WAV and a few more, up to 24 MB
   ([export.ts](../../packages/protocol/src/export.ts)). MP4 is not on the list.
@@ -114,7 +114,7 @@ numbers, each added once.
 - **Change the key (ST1).** "This is too high for me." Page, sound and Wait move together.
 - **Show it for my instrument (ST2).** "I play B♭ clarinet from a piano score." The page goes up 2 semitones but
   the sound must stay. OSMD gets 2 and the played list gets 0. Offer this only when the file has no transposing
-  parts; otherwise a clarinet part would be shifted twice. [Tuning](../../packages/sdk/src/tuning.ts) already has
+  parts; otherwise a clarinet part would be shifted twice. [Tuning](../../packages/sdk/src/theory/tuning.ts) already has
   the instrument offsets.
 
 The two can be combined: page shift = key change + instrument offset; sound shift = key change.

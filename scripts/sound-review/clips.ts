@@ -4,13 +4,13 @@
  * it in a browser and render.ts turns the result into files.
  */
 import type { Group } from "../../apps/web/src/admin/sound-review/sound-review";
-import { STYLES } from "../../packages/sdk/src/patterns";
+import { STYLES } from "../../packages/sdk/src/music/patterns";
 import {
   DRUM_KIT,
   SAMPLED_INSTRUMENTS,
   type SampledDrum,
   type SampledInstrumentId,
-} from "../../packages/sdk/src/sound-catalog";
+} from "../../packages/sdk/src/sound/sound-catalog";
 
 export const CLICK_SOUNDS = [
   "beep",

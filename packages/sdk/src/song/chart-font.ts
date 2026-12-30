@@ -8,7 +8,7 @@
  * slashed circle, the circle and the minus, and a lowered slash bass.
  */
 import { GLYPHS } from "./chart-glyphs";
-import { splitSlash } from "../chord-symbol";
+import { splitSlash } from "../chords/chord-symbol";
 
 /** A glyph: advance, bounds (x0, y0, x1, y1) and path data in steps of `q` font units. */
 export type GlyphEntry = [number, number, number, number, number, string];

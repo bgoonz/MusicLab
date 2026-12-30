@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fullTheory } from "../packages/sdk/src/theory-full";
+import { fullTheory } from "../packages/sdk/src/theory/theory-full";
 import { cutScript, runScript } from "./cut-script";
 
 /** Chord Play-Along's scale over a chord has every note of the chord in it. */

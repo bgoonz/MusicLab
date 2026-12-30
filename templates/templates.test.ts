@@ -7,7 +7,7 @@ import {
   parseToolFile,
 } from "../packages/protocol/src/index";
 import { optionValue } from "../packages/protocol/src/settings";
-import { TUNER_INSTRUMENTS } from "../packages/sdk/src/tuner-instruments";
+import { TUNER_INSTRUMENTS } from "../packages/sdk/src/theory/tuner-instruments";
 
 const files = readdirSync(import.meta.dirname).filter((file) =>
   file.endsWith(".html"),

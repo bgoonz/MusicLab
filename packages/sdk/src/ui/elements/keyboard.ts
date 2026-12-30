@@ -1,5 +1,5 @@
 import { Note } from "tonal";
-import type { Instrument, Pitch } from "../../sound";
+import type { Instrument, Pitch } from "../../sound/sound";
 import {
   computerKeys,
   codesFor,

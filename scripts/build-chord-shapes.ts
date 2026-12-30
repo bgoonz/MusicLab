@@ -1,5 +1,5 @@
 /**
- * Builds packages/sdk/src/chord-shapes.ts, the guitar and ukulele shapes `lab.voicings.guitar` gives first,
+ * Builds packages/sdk/src/chords/chord-shapes.ts, the guitar and ukulele shapes `lab.voicings.guitar` gives first,
  * from chords-db (MIT, David Rubert): shapes and finger numbers people wrote down. The database has some
  * slips (wrong notes, shapes no hand holds), so each shape is screened here: only the chord's own notes,
  * every note that makes the chord, no string doubled in unison, and a grip one hand can hold.
@@ -15,12 +15,12 @@ import {
   GUITAR_SCALE,
   shapeRank,
   UKULELE_SCALE,
-} from "../packages/sdk/src/fretting";
+} from "../packages/sdk/src/chords/fretting";
 import {
   chordTones,
   shapeKey,
   type ChordTones,
-} from "../packages/sdk/src/chord-tones";
+} from "../packages/sdk/src/chords/chord-tones";
 
 interface Position {
   frets: number[];
@@ -214,7 +214,7 @@ function build(instrument: "guitar" | "ukulele") {
 }
 
 const shapes = { guitar: build("guitar"), ukulele: build("ukulele") };
-const file = join(import.meta.dirname, "../packages/sdk/src/chord-shapes.ts");
+const file = join(import.meta.dirname, "../packages/sdk/src/chords/chord-shapes.ts");
 writeFileSync(
   file,
   await format(

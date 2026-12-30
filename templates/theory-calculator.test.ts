@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { fullTheory } from "../packages/sdk/src/theory-full";
+import { fullTheory } from "../packages/sdk/src/theory/theory-full";
 
 /**
  * What the Theory Calculator says, checked against answers worked out here from first principles: a note is a

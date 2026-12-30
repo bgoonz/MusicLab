@@ -5,7 +5,7 @@ import {
   OpenRouterError,
   type ChatModel,
   type CompletionResult,
-} from "./openrouter";
+} from "./models/openrouter";
 
 const request = { model: "m", effort: "low" as const, messages: [] };
 const answer: CompletionResult = { text: "ok", finishReason: "stop" };

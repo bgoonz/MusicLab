@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { walkingBass } from "../bass";
-import { GROOVES, COMPING } from "../patterns";
-import { mulberry32 } from "../random";
+import { walkingBass } from "./bass";
+import { GROOVES, COMPING } from "./patterns";
+import { mulberry32 } from "../theory/random";
 import { arrangeBar, initialArrangeState } from "./arrange";
 import { feelFor } from "./feel";
 import {

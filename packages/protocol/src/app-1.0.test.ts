@@ -37,7 +37,7 @@ const ADDED_AFTER_1_0 = {
   sandboxToHostTypes: [
     "sound-failed",
     // A measured output offset for the app to keep. A 1.0 app drops it; the tool already uses the
-    // measurement and keeps it until it is closed (sdk/src/timing.ts).
+    // measurement and keeps it until it is closed (sdk/src/timing/timing.ts).
     "output-offset",
     // B2 (E-12): only shown by newer apps; a 1.0 app drops it, and the synth stand-in plays as before.
     "samples-failed",

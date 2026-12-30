@@ -1,7 +1,7 @@
 import type { ChordAnalysis } from "@practice-lab/protocol";
 import { describe, expect, it } from "vitest";
 import { romanNumeral, songMap } from "./form";
-import { MIDI_PPQ, toMidi } from "../midi-file";
+import { MIDI_PPQ, toMidi } from "../score/midi-file";
 import {
   keyFifths,
   songScore,
@@ -9,7 +9,7 @@ import {
   toMusicXML,
   toMidiTracks,
 } from "./score";
-import { swingOf } from "../sheet-timing";
+import { swingOf } from "../score/sheet-timing";
 import { joinNotes } from "./lines";
 import { reduceChords } from "./reduce";
 import { findRhythm } from "./rhythm";

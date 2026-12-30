@@ -31,7 +31,7 @@ A hosted build has an id. `GET /free/run/:id` returns it, and `POST /free/run/:i
 
 ## The prompt
 
-`packages/generator/src/prompt-variants.ts` selects the shape. The default is `lean-v1` (`lean-prompt.ts`): a cached prefix with the core of `REFERENCE.md` and the standing instructions, then the sections and the two or three examples that match this request. The earlier variants are still in the code.
+`packages/generator/src/prompt/prompt-variants.ts` selects the shape. The default is `lean-v1` (`lean-prompt.ts`): a cached prefix with the core of `REFERENCE.md` and the standing instructions, then the sections and the two or three examples that match this request. The earlier variants are still in the code.
 
 | Variant | What the model sees |
 |---|---|
@@ -102,7 +102,7 @@ Which model actually runs is decided on the server for hosted builds. The client
 
 ## Page help
 
-`POST /free/help` spends credits only. It never draws the free allowance. `HELP_*` vars set the model, the hold and the daily cap. The instructions and a site guide are built in `packages/generator/src/help.ts`. The panel is behind the `help` flag. See [flow 9](03-runtime-architecture.md#flow-9-page-help).
+`POST /free/help` spends credits only. It never draws the free allowance. `HELP_*` vars set the model, the hold and the daily cap. The instructions and a site guide are built in `packages/generator/src/assistants/help.ts`. The panel is behind the `help` flag. See [flow 9](03-runtime-architecture.md#flow-9-page-help).
 
 ## Admin chat
 

@@ -1,6 +1,6 @@
 import { Chord, Note, Scale } from "tonal";
-import { splitSlash } from "../chord-symbol";
-import { mulberry32, seedNumber } from "../random";
+import { splitSlash } from "../chords/chord-symbol";
+import { mulberry32, seedNumber } from "../theory/random";
 
 /**
  * Melodic exercises that sound like music: a motif, then an answer. The motif is a short rhythm

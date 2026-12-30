@@ -9,7 +9,7 @@ import {
   type CalibrationResult,
   type OutputKind,
 } from "../input/calibration";
-import type { TapMeasurement, Timing } from "../timing";
+import type { TapMeasurement, Timing } from "../timing/timing";
 import { escapeHtml } from "./elements/shared";
 
 /** How the copy names each output. */

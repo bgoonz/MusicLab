@@ -1,4 +1,4 @@
-import type { Clef } from "../../notation";
+import type { Clef } from "../../score/notation";
 import {
   LabElement,
   numberAttr,

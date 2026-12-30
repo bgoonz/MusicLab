@@ -57,7 +57,7 @@ Grouped by job. Names match the properties on the frozen object.
 
 ### One audio engine
 
-`lab.sound` and `lab.clock` share one Tone context. Stop fades the music bus. Events scheduled far ahead are handed to Web Audio only just before they are due (`packages/sdk/src/cancelable.ts`), so Stop can cancel them. Code that schedules audio some other way will not be cut by Stop. `lab.render.wav` uses `Tone.Offline`, a second context that never touches the speakers, and returns bytes for `lab.export`.
+`lab.sound` and `lab.clock` share one Tone context. Stop fades the music bus. Events scheduled far ahead are handed to Web Audio only just before they are due (`packages/sdk/src/timing/cancelable.ts`), so Stop can cancel them. Code that schedules audio some other way will not be cut by Stop. `lab.render.wav` uses `Tone.Offline`, a second context that never touches the speakers, and returns bytes for `lab.export`.
 
 ### Videos, files, takes and the looper stay in the app
 

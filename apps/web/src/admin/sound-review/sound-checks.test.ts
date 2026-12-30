@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SOFT_CLIP_KNEE } from "../../../../../packages/sdk/src/sound";
+import { SOFT_CLIP_KNEE } from "../../../../../packages/sdk/src/sound/sound";
 import {
   clippingOf,
   HOT_LEVEL,

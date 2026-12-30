@@ -39,14 +39,14 @@ Music Tool/
 | Unfinished feature flags | `apps/web/src/app/features.ts` |
 | The tool iframe and its requests | `apps/web/src/sandbox/ToolFrame.tsx`, `controller.ts` |
 | Microphone and MIDI | `apps/web/src/sandbox/input.ts`, `apps/web/src/services/raw-mic.ts` |
-| The looper | `apps/web/src/sandbox/looper.ts` (host) and `packages/sdk/src/looper.ts` (what the tool calls) |
+| The looper | `apps/web/src/sandbox/looper.ts` (host) and `packages/sdk/src/recordings/looper.ts` (what the tool calls) |
 | How a tool is executed | `apps/sandbox/src/run.ts` |
 | Sandbox security headers | `apps/sandbox/headers.mjs` |
 | A `lab.*` method | `packages/sdk/src/lab.ts`, then [REFERENCE.md](../../packages/sdk/REFERENCE.md) |
 | A custom element (`<lab-*>`) | `packages/sdk/src/ui/elements/` |
 | The tool-file schema or a permission | `packages/protocol/src/manifest.ts` |
 | A host ↔ sandbox message | `packages/protocol/src/messages.ts` |
-| The builder prompt | `packages/generator/src/prompt.ts`, `prompt-variants.ts`, `lean-prompt.ts` |
+| The builder prompt | `packages/generator/src/prompt/prompt.ts`, `prompt-variants.ts`, `lean-prompt.ts` |
 | A Worker route | its area's file in `apps/worker/src/routes/`, tests in `app-<area>.test.ts` in the folder of the same subject (`app.ts` registers them; `index.ts` has feedback, handoff and community images) |
 | Free and paid accounting | `apps/worker/src/ai/store.ts`, `apps/worker/src/credits/ledger.ts` |
 | Firestore access | `firestore.rules` |
@@ -175,19 +175,19 @@ Every schema both sides of a boundary share. Import `zod-config.ts` first in eac
 
 ## `packages/sdk` — `window.lab`
 
-`lab.ts` makes and freezes `window.lab`. `lean.ts` loads the parts one tool needs for it (the sandbox); `index.ts` has every part (downloaded tools, tests). The modules are grouped in [Practice SDK](05-practice-sdk.md). Custom elements are one file each under `ui/elements/`, registered from `optional.ts`. The prose contract is `REFERENCE.md`.
+`lab.ts` makes and freezes `window.lab`. `lean.ts` loads the parts one tool needs for it (the sandbox); `index.ts` has every part (downloaded tools, tests). The modules are in folders by subject: `sound/`, `timing/`, `music/`, `chords/`, `theory/`, `score/`, `song/`, `reading/`, `input/`, `recordings/` and `saving/`; how they fit is in [Practice SDK](05-practice-sdk.md). Custom elements are one file each under `ui/elements/`, registered from `optional.ts`. The prose contract is `REFERENCE.md`.
 
 ## `packages/generator` — AI
 
 | File | Does |
 |---|---|
 | `generate.ts` | generate → extract → validate → repair |
-| `prompt.ts`, `lean-prompt.ts`, `prompt-variants.ts` | the system prompt. Default variant is `lean-v1` |
-| `example-picker.ts` | which templates a request sees |
-| `extract.ts`, `structure.ts`, `sdk-check.ts` | pull the HTML block out and reject a bad tool |
-| `openrouter.ts` | streaming chat |
-| `pick-model.ts` | Auto's choice of model |
-| `lesson.ts`, `planner.ts`, `help.ts` | the other three hosted tasks |
+| `prompt/`: `prompt.ts`, `lean-prompt.ts`, `prompt-variants.ts` | the system prompt. Default variant is `lean-v1` |
+| `prompt/example-picker.ts` | which templates a request sees |
+| `checks/`: `extract.ts`, `structure.ts`, `sdk-check.ts` | pull the HTML block out and reject a bad tool |
+| `models/openrouter.ts` | streaming chat |
+| `models/pick-model.ts` | Auto's choice of model |
+| `assistants/`: `lesson.ts`, `planner.ts`, `help.ts` | the other three hosted tasks |
 | `examples/` | one-tool copies of templates that were merged away, still shown to the model |
 
 The package uses `fetch` only and receives its documents as arguments. That is why the same code runs in the browser, in Node, and in Workers.

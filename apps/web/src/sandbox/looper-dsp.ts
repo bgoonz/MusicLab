@@ -17,7 +17,7 @@ import { fft, pow2 } from "./looper-fft";
 
 const CLIP_KNEE = 0.8;
 const CLIP_CEILING = 0.995;
-/** The soft clipper's curve (the same as lab.sound's, packages/sdk/src/sound.ts): unchanged up to the knee. */
+/** The soft clipper's curve (the same as lab.sound's, packages/sdk/src/sound/sound.ts): unchanged up to the knee. */
 export function softClip(x: number): number {
   const size = Math.abs(x);
   if (size <= CLIP_KNEE) return x;

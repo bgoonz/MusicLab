@@ -12,7 +12,7 @@ import { toolFrame } from "./helpers";
 import { APP_ORIGIN } from "./origins";
 
 /**
- * Hands-free (pass 3 H2, packages/sdk/src/remote.ts and ui/keys-overlay.ts): a headset's, remote's or the
+ * Hands-free (pass 3 H2, packages/sdk/src/timing/remote.ts and ui/keys-overlay.ts): a headset's, remote's or the
  * lock screen's Play and Pause reach the daily-five tools through the browser's Media Session, and "?" lists
  * every key a tool offers. The browser's media keys can't be pressed from a test, so each frame records the
  * handlers the SDK registers and the test calls them, as the browser would. Nothing is heard (tests/mute.ts).
