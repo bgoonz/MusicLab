@@ -1,5 +1,5 @@
 import { GenerationError } from "./generate";
-import { OpenRouterError } from "./openrouter";
+import { OpenRouterError } from "./models/openrouter";
 
 /**
  * What to tell the user when a model run fails. Our own errors are already written for them; anything

@@ -4,7 +4,7 @@ import {
   serializeToolFile,
   type GenerateRequest,
 } from "@practice-lab/protocol";
-import type { ChatMessage, TextPart } from "./openrouter";
+import type { ChatMessage, TextPart } from "../models/openrouter";
 import {
   CURATED_EXAMPLES_V1,
   DEFAULT_PROMPT_VARIANT,
@@ -15,8 +15,8 @@ import {
 } from "./prompt-variants";
 import { pickExamples } from "./example-picker";
 import { TOOL_MATERIAL_RULE, materialBlock } from "./material";
-import { briefBlock, type Brief } from "./brief";
-import { EDIT_FORMAT } from "./edits";
+import { briefBlock, type Brief } from "../brief";
+import { EDIT_FORMAT } from "../edits";
 import { leanBlock, leanCore, leanSelection } from "./lean-prompt";
 
 /** The documents the generator teaches the model with. Loaded from disk on the server, bundled in the browser. */

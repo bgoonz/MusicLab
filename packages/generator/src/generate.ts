@@ -13,27 +13,27 @@ import {
 } from "@practice-lab/protocol";
 import { applyEdits, EDIT_FORMAT, EDITS_ENABLED, parseEdits } from "./edits";
 import { runtimeErrorKinds, type RuntimeErrorKind } from "./error-kinds";
-import { extractToolFile, finalizeTool, type ProblemKind } from "./extract";
+import { extractToolFile, finalizeTool, type ProblemKind } from "./checks/extract";
 import type {
   CallUsage,
   ChatMessage,
   ChatModel,
   CompletionRequest,
   CompletionResult,
-} from "./openrouter";
+} from "./models/openrouter";
 import {
   DEFAULT_MODEL,
   OpenRouterError,
   progressCallbacks,
   unknownUsage,
-} from "./openrouter";
+} from "./models/openrouter";
 import {
   chooseModel,
   toolAutoOptions,
   toolTask,
   type AutoOptions,
   pickForChange,
-} from "./pick-model";
+} from "./models/pick-model";
 import {
   BRIEF_ENABLED,
   BRIEF_EVERYDAY_MODEL,
@@ -47,14 +47,14 @@ import {
   pickedExamplesFor,
   type BuildHints,
   type GeneratorSources,
-} from "./prompt";
-import { leanSelection } from "./lean-prompt";
+} from "./prompt/prompt";
+import { leanSelection } from "./prompt/lean-prompt";
 import {
   describeUnknown,
   referenceFor,
   SDK_NAME_CHECK,
   unknownSdkNames,
-} from "./sdk-check";
+} from "./checks/sdk-check";
 import {
   buildSessionId,
   DEFAULT_PROMPT_VARIANT,
@@ -63,7 +63,7 @@ import {
   type PromptVariant,
   type PromptVersion,
   isLean,
-} from "./prompt-variants";
+} from "./prompt/prompt-variants";
 
 export class GenerationError extends Error {
   override name = "GenerationError";

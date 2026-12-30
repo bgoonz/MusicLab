@@ -5,17 +5,17 @@ import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { EXAMPLE_CHOICES, PROMPT_SIZES } from "@practice-lab/protocol";
-import { BRIEF_MAX_TOKENS, BRIEF_MOST_USD, buildBriefMessages } from "./brief";
-import { generateTool } from "./generate";
+import { BRIEF_MAX_TOKENS, BRIEF_MOST_USD, buildBriefMessages } from "../brief";
+import { generateTool } from "../generate";
 import {
   EXAMPLE_COUNT,
   LEAN_EXAMPLE_CHARS,
   leanCore,
   splitReference,
 } from "./lean-prompt";
-import type { ChatMessage, ChatModel, CompletionRequest } from "./openrouter";
+import type { ChatMessage, ChatModel, CompletionRequest } from "../models/openrouter";
 
-const root = fileURLToPath(new URL("../../../", import.meta.url));
+const root = fileURLToPath(new URL("../../../../", import.meta.url));
 const read = (dir: string) =>
   readdirSync(`${root}${dir}`)
     .filter((file) => file.endsWith(".html"))

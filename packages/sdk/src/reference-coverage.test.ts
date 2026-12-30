@@ -5,7 +5,7 @@
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
-import { SDK_ELEMENTS, SDK_NAMESPACES } from "../../generator/src/sdk-names";
+import { SDK_ELEMENTS, SDK_NAMESPACES } from "../../generator/src/checks/sdk-names";
 
 /** A stand-in for anything: every property, call and `new` gives another one. */
 function anything(): any {
@@ -226,7 +226,7 @@ describe("REFERENCE.md covers the SDK the AI builds with", () => {
     const templates = readdirSync(root + "templates")
       .filter((file) => file.endsWith(".html"))
       .map((file) => `templates/${file}`);
-    const files = ["packages/sdk/REFERENCE.md", "templates/README.md", "packages/generator/src/prompt.ts", ...templates];
+    const files = ["packages/sdk/REFERENCE.md", "templates/README.md", "packages/generator/src/prompt/prompt.ts", ...templates];
     const wrong: string[] = [];
     for (const file of files) {
       for (const [, space, member] of read(file).matchAll(/\blab\.([A-Za-z]+)(?:\.([A-Za-z_]\w*))?/g)) {
@@ -255,12 +255,12 @@ describe("REFERENCE.md covers the SDK the AI builds with", () => {
     }
     const current = { namespaces, elements: [...new Set(elements)].sort() };
     if (process.env.UPDATE_SDK_NAMES) {
-      writeFileSync(root + "packages/generator/src/sdk-names.ts", renderNames(current));
+      writeFileSync(root + "packages/generator/src/checks/sdk-names.ts", renderNames(current));
       return;
     }
     expect(
       { namespaces: SDK_NAMESPACES, elements: SDK_ELEMENTS },
-      "the SDK changed: regenerate packages/generator/src/sdk-names.ts (see the comment above this test)",
+      "the SDK changed: regenerate packages/generator/src/checks/sdk-names.ts (see the comment above this test)",
     ).toEqual(current);
   });
 
