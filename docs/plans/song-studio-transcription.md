@@ -4,7 +4,9 @@
 [feature doc](../features/song-studio.md): MuScriptor writes the instruments a musician names (20 December), separation is
 BS-RoFormer in seven parts and free with daily limits (21 December), and a separated song is written part by part. **Left:**
 the Beat This! measurement ([E30](../human-tasks.md#e30)), the one-guitar experiment ([E31](../human-tasks.md#e31)), fixing a
-single chord by hand, and a marker that follows the song on the lead sheet and full score.
+single chord by hand, and a marker that follows the song on the lead sheet and full score. **Measured 30 December:** a
+different note model for each separated part beats today's way ([results](../../tests/bench/specialists/README.md)); next is
+Dettato on the guitar, keys and tune parts, not built.
 
 *As written on 19 December:* proposed, no implementation or spending approved. Start with a local comparison and a
 playable eight-bar passage. Decide on each model only after listening to the resulting written parts.
