@@ -169,32 +169,44 @@ for (const [name, beside, tempoStyle] of TEMPO_ROWS)
     );
     const number = toolFrame(page).locator(".lab-tempo-number");
     await expect(number).toHaveValue("188");
-    const sizes = await number.evaluate((input: HTMLInputElement) => {
-      const pen = document.createElement("canvas").getContext("2d")!;
-      const style = getComputedStyle(input);
-      pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-      const tempo = document
-        .querySelector("lab-tempo")!
-        .getBoundingClientRect();
-      const steps = [...document.querySelectorAll(".lab-tempo-step")].map((s) =>
-        s.getBoundingClientRect(),
-      );
-      return {
-        digits: pen.measureText("240").width,
-        room: input.clientWidth,
-        buttons: Math.min(...steps.map((s) => s.width)),
-        // How far the buttons stick out of the control, over its neighbour or off the screen.
-        out: Math.max(
-          ...steps.map((s) =>
-            Math.max(tempo.left - s.left, s.right - tempo.right),
+    // 360 px is Android's common width, 375 the iPhone SE's.
+    for (const width of [393, 375, 360]) {
+      await page.setViewportSize({
+        width,
+        height: page.viewportSize()!.height,
+      });
+      const sizes = await number.evaluate((input: HTMLInputElement) => {
+        const pen = document.createElement("canvas").getContext("2d")!;
+        const style = getComputedStyle(input);
+        pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const tempo = document
+          .querySelector("lab-tempo")!
+          .getBoundingClientRect();
+        const steps = [...document.querySelectorAll(".lab-tempo-step")].map(
+          (s) => s.getBoundingClientRect(),
+        );
+        return {
+          digits: pen.measureText("240").width,
+          room: input.clientWidth,
+          buttons: Math.min(...steps.map((s) => s.width)),
+          // How far the buttons stick out of the control, over its neighbour or off the screen.
+          out: Math.max(
+            ...steps.map((s) =>
+              Math.max(tempo.left - s.left, s.right - tempo.right),
+            ),
           ),
-        ),
-      };
-    });
-    expect((await sideways(page)).tool).toBeLessThanOrEqual(0);
-    expect(sizes.out).toBeLessThanOrEqual(0.5);
-    expect(sizes.buttons).toBeGreaterThanOrEqual(43.5);
-    expect(sizes.room).toBeGreaterThanOrEqual(sizes.digits);
+        };
+      });
+      expect((await sideways(page)).tool).toBeLessThanOrEqual(0);
+      expect(sizes.out, `sticking out at ${width} px`).toBeLessThanOrEqual(0.5);
+      expect(sizes.buttons, `- and + at ${width} px`).toBeGreaterThanOrEqual(
+        43.5,
+      );
+      expect(
+        sizes.room,
+        `room for three digits at ${width} px`,
+      ).toBeGreaterThanOrEqual(sizes.digits);
+    }
   });
 
 /** The tool's own frame (the sandbox page inside the tool's iframe). */

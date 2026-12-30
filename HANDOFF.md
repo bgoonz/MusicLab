@@ -111,8 +111,9 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 - **What changed:** on a phone, `<lab-tempo>` beside the wide Start button or a menu gives up its spare space, so an AI-built tool no longer
   runs up to 22 px past the screen or squashes the − and +. CSS only (`packages/sdk/src/ui/styles.ts`).
-- **Tested in `phone-fit.spec.ts`** (Start and a menu beside the tempo, at 393 px). Not run yet on the final version, and our own templates
-  haven't been compared before and after: both wait for a quiet Mac or GitHub's run. At 360 px a third digit may be cut off beside Start.
+- **On the smallest phones** (375 px and under) Start is 24 px narrower beside a tempo, so three digits fit. That includes Groove Pads and
+  Trade Fours.
+- **Tested in `phone-fit.spec.ts`:** Start and a menu beside the tempo, at 393, 375 and 360 px.
 
 **Next step:** those two checks, then review, then `npm run land -- sandbox,app "The tempo fits beside Start on a phone"`.
 

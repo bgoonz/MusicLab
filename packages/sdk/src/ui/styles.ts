@@ -865,7 +865,8 @@ select {
      past the screen, or squashed the - and +. The gaps and the spare room around the number give way first, and a
      menu beside it narrows. Never less than three digits of the number's own size. */
   lab-tempo { min-width: min(100%, 168px); }
-  lab-tempo .lab-tempo-top { gap: min(14px, 5%); }
+  /* What two 44px buttons and three digits (150px) leave over. */
+  lab-tempo .lab-tempo-top { gap: clamp(2px, calc((100% - 150px) / 2), 14px); }
   lab-tempo .lab-tempo-value { flex-shrink: 100; }
   lab-tempo .lab-tempo-number { min-width: 3ch; max-width: 100%; font-size: 2rem; }
   lab-tempo .lab-tempo-step { width: 44px; height: 44px; font-size: 1.25rem; }
