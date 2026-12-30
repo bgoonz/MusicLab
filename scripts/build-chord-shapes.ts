@@ -1,5 +1,5 @@
 /**
- * Builds packages/sdk/src/chord-shapes.ts, the guitar and ukulele shapes `lab.voicings.guitar` gives first,
+ * Builds packages/sdk/src/chords/chord-shapes.ts, the guitar and ukulele shapes `lab.voicings.guitar` gives first,
  * from chords-db (MIT, David Rubert): shapes and finger numbers people wrote down. The database has some
  * slips (wrong notes, shapes no hand holds), so each shape is screened here: only the chord's own notes,
  * every note that makes the chord, no string doubled in unison, and a grip one hand can hold.

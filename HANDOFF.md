@@ -234,7 +234,7 @@ Branch `claude/vibrant-cannon-1wjxs7`, parts sandbox and app (downloaded tool fi
 the "Open a song" fix.
 
 - **What changed:** a note played on an instrument nobody loaded beforehand is fetched first, then an octave either side, then
-  the rest (`playedFirst` in `packages/sdk/src/samples.ts`; `voice` in `sound.ts`). Keyboard and Scales does this, and AI-built
+  the rest (`playedFirst` in `packages/sdk/src/sound/samples.ts`; `voice` in `sound.ts`). Keyboard and Scales does this, and AI-built
   tools that play without loading. A far-off key keeps the stand-in sound until its sample is in (`reaches`).
 - **Measured** (`scripts/measure-journeys.ts --only notes`, new): first key 8,963 to 779 ms on an imitated slow phone, 210 to 60 ms
   on desktop. The whole piano is in after 9.3 s instead of 9.0 s.

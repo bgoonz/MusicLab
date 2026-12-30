@@ -69,7 +69,7 @@ The toast after a save says where the file went, with **Show** (opens My files a
 - Opening: `files/pick.tsx` (`PickFileDialog`, `usePickFile` for tools, `FromMyFiles` for pages) and
   `files/eligible.ts`; matching is `acceptsFile` in `packages/protocol/src/file-pick.ts`. Pass the same
   `accept` constant to your `<input type="file">` and to `FromMyFiles`; never a separate list. Tools: the
-  SDK's `lab.files` (`packages/sdk/src/files.ts`) and the `file.pick` request (`sandbox/controller.ts`).
+  SDK's `lab.files` (`packages/sdk/src/saving/files.ts`) and the `file.pick` request (`sandbox/controller.ts`).
 - Sync with the musician's Google Drive: `files/sync/`, switched off (flag `filesSync`, and the Worker's `CLOUD_SYNC`).
   `FilesSync.tsx` starts `sync/drive-files.ts`, which follows the signed-in account and hands `location.ts` a synced
   store. Without a picked folder that is the browser's private folder (state "cloud"). A copy there is only removed

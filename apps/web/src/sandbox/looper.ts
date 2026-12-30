@@ -2592,7 +2592,7 @@ export class LooperHost {
   /**
    * The context stopped (iOS interrupts or suspends it when the audio session changes: a microphone
    * opening or closing, a route change): resume it now and twice more as iOS settles, as lab.sound
-   * does for the tool's own (packages/sdk/src/audio-session.ts). Without this the loop went silent
+   * does for the tool's own (packages/sdk/src/sound/audio-session.ts). Without this the loop went silent
    * for an overdub while the tool's count-in clicks carried on.
    */
   #resumeSoon() {

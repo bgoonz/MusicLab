@@ -4,7 +4,7 @@
  * page and the tests share it. It finds what is worth a listen; it does not judge how anything sounds.
  */
 
-/** Above this the SDK's soft clipper reshapes the signal (SOFT_CLIP_KNEE in packages/sdk/src/sound.ts). */
+/** Above this the SDK's soft clipper reshapes the signal (SOFT_CLIP_KNEE in packages/sdk/src/sound/sound.ts). */
 export const HOT_LEVEL = 0.8;
 /** A run of three or more equal samples at or above this is a flattened top. */
 const FLAT_LEVEL = 0.98;
