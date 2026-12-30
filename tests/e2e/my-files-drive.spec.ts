@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { toolFrame } from "./helpers";
 import { FakeDrive } from "../../apps/web/src/files/sync/fake-drive";
 
@@ -221,6 +221,26 @@ test("a file going up says how far it is, and nothing on the page moves", async 
   expect(cloud.drive.tree()).toHaveLength(1);
 });
 
+/** Where something is once it has stopped moving: the page takes a tool's new height a moment after the tool grew. */
+async function steadyBox(of: Locator) {
+  let last = await of.boundingBox();
+  let since = Date.now();
+  await expect
+    .poll(
+      async () => {
+        const now = await of.boundingBox();
+        if (JSON.stringify(now) !== JSON.stringify(last)) {
+          last = now;
+          since = Date.now();
+        }
+        return Date.now() - since;
+      },
+      { intervals: [50] },
+    )
+    .toBeGreaterThan(500);
+  return last;
+}
+
 /** Groove Pads, with its Save MIDI in reach. */
 async function openPads(page: Page, cloud: Cloud) {
   // The offer is only made where the new things are tried, for now (files/flags.ts).
@@ -253,7 +273,7 @@ test("a save in a tool is downloaded, and connecting Drive from its note leaves 
   await cloud.serve(page.context());
   const { frame, save } = await openPads(page, cloud);
   const tool = page.locator("iframe").first();
-  const before = await tool.boundingBox();
+  const before = await steadyBox(tool);
   const name = await save();
   const note = page.getByTestId("saved-toast");
   await expect(note).toContainText(`Downloaded ${name}`);
