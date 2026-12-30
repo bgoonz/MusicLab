@@ -1,7 +1,11 @@
 # Grouping files into folders
 
-**Status, 29 December 2026: in progress.** The Worker (`apps/worker/src`) is done on `claude/group-folders`, not landed. The other
-folders wait their turn: the orchestrator says when each starts, once the branches that touch it have landed.
+**Status, 30 December 2026: in progress.** The Worker (`apps/worker/src`) is live. The staff pages (`apps/web/src/admin`) are done on
+`claude/group-admin`. Bryan asked for all of them to be finished (30 December): each lands once the branches that touch it have.
+
+**How a folder is moved:** `node scripts/group-folder.mjs moves <folder>`, look at what it prints, prove it ([below](#how-to-prove-nothing-changed)),
+commit; then `refs <folder>` for comments and docs, and commit. The places are in `scripts/group-folder.lists.mjs`, one list per folder,
+which also decides where a table below is out of date. Both files go with the last folder.
 
 Bryan finds 30 or more files side by side hard to navigate (29 December). So each crowded folder is grouped by what the code
 is for in the product, so that a folder's name says where to look. Moves only: no renamed files, no changed code.
@@ -22,7 +26,7 @@ Most help to a reader first, unless an open branch is in the way (branches on Gi
 | # | Folder | Files | Wait for | Ships |
 | --- | --- | --- | --- | --- |
 | 1 | `apps/worker/src` | 81 | Done. `my-files-sync` adds two files there ([below](#the-worker-done)) | worker |
-| 2 | `apps/web/src/admin` | 70 | Nothing: no open branch touches it, and only staff see it | worker, app |
+| 2 | `apps/web/src/admin` | 70 | Done ([below](#the-staff-pages-done)) | worker, app |
 | 3 | `apps/web/src/library` | 58 | The faster-first-visit branch, if it changes template loading | app |
 | 4 | `apps/web/src/services` | 171 | `my-files-sync`, faster first visit, `awesome-johnson` | app |
 | 5 | `apps/web/src/app` | 139 | `my-files-sync`, faster first visit | app |
@@ -57,7 +61,7 @@ Things that break when a file moves. **Silent** means nothing fails: the behavio
 | Downloaded tools | `apps/web/standalone.config.ts` | Names `standalone.ts` and `sheet-standalone-stub.ts` |
 | Translations | `apps/web/src/i18n/locales/*.ts`, written by `scripts/i18n.ts` | Texts are grouped under the path that uses them. Run `apply` in a commit of its own; it reorders all five languages |
 | Files read by path in tests and tools | `help/private-areas.test.ts`, `native/shortcuts.test.ts`, `scripts/one-retry.test.ts`, `tests/bench/bleed/versions.mjs`, `.claude/skills/health-check` | They fail loudly, except the health check: run it |
-| What the Worker bundles | `admin/admin-docs.ts` reads `apps/web/src/admin/services.ts` | Changes in the same commit, so moving `admin` ships the Worker too |
+| What the Worker bundles | `admin/admin-docs.ts` reads `apps/web/src/admin/system/services.ts` | Changes in the same commit, so moving `admin` ships the Worker too |
 | Public addresses, `apps/web/public` | Not touched | |
 | Lint | `eslint.config.mjs` | Any depth |
 | npm scripts | `package.json` | `test:rules` names `services/firestore-rules.test.ts`, which stays; many name `scripts/` files |
@@ -102,8 +106,21 @@ that differ only in path comments, glob keys and the list of file names Admin �
 lines of `index.ts` conflict; `cloud.ts` and `cloud.test.ts` belong in a new `files/`, with their imports of `auth`, `handoff`, `store`
 and `test-d1` pointed at the new places.
 
-**Found, not changed:** Admin → Docs means to list the Markdown in `apps/*/` (such as `apps/mobile/README.md`) but shows none. Vite gives those files
-as `../../mobile/README.md`, the `apps/` is lost, and the check for tracked files drops them. It was so before the move.
+## The staff pages, done
+
+Where each file is: [the table below](#appswebsrcadmin-70), which still holds.
+
+**Proof:** the same 4,716 test names; the website, phone and Worker builds the same file for file, apart from paths, the class names and
+file names made from them, and the text of `services.ts` that the staff chat reads.
+
+**Choices made:**
+
+- A test's name stays as it was even when it names a file (`admin/picture-swap.ts` in the Firestore rules test), so names compare.
+- `admin/services.ts` moves although the Worker reads it by path: both change in one commit, so this ships the Worker too.
+- The key that finds a review clip follows its glob (`./clips/…`). It is one of the silent ones: a wrong key plays nothing.
+
+**Fixed on the way:** Admin → Docs never listed `apps/mobile/README.md`. Vite names it `../../../mobile/README.md` from the Worker's folder, so its
+`apps/` was lost. A test now checks that every app's Markdown is there.
 
 ## The folders to come
 

@@ -39,6 +39,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Recent
 
+- 29 Dec — The Worker's files grouped into folders, live (`a9d1c4ca`): [plan](docs/plans/folder-grouping.md).
 - 29 Dec — The Worker's `app.ts` split by area, live (`84a4d518`): routes in `routes/`, the AI runs in `run-engine.ts`, tests in `app-<area>.test.ts`. Left: B4 of the [refactor plan](docs/plans/refactor-plan.md), the upload size and start-up time.
 - **29 Dec, cloud first** (Bryan): new work that can safely run in the cloud goes there; the rule is in AGENTS.md and
   [cloud-sessions.md](docs/cloud-sessions.md). It needs `main` pushed to GitHub regularly, which only Bryan does.
@@ -130,27 +131,22 @@ the "Open a song" fix.
 **Next step:** Bryan tries [first-key](docs/test-later.md#first-key).
 
 ### 29 December 2026 — The Worker's app.ts and its tests split by area (Claude Opus, cloud session)
-### 29 December 2026 — Files grouped into folders: the plan, and the Worker (Claude Opus, cloud session)
 
-Bryan asked for folders with 30 or more files side by side to be grouped into subfolders. Branch `claude/group-folders`, parts
-`sandbox,worker,app`. **Not landed.** Moves and path fixes only.
+### 30 December 2026 — Files grouped into folders: the staff pages (Claude Opus, cloud session)
 
-- **The plan:** [folder-grouping.md](docs/plans/folder-grouping.md): where every file of ten more folders goes, what breaks when a file
-  moves, and the order. `templates`, `tool` and `live` stay flat.
-- **Where the Worker's files are now:** `apps/worker/src` has `accounts/`, `admin/`, `ai/`, `community/`, `credits/`, `feedback/`,
-  `pictures/`, `song-studio/` and `teaching/`; `index.ts`, `app.ts`, `routes/` and what all of them share stay at the top
-  ([map](docs/code-architecture/02-repository-map.md)). A test is beside its file; `app-<area>.test.ts` is with its subject.
-- **Proof:** the same 386 test names, the same 76 routes and middleware in the same order, and a bundle that differs only in path
-  comments, glob keys and the file names Admin → Docs lists.
-- **Only the Worker?** The app and sandbox are named because of one commit of comments, "Comments in the web app and protocol name…".
-  It also makes the release run the full browser suite. Leave it out (`git revert 5d219636`) and the part is `worker`, with no
-  browser specs to run.
-- **A branch that changes the Worker:** git follows the renames; new files and import lines are fixed by hand. What
-  `claude/my-files-sync-215bb3` needs is in [the plan](docs/plans/folder-grouping.md#the-worker-done).
-- **Found, not fixed:** Admin → Docs never lists `apps/mobile/README.md`, though it means to (also in the plan).
+Bryan asked for every crowded folder to be grouped into subfolders. The Worker is live; this is the second, on `claude/group-admin`, parts
+`worker,app`. **Not landed.** Moves and path fixes only, and one small fix.
 
-**Next step:** on the Mac, review, `npm run land -- sandbox,worker,app "The Worker's files grouped into folders"`, then one free build.
-After that, `apps/web/src/admin`, when the orchestrator says so.
+- **Where the staff pages' files are now:** `apps/web/src/admin` has `people/`, `money/`, `system/`, `docs/`, `pictures/`, `models/` and
+  `sound-review/`; the shell they share stays at the top.
+- **The rest:** [folder-grouping.md](docs/plans/folder-grouping.md) has the order and what each folder waits for. The places are in
+  `scripts/group-folder.lists.mjs`, and `scripts/group-folder.mjs` moves a folder and fixes its paths, so each is redone on the newest
+  main when its turn comes.
+- **Fixed on the way:** Admin → Docs lists `apps/mobile/README.md`, which it always meant to.
+- **A branch that changes the staff pages:** git follows the renames; new files and import lines are fixed by hand.
+
+**Next step:** on the Mac, review, then `npm run land -- worker,app "The staff pages' files grouped into folders"`.
+
 ### 29 December 2026 — Pages don't jump when the site's font arrives (Claude Opus, side session)
 
 Branch `claude/font-stand-in`, part `app`. Not landed: it waits for its review and for Bryan's OK, as text looks slightly
