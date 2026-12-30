@@ -412,9 +412,9 @@ And in three sentences of `legal/messages.ts` that name Google Drive now:
 
 **Compared with the code again on 30 December** (`files/cloud.ts`, `files/dropbox.ts`, `files/sync/`): each of these sentences is true, as long as the
 Dropbox app is made as [A35](../human-tasks.md#a35) says (**App folder**, named `Practice Lab`) and its secret stays set. One older sentence, not on this
-list, isn't true for anyone with Drive or Dropbox connected: under **Live lessons**, "Recordings you make stay on your device." A lesson's recording saved
-as a download goes through My files (`live/useRecorder.ts`, `RecordingPanel.tsx`) and so into the connected service. Suggested, for Bryan's yes: "Recordings you make stay on your device,
-unless you connect Google Drive or Dropbox." It is left as it was.
+list, wasn't true for anyone with Drive or Dropbox connected: under **Live lessons**, "Recordings you make stay on your device." A lesson's recording saved
+as a download goes through My files (`live/useRecorder.ts`, `RecordingPanel.tsx`) and so into the connected service. Corrected with Bryan's yes of 30 December: "Recordings you
+make stay on your device, unless you connect Google Drive or Dropbox."
 
 The page's date changes with it. For the iPhone app, "your browser also keeps a copy" doesn't apply: the app has its own folder, and signing out leaves it as it is.
 

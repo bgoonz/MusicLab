@@ -159,6 +159,10 @@ describe("legal wording matches the app", () => {
     expect(dropbox).toContain(
       "A key nobody has used for six months is deleted",
     );
+    // A lesson's recording saved as a download goes through My files too (live/useRecorder.ts).
+    expect(stores).toContain(
+      "Recordings you make stay on your device, unless you connect Google Drive or Dropbox.",
+    );
     // Wherever recordings are said to stay here "unless", both services are named.
     expect(text(PRIVACY)).not.toMatch(/unless you connect Google Drive(?! or)/);
   });
