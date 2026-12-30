@@ -1,8 +1,8 @@
 # My files sync: through the musician's own Google Drive or Dropbox
 
 **Status, 30 December 2026:** Google Drive works on the website for every account, live since 30 December, tried by Bryan with the real one.
-[How to switch it off](../rollback.md#how-to-roll-back). Steps 3 (iPhone) and 4 (Dropbox, on the website and the iPhone) are built together on
-`claude/my-files-dropbox-e27cb3`, switched off and not landed.
+[How to switch it off](../rollback.md#how-to-roll-back). Steps 3 (iPhone) and 4 (Dropbox, on the website and the iPhone) are live switched off since
+30 December. Dropbox for staff on the website is prepared on `claude/eloquent-mayer-3zinw7`, approved for staff and not landed yet.
 
 Bryan's decisions (21 December): My files syncs through the musician's own cloud storage, on the website and in the
 apps. Google Drive first, then Dropbox. Practice Lab stores none of the files. The copy on the device stays: sync adds
@@ -336,12 +336,14 @@ a pretend Dropbox (`fake-dropbox.ts`), `files/dropbox.ts` in the Worker, and the
 
 **To switch Dropbox on**, in this order:
 
+Steps 1 to 3 are done on `claude/eloquent-mayer-3zinw7` (30 December), not landed.
+
 1. Bryan approves the [privacy text](#privacy-dropbox), and it goes on the page.
 2. [A35](../human-tasks.md#a35): the Dropbox app, its key in `src/settings.ts` and its secret.
 3. Staff first, in one landing, parts worker and app: `CLOUD_SYNC_DROPBOX = "web"` with `CLOUD_SYNC_DROPBOX_EVERYONE = "false"`, and
    `https://api.dropboxapi.com https://content.dropboxapi.com` in `connect-src` in `firebase.json`. `hosting-csp.test.ts` fails when only one of the two
    is done. A page that was open before keeps the old policy: reload it.
-4. Try the list below with the real Dropbox. Then Bryan's yes for everyone (`CLOUD_SYNC_DROPBOX_EVERYONE = "true"`).
+4. [Bryan's try](../human-tasks.md#a35-try) with the real Dropbox, made from the list below. Then Bryan's yes for everyone (`CLOUD_SYNC_DROPBOX_EVERYONE = "true"`).
 
 **To switch it off** once people use it: only `CLOUD_SYNC_DROPBOX = ""`. Keep `DROPBOX_APP_SECRET` and never go back to a Worker from before Dropbox
 ([why](../rollback.md#dropbox-off)).
@@ -389,7 +391,8 @@ against the code and corrected on 29 December:
 - **Checked again for everyone, 29 December:** still true with the folder button, the second-account question, the offer to remove leftovers and
   Disconnect. One thing it doesn't say: a folder you pick syncs everything in it, your own files too. My files says so before it starts ("Sync this folder too").
 
-<a id="privacy-dropbox"></a>**Dropbox's part, to publish before Dropbox is switched on** (draft, 30 December; Bryan hasn't approved it). A paragraph after Google Drive's:
+<a id="privacy-dropbox"></a>**Dropbox's part, published together with Dropbox for staff.** Bryan was shown this paragraph in full and typed "Yes, publish it" in
+the main chat on 30 December (passed on by that chat), for staff only. Keep it word for word: any change needs a new yes. A paragraph after Google Drive's:
 
 > **Dropbox (only if you connect it):** My files can keep a copy of what you save in your own Dropbox. The files go directly
 > between your device and Dropbox; we don't receive or store them. Practice Lab can see only its own folder there (Apps › Practice Lab),
@@ -406,6 +409,12 @@ And in three sentences of `legal/messages.ts` that name Google Drive now:
 
 - "unless you connect Google Drive" (twice, about recordings) becomes "unless you connect Google Drive or Dropbox";
 - Cloudflare runs "the key for a Google Drive you connect" becomes "the key for a Google Drive or Dropbox you connect".
+
+**Compared with the code again on 30 December** (`files/cloud.ts`, `files/dropbox.ts`, `files/sync/`): each of these sentences is true, as long as the
+Dropbox app is made as [A35](../human-tasks.md#a35) says (**App folder**, named `Practice Lab`) and its secret stays set. One older sentence, not on this
+list, isn't true for anyone with Drive or Dropbox connected: under **Live lessons**, "Recordings you make stay on your device." A lesson's recording saved
+as a download goes through My files (`live/useRecorder.ts`, `RecordingPanel.tsx`) and so into the connected service. Suggested, for Bryan's yes: "Recordings you make stay on your device,
+unless you connect Google Drive or Dropbox." It is left as it was.
 
 The page's date changes with it. For the iPhone app, "your browser also keeps a copy" doesn't apply: the app has its own folder, and signing out leaves it as it is.
 
