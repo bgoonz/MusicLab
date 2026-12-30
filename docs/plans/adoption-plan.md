@@ -234,7 +234,7 @@ Each has a recommendation. None is needed for the steps above.
 | Question | Recommendation | Why |
 | --- | --- | --- |
 | Count two more things, without content or names: a setup link was copied, and a setup link was opened? | **Yes** | It's the only way to see point 1 working. Today nothing records it, and the detailed practice events cover three tools, two of them retired. Needs a line in the privacy policy. |
-| Say in the FAQ, the "Your data" guide and `llms.txt` that Song Studio sends a recording to a server when you ask it to split or write out a song? | **Yes**, with the privacy policy's own words | The policy says it; these three leave it out. Text to add: "If you ask Song Studio to separate the instruments or write each one apart, that recording is sent to our processing service for that one job and deleted when it's done." |
+| Say in the FAQ, the "Your data" guide and `llms.txt` that Song Studio sends a recording to a server when you ask it to split or write out a song? | **Yes**, with the privacy policy's own words | The policy says it; these three leave it out. Text to add: "If you ask Song Studio to separate the instruments or write each one apart, that recording is sent to our processing service for that one job and deleted when it's done." Written in all six languages in `db99fde8`, then taken out: on your yes, `git revert` the commit after it. |
 | Let teachers put a tool inside their own page (embedding)? | **Not yet** | It means relaxing a security header. Wait until a teacher asks. |
 | Turn ads back on? | **No** | See point 4. If you ever do, the old pilot's settings are [archived](../archive/plans/exposure-plan.md#google-search-pilot) and the account's state is in [Google Ads](../features/google-ads.md). |
 

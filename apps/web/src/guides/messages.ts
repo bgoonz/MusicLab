@@ -398,10 +398,6 @@ export const GUIDES: readonly Guide[] = [
       msg(
         "When you build or change a tool, clean up a lesson, or use the planner, what you typed (and the tool or lesson involved) goes to OpenRouter and the model you chose. With your own key it goes straight from your browser; with free hosted AI it goes through Practice Lab's server, which keeps the cost, whether it worked, and the new tool's title, not what you typed.",
       ),
-      { h2: msg("Sent from Song Studio") },
-      msg(
-        "A song you open in [Song Studio](/practice/song-chords-tempo-key-score) is played and analysed on your device. If you ask it to separate the instruments, or to write each instrument apart, that recording is sent to our processing service (Modal) for that one job. The service keeps no copy: the recording is deleted when the job is done.",
-      ),
       { h2: msg("Public") },
       msg(
         "Only what you publish to the community, and ratings and reviews you write, are public.",
