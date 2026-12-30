@@ -274,6 +274,7 @@ describe("connecting Google Drive", () => {
 describe("who may, and how often", () => {
   it.each([
     ["off", { platforms: [] }],
+    ["off, though it was for everyone", { platforms: [], everyone: true }],
     ["on for iPhone only", { platforms: ["ios"] }],
     ["for staff only", { everyone: false, staff: ["u-ben"] }],
     ["without the client", { client: null }],

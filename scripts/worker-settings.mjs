@@ -25,8 +25,6 @@ export const SECRETS = [
   "OPENROUTER_MANAGEMENT_KEY",
   "STAFF_UIDS",
   "GITHUB_TOKEN",
-  "TURN_KEY_ID",
-  "TURN_KEY_API_TOKEN",
   "STRIPE_SECRET_KEY",
   "STRIPE_WEBHOOK_SECRET",
   "PRACTICE_CODE_SECRET",
@@ -37,9 +35,14 @@ export const SECRETS = [
   "RESEND_API_KEY",
   "WELCOME_REPLY_TO",
   "SIGN_IN_HANDOFF_KEY",
+  "GOOGLE_DRIVE_CLIENT_SECRET",
+  "CLOUD_TOKEN_KEY",
 ];
-/** Not set yet, and counted already, so there is room on the day they are: My files with Google Drive (A34). */
-export const COMING_SECRETS = ["GOOGLE_DRIVE_CLIENT_SECRET", "CLOUD_TOKEN_KEY"];
+/**
+ * Not set (the names Bryan listed on 29 December 2026 are the ones above), and counted already, so there is room on
+ * the day they are: the relay for live lessons.
+ */
+export const COMING_SECRETS = ["TURN_KEY_ID", "TURN_KEY_API_TOKEN"];
 
 /** The names under [vars] in wrangler.toml, repeats included. */
 export function varNames(toml) {

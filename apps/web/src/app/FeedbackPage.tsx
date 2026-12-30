@@ -11,7 +11,7 @@ import { t } from "../i18n";
 import { Text } from "./RichText";
 import { feedbackScene } from "../art/pages";
 
-export { FEEDBACK_FORM } from "./ContactForm";
+export { FEEDBACK_FORM } from "./feedback-form";
 
 /** Send feedback straight to the maintainer through Formspree. */
 export function FeedbackPage() {
@@ -123,6 +123,7 @@ export function FeedbackPage() {
         subject="Practice Lab feedback"
         page={from}
         fileIssue
+        speakAndShow
         extra={appVersion ? { app: feedbackAppLine(appVersion) } : undefined}
         intro={
           <>

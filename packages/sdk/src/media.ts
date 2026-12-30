@@ -199,7 +199,8 @@ export function createMedia(
     },
     /**
      * Stop the recording running in the player (state.recording not null); it then opens in the player.
-     * Resolves false when nothing was recording or the app is from before it.
+     * Resolves false when nothing was recording, the app is from before it, or the app didn't take the stop:
+     * `state.recording` is then still there, so go on showing it.
      */
     async stopRecording(): Promise<boolean> {
       check();

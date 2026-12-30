@@ -87,6 +87,7 @@ test("an admin hides, deletes and restores templates; a signed-out visitor follo
   await expect(looperControls).toBeVisible();
 
   // Hide: the admin still sees it, marked; the visitor doesn't, but its page opens from a link.
+  await visitor.clock.install();
   await visitor.goto("/templates");
   await expect(card(visitor, LOOPER)).toHaveCount(1);
   await looperControls.getByRole("button", { name: "Hide" }).click();
@@ -94,6 +95,8 @@ test("an admin hides, deletes and restores templates; a signed-out visitor follo
     "Hidden",
   );
   await expect(card(admin, LOOPER)).toHaveCount(1);
+  // An open page of a visitor isn't told at once: it reads again every five minutes (services/public-docs.ts).
+  await visitor.clock.fastForward("05:00");
   await expect(card(visitor, LOOPER)).toHaveCount(0);
   await visitor.getByTestId("template-search").fill("looper");
   await expect(visitor.getByText(/No templates match/)).toBeVisible();

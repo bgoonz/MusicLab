@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TranscribedNote } from "@practice-lab/protocol";
 import { findRhythm } from "./rhythm";
+import { barTicks } from "./types";
 
 /** Notes from lengths in quarters (negative is a rest), played with a seeded wobble. */
 function play(
@@ -353,6 +354,74 @@ describe("findRhythm with a few tapped beats (grid.loose, carry)", () => {
       }
     });
 
+  // One marked bar says where a bar starts and nothing else: not another tempo, not another meter.
+  for (const [name, per, bar, meter] of [
+    ["4/4", 4, [0, 0.5, 1, 1.5, 2, 3, 3.5], { beats: 4, beatType: 4 }],
+    ["3/4", 3, [0, 1, 1.5, 2, 2.5], { beats: 3, beatType: 4 }],
+    ["6/8", 2, [0, 1 / 3, 2 / 3, 1, 5 / 3], { beats: 6, beatType: 8 }],
+  ] as const)
+    for (const bpm of [96, 72])
+      it(`one bar marked anywhere keeps the tapped tempo and the meter: ${name} at ${bpm} beats a minute`, () => {
+        const notes = onsets(
+          Array.from({ length: 48 / per }, (_, k) =>
+            bar.map((x) => k * per + x),
+          ).flat(),
+          bpm,
+          (i) => (i % bar.length === 0 ? 48 : 67 + (i % 5)),
+        );
+        const beats = tapped(bpm, 5);
+        const plain = findRhythm(notes, { grid: { beats, loose: 0.045 } })!;
+        expect(plain.meter).toEqual(meter);
+        // On every beat of two bars, and between the beats: the bar line goes to the nearest one.
+        for (let place = 14; place < 14 + per * 2; place += 0.4) {
+          const r = findRhythm(notes, {
+            grid: { beats, loose: 0.045, downbeats: [at(place, bpm)] },
+          })!;
+          expect([place, r.tempo, r.meter]).toEqual([
+            place,
+            plain.tempo,
+            meter,
+          ]);
+          const lines = Array.from({ length: 60 }, (_, k) =>
+            r.timeOf(k * barTicks(meter)),
+          );
+          const near = Math.min(
+            ...lines.map((t) => Math.abs(t - at(Math.round(place), bpm))),
+          );
+          expect(near, `a bar line by beat ${place}`).toBeLessThan(0.05);
+        }
+      });
+
+  it("a meter the musician chose still wins over the one read before the mark", () => {
+    const bpm = 96;
+    const notes = onsets(lines["plain eighths"](), bpm);
+    const r = findRhythm(notes, {
+      meter: { beats: 3, beatType: 4 },
+      grid: { beats: tapped(bpm, 5), loose: 0.045, downbeats: [at(17, bpm)] },
+    })!;
+    expect(r.meter).toEqual({ beats: 3, beatType: 4 });
+    expect(Math.abs(r.tempo - bpm)).toBeLessThanOrEqual(2);
+  });
+
+  it("bars marked three beats apart still make a song read in four one in three", () => {
+    const bpm = 96;
+    const notes = onsets(
+      Array.from({ length: 12 }, (_, k) =>
+        [0, 0.5, 1, 1.5, 2, 3, 3.5].map((x) => k * 4 + x),
+      ).flat(),
+      bpm,
+      (i) => (i % 7 === 0 ? 48 : 67 + (i % 5)),
+    );
+    const r = findRhythm(notes, {
+      grid: {
+        beats: tapped(bpm, 5),
+        loose: 0.045,
+        downbeats: [13, 16, 19, 22].map((b) => at(b, bpm)),
+      },
+    })!;
+    expect(r.meter).toEqual({ beats: 3, beatType: 4 });
+  });
+
   it("lets the downbeat decide the bar line even when the notes would put it a beat away", () => {
     const bpm = 100;
     const bar = [0, 0.5, 1, 1.5, 2, 3];
@@ -366,8 +435,11 @@ describe("findRhythm with a few tapped beats (grid.loose, carry)", () => {
     })!;
     const perBar = r.meter.beats * 12;
     const lines = Array.from({ length: 30 }, (_, k) => r.timeOf(k * perBar));
-    // The meter is read from the notes and the bar line: with the notes' accents a beat away from it, the
-    // writer reads 2/4 here (bars of two beats from beat 17), not 4/4. Only the bar line is asserted.
+    // The meter stays the one the notes give without the mark.
+    expect(r.meter).toEqual(
+      findRhythm(notes, { grid: { beats: tapped(bpm, 4), loose: 0.045 } })!
+        .meter,
+    );
     expect(lines.some((t) => Math.abs(t - at(17, bpm)) < 0.05)).toBe(true);
     expect(lines.some((t) => Math.abs(t - at(16, bpm)) < 0.05)).toBe(false);
   });

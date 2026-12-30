@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { toolFrame } from "./helpers";
 import { FakeDrive } from "../../apps/web/src/files/sync/fake-drive";
 
 /**
@@ -6,8 +7,10 @@ import { FakeDrive } from "../../apps/web/src/files/sync/fake-drive";
  * pretend Drive. The browser tests have no accounts, so the page is told who is signed in.
  */
 class Cloud {
-  readonly drive = new FakeDrive();
+  drive = new FakeDrive();
   connected = false;
+  /** The connection: another Google account is another id. */
+  id = "ana-drive";
 
   async open(page: Page, path: string) {
     await page.goto(path);
@@ -30,13 +33,18 @@ class Cloud {
     });
   }
 
-  async serve(page: Page) {
-    await page.addInitScript(() =>
-      localStorage.setItem("practice-lab:features", "filesSync"),
-    );
+  /** A page, or every page of a browser, tabs it opens included. */
+  async serve(page: Pick<Page, "addInitScript" | "route">) {
+    // Nobody is signed in for the page itself, and visitors don't load the Drive code: a browser that has held
+    // another account's files does.
+    await page.addInitScript(() => {
+      const key = "practice-lab:files-drive";
+      if (!localStorage.getItem(key))
+        localStorage.setItem(key, '{"someone":{"id":"someone-drive"}}');
+    });
     await page.route("**/cloud/*", async (route) => {
       const path = new URL(route.request().url()).pathname;
-      const id = "ana-drive";
+      const { id } = this;
       switch (path.split("/").pop()) {
         case "connections":
           return route.fulfill({
@@ -50,7 +58,9 @@ class Cloud {
           });
         case "start":
           return route.fulfill({
-            json: { url: "https://accounts.google.com/allow" },
+            json: {
+              url: "https://accounts.google.com/allow?state=one-time-state",
+            },
           });
         case "finish":
           expect(route.request().postDataJSON()).toEqual({
@@ -74,7 +84,7 @@ class Cloud {
           return route.fulfill({ json: {} });
       }
     });
-    await page.route("https://accounts.google.com/allow", (route) => {
+    await page.route("https://accounts.google.com/allow*", (route) => {
       const back = new URL("/files/connect", test.info().project.use.baseURL);
       const link = (text: string, query: string) =>
         `<a href="${back}?state=one-time-state&${query}">${text}</a>`;
@@ -84,6 +94,8 @@ class Cloud {
       });
     });
     await page.route("https://www.googleapis.com/**", async (route) => {
+      // Without a connection the pretend Drive throws, as a real request would.
+      if (this.drive.offline) return route.abort("internetdisconnected");
       const request = route.request();
       const body = request.postDataBuffer();
       const answer = await this.drive.fetch(request.url(), {
@@ -164,6 +176,178 @@ test("one press connects Google Drive, and every device has the files with no fo
   await other.close();
 });
 
+test("a file going up says how far it is, and nothing on the page moves", async ({
+  page,
+}) => {
+  const cloud = new Cloud();
+  cloud.connected = true;
+  await cloud.serve(page);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("https://www.googleapis.com/upload/**", async (route) => {
+    await held;
+    await route.fallback();
+  });
+  // A request held by page.route never says how far it is, though a real one does while it waits for its answer:
+  // said here in its place.
+  await page.addInitScript(() => {
+    const send = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.send = function (
+      body?: XMLHttpRequestBodyInit | null,
+    ) {
+      send.call(this, body);
+      this.upload.dispatchEvent(
+        new ProgressEvent("progress", {
+          lengthComputable: true,
+          loaded: 1,
+          total: 2,
+        }),
+      );
+    };
+  });
+  await cloud.open(page, "/files?try-new");
+  const bar = page.getByTestId("drive-bar");
+  await expect(bar).toContainText("Up to date");
+  await add(page, "Set list.txt", "Blue in Green");
+  const row = page.getByTestId("file-row");
+  // Half of it has left, and Google hasn't answered yet.
+  await expect(bar).toContainText("Uploading 1 file, 50%");
+  await expect(row).toContainText("Uploading, 50%");
+  const during = [await bar.boundingBox(), await row.boundingBox()];
+  release();
+  await expect(bar).toContainText("Up to date");
+  await expect(row).not.toContainText("Uploading");
+  expect([await bar.boundingBox(), await row.boundingBox()]).toEqual(during);
+  expect(cloud.drive.tree()).toHaveLength(1);
+});
+
+/** Where something is once it has stopped moving: the page takes a tool's new height a moment after the tool grew. */
+async function steadyBox(of: Locator) {
+  let last = await of.boundingBox();
+  let since = Date.now();
+  await expect
+    .poll(
+      async () => {
+        const now = await of.boundingBox();
+        if (JSON.stringify(now) !== JSON.stringify(last)) {
+          last = now;
+          since = Date.now();
+        }
+        return Date.now() - since;
+      },
+      { intervals: [50] },
+    )
+    .toBeGreaterThan(500);
+  return last;
+}
+
+/** Groove Pads, with its Save MIDI in reach. */
+async function openPads(page: Page, cloud: Cloud) {
+  // The offer is only made where the new things are tried, for now (files/flags.ts).
+  await page.addInitScript(() =>
+    localStorage.setItem("practice-lab:files-try-new", "1"),
+  );
+  await cloud.open(page, "/practice/online-drum-machine");
+  const frame = toolFrame(page);
+  const advanced = frame.locator("details#advanced");
+  await expect(async () => {
+    if ((await advanced.getAttribute("open")) === null)
+      await advanced.locator("summary").press("Enter");
+    await expect(advanced).toHaveAttribute("open", "", { timeout: 1_000 });
+  }).toPass();
+  return {
+    frame,
+    /** Saves, and gives the name of the download. */
+    async save() {
+      const download = page.waitForEvent("download");
+      await frame.locator("#save-midi").press("Enter");
+      return (await download).suggestedFilename();
+    },
+  };
+}
+
+test("a save in a tool is downloaded, and connecting Drive from its note leaves the tool as it is", async ({
+  page,
+}) => {
+  const cloud = new Cloud();
+  await cloud.serve(page.context());
+  const { frame, save } = await openPads(page, cloud);
+  const tool = page.locator("iframe").first();
+  const before = await steadyBox(tool);
+  const name = await save();
+  const note = page.getByTestId("saved-toast");
+  await expect(note).toContainText(`Downloaded ${name}`);
+  expect(await tool.boundingBox()).toEqual(before);
+
+  const opened = page.waitForEvent("popup");
+  await note.getByTestId("connect-drive").click();
+  const google = await opened;
+  await expect(google.getByRole("link", { name: "Allow" })).toBeVisible();
+  // Google's page has no hold on the tool's.
+  expect(await google.evaluate(() => window.opener === null)).toBe(true);
+  await google.getByRole("link", { name: "Allow" }).click();
+  await expect(google).toHaveURL(/\/files\/connect$/);
+  const closed = google.waitForEvent("close");
+  // It closes as soon as it is connected, maybe before the answer to this.
+  await cloud.signIn(google).catch(() => {});
+  await closed;
+
+  // The file goes along, and the tool was never left.
+  await expect
+    .poll(() => cloud.drive.tree().map((line) => line.split("=")[0]))
+    .toEqual([`Sheet music & MIDI/Groove Pads/${name}`]);
+  await expect(page).toHaveURL(/\/practice\/online-drum-machine$/);
+  await expect(frame.locator("details#advanced")).toHaveAttribute("open", "");
+});
+
+test("where the browser blocks the new tab, the tool stays and the offer can be pressed again", async ({
+  page,
+}) => {
+  const cloud = new Cloud();
+  await cloud.serve(page.context());
+  const { frame, save } = await openPads(page, cloud);
+  await save();
+  await page.evaluate(() => {
+    const open = window.open;
+    window.open = () => {
+      window.open = open;
+      return null;
+    };
+  });
+  const connect = page.getByTestId("saved-toast").getByTestId("connect-drive");
+  await connect.click();
+  await expect(
+    page.getByText("Your browser blocked the new tab"),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/practice\/online-drum-machine$/);
+  await expect(frame.locator("details#advanced")).toHaveAttribute("open", "");
+  const opened = page.waitForEvent("popup");
+  await connect.click();
+  await expect(
+    (await opened).getByRole("link", { name: "Allow" }),
+  ).toBeVisible();
+});
+
+test("Not now is remembered, and a save without a connection offers nothing", async ({
+  page,
+}) => {
+  const cloud = new Cloud();
+  await cloud.serve(page.context());
+  const pads = await openPads(page, cloud);
+  const note = page.getByTestId("saved-toast");
+  await page.context().setOffline(true);
+  expect(await pads.save()).toMatch(/\.mid$/);
+  await expect(note).toHaveCount(0);
+  await page.context().setOffline(false);
+
+  await pads.save();
+  await note.getByTestId("offer-not-now").click();
+  await expect(note).toHaveCount(0);
+  const again = await openPads(page, cloud);
+  expect(await again.save()).toMatch(/\.mid$/);
+  await expect(page.getByTestId("offer-not-now")).toHaveCount(0);
+});
+
 test("after disconnecting, the files stay open with a download each", async ({
   page,
 }) => {
@@ -191,4 +375,252 @@ test("Cancel at Google changes nothing", async ({ page }) => {
   await expect(page).toHaveURL(/\/files$/);
   await expect(page.getByText("Google Drive wasn't connected.")).toBeVisible();
   expect(cloud.connected).toBe(false);
+});
+
+test("signing out names the files that stay, and removes them only when asked", async ({
+  page,
+}) => {
+  const cloud = new Cloud();
+  cloud.connected = true;
+  await cloud.serve(page);
+  await cloud.open(page, "/files");
+  await expect(page.getByTestId("drive-bar")).toContainText("Up to date");
+  await add(page, "Set list.txt", "Blue in Green");
+  await expect.poll(() => cloud.drive.tree().length).toBe(1);
+  cloud.drive.offline = true;
+  await add(page, "Not sent.txt", "So What");
+  await expect(page.getByTestId("file-row")).toHaveCount(2);
+  const signOut = () =>
+    page.evaluate(async () => {
+      const at = "/src/files/sync/drive-files.ts";
+      const { driveFiles } = (await import(at)) as {
+        driveFiles: {
+          send(): Promise<void>;
+          follow(account: null): Promise<void>;
+        };
+      };
+      await driveFiles.send();
+      await driveFiles.follow(null);
+    });
+  await signOut();
+  // The page starts again, as after a real sign-out.
+  await page.reload();
+  const note = page.getByTestId("saved-toast");
+  await expect(note).toContainText("2 files stay in this browser");
+  await expect(note).toContainText("can't be undone");
+  await note.getByTestId("keep-left").click();
+  await expect(note).toBeHidden();
+  cloud.drive.offline = false;
+  await cloud.signIn(page);
+  await expect(page.getByTestId("file-row")).toHaveCount(2);
+
+  await expect.poll(() => cloud.drive.tree().length).toBe(2);
+  cloud.drive.offline = true;
+  await signOut();
+  await page.reload();
+  await note.getByTestId("remove-left").click();
+  await expect(
+    page.getByText("2 files were removed from this browser."),
+  ).toBeVisible();
+  // Drive keeps its own, and gives them back.
+  cloud.drive.offline = false;
+  expect(cloud.drive.tree()).toHaveLength(2);
+  await cloud.signIn(page);
+  await expect(page.getByTestId("file-row")).toHaveCount(2);
+  expect(cloud.drive.tree()).toHaveLength(2);
+});
+
+test("a second Google account gets the files of the first only after a yes", async ({
+  page,
+}) => {
+  const cloud = new Cloud();
+  cloud.connected = true;
+  await cloud.serve(page);
+  await cloud.open(page, "/files");
+  await expect(page.getByTestId("drive-bar")).toContainText("Up to date");
+  await add(page, "Set list.txt", "Blue in Green");
+  await expect.poll(() => cloud.drive.tree().length).toBe(1);
+  await page.getByTestId("disconnect-drive").click();
+  await expect(page.getByTestId("drive-off")).toBeVisible();
+
+  cloud.id = "other-drive";
+  cloud.drive = new FakeDrive();
+  await page.getByTestId("connect-drive").click();
+  await page.getByRole("link", { name: "Allow" }).click();
+  await expect(page).toHaveURL(/\/files\/connect$/);
+  await cloud.signIn(page);
+  await expect(page).toHaveURL(/\/files$/);
+  const question = page.getByTestId("earlier-files");
+  await expect(question).toContainText("1 file in this browser");
+  await expect(page.getByTestId("drive-bar")).toContainText("Up to date");
+  await expect(page.getByTestId("file-row")).toHaveCount(0);
+  expect(cloud.drive.tree()).toEqual([]);
+
+  await question.getByTestId("add-earlier-files").click();
+  await expect(question).toBeHidden();
+  await expect(page.getByTestId("file-row")).toContainText("Set list.txt");
+  await expect
+    .poll(() => cloud.drive.tree())
+    .toEqual(["Notes & data/Set list.txt=Blue in Green"]);
+});
+
+test("a folder can be picked while Google Drive is connected, and a file in both stays one", async ({
+  page,
+}) => {
+  const cloud = new Cloud();
+  cloud.connected = true;
+  await cloud.serve(page);
+  // Chrome's folder picker can't be answered here: it hands back a folder in the browser's private storage.
+  await page.addInitScript(() => {
+    (
+      window as unknown as { showDirectoryPicker: () => Promise<unknown> }
+    ).showDirectoryPicker = async () =>
+      (await navigator.storage.getDirectory()).getDirectoryHandle("Documents", {
+        create: true,
+      });
+  });
+  await cloud.open(page, "/files");
+  // The folder from before: the same set list, kept in a folder of its own.
+  await page.evaluate(async () => {
+    let dir = await navigator.storage.getDirectory();
+    for (const name of ["Documents", "Practice Lab", "Notes & data", "Gigs"])
+      dir = await dir.getDirectoryHandle(name, { create: true });
+    const file = await dir.getFileHandle("Set list.txt", { create: true });
+    const writable = await file.createWritable();
+    await writable.write("Blue in Green");
+    await writable.close();
+  });
+  const bar = page.getByTestId("drive-bar");
+  await expect(bar).toContainText("Up to date");
+  await add(page, "Set list.txt", "Blue in Green");
+  await expect
+    .poll(() => cloud.drive.tree())
+    .toEqual(["Notes & data/Set list.txt=Blue in Green"]);
+  await expect(bar).toContainText("Up to date");
+
+  await bar.getByTestId("choose-folder").click();
+  await expect(page.getByTestId("folder-bar")).toContainText(
+    "Documents › Practice Lab",
+  );
+  await expect(page.getByTestId("sync-folder")).toContainText("1 file");
+  await page.getByTestId("sync-folder-yes").click();
+  await expect(bar).toContainText("Up to date");
+  await expect
+    .poll(() => cloud.drive.tree())
+    .toEqual(["Notes & data/Gigs/Set list.txt=Blue in Green"]);
+  await expect(page.getByTestId("file-row")).toHaveCount(1);
+
+  // After disconnecting and giving the folder up, it can be picked again.
+  await page.getByTestId("disconnect-drive").click();
+  await expect(page.getByTestId("drive-off")).toBeVisible();
+  await page.getByTestId("forget-folder").click();
+  await page.getByTestId("choose-folder").click();
+  await expect(page.getByTestId("file-row")).toHaveCount(1);
+  expect(cloud.drive.tree()).toHaveLength(1);
+});
+
+test("until Drive's first list is there, the place of the files says that they are being opened", async ({
+  page,
+}) => {
+  const cloud = new Cloud();
+  cloud.connected = true;
+  await cloud.serve(page);
+  // Another device's file, and answers that wait.
+  let hold: ((url: string) => boolean) | null = (url) =>
+    url.includes("/drive/v3/files?");
+  let release = () => {};
+  let held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("https://www.googleapis.com/drive/v3/**", async (route) => {
+    if (hold?.(route.request().url())) await held;
+    await route.fallback();
+  });
+  await cloud.open(page, "/files");
+  const opening = page.getByTestId("files-opening");
+  const bar = page.getByTestId("drive-bar");
+  await expect(opening).toContainText("Opening your files…");
+  await expect(bar).toContainText("Syncing…");
+  await expect(page.getByText("Nothing saved yet")).toHaveCount(0);
+
+  // An empty Drive: it ends, and nothing on the page moves.
+  const add_ = page.getByTestId("add-files");
+  const before = [
+    await add_.boundingBox(),
+    await page.evaluate(() => document.documentElement.scrollHeight),
+  ];
+  hold = null;
+  release();
+  await expect(page.getByText("Nothing saved yet")).toBeVisible();
+  await expect(opening).toHaveCount(0);
+  expect([
+    await add_.boundingBox(),
+    await page.evaluate(() => document.documentElement.scrollHeight),
+  ]).toEqual(before);
+  await add(page, "Set list.txt", "Blue in Green");
+  await expect.poll(() => cloud.drive.tree().length).toBe(1);
+
+  // Another browser: the list shows as soon as it is there, while the file is still on its way.
+  held = new Promise<void>((resolve) => (release = resolve));
+  hold = (url) => url.includes("alt=media");
+  await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory();
+    await root.removeEntry("my-files", { recursive: true });
+    for (const { name } of await indexedDB.databases())
+      indexedDB.deleteDatabase(name!);
+  });
+  await cloud.open(page, "/files");
+  await expect(page.getByTestId("file-row")).toContainText("Set list.txt");
+  await expect(bar).toContainText("Syncing…");
+  release();
+  await expect(bar).toContainText("Up to date");
+
+  // No connection: files already here stay, and nothing waits.
+  cloud.drive.offline = true;
+  await cloud.open(page, "/files");
+  await expect(page.getByTestId("file-row")).toContainText("Set list.txt");
+  await expect(bar).toContainText("Offline");
+  await expect(opening).toHaveCount(0);
+});
+
+test("files that wait to go up, where the browser may clear them, say to keep the page open", async ({
+  page,
+}) => {
+  const cloud = new Cloud();
+  cloud.connected = true;
+  await cloud.serve(page);
+  await page.addInitScript(() => {
+    // On the prototype: WebKit doesn't keep what is set on navigator.storage itself.
+    StorageManager.prototype.persisted = async () => false;
+  });
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("https://www.googleapis.com/upload/**", async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await cloud.open(page, "/files");
+  await expect(page.getByTestId("drive-bar")).toContainText("Up to date");
+  await add(page, "Set list.txt", "Blue in Green");
+  const line = page.getByTestId("keep-page-open");
+  await expect(line).toBeVisible({ timeout: 20_000 });
+  release();
+  await expect(page.getByTestId("drive-bar")).toContainText("Up to date");
+  await expect(line).toHaveCount(0);
+});
+
+test("a window that refuses to keep files says why Google Drive isn't offered", async ({
+  page,
+}) => {
+  const cloud = new Cloud();
+  await cloud.serve(page);
+  await page.addInitScript(() => {
+    // On the prototype: WebKit doesn't keep what is set on navigator.storage itself.
+    StorageManager.prototype.getDirectory = async () => {
+      throw new DOMException("Unknown transient reason", "UnknownError");
+    };
+  });
+  await cloud.open(page, "/files");
+  await expect(page.getByTestId("storage-refused")).toContainText(
+    "private window",
+  );
+  await expect(page.getByTestId("connect-drive")).toHaveCount(0);
 });

@@ -6,13 +6,17 @@ import { openMedia } from "./open-media";
 import { mediaProblem, type Devices } from "./useCall";
 import { DevicePicker, LevelMeter } from "./MicLevel";
 import { liveAudio, resumeLiveAudio } from "./audio";
+import { EchoChecker, Ears } from "./echo-listen";
+import { testHeard } from "./echo-match";
+import { TEST_LISTEN_S, testSound } from "./test-sound";
+import { t } from "../i18n";
 import styles from "./Live.module.css";
 
 const c = classes(styles);
 
 /**
  * A look in the mirror before the lesson: your picture, your microphone level, which microphone and
- * camera, music mode, and a test sound for the headphones. Problems (a blocked camera, the wrong
+ * camera, music mode, and a test sound that the microphone listens for (in music mode). Problems (a blocked camera, the wrong
  * interface, speakers instead of headphones) get fixed here rather than live in front of the other
  * person. Joining hands the chosen devices to the call; the preview stops first.
  *
@@ -44,6 +48,11 @@ export function PreCallCheck({
   const [error, setError] = useState("");
   const [devices, setDevices] = useState<Devices>({ audio: [], video: [] });
   const video = useRef<HTMLVideoElement>(null);
+  /** Whether the test sound came back through the microphone; "" before one, or when it can't be told here. */
+  const [test, setTest] = useState<
+    "" | "listening" | ReturnType<typeof testHeard>
+  >("");
+  const testing = useRef<AbortController | null>(null);
 
   // The preview reopens when a device or music mode changes, as the call would.
   useEffect(() => {
@@ -82,21 +91,60 @@ export function PreCallCheck({
       video.current.srcObject = stream;
   }, [stream]);
 
-  /** A short chord through the shared audio context: if it's heard in the room, use headphones. */
-  function testSound() {
+  // An answer is about this microphone and mode; a change asks for a new one.
+  useEffect(() => {
+    setTest("");
+    return () => testing.current?.abort();
+  }, [stream, music]);
+
+  /**
+   * A short chord through the shared audio context. In music mode the microphone listens for it, on this
+   * device, and says whether it came through the speakers. In speech mode the browser removes it itself.
+   */
+  async function playTest() {
     const { context } = liveAudio();
     resumeLiveAudio();
-    const at = context.currentTime + 0.05;
-    for (const [i, hz] of [523.25, 659.25, 783.99].entries()) {
-      const osc = context.createOscillator();
-      const gain = context.createGain();
-      osc.frequency.value = hz;
-      gain.gain.setValueAtTime(0.0001, at + i * 0.12);
-      gain.gain.exponentialRampToValueAtTime(0.25, at + i * 0.12 + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, at + i * 0.12 + 0.6);
-      osc.connect(gain).connect(context.destination);
-      osc.start(at + i * 0.12);
-      osc.stop(at + i * 0.12 + 0.7);
+    const samples = testSound(context.sampleRate);
+    const buffer = context.createBuffer(1, samples.length, context.sampleRate);
+    buffer.copyToChannel(samples, 0);
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.connect(context.destination);
+    source.onended = () => source.disconnect();
+    let playing = false;
+    const play = () => {
+      if (!playing) source.start();
+      playing = true;
+    };
+    const mic = stream?.getAudioTracks()[0];
+    if (!music || !mic || typeof AudioWorkletNode === "undefined") {
+      play();
+      return;
+    }
+    const stop = new AbortController();
+    testing.current = stop;
+    setTest("listening");
+    const checker = new EchoChecker();
+    let ears: Ears | null = null;
+    try {
+      ears = await Ears.open(context, source, new MediaStream([mic]));
+      const heard = await ears.listen({
+        seconds: TEST_LISTEN_S,
+        wait: 0,
+        signal: stop.signal,
+        started: play,
+      });
+      const check = heard && (await checker.check(heard));
+      if (!stop.signal.aborted) setTest(check ? testHeard(check) : "");
+    } catch {
+      // It can't listen here: the sound still plays, to judge by ear.
+      if (!stop.signal.aborted) {
+        play();
+        setTest("");
+      }
+    } finally {
+      ears?.close();
+      checker.close();
     }
   }
 
@@ -165,15 +213,44 @@ export function PreCallCheck({
             headphones)
           </label>
           <p className={c("row")}>
-            <Button size="sm" onClick={testSound}>
+            <Button
+              size="sm"
+              disabled={test === "listening"}
+              onClick={() => void playTest()}
+            >
               Play a test sound
             </Button>
-            <span className={c("muted small")}>
-              {music
-                ? "Hear it in your headphones, not the room."
-                : "Check you can hear it."}
-            </span>
+            {(test === "" || test === "listening") && (
+              <span className={c("muted small")}>
+                {music
+                  ? "Hear it in your headphones, not the room."
+                  : "Check you can hear it."}
+              </span>
+            )}
           </p>
+          <div role="status" data-testid="live-test-heard" data-heard={test}>
+            {test === "speakers" && (
+              <Notice tone="warn">
+                {t(
+                  "The test sound came out of your speakers and into your microphone, so the other person would hear themselves back. Put headphones on and play it again, or turn music mode off.",
+                )}
+              </Notice>
+            )}
+            {test === "nothing" && (
+              <p className={c("small")}>
+                {t(
+                  "Your microphone didn't pick up the test sound, so the other person won't hear themselves back. If you didn't hear it either, turn your volume up.",
+                )}
+              </p>
+            )}
+            {test === "unsure" && (
+              <p className={c("small")}>
+                {t(
+                  "Couldn't tell whether your microphone heard it. Play it again while nothing else is sounding.",
+                )}
+              </p>
+            )}
+          </div>
           <Button
             variant="primary"
             data-testid="live-join"

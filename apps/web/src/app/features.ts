@@ -1,4 +1,4 @@
-import { cachedFlag, flagsLoaded, useFlag } from "./flags";
+import { cachedFlag, useFlag } from "./flags";
 import { IS_NATIVE } from "../platform";
 
 /**
@@ -20,12 +20,6 @@ export const UNFINISHED = {
    * memory only, never saved). Owns no pages.
    */
   videoLink: [],
-  /**
-   * My files sync through the musician's own Google Drive or Dropbox (docs/plans/my-files-sync.md). Google
-   * Drive is built and not tried with the real one yet; the Worker's CLOUD_SYNC has to be on too. Owns no pages
-   * (/files/connect only takes Google's answer).
-   */
-  filesSync: [],
 } as const;
 
 export type UnfinishedFeature = keyof typeof UNFINISHED;
@@ -41,11 +35,6 @@ export const FEATURE_FLAGS = [
     name: "videoLink",
     summary:
       "Record a YouTube video's sound from a link in the media player (Chrome and Edge on a computer). Kept in memory only.",
-  },
-  {
-    name: "filesSync",
-    summary:
-      "My files sync with Google Drive or Dropbox. Not finished: switching it on does nothing yet.",
   },
 ] as const satisfies readonly { name: UnfinishedFeature; summary: string }[];
 
@@ -78,11 +67,6 @@ export function useFeature(name: UnfinishedFeature): boolean {
  */
 export function featureNow(name: UnfinishedFeature): boolean {
   return !IS_NATIVE && (cachedFlag(name) || previewed(name));
-}
-
-/** The same, with null while the flags haven't come: for what must not take "not yet" for "off". */
-export function featureKnown(name: UnfinishedFeature): boolean | null {
-  return featureNow(name) || (IS_NATIVE || flagsLoaded() ? false : null);
 }
 
 /**

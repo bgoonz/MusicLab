@@ -58,6 +58,8 @@ export interface FileStore {
   remove(entry: Entry): Promise<void>;
   /** Files here are also in the musician's cloud, so a delete reaches it (sync/cloud-store.ts). */
   readonly synced?: boolean;
+  /** The first list from the cloud is still on its way: there may be more files than `all()` knows. */
+  readonly waiting?: boolean;
   /** Tells when files changed by themselves. */
   onChange?(listener: () => void): () => void;
   /** The app's share sheet for the file; true when it was sent or saved. Missing on the website. */

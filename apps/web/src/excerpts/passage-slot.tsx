@@ -10,6 +10,7 @@ import {
 import { createPortal } from "react-dom";
 import { lazyChunk } from "../app/chunk-recovery";
 import type { PassageFileOpener } from "./ExcerptPicker";
+import { PickerNotReady } from "./picker-not-ready";
 
 /** The picker and its score readers, for the few tools that take a passage. */
 const loadPicker = () => import("./ExcerptPicker");
@@ -55,7 +56,7 @@ export function usePassageSlot(
   const [ExcerptPicker] = useState(() => loadedPicker ?? LazyPicker);
   const picker = useRef<PassageFileOpener | null>(null);
   const openFile = useCallback(async (file: File) => {
-    if (!picker.current) throw new Error("Files can't be opened here.");
+    if (!picker.current) throw new PickerNotReady();
     await picker.current(file);
   }, []);
 

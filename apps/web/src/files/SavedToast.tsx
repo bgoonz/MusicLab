@@ -4,7 +4,9 @@ import { classes } from "../app/classes";
 import { Icon } from "../app/icons";
 import { IS_NATIVE } from "../platform";
 import { Button } from "../ui";
-import { t } from "../i18n";
+import { t, tn } from "../i18n";
+import { showNotice } from "../app/undo";
+import { toolBusy } from "../services/tool-busy";
 import { ConnectDrive } from "./ConnectDrive";
 import { filesHref, onAnnouncement, type Announcement } from "./announce";
 import { isKnownFolder } from "./layout";
@@ -18,6 +20,8 @@ const SHOW_MS = {
   failed: 12_000,
   tip: 12_000,
   drive: 30_000,
+  offer: 20_000,
+  left: 60_000,
 } as const;
 
 /** A folder path as the page shows it: known folders translated, joined with "›". */
@@ -50,6 +54,23 @@ export function SavedToast() {
     );
     return () => window.clearTimeout(timer);
   }, [shown, held]);
+  useEffect(() => {
+    if (shown?.note.type !== "left") return;
+    return shown.note.untilSignedIn(() => setShown(null));
+  }, [shown]);
+
+  useEffect(() => {
+    if (shown?.note.type !== "offer") return;
+    const { closed } = shown.note;
+    // They play or record again: out of the way.
+    const timer = window.setInterval(() => {
+      if (toolBusy()) setShown(null);
+    }, 500);
+    return () => {
+      window.clearInterval(timer);
+      closed();
+    };
+  }, [shown]);
 
   if (!shown) return null;
   const { note } = shown;
@@ -116,10 +137,82 @@ export function SavedToast() {
     );
     actions = (
       <>
-        <Button size="sm" variant="ghost" onClick={close}>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => {
+            note.notNow();
+            close();
+          }}
+        >
           {t("Not now")}
         </Button>
         <ConnectDrive connect={note.connect} size="sm" />
+      </>
+    );
+  } else if (note.type === "offer") {
+    title = t("Downloaded {name}", { name: note.name });
+    detail = t(
+      "It's in your Downloads folder. Connect your own cloud storage, and it goes there too, with what you save from now on.",
+    );
+    actions = (
+      <>
+        <Button
+          size="sm"
+          variant="ghost"
+          data-testid="offer-not-now"
+          onClick={() => {
+            note.notNow();
+            close();
+          }}
+        >
+          {t("Not now")}
+        </Button>
+        {note.places.map((connect, at) => (
+          <ConnectDrive
+            key={at}
+            connect={(from) => connect(from).then(close)}
+            size="sm"
+          />
+        ))}
+      </>
+    );
+  } else if (note.type === "left") {
+    title = note.title;
+    detail = note.detail;
+    actions = (
+      <>
+        <Button
+          size="sm"
+          variant="ghost"
+          data-testid="remove-left"
+          onClick={() => {
+            close();
+            note.remove().then(
+              (count) =>
+                showNotice(
+                  count
+                    ? tn(
+                        count,
+                        "{count} file was removed from this browser.",
+                        "{count} files were removed from this browser.",
+                      )
+                    : t("Nothing was removed."),
+                ),
+              () => showNotice(t("The files couldn't all be removed.")),
+            );
+          }}
+        >
+          {t("Remove from this browser")}
+        </Button>
+        <Button
+          size="sm"
+          variant="primary"
+          data-testid="keep-left"
+          onClick={close}
+        >
+          {t("Keep")}
+        </Button>
       </>
     );
   } else {

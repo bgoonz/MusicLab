@@ -8,7 +8,7 @@ import {
   type RewardTopic,
 } from "../services/reward-feedback";
 import { classes } from "./classes";
-import { FEEDBACK_FORM } from "./ContactForm";
+import { FEEDBACK_FORM } from "./feedback-form";
 import { deliverFeedback } from "./public-feedback";
 import { useServices } from "./services";
 import { explainSignInError } from "./sign-in-error";

@@ -91,4 +91,72 @@ describe("deliverFeedback", () => {
     expect(result.issue).toBeNull();
     expect(calls).toHaveLength(1);
   });
+
+  const pictures = ["data:image/jpeg;base64,/9j/AAAA"];
+  const FORM = "https://formspree.io/f/form";
+  const ISSUE = "https://worker.example/feedback";
+  const PICTURES = "https://worker.example/feedback/pictures";
+  const page = input.page;
+
+  it("sends the message first, then the pictures in a request of their own", async () => {
+    const { calls, fetchImpl } = fakeFetch({
+      [FORM]: Response.json({ ok: true }),
+      [ISSUE]: Response.json({ ok: true, issue: 18 }),
+      [PICTURES]: Response.json({ ok: true, pictures: 1 }),
+    });
+    const result = await deliverFeedback({ ...input, pictures }, fetchImpl);
+    expect(result).toMatchObject({
+      email: { ok: true },
+      issue: { ok: true, number: 18 },
+      pictures: { ok: true },
+    });
+    expect(calls.map((call) => call.url)).toEqual([FORM, ISSUE, PICTURES]);
+    expect(calls[1]!.body).toEqual({
+      message: input.message,
+      page,
+      pictures: 1,
+    });
+    expect(calls[2]!.body).toEqual({ message: input.message, page, pictures });
+    expect(JSON.stringify(calls[0]!.body)).not.toContain("base64");
+  });
+
+  it("still sends the pictures when the message fails, and says when they fail", async () => {
+    const failed = await deliverFeedback(
+      { ...input, pictures },
+      fakeFetch({ [PICTURES]: Response.json({ ok: true, pictures: 1 }) })
+        .fetchImpl,
+    );
+    expect(failed.email.ok).toBe(false);
+    expect(failed.pictures).toEqual({ ok: true });
+    for (const answer of [
+      new Response("Worker exceeded resource limits", { status: 503 }),
+      new Response("404 Not Found", { status: 404 }),
+      Response.json({ ok: true, pictures: 0 }),
+    ]) {
+      const result = await deliverFeedback(
+        { ...input, pictures },
+        fakeFetch({
+          [FORM]: Response.json({ ok: true }),
+          [ISSUE]: Response.json({ ok: true, issue: 18 }),
+          [PICTURES]: answer,
+        }).fetchImpl,
+      );
+      expect(result.issue).toEqual({ ok: true, number: 18 });
+      expect(result.pictures).toEqual({ ok: false });
+    }
+  });
+
+  it("asks for no issue when the message with the pictures looks like a key", async () => {
+    const { calls, fetchImpl } = fakeFetch({
+      [FORM]: Response.json({ ok: true }),
+      [PICTURES]: Response.json({ ok: true, pictures: 1 }),
+    });
+    const result = await deliverFeedback(
+      { ...input, message: "sk_live_abcdefghij", pictures },
+      fetchImpl,
+    );
+    expect(calls.map((call) => call.url)).toEqual([FORM, PICTURES]);
+    expect(result.issue).toBeNull();
+    expect(result.pictures).toEqual({ ok: true });
+  });
 });

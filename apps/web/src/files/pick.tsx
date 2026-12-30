@@ -16,6 +16,7 @@ import {
   type FilesState,
 } from "./location";
 import { eligibleFiles } from "./eligible";
+import { readEntry } from "./read-entry";
 import type { FileEntry, FileStore } from "./store";
 import { useAllFiles, useFilesState } from "./useFiles";
 import styles from "./pick.module.css";
@@ -46,18 +47,6 @@ function storeOf(state: FilesState): FileStore | null {
 /** True where My files can be chosen from now: a folder picked on the website, allowed or waiting for an OK. */
 export function canPickFromMyFiles(state: FilesState = filesState()): boolean {
   return !IS_NATIVE && ["ready", "locked", "cloud"].includes(state.status);
-}
-
-/** A file in My files as a File the opener reads like one from the browser's chooser. */
-export async function readEntry(
-  store: FileStore,
-  entry: FileEntry,
-): Promise<File> {
-  const blob = await store.read(entry);
-  return new File([blob], entry.name, {
-    type: blob.type,
-    lastModified: entry.modified,
-  });
 }
 
 /**

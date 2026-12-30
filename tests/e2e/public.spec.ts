@@ -124,6 +124,17 @@ test("moving between pages in the app updates the canonical link and share tags"
   );
 });
 
+test("a practice page taken off the list stays out of search once the app has loaded", async ({
+  page,
+}) => {
+  const robots = page.locator('meta[name="robots"]');
+  await page.goto("/practice/metronome-with-silent-bars");
+  await expect(page).toHaveTitle(/Metronome with Silent Bars/);
+  await expect(robots).toHaveAttribute("content", "noindex");
+  await page.goto("/practice/online-metronome");
+  await expect(robots).toHaveAttribute("content", "max-image-preview:large");
+});
+
 test("a personal page says noindex, and leaving it puts the large-preview rule back", async ({
   page,
 }) => {

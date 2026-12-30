@@ -56,8 +56,8 @@ This is the former release and task list, preserved for context. Use the [curren
 - **Bing Webmaster Tools:** signed-in access to the canonical property worked on 5 December. Sitemaps showed one
   successful import with 70 URLs discovered. The [Bing runbook](../../features/search-and-indexing.md#bing-webmaster-tools)
   records the reports and public crawl checks; IndexNow is pending.
-- **Exposure:** the [90-day plan](../../plans/exposure-plan.md) now includes first-week outreach and teacher drafts.
-  The [150-destination outreach checklist](../../plans/tester-outreach.md) links to the [posting log](../../plans/outreach-posting-log.md), which records three published outreach posts.
+- **Exposure:** the [90-day plan](../plans/exposure-plan.md) now includes first-week outreach and teacher drafts.
+  The [150-destination outreach checklist](../plans/tester-outreach.md) links to the [posting log](../../plans/adoption-plan.md#what-has-been-posted), which records three published outreach posts.
   The silent-bar funnel is live, and Google Search Console shows the drill indexed and sitemap accepted.
   The Library's two-minute drill link, mobile artwork placement and simpler click defaults are live in `8c31953`.
   **Budget (owner, 5 December 2026): about $50 for adoption over the next month**, so the $150 Google Search
@@ -136,7 +136,7 @@ proposals are ranked in [proposals](../../proposals/README.md).
 
 ## Open tasks
 
-- **Growth and sales priority (Bryan, 7 December):** start the [AI-first measurement and reliability queue](../../plans/exposure-plan.md#phased-execution), then the $0 organic and teacher pilot. First owner inputs are Ads delivery and aggregate Search Console, GA4 and Stripe figures (see [human tasks](../../human-tasks.md#growth-inputs-ai-needs-from-bryan)). No new spend or posting approved in the research pass.
+- **Growth and sales priority (Bryan, 7 December):** start the [AI-first measurement and reliability queue](../plans/exposure-plan.md#phased-execution), then the $0 organic and teacher pilot. First owner inputs are Ads delivery and aggregate Search Console, GA4 and Stripe figures (see [human tasks](../../human-tasks.md#reaching-musicians)). No new spend or posting approved in the research pass.
 
 _Tasks only Bryan can do are kept, ranked, in [human-tasks.md](../../human-tasks.md). This list is for work sessions can do._
 
@@ -178,10 +178,10 @@ could finish alone is done ([autonomous tasks](autonomous-tasks.md)).
    `refund_requests`, `credit_shortfalls`). OpenRouter: check auto top-up is on (below $25, add $50) and create
    the management key (task 3). NJ sales tax returns are due quarterly even with no sales.
 7. **Search discoverability and adoption:** Google Search Console marked the sitemap successful and the silent-bar drill indexed on 5 December. Bing's imported sitemap showed Success with 70 URLs discovered. Recheck Bing indexing after it crawls the live 72-URL sitemap, review the same-titled community entries and set up IndexNow. The Admin entry is committed locally and awaits a Hosting release. See the [Bing runbook](../../features/search-and-indexing.md#bing-webmaster-tools).
-   The [exposure funnel](../../plans/exposure-plan.md#pilot-preflight-status) sends both events with the tagged
+   The [exposure funnel](../plans/exposure-plan.md#pilot-preflight-status) sends both events with the tagged
    landing session in `8c31953`. Reconcile them in GA4 reporting and listen on real phones. Run the first
    organic week and review completed drills and repeat teacher assignments. Check responses to the three published
-   posts and use the [outreach checklist](../../plans/tester-outreach.md) for permission-first follow-up.
+   posts and use the [outreach checklist](../plans/tester-outreach.md) for permission-first follow-up.
 8. **Media SDK on phones** (deployed 2 December): try a TikTok, a Facebook video and an Instagram reel on a
    phone, and listen to transpose and the focus filters.
 9. **Drill timer and the group D templates on a real phone:** checked live at 375 px in the browser pane (read
@@ -231,7 +231,7 @@ id=<udid> DEVELOPMENT_TEAM=<team> -allowProvisioningUpdates -allowProvisioningDe
     latency from Settings, and on iPhone Safari the record gate plus `audio/mp4` playback.
 17. **Live-lesson follow-ups** (same-account prompt and full screen) are in the site deploy `8959ba7`. Full screen
     was not tried on a real iPhone or iPad. The two-account live test is task 1.
-18. **Reddit draft** is [reddit-post.md](../../plans/reddit-post.md). Not posted. Check the target subreddit's rules first.
+18. **Reddit draft** is [reddit-post.md](../plans/reddit-post.md). Not posted. Check the target subreddit's rules first.
 19. **Reusability follow-ups** are written in [plans/reusability-audit.md](../plans/reusability-audit.md).
     Branch `claude/keen-wilbur-ba956d` (not merged) does the WAV writer, local day, marker id and count-in items,
     removes unused code, and plans the rest in [plans/codebase-survey.md](../plans/codebase-survey.md).

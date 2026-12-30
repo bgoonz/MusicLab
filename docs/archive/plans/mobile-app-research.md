@@ -138,8 +138,8 @@ Apple shows EU trader details (address or P.O. box, phone, email) to EU users on
 - **Competitors** (Yousician, Simply Piano, GuitarTuna, flowkey, Melodics, Moises) are native apps with
   subscriptions; their prices are in [competition and monetization](../../plans/competition-and-monetization.md).
   No independent 2026 download figures were found; market size needs Sensor Tower or similar.
-- The audiences, user language and first destinations are in the [exposure plan](../../plans/exposure-plan.md) and
-  [its research](../../plans/exposure-research.md).
+- The audiences, user language and first destinations are in the [exposure plan](exposure-plan.md) and
+  [its research](../research/exposure-research.md).
 
 ## Not researched yet
 

@@ -161,7 +161,9 @@ export function CommunityPage() {
     setParam("sort", value === "new" ? "" : value);
   usePageMeta(
     t("Community tools | Practice Lab"),
-    t("Practice tools other musicians built and shared, rated out of 10."),
+    t(
+      "Free practice tools built and shared by other musicians. Filter by instrument and level, play one in your browser, or copy it and change it.",
+    ),
     { image: shareImage(PAGE_ART.community) },
   );
 

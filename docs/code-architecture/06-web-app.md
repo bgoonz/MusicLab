@@ -33,7 +33,7 @@ Feature flags (`app/flags.tsx`, `app/features.ts`) are not a provider. `useFlag`
 
 ## First paint
 
-Every page is `lazyRoute` (`app/lazy-route.tsx`). A chunk that 404s after a deploy is handled by `app/chunk-recovery.ts`: the page reloads the same address once, instead of showing a blank error. It does not reload while the page is being left by a full page load, because Safari and Firefox give up the page's downloads then. Use `lazyRoute` for a page and `lazyChunk` for any other deferred component. A bare `lazy()` does not recover.
+Every page is `lazyRoute` (`app/lazy-route.tsx`). A chunk that 404s after a deploy is handled by `app/chunk-recovery.ts`: the page reloads the same address once, instead of showing a blank error. It does not reload while the page is being left by a full page load, because Safari and Firefox give up the page's downloads then. Offline it does not reload either: the page says it needs a connection and reopens once the site answers. Use `lazyRoute` for a page and `lazyChunk` for any other deferred component. A bare `lazy()` does not recover.
 
 **On a first visit a practice page starts its tool before the app.** The pre-rendered page carries a small script (`apps/web/head-start.js`) that makes the tool's frame and starts it, then loads the app. `SandboxController` takes the running frame over (`sandbox/head-start.ts`), so a tool already playing plays on. It happens only when all of these hold; otherwise the app starts the tool as it always did:
 
@@ -117,6 +117,8 @@ Free-play time is recorded here (`tool/use-free-play.ts`), not inside the tool.
 ### Routines
 
 `practice/RoutinePage.tsx` edits the drill list. `PlayRoutinePage.tsx` runs one drill at a time. The timer (`services/drill-timer.ts`) waits until the tool reports activity, and pauses while the sound is stopped. A shared routine is `SharedRoutinePage`, backed by `services/shared-routines.ts`.
+
+`SharePanel.tsx` keeps one link for the whole routine and one for each drill shared on its own. **Known gap:** it looks for links by the drills the routine has now. A drill taken out of the routine keeps its working link, but the panel no longer shows it, so it can't be stopped on its own there. Deleting the routine still stops it.
 
 ### Calendar, lessons, live, video, audio
 
