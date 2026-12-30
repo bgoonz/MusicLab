@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { withSettings } from "../settings";
 import { d1 } from "../test-d1";
 import {
   CloudConnections,
@@ -205,7 +207,7 @@ describe("Dropbox's own switch", () => {
     expect(await t.rows()).toEqual([]);
   });
 
-  it("is off as shipped", () => {
+  it("needs its key, its secret and the platform", () => {
     const env = { APP_ORIGINS: SITE, DROPBOX_APP_KEY: "id" };
     const none = async () => null;
     expect(cloudDeps(env, d1(), none).dropbox).toEqual({
@@ -225,6 +227,55 @@ describe("Dropbox's own switch", () => {
       client,
     });
     expect(deps).toMatchObject({ platforms: [], client: null });
+  });
+});
+
+// The settings a deploy uses, so a change that would show Dropbox to more people fails here.
+describe("as shipped (wrangler.toml, settings.ts)", () => {
+  const IOS = "capacitor://localhost";
+  const toml = readFileSync(
+    new URL("../../wrangler.toml", import.meta.url),
+    "utf8",
+  );
+  const shipped = Object.fromEntries(
+    [...toml.matchAll(/^([A-Z0-9_]+)\s*=\s*"([^"\r\n]*)"/gm)].map((m) => [
+      m[1]!,
+      m[2]!,
+    ]),
+  );
+  /** What each person is offered, with Bryan's secrets for Drive in place and `more` on top. */
+  const offered = async (more: object, who: string, origin = SITE) => {
+    const deps = cloudDeps(
+      withSettings({
+        ...shipped,
+        APP_ORIGINS: `${SITE},${IOS}`,
+        STAFF_UIDS: "u-staff",
+        GOOGLE_DRIVE_CLIENT_SECRET: "secret",
+        CLOUD_TOKEN_KEY: btoa("k".repeat(32)),
+        ...more,
+      }),
+      d1(),
+      async (token) => ({ uid: `u-${token}`, signInProvider: "x" }),
+    );
+    const response = await createCloudApp(deps).request("/cloud/connections", {
+      headers: { Origin: origin, Authorization: `Bearer ${who}` },
+    });
+    return ((await response.json()) as { available: string[] }).available;
+  };
+  const both = { DROPBOX_APP_KEY: "key", DROPBOX_APP_SECRET: "secret" };
+
+  it("offers Dropbox to staff on the website, and to nobody else", async () => {
+    expect(await offered(both, "staff")).toEqual(["google-drive", "dropbox"]);
+    expect(await offered(both, "ana")).toEqual(["google-drive"]);
+    for (const who of ["staff", "ana"])
+      expect(await offered(both, who, IOS)).toEqual([]);
+  });
+
+  it.each([
+    ["the key", { ...both, DROPBOX_APP_KEY: "" }],
+    ["the secret", { ...both, DROPBOX_APP_SECRET: undefined }],
+  ])("offers staff only Drive, as before, without %s", async (_, more) => {
+    expect(await offered(more, "staff")).toEqual(["google-drive"]);
   });
 });
 
