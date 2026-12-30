@@ -109,6 +109,17 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 30 December 2026 — Offline, a page says it needs a connection instead of going blank (`claude/offline-no-reload`, Claude Opus, side session)
+
+**What was wrong:** with no network, opening a page whose code wasn't loaded yet made the app reload itself, as it does
+after a deploy. The browser then showed its own blank offline page, and a running tool was gone.
+**Now** (`app/chunk-recovery.ts`): nothing reloads while the browser says it is offline. The page shows "This page needs a
+connection. It opens by itself when you're back online." and reloads its address once the site answers, never during a live lesson. Page
+help and the dialogs say so in the banner, with Reload once online. After a deploy everything works as before.
+**Tested:** `offline-page.spec.ts` and `offline-page-webkit.spec.ts` (both failed on the old code), unit tests, and the offline, stale-chunk
+and help specs. **Not covered:** a network that is on but gets nothing through (`navigator.onLine` says yes): that still reloads, as before.
+**Next:** review, then land with part `app`. No Worker, sandbox or data change.
+
 ### 29 December 2026 — First visits: a practice tool plays in about 2 seconds, not 5.6 (Claude Opus, side session)
 
 Branch `claude/faster-first-visit-8bab11` (from T3's `faster-first-visit`), parts sandbox, Worker and app. Numbers, the designs

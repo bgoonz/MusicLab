@@ -75,6 +75,8 @@ starts enforcing one with a clear failure message, delete its bullet. All areas:
   unfinished imports a few milliseconds after a full page load starts, seconds before `pagehide`. Anything that
   reloads or shows an error on a failed chunk asks `isLeaving()` (`app/chunk-recovery.ts`) first. Safari on the
   iPhone never sends `beforeunload`; the Navigation API's `navigate` does come first there (Safari 26.2 and later).
+- **Never reload with no network** (30 December): it leaves the browser's blank offline page. A failed chunk asks
+  `isOffline()` first; the page says it needs a connection and `reopenOnceOnline()` reloads once the site answers.
 - **Lazy pages and templates** (mobile branch): a new page goes in `<Routes>` _and_ `LAZY_PAGES` in
   `App.tsx` (preloaded on landing, so the pre-rendered page isn't blanked). Template lists use
   manifests only (`?lab-manifest`, `apps/web/template-manifests.ts`, also in `vitest.config.ts`); a page
