@@ -116,9 +116,11 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **On the smallest phones** (375 px and under) a wide Start button beside a tempo is 24 px narrower, so three digits fit. Groove Pads and
   Trade Fours already had the narrower one: they don't change.
 - **The slider** under the tempo takes its own line where the tap button leaves it no room.
+- **The gear's More has its arrow back**, the same one as "What is Practice Lab?" on home, turning when open (`AiOptions`). `ai-auto-model.spec.ts`
+  checks it and its 44 px.
 - **Tests in `phone-fit.spec.ts`:** Start and a menu beside the tempo, at 393, 375 and 360 px. They use WebKit, so GitHub skips them.
 
-**Next step:** on the Mac, those two tests, our templates before and after, and the phone test files on the last commit (not run yet). Then
+**Next step:** on the Mac, those two tests, our templates before and after, and the phone test files and `ai-auto-model.spec.ts` on the last commit (not run yet). Then
 review and `npm run land -- sandbox,app "The tempo fits beside Start on a phone"`.
 
 ### 29 December 2026 — Room for the Worker's settings (Claude Opus, side session)
