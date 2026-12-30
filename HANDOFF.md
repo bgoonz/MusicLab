@@ -97,7 +97,7 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ### 30 December 2026 — A monthly pool of free builds for anyone, switched off (Claude Opus, cloud session)
 
-On `claude/modest-brahmagupta-duldlf`, parts **worker,app**. **Not landed, nothing live.** [The plan](docs/plans/monthly-build-pool.md) has Anthropic's
+On `claude/modest-brahmagupta-duldlf`, parts **sandbox,worker,app**. **Not landed, nothing live.** [The plan](docs/plans/monthly-build-pool.md) has Anthropic's
 terms with links, the limits and why, and the switch-on steps. Bryan's Claude plan comes with $100 of API credits a month; the tool
 builder spends those first, for anyone, and is as today once they are gone.
 
@@ -109,7 +109,7 @@ builder spends those first, for anyone, and is as today once they are gone.
 - **Not tried:** the real Anthropic (no key, no paid call). The builds-per-$100 figure is an estimate.
 - **`run-engine.ts` has one small addition,** so the big bug-fix branch should merge easily. `routes/ai.ts` moved the build into a function, so look there.
 
-**Next step:** once the bug-fix branch is on main, merge main into this branch, run the checks again and land `worker,app` (it stays off). `land` stops for
+**Next step:** once the bug-fix branch is on main, merge main into this branch, run the checks again and land `sandbox,worker,app` (it stays off). `land` stops for
 migration 0027 and needs Bryan's yes. Then [A36](docs/human-tasks.md#a36), the privacy words, and `POOL_LIVE`.
 
 ### 30 December 2026 — Firebase's core loads only when something needs it (`claude/firebase-core-later`, Claude Opus, side session)
