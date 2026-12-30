@@ -28,6 +28,7 @@ import {
   type FileStore,
   type OpenedFile,
 } from "./store";
+import { useFilesState } from "./useFiles";
 import styles from "./MyFilesPage.module.css";
 
 const c = classes(styles);
@@ -177,6 +178,7 @@ function FileRow({
           <span className={c("muted")}>
             {showPlace && file.path.length > 0 && `${placeText(file.path)} · `}
             {sizeText(file.size)} · {timeAgo(file.modified)}
+            {file.away && ` · ${t("in your Google Drive")}`}
           </span>
         </span>
         <span className={c("chevron")} aria-hidden="true">
@@ -266,6 +268,7 @@ function FileDetails({
   const navigate = useNavigate();
   const { tools } = useServices();
   const { confirm, choose, dialog } = useConfirm();
+  const inBrowser = useFilesState().status === "cloud";
   const [mode, setMode] = useState<"actions" | "rename" | "move">("actions");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
@@ -322,9 +325,15 @@ function FileDetails({
             : t(
                 "It goes from My files and from the Files app. This can't be undone.",
               )
-          : t(
-              "It goes from the folder on this computer. This can't be undone.",
-            ),
+          : store.synced
+            ? t(
+                "It goes from My files on all your devices and into your Google Drive's trash, where you can get it back for 30 days.",
+              )
+            : inBrowser
+              ? t("It goes from this browser. This can't be undone.")
+              : t(
+                  "It goes from the folder on this computer. This can't be undone.",
+                ),
       action: t("Delete"),
     }).then((ok) => {
       if (ok)

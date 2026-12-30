@@ -35,6 +35,7 @@ title and only there; `npm run plans` prints them all. Finished plans are in [ar
 | Doc | What it's for |
 |---|---|
 | [Credits](features/credits.md) | The credit ledger, packs, refunds, tax, App Check, feedback rewards, the paid TURN relay, and the two OpenRouter keys. |
+| [Other people's text in AI prompts](features/ai-material-rule.md) | Which text the AI follows and which is only material, and why text can't close its block early. |
 | [Spend](spend.md) | Every source that can charge owners or maintainers: caps, dashboards, paused ads, and free plans that bill if they change. |
 | [Song Studio](features/song-studio.md) | From a recording to its chords, lead sheet, full score and separated instruments; the benchmarks and limits. |
 | [Play It as Written](features/play-it-as-written.md) | How the sight-reading tool judges playing, when the on-screen keys count, and looping the weakest bars. |

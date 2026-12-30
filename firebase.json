@@ -624,6 +624,10 @@
         "destination": "/app.html"
       },
       {
+        "source": "/files/connect",
+        "destination": "/app.html"
+      },
+      {
         "source": "/tools",
         "destination": "/app.html"
       },

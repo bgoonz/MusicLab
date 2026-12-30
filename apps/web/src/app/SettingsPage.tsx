@@ -1,4 +1,5 @@
 import { t } from "../i18n";
+import { showNotice } from "./undo";
 import {
   BETA_FEATURES,
   EFFORTS,
@@ -33,7 +34,8 @@ import { ToolMemoryPanel } from "./ToolMemory";
 import { deviceFiles } from "../services/device-files";
 import { zipBlobs } from "../library/zip";
 import { downloadBlob } from "../services/download";
-import { hasFolderFlag } from "../files/flags";
+import { savesToMyFiles as savesToFolder } from "../files/flags";
+import { endDriveKey, whyNotDelete } from "../files/account-files";
 import { useMyFilesHere } from "../files/useMyFilesHere";
 import { useConfirm } from "./ConfirmDialog";
 import { useServices } from "./services";
@@ -52,7 +54,7 @@ import { Text } from "./RichText";
 import { APP_BUILD, APP_BUILT_AT, IS_NATIVE } from "../platform";
 import { appVersionLabel } from "./app-versions";
 import { useAppVersion } from "./use-app-version";
-import { WEB_ONLY_BETA } from "./features";
+import { featureNow, WEB_ONLY_BETA } from "./features";
 import { MORE_NAV } from "./nav";
 import { FEEDBACK_FORM } from "./ContactForm";
 import { SignInButton } from "./SignInButton";
@@ -94,7 +96,7 @@ export function SettingsPage() {
   // My files' row and wording only where it can work (the app with FileLibraryPlugin, Chrome and Edge).
   const filesHere = useMyFilesHere();
   /** Whether a save goes into My files (the app's folder, or a folder picked on the website), for the wording. */
-  const savesToMyFiles = () => filesHere && (IS_NATIVE || hasFolderFlag());
+  const savesToMyFiles = () => filesHere && (IS_NATIVE || savesToFolder());
   // The app's phone layout has no sidebar, so the beta pages that are on open from here. Not Live lessons,
   // which the app leaves out (it can still be on from the website).
   const betaPages = IS_NATIVE
@@ -202,6 +204,13 @@ export function SettingsPage() {
   async function deleteAccount() {
     // Deleting needs a fresh Google sign-in; set its popup up now so it opens on the confirming click.
     auth.preparePopup();
+    // Files that are only in this browser, when Google Drive is or was connected.
+    const stop = await whyNotDelete();
+    if (stop) {
+      showNotice(stop.message);
+      if (stop.openFiles) navigate("/files");
+      return;
+    }
     const counts = await countAll(stores);
     const text = T.danger.accountConfirm;
     const ok = await confirm({
@@ -249,6 +258,8 @@ export function SettingsPage() {
                   (await import("../services/live")).deleteMyRooms(db, user.id),
               ]
             : []),
+          // Last: once Drive is disconnected, its files count as only here if the deletion has to be tried again.
+          () => endDriveKey(featureNow("filesSync")),
         ],
         // Decision 13: unused credit is refunded when an account is deleted (set aside here, refunded in
         // Stripe). It needs the ID token, so it's filed while the account still exists.

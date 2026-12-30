@@ -28,6 +28,7 @@ import {
 import type { CommunityRest } from "../services/firestore-rest";
 import { PublicDocs } from "../services/public-docs";
 import { NoProfiles, type ProfileRepository } from "../services/profiles";
+import { accountFiles } from "../files/account-files";
 import { AccountCacheAuth } from "../services/account-cache";
 import { forgetAccountProgress } from "../services/offline-progress";
 import { afterStartup } from "../services/after-startup";
@@ -205,6 +206,7 @@ export function createPlatform(): Platform {
           settled: () => accountWritesSettled(),
           forgetProgress: (uid, all) => void forgetAccountProgress(uid, all),
           markForClearing: () => markAccountCacheForClearing(),
+          files: accountFiles(),
           restart: (to) => (to ? location.replace(to) : location.reload()),
         },
       );

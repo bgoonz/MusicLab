@@ -33,7 +33,7 @@ export function fromRestFields(
 /**
  * Where Firestore's REST API is, for reading public community data without the Firestore client (no
  * cache, no queue shared with the rest of the app). The Worker reads pictures the same way
- * (apps/worker/src/community-image.ts). `emulatorHost` is the live-lesson tests' emulators.
+ * (apps/worker/src/community/community-image.ts). `emulatorHost` is the live-lesson tests' emulators.
  */
 export interface CommunityRest {
   projectId: string;

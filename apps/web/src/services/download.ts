@@ -2,14 +2,14 @@ import { IS_NATIVE } from "../platform";
 import { showNotice } from "../app/undo";
 import { t } from "../i18n";
 import { announce } from "../files/announce";
-import { countDownloadForTip, hasFolderFlag } from "../files/flags";
+import { countDownloadForTip, savesToMyFiles } from "../files/flags";
 import type { SaveHint } from "../files/layout";
 
 /**
  * Every save in Practice Lab goes through here (docs/plans/my-files.md). Where it goes:
  *
  * - **My files**, when there is one: the phone app's own folder, or the folder the musician picked on the
- *   website. The file lands in its folder (files/layout.ts, from `hint` or its type) and a toast says where.
+ *   website, or the browser's own folder once Google Drive is connected. The file lands in its folder (files/layout.ts, from `hint` or its type) and a toast says where.
  * - Otherwise **a download** on the website, under the name the app chose. The link is only released after
  *   a minute: Safari starts the download after the click returns.
  * - Otherwise, in the app, **the share sheet** (native/save-file.ts): a `blob:` link does nothing in its web
@@ -40,7 +40,7 @@ export function downloadBlob(
   } = options;
   const viaLink = () => clickDownloadLink(name, blob, doc, release);
   // The website with no folder picked: the download it always was, right in the click.
-  if (!native && !hasFolderFlag()) {
+  if (!native && !savesToMyFiles()) {
     viaLink();
     if (countDownloadForTip()) announce({ type: "tip", name });
     return;

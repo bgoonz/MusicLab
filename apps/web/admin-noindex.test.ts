@@ -1,6 +1,6 @@
 // Admin (and Admin → Docs) is never for search engines: the hosting header, the static page head,
 // and the sitemap and llms.txt all keep /admin out. The Worker's /free/admin/* answers carry
-// X-Robots-Tag too (apps/worker/src/app-admin.test.ts, "marks every admin answer noindex").
+// X-Robots-Tag too (apps/worker/src/admin/app-admin.test.ts, "marks every admin answer noindex").
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

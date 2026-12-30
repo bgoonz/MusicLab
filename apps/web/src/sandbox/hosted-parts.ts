@@ -14,7 +14,7 @@ import { stemsDevice } from "./stems";
 /**
  * Song Studio's notes, written by MuScriptor on the app's GPU service (services/transcription/app.py; Kyutai's
  * permission, 20 December 2026): each instrument the musician names on a part of its own. Free for everyone,
- * signed in or not, up to a monthly budget the Worker keeps (apps/worker/src/notes.ts). The Worker gives a
+ * signed in or not, up to a monthly budget the Worker keeps (apps/worker/src/song-studio/notes.ts). The Worker gives a
  * ticket; the recording goes straight to the service, which answers with a job; the app asks after it every few
  * seconds until the notes are written. Any refusal or failure is a sentence the tool shows before writing the
  * song the usual way.

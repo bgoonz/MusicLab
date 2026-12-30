@@ -32,6 +32,43 @@ export function hasFolderFlag(): boolean {
   return read(FOLDER_FLAG) === "1";
 }
 
+/** Set while the browser's own folder holds My files (sync/drive-files.ts): "on" when saves go there too. */
+export const CLOUD_FLAG = "practice-lab:files-cloud";
+export type CloudFlag = "on" | "here" | null;
+const flagListeners = new Set<() => void>();
+
+export function cloudFlag(): CloudFlag {
+  const value = read(CLOUD_FLAG);
+  return value === "on" || value === "here" ? value : null;
+}
+
+export function setCloudFlag(value: CloudFlag) {
+  if (cloudFlag() === value) return;
+  write(CLOUD_FLAG, value);
+  for (const listener of flagListeners) listener();
+}
+
+export function subscribeCloudFlag(listener: () => void): () => void {
+  flagListeners.add(listener);
+  return () => flagListeners.delete(listener);
+}
+
+/** What this browser remembers of each account's Google Drive (sync/drive-files.ts). It stays after signing out. */
+export const DRIVE_RECORDS = "practice-lab:files-drive";
+
+/**
+ * Whether this browser may hold files of a connected Google Drive, now or from before: then the Drive code has to
+ * look, whatever is switched on. False for everyone who never connected one.
+ */
+export function mayHoldDriveFiles(): boolean {
+  return cloudFlag() !== null || /"id":/.test(read(DRIVE_RECORDS) ?? "");
+}
+
+/** Whether a save goes into My files on the website, rather than to Downloads. */
+export function savesToMyFiles(): boolean {
+  return hasFolderFlag() || cloudFlag() === "on";
+}
+
 export function setFolderFlag(on: boolean) {
   write(FOLDER_FLAG, on ? "1" : null);
 }
