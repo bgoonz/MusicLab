@@ -1,5 +1,6 @@
+import { withRetry } from "@practice-lab/protocol";
 import type { GenerateResult } from "@practice-lab/generator";
-import type { GenerateRequest } from "@practice-lab/protocol";
+import type { GenerateRequest, MadeWith } from "@practice-lab/protocol";
 import type { DeliveryPath, DeliveryStep } from "../workshop/delivery";
 
 /**
@@ -20,6 +21,7 @@ export interface UnsavedBuild {
     review: boolean;
     historyId: string;
     prompt?: string;
+    madeWith?: MadeWith;
     source: string;
     path: DeliveryPath;
     step: DeliveryStep;
@@ -100,22 +102,13 @@ export function clearUnsavedBuild(
   }
 }
 
-/** Waits between tries of a save: three tries in all, over about four seconds. */
-export const SAVE_RETRY_WAITS_MS = [1_000, 3_000] as const;
-
-/** `save()`, tried again after each wait in `waits` while it fails; the last failure is thrown. */
-export async function saveWithRetry<T>(
+/** `save()`, tried again whatever went wrong (three tries, over about four seconds): the build was paid for. */
+export function saveWithRetry<T>(
   save: () => Promise<T>,
-  waits: readonly number[] = SAVE_RETRY_WAITS_MS,
-  sleep: (ms: number) => Promise<void> = (ms) =>
-    new Promise((resolve) => setTimeout(resolve, ms)),
+  sleep?: (ms: number) => Promise<void>,
 ): Promise<T> {
-  for (let i = 0; ; i++) {
-    try {
-      return await save();
-    } catch (error) {
-      if (i >= waits.length) throw error;
-      await sleep(waits[i]!);
-    }
-  }
+  return withRetry("save", save, {
+    temporary: () => true,
+    ...(sleep ? { sleep } : {}),
+  });
 }

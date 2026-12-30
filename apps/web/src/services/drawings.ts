@@ -1,3 +1,4 @@
+import { apiFetch } from "@practice-lab/protocol";
 import type { RunCost } from "@practice-lab/protocol";
 import type { AppUser } from "./auth";
 import { appCheckHeaders } from "./app-check";
@@ -11,7 +12,7 @@ import {
 
 /**
  * A drawing of a tool in Practice Lab's own style (Bryan, 19 December 2026). The Worker checks its
- * words, picks what to draw and has it engraved (apps/worker/src/picture.ts); the shapes are kept with the tool and
+ * words, picks what to draw and has it engraved (apps/worker/src/pictures/picture.ts); the shapes are kept with the tool and
  * its Community entry. It happens on its own while the tool is being used, never holds anything
  * up, and when there is none (no account, the month's budget used up, any failure) cards show their
  * category's drawing.
@@ -63,7 +64,7 @@ export async function requestDrawing(
 ): Promise<DrawingAnswer> {
   if (!api || !idToken) return { none: "off" };
   try {
-    const response = await fetch(`${api}/free/picture`, {
+    const response = await apiFetch("never", `${api}/free/picture`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${idToken}`,
@@ -140,7 +141,8 @@ async function ownEntry({ community, user }: Deps, toolId: string) {
 
 /**
  * Draw one of your own tools, unless it has a drawing or you took it off: kept with the tool, and with its Community
- * entry if it is published. One drawing a tool: a later change keeps it, since it shows what the tool is for. Answers
+ * entry if it is published. One drawing a tool: a later change keeps it, since it shows what the tool is for, and one
+ * its Community entry already has (or had taken off) is used rather than drawing a second. Answers
  * with what the build cost in all, when credits paid for it.
  */
 export async function drawTool(
@@ -154,6 +156,11 @@ export async function drawTool(
   if (drawing === undefined) {
     if (asked.has(record.id)) return undefined;
     asked.add(record.id);
+    const theirs = (await ownEntry(deps, record.id).catch(() => null))?.drawing;
+    if (theirs !== undefined) {
+      await deps.tools.setDrawing(record.id, theirs);
+      return undefined;
+    }
     const answer = await ask(deps, record, run ? { run } : {});
     cost = answer.cost;
     if (!("image" in answer)) return cost;

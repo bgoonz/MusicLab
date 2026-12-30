@@ -34,6 +34,9 @@ files is taken as written, except those below.
   recording waits for Allow; OP3, the golden path before release; LI1, vibrato; TR3, AI-built tools in the
   musician's language. Everything else waits for a focus slot.
 
+**Built 29 December:** [a branch's own browser tests on GitHub](branch-tests-on-github.md), so chats stop sharing one Mac before they
+land. It grew out of [the trial of the release's tests there](release-tests-on-github.md); a release still tests on the Mac.
+
 | Proposal | Recommendation | Decisions |
 |---|---|---|
 | [Policies: minors, tax, email, recordings](policies-minors-and-tax.md) | Dated items first (Apple's questions by 12 January). Pause non-US packs, then Stripe Managed Payments; recording waits for Allow | PO1–PO7 |
@@ -47,6 +50,14 @@ files is taken as written, except those below.
 | [MIDI, pedals and gear](gear-midi-and-pedals.md) (rows 1, 5, 24, 25; B02) | Small pedal setting, then MIDI keyboards on iPhone; drop pulse, Link, clock in | GE1–GE4 |
 | [Translating the tools](translating-the-tools.md) (E29) | Read Analytics first, then test one tool; AI-built tools in the musician's language now | TR1–TR5 |
 | [Android launch](android-launch.md) (F6) | Not yet; look again 1 March 2027 | AN1–AN4 |
+
+Measured 30 December, recommendation **no**: [cleaning the echo out of a lesson's recording](lesson-recording-cleanup.md).
+
+Measured 29 December, not decided yet: [Speed after the first load](speed-after-first-load.md). Fetch the pressed note first
+(live 29 December), stop downloading every tool's code again, keep what Song Studio heard.
+
+Also researched that day, a list to choose from with nothing decided: [the modern web in 2027](modern-web-2027.md). Best
+first: better slow-down and transpose, faders on separated parts that answer at once, and tools that open sooner.
 
 ## Ranked
 
@@ -66,7 +77,7 @@ files is taken as written, except those below.
 | 12 | Reminders: daily web push or email, weekly summary | (8) Practice habit; the `.ics` download is done | M | Service worker or email service; native app could use local notifications | [Planning](practice-planning-and-progress.md#reminders-and-notifications-8-surveyed-tools) |
 | 13 | Score Player practice: per-bar report, wait mode on the mic, sight-read mode, missed bars to review | Read and learn the musician's own music | M | `<lab-sheet>` (built), `lab.score.match` | [Score Player plan](../plans/score-player.md#sight-read-mode-planned-6-december-builds-on-phases-2-and-5) |
 | 14 | Beat, tempo and key analysis of the musician's file (`lab.media.analysis`) | (5) Song Studio already finds tempo, beats and key; this makes them available to every tool. Sets tempo and key for play-along; feeds the beat map | M | None (DSP, no model) | [Media 6](sdk-media-and-recording.md#6-analysis-of-the-musicians-own-file-moises-chordify-chord-ai-capo-transcribe) |
-| 15 | Progress across tools and practice statistics: time per tool and skill, `lab.result({ skill, level })` | (3) Shows progress; Pro's full history | M | Session records (exist) | [Tool data 3](sdk-tool-data-and-host-bridge.md#3-progress-across-tools-tonegym-modacity-soundbrenner) |
+| 15 | (The practice log on the Library was **declined by Bryan, 29 December 2026**.) Progress across tools and practice statistics: time per tool and skill, `lab.result({ skill, level })` | (3) Shows progress; Pro's full history | M | Session records (exist) | [Tool data 3](sdk-tool-data-and-host-bridge.md#3-progress-across-tools-tonegym-modacity-soundbrenner) |
 | 16 | Hearing yourself: `lab.mic.monitor({ on, reverb })` routes the mic to headphones | (4) Singers; the looper's `monitor()` only checks level today | S | Effects (built for parts) | [Listening 4](sdk-listening-and-analysis.md#4-hearing-yourself-and-voice-effects-erol-singers-studio-smule) |
 | 17 | Effects on `lab.media`, and an EQ or effect-recognition ear game | (4) Theta-style ear games; tone on backing files | S | Part and band effects (built) | [Media 7](sdk-media-and-recording.md#7-effects-on-media-and-backing-theta-music-trainer-guitar-pro) |
 | 18 | Finger numbers drawn on `<lab-score>` and `<lab-sheet>` | (5) Piano and string fingering; the data is already in `lab.excerpt.notes[].fingers` | S | Excerpt fingering (built) | [Notation 5](sdk-notation-and-scores.md#5-score-display-options-5-surveyed-tools) |
@@ -176,7 +187,7 @@ Built 3 December and already marked built in the README table: markers `ec388cc`
 | [Admin and operations](admin-and-operations.md) | Admin page, metrics, outside services |
 | [Admin panel](admin-panel.md) | Ranked ideas for the admin page (6 Dec): six groups with a Home, Money page, audit log, AI key limits, alerts, phone fixes |
 | [Security and privacy](security-and-privacy.md) | Open audit items, and privacy rules for the new SDK capabilities |
-| [Growth and search](growth-and-search.md) | Search discoverability, links and content |
+| [Adoption plan](../plans/adoption-plan.md) | How musicians find us: search, links, teachers and communities |
 
 ### Outside projects
 

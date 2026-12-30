@@ -14,7 +14,7 @@ test.beforeEach(({ page }) => {
  * while the app page listened, which on an iPhone turns the microphone off: calibration heard 2 of
  * 8 clicks and Gap Click Ramp played no count-in. Now the app page asks for play-and-record while
  * any microphone is open and tells the tool (the "capture" event), whose SDK follows it
- * (services/audio-session.ts, packages/sdk/src/audio-session.ts).
+ * (services/audio-session.ts, packages/sdk/src/sound/audio-session.ts).
  */
 
 test.use({ viewport: { width: 375, height: 812 }, hasTouch: true });

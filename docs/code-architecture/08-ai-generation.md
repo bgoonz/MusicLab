@@ -31,7 +31,7 @@ A hosted build has an id. `GET /free/run/:id` returns it, and `POST /free/run/:i
 
 ## The prompt
 
-`packages/generator/src/prompt-variants.ts` selects the shape. The default is `lean-v1` (`lean-prompt.ts`): a cached prefix with the core of `REFERENCE.md` and the standing instructions, then the sections and the two or three examples that match this request. The earlier variants are still in the code.
+`packages/generator/src/prompt/prompt-variants.ts` selects the shape. The default is `lean-v1` (`lean-prompt.ts`): a cached prefix with the core of `REFERENCE.md` and the standing instructions, then the sections and the two or three examples that match this request. The earlier variants are still in the code.
 
 | Variant | What the model sees |
 |---|---|
@@ -94,7 +94,7 @@ The Worker stores the run (`free_runs`, and `run_results` for a short time). The
 | Free | `OPENROUTER_API_KEY` | `deps.chat` | The free allowance, and moderation |
 | Paid | `OPENROUTER_PAID_KEY` | `deps.paidChat`, only when the var is set | Credits. The admin chat is created only from this key |
 
-A paid run calls `paidChat ?? chat` (`app.ts`). With both keys set, credit spends the paid key. With only the free key set, the ledger still settles credits, and the HTTP call uses the free key's client. The admin chat does not use that fallback: `index.ts` omits `adminChat` entirely when the paid key is missing.
+A paid run calls `paidChat ?? chat` (`run-engine.ts`). With both keys set, credit spends the paid key. With only the free key set, the ledger still settles credits, and the HTTP call uses the free key's client. The admin chat does not use that fallback: `index.ts` omits `adminChat` entirely when the paid key is missing.
 
 Upstream balance (`GET /free/upstream`) reads the paid key when it is set, and can use `OPENROUTER_MANAGEMENT_KEY` for the account total. Dollar amounts in that response are staff-only.
 
@@ -102,7 +102,7 @@ Which model actually runs is decided on the server for hosted builds. The client
 
 ## Page help
 
-`POST /free/help` spends credits only. It never draws the free allowance. `HELP_*` vars set the model, the hold and the daily cap. The instructions and a site guide are built in `packages/generator/src/help.ts`. The panel is behind the `help` flag. See [flow 9](03-runtime-architecture.md#flow-9-page-help).
+`POST /free/help` spends credits only. It never draws the free allowance. `HELP_*` vars set the model, the hold and the daily cap. The instructions and a site guide are built in `packages/generator/src/assistants/help.ts`. The panel is behind the `help` flag. See [flow 9](03-runtime-architecture.md#flow-9-page-help).
 
 ## Admin chat
 
@@ -116,7 +116,7 @@ Admin → Docs (`GET /free/admin/docs`) is a separate staff route that serves th
 
 ## Feedback → GitHub issues
 
-`POST /feedback` on the Worker (not under `/free`, and not signed in) files a GitHub issue when `GITHUB_TOKEN` is set. It is rate-limited per IP hash (`feedback_sends`). The contact form also has a credential scrub (`packages/protocol/src/secrets.ts`). That list and the admin-chat scrubber are two lists. An update to one does not update the other.
+`POST /feedback` on the Worker (not under `/free`, and not signed in) files a GitHub issue when `GITHUB_TOKEN` is set. It is rate-limited per IP hash (`feedback_sends`). Pictures sent with it go to the owner by email only, never in the issue ([how](../features/feedback-pictures.md)). The contact form also has a credential scrub (`packages/protocol/src/secrets.ts`). That list and the admin-chat scrubber are two lists. An update to one does not update the other.
 
 Reward feedback (a report that can earn credits) is a different path: `reward_feedback` in D1, awarded by staff. See `reward-feedback.ts`.
 

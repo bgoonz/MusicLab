@@ -1,11 +1,14 @@
 import { msg, t } from "../i18n";
+import { takeHanded } from "../files/open-in";
 import { canPickFromMyFiles, usePickFile } from "../files/pick";
+import { openHanded } from "./open-handed";
 import { useFilesState } from "../files/useFiles";
 import { dismissUndo, showUndo } from "../app/undo";
 import { createScreenAwake } from "./wake-lock";
 import { passPageKeys } from "./page-keys";
 import {
   LOOPER_EMPTY,
+  MEDIA_ACCEPT,
   TAKES_IDLE,
   createMemoryBackendInPage,
   settingDefaultsFromPreferences,
@@ -18,6 +21,7 @@ import {
   type MediaControl,
   type MediaOffer,
   type MediaState,
+  type Permission,
   type SettingValues,
   type TakesState,
   type Theme,
@@ -54,24 +58,9 @@ import {
 } from "./controller";
 import { classes } from "../app/classes";
 import styles from "./ToolFrame.module.css";
-import { VideoPanel } from "./VideoPanel";
-import { MediaPanel } from "./MediaPanel";
+import { chooseNow } from "./choose-now";
 import { tabAudioSupport } from "./tab-audio";
 import { featureNow } from "../app/features";
-import { cancelChordAnalysis, analyseSamples } from "./chord-analysis";
-import {
-  createMediaAnalyser,
-  createMediaTranscriber,
-  decodeOnce,
-} from "./media-transcribe";
-import { SAMPLE_RATE, monoSamples, transcribeSamples } from "./transcribe";
-import { createLocalParts, localPartsOrigin } from "./local-parts";
-import { createLocalSeparator, localStemsOrigin } from "./local-stems";
-import {
-  createHostedParts,
-  notesAreOffered,
-  notesOfferedNow,
-} from "./hosted-parts";
 import { SoundCheckBar, SoundCheckCover } from "./SoundCheck";
 import { judgesTaps, judgesTiming, type SoundCheckState } from "./sound-check";
 
@@ -86,8 +75,6 @@ import {
   pausedByRouteLoss,
   stopsTheTool,
 } from "../services/phone-sound";
-import { separate, stemSamples, stemsAreOffered, stemsQuote } from "./stems";
-import { drumHits } from "./drum-hits";
 import { IS_NATIVE } from "../platform";
 import {
   addToolForHelp,
@@ -101,6 +88,7 @@ import {
   type Failure,
 } from "../services/failures";
 import { useConfirm } from "../app/ConfirmDialog";
+import { loadChunk } from "../app/chunk-recovery";
 import { downloadBlob } from "../services/download";
 import {
   createExportGate,
@@ -111,6 +99,7 @@ import {
 import type { TakeHost, TakeReference } from "./takes";
 import type { LooperHost } from "./looper";
 import { loadLatency } from "../services/latency";
+import { watchTool } from "../services/tool-busy";
 import { offersTuner } from "./tuner-offer";
 import { retiredInto, TEMPLATE_IDS } from "../library/templates";
 import { TunerDialog } from "./TunerDialog";
@@ -120,14 +109,33 @@ import { StatusPill, StatusPillButton, StatusPillLabel } from "./StatusPill";
 import { LevelMeter } from "./LevelMeter";
 import { Button } from "../ui";
 
-// Whether the app's MuScriptor service is offered, asked as soon as tools can open: a tool learns it when its
-// page has loaded (partsMedia below), and by then the answer is in.
-if (typeof window !== "undefined") void notesAreOffered();
-
-// Loaded only for tools with the "record" permission, as the frame starts. The media and video panels
-// stay in this chunk: mounting them late let a tool drive its player before the panel was there.
+// Loaded only for tools with the "record" permission, as the frame starts.
 const loadRecordKit = () => import("./record-kit");
 type RecordKit = Awaited<ReturnType<typeof loadRecordKit>>;
+
+// The media and video panels, for tools with a permission that shows one. Loaded before the frame is made, not
+// as it starts: mounting them late let a tool drive its player before the panel was there.
+type MediaKit = typeof import("./media-kit");
+let mediaKit: MediaKit | null = null;
+const MEDIA_PERMISSIONS: readonly Permission[] = [
+  "media",
+  "audio",
+  "video",
+  "youtube",
+];
+const needsMediaKit = (tool: Tool) =>
+  tool.manifest.permissions.some((one) => MEDIA_PERMISSIONS.includes(one));
+
+/** Fetch what this tool's frame needs beyond this file. main.tsx's landing tool asks early (preloadPage). */
+export async function preloadFrame(tool: Tool): Promise<void> {
+  if (tool.manifest.permissions.includes("record"))
+    void loadRecordKit().catch(() => {});
+  if (needsMediaKit(tool) && !mediaKit)
+    mediaKit = await loadChunk(
+      () => import("./media-kit"),
+      (kit) => kit,
+    );
+}
 
 const c = classes(styles);
 
@@ -204,6 +212,8 @@ export function ToolFrameWaiting({
 
 interface ToolFrameProps {
   tool: Tool;
+  /** The site's own template this tool is, unchanged (templateSource): it starts with less to download. */
+  template?: string | undefined;
   theme: Theme;
   progress: ProgressRepository;
   /** Where its progress is saved, if not under its manifest id (see SandboxOptions.storageKey). */
@@ -257,6 +267,16 @@ interface ToolFrameProps {
     can: (file: string) => boolean;
     open: (file: string, settings: SettingValues | undefined) => void;
   };
+  /**
+   * The built-in template this is, on its own pages only: a file pressed on in My files opens in it once it runs
+   * (files/open-in.ts). A saved, community or changed tool never gets one.
+   */
+  opensFilesOf?: string;
+  /**
+   * The page knows this is one of the site's own templates, unchanged (templateSource, never its name or its
+   * manifest), so MuScriptor may write its songs away from its own pages too: a routine's step.
+   */
+  ownTemplate?: boolean;
 }
 
 /** The card picture's size: the share-image shape (1200 × 630), small enough to keep with the tool. */
@@ -342,10 +362,40 @@ function useToolMemory(): MemoryBackend {
 }
 
 /** Runs a tool in an isolated iframe and shows a recovery screen if it has to be stopped. */
-export function ToolFrame({
+export function ToolFrame(props: ToolFrameProps) {
+  const { tool, bar } = props;
+  const waits = needsMediaKit(tool) && !mediaKit;
+  const [error, setError] = useState<unknown>(null);
+  const [, ready] = useState(false);
+  useEffect(() => {
+    if (!waits) return;
+    let gone = false;
+    preloadFrame(tool).then(
+      () => !gone && ready(true),
+      (reason: unknown) => !gone && setError(reason),
+    );
+    return () => {
+      gone = true;
+    };
+  }, [waits, tool]);
+  // As a page whose code didn't load: "just updated", or try again (app/PageErrorBoundary.tsx).
+  if (error) throw error;
+  if (waits)
+    return (
+      <ToolFrameWaiting
+        title={tool.manifest.title}
+        toolId={tool.manifest.id}
+        bar={bar}
+      />
+    );
+  return <RunningFrame {...props} />;
+}
+
+function RunningFrame({
   tool,
   theme,
   progress,
+  template,
   storageKey,
   fromCommunity = false,
   settings,
@@ -360,6 +410,8 @@ export function ToolFrame({
   onFullPageSlot,
   openPassage,
   openTool,
+  opensFilesOf,
+  ownTemplate = false,
   countFailures = true,
 }: ToolFrameProps) {
   const settingsKey = settings ? JSON.stringify(settings) : "";
@@ -395,6 +447,8 @@ export function ToolFrame({
     onSnapshot,
     openPassage,
     openTool,
+    opensFilesOf,
+    ownTemplate,
     bar,
   });
   // Phones: the tool's settings panel (ui/panel.ts in the SDK), opened by the bar's Settings button.
@@ -410,6 +464,8 @@ export function ToolFrame({
     onSnapshot,
     openPassage,
     openTool,
+    opensFilesOf,
+    ownTemplate,
     bar,
   };
   const playing = useRef<Playing>({ ...NOTHING_PLAYING });
@@ -520,9 +576,15 @@ export function ToolFrame({
   const [mediaOffer, setMediaOffer] = useState<{
     offer: MediaOffer;
     mode: "audio" | "media";
-    /** Numbered, and whether it came from a press in the tool (the panel then does `open` at once). */
-    ask: { id: number; pressed: boolean };
+    /** Numbered, whether the panel is to do `open` at once (a press in the tool), and a file chosen for it. */
+    ask: { id: number; pressed: boolean; file?: File };
   } | null>(null);
+  /** The player's file chooser, callable in the same task as the tool's message (MediaPanel). */
+  const mediaChooseNow = useRef<
+    ((asked: MediaOffer, accept: string) => boolean) | null
+  >(null);
+  /** Forgets the chooser open for a tool that has no player yet. */
+  const forgetChooser = useRef<(() => void) | null>(null);
   const offerCount = useRef(0);
   const linkAvailable = linkAvailableNow();
   /** The media player's Play, callable in the same task as the tool's message (MediaPanel `playNow`). */
@@ -546,19 +608,19 @@ export function ToolFrame({
   const mediaFile = useRef<File | null>(null);
   const services = useOptionalServices();
   /** The open song's stems as samples for lab.media.analyze and transcribe; null until separated. */
-  const mediaStems = useRef<ReturnType<typeof stemSamples> | null>(null);
+  const mediaStems = useRef<ReturnType<MediaKit["stemSamples"]> | null>(null);
   // Whether the app's separation service is set up (the Worker's public offer says so).
   const [stemsOffered, setStemsOffered] = useState(false);
   const wantsStems = Boolean(mediaOffer?.offer.stems);
   // Separation on this computer instead, in a development build told where it runs (local-stems.ts).
   const [localStems] = useState(() => {
-    const origin = localStemsOrigin();
-    return origin ? createLocalSeparator(origin) : null;
+    const origin = mediaKit?.localStemsOrigin();
+    return origin ? mediaKit!.createLocalSeparator(origin) : null;
   });
   useEffect(() => {
-    if (!wantsStems || localStems) return;
+    if (!wantsStems || localStems || !mediaKit) return;
     let stale = false;
-    void stemsAreOffered().then((yes) => {
+    void mediaKit.stemsAreOffered().then((yes) => {
       if (!stale) setStemsOffered(yes);
     });
     return () => {
@@ -776,6 +838,7 @@ export function ToolFrame({
         ? { bootTimeoutMs: LIVE_SANDBOX_TIMEOUT_MS, retryStart: false }
         : {}),
       tool,
+      ...(template === undefined ? {} : { template }),
       theme: latest.current.theme,
       progress,
       memory,
@@ -793,44 +856,52 @@ export function ToolFrame({
       ...(tool.manifest.permissions.includes("media") && linkAvailableNow()
         ? { mediaLink: true }
         : {}),
-      ...(tool.manifest.permissions.includes("media")
+      ...(tool.manifest.permissions.includes("media") && mediaKit
         ? (() => {
+            const kit = mediaKit;
             // One decoded copy of the open file for both: the notes and the chord analysis.
-            const decode = decodeOnce(async (file) =>
-              monoSamples(await file.arrayBuffer()),
+            const decode = kit.decodeOnce(async (file) =>
+              kit.monoSamples(await file.arrayBuffer()),
             );
             // MuScriptor writing each instrument named: on this computer in a development build told where it
             // runs, else on the app's service when the Worker offers it (asked as the tool starts).
-            const local = localPartsOrigin();
-            if (!local) void notesAreOffered();
+            const local = kit.localPartsOrigin();
+            if (!local) void kit.notesAreOffered();
             const hearParts = local
-              ? createLocalParts(local)
-              : createHostedParts({
+              ? kit.createLocalParts(local)
+              : kit.createHostedParts({
                   idToken: () =>
                     services?.auth.idToken() ?? Promise.resolve(null),
                 });
+            // Only the app's own templates, on their own pages or as a routine's step, may send a song to the
+            // service. Any other tool is told there are no parts, and its notes are written on the device.
+            const mayHearParts = () =>
+              local !== null || onePress() || latest.current.ownTemplate;
             return {
-              transcribeMedia: createMediaTranscriber(
+              transcribeMedia: kit.createMediaTranscriber(
                 () => mediaFile.current,
                 () => mediaState.current,
                 {
                   decode,
                   transcribe: (samples, range) =>
-                    transcribeSamples(samples, range),
+                    kit.transcribeSamples(samples, range),
                   parts: hearParts,
-                  rate: SAMPLE_RATE,
+                  mayHearParts,
+                  rate: kit.SAMPLE_RATE,
                 },
                 () => mediaStems.current,
               ),
-              partsMedia: () => local !== null || notesOfferedNow() === true,
-              analyzeMedia: createMediaAnalyser(
+              partsMedia: () =>
+                mayHearParts() &&
+                (local !== null || kit.notesOfferedNow() === true),
+              analyzeMedia: kit.createMediaAnalyser(
                 () => mediaFile.current,
                 () => mediaState.current,
                 {
                   decode,
-                  analyse: analyseSamples,
-                  cancel: cancelChordAnalysis,
-                  drums: (samples) => drumHits(samples, SAMPLE_RATE),
+                  analyse: kit.analyseSamples,
+                  cancel: kit.cancelChordAnalysis,
+                  drums: (samples) => kit.drumHits(samples, kit.SAMPLE_RATE),
                 },
                 () => mediaStems.current,
               ),
@@ -913,6 +984,25 @@ export function ToolFrame({
         if (event.kind === "samples-failed") {
           setSamplesFailed(true);
           return;
+        }
+        if (
+          event.kind === "status" &&
+          event.status === "running" &&
+          latest.current.opensFilesOf
+        ) {
+          const handed = takeHanded(latest.current.opensFilesOf);
+          if (handed)
+            openHanded(handed, {
+              alive: () => controller.current === instance,
+              play: (offer, file) =>
+                setMediaOffer({
+                  offer,
+                  mode: "media",
+                  ask: { id: ++offerCount.current, pressed: false, file },
+                }),
+              passage: (file) => latest.current.openPassage?.(file),
+              input: (file, input) => instance.openFile(file, input),
+            });
         }
         if (event.kind === "status" && FAILURE_TITLES[event.status])
           setFailure({ status: event.status, reason: event.reason });
@@ -1003,18 +1093,43 @@ export function ToolFrame({
           return;
         }
         if (event.kind === "media-offer") {
-          setMediaOffer(
-            event.offer
-              ? {
-                  offer: event.offer,
-                  mode: event.mode,
-                  ask: {
-                    id: ++offerCount.current,
-                    pressed: Boolean(event.pressed),
-                  },
-                }
-              : null,
-          );
+          const { offer, mode } = event;
+          // A new press asks again. An offer the tool makes by itself leaves the musician choosing.
+          if (!offer || event.pressed) {
+            forgetChooser.current?.();
+            forgetChooser.current = null;
+          }
+          const show = (pressed: boolean, file?: File) =>
+            setMediaOffer(
+              offer && {
+                offer,
+                mode,
+                ask: {
+                  id: ++offerCount.current,
+                  pressed,
+                  ...(file ? { file } : {}),
+                },
+              },
+            );
+          // A press for a file: the chooser opens in this task (Safari refuses it later), and a tool
+          // with no player yet gets one only once there is a file, so no box shows behind the chooser.
+          const accept = MEDIA_ACCEPT[offer?.kind ?? "any"];
+          if (
+            offer &&
+            event.pressed &&
+            !mediaChooseNow.current &&
+            (offer.open ?? (offer.record ? null : "file")) === "file"
+          ) {
+            forgetChooser.current = chooseNow(accept, (answer) => {
+              if (answer instanceof File) show(false, answer);
+              // The browser never showed it: the player's own button opens one.
+              else if (answer === "not-shown") show(false);
+            });
+            return;
+          }
+          const chosen =
+            offer && event.pressed && mediaChooseNow.current?.(offer, accept);
+          show(Boolean(event.pressed && !chosen));
           if (!event.offer) {
             setPlaying("media", false);
             mediaState.current = null;
@@ -1079,6 +1194,8 @@ export function ToolFrame({
     controller.current = instance;
     return () => {
       disposed = true;
+      forgetChooser.current?.();
+      forgetChooser.current = null;
       window.clearTimeout(shrinkTimer);
       takes?.dispose();
       loop?.dispose();
@@ -1089,6 +1206,7 @@ export function ToolFrame({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- adding these would rebuild the sandbox and restart the tool; memory changes with progress
   }, [
     tool,
+    template,
     progress,
     storageKey,
     generation,
@@ -1200,6 +1318,14 @@ export function ToolFrame({
       }),
     [],
   );
+  /** Playing, listening or recording now: the app keeps what it wants to say for later. */
+  const busy = useRef<() => boolean>(() => false);
+  busy.current = () =>
+    Object.values(playing.current).some(Boolean) ||
+    listening.microphone ||
+    !["empty", "stopped"].includes(looperState.status) ||
+    takesState.status !== "idle";
+  useEffect(() => watchTool(() => busy.current()), []);
   /**
    * The app left the screen (locked, or another app in front; the iPhone app since M12, where tools play on
    * in the background): a tool that listens while it plays, or a take on its way, would go on with a
@@ -1299,8 +1425,8 @@ export function ToolFrame({
       }
     >
       {!showBar && fullPage.bar}
-      {mediaOffer && !failure && (
-        <MediaPanel
+      {mediaOffer && !failure && mediaKit && (
+        <mediaKit.MediaPanel
           offer={mediaOffer.offer}
           mode={mediaOffer.mode}
           ask={mediaOffer.ask}
@@ -1308,6 +1434,7 @@ export function ToolFrame({
           theme={theme}
           commands={mediaCommands}
           playNow={mediaPlayNow}
+          chooseFileNow={mediaChooseNow}
           onFile={(file) => {
             mediaFile.current = file;
             mediaStems.current = null;
@@ -1317,16 +1444,20 @@ export function ToolFrame({
             : stemsOffered && services
               ? {
                   separator: (file: Blob) =>
-                    separate(file, { idToken: () => services.auth.idToken() }),
+                    mediaKit!.separate(file, {
+                      idToken: () => services.auth.idToken(),
+                    }),
                   stemsQuote: () =>
-                    stemsQuote({ idToken: () => services.auth.idToken() }),
+                    mediaKit!.stemsQuote({
+                      idToken: () => services.auth.idToken(),
+                    }),
                   onSignIn: () => services.auth.signIn().then(() => undefined),
                 }
               : {})}
           onStems={(set) => {
             mediaStems.current = set
-              ? stemSamples(set, async (blob) =>
-                  monoSamples(await blob.arrayBuffer()),
+              ? mediaKit!.stemSamples(set, async (blob) =>
+                  mediaKit!.monoSamples(await blob.arrayBuffer()),
                 )
               : null;
           }}
@@ -1374,8 +1505,8 @@ export function ToolFrame({
           }}
         />
       )}
-      {video && !failure && (
-        <VideoPanel
+      {video && !failure && mediaKit && (
+        <mediaKit.VideoPanel
           key={JSON.stringify(video)}
           video={video}
           theme={theme}

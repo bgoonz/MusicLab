@@ -64,7 +64,7 @@ Bryan asked on 28 December 2026 whether these can change too, and whether OpenRo
    credits and OpenRouter on the live site. Six objects drawn from the list's own prompts ([light and dark](../proposals/community-engraving/list-objects-test.png)):
    8 pictures, 32 credits, 582 left. The guitar took three tries (blank, neck cut off, right) and its wording on the list is
    now the one that worked; a small metronome came out odd. The connector has V4.1 Vector, not the live site's V4 Styles, so
-   the OpenRouter call and the text model's choice were still untried together when this went live (his OK, 29 December).
+   the OpenRouter call and the text model's choice were first tried together on the live site, where the first tool got no picture; fixed and confirmed by Bryan the same day.
 3. **Published tools:** Admin's "Draw N missing pictures" only fills gaps. It needs a "redraw all" that keeps each old
    picture until the new one arrives (`redrawTool` does that for one tool). Changing live data needs Bryan's OK.
 4. **Private tools:** only the owner can write to them, so each is redrawn when its owner next opens it.
@@ -243,4 +243,4 @@ From Recraft's own documentation, read on 28 December 2026:
 set, dark mode works, and a small drawing stays under about 15 KB and a large one under 40 KB.
 
 Replacing the live art would be separate work. It would also cover the style sheet that pictures of people's own tools
-copy (`apps/worker/src/picture-style.ts`), or those would keep today's look.
+copy (`apps/worker/src/pictures/picture-style.ts`), or those would keep today's look.

@@ -4,11 +4,12 @@ import type {
   GenerateRequest,
   GenerateUsage,
 } from "@practice-lab/protocol";
-import { manifestOf } from "./example-picker";
-import { splitReference } from "./lean-prompt";
-import type { ChatModel } from "./openrouter";
-import type { TemplateSource } from "./prompt-variants";
-import { SDK_ELEMENTS, SDK_NAMESPACES } from "./sdk-names";
+import { manifestOf } from "./prompt/example-picker";
+import { splitReference } from "./prompt/lean-prompt";
+import { BRIEF_MATERIAL_RULE, materialBlock } from "./prompt/material";
+import type { ChatModel } from "./models/openrouter";
+import type { TemplateSource } from "./prompt/prompt-variants";
+import { SDK_ELEMENTS, SDK_NAMESPACES } from "./checks/sdk-names";
 
 /**
  * The brief (step 3 of docs/plans/ai-build-cost-and-speed.md; Bryan's plan-then-write idea, built
@@ -30,6 +31,11 @@ export const BRIEF_EFFORT: Effort = "low";
 export const BRIEF_MAX_TOKENS = 1_500;
 /** The build doesn't wait longer than this for its plan. */
 export const BRIEF_TIMEOUT_MS = 8_000;
+/**
+ * More than any plan costs on any model we offer. A chosen model that is too slow is stopped at the limit
+ * with its cost unreported; counted as a whole build call, it could use up the room for a correction.
+ */
+export const BRIEF_MOST_USD = 0.15;
 /** How much of the request, lesson notes and "about me" the brief reads. */
 const REQUEST_CHARS = 4_000;
 const LESSON_CHARS = 3_000;
@@ -86,6 +92,8 @@ export function buildBriefMessages(
     )?.text ?? "";
   const system = `You plan a music-practice tool for Practice Lab before another model writes it. Read the musician's request and decide what a good teacher would have them practise, which parts of the Practice SDK the tool needs, which existing templates best show those parts, and how hard the tool is to build well.
 
+${BRIEF_MATERIAL_RULE}
+
 The SDK's capabilities:
 <capabilities>
 ${capabilities.trim()}
@@ -109,12 +117,15 @@ Answer with only a JSON object:
     ? `${request.images.length} picture(s) attached: the developer sees them, you don't. A picture to follow makes the build hard.`
     : "";
   const user = [
-    `<request>\n${request.prompt.trim().slice(0, REQUEST_CHARS)}\n</request>`,
+    materialBlock("request", request.prompt.trim().slice(0, REQUEST_CHARS)),
     request.lesson?.trim()
-      ? `<lesson_notes>\n${request.lesson.trim().slice(0, LESSON_CHARS)}\n</lesson_notes>`
+      ? materialBlock(
+          "lesson_notes",
+          request.lesson.trim().slice(0, LESSON_CHARS),
+        )
       : "",
     request.about?.trim()
-      ? `<about_the_musician>\n${request.about.trim()}\n</about_the_musician>`
+      ? materialBlock("about_the_musician", request.about.trim())
       : "",
     pictures,
   ]
@@ -205,6 +216,8 @@ export async function writeBrief(
     sources: { reference: string; templates: readonly TemplateSource[] };
     signal?: AbortSignal;
     timeoutMs?: number;
+    /** The musician's own choice for the plan; without one, BRIEF_MODEL. */
+    model?: string;
   },
 ): Promise<{ brief: Brief; usage?: GenerateUsage } | null> {
   const timeout = new AbortController();
@@ -214,15 +227,14 @@ export async function writeBrief(
   );
   const onAbort = () => timeout.abort();
   options.signal?.addEventListener("abort", onAbort, { once: true });
-  
-  
-  
+
   try {
     const result = await options.chat.complete({
-      model: BRIEF_MODEL,
+      model: options.model ?? BRIEF_MODEL,
       effort: BRIEF_EFFORT,
       messages: buildBriefMessages(request, options.sources),
       maxTokens: BRIEF_MAX_TOKENS,
+      ...(options.model ? { mostUsd: BRIEF_MOST_USD } : {}),
       signal: timeout.signal,
     });
     const brief = parseBrief(result.text, options.sources.templates);

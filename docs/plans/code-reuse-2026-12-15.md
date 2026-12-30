@@ -29,9 +29,9 @@ Leave the harness in the tool. A `lab.modes` API would need a sandbox deploy and
 
 Feedback and the admin chat each keep a list of things that look like a credential.
 
-`packages/protocol/src/secrets.ts` is the gate for the contact form and for filing a public issue. The Worker imports it (`apps/worker/src/feedback.ts`). It matches Stripe secret and restricted keys, OpenRouter and Anthropic keys, two GitHub token shapes, AWS access keys, Slack tokens, private-key blocks and JWTs.
+`packages/protocol/src/secrets.ts` is the gate for the contact form and for filing a public issue. The Worker imports it (`apps/worker/src/feedback/feedback.ts`). It matches Stripe secret and restricted keys, OpenRouter and Anthropic keys, two GitHub token shapes, AWS access keys, Slack tokens, private-key blocks and JWTs.
 
-`apps/worker/src/admin-context.ts` `scrubSecrets` is a second list, plus email addresses and `NAME=value` lines whose name says secret. It also matches publishable Stripe keys, webhook secrets, more GitHub token prefixes, `sk-proj-` keys, Google API keys and Bearer tokens. It does not match the AWS and Slack shapes the feedback list matches.
+`apps/worker/src/admin/admin-context.ts` `scrubSecrets` is a second list, plus email addresses and `NAME=value` lines whose name says secret. It also matches publishable Stripe keys, webhook secrets, more GitHub token prefixes, `sk-proj-` keys, Google API keys and Bearer tokens. It does not match the AWS and Slack shapes the feedback list matches.
 
 A key shape added to one list misses the other. The policies should stay different: an email address is redacted before it reaches the admin model, and it must still be allowed in a bug report (the feedback tests already require that ordinary sentences pass). One catalog, each pattern marked for feedback, for redaction, or for both. The admin scrubber keeps its email rule and its assignment rule. Closing the gap changes behavior on purpose: the contact form starts refusing the shapes only the scrubber knows today, and the admin chat starts redacting AWS and Slack tokens. Extend `packages/protocol/src/secrets.test.ts` for both policies before moving anything. The Worker and the app deploy from the same commit, as the existing comment on `SECRET_PATTERNS` says.
 
@@ -59,7 +59,7 @@ The arithmetic is the same: `getOutputTimestamp` when it has both times, otherwi
 
 ### 5. One cleaner for a shared routine's drill scores
 
-A completion code can carry each drill's score. The Worker signs whatever survives `cleanScores` in `apps/worker/src/codes.ts`. The app builds the same list in `scoresFrom` in `apps/web/src/services/completion-codes.ts`. Each file declares `DrillScore`, `MAX_SCORES` (12), a 60-character title and a cap of 10,000. The Worker is the gate. The app's copy can only drift.
+A completion code can carry each drill's score. The Worker signs whatever survives `cleanScores` in `apps/worker/src/teaching/codes.ts`. The app builds the same list in `scoresFrom` in `apps/web/src/services/completion-codes.ts`. Each file declares `DrillScore`, `MAX_SCORES` (12), a 60-character title and a cap of 10,000. The Worker is the gate. The app's copy can only drift.
 
 Have the app send its drills through the Worker's cleaner (or move the cleaner and the three caps into `packages/protocol`, which both already can import). The Worker's tests stay the description of what a signed score is allowed to hold. The app's tests should fail if they still trim with a second set of numbers.
 
@@ -69,8 +69,8 @@ Do these when a nearby file is already open. Each is a pure move.
 
 | What | Where | Why it is worth a few minutes |
 | --- | --- | --- |
-| Markdown link targets | `linkTargets` in `apps/web/src/admin/docs.ts` and `apps/worker/src/docs-library.ts`, the same function | Admin → Docs and the Worker's doc library decide "related" and "broken" from it. One copy, imported by both (protocol is the package both already use). |
-| Stave menu | The option loop in `packages/sdk/src/ui/elements/sheet.ts` and `apps/sandbox/src/score.ts` | `isolationKey` already lives in `packages/sdk/src/sheet-staves.ts`. The menu ("All staves", "both staves", the value string) is still built twice. One function beside `isolationKey`, and the score page and an in-tool sheet stay in step. |
+| Markdown link targets | `linkTargets` in `apps/web/src/admin/docs/docs.ts` and `apps/worker/src/admin/docs-library.ts`, the same function | Admin → Docs and the Worker's doc library decide "related" and "broken" from it. One copy, imported by both (protocol is the package both already use). |
+| Stave menu | The option loop in `packages/sdk/src/ui/elements/sheet.ts` and `apps/sandbox/src/score.ts` | `isolationKey` already lives in `packages/sdk/src/score/sheet-staves.ts`. The menu ("All staves", "both staves", the value string) is still built twice. One function beside `isolationKey`, and the score page and an in-tool sheet stay in step. |
 | Revive a parsed script | `activateScripts` in `apps/sandbox/src/run.ts` and `packages/sdk/src/standalone.ts` | Same loop. The sandbox also sets `async = false` on a script that has a `src`, so a tool's scripts stay in order. The shared function keeps that. Import the small module, not the SDK barrel. |
 | Publish check | `services/publish-check.ts` still calls `fetch` for `POST /free/moderate` | [reuse-next.md](code-reuse-2026-12-15.md) item 6. Every other JSON call to the Worker goes through `workerFetch`. This one still builds App Check headers itself. Move it, and keep `protected-requests.test.ts` listing it. |
 | MP3 encoder | `function mp3` in `scripts/render-drums.ts`, `render-orchestra-samples.ts`, `render-sounds.ts`, `render-piano.ts`, `render-band-samples.ts` | The float-to-16-bit clip and the lamejs chunk loop are the same. Take one helper the next time a sample bank is rendered. Do not re-render a bank just to share the function. |
@@ -88,13 +88,13 @@ Do these when a nearby file is already open. Each is a pure move.
 
 **The blob stores.** `services/recordings.ts`, `services/takes.ts` and `services/tool-takes.ts` each open IndexedDB. The records are different (chunked lesson recordings, the /audio page's takes, a tool's takes). `records.ts` is for JSON documents with `ownerId`. A generic blob store would be a new API over three schemas.
 
-**Clef menus in Staff Writer and Theory Calculator.** The `<select>` markup matches. `CLEFS` in `packages/sdk/src/notation.ts` is a different list: it includes percussion and has no display labels. A shared menu would be a new label table, and the two tools would have to opt out of percussion. Two copies of a stable select are cheaper.
+**Clef menus in Staff Writer and Theory Calculator.** The `<select>` markup matches. `CLEFS` in `packages/sdk/src/score/notation.ts` is a different list: it includes percussion and has no display labels. A shared menu would be a new label table, and the two tools would have to opt out of percussion. Two copies of a stable select are cheaper.
 
 **Score, streak, and the space bar.** [reuse-next.md](code-reuse-2026-12-15.md) item 7 still says ten templates share a score-panel style, six share a score/streak/best block, and nine share a space-bar handler, and it proposes a `<lab-score>` element. Recounted today: the score/streak block is the quiz markup inside Ear Trainer (four modes), Staff Reader (four) and Key Signatures, and `<lab-score>` is now the notation element. A space-bar start/stop remains in the Looper, Tab Riff Trainer, Practice Randomizer and Polyrhythm Trainer, each with its own guard. The pair-hint watcher is about twenty lines, repeated inside those quiz modes and in the one-tool examples the builder copies. An SDK helper for it would change the prompt, so it needs a bench run, which costs money and needs Bryan's OK. The observer leak in item 1 is fixed by the harness, with the hint code left where the model can see it.
 
-**Generator examples that match a template.** Intentional. `packages/generator/src/prompt.ts` shows the one-tool file from `packages/generator/examples/` so a merge does not change the cached prompt.
+**Generator examples that match a template.** Intentional. `packages/generator/src/prompt/prompt.ts` shows the one-tool file from `packages/generator/examples/` so a merge does not change the cached prompt.
 
-**WAV headers in tests and scripts.** `encodeWav` in `packages/sdk/src/wav.ts` is the implementation, and the Looper already wraps it. Playwright's fake microphone, the golden-path tone and a few specs write a 44-byte header in Node because that was easy. Use `encodeWav` the next time one of those files changes. A new helper would be a third writer.
+**WAV headers in tests and scripts.** `encodeWav` in `packages/sdk/src/recordings/wav.ts` is the implementation, and the Looper already wraps it. Playwright's fake microphone, the golden-path tone and a few specs write a 44-byte header in Node because that was easy. Use `encodeWav` the next time one of those files changes. A new helper would be a third writer.
 
 **`lab.audio`-style page shells, IndexedDB `openDB` boilerplate, and the large files.** Admin is already a shell (`AdminPage.tsx` is about 200 lines). Calendar, Live, the Worker `app.ts` and its test, and `looper.ts` are the splits the refactor plan still has, with the waits Bryan set on 11 December (the looper experiment, the Worker split after the iPhone submission). Splitting them further is that plan, not a new one.
 

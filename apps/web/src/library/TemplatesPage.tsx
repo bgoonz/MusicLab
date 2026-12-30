@@ -43,6 +43,31 @@ export const matchesQuery = (
 
 export { templatePath };
 
+/** How many templates the Recently opened strip shows. */
+const RECENT_SHOWN = 6;
+
+/**
+ * The templates opened last on this device, newest first: the strip above the catalogue. Tools of your own
+ * and templates no longer listed are left out.
+ */
+export function recentTemplates(
+  opened: ReadonlyMap<string, number>,
+  listed: (file: string) => boolean,
+) {
+  return TEMPLATES.filter((template) => listed(template.file))
+    .map((template) => ({ template, at: openedAt(opened, template.file) }))
+    .filter(({ at }) => at > 0)
+    .sort((a, b) => b.at - a.at)
+    .slice(0, RECENT_SHOWN);
+}
+
+/** When a template was last opened here, by its practice page or its plain address; 0 for never. */
+const openedAt = (opened: ReadonlyMap<string, number>, file: string) =>
+  Math.max(
+    opened.get(templatePath(file)) ?? 0,
+    opened.get(`/templates/${file}`) ?? 0,
+  );
+
 /**
  * Templates matching a search, with their category, in category order. Hidden and deleted templates
  * are left out unless `isAdmin` (who still never sees deleted ones).
@@ -109,6 +134,8 @@ export function TemplatesPage() {
       ? newest.file
       : null;
 
+  const recent = recentTemplates(opened, listed);
+
   function search(text: string) {
     setQuery(text);
     setParams(text ? { q: text } : {}, { replace: true });
@@ -151,6 +178,26 @@ export function TemplatesPage() {
         )}
       </PageHeader>
 
+      {!query && recent.length > 0 && (
+        <Section title={t("Recently opened")} className={c("recent")}>
+          <ul className={c("recent-list")} data-testid="recent-templates">
+            {recent.map(({ template, at }) => (
+              <li key={template.file}>
+                <Link
+                  to={templatePath(template.file)}
+                  className={c("recent-link")}
+                >
+                  <strong>
+                    {template.tool?.manifest.title ?? template.file}
+                  </strong>
+                  <span>{timeAgo(at)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
       <div className={c("groups")} data-testid="all-templates">
         {shownGroups.length === 0 && (
           <EmptyState>
@@ -180,10 +227,7 @@ export function TemplatesPage() {
               )}
             >
               {group.templates.map((template) => {
-                const at = Math.max(
-                  opened.get(templatePath(template.file)) ?? 0,
-                  opened.get(`/templates/${template.file}`) ?? 0,
-                );
+                const at = openedAt(opened, template.file);
                 const use = lastUse(
                   practiced.get(`template:${template.file}`),
                   at,

@@ -1,6 +1,7 @@
 # Practice Lab investigations
 
 Use the plans for current steps and the numbered reports for the evidence behind them.
+**Start here:** [What to work on next](what-next-2026-12-29.md) (29 December) ranks ten pieces of work across the whole project.
 The [17 December review](../log/2026-12-17-investigation-plans.md) records the handoff.
 
 | Research | Where to continue | Decision |
@@ -8,11 +9,17 @@ The [17 December review](../log/2026-12-17-investigation-plans.md) records the h
 | [03 · AI build quality](03-build-quality.md) | [Build reliability](../plans/build-reliability.md) | Which failures keep a generated tool from working? |
 | [06 · Credit funnel](06-credit-funnel.md) | [Credit reconciliation](../plans/credit-reconciliation.md) | Did each paid order deliver the right credits exactly once? |
 | [04 · Audio and offline recovery](04-device-audio-offline.md) | [Phone checks](../plans/mobile-offline.md#physical-device-checks) and [iPhone audio](../plans/iphone-mic-audio-checklist.md) | Does practice survive a route change, a lost connection and a restart? |
-| [01 · First practice](01-first-practice.md) and [05 · Discovery](05-practice-discovery.md) | [First practice and retention](../plans/first-practice-and-retention.md) · [Study kit](01-05-study-kit.md) · [Copy proposals](01-05-copy-proposals.md) | Where do new players stop, and which exercise brings them back? |
-| [02 · Teacher assignments](02-teacher-assignment.md) | [Deferred teacher pilot](../plans/tester-outreach.md#first-30-days-assignments-and-testimonials) | Will learners repeat the exercise and teachers assign another? |
+| [01 · First practice](01-first-practice.md) and [05 · Discovery](05-practice-discovery.md) | [Adoption plan, B4](../plans/adoption-plan.md#b4) · [Study kit](01-05-study-kit.md) · [Copy proposals](01-05-copy-proposals.md) | Where do new players stop, and which exercise brings them back? |
+| [02 · Teacher assignments](02-teacher-assignment.md) | [Adoption plan, B2](../plans/adoption-plan.md#b2) | Will learners repeat the exercise and teachers assign another? |
 
 [Theory Calculator audit](theory-calculator-audit.md) (19 December): what the template got wrong, and which of its
 functions earn their place.
+
+[Open a song: why Safari showed a box](open-a-song-chooser.md) (29 December): the cause, the fix, and every other control that waits
+for a press in a tool.
+
+[Speakers that leak in a live lesson](lesson-echo.md) (30 December): how others handle echo, how surely the app notices it, and why it
+isn't removed live.
 
 ## Archived research
 

@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "groove-pads",
-    "version": 10,
+    "version": 11,
     "sdkVersion": "0",
     "title": "Groove Pads",
     "description": "A drum machine to practice along with. Start from one of 14 grooves (rock, funk, disco, reggae, samba, Motown and more), make it 1, 2 or 4 bars long, edit it, add swing, and let the band drop out for a few bars to check your inner time.",
@@ -125,6 +125,20 @@
     flex-wrap: wrap;
     gap: var(--lab-space-2);
     align-items: center;
+  }
+  /* Its room is kept while it's empty, whatever it says later, so a save never makes the tool taller. */
+  #save-status {
+    flex: 1 1 13rem;
+    min-width: 0;
+    min-height: 1.5em;
+    line-height: 1.5;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  /* What went wrong is read whole. */
+  #save-status.failed {
+    white-space: normal;
   }
   #copy-row {
     margin-bottom: var(--lab-space-3);
@@ -708,12 +722,10 @@
     dropouts += 1;
     drifts.push(result.meanOffsetMs);
     const last = result.results.filter((r) => r.offsetMs !== null).at(-1);
-    const where = (ms) =>
-      Math.abs(ms) < 10
-        ? "right on it"
-        : `${Math.abs(ms)} ms ${ms < 0 ? "early" : "late"}`;
+    // "you got it" within match's good window, "42 ms late" only further off.
+    const where = (ms) => lab.score.words(ms).replace("You", "you");
     $("drift").textContent =
-      `While silent: ${result.matched} of ${result.notes} beats, ${where(result.meanOffsetMs)}. On its return: ${where(Math.round(last.offsetMs))}.`;
+      `While silent: ${result.matched} of ${result.notes} beats, ${where(result.meanOffsetMs)}. On its return: ${where(last.offsetMs)}.`;
   }
 
   function tap(time = lab.clock.inputTime()) {
@@ -832,8 +844,9 @@
     const bpm = Math.round(lab.clock.bpm);
     const pattern = groove();
     button.disabled = true;
-    $("save-status").textContent =
-      type === "wav" ? "Recording the groove…" : "";
+    const status = $("save-status");
+    status.classList.remove("failed");
+    status.textContent = type === "wav" ? "Recording the groove…" : "";
     try {
       const data =
         type === "midi"
@@ -851,9 +864,10 @@
         type,
         data,
       });
-      $("save-status").textContent = saved ? `Saved ${name}.` : "Not saved.";
+      status.textContent = saved ? `Saved ${name}.` : "Not saved.";
     } catch (error) {
-      $("save-status").textContent = `Couldn't save: ${error.message}`;
+      status.classList.add("failed");
+      status.textContent = `Couldn't save: ${error.message}`;
     } finally {
       button.disabled = false;
     }

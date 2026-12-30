@@ -118,6 +118,9 @@ describe("mergeOnto, in a scratch repository", () => {
         { cwd: dir, encoding: "utf8" },
       ).trim();
     git("init", "-q", "-b", "main");
+    // mergeOnto runs its own git here, and GitHub's machines have no author set.
+    git("config", "user.name", "fixture");
+    git("config", "user.email", "test@example.invalid");
     const commit = (files: Record<string, string>, msg: string) => {
       for (const [f, t] of Object.entries(files)) {
         execFileSync("mkdir", ["-p", join(dir, f, "..")]);

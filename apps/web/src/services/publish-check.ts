@@ -1,3 +1,4 @@
+import { apiFetch } from "@practice-lab/protocol";
 import type { Tool } from "@practice-lab/protocol";
 import { appCheckHeaders } from "./app-check";
 
@@ -149,7 +150,7 @@ export async function checkBeforePublish(
 ): Promise<CheckResult> {
   if (!api || !idToken) return { verdict: "unchecked", reason: "" };
   try {
-    const response = await fetch(`${api}/free/moderate`, {
+    const response = await apiFetch("never", `${api}/free/moderate`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${idToken}`,

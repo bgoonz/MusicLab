@@ -17,9 +17,10 @@ Follow the [working rules](rules.md): don't open env files or handle sign-ins, c
    - `.env`: the server's OpenRouter key and settings, for `npm run dev`'s `/api` server and `npm run bench`.
    - `apps/web/.env.local`: the Firebase web config. A production build without it ships with accounts off.
    - Optional: `bench/results/*.json` (benchmark runs, readable on the dev server at `/dev/models`) and `.claude/launch.json` (dev server entries for Claude's browser preview).
-4. Turn on the shared git hooks once per clone: `git config core.hooksPath .githooks`. They refuse a commit
+4. Turn on the shared git hooks once per clone, in its main folder: `git config core.hooksPath "$PWD/.githooks"`. The full
+   path matters: with a short one, each worktree would run its own copy, which may be old. They refuse a commit
    that stages a `.env`, `.dev.vars` or key file or conflict markers, and warn when the main checkout leaves
-   `main` ([guards](rules.md#guards)). It's set in the clone's own config, so every worktree of it has them.
+   `main` ([guards](rules.md#guards)), and [check every push](push-check.md). It's set in the clone's own config, so every worktree of it has them.
 5. `pnpm run dev` starts the app on http://localhost:5173, plus the API server and the sandbox.
 
 ## Checks

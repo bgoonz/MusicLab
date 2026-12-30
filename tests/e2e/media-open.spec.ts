@@ -74,7 +74,8 @@ test("cancelling the chooser with nothing open leaves no stray player", async ({
   const chooser = page.waitForEvent("filechooser");
   await frame.getByRole("button", { name: "Open a recording" }).press("Enter");
   const files = await chooser;
-  await expect(page.getByTestId("media-panel")).toBeVisible();
+  // No box behind the chooser either (Bryan, 29 December): the player comes with the file.
+  await expect(page.getByTestId("media-panel")).toHaveCount(0);
   await page.waitForTimeout(400);
   // The browser's cancel event, as Chrome fires it when the chooser is closed.
   await files
@@ -83,7 +84,36 @@ test("cancelling the chooser with nothing open leaves no stray player", async ({
   await expect(page.getByTestId("media-panel")).toHaveCount(0);
 });
 
-test("a cancel nobody could have pressed (a chooser that never showed) keeps the player", async ({
+test("an offer the tool makes by itself while the chooser is open doesn't lose the file", async ({
+  page,
+}) => {
+  const frame = await openRecording(page);
+  const chooser = page.waitForEvent("filechooser");
+  await frame.getByRole("button", { name: "Open a recording" }).press("Enter");
+  const files = await chooser;
+  await page.mouse.click(2, 2);
+  await toolRealm(page).evaluate(() =>
+    (
+      window as unknown as {
+        lab: { media: { offer(o: object): Promise<void> } };
+      }
+    ).lab.media.offer({ kind: "any" }),
+  );
+  await expect(page.getByTestId("media-panel")).toBeVisible();
+  await files.setFiles({
+    name: "solo.wav",
+    mimeType: "audio/wav",
+    buffer: Buffer.from(
+      await page.evaluate(async (code) => {
+        const blob = (0, eval)(code) as Blob;
+        return [...new Uint8Array(await blob.arrayBuffer())];
+      }, TONE_WAV),
+    ),
+  });
+  await expect(frame.locator("#file")).toHaveText("solo.wav");
+});
+
+test("a cancel nobody could have pressed keeps the player, and a file that follows it opens", async ({
   page,
 }) => {
   // As automated Firefox does: "cancel" within milliseconds of the click.
@@ -98,9 +128,20 @@ test("a cancel nobody could have pressed (a chooser that never showed) keeps the
   const frame = await openRecording(page);
   const chooser = page.waitForEvent("filechooser");
   await frame.getByRole("button", { name: "Open a recording" }).press("Enter");
-  await chooser;
+  const files = await chooser;
   await page.waitForTimeout(400);
   await expect(page.getByTestId("media-panel-open")).toBeVisible();
+  await files.setFiles({
+    name: "solo.wav",
+    mimeType: "audio/wav",
+    buffer: Buffer.from(
+      await page.evaluate(async (code) => {
+        const blob = (0, eval)(code) as Blob;
+        return [...new Uint8Array(await blob.arrayBuffer())];
+      }, TONE_WAV),
+    ),
+  });
+  await expect(frame.locator("#file")).toHaveText("solo.wav");
 });
 
 test("an offer made as the tool loads only shows the player", async ({
@@ -198,6 +239,48 @@ test("Record starts at once and shows one recording state; Stop opens the record
   await expect(recording).toHaveCount(0);
   await expect(frame.locator("#file")).toContainText("My recording");
 });
+
+// A stop the app didn't take must not look like one: the tool goes on showing that it records, and says so.
+for (const slug of ["video-loop-practice", "song-studio"])
+  test(`a refused Stop leaves ${slug} showing that it's still recording`, async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { refuseStops: boolean };
+      w.refuseStops = true;
+      // Before the app's own listener: turned away as the app does it.
+      window.addEventListener("message", (event) => {
+        const { id, params } = event.data ?? {};
+        if (!w.refuseStops || params?.action !== "stop-recording") return;
+        event.stopImmediatePropagation();
+        (event.source as Window).postMessage(
+          { type: "response", id, ok: false, error: "Too many requests." },
+          "*",
+        );
+      });
+    });
+    // Video Loop Practice opens on its videos: openRecording goes to its My recording side.
+    if (slug === "song-studio") await page.goto(`/templates/${slug}`);
+    else await openRecording(page);
+    const frame = toolFrame(page);
+    await frame.getByRole("button", { name: "Record yourself" }).press("Enter");
+    await expect(frame.locator("#recording-now")).toBeVisible({
+      timeout: 20_000,
+    });
+    await page.waitForTimeout(1200);
+    await frame.locator("#stop-recording").press("Enter");
+    await expect(frame.locator("#stop-failed")).toHaveText(
+      "Still recording. Press Stop again.",
+    );
+    await expect(page.getByTestId("media-recording")).toBeVisible();
+    await expect(frame.locator("#recording-now")).toBeVisible();
+    await page.evaluate(() => {
+      (window as unknown as { refuseStops: boolean }).refuseStops = false;
+    });
+    await frame.locator("#stop-recording").press("Enter");
+    await expect(page.getByTestId("media-recording")).toHaveCount(0);
+    await expect(frame.locator("#recording-now")).toBeHidden();
+  });
 
 const offerLink = (page: Page) =>
   toolRealm(page).evaluate(() => {

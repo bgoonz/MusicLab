@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createTheory } from "../packages/sdk/src/theory";
+import { fullTheory } from "../packages/sdk/src/theory/theory-full";
 import { cutScript, runScript } from "./cut-script";
 
 /** Chord Play-Along's scale over a chord has every note of the chord in it. */
-const theory = createTheory();
+const theory = fullTheory();
 const scaleOver = (symbol: string, checked = false) =>
   runScript(
     `${cutScript("chord-play-along.html", "function scaleFor(symbol) {")} return scaleFor(symbol);`,

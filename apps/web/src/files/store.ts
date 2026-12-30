@@ -14,6 +14,8 @@ export interface FileEntry {
   size: number;
   /** When it was last written, in milliseconds. */
   modified: number;
+  /** In the musician's cloud and not on this device yet: opening it downloads it. */
+  away?: boolean;
 }
 
 export interface FolderEntry {
@@ -54,6 +56,12 @@ export interface FileStore {
   makeFolder?(path: readonly string[]): Promise<void>;
   /** Deletes a file, or a folder with everything in it. */
   remove(entry: Entry): Promise<void>;
+  /** Files here are also in the musician's cloud, so a delete reaches it (sync/cloud-store.ts). */
+  readonly synced?: boolean;
+  /** The first list from the cloud is still on its way: there may be more files than `all()` knows. */
+  readonly waiting?: boolean;
+  /** Tells when files changed by themselves. */
+  onChange?(listener: () => void): () => void;
   /** The app's share sheet for the file; true when it was sent or saved. Missing on the website. */
   share?(file: FileEntry): Promise<boolean>;
 }

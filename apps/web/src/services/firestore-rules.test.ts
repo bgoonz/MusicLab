@@ -27,7 +27,15 @@ import {
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
 import { COUNTERS } from "./analytics";
-import { loadRatings, saveRating } from "../admin/sound-review-store";
+import { addToCounters, readDocs } from "./public-docs";
+import {
+  firestoreSwapCard,
+  swapPictures,
+} from "../admin/pictures/picture-swap";
+import {
+  loadRatings,
+  saveRating,
+} from "../admin/sound-review/sound-review-store";
 import type { AppUser } from "./auth";
 import {
   FirestoreCommunity,
@@ -36,6 +44,7 @@ import {
   publishedId,
 } from "./community";
 import { deleteEverything } from "./data";
+import { deleteAccountInOrder } from "./delete-account";
 import { freePlayRecord } from "./free-play";
 import {
   addComment,
@@ -626,6 +635,86 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
       }
     });
 
+    describe("an admin swapping pictures (admin/picture-swap.ts)", () => {
+      const OLD = "data:image/jpeg;base64,AAAA";
+      const NEW = "engraving1;640 400;iM0 0L10 0L10 10Z";
+      const OTHER = "data:image/jpeg;base64,BBBB";
+      const pictures = [
+        { id: ENTRY, title: "Drill", original: OLD, replacement: NEW },
+      ];
+      const deps = (db: Firestore, userId: string) => ({
+        userId,
+        tools: createAccountStorage(db).repositories(userId).tools,
+        swapCard: firestoreSwapCard(db),
+      });
+      const shown = async () => (await getDoc(at(guest))).data()!.drawing;
+      const adminId = "the-admin";
+
+      it("replaces and puts back the picture alone; the owner's private copy in another account stays", async () => {
+        const admin = await listedAdmin();
+        const before = entry({ drawing: OLD });
+        await setDoc(at(alice), before);
+        const copy = doc(alice, "users", OWNER, "tools", "drill-abc");
+        await seed(copy.path, { id: "drill-abc", drawing: OLD });
+        expect(
+          await swapPictures(deps(admin, adminId), pictures, "replace"),
+        ).toEqual([{ title: "Drill", card: "done", copy: "theirs" }]);
+        expect((await getDoc(at(guest))).data()).toEqual({
+          ...before,
+          drawing: NEW,
+        });
+        expect((await getDoc(copy)).data()!.drawing).toBe(OLD);
+        // Pressed again, there is nothing left to do.
+        expect(
+          (await swapPictures(deps(admin, adminId), pictures, "replace"))[0]!
+            .card,
+        ).toBe("already");
+        await swapPictures(deps(admin, adminId), pictures, "putBack");
+        expect((await getDoc(at(guest))).data()).toEqual(before);
+      });
+
+      it("changes the private copy too when the entry is the signed-in account's own", async () => {
+        await setDoc(at(alice), entry({ drawing: OLD }));
+        const copy = doc(alice, "users", OWNER, "tools", "drill-abc");
+        await setDoc(copy, {
+          id: "drill-abc",
+          ownerId: OWNER,
+          title: "Drill",
+          versionCount: 1,
+          drawing: OLD,
+        });
+        expect(
+          await swapPictures(deps(alice, OWNER), pictures, "replace"),
+        ).toEqual([{ title: "Drill", card: "done", copy: "done" }]);
+        expect((await getDoc(copy)).data()!.drawing).toBe(NEW);
+      });
+
+      it("is refused for anyone else", async () => {
+        await setDoc(at(alice), entry({ drawing: OLD }));
+        await denied(firestoreSwapCard(bob)(ENTRY, OLD, NEW));
+        await denied(firestoreSwapCard(guest)(ENTRY, OLD, NEW));
+        expect(await shown()).toBe(OLD);
+      });
+
+      it("never loses a picture changed before or during the swap", async () => {
+        const admin = await listedAdmin();
+        await setDoc(at(alice), entry({ drawing: OTHER }));
+        expect(await firestoreSwapCard(admin)(ENTRY, OLD, NEW)).toMatchObject({
+          card: "changed",
+        });
+        expect(await shown()).toBe(OTHER);
+        // The emulator makes clashing writes wait for each other, for seconds at times.
+        for (let i = 0; i < 3; i++) {
+          await updateDoc(at(alice), { drawing: OLD });
+          await Promise.all([
+            firestoreSwapCard(admin)(ENTRY, OLD, NEW),
+            updateDoc(at(alice), { drawing: OTHER }),
+          ]);
+          expect(await shown()).toBe(OTHER);
+        }
+      }, 60_000);
+    });
+
     it("the publisher can hand an entry to Former member, changing nothing else", async () => {
       await setDoc(at(alice), entry());
       await denied(updateDoc(at(bob), former));
@@ -774,6 +863,23 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
     });
   });
 
+  it("anyone reads the site's public documents without the Firestore client", async () => {
+    const admin = await listedAdmin();
+    await setDoc(doc(admin, "flags", "public"), {
+      flags: { profiles: true },
+      updatedAt: 1,
+    });
+    const found = await readDocs(
+      { projectId: PROJECT, emulatorHost: HOST!.split(":")[0]! },
+      ["flags/public", "announcements/current"],
+    );
+    expect(found.get("flags/public")).toEqual({
+      flags: { profiles: true },
+      updatedAt: 1,
+    });
+    expect(found.get("announcements/current")).toBeNull();
+  });
+
   describe("analytics/{day}, the anonymous daily counters", () => {
     const day = (db: Firestore) => doc(db, "analytics", "2026-12-12");
     const add = (db: Firestore, changes: Record<string, number>) =>
@@ -798,6 +904,26 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
       for (const name of all) await add(guest, { [name]: COUNTERS[name] });
       const admin = await listedAdmin();
       expect((await getDoc(day(admin))).data()).toEqual({ ...COUNTERS });
+    });
+
+    it("takes them as the site sends them, without the Firestore client", async () => {
+      const rest = { projectId: PROJECT, emulatorHost: HOST!.split(":")[0]! };
+      const send = (changes: Record<string, number>) =>
+        addToCounters(
+          rest,
+          "analytics/2026-12-12",
+          new Map(Object.entries(changes)),
+        );
+      await send({ visits: 1, land_home: 1 });
+      await send({ visits: 1, tool_opened: 3 });
+      const admin = await listedAdmin();
+      expect((await getDoc(day(admin))).data()).toEqual({
+        visits: 2,
+        land_home: 1,
+        tool_opened: 3,
+      });
+      await expect(send({ visits: 2 })).rejects.toThrow("403");
+      await expect(send({ made_up: 1 })).rejects.toThrow("403");
     });
 
     it("still takes a large batch on a day that holds every counter", async () => {
@@ -1345,6 +1471,46 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
         expect(await pastRules("posts/post-1/comments")).toBe(0);
         expect(await pastRules("posts/post-1/likes")).toBe(0);
         expect(await pastRules("posts")).toBe(0);
+      });
+
+      it("Delete account works again after a refund that failed left the account empty", async () => {
+        const stores = createAccountStorage(alice).repositories(OWNER);
+        const community = new FirestoreCommunity(async () => alice);
+        await saveProfile(alice, input("alice-plays"));
+        await savePost(alice, post());
+        let refunds = 0;
+        let deleted = false;
+        const press = () =>
+          deleteAccountInOrder(
+            {
+              confirmSignIn: async () => {},
+              // The steps of SettingsPage's Delete account, in its order.
+              deleteData: [
+                () =>
+                  deleteEverything(stores, {
+                    repository: community,
+                    uid: OWNER,
+                  }),
+                () => deletePublicProfile(alice, OWNER),
+                () => anonymizeComments(alice, OWNER),
+                () => deleteSentRecaps(alice, OWNER),
+                () => deleteMyRooms(alice, OWNER),
+              ],
+              requestRefund: async () => {
+                if (++refunds <= 3) throw new Error("offline");
+              },
+              deleteUser: async () => {
+                deleted = true;
+              },
+            },
+            async () => {},
+          );
+        await expect(press()).rejects.toThrow("couldn't refund");
+        expect(deleted).toBe(false);
+        expect(await pastRules("publicProfiles")).toBe(0);
+        expect(await pastRules("posts")).toBe(0);
+        await press();
+        expect(deleted).toBe(true);
       });
 
       it("deleting an account takes the name off its comments elsewhere and keeps the words (E2)", async () => {

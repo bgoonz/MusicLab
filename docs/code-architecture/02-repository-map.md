@@ -39,16 +39,16 @@ Music Tool/
 | Unfinished feature flags | `apps/web/src/app/features.ts` |
 | The tool iframe and its requests | `apps/web/src/sandbox/ToolFrame.tsx`, `controller.ts` |
 | Microphone and MIDI | `apps/web/src/sandbox/input.ts`, `apps/web/src/services/raw-mic.ts` |
-| The looper | `apps/web/src/sandbox/looper.ts` (host) and `packages/sdk/src/looper.ts` (what the tool calls) |
+| The looper | `apps/web/src/sandbox/looper.ts` (host) and `packages/sdk/src/recordings/looper.ts` (what the tool calls) |
 | How a tool is executed | `apps/sandbox/src/run.ts` |
 | Sandbox security headers | `apps/sandbox/headers.mjs` |
-| A `lab.*` method | `packages/sdk/src/index.ts`, then [REFERENCE.md](../../packages/sdk/REFERENCE.md) |
+| A `lab.*` method | `packages/sdk/src/lab.ts`, then [REFERENCE.md](../../packages/sdk/REFERENCE.md) |
 | A custom element (`<lab-*>`) | `packages/sdk/src/ui/elements/` |
 | The tool-file schema or a permission | `packages/protocol/src/manifest.ts` |
 | A host ↔ sandbox message | `packages/protocol/src/messages.ts` |
-| The builder prompt | `packages/generator/src/prompt.ts`, `prompt-variants.ts`, `lean-prompt.ts` |
-| A Worker route | `apps/worker/src/app.ts` (and `index.ts` for routes outside `/free`) |
-| Free and paid accounting | `apps/worker/src/store.ts`, `ledger.ts` |
+| The builder prompt | `packages/generator/src/prompt/prompt.ts`, `prompt-variants.ts`, `lean-prompt.ts` |
+| A Worker route | its area's file in `apps/worker/src/routes/`, tests in `app-<area>.test.ts` in the folder of the same subject (`app.ts` registers them; `index.ts` has feedback, handoff and community images) |
+| Free and paid accounting | `apps/worker/src/ai/store.ts`, `apps/worker/src/credits/ledger.ts` |
 | Firestore access | `firestore.rules` |
 | A template | `templates/<id>.html` and the row in `templates/README.md` |
 | The phone shell | `apps/mobile/README.md` and [Phone app](14-phone-app.md) |
@@ -86,7 +86,7 @@ apps/web/
     ├── profiles/           Discover (feature flag)
     ├── guides/
     ├── excerpts/           MusicXML and the score library picker
-    ├── admin/
+    ├── admin/              the staff pages: people, money, system, docs, pictures, models, sound review
     ├── help/
     ├── legal/
     ├── ui/                 shared components (design system)
@@ -120,16 +120,28 @@ apps/sandbox/
 ```
 apps/worker/
 ├── src/index.ts         entry: feedback, handoff, community images, deploy-meta, cron
-├── src/app.ts           the /free/* Hono app
-├── src/auth.ts          Firebase ID tokens and App Check (jose, Google's keys)
-├── src/store.ts         free-build accounting
-├── src/ledger.ts        the credit ledger
-├── src/sources.ts       reference and templates bundled at build time
-├── src/admin-docs.ts    which docs the admin chat sees
-├── src/docs-library.ts  Admin → Docs
-├── migrations/          D1, 0001 through 0020
+├── src/app.ts           the /free/* Hono app: setup, middleware, and the order the routes register in
+├── src/app-context.ts   what the app's parts share: its deps, and the one context each route group gets
+├── src/config.ts        every setting, read from wrangler.toml's vars
+├── src/deploy-meta.ts   which commit is live, for the deploy script
+├── src/routes/          the routes by area: account, relay, pool, billing, ai, admin, reward-feedback,
+│                        moderate, pictures, song-studio, codes, stripe-webhook
+├── src/accounts/        who is asking (auth.ts: Firebase ID tokens, App Check), sign-in links, the welcome email
+├── src/admin/           the staff side: reports, the daily alert, Admin → Docs, the admin chat, IndexNow
+├── src/ai/              AI builds and requests: run-engine.ts (every request, free or paid), the free allowance
+│                        (store.ts), what a call cost, refusals, OpenRouter's credit, and what the model reads
+├── src/community/       what people publish: the publish check, a report's email, a tool's share image
+├── src/credits/         money: the ledger, payments and refunds, Stripe
+├── src/feedback/        what people write to us: GitHub issues, and feedback that earns credits
+├── src/pictures/        the drawn picture on a new tool's card
+├── src/song-studio/     tickets and limits for separating a song (stems.ts) and writing its notes (notes.ts)
+├── src/teaching/        a live lesson's room, for the paid relay, and signed completion codes
+├── src/test-app.ts, test-d1.ts   what the tests share: setup(), and D1 on Node's SQLite
+├── migrations/          D1, 0001 through 0025
 └── wrangler.toml        vars, the D1 binding, the cron
 ```
+
+A test sits beside the file it tests; an `app-<area>.test.ts` asks through the whole app and sits with its subject. A new file goes in the folder of what it is for; the top of `src/` is for what every folder shares.
 
 `index.ts` is the file that reads secrets. A missing secret omits that capability (no Stripe keys means checkout answers that billing is not open). The route list is in [Integrated services](13-integrated-services.md) and [Authentication](12-authentication-and-authorization.md).
 
@@ -163,19 +175,19 @@ Every schema both sides of a boundary share. Import `zod-config.ts` first in eac
 
 ## `packages/sdk` — `window.lab`
 
-`index.ts` exports `installLab()`, which freezes `window.lab`. The modules are grouped in [Practice SDK](05-practice-sdk.md). Custom elements are one file each under `ui/elements/`, registered from `ui/components.ts`. The prose contract is `REFERENCE.md`.
+`lab.ts` makes and freezes `window.lab`. `lean.ts` loads the parts one tool needs for it (the sandbox); `index.ts` has every part (downloaded tools, tests). The modules are in folders by subject: `sound/`, `timing/`, `music/`, `chords/`, `theory/`, `score/`, `song/`, `reading/`, `input/`, `recordings/` and `saving/`; how they fit is in [Practice SDK](05-practice-sdk.md). Custom elements are one file each under `ui/elements/`, registered from `optional.ts`. The prose contract is `REFERENCE.md`.
 
 ## `packages/generator` — AI
 
 | File | Does |
 |---|---|
 | `generate.ts` | generate → extract → validate → repair |
-| `prompt.ts`, `lean-prompt.ts`, `prompt-variants.ts` | the system prompt. Default variant is `lean-v1` |
-| `example-picker.ts` | which templates a request sees |
-| `extract.ts`, `structure.ts`, `sdk-check.ts` | pull the HTML block out and reject a bad tool |
-| `openrouter.ts` | streaming chat |
-| `pick-model.ts` | Auto's choice of model |
-| `lesson.ts`, `planner.ts`, `help.ts` | the other three hosted tasks |
+| `prompt/`: `prompt.ts`, `lean-prompt.ts`, `prompt-variants.ts` | the system prompt. Default variant is `lean-v1` |
+| `prompt/example-picker.ts` | which templates a request sees |
+| `checks/`: `extract.ts`, `structure.ts`, `sdk-check.ts` | pull the HTML block out and reject a bad tool |
+| `models/openrouter.ts` | streaming chat |
+| `models/pick-model.ts` | Auto's choice of model |
+| `assistants/`: `lesson.ts`, `planner.ts`, `help.ts` | the other three hosted tasks |
 | `examples/` | one-tool copies of templates that were merged away, still shown to the model |
 
 The package uses `fetch` only and receives its documents as arguments. That is why the same code runs in the browser, in Node, and in Workers.

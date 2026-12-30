@@ -18,7 +18,7 @@ First-time browser setup: `pnpm exec playwright install chromium --only-shell`.
 
 The Library's "newest template" dates come from git history (`apps/web/template-added-plugin.ts`). A one-commit clone makes every template look added at the same moment, which is why the workflow fetches the full history. The unit test feeds that parser a fake log, so it does not need the history itself.
 
-The workflow does not run browser tests. It does not run the format check until `npm run format:check` is clean. It does not run the emulator tests (`npm run test:rules`, `npm run test:tool-edit`). Those skip in a plain `npx vitest run` too.
+The workflow does not run browser tests; `branch-browser.yml` runs [the ones a pushed branch reaches](../proposals/branch-tests-on-github.md), and decides nothing about a release. It does not run the format check until `npm run format:check` is clean. It does not run the emulator tests (`npm run test:rules`, `npm run test:tool-edit`). Those skip in a plain `npx vitest run` too.
 
 The repository is public, so a run can be read without signing in:
 
@@ -82,7 +82,7 @@ Templates are three things at once: the tools people open, the AI's examples, an
 |---|---|---|
 | `playwright.config.ts` | `tests/e2e` | Chromium against the local app and sandbox. Fake microphone. Blocks live Firestore DNS |
 | `playwright.app.config.ts` | `tests/app` | The native web bundle in WebKit at iPhone size, with a fake Capacitor bridge |
-| `playwright.live.config.ts` | `tests/live` | Live lessons against the Auth and Firestore emulators, two browsers |
+| `playwright.live.config.ts` | `tests/live` | Live lessons, a teacher's links and recaps, and account data against the Auth and Firestore emulators |
 | `playwright.acceptance.config.ts` | `tests/acceptance` | The acceptance corpus |
 | `playwright.funnel.config.ts` | `tests/funnel` | The signup and pricing funnel, with a mock Worker |
 | `playwright.layout-shift.config.ts` | `tests/e2e` layout-shift specs | Shift measured against a prerendered, hosting-shaped site |

@@ -8,7 +8,7 @@ them. Built-in templates have their own ([design system](../design-system.md#the
 
 1. A signed-in person builds a tool. Once it has run, the app sends its title, category and description to the Worker,
    `POST /free/picture`. Nothing waits for it. With **No AI** on, or signed out, it isn't sent.
-2. The Worker (`apps/worker/src/picture.ts`) runs the publish check on those words. Blocked, or no answer: no picture.
+2. The Worker (`apps/worker/src/pictures/picture.ts`) runs the publish check on those words. Blocked, or no answer: no picture.
 3. A low-cost text model picks one or two objects from our own list (`picture-subjects.ts`, 51 of them). It is told to
    prefer the instrument the tool names. If nothing fits: no picture.
 4. `recraft/recraft-v4-styles-vector` on OpenRouter draws them, with eight of our engravings as the style
@@ -18,12 +18,20 @@ them. Built-in templates have their own ([design system](../design-system.md#the
 6. The app keeps it as `drawing` on the tool and on its Community entry (`apps/web/src/services/drawings.ts`). It takes
    the theme's colours, so it goes dark with the app.
 
+**One picture a tool.** It is stored twice, on the private tool and on its Community entry. Your tools shows the
+entry's once a tool is published, and a tool without one takes its entry's before anything new is drawn.
+
 A tool is drawn once; later versions keep the drawing. A tool published without one is drawn then, after the publish
 check. Whenever there is none, the card shows its category's drawing. Pictures from before 29 December are JPEGs in the
 flat style and stay as they are.
 
 **No fretboards, keys or staves on the list.** The image model can't count: in the test a guitar neck came back with
 three notes when asked for two, then with too few strings. Whole instruments come out right.
+
+**When none comes**, the Worker's answer (`step`, in the browser's network list) and one line in `wrangler tail` say where it
+stopped: `check` or `choice` (the text model didn't answer), `nothing_fits`, `drawing` (OpenRouter refused or didn't answer) or
+`unreadable`. The text model reasons before it answers and that counts toward its token limit: at 200 it could answer nothing, so
+it has 2,000 (`SHORT_ANSWER_TOKENS`, the publish check's too).
 
 ## When a picture is wrong
 
@@ -67,6 +75,14 @@ real cost after, so the cap holds even when many ask at once (D1 `picture_uses`,
 
 Admin › Moderation › Published tools has **Draw N missing pictures**, with the cost on the button. It draws them
 one at a time, writes only the `drawing` field, and can be stopped; press it again to carry on.
+
+## Swapping pictures for ones made elsewhere
+
+Admin › Moderation › Published tools has **Open a pictures file**: JSON, `{"format": "practice-lab-pictures-1",
+"pictures": [{"id", "title", "original", "replacement"}]}`, with `id` the Community entry's and both pictures as the
+app keeps them (`drawing`). Untick any to leave alone, then **Replace** or, from the same file, **Put back**. A tool
+whose picture is no longer the one in the file is left alone and named. Your own private copies change with their
+cards, and one without a picture gets the card's; another account's can't, and the report names those tools. The code is `admin/pictures/picture-swap.ts`.
 
 ## Changing the style
 

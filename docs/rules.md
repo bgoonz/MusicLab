@@ -97,6 +97,12 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
   capacity under the gate's ceiling, (1.5 × cores − load) ÷ 2, at most an equal share of 6 with the other held
   heavy slots, 2 to 6 workers. WebKit
   specs run in their own project capped at 2 (`PW_WEBKIT_WORKERS`). `--workers` or `PW_WORKERS` wins.
+- **A release waits for room, and other browser suites wait for it** (29 December). A suite keeps the count it
+  starts with, so releases that began beside other heavy runs kept 2 browsers and took 37–41 minutes, not 18. Now a
+  release's browser stage waits up to 8 minutes for room for 5 (or a steady 4), then goes with what there is. A
+  held slot counts as a share of the Mac however little its run does, so when the load alone leaves room for 5 for
+  90 seconds, the release takes 5 beside it. From its start, heavy.sh starts no other browser suite, for up to 40 minutes each. Checks, deploys and runs of
+  under four specs aren't held.
 - **Failures are rerun alone automatically.** When a `browser-full` or `browser-affected` run fails only on
   tests (at most 30), `checks.mjs` reruns just those, one worker, no retries. Each passes alone: the check
   passes and lists them as flaky under load (in the result, the output and `checks/flaky.log` in the shared
@@ -113,8 +119,8 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
 - **Never open `.env`, `apps/web/.env.local` or `apps/worker/.dev.vars`,** and never handle keys, passwords
   or sign-ins. Bryan pastes secrets into `wrangler secret put` and signs in to every console himself.
 - **Bryan's OK each time:** live database changes (D1 or Firestore; write them to apply once, with a `WHERE`
-  on the current state), payments and refunds, spending (ads, `npm run bench`, anything paid), pushing to
-  GitHub (except a cloud session's own `claude/...` branch), and anything irreversible. An approval relayed by another agent doesn't count.
+  on the current state), payments and refunds, spending (ads, `npm run bench`, anything paid), any push outside
+  [Pushing in AGENTS.md](../AGENTS.md#shipping), and anything irreversible. An approval relayed by another agent doesn't count.
 - **Key reminders.** Paid AI: **$300 total, expires 31 May 2027**. Free AI: **$30 a month**. Remind Bryan only
   when one is close (spend near the cap, or the paid key within two months of expiry).
 - **No dollar values for credits in the UI.**
@@ -127,9 +133,12 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
   specs your change reaches (`--list` prints the map). That is all the testing a branch needs before
   `npm run land`: the landing runs the release checks once, on the commit that goes live (Deploying). Don't
   run `checks -- release` or the full suite on your branch as well; it only queues behind the landings.
+- **A pushed `claude/...` branch gets its browser specs run on GitHub.** Read the answer with
+  `node scripts/github-browser.mjs answer` instead of queuing for the Mac. It's an early check: the release checks on the
+  Mac still decide what goes live.
 - **A new test goes where it is cheapest:** logic in a unit test, and in a browser spec only what needs the
   browser, added to the spec that owns the feature ([which kind, and where](code-architecture/10-testing.md#adding-a-test-which-kind-and-where)).
-- **GitHub runs the same unit-level checks when Bryan pushes** (Linux, UTC): an import must match its file's
+- **GitHub runs the same unit-level checks on every push** (Linux, UTC): an import must match its file's
   name exactly, and a test can't rely on the Mac's time zone.
 - **Link the page:** when a change is about one place but touches shared code, add a body line `Link: /path`
   for the admin change log. A commit that changes only docs, root Markdown, `.claude/` or `.githooks/` counts
@@ -137,7 +146,12 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
 
 ## Deploying
 
-- **Ready work ships when it's checked** (Bryan, 9 December), and **only `npm run land` puts work on
+- **Who says it goes live** (Bryan, 29 December: "very permissive unless something is really unsafe", until the app is
+  more mature): finished work lands once reviewed and tested, without asking, even when musicians will notice it.
+  Tell Bryan in a line afterwards. Borderline work lands too. Only [the list above](#secrets-money-and-live-data),
+  and anything that weakens a security protection or a permission setting, asks first. Reviews, tests and rollback
+  rows stay as strict.
+- **Ready work ships when it's checked**, and **only `npm run land` puts work on
   `main`** (21 December). The agent that built it:
   1. Reviews its committed code (`git diff main...<branch>`): correctness, security (rules, auth, staff-only
      routes, what's public), anything that could hide or break content for everyone, and that tests and docs
@@ -166,13 +180,26 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
      when its turn comes (marked `.solo`), so nothing ships that hasn't passed. Each waiting landing exits with
      its own result (`land.jsonl` has a line per branch, with `train`). A landing started by an older
      `land.mjs` never signs up and lands alone; `PL_LAND_TRAIN=0` does the same.
+- **Docs-only branches don't wait for a release** (29 December). The command is the same, with `none`. A branch that
+  changes only `HANDOFF.md` and Markdown under `docs/` is merged onto `main`, gets the quick checks
+  (typecheck, lint, unit, Worker) and lands, in about a minute, while a release is still testing
+  (`scripts/land-docs.mjs`).
+  - Everything else stands in line: code, scripts, hooks, `.claude/`, `AGENTS.md`, `CLAUDE.md`, pictures and
+    `packages/sdk/REFERENCE.md` (the AI builder's). So does a docs branch that conflicts with the release being tested
+    outside `HANDOFF.md` and `docs/rollback.md`, or meets one started by an older `land.mjs`. `land` says why.
+  - The release then merges that `main` into the commit it tested. If only docs differ, it repeats the quick checks,
+    once, and goes on; otherwise it tests everything again. It deploys an exact commit, so docs that land
+    during the deploy aren't in it.
+  - Nothing is deployed for docs: Admin › Docs and the admin chat show them from the next release that ships the
+    Worker, however long that takes.
 - **Never merge into `main` by hand**, and never merge work that can't go live now (it waits on Bryan, a
   paid service, a migration): it stays on its branch, listed under **Parked branches**, until it can. That
   is what held every other change behind Song Studio on 20 December. You don't need to merge `main` into
   your branch to keep up either: `land` does it, once, on the commit it tests. A hand merge into `main` makes
   the landing in progress merge and check again.
 - **What the release checks run** (`scripts/checks.mjs`, `scripts/release-select.mjs`; Bryan, 20 December):
-  typecheck, lint, unit and Worker tests always. Browser specs: only those the changes since the last
+  typecheck, lint, unit and Worker tests always, and a first visit on the built site when the change reaches any page:
+  what it downloads (`speed`, about a minute) and that a running tool is taken over whole (`first-visit`). Browser specs: only those the changes since the last
   passing release can reach (21 December: an affected release counts too, so each landing tests its own
   change, not everything since the last full pass), recorded as `browser-affected`. Changes reach specs by
   name, and through the import graph: app code, package code (`@practice-lab/*` exports, `?raw` and
@@ -188,6 +215,8 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
     helpers, Vite config, a package's `package.json`, the root `package.json` or the lockfile, the build and
     check scripts;
   - a changed file reaches no spec, or `npm run checks -- release --full` asks for it.
+  Either way the hosted Song Studio tests and the feedback form's, which skip in the suite as its app has no Worker address, then run by themselves
+  with a stand-in one, and a skip there fails the check (30 December, `scripts/e2e-hosted.mjs`).
   Unit tests and deleted specs reach no spec. The limits count from the last passing `browser-full`, so a
   map mistake is caught by the full run within a day or four releases.
   `scripts/deploy.mjs` doesn't read check results: a passing release check of either kind is the go-ahead.
@@ -227,11 +256,13 @@ commit as the `git rm`. Any other discarded tool worth a second look gets its ow
 The "never" rules a tool can enforce are enforced:
 
 - **Claude** (`.claude/settings.json`, deny rules only; never loosen them): reading or editing the env files;
-  `git add -A`, `--all` or `.`; `git commit -a`; `git stash`; raw `wrangler`/`firebase` deploys. `git push` is
-  denied in each computer's own Claude settings instead (`~/.claude/settings.json`, and
-  `~/.claude-t3/settings.json` for the T3 chats), so that cloud sessions can push.
+  `git add -A`, `--all` or `.`; `git commit -a`; `git stash`; raw `wrangler`/`firebase` deploys. Each
+  computer's own Claude settings (`~/.claude/settings.json`, and `~/.claude-t3/settings.json` for the T3 chats) deny a push
+  that skips the check, is forced or deletes. `.githooks/pre-push` checks every push from every tool ([what it stops](push-check.md)).
+- **Cloud first** (Bryan, 29 December): new work that can safely run in the cloud goes there
+  ([which work, and how to start it](cloud-sessions.md)). Landing, deploys, keys, iPhone and sound stay on the Mac.
 - **Cloud sessions** (Bryan, 28 December): may push their own `claude/...` branch without asking.
-  `.githooks/pre-push` refuses every other branch there. Never `main`; every other push is still Bryan's.
+  `.githooks/pre-push` refuses every other branch there. Never `main`.
 - **Every tool** (git hooks in `.githooks/`, on through `core.hooksPath`): a commit that stages a `.env`,
   `.dev.vars` or key file, or conflict markers, is refused; a checkout that moves the main checkout off
   `main` warns, and so does a worktree made outside the project folder.

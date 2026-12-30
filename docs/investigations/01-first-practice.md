@@ -1,6 +1,6 @@
 # First successful practice session
 
-**17 December 2026.** The [first-practice plan](../plans/first-practice-and-retention.md) and study kit use Timing Trainer’s Silent bars mode. The original observations below predate the merged drills.
+**17 December 2026.** The next step is [step B4 of the adoption plan](../plans/adoption-plan.md#b4). Its study kit uses Timing Trainer’s Silent bars mode. The original observations below predate the merged drills.
 
 **Research decision.** Find out whether a first-time visitor can start the free timing drill, hear the returning click, and work out what to do on the next pass. Use that evidence to decide whether to change the homepage entry, the exercise instructions, or the player.
 
@@ -50,5 +50,5 @@ The Playwright evidence establishes simulated paths only. This investigation use
 - **Preflight:** [01-05-preflight-2026-12-10.md](../archive/research/01-05-preflight-2026-12-10.md): all three routes 200, self-canonical (tag-free), indexable, in the sitemap, pre-rendered, and playable signed out in muted headless Chromium.
 - **Study kit:** [01-05-study-kit.md](01-05-study-kit.md): task script, worksheet columns, a notes template with nothing identifying, and how to read the results. **Copy changes stay proposals:** [01-05-copy-proposals.md](01-05-copy-proposals.md).
 - **Follow-up.** The 12 December website counters track minute-long practice across tools per browser.
-  Same-exercise return and understanding a verdict still need the [study](../plans/first-practice-and-retention.md).
+  Same-exercise return and understanding a verdict still need the [study](../plans/adoption-plan.md#b4).
   Check GA4 receipt and exports under [D9](../human-tasks.md#d9).

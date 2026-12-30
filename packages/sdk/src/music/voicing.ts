@@ -1,5 +1,5 @@
 import { Chord, Interval, Note } from "tonal";
-import { splitSlash } from "../chord-symbol";
+import { splitSlash } from "../chords/chord-symbol";
 import type { VoicingStyle } from "./feel";
 
 /**

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   LEAVING_MS,
+  RECONNECT_MS,
   RELOADED_KEY,
   RETRY_SAME_BUILD_MS,
   StaleChunkError,
@@ -9,9 +10,12 @@ import {
   isReloading,
   isStuck,
   loadChunk,
+  onPreloadError,
   onRecoveryChange,
   recoverFromStaleChunk,
+  reopenOnceOnline,
   setRecoveryEnv,
+  warmChunk,
   watchForLeaving,
   type RecoveryEnv,
 } from "./chunk-recovery";
@@ -358,5 +362,106 @@ describe("lazyRoute", () => {
     );
     await expect(route.preload()).rejects.toBeInstanceOf(StaleChunkError);
     expect(tab.reloads).toBe(1);
+  });
+});
+
+describe("with no network", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  function offlineTab() {
+    const tab = fakeTab();
+    const net = { online: false, answers: false, inCall: false };
+    setRecoveryEnv({
+      ...tab.env,
+      online: () => net.online,
+      reachable: async () => net.answers,
+      inCall: () => net.inCall,
+    });
+    return { tab, net };
+  }
+  const wait = () => vi.advanceTimersByTimeAsync(RECONNECT_MS);
+
+  it("never reloads, and doesn't say the app was updated", async () => {
+    const { tab } = offlineTab();
+    onPreloadError();
+    await expect(
+      loadChunk(
+        () => Promise.reject(chromeError),
+        () => "page",
+      ),
+    ).rejects.toBeInstanceOf(StaleChunkError);
+    expect(tab.reloads).toBe(0);
+    expect(isStuck()).toBe(false);
+  });
+
+  it("reopens the page once the site answers, not just when the device says it's online", async () => {
+    const { tab, net } = offlineTab();
+    const stop = reopenOnceOnline();
+    await wait();
+    net.online = true;
+    await wait();
+    expect(tab.reloads).toBe(0);
+    net.answers = true;
+    await wait();
+    await wait();
+    expect(tab.reloads).toBe(1);
+    stop();
+  });
+
+  it("reopens it again after a second outage, soon after the first", async () => {
+    const { tab, net } = offlineTab();
+    tab.storage.set(
+      RELOADED_KEY,
+      JSON.stringify({ build: tab.build, at: tab.time }),
+    );
+    net.online = net.answers = true;
+    const stop = reopenOnceOnline();
+    await wait();
+    expect(tab.reloads).toBe(1);
+    stop();
+  });
+
+  it("leaves a page the person went to meanwhile alone, and a live lesson", async () => {
+    const { tab, net } = offlineTab();
+    const stop = reopenOnceOnline();
+    net.online = net.answers = net.inCall = true;
+    await wait();
+    expect(tab.reloads).toBe(0);
+    net.inCall = false;
+    stop();
+    await wait();
+    expect(tab.reloads).toBe(0);
+  });
+});
+
+describe("warmChunk", () => {
+  /** As Vite does: the window hears of it first, then the import fails. */
+  const failingImport = async () => {
+    onPreloadError();
+    throw chromeError;
+  };
+
+  it("never reloads the page for code nobody asked for", async () => {
+    const tab = fakeTab();
+    await warmChunk(failingImport);
+    expect(tab.reloads).toBe(0);
+    expect(isStuck()).toBe(false);
+  });
+
+  it("leaves a page that is opened to recover, even meanwhile", async () => {
+    const tab = fakeTab();
+    let finish = () => {};
+    const warm = warmChunk(() => new Promise<void>((done) => (finish = done)));
+    await expect(loadChunk(failingImport, () => "page")).rejects.toBeInstanceOf(
+      StaleChunkError,
+    );
+    expect(tab.reloads).toBe(1);
+    finish();
+    await warm;
+    setRecoveryEnv(tab.env);
+    tab.time += RETRY_SAME_BUILD_MS;
+    onPreloadError();
+    expect(tab.reloads).toBe(2);
   });
 });

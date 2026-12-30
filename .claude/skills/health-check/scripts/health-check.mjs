@@ -196,10 +196,10 @@ function goldenPath() {
   };
 }
 
-/** The paid key's limit and expiry as the Worker has them (apps/worker/src/admin-reports.ts). */
+/** The paid key's limit and expiry as the Worker has them (apps/worker/src/admin/admin-reports.ts). */
 function paidKey() {
   const source = readFileSync(
-    join(root, "apps/worker/src/admin-reports.ts"),
+    join(root, "apps/worker/src/admin/admin-reports.ts"),
     "utf8",
   );
   const m = source.match(

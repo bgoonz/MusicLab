@@ -15,7 +15,7 @@ export default defineConfig({
     alias: {
       opensheetmusicdisplay: fileURLToPath(
         new URL(
-          "../../packages/sdk/src/sheet-standalone-stub.ts",
+          "../../packages/sdk/src/score/sheet-standalone-stub.ts",
           import.meta.url,
         ),
       ),

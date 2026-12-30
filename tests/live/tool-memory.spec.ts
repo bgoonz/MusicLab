@@ -102,7 +102,10 @@ test("a guest's kept score moves into the account, follows it to another device,
 
   // Gone from the account: the tool's shelf is empty after a reload.
   await openScorePlayer(page);
-  await expect(tool(page).locator("lab-sheet")).toBeVisible();
+  await expect(
+    tool(page).getByRole("button", { name: "Open a score" }),
+  ).toBeVisible();
+  await expect(tool(page).locator("lab-shelf")).toContainText("No scores yet");
   await expect(tool(page).locator("lab-shelf .lab-shelf-item")).toHaveCount(0);
   await context.close();
 });

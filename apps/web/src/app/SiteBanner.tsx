@@ -35,27 +35,33 @@ function writeCache(key: string, value: unknown) {
 
 /**
  * A site banner's document (announcements/{id}), kept steady across page loads: it starts from the
- * copy this browser saw last, so a reload doesn't flash it away and back, then follows Firestore
+ * copy this browser saw last, so a reload doesn't flash it away and back, then follows it live
  * (opened after startup, like the rest of the non-essential work).
  */
 export function useBannerDoc<T>(
   cacheKey: string,
+  path: string,
   pick: (moderation: typeof import("../services/moderation")) => Watch<T>,
 ): T | null {
-  const { loadDb } = useServices();
+  const { loadDb, publicDocs } = useServices();
   const [value, setValue] = useState<T | null>(() => readCache<T>(cacheKey));
   useEffect(() => {
     if (!loadDb) return;
     let active = true;
     let stop: (() => void) | undefined;
+    const follow = (next: T | null) => {
+      writeCache(cacheKey, next);
+      setValue(next);
+    };
     const cancel = afterStartup(() => {
+      if (publicDocs) {
+        stop = publicDocs.watch(path, (data) => follow(data as T | null));
+        return;
+      }
       void Promise.all([loadDb(), import("../services/moderation")])
         .then(([db, moderation]) => {
           if (!active) return;
-          stop = pick(moderation)(db, (next) => {
-            writeCache(cacheKey, next);
-            setValue(next);
-          });
+          stop = pick(moderation)(db, follow);
         })
         .catch(() => {});
     });
@@ -65,7 +71,7 @@ export function useBannerDoc<T>(
       stop?.();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- pick is a new function on each render; cacheKey says which document it is
-  }, [loadDb, cacheKey]);
+  }, [loadDb, publicDocs, cacheKey, path]);
   return value;
 }
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { Note } from "tonal";
-import { COMPING, GROOVES, STYLES } from "../patterns";
+import { COMPING, GROOVES, STYLES } from "./patterns";
 import { initialArrangeState, type ArrangedEvent } from "./arrange";
-import { toMidi } from "../midi-file";
+import { toMidi } from "../score/midi-file";
 import {
   arrange,
   arrangeBar,

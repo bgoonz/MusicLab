@@ -1,5 +1,7 @@
 // Before anything else runs: a sign-in code from the app leaves the address at once (handoff-fragment.ts).
 import { claimHandoffCode } from "./handoff-fragment";
+// And so does the one Google sends back when Google Drive is connected.
+import "./files/drive-return";
 // First, so component modules (imported by App) come after it and can override it.
 import "@fontsource-variable/inter/wght.css";
 import "@fontsource/space-grotesk/latin-500.css";
@@ -10,9 +12,14 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App, preloadPage } from "./app/App";
 import { createPlatform } from "./app/services";
-import { holdForFirstTool } from "./services/after-startup";
+import { afterStartup, holdForFirstTool } from "./services/after-startup";
 import { IS_NATIVE } from "./platform";
-import { recoverFromStaleChunk, watchForLeaving } from "./app/chunk-recovery";
+import { keepHeadStart } from "./sandbox/head-start";
+import {
+  onPreloadError,
+  warmChunk,
+  watchForLeaving,
+} from "./app/chunk-recovery";
 import { installCaptureTracking } from "./services/audio-session";
 import { setLanguage, startingLanguage } from "./i18n";
 
@@ -23,9 +30,7 @@ const START_WAIT_MS = 4000;
 // address (which keeps history.state) to get the new version: once per build, so a real outage can't
 // loop (app/chunk-recovery.ts). The error still reaches the page, which shows "just updated" if the
 // reload can't happen. Not cancelled: a cancelled preload error hands the importer an empty module.
-window.addEventListener("vite:preloadError", () => {
-  recoverFromStaleChunk();
-});
+window.addEventListener("vite:preloadError", onPreloadError);
 // Except while the page is being left, which makes its downloads fail too.
 watchForLeaving(window);
 
@@ -82,10 +87,22 @@ const ready = Promise.all([
 ]);
 const waited = new Promise((resolve) => setTimeout(resolve, START_WAIT_MS));
 void Promise.race([ready, waited]).then(() => {
+  keepHeadStart();
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       <App platform={platform} />
     </StrictMode>,
   );
   void native?.then((shell) => requestAnimationFrame(() => shell.hideSplash()));
+  // Home and Templates (which it holds) open at once, and still open if the connection goes. The app has every page.
+  if (!IS_NATIVE)
+    afterStartup(
+      () =>
+        void warmChunk(() =>
+          Promise.all([
+            import("./library/LibraryPage"),
+            import("./library/HomeIntro"),
+          ]),
+        ),
+    );
 });

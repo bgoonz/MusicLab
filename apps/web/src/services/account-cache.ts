@@ -18,6 +18,15 @@ export interface AccountCacheSteps {
   forgetProgress(uid: string, all: boolean): void;
   /** Firestore's copy goes at the next start (firebase.ts, markAccountCacheForClearing). */
   markForClearing(): void;
+  /** My files in this browser (files/sync/drive-files.ts). Neither may fail or take long. */
+  files?: {
+    /** The last ones get a moment to go up. */
+    send(): Promise<void>;
+    /** What is safely in the musician's Drive goes from here; all of it when the account is gone. */
+    leave(deleted: string | null): Promise<void>;
+    /** Says what stayed, where the page doesn't start again: then the start does it (files/FilesSync.tsx). */
+    say?(): Promise<void>;
+  };
   /** Start the page again (at `to`, or where it is). */
   restart(to?: string): void;
 }
@@ -28,12 +37,19 @@ export async function signOutAndClear(
   signOut: () => Promise<void>,
   steps: AccountCacheSteps,
 ): Promise<"cleared" | "kept"> {
-  const settled = await steps.settled().catch(() => false);
+  const [settled] = await Promise.all([
+    steps.settled().catch(() => false),
+    steps.files?.send().catch(() => {}),
+  ]);
   await signOut();
+  await steps.files?.leave(null).catch(() => {});
   // What the account already has goes; a progress save still waiting to be sent stays.
   steps.forgetProgress(uid, false);
   // A write still waiting lives in Firestore's copy too: keep it, so it is sent at the next sign-in.
-  if (!settled) return "kept";
+  if (!settled) {
+    await steps.files?.say?.().catch(() => {});
+    return "kept";
+  }
   steps.markForClearing();
   steps.restart();
   return "cleared";
@@ -46,6 +62,7 @@ export async function deleteAccountAndClear(
   steps: AccountCacheSteps,
 ): Promise<void> {
   await deleteAccount();
+  await steps.files?.leave(uid).catch(() => {});
   steps.forgetProgress(uid, true);
   steps.markForClearing();
   steps.restart("/");

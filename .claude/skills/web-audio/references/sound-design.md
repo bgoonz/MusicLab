@@ -9,7 +9,7 @@ its code by the rules in [SKILL.md](../SKILL.md) (layer, envelopes, cleanup).
   (sine, 1175 Hz, accent 1760 Hz and louder), `wood` (triangle, 900/1250 Hz), `woodblock`, `claves`,
   `rim`. Cues: `lab.sound.note`/`sequence` with an instrument. Set `lab.clock.countInClick` to the
   tool's click so the count-in matches.
-- **A new built-in sound:** `packages/sdk/src/sound.ts`, a pooled voice through the music bus (see
+- **A new built-in sound:** `packages/sdk/src/sound/sound.ts`, a pooled voice through the music bus (see
   `beep`/`wood`), named in `lab.sound.click`'s `sound` list and the SDK reference.
 - **The app's own pages** (routine chime, live lesson): raw Web Audio. Any new UI sound needs Bryan's OK
   and an off switch in settings; volume and mixing controls live in settings, not on screen.

@@ -23,12 +23,12 @@ type Why =
 
 /** File (under apps/web/src) and the start of the question's title as written in the code. */
 const KEPT: { file: string; title: string; why: Why }[] = [
-  { file: "admin/AdminMoney.tsx", title: "`Mark ${usd(", why: "money" },
-  { file: "admin/Admins.tsx", title: "`Remove ${email}", why: "someone else" },
-  { file: "admin/FeedbackRewards.tsx", title: "`Award ${amount}", why: "money" },
-  { file: "admin/Moderation.tsx", title: '`Unpublish "', why: "someone else" },
-  { file: "admin/Moderation.tsx", title: 'status === "banned"', why: "someone else" },
-  { file: "admin/Moderation.tsx", title: "`Lift the ", why: "someone else" },
+  { file: "admin/money/AdminMoney.tsx", title: "`Mark ${usd(", why: "money" },
+  { file: "admin/people/Admins.tsx", title: "`Remove ${email}", why: "someone else" },
+  { file: "admin/people/FeedbackRewards.tsx", title: "`Award ${amount}", why: "money" },
+  { file: "admin/people/Moderation.tsx", title: '`Unpublish "', why: "someone else" },
+  { file: "admin/people/Moderation.tsx", title: 'status === "banned"', why: "someone else" },
+  { file: "admin/people/Moderation.tsx", title: "`Lift the ", why: "someone else" },
   { file: "app/Credits.tsx", title: "T.refunds.confirm.title", why: "money" },
   // Settings: deleting data in bulk, deleting the account, clearing this device.
   { file: "app/SettingsPage.tsx", title: "`${action}?`", why: "can't be brought back" },

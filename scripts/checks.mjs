@@ -5,13 +5,16 @@
 //   node scripts/checks.mjs run <name> -- <command...>   one named check, recorded the same way
 //   npm run checks -- release    standard checks, then the browser specs the changes since the last full
 //                                browser pass can reach (`browser-affected`), or the whole suite
-//                                (`browser-full`) when that map can't be trusted (scripts/release-select.mjs)
+//                                (`browser-full`) when that map can't be trusted (scripts/release-select.mjs),
+//                                after the first-visit checks (`speed`, `first-visit`)
 //   npm run checks -- release --full    standard checks then the whole browser suite, whatever the map says
 //   node scripts/checks.mjs plan [--base <rev>] [--full]   print the release's browser plan, run nothing
 //   node scripts/checks.mjs list [<rev>]   what passed or failed on a commit (default HEAD)
 //   --force                                run even if it already passed
 // A browser run that fails reruns only its failed tests, one worker at a time (scripts/e2e-rerun.mjs): it
 // passes when each passes alone, and the result and the log list them as flaky under load.
+// Tests that skipped only because the test app has no Worker address (the hosted Song Studio and feedback tests) then run by
+// themselves with a stand-in one, and there a skip fails the check (scripts/e2e-hosted.mjs).
 // A result is recorded only when the worktree is clean (no uncommitted or untracked files), since only
 // then does it belong to the commit. Browser suites are recorded the same way when run through `run`.
 import { spawn, spawnSync } from "node:child_process";
@@ -32,6 +35,9 @@ import { pathToFileURL } from "node:url";
 import { git, sharedDir, topLevel } from "./shared-dir.mjs";
 import { describePlan, releasePlan } from "./release-select.mjs";
 import { RERUN_ARGS, rerunPlan, rerunVerdict } from "./e2e-rerun.mjs";
+import { HOSTED_API, SETTING, hostedTests, notRun } from "./e2e-hosted.mjs";
+import { readSpecs } from "./spec-files.mjs";
+import { LIGHT_RUNS, parseWorkers, waitForRoom } from "./e2e-workers.mjs";
 import { acquireLock, describeLock, releaseLock } from "./deploy-guard.mjs";
 import { lockCommand } from "./lockf.mjs";
 import { shellScript, useReleaseTools } from "./windows.mjs";
@@ -120,6 +126,15 @@ const isClean = (root) =>
     "--ignore-submodules=none",
   ]) === "";
 export const BROWSER = { name: "browser-full", command: ["pnpm", "run", "test:e2e"] };
+/**
+ * A first visit, on the built and pre-rendered site: what it downloads, and that the app takes a running tool over
+ * with nothing lost (first-visit.spec.ts, the tests marked @release, in three browsers). The ordinary suite runs
+ * on the dev server, whose pages never start a tool early.
+ */
+export const FIRST_VISIT = [
+  { name: "speed", command: ["pnpm", "run", "speed:check"] },
+  { name: "first-visit", command: ["pnpm", "run", "test:first-visit"] },
+];
 /** Only the specs scripts/release-select.mjs picks; never counts as a full pass. */
 const AFFECTED = "browser-affected";
 /** The browser-affected stage's exit code when the plan now asks for the full suite. */
@@ -200,7 +215,10 @@ export async function runBrowser(root, check) {
   const lock = join(sharedDir(root), "release-suite.lock");
   await takeSuiteLock(lock, root, check.name);
   try {
-    return await suiteThenRerun(root, check);
+    // From here no other browser suite starts (heavy.sh reads the lock), so the wait can only get shorter.
+    // PW_WORKERS gives the count, so there is nothing to wait for.
+    const light = parseWorkers(process.env.PW_WORKERS) ? 0 : (await waitForRoom()).light;
+    return await browserStages(root, check, light);
   } finally {
     releaseLock(lock, process.pid);
   }
@@ -231,20 +249,57 @@ async function takeSuiteLock(lock, root, name) {
   }
 }
 
-async function suiteThenRerun(root, check) {
+/**
+ * The suite, then the hosted tests it skipped, each with its failures rerun alone. Takes no release lock itself.
+ * @returns {Promise<{ ok: boolean, flaky?: string[] }>}
+ */
+export async function browserStages(root, check, light) {
+  // Empty, not unset: whatever apps/web/.env.local holds, a release's suite has no Worker address.
+  const suite = await suiteThenRerun(root, check, light, { [SETTING]: "" });
+  if (!suite.ok) return { ok: false };
+  const { tests, args, why } = hostedTests(suite.report, readSpecs(root));
+  if (why) {
+    console.log(`\nchecks: ${check.name} FAILED: ${why} (scripts/e2e-hosted.mjs).`);
+    return { ok: false };
+  }
+  if (!tests.length) return { ok: true, flaky: suite.flaky };
+  const name = `${check.name}, hosted tests`;
+  console.log(`\nchecks: ${name}: running the ${tests.length} that need a Worker address, with a stand-in one.`);
+  const started = Date.now();
+  const hosted = await suiteThenRerun(root, { name, command: [...BROWSER.command, ...args] }, light, {
+    [SETTING]: HOSTED_API,
+  });
+  const missed = hosted.ok ? notRun(hosted.report, tests) : [];
+  if (missed.length)
+    console.log(
+      `\nchecks: ${name} FAILED: ${missed.length} skipped or did not run. Here every one must run:\n  ` +
+        missed.join("\n  "),
+    );
+  const ok = hosted.ok && !missed.length;
+  console.log(`checks: ${name} ${ok ? "passed" : "FAILED"} ${Math.round((Date.now() - started) / 1000)}s`);
+  return { ok, flaky: [...(suite.flaky ?? []), ...(hosted.flaky ?? [])] };
+}
+
+/** One run, then its failures alone. report: the run's own, before any rerun. */
+async function suiteThenRerun(root, check, light, env) {
   const folder = mkdtempSync(join(tmpdir(), "practice-lab-e2e-"));
   const files = (name) => ({
+    ...env,
+    // heavy.sh holds other browser suites back during a release; this is the release.
+    PRACTICE_LAB_RELEASE_SUITE: "1",
+    [LIGHT_RUNS]: light ? String(light) : undefined,
     PL_E2E_JSON: join(folder, name + ".json"),
     PLAYWRIGHT_LAST_RUN_OUTPUT_FILE: join(folder, "last-run.json"),
   });
   try {
     const ok = await runOne(root, check, false, files("suite"));
+    const report = readJson(files("suite").PL_E2E_JSON);
     const plan = rerunPlan({
       ok,
-      report: readJson(files("suite").PL_E2E_JSON),
+      report,
       lastRun: readJson(files("suite").PLAYWRIGHT_LAST_RUN_OUTPUT_FILE),
     });
-    if (plan.action === "pass") return { ok: true };
+    if (plan.action === "pass") return { ok: true, report };
     if (plan.action === "fail") {
       console.log(`\nchecks: ${check.name} failed; no rerun alone: ${plan.why}.`);
       return { ok: false };
@@ -270,7 +325,7 @@ async function suiteThenRerun(root, check) {
       `\nchecks: ${check.name}: all ${plan.count} passed alone. Flaky under load:\n  ` +
         verdict.passedAlone.join("\n  "),
     );
-    return { ok: true, flaky: verdict.passedAlone };
+    return { ok: true, flaky: verdict.passedAlone, report };
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
@@ -350,6 +405,27 @@ async function main(argv, cwd) {
     // Decided after the standard checks, so the browser stage sees the same plan a moment later.
     const plan = releasePlan({ root, dir, key: identity(root, BROWSER), full });
     console.log("\n" + describePlan(plan).join("\n") + "\n");
+    // First visits (docs/plans/performance-next.md), when the change can reach a page at all.
+    if (plan.mode === "full" || plan.specs.length)
+      for (const { name, command } of FIRST_VISIT) {
+        const { status } = spawnSync(
+          process.execPath,
+          [
+            import.meta.filename,
+            "run",
+            name,
+            ...(force ? ["--force"] : []),
+            "--",
+            ...command,
+          ],
+          {
+            cwd: root,
+            stdio: "inherit",
+            env: { ...process.env, PL_CHECK_PIN: commit },
+          },
+        );
+        if (status !== 0) return 1;
+      }
     if (plan.mode === "affected") {
       const affected = stage(AFFECTED);
       if (affected === WANTS_FULL) {

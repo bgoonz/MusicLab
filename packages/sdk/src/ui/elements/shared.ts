@@ -1,17 +1,18 @@
 /** What the lab-* elements share: the services they use, small helpers and the base class. */
 import { Note } from "tonal";
-import type { Clock } from "../../clock";
-import type { Timing } from "../../timing";
+import type { Clock } from "../../timing/clock";
+import type { Timing } from "../../timing/timing";
 import type { Mic } from "../../input/mic";
 import type { Midi } from "../../input/midi";
-import { TAB_PADDING, type Notation } from "../../notation";
-import type { Pitch, Sound } from "../../sound";
-import type { createMedia } from "../../media";
-import type { createVideo } from "../../video";
-import type { TuningOptions } from "../../tuning";
-import { noteLabel, type NamingSystem } from "../../note-names";
+import type { Notation } from "../../score/notation";
+import { TAB_PADDING } from "../../score/tab-padding";
+import type { Pitch, Sound } from "../../sound/sound";
+import type { createMedia } from "../../recordings/media";
+import type { createVideo } from "../../recordings/video";
+import type { TuningOptions } from "../../theory/tuning";
+import { noteLabel, type NamingSystem } from "../../theory/note-names";
 import type { View } from "../../view";
-import type { Memory } from "../../memory";
+import type { Memory } from "../../saving/memory";
 
 export interface Deps {
   clock: Clock;

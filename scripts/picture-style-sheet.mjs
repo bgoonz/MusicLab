@@ -1,5 +1,5 @@
-// Renders apps/worker/src/picture-style.ts: eight of the site's own engravings (apps/web/src/art/engraved), which
-// the Worker sends with each tool picture so it comes back in the same style (apps/worker/src/picture.ts).
+// Renders apps/worker/src/pictures/picture-style.ts: eight of the site's own engravings (apps/web/src/art/engraved), which
+// the Worker sends with each tool picture so it comes back in the same style (apps/worker/src/pictures/picture.ts).
 // Run it after changing how the engravings look:  npx tsx scripts/picture-style-sheet.mjs
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -40,7 +40,7 @@ svg{position:absolute;left:60px;top:62px;width:1080px;height:675px}</style>${svg
     pictures.push(png.toString("base64"));
   }
   writeFileSync(
-    join(root, "apps/worker/src/picture-style.ts"),
+    join(root, "apps/worker/src/pictures/picture-style.ts"),
     `/** Eight of the site's engravings, the style every tool picture is asked to match. Made by scripts/picture-style-sheet.mjs. */
 // prettier-ignore
 export const STYLE_PICTURES: readonly string[] = [

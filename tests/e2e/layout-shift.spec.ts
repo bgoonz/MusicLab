@@ -41,7 +41,10 @@ const PAGES = [
   "/practice/metronome-with-silent-bars",
   "/practice/chord-progression-play-along",
   "/practice/online-looper-pedal",
+  // The passage picker above the tool comes in a file of its own (excerpts/passage-slot.tsx).
   "/practice/guitar-tab-riff-trainer",
+  "/practice/rhythm-reading-practice",
+  "/practice/sight-reading-practice",
   "/practice/loop-tiktok-instagram-video",
 ];
 
@@ -237,7 +240,14 @@ test.describe("layout shift", () => {
             `   ${s.value.toFixed(4)} @${s.time}ms ${s.sources.join(" | ")}`,
           );
       }
-      expect(score, `layout shift on ${path}`).toBeLessThan(LIMIT);
+      const moved = shifts
+        .filter((s) => s.value >= 0.01)
+        .map(
+          (s) =>
+            `${s.value.toFixed(3)} at ${s.time} ms: ${s.sources.join(", ")}`,
+        )
+        .join("; ");
+      expect(score, `layout shift on ${path} (${moved})`).toBeLessThan(LIMIT);
     });
   }
 
@@ -258,8 +268,16 @@ test.describe("layout shift", () => {
         localStorage.setItem(
           "practice-lab:recent:guest-layout-shift",
           JSON.stringify([
-            { path: "/practice/online-metronome", title: "Standard Metronome", at: now - 86_400_000 },
-            { path: "/practice/chromatic-tuner", title: "Tuner and Drone", at: now - 2 * 86_400_000 },
+            {
+              path: "/practice/online-metronome",
+              title: "Standard Metronome",
+              at: now - 86_400_000,
+            },
+            {
+              path: "/practice/chromatic-tuner",
+              title: "Tuner and Drone",
+              at: now - 2 * 86_400_000,
+            },
           ]),
         );
       });
@@ -273,9 +291,10 @@ test.describe("layout shift", () => {
           );
       }
       await expect(page.getByTestId("continue-card")).toHaveCount(2);
-      expect(score, `layout shift on /tools (return, ${view.name})`).toBeLessThan(
-        LIMIT,
-      );
+      expect(
+        score,
+        `layout shift on /tools (return, ${view.name})`,
+      ).toBeLessThan(LIMIT);
     });
 
   // U6: the model picker and the closed "Your own AI key" section, opened. The model list arrives
@@ -285,7 +304,11 @@ test.describe("layout shift", () => {
       path: "/settings#ai",
       steps: async (page: Page) => {
         await page.getByTestId("pref-model-choose").click();
-        await page.getByTestId("pref-own-key").locator("summary").first().click();
+        await page
+          .getByTestId("pref-own-key")
+          .locator("summary")
+          .first()
+          .click();
         await page.getByTestId("pref-planner-model-choose").click();
       },
     },
@@ -306,11 +329,18 @@ test.describe("layout shift", () => {
       await page.waitForTimeout(3000);
       const shifts = await page.evaluate(
         () =>
-          (window as unknown as { __shifts: { value: number; time: number; sources: string[] }[] })
-            .__shifts,
+          (
+            window as unknown as {
+              __shifts: { value: number; time: number; sources: string[] }[];
+            }
+          ).__shifts,
       );
       const score = cls(shifts);
-      if (REPORT) console.log(`CLS ${score.toFixed(4)} ${open.path} picker open`);
-      expect(score, `layout shift on ${open.path} with the picker open`).toBeLessThan(LIMIT);
+      if (REPORT)
+        console.log(`CLS ${score.toFixed(4)} ${open.path} picker open`);
+      expect(
+        score,
+        `layout shift on ${open.path} with the picker open`,
+      ).toBeLessThan(LIMIT);
     });
 });

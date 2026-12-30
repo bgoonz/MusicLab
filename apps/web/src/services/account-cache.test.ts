@@ -45,6 +45,19 @@ describe("signing out clears the account's data here (F-5)", () => {
     }
   });
 
+  it("says which files stay when the page doesn't start again, and leaves that to the start otherwise", async () => {
+    for (const settled of [false, true]) {
+      const { calls, made } = steps(settled);
+      made.files = {
+        send: async () => void calls.push("send"),
+        leave: async () => void calls.push("leave"),
+        say: async () => void calls.push("say"),
+      };
+      await signOutAndClear("uid-1", async () => {}, made);
+      expect(calls.includes("say")).toBe(!settled);
+    }
+  });
+
   it("clears nothing when the sign-out fails", async () => {
     const { calls, made } = steps(true);
     await expect(

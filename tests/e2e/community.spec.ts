@@ -771,7 +771,7 @@ test("Unpublish and Delete are in the card's ⋯, Delete last; Delete is last an
     "Published (version 1)",
   );
 
-  for (const width of [1280, 390]) {
+  for (const width of [1280, 390, 360]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/community");
     const card = page
@@ -783,6 +783,8 @@ test("Unpublish and Delete are in the card's ⋯, Delete last; Delete is last an
     expect(del.y).toBeGreaterThanOrEqual(unpublish.y + unpublish.height);
     // The whole menu is on the screen, also on a phone.
     expect(del.x).toBeGreaterThanOrEqual(0);
+    const menu = (await card.locator("[class*=owner-links]").boundingBox())!;
+    expect(menu.x).toBeGreaterThanOrEqual(0);
     expect(del.x + del.width).toBeLessThanOrEqual(width);
     if (process.env.SHOT_DIR)
       await card.screenshot({
@@ -958,7 +960,7 @@ async function holdCommunityReads(page: Page) {
   });
 }
 
-test("a Community tool page that can't load shows the tool layout, then Retry after 10 seconds (pass 3, C5)", async ({
+test("a Community tool page that can't load shows the tool layout, then Try again after 10 seconds (pass 3, C5)", async ({
   page,
 }) => {
   await holdCommunityReads(page);
@@ -970,7 +972,7 @@ test("a Community tool page that can't load shows the tool layout, then Retry af
     localStorage.setItem("test:community-reads", "hang"),
   );
   await page.goto("/community/someone-held-drill");
-  // Never an empty page: the way back, a sketch and a loading line, and no Retry yet.
+  // Never an empty page: the way back, a sketch and a loading line, and no Try again yet.
   const loading = page.getByTestId("community-tool-loading");
   await expect(loading).toBeVisible();
   await expect(
@@ -978,12 +980,12 @@ test("a Community tool page that can't load shows the tool layout, then Retry af
   ).toBeVisible();
   await expect(loading.getByText("Loading the tool…")).toBeVisible();
   await expect(page.getByTestId("community-load-failed")).toHaveCount(0);
-  // Ten seconds on, it says so and offers Retry.
+  // Ten seconds on, it says so and offers Try again.
   await page.clock.fastForward(10_000);
-  await expect(page.getByTestId("community-load-failed")).toContainText(
+  await expect(page.getByTestId("load-slow")).toContainText(
     "taking longer than it should",
   );
   await page.evaluate(() => localStorage.removeItem("test:community-reads"));
-  await page.getByTestId("community-load-retry").click();
+  await page.getByTestId("load-retry").click();
   await expect(page.getByTestId("community-title")).toHaveText("Held Drill");
 });

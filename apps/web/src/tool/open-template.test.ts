@@ -1,8 +1,8 @@
+import { TEMPLATE_DETAILS } from "../library/template-details";
 import { describe, expect, it } from "vitest";
 import { decodeSettings } from "./settings-link";
 import { templateOpener } from "./open-template";
 import { practiceSlug } from "../library/practice-routes";
-import { templateManifest } from "../library/templates";
 
 // lab.openTool on a template's own pages: Staff Writer opens Staff Reader (Task 9 of
 // docs/plans/template-reduction-2.md); Staff Reader opens nothing since Staff Writer left the list.
@@ -18,7 +18,7 @@ describe("templateOpener", () => {
     const url = new URL(went[0]!, "https://x.invalid");
     expect(url.pathname).toBe(`/practice/${practiceSlug("note-reader")}`);
     // The Reader reads them as its own settings.
-    const reader = templateManifest("note-reader")!;
+    const reader = TEMPLATE_DETAILS.get("note-reader")!;
     expect(
       decodeSettings(reader.settings, url.searchParams.get("settings")),
     ).toMatchObject({ read: "scales", clef: "bass" });

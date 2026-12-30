@@ -277,6 +277,11 @@ lab-play-button .lab-play.lab-play-words .lab-play-count { min-width: 22px; font
   lab-play-button .lab-play.lab-play-words { width: auto; height: 60px; min-width: 10rem; }
   lab-play-button .lab-play.lab-play-words svg { width: 22px; height: 22px; }
 }
+/* The smallest phones (375px and under; the tool's own page is about 34px narrower): beside the tempo, Start leaves
+   it room for three digits. */
+@media (max-width: 350px) {
+  :is(lab-play-button:has(+ lab-tempo), lab-tempo + lab-play-button) .lab-play.lab-play-words { min-width: 8.5rem; }
+}
 `;
 
 /** Add the parts' CSS once, after the base stylesheet so it wins over it. */

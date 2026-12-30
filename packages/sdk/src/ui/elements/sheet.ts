@@ -6,13 +6,13 @@ import {
   type SheetIsolation,
   type SheetLayout,
   type SheetPlayOptions,
-} from "../../sheet";
-import { askWithRetry } from "../../memory";
-import type { Instrument } from "../../sound";
-import { drumAt, instrumentFor } from "../../sheet-sounds";
+} from "../../score/sheet";
+import { askWithRetry } from "../../saving/memory";
+import type { Instrument } from "../../sound/sound";
+import { drumAt, instrumentFor } from "../../score/sheet-sounds";
 import { LabElement, type Deps } from "./shared";
-import { defaultLibrary, type LibraryEntry } from "../../library";
-import { isolationFromKey, isolationKey } from "../../sheet-staves";
+import { defaultLibrary, type LibraryEntry } from "../../score/library";
+import { isolationFromKey, isolationKey } from "../../score/sheet-staves";
 
 /**
  * The <lab-sheet> element: a whole MusicXML score that draws and plays, with a cursor on the notes.

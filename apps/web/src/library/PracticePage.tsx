@@ -35,7 +35,7 @@ import {
   practiceImageSrc,
   relatedPages,
 } from "./seo";
-import { TEMPLATES } from "./templates";
+import { TEMPLATES, templateSource } from "./templates";
 import { useTemplateLoad } from "./useTemplate";
 import { LoadFailed, NotFoundPage } from "../app/load";
 import { useListedTemplates } from "./useTemplateStatus";
@@ -68,7 +68,8 @@ export function PracticePage() {
   const navigate = useNavigate();
   const { slug = "" } = useParams();
   const page = pageBySlug(slug);
-  // The manifest comes with the app; the tool's HTML loads with the page (preloaded when the visit lands here).
+  // Its title and so on come with the app; its settings, instructions and HTML load with the page (preloaded
+  // when the visit lands here).
   const manifest = page
     ? TEMPLATES.find((t) => t.file === page.file)?.tool?.manifest
     : undefined;
@@ -80,8 +81,9 @@ export function PracticePage() {
   const { analytics, user, tools } = useServices();
   const adding = useAction();
   const { listed, state } = useListedTemplates();
-  // A hidden template's page still opens for anyone with the link, but search engines leave it out.
-  const hidden = Boolean(page && state(page.file) === "hidden");
+  // A hidden template's page, or one taken off the list, still opens for anyone with the link, but search
+  // engines leave it out, as the pre-rendered page says.
+  const indexed = Boolean(page && state(page.file) === "listed");
   const { theme } = useTheme();
   // Tools that take a passage (Tab Riff Trainer): the same import as on the template page, kept under the
   // same key, so a song opened on either page is there on both. Undefined until the saved one is read.
@@ -98,7 +100,7 @@ export function PracticePage() {
       : t("Not found | Practice Lab"),
     page ? t(page.description) : "",
     {
-      index: Boolean(page) && !hidden,
+      index: indexed,
       ...(page ? { image: shareImage(practiceImageSrc(page)) } : {}),
     },
   );
@@ -110,7 +112,7 @@ export function PracticePage() {
       : null,
   );
   // Share, and the settings a link opened this page with.
-  const settingsLink = useSettingsLink(manifest?.settings, {
+  const settingsLink = useSettingsLink(tool?.manifest.settings, {
     idPrefix: "practice",
     title: manifest?.title ?? "",
   });
@@ -249,6 +251,7 @@ export function PracticePage() {
             // Each setup is its own start: its saved state, its key.
             key={toolSetup.setup?.id ?? "own"}
             tool={tool}
+            template={templateSource(tool)}
             theme={theme}
             progress={toolSetup.progress}
             {...(toolSetup.storageKey
@@ -259,6 +262,7 @@ export function PracticePage() {
             onFullPageSlot={passage.onFullPageSlot}
             openPassage={passage.openFile}
             openTool={templateOpener("practice", page.file, navigate)}
+            opensFilesOf={page.file}
             bar={bar}
             onEvent={(event) => {
               if (event.kind === "status" && event.status !== "booting")
@@ -307,7 +311,7 @@ export function PracticePage() {
             permissions={manifest.permissions}
             description={t(page.description)}
             firstStep={t(firstStep)}
-            instructions={manifest.instructions}
+            instructions={tool?.manifest.instructions}
           />
           <AccuracyLink file={page.file} />
           <p className={c("muted small")}>

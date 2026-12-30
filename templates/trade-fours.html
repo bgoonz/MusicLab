@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "trade-fours",
-    "version": 10,
+    "version": 11,
     "sdkVersion": "0",
     "title": "Trade Fours",
     "description": "Trade phrases with a virtual bandmate over a band. It plays, then it's your turn: echo its rhythm, echo its notes, or answer with your own. Each trade is scored.",
@@ -710,11 +710,15 @@
     const to = mine.at(-1).time + 0.15;
     const takes = played.filter((t) => t >= from && t <= to);
     const secondsPerBeat = 60 / (lab.clock.bpm * lab.clock.speed);
+    const echo = settings.mode === "echo";
+    const goodMs = echo ? lab.score.windows.goodMs : 25;
+    // Close on average: said so, with no figure. Further off: by how much, and which way.
     const onTime = ({ meanAbsOffsetMs: ms, tendency }) =>
       ms === null
         ? ""
-        : `, ${ms} ms ${!tendency || tendency === "centered" ? "off" : tendency}`;
-    const echo = settings.mode === "echo";
+        : ms <= goodMs
+          ? ", on time"
+          : `, ${ms} ms ${!tendency || tendency === "centered" ? "off" : tendency}`;
     let result, score, text;
     if (echo) {
       result = lab.score.match(mine, takes, {
@@ -725,7 +729,7 @@
     } else {
       // Answering: any notes count; how close each is to the nearest sixteenth.
       result = lab.score.match(mine, takes, {
-        goodMs: 25,
+        goodMs,
         okMs: 50,
         missMs: (secondsPerBeat * 1000) / 8,
       });

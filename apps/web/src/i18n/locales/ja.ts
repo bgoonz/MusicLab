@@ -71,6 +71,8 @@ const catalog: Catalog = {
   "Once per account. It does not reset.": "アカウントごとに1回限り。リセットされません。",
   "{count} requests left, once. It does not reset.": "残り {count} リクエスト（1回限り）。リセットされません。",
   "Practice Lab's model": "Practice Lab のモデル",
+  "Effort": "推論レベル",
+  "AI options": "AI オプション",
   "Options": "オプション",
   "How this request runs": "このリクエストの実行方法",
   "Who pays": "支払い方法",
@@ -87,11 +89,33 @@ const catalog: Catalog = {
   "Add API key": "API キーを追加",
   "Free builds use {model}. The allowance is once per account. Model and effort apply when you use your key or credits.": "無料の作成には {model} を使います。無料枠はアカウントごとに1回限りです。モデルと推論レベルの設定は、自分のキーかクレジットを使うときに適用されます。",
   "Free AI uses Auto: it picks the model for each request, or uses {model} if it can't. The allowance is once per account. Model and effort apply when you use your key or credits.": "無料の AI は Auto を使います。リクエストごとにモデルを選び、選べないときは {model} を使います。無料枠はアカウントごとに1回限りです。モデルと推論レベルの設定は、自分のキーかクレジットを使うときに適用されます。",
+  "Plan": "計画",
+  "Skipped. You can turn it back on under More.": "省略しています。「その他」で元に戻せます。",
+  "A short plan before each new tool. Auto uses Claude Sonnet 5.5.": "新しいツールを作る前の短い計画です。自動では Claude Sonnet 5.5 を使います。",
+  "The plan has 8 seconds. A slower model, such as Opus or Fable, may miss that, and then your tool is built without a plan.": "計画にかけられる時間は 8 秒です。Opus や Fable のような遅めのモデルでは間に合わないことがあり、その場合は計画なしでツールを作ります。",
+  "Build": "作る",
   "Planner model": "プランナーのモデル",
   "Model": "モデル",
-  "Effort": "推論レベル",
+  "Auto uses Claude Sonnet 5.5, or Claude Opus 5.5 for harder requests.": "自動では Claude Sonnet 5.5 を、難しいリクエストには Claude Opus 5.5 を使います。",
+  "Plan step": "計画の手順",
+  "Plan first": "先に計画する",
+  "Skip the plan": "計画を省略",
+  "Skipping it is quicker and costs a little less, but the tool may miss what you meant.": "省略すると速くなり、費用も少し下がりますが、意図と違うツールになることがあります。",
+  "Example tools": "お手本のツール",
+  "Auto, up to 3": "自動（最大 3 個）",
+  "None": "なし",
+  "Finished tools the AI learns from when it writes a new one. Fewer cost less; more give it more to go by.": "AI が新しいツールを書くときに参考にする完成済みのツールです。少ないほど安く、多いほど手がかりが増えます。",
+  "Instructions": "説明書",
+  "Standard": "標準",
+  "Shorter": "短め",
+  "What the AI reads about building tools. Shorter costs a little less, but the tool may need more fixing or fit a phone less well.": "ツールの作り方について AI が読む内容です。短めにすると費用が少し下がりますが、直しが増えたり、スマートフォンの画面に収まりにくくなったりすることがあります。",
+  "Back to the defaults": "既定に戻す",
+  "This version was made with: {choices}": "このバージョンの作成時の設定: {choices}",
   "Auto asks Claude Opus 5.5 (low effort) which model suits each request, weighing quality, speed and cost. That short check is paid like the request.": "Auto は Claude Opus 5.5（推論レベル：低）に、品質・速度・コストを考えてリクエストごとに適したモデルを尋ねます。この短い確認にもリクエストと同じく料金がかかります。",
   "Credits can use the recommended models.": "クレジットでは推奨モデルを使えます。",
+  "{choice} (default)": "{choice}（既定）",
+  "More": "その他",
+  "Skipped": "省略",
 
   // app/AiProgress.tsx
   "Working…": "処理中…",
@@ -107,6 +131,8 @@ const catalog: Catalog = {
   "Live lessons are on the website, practicelabmusic.com. [Back to the library](/).": "ライブレッスンはウェブサイト（practicelabmusic.com）で利用できます。[ライブラリに戻る](/)。",
   "About": "Practice Labについて",
   "Guides": "ガイド",
+  "Templates": "テンプレート",
+  "Pricing": "料金",
   "Terms of use": "利用規約",
   "Privacy policy": "プライバシーポリシー",
   "Not found | Practice Lab": "ページが見つかりません | Practice Lab",
@@ -115,7 +141,6 @@ const catalog: Catalog = {
 
   // app/BannerText.tsx
   "Less": "閉じる",
-  "More": "その他",
 
   // app/BuildingElsewhereNotice.tsx
   "Your tool is still being built. A note will show here when it's ready, and it will be in [Your tools](/tools).": "ツールはまだ作成中です。完成するとここにお知らせが表示され、[マイツール](/tools)に追加されます。",
@@ -133,6 +158,13 @@ const catalog: Catalog = {
   "Cancel": "キャンセル",
 
   // app/ContactForm.tsx
+  "Speak your message": "メッセージを話す",
+  "Send the pictures again": "画像をもう一度送信",
+  "Your message was sent, but not the pictures.": "メッセージは送信されましたが、画像は送信できませんでした。",
+  "The pictures were sent.": "画像を送信しました。",
+  "Picture {number}": "画像{number}",
+  "Add up to 3 pictures, such as screenshots: press the camera, or paste or drop them here.": "スクリーンショットなどの画像を3枚まで追加できます。カメラを押すか、ここに貼り付けるかドロップしてください。",
+  "Pictures are never posted. They are emailed privately to the person who builds Practice Lab, and only they see them.": "画像が公開されることはありません。Practice Lab の開発者にメールで非公開に送られ、ほかの人が見ることはありません。",
   "Message": "メッセージ",
   "Send": "送信",
   "The contact form isn't set up on this copy of Practice Lab.": "この Practice Lab では、お問い合わせフォームが設定されていません。",
@@ -315,7 +347,6 @@ const catalog: Catalog = {
   "Report it, get $5 of credits": "報告して 5 ドル分のクレジットを受け取る",
 
   // app/PricingPage.tsx
-  "Pricing": "料金",
   "Practicing on Practice Lab Music is free. An account adds free AI tool builds, and optional credit packs pay for more. Your own OpenRouter key is free and unlimited.": "Practice Lab Music での練習は無料です。アカウントがあれば AI によるツール作成を無料で使え、さらに必要ならクレジットパックを購入できます。自分の OpenRouter キーなら無料で無制限です。",
   "{page} · Practice Lab Music": "{page} · Practice Lab Music",
   "Practicing is free. You only pay if you want more AI tool builds than your account's free ones, and you pay once, for credits that never expire.": "練習は無料です。アカウントの無料分を超えて AI でツールを作りたいときだけ、期限のないクレジットを1回払いで購入します。",
@@ -353,6 +384,10 @@ const catalog: Catalog = {
 
   // app/RequestError.tsx
   "Abort and start": "中止して開始",
+
+  // app/RetryNotice.tsx
+  "Some of this page didn't load.": "このページの一部を読み込めませんでした。",
+  "Try again": "もう一度試す",
 
   // app/RewardFeedbackForm.tsx
   "Waiting to be read": "未読",
@@ -454,13 +489,10 @@ const catalog: Catalog = {
   "Nothing measured yet. It happens the first time a rhythm tool listens to you on headphones.": "まだ測っていません。ヘッドホンでリズムのツールが初めて音を聞き取るときに測ります。",
   "Forget": "削除",
   "Forget the timing for {name}": "{name} の測定結果を削除",
-  "If a Looper recording or its count-in sounds wrong, copy this report and send it to us. It has timings and which microphone was used, never sound or names.":
-    "Looper の録音やカウントインがおかしいときは、このレポートをコピーして送ってください。タイミングと使われたマイクの種類だけで、音や名前は含まれません。",
+  "If a Looper recording or its count-in sounds wrong, copy this report and send it to us. It has timings and which microphone was used, never sound or names.": "Looper の録音やカウントインがおかしいときは、このレポートをコピーして送ってください。タイミングと使われたマイクの種類だけで、音や名前は含まれません。",
   "Copy the Looper sound report": "Looper のサウンドレポートをコピー",
-  "Report copied. Paste it into a message.":
-    "レポートをコピーしました。メッセージに貼り付けてください。",
-  "The report couldn't be copied. Try again.":
-    "レポートをコピーできませんでした。もう一度お試しください。",
+  "Report copied. Paste it into a message.": "レポートをコピーしました。メッセージに貼り付けてください。",
+  "The report couldn't be copied. Try again.": "レポートをコピーできませんでした。もう一度お試しください。",
   "My files": "マイファイル",
   "Everything you save, sorted into folders: takes, tool files, MIDI and score files, and backups. They're also in the Files app.": "保存したものはすべてフォルダに整理されます：テイク、ツールファイル、MIDI と楽譜のファイル、バックアップ。「ファイル」App にもあります。",
   "Choose a folder on this computer, and everything you save goes into it, sorted into folders: takes, tool files, MIDI and score files, and backups.": "このコンピュータのフォルダを選ぶと、保存したものはすべてそこにフォルダ別に整理されます：テイク、ツールファイル、MIDI と楽譜のファイル、バックアップ。",
@@ -706,8 +738,8 @@ const catalog: Catalog = {
   "Something went wrong on our side. Try again; if it keeps happening, reload the page.": "こちら側で問題が起きました。もう一度お試しください。繰り返し起きる場合は、ページを再読み込みしてください。",
 
   // app/load.tsx
-  "Retry": "再試行",
-  "This is taking longer than it should. Check your connection, then press Retry.": "通常より時間がかかっています。接続を確認してから「再試行」を押してください。",
+  "This is taking longer than it should.": "通常より時間がかかっています。",
+  "Check your connection, then press Try again.": "接続を確認してから「もう一度試す」を押してください。",
   "This page didn't load": "このページを読み込めませんでした",
   "Back to the library": "ライブラリに戻る",
   "Not found": "ページが見つかりません",
@@ -716,14 +748,14 @@ const catalog: Catalog = {
   // app/nav.ts
   "Library": "ライブラリ",
   "Community": "コミュニティ",
-  "Templates": "テンプレート",
   "Your tools": "マイツール",
-  "Your audio": "マイオーディオ",
   "Discover": "見つける",
 
   // app/offline.ts
   "Offline. Templates and your saved tools still work.": "オフラインです。テンプレートと保存したツールは引き続き使えます。",
   "{feature} needs a connection. Templates and your saved tools still work offline.": "{feature}を使うにはインターネット接続が必要です。テンプレートと保存したツールはオフラインでも使えます。",
+  "This page needs a connection. It opens by itself when you're back online.": "このページを開くにはインターネット接続が必要です。接続が戻ると自動で開きます。",
+  "This part needs a connection. Reload when you're back online to open it.": "この部分を開くにはインターネット接続が必要です。接続が戻ったら再読み込みしてください。",
   "Signing in needs a connection. You can keep practising without an account.": "ログインにはインターネット接続が必要です。アカウントなしでも練習を続けられます。",
 
   // app/public-feedback.ts
@@ -739,8 +771,6 @@ const catalog: Catalog = {
   "This address isn't allowed to sign in. Add it under Authentication → Settings → Authorized domains.": "このアドレスはログインを許可されていません。Authentication → Settings → Authorized domains で追加してください。",
   "Sign-in didn't work. Please try again.": "ログインできませんでした。もう一度お試しください。",
 
-  "Name": "名前",
-
   // calendar/CalendarPage.tsx
   "Removed \"{title}\" from {day}.": "「{title}」を{day}から削除しました。",
 
@@ -749,12 +779,12 @@ const catalog: Catalog = {
 
   // community/CommunityPage.tsx
   "Community tools | Practice Lab": "コミュニティのツール | Practice Lab",
-  "Practice tools other musicians built and shared, rated out of 10.": "ほかのミュージシャンが作って共有した練習ツール。10点満点で評価されています。",
+  "Free practice tools built and shared by other musicians. Filter by instrument and level, play one in your browser, or copy it and change it.": "ほかのミュージシャンが作って共有した無料の練習ツールです。楽器やレベルで絞り込み、ブラウザで使うか、コピーして自分用に変更できます。",
   "Take \"{title}\" out of the community?": "「{title}」をコミュニティから取り下げますか？",
   "Ratings stay attached in case you publish it again.": "再公開したときのために、評価はそのまま残ります。",
   "Unpublish": "公開を取り消す",
   "Couldn't unpublish \"{title}\".": "「{title}」の公開を取り消せませんでした。",
-  "\"{title}\" isn't published any more.": "「{title}」はもう公開されていません。",
+  "Couldn't add it to your library.": "ライブラリに追加できませんでした。",
   "Practice tools other musicians built and shared.": "ほかのミュージシャンが作って共有した練習ツール。",
   "Open one and practice, or add a copy to your library.": "開いて練習するか、コピーをライブラリに追加しましょう。",
   "Accounts aren't set up here, so this catalog lives on this device.": "ここではアカウントが設定されていないため、このカタログはこの端末に保存されます。",
@@ -779,6 +809,7 @@ const catalog: Catalog = {
   "top rated first": "評価の高い順",
   "newest first": "新しい順",
   "{count} tools · {order}": "ツール {count} 件 · {order}",
+  "\"{title}\" isn't published any more.": "「{title}」はもう公開されていません。",
   "Show more ({count} more)": "さらに表示（あと {count} 件）",
   "Yours": "自分のもの",
   "by {name} · v{version} · {time}": "{name} · v{version} · {time}",
@@ -818,7 +849,6 @@ const catalog: Catalog = {
   "You blocked this creator": "この作成者をブロックしました",
   "You blocked {name}, so their tools, posts and reviews are hidden from you. [Back to the community](/community).": "{name} をブロックしたため、そのツール、投稿、レビューは表示されません。[コミュニティに戻る](/community)。",
   "Unblock {name}": "{name} のブロックを解除",
-  "Couldn't add it to your library.": "ライブラリに追加できませんでした。",
   "Thanks. The report went to the people who run Practice Lab; they'll review the tool.": "ありがとうございます。報告は Practice Lab の運営者に届きました。ツールを確認します。",
   "Customize": "カスタマイズ",
   "Open in your tools": "マイツールで開く",
@@ -853,11 +883,11 @@ const catalog: Catalog = {
   "Publish": "公開",
   "Publish to community": "コミュニティに公開",
   "Not published. Share it in the Community so other musicians can use it.": "未公開です。コミュニティで共有すると、ほかのミュージシャンも使えます。",
-  "Couldn't publish: {message}": "公開できませんでした：{message}",
 
   // community/Ratings.tsx
   "Your rating out of {max}": "あなたの評価（{max}点満点）",
   "{rating} out of {max}": "{max}点中{rating}点",
+  "Couldn't delete your review.": "レビューを削除できませんでした。",
   "Your review was deleted.": "レビューを削除しました。",
   "Ratings and reviews": "評価とレビュー",
   "No ratings yet": "まだ評価はありません",
@@ -892,16 +922,68 @@ const catalog: Catalog = {
   "Blocked {who}. You won't see their tools, posts, ratings, reviews or comments; they aren't told. Unblock them any time in Settings.": "{who} をブロックしました。このユーザーのツール、投稿、評価、レビュー、コメントは表示されなくなります。相手には通知されません。ブロックはいつでも設定で解除できます。",
   "this person": "このユーザー",
 
+  // files/ChooseFolder.tsx
+  "Choose {folder} again": "{folder} をもう一度選ぶ",
+  "Use a folder on this computer": "このコンピュータのフォルダを使う",
+
+  // files/ConnectDrive.tsx
+  "Google Drive couldn't be opened. Try again.": "Google ドライブを開けませんでした。もう一度お試しください。",
+  "Your browser blocked the new tab, and this page stays as it is. Allow pop-ups for Practice Lab and try again, or connect Google Drive in My files.": "ブラウザが新しいタブをブロックしました。このページはそのままです。Practice Labのポップアップを許可してもう一度試すか、マイファイルでGoogle ドライブを接続してください。",
+  "Connect again": "もう一度接続",
+  "Connect Google Drive": "Google ドライブを接続",
+
+  // files/ConnectPage.tsx
+  "Google Drive | Practice Lab": "Google ドライブ | Practice Lab",
+  "Google Drive wasn't connected. Nothing changed.": "Google ドライブは接続されませんでした。何も変わっていません。",
+  "You're signed out here. Sign in to Practice Lab, then connect Google Drive in My files.": "ここではサインアウトしています。Practice Lab にサインインしてから、マイファイルで Google ドライブを接続してください。",
+  "Google Drive is connected. What you save now goes there too, on every device you sign in on.": "Google ドライブを接続しました。これから保存するものは、サインインするどのデバイスでもドライブに保存されます。",
+  "Google didn't get your OK for Practice Lab's files, so nothing was connected. Try again, and press Allow or Continue at Google.": "Practice Lab のファイルへの許可が Google で得られなかったため、接続されませんでした。もう一度試して、Google の画面で「許可」または「続行」を押してください。",
+  "That took too long, or it was started with another account. Try again.": "時間がかかりすぎたか、別のアカウントで始められました。もう一度お試しください。",
+  "Google Drive couldn't be connected. Try again.": "Google ドライブを接続できませんでした。もう一度お試しください。",
+  "Connecting Google Drive…": "Google ドライブに接続中…",
+
+  // files/DriveBar.tsx
+  "Syncing…": "同期中…",
+  "Uploading {count} files": "{count}個のファイルをアップロード中",
+  "Offline: {count} files wait to go up": "オフライン：{count}個のファイルがアップロード待ち",
+  "Offline": "オフライン",
+  "Not connected any more": "接続が切れています",
+  "Couldn't sync. It tries again by itself.": "同期できませんでした。自動的にもう一度試します。",
+  "Not started": "未開始",
+  "{count} files wait to go up": "{count}個のファイルがアップロード待ち",
+  "Up to date": "最新の状態",
+  "These files are only in this browser. Download the ones you want to keep: clearing browsing data deletes them. New saves go to your Downloads folder.": "これらのファイルはこのブラウザにしかありません。残したいものはダウンロードしてください。閲覧データを消去すると削除されます。新しく保存するものはダウンロードフォルダに入ります。",
+  "Connect your Google Drive to have these files on every device you sign in on.": "Google ドライブを接続すると、サインインするどのデバイスでもこれらのファイルを使えます。",
+  "That didn't work. Try again.": "うまくいきませんでした。もう一度お試しください。",
+  "Google Drive is disconnected. Your files stay there, and the ones on this device stay here.": "Google ドライブの接続を解除しました。ファイルはドライブに残り、このデバイスのファイルもここに残ります。",
+  "Google Drive is disconnected, and your files stay in both places. Google may still list Practice Lab in your Google Account, under third-party connections. You can remove it there.": "Google ドライブの接続を解除しました。ファイルは両方の場所に残ります。Google アカウントのサードパーティ接続に Practice Lab がまだ表示されることがあります。そこで削除できます。",
+  "Disconnect": "接続を解除",
+  "Your Google Drive is full. New files stay on this device until there is room.": "Google ドライブの容量がいっぱいです。空きができるまで、新しいファイルはこのデバイスに残ります。",
+  "Upload again": "もう一度アップロード",
+  "{count} files went from your Google Drive and were kept here.": "{count}個のファイルが Google ドライブからなくなり、ここに残されました。",
+  "Add them here": "ここに追加",
+  "{count} files in this browser are from another account you connected before. They stay apart. If you add them here, they go to your {service} too, whenever that is connected.": "このブラウザに、以前接続した別のアカウントのファイルが{count}件あります。別々に保管されています。ここに追加すると、接続中は{service}にもコピーされます。",
+  "Sync this folder too": "このフォルダも同期する",
+  "This folder was synced with another account before.": "このフォルダは以前、別のアカウントと同期されていました。",
+  "{count} files in this folder go to your Google Drive.": "このフォルダの{count}個のファイルが Google ドライブに入ります。",
+
   // files/FileList.tsx
   "{count} bytes": "{count} バイト",
   "{count} KB": "{count} KB",
   "{count} MB": "{count} MB",
+  "in your Google Drive": "Google ドライブにあります",
   "That isn't a valid tool file. {error}": "有効なツールファイルではありません。{error}",
-  "That didn't work. Try again.": "うまくいきませんでした。もう一度お試しください。",
   "Delete {name}?": "{name} を削除しますか？",
   "It goes from My files and from the Files app. This can't be undone.": "マイファイルと「ファイル」App から削除されます。元に戻せません。",
+  "It goes from My files on all your devices and into your Google Drive's trash, where you can get it back for 30 days.": "すべてのデバイスのマイファイルから消え、Google ドライブのゴミ箱に入ります。30日間はそこから元に戻せます。",
+  "It goes from this browser. This can't be undone.": "このブラウザから消えます。元に戻すことはできません。",
   "It goes from the folder on this computer. This can't be undone.": "このコンピュータのフォルダから削除されます。元に戻せません。",
   "Open in Library": "ライブラリで開く",
+  "Uploading, {count}%": "アップロード中、{count}%",
+  "Open in {tool}": "{tool}で開く",
+  "Opening…": "開いています…",
+  "This file is too big to open in a tool (over {count} MB).": "このファイルは大きすぎてツールで開けません（{count} MB超）。",
+  "{tool} didn't open {name}. Press “{button}” there and choose it.": "{tool}で{name}を開けませんでした。ツールの「{button}」を押してファイルを選んでください。",
   "Open in a new tab": "新しいタブで開く",
   "Download a copy": "コピーをダウンロード",
   "Rename": "名前を変更",
@@ -912,14 +994,15 @@ const catalog: Catalog = {
   // files/MyFilesPage.tsx
   "My files | Practice Lab": "マイファイル | Practice Lab",
   "Everything you save from Practice Lab, sorted into folders.": "Practice Lab で保存したものすべてを、フォルダ別に整理しています。",
-  "Everything you save from Practice Lab, sorted into folders. They're also in the Files app, under Practice Lab.": "Practice Lab で保存したものすべてを、フォルダ別に整理しています。「ファイル」App の「Practice Lab」にもあります。",
   "Opening your files…": "ファイルを開いています…",
+  "Everything you save from Practice Lab, sorted into folders. They're also in the Files app, under Practice Lab.": "Practice Lab で保存したものすべてを、フォルダ別に整理しています。「ファイル」App の「Practice Lab」にもあります。",
   "The folders Practice Lab makes": "Practice Lab が作るフォルダ",
-  "That folder couldn't be used. Try another one.": "そのフォルダは使えませんでした。別のフォルダをお試しください。",
+  "Keep everything you save in your Google Drive": "保存したものをすべて Google ドライブに残す",
+  "Connect it once. Every take, tool file, MIDI file and backup you save is then sorted into folders here and in a Practice Lab folder in your Drive, on every device you sign in on.": "接続は一度だけです。保存したテイク、ツールファイル、MIDI ファイル、バックアップは、ここと、ドライブの Practice Lab フォルダに整理され、サインインするどのデバイスでも使えます。",
+  "Google asks you to allow it. Practice Lab can only see the files it saves there, nothing else in your Drive.": "Google が許可を求めます。Practice Lab に見えるのは自分がそこに保存したファイルだけで、ドライブのほかのものは見えません。",
   "You saved to {folder} before": "以前は {folder} に保存していました",
   "This browser has forgotten the folder, for example after clearing browsing data or on another computer. Browsers don't let a website keep a folder for you, so choose it again: pick {folder} in the window that opens, and Practice Lab carries on saving into the same Practice Lab folder.": "このブラウザーはフォルダーを忘れました（閲覧データを消去したときや、別のコンピューターの場合など）。ブラウザーはウェブサイトにフォルダーを保持させないため、もう一度選んでください。開いたウィンドウで {folder} を選ぶと、Practice Lab は同じ Practice Lab フォルダーへの保存を続けます。",
   "Until you choose it, saves go to your Downloads folder.": "選ぶまでは、保存したものはダウンロードフォルダーに入ります。",
-  "Choose {folder} again": "{folder} をもう一度選ぶ",
   "Use a different folder": "別のフォルダーを使う",
   "Keep everything you save in a folder on this computer": "保存したものをすべてこのコンピュータのフォルダに",
   "Pick a folder once: Documents works well. Practice Lab makes a Practice Lab folder inside it and sorts every take, tool file, MIDI file and backup you save into folders you can open any time in Finder or File Explorer.": "フォルダを一度選ぶだけです（「書類」がおすすめ）。Practice Lab はその中に「Practice Lab」フォルダを作り、保存したテイク、ツールファイル、MIDI ファイル、バックアップをフォルダ別に整理します。Finder やエクスプローラーでいつでも開けます。",
@@ -930,6 +1013,8 @@ const catalog: Catalog = {
   "Allow access": "アクセスを許可",
   "Choose another folder": "別のフォルダを選ぶ",
   "The browser didn't allow it. Try again, or choose another folder.": "ブラウザに許可されませんでした。もう一度お試しいただくか、別のフォルダを選んでください。",
+  "This browser isn't letting Practice Lab keep files, so Google Drive doesn't work here. That is usual in a private window: open Practice Lab in an ordinary one.": "このブラウザではPractice Labがファイルを保存できないため、Google ドライブはここでは使えません。プライベートウィンドウではよくあることです。通常のウィンドウでPractice Labを開いてください。",
+  "Not everything is in your Google Drive yet. Keep this page open until it is.": "まだすべてがGoogle ドライブに入っていません。終わるまでこのページを開いたままにしてください。",
   "This browser saves each file to Downloads": "このブラウザではファイルは「ダウンロード」に保存されます",
   "To keep everything you save organized in a folder you choose, open Practice Lab in Chrome or Edge on a computer. Everything else works the same here.": "保存したものを選んだフォルダに整理するには、コンピュータの Chrome か Edge で Practice Lab を開いてください。ほかの機能はここでも同じように使えます。",
   "My files is coming to this app": "マイファイルはこのアプリにまもなく対応します",
@@ -938,9 +1023,9 @@ const catalog: Catalog = {
   "Change folder": "フォルダを変更",
   "The files stay in {folder} on this computer. New saves go to your Downloads folder until you choose a folder again.": "ファイルはこのコンピュータの {folder} に残ります。もう一度フォルダを選ぶまで、新しく保存したものは「ダウンロード」に入ります。",
   "Stop using": "使用をやめる",
-  "Try again": "もう一度試す",
   "Practice Lab can't open {folder} any more. It may have been moved or deleted.": "Practice Lab は {folder} を開けなくなりました。移動または削除された可能性があります。",
   "Your files couldn't be listed. Try again.": "ファイルを一覧表示できませんでした。もう一度お試しください。",
+  "Your files couldn't be listed.": "ファイルの一覧を表示できませんでした。",
   "That folder couldn't be made. Try again.": "フォルダを作成できませんでした。もう一度お試しください。",
   "Adding…": "追加中…",
   "Add files": "ファイルを追加",
@@ -951,6 +1036,7 @@ const catalog: Catalog = {
   "or drop files here: each goes in the folder for its kind.": "またはここにファイルをドロップ:種類ごとのフォルダに入ります。",
   "or drop files here, into {folder}.": "またはここにファイルをドロップして {folder} に追加。",
   "Search your files": "ファイルを検索",
+  "Name": "名前",
   "{count} files found": "{count} 件見つかりました",
   "No file matches that.": "一致するファイルはありません。",
   "Nothing saved yet": "まだ何も保存されていません",
@@ -977,8 +1063,21 @@ const catalog: Catalog = {
   "{name} couldn't be saved in My files": "{name} をマイファイルに保存できませんでした",
   "The share sheet opened instead.": "代わりに共有シートを開きました。",
   "It was downloaded instead.": "代わりにダウンロードしました。",
+  "Keep what you save in your Google Drive?": "保存したものを Google ドライブに残しますか？",
+  "Your files are then on every device you sign in on. Google asks you once; Practice Lab sees only the files it saves there.": "サインインするどのデバイスでもファイルを使えます。Google の確認は一度だけで、Practice Lab に見えるのは自分がそこに保存したファイルだけです。",
+  "{count} files were removed from this browser.": "このブラウザから{count}件のファイルを削除しました。",
+  "Nothing was removed.": "何も削除されませんでした。",
+  "The files couldn't all be removed.": "一部のファイルを削除できませんでした。",
+  "Remove from this browser": "このブラウザから削除",
+  "Keep": "残す",
   "Downloaded {name}": "{name} をダウンロードしました",
+  "You can close this tab and go on in the other one.": "このタブを閉じて、元のタブで続けられます。",
+  "It's in your Downloads folder. Connect your own cloud storage, and it goes there too, with what you save from now on.": "ダウンロードフォルダにあります。自分のクラウドストレージを接続すると、これから保存するものと一緒にそこにも入ります。",
   "Keep everything you save in one organized folder on this computer.": "保存したものをすべて、このコンピュータの1つのフォルダに整理できます。",
+
+  // files/account-files.ts
+  "Your account wasn't deleted: we couldn't check for files that are only in this browser. Reload the page and try again.": "アカウントは削除されていません。このブラウザにしかないファイルがあるか確認できませんでした。ページを再読み込みして、もう一度お試しください。",
+  "{count} files are only in this browser, not in your Google Drive. Download or delete them in My files first, then delete your account.": "{count}個のファイルはこのブラウザにしかなく、Google ドライブにはありません。先にマイファイルでダウンロードするか削除してから、アカウントを削除してください。",
 
   // files/directory-store.ts
   "That folder isn't there any more.": "そのフォルダはもうありません。",
@@ -990,6 +1089,7 @@ const catalog: Catalog = {
   "Tools": "ツール",
   "Backups": "バックアップ",
   "Other": "その他",
+  "Your audio": "マイオーディオ",
 
   // files/native-store.ts
   "That file is too big to save from the app (over 512 MB).": "このファイルは大きすぎてアプリから保存できません（512 MB 超）。",
@@ -1017,6 +1117,21 @@ const catalog: Catalog = {
   // files/store.ts
   "“{name}” can't be used as a name.": "「{name}」は名前に使えません。",
 
+  // files/sync/drive-files.ts
+  "{count} files stay in this browser": "{count}件のファイルがこのブラウザに残っています",
+  "They aren't in your Google Drive yet, and go up when you sign in here again. Removing them can't be undone.": "まだGoogleドライブに保存されていません。ここで再度ログインするとアップロードされます。削除すると元に戻せません。",
+  "Google Drive couldn't be reached, so some may not be there yet. Sign in here again to bring them up to date. Removing them can't be undone.": "Googleドライブに接続できなかったため、まだ保存されていないファイルがあるかもしれません。ここで再度ログインすると同期されます。削除すると元に戻せません。",
+  "They're from another Google Drive you connected before, so these may be the only copies. They're in My files when you sign in here again. Removing them can't be undone.": "以前接続した別のGoogleドライブのファイルなので、これが唯一のコピーかもしれません。ここで再度ログインすると「マイファイル」にあります。削除すると元に戻せません。",
+  "Google Drive isn't connected, so these may be the only copies. They're in My files when you sign in here again. Removing them can't be undone.": "Googleドライブに接続されていないため、これが唯一のコピーかもしれません。ここで再度ログインすると「マイファイル」にあります。削除すると元に戻せません。",
+  "{name} was changed in two places. Both are in My files; the one from here is now {kept}.": "{name} は2か所で変更されました。どちらもマイファイルにあり、ここのものは {kept} という名前になりました。",
+  "{count} files went from your Google Drive at once. The copies here were kept.": "{count}個のファイルが Google ドライブから一度になくなりました。ここのコピーは残されました。",
+
+  // files/usePick.ts
+  "That folder couldn't be used. Try another one.": "そのフォルダは使えませんでした。別のフォルダをお試しください。",
+
+  // guides/GuidesPage.tsx
+  "By {site}. Updated {date}.": "{site} 作成。{date}更新。",
+
   // guides/messages.ts
   "Learn how to build a custom practice tool, turn lesson notes into timed drills, and schedule your music practice with routines and the calendar.": "自分専用の練習ツールの作り方、レッスンのメモを時間付きのドリルにする方法、ルーティンとカレンダーで音楽の練習を予定に組む方法を紹介します。",
   "How Practice Lab fits together": "Practice Lab のしくみ",
@@ -1030,7 +1145,7 @@ const catalog: Catalog = {
   "All guides": "すべてのガイド",
   "Build a practice tool": "練習ツールを作る",
   "Describe what you want to work on and get a working tool in about a minute.": "取り組みたいことを書くだけで、1分ほどで使えるツールができます。",
-  "On the [Library](/), answer *What do you want to practice?* in a sentence: \"a metronome that drops out every fourth bar\", \"flashcards for notes on the bass clef up to two ledger lines\", \"trade fours with me over a blues in F\".": "[ライブラリ](/)で *何を練習したいですか？* に1文で答えます。例：「4小節ごとに1小節消えるメトロノーム」「ヘ音記号で加線2本までの音のフラッシュカード」「F のブルースで4小節ずつトレードして」。",
+  "On the [Library](/), describe it in a sentence under *Build your own music tool*: \"a metronome that drops out every fourth bar\", \"flashcards for notes on the bass clef up to two ledger lines\", \"trade fours with me over a blues in F\".": "[ライブラリ](/)の *自分だけの音楽ツールを作る* で、作りたいツールを1文で説明します。例：「4小節ごとに1小節消えるメトロノーム」「ヘ音記号で加線2本までの音のフラッシュカード」「F のブルースで4小節ずつ掛け合いをして」。",
   "Press **Build tool**. Free AI tool builds need an account: sign in to use the free hosted AI allowance when available. Without signing in, add your own OpenRouter key. You can buy credits in [Plan & billing](/settings#billing) or add your own OpenRouter key in [AI settings](/settings#ai). Under *Options* you can pick the model and how hard it thinks, when you pay with your own key or credits.": "**ツールを作成**を押します。無料の AI でツールを作るにはアカウントが必要です。ログインすると、無料の AI 枠が使えるときに利用できます。ログインしない場合は、自分の OpenRouter キーを追加してください。クレジットは[プランとお支払い](/settings#billing)で購入でき、自分の OpenRouter キーは [AI 設定](/settings#ai)で追加できます。自分のキーやクレジットで支払う場合は、*オプション*でモデルと思考の深さを選べます。",
   "The tool opens in the Workshop. Try it. If it isn't right, describe the change (\"make the clicks louder, add a tempo slider\") and press **Change this tool**. Then press **Keep change**, or **Undo** to go back.": "ツールが Workshop で開きます。試してみましょう。思いどおりでなければ変更内容を書き（「クリックを大きく、テンポのスライダーを追加」）、**Change this tool** を押します。その後 **Keep change** を押すか、**元に戻す**で戻ります。",
   "If a tool shows an error, it goes back to the AI for up to two automatic fixes, or press **Fix with AI** in its console.": "ツールにエラーが出ると、最大2回まで AI が自動で修正します。コンソールの **Fix with AI** を押して直すこともできます。",
@@ -1052,10 +1167,71 @@ const catalog: Catalog = {
   "Can I do this in two minutes?": "2分でできる？",
   "Set **80 BPM** and **Go silent** to 2 bars in 4, then press Play. Clap or play quarter notes for the two bars of clicks and keep going through the two silent bars. Check where you land when the click returns. Repeat three times, then try the same drill with a short phrase from a song you're learning.": "**80 BPM** と **Go silent** を「4小節のうち2小節」に設定し、Play を押します。クリックの2小節は手拍子か4分音符で刻み、そのまま無音の2小節も続けます。クリックが戻ったときにどこにいるかを確認します。3回繰り返したら、練習中の曲の短いフレーズで同じドリルをやってみましょう。",
   "To see how early or late you are in milliseconds, use [Groove Pads](/practice/online-drum-machine): let the band drop out, and keep pressing **Tap the beat** until it comes back.": "何ミリ秒早い・遅いかを見るには、[Groove Pads](/practice/online-drum-machine)を使います。バンドを休ませ、戻ってくるまで **Tap the beat** を押し続けます。",
+  "Can the metronome drop beats at random?": "メトロノームの拍をランダムに消せますか？",
+  "Yes. Under **Go silent**, choose 1 beat in 10, 1 beat in 4 or half the beats. The first beat of every bar always stays; any of the others can go missing, so you can't lean on the next click. Start with 1 beat in 10 at a tempo that feels easy, or [open it with 1 beat in 4 missing](/practice/online-metronome?settings=eyJzaWxlbnRCZWF0cyI6IjAuMjUifQ).": "はい。**Go silent** で「10拍に1拍」「4拍に1拍」「半分の拍」を選びます。各小節の1拍目は必ず鳴りますが、それ以外の拍はどれも消える可能性があるので、次のクリックに頼れません。楽なテンポで「10拍に1拍」から始めるか、[4拍に1拍が消える設定で開きます](/practice/online-metronome?settings=eyJzaWxlbnRCZWF0cyI6IjAuMjUifQ)。",
   "When should I make it harder?": "いつ難しくすればいい？",
   "Once you land with the click three times in a row, choose a longer gap, up to 4 bars in 8. When you can hold the pulse through it, turn on **Speed up** to build up to your target tempo.": "3回続けてクリックとぴったり合ったら、もっと長い無音を選びます（最大で8小節のうち4小節）。その間も拍を保てるようになったら、**Speed up** をオンにして、目標テンポまで少しずつ上げていきましょう。",
+  "Send a student an exercise that is already set up": "設定済みの練習を生徒に送る",
+  "Choose the tempo and settings, copy one link, and your student opens exactly that. No account needed.": "テンポと設定を選んでリンクを1つコピーすれば、生徒はそのままの状態で開けます。アカウントは不要です。",
+  "Every ready-made tool with settings can open the way you set it. Your student opens the link on a phone, tablet or computer and starts. Neither of you needs an account.": "設定のある既製のツールは、どれも選んだとおりの状態で開けます。生徒はスマートフォン、タブレット、パソコンでリンクを開いて始めるだけです。先生にも生徒にもアカウントは要りません。",
+  "How do I make the link?": "リンクはどう作りますか？",
+  "Open a tool, such as the [metronome](/practice/online-metronome), and press **Share**.": "[メトロノーム](/practice/online-metronome)などのツールを開き、**共有** を押します。",
+  "Turn on **Choose settings for the link** and set the exercise there: the tempo, for example, or how many bars go silent. The link carries only the settings listed there, as you choose them there, not what is set in the tool at that moment.": "**リンクの設定を選ぶ** をオンにして、そこで練習を設定します。たとえばテンポや、無音にする小節の数です。リンクに入るのは、そこに表示される設定を、そこで選んだ内容だけで、その時点でツールに設定されている内容ではありません。",
+  "Press **Copy link** and send it in a message, an email or your lesson notes.": "**リンクをコピー** を押し、メッセージ、メール、レッスンのメモなどで送ります。",
+  "Which exercises can I send right now?": "今すぐ送れる練習はどれですか？",
+  "Open one of these, try it, then copy its address.": "次のどれかを開いて試し、そのアドレスをコピーしてください。",
+  "[Keep the beat through two silent bars](/practice/online-metronome?settings=eyJzaWxlbnRCYXJzIjoiMi0yIn0): two bars of clicks, two bars of nothing.": "[無音の2小節の間も拍を保つ](/practice/online-metronome?settings=eyJzaWxlbnRCYXJzIjoiMi0yIn0)：クリックが2小節、無音が2小節。",
+  "[Read and tap quarters and eighths](/practice/rhythm-reading-practice?settings=eyJicG0iOjYwfQ) at 60 BPM, with each tap marked early, late or on time.": "[4分音符と8分音符を読んでタップする](/practice/rhythm-reading-practice?settings=eyJicG0iOjYwfQ)：60 BPM。タップごとに早い、遅い、ぴったりが表示されます。",
+  "[Name notes on the bass clef](/practice/note-reading-practice?settings=eyJjbGVmIjoiYmFzcyJ9), one at a time.": "[ヘ音記号の音名を答える](/practice/note-reading-practice?settings=eyJjbGVmIjoiYmFzcyJ9)：1音ずつ。",
+  "[Hear seconds and thirds](/practice/interval-ear-training?settings=eyJmb2N1cyI6InNtYWxsIn0), each going up from a different starting note.": "[2度と3度を聞き分ける](/practice/interval-ear-training?settings=eyJmb2N1cyI6InNtYWxsIn0)：上行形で、始まりの音は毎回変わります。",
+  "[Play Ode to Joy from the bass clef](/practice/sight-reading-practice?settings=eyJ0dW5lIjoib2RlLWJhc3MiLCJ0aW1pbmciOiJmcmVlIn0) at any pace, while the microphone checks the notes.": "[ヘ音記号で「歓喜の歌」を弾く](/practice/sight-reading-practice?settings=eyJ0dW5lIjoib2RlLWJhc3MiLCJ0aW1pbmciOiJmcmVlIn0)：好きな速さで。マイクが音を確かめます。",
+  "What does my student see?": "生徒には何が見えますか？",
+  "The tool, with a line that says it was opened with shared settings. The same link works every day, and **Use my own settings** goes back to theirs.": "ツールと、共有された設定で開いているという表示です。同じリンクは毎日使えます。**自分の設定を使う** を押すと、生徒自身の設定に戻ります。",
+  "Will I know if they did it?": "練習したかどうかはわかりますか？",
+  "No, the link doesn't report back to you. Ask for something you can check at the next lesson: the fastest tempo that stayed steady, or the bar where the beat slipped.": "いいえ、リンクから報告は届きません。次のレッスンで確かめられることを課題にしましょう。たとえば、安定して弾けた最も速いテンポや、拍がずれた小節です。",
+  "How to play 3 against 2 with both hands": "3対2を両手で演奏する方法",
+  "Learn it as one rhythm, count six, then put your hands together slowly. The same way works for 4 against 3.": "まず1つのリズムとして覚え、6つ数え、それからゆっくり両手を合わせます。4対3も同じ方法で練習できます。",
+  "In 3 against 2, one hand plays three even notes in the time the other plays two. It feels hard while you try to hear two rhythms at once. Learn it first as a single rhythm shared between your hands.": "3対2では、片手が均等な3つの音を弾く間に、もう片方の手が2つの音を弾きます。2つのリズムを同時に聞こうとすると難しく感じます。まずは両手で分け合う1つのリズムとして覚えましょう。",
+  "How do I count 3 against 2?": "3対2はどう数えますか？",
+  "Count a slow, even **1 2 3 4 5 6**. The hand with three notes plays on 1, 3 and 5. The hand with two plays on 1 and 4. So you play both hands together, then three, two, three: long, short, short, long.": "ゆっくり均等に **1 2 3 4 5 6** と数えます。3つの音の手は1、3、5で、2つの音の手は1と4で弾きます。つまり、両手同時のあと、3の手、2の手、3の手の順になり、長い、短い、短い、長い、というリズムです。",
+  "How do I practice it with both hands?": "両手でどう練習しますか？",
+  "Open the [polyrhythm trainer with both voices on](/practice/polyrhythm-trainer?settings=eyJicG0iOjUwLCJwbGF5IjoiYm90aCJ9) at 50 BPM and press Play. Listen to the first cycle.": "[両方の声部を選んだポリリズム練習](/practice/polyrhythm-trainer?settings=eyJicG0iOjUwLCJwbGF5IjoiYm90aCJ9)を50 BPMで開き、Play を押します。最初の1周は聞くだけにしましょう。",
+  "Tap the high voice, which has three, with your left hand (**F** on a computer) and the low voice, which has two, with your right (**J**). Each tap tells you if it was early or late.": "3つの音の高い声部を左手（パソコンでは **F**）で、2つの音の低い声部を右手（**J**）でタップします。タップごとに早いか遅いかがわかります。",
+  "If it falls apart, choose one voice under **You play** and let the tool play the other. Do that for each hand, then go back to both.": "崩れてしまうときは、**You play** で片方の声部だけを選び、もう片方はツールに任せます。左右それぞれで練習してから、両方に戻ります。",
+  "When a few cycles in a row score 90 or more, raise the tempo a little.": "何周か続けて90点以上になったら、テンポを少し上げます。",
+  "Choose **2 against 3** to swap, so that your other hand has the three.": "**2 against 3** を選ぶと入れ替わり、反対の手が3つの音になります。",
+  "How do I play 4 against 3?": "4対3はどう演奏しますか？",
+  "The same way, counting twelve. The hand with four notes plays on 1, 4, 7 and 10, and the hand with three on 1, 5 and 9. [Open 4 against 3](/practice/polyrhythm-trainer?settings=eyJyYXRpbyI6IjQ6MyIsImJwbSI6NDAsInBsYXkiOiJib3RoIn0) at 40 BPM and learn it one hand at a time.": "同じ方法で、12まで数えます。4つの音の手は1、4、7、10で、3つの音の手は1、5、9で弾きます。[4対3を開き](/practice/polyrhythm-trainer?settings=eyJyYXRpbyI6IjQ6MyIsImJwbSI6NDAsInBsYXkiOiJib3RoIn0)、40 BPMで片手ずつ覚えましょう。",
+  "Where will I use it?": "どんなところで使いますか？",
+  "In piano music such as Debussy's Arabesque No. 1, where triplets in the right hand run over eighth notes in the left, and anywhere you want a triplet feel over a straight beat.": "ドビュッシーの「アラベスク第1番」のように、右手の3連符が左手の8分音符の上を流れるピアノ曲や、ストレートなビートの上に3連符のノリがほしい場面で使います。",
+  "How to solo over your own chord changes": "自分のコード進行でソロを練習する方法",
+  "Type the chords you're working on, let a band play them at your tempo, and practice landing on the right notes.": "練習中のコードを入力し、自分のテンポでバンドに演奏させて、合う音に着地する練習をします。",
+  "A backing track helps most when it has your chords in it. Enter the changes you're working on, and bass, drums and chords play them slowly.": "伴奏は、自分が練習しているコードが入っているときに最も役立ちます。練習中の進行を入力すれば、ベース、ドラム、コードがゆっくり演奏します。",
+  "Open [Chord Play-Along](/practice/chord-progression-play-along) and press **Clear**. For Dm7 G7 Cmaj7, press **D**, **Minor**, **Dm7** and **Next chord**, then **G**, **G7** and **Next chord**, then **C** and **Cmaj7**. Or press **Type** and write them: `Dm7 G7 Cmaj7`.": "[コード進行の伴奏](/practice/chord-progression-play-along)を開き、**Clear** を押します。Dm7 G7 Cmaj7 なら、**D**、**Minor**、**Dm7**、**Next chord**、次に **G**、**G7**、**Next chord**、最後に **C**、**Cmaj7** の順に押します。または **Type** を押して `Dm7 G7 Cmaj7` のように入力します。",
+  "Choose a groove under **Band**, and a tempo slow enough to say each chord's name before it arrives. Press Play.": "**Band** でグルーヴを選び、次のコードが来る前にコード名を言えるくらいゆっくりしたテンポにして、Play を押します。",
+  "Under **Show**, choose the scale on piano or guitar to see the notes that fit each chord.": "**Show** でピアノまたはギターのスケールを選ぶと、各コードに合う音が見えます。",
+  "What should I practice first?": "何から練習すればよいですか？",
+  "**Landing notes.** Play only the third of each chord, on beat one: F on Dm7, B on G7, E on Cmaj7. Your line should tell a listener which chord it is, even without the band.": "**着地する音。** 各コードの3度だけを1拍目に弾きます。Dm7 では F、G7 では B、Cmaj7 では E です。バンドがなくても、どのコードかが伝わるラインを目指します。",
+  "**One rhythm.** Keep one short rhythm and change only the notes as the chords move.": "**1つのリズム。** 短いリズムを1つ保ち、コードが変わるときは音だけを変えます。",
+  "**The hard spot.** Press **Loop bars**, then the first and last bar of the change that trips you up.": "**難しいところ。** **Loop bars** を押し、つまずくコードチェンジの最初と最後の小節を押します。",
+  "How do I take it through all 12 keys?": "12の調すべてで練習するには？",
+  "In the tool's settings, under **Each time through**, set **Change key** to go up a 4th each time. [Open a ii–V–I that does this](/practice/chord-progression-play-along?settings=eyJwcm9ncmVzc2lvbiI6IkRtNyBHNyBDbWFqNyBDbWFqNyIsImRydW1zIjoic3dpbmciLCJrZXlzIjoiNSIsImJhc3MiOiJ3YWxraW5nIn0).": "ツールの設定の **Each time through** で、**Change key** を、毎回4度上がるように設定します。[そのように動く ii–V–I を開く](/practice/chord-progression-play-along?settings=eyJwcm9ncmVzc2lvbiI6IkRtNyBHNyBDbWFqNyBDbWFqNyIsImRydW1zIjoic3dpbmciLCJrZXlzIjoiNSIsImJhc3MiOiJ3YWxraW5nIn0)。",
+  "How to slow down and loop part of a song": "曲の一部をゆっくり、くり返し練習する方法",
+  "Open a recording in your browser, loop the hard bars, slow them down without changing the pitch, and work back up to full speed.": "ブラウザで録音を開き、難しい小節をループして、音の高さを変えずにテンポを落とし、少しずつ元の速さに戻します。",
+  "Learning a part from a recording goes faster when you hear a few bars again and again, slowly. [Song Studio](/practice/song-chords-tempo-key-score) does that with an audio file you have, and finds the bars for you.": "録音からパートを覚えるときは、数小節をゆっくり何度も聞くほうが早く身につきます。[Song Studio](/practice/song-chords-tempo-key-score) は手持ちの音声ファイルでそれができ、小節も見つけてくれます。",
+  "How do I loop the hard part?": "難しいところはどうループしますか？",
+  "Press **Open a song** and choose a file. It listens for a few seconds and writes the chords bar by bar.": "**Open a song** を押してファイルを選びます。数秒間聞き取り、コードを1小節ずつ書き出します。",
+  "Press **Chords**. On that page Play plays your recording. On the lead sheet and the full score, choose **The recording** to hear it instead of the written notes.": "**Chords** を押します。そのページでは Play で録音が再生されます。リードシートとフルスコアでは **The recording** を選ぶと、書かれた音符の代わりに録音が聞けます。",
+  "Under **Loop**, choose 1, 2, 4 or 8 bars, or this section. Then press the bar where the loop should start.": "**Loop** で1、2、4、8小節、またはこのセクションを選びます。次に、ループを始めたい小節を押します。",
+  "Under **Speed**, start at 50% or 60%. The pitch stays the same, so you can play along in tune.": "**Speed** は50%か60%から始めます。音の高さは変わらないので、チューニングを変えずに合わせて弾けます。",
+  "How slow should I start?": "どのくらいの速さから始めればよいですか？",
+  "Slow enough to play the loop three times in a row without a mistake. Then go up one step: 60%, 70%, 75%, 80%, 90%, 100%. If a step falls apart, go back one and make the loop shorter.": "ループを3回続けて間違えずに弾ける速さです。そこから1段ずつ上げます：60%、70%、75%、80%、90%、100%。崩れたら1段戻し、ループを短くします。",
+  "What if the bars are in the wrong place?": "小節の位置が違うときは？",
+  "A computer can't always tell 60 beats a minute from 120, or where a bar starts. Press **Fix timing** and choose half or double tempo, or move the bar line. The fix is kept for that song.": "コンピューターは、1分間に60拍と120拍の違いや、小節の始まりをいつも判断できるわけではありません。**Fix timing** を押し、テンポを半分か倍にするか、小節線を動かします。直した内容はその曲に保存されます。",
+  "Can I change the key?": "キーは変えられますか？",
+  "Yes. **Key** moves the recording up or down by as many as 6 semitones, so you can play it where it suits your voice or instrument. The chords on the page are estimates: check them by ear.": "はい。**Key** で録音を上下に最大6半音動かせるので、声や楽器に合う高さで弾けます。ページのコードは推定なので、耳で確かめてください。",
   "Save, export and share your tools": "ツールを保存・エクスポート・共有する",
-  "Files, the community library, and ratings.": "ファイル、コミュニティのライブラリ、評価について。",
+  "Keep a practice tool as a file, publish it to the Community, or send someone a copy that runs in any browser.": "練習ツールをファイルとして保存したり、コミュニティに公開したり、どのブラウザでも動くコピーを誰かに送ったりできます。",
   "**Saved automatically.** Every tool is saved in this browser, or in your account when you're signed in, so it's on every device.": "**自動で保存。** ツールはすべてこのブラウザに、ログイン中はアカウントに保存されるので、どの端末でも使えます。",
   "**Export** a tool as one `.html` file to keep or send it. Importing a file for a tool you already have replaces that tool with the file's version.": "ツールを1つの `.html` ファイルとして**エクスポート**すれば、保管したり送ったりできます。すでに持っているツールのファイルを読み込むと、そのツールはファイルの版に置き換わります。",
   "**Publish** a tool to the [community](/community) under a name you choose. Anyone can use it, rate it out of 10, or add a copy to their own library to change. Your saved progress stays private. After you change the tool you can publish it again, or unpublish at any time.": "好きな名前でツールを[コミュニティ](/community)に**公開**できます。誰でも使ったり、10点満点で評価したり、コピーを自分のライブラリに追加して変更したりできます。保存した練習の記録は非公開のままです。ツールを変更したら再公開でき、いつでも公開を取り消せます。",
@@ -1074,8 +1250,14 @@ const catalog: Catalog = {
   "Without an account, your tools, versions, saved progress, lessons, routines and settings are stored in this browser (IndexedDB and local storage). Your OpenRouter key is always stored here only, encrypted, and is never sent to Practice Lab. Microphone timing (measured from the bar above tools that listen) is kept per device.": "アカウントがない場合、ツール、版、練習の記録、レッスン、ルーティン、設定はこのブラウザ（IndexedDB とローカルストレージ）に保存されます。OpenRouter キーは常にここだけに暗号化して保存され、Practice Lab に送られることはありません。マイクのタイミング（音を聞くツールの上のバーで測定）は端末ごとに保存されます。",
   "In your account": "アカウント",
   "Signing in with Google moves that data into your account (Google Firestore) so it follows you to other devices. Only you can read it. Your account record holds your name and when you were last active, for the admin dashboard; no email.": "Google でログインすると、そのデータがアカウント（Google Firestore）に移り、ほかの端末でも使えるようになります。読めるのはあなただけです。アカウントの記録には、管理画面のために名前と最終利用日時が保存されます。メールアドレスは保存されません。",
+  "In your Google Drive, if you connect it": "Google ドライブ（接続した場合）",
+  "[My files](/files) can keep a copy, in your own Google Drive, of what you save. The files go directly between your device and Google: we don't receive or store them, and Practice Lab can see only the files it puts there.": "[マイファイル](/files)では、保存したもののコピーをご自分の Google ドライブに置けます。ファイルはお使いのデバイスと Google の間で直接やり取りされ、私たちが受け取ったり保存したりすることはありません。Practice Lab から見えるのは、Practice Lab がそこに置いたファイルだけです。",
+  "So you don't have to connect again each time, our server keeps an encrypted key for the connection. With it we keep your account ID, scrambled codes that stand for the connection and your Google account, when you connected, and when and how often it was last used, but not your Google email address or your files' names. A note of each time you press Connect is deleted within two days.": "毎回接続し直さなくて済むように、私たちのサーバーは接続用の鍵を暗号化して保管します。あわせて、アカウント ID、接続と Google アカウントを表す判読できないコード、接続した日時、接続が最近いつ、どのくらいの頻度で使われたかを保管しますが、Google のメールアドレスやファイル名は保管しません。「接続」を押すたびに残る記録は、2日以内に削除されます。",
+  "If you haven't picked a folder on your computer, your browser keeps a copy of the files too; signing out removes the ones that are safely in your Drive. You can disconnect at any time in My files: we delete the key and ask Google to cancel it, and your files stay where they are. Deleting your account also deletes the key and leaves the files in your Drive. A key nobody has used for six months is deleted too.": "パソコンのフォルダーを選んでいない場合は、ブラウザにもファイルのコピーが残ります。サインアウトすると、ドライブに確実に保存されているものはブラウザから削除されます。接続はマイファイルでいつでも解除できます。解除すると、私たちは鍵を削除し、Google に無効化を依頼します。ファイルは今ある場所にそのまま残ります。Practice Lab のアカウントを削除すると鍵も削除されますが、ファイルはドライブに残ります。6か月間使われなかった鍵も削除されます。",
   "Sent to an AI provider": "AI プロバイダーに送られるもの",
   "When you build or change a tool, clean up a lesson, or use the planner, what you typed (and the tool or lesson involved) goes to OpenRouter and the model you chose. With your own key it goes straight from your browser; with free hosted AI it goes through Practice Lab's server, which keeps the cost, whether it worked, and the new tool's title, not what you typed.": "ツールを作ったり変更したり、レッスンを整理したり、プランナーを使ったりすると、入力した内容（と対象のツールやレッスン）が OpenRouter と選んだモデルに送られます。自分のキーならブラウザから直接送られます。無料の AI では Practice Lab のサーバーを経由し、サーバーには費用、成功したかどうか、新しいツールのタイトルが残り、入力内容は残りません。",
+  "Sent from Song Studio": "Song Studio から送られるもの",
+  "A song you open in [Song Studio](/practice/song-chords-tempo-key-score) is played and analysed on your device. If you ask it to separate the instruments, or to write each instrument apart, that recording is sent to our processing service (Modal) for that one job. The service keeps no copy: the recording is deleted when the job is done.": "[Song Studio](/practice/song-chords-tempo-key-score) で開いた曲は、お使いのデバイスで再生・解析されます。楽器の分離や、楽器ごとの採譜を頼むと、その録音はその作業のためだけに処理サービス（Modal）へ送られます。サービスにコピーは残りません。録音は作業が終わると削除されます。",
   "Public": "公開されるもの",
   "Only what you publish to the community, and ratings and reviews you write, are public.": "公開されるのは、コミュニティに公開したものと、自分が書いた評価とレビューだけです。",
   "Inside tools": "ツールの中",
@@ -1117,7 +1299,6 @@ const catalog: Catalog = {
   "Moving tool {done} of {total}…": "ツールを移動中（{done}/{total}）…",
   "Couldn't move everything: {error}": "すべては移動できませんでした：{error}",
   "{site}: start practicing": "{site}：練習を始める",
-  "Build": "作る",
   "Build your own music tool": "自分だけの音楽ツールを作る",
   "e.g. Practice switching between G, C and D chords with a countdown": "例：カウントダウン付きで G、C、D のコードチェンジを練習",
   "Speak your idea": "アイデアを話して入力",
@@ -1164,6 +1345,7 @@ const catalog: Catalog = {
   "Search templates": "テンプレートを検索",
   "Search: metronome, ear training, theory…": "検索：メトロノーム、イヤートレーニング、理論…",
   "Categories": "カテゴリー",
+  "Recently opened": "最近開いたもの",
   "No templates match “{query}”.": "「{query}」に一致するテンプレートはありません。",
   "New": "新着",
   "Practiced {when}": "{when}に練習",
@@ -1179,12 +1361,21 @@ const catalog: Catalog = {
   "TECH": "技術",
   "READ": "初見",
   "THRY": "理論",
+  "Pictures aren't available right now.": "現在、画像は利用できません。",
+  "No more pictures for now. Try again later.": "今はこれ以上画像を作れません。あとでもう一度お試しください。",
+  "Can't draw a picture for this tool.": "このツールの画像は描けません。",
+  "Couldn't draw a picture. Try again.": "画像を描けませんでした。もう一度お試しください。",
+  "Drawing a picture…": "画像を描いています…",
+  "Couldn't remove the picture. Try again.": "画像を削除できませんでした。もう一度お試しください。",
   "Made {date} · changed {when}": "{date} に作成 · {when}に変更",
   "Made {date}": "{date} に作成",
   "Not practiced on this device yet": "このデバイスではまだ練習していません",
   "More actions for {title}": "{title} のその他の操作",
   "Publish to the community…": "コミュニティに公開…",
   "Open in the community": "コミュニティで開く",
+  "Draw a different picture": "別の画像を描く",
+  "Draw a picture": "画像を描く",
+  "Remove the picture": "画像を削除",
   "Export tool file": "ツールファイルをエクスポート",
   "Delete…": "削除…",
   "Open it in the community": "コミュニティで開く",
@@ -1311,11 +1502,22 @@ const catalog: Catalog = {
   "Kept before updating to the latest {title}": "最新の {title} に更新する前に残したコピー",
   "Updated to the latest {title}": "最新の {title} に更新",
 
+  // live/EchoNotice.tsx
+  "Turn music mode off": "音楽モードをオフにする",
+  "{name} hears an echo of themselves.": "{name}さんに自分の音がエコーで聞こえています。",
+  "The other person hears an echo of themselves.": "相手に自分の音がエコーで聞こえています。",
+  "Your microphone is picking up your speakers. Headphones fix it. Turning music mode off helps most with talking, but can cut off long notes.": "マイクがスピーカーの音を拾っています。ヘッドホンを使えば解決します。音楽モードをオフにすると会話には効果的ですが、長い音が途切れることがあります。",
+
   // live/LiveRoomPage.tsx
   "Lost the connection to the lesson.": "レッスンとの接続が切れました。",
   "Couldn't end the lesson.": "レッスンを終了できませんでした。",
   "Back to live lessons": "ライブレッスンに戻る",
   "This live lesson doesn't exist. Check the link.": "このライブレッスンは存在しません。リンクを確認してください。",
+
+  // live/PreCallCheck.tsx
+  "The test sound came out of your speakers and into your microphone, so the other person would hear themselves back. Put headphones on and play it again, or turn music mode off.": "テスト音がスピーカーから出てマイクに入りました。このままだと相手に自分の音が返って聞こえます。ヘッドホンを着けてもう一度再生するか、音楽モードをオフにしてください。",
+  "Your microphone didn't pick up the test sound, so the other person won't hear themselves back. If you didn't hear it either, turn your volume up.": "マイクはテスト音を拾わなかったので、相手に自分の音が返ることはありません。あなたにも聞こえなかった場合は、音量を上げてください。",
+  "Couldn't tell whether your microphone heard it. Play it again while nothing else is sounding.": "マイクが拾ったかどうか判断できませんでした。ほかに音が鳴っていないときに、もう一度再生してください。",
 
   // practice/PlayRoutinePage.tsx
   "This device's storage is full, so this practice can't be picked up again after a reload. Save it when you finish.": "この端末の保存領域がいっぱいのため、再読み込みするとこの練習の続きから再開できません。終わったら保存してください。",
@@ -1327,6 +1529,7 @@ const catalog: Catalog = {
   "Discard this session?": "このセッションを破棄しますか？",
   "What you just practiced won't be saved, and it won't count toward your history or your streak.": "今練習した内容は保存されず、履歴や連続記録にも含まれません。",
   "Discard": "破棄",
+  "Finish without sending": "送信せずに終了",
 
   // practice/RoutinePage.tsx
   "Removed \"{title}\" from the routine.": "「{title}」をルーティンから削除しました。",
@@ -1337,6 +1540,7 @@ const catalog: Catalog = {
   // practice/SharePanel.tsx
   "Couldn't share the routine.": "ルーティンを共有できませんでした。",
   "Couldn't stop sharing.": "共有を停止できませんでした。",
+  "Just “{title}” (has its own link)": "「{title}」だけ（専用リンクあり）",
 
   // practice/SharedRoutinePage.tsx
   "Couldn't load the recaps.": "振り返りを読み込めませんでした。",
@@ -1352,6 +1556,10 @@ const catalog: Catalog = {
   "No tool called “{query}”.": "「{query}」というツールはありません。",
   "{count} tools ticked": "{count}個のツールをチェック済み",
   "Nothing ticked yet": "まだ何もチェックしていません",
+
+  // practice/deliver-recap.ts
+  "Your practice is saved, but the recap didn't reach {teacher}.": "練習は保存されましたが、振り返りは{teacher}さんに届きませんでした。",
+  "Your recap hasn't reached {teacher} yet. It will be sent when this device is back online.": "振り返りはまだ{teacher}さんに届いていません。この端末がオンラインに戻ると送信されます。",
 
   // profiles/PostPages.tsx
   "Discover musicians": "ミュージシャンを探す",
@@ -1379,8 +1587,6 @@ const catalog: Catalog = {
   "overdubbing": "重ね録り中",
   "playing": "再生中",
   "stopped": "停止中",
-  "Use headphones for clean layers: the microphone hears the speaker.": "きれいに重ねるにはヘッドホンを。マイクはスピーカーの音も拾います。",
-  "Use headphones for clean overdubs: the speaker's sound gets into the microphone.": "きれいに重ね録りするにはヘッドホンを使ってください。スピーカーの音がマイクに入ります。",
   "Loop": "ループ",
   "{count} layers": "{count}レイヤー",
   "half speed": "半速",
@@ -1458,7 +1664,6 @@ const catalog: Catalog = {
   "Mark B": "Bを設定",
   "Gap": "間隔",
   "{seconds} s": "{seconds}秒",
-  "None": "なし",
   "Whole file": "ファイル全体",
   "Speed trainer: {from}% → {to}%, +{step}% a pass": "スピードトレーナー：{from}% → {to}%、1回ごとに+{step}%",
   "Stop training": "トレーニングを停止",
@@ -1566,8 +1771,15 @@ const catalog: Catalog = {
   "Full page": "全画面",
   "Dismiss video": "動画を閉じる",
 
+  // sandbox/looper-tip.ts
+  "Use headphones for clean overdubs: the speaker's sound gets into the microphone.": "きれいに重ね録りするにはヘッドホンを使ってください。スピーカーの音がマイクに入ります。",
+  "Use headphones for clean layers: the microphone hears the speaker.": "きれいに重ねるにはヘッドホンを。マイクはスピーカーの音も拾います。",
+
   // sandbox/sound-check.ts
   "The microphone couldn't hear the test sound, so nothing was measured.": "マイクがテスト音を聞き取れなかったため、何も測っていません。",
+
+  // sandbox/stems.ts
+  "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "現在、分離サービスが混み合っているため、曲を分離できませんでした。今日の曲数には数えられていません。数分後にもう一度お試しください。",
 
   // sandbox/tool-bar.tsx
   "Full screen": "全画面",
@@ -1587,6 +1799,8 @@ const catalog: Catalog = {
   "This tool can't be published: its file isn't valid or is too big. Open it in the workshop, fix it and try again.": "このツールは公開できません。ファイルが正しくないか、大きすぎます。ワークショップで開いて修正し、もう一度お試しください。",
 
   // services/delete-account.ts
+  "Your account isn't deleted yet: what was in it is gone, but we couldn't refund any unused credit, so the account was kept. Delete your account again to finish. If it keeps failing, use the contact form on the About page.": "アカウントはまだ削除されていません。データは削除されましたが、未使用のクレジットを返金できなかったため、アカウントは残っています。もう一度アカウントを削除して完了してください。何度も失敗する場合は、概要ページのお問い合わせフォームをご利用ください。",
+  "Your account isn't deleted yet: it took so long that you need to sign in again. Delete your account again to finish.": "アカウントはまだ削除されていません。時間がかかったため、もう一度ログインする必要があります。もう一度アカウントを削除して完了してください。",
   "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.": "アカウントはまだ削除されていません。一部のデータを削除できませんでした。接続を確認し、もう一度アカウントを削除して完了してください。",
 
   // services/download.ts
@@ -1634,9 +1848,9 @@ const catalog: Catalog = {
   "Saved \"{name}\" in your Library.": "「{name}」をライブラリに保存しました。",
   "Couldn't save the setup: {why}": "セットアップを保存できませんでした：{why}",
   "Save setup": "セットアップを保存",
+  "Open the tool without it": "セットアップなしでツールを開く",
   "That setup isn't in your Library any more, so the tool opened as you last left it.": "そのセットアップはライブラリにもうないため、ツールは前回の状態で開きました。",
   "Couldn't rename the setup: {why}": "セットアップの名前を変更できませんでした：{why}",
-  "Open the tool without it": "セットアップなしでツールを開く",
   "Setup": "セットアップ",
   "Setup name": "セットアップ名",
 
@@ -1804,6 +2018,9 @@ const catalog: Catalog = {
   "Auto-advance": "自動で次へ",
   "Watch on YouTube": "YouTube で見る",
 
+  // workshop/AiBar.tsx
+  "Request and plan": "リクエストとプラン",
+
   // workshop/ModelPicker.tsx
   "Search models": "モデルを検索",
   "Use {id}": "{id} を使う",
@@ -1818,6 +2035,9 @@ const catalog: Catalog = {
   "Add a picture": "画像を追加",
   "Paste a picture of a tool into the box. The AI can see it.": "ツールの画像をボックスに貼り付けてください。AIが見ることができます。",
 
+  // workshop/WorkshopPage.tsx
+  "Describe a change": "変更内容を書く",
+
   // workshop/model-choices.ts
   "Auto: picks a model for each request": "自動：リクエストごとにモデルを選びます",
 
@@ -1828,11 +2048,17 @@ const catalog: Catalog = {
   "Cheapest": "最安",
   "Balanced": "バランス型",
   "Small and cheap": "小型で低価格",
+  "Newest Opus": "最新の Opus",
   "Premium": "プレミアム",
   "Alternative": "代替",
   "New · open weights": "新登場・オープンウェイト",
   "Strong, cheap input": "高性能・入力が安い",
   "Lower cost": "低コスト",
+
+  // workshop/prompt-images.ts
+  "Couldn't read that picture. Try a JPEG or PNG screenshot.": "その画像を読み込めませんでした。JPEG または PNG のスクリーンショットをお試しください。",
+  "That picture is too large. Try a smaller one.": "その画像は大きすぎます。小さいものをお試しください。",
+  "You can attach up to 3 pictures. Remove one to add another.": "画像は3枚まで添付できます。追加するには1枚削除してください。",
 
   // library/site-meta.ts
   "Practice Lab Music · Metronome, Tuner and Practice Tools": "Practice Lab Music · メトロノーム、チューナーと練習ツール",
@@ -1864,11 +2090,11 @@ const catalog: Catalog = {
   "Paste a video link or choose My recording to open a file.": "動画のリンクを貼り付けるか、「My recording」を選んでファイルを開きます。",
   "Loop a Video or Transcribe by Ear": "動画をループ・耳コピ",
   "Online Metronome – Any Time Signature, Free": "オンラインメトロノーム – あらゆる拍子に対応・無料",
-  "A free online metronome with tap tempo, 1/4 to 12/8, subdivisions, accents, silent bars, groove patterns and a speed trainer. No account needed.": "タップテンポ、1/4〜12/8、細分化、アクセント、無音小節、グルーヴパターン、スピードトレーナー付きの無料オンラインメトロノーム。アカウント不要。",
+  "A free online metronome that can go silent for whole bars or drop beats at random, with tap tempo, 1/4 to 12/8, groove patterns and a speed trainer.": "小節を丸ごと無音にしたり、拍をランダムに消したりできる無料のオンラインメトロノーム。タップテンポ、1/4〜12/8拍子、グルーヴのパターン、テンポを上げる練習にも対応。",
   "Steady time at any tempo and in any meter. Hear the beat you count, with the subdivisions between, and silence beats or whole bars to practise feeling the time rather than hearing every click.": "どんなテンポ、どんな拍子でも安定したタイム感を。数える拍とその間の細分化を聞き、拍や小節ごと無音にして、毎回のクリックに頼らずタイム感をつかむ練習をします。",
   "Set 4/4 at 70 BPM. Count “one, two, three, four” and clap on two and four. Once that feels steady, keep clapping and say the numbers silently.": "4/4、70 BPM に設定します。「1、2、3、4」と数え、2拍目と4拍目で手をたたきます。安定してきたら、手拍子を続けたまま数字を心の中で数えましょう。",
   "Press Play and count one beat per click.": "「Play」を押して、クリック1回につき1拍数えます。",
-  "Online Metronome": "オンラインメトロノーム",
+  "Online Metronome with Silent Bars": "無音小節つきオンラインメトロノーム",
   "Metronome with Silent Bars – Timing Trainer": "無音小節付きメトロノーム – タイミングトレーナー",
   "Keep time through two bars of silence and see where you land when the click comes back. Offbeat and three-tempo drills too. Free, no account needed.": "2小節の無音の間もテンポを保ち、クリックが戻ったときのずれを確かめます。裏拍や3つのテンポのドリルもあります。無料・アカウント不要。",
   "Steady internal time. When the click drops out, keep playing and listen for whether you arrive early, late or in time when it returns. An optional tempo ramp helps you work up to a target speed. Two more drills: hold the beat while the click moves to the offbeats, and play one phrase at three shuffled tempos.": "安定した内なるテンポ感を育てます。クリックが消えても弾き続け、戻ってきたときに早いか遅いか合っているかを聞き取ります。テンポを少しずつ上げる機能で目標の速さに近づけます。ほかに、クリックが裏拍に移っても拍を保つドリルと、1つのフレーズをランダムな3つのテンポで弾くドリルもあります。",
@@ -2017,7 +2243,7 @@ const catalog: Catalog = {
   "Is Practice Lab Music free?": "Practice Lab Music は無料ですか？",
   "The built-in practice tools are free to play without an account. Free AI tool builds need an account: sign in with Google to get them, while the shared free budget lasts. Without an account you can still build with your own OpenRouter key. Signed-in musicians can buy optional credits for more hosted AI.": "内蔵の練習ツールは、アカウントなしで無料で使えます。AI によるツール作成を無料で使うにはアカウントが必要で、Google でログインすると、共有の無料予算がある間使えます。アカウントがなくても、自分の OpenRouter キーで作成できます。ログインすると、オプションのクレジットを購入して AI をさらに使えます。",
   "Where is my practice data kept?": "練習データはどこに保存されますか？",
-  "As a guest, your saved tools, lessons and routines stay in this browser. Sign in with Google to sync your practice data across devices. Prompts and lesson text you choose to send to AI go to OpenRouter and the selected model.": "ゲストの場合、保存したツール、レッスン、ルーティンはこのブラウザに残ります。Google でログインすると、練習データをデバイス間で同期できます。AI に送ると決めた依頼文やレッスンのテキストは、OpenRouter と選んだモデルに送られます。",
+  "As a guest, your saved tools, lessons and routines stay in this browser. Sign in with Google to sync your practice data across devices. Prompts and lesson text you choose to send to AI go to OpenRouter and the selected model. If you ask Song Studio to separate the instruments or write each one apart, that recording is sent to our processing service for that one job and deleted when it's done.": "ゲストの場合、保存したツール、レッスン、ルーティンはこのブラウザに残ります。Google でログインすると、練習データをデバイス間で同期できます。AI に送ると決めた依頼文やレッスンのテキストは、OpenRouter と選んだモデルに送られます。Song Studio に楽器の分離や、楽器ごとの採譜を頼むと、その録音はその作業のためだけに処理サービスへ送られ、終わると削除されます。",
   "How do I turn lesson notes into a practice routine?": "レッスンのメモを練習ルーティンにするには？",
   "Add a lesson, paste your notes or transcript, and select Clean up with AI to create a practice plan. Select Make a practice routine to turn the plan into timed drills you can schedule on the calendar.": "レッスンを追加してメモや文字起こしを貼り付け、Clean up with AI を選ぶと練習計画ができます。Make a practice routine を選ぶと、カレンダーに入れられる時間付きのドリルになります。",
   "Can AI build a custom metronome drill?": "AI でメトロノームのドリルを作れる？",
@@ -2090,7 +2316,7 @@ const catalog: Catalog = {
 
   // templates/rhythm-reading.html
   "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.": "リズムを読み、クリックに合わせてタップ、手拍子、または楽器で演奏します。1小節をきれいになるまで練習するか、新しい4小節のフレーズを1テイクで初見演奏します。すべての音がミリ秒単位で早い・遅いと採点され、自分のタイミングを聴き返せます。",
-  "Press Play: after a bar of count-in the rhythm plays once as a warm-up. Tap along with it, then keep tapping for four bars, which are scored; tap the pad, or Space, F or J on a computer (two hands, if you like). Each dot shows where your note landed (left is early, right is late); aim for under 30 ms average, then raise the tempo. The choices at the top set a harder level, the microphone instead of taps, and sight-reading: four new bars in one take, or a passage you import from MusicXML above the tool.": "「Play」を押すと、1小節のカウントインの後、ウォームアップとしてリズムが1回鳴ります。一緒にタップし、そのまま4小節タップを続けると採点されます。パッドをタップするか、パソコンならスペースキー、F、J を使います（両手でも構いません）。点はそれぞれの音がどこに来たかを示します（左が早い、右が遅い）。平均30 ms 未満を目指し、達成したらテンポを上げましょう。上部の選択肢で、より難しいレベル、タップの代わりにマイク、初見演奏（新しい4小節を一発勝負で、またはツールの上で MusicXML から読み込んだ一節）を設定します。",
+  "Press Play: after a bar of count-in the rhythm plays once as a warm-up. Tap along with it, then keep tapping for four bars, which are scored; tap the pad, or Space, F or J on a computer (two hands, if you like). A green circle around a written note means you got it; a dot shows a note that landed early (left) or late (right). When the circles come easily, raise the tempo. Your latest take stays on screen, and Earlier takes keeps the ones before it. The choices at the top set a harder level, the microphone instead of taps, and sight-reading: four new bars in one take, or a passage you import from MusicXML above the tool.": "「Play」を押すと、1小節のカウントインの後、ウォームアップとしてリズムが1回鳴ります。一緒にタップし、そのまま4小節タップを続けると採点されます。パッドをタップするか、パソコンならスペースキー、F、J を使います（両手でも構いません）。書かれた音符を囲む緑の円は成功のしるしで、点は早かった音（左）や遅かった音（右）を示します。円が楽に出るようになったら、テンポを上げましょう。最新のテイクは画面に残り、それ以前のテイクは「Earlier takes」に残ります。上部の選択肢で、より難しいレベル、タップの代わりにマイク、初見演奏（新しい4小節を一発勝負で、またはツールの上で MusicXML から読み込んだ一節）を設定します。",
 
   // templates/score-player.html
   "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: the notes light up as they sound, and you can slow it down, loop the bars you tap, and silence a part or a hand to play it yourself.": "MuseScore、Sibelius、Finale、Dorico の MusicXML 楽譜を開いて一緒に演奏できます。鳴っている音符が光り、速度を落としたり、タップした小節をループしたり、パートや片手を消音して自分で弾いたりできます。",
@@ -2139,15 +2365,6 @@ const catalog: Catalog = {
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "歌う人のために：サイレン、5音のスケール、リップロールを、自分の楽な音域で、半音ずつ上がって頂点まで行き、また下りてきます。",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "声の種類を選ぶか、「Find my range」を押して、楽に出る低い音、次に楽に出る高い音を歌います。練習を選んで「Start」を押すと、キーとパターンが流れます。そのあとに歌うか、ピアノと一緒に歌います。キーは毎回半音ずつ上がり、音域の一番上まで行くと下がっていきます。キーの横の矢印で低いキーや高いキーに移れます。無理は禁物です。きつく感じたら、キーを下げるか休みましょう。",
-  "Pictures aren't available right now.": "現在、画像は利用できません。",
-  "No more pictures for now. Try again later.": "今はこれ以上画像を作れません。あとでもう一度お試しください。",
-  "Can't draw a picture for this tool.": "このツールの画像は描けません。",
-  "Couldn't draw a picture. Try again.": "画像を描けませんでした。もう一度お試しください。",
-  "Drawing a picture…": "画像を描いています…",
-  "Couldn't remove the picture. Try again.": "画像を削除できませんでした。もう一度お試しください。",
-  "Draw a different picture": "別の画像を描く",
-  "Draw a picture": "画像を描く",
-  "Remove the picture": "画像を削除",
 };
 
 export default catalog;

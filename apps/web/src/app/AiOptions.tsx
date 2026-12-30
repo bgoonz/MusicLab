@@ -2,16 +2,32 @@ import {
   DEFAULT_PLANNER_EFFORT,
   EFFORTS,
   type Effort,
+  type MadeWith,
 } from "@practice-lab/protocol";
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { DEFAULT_EFFORT } from "@practice-lab/generator";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Link } from "react-router";
 import { ModelPicker } from "../workshop/ModelPicker";
-import { AUTO_MODEL, effortChoice, isAuto, modelAtEffort } from "./ai-progress";
+import {
+  AUTO_MODEL,
+  effortChoice,
+  effortLevel,
+  isAuto,
+  modelAtEffort,
+} from "./ai-progress";
 import { MODEL_GUIDE } from "../workshop/model-guide";
 import { useUserSettings } from "./settings";
 import { useAi, useModels, type AiPayer } from "./ai";
 import { modelName } from "./free-ai";
 import { Popover } from "./Popover";
+import { Icon } from "./icons";
 import { classes } from "./classes";
 import styles from "./AiOptions.module.css";
 import { msg, t } from "../i18n";
@@ -27,15 +43,21 @@ const PAYER_LABEL: Record<AiPayer, string> = {
 };
 
 /**
- * A small Options button beside an AI action. The panel chooses who pays (your OpenRouter key,
- * the one-time free allowance, or paid credits) and, for a key or credits, the model and effort.
+ * The AI options beside an AI action: a small gear where tools are built, an Options button for lesson
+ * notes and the planner. The panel chooses who pays (your OpenRouter key, the one-time free allowance,
+ * or paid credits) and, for a key or credits, the effort and the model. Building a tool has two steps,
+ * so there the panel has a model for each, Plan and Build, both on Auto until someone changes them, and the
+ * quieter choices under More.
  */
 export function AiOptions({
   kind,
   model = "tool",
+  madeWith,
 }: {
   kind: "build" | "assist";
   model?: "tool" | "planner";
+  /** What the tool on screen was made with, where it wasn't the defaults. */
+  madeWith?: MadeWith;
 }) {
   const ai = useAi();
   const models = useModels();
@@ -45,6 +67,7 @@ export function AiOptions({
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const can = ai.canPay[kind];
+  const building = kind === "build";
   const choosing = ai.payer === "key" || ai.payer === "credits";
   // No saved model is Auto, for the planner as for tools.
   const currentModel =
@@ -60,6 +83,16 @@ export function AiOptions({
       update({ plannerModel: isAuto(id) ? null : id || null });
     else ai.setModel(id);
   };
+  const setPlanModel = (id: string) => {
+    if (ai.payer === "credits" && !isAuto(id) && !PAID_MODELS.has(id)) return;
+    ai.setChoices({ planModel: isAuto(id) ? undefined : id });
+  };
+  const { choices } = ai;
+  const planModel = choices.planModel ?? AUTO_MODEL;
+  const moreChosen =
+    currentEffort !== DEFAULT_EFFORT ||
+    Boolean(choices.promptSize || choices.examples || choices.plan);
+  const allDefault = !moreChosen && isAuto(planModel) && isAuto(currentModel);
 
   useEffect(() => {
     if (ai.optionsOpen) setOpen(true);
@@ -84,8 +117,14 @@ export function AiOptions({
       const room = Math.max(80, up ? above : below);
       panel.style.maxHeight = `${Math.min(room, window.innerHeight - margin * 2)}px`;
       panel.style.width = "";
+      panel.style.left = "";
       const placed = panel.getBoundingClientRect();
-      if (placed.right > window.innerWidth - margin) {
+      const over = placed.right - (window.innerWidth - margin);
+      // The gear can sit at the right edge: move its panel left rather than squeeze it.
+      if (over > 0 && building) {
+        const shift = Math.min(over, placed.left - margin);
+        panel.style.left = `${panel.offsetLeft - Math.max(0, shift)}px`;
+      } else if (over > 0) {
         panel.style.width = `${Math.max(200, Math.floor(window.innerWidth - placed.left - margin))}px`;
       }
     };
@@ -97,8 +136,9 @@ export function AiOptions({
       panel.style.bottom = "";
       panel.style.maxHeight = "";
       panel.style.width = "";
+      panel.style.left = "";
     };
-  }, [open, ai.payer]);
+  }, [open, ai.payer, building]);
 
   function close() {
     setOpen(false);
@@ -113,6 +153,8 @@ export function AiOptions({
         ai.setModel("anthropic/claude-opus-5.5");
       if (settings.plannerModel && !PAID_MODELS.has(settings.plannerModel))
         update({ plannerModel: "anthropic/claude-haiku-5.5" });
+      if (!isAuto(planModel) && !PAID_MODELS.has(planModel))
+        ai.setChoices({ planModel: undefined });
     }
   }
 
@@ -134,6 +176,26 @@ export function AiOptions({
       : modelAtEffort(modelName(ai.free.assists.model), ai.free.assists.effort)
     : t("Practice Lab's model");
 
+  const effortField = (
+    <label className={c("effort")}>
+      <span>{t("Effort")}</span>
+      <select
+        aria-label={t("Effort")}
+        data-testid="ai-effort"
+        value={currentEffort}
+        onChange={(event) => ai.setEffort(event.target.value as Effort)}
+      >
+        {EFFORTS.map((effort) => (
+          <option key={effort} value={effort}>
+            {building && effort === DEFAULT_EFFORT
+              ? usual(effortChoice(effort))
+              : effortChoice(effort)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+
   return (
     <Popover
       className={c("options")}
@@ -144,15 +206,18 @@ export function AiOptions({
     >
       <button
         type="button"
-        className={c("options-button")}
+        className={c(building ? "gear" : "options-button")}
         data-testid="ai-options"
+        {...(building
+          ? { "aria-label": t("AI options"), title: t("AI options") }
+          : {})}
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => (open ? close() : setOpen(true))}
       >
-        {t("Options")}
+        {building ? <Icon name="settings" size={18} /> : t("Options")}
         {/* Only once the account is loaded: before then the default isn't known yet. */}
-        {ai.ready && (
+        {!building && ai.ready && (
           <span className={c("options-current")}>
             {t(PAYER_LABEL[ai.payer])}
           </span>
@@ -268,34 +333,132 @@ export function AiOptions({
             ))}
           {choosing && (
             <div className={c("fields")}>
+              {building && (
+                <div className={c("model-row")}>
+                  <span className={c("step")}>{t("Plan")}</span>
+                  {choices.plan !== "skip" && (
+                    <ModelPicker
+                      models={models}
+                      value={planModel}
+                      onChange={setPlanModel}
+                      label={t("Plan")}
+                      testId="ai-plan-model"
+                      access={ai.payer === "key" ? "key" : "credits"}
+                    />
+                  )}
+                  <p className={c("hint")} data-testid="ai-plan-hint">
+                    {choices.plan === "skip"
+                      ? t("Skipped. You can turn it back on under More.")
+                      : isAuto(planModel)
+                        ? t(
+                            "A short plan before each new tool. Auto uses Claude Sonnet 5.5.",
+                          )
+                        : t(
+                            "The plan has 8 seconds. A slower model, such as Opus or Fable, may miss that, and then your tool is built without a plan.",
+                          )}
+                  </p>
+                </div>
+              )}
               <div className={c("model-row")}>
+                {building && <span className={c("step")}>{t("Build")}</span>}
                 <ModelPicker
                   models={models}
                   value={currentModel}
                   onChange={setCurrentModel}
-                  label={model === "planner" ? t("Planner model") : t("Model")}
+                  label={
+                    building
+                      ? t("Build")
+                      : model === "planner"
+                        ? t("Planner model")
+                        : t("Model")
+                  }
                   testId="ai-model"
                   access={ai.payer === "key" ? "key" : "credits"}
                 />
+                {building && isAuto(currentModel) && (
+                  <p className={c("hint")} data-testid="ai-auto-hint">
+                    {t(
+                      "Auto uses Claude Sonnet 5.5, or Claude Opus 5.5 for harder requests.",
+                    )}
+                  </p>
+                )}
               </div>
-              <label className={c("effort")}>
-                <span>{t("Effort")}</span>
-                <select
-                  aria-label={t("Effort")}
-                  data-testid="ai-effort"
-                  value={currentEffort}
-                  onChange={(event) =>
-                    ai.setEffort(event.target.value as Effort)
-                  }
+              {building ? (
+                <BuildMore open={moreChosen}>
+                  {effortField}
+                  <Choice
+                    label={t("Plan step")}
+                    testId="ai-plan-step"
+                    value={choices.plan ?? ""}
+                    onChange={(plan) => ai.setChoices({ plan })}
+                    options={[
+                      ["", usual(t("Plan first"))],
+                      ["skip", t("Skip the plan")],
+                    ]}
+                    hint={t(
+                      "Skipping it is quicker and costs a little less, but the tool may miss what you meant.",
+                    )}
+                  />
+                  <Choice
+                    label={t("Example tools")}
+                    testId="ai-examples"
+                    value={choices.examples ?? ""}
+                    onChange={(examples) => ai.setChoices({ examples })}
+                    options={[
+                      ["", usual(t("Auto, up to 3"))],
+                      ["none", t("None")],
+                      ["one", "1"],
+                      ["two", "2"],
+                      ["three", "3"],
+                    ]}
+                    hint={t(
+                      "Finished tools the AI learns from when it writes a new one. Fewer cost less; more give it more to go by.",
+                    )}
+                  />
+                  <Choice
+                    label={t("Instructions")}
+                    testId="ai-prompt-size"
+                    value={choices.promptSize ?? ""}
+                    onChange={(promptSize) => ai.setChoices({ promptSize })}
+                    options={[
+                      ["", usual(t("Standard"))],
+                      ["short", t("Shorter")],
+                    ]}
+                    hint={t(
+                      "What the AI reads about building tools. Shorter costs a little less, but the tool may need more fixing or fit a phone less well.",
+                    )}
+                  />
+                </BuildMore>
+              ) : (
+                effortField
+              )}
+              {building && !allDefault && (
+                <button
+                  type="button"
+                  className={c("key-link button-sm")}
+                  data-testid="ai-choices-reset"
+                  onClick={() => {
+                    ai.setModel(AUTO_MODEL);
+                    update({ effort: null });
+                    ai.setChoices({
+                      planModel: undefined,
+                      promptSize: undefined,
+                      examples: undefined,
+                      plan: undefined,
+                    });
+                  }}
                 >
-                  {EFFORTS.map((effort) => (
-                    <option key={effort} value={effort}>
-                      {effortChoice(effort)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {isAuto(currentModel) && (
+                  {t("Back to the defaults")}
+                </button>
+              )}
+              {building && madeWith && (
+                <p className={c("hint")} data-testid="ai-made-with">
+                  {t("This version was made with: {choices}", {
+                    choices: describeMadeWith(madeWith),
+                  })}
+                </p>
+              )}
+              {!building && isAuto(currentModel) && (
                 <p className={c("hint")} data-testid="ai-auto-hint">
                   {t(
                     "Auto asks Claude Opus 5.5 (low effort) which model suits each request, weighing quality, speed and cost. That short check is paid like the request.",
@@ -313,4 +476,82 @@ export function AiOptions({
       )}
     </Popover>
   );
+}
+
+/** Marks a menu choice as the one everyone starts on. */
+const usual = (choice: string) => t("{choice} (default)", { choice });
+
+/** The gear's quieter choices, folded away unless one of them has been changed. */
+function BuildMore({ open, children }: { open: boolean; children: ReactNode }) {
+  const [started] = useState(open);
+  return (
+    <details className={c("more")} open={started || undefined}>
+      <summary data-testid="ai-more">
+        {t("More")}
+        <Icon name="more" size={18} />
+      </summary>
+      <div className={c("fields")}>{children}</div>
+    </details>
+  );
+}
+
+/** One named choice; "" is the default, which is sent and saved as nothing at all. */
+function Choice<T extends string>({
+  label,
+  testId,
+  value,
+  onChange,
+  options,
+  hint,
+}: {
+  label: string;
+  testId: string;
+  value: T | "";
+  onChange: (value: T | undefined) => void;
+  options: [T | "", string][];
+  hint: string;
+}) {
+  const hintId = useId();
+  return (
+    <label className={c("effort")}>
+      <span>{label}</span>
+      <select
+        aria-label={label}
+        aria-describedby={hintId}
+        data-testid={testId}
+        value={value}
+        onChange={(event) =>
+          onChange((event.target.value as T | "") || undefined)
+        }
+      >
+        {options.map(([id, text]) => (
+          <option key={id} value={id}>
+            {text}
+          </option>
+        ))}
+      </select>
+      <span className={c("hint")} id={hintId}>
+        {hint}
+      </span>
+    </label>
+  );
+}
+
+/** "Plan: Claude Haiku 5.5 · Example tools: 1": what a saved version was made with, defaults left out. */
+function describeMadeWith(made: MadeWith): string {
+  const examples = { none: t("None"), one: "1", two: "2", three: "3" };
+  const parts: [string, string | undefined][] = [
+    [
+      t("Plan"),
+      made.plan ? t("Skipped") : made.planModel && modelName(made.planModel),
+    ],
+    [t("Build"), made.model && modelName(made.model)],
+    [t("Effort"), made.effort && effortLevel(made.effort)],
+    [t("Example tools"), made.examples && examples[made.examples]],
+    [t("Instructions"), made.promptSize && t("Shorter")],
+  ];
+  return parts
+    .filter(([, value]) => value)
+    .map(([name, value]) => `${name}: ${value}`)
+    .join(" · ");
 }

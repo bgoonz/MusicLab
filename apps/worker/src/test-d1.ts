@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import type { D1Database, D1PreparedStatement } from "./store";
+import type { D1Database, D1PreparedStatement } from "./ai/store";
 
 const roundTrip = () => new Promise<void>((resolve) => setImmediate(resolve));
 

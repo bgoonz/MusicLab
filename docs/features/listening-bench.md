@@ -27,6 +27,10 @@ the SDK or the app, and they make no sound. First baseline: 11 December 2026, br
   no readings, no click was asked for or heard). Misses against the targets are marked in the reports. The
   latency bench checks the timing feature’s tolerance. The [tap bench](#tap-results-19-december-2026) also checks accuracy when recorded sounds can be decoded.
 
+Wide vibrato has its own test, `tests/bench/vibrato.test.ts`: made-up voices of known pitch
+(`tuner/sung.ts`) through the same listening path, about 4 s. Its table is in
+[better listening](../proposals/better-listening.md#the-vibrato-fault-li1).
+
 ## Tuner bench
 
 **What it feeds.** The real `detectPitch` (`packages/sdk/src/input/pitch.ts`), framed the way the app's
@@ -167,7 +171,7 @@ app's source.
 
 ## Latency bench
 
-**What it checks.** The output timing feature (`lab.timing`, `packages/sdk/src/timing.ts`): every speaker
+**What it checks.** The output timing feature (`lab.timing`, `packages/sdk/src/timing/timing.ts`): every speaker
 or pair of headphones plays some time L late, which the browser may not report. The app's automatic sound
 check (`apps/web/src/sandbox/sound-check.ts`) plays a few chirps and finds them in what the microphone hears;
 on headphones what it finds beyond the browser's figure becomes that output's offset, and on a speaker

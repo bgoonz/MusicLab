@@ -19,7 +19,7 @@ import { useNoDrawings } from "../art/Art";
 import { ToolPicture } from "../art/ToolPicture";
 import { categoryArt } from "../art/categories";
 import { TEMPLATE_ART } from "../art/templates";
-import { publishedIds } from "./published-ids";
+import { forgetPublishedIds, publishedIds } from "./published-ids";
 import { downloadTool, timeAgo } from "./files";
 import { classes } from "../app/classes";
 import { useSignIn } from "../app/action";
@@ -110,7 +110,9 @@ export function ToolCard({
   const noPictures = useNoDrawings();
   /** Its picture since this card was drawn, once it was changed here. */
   const [changed, setChanged] = useState<string | undefined>(undefined);
-  const drawing = changed ?? tool.drawing;
+  /** The picture on its Community card: a published tool shows that one here too. */
+  const [entryDrawing, setEntryDrawing] = useState<string | undefined>();
+  const drawing = changed ?? entryDrawing ?? tool.drawing;
   const hasPicture = showableDrawing(drawing);
   const [drawingNow, setDrawingNow] = useState(false);
   const [pictureNote, setPictureNote] = useState("");
@@ -128,7 +130,10 @@ export function ToolCard({
     setPictureNote(t("Drawing a picture…"));
     try {
       const answer = await redrawTool(pictureDeps, { ...tool, drawing });
-      if ("image" in answer) setChanged(answer.image);
+      if ("image" in answer) {
+        setChanged(answer.image);
+        forgetPublishedIds(community, user.id);
+      }
       setPictureNote("image" in answer ? "" : t(NO_PICTURE[answer.none]));
     } catch {
       setPictureNote(t(NO_PICTURE.failed));
@@ -141,6 +146,7 @@ export function ToolCard({
     try {
       await replaceDrawing(pictureDeps, tool.id, "");
       setChanged("");
+      forgetPublishedIds(community, user.id);
       setPictureNote("");
     } catch {
       setPictureNote(t("Couldn't remove the picture. Try again."));
@@ -157,11 +163,16 @@ export function ToolCard({
     // One read of what this person published serves every card on the page; if it fails, this
     // card reads its own entry, as before.
     publishedIds(community, user.id)
-      .then((ids) => ids.has(id))
-      .catch(() => community.get(id).then(Boolean))
-      .then((found) => {
+      .then((ids) => ({ found: ids.has(id), picture: ids.get(id) }))
+      .catch(() =>
+        community
+          .get(id)
+          .then((entry) => ({ found: !!entry, picture: entry?.drawing })),
+      )
+      .then(({ found, picture }) => {
         if (!live) return;
         setPublished(found);
+        setEntryDrawing(picture);
         if (found)
           void community
             .summary(communityKey(id))

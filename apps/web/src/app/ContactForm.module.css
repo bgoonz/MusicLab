@@ -19,3 +19,40 @@
 .reward-mine p {
   white-space: pre-wrap;
 }
+/* The message box with the microphone and camera in its corner, as in the home builder (LibraryPage's .prompt-box). */
+.message-box {
+  position: relative;
+}
+:global(.app) .message-box textarea {
+  display: block;
+  width: 100%;
+  padding-right: calc(var(--space-3) + 76px);
+}
+.message-tools {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+.message-tools > :global(.mic-error) {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--space-1));
+  width: max-content;
+  max-width: min(70vw, 420px);
+  background: var(--surface);
+}
+/* As tall as one row of pictures from the start, so adding them moves nothing. */
+.message-pictures {
+  display: grid;
+  align-content: center;
+  min-height: calc(74px + 2 * var(--space-2));
+  padding: var(--space-2);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-sm);
+}
+.message-pictures p {
+  margin: 0;
+}

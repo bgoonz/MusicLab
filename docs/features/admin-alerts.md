@@ -4,7 +4,7 @@
 
 Bryan's decision of 7 December 2026: **one email a day, only when something needs him.** The Worker's cron
 (`[triggers] crons = ["0 13 * * *"]` in `apps/worker/wrangler.toml`, 13:00 UTC = 8 or 9 am New York) runs
-`runDailyAlert` in `apps/worker/src/alerts.ts`. On a quiet day nothing is sent.
+`runDailyAlert` in `apps/worker/src/admin/alerts.ts`. On a quiet day nothing is sent.
 
 ## What it checks
 
@@ -21,7 +21,7 @@ Bryan's decision of 7 December 2026: **one email a day, only when something need
 The same checks are on the admin Home's "Needs attention", which also has the sandbox and community reports.
 
 **Community reports email at once** (App Review 1.2 and 4.7.1). After the app files a
-report, it calls `POST /free/report-alert` (signed in only; `apps/worker/src/report-alert.ts`), which sends the tool's
+report, it calls `POST /free/report-alert` (signed in only; `apps/worker/src/community/report-alert.ts`), which sends the tool's
 link and the reason through the same binding and addresses, never anything about the reporter. At most 5 a day per
 reporter and 30 a day in all (counted in `feedback_sends` with a `report:` sender). Without the binding it only logs.
 

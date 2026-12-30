@@ -1,6 +1,6 @@
 # Open-source projects to learn from
 
-> **11 December 2026.** alphaTab is the Guitar Pro importer. Basic Pitch, on-device chord detection and live mic chords are built. FSRS lives in `packages/sdk/src/spaced.ts`, not only in `services/review.ts`. Don't treat "alphaTab when Guitar Pro is next" or "live chords not yet" as open work.
+> **11 December 2026.** alphaTab is the Guitar Pro importer. Basic Pitch, on-device chord detection and live mic chords are built. FSRS lives in `packages/sdk/src/saving/spaced.ts`, not only in `services/review.ts`. Don't treat "alphaTab when Guitar Pro is next" or "live chords not yet" as open work.
 
 
 Open-source projects that do something close to Practice Lab, and what each could teach us or give us.
@@ -23,9 +23,9 @@ already applies the same rule to DAWs.
 | Area                      | Practice Lab today                                                                                | Where it lives                                                               |
 | ------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | Pitch from the microphone | YIN, one note at a time                                                                           | `packages/sdk/src/input/pitch.ts`                                            |
-| Notation                  | abcjs, plus our own staff input and tab                                                           | `packages/sdk/src/notation.ts`, `ui/`                                        |
-| Music theory and sound    | Tonal and Tone.js                                                                                 | `packages/sdk/src/theory.ts`, `voicings.ts`, `samples.ts`                    |
-| Sampled instruments       | SoundFont through spessasynth                                                                     | `packages/sdk/src/samples.ts`                                                |
+| Notation                  | abcjs, plus our own staff input and tab                                                           | `packages/sdk/src/score/notation.ts`, `ui/`                                        |
+| Music theory and sound    | Tonal and Tone.js                                                                                 | `packages/sdk/src/theory/theory.ts`, `voicings.ts`, `samples.ts`                    |
+| Sampled instruments       | SoundFont through spessasynth                                                                     | `packages/sdk/src/sound/samples.ts`                                                |
 | Spaced repetition         | Leitner boxes (same day, 1, 3, 7, 16 days) worked out from session history; FSRS since 5 December | `apps/web/src/services/review.ts`, `lab.review`                              |
 | Untrusted tools           | Opaque-origin iframe on its own site, CSP, validated messages, watchdogs                          | [04 — Sandbox and protocol](../code-architecture/04-sandbox-and-protocol.md) |
 
@@ -42,7 +42,7 @@ when it will be forgotten, so easy items wait longer and hard ones come back soo
   existing tools, worked out from the FSRS interval, and keep the due date. Later it could also answer
   "what should I practise today?" across Routines and the Calendar.
 - **Layer:** host. No tool change needed; the Spaced-Repetition Quiz's own fallback waits can follow.
-- **Status: live** (5 December 2026, `fc54af7`): `packages/sdk/src/spaced.ts` wraps `ts-fsrs` 6 (FSRS-7,
+- **Status: live** (5 December 2026, `fc54af7`): `packages/sdk/src/saving/spaced.ts` wraps `ts-fsrs` 6 (FSRS-7,
   90% retention, whole-day waits, at most a year). `services/review.ts` replays history through it, tools get
   `lab.spaced`, and the Spaced-Repetition Quiz (template v2) uses it and carries old boxes over.
 

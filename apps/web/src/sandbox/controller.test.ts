@@ -1,6 +1,11 @@
 // The controller without a browser: a fake iframe and window, messages delivered by hand.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Tool } from "@practice-lab/protocol";
+import {
+  FILE_PICK_MAX_BYTES,
+  OpenFileEventSchema,
+  type OpenFileEvent,
+  type Tool,
+} from "@practice-lab/protocol";
 import {
   SAVE_FAILED_TEXT,
   resetKeepData,
@@ -44,6 +49,7 @@ it("still passes on lab.result after the tool's output passed the display limit"
     sandboxOrigin: "https://sandbox.example",
     tool: {
       manifest: { id: "t", title: "T", permissions: [] },
+      html: "",
     } as unknown as Tool,
     onEvent: (event: SandboxEvent) => events.push(event),
   } as unknown as ConstructorParameters<typeof SandboxController>[0]);
@@ -105,6 +111,7 @@ function fakeController(
     sandboxOrigin: "https://sandbox.example",
     tool: {
       manifest: { id: "t", title: "T", permissions: [] },
+      html: "",
     } as unknown as Tool,
     onEvent: (event: SandboxEvent) => events.push(event),
     ...extra,
@@ -299,6 +306,7 @@ describe("a sandbox page that loaded but never said ready (mixed sandbox rollout
       sandboxOrigin: "https://sandbox.example",
       tool: {
         manifest: { id: "t", title: "T", permissions: [] },
+        html: "",
       } as unknown as Tool,
       onEvent: (event: SandboxEvent) => events.push(event),
       ...extra,
@@ -334,6 +342,19 @@ describe("a sandbox page that loaded but never said ready (mixed sandbox rollout
     expect(frame.statuses()).toEqual(["unavailable"]);
   });
 
+  it("asks for parts of the SDK only for a template's own file, and for all of it the second time", () => {
+    const own = startingController();
+    expect(own.srcs[0]).not.toContain("#");
+    const template = startingController({
+      template: "<script>lab.pdf()</script>",
+    });
+    expect(template.srcs[0]).toMatch(/#parts=pdf$/);
+    template.onLoad();
+    template.elapse(READY_AFTER_LOAD_MS);
+    // An address that differs only after its # would not load the page again.
+    expect(template.srcs[1]).toBe(template.srcs[0]!.replace(/#.*/, ""));
+  });
+
   it("leaves a page that said ready alone, and still stops one that navigates", () => {
     const frame = startingController();
     frame.onLoad();
@@ -360,6 +381,7 @@ describe("lab.media.offer after a press (Song Studio 2)", () => {
   const media = {
     tool: {
       manifest: { id: "t", title: "T", permissions: ["media"] },
+      html: "",
     } as unknown as Tool,
   };
 
@@ -406,5 +428,197 @@ describe("lab.media.offer after a press (Song Studio 2)", () => {
       kind: "media-control",
       command: { action: "stop-recording" },
     });
+  });
+});
+
+describe("a file from My files, for one of our own tools", () => {
+  afterEach(cleanUp);
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const score = new File(["<score-partwise/>"], "Tune.musicxml");
+  const running = () => {
+    const fake = fakeController(() => 0);
+    const timers: (() => void)[] = [];
+    window.setTimeout = ((fn: () => void) =>
+      timers.push(fn)) as unknown as typeof window.setTimeout;
+    fake.send({ type: "ready", sdkVersion: "1" });
+    fake.send({ type: "loaded" });
+    timers.length = 0;
+    const files = () =>
+      fake.posted.filter(
+        (message) =>
+          (message as { event?: { kind: string } }).event?.kind === "open-file",
+      ) as { type: "input"; event: OpenFileEvent }[];
+    const answer = (params: unknown) =>
+      fake.send({ type: "request", id: 1, method: "file.opened", params });
+    return { ...fake, timers, files, answer };
+  };
+
+  it("is sent once, and is taken when the tool says so", async () => {
+    const { controller, files, answer } = running();
+    const took = controller.openFile(score, "file");
+    await settle();
+    expect(files()).toHaveLength(1);
+    const { event } = files()[0]!;
+    expect(OpenFileEventSchema.safeParse(event).success).toBe(true);
+    expect(event).toMatchObject({ input: "file", name: "Tune.musicxml" });
+    expect(new TextDecoder().decode(event.bytes)).toBe("<score-partwise/>");
+    // An answer for something else counts for nothing.
+    answer({ id: event.id + 1, ok: true });
+    answer({ id: event.id, ok: true, more: 1 });
+    answer({ id: event.id, ok: true });
+    expect(await took).toBe(true);
+    await settle();
+    expect(files()).toHaveLength(1);
+  });
+
+  it("isn't taken when the tool refuses it, or never answers (an older sandbox)", async () => {
+    const { controller, files, answer, timers } = running();
+    const refused = controller.openFile(score, "file");
+    await settle();
+    answer({ id: files()[0]!.event.id, ok: false });
+    expect(await refused).toBe(false);
+
+    timers.length = 0;
+    const silent = controller.openFile(score, "file");
+    await settle();
+    timers.forEach((fire) => fire());
+    expect(await silent).toBe(false);
+  });
+
+  it("isn't sent when it is too big, or the tool isn't running", async () => {
+    const { controller, files } = running();
+    const big = new File(["x"], "Big.musicxml");
+    Object.defineProperty(big, "size", { value: FILE_PICK_MAX_BYTES + 1 });
+    expect(await controller.openFile(big, "file")).toBe(false);
+    controller.dispose();
+    expect(await controller.openFile(score, "file")).toBe(false);
+    expect(files()).toHaveLength(0);
+  });
+});
+
+describe("switching off when the tool has asked too much this second (tuner, 30 Dec)", () => {
+  afterEach(cleanUp);
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  /** A tool that has just used up its ten requests with saves; `ask` sends one more and gives the answer. */
+  async function busyTool(extra: Record<string, unknown> = {}) {
+    const { send, posted, events } = fakeController(() => 0, {
+      tool: {
+        manifest: {
+          id: "t",
+          title: "T",
+          permissions: [
+            "microphone",
+            "midi",
+            "record",
+            "media",
+            "audio",
+            "video",
+            "youtube",
+          ],
+        },
+      } as unknown as Tool,
+      progress: { save: async () => {} },
+      ...extra,
+    });
+    send({ type: "ready", sdkVersion: "1" });
+    let id = 0;
+    const ask = async (method: string, params: unknown) => {
+      send({ type: "request", id: ++id, method, params });
+      await settle();
+      return posted.find(
+        (m) =>
+          (m as { type: string }).type === "response" &&
+          (m as { id: number }).id === id,
+      );
+    };
+    for (let i = 0; i < 10; i++) await ask("storage.save", { i });
+    return { ask, events };
+  }
+  const refused = {
+    ok: false,
+    error: "Too many requests. Try again in a moment.",
+  };
+
+  it("still turns the microphone and MIDI off", async () => {
+    const { ask } = await busyTool();
+    for (const source of ["microphone", "midi"])
+      expect(await ask("input.stop", { source })).toMatchObject({ ok: true });
+  });
+
+  it("still ends a take and the looper's recording", async () => {
+    const takes = { handle: vi.fn(async () => null), dispose: () => {} };
+    const looper = { handle: vi.fn(async () => null), dispose: () => {} };
+    const { ask } = await busyTool({ takes, looper });
+    expect(await ask("takes", { action: "stop" })).toMatchObject({ ok: true });
+    expect(await ask("looper", { action: "stop" })).toMatchObject({ ok: true });
+    expect(await ask("looper", { action: "finish" })).toMatchObject({
+      ok: true,
+    });
+    expect(takes.handle).toHaveBeenCalledTimes(1);
+    expect(looper.handle).toHaveBeenCalledTimes(2);
+  });
+
+  it("still stops a recording in the player, which Song Studio and Video Loop Practice make", async () => {
+    const { ask, events } = await busyTool();
+    expect(
+      await ask("media.control", { action: "stop-recording" }),
+    ).toMatchObject({ ok: true });
+    expect(events.at(-1)).toEqual({
+      kind: "media-control",
+      command: { action: "stop-recording" },
+    });
+  });
+
+  it("still pauses and hides songs and videos", async () => {
+    const { ask, events } = await busyTool();
+    for (const method of ["media.control", "audio.control", "video.control"]) {
+      expect(await ask(method, { action: "pause" })).toMatchObject({
+        ok: true,
+      });
+      expect(events.at(-1)).toMatchObject({ command: { action: "pause" } });
+    }
+    for (const method of [
+      "media.player",
+      "audio.player",
+      "video.player",
+      "youtube.player",
+    ])
+      expect(await ask(method, { action: "hide" })).toMatchObject({ ok: true });
+  });
+
+  it("goes on refusing to play, open and seek", async () => {
+    const { ask } = await busyTool();
+    for (const method of ["media.control", "audio.control", "video.control"]) {
+      expect(await ask(method, { action: "play" })).toMatchObject(refused);
+      expect(await ask(method, { action: "seek", time: 3 })).toMatchObject(
+        refused,
+      );
+    }
+    for (const method of ["media.player", "audio.player"])
+      expect(await ask(method, { action: "show", offer: {} })).toMatchObject(
+        refused,
+      );
+    // An action that belongs to another request opens nothing.
+    expect(await ask("media.player", { action: "pause" })).toMatchObject(
+      refused,
+    );
+    expect(await ask("media.control", { action: "hide" })).toMatchObject(
+      refused,
+    );
+  });
+
+  it("goes on refusing everything else, however many stops came between", async () => {
+    const takes = { handle: vi.fn(async () => null), dispose: () => {} };
+    const { ask } = await busyTool({ takes });
+    await ask("input.stop", { source: "microphone" });
+    expect(await ask("input.start", { source: "microphone" })).toMatchObject(
+      refused,
+    );
+    expect(await ask("takes", { action: "list" })).toMatchObject(refused);
+    expect(await ask("storage.save", { action: "stop" })).toMatchObject(
+      refused,
+    );
+    expect(takes.handle).not.toHaveBeenCalled();
   });
 });

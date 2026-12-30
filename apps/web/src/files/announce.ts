@@ -2,13 +2,39 @@ import type { FileEntry } from "./store";
 
 /**
  * What a save tells the musician (SavedToast.tsx): where the file went, that a folder couldn't take it, or,
- * once, that a folder can keep downloads organized. Kept apart from the stores so `services/download.ts`
+ * once, that a folder or Google Drive can keep downloads organized. Kept apart from the stores so `services/download.ts`
  * and the toast share it without loading either.
  */
 export type Announcement =
   | { type: "saved"; file: FileEntry; backing: "app" | "folder"; label: string }
   | { type: "failed"; name: string; reason: string }
-  | { type: "tip"; name: string };
+  | { type: "tip"; name: string }
+  /** Just signed in with Google: Google Drive can be connected in one press. */
+  | {
+      type: "drive";
+      connect: (from: string) => Promise<void>;
+      notNow: () => void;
+    }
+  /** Downloaded, by someone who can connect a cloud and never has: the file goes along when they do. */
+  | {
+      type: "offer";
+      name: string;
+      /** Each opens in a tab of its own, so the tool stays as it is. */
+      places: readonly ((from: string) => Promise<void>)[];
+      notNow: () => void;
+      /** It went from the screen, however. */
+      closed: () => void;
+    }
+  /** Signed out, and files stay in this browser: they may be the last copies, so removing them is only offered. */
+  | {
+      type: "left";
+      title: string;
+      detail: string;
+      /** How many went. */
+      remove: () => Promise<number>;
+      /** Calls `close` once somebody signs in. Returns how to stop listening. */
+      untilSignedIn: (close: () => void) => () => void;
+    };
 
 const listeners = new Set<(announcement: Announcement) => void>();
 

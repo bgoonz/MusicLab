@@ -77,6 +77,14 @@ export const MODEL_GUIDE: ModelGuideEntry[] = [
       "Not in our comparison yet; may struggle with large or tricky tools.",
   },
   {
+    id: "anthropic/claude-opus-5.6",
+    name: "Claude Opus 5.6",
+    tag: msg("Newest Opus"),
+    bestFor: "Hard tools, at the same price per token as Opus 5.5.",
+    watchOut:
+      "Not in our comparison yet. Anthropic keeps what is sent to it for 30 days, as it does for Fable.",
+  },
+  {
     id: "anthropic/claude-fable-5.2",
     name: "Claude Fable 5.2",
     tag: msg("Premium"),

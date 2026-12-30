@@ -39,7 +39,7 @@ export interface SavedSources {
   render?: (blob: Blob, offset: number, gain: number) => Promise<Blob | null>;
 }
 
-/** Audio files My files may hold (what the player opens, video left out: this is a list of recordings). */
+/** Audio files My files may hold (video only where the player that asks can open it: `opens`, below). */
 const AUDIO_FILE =
   /\.(mp3|m4a|aac|wav|ogg|oga|opus|flac|weba|webm|caf|aif|aiff)$/i;
 
@@ -173,6 +173,8 @@ function myFile(entry: FileEntry, store: FileStore): SavedRecording {
 /** Every saved recording, newest first; a place that can't be read is left out, not an error. */
 export async function listSavedRecordings(
   sources: SavedSources,
+  /** Which files in My files belong here: sound, or what the player that asks can open (videos too). */
+  opens: (name: string) => boolean = isAudioName,
 ): Promise<{ recordings: SavedRecording[]; files: SavedFilesStatus }> {
   const render = sources.render ?? renderTake;
   const [tool, practice, files] = await Promise.all([
@@ -190,7 +192,7 @@ export async function listSavedRecordings(
   if (files.status === "ready") {
     const store = files.store;
     entries = (await store.all().catch(() => [] as FileEntry[]))
-      .filter((entry) => isAudioName(entry.name))
+      .filter((entry) => opens(entry.name))
       .map((entry) => myFile(entry, store));
   }
   const recordings = [

@@ -34,7 +34,7 @@ PR3 needs separate OKs when it starts: the invitations, the granted credits, and
 All _checked_ in the code on 29 December.
 
 - **For sale:** three one-time packs, $5, $10 and $25 (`CREDIT_PACKS` in
-  [wrangler.toml](../../apps/worker/wrangler.toml)). [Pricing](../../apps/web/src/app/PricingPage.tsx) says
+  [settings.ts](../../apps/worker/src/settings.ts)). [Pricing](../../apps/web/src/app/PricingPage.tsx) says
   "**No subscriptions.** Nothing renews." A plan would change that promise in five more languages.
 - **Free:** every template, routines, calendar, recaps, sync of the account's data, two Opus builds, ten AI requests for
   lessons and planning, and Song Studio with daily limits ([song-studio.md](../features/song-studio.md)).
@@ -338,4 +338,4 @@ prices. Also read: [Firebase pricing](https://firebase.google.com/pricing) for t
 
 - Repo: [spend](../spend.md), [credits](../features/credits.md), [Song Studio](../features/song-studio.md),
   [credit funnel](../investigations/06-credit-funnel.md), [teacher assignment](../investigations/02-teacher-assignment.md),
-  [exposure plan](../plans/exposure-plan.md), and `docs/proposals/ai-call-savings.md` on `claude/ai-call-savings-326e94`.
+  [exposure plan](../archive/plans/exposure-plan.md), and `docs/proposals/ai-call-savings.md` on `claude/ai-call-savings-326e94`.

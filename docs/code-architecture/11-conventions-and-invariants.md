@@ -99,15 +99,15 @@ Longer pages keep a `messages.ts` and pass it through `localize()`. Markup insid
 
 | Task | Start here |
 |---|---|
-| Add an SDK method | `packages/sdk/src/…`, export it from `index.ts`, document it in `REFERENCE.md`, show it in a template |
-| Add a `<lab-*>` element | `ui/elements/<name>.ts`, register it in `ui/components.ts`, style it in `ui/styles.ts`, document it in `REFERENCE.md` |
+| Add an SDK method | `packages/sdk/src/…`, add it to `lab.ts`, document it in `REFERENCE.md`, show it in a template |
+| Add a `<lab-*>` element | `ui/elements/<name>.ts`, register it in `optional.ts`, style it in `ui/styles.ts`, document it in `REFERENCE.md` |
 | Add a permission | `PERMISSIONS` in `manifest.ts`, the request schema in `messages.ts`, the handler in `controller.ts`, the SDK wrapper, the badge in `tool/PermissionBadges.tsx` |
 | Add a template | `templates/<id>.html` with the same id. Row in `templates/README.md`. Public page, SEO copy and a picture: the checklist in [gotchas](../gotchas/app-sdk-tools.md) |
 | Add a public page | `library/seo.ts`, a `firebase.json` rewrite, a share image |
 | Add a setting field type | `SettingFieldSchema` in `protocol/src/settings.ts`, then the routine form that renders it |
 | Add a stored record | An `OwnedRecord` in `services/`, both implementations in `services.tsx`, then `data.ts` and `move.ts` |
 | Add an analytics counter | `COUNTERS` and `firestore.rules` |
-| Change the AI's behavior | `packages/generator/src/prompt.ts` or `lean-prompt.ts`, or the documents they embed |
+| Change the AI's behavior | `packages/generator/src/prompt/prompt.ts` or `lean-prompt.ts`, or the documents they embed |
 | Change free-AI limits | `apps/worker/wrangler.toml` `[vars]`, then redeploy the Worker |
 | Change the sandbox CSP | `apps/sandbox/headers.mjs` only |
 | Change a visible sentence | [Languages](15-languages.md) |

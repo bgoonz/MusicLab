@@ -20,7 +20,7 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
 | `credit_entries` | Every change to a balance, never edited: `grant`, `purchase`, `usage`, `adjustment` or `refund`, the signed amount, the balance after, an optional external `ref` and a note. `(kind, ref)` is unique. |
 | `credit_holds` | Credit held for a paid request in progress: amount, when, and once settled, what was charged and the outcome (`ok`, `failed`, `expired`). |
 
-## Rules (`apps/worker/src/ledger.ts`)
+## Rules (`apps/worker/src/credits/ledger.ts`)
 
 1. **One transaction per change.** A balance update and its ledger entry are written in one D1 batch, and the entry records the balance after it.
 2. **Exactly once.** An entry with a `ref` (a Stripe event id, a hold id) is applied once; repeating it returns `duplicate` and changes nothing.
@@ -32,12 +32,12 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
 
 ## Decided (1 December 2026)
 
-- **Price:** packs are the AI cost plus 40% (`CREDIT_PACKS` in `apps/worker/wrangler.toml`): $5 for $3.57 of AI, $10 for $7.14, $25 for $17.86. Stripe's fee (2.9% + $0.30) comes out of the markup, about 9% of a $5 pack and 3% of a $25 one.
+- **Price:** packs are the AI cost plus 40% (`CREDIT_PACKS` in `apps/worker/src/settings.ts`): $5 for $3.57 of AI, $10 for $7.14, $25 for $17.86. Stripe's fee (2.9% + $0.30) comes out of the markup, about 9% of a $5 pack and 3% of a $25 one.
 - **Credits never expire.**
 - **Your own key pays first, until you choose otherwise** (changed 4 December 2026). Options, beside Build, lesson cleanup and the planner, picks your OpenRouter key, the one-time free allowance, or paid credits, and the model and effort for a key or credits. Until an effort is chosen, the planner runs at low and tool builds and lesson cleanup at medium. With nothing saved, a key still wins, then the free allowance, then credits.
 - **The free allowance (decided 7 December): 2 tool builds on Claude Opus 5.5** (`FREE_TIERS`; at high effort until 11 December, medium since: Bryan, after a high-effort build took over four minutes; was 2 Opus low + 10 GPT-6.2 Sol before 7 December), plus 10 DeepSeek requests (`FREE_ASSISTS`) for lesson notes and the planner. Building and fixing no longer fall back onto those requests (decided 7 December, to bring the paid moment forward): after the 2 builds, and each build's 2 free fixes, building uses credits or the musician's own key. `GET /free/status` reports `repairsRemaining` so the app keeps Fix with AI open while free fixes are left. The public `GET /free/offer` also lists the packs on sale, for the `/pricing` page.
 - **The free allowance is once per account.** Builds, fixes and the other free requests are lifetime counts on `free_users`. A new month does not give them back. The monthly cap (`MONTHLY_CAP_USD`) is only the shared pool Practice Lab pays for, so new people can still start after the pool refills.
-- **Refunds are automatic (decided 2 December).** Unused purchased credit is refunded on request, with no approval, and automatically when an account is deleted. `POST /free/credits/refund` (`refundToCards` in `apps/worker/src/app.ts`) goes through the account's purchases newest first. For each payment it takes the unused credit off the balance as a `refund` entry under the payment's `pi_…:` ref, then asks Stripe to refund that share of what the payment charged, sales tax included (`POST /v1/refunds`, with an idempotency key). Because the credit comes off first, it can't be spent while the refund runs. The `charge.refunded` webhook that follows finds the credit already taken (`refundedFor`), so nothing is taken twice. If Stripe refuses, the entry is cancelled (`…:undo`) and the remaining credit falls back to `refund_requests` for a person to refund by hand. In the admin panel: Admin › Money › Refund requests, **Refund in Stripe** opens
+- **Refunds are automatic (decided 2 December).** Unused purchased credit is refunded on request, with no approval, and automatically when an account is deleted. `POST /free/credits/refund` (`refundToCards` in `apps/worker/src/routes/billing.ts`) goes through the account's purchases newest first. For each payment it takes the unused credit off the balance as a `refund` entry under the payment's `pi_…:` ref, then asks Stripe to refund that share of what the payment charged, sales tax included (`POST /v1/refunds`, with an idempotency key). Because the credit comes off first, it can't be spent while the refund runs. The `charge.refunded` webhook that follows finds the credit already taken (`refundedFor`), so nothing is taken twice. If Stripe refuses, the entry is cancelled (`…:undo`) and the remaining credit falls back to `refund_requests` for a person to refund by hand. In the admin panel: Admin › Money › Refund requests, **Refund in Stripe** opens
   the account's newest card payment, refund it there (the `charge.refunded` webhook takes the credit back),
   then **Mark refunded** (`POST /free/admin/refunds/done`, logged in the audit log). Open requests and card
   disputes are also in the [daily alert](admin-alerts.md). From a terminal:
@@ -50,8 +50,9 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
 - **When Stripe doesn't answer** (28 December), the refund is asked for once more with the same idempotency key. If
   Stripe still hasn't said, the credit stays off the balance and an open request says which payment to check: refund
   it in Stripe only if the refund isn't there. The `charge.refunded` webhook closes that request, and the set-aside
-  ones it settles, so **Mark refunded** is only for a refund made some other way.
-- **A refund that couldn't be delivered** (`refund.failed`) opens a request too; the credit stays off. A dispute
+  one whose amount was refunded. A part refund that matches none leaves them open: use **Mark refunded**.
+- **A refund that couldn't be delivered** (`refund.failed`) opens a request too; the credit stays off. Only **Mark
+  refunded** closes it, once the money has been sent another way. A dispute
   takes back what the refunds before it left, and a won dispute also clears the shortfall it recorded.
 - **Paid credit is spent first (decided 7 December, bug hunt A).** When an account has both purchased and
   granted credit (staff awards, feedback rewards), spending uses the purchased credit first, and only
@@ -77,7 +78,7 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
 - **App Check before going live.** With `APP_CHECK = "true"`, checkout and paid requests need a Firebase App Check token. Setup:
   1. In the Firebase console, App Check → register the web app with **reCAPTCHA Enterprise** (create the site key in Google Cloud, allowing `practicelabmusic.com`, `practice-lab-dev-9d0aa3.web.app` and `practice-lab-dev-9d0aa3.firebaseapp.com`, the hosts in `deploy.json` `appOrigins`). Don't turn on App Check *enforcement* for Firestore or Auth in the console; only the Worker checks tokens.
   2. Put the site key (public) in `deploy.json` as `appCheckSiteKey`; `scripts/build-prod.mjs` builds the app with it as `VITE_APP_CHECK_SITE_KEY`.
-  3. `APP_CHECK_PROJECT_NUMBER` is set in `wrangler.toml` (138237056136). Deploy the app, check checkout still works, then set `APP_CHECK = "true"` and deploy the Worker.
+  3. `APP_CHECK_PROJECT_NUMBER` is set in `apps/worker/src/settings.ts` (138237056136). Deploy the app, check checkout still works, then set `APP_CHECK = "true"` and deploy the Worker.
 - **Subscriptions** (Pro, Teacher) come after credit packs.
 - **The live-lesson relay is paid (decided 1 December).** Direct calls are free. The TURN relay, the one part of a live lesson that costs money (Cloudflare: 1,000 GB a month free, then $0.05 per GB), costs **$1 of credit per hour**, taken up front when someone chooses "Use the relay" after a direct call fails. Each purchase is a one-hour credential, and an account can buy at most **4 hours a day**. An hour of a relayed lesson is a few GB, so even past the free tier the price is several times the cost, and with packs at cost plus 40% the person pays $1.40. A failed credential request (no answer, or an answer without a usable TURN server) is charged nothing and doesn't count toward the daily limit. The limit and the credit are reserved in one D1 step, so two requests at once can't both take the last hour, and everyone together can buy at most `TURN_SERVICE_DAILY_HOURS` (100) a day. The page sends a `requestId` per purchase: sending it again returns the hour already paid for (a new credential ending when that hour does), never a second charge. Change the price and the limits with `TURN_HOUR_USD`, `TURN_DAILY_HOURS` and `TURN_SERVICE_DAILY_HOURS` in `wrangler.toml`. Code: `POST /free/turn` in `apps/worker/src/app.ts`, `live/useIceServers.ts`.
 
@@ -103,7 +104,7 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
 - **Payments reconciled.** Checkout records what it sold (`stripe_checkouts`); a paid session adds credit only when it matches. Each webhook event is handled once (`stripe_events`), one payment at a time (`payment_locks`). A refund or dispute that arrives before its purchase is answered 503 so Stripe retries. Disputes take credit back and a won dispute restores it, as a positive `refund` entry under `pi_…:dispute-won` (before 7 December it was an `adjustment`, which `refundedFor` missed: bug hunt B), so a later refund of the same payment takes it back. Credit that was already spent is recorded in `credit_shortfalls` (migration 0008); check it with
   `npx wrangler d1 execute practice-lab-free --remote --command "SELECT * FROM credit_shortfalls WHERE resolved_at IS NULL"`
 - **Paid AI bounded.** Only `PAID_MODELS`, at most `PAID_MAX_TOKENS` per call, no new call after half the hold is used (a call with an unreported cost, such as one that dropped part-way, counts as a quarter of the hold, so a build retries a dropped connection once or twice but stays within the hold), one paid request per account at a time, and each hold records the real upstream cost (migration 0009).
-- **Uncharged failures capped (E17, decided 9 December, built 10 December; audit finding 2).** Cancelling or failing a paid build charges nothing, but the paid key still paid for the tokens, so this could be repeated to spend the key. After `PAID_UNCHARGED_DAILY_LIMIT` (**3**, in `apps/worker/src/ledger.ts`) paid requests of an account in one UTC day ended cancelled, failed or expired without a charge, `paidRun` refuses new ones until the next midnight UTC: **429** `paid_uncharged_limit`, with `resetsAt` (ISO). The count is a query on D1 `credit_holds` (`CreditLedger.unchargedToday`: settled holds made since midnight UTC with no `ok` outcome and no charge, on the `(uid, created_at)` index), so there's **no new table, no migration and no Firestore read**. Counted: holds without a prefix (builds, fixes, lesson notes and the planner, which share the one-at-a-time paid slot). Not counted: successes, charged holds, open holds, page help (`help:`) and relay (`turn:`) holds, and, since 11 December (Bryan, 10 December), a build that paused because the person ran short of credits (`failure_reason` `credits_short`) or that OpenRouter refused for money (`spending_limit: …`), since neither was the person's doing. Free builds keep their own limits. The builder shows the Worker's message like other refusals; the app swaps "midnight UTC" for the person's clock (`inLocalTime` in `apps/web/src/services/paid-limit.ts`). Other upstream failures still count (Bryan's decision: "cancelled or failed"); if OpenRouter has a bad day, an account can hit the limit without doing anything wrong, and it resets at midnight UTC.
+- **Uncharged failures capped (E17, decided 9 December, built 10 December; audit finding 2).** Cancelling or failing a paid build charges nothing, but the paid key still paid for the tokens, so this could be repeated to spend the key. After `PAID_UNCHARGED_DAILY_LIMIT` (**3**, in `apps/worker/src/credits/ledger.ts`) paid requests of an account in one UTC day ended cancelled, failed or expired without a charge, `paidRun` refuses new ones until the next midnight UTC: **429** `paid_uncharged_limit`, with `resetsAt` (ISO). The count is a query on D1 `credit_holds` (`CreditLedger.unchargedToday`: settled holds made since midnight UTC with no `ok` outcome and no charge, on the `(uid, created_at)` index), so there's **no new table, no migration and no Firestore read**. Counted: holds without a prefix (builds, fixes, lesson notes and the planner, which share the one-at-a-time paid slot). Not counted: successes, charged holds, open holds, page help (`help:`) and relay (`turn:`) holds, and, since 11 December (Bryan, 10 December), a build that paused because the person ran short of credits (`failure_reason` `credits_short`) or that OpenRouter refused for money (`spending_limit: …`), since neither was the person's doing. Free builds keep their own limits. The builder shows the Worker's message like other refusals; the app swaps "midnight UTC" for the person's clock (`inLocalTime` in `apps/web/src/services/paid-limit.ts`). Other upstream failures still count (Bryan's decision: "cancelled or failed"); if OpenRouter has a bad day, an account can hit the limit without doing anything wrong, and it resets at midnight UTC.
 - **OpenRouter credit.** Customers' credit all draws on one OpenRouter balance, kept funded by OpenRouter's **auto top-up** (its credit settings charge a saved card when the balance falls below a threshold); set that threshold above `UPSTREAM_LOW_USD`. Decided 2 December: the Worker doesn't buy OpenRouter credit itself. OpenRouter's machine-payment API (`POST /api/v1/credits/purchases`) would need a management key that can spend money stored in an internet-facing Worker, and adds a fee and a failure point to every pack. The Worker reads the remaining credit (`GET /free/upstream`, shown on the admin page): below `UPSTREAM_LOW_USD` it warns, at `UPSTREAM_STOP_USD` paid AI pauses. To read the account balance it needs a management key (`npx wrangler secret put OPENROUTER_MANAGEMENT_KEY`, created under OpenRouter → Settings → Management keys); without one it uses the API key's own credit limit, if the key has one.
 
 ## Free AI cost and the two OpenRouter keys (decided 2 December 2026)
@@ -113,7 +114,7 @@ paying customers. So:
 
 - **Two OpenRouter keys.** `OPENROUTER_API_KEY` ("MusicLab", **$35/month** limit in OpenRouter) pays for free
   AI and the publish-time check. `OPENROUTER_PAID_KEY` ("MusicLabPaidAutoTopUp") pays for requests paid with
-  credits (`paidChat` in `app.ts`), so the free key's tight limit can't stop paid AI. The credit check
+  credits (`paidChat` in `run-engine.ts`), so the free key's tight limit can't stop paid AI. The credit check
   (`/free/upstream`) reads the paid key when there's no management key.
 - **Free caps: $30** for the launch period (to 31 December) and **$30 every month** after (`LAUNCH_CAP_USD`,
   `MONTHLY_CAP_USD`; raised from $15 on Bryan's OK of 20 December), below the free key's $35 with the $4 for pictures added, so people see "budget used up"
@@ -148,7 +149,7 @@ within a second or two, and users saw "Paid AI reached a limit". The Worker's pa
 `UPSTREAM_STOP_USD` didn't fire because `OPENROUTER_MANAGEMENT_KEY` wasn't set, so it only saw the paid
 key's own limit (about $270 left). Fixed:
 
-- **Refusals told apart** (`apps/worker/src/refusals.ts`). A 402, or a 403 that isn't moderation (the
+- **Refusals told apart** (`apps/worker/src/ai/refusals.ts`). A 402, or a 403 that isn't moderation (the
   key's limit), is a spending limit: paid runs answer `paid_limit` as above. A 403 from the provider's
   content check (OpenRouter's "flagged" error, with moderation `reasons`) answers code
   **`content_refused`**, free or paid: "The AI provider's content check refused this request, so it
@@ -210,7 +211,7 @@ expires 31 May 2027). Like every grant, it isn't refundable.
 
 ## Checks
 
-`apps/worker/src/ledger.test.ts` runs the real SQL on Node's SQLite: idempotent purchases, holds capped and settled once, insufficient holds, free failures and expiry, and refusing negative balances.
+`apps/worker/src/credits/ledger.test.ts` runs the real SQL on Node's SQLite: idempotent purchases, holds capped and settled once, insufficient holds, free failures and expiry, and refusing negative balances.
 
 ## Auto model choice (9 December 2026)
 
@@ -220,11 +221,36 @@ and cost and make a decision."
 
 - **Auto is the default** in every model picker (tools, lessons, the planner): no saved model means Auto.
   Choosing a model in Options or Settings turns it off for that picker.
-- **How it picks** (`packages/generator/src/pick-model.ts`): one call to Claude Opus 5.5 at low effort, at most
+- **The gear: choices for people who want to experiment** (Bryan, 29 December). Where tools are built, Options is a
+  small gear. Everything in it starts on the default, which is what is described here, and nothing extra is sent
+  unless something was changed. One press goes back to all the defaults.
+  - **Plan** and **Build** each have their own model. Choosing only the build model leaves the plan on Sonnet 5.5.
+    A chosen plan model keeps the plan's low effort and 8 seconds; if it fails or is slower, the tool is built
+    without a plan. Sonnet 5.5 took 3.7 to 5.9 seconds in our saved builds; no Opus or Fable plan has been timed.
+  - Under **More**: effort; skip the plan; how many example tools are sent (Auto, none, 1, 2 or 3); standard or shorter
+    instructions (`lean-v2`). With the plan skipped, Auto builds with Sonnet 5.5, or Opus 5.5 for a picture or a
+    long request (`pickForChange`).
+  - **Not offered:** the old, fuller prompt (`curated-v1`). It is about 3.5 times the size, and with a dear model one
+    call could pass half of the $2 a build holds.
+  - **By name only.** The request carries the names (`planModel`, `plan`, `examples`, `promptSize`); the Worker refuses
+    one it doesn't know. It uses them only on a paid run, and a plan model only from `PAID_MODELS`. Free builds are
+    fixed. The plan's cost is charged with the build.
+  - **Spending.** No combination sends more than the default can, so the hold and the limits are unchanged. A chosen plan
+    stopped at 8 seconds has no reported cost; it counts as $0.15 (`BRIEF_MOST_USD`, more than any plan can cost) towards
+    the build's limit, not as a whole build call, so a correction still fits.
+    `packages/generator/src/prompt/build-choices.test.ts` builds every combination without an AI call.
+  - **To compare builds**, a saved version keeps the choices that weren't the defaults (`madeWith`), and the gear shows them.
+  - The choices are kept on the device, per account (`services/build-choices.ts`): the account's settings document
+    already has the 20 fields `firestore.rules` allows. The build model and effort sync as before.
+- **Claude Opus 5.6** can be chosen, and is never a default (29 December). Anthropic keeps what is sent to it for
+  30 days, the same rule as Fable 5.2, which was already offered.
+- **How it picks** (`packages/generator/src/models/pick-model.ts`): one call to Claude Opus 5.5 at low effort, at most
   1,200 output tokens and 20 seconds, with the request's words (up to 1,500 characters), a few facts (pictures,
   the current tool's size, the number of errors; never the code) and the candidates' cost, speed and strengths.
   It must answer `{"model", "reason"}` naming one candidate; anything else, an error or a timeout uses the
   default (the model the app sends as the fallback: Opus 5.5 for tools and lessons, Haiku 5.5 for the planner).
+- **A change or fix of a tool isn't asked about** (29 December, [why](../proposals/ai-call-savings.md)): a rule gives it Sonnet 5.5,
+  or Opus 5.5 when it comes with a picture or more than 600 characters of description (`pickForChange`). It starts at once.
 - **Who pays for the pick:** whoever pays for the request. Your own key pays OpenRouter directly; with credits
   the pick runs inside the request's hold and is charged with it (only the known cost); free AI counts it
   in the free budget.
@@ -274,12 +300,12 @@ the paid-build rules (they don't make a build busy and don't count as failed bui
 
 Bryan's answers to the questions in [build reliability](../archive/plans/build-reliability.md#paid-hold-findings-and-decisions):
 
-| Question | Answer | What it does (`apps/worker/src/app.ts`) |
+| Question | Answer | What it does (`apps/worker/src/ai/run-engine.ts`) |
 |---|---|---|
 | Paid build hold | "About $2" | `PAID_BUILD_HOLD_USD = 2` for builds and fixes (`buildHold` → `paidRun` `holdUpToUsd`). With less available, the hold is what's available, down to `PAID_HOLD_USD` ($1). Lesson notes and the planner still hold $1. New calls stop at half the hold, so an Opus build ($0.60–0.85 a call) can now retry a file that failed the checks. |
 | Paid retry after a dropped connection | "Yes, within the hold" | `metered()` counts an unreported call at a quarter of the hold instead of refusing every further call. With $2 held, a dropped call leaves room for one retry; two drops stop the request. |
 | Full hold charge | "Charge only the known cost" | `respond()` charges a paid request the cost OpenRouter reported, never the whole hold. Free runs still count the whole reservation against the free budget when a cost is unknown, to stay under the $30 cap. |
 | Visitor fixes count | "Count builds only" | `VISITOR_DAILY_BUILDS` counts visitor builds only (`store.ts`), and a visitor's fix isn't checked against it. The shared free budget still caps visitor spending. |
 
-Tests: `apps/worker/src/app.test.ts` "paid hold decisions".
+Tests: `apps/worker/src/ai/app-paid-runs.test.ts` "paid hold decisions".
 

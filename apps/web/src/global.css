@@ -9,6 +9,58 @@
  * module names become scoped names and global ones pass through. From a module, refer to a global
  * class as :global(.name). Add a class here only when several components really share it.
  */
+/* What shows until the site's own fonts arrive: Arial (Liberation Sans on Linux), made as wide and as tall as the
+   font it stands in for, so lines break in the same places and nothing jumps when that font comes. Figures measured
+   on the site's own English text, 29 December 2026. Where neither is installed (Android), the system font shows, as before.
+   Ordinary letters and punctuation only: a symbol the site's font lacks (♯, ⋯) keeps coming from the system font. */
+@font-face {
+  font-family: "Inter Stand-in";
+  font-weight: 100 500;
+  src:
+    local("Arial"), local("ArialMT"), local("Liberation Sans"),
+    local("LiberationSans");
+  size-adjust: 107.2%;
+  ascent-override: 90.5%;
+  descent-override: 22.4%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+2010-2027, U+20AC, U+2212;
+}
+@font-face {
+  font-family: "Inter Stand-in";
+  font-weight: 600 900;
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("LiberationSans-Bold");
+  size-adjust: 102.3%;
+  ascent-override: 94.8%;
+  descent-override: 23.5%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+2010-2027, U+20AC, U+2212;
+}
+@font-face {
+  font-family: "Space Grotesk Stand-in";
+  font-weight: 100 500;
+  src:
+    local("Arial"), local("ArialMT"), local("Liberation Sans"),
+    local("LiberationSans");
+  size-adjust: 109.9%;
+  ascent-override: 89.2%;
+  descent-override: 26.4%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+2010-2027, U+20AC, U+2212;
+}
+@font-face {
+  font-family: "Space Grotesk Stand-in";
+  font-weight: 600 900;
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("LiberationSans-Bold");
+  size-adjust: 102%;
+  ascent-override: 96.1%;
+  descent-override: 28.4%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+2010-2027, U+20AC, U+2212;
+}
 :root {
   /* Warm paper, near-black ink as the accent, and one marigold highlight (the logo, the picked nav item, notices). */
   --bg: #f9f7f2;
@@ -44,7 +96,9 @@
   --panel-line: #3a3f4a;
   --panel-ink: #f4f4f0;
   --panel-muted: #c9cbd1;
-  --display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --display:
+    "Space Grotesk", "Space Grotesk Stand-in", ui-sans-serif, system-ui,
+    sans-serif;
   --serif: var(--display);
   --radius: 12px;
   --mono: "JetBrains Mono", ui-monospace, "SF Mono", Consolas, monospace;
@@ -117,6 +171,7 @@
   font:
     15px/1.55 "Inter Variable",
     "Inter",
+    "Inter Stand-in",
     ui-sans-serif,
     system-ui,
     -apple-system,
@@ -218,6 +273,7 @@ html.native-app {
     font-family:
       "Inter Variable",
       "Inter",
+      "Inter Stand-in",
       ui-sans-serif,
       system-ui,
       -apple-system,
@@ -382,8 +438,13 @@ li,
 button:hover:not(:disabled) {
   border-color: var(--ink);
 }
+/* Can't be pressed now: a grey fill and lighter words you can still read (over 4.5:1). :where, so a button with a
+   colour of its own keeps it and only fades. */
+button:where(:disabled) {
+  background: var(--surface-2);
+}
 button:disabled {
-  opacity: 0.5;
+  opacity: 0.65;
   cursor: default;
 }
 /* The main action of a view: marigold with ink on it, in both themes (Bryan, 19 December). One per view. */
@@ -421,7 +482,7 @@ button.primary:disabled,
 a.button.primary.disabled {
   background: var(--surface-2);
   color: var(--subtle);
-  border-color: var(--line);
+  border-color: var(--line-strong);
   opacity: 1;
   box-shadow: none;
 }
@@ -1516,7 +1577,8 @@ a.button svg {
     closest-side,
     color-mix(
       in srgb,
-      var(--glow-color) calc(var(--glow-mix) * var(--glow-strength) * var(--glow-amount)),
+      var(--glow-color)
+        calc(var(--glow-mix) * var(--glow-strength) * var(--glow-amount)),
       transparent
     ),
     transparent
@@ -1553,7 +1615,8 @@ a.button svg {
 .page-header.page-glow {
   --glow-amount: 0.75;
   --glow-height: 400px;
-  background: var(--glow-image) right top / var(--glow-width) var(--glow-height) no-repeat;
+  background: var(--glow-image) right top / var(--glow-width) var(--glow-height)
+    no-repeat;
   padding-bottom: var(--glow-height);
   margin-bottom: calc(-1 * var(--glow-height));
 }
@@ -1565,7 +1628,9 @@ a.button svg {
   }
 }
 /* More contrast or less transparency asked for: plain paper. */
-@media (prefers-contrast: more), (prefers-reduced-transparency: reduce), (forced-colors: active) {
+@media (prefers-contrast: more),
+  (prefers-reduced-transparency: reduce),
+  (forced-colors: active) {
   .page-glow {
     --glow-image: none;
   }
@@ -2364,4 +2429,21 @@ a:hover > .go,
   [role="menuitem"].phone-only {
     display: none;
   }
+}
+
+/* A first visit whose tool starts before the app (apps/web/head-start.js): the page keeps to the device's own
+   fonts until the tool can be played, so their 80 KB don't come before its code. The stand-ins (top of this file)
+   are on the device, and keep the lines where the real fonts will have them. The script takes the mark off. */
+:root[data-head-start],
+:root[data-head-start] body {
+  --display: "Space Grotesk Stand-in", ui-sans-serif, system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Consolas, monospace;
+  font-family:
+    "Inter Stand-in",
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
 }

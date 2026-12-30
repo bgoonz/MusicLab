@@ -11,7 +11,11 @@ const scratch = mkdtempSync(join(tmpdir(), "pl-heavy-"));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 const script = join(import.meta.dirname, "heavy.sh");
 
-function heavy(machine: { cores?: string; load?: string; free?: string }, env: Record<string, string> = {}) {
+function heavy(
+  machine: { cores?: string; load?: string; free?: string },
+  env: Record<string, string> = {},
+  name = "sh",
+) {
   const bin = mkdtempSync(join(scratch, "bin-"));
   const sysctl = join(bin, "sysctl");
   writeFileSync(
@@ -28,9 +32,14 @@ esac
   chmodSync(sysctl, 0o755);
   chmodSync(pressure, 0o755);
   if (machine.free === "") rmSync(pressure);
-  const { PRACTICE_LAB_HEAVY_HELD: _, PRACTICE_LAB_HEAVY_SLOT: __, ...rest } = process.env;
+  const {
+    PRACTICE_LAB_HEAVY_HELD: _,
+    PRACTICE_LAB_HEAVY_SLOT: __,
+    PRACTICE_LAB_RELEASE_SUITE: ___,
+    ...rest
+  } = process.env;
   const [file = "", ...args] = shellScript(script);
-  return spawnSync(file, [...args, "sh", "-c", 'echo "ran in slot $PRACTICE_LAB_HEAVY_SLOT"'], {
+  return spawnSync(file, [...args, "sh", "-c", 'echo "ran in slot $PRACTICE_LAB_HEAVY_SLOT"', name], {
     encoding: "utf8",
     env: {
       ...rest,
@@ -75,5 +84,38 @@ describe.runIf(["darwin", "win32"].includes(process.platform))("heavy.sh load ga
     const run = heavy(machine, { PRACTICE_LAB_HEAVY_MIN_FREE: "101" });
     expect(run.status).toBe(75);
     expect(run.stderr).toContain("less than 101% of memory is free");
+  });
+});
+
+// checks.mjs takes release-suite.lock before a release's browser tests; no such hold on the Windows PC.
+describe.runIf(process.platform === "darwin")("heavy.sh during a release", { timeout: 20_000 }, () => {
+  const quiet = { cores: "12", load: "3" };
+  /** A shared folder whose release lock names this process (alive), or the one given. */
+  const shared = (pid: number = process.pid) => {
+    const dir = mkdtempSync(join(scratch, "shared-"));
+    writeFileSync(join(dir, "release-suite.lock"), JSON.stringify({ pid, who: "browser-full" }, null, 2) + "\n");
+    return { PRACTICE_LAB_SHARED_DIR: dir };
+  };
+  it("keeps another browser suite waiting, and says why", () => {
+    const run = heavy(quiet, shared(), "playwright");
+    expect(run.status).toBe(75);
+    expect(run.stdout).toBe("");
+    expect(run.stderr).toContain("a release's browser tests are running");
+  });
+  it("knows a package script that runs Playwright", () => {
+    for (const name of ["test:layout-shift", "test:app", "test:acceptance", "test:e2e:live"])
+      expect(heavy(quiet, shared(), name).status, name).toBe(75);
+  });
+  it("lets the release itself, and everything that isn't a browser suite, through", () => {
+    expect(heavy(quiet, { ...shared(), PRACTICE_LAB_RELEASE_SUITE: "1" }, "playwright").status).toBe(0);
+    for (const name of ["checks.mjs", "deploy.mjs", "vitest"]) expect(heavy(quiet, shared(), name).status).toBe(0);
+  });
+  it("holds nothing with no release, or one whose process is gone", () => {
+    expect(heavy(quiet, { PRACTICE_LAB_SHARED_DIR: scratch }, "playwright").status).toBe(0);
+    const gone = spawnSync("true").pid;
+    expect(heavy(quiet, shared(gone), "playwright").status).toBe(0);
+  });
+  it("lets a suite compete again after the longest hold", () => {
+    expect(heavy(quiet, { ...shared(), PRACTICE_LAB_RELEASE_HOLD: "0" }, "playwright").status).toBe(0);
   });
 });

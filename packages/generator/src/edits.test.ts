@@ -10,7 +10,7 @@ vi.mock("./brief", async (importOriginal) => ({
 import { parseToolFile, serializeToolFile } from "@practice-lab/protocol";
 import { applyEdits, changedLines, EDITS_ENABLED, parseEdits } from "./edits";
 import { generateTool, type AttemptRecord } from "./generate";
-import type { ChatModel, CompletionRequest } from "./openrouter";
+import type { ChatModel, CompletionRequest } from "./models/openrouter";
 
 const S = "<<<<<<< SEARCH";
 const D = "=======";

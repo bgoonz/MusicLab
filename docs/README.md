@@ -14,9 +14,11 @@ Which file to open for what. Every kind of document has one home.
 | What changed that a person should try, with steps (phones, headphones, listening) | [test-later.md](test-later.md). Add an entry with any change a person would notice. |
 | What can charge the owners or maintainers | [spend.md](spend.md): usage, renewals, fees, free-plan cliffs, paused ads, and commands that spend. |
 | How to work here: starting, committing, deploying | [AGENTS.md](../AGENTS.md), then [rules.md](rules.md) |
+| What stops a push to GitHub, and where work goes that mustn't be public yet | [push-check.md](push-check.md) |
 | What was live before each deploy, and how to roll back | [rollback.md](rollback.md). `node scripts/deploy.mjs row …` adds the row before a deploy. |
 | How to set up a computer and publish | [setup.md](setup.md) |
 | How the code fits together | [code-architecture/](code-architecture/README.md), and the SDK's [REFERENCE.md](../packages/sdk/REFERENCE.md) |
+| How musicians find us: the one adoption plan, the texts ready to post, and what has been posted | [plans/adoption-plan.md](plans/adoption-plan.md) |
 | What to build next | [proposals/](proposals/README.md): one ranked list of open proposals, then the docs by area |
 | A piece of work with steps | [plans/](plans/README.md). A short session: [follow-ups](plans/follow-ups.md) |
 | Research findings and study designs | [investigations/](investigations/README.md) |
@@ -34,6 +36,7 @@ title and only there; `npm run plans` prints them all. Finished plans are in [ar
 | Doc | What it's for |
 |---|---|
 | [Credits](features/credits.md) | The credit ledger, packs, refunds, tax, App Check, feedback rewards, the paid TURN relay, and the two OpenRouter keys. |
+| [Other people's text in AI prompts](features/ai-material-rule.md) | Which text the AI follows and which is only material, and why text can't close its block early. |
 | [Spend](spend.md) | Every source that can charge owners or maintainers: caps, dashboards, paused ads, and free plans that bill if they change. |
 | [Song Studio](features/song-studio.md) | From a recording to its chords, lead sheet, full score and separated instruments; the benchmarks and limits. |
 | [Play It as Written](features/play-it-as-written.md) | How the sight-reading tool judges playing, when the on-screen keys count, and looping the weakest bars. |
@@ -47,6 +50,7 @@ title and only there; `npm run plans` prints them all. Finished plans are in [ar
 | [Search and indexing](features/search-and-indexing.md) | Public pages, Search Console, Bing, sitemaps, and checking a deploy. |
 | [Daily health check](features/health-check.md) | `/health-check`, on demand only: what each Admin › System dashboard and deploy marker tells us, and the OK / Look / Problem thresholds (their one home). |
 | [Admin alerts](features/admin-alerts.md) | The daily email when something needs Bryan: what it checks and the one-time Email Routing setup. |
+| [Pictures in feedback](features/feedback-pictures.md) | Pictures and speaking in the feedback form: how pictures stay private, why email, what the phone apps still need, and the privacy draft. |
 | [Welcome email](features/welcome-email.md) | The one welcome email to new accounts (Resend): when it sends, the once-only guard, the admin switch, why Resend, and Bryan's setup. |
 | [Tool pictures](features/tool-pictures.md) | The drawn picture on a new tool's card: when it is made, what it costs, how to turn it on, and drawing the tools that have none. |
 | [Band sound](features/band-sound.md) | The band's recorded drummers and sampled basses and guitar: sources, licences, how it falls back, how to rebuild and render it. |
@@ -71,6 +75,7 @@ title and only there; `npm run plans` prints them all. Finished plans are in [ar
 
 | Doc | What it's for |
 |---|---|
+| [Retries](retries.md) | Every service we call, how often each is asked again and why, and what the person sees when it still fails. |
 | [Design system](design-system.md) | Theme tokens, reusable components and tool styling. |
 | [Interaction standard](interaction-standard.md) | How every page and tool behaves: one bright button, Start and Settings, Undo, the words to use. |
 | [Interview guide](reference/practice-lab-music-interview-guide.pdf) | A study guide to the product, code, services, billing and policies, with practice questions. A snapshot: its GitHub links and file names are from before the docs moved. |
@@ -81,9 +86,9 @@ Business details stay in `docs/notes/`, which git ignores.
 
 ## Read by code
 
-Admin → Docs serves the Markdown, images and PDFs under `docs/` from the staff-only Worker (the App Store screenshots are listed by name only, "not bundled"). `apps/worker/src/docs-library.ts` also includes tracked repository Markdown such as the root README and SDK reference. A Worker deploy refreshes the library; "Docs as of <date>" over the contents is the date of the commit it was built from.
+Admin → Docs serves the Markdown, images and PDFs under `docs/` from the staff-only Worker (the App Store screenshots are listed by name only, "not bundled"). `apps/worker/src/admin/docs-library.ts` also includes tracked repository Markdown such as the root README and SDK reference. A Worker deploy refreshes the library; "Docs as of <date>" over the contents is the date of the commit it was built from.
 
-A smaller set is bundled for the admin chat (`apps/worker/src/admin-docs.ts`): `HANDOFF.md`, `rules.md`, `setup.md`, this index, `proposals/README.md`, `code-architecture/*.md`,
+A smaller set is bundled for the admin chat (`apps/worker/src/admin/admin-docs.ts`): `HANDOFF.md`, `rules.md`, `setup.md`, this index, `proposals/README.md`, `code-architecture/*.md`,
 `features/credits.md`, `features/live-lessons.md`, `features/search-and-indexing.md` and
 `security/sandbox-security.md`. Moving or renaming one of those means editing that file. The admin page links to
 `features/search-and-indexing.md` and `features/google-ads.md` on GitHub.

@@ -1,5 +1,5 @@
-import type { Clef } from "../../notation";
-import type { MatchResult } from "../../input/match";
+import type { Clef } from "../../score/notation";
+import { timingWords, type MatchResult } from "../../input/match";
 import {
   LabElement,
   numberAttr,
@@ -232,15 +232,18 @@ export function score({ clock, notation }: Pick<Deps, "clock" | "notation">) {
     mark(result: Pick<MatchResult, "results">) {
       for (const note of result.results) {
         if (typeof note.id !== "number" || note.rating === "pending") continue;
-        const ms =
+        // A good note says so; only one further off says by how much (lab.score.words).
+        const words =
           note.offsetMs === null
-            ? ""
-            : ` ${Math.abs(Math.round(note.offsetMs))} ms ${note.offsetMs < 0 ? "early" : "late"}`;
+            ? note.rating
+            : note.rating === "good"
+              ? timingWords(0)
+              : timingWords(note.offsetMs, 0);
         const mark =
           note.rating === "good" ? "good" : note.rating === "ok" ? "ok" : "bad";
         this.#marks.set(note.id, {
           mark: note.pitchOk === false ? "bad" : mark,
-          title: `${note.rating}${ms}${note.pitchOk === false ? ", wrong note" : ""}`,
+          title: note.pitchOk === false ? "wrong note" : words,
         });
       }
       this.#paint();

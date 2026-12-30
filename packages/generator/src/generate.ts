@@ -1,5 +1,8 @@
 import {
+  RETRY_POLICIES,
+  pause,
   serializeToolFile,
+  withRetry,
   type Effort,
   type GenerateEvent,
   type GenerateRequest,
@@ -10,26 +13,27 @@ import {
 } from "@practice-lab/protocol";
 import { applyEdits, EDIT_FORMAT, EDITS_ENABLED, parseEdits } from "./edits";
 import { runtimeErrorKinds, type RuntimeErrorKind } from "./error-kinds";
-import { extractToolFile, finalizeTool, type ProblemKind } from "./extract";
+import { extractToolFile, finalizeTool, type ProblemKind } from "./checks/extract";
 import type {
   CallUsage,
   ChatMessage,
   ChatModel,
   CompletionRequest,
   CompletionResult,
-} from "./openrouter";
+} from "./models/openrouter";
 import {
   DEFAULT_MODEL,
   OpenRouterError,
   progressCallbacks,
   unknownUsage,
-} from "./openrouter";
+} from "./models/openrouter";
 import {
   chooseModel,
   toolAutoOptions,
   toolTask,
   type AutoOptions,
-} from "./pick-model";
+  pickForChange,
+} from "./models/pick-model";
 import {
   BRIEF_ENABLED,
   BRIEF_EVERYDAY_MODEL,
@@ -43,14 +47,14 @@ import {
   pickedExamplesFor,
   type BuildHints,
   type GeneratorSources,
-} from "./prompt";
-import { leanSelection } from "./lean-prompt";
+} from "./prompt/prompt";
+import { leanSelection } from "./prompt/lean-prompt";
 import {
   describeUnknown,
   referenceFor,
   SDK_NAME_CHECK,
   unknownSdkNames,
-} from "./sdk-check";
+} from "./checks/sdk-check";
 import {
   buildSessionId,
   DEFAULT_PROMPT_VARIANT,
@@ -58,7 +62,8 @@ import {
   promptVersion,
   type PromptVariant,
   type PromptVersion,
-} from "./prompt-variants";
+  isLean,
+} from "./prompt/prompt-variants";
 
 export class GenerationError extends Error {
   override name = "GenerationError";
@@ -200,33 +205,17 @@ export function callUsageOf(result: CompletionResult): CallUsage {
   };
 }
 
-/** How long to wait before each retry of a transient error. */
-export const RETRY_DELAYS_MS = [1_500, 4_000, 8_000];
-
-function defaultSleep(ms: number, signal?: AbortSignal) {
-  return new Promise<void>((resolve, reject) => {
-    if (signal?.aborted)
-      return reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
-    const timer = setTimeout(resolve, ms);
-    signal?.addEventListener(
-      "abort",
-      () => {
-        clearTimeout(timer);
-        reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
-      },
-      { once: true },
-    );
-  });
-}
+/** The wait before the backup model is asked, once the chosen one's tries have run out. */
+export const FALLBACK_WAIT_MS = 8_000;
 
 export function isTransient(error: unknown) {
   return error instanceof OpenRouterError && error.transient;
 }
 
 /**
- * One model call that survives a provider hiccup: a transient error is retried after a pause, then
- * tried once on the fallback model; any other error (a bad key, no credit, a cost limit) is thrown
- * at once. Usage is that of the call that answered.
+ * One model call that survives a provider hiccup: a transient error is retried as the "model" policy
+ * says, then tried once on the fallback model; any other error (a bad key, no credit, a cost limit) is
+ * thrown at once. Usage is that of the call that answered.
  */
 export async function completeWithRetry(
   chat: ChatModel,
@@ -239,34 +228,63 @@ export async function completeWithRetry(
     onRetry?: (message: string, info: { fallback: boolean }) => void;
   },
 ): Promise<CompletionResult & { model: string }> {
-  const retries = options.retries ?? 2;
-  const sleep = options.sleep ?? defaultSleep;
-  const models = [...(Array(retries + 1).fill(request.model) as string[])];
-  if (options.fallbackModel && options.fallbackModel !== request.model)
-    models.push(options.fallbackModel);
-  let lastError: unknown;
-  for (let i = 0; i < models.length; i++) {
-    const model = models[i]!;
-    if (i > 0) {
-      options.onRetry?.(
-        model !== request.model
-          ? "The model service is having trouble; trying a backup model…"
-          : "The model service hiccuped; trying again…",
-        { fallback: model !== request.model },
-      );
-      await sleep(
-        RETRY_DELAYS_MS[Math.min(i - 1, RETRY_DELAYS_MS.length - 1)]!,
-        request.signal,
-      );
-    }
-    try {
-      return { ...(await chat.complete({ ...request, model })), model };
-    } catch (error) {
-      if (!isTransient(error) || request.signal?.aborted) throw error;
-      lastError = error;
-    }
+  const policy = RETRY_POLICIES.model;
+  const ask = async (model: string) => ({
+    ...(await chat.complete({ ...request, model })),
+    model,
+  });
+  try {
+    return await withRetry(
+      { ...policy, waitsMs: policy.waitsMs.slice(0, options.retries) },
+      () => ask(request.model),
+      {
+        signal: request.signal,
+        temporary: isTransient,
+        ...(options.sleep ? { sleep: options.sleep } : {}),
+        onRetry: () =>
+          options.onRetry?.("The model service hiccuped; trying again…", {
+            fallback: false,
+          }),
+      },
+    );
+  } catch (error) {
+    const { fallbackModel } = options;
+    if (
+      !fallbackModel ||
+      fallbackModel === request.model ||
+      !isTransient(error) ||
+      request.signal?.aborted
+    )
+      throw error;
+    options.onRetry?.(
+      "The model service is having trouble; trying a backup model…",
+      { fallback: true },
+    );
+    await (options.sleep ?? pause)(FALLBACK_WAIT_MS, request.signal);
+    return ask(fallbackModel);
   }
-  throw lastError;
+}
+
+/**
+ * One model call for a short answer (help, the planner, lesson notes, the publish check). Asked again only
+ * when the service turned it away before it began (overloaded, rate limited), which costs nothing; a call
+ * that broke off part-way may have been paid for, so the person decides about that one. `once` where nobody
+ * can cancel and the answer can be done without.
+ */
+export function completeUnlessRefused(
+  chat: ChatModel,
+  request: CompletionRequest,
+  {
+    policy = "model",
+    sleep,
+  }: { policy?: "model" | "once"; sleep?: GenerateOptions["sleep"] } = {},
+): Promise<CompletionResult> {
+  return withRetry(policy, () => chat.complete(request), {
+    signal: request.signal,
+    temporary: (error) =>
+      isTransient(error) && (error as OpenRouterError).status !== undefined,
+    ...(sleep ? { sleep } : {}),
+  });
 }
 
 export interface GenerateResult {
@@ -375,7 +393,10 @@ export async function generateTool(
   const effort = request.effort ?? options.defaultEffort ?? "medium";
   const maxAttempts = options.maxAttempts ?? 2;
   const base = request.mode === "create" ? undefined : request.base;
-  const variant = options.promptVariant ?? DEFAULT_PROMPT_VARIANT;
+  const variant =
+    request.promptSize === "short"
+      ? "lean-v2"
+      : (options.promptVariant ?? DEFAULT_PROMPT_VARIANT);
   const attempts: AttemptRecord[] = [];
   const report = (record: AttemptRecord) => options.onAttempt?.(record);
   const nameCheck = options.nameCheck ?? SDK_NAME_CHECK;
@@ -430,13 +451,17 @@ export async function generateTool(
   // The brief (brief.ts, step 3): a new tool's plan before it is written, in place of Auto's pick.
   let brief: Brief | null = null;
   const briefed =
-    request.mode === "create" && !resume && (options.brief ?? BRIEF_ENABLED);
+    request.mode === "create" &&
+    request.plan !== "skip" &&
+    !resume &&
+    (options.brief ?? BRIEF_ENABLED);
   if (briefed) {
     emit({ type: "status", message: "Planning your tool…" });
     role = "brief";
     const answer = await writeBrief(request, {
       chat: recorded,
       sources: options.sources,
+      ...(request.planModel ? { model: request.planModel } : {}),
       ...(options.signal ? { signal: options.signal } : {}),
       ...(options.briefTimeoutMs ? { timeoutMs: options.briefTimeoutMs } : {}),
     });
@@ -478,6 +503,17 @@ export async function generateTool(
           auto: true,
           fellBack: true,
         };
+    emit({ type: "model", pick });
+    model = pick.model;
+  } else if (
+    autoApplies &&
+    (request.mode !== "create" || request.plan === "skip")
+  ) {
+    const pick = pickForChange(
+      request,
+      (auto ? auto.candidates : undefined) ?? [],
+      fallbackModel,
+    );
     emit({ type: "model", pick });
     model = pick.model;
   } else {
@@ -526,12 +562,11 @@ export async function generateTool(
     hints,
   );
   const picked = pickedExamplesFor(options.sources, request, variant, hints);
-  const sections =
-    variant === "lean-v1"
-      ? leanSelection(options.sources, request, hints).sections.map(
-          (s) => s.heading,
-        )
-      : [];
+  const sections = isLean(variant)
+    ? leanSelection(options.sources, request, hints).sections.map(
+        (s) => s.heading,
+      )
+    : [];
   const version = await versionOf(messages, variant, options.sources);
   const prompt = version
     ? {

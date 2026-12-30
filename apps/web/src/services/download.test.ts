@@ -8,13 +8,17 @@ const saveToMyFiles = vi.fn(
   async (..._args: unknown[]): Promise<object | null> => null,
 );
 vi.mock("../files/save", () => ({ saveToMyFiles }));
-const { flags, announce } = vi.hoisted(() => ({
+const { flags, announce, offered } = vi.hoisted(() => ({
+  offered: vi.fn((_file: unknown) => false),
   flags: { folder: false, tip: false },
   announce: vi.fn(),
 }));
 vi.mock("../files/flags", () => ({
-  hasFolderFlag: () => flags.folder,
+  savesToMyFiles: () => flags.folder,
   countDownloadForTip: () => flags.tip,
+}));
+vi.mock("../files/offer", () => ({
+  offerAfterDownload: (file: unknown) => offered(file),
 }));
 vi.mock("../files/announce", () => ({ announce }));
 
@@ -146,5 +150,24 @@ describe("saving a file", () => {
     expect(clicked).toHaveLength(1);
     expect(saveToMyFiles).not.toHaveBeenCalled();
     expect(announce).toHaveBeenCalledWith({ type: "tip", name: "a.csv" });
+  });
+
+  it("downloads first, then offers to connect a cloud, in place of the folder tip", () => {
+    flags.tip = true;
+    const { doc, clicked } = fakeDocument();
+    offered.mockImplementationOnce(() => {
+      expect(clicked).toHaveLength(1);
+      return true;
+    });
+    const blob = new Blob(["x"]);
+    const hint = { folder: "recordings" as const, sub: "Looper" };
+    downloadBlob("Take.m4a", blob, {
+      doc,
+      hint,
+      release: () => {},
+      native: false,
+    });
+    expect(offered).toHaveBeenLastCalledWith({ name: "Take.m4a", blob, hint });
+    expect(announce).not.toHaveBeenCalled();
   });
 });

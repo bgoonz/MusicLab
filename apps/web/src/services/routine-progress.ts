@@ -20,6 +20,12 @@ export interface RoutineProgress {
   savedAt: number;
   /** The session this becomes: saving it twice (a save still waiting offline) keeps one session. */
   sessionId?: string;
+  /** A teacher's routine: the student chose to send this recap. */
+  sendToTeacher?: boolean;
+  /** The session is saved, with this end time, but its recap didn't reach the teacher. */
+  unsentEndedAt?: number;
+  /** The signed completion code, which can't be asked for again after a reload. */
+  proof?: { code: string; seconds: number; scores: number };
 }
 
 /** A session left longer than this starts fresh. */
@@ -99,6 +105,15 @@ export function loadRoutineProgress(
       savedAt: saved.savedAt,
       ...(typeof saved.sessionId === "string" && saved.sessionId
         ? { sessionId: saved.sessionId }
+        : {}),
+      ...(saved.sendToTeacher === true ? { sendToTeacher: true } : {}),
+      ...(typeof saved.unsentEndedAt === "number"
+        ? { unsentEndedAt: saved.unsentEndedAt }
+        : {}),
+      ...(typeof saved.proof?.code === "string" &&
+      typeof saved.proof.seconds === "number" &&
+      typeof saved.proof.scores === "number"
+        ? { proof: saved.proof }
         : {}),
     };
   } catch {

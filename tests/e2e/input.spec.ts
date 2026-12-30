@@ -144,7 +144,7 @@ test("without the permission in its manifest, a tool can't use the microphone", 
   // Even calling getUserMedia directly fails: the iframe wasn't given the microphone.
   const direct = await page
     .frames()
-    .find((f) => f.url().endsWith("/run.html"))!
+    .find((f) => f.url().includes("/run.html"))!
     .evaluate(() =>
       navigator.mediaDevices.getUserMedia({ audio: true }).then(
         () => "granted",

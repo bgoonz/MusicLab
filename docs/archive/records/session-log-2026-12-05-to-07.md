@@ -311,13 +311,13 @@ Bryan asked to hide rollback rows from the change log (`e74298b`) and to build t
 ### 6 December 2026 · Bryan / Mac, Codex (hide unfinished riff trainer)
 
 - The default-off flag shipped on Hosting and the Worker in `3d50a63`. The old practice URL returns 404. Its public template, Community copy, sitemap entries and builder example are hidden. Stored tools were preserved. See the [work plan](../../features/tab-riff-trainer.md) and [rollback record](../../rollback.md). Typecheck, 988 unit tests and 10 focused browser tests passed. Two broader failures also occurred on the previous build.
-- The [r/IMadeThis body](https://www.reddit.com/r/IMadeThis/comments/1yemdti/i_made_a_browser_riff_trainer_that_loops_the/) now links to Transcribe Helper. Reddit retains its original title. The [outreach checklist](../../plans/tester-outreach.md) and [posting log](../../plans/outreach-posting-log.md) reflect the change.
+- The [r/IMadeThis body](https://www.reddit.com/r/IMadeThis/comments/1yemdti/i_made_a_browser_riff_trainer_that_loops_the/) now links to Transcribe Helper. Reddit retains its original title. The [outreach checklist](../plans/tester-outreach.md) and [posting log](../../plans/adoption-plan.md#what-has-been-posted) reflect the change.
 - The owner approved the OpenSheetMusicDisplay showcase terms. Created the showcase repository fork and prepared the Score Player entry, screenshot and logo. The GitHub integration lacked fork write access, and the Chrome extension blocked file selection. No upstream PR yet.
 
 ### 6 December 2026 · Bryan / Mac, Codex (outreach extension)
 
-- Added batches 13–15 to the [outreach checklist](../../plans/tester-outreach.md) for 150 distinct destinations. New leads include ensemble organizers, pedagogy publishers and the official OpenSheetMusicDisplay showcase.
-- Published and verified the [r/IMadeThis riff trainer post](https://www.reddit.com/r/IMadeThis/comments/1yemdti/i_made_a_browser_riff_trainer_that_loops_the/) and added it to the [posting log](../../plans/outreach-posting-log.md). VibeCodeDevs requires a human-authored contribution. No spend or app changes.
+- Added batches 13–15 to the [outreach checklist](../plans/tester-outreach.md) for 150 distinct destinations. New leads include ensemble organizers, pedagogy publishers and the official OpenSheetMusicDisplay showcase.
+- Published and verified the [r/IMadeThis riff trainer post](https://www.reddit.com/r/IMadeThis/comments/1yemdti/i_made_a_browser_riff_trainer_that_loops_the/) and added it to the [posting log](../../plans/adoption-plan.md#what-has-been-posted). VibeCodeDevs requires a human-authored contribution. No spend or app changes.
 
 ### 6 December 2026 · Bryan / Mac, Codex (simplify builder)
 
@@ -326,11 +326,11 @@ Bryan asked to hide rollback rows from the change log (`e74298b`) and to build t
 
 ### 6 December 2026 · Bryan / Mac, Codex (posting log)
 
-- Added a separate [posting log](../../plans/outreach-posting-log.md) with both verified Reddit permalinks and a row template. Linked it from the outreach checklist.
+- Added a separate [posting log](../../plans/adoption-plan.md#what-has-been-posted) with both verified Reddit permalinks and a row template. Linked it from the outreach checklist.
 
 ### 6 December 2026 · Bryan / Mac, Codex (tester outreach)
 
-- Created the [outreach checklist](../../plans/tester-outreach.md) with 120 distinct destinations in 12 batches of 10. Verified the linked tool routes in the live sitemap. Discord member-only rules and inaccessible destinations are flagged for checking.
+- Created the [outreach checklist](../plans/tester-outreach.md) with 120 distinct destinations in 12 batches of 10. Verified the linked tool routes in the live sitemap. Discord member-only rules and inaccessible destinations are flagged for checking.
 - Published and verified the [r/alphaandbetausers timing test](https://www.reddit.com/r/alphaandbetausers/comments/1yem4ww/web_can_you_hold_the_beat_when_the_metronome_goes/) and the [r/SideProject repeat-practice invitation](https://www.reddit.com/r/SideProject/comments/1yem8wg/i_built_a_browser_practice_lab_for_musicians_what/). No paid outreach or app changes.
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Claude, side session) (docs reorganization)

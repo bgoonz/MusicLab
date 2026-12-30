@@ -12,8 +12,9 @@ score), one Play with the song's waveform, the page, then Speed, Key and Loop. *
 are screens that take the page's place** on a press and give it back (Back, or the same button again): nothing is
 stacked under anything else.
 
-- **One press in.** Open a song opens the file chooser at once; Record yourself starts the microphone and ends in a
-  written page; Saved recordings lists the musician's takes, loops and audio in My files. A YouTube link (its sound
+- **One press in.** Open a song opens the file chooser at once, in Safari too, and the player is drawn only once a file
+  is chosen ([why](../investigations/open-a-song-chooser.md)); Record yourself starts the microphone and ends in a
+  written page; Saved recordings lists the musician's takes, loops, and the audio and video in My files. A YouTube link (its sound
   recorded from the tab, kept in memory only) is built but off: the `videoLink` feature waits for Bryan.
 - **Listens by itself** (up to the first six minutes): beats and chords first, then every note, each shown as soon
   as it is ready. Either can fail without the other: a hummed tune with no chords is still written down, and chords
@@ -44,7 +45,7 @@ stacked under anything else.
     and the player's speed (`playChart`, through `lab.sound`). The full score plays its staves as written. While the page plays, the recording's waveform
     is dimmed; leaving the page stops it. A swung song is written in straight eighths and the lead sheet plays
     them swung, the offbeat at two thirds of the beat (`writtenSeconds`, 19 December). The full score's own
-    player (`<lab-sheet>`, `packages/sdk/src/sheet-timing.ts` `timeSteps`) still plays them straight: it reads
+    player (`<lab-sheet>`, `packages/sdk/src/score/sheet-timing.ts` `timeSteps`) still plays them straight: it reads
     only the MusicXML, which says "Swing" in words, and would need a swing flag of its own in the SDK.
   - **Written as** sits beside it: Work it out, One line, One instrument playing chords, Piano, A band. It was
     in Settings, where nobody found it. **The musician's choice is kept for the song and wins** (19 December):
@@ -108,7 +109,8 @@ stacked under anything else.
   and from six taps in a go `lab.notation.beatsFromTaps` reads the beats of each tapped stretch. The rest of the
   song follows from them (`songScore`'s `grid`, taps held to 45 ms); a later go replaces taps only where it
   overlaps the old ones, so stretches add up, and the taps are kept for the song. **A bar starts here** then
-  marks a bar on the beat nearest that second, and Half and Double tempo thin the tapped beats or add midpoints.
+  marks a bar on the beat nearest that second and moves only the bar lines: the tapped tempo and the meter stay.
+  Half and Double tempo thin the tapped beats or add midpoints.
   Not playing, four presses still set a tempo. As heard clears the taps too.
 - **Save** (a screen): full score, lead sheet and chord chart as PDF (`lab.notation.songChart`, the preview and
   the PDF from one drawing; the full score prints from its sheet, drawn out of sight), MusicXML, and MIDI two
@@ -144,7 +146,7 @@ Any failure leaves the player working: the tool shows the app's sentence and not
 
 `lab.media.analyze` gives, per beat, the pitch classes above, in the bass and (since 19 December 2026) in the
 **middle** of the range, E2 to about C5, where a chord's own notes are played. `lab.theory.chordChart`
-(`packages/sdk/src/chord-beats.ts`):
+(`packages/sdk/src/recordings/chord-beats.ts`):
 
 1. picks a root and a plain shape for every beat (major, minor, 7, maj7, m7, m7b5, dim, sus), changes on bar
    lines preferred, exactly as before;
@@ -156,7 +158,7 @@ Any failure leaves the player working: the tool shows the app's sentence and not
 3. spells roots as the key writes them: F#dim7 in G minor, C#m and G#m in E major (they came out as Gbdim,
    Dbm and Abm), C#dim to Dm in C.
 
-The chord types, their tones, the spelling and the symbol are one module, `packages/sdk/src/chord-names.ts`,
+The chord types, their tones, the spelling and the symbol are one module, `packages/sdk/src/chords/chord-names.ts`,
 shared by all three of the SDK's chord namers since 19 December: `chordChart` (above), `chordTimeline(notes)`
 (chords from transcribed notes, `chord-timeline.ts`) and `chordsIn` (what a group of notes struck together
 is; it now answers `symbol`, "C", beside tonal's own `names`, "CM"). Each engine keeps its own weights: they
@@ -229,7 +231,11 @@ The app checks the press was real (`controller.ts` `#pressedInTool`, as for the 
 happened in the tool, not on which button, so community, AI-built and edited tools (and the Workshop's
 `/edit` page) get the player's own button instead (`ToolFrame.tsx`, only where `openTool` is given). The app takes a ticket (`POST /free/stems/ticket`, App Check), posts the file straight to the
 service and gets the parts back (seven since 20 December, below), kept in the browser's private files under the
-song's name, size and length, so the next visit uploads nothing (and works signed out or offline). Until then nothing about stems shows anywhere.
+song's name, size and length, so the next visit uploads nothing (and works signed out or offline). **A song is sent once** (Bryan, 29 December): it
+goes on the first press that needs its parts, never just because it was opened, and everything after uses the kept
+parts. Opened again, or in a second tab, while it is being separated, it waits for the same parts
+(`separateAndKeep`, `separationOf`). Two things still send it again: the same song under another file name, and
+the browser having cleared its private files. Until then nothing about stems shows anywhere.
 
 **Limits, no paywall** (Bryan, 21 December 2026; before, 5 free signed out, 10 per account, then 5 cents of credit
 a song, [plan](../archive/plans/song-studio.md#decided-stems-behind-credits-bryan-17-december-2026)). Free for everyone, a
@@ -262,13 +268,13 @@ UTC day at a time, nothing charged:
   `apps/worker/src/config.ts`).
 
 - Code: `apps/web/src/sandbox/stems.ts` (ticket, upload, zip, keeping, mixing), `MediaPanel.tsx` (Instruments),
-  `media-transcribe.ts` (one stem for `analyze` and `transcribe`), `apps/worker/src/stems.ts` (the daily limits),
-  `services/stems/app.py`. Tests: `apps/worker/src/app.test.ts` ("Song Studio stems"), `stems.test.ts` (seven
+  `media-transcribe.ts` (one stem for `analyze` and `transcribe`), `apps/worker/src/song-studio/stems.ts` (the daily limits),
+  `services/stems/app.py`. Tests: `apps/worker/src/song-studio/app-song-studio.test.ts` ("Song Studio stems"), `stems.test.ts` (seven
   files, four, a missing one of the four; a piece of other left out is the whole less it; waveforms and levels;
-  the saved file's name), `packages/protocol/src/media.test.ts`, `packages/sdk/src/media.test.ts`,
+  the saved file's name), `packages/protocol/src/media.test.ts`, `packages/sdk/src/recordings/media.test.ts`,
   `services/stems/test_ticket.py` (which files the zip holds), and `tests/e2e/song-studio.spec.ts` (one press on the template's page, the
   player's button on `/edit`; they run only with `E2E_FREE_API=https://free.test`, since the test app has no
-  Worker address otherwise).
+  Worker address otherwise; the release checks run them that way by themselves).
 - The app asks the Worker whether it can separate songs when a tool first offers it. A song that opened before
   the answer came is looked at again when it does (`MediaPanel.tsx`), so the offer is never missing.
 - Playing: the parts at their levels are mixed into one WAV that the player's own element plays; all at full is
@@ -351,6 +357,9 @@ conditions (Bryan); the page credits "Notes by MuScriptor (Kyutai, Mirelo)" anyw
 off switch: [services/transcription/README.md](../../services/transcription/README.md). The separation is
 unchanged: it gives the sound of each part (Stems: Solo, Mute, Save, slowed down); MuScriptor gives only notes.
 
+- **Where it runs:** on Song Studio's own pages, and as a routine's step while it is the site's own template, unchanged
+  (`templateSource`, never its name). An edited copy, the `/edit` page and any other tool write the notes the usual way
+  (`ToolFrame.tsx`: `openTool` or `ownTemplate`).
 - **Who gets it:** everyone, signed in or not, free up to a monthly budget (`NOTES_MONTHLY_MAX` songs, the Worker's
   `notes.ts`), with brakes: songs a day for everyone together, per account or browser, and per network. When the
   Worker says no, the song is written the usual way and the status says why. A development build can use MuScriptor
@@ -380,6 +389,6 @@ unchanged: it gives the sound of each part (Stems: Solo, Mute, Save, slowed down
   benchmarks.
 - Tests: `apps/web/src/sandbox/hosted-parts.test.ts`, `local-parts.test.ts`, `media-transcribe.test.ts`,
   `packages/sdk/src/song/song.test.ts` (the named parts, beams, voices, octaves, swung sixteenths),
-  `packages/sdk/src/sheet-sounds.test.ts`, the Worker's `app.test.ts` ("Song Studio notes"), and four in
+  `packages/sdk/src/score/sheet-sounds.test.ts`, the Worker's `app-song-studio.test.ts` ("Song Studio notes"), and four in
   `tests/e2e/song-studio.spec.ts` (the service with a stand-in Worker, run with `E2E_FREE_API`; the developer's
   switch; the dialog, staves and a staff tapped; and no trace of it when off).

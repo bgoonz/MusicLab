@@ -1,4 +1,6 @@
 import { PageLoadFailed, PageLoading, useSlow } from "./load";
+import { UndoMessage } from "./UndoMessage";
+import { heldStart } from "./held-start";
 import {
   createContext,
   useContext,
@@ -23,7 +25,10 @@ import {
   FirestoreCommunity,
   type CommunityRepository,
 } from "../services/community";
+import type { CommunityRest } from "../services/firestore-rest";
+import { PublicDocs } from "../services/public-docs";
 import { NoProfiles, type ProfileRepository } from "../services/profiles";
+import { accountFiles } from "../files/account-files";
 import { AccountCacheAuth } from "../services/account-cache";
 import { forgetAccountProgress } from "../services/offline-progress";
 import { afterStartup } from "../services/after-startup";
@@ -111,6 +116,8 @@ export interface Services {
   /** The database supplied to signed-in accounts and public routes that query it directly. */
   db: Firestore | null;
   loadDb: (() => Promise<Firestore>) | null;
+  /** The site's public documents for someone not signed in (services/public-docs.ts); null: use the database. */
+  publicDocs: PublicDocs | null;
   secrets: SecretStore;
   /** This device's guest storage, so what was made as a guest can be moved into an account after signing in. */
   device: {
@@ -145,6 +152,8 @@ export interface Platform {
   } | null;
   community: CommunityRepository;
   analytics: Analytics;
+  /** Reads the documents every page follows without the Firestore client; null in the phone app, which has it. */
+  publicDocs: PublicDocs | null;
 }
 
 const noProfiles = new NoProfiles();
@@ -160,9 +169,16 @@ export function createPlatform(): Platform {
       account: null,
       community: new DeviceCommunity(),
       analytics: new NoAnalytics(),
+      publicDocs: null,
+      ...(import.meta.env.DEV ? heldStart() : null),
     };
   const firebase = connectFirebase(config);
   const { loadDb } = firebase;
+  const rest: CommunityRest = {
+    // firebaseConfig() has one, or there is no Firebase here.
+    projectId: config.projectId!,
+    emulatorHost: emulatorHost(),
+  };
   // The phone app counts nothing (privacy policy); it also runs on localhost.
   const live =
     import.meta.env.PROD &&
@@ -190,6 +206,7 @@ export function createPlatform(): Platform {
           settled: () => accountWritesSettled(),
           forgetProgress: (uid, all) => void forgetAccountProgress(uid, all),
           markForClearing: () => markAccountCacheForClearing(),
+          files: accountFiles(),
           restart: (to) => (to ? location.replace(to) : location.reload()),
         },
       );
@@ -204,7 +221,7 @@ export function createPlatform(): Platform {
     };
   }
   // Only the built site counts usage; local development and tests don't.
-  const analytics = live ? new FirestoreAnalytics(loadDb) : new NoAnalytics();
+  const analytics = live ? new FirestoreAnalytics(rest) : new NoAnalytics();
   setFailureSink((failure) => analytics.count(failure));
   let accountStorage: AccountStorage | null = null;
   let loadingAccount: Promise<AccountStorage> | undefined;
@@ -233,11 +250,10 @@ export function createPlatform(): Platform {
       : new FirestoreCommunity(
           loadDb,
           // The list reads cards and pictures by Firestore's REST API (services/community.ts).
-          config.projectId
-            ? { projectId: config.projectId, emulatorHost: emulatorHost() }
-            : null,
+          rest,
         ),
     analytics,
+    publicDocs: IS_NATIVE ? null : new PublicDocs(rest),
   };
 }
 
@@ -331,6 +347,7 @@ export function ServicesProvider({
       analytics: platform.analytics,
       db: cloud?.db ?? null,
       loadDb: platform.loadDb,
+      publicDocs: cloud ? null : platform.publicDocs,
       device,
       ...(cloud?.repositories(user.id) ?? device),
       scores: user.isGuest
@@ -354,14 +371,23 @@ export function ServicesProvider({
 
   // Until Firebase knows whether someone is signed in, a sketch of the page rather than the wrong
   // library, or nothing at all (pass 3, E-9). Retry reloads: sign-in itself has nothing to retry.
-  if (!ready) return <DatabaseStatus error={null} onRetry={reloadPage} />;
+  if (!ready)
+    return (
+      <>
+        <DatabaseStatus error={null} onRetry={reloadPage} />
+        <UndoMessage />
+      </>
+    );
   // Signed-in reads and writes must use the account repositories as soon as pages mount.
   if (!user.isGuest && platform.account && !account)
     return (
-      <DatabaseStatus
-        error={accountFailed}
-        onRetry={() => setAccountAttempt((n) => n + 1)}
-      />
+      <>
+        <DatabaseStatus
+          error={accountFailed}
+          onRetry={() => setAccountAttempt((n) => n + 1)}
+        />
+        <UndoMessage />
+      </>
     );
   return (
     <ServicesContext.Provider value={services}>
@@ -386,7 +412,7 @@ const reloadPage = () => location.reload();
 
 /**
  * Waiting for sign-in or for the account's storage: the page's sketch, with Retry once it takes long;
- * a failure says why (offline, unreachable) with Retry, never "Connecting…" for ever (pass 3, E-9).
+ * <UndoMessage> beside it draws the notice, as the app that usually does isn't there yet. A failure says why (offline, unreachable) with Retry, never "Connecting…" for ever (pass 3, E-9).
  */
 function DatabaseStatus({
   error,
@@ -397,7 +423,8 @@ function DatabaseStatus({
 }) {
   const slow = useSlow(!error);
   // Outside the router (App.tsx), so no "back" link: Retry is the way on.
-  if (error) return <PageLoadFailed error={error} onRetry={onRetry} back={null} />;
+  if (error)
+    return <PageLoadFailed error={error} onRetry={onRetry} back={null} />;
   return <PageLoading slow={slow} onRetry={onRetry} />;
 }
 

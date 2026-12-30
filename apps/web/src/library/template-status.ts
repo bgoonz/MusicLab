@@ -1,4 +1,5 @@
 import type { Firestore } from "firebase/firestore";
+import type { PublicDocs } from "../services/public-docs";
 import {
   EMPTY_TEMPLATE_STATUS,
   TEMPLATE_STATUS_COLLECTION,
@@ -69,7 +70,18 @@ function publish(next: TemplateStatus) {
 }
 
 /** Starts following the status document (once per page view). */
-export function followTemplateStatus(loadDb: () => Promise<Firestore>) {
+export function followTemplateStatus(
+  loadDb: () => Promise<Firestore>,
+  publicDocs: PublicDocs | null = null,
+) {
+  if (started) return started;
+  if (publicDocs) {
+    publicDocs.watch(
+      `${TEMPLATE_STATUS_COLLECTION}/${TEMPLATE_STATUS_DOC}`,
+      (data) => publish(parseTemplateStatus(data)),
+    );
+    return (started = Promise.resolve());
+  }
   started ??= Promise.all([loadDb(), import("firebase/firestore")])
     .then(([db, { doc, onSnapshot }]) => {
       onSnapshot(
@@ -96,7 +108,7 @@ export async function setTemplateState(
 ): Promise<TemplateStatus> {
   const { doc, runTransaction } = await import("firebase/firestore");
   const ref = doc(db, TEMPLATE_STATUS_COLLECTION, TEMPLATE_STATUS_DOC);
-  return runTransaction(db, async (transaction) => {
+  const saved = await runTransaction(db, async (transaction) => {
     const snapshot = await transaction.get(ref);
     const next = withTemplateState(
       parseTemplateStatus(snapshot.data()),
@@ -106,4 +118,7 @@ export async function setTemplateState(
     transaction.set(ref, { ...next, updatedAt: Date.now() });
     return next;
   });
+  // Shown here at once, also where this page reads the list only now and then.
+  publish(saved);
+  return saved;
 }

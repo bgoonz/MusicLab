@@ -71,6 +71,8 @@ const catalog: Catalog = {
   "Once per account. It does not reset.": "Einmal pro Konto. Wird nicht zurückgesetzt.",
   "{count} requests left, once. It does not reset.": "Noch {count} Anfragen, einmalig. Wird nicht zurückgesetzt.",
   "Practice Lab's model": "das Modell von Practice Lab",
+  "Effort": "Aufwand",
+  "AI options": "KI-Optionen",
   "Options": "Optionen",
   "How this request runs": "So läuft diese Anfrage",
   "Who pays": "Wer bezahlt",
@@ -87,11 +89,33 @@ const catalog: Catalog = {
   "Add API key": "API-Schlüssel hinzufügen",
   "Free builds use {model}. The allowance is once per account. Model and effort apply when you use your key or credits.": "Kostenlose Erstellungen nutzen {model}. Das Kontingent gibt es einmal pro Konto. Modell und Aufwand gelten, wenn du deinen Schlüssel oder Credits nutzt.",
   "Free AI uses Auto: it picks the model for each request, or uses {model} if it can't. The allowance is once per account. Model and effort apply when you use your key or credits.": "Die kostenlose KI nutzt Auto: Es wählt für jede Anfrage das Modell oder nimmt {model}, wenn das nicht geht. Das Kontingent gibt es einmal pro Konto. Modell und Aufwand gelten, wenn du deinen Schlüssel oder Credits nutzt.",
+  "Plan": "Plan",
+  "Skipped. You can turn it back on under More.": "Übersprungen. Unter „Mehr“ kannst du ihn wieder einschalten.",
+  "A short plan before each new tool. Auto uses Claude Sonnet 5.5.": "Ein kurzer Plan vor jedem neuen Tool. Auto nutzt Claude Sonnet 5.5.",
+  "The plan has 8 seconds. A slower model, such as Opus or Fable, may miss that, and then your tool is built without a plan.": "Der Plan hat 8 Sekunden Zeit. Ein langsameres Modell wie Opus oder Fable schafft das vielleicht nicht; dann wird dein Tool ohne Plan erstellt.",
+  "Build": "Erstellen",
   "Planner model": "Modell für die Planung",
   "Model": "Modell",
-  "Effort": "Aufwand",
+  "Auto uses Claude Sonnet 5.5, or Claude Opus 5.5 for harder requests.": "Auto nutzt Claude Sonnet 5.5 oder bei schwierigeren Anfragen Claude Opus 5.5.",
+  "Plan step": "Planungsschritt",
+  "Plan first": "Zuerst ein Plan",
+  "Skip the plan": "Plan überspringen",
+  "Skipping it is quicker and costs a little less, but the tool may miss what you meant.": "Ohne Plan geht es schneller und kostet etwas weniger, aber das Tool trifft vielleicht nicht, was du meintest.",
+  "Example tools": "Beispiel-Tools",
+  "Auto, up to 3": "Auto, bis zu 3",
+  "None": "Keine",
+  "Finished tools the AI learns from when it writes a new one. Fewer cost less; more give it more to go by.": "Fertige Tools, von denen die KI beim Schreiben eines neuen lernt. Weniger kosten weniger; mehr geben ihr mehr Anhaltspunkte.",
+  "Instructions": "Anleitung",
+  "Standard": "Standard",
+  "Shorter": "Kürzer",
+  "What the AI reads about building tools. Shorter costs a little less, but the tool may need more fixing or fit a phone less well.": "Was die KI über das Erstellen von Tools liest. Kürzer kostet etwas weniger, aber das Tool braucht vielleicht mehr Korrekturen oder passt schlechter aufs Handy.",
+  "Back to the defaults": "Zurück zu den Standardeinstellungen",
+  "This version was made with: {choices}": "Diese Version wurde erstellt mit: {choices}",
   "Auto asks Claude Opus 5.5 (low effort) which model suits each request, weighing quality, speed and cost. That short check is paid like the request.": "Auto fragt Claude Opus 5.5 (niedriger Aufwand), welches Modell zu jeder Anfrage passt, und wägt Qualität, Tempo und Kosten ab. Diese kurze Prüfung wird wie die Anfrage bezahlt.",
   "Credits can use the recommended models.": "Mit Credits kannst du die empfohlenen Modelle nutzen.",
+  "{choice} (default)": "{choice} (Standard)",
+  "More": "Mehr",
+  "Skipped": "Übersprungen",
 
   // app/AiProgress.tsx
   "Working…": "Wird bearbeitet…",
@@ -107,6 +131,8 @@ const catalog: Catalog = {
   "Live lessons are on the website, practicelabmusic.com. [Back to the library](/).": "Live-Unterricht gibt es auf der Website, practicelabmusic.com. [Zurück zur Bibliothek](/).",
   "About": "Über uns",
   "Guides": "Anleitungen",
+  "Templates": "Vorlagen",
+  "Pricing": "Preise",
   "Terms of use": "Nutzungsbedingungen",
   "Privacy policy": "Datenschutzerklärung",
   "Not found | Practice Lab": "Nicht gefunden | Practice Lab",
@@ -115,7 +141,6 @@ const catalog: Catalog = {
 
   // app/BannerText.tsx
   "Less": "Weniger",
-  "More": "Mehr",
 
   // app/BuildingElsewhereNotice.tsx
   "Your tool is still being built. A note will show here when it's ready, and it will be in [Your tools](/tools).": "Dein Tool wird noch erstellt. Hier erscheint ein Hinweis, sobald es fertig ist, und du findest es unter [Deine Tools](/tools).",
@@ -133,6 +158,13 @@ const catalog: Catalog = {
   "Cancel": "Abbrechen",
 
   // app/ContactForm.tsx
+  "Speak your message": "Sprich deine Nachricht",
+  "Send the pictures again": "Bilder noch einmal senden",
+  "Your message was sent, but not the pictures.": "Deine Nachricht wurde gesendet, die Bilder aber nicht.",
+  "The pictures were sent.": "Die Bilder wurden gesendet.",
+  "Picture {number}": "Bild {number}",
+  "Add up to 3 pictures, such as screenshots: press the camera, or paste or drop them here.": "Füge bis zu 3 Bilder hinzu, zum Beispiel Screenshots: Drück auf die Kamera, oder füg sie hier ein oder zieh sie hierher.",
+  "Pictures are never posted. They are emailed privately to the person who builds Practice Lab, and only they see them.": "Bilder werden nie veröffentlicht. Sie gehen privat per E-Mail an die Person, die Practice Lab baut, und niemand sonst sieht sie.",
   "Message": "Nachricht",
   "Send": "Senden",
   "The contact form isn't set up on this copy of Practice Lab.": "Das Kontaktformular ist auf dieser Kopie von Practice Lab nicht eingerichtet.",
@@ -315,7 +347,6 @@ const catalog: Catalog = {
   "Report it, get $5 of credits": "Melden und 5 $ Credits bekommen",
 
   // app/PricingPage.tsx
-  "Pricing": "Preise",
   "Practicing on Practice Lab Music is free. An account adds free AI tool builds, and optional credit packs pay for more. Your own OpenRouter key is free and unlimited.": "Üben auf Practice Lab Music ist kostenlos. Ein Konto bringt kostenlose Tool-Erstellungen mit KI, und optionale Credit-Pakete bezahlen weitere. Dein eigener OpenRouter-Schlüssel ist kostenlos und unbegrenzt.",
   "{page} · Practice Lab Music": "{page} · Practice Lab Music",
   "Practicing is free. You only pay if you want more AI tool builds than your account's free ones, and you pay once, for credits that never expire.": "Üben ist kostenlos. Du zahlst nur, wenn du mehr KI-Tool-Erstellungen willst, als dein Konto kostenlos hat, und zwar einmalig, für Credits, die nie verfallen.",
@@ -353,6 +384,10 @@ const catalog: Catalog = {
 
   // app/RequestError.tsx
   "Abort and start": "Abbrechen und starten",
+
+  // app/RetryNotice.tsx
+  "Some of this page didn't load.": "Ein Teil dieser Seite wurde nicht geladen.",
+  "Try again": "Erneut versuchen",
 
   // app/RewardFeedbackForm.tsx
   "Waiting to be read": "Noch nicht gelesen",
@@ -454,13 +489,10 @@ const catalog: Catalog = {
   "Nothing measured yet. It happens the first time a rhythm tool listens to you on headphones.": "Noch nichts gemessen. Das passiert, wenn dir ein Rhythmus-Werkzeug zum ersten Mal mit Kopfhörern zuhört.",
   "Forget": "Vergessen",
   "Forget the timing for {name}": "Messung für {name} vergessen",
-  "If a Looper recording or its count-in sounds wrong, copy this report and send it to us. It has timings and which microphone was used, never sound or names.":
-    "Wenn eine Looper-Aufnahme oder ihr Einzähler falsch klingt, kopiere diesen Bericht und schick ihn uns. Er enthält Zeiten und welches Mikrofon benutzt wurde, nie Ton oder Namen.",
+  "If a Looper recording or its count-in sounds wrong, copy this report and send it to us. It has timings and which microphone was used, never sound or names.": "Wenn eine Looper-Aufnahme oder ihr Einzähler falsch klingt, kopiere diesen Bericht und schick ihn uns. Er enthält Zeiten und welches Mikrofon benutzt wurde, nie Ton oder Namen.",
   "Copy the Looper sound report": "Looper-Tonbericht kopieren",
-  "Report copied. Paste it into a message.":
-    "Bericht kopiert. Füge ihn in eine Nachricht ein.",
-  "The report couldn't be copied. Try again.":
-    "Der Bericht konnte nicht kopiert werden. Versuch es noch einmal.",
+  "Report copied. Paste it into a message.": "Bericht kopiert. Füge ihn in eine Nachricht ein.",
+  "The report couldn't be copied. Try again.": "Der Bericht konnte nicht kopiert werden. Versuch es noch einmal.",
   "My files": "Meine Dateien",
   "Everything you save, sorted into folders: takes, tool files, MIDI and score files, and backups. They're also in the Files app.": "Alles, was du speicherst, in Ordnern sortiert: Takes, Tool-Dateien, MIDI- und Notendateien und Sicherungen. Sie sind auch in der Dateien-App.",
   "Choose a folder on this computer, and everything you save goes into it, sorted into folders: takes, tool files, MIDI and score files, and backups.": "Wähle einen Ordner auf diesem Computer, und alles, was du speicherst, landet dort, in Ordnern sortiert: Takes, Tool-Dateien, MIDI- und Notendateien und Sicherungen.",
@@ -706,8 +738,8 @@ const catalog: Catalog = {
   "Something went wrong on our side. Try again; if it keeps happening, reload the page.": "Bei uns ist etwas schiefgelaufen. Versuch es erneut; wenn es weiter passiert, lade die Seite neu.",
 
   // app/load.tsx
-  "Retry": "Erneut versuchen",
-  "This is taking longer than it should. Check your connection, then press Retry.": "Das dauert länger als es sollte. Prüfe deine Verbindung und tippe dann auf Erneut versuchen.",
+  "This is taking longer than it should.": "Das dauert länger als es sollte.",
+  "Check your connection, then press Try again.": "Prüfe deine Verbindung und tippe dann auf Erneut versuchen.",
   "This page didn't load": "Diese Seite wurde nicht geladen",
   "Back to the library": "Zurück zur Bibliothek",
   "Not found": "Seite nicht gefunden",
@@ -716,14 +748,14 @@ const catalog: Catalog = {
   // app/nav.ts
   "Library": "Bibliothek",
   "Community": "Community",
-  "Templates": "Vorlagen",
   "Your tools": "Deine Tools",
-  "Your audio": "Deine Audiodateien",
   "Discover": "Entdecken",
 
   // app/offline.ts
   "Offline. Templates and your saved tools still work.": "Offline. Vorlagen und deine gespeicherten Tools funktionieren weiterhin.",
   "{feature} needs a connection. Templates and your saved tools still work offline.": "{feature} braucht eine Verbindung. Vorlagen und deine gespeicherten Tools funktionieren auch offline.",
+  "This page needs a connection. It opens by itself when you're back online.": "Diese Seite braucht eine Verbindung. Sie öffnet sich von selbst, sobald du wieder online bist.",
+  "This part needs a connection. Reload when you're back online to open it.": "Dieser Teil braucht eine Verbindung. Lade neu, sobald du wieder online bist, um ihn zu öffnen.",
   "Signing in needs a connection. You can keep practising without an account.": "Zum Anmelden brauchst du eine Verbindung. Du kannst ohne Konto weiterüben.",
 
   // app/public-feedback.ts
@@ -739,8 +771,6 @@ const catalog: Catalog = {
   "This address isn't allowed to sign in. Add it under Authentication → Settings → Authorized domains.": "Diese Adresse darf sich nicht anmelden. Füge sie unter Authentication → Settings → Authorized domains hinzu.",
   "Sign-in didn't work. Please try again.": "Die Anmeldung hat nicht geklappt. Bitte versuch es erneut.",
 
-  "Name": "Name",
-
   // calendar/CalendarPage.tsx
   "Removed \"{title}\" from {day}.": "„{title}“ wurde von {day} entfernt.",
 
@@ -749,12 +779,12 @@ const catalog: Catalog = {
 
   // community/CommunityPage.tsx
   "Community tools | Practice Lab": "Community-Tools | Practice Lab",
-  "Practice tools other musicians built and shared, rated out of 10.": "Übungs-Tools, die andere Musiker erstellt und geteilt haben, bewertet bis 10.",
+  "Free practice tools built and shared by other musicians. Filter by instrument and level, play one in your browser, or copy it and change it.": "Kostenlose Übe-Tools, die andere Musikerinnen und Musiker gebaut und geteilt haben. Filtere nach Instrument und Niveau, spiel eins im Browser oder kopier es und ändere es.",
   "Take \"{title}\" out of the community?": "„{title}“ aus der Community nehmen?",
   "Ratings stay attached in case you publish it again.": "Bewertungen bleiben erhalten, falls du es wieder veröffentlichst.",
   "Unpublish": "Veröffentlichung zurückziehen",
   "Couldn't unpublish \"{title}\".": "„{title}“ konnte nicht zurückgezogen werden.",
-  "\"{title}\" isn't published any more.": "„{title}“ ist nicht mehr veröffentlicht.",
+  "Couldn't add it to your library.": "Hinzufügen zu deiner Bibliothek fehlgeschlagen.",
   "Practice tools other musicians built and shared.": "Übungs-Tools, die andere Musiker erstellt und geteilt haben.",
   "Open one and practice, or add a copy to your library.": "Öffne eins und übe, oder leg eine Kopie in deine Bibliothek.",
   "Accounts aren't set up here, so this catalog lives on this device.": "Konten sind hier nicht eingerichtet, daher liegt dieser Katalog auf diesem Gerät.",
@@ -779,6 +809,7 @@ const catalog: Catalog = {
   "top rated first": "beste zuerst",
   "newest first": "neueste zuerst",
   "{count} tools · {order}": { one: "{count} Tool · {order}", other: "{count} Tools · {order}" },
+  "\"{title}\" isn't published any more.": "„{title}“ ist nicht mehr veröffentlicht.",
   "Show more ({count} more)": "Mehr zeigen ({count} weitere)",
   "Yours": "Deins",
   "by {name} · v{version} · {time}": "von {name} · v{version} · {time}",
@@ -818,7 +849,6 @@ const catalog: Catalog = {
   "You blocked this creator": "Du hast diese Person blockiert",
   "You blocked {name}, so their tools, posts and reviews are hidden from you. [Back to the community](/community).": "Du hast {name} blockiert, daher sind die Tools, Beiträge und Rezensionen dieser Person für dich ausgeblendet. [Zurück zur Community](/community).",
   "Unblock {name}": "{name} entsperren",
-  "Couldn't add it to your library.": "Hinzufügen zu deiner Bibliothek fehlgeschlagen.",
   "Thanks. The report went to the people who run Practice Lab; they'll review the tool.": "Danke. Die Meldung ging an das Team von Practice Lab; es prüft das Tool.",
   "Customize": "Anpassen",
   "Open in your tools": "In deinen Tools öffnen",
@@ -853,11 +883,11 @@ const catalog: Catalog = {
   "Publish": "Veröffentlichen",
   "Publish to community": "In der Community veröffentlichen",
   "Not published. Share it in the Community so other musicians can use it.": "Nicht veröffentlicht. Teile es in der Community, damit andere Musiker es nutzen können.",
-  "Couldn't publish: {message}": "Veröffentlichen fehlgeschlagen: {message}",
 
   // community/Ratings.tsx
   "Your rating out of {max}": "Deine Bewertung von {max}",
   "{rating} out of {max}": "{rating} von {max}",
+  "Couldn't delete your review.": "Löschen deiner Bewertung fehlgeschlagen.",
   "Your review was deleted.": "Deine Bewertung wurde gelöscht.",
   "Ratings and reviews": "Bewertungen und Rezensionen",
   "No ratings yet": "Noch keine Bewertungen",
@@ -892,16 +922,68 @@ const catalog: Catalog = {
   "Blocked {who}. You won't see their tools, posts, ratings, reviews or comments; they aren't told. Unblock them any time in Settings.": "{who} ist blockiert. Du siehst die Tools, Beiträge, Bewertungen, Rezensionen und Kommentare dieser Person nicht mehr; sie erfährt es nicht. Entsperren kannst du jederzeit in den Einstellungen.",
   "this person": "diese Person",
 
+  // files/ChooseFolder.tsx
+  "Choose {folder} again": "{folder} erneut wählen",
+  "Use a folder on this computer": "Einen Ordner auf diesem Computer verwenden",
+
+  // files/ConnectDrive.tsx
+  "Google Drive couldn't be opened. Try again.": "Google Drive ließ sich nicht öffnen. Versuch es noch einmal.",
+  "Your browser blocked the new tab, and this page stays as it is. Allow pop-ups for Practice Lab and try again, or connect Google Drive in My files.": "Dein Browser hat den neuen Tab blockiert, und diese Seite bleibt, wie sie ist. Erlaube Pop-ups für Practice Lab und versuch es noch einmal, oder verbinde Google Drive in „Meine Dateien“.",
+  "Connect again": "Erneut verbinden",
+  "Connect Google Drive": "Google Drive verbinden",
+
+  // files/ConnectPage.tsx
+  "Google Drive | Practice Lab": "Google Drive | Practice Lab",
+  "Google Drive wasn't connected. Nothing changed.": "Google Drive wurde nicht verbunden. Es hat sich nichts geändert.",
+  "You're signed out here. Sign in to Practice Lab, then connect Google Drive in My files.": "Du bist hier abgemeldet. Melde dich bei Practice Lab an und verbinde dann Google Drive in Meine Dateien.",
+  "Google Drive is connected. What you save now goes there too, on every device you sign in on.": "Google Drive ist verbunden. Was du jetzt speicherst, landet auch dort, auf jedem Gerät, auf dem du dich anmeldest.",
+  "Google didn't get your OK for Practice Lab's files, so nothing was connected. Try again, and press Allow or Continue at Google.": "Google hat dein OK für die Dateien von Practice Lab nicht bekommen, deshalb wurde nichts verbunden. Versuch es noch einmal und drücke bei Google auf Zulassen oder Weiter.",
+  "That took too long, or it was started with another account. Try again.": "Das hat zu lange gedauert oder wurde mit einem anderen Konto begonnen. Versuch es noch einmal.",
+  "Google Drive couldn't be connected. Try again.": "Google Drive ließ sich nicht verbinden. Versuch es noch einmal.",
+  "Connecting Google Drive…": "Google Drive wird verbunden …",
+
+  // files/DriveBar.tsx
+  "Syncing…": "Wird synchronisiert …",
+  "Uploading {count} files": { one: "{count} Datei wird hochgeladen", other: "{count} Dateien werden hochgeladen" },
+  "Offline: {count} files wait to go up": { one: "Offline: {count} Datei wartet aufs Hochladen", other: "Offline: {count} Dateien warten aufs Hochladen" },
+  "Offline": "Offline",
+  "Not connected any more": "Nicht mehr verbunden",
+  "Couldn't sync. It tries again by itself.": "Synchronisieren hat nicht geklappt. Es wird von selbst noch einmal versucht.",
+  "Not started": "Nicht gestartet",
+  "{count} files wait to go up": { one: "{count} Datei wartet aufs Hochladen", other: "{count} Dateien warten aufs Hochladen" },
+  "Up to date": "Auf dem neuesten Stand",
+  "These files are only in this browser. Download the ones you want to keep: clearing browsing data deletes them. New saves go to your Downloads folder.": "Diese Dateien sind nur in diesem Browser. Lade herunter, was du behalten willst: Beim Löschen der Browserdaten verschwinden sie. Neues landet in deinem Downloads-Ordner.",
+  "Connect your Google Drive to have these files on every device you sign in on.": "Verbinde dein Google Drive, um diese Dateien auf jedem Gerät zu haben, auf dem du dich anmeldest.",
+  "That didn't work. Try again.": "Das hat nicht geklappt. Versuch es noch einmal.",
+  "Google Drive is disconnected. Your files stay there, and the ones on this device stay here.": "Google Drive ist getrennt. Deine Dateien bleiben dort, und die auf diesem Gerät bleiben hier.",
+  "Google Drive is disconnected, and your files stay in both places. Google may still list Practice Lab in your Google Account, under third-party connections. You can remove it there.": "Google Drive ist getrennt, und deine Dateien bleiben an beiden Orten. Google zeigt Practice Lab vielleicht noch in deinem Google-Konto bei den Drittanbieter-Verbindungen an. Dort kannst du es entfernen.",
+  "Disconnect": "Trennen",
+  "Your Google Drive is full. New files stay on this device until there is room.": "Dein Google Drive ist voll. Neue Dateien bleiben auf diesem Gerät, bis wieder Platz ist.",
+  "Upload again": "Erneut hochladen",
+  "{count} files went from your Google Drive and were kept here.": { one: "{count} Datei ist aus deinem Google Drive verschwunden und wurde hier behalten.", other: "{count} Dateien sind aus deinem Google Drive verschwunden und wurden hier behalten." },
+  "Add them here": "Hier hinzufügen",
+  "{count} files in this browser are from another account you connected before. They stay apart. If you add them here, they go to your {service} too, whenever that is connected.": { one: "{count} Datei in diesem Browser stammt von einem anderen Konto, das du früher verbunden hast. Sie bleibt getrennt. Wenn du sie hier hinzufügst, kommt sie auch in dein {service}, sobald es verbunden ist.", other: "{count} Dateien in diesem Browser stammen von einem anderen Konto, das du früher verbunden hast. Sie bleiben getrennt. Wenn du sie hier hinzufügst, kommen sie auch in dein {service}, sobald es verbunden ist." },
+  "Sync this folder too": "Diesen Ordner auch synchronisieren",
+  "This folder was synced with another account before.": "Dieser Ordner wurde schon einmal mit einem anderen Konto synchronisiert.",
+  "{count} files in this folder go to your Google Drive.": { one: "{count} Datei in diesem Ordner kommt in dein Google Drive.", other: "{count} Dateien in diesem Ordner kommen in dein Google Drive." },
+
   // files/FileList.tsx
   "{count} bytes": { one: "{count} Byte", other: "{count} Byte" },
   "{count} KB": "{count} KB",
   "{count} MB": "{count} MB",
+  "in your Google Drive": "in deinem Google Drive",
   "That isn't a valid tool file. {error}": "Das ist keine gültige Tool-Datei. {error}",
-  "That didn't work. Try again.": "Das hat nicht geklappt. Versuch es noch einmal.",
   "Delete {name}?": "{name} löschen?",
   "It goes from My files and from the Files app. This can't be undone.": "Sie verschwindet aus Meine Dateien und aus der Dateien-App. Das lässt sich nicht rückgängig machen.",
+  "It goes from My files on all your devices and into your Google Drive's trash, where you can get it back for 30 days.": "Sie verschwindet auf allen deinen Geräten aus Meine Dateien und kommt in den Papierkorb deines Google Drive. Von dort kannst du sie 30 Tage lang zurückholen.",
+  "It goes from this browser. This can't be undone.": "Sie verschwindet aus diesem Browser. Das lässt sich nicht rückgängig machen.",
   "It goes from the folder on this computer. This can't be undone.": "Sie verschwindet aus dem Ordner auf diesem Computer. Das lässt sich nicht rückgängig machen.",
   "Open in Library": "In der Bibliothek öffnen",
+  "Uploading, {count}%": "Wird hochgeladen, {count} %",
+  "Open in {tool}": "In {tool} öffnen",
+  "Opening…": "Wird geöffnet…",
+  "This file is too big to open in a tool (over {count} MB).": "Diese Datei ist zu groß, um sie in einem Tool zu öffnen (über {count} MB).",
+  "{tool} didn't open {name}. Press “{button}” there and choose it.": "{tool} hat {name} nicht geöffnet. Drücke dort auf „{button}“ und wähle die Datei aus.",
   "Open in a new tab": "In neuem Tab öffnen",
   "Download a copy": "Kopie herunterladen",
   "Rename": "Umbenennen",
@@ -912,14 +994,15 @@ const catalog: Catalog = {
   // files/MyFilesPage.tsx
   "My files | Practice Lab": "Meine Dateien | Practice Lab",
   "Everything you save from Practice Lab, sorted into folders.": "Alles, was du in Practice Lab speicherst, in Ordnern sortiert.",
-  "Everything you save from Practice Lab, sorted into folders. They're also in the Files app, under Practice Lab.": "Alles, was du in Practice Lab speicherst, in Ordnern sortiert. Sie sind auch in der Dateien-App unter Practice Lab.",
   "Opening your files…": "Deine Dateien werden geöffnet …",
+  "Everything you save from Practice Lab, sorted into folders. They're also in the Files app, under Practice Lab.": "Alles, was du in Practice Lab speicherst, in Ordnern sortiert. Sie sind auch in der Dateien-App unter Practice Lab.",
   "The folders Practice Lab makes": "Die Ordner, die Practice Lab anlegt",
-  "That folder couldn't be used. Try another one.": "Dieser Ordner ließ sich nicht verwenden. Versuch einen anderen.",
+  "Keep everything you save in your Google Drive": "Bewahre alles, was du speicherst, in deinem Google Drive auf",
+  "Connect it once. Every take, tool file, MIDI file and backup you save is then sorted into folders here and in a Practice Lab folder in your Drive, on every device you sign in on.": "Verbinde es einmal. Jeder Take, jede Tool-Datei, MIDI-Datei und Sicherung, die du speicherst, wird dann hier und in einem Ordner „Practice Lab“ in deinem Drive sortiert abgelegt, auf jedem Gerät, auf dem du dich anmeldest.",
+  "Google asks you to allow it. Practice Lab can only see the files it saves there, nothing else in your Drive.": "Google fragt dich nach deiner Erlaubnis. Practice Lab sieht nur die Dateien, die es dort speichert, sonst nichts in deinem Drive.",
   "You saved to {folder} before": "Du hast bisher in {folder} gespeichert",
   "This browser has forgotten the folder, for example after clearing browsing data or on another computer. Browsers don't let a website keep a folder for you, so choose it again: pick {folder} in the window that opens, and Practice Lab carries on saving into the same Practice Lab folder.": "Dieser Browser hat den Ordner vergessen, zum Beispiel nach dem Löschen der Browserdaten oder auf einem anderen Computer. Browser lassen eine Website keinen Ordner für dich behalten, also wähle ihn erneut: Wähle {folder} im Fenster, das sich öffnet, und Practice Lab speichert weiter in denselben Practice-Lab-Ordner.",
   "Until you choose it, saves go to your Downloads folder.": "Bis du ihn wählst, landet alles Gespeicherte in deinem Downloads-Ordner.",
-  "Choose {folder} again": "{folder} erneut wählen",
   "Use a different folder": "Anderen Ordner verwenden",
   "Keep everything you save in a folder on this computer": "Bewahre alles, was du speicherst, in einem Ordner auf diesem Computer auf",
   "Pick a folder once: Documents works well. Practice Lab makes a Practice Lab folder inside it and sorts every take, tool file, MIDI file and backup you save into folders you can open any time in Finder or File Explorer.": "Wähle einmal einen Ordner – Dokumente passt gut. Practice Lab legt darin einen Ordner „Practice Lab“ an und sortiert jeden Take, jede Tool-Datei, MIDI-Datei und Sicherung, die du speicherst, in Ordner, die du jederzeit im Finder oder Explorer öffnen kannst.",
@@ -930,6 +1013,8 @@ const catalog: Catalog = {
   "Allow access": "Zugriff erlauben",
   "Choose another folder": "Anderen Ordner wählen",
   "The browser didn't allow it. Try again, or choose another folder.": "Der Browser hat es nicht erlaubt. Versuch es noch einmal oder wähle einen anderen Ordner.",
+  "This browser isn't letting Practice Lab keep files, so Google Drive doesn't work here. That is usual in a private window: open Practice Lab in an ordinary one.": "Dieser Browser lässt Practice Lab keine Dateien aufbewahren, deshalb funktioniert Google Drive hier nicht. In einem privaten Fenster ist das üblich: Öffne Practice Lab in einem normalen.",
+  "Not everything is in your Google Drive yet. Keep this page open until it is.": "Noch ist nicht alles in deinem Google Drive. Lass diese Seite offen, bis es so weit ist.",
   "This browser saves each file to Downloads": "Dieser Browser speichert jede Datei unter Downloads",
   "To keep everything you save organized in a folder you choose, open Practice Lab in Chrome or Edge on a computer. Everything else works the same here.": "Damit alles, was du speicherst, sortiert in einem Ordner deiner Wahl landet, öffne Practice Lab in Chrome oder Edge auf einem Computer. Alles andere funktioniert hier genauso.",
   "My files is coming to this app": "Meine Dateien kommt bald in diese App",
@@ -938,9 +1023,9 @@ const catalog: Catalog = {
   "Change folder": "Ordner ändern",
   "The files stay in {folder} on this computer. New saves go to your Downloads folder until you choose a folder again.": "Die Dateien bleiben in {folder} auf diesem Computer. Neues landet in deinem Downloads-Ordner, bis du wieder einen Ordner wählst.",
   "Stop using": "Nicht mehr verwenden",
-  "Try again": "Erneut versuchen",
   "Practice Lab can't open {folder} any more. It may have been moved or deleted.": "Practice Lab kann {folder} nicht mehr öffnen. Vielleicht wurde der Ordner verschoben oder gelöscht.",
   "Your files couldn't be listed. Try again.": "Deine Dateien ließen sich nicht anzeigen. Versuch es noch einmal.",
+  "Your files couldn't be listed.": "Deine Dateien konnten nicht aufgelistet werden.",
   "That folder couldn't be made. Try again.": "Der Ordner konnte nicht angelegt werden. Versuch es noch einmal.",
   "Adding…": "Wird hinzugefügt…",
   "Add files": "Dateien hinzufügen",
@@ -951,6 +1036,7 @@ const catalog: Catalog = {
   "or drop files here: each goes in the folder for its kind.": "oder Dateien hier ablegen: Jede kommt in den Ordner für ihre Art.",
   "or drop files here, into {folder}.": "oder Dateien hier ablegen, in {folder}.",
   "Search your files": "Deine Dateien durchsuchen",
+  "Name": "Name",
   "{count} files found": { one: "{count} Datei gefunden", other: "{count} Dateien gefunden" },
   "No file matches that.": "Keine Datei passt dazu.",
   "Nothing saved yet": "Noch nichts gespeichert",
@@ -977,8 +1063,21 @@ const catalog: Catalog = {
   "{name} couldn't be saved in My files": "{name} konnte nicht in Meine Dateien gespeichert werden",
   "The share sheet opened instead.": "Stattdessen hat sich das Teilen-Menü geöffnet.",
   "It was downloaded instead.": "Sie wurde stattdessen heruntergeladen.",
+  "Keep what you save in your Google Drive?": "Was du speicherst, in deinem Google Drive aufbewahren?",
+  "Your files are then on every device you sign in on. Google asks you once; Practice Lab sees only the files it saves there.": "Deine Dateien sind dann auf jedem Gerät, auf dem du dich anmeldest. Google fragt dich einmal; Practice Lab sieht nur die Dateien, die es dort speichert.",
+  "{count} files were removed from this browser.": { one: "{count} Datei wurde aus diesem Browser entfernt.", other: "{count} Dateien wurden aus diesem Browser entfernt." },
+  "Nothing was removed.": "Es wurde nichts entfernt.",
+  "The files couldn't all be removed.": "Nicht alle Dateien konnten entfernt werden.",
+  "Remove from this browser": "Aus diesem Browser entfernen",
+  "Keep": "Behalten",
   "Downloaded {name}": "{name} heruntergeladen",
+  "You can close this tab and go on in the other one.": "Du kannst diesen Tab schließen und im anderen weitermachen.",
+  "It's in your Downloads folder. Connect your own cloud storage, and it goes there too, with what you save from now on.": "Sie liegt in deinem Downloads-Ordner. Verbinde deinen eigenen Cloud-Speicher, dann kommt sie auch dorthin, mit allem, was du ab jetzt speicherst.",
   "Keep everything you save in one organized folder on this computer.": "Bewahre alles, was du speicherst, sortiert in einem Ordner auf diesem Computer auf.",
+
+  // files/account-files.ts
+  "Your account wasn't deleted: we couldn't check for files that are only in this browser. Reload the page and try again.": "Dein Konto wurde nicht gelöscht: Wir konnten nicht prüfen, ob es Dateien gibt, die nur in diesem Browser sind. Lade die Seite neu und versuch es noch einmal.",
+  "{count} files are only in this browser, not in your Google Drive. Download or delete them in My files first, then delete your account.": { one: "{count} Datei ist nur in diesem Browser, nicht in deinem Google Drive. Lade sie zuerst in Meine Dateien herunter oder lösche sie dort, dann lösche dein Konto.", other: "{count} Dateien sind nur in diesem Browser, nicht in deinem Google Drive. Lade sie zuerst in Meine Dateien herunter oder lösche sie dort, dann lösche dein Konto." },
 
   // files/directory-store.ts
   "That folder isn't there any more.": "Diesen Ordner gibt es nicht mehr.",
@@ -990,6 +1089,7 @@ const catalog: Catalog = {
   "Tools": "Tools",
   "Backups": "Sicherungen",
   "Other": "Sonstiges",
+  "Your audio": "Deine Audiodateien",
 
   // files/native-store.ts
   "That file is too big to save from the app (over 512 MB).": "Diese Datei ist zu groß, um sie aus der App zu speichern (über 512 MB).",
@@ -1017,6 +1117,21 @@ const catalog: Catalog = {
   // files/store.ts
   "“{name}” can't be used as a name.": "„{name}“ kann nicht als Name verwendet werden.",
 
+  // files/sync/drive-files.ts
+  "{count} files stay in this browser": { one: "{count} Datei bleibt in diesem Browser", other: "{count} Dateien bleiben in diesem Browser" },
+  "They aren't in your Google Drive yet, and go up when you sign in here again. Removing them can't be undone.": { one: "Sie ist noch nicht in deinem Google Drive und wird hochgeladen, wenn du dich hier wieder anmeldest. Das Entfernen lässt sich nicht rückgängig machen.", other: "Sie sind noch nicht in deinem Google Drive und werden hochgeladen, wenn du dich hier wieder anmeldest. Das Entfernen lässt sich nicht rückgängig machen." },
+  "Google Drive couldn't be reached, so some may not be there yet. Sign in here again to bring them up to date. Removing them can't be undone.": { one: "Google Drive war nicht erreichbar, daher ist sie vielleicht noch nicht dort. Melde dich hier wieder an, um sie abzugleichen. Das Entfernen lässt sich nicht rückgängig machen.", other: "Google Drive war nicht erreichbar, daher sind manche vielleicht noch nicht dort. Melde dich hier wieder an, um sie abzugleichen. Das Entfernen lässt sich nicht rückgängig machen." },
+  "They're from another Google Drive you connected before, so these may be the only copies. They're in My files when you sign in here again. Removing them can't be undone.": { one: "Sie stammt von einem anderen Google Drive, das du früher verbunden hast, daher ist das vielleicht die einzige Kopie. Du findest sie unter Meine Dateien, wenn du dich hier wieder anmeldest. Das Entfernen lässt sich nicht rückgängig machen.", other: "Sie stammen von einem anderen Google Drive, das du früher verbunden hast, daher sind das vielleicht die einzigen Kopien. Du findest sie unter Meine Dateien, wenn du dich hier wieder anmeldest. Das Entfernen lässt sich nicht rückgängig machen." },
+  "Google Drive isn't connected, so these may be the only copies. They're in My files when you sign in here again. Removing them can't be undone.": { one: "Google Drive ist nicht verbunden, daher ist das vielleicht die einzige Kopie. Du findest sie unter Meine Dateien, wenn du dich hier wieder anmeldest. Das Entfernen lässt sich nicht rückgängig machen.", other: "Google Drive ist nicht verbunden, daher sind das vielleicht die einzigen Kopien. Du findest sie unter Meine Dateien, wenn du dich hier wieder anmeldest. Das Entfernen lässt sich nicht rückgängig machen." },
+  "{name} was changed in two places. Both are in My files; the one from here is now {kept}.": "{name} wurde an zwei Stellen geändert. Beide sind in Meine Dateien; die von hier heißt jetzt {kept}.",
+  "{count} files went from your Google Drive at once. The copies here were kept.": { one: "{count} Datei ist auf einmal aus deinem Google Drive verschwunden. Die Kopie hier wurde behalten.", other: "{count} Dateien sind auf einmal aus deinem Google Drive verschwunden. Die Kopien hier wurden behalten." },
+
+  // files/usePick.ts
+  "That folder couldn't be used. Try another one.": "Dieser Ordner ließ sich nicht verwenden. Versuch einen anderen.",
+
+  // guides/GuidesPage.tsx
+  "By {site}. Updated {date}.": "Von {site}. Aktualisiert am {date}.",
+
   // guides/messages.ts
   "Learn how to build a custom practice tool, turn lesson notes into timed drills, and schedule your music practice with routines and the calendar.": "Lerne, ein eigenes Übungs-Tool zu erstellen, Unterrichtsnotizen in getimte Übungen zu verwandeln und dein Üben mit Routinen und dem Kalender zu planen.",
   "How Practice Lab fits together": "Wie Practice Lab zusammenpasst",
@@ -1030,7 +1145,7 @@ const catalog: Catalog = {
   "All guides": "Alle Anleitungen",
   "Build a practice tool": "Ein Übungs-Tool erstellen",
   "Describe what you want to work on and get a working tool in about a minute.": "Beschreib, woran du arbeiten willst, und bekomm in etwa einer Minute ein funktionierendes Tool.",
-  "On the [Library](/), answer *What do you want to practice?* in a sentence: \"a metronome that drops out every fourth bar\", \"flashcards for notes on the bass clef up to two ledger lines\", \"trade fours with me over a blues in F\".": "Beantworte in der [Bibliothek](/) *Was willst du üben?* in einem Satz: „ein Metronom, das jeden vierten Takt aussetzt“, „Karteikarten für Noten im Bassschlüssel bis zu zwei Hilfslinien“, „trade Fours mit mir über einen Blues in F“.",
+  "On the [Library](/), describe it in a sentence under *Build your own music tool*: \"a metronome that drops out every fourth bar\", \"flashcards for notes on the bass clef up to two ledger lines\", \"trade fours with me over a blues in F\".": "Beschreib es in der [Bibliothek](/) in einem Satz unter *Erstelle dein eigenes Musik-Tool*: „ein Metronom, das jeden vierten Takt aussetzt“, „Karteikarten für Noten im Bassschlüssel bis zu zwei Hilfslinien“, „spiel Fours mit mir über einen Blues in F“.",
   "Press **Build tool**. Free AI tool builds need an account: sign in to use the free hosted AI allowance when available. Without signing in, add your own OpenRouter key. You can buy credits in [Plan & billing](/settings#billing) or add your own OpenRouter key in [AI settings](/settings#ai). Under *Options* you can pick the model and how hard it thinks, when you pay with your own key or credits.": "Tippe auf **Tool erstellen**. Tools mit kostenloser KI zu erstellen braucht ein Konto: Melde dich an, um das kostenlose KI-Kontingent zu nutzen, wenn es verfügbar ist. Ohne Anmeldung füg deinen eigenen OpenRouter-Schlüssel hinzu. Du kannst Credits unter [Tarif & Abrechnung](/settings#billing) kaufen oder deinen eigenen OpenRouter-Schlüssel in den [KI-Einstellungen](/settings#ai) hinzufügen. Unter *Optionen* wählst du das Modell und wie gründlich es nachdenkt, wenn du mit eigenem Schlüssel oder Credits zahlst.",
   "The tool opens in the Workshop. Try it. If it isn't right, describe the change (\"make the clicks louder, add a tempo slider\") and press **Change this tool**. Then press **Keep change**, or **Undo** to go back.": "Das Tool öffnet sich im Workshop. Probier es aus. Passt es nicht, beschreib die Änderung („mach die Klicks lauter, füg einen Tempo-Regler hinzu“) und tippe auf **Change this tool**. Dann tippe auf **Keep change** oder auf **Rückgängig**, um zurückzugehen.",
   "If a tool shows an error, it goes back to the AI for up to two automatic fixes, or press **Fix with AI** in its console.": "Zeigt ein Tool einen Fehler, geht es für bis zu zwei automatische Korrekturen zurück an die KI, oder du tippst in seiner Konsole auf **Fix with AI**.",
@@ -1052,10 +1167,71 @@ const catalog: Catalog = {
   "Can I do this in two minutes?": "Geht das in zwei Minuten?",
   "Set **80 BPM** and **Go silent** to 2 bars in 4, then press Play. Clap or play quarter notes for the two bars of clicks and keep going through the two silent bars. Check where you land when the click returns. Repeat three times, then try the same drill with a short phrase from a song you're learning.": "Stell **80 BPM** und **Go silent** auf 2 Takte von 4 ein und tippe dann auf Play. Klatsche oder spiel Viertel durch die zwei Takte Klick und mach durch die zwei stillen Takte weiter. Achte darauf, wo du landest, wenn der Klick zurückkommt. Wiederhole das dreimal und probier dieselbe Übung dann mit einer kurzen Phrase aus einem Song, den du gerade lernst.",
   "To see how early or late you are in milliseconds, use [Groove Pads](/practice/online-drum-machine): let the band drop out, and keep pressing **Tap the beat** until it comes back.": "Um zu sehen, wie früh oder spät du in Millisekunden bist, nimm [Groove Pads](/practice/online-drum-machine): Lass die Band aussetzen und drück weiter auf **Tap the beat**, bis sie zurückkommt.",
+  "Can the metronome drop beats at random?": "Kann das Metronom zufällig Schläge auslassen?",
+  "Yes. Under **Go silent**, choose 1 beat in 10, 1 beat in 4 or half the beats. The first beat of every bar always stays; any of the others can go missing, so you can't lean on the next click. Start with 1 beat in 10 at a tempo that feels easy, or [open it with 1 beat in 4 missing](/practice/online-metronome?settings=eyJzaWxlbnRCZWF0cyI6IjAuMjUifQ).": "Ja. Wähl unter **Go silent** 1 Schlag von 10, 1 Schlag von 4 oder die Hälfte der Schläge. Der erste Schlag jedes Takts bleibt immer; jeder andere kann fehlen, also kannst du dich nicht auf den nächsten Klick stützen. Fang mit 1 Schlag von 10 in einem Tempo an, das dir leichtfällt, oder [öffne es mit 1 fehlenden Schlag von 4](/practice/online-metronome?settings=eyJzaWxlbnRCZWF0cyI6IjAuMjUifQ).",
   "When should I make it harder?": "Wann mache ich es schwerer?",
   "Once you land with the click three times in a row, choose a longer gap, up to 4 bars in 8. When you can hold the pulse through it, turn on **Speed up** to build up to your target tempo.": "Wenn du dreimal hintereinander mit dem Klick landest, wähl eine längere Lücke, bis zu 4 Takte von 8. Wenn du den Puls durch sie hältst, schalte **Speed up** ein, um dich an dein Zieltempo heranzuarbeiten.",
+  "Send a student an exercise that is already set up": "Schick jemandem eine fertig eingestellte Übung",
+  "Choose the tempo and settings, copy one link, and your student opens exactly that. No account needed.": "Wähl Tempo und Einstellungen, kopier einen Link, und dein Schüler oder deine Schülerin öffnet genau das. Kein Konto nötig.",
+  "Every ready-made tool with settings can open the way you set it. Your student opens the link on a phone, tablet or computer and starts. Neither of you needs an account.": "Jedes fertige Tool mit Einstellungen lässt sich so öffnen, wie du es eingestellt hast. Der Link lässt sich auf Handy, Tablet oder Computer öffnen, und es kann losgehen. Niemand von euch braucht ein Konto.",
+  "How do I make the link?": "Wie erstelle ich den Link?",
+  "Open a tool, such as the [metronome](/practice/online-metronome), and press **Share**.": "Öffne ein Tool, zum Beispiel das [Metronom](/practice/online-metronome), und tippe auf **Teilen**.",
+  "Turn on **Choose settings for the link** and set the exercise there: the tempo, for example, or how many bars go silent. The link carries only the settings listed there, as you choose them there, not what is set in the tool at that moment.": "Schalte **Einstellungen für den Link wählen** ein und stell die Übung dort ein: zum Beispiel das Tempo oder wie viele Takte still sind. Der Link enthält nur die Einstellungen, die dort stehen, so wie du sie dort wählst, nicht das, was im Tool gerade eingestellt ist.",
+  "Press **Copy link** and send it in a message, an email or your lesson notes.": "Tippe auf **Link kopieren** und schick ihn per Nachricht, per E-Mail oder in deinen Unterrichtsnotizen.",
+  "Which exercises can I send right now?": "Welche Übungen kann ich sofort verschicken?",
+  "Open one of these, try it, then copy its address.": "Öffne eine davon, probier sie aus und kopier dann ihre Adresse.",
+  "[Keep the beat through two silent bars](/practice/online-metronome?settings=eyJzaWxlbnRCYXJzIjoiMi0yIn0): two bars of clicks, two bars of nothing.": "[Halte den Puls durch zwei stille Takte](/practice/online-metronome?settings=eyJzaWxlbnRCYXJzIjoiMi0yIn0): zwei Takte Klick, zwei Takte nichts.",
+  "[Read and tap quarters and eighths](/practice/rhythm-reading-practice?settings=eyJicG0iOjYwfQ) at 60 BPM, with each tap marked early, late or on time.": "[Lies und klopfe Viertel und Achtel](/practice/rhythm-reading-practice?settings=eyJicG0iOjYwfQ) bei 60 BPM; bei jedem Schlag siehst du, ob er zu früh, zu spät oder richtig war.",
+  "[Name notes on the bass clef](/practice/note-reading-practice?settings=eyJjbGVmIjoiYmFzcyJ9), one at a time.": "[Benenne Noten im Bassschlüssel](/practice/note-reading-practice?settings=eyJjbGVmIjoiYmFzcyJ9), eine nach der anderen.",
+  "[Hear seconds and thirds](/practice/interval-ear-training?settings=eyJmb2N1cyI6InNtYWxsIn0), each going up from a different starting note.": "[Höre Sekunden und Terzen](/practice/interval-ear-training?settings=eyJmb2N1cyI6InNtYWxsIn0), aufwärts gespielt, mit wechselndem Anfangston.",
+  "[Play Ode to Joy from the bass clef](/practice/sight-reading-practice?settings=eyJ0dW5lIjoib2RlLWJhc3MiLCJ0aW1pbmciOiJmcmVlIn0) at any pace, while the microphone checks the notes.": "[Spiel die „Ode an die Freude“ im Bassschlüssel](/practice/sight-reading-practice?settings=eyJ0dW5lIjoib2RlLWJhc3MiLCJ0aW1pbmciOiJmcmVlIn0) in beliebigem Tempo, während das Mikrofon die Töne prüft.",
+  "What does my student see?": "Was sieht mein Schüler oder meine Schülerin?",
+  "The tool, with a line that says it was opened with shared settings. The same link works every day, and **Use my own settings** goes back to theirs.": "Das Tool, mit dem Hinweis, dass es mit geteilten Einstellungen geöffnet wurde. Derselbe Link funktioniert jeden Tag, und **Meine eigenen Einstellungen verwenden** führt zu den eigenen zurück.",
+  "Will I know if they did it?": "Erfahre ich, ob geübt wurde?",
+  "No, the link doesn't report back to you. Ask for something you can check at the next lesson: the fastest tempo that stayed steady, or the bar where the beat slipped.": "Nein, der Link meldet dir nichts zurück. Frag nach etwas, das du in der nächsten Stunde prüfen kannst: dem schnellsten Tempo, das stabil blieb, oder dem Takt, in dem der Puls verrutscht ist.",
+  "How to play 3 against 2 with both hands": "So spielst du 3 gegen 2 mit beiden Händen",
+  "Learn it as one rhythm, count six, then put your hands together slowly. The same way works for 4 against 3.": "Lern es als einen Rhythmus, zähl bis sechs und setz dann die Hände langsam zusammen. Genauso geht 4 gegen 3.",
+  "In 3 against 2, one hand plays three even notes in the time the other plays two. It feels hard while you try to hear two rhythms at once. Learn it first as a single rhythm shared between your hands.": "Bei 3 gegen 2 spielt eine Hand drei gleichmäßige Noten in der Zeit, in der die andere zwei spielt. Schwer wirkt es, solange du zwei Rhythmen zugleich hören willst. Lern es zuerst als einen einzigen Rhythmus, den sich deine Hände teilen.",
+  "How do I count 3 against 2?": "Wie zähle ich 3 gegen 2?",
+  "Count a slow, even **1 2 3 4 5 6**. The hand with three notes plays on 1, 3 and 5. The hand with two plays on 1 and 4. So you play both hands together, then three, two, three: long, short, short, long.": "Zähl langsam und gleichmäßig **1 2 3 4 5 6**. Die Hand mit drei Noten spielt auf 1, 3 und 5. Die Hand mit zwei spielt auf 1 und 4. Zuerst spielen also beide Hände zusammen, dann die Dreierhand, die Zweierhand und wieder die Dreierhand: lang, kurz, kurz, lang.",
+  "How do I practice it with both hands?": "Wie übe ich es mit beiden Händen?",
+  "Open the [polyrhythm trainer with both voices on](/practice/polyrhythm-trainer?settings=eyJicG0iOjUwLCJwbGF5IjoiYm90aCJ9) at 50 BPM and press Play. Listen to the first cycle.": "Öffne den [Polyrhythmus-Trainer mit beiden Stimmen](/practice/polyrhythm-trainer?settings=eyJicG0iOjUwLCJwbGF5IjoiYm90aCJ9) bei 50 BPM und tippe auf Play. Hör dir den ersten Durchgang an.",
+  "Tap the high voice, which has three, with your left hand (**F** on a computer) and the low voice, which has two, with your right (**J**). Each tap tells you if it was early or late.": "Klopfe die hohe Stimme mit den drei Noten mit der linken Hand (**F** am Computer) und die tiefe mit den zwei Noten mit der rechten (**J**). Bei jedem Schlag siehst du, ob er zu früh oder zu spät war.",
+  "If it falls apart, choose one voice under **You play** and let the tool play the other. Do that for each hand, then go back to both.": "Wenn es auseinanderfällt, wähl unter **You play** eine Stimme und lass das Tool die andere spielen. Mach das mit jeder Hand und geh dann zurück zu beiden.",
+  "When a few cycles in a row score 90 or more, raise the tempo a little.": "Wenn ein paar Durchgänge hintereinander 90 Punkte oder mehr bringen, erhöhe das Tempo ein wenig.",
+  "Choose **2 against 3** to swap, so that your other hand has the three.": "Wähl **2 against 3**, um zu tauschen, damit die andere Hand die drei Noten hat.",
+  "How do I play 4 against 3?": "Wie spiele ich 4 gegen 3?",
+  "The same way, counting twelve. The hand with four notes plays on 1, 4, 7 and 10, and the hand with three on 1, 5 and 9. [Open 4 against 3](/practice/polyrhythm-trainer?settings=eyJyYXRpbyI6IjQ6MyIsImJwbSI6NDAsInBsYXkiOiJib3RoIn0) at 40 BPM and learn it one hand at a time.": "Genauso, nur zählst du bis zwölf. Die Hand mit vier Noten spielt auf 1, 4, 7 und 10, die Hand mit drei auf 1, 5 und 9. [Öffne 4 gegen 3](/practice/polyrhythm-trainer?settings=eyJyYXRpbyI6IjQ6MyIsImJwbSI6NDAsInBsYXkiOiJib3RoIn0) bei 40 BPM und lern es mit einer Hand nach der anderen.",
+  "Where will I use it?": "Wo brauche ich das?",
+  "In piano music such as Debussy's Arabesque No. 1, where triplets in the right hand run over eighth notes in the left, and anywhere you want a triplet feel over a straight beat.": "In Klaviermusik wie Debussys Arabesque Nr. 1, wo Triolen in der rechten Hand über Achteln in der linken laufen, und überall, wo du ein Triolengefühl über einem geraden Beat willst.",
+  "How to solo over your own chord changes": "So übst du Soli über deine eigenen Akkordfolgen",
+  "Type the chords you're working on, let a band play them at your tempo, and practice landing on the right notes.": "Gib die Akkorde ein, an denen du arbeitest, lass eine Band sie in deinem Tempo spielen und übe, auf den richtigen Tönen zu landen.",
+  "A backing track helps most when it has your chords in it. Enter the changes you're working on, and bass, drums and chords play them slowly.": "Ein Playback hilft am meisten, wenn deine Akkorde darin vorkommen. Gib die Akkordfolge ein, an der du arbeitest, und Bass, Schlagzeug und Akkorde spielen sie langsam.",
+  "Open [Chord Play-Along](/practice/chord-progression-play-along) and press **Clear**. For Dm7 G7 Cmaj7, press **D**, **Minor**, **Dm7** and **Next chord**, then **G**, **G7** and **Next chord**, then **C** and **Cmaj7**. Or press **Type** and write them: `Dm7 G7 Cmaj7`.": "Öffne [Akkordfolgen mitspielen](/practice/chord-progression-play-along) und tippe auf **Clear**. Tippe für Dm7 G7 Cmaj7 auf **D**, **Minor**, **Dm7** und **Next chord**, dann auf **G**, **G7** und **Next chord**, dann auf **C** und **Cmaj7**. Oder tippe auf **Type** und schreib sie hin: `Dm7 G7 Cmaj7`.",
+  "Choose a groove under **Band**, and a tempo slow enough to say each chord's name before it arrives. Press Play.": "Wähl unter **Band** einen Groove und ein Tempo, das langsam genug ist, um jeden Akkordnamen zu sagen, bevor er kommt. Tippe auf Play.",
+  "Under **Show**, choose the scale on piano or guitar to see the notes that fit each chord.": "Wähl unter **Show** die Tonleiter auf Klavier oder Gitarre, um die Töne zu sehen, die zu jedem Akkord passen.",
+  "What should I practice first?": "Was soll ich zuerst üben?",
+  "**Landing notes.** Play only the third of each chord, on beat one: F on Dm7, B on G7, E on Cmaj7. Your line should tell a listener which chord it is, even without the band.": "**Zieltöne.** Spiel nur die Terz jedes Akkords auf Schlag eins: F bei Dm7, B (deutsch H) bei G7, E bei Cmaj7. Deine Linie sollte auch ohne Band hören lassen, welcher Akkord es ist.",
+  "**One rhythm.** Keep one short rhythm and change only the notes as the chords move.": "**Ein Rhythmus.** Behalte einen kurzen Rhythmus bei und ändere nur die Töne, wenn die Akkorde wechseln.",
+  "**The hard spot.** Press **Loop bars**, then the first and last bar of the change that trips you up.": "**Die schwierige Stelle.** Tippe auf **Loop bars** und dann auf den ersten und letzten Takt der Stelle, an der du hängen bleibst.",
+  "How do I take it through all 12 keys?": "Wie übe ich das in allen 12 Tonarten?",
+  "In the tool's settings, under **Each time through**, set **Change key** to go up a 4th each time. [Open a ii–V–I that does this](/practice/chord-progression-play-along?settings=eyJwcm9ncmVzc2lvbiI6IkRtNyBHNyBDbWFqNyBDbWFqNyIsImRydW1zIjoic3dpbmciLCJrZXlzIjoiNSIsImJhc3MiOiJ3YWxraW5nIn0).": "Stell in den Einstellungen des Tools unter **Each time through** die Option **Change key** so ein, dass es jedes Mal eine Quarte höher geht. [Öffne eine ii–V–I-Verbindung, die genau das macht](/practice/chord-progression-play-along?settings=eyJwcm9ncmVzc2lvbiI6IkRtNyBHNyBDbWFqNyBDbWFqNyIsImRydW1zIjoic3dpbmciLCJrZXlzIjoiNSIsImJhc3MiOiJ3YWxraW5nIn0).",
+  "How to slow down and loop part of a song": "So verlangsamst und loopst du einen Teil eines Songs",
+  "Open a recording in your browser, loop the hard bars, slow them down without changing the pitch, and work back up to full speed.": "Öffne eine Aufnahme im Browser, loope die schwierigen Takte, verlangsame sie, ohne die Tonhöhe zu ändern, und steigere dich wieder bis zum Originaltempo.",
+  "Learning a part from a recording goes faster when you hear a few bars again and again, slowly. [Song Studio](/practice/song-chords-tempo-key-score) does that with an audio file you have, and finds the bars for you.": "Einen Part von einer Aufnahme zu lernen geht schneller, wenn du ein paar Takte immer wieder und langsam hörst. [Song Studio](/practice/song-chords-tempo-key-score) macht das mit einer Audiodatei, die du hast, und findet die Takte für dich.",
+  "How do I loop the hard part?": "Wie loope ich die schwierige Stelle?",
+  "Press **Open a song** and choose a file. It listens for a few seconds and writes the chords bar by bar.": "Tippe auf **Open a song** und wähl eine Datei. Das Tool hört ein paar Sekunden zu und schreibt die Akkorde Takt für Takt auf.",
+  "Press **Chords**. On that page Play plays your recording. On the lead sheet and the full score, choose **The recording** to hear it instead of the written notes.": "Tippe auf **Chords**. Auf dieser Seite spielt Play deine Aufnahme. Im Leadsheet und in der Partitur wählst du **The recording**, um deine Aufnahme statt der geschriebenen Noten zu hören.",
+  "Under **Loop**, choose 1, 2, 4 or 8 bars, or this section. Then press the bar where the loop should start.": "Wähl unter **Loop** 1, 2, 4 oder 8 Takte oder diesen Abschnitt. Tippe dann auf den Takt, in dem der Loop beginnen soll.",
+  "Under **Speed**, start at 50% or 60%. The pitch stays the same, so you can play along in tune.": "Fang unter **Speed** mit 50\u00a0% oder 60\u00a0% an. Die Tonhöhe bleibt gleich, die Stimmung passt also, wenn du mitspielst.",
+  "How slow should I start?": "Wie langsam soll ich anfangen?",
+  "Slow enough to play the loop three times in a row without a mistake. Then go up one step: 60%, 70%, 75%, 80%, 90%, 100%. If a step falls apart, go back one and make the loop shorter.": "So langsam, dass du den Loop dreimal hintereinander fehlerfrei spielst. Geh dann eine Stufe höher: 60\u00a0%, 70\u00a0%, 75\u00a0%, 80\u00a0%, 90\u00a0%, 100\u00a0%. Wenn es auf einer Stufe nicht mehr klappt, geh eine zurück und mach den Loop kürzer.",
+  "What if the bars are in the wrong place?": "Was, wenn die Takte an der falschen Stelle sitzen?",
+  "A computer can't always tell 60 beats a minute from 120, or where a bar starts. Press **Fix timing** and choose half or double tempo, or move the bar line. The fix is kept for that song.": "Ein Computer kann 60 Schläge pro Minute nicht immer von 120 unterscheiden und weiß nicht immer, wo ein Takt beginnt. Tippe auf **Fix timing** und wähl halbes oder doppeltes Tempo oder verschieb den Taktstrich. Die Korrektur bleibt für diesen Song gespeichert.",
+  "Can I change the key?": "Kann ich die Tonart ändern?",
+  "Yes. **Key** moves the recording up or down by as many as 6 semitones, so you can play it where it suits your voice or instrument. The chords on the page are estimates: check them by ear.": "Ja. **Key** verschiebt die Aufnahme um bis zu 6 Halbtöne nach oben oder unten, damit sie zu deiner Stimme oder deinem Instrument passt. Die Akkorde auf der Seite sind Schätzungen: Prüf sie nach Gehör.",
   "Save, export and share your tools": "Tools speichern, exportieren und teilen",
-  "Files, the community library, and ratings.": "Dateien, die Community-Bibliothek und Bewertungen.",
+  "Keep a practice tool as a file, publish it to the Community, or send someone a copy that runs in any browser.": "Speichere ein Übe-Tool als Datei, veröffentliche es in der Community oder schick jemandem eine Kopie, die in jedem Browser läuft.",
   "**Saved automatically.** Every tool is saved in this browser, or in your account when you're signed in, so it's on every device.": "**Automatisch gespeichert.** Jedes Tool wird in diesem Browser gespeichert, oder in deinem Konto, wenn du angemeldet bist, und ist so auf jedem Gerät da.",
   "**Export** a tool as one `.html` file to keep or send it. Importing a file for a tool you already have replaces that tool with the file's version.": "**Exportiere** ein Tool als eine `.html`-Datei, um es aufzubewahren oder zu verschicken. Importierst du die Datei eines Tools, das du schon hast, ersetzt sie dieses Tool durch ihre Version.",
   "**Publish** a tool to the [community](/community) under a name you choose. Anyone can use it, rate it out of 10, or add a copy to their own library to change. Your saved progress stays private. After you change the tool you can publish it again, or unpublish at any time.": "**Veröffentliche** ein Tool in der [Community](/community) unter einem Namen deiner Wahl. Jeder kann es nutzen, mit bis zu 10 bewerten oder eine Kopie in die eigene Bibliothek legen und ändern. Dein gespeicherter Fortschritt bleibt privat. Nach einer Änderung kannst du das Tool erneut veröffentlichen oder die Veröffentlichung jederzeit zurückziehen.",
@@ -1074,8 +1250,14 @@ const catalog: Catalog = {
   "Without an account, your tools, versions, saved progress, lessons, routines and settings are stored in this browser (IndexedDB and local storage). Your OpenRouter key is always stored here only, encrypted, and is never sent to Practice Lab. Microphone timing (measured from the bar above tools that listen) is kept per device.": "Ohne Konto werden deine Tools, Versionen, dein Fortschritt, Unterrichtsstunden, Routinen und Einstellungen in diesem Browser gespeichert (IndexedDB und lokaler Speicher). Dein OpenRouter-Schlüssel wird immer nur hier gespeichert, verschlüsselt, und nie an Practice Lab geschickt. Das Mikrofon-Timing (gemessen über die Leiste über Tools, die zuhören) wird pro Gerät gespeichert.",
   "In your account": "In deinem Konto",
   "Signing in with Google moves that data into your account (Google Firestore) so it follows you to other devices. Only you can read it. Your account record holds your name and when you were last active, for the admin dashboard; no email.": "Die Anmeldung mit Google verschiebt diese Daten in dein Konto (Google Firestore), damit sie dir auf andere Geräte folgen. Nur du kannst sie lesen. Dein Kontoeintrag enthält deinen Namen und wann du zuletzt aktiv warst, für das Admin-Dashboard; keine E-Mail-Adresse.",
+  "In your Google Drive, if you connect it": "In deinem Google Drive, falls du es verbindest",
+  "[My files](/files) can keep a copy, in your own Google Drive, of what you save. The files go directly between your device and Google: we don't receive or store them, and Practice Lab can see only the files it puts there.": "[Meine Dateien](/files) kann von dem, was du speicherst, eine Kopie in deinem eigenen Google Drive ablegen. Die Dateien gehen direkt zwischen deinem Gerät und Google hin und her: Wir erhalten sie nicht und speichern sie nicht, und Practice Lab kann nur die Dateien sehen, die es selbst dort ablegt.",
+  "So you don't have to connect again each time, our server keeps an encrypted key for the connection. With it we keep your account ID, scrambled codes that stand for the connection and your Google account, when you connected, and when and how often it was last used, but not your Google email address or your files' names. A note of each time you press Connect is deleted within two days.": "Damit du Google Drive nicht jedes Mal neu verbinden musst, bewahrt unser Server einen verschlüsselten Schlüssel für die Verbindung auf. Zusammen damit speichern wir deine Konto-ID, unkenntlich gemachte Codes, die für die Verbindung und dein Google-Konto stehen, wann du die Verbindung hergestellt hast und wann und wie oft sie zuletzt genutzt wurde, aber weder deine Google-E-Mail-Adresse noch die Namen deiner Dateien. Ein Vermerk über jedes Tippen auf „Verbinden“ wird innerhalb von zwei Tagen gelöscht.",
+  "If you haven't picked a folder on your computer, your browser keeps a copy of the files too; signing out removes the ones that are safely in your Drive. You can disconnect at any time in My files: we delete the key and ask Google to cancel it, and your files stay where they are. Deleting your account also deletes the key and leaves the files in your Drive. A key nobody has used for six months is deleted too.": "Wenn du keinen Ordner auf deinem Computer ausgewählt hast, speichert auch dein Browser eine Kopie der Dateien; beim Abmelden werden die entfernt, die sicher in deinem Drive liegen. Du kannst die Verbindung jederzeit unter „Meine Dateien“ trennen: Wir löschen den Schlüssel und bitten Google, ihn ungültig zu machen, und deine Dateien bleiben, wo sie sind. Wenn du dein Konto löschst, wird auch der Schlüssel gelöscht, und die Dateien bleiben in deinem Drive. Ein Schlüssel, den sechs Monate lang niemand genutzt hat, wird ebenfalls gelöscht.",
   "Sent to an AI provider": "An einen KI-Anbieter gesendet",
   "When you build or change a tool, clean up a lesson, or use the planner, what you typed (and the tool or lesson involved) goes to OpenRouter and the model you chose. With your own key it goes straight from your browser; with free hosted AI it goes through Practice Lab's server, which keeps the cost, whether it worked, and the new tool's title, not what you typed.": "Wenn du ein Tool erstellst oder änderst, eine Unterrichtsstunde aufbereitest oder den Planer nutzt, geht, was du eingegeben hast (und das betroffene Tool oder die Stunde), an OpenRouter und das gewählte Modell. Mit eigenem Schlüssel geht es direkt aus deinem Browser; mit der kostenlosen KI läuft es über den Server von Practice Lab, der die Kosten, ob es geklappt hat, und den Titel des neuen Tools speichert, nicht deine Eingabe.",
+  "Sent from Song Studio": "Aus Song Studio gesendet",
+  "A song you open in [Song Studio](/practice/song-chords-tempo-key-score) is played and analysed on your device. If you ask it to separate the instruments, or to write each instrument apart, that recording is sent to our processing service (Modal) for that one job. The service keeps no copy: the recording is deleted when the job is done.": "Ein Song, den du in [Song Studio](/practice/song-chords-tempo-key-score) öffnest, wird auf deinem Gerät abgespielt und analysiert. Wenn du es bittest, die Instrumente zu trennen oder jedes einzeln aufzuschreiben, wird diese Aufnahme für diesen einen Auftrag an unseren Verarbeitungsdienst (Modal) geschickt. Der Dienst behält keine Kopie: Die Aufnahme wird gelöscht, wenn der Auftrag erledigt ist.",
   "Public": "Öffentlich",
   "Only what you publish to the community, and ratings and reviews you write, are public.": "Öffentlich ist nur, was du in der Community veröffentlichst, und Bewertungen und Rezensionen, die du schreibst.",
   "Inside tools": "In den Tools",
@@ -1117,7 +1299,6 @@ const catalog: Catalog = {
   "Moving tool {done} of {total}…": "Tool {done} von {total} wird verschoben…",
   "Couldn't move everything: {error}": "Nicht alles konnte verschoben werden: {error}",
   "{site}: start practicing": "{site}: fang an zu üben",
-  "Build": "Erstellen",
   "Build your own music tool": "Erstelle dein eigenes Musik-Tool",
   "e.g. Practice switching between G, C and D chords with a countdown": "z. B. Wechsel zwischen G-, C- und D-Akkorden mit Countdown üben",
   "Speak your idea": "Idee einsprechen",
@@ -1164,6 +1345,7 @@ const catalog: Catalog = {
   "Search templates": "Vorlagen durchsuchen",
   "Search: metronome, ear training, theory…": "Suchen: Metronom, Gehörbildung, Theorie…",
   "Categories": "Kategorien",
+  "Recently opened": "Zuletzt geöffnet",
   "No templates match “{query}”.": "Keine Vorlage passt zu „{query}“.",
   "New": "Neu",
   "Practiced {when}": "Geübt {when}",
@@ -1179,12 +1361,21 @@ const catalog: Catalog = {
   "TECH": "TECH",
   "READ": "LES",
   "THRY": "THEO",
+  "Pictures aren't available right now.": "Bilder sind gerade nicht verfügbar.",
+  "No more pictures for now. Try again later.": "Im Moment keine weiteren Bilder. Versuch es später noch einmal.",
+  "Can't draw a picture for this tool.": "Für dieses Tool kann kein Bild gezeichnet werden.",
+  "Couldn't draw a picture. Try again.": "Das Bild konnte nicht gezeichnet werden. Versuch es noch einmal.",
+  "Drawing a picture…": "Bild wird gezeichnet…",
+  "Couldn't remove the picture. Try again.": "Das Bild konnte nicht entfernt werden. Versuch es noch einmal.",
   "Made {date} · changed {when}": "Erstellt am {date} · geändert {when}",
   "Made {date}": "Erstellt am {date}",
   "Not practiced on this device yet": "Auf diesem Gerät noch nicht geübt",
   "More actions for {title}": "Weitere Aktionen für {title}",
   "Publish to the community…": "In der Community veröffentlichen…",
   "Open in the community": "In der Community öffnen",
+  "Draw a different picture": "Ein anderes Bild zeichnen",
+  "Draw a picture": "Ein Bild zeichnen",
+  "Remove the picture": "Bild entfernen",
   "Export tool file": "Tool-Datei exportieren",
   "Delete…": "Löschen…",
   "Open it in the community": "In der Community öffnen",
@@ -1311,11 +1502,22 @@ const catalog: Catalog = {
   "Kept before updating to the latest {title}": "Behalten vor dem Update auf die neueste {title}",
   "Updated to the latest {title}": "Auf die neueste {title} aktualisiert",
 
+  // live/EchoNotice.tsx
+  "Turn music mode off": "Musikmodus ausschalten",
+  "{name} hears an echo of themselves.": "{name} hört ein Echo vom eigenen Ton.",
+  "The other person hears an echo of themselves.": "Die andere Person hört ein Echo vom eigenen Ton.",
+  "Your microphone is picking up your speakers. Headphones fix it. Turning music mode off helps most with talking, but can cut off long notes.": "Dein Mikrofon nimmt deine Lautsprecher auf. Kopfhörer beheben das. Den Musikmodus auszuschalten hilft vor allem beim Sprechen, kann aber lange Töne abschneiden.",
+
   // live/LiveRoomPage.tsx
   "Lost the connection to the lesson.": "Die Verbindung zur Unterrichtsstunde ist abgebrochen.",
   "Couldn't end the lesson.": "Die Unterrichtsstunde konnte nicht beendet werden.",
   "Back to live lessons": "Zurück zu den Live-Stunden",
   "This live lesson doesn't exist. Check the link.": "Diese Live-Stunde gibt es nicht. Prüfe den Link.",
+
+  // live/PreCallCheck.tsx
+  "The test sound came out of your speakers and into your microphone, so the other person would hear themselves back. Put headphones on and play it again, or turn music mode off.": "Der Testton kam aus deinen Lautsprechern und ging in dein Mikrofon, die andere Person würde sich also selbst hören. Setz Kopfhörer auf und spiel ihn noch einmal ab, oder schalte den Musikmodus aus.",
+  "Your microphone didn't pick up the test sound, so the other person won't hear themselves back. If you didn't hear it either, turn your volume up.": "Dein Mikrofon hat den Testton nicht aufgenommen, die andere Person hört sich also nicht selbst. Falls du ihn auch nicht gehört hast, dreh lauter.",
+  "Couldn't tell whether your microphone heard it. Play it again while nothing else is sounding.": "Es war nicht zu erkennen, ob dein Mikrofon ihn gehört hat. Spiel ihn noch einmal ab, wenn sonst nichts klingt.",
 
   // practice/PlayRoutinePage.tsx
   "This device's storage is full, so this practice can't be picked up again after a reload. Save it when you finish.": "Der Speicher dieses Geräts ist voll, deshalb lässt sich diese Übungseinheit nach einem Neuladen nicht fortsetzen. Speichere sie, wenn du fertig bist.",
@@ -1327,6 +1529,7 @@ const catalog: Catalog = {
   "Discard this session?": "Diese Sitzung verwerfen?",
   "What you just practiced won't be saved, and it won't count toward your history or your streak.": "Was du gerade geübt hast, wird nicht gespeichert und zählt weder für deinen Verlauf noch für deine Serie.",
   "Discard": "Verwerfen",
+  "Finish without sending": "Ohne Senden beenden",
 
   // practice/RoutinePage.tsx
   "Removed \"{title}\" from the routine.": "„{title}“ wurde aus der Routine entfernt.",
@@ -1337,6 +1540,7 @@ const catalog: Catalog = {
   // practice/SharePanel.tsx
   "Couldn't share the routine.": "Die Routine konnte nicht geteilt werden.",
   "Couldn't stop sharing.": "Das Teilen konnte nicht beendet werden.",
+  "Just “{title}” (has its own link)": "Nur „{title}“ (hat einen eigenen Link)",
 
   // practice/SharedRoutinePage.tsx
   "Couldn't load the recaps.": "Die Rückblicke konnten nicht geladen werden.",
@@ -1352,6 +1556,10 @@ const catalog: Catalog = {
   "No tool called “{query}”.": "Kein Tool namens „{query}“.",
   "{count} tools ticked": { one: "{count} Tool angehakt", other: "{count} Tools angehakt" },
   "Nothing ticked yet": "Noch nichts angehakt",
+
+  // practice/deliver-recap.ts
+  "Your practice is saved, but the recap didn't reach {teacher}.": "Deine Übungseinheit ist gespeichert, aber der Rückblick ist nicht bei {teacher} angekommen.",
+  "Your recap hasn't reached {teacher} yet. It will be sent when this device is back online.": "Dein Rückblick ist noch nicht bei {teacher} angekommen. Er wird gesendet, sobald dieses Gerät wieder online ist.",
 
   // profiles/PostPages.tsx
   "Discover musicians": "Musiker entdecken",
@@ -1379,8 +1587,6 @@ const catalog: Catalog = {
   "overdubbing": "Overdub",
   "playing": "spielt",
   "stopped": "gestoppt",
-  "Use headphones for clean layers: the microphone hears the speaker.": "Nimm Kopfhörer für saubere Spuren: Das Mikrofon hört den Lautsprecher.",
-  "Use headphones for clean overdubs: the speaker's sound gets into the microphone.": "Nimm Kopfhörer für saubere Overdubs: Der Lautsprecherklang gelangt sonst ins Mikrofon.",
   "Loop": "Loop",
   "{count} layers": { one: "{count} Spur", other: "{count} Spuren" },
   "half speed": "halbe Geschwindigkeit",
@@ -1458,7 +1664,6 @@ const catalog: Catalog = {
   "Mark B": "B setzen",
   "Gap": "Pause",
   "{seconds} s": "{seconds} s",
-  "None": "Keine",
   "Whole file": "Ganze Datei",
   "Speed trainer: {from}% → {to}%, +{step}% a pass": "Tempotrainer: {from} % → {to} %, +{step} % pro Durchgang",
   "Stop training": "Training beenden",
@@ -1566,8 +1771,15 @@ const catalog: Catalog = {
   "Full page": "Ganze Seite",
   "Dismiss video": "Video schließen",
 
+  // sandbox/looper-tip.ts
+  "Use headphones for clean overdubs: the speaker's sound gets into the microphone.": "Nimm Kopfhörer für saubere Overdubs: Der Lautsprecherklang gelangt sonst ins Mikrofon.",
+  "Use headphones for clean layers: the microphone hears the speaker.": "Nimm Kopfhörer für saubere Spuren: Das Mikrofon hört den Lautsprecher.",
+
   // sandbox/sound-check.ts
   "The microphone couldn't hear the test sound, so nothing was measured.": "Das Mikrofon konnte den Testton nicht hören, deshalb wurde nichts gemessen.",
+
+  // sandbox/stems.ts
+  "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "Der Trenndienst ist gerade ausgelastet, daher wurde dein Song nicht getrennt. Dieser Versuch zählt nicht zu den Songs von heute. Versuche es in ein paar Minuten noch einmal.",
 
   // sandbox/tool-bar.tsx
   "Full screen": "Vollbild",
@@ -1587,6 +1799,8 @@ const catalog: Catalog = {
   "This tool can't be published: its file isn't valid or is too big. Open it in the workshop, fix it and try again.": "Dieses Tool kann nicht veröffentlicht werden: Die Datei ist ungültig oder zu groß. Öffne es in der Werkstatt, korrigiere es und versuche es noch einmal.",
 
   // services/delete-account.ts
+  "Your account isn't deleted yet: what was in it is gone, but we couldn't refund any unused credit, so the account was kept. Delete your account again to finish. If it keeps failing, use the contact form on the About page.": "Dein Konto ist noch nicht gelöscht: Der Inhalt ist entfernt, aber ungenutzte Credits konnten nicht erstattet werden, deshalb wurde das Konto behalten. Lösche dein Konto noch einmal, um es abzuschließen. Wenn es weiterhin nicht klappt, nutze das Kontaktformular auf der Seite „Über uns“.",
+  "Your account isn't deleted yet: it took so long that you need to sign in again. Delete your account again to finish.": "Dein Konto ist noch nicht gelöscht: Es hat so lange gedauert, dass du dich noch einmal anmelden musst. Lösche dein Konto noch einmal, um es abzuschließen.",
   "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.": "Dein Konto ist noch nicht gelöscht: Ein Teil des Inhalts konnte nicht entfernt werden. Prüfe deine Verbindung und lösche dein Konto noch einmal, um es abzuschließen.",
 
   // services/download.ts
@@ -1634,9 +1848,9 @@ const catalog: Catalog = {
   "Saved \"{name}\" in your Library.": "„{name}“ ist in deiner Bibliothek gespeichert.",
   "Couldn't save the setup: {why}": "Das Setup konnte nicht gespeichert werden: {why}",
   "Save setup": "Setup speichern",
+  "Open the tool without it": "Tool ohne Setup öffnen",
   "That setup isn't in your Library any more, so the tool opened as you last left it.": "Dieses Setup ist nicht mehr in deiner Bibliothek, darum öffnet sich das Tool so, wie du es verlassen hast.",
   "Couldn't rename the setup: {why}": "Das Setup konnte nicht umbenannt werden: {why}",
-  "Open the tool without it": "Tool ohne Setup öffnen",
   "Setup": "Setup",
   "Setup name": "Name des Setups",
 
@@ -1804,6 +2018,9 @@ const catalog: Catalog = {
   "Auto-advance": "Automatisch weiter",
   "Watch on YouTube": "Auf YouTube ansehen",
 
+  // workshop/AiBar.tsx
+  "Request and plan": "Anfrage und Plan",
+
   // workshop/ModelPicker.tsx
   "Search models": "Modelle suchen",
   "Use {id}": "{id} verwenden",
@@ -1818,6 +2035,9 @@ const catalog: Catalog = {
   "Add a picture": "Bild hinzufügen",
   "Paste a picture of a tool into the box. The AI can see it.": "Füg ein Bild eines Tools ins Feld ein. Die KI kann es sehen.",
 
+  // workshop/WorkshopPage.tsx
+  "Describe a change": "Änderung beschreiben",
+
   // workshop/model-choices.ts
   "Auto: picks a model for each request": "Auto: wählt für jede Anfrage ein Modell",
 
@@ -1828,11 +2048,17 @@ const catalog: Catalog = {
   "Cheapest": "Am günstigsten",
   "Balanced": "Ausgewogen",
   "Small and cheap": "Klein und günstig",
+  "Newest Opus": "Neuestes Opus",
   "Premium": "Premium",
   "Alternative": "Alternative",
   "New · open weights": "Neu · offene Gewichte",
   "Strong, cheap input": "Stark, günstige Eingabe",
   "Lower cost": "Günstiger",
+
+  // workshop/prompt-images.ts
+  "Couldn't read that picture. Try a JPEG or PNG screenshot.": "Das Bild konnte nicht gelesen werden. Versuch es mit einem Screenshot als JPEG oder PNG.",
+  "That picture is too large. Try a smaller one.": "Das Bild ist zu groß. Versuch es mit einem kleineren.",
+  "You can attach up to 3 pictures. Remove one to add another.": "Du kannst bis zu 3 Bilder anhängen. Entferne eins, um ein anderes hinzuzufügen.",
 
   // library/site-meta.ts
   "Practice Lab Music · Metronome, Tuner and Practice Tools": "Practice Lab Music · Metronom, Stimmgerät und Übe-Tools",
@@ -1864,11 +2090,11 @@ const catalog: Catalog = {
   "Paste a video link or choose My recording to open a file.": "Füge einen Videolink ein oder wähle „My recording“, um eine Datei zu öffnen.",
   "Loop a Video or Transcribe by Ear": "Video loopen oder nach Gehör transkribieren",
   "Online Metronome – Any Time Signature, Free": "Online-Metronom – jede Taktart, kostenlos",
-  "A free online metronome with tap tempo, 1/4 to 12/8, subdivisions, accents, silent bars, groove patterns and a speed trainer. No account needed.": "Ein kostenloses Online-Metronom mit Tap-Tempo, 1/4 bis 12/8, Unterteilungen, Akzenten, stillen Takten, Groove-Patterns und Tempo-Trainer. Kein Konto nötig.",
+  "A free online metronome that can go silent for whole bars or drop beats at random, with tap tempo, 1/4 to 12/8, groove patterns and a speed trainer.": "Ein kostenloses Online-Metronom, das ganze Takte schweigen oder zufällig Schläge auslassen kann, mit Tap-Tempo, 1/4 bis 12/8, Groove-Mustern und Tempotrainer.",
   "Steady time at any tempo and in any meter. Hear the beat you count, with the subdivisions between, and silence beats or whole bars to practise feeling the time rather than hearing every click.": "Stabiles Timing in jedem Tempo und jeder Taktart. Hör den Schlag, den du zählst, mit den Unterteilungen dazwischen, und schalte Schläge oder ganze Takte stumm, um das Timing zu fühlen, statt jeden Klick zu hören.",
   "Set 4/4 at 70 BPM. Count “one, two, three, four” and clap on two and four. Once that feels steady, keep clapping and say the numbers silently.": "Stell 4/4 bei 70 BPM ein. Zähl „eins, zwei, drei, vier“ und klatsch auf zwei und vier. Wenn das stabil ist, klatsch weiter und zähl nur noch im Kopf.",
   "Press Play and count one beat per click.": "Tippe auf „Play“ und zähl einen Schlag pro Klick.",
-  "Online Metronome": "Online-Metronom",
+  "Online Metronome with Silent Bars": "Online-Metronom mit stillen Takten",
   "Metronome with Silent Bars – Timing Trainer": "Metronom mit stillen Takten – Timing-Trainer",
   "Keep time through two bars of silence and see where you land when the click comes back. Offbeat and three-tempo drills too. Free, no account needed.": "Halt das Timing über zwei stille Takte und sieh, wo du landest, wenn der Klick zurückkommt. Dazu Offbeat- und Drei-Tempo-Übungen. Kostenlos, ohne Konto.",
   "Steady internal time. When the click drops out, keep playing and listen for whether you arrive early, late or in time when it returns. An optional tempo ramp helps you work up to a target speed. Two more drills: hold the beat while the click moves to the offbeats, and play one phrase at three shuffled tempos.": "Ein stabiles inneres Timing. Wenn der Klick aussetzt, spiel weiter und hör, ob du bei seiner Rückkehr zu früh, zu spät oder genau richtig bist. Eine optionale Temposteigerung hilft dir, ein Zieltempo zu erreichen. Zwei weitere Übungen: den Schlag halten, während der Klick auf die Offbeats wandert, und eine Phrase in drei gemischten Tempi spielen.",
@@ -2017,7 +2243,7 @@ const catalog: Catalog = {
   "Is Practice Lab Music free?": "Ist Practice Lab Music kostenlos?",
   "The built-in practice tools are free to play without an account. Free AI tool builds need an account: sign in with Google to get them, while the shared free budget lasts. Without an account you can still build with your own OpenRouter key. Signed-in musicians can buy optional credits for more hosted AI.": "Die eingebauten Übe-Tools sind kostenlos und ohne Konto nutzbar. Für kostenlose KI-Tool-Erstellungen brauchst du ein Konto: Melde dich mit Google an, solange das gemeinsame kostenlose Budget reicht. Ohne Konto kannst du mit deinem eigenen OpenRouter-Schlüssel erstellen. Angemeldet kannst du optionale Credits für mehr KI kaufen.",
   "Where is my practice data kept?": "Wo werden meine Übedaten gespeichert?",
-  "As a guest, your saved tools, lessons and routines stay in this browser. Sign in with Google to sync your practice data across devices. Prompts and lesson text you choose to send to AI go to OpenRouter and the selected model.": "Als Gast bleiben deine gespeicherten Tools, Unterrichtsnotizen und Routinen in diesem Browser. Melde dich mit Google an, um deine Übedaten zwischen Geräten zu synchronisieren. Eingaben und Unterrichtstexte, die du an die KI schickst, gehen an OpenRouter und das gewählte Modell.",
+  "As a guest, your saved tools, lessons and routines stay in this browser. Sign in with Google to sync your practice data across devices. Prompts and lesson text you choose to send to AI go to OpenRouter and the selected model. If you ask Song Studio to separate the instruments or write each one apart, that recording is sent to our processing service for that one job and deleted when it's done.": "Als Gast bleiben deine gespeicherten Tools, Unterrichtsnotizen und Routinen in diesem Browser. Melde dich mit Google an, um deine Übedaten zwischen Geräten zu synchronisieren. Eingaben und Unterrichtstexte, die du an die KI schickst, gehen an OpenRouter und das gewählte Modell. Wenn du Song Studio bittest, die Instrumente zu trennen oder jedes einzeln aufzuschreiben, wird diese Aufnahme für diesen einen Auftrag an unseren Verarbeitungsdienst geschickt und danach gelöscht.",
   "How do I turn lesson notes into a practice routine?": "Wie mache ich aus Unterrichtsnotizen eine Übungsroutine?",
   "Add a lesson, paste your notes or transcript, and select Clean up with AI to create a practice plan. Select Make a practice routine to turn the plan into timed drills you can schedule on the calendar.": "Füg eine Unterrichtsstunde hinzu, setz deine Notizen oder das Transkript ein und wähl Clean up with AI, um einen Übeplan zu erstellen. Wähl Make a practice routine, um aus dem Plan getimte Übungen zu machen, die du im Kalender einplanen kannst.",
   "Can AI build a custom metronome drill?": "Kann KI eine eigene Metronom-Übung erstellen?",
@@ -2090,7 +2316,7 @@ const catalog: Catalog = {
 
   // templates/rhythm-reading.html
   "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.": "Lies Rhythmen und tipp, klatsch oder spiel sie zum Klick: Üb einen Takt, bis er sauber ist, oder spiel eine neue viertaktige Passage in einem Take vom Blatt. Jeder Ton wird in Millisekunden als zu früh oder zu spät bewertet, und du kannst dir dein Timing anhören.",
-  "Press Play: after a bar of count-in the rhythm plays once as a warm-up. Tap along with it, then keep tapping for four bars, which are scored; tap the pad, or Space, F or J on a computer (two hands, if you like). Each dot shows where your note landed (left is early, right is late); aim for under 30 ms average, then raise the tempo. The choices at the top set a harder level, the microphone instead of taps, and sight-reading: four new bars in one take, or a passage you import from MusicXML above the tool.": "Tippe auf „Play“: Nach einem Takt Einzählen läuft der Rhythmus einmal zum Aufwärmen. Tippe mit, dann tippe vier Takte weiter, die bewertet werden; tippe aufs Pad oder am Computer auf Leertaste, F oder J (gern mit zwei Händen). Jeder Punkt zeigt, wo deine Note gelandet ist (links ist zu früh, rechts zu spät); ziel auf unter 30 ms im Schnitt und erhöh dann das Tempo. Die Auswahl oben stellt eine schwerere Stufe, das Mikrofon statt Tippen und Blattspiel ein: vier neue Takte in einem Take oder eine Passage, die du über dem Tool aus MusicXML importierst.",
+  "Press Play: after a bar of count-in the rhythm plays once as a warm-up. Tap along with it, then keep tapping for four bars, which are scored; tap the pad, or Space, F or J on a computer (two hands, if you like). A green circle around a written note means you got it; a dot shows a note that landed early (left) or late (right). When the circles come easily, raise the tempo. Your latest take stays on screen, and Earlier takes keeps the ones before it. The choices at the top set a harder level, the microphone instead of taps, and sight-reading: four new bars in one take, or a passage you import from MusicXML above the tool.": "Tippe auf „Play“: Nach einem Takt Einzählen läuft der Rhythmus einmal zum Aufwärmen. Tippe mit, dann tippe vier Takte weiter, die bewertet werden; tippe aufs Pad oder am Computer auf Leertaste, F oder J (gern mit zwei Händen). Ein grüner Kreis um eine geschriebene Note heißt: getroffen; ein Punkt zeigt eine Note, die zu früh (links) oder zu spät (rechts) kam. Wenn die Kreise leicht kommen, erhöh das Tempo. Dein letzter Take bleibt auf dem Bildschirm, die früheren stehen unter „Earlier takes“. Die Auswahl oben stellt eine schwerere Stufe, das Mikrofon statt Tippen und Blattspiel ein: vier neue Takte in einem Take oder eine Passage, die du über dem Tool aus MusicXML importierst.",
 
   // templates/score-player.html
   "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: the notes light up as they sound, and you can slow it down, loop the bars you tap, and silence a part or a hand to play it yourself.": "Öffne eine MusicXML-Partitur aus MuseScore, Sibelius, Finale oder Dorico und spiel mit: Die Noten leuchten auf, wenn sie erklingen, und du kannst sie verlangsamen, angetippte Takte loopen und eine Stimme oder Hand stummschalten, um sie selbst zu spielen.",
@@ -2139,15 +2365,6 @@ const catalog: Catalog = {
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "Für Sängerinnen und Sänger: Sirenen, Fünftonleitern und Lippenflattern in deinem eigenen bequemen Umfang, die in Halbtonschritten bis nach oben steigen und wieder herunter.",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "Wähl deine Stimmlage, oder tippe auf „Find my range“ und sing einen bequemen tiefen Ton, dann einen bequemen hohen. Wähl eine Übung und tippe auf „Start“: Du hörst die Tonart und das Muster und singst es nach, oder du singst mit dem Klavier mit. Die Tonart steigt jedes Mal um einen Halbton bis zum oberen Ende deines Umfangs und geht dann wieder hinunter. Mit den Pfeilen neben der Tonart kommst du tiefer oder höher. Drücke nie: Wenn sich eine Tonart anstrengend anfühlt, geh tiefer oder hör auf.",
-  "Pictures aren't available right now.": "Bilder sind gerade nicht verfügbar.",
-  "No more pictures for now. Try again later.": "Im Moment keine weiteren Bilder. Versuch es später noch einmal.",
-  "Can't draw a picture for this tool.": "Für dieses Tool kann kein Bild gezeichnet werden.",
-  "Couldn't draw a picture. Try again.": "Das Bild konnte nicht gezeichnet werden. Versuch es noch einmal.",
-  "Drawing a picture…": "Bild wird gezeichnet…",
-  "Couldn't remove the picture. Try again.": "Das Bild konnte nicht entfernt werden. Versuch es noch einmal.",
-  "Draw a different picture": "Ein anderes Bild zeichnen",
-  "Draw a picture": "Ein Bild zeichnen",
-  "Remove the picture": "Bild entfernen",
 };
 
 export default catalog;

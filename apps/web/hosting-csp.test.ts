@@ -1,12 +1,13 @@
+import { headStartScript } from "./prerender.ts";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { HSTS } from "../sandbox/headers.mjs";
 
 /**
- * The live site's Content-Security-Policy (firebase.json) is report-only for now: the browser logs
- * what it would block. These checks keep it in step with the page and deploy.json, so turning it
- * on later doesn't break the theme script, the sandbox, sign-in or the Worker.
+ * The live site's Content-Security-Policy (firebase.json) is enforced: the browser blocks whatever it
+ * doesn't list. These checks keep it in step with the page and deploy.json, so a change there doesn't
+ * break the theme script, the sandbox, sign-in or the Worker.
  */
 const root = new URL("../../", import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), "utf8");
@@ -27,7 +28,7 @@ const headers = hosting.headers.flatMap((rule) =>
   rule.headers.map((header) => ({ ...header, source: rule.source })),
 );
 const policy = headers.find(
-  (header) => header.key === "Content-Security-Policy-Report-Only",
+  (header) => header.key === "Content-Security-Policy",
 );
 const directives = new Map(
   (policy?.value ?? "")
@@ -39,10 +40,12 @@ const directives = new Map(
 const sources = (name: string) => directives.get(name) ?? [];
 
 describe("the app's Content-Security-Policy", () => {
-  it("is report-only and covers every page", () => {
+  it("is enforced on every page", () => {
     expect(policy?.source).toBe("**");
     expect(
-      headers.some((header) => header.key === "Content-Security-Policy"),
+      headers.some(
+        (header) => header.key === "Content-Security-Policy-Report-Only",
+      ),
     ).toBe(false);
   });
 
@@ -59,12 +62,21 @@ describe("the app's Content-Security-Policy", () => {
     expect(sources("script-src")).not.toContain("'unsafe-inline'");
   });
 
+  it("allows the head start each practice page has in its HTML, by its hash", () => {
+    // The page's facts are JSON beside it, so the script, and its hash, are the same everywhere. After a change
+    // to head-start.js, put the hash this test names in firebase.json.
+    const hash = `'sha256-${createHash("sha256").update(headStartScript()).digest("base64")}'`;
+    expect(sources("script-src")).toContain(hash);
+  });
+
   it("lets the app reach the sandbox, the Worker and its own hosts", () => {
     expect(sources("frame-src")).toContain(deploy.sandboxOrigin);
     expect(sources("connect-src")).toContain(deploy.sandboxOrigin);
     expect(sources("connect-src")).toContain(new URL(deploy.freeApi).origin);
     // Song Studio posts a song straight to the stems service (services/stems/app.py, E27).
-    expect(sources("connect-src")).toContain(new URL(deploy.stemsOrigin).origin);
+    expect(sources("connect-src")).toContain(
+      new URL(deploy.stemsOrigin).origin,
+    );
     // Google sign-in runs its helper frame on the auth domain, one of the app's hosts.
     // The iOS and Android apps' origins (capacitor://localhost, https://localhost) are also in appOrigins, so the
     // sandbox lets them frame it, but they aren't website hosts and the website never frames them.
@@ -85,12 +97,15 @@ describe("the app's Content-Security-Policy", () => {
     // GA4 also sends each hit to analytics.google.com, stats.g.doubleclick.net and www.google.com/g/collect,
     // which *.analytics.google.com doesn't cover (pass 3, I1: scripts/csp-sweep.ts found them in every
     // browser). Only that one path of www.google.com.
+    // Opening checkout and coming back from it send a purchase hit to www.google.com/measurement/conversion
+    // (found signed in, 29 December, on a real $5 purchase).
     for (const host of [
       "https://analytics.google.com",
       "https://*.analytics.google.com",
       "https://*.google-analytics.com",
       "https://stats.g.doubleclick.net",
       "https://www.google.com/g/collect",
+      "https://www.google.com/measurement/conversion",
       "https://*.googletagmanager.com",
     ])
       expect(sources("connect-src")).toContain(host);

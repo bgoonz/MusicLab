@@ -11,7 +11,7 @@ Bryan's own marked recordings (C4). The chord recogniser and licence research at
 
 - **Song Chord Map** (`templates/song-chord-map.html`, v2): you open a file and choose a passage (90 s at
   most, via `lab.media.transcribe`). Basic Pitch turns it into notes in a Web Worker. `chordTimeline`
-  (`packages/sdk/src/chord-timeline.ts`) groups the notes into frames, scores chord templates and smooths the
+  (`packages/sdk/src/recordings/chord-timeline.ts`) groups the notes into frames, scores chord templates and smooths the
   result with Viterbi. Unclear passages stay blank.
 - **Transcribe by Ear** (`templates/transcribe-helper.html`, v3) has "Guess the notes": the same Basic Pitch
   pass, shown as notes on a keyboard. Its markers, slowing down, bass/top filters and keyboard are the real

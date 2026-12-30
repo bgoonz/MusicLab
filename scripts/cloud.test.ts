@@ -71,7 +71,9 @@ describe("scripts/cloud/setup.sh", () => {
     npm: "exit 0",
     npx: "exit 0",
     timeout: 'shift; exec "$@"',
-    sha256sum: "exit 0",
+    // Reads its input as the real one does: leaving at once breaks the pipe under setup.sh's grep, which then
+    // counts as a wrong checksum (nearly every time on GitHub's Linux, never on the Mac).
+    sha256sum: "cat > /dev/null",
     // The checksum list first, then the archive: write whatever -o names.
     curl: 'for a in "$@"; do out=$a; done; echo "abc  node-v26.0.0-linux-x64.tar.xz" > "$out"',
     // Unpacks a Node with the tools setup.sh links.
@@ -195,22 +197,5 @@ describe("scripts/cloud/ready.sh", () => {
       "PRACTICE_LAB_HEAVY_HELD=1",
     ])
       expect(r.out).toContain(s);
-  });
-});
-
-describe(".githooks/pre-push", () => {
-  const push = (ref: string, env: Record<string, string>) =>
-    spawnSync("sh", [join(root, ".githooks/pre-push")], {
-      input: `refs/heads/x abc ${ref} def\n`,
-      encoding: "utf8",
-      env: { PATH: "/usr/bin:/bin", ...env },
-    }).status;
-
-  it("lets a cloud session push only claude/ branches, and leaves other computers alone", () => {
-    const cloud = { CLAUDE_CODE_REMOTE: "true" };
-    expect(push("refs/heads/claude/tuner", cloud)).toBe(0);
-    for (const ref of ["refs/heads/main", "refs/heads/claude/", "refs/tags/v1"])
-      expect(push(ref, cloud), ref).toBe(1);
-    expect(push("refs/heads/main", {})).toBe(0);
   });
 });

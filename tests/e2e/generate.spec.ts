@@ -140,6 +140,7 @@ test("generates through the server, then repairs a tool that fails on load", asy
   await page.getByTestId("ai-options").click();
   await expect(page.getByTestId("ai-key")).toHaveText("Server key");
   await chooseModel(page, "ai-model", "anthropic/claude-haiku-5.5");
+  await page.getByTestId("ai-more").click();
   await page.getByTestId("ai-effort").selectOption("low");
   await page.getByTestId("ai-prompt").fill("a tapping game");
   await page.getByTestId("ai-create").click();

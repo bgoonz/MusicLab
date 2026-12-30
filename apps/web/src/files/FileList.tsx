@@ -1,3 +1,4 @@
+import { FILE_PICK_MAX_BYTES } from "@practice-lab/protocol";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { currentPlatform } from "../sandbox/offline-sandbox";
 import { useNavigate } from "react-router";
@@ -9,7 +10,9 @@ import { Modal } from "../app/Modal";
 import { useServices } from "../app/services";
 import { t, tn } from "../i18n";
 import { askImport, importToolFile, timeAgo } from "../library/files";
+import { templatePath } from "../library/practice-routes";
 import { TEMPLATE_IDS } from "../library/templates";
+import { useListedTemplates } from "../library/useTemplateStatus";
 import { downloadCopy } from "../services/download";
 import { Button, Notice } from "../ui";
 import {
@@ -21,6 +24,9 @@ import {
   kindOf,
   typeFor,
 } from "./layout";
+import { useStatus } from "./DriveBar";
+import { defaultToolFor, handToTool, type DefaultTool } from "./open-in";
+import { readEntry } from "./read-entry";
 import { placeText } from "./SavedToast";
 import {
   samePath,
@@ -28,23 +34,18 @@ import {
   type FileStore,
   type OpenedFile,
 } from "./store";
+import { useFilesState } from "./useFiles";
 import styles from "./MyFilesPage.module.css";
 
 const c = classes(styles);
 
 const keyOf = (file: FileEntry) => [...file.path, file.name].join("/");
 
-/** Text files the browser shows safely as plain text in a new tab (never HTML or SVG: they'd run scripts). */
-const TEXT = new Set([
-  "txt",
-  "csv",
-  "json",
-  "md",
-  "abc",
-  "musicxml",
-  "tsv",
-  "vtt",
-]);
+/**
+ * Text files the browser shows safely as plain text in a new tab (never HTML or SVG: they'd run scripts). Not MusicXML
+ * or a backup, which are only code to a musician.
+ */
+const TEXT = new Set(["txt", "csv", "md", "abc", "tsv", "vtt"]);
 
 const OTHER_ICONS: Record<string, IconName> = {
   mid: "music",
@@ -111,6 +112,8 @@ export function FileList({
       : undefined;
     return found ? keyOf(found) : null;
   });
+  const state = useFilesState();
+  const uploading = useStatus("sync" in state ? state.sync : null)?.uploading;
   return (
     <ul className={c("file-list")} data-testid="file-list">
       {list.map((file) => {
@@ -124,6 +127,13 @@ export function FileList({
             open={open === key}
             scrollTo={picked === file.name && open === key}
             showPlace={showPlace}
+            uploading={
+              uploading &&
+              uploading.file.name === file.name &&
+              samePath(uploading.file.path, file.path)
+                ? uploading.percent
+                : null
+            }
             onToggle={() => setOpen(open === key ? null : key)}
             onChange={(next) => {
               if (next) setOpen(keyOf(next));
@@ -143,6 +153,7 @@ function FileRow({
   open,
   scrollTo,
   showPlace,
+  uploading,
   onToggle,
   onChange,
 }: {
@@ -152,6 +163,8 @@ function FileRow({
   open: boolean;
   scrollTo: boolean;
   showPlace?: boolean;
+  /** How much of it has gone up, in percent, while it does. */
+  uploading: number | null;
   onToggle: () => void;
   onChange: (renamedOrMoved?: FileEntry) => void;
 }) {
@@ -176,7 +189,12 @@ function FileRow({
           <strong className={c("file-name")}>{file.name}</strong>
           <span className={c("muted")}>
             {showPlace && file.path.length > 0 && `${placeText(file.path)} · `}
-            {sizeText(file.size)} · {timeAgo(file.modified)}
+            {sizeText(file.size)} ·{" "}
+            {/* In place of its age, so the line stays one line. */}
+            {uploading === null
+              ? timeAgo(file.modified)
+              : t("Uploading, {count}%", { count: uploading })}
+            {file.away && ` · ${t("in your Google Drive")}`}
           </span>
         </span>
         <span className={c("chevron")} aria-hidden="true">
@@ -266,11 +284,22 @@ function FileDetails({
   const navigate = useNavigate();
   const { tools } = useServices();
   const { confirm, choose, dialog } = useConfirm();
+  const inBrowser = useFilesState().status === "cloud";
   const [mode, setMode] = useState<"actions" | "rename" | "move">("actions");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const kind = kindOf(file.name);
   const ext = extensionOf(file.name);
+  // Its own tool, unless an admin has taken that off the site.
+  const { state } = useListedTemplates();
+  const found = defaultToolFor(file.name);
+  const itsTool = found && state(found.file) === "listed" ? found : null;
+  const [opening, setOpening] = useState(false);
+  const shown = useRef(true);
+  useEffect(() => {
+    shown.current = true;
+    return () => void (shown.current = false);
+  }, []);
 
   async function run(work: () => Promise<void>) {
     setBusy(true);
@@ -302,6 +331,24 @@ function FileDetails({
       if (record) void navigate(`/t/${record.id}`);
     });
 
+  const openInItsTool = (tool: DefaultTool) => {
+    setOpening(true);
+    return run(async () => {
+      if (tool.by === "input" && file.size > FILE_PICK_MAX_BYTES)
+        throw new Error(
+          t("This file is too big to open in a tool (over {count} MB).", {
+            count: FILE_PICK_MAX_BYTES / 1_000_000,
+          }),
+        );
+      // Read first, from Google Drive too: what goes wrong with the file is said here, beside it.
+      const opened = await readEntry(store, file);
+      // They closed the file or left the page while it came: don't pull them along.
+      if (!shown.current) return;
+      handToTool(tool, opened);
+      void navigate(templatePath(tool.file));
+    }).finally(() => setOpening(false));
+  };
+
   const openInTab = () =>
     run(async () => {
       const blob = await store.read(file);
@@ -322,9 +369,15 @@ function FileDetails({
             : t(
                 "It goes from My files and from the Files app. This can't be undone.",
               )
-          : t(
-              "It goes from the folder on this computer. This can't be undone.",
-            ),
+          : store.synced
+            ? t(
+                "It goes from My files on all your devices and into your Google Drive's trash, where you can get it back for 30 days.",
+              )
+            : inBrowser
+              ? t("It goes from this browser. This can't be undone.")
+              : t(
+                  "It goes from the folder on this computer. This can't be undone.",
+                ),
       action: t("Delete"),
     }).then((ok) => {
       if (ok)
@@ -362,6 +415,27 @@ function FileDetails({
               {t("Open in Library")}
             </Button>
           )}
+          {itsTool && (
+            <Button
+              size="sm"
+              variant="primary"
+              icon={
+                opening ? (
+                  <span className={c("opening-file spinner")} />
+                ) : (
+                  <Icon name="templates" size={16} />
+                )
+              }
+              disabled={busy}
+              data-testid="file-open-in"
+              onClick={() => void openInItsTool(itsTool)}
+            >
+              {t("Open in {tool}", { tool: itsTool.title })}
+            </Button>
+          )}
+          <span className="sr-only" role="status">
+            {opening && t("Opening…")}
+          </span>
           {store.share ? (
             <Button
               size="sm"

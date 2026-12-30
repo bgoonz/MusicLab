@@ -4,7 +4,7 @@ The 19 December web release `ebb83871` includes the first five improvements.
 [Microphone detection](../features/listening-bench.md#tap-results-19-december-2026) meets the 5 ms goal
 in quiet and through a simulated phone filter. Noise and a running click still need work. The release
 also includes [adaptive practice](../log/2026-12-19-adaptive-practice.md), [named setups](../features/setups.md),
-[recovery](../log/2026-12-19-recovery.md) and [faster startup](performance-next.md#practice-startup-on-19-december-2026).
+[recovery](../log/2026-12-19-recovery.md) and [faster startup](../archive/plans/performance-next.md#practice-startup-on-19-december-2026).
 Cold starts improved on all seven entry points but still exceed 2.5 seconds. The next new area is
 [AI tool quality](build-reliability.md), starting with the unpaid test cases.
 
@@ -26,7 +26,7 @@ Timing Trainer, Polyrhythm Trainer, Rhythm Reading and Trade Fours use the same 
 | 4 | [Recovery and data safety](professionalization-pass-3.md#data-that-can-be-lost) | Protect existing tools on import, block settings overwrites after failed reads and restore interrupted drills. Exercise refresh, quota errors, account switches, export round trips and late AI edits. |
 | 5 | [Faster startup](performance-next.md) | Measure which parts of the sandbox can load on demand without delaying the first sound or changing tool APIs. Keep the 300 KiB homepage and 2.5 s practice goals. Check cold and repeat visits separately. |
 | 6 | [AI tool quality](build-reliability.md) | Expand the eight dry cases toward 25–40, including musical timing, safe edits and phone layouts. Require known broken fixtures to fail for the right reason. Keep paid runs behind A32. |
-| 7 | [Personal practice dashboard](professionalization-pass-3.md#what-would-make-it-special) | Prototype weekly minutes, best clean tempos and a suggested exercise from existing records. Check duplicate sessions, midnight and empty histories. Leave public rollout and streaks for the existing decisions. |
+| 7 | [Personal practice dashboard](professionalization-pass-3.md#what-would-make-it-special) | **Declined by Bryan, 29 December 2026.** Prototype weekly minutes, best clean tempos and a suggested exercise from existing records. Check duplicate sessions, midnight and empty histories. Leave public rollout and streaks for the existing decisions. |
 | 8 | [Music-stand display](professional-tool.md) | Show large tempo, beat, chord or note and accessible transport controls in portrait and landscape. Check both themes and use at a distance. |
 | 9 | [Lessons and routines](routine-editor-and-lesson-context.md) | Show the teacher's goal beside each drill and open its score. Check two drills that use the same tool, missing lessons and private material on shared copies. |
 | 10 | [Tuner](../features/listening-bench.md#tuner-after-the-fixes-11-december-2026) | Reduce low-note octave slips with a click. Rerun the full instrument set against 99% correct, under 0.5% octave slips and median error within two cents. |

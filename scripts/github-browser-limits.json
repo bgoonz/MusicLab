@@ -1,0 +1,11 @@
+{
+  "looper.spec.ts": "too slow there: a press or a message comes late, and which test fails changes from run to run",
+  "looper-bleed.spec.ts": "too slow there: a press or a message comes late, and which test fails changes from run to run",
+  "looper-level.spec.ts": "too slow there: a press or a message comes late, and which test fails changes from run to run",
+  "looper-messages.spec.ts": "too slow there: a press or a message comes late, and which test fails changes from run to run",
+  "looper-overdub.spec.ts": "too slow there: a press or a message comes late, and which test fails changes from run to run",
+  "looper-round2.spec.ts": "too slow there: a press or a message comes late, and which test fails changes from run to run",
+  "looper-seam.spec.ts": "too slow there: a press or a message comes late, and which test fails changes from run to run",
+  "polyrhythm-clap.spec.ts": "the microphone's delay is 64 ms there, and the test allows under 60",
+  "song-studio.spec.ts": "too slow there: writing a song down takes 3 to 4 times as long, and tests time out"
+}

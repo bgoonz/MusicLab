@@ -6,10 +6,11 @@
 // when other heavy.sh slots are held (each held slot takes a share), clamped to 2..6. `--workers` on the
 // command line or PW_WORKERS wins; the factor is heavy.sh's PRACTICE_LAB_HEAVY_MAX_LOAD.
 // WebKit specs run in their own project, capped at PW_WEBKIT_WORKERS (default 2).
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { availableParallelism, loadavg } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { heavyDir, lockHeld } from "./lockf.mjs";
+import { specFiles } from "./spec-files.mjs";
 
 export const MIN_WORKERS = 2;
 export const MAX_WORKERS = 6;
@@ -44,10 +45,11 @@ export function webkitWorkers(total, env = process.env) {
 /** A spec that opens WebKit: sets browserName "webkit" or launches it itself. */
 export const opensWebkit = (source) => /browserName:\s*["']webkit["']|\bwebkit\.launch\(/.test(source);
 
-/** The spec files in a folder that open WebKit, by file name. */
+/** The specs below a folder that open WebKit, by file name. */
 export function webkitSpecFiles(dir) {
-  return readdirSync(dir)
-    .filter((name) => name.endsWith(".spec.ts") && opensWebkit(readFileSync(join(dir, name), "utf8")))
+  return specFiles(dir)
+    .filter((file) => opensWebkit(readFileSync(join(dir, file), "utf8")))
+    .map((file) => basename(file))
     .sort();
 }
 
@@ -75,6 +77,84 @@ export function otherHeldSlots(env = process.env) {
   return held;
 }
 
+/** This Mac now, for chooseWorkers. */
+const machineNow = (env = process.env) => ({
+  cores: availableParallelism(),
+  load: loadavg()[0],
+  others: otherHeldSlots(env),
+  maxLoad: Number(env.PRACTICE_LAB_HEAVY_MAX_LOAD) || MAX_LOAD,
+});
+
+/** Set by checks.mjs for a release's suite: how many of the other heavy runs waitForRoom found light. */
+export const LIGHT_RUNS = "PRACTICE_LAB_LIGHT_RUNS";
+/** The most browsers a suite takes beside light runs. */
+export const LIGHT_WORKERS = 5;
+
+/** The most a release waits for a clearer Mac, how long it looks for one browser more, and between looks (ms). */
+export const ROOM = { most: 8 * 60_000, settle: 90_000, every: 10_000 };
+
+/**
+ * A release's browser run keeps the count it starts with, so it waits for a good one (29 Dec): releases that
+ * began beside other heavy runs got 2 browsers and took 37-41 minutes instead of 18, though most of those runs
+ * ended within minutes. It goes at 5 browsers, or at 4 when the load has had time to settle, or after
+ * ROOM.most whatever the count. A held slot costs a share however little its run does (a layout suite with one
+ * browser kept a release waiting 8 minutes on an idle Mac), so when the load alone leaves room for 5 for
+ * ROOM.settle, those runs are light and it goes: suiteWorkers then gives them no share. A run that joins starts
+ * that time afresh, as its load doesn't show yet. The count itself is still suiteWorkers', with the same limits.
+ * @param {{ look?: () => { workers: number, byLoad: number, others: number, note: string }, now?: () => number, sleep?: (ms: number) => Promise<unknown>, say?: (line: string) => void }} [on]
+ *   stand-ins for the tests
+ * @returns {Promise<{ waited: number, workers: number, light: number }>} waited in ms; light: how many of the other
+ *   heavy runs were found light, for LIGHT_RUNS
+ */
+export async function waitForRoom({
+  look = () => {
+    const machine = machineNow();
+    return {
+      workers: chooseWorkers(machine),
+      byLoad: chooseWorkers({ ...machine, others: 0 }),
+      others: machine.others,
+      note: `load ${machine.load.toFixed(1)}, ${machine.others} other heavy run${machine.others === 1 ? "" : "s"}`,
+    };
+  },
+  now = Date.now,
+  sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  say = console.log,
+} = {}) {
+  const started = now();
+  /** @type {number | undefined} */
+  let fourSince;
+  /** @type {number | undefined} */
+  let lightSince;
+  let before = 0;
+  for (let first = true; ; first = false) {
+    const { workers, byLoad, others, note } = look();
+    const waited = now() - started;
+    if (workers < 4) fourSince = undefined;
+    else fourSince ??= now();
+    if (byLoad < LIGHT_WORKERS || others > before) lightSince = undefined;
+    if (byLoad >= LIGHT_WORKERS) lightSince ??= now();
+    before = others;
+    if (workers < LIGHT_WORKERS && lightSince !== undefined && now() - lightSince >= ROOM.settle) {
+      say(
+        `checks: waited ${Math.round(waited / 1000)}s for the Mac; the runs beside this one are light, ` +
+          `so room for ${LIGHT_WORKERS} browsers (${note}).`,
+      );
+      return { waited, workers: LIGHT_WORKERS, light: others };
+    }
+    const go =
+      workers >= 5 ||
+      (fourSince !== undefined && now() - fourSince >= ROOM.settle) ||
+      waited >= ROOM.most;
+    if (go) {
+      if (!first) say(`checks: waited ${Math.round(waited / 1000)}s for the Mac; room for ${workers} browsers (${note}).`);
+      return { waited, workers, light: 0 };
+    }
+    if (first)
+      say(`checks: room for only ${workers} browsers now (${note}); waiting up to ${ROOM.most / 60_000} minutes for more.`);
+    await sleep(ROOM.every);
+  }
+}
+
 /**
  * The suite's worker count, or undefined when the command line gives one (Playwright uses that). Worked out
  * once, in the runner: the result is kept in PL_E2E_WORKERS_CHOSEN, which the test workers inherit.
@@ -94,12 +174,16 @@ export function suiteWorkers(argv = process.argv, env = process.env) {
     env.PL_E2E_WORKERS_CHOSEN = String(fixed);
     return { workers: fixed, note: `PW_WORKERS=${fixed}` };
   }
-  const maxLoad = Number(env.PRACTICE_LAB_HEAVY_MAX_LOAD) || MAX_LOAD;
-  const machine = { cores: availableParallelism(), load: loadavg()[0], others: otherHeldSlots(env), maxLoad };
-  const workers = chooseWorkers(machine);
+  const machine = machineNow(env);
+  // Runs found light take no share; the load is measured again, and a run that joined since takes its share.
+  const light = Math.min(parseWorkers(env[LIGHT_RUNS]) ?? 0, machine.others);
+  const workers = Math.min(
+    light ? LIGHT_WORKERS : MAX_WORKERS,
+    chooseWorkers({ ...machine, others: machine.others - light }),
+  );
   env.PL_E2E_WORKERS_CHOSEN = String(workers);
   return {
     workers,
-    note: `${machine.cores} cores, load ${machine.load.toFixed(1)}, ${machine.others} other heavy run${machine.others === 1 ? "" : "s"} (PW_WORKERS sets it)`,
+    note: `${machine.cores} cores, load ${machine.load.toFixed(1)}, ${machine.others} other heavy run${machine.others === 1 ? "" : "s"}${light ? `, ${light} light` : ""} (PW_WORKERS sets it)`,
   };
 }

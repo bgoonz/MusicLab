@@ -53,7 +53,7 @@ Four details matter below.
 - **There is no note editor**, by decision ([Score Player plan](../plans/score-player.md)). So a wrong note in a scan
   can't be fixed inside Practice Lab. This raises the bar for scanning: a result has to be nearly right as it comes.
 
-[`lab.pdf`](../../packages/sdk/src/pdf.ts) writes PDFs. It cannot read them.
+[`lab.pdf`](../../packages/sdk/src/score/pdf.ts) writes PDFs. It cannot read them.
 
 ## 1. Reading a photo or PDF into notes
 

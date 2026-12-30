@@ -9,7 +9,7 @@ import {
   onOutputChange,
   type OutputChange,
 } from "../services/output-device";
-import { Button } from "../ui";
+import { Button, TryAgain } from "../ui";
 import type { SandboxController } from "./controller";
 import {
   lastSoundCheckDetails,
@@ -77,7 +77,11 @@ export function SoundCheckCover({
         </div>
         {done ? (
           holding && (
-            <Button variant="primary" onClick={onReady} data-testid="sound-check-ready">
+            <Button
+              variant="primary"
+              onClick={onReady}
+              data-testid="sound-check-ready"
+            >
               {t("Start")}
             </Button>
           )
@@ -177,10 +181,16 @@ export function SoundCheckBar({
 
   if (failed !== null)
     return (
-      <div className={c("bar prompt")} role="alert" data-testid="sound-check-bar">
+      <div
+        className={c("bar prompt")}
+        role="alert"
+        data-testid="sound-check-bar"
+      >
         <span>
           {failed}{" "}
-          {t("Timing uses this device's own figures, which can be a little off.")}
+          {t(
+            "Timing uses this device's own figures, which can be a little off.",
+          )}
         </span>
         {details && (
           <pre className={c("details")} data-testid="sound-check-details">
@@ -188,9 +198,8 @@ export function SoundCheckBar({
           </pre>
         )}
         <span className={c("actions")}>
-          <Button size="sm" variant="primary" onClick={check}>
-            {t("Try again")}
-          </Button>
+          {/* It plays a sound, so only a press does it. */}
+          <TryAgain size="sm" variant="primary" reads={false} onRetry={check} />
           {!details && (
             <Button size="sm" onClick={() => void showDetails()}>
               {t("Details")}
@@ -223,7 +232,11 @@ export function SoundCheckBar({
   if (!needsSoundCheck(output) || !(output.kind === "bluetooth" || changed))
     return null;
   return (
-    <div className={c("bar prompt")} role="status" data-testid="sound-check-bar">
+    <div
+      className={c("bar prompt")}
+      role="status"
+      data-testid="sound-check-bar"
+    >
       <span>
         {output.kind === "bluetooth"
           ? t(

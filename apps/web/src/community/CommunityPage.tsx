@@ -39,7 +39,7 @@ import { communityScene } from "../art/scenes";
 import { classes } from "../app/classes";
 import { LoadFailed, pageRead } from "../app/load";
 import { explainActionError } from "../app/load-state";
-import { ActionError, useSignIn } from "../app/action";
+import { ActionError, useAction, useSignIn } from "../app/action";
 import { t, tn } from "../i18n";
 import { Text } from "../app/RichText";
 import styles from "./CommunityPage.module.css";
@@ -84,6 +84,9 @@ export function CommunityPage() {
   const { isBlocked } = useBlocking();
   const [removing, setRemoving] = useState<string | null>(null);
   const [unpublishError, setUnpublishError] = useState("");
+  const adding = useAction();
+  /** The card whose + was pressed last, so its card says if that failed. */
+  const [addPressed, setAddPressed] = useState<{ id: string; gone?: true }>();
   // The list reads cards (no tool, no picture), and the pictures and ratings of the cards on screen.
   const [tools, setTools] = useState<CardData[] | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -158,7 +161,9 @@ export function CommunityPage() {
     setParam("sort", value === "new" ? "" : value);
   usePageMeta(
     t("Community tools | Practice Lab"),
-    t("Practice tools other musicians built and shared, rated out of 10."),
+    t(
+      "Free practice tools built and shared by other musicians. Filter by instrument and level, play one in your browser, or copy it and change it.",
+    ),
     { image: shareImage(PAGE_ART.community) },
   );
 
@@ -327,24 +332,28 @@ export function CommunityPage() {
     }
   }
 
-  /** A copy of someone else's tool, to change as you like. The card has no tool: the whole entry is read now. */
+  /**
+   * A copy of someone else's tool, to change as you like. The card has no tool: the whole entry is read now.
+   * One copy at a time (a second press while it saves does nothing), and a failure is said on the card.
+   */
   async function addToLibrary(card: CardData) {
-    const entry = await community.get(card.id);
-    if (!entry) {
-      setUnpublishError(
-        t('"{title}" isn\'t published any more.', { title: card.title }),
-      );
-      return;
-    }
-    const { record } = await myTools.addVersion({
-      tool: asNewTool(entry.tool),
-      label: addedFromCommunityLabel(entry),
-      kind: "copied",
-      basedOn: entry.id,
-      fromCommunity: true,
-    });
-    await keepDrawing(myTools, record.id, entry);
-    navigate(`/t/${record.id}`);
+    await adding.run(async () => {
+      setAddPressed({ id: card.id });
+      const entry = await community.get(card.id);
+      if (!entry) {
+        setAddPressed({ id: card.id, gone: true });
+        return;
+      }
+      const { record } = await myTools.addVersion({
+        tool: asNewTool(entry.tool),
+        label: addedFromCommunityLabel(entry),
+        kind: "copied",
+        basedOn: entry.id,
+        fromCommunity: true,
+      });
+      await keepDrawing(myTools, record.id, entry);
+      navigate(`/t/${record.id}`);
+    }, t("Couldn't add it to your library."));
   }
 
   const mine = (tools ?? []).filter((tool) => tool.ownerId === user.id);
@@ -539,6 +548,16 @@ export function CommunityPage() {
                 summary={ratings[tool.id]}
                 mine={tool.ownerId === user.id}
                 removing={removing === tool.id}
+                adding={adding.busy}
+                addError={
+                  addPressed?.id !== tool.id
+                    ? ""
+                    : addPressed.gone
+                      ? t('"{title}" isn\'t published any more.', {
+                          title: tool.title,
+                        })
+                      : adding.error
+                }
                 onAdd={() => void addToLibrary(tool)}
                 onUnpublish={() => void unpublish(tool)}
                 onDelete={
@@ -583,6 +602,8 @@ function CommunityCard({
   summary,
   mine,
   removing,
+  adding,
+  addError,
   onAdd,
   onUnpublish,
   onDelete,
@@ -596,6 +617,10 @@ function CommunityCard({
   summary: RatingSummary | undefined;
   mine: boolean;
   removing: boolean;
+  /** A copy is being saved: no second one from another press. */
+  adding: boolean;
+  /** Why adding this one failed, or "". */
+  addError: string;
   onAdd: () => void;
   onUnpublish: () => void;
   /** Yours, with its original in your library: delete it (and take it out of the community). */
@@ -683,6 +708,7 @@ function CommunityCard({
             ghost
             data-testid="card-add"
             label={t("Add {title} to my library", { title: tool.title })}
+            disabled={adding}
             onClick={onAdd}
           >
             <Icon name="plus" size={18} />
@@ -696,6 +722,7 @@ function CommunityCard({
           <Icon name="arrow" size={18} />
         </Link>
       </div>
+      <ActionError error={addError} className={c("add-error")} />
     </Card>
   );
 }

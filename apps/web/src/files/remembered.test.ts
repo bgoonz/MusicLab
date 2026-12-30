@@ -41,6 +41,8 @@ describe("the account's memory of the My files folder", () => {
   it("offers the account's folder again only on a browser that has none", () => {
     expect(folderToOffer({ status: "none" }, kept)).toBe(kept);
     expect(folderToOffer({ status: "none" }, null)).toBeNull();
+    // Google Drive may be connected meanwhile, or have been.
+    expect(folderToOffer({ status: "cloud", store }, kept)).toBe(kept);
     expect(folderToOffer(ready, kept)).toBeNull();
     expect(
       folderToOffer({ status: "unavailable", why: "browser" }, kept),

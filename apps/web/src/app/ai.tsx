@@ -11,6 +11,7 @@ import {
   type ModelInfo,
   type PayWith,
   type ServerStatus,
+  type BuildChoices,
 } from "@practice-lab/protocol";
 import {
   Suspense,
@@ -24,6 +25,7 @@ import {
   type ReactNode,
 } from "react";
 import { afterStartup } from "../services/after-startup";
+import { useWhenBackOnline } from "../ui/TryAgain";
 import {
   FREE_API,
   browserGenerator,
@@ -48,6 +50,7 @@ const SignInCard = lazyChunk(
   (m) => m.SignInCard,
 );
 import { useServices } from "./services";
+import { readBuildChoices, saveBuildChoices } from "../services/build-choices";
 import { useUserSettings } from "./settings";
 import { intlLocale, t } from "../i18n";
 import { explainError } from "./load-state";
@@ -77,6 +80,9 @@ interface AiContextValue {
   needModels: () => void;
   setModel: (model: string) => void;
   setEffort: (effort: Effort) => void;
+  /** The gear's choices for building tools; {} is the usual way (build-choices.ts). */
+  choices: BuildChoices;
+  setChoices: (change: BuildChoices) => void;
   /** Who pays for the next request: the saved choice, or the default (see effectivePayer). */
   payer: AiPayer;
   setPayer: (payer: AiPayer) => void;
@@ -219,12 +225,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
     };
   }, [auth, user.id, user.isGuest, freeChecks]);
   // Ask again once the connection is back.
-  useEffect(() => {
-    if (!freeFailed) return;
-    const again = () => setFreeChecks((n) => n + 1);
-    window.addEventListener("online", again);
-    return () => window.removeEventListener("online", again);
-  }, [freeFailed]);
+  useWhenBackOnline(Boolean(freeFailed), refreshFree);
 
   useEffect(() => {
     void Promise.all([
@@ -249,6 +250,10 @@ export function AiProvider({ children }: { children: ReactNode }) {
     else if (ModelIdSchema.safeParse(next).success)
       update({ preferredModel: next });
   };
+  const [choices, setSavedChoices] = useState(() => readBuildChoices(user.id));
+  useEffect(() => setSavedChoices(readBuildChoices(user.id)), [user.id]);
+  const setChoices = (change: BuildChoices) =>
+    setSavedChoices(saveBuildChoices(user.id, { ...choices, ...change }));
   const saveKey = async (key: string) => {
     await secrets.set(KEY_NAME, key);
     setApiKey(key);
@@ -405,6 +410,8 @@ export function AiProvider({ children }: { children: ReactNode }) {
       setEffort: (next) => {
         if (EFFORTS.includes(next)) update({ effort: next });
       },
+      choices,
+      setChoices,
       payer,
       setPayer: (next) => update({ aiPayer: next }),
       canPay,
@@ -445,8 +452,10 @@ export function AiProvider({ children }: { children: ReactNode }) {
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the functions left out only read values that are listed
     [
+      user.id,
       user.isGuest,
       auth,
+      choices,
       ready,
       loaded,
       freeLoaded,

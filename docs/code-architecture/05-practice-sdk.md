@@ -1,6 +1,6 @@
 # 5. The Practice SDK (`window.lab`)
 
-`window.lab` is the only API a tool is supposed to use. It is installed by `installLab()` in `packages/sdk/src/index.ts` before the tool's scripts run, then frozen. The complete method list, with the examples the AI copies, is [REFERENCE.md](../../packages/sdk/REFERENCE.md). This chapter is how the object is put together and the decisions that are easy to break.
+`window.lab` is the only API a tool is supposed to use. It is put together in `packages/sdk/src/lab.ts` and installed before the tool's scripts run, then frozen. The complete method list, with the examples the AI copies, is [REFERENCE.md](../../packages/sdk/REFERENCE.md). This chapter is how the object is put together and the decisions that are easy to break.
 
 The SDK is TypeScript imported straight from `src/`. The sandbox bundle compiles it. There is no separate SDK package build.
 
@@ -8,7 +8,31 @@ The SDK is TypeScript imported straight from `src/`. The sandbox bundle compiles
 
 `installLab(host)` receives a small host adapter from `apps/sandbox/src/run.ts`: `request()` posts a message and waits for the matching reply, `onInput` subscribes to events the app pushes in, and the manifest's permissions are already on the tool. Each `lab.*` module closes over that adapter. A method that needs a permission checks the manifest and, if it is missing, refuses before any message is sent. The app checks again.
 
-`installStyles` injects the tool stylesheet and the theme variables. `defineComponents` registers the `<lab-*>` elements. Shortcuts (Space to start and stop, and the piano keys when a keyboard is on screen) are installed last.
+`installStyles` injects the tool stylesheet and the theme variables. `defineElements` (`optional.ts`) registers the `<lab-*>` elements. Shortcuts (Space to start and stop, and the piano keys when a keyboard is on screen) are installed last.
+
+### Parts loaded only for the site's own templates
+
+Everything before a tool can be played is downloaded on a first visit, so for a template the sandbox loads the smaller half of the SDK (`lean.ts`) and then only what it uses. `optional.ts` lists the parts: theory, notation, voicings, the band, PDF, each larger `<lab-*>` element and so on. A template finds the same `lab` as ever.
+
+- **Any other tool gets the whole SDK before its first line**: one made with AI, imported, remixed, edited or from the
+  community. What a tool uses can't always be read off its source, and a part it finds missing throws. So less has to be
+  asked for: a page passes `template={templateSource(tool)}` to `ToolFrame`, which is undefined for all but the very tool
+  `loadTemplate()` made of its file. An app from before this asks for nothing, and gets everything.
+- **`source.ts` reads a template's parts** by name, and `source.test.ts` lists what each one loads. Changed a template and that
+  test fails? Check that it uses nothing it doesn't list, then update the list.
+- **What a template never named arrives a moment after it starts.** Until then a stand-in (`stand-in.ts`) of the same type is there.
+- **The parts are in the frame's address** (`run.html#parts=theory,lab-tuner`, `sandboxAddress`), so they download beside the
+  runtime. The sandbox takes them out of the address before any tool code runs, and says `ready` when they are there.
+- **A page that never says ready is loaded once more, with the whole SDK** (`#retryStart` in `controller.ts`). It has to be
+  another address before the `#`-part, or the browser only jumps within the page. In Safari this is all that helps
+  when a file a part imports was missing: it remembers that for as long as the page lives.
+- **The sandbox build makes two runtimes** (`apps/sandbox/parts-plugin.ts`): `run-….js`, with the parts in files of their own, and
+  `run-whole-….js`, with all of them inside. A script in `run.html` picks by the address. Some forty files took 0.2 s
+  longer than one on a slow phone connection, which is what someone's own tool had to wait. Keep that script ahead of the
+  stylesheet: a script after it waits for it, 0.17 s on every tool.
+- **`index.ts` has it all at once**, for downloaded tool files and the tests.
+
+A new part is one line in `optional.ts` and `PART_NAMES` in `source.ts`, and in `index.ts`; the types ask for each. If core code imports it, it is in every first visit again: `npm run speed:check` fails when that is a lot.
 
 Tone.js is loaded, but `tone-stand-in.ts` keeps it from creating an audio context until the first press. A tool that constructs its own `AudioContext` fails the linter. One engine, started by a gesture, is the whole audio policy.
 
@@ -33,7 +57,7 @@ Grouped by job. Names match the properties on the frozen object.
 
 ### One audio engine
 
-`lab.sound` and `lab.clock` share one Tone context. Stop fades the music bus. Events scheduled far ahead are handed to Web Audio only just before they are due (`packages/sdk/src/cancelable.ts`), so Stop can cancel them. Code that schedules audio some other way will not be cut by Stop. `lab.render.wav` uses `Tone.Offline`, a second context that never touches the speakers, and returns bytes for `lab.export`.
+`lab.sound` and `lab.clock` share one Tone context. Stop fades the music bus. Events scheduled far ahead are handed to Web Audio only just before they are due (`packages/sdk/src/timing/cancelable.ts`), so Stop can cancel them. Code that schedules audio some other way will not be cut by Stop. `lab.render.wav` uses `Tone.Offline`, a second context that never touches the speakers, and returns bytes for `lab.export`.
 
 ### Videos, files, takes and the looper stay in the app
 
@@ -87,7 +111,7 @@ Bar and beat maths (`position.ts`), patterns, voicings, charts, tuning, scoring 
 
 ## UI components
 
-`defineComponents` in `ui/components.ts` registers one custom element per file in `ui/elements/`:
+`defineElements` in `optional.ts` registers one custom element per file in `ui/elements/`:
 
 `lab-play-button`, `lab-tempo`, `lab-slider`, `lab-beats`, `lab-pads`, `lab-keyboard`, `lab-fretboard`, `lab-staff`, `lab-score`, `lab-tuner`, `lab-pitch-trace`, `lab-staff-input`, `lab-tab`, `lab-note-highway`, `lab-lanes`, `lab-sheet`, `lab-accuracy`, `lab-shelf`, `lab-timing`.
 

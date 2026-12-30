@@ -3,14 +3,14 @@
  * sound the drone's picker offers, every metronome click and the drum kit. Pure data; page.ts plays
  * it in a browser and render.ts turns the result into files.
  */
-import type { Group } from "../../apps/web/src/admin/sound-review";
-import { STYLES } from "../../packages/sdk/src/patterns";
+import type { Group } from "../../apps/web/src/admin/sound-review/sound-review";
+import { STYLES } from "../../packages/sdk/src/music/patterns";
 import {
   DRUM_KIT,
   SAMPLED_INSTRUMENTS,
   type SampledDrum,
   type SampledInstrumentId,
-} from "../../packages/sdk/src/sound-catalog";
+} from "../../packages/sdk/src/sound/sound-catalog";
 
 export const CLICK_SOUNDS = [
   "beep",

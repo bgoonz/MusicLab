@@ -77,7 +77,7 @@ The `Origin` header has to be one of `APP_ORIGINS`. A token stolen from the app 
 
 ### Layer 2 — the Firebase ID token
 
-`Authorization: Bearer`. `apps/worker/src/auth.ts` verifies it with `jose` against Google's JWKS, for `FIREBASE_PROJECT_ID`. The uid comes from the token. The client does not send a uid in the body and have it trusted.
+`Authorization: Bearer`. `apps/worker/src/accounts/auth.ts` verifies it with `jose` against Google's JWKS, for `FIREBASE_PROJECT_ID`. The uid comes from the token. The client does not send a uid in the body and have it trusted.
 
 ### Layer 3 — App Check (money requests)
 
@@ -102,7 +102,7 @@ Firestore and Auth do not enforce App Check. A request that passes App Check and
 
 Free builds, budget reservations and credit holds all use a conditional `UPDATE` (or a D1 batch that does). The statement's `WHERE` includes the remaining allowance. Zero rows changed means someone else took the slot, or it was already gone. Two parallel requests cannot both pass a read of "one build left".
 
-The same pattern is the ledger. The header of `apps/worker/src/ledger.ts` is the specification: one batch per change, a `ref` applied once, a hold settled once, reserved never above balance. [Credits](../features/credits.md) explains what a person sees.
+The same pattern is the ledger. The header of `apps/worker/src/credits/ledger.ts` is the specification: one batch per change, a `ref` applied once, a hold settled once, reserved never above balance. [Credits](../features/credits.md) explains what a person sees.
 
 ### Which model runs is decided server-side
 
@@ -110,7 +110,7 @@ The client may send a model id and an effort. For a free build the Worker uses `
 
 ### Signed capabilities: completion codes
 
-Shared-routine timing uses `PRACTICE_CODE_SECRET`. `POST /free/practice/start` returns a token. `finish` returns a code. `verify` checks it. The code is a signature over the share id and the times, not a proof that anyone played. `apps/worker/src/codes.ts`.
+Shared-routine timing uses `PRACTICE_CODE_SECRET`. `POST /free/practice/start` returns a token. `finish` returns a code. `verify` checks it. The code is a signature over the share id and the times, not a proof that anyone played. `apps/worker/src/teaching/codes.ts`.
 
 ### Stripe's webhook authenticates itself
 
@@ -145,7 +145,7 @@ The threat is script on the app's origin. That is invariant 3.
 | Task | Where |
 |---|---|
 | A new Firestore collection | `firestore.rules`, then `firestore-rules.test.ts` if the pattern is one the suite already drives. Run `npm run test:rules` |
-| A new Worker route that spends | `app.ts`, behind the existing middleware. App Check if it spends. A conditional write if it consumes a slot |
-| A new staff route | `staffOnly` in `app.ts`. Do not reuse `isAdmin()` by calling Firestore from the Worker for this |
+| A new Worker route that spends | Its area's file in `apps/worker/src/routes/`, registered in `app.ts` after the sign-in middleware. `appChecked` if it spends. A conditional write if it consumes a slot |
+| A new staff route | `staffOnly` (or `freshStaffOnly` for money) from the context `app.ts` builds, first in the handler. Do not reuse `isAdmin()` by calling Firestore from the Worker for this |
 | A new sign-in method | `firebase-auth.ts` or the native plugin, then the chooser UI. Keep the guest path working with no config |
 | A new app origin (a new shell) | `deploy.json` `appOrigins`, the Worker `APP_ORIGINS`, and the sandbox `frame-ancestors` via the next sandbox build |
