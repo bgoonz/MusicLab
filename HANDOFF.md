@@ -159,6 +159,18 @@ on, two choices wait for Bryan ([plan](docs/plans/my-files-sync.md#steps)). Then
   included: [what to watch](docs/features/ai-material-rule.md).
 
 **Next step:** the Handoff chat's review, then `npm run land -- worker,app "The AI is told which text to follow"`.
+### 29 December 2026 — A quiet gear for how tools are built (`claude/models-per-step`, Claude Opus, side session)
+
+- **What changed:** beside Build, the Options button is a small gear. In it: a model for the plan and one for the build, and under More
+  the effort, skipping the plan, how many example tools are sent and shorter instructions. All start on today's defaults, with one
+  press back. Lesson notes and the planner keep their Options button. [Details](docs/features/credits.md#auto-model-choice-9-december-2026).
+- **For someone who never opens it, the request is the same** (tested, saved model and effort included). Free builds are fixed.
+- **Kept on the device, not in the account:** the settings document is at the 20 fields `firestore.rules` allows. Syncing the choices needs that
+  limit raised, which needs Bryan's yes.
+- **Claude Opus 5.6** can be chosen; it is no one's default. No real AI call was made, so nobody has timed an Opus or Fable plan.
+
+**Next step:** the Handoff chat's review, then `npm run land -- worker,app "A quiet gear for how tools are built"`.
+
 ### 29 December 2026 — A chosen file opens in automated Firefox again (Claude Opus, orchestrator)
 
 Branch `firefox-early-cancel`, part app. After the "Open a song" fix the live check failed in Firefox (Loop a Passage, my
