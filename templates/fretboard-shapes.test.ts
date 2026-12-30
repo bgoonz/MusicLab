@@ -1,0 +1,83 @@
+import { describe, expect, it } from "vitest";
+import { cutScript, runScript, standIn } from "./cut-script";
+
+/** Fretboard Shapes: pieces of its script, run with stand-ins for the page. */
+const FILE = "fretboard-shapes.html";
+
+describe("Shapes", () => {
+  it("says two octaves, a minor 10th and an octave", () => {
+    const an = runScript(`${cutScript(FILE, "const an =")} return an;`, {});
+    expect(["two octaves", "minor 10th", "octave"].map(an)).toEqual([
+      "two octaves",
+      "a minor 10th",
+      "an octave",
+    ]);
+  });
+
+  it("names a best of 0 after a challenge with nothing right", () => {
+    const feedback = standIn();
+    runScript(`${cutScript(FILE, "function endChallenge(")} endChallenge();`, {
+      challenge: { score: 0 },
+      bests: {},
+      bestKey: () => "chords-guitar",
+      topChallenge: 0,
+      $: (id: string) => (id === "feedback" ? feedback : standIn()),
+    });
+    expect(feedback.textContent).toBe("0 in 60 seconds. Best: 0.");
+  });
+
+  it("silences the last shape before a new one plays", () => {
+    const heard: string[] = [];
+    runScript(
+      `${cutScript(FILE, "function play(")} play({ item: { kind: "chords" }, marks: [{ midi: 48 }, { midi: 52 }] });`,
+      {
+        current: null,
+        lab: {
+          sound: {
+            cancelScheduled: () => heard.push("quiet"),
+            sequence: () => heard.push("notes"),
+          },
+        },
+      },
+    );
+    expect(heard).toEqual(["quiet", "notes", "notes"]);
+  });
+});
+
+describe("Find notes", () => {
+  it("reports the notes found, so a missed one can clear, but not one also missed", () => {
+    let result: { missed: string[]; correctItems: string[] } | undefined;
+    const part = (head: string) =>
+      cutScript(FILE, head, "function finderMode(");
+    runScript(
+      `${part("function report()")} ${part("function settle(")}
+       for (const [note, right] of answers) { current = { note, string: 0, midi: 60 }; settle(right, ""); }`,
+      {
+        answers: [
+          ["G on the D string", true],
+          ["C on the A string", false],
+          ["C on the A string", true],
+        ],
+        label: ({ note }: { note: string }) => note,
+        missed: new Map(),
+        rightItems: new Set(),
+        ...{
+          attempts: 0,
+          correct: 0,
+          streak: 0,
+          best: 0,
+          sessionBest: 0,
+          current: null,
+          answered: false,
+        },
+        lab: { result: (value: typeof result) => (result = value) },
+      },
+    );
+    expect(result).toMatchObject({
+      attempts: 3,
+      correct: 2,
+      missed: ["C on the A string"],
+      correctItems: ["G on the D string"],
+    });
+  });
+});

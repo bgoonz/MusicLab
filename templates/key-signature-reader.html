@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "key-signature-reader",
-    "version": 8,
+    "version": 9,
     "sdkVersion": "0",
     "title": "Key Signatures: Read and Write",
     "description": "Name the key a signature on the staff stands for, or write the signature for a key with sharps and flats in the right order and place. Major, minor or both, any clef, untimed or as a challenge.",
@@ -9,7 +9,7 @@
     "instructions": "Choose the clef and which keys to practice. Name the key: with sharps, the major key is a half step above the last sharp; with flats, it's the second-to-last flat (one flat is F major). The relative minor is a minor 3rd below the major. You can type the letter, then # or - for a sharp or flat. Challenge is as many as you can name in 60 seconds. Write the signature: tap the staff to place each sharp or flat in the order you'd write it, then press Check. Keys you miss come back until you know them.",
     "review": true,
     "settings": [
-        {"key": "task", "label": "Practise", "type": "select", "default": "read", "options": [{"value": "read", "label": "Name the key"}, {"value": "write", "label": "Write the signature"}]},
+        {"key": "task", "label": "Practice", "type": "select", "default": "read", "options": [{"value": "read", "label": "Name the key"}, {"value": "write", "label": "Write the signature"}]},
         {"key": "clef", "label": "Clef", "type": "select", "default": "treble", "options": [{"value": "treble", "label": "Treble"}, {"value": "bass", "label": "Bass"}, {"value": "alto", "label": "Alto"}, {"value": "tenor", "label": "Tenor"}, {"value": "grand", "label": "Grand staff"}, {"value": "treble-8", "label": "Treble 8vb (guitar)"}], "help": "Writing has treble, bass, alto and tenor; other clefs write in treble"},
         {"key": "kinds", "label": "Keys", "type": "select", "default": "both", "options": [{"value": "sharps", "label": "Sharp keys"}, {"value": "flats", "label": "Flat keys"}, {"value": "both", "label": "Sharps and flats"}]},
         {"key": "modes", "label": "Name the", "type": "select", "default": "major", "options": [{"value": "major", "label": "Major key"}, {"value": "minor", "label": "Minor key"}, {"value": "both", "label": "Major or minor (it asks which)"}, {"value": "pair", "label": "Both: the major and its relative minor"}], "help": "Writing has no pair: it asks major or minor"},
@@ -380,7 +380,7 @@
   <div
     class="lab-segmented"
     role="group"
-    aria-label="Practise"
+    aria-label="Practice"
     id="task-switch"
   >
     <button type="button" data-task="read" aria-pressed="false">
@@ -727,8 +727,23 @@
     }
     for (const b of switches)
       b.addEventListener("click", () => showRow(b.dataset.row));
-    function pick(row, value) {
+    // A letter key waits a moment for a # or - before it's checked (Enter checks at once); a click doesn't.
+    const TYPED_WAIT = 600;
+    let typing = 0;
+    function stopTyping() {
+      clearTimeout(typing);
+      typing = 0;
+    }
+    function checkTyped() {
+      stopTyping();
+      typing = setTimeout(() => {
+        typing = 0;
+        check();
+      }, TYPED_WAIT);
+    }
+    function pick(row, value, typed = false) {
       if (answered || !current || rows[row].hidden) return;
+      stopTyping();
       picks[row] = value;
       lastRow = row;
       for (const b of rowButtons(row))
@@ -738,7 +753,8 @@
         .querySelector(".pair-pick").textContent = `: ${noteText(value)}`;
       const waiting = asks(current.way).find((r) => picks[r] === undefined);
       if (waiting) showRow(waiting);
-      if (asks(current.way).every((r) => picks[r] !== undefined)) check();
+      if (asks(current.way).every((r) => picks[r] !== undefined))
+        typed ? checkTyped() : check();
     }
     function resetRows() {
       lastRow = null;
@@ -763,12 +779,19 @@
       )
         return;
       const key = event.key;
+      if (typing && key === "Enter") {
+        event.preventDefault();
+        stopTyping();
+        return check();
+      }
+      // Shift is on its way to a #.
+      if (typing && key === "Shift") return checkTyped();
       if (!answered && current && /^[a-g]$/i.test(key)) {
         event.preventDefault();
         const row =
           asks(current.way).find((r) => picks[r] === undefined) ??
           asks(current.way).at(-1);
-        pick(row, key.toUpperCase());
+        pick(row, key.toUpperCase(), true);
       } else if (
         !answered &&
         current &&
@@ -777,6 +800,7 @@
         picks[lastRow]
       ) {
         event.preventDefault();
+        stopTyping();
         const letter = picks[lastRow][0],
           alt = picks[lastRow].slice(1);
         const next =
@@ -821,17 +845,21 @@
     const missed = new Map();
     const rightItems = new Set();
     let challenge = null;
+    // What the musician saved: a routine's own settings (lab.settings.preset) never replace it.
+    let kept = null;
 
-    const preferences = () => ({
-      best,
-      bests,
-      tally: tally.toJSON(),
-      clef: $("clef").value,
-      kinds: $("kinds").value,
-      modes: $("modes").value,
-      most: Number($("most").value),
-      names: $("names").value,
-    });
+    const preferences = () => {
+      const scores = { best, bests, tally: tally.toJSON() };
+      if (lab.settings.preset) return { ...kept, ...scores };
+      return {
+        ...scores,
+        clef: $("clef").value,
+        kinds: $("kinds").value,
+        modes: $("modes").value,
+        most: Number($("most").value),
+        names: $("names").value,
+      };
+    };
     const persist = () => lab.save(preferences());
 
     function report() {
@@ -877,6 +905,7 @@
     // ---------- Questions ----------
     function next() {
       clearTimeout(pending);
+      stopTyping();
       lab.sound.stopAll();
       $("next").textContent = "Next";
       const list = signatures();
@@ -1142,6 +1171,7 @@
       if (!challenge) return;
       clearInterval(challenge.timer);
       clearTimeout(pending);
+      stopTyping();
       const { key, right, asked } = challenge;
       challenge = null;
       $("challenge").textContent = "Challenge";
@@ -1149,7 +1179,10 @@
       $("challengeStats").hidden = true;
       if (!finished) {
         next();
-        $("feedback").textContent = "Challenge stopped. Back to practice.";
+        // A phone asks the question on this line too (see next()).
+        $("feedback").textContent = phone.matches
+          ? `Challenge stopped. ${$("prompt").textContent}`
+          : "Challenge stopped. Back to practice.";
         return;
       }
       const better = asked > 0 && right > (bests[key]?.right ?? -1);
@@ -1203,6 +1236,7 @@
 
     // A routine opens the reader with its own keys and clef; otherwise use the player's last choices.
     lab.load().then((saved) => {
+      kept = saved;
       best = saved?.best ?? 0;
       bests =
         saved?.bests && typeof saved.bests === "object" ? saved.bests : {};
@@ -1221,8 +1255,9 @@
       showProgress();
       next();
       if (lab.settings.values.mode === "challenge") {
-        $("feedback").textContent =
-          "Press Challenge when you're ready: 60 seconds.";
+        $("feedback").textContent = phone.matches
+          ? `${$("prompt").textContent} Press Challenge when you're ready.`
+          : "Press Challenge when you're ready: 60 seconds.";
       }
     });
 
@@ -1328,6 +1363,20 @@
       correct = 0,
       sessionBest = 0;
     const missed = new Map();
+    const rightItems = new Set();
+    // What the musician saved: a routine's own settings (lab.settings.preset) never replace it.
+    let kept = null;
+
+    // Kept across sessions under the names Read uses ("Eb major"). Sessions before version 9 said "E♭ major":
+    // one still waiting to be reviewed is cleared under that name too.
+    const reviewName = ({ tonic, minor }) =>
+      `${tonic} ${minor ? "minor" : "major"}`;
+    const reviewNames = (key) => [
+      reviewName(key),
+      ...(keyName(key) !== reviewName(key) && lab.review.includes(keyName(key))
+        ? [keyName(key)]
+        : []),
+    ];
 
     function report() {
       lab.result({
@@ -1338,21 +1387,30 @@
         missed: [...missed.entries()]
           .sort((a, b) => b[1] - a[1])
           .map(([item]) => item),
+        correctItems: [...rightItems]
+          .filter((item) => !missed.has(item))
+          .slice(-60),
       });
     }
     const persist = () =>
-      lab.save({
-        best,
-        clef: $("clef").value,
-        kinds: $("kinds").value,
-        modes: $("modes").value,
-        most: $("most").value,
-      });
+      lab.save(
+        lab.settings.preset
+          ? { ...kept, best }
+          : {
+              best,
+              clef: $("clef").value,
+              kinds: $("kinds").value,
+              modes: $("modes").value,
+              most: $("most").value,
+            },
+      );
 
     function next() {
       const keys = pool();
-      // Keys missed in recent sessions ("E♭ major") come back about half the time.
-      const review = keys.filter((key) => lab.review.includes(keyName(key)));
+      // Keys missed in recent sessions ("Eb major") come back about half the time.
+      const review = keys.filter((key) =>
+        reviewNames(key).some((name) => lab.review.includes(name)),
+      );
       let key;
       if (review.length && lab.random.chance(0.5))
         key = lab.random.pick(review);
@@ -1379,8 +1437,9 @@
       answered = true;
       attempts += 1;
       if (right) correct += 1;
-      else
-        missed.set(keyName(current), (missed.get(keyName(current)) ?? 0) + 1);
+      for (const item of reviewNames(current))
+        if (right) rightItems.add(item);
+        else missed.set(item, (missed.get(item) ?? 0) + 1);
       streak = right ? streak + 1 : 0;
       sessionBest = Math.max(sessionBest, streak);
       if (streak > best) {
@@ -1454,6 +1513,7 @@
 
     // A routine opens it with its own keys and clef; otherwise use the player's last ones.
     lab.load().then((saved) => {
+      kept = saved;
       best = saved?.best ?? 0;
       $("best").textContent = best;
       const start = lab.settings.preset

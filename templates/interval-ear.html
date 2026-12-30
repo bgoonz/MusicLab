@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "interval-ear",
-    "version": 15,
+    "version": 16,
     "sdkVersion": "0",
     "title": "Ear Trainer",
     "description": "Train your ear four ways: name an interval, a chord's quality, a scale or mode, or a chord progression a band loops. Each keeps your accuracy and asks the ones you miss more often.",
@@ -292,7 +292,7 @@
         </select>
       </label>
       <label class="check"
-        ><input type="checkbox" id="fixed" /> Always from C</label
+        ><input type="checkbox" id="fixed" /> Always on C</label
       >
       <label class="check"
         ><input type="checkbox" id="auto" /> Next by itself</label
@@ -597,11 +597,16 @@
       $("focus").value === "custom"
         ? custom
         : (FOCUS[$("focus").value] ?? FOCUS.all);
+    let kept = null; // what the musician had saved: a routine's settings never replace it
     const preferences = () => ({
+      ...(lab.settings.preset
+        ? kept
+        : {
+            sound: $("sound").value,
+            direction: $("direction").value,
+            focus: $("focus").value,
+          }),
       best,
-      sound: $("sound").value,
-      direction: $("direction").value,
-      focus: $("focus").value,
       custom,
       fixed: $("fixed").checked,
       auto: $("auto").checked,
@@ -614,6 +619,7 @@
 
     // A routine opens the trainer with its own settings; otherwise use the player's last choices.
     lab.load().then((saved) => {
+      kept = saved;
       best = saved?.best ?? 0;
       tally = lab.tally(saved?.tally);
       $("fixed").checked = saved?.fixed === true;
@@ -642,6 +648,7 @@
           if ($("focus").value === "custom") showPick();
         }
         lab.save(preferences());
+        keepAnswerable();
       });
     }
 
@@ -664,6 +671,11 @@
         button.hidden = !pool.includes(Number(button.dataset.semitones));
       $("pick").hidden = $("focus").value !== "custom";
       showProgress();
+    }
+
+    /** The set changed: a question whose answer is no longer in it gives way to a new one. */
+    function keepAnswerable() {
+      if (!answered && !allowed().includes(current.interval.semitones)) next();
     }
 
     /** The accuracy per interval in the current set, and the weakest named in the summary. */
@@ -697,6 +709,7 @@
             custom = next;
             applyFocus();
             lab.save(preferences());
+            keepAnswerable();
           });
           label.append(box, interval.name);
           return label;
@@ -800,6 +813,12 @@
       play();
     }
 
+    /** "a minor 3rd", "an octave", but "two octaves". */
+    const an = (name) =>
+      name.startsWith("two ")
+        ? name
+        : `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`;
+
     function answer(interval, button) {
       if (answered) {
         cancelAuto();
@@ -829,7 +848,7 @@
         .classList.add("lab-correct");
       $("feedback").textContent = isRight
         ? lab.answer.text(true)
-        : `${lab.answer.text(false, `${/^[aeiou]/i.test(current.interval.name) ? "an" : "a"} ${current.interval.name}`)} Tap your answer to hear the difference.`;
+        : `${lab.answer.text(false, an(current.interval.name))} Tap your answer to hear the difference.`;
       $("feedback").className =
         `lab-feedback ${isRight ? "lab-good" : "lab-bad"}`;
       showPairHint(() =>
@@ -930,7 +949,26 @@
         lab.review.includes(item(quality.name)) ||
         lab.review.includes(quality.name),
     );
+    // On only because review brought them back: asked, but never saved as part of the musician's own set.
+    const borrowed = new Set(REVIEW.filter((quality) => !quality.on));
     for (const quality of REVIEW) quality.on = true;
+    function turnOn(symbols) {
+      for (const quality of QUALITIES) {
+        const own = symbols.includes(quality.symbol);
+        quality.on = own || REVIEW.includes(quality);
+        if (quality.on && !own) borrowed.add(quality);
+        else borrowed.delete(quality);
+      }
+    }
+    // Inverted, these are each other's notes on another root (C D G is Csus2, and Gsus4 upside down).
+    const TWINS = {
+      sus2: "sus4",
+      sus4: "sus2",
+      6: "m7",
+      m7: "6",
+      m6: "m7b5",
+      m7b5: "m6",
+    };
 
     function report() {
       lab.result({
@@ -949,6 +987,10 @@
     }
 
     const enabled = () => QUALITIES.filter((quality) => quality.on);
+    /** The set changed: a question whose answer is no longer in it gives way to a new one. */
+    function keepAnswerable() {
+      if (!answered && !current.quality.on) next();
+    }
 
     /** The accuracy per chord type in the current set, and the weakest named in the summary. */
     function showProgress() {
@@ -966,7 +1008,8 @@
         ...enabled().map((quality) => {
           const button = document.createElement("button");
           button.textContent = quality.name;
-          button.disabled = answered;
+          // Live while a question is open, and after its answer, to compare.
+          button.disabled = answered && !$("start").playing;
           button.addEventListener("click", () => answer(quality, button));
           return button;
         }),
@@ -987,9 +1030,11 @@
               return;
             }
             quality.on = box.checked;
+            borrowed.delete(quality);
             $("set").value = "custom";
             buildChoices();
             persist();
+            keepAnswerable();
           });
           label.append(box, quality.name);
           return label;
@@ -1014,13 +1059,11 @@
     function useSet(name) {
       $("pick").hidden = name !== "custom";
       if (name === "custom") return showPick();
-      QUALITIES.forEach((quality) => {
-        quality.on =
-          TYPE_SETS[name].includes(quality.symbol) || REVIEW.includes(quality);
-      });
+      turnOn(TYPE_SETS[name]);
       buildTypes();
       buildChoices();
       persist();
+      keepAnswerable();
     }
 
     function render() {
@@ -1071,6 +1114,11 @@
           ? lab.random.pick(due)
           : tally.pick(pool, (q) => q.name, current?.quality);
       const tones = lab.theory.chordNotes(`C${quality.symbol}`, 3).length;
+      // With the root not known, nothing tells a chord from its twin upside down: when both can be
+      // answered, they're asked in root position.
+      const twin =
+        !$("fixed").checked &&
+        pool.some((q) => q.symbol === TWINS[quality.symbol]);
       current = {
         root: $("fixed").checked
           ? "C"
@@ -1090,7 +1138,8 @@
             ]),
         quality,
         voicing,
-        inversion: voicing === "inversions" ? lab.random.int(0, tones - 1) : 0,
+        inversion:
+          voicing === "inversions" && !twin ? lab.random.int(0, tones - 1) : 0,
       };
       answered = false;
       buildChoices();
@@ -1154,12 +1203,20 @@
       if (right && $("auto").checked) autoNext = setTimeout(next, 1800);
     }
 
+    let kept = null; // what the musician had saved: a routine's settings never replace it
     function persist() {
+      const own = enabled().filter((quality) => !borrowed.has(quality));
       lab.save({
+        ...(lab.settings.preset
+          ? kept
+          : {
+              enabled: (own.length < 2 ? enabled() : own).map(
+                (quality) => quality.symbol,
+              ),
+              mode: $("mode").value,
+              voicing: $("voicing").value,
+            }),
         best,
-        enabled: enabled().map((quality) => quality.symbol),
-        mode: $("mode").value,
-        voicing: $("voicing").value,
         fixed: $("fixed").checked,
         auto: $("auto").checked,
         tally: tally.toJSON(),
@@ -1188,6 +1245,7 @@
 
     // A routine opens the trainer with its own chord types; otherwise use the player's last choices.
     lab.load().then((saved) => {
+      kept = saved;
       best = saved?.best ?? 0;
       tally = lab.tally(saved?.tally);
       $("fixed").checked = saved?.fixed === true;
@@ -1197,10 +1255,7 @@
         : saved?.enabled?.length >= 2
           ? saved.enabled
           : TYPE_SETS[lab.settings.values.types];
-      QUALITIES.forEach((quality) => {
-        quality.on =
-          symbols.includes(quality.symbol) || REVIEW.includes(quality);
-      });
+      turnOn(symbols);
       $("mode").value = lab.settings.preset
         ? lab.settings.values.mode
         : (saved?.mode ?? lab.settings.values.mode);
@@ -1295,6 +1350,16 @@
     const REVIEW = SCALES.filter(
       (s) => lab.review.includes(item(s.name)) || lab.review.includes(s.name),
     );
+    // On only because review brought them back: asked, but never saved as part of the musician's own set.
+    const borrowed = new Set();
+    function turnOn(names) {
+      for (const s of SCALES) {
+        const own = names.includes(s.scale);
+        s.on = own || REVIEW.includes(s);
+        if (s.on && !own) borrowed.add(s);
+        else borrowed.delete(s);
+      }
+    }
 
     function report() {
       lab.result({
@@ -1313,6 +1378,10 @@
     }
 
     const enabled = () => SCALES.filter((s) => s.on);
+    /** The set changed: a question whose answer is no longer in it gives way to a new one. */
+    function keepAnswerable() {
+      if (!answered && !current.scale.on) next();
+    }
     // How each scale has gone, kept across sessions (the last 20 answers each).
     let tally = lab.tally();
 
@@ -1332,7 +1401,8 @@
         ...enabled().map((scale) => {
           const button = document.createElement("button");
           button.textContent = scale.name;
-          button.disabled = answered;
+          // Live while a question is open, and after its answer, to compare.
+          button.disabled = answered && !$("start").playing;
           button.addEventListener("click", () => answer(scale, button));
           return button;
         }),
@@ -1352,9 +1422,11 @@
               return;
             }
             scale.on = box.checked;
+            borrowed.delete(scale);
             $("set").value = "custom";
             buildChoices();
             persist();
+            keepAnswerable();
           });
           label.append(box, scale.name);
           return label;
@@ -1379,12 +1451,11 @@
     function useSet(name) {
       $("pick").hidden = name !== "custom";
       if (name === "custom") return showPick();
-      SCALES.forEach((s) => {
-        s.on = SCALE_SETS[name].includes(s.scale) || REVIEW.includes(s);
-      });
+      turnOn(SCALE_SETS[name]);
       buildTypes();
       buildChoices();
       persist();
+      keepAnswerable();
     }
 
     function render() {
@@ -1493,12 +1564,18 @@
       render();
     }
 
+    let kept = null; // what the musician had saved: a routine's settings never replace it
     function persist() {
+      const own = enabled().filter((s) => !borrowed.has(s));
       lab.save({
+        ...(lab.settings.preset
+          ? kept
+          : {
+              enabled: (own.length < 2 ? enabled() : own).map((s) => s.scale),
+              drone: $("drone").checked,
+            }),
         best,
-        enabled: enabled().map((s) => s.scale),
         direction: $("direction").value,
-        drone: $("drone").checked,
         tally: tally.toJSON(),
       });
     }
@@ -1522,6 +1599,7 @@
 
     // A routine opens the trainer with its own scales; otherwise use the player's last choices.
     lab.load().then((saved) => {
+      kept = saved;
       best = saved?.best ?? 0;
       tally = lab.tally(saved?.tally);
       const values = lab.settings.values;
@@ -1530,9 +1608,7 @@
         : saved?.enabled?.length >= 2
           ? saved.enabled
           : SCALE_SETS[values.scales];
-      SCALES.forEach((s) => {
-        s.on = scales.includes(s.scale) || REVIEW.includes(s);
-      });
+      turnOn(scales);
       if (saved?.direction) $("direction").value = saved.direction;
       $("drone").checked = lab.settings.preset
         ? values.drone
@@ -1868,7 +1944,7 @@
     const pretty = (text) =>
       text
         .replace(/b(?=[A-G]|[IViv]|\d|$)/g, "♭")
-        .replace(/(?<=[A-G])b/g, "♭")
+        .replace(/([A-G])b/g, "$1♭")
         .replace(/#/g, "♯");
     const split = (bars) => bars.split("|").map((bar) => bar.trim().split(" "));
     /** What an answer's button says under its name: its numerals (a chord held two bars once), or its tell. */
@@ -1899,8 +1975,14 @@
     const right = new Set();
 
     const band = lab.band({ ...STYLES.jazz.band, crash: false });
+    let kept = null; // what the musician had saved: a routine's settings never replace it
     const persist = () =>
-      lab.save({ best, set: $("set").value, slow: $("slow").checked });
+      lab.save({
+        ...(lab.settings.preset
+          ? kept
+          : { set: $("set").value, slow: $("slow").checked }),
+        best,
+      });
 
     /** A progression in a key (`tonic` 0–11 from C), its chords bar by bar. */
     function spell(schema, style, tonic) {
@@ -2177,6 +2259,7 @@
     choose(lab.settings.values);
     render();
     lab.load().then((saved) => {
+      kept = saved;
       best = saved?.best ?? 0;
       render();
       if (!lab.settings.preset && saved && !current)

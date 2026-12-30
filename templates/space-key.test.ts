@@ -50,6 +50,7 @@ describe("Space while stopped is left to the Start shortcut", () => {
         ...elements,
         lab: { clock: { running } },
         yours: () => ["a"],
+        inputSelect: { value: "tap" },
         tap: () => null,
       });
       expect(press(handler)).toBe(running);
@@ -59,6 +60,7 @@ describe("Space while stopped is left to the Start shortcut", () => {
       const handler = listener("groove-pads.html", {
         ...elements,
         lab: { clock: { running } },
+        $dropout: { value: "3-1" },
         tap: () => {},
       });
       expect(press(handler)).toBe(running);
@@ -74,4 +76,39 @@ describe("Space while stopped is left to the Start shortcut", () => {
       expect(press(handler)).toBe(running);
     });
   }
+});
+
+describe("Space with nothing to tap stays Start and Stop", () => {
+  const lab = { clock: { running: true } };
+  const tap = () => {
+    throw new Error("tapped");
+  };
+  it("Polyrhythm Trainer, by microphone", () => {
+    const scope = { yours: () => ["a"], inputSelect: { value: "mic" }, tap };
+    expect(
+      press(
+        listener("polyrhythm-trainer.html", { ...elements, lab, ...scope }),
+      ),
+    ).toBe(false);
+  });
+  it("Groove Pads, with the drop-outs off", () => {
+    const scope = { $dropout: { value: "off" }, tap };
+    expect(
+      press(listener("groove-pads.html", { ...elements, lab, ...scope })),
+    ).toBe(false);
+  });
+  it("Trade Fours, by microphone", () => {
+    const run = (value: string) => {
+      let taps = 0;
+      const handler = listener("trade-fours.html", {
+        lab,
+        notesMode: () => false,
+        $: () => ({ value }),
+        tap: () => taps++,
+      });
+      return [press(handler), taps];
+    };
+    expect(run("mic")).toEqual([false, 0]);
+    expect(run("tap")).toEqual([true, 1]);
+  });
 });
