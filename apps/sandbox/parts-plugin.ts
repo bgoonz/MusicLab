@@ -17,18 +17,19 @@ const PART_MODULES = new Map(
  * run.html's own script, which picks the runtime to load. For an address that names parts this SDK knows
  * (sandboxAddress in the SDK's source.ts: the site's own templates), the split one, with those parts' files asked for
  * beside it (`split` is its script and what that imports). For any other tool the whole SDK in one file: many small ones take longer. What `lab` has is
- * lean.ts's to decide, the same way. `run` is false in warm.html, which only downloads.
+ * lean.ts's to decide, the same way. It asks for the files at once and runs the runtime when the page is all there.
+ * `run` is false in warm.html, which only downloads.
  */
 export const runtimeScript = (
   { split, whole }: { split: string[]; whole: string },
   files: Record<string, string[]>,
   run: boolean,
 ) =>
-  `(function(p){var m=/^#parts=([\\w,-]*)$/.exec(location.hash),n=m&&m[1]?m[1].split(","):[],s=m&&n.every(function(x){return Object.hasOwn(p,x)}),d={};function a(f){if(d[f])return;d[f]=1;var l=document.createElement("link");l.rel="modulepreload";l.crossOrigin="";l.href=f;document.head.appendChild(l)}var r=s?${JSON.stringify(split)}:[${JSON.stringify(whole)}];${
+  `(function(p){var m=/^#parts=([\\w,-]*)$/.exec(location.hash),n=m&&m[1]?m[1].split(","):[],s=m&&n.every(function(x){return Object.hasOwn(p,x)}),d={};function a(f){if(d[f])return;d[f]=1;var l=document.createElement("link");l.rel="modulepreload";l.crossOrigin="";l.href=f;document.head.appendChild(l)}var r=s?${JSON.stringify(split)}:[${JSON.stringify(whole)}];r.forEach(a);if(s)n.forEach(function(x){p[x].forEach(a)});${
     run
-      ? `var e=document.createElement("script");e.type="module";e.crossOrigin="";e.src=r[0];document.head.appendChild(e);document.currentScript.remove();r.slice(1).forEach(a);`
-      : "r.forEach(a);"
-  }if(s)n.forEach(function(x){p[x].forEach(a)})})(${JSON.stringify(files).replace(/</g, "\\u003c")})`;
+      ? `document.addEventListener("DOMContentLoaded",function(){var e=document.createElement("script");e.type="module";e.crossOrigin="";e.src=r[0];document.head.appendChild(e)})`
+      : ""
+  }})(${JSON.stringify(files).replace(/</g, "\\u003c")})`;
 
 /** optional.ts with every part imported at once instead of when asked for. */
 function partsInOneFile(): Plugin {
@@ -137,14 +138,14 @@ export function partFiles(shared: InlineConfig): Plugin {
         }
 
         const scripts = { split, whole: `/${whole.fileName}` };
-        // In the body, so the page is all there when the runtime runs.
+        // Ahead of the stylesheet, which a script after it would wait for.
         page.source = html
           .replace(entry, "")
           .replace(beside, "")
           .replace(
-            "<body>",
+            "</title>",
             () =>
-              `<body><script>${runtimeScript(scripts, files, true)}</script>`,
+              `</title>\n    <script>${runtimeScript(scripts, files, true)}</script>`,
           );
         // The same downloads and nothing run, for browsers that can't start a tool before the app
         // (apps/web/head-start.js): the page asks for them in a hidden frame while the app loads.

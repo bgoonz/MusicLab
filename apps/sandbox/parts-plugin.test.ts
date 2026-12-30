@@ -24,7 +24,7 @@ function asked(hash: string, run = true) {
       location: { hash },
       document: {
         createElement: () => ({}),
-        currentScript: { remove() {} },
+        addEventListener: (_loaded: string, then: () => void) => then(),
         head: { appendChild: (element: object) => added.push(element) },
       },
     },
@@ -44,14 +44,22 @@ it("loads the split runtime and the named parts' files, each once, for a templat
   const { runs, asks } = asked(hash);
   expect(runs).toEqual(["/run.js"]);
   expect(asks.sort()).toEqual(
-    ["/beside.js", "/shared.js", ...names.map((name) => `/${name}.js`)].sort(),
+    [
+      "/run.js",
+      "/beside.js",
+      "/shared.js",
+      ...names.map((name) => `/${name}.js`),
+    ].sort(),
   );
 });
 
 it("loads the one file with the whole SDK whenever the SDK would want every part", () => {
   for (const hash of ["", "#x", "#parts", "#parts=pdf,nope", "#parts=pdf x"]) {
     expect(partsAskedFor(hash)).toEqual([...PART_NAMES]);
-    expect(asked(hash)).toEqual({ runs: ["/run-whole.js"], asks: [] });
+    expect(asked(hash)).toEqual({
+      runs: ["/run-whole.js"],
+      asks: ["/run-whole.js"],
+    });
   }
 });
 

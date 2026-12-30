@@ -27,8 +27,9 @@ Everything before a tool can be played is downloaded on a first visit, so for a 
   another address before the `#`-part, or the browser only jumps within the page. In Safari this is all that helps
   when a file a part imports was missing: it remembers that for as long as the page lives.
 - **The sandbox build makes two runtimes** (`apps/sandbox/parts-plugin.ts`): `run-….js`, with the parts in files of their own, and
-  `run-whole-….js`, with all of them inside. A script in `run.html` picks by the address. Some forty files took about 0.3 s
-  longer than one on a slow phone connection, which is what someone's own tool had to wait.
+  `run-whole-….js`, with all of them inside. A script in `run.html` picks by the address. Some forty files took 0.2 s
+  longer than one on a slow phone connection, which is what someone's own tool had to wait. Keep that script ahead of the
+  stylesheet: a script after it waits for it, 0.17 s on every tool.
 - **`index.ts` has it all at once**, for downloaded tool files and the tests.
 
 A new part is one line in `optional.ts` and `PART_NAMES` in `source.ts`, and in `index.ts`; the types ask for each. If core code imports it, it is in every first visit again: `npm run speed:check` fails when that is a lot.

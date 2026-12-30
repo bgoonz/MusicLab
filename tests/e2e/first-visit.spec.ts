@@ -438,8 +438,7 @@ for (const known of [false, true])
     await page.addInitScript(() => {
       if (window === window.top) return;
       new MutationObserver((_changes, watching) => {
-        // The page has a script of its own in there first (apps/sandbox/parts-plugin.ts).
-        if (!document.body?.querySelector(":scope > :not(script)")) return;
+        if (!document.body?.firstElementChild) return;
         (window as unknown as { __hash?: string }).__hash = location.hash;
         watching.disconnect();
       }).observe(document, { childList: true, subtree: true });
