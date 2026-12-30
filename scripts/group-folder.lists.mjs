@@ -5,14 +5,14 @@
 export const LISTS = {
   "apps/web/src/services": {
     groups: {
-      "top": "firebase firestore records batch-writes queued-write worker-request protected-requests after-startup data firestore-rules firestore-tools",
+      "top": "firebase firestore firestore-rest public-docs records batch-writes queued-write worker-request protected-requests after-startup data firestore-rules firestore-tools",
       "sign-in": "auth firebase-auth firebase-auth-handoff sign-in-handoff sign-in-method native-sign-in app-check",
       "account": "account-cache delete-account move keep-data user-settings welcome-email profiles",
-      "ai": "generation browser-generation build-history run-recovery unsaved-build paused-build free-auto help planner admin-chat secrets",
+      "ai": "generation browser-generation build-choices build-history run-recovery unsaved-build paused-build free-auto help planner admin-chat secrets",
       "credits": "billing paid-limit checkout-measurement purchase-measurement reward-feedback",
       "community": "community community-rules community-suggest rank moderation publish-check report-alert public-profiles announcement",
-      "tools": "tools setups memory progress offline-progress recent drawings thumbnail youtube-library",
-      "practice": "routines routine-progress shared-routines completion-codes drill-timer calendar calendar-ics practiced free-play review",
+      "tools": "tools tool-busy setups memory progress offline-progress recent drawings thumbnail youtube-library",
+      "practice": "routines routine-progress shared-routines shared-links completion-codes drill-timer calendar calendar-ics practiced free-play review",
       "lessons": "lessons live recordings scores excerpts speech",
       "sound": "audio-session raw-mic phone-mic mic-access record-input output-device output-route phone-sound latency instrument-sounds haptics",
       "recordings": "takes tool-takes saved-recordings decode-audio makeup-gain peaks looper-report",
@@ -35,7 +35,22 @@ export const LISTS = {
         "services\\/funnel\\.ts",
         "services\\/analytics\\/funnel\\.ts",
       ],
+      [
+        "tests/e2e/lesson-echo.spec.ts|tests/e2e/practice/lesson-echo.spec.ts",
+        "services\\/live\\.ts",
+        "services\\/lessons\\/live\\.ts",
+      ],
     ],
+  },
+  "apps/web/src/files": {
+    groups: {
+      "top": "MyFilesPage MyFilesRow FileList store layout flags useFiles useMyFilesHere",
+      "storage": "location browser-storage directory-store native-store remembered ChooseFolder usePick fake-directory fake-library",
+      "connect": "ConnectDrive ConnectPage DriveBar FilesSync cloud-name drive-return just-signed-in account-files",
+      "saving": "save offer announce SavedToast",
+      "opening": "open-in pick eligible read-entry",
+    },
+    edits: [],
   },
   "apps/web/src/app": {
     groups: {
@@ -46,7 +61,7 @@ export const LISTS = {
       "settings": "SettingsPage settings settings-sync InstrumentSounds instrument-sound-choices OutputTimings ToolMemory language theme",
       "credits": "Billing BuyCredits Credits credit-math PricingPage public-faq PaidLimitNotice checkout-measurement-deps",
       "ai": "ai AiOptions AiProgress ai-payer ai-progress free-ai free-ai-wording KeySettings RequestError",
-      "feedback": "ContactForm FeedbackPage RewardFeedbackForm public-feedback",
+      "feedback": "feedback-form ContactForm FeedbackPage RewardFeedbackForm public-feedback",
       "public": "AboutPage StartPage",
       "interaction": "Modal Popover ConfirmDialog confirm-queue action one-press RetryNotice retry-notice UndoMessage undo classes",
       "text": "RichText rich-text markdown markdown-links",
@@ -81,10 +96,10 @@ export const LISTS = {
   },
   "apps/web/src/sandbox": {
     groups: {
-      "top": "ToolFrame controller input input-broker offline-sandbox local-origin save-file",
+      "top": "ToolFrame controller input input-broker head-start offline-sandbox local-origin save-file",
       "tool-view": "tool-starting frame-height full-page tool-bar ToolTrouble Interrupted StatusPill page-keys wake-lock",
       "looper": "looper looper-bleed looper-clean-worker looper-dsp looper-fft looper-tip LooperPanel",
-      "media": "MediaPanel mediaGraph choose-now media-recorder tab-audio LinkCapture RecordingNow offers pass-gap MarkerList Markers markerStore VideoPanel video-layout stems local-stems stored-zip",
+      "media": "media-kit open-handed MediaPanel mediaGraph choose-now media-recorder tab-audio LinkCapture RecordingNow offers pass-gap MarkerList Markers markerStore VideoPanel video-layout stems local-stems stored-zip",
       "chord-chart": "chord-analysis chord-features chord-spectrum chord-worker drum-hits",
       "transcription": "media-transcribe model-pieces note-lines note-lines-struck struck-score song-studio-taps transcribe transcribe-worker hosted-parts local-parts",
       "recording": "takes TakesPanel record-kit RecordInputPicker input-check SavedRecordingsDialog",
@@ -161,7 +176,7 @@ export const LISTS = {
   "apps/web/src/library": {
     groups: {
       "top": "LibraryPage HomeIntro BuildOnWebsite SearchField ToolCard card-art shelf YourToolsPage RecentlyDeleted YouTubeLibraryPage published-ids useLastPracticed",
-      "templates": "TemplatesPage TemplateAdminControls TemplateGate templates template-added template-match template-status template-update useTemplate useTemplateStatus PopularTools",
+      "templates": "template-details TemplatesPage TemplateAdminControls TemplateGate templates template-added template-match template-status template-update useTemplate useTemplateStatus PopularTools",
       "practice-pages": "PracticePage practice-art practice-routes RelatedPractice search-details seo site-meta",
       "export": "export-all import-tool move-again files standalone-document standalone-file zip",
     },
@@ -196,11 +211,11 @@ export const LISTS = {
   "scripts": {
     groups: {
       "top": "heavy land deploy checks build-prod build-standalone status who plans tool i18n board claim claim-hook golden-path daily-five grant-credits add-paid-key check-doc-links shared-dir lockf windows resume-status workflow-metrics cloud coordination one-retry push-check push-check-run push-check-main push-check-what push-check-where group-folder group-folder.lists",
-      "release": "land-docs land-merge land-pending land-queue land-tools deploy-guard deploy-parts deploy-release rollback-row carry-live-assets carry-sandbox-assets warm-sandbox website-bundle indexnow-changes offline-sandbox",
-      "checks": "release-select e2e-changed e2e-rerun e2e-run e2e-v8-guard e2e-workers verify-servers github-browser github-browser-known-faults github-browser-limits github-browser-times layout-shift-site csp-sweep measure-home-js measure-journeys measure-ready speed-budget speed-serve",
+      "release": "land-docs land-merge land-pending land-queue land-tools deploy-guard deploy-parts deploy-release rollback-row carry-live-assets carry-sandbox-assets warm-sandbox website-bundle worker-settings indexnow-changes offline-sandbox",
+      "checks": "release-select spec-files e2e-hosted e2e-changed e2e-rerun e2e-run e2e-v8-guard e2e-workers verify-servers github-browser github-browser-known-faults github-browser-limits github-browser-times layout-shift-site csp-sweep measure-home-js measure-journeys measure-ready speed-budget speed-serve",
       "sounds": "render-alt-samples render-band-samples render-chord-fixtures render-drums render-new-samples render-orchestra-samples render-piano render-sounds render-vsco-samples sample-io shape-samples retune-samples sound-review build-bass-phrases build-chord-shapes build-comping build-grooves band-measure measure-sound-load song-chord-demo chart-glyphs chart-render score-library",
       "bench": "a25-compare acceptance-bench acceptance-report acceptance-review accuracy-data bench-arms bench-fixtures bench-judge bench-plan bench-savings bench-savings-run bench-score benchmark chord-accuracy",
-      "pictures": "card-thumbs social-images template-images picture-style-sheet",
+      "pictures": "card-thumbs page-pictures social-images template-images picture-style-sheet",
     },
     edits: [
       [
@@ -210,8 +225,8 @@ export const LISTS = {
       ],
       [
         "scripts/release-select.mjs",
-        "/^scripts\\/(e2e-run|e2e-workers|e2e-v8-guard|e2e-rerun|verify-servers|build-[\\w-]+|checks|release-select|e2e-changed|heavy|shared-dir)\\.(mjs|ts|sh)$/",
-        "/^scripts\\/(checks\\/(e2e-run|e2e-workers|e2e-v8-guard|e2e-rerun|verify-servers|release-select|e2e-changed)|build-[\\w-]+|checks|heavy|shared-dir)\\.(mjs|ts|sh)$/",
+        "/^scripts\\/(e2e-run|e2e-workers|e2e-v8-guard|e2e-rerun|e2e-hosted|verify-servers|build-[\\w-]+|checks|release-select|e2e-changed|spec-files|heavy|shared-dir)\\.(mjs|ts|sh)$/",
+        "/^scripts\\/(checks\\/(e2e-run|e2e-workers|e2e-v8-guard|e2e-rerun|e2e-hosted|verify-servers|release-select|e2e-changed|spec-files)|build-[\\w-]+|checks|heavy|shared-dir)\\.(mjs|ts|sh)$/",
       ],
       [
         "scripts/release-select.test.ts",
@@ -272,16 +287,16 @@ export const LISTS = {
   },
   "tests/e2e": {
     groups: {
-      "top": "helpers origins about golden-path mobile iphone phone-fit usability public layout-shift page-shimmer page-share languages offline stale-chunk recovery components shared-parts exposure guidance forgiveness ux-decisions e12-phone get-app legacy-links press-sound mute-webkit held-presses-webkit timing",
+      "top": "helpers listen origins about golden-path mobile iphone phone-fit usability public layout-shift page-shimmer page-share languages offline offline-page offline-page-webkit stale-chunk recovery components shared-parts exposure guidance forgiveness ux-decisions e12-phone get-app legacy-links press-sound mute-webkit held-presses-webkit timing",
       "tools/looper": "looper looper-background looper-bleed looper-level looper-messages looper-overdub looper-round2 looper-seam looper-trim-end stop-silence",
       "tools/songs": "song-studio transcribe chord-chart media media-open sound-check takes open-song-webkit video-loop-practice video-panel-layout video-paste-load youtube-library open-link",
       "tools/scores": "score-library score-player score-player-cursor score-player-loop score-player-practice score-stave-isolate notation note-reader staff-reading staff-input-webkit sight-reading-listen sight-reading-live wait-mode-mic excerpts excerpts-mobile writing-and-analysis print-and-rows tab-riff-phone tab-riff-trainer tab-riff-write",
       "tools/rhythm": "standard-metronome standard-metronome-phone metronomes metronome-samples polyrhythm-clap polyrhythm-trainer rhythm-reading trade-fours groove-pads gap-click-ramp jam-clicks clock-start-webkit chord-change-minute chord-play-along",
       "tools/ear-and-theory": "interval-ear ear-review dictation sing-back chromatic-tuner template-quality-tuner shapes-and-ear theory-hints flashcards-webkit practice-randomizer computer-keys",
-      "tool-page": "sandbox tool-failures b1-load-fail tool-navigation tool-export tools-export settings settings-layout settings-link setups full-screen shelf-phone input hands-free adaptive-practice listening-clock listening-latency mic-errors-phone mic-permissions-phone audio-session-phone instrument-sounds first-key-webkit accuracy save-burst",
-      "library": "library templates template-polish template-update template-visibility competitor-templates retired-carried your-tools delete-restore my-files tool-picture",
+      "tool-page": "sandbox first-visit play-after-stop tool-failures b1-load-fail tool-navigation tool-export tools-export settings settings-layout settings-link setups full-screen shelf-phone input hands-free adaptive-practice listening-clock listening-latency mic-errors-phone mic-permissions-phone audio-session-phone instrument-sounds first-key-webkit accuracy save-burst",
+      "library": "library templates template-polish template-update template-visibility competitor-templates retired-carried your-tools delete-restore my-files my-files-drive tool-picture",
       "ai": "generate models ai-auto-model ai-progress-phone ai-stream-cut build-cost plain-ai-settings unsaved-build while-you-wait delivery-events resume credits-resume pricing help help-snapshot",
-      "practice": "calendar today first-practice free-play practice-milestone lessons lesson-scores",
+      "practice": "calendar today first-practice free-play practice-milestone lessons lesson-echo lesson-scores",
       "people": "community community-block sign-in-handoff feedback admin-docs admin-grids admin-panel",
     },
     edits: [],

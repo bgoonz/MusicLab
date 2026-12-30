@@ -16,7 +16,7 @@ const git = (...args) =>
   execFileSync("git", args, { encoding: "utf8", maxBuffer: 1 << 28 }).trim();
 const tracked = () => git("ls-files").split("\n");
 
-const CODE = /\.(ts|tsx|mts|mjs|js|jsx|css|html|py|sh|json|yml|yaml|toml)$/;
+const CODE = /\.(swift|java|kt|ts|tsx|mts|mjs|js|jsx|css|html|py|sh|json|yml|yaml|toml)$/;
 /** Notes of what was, published files (the sounds' licences are part of their fingerprint), and files whose change means more than words (docs/plans/folder-grouping.md). */
 const KEEP = /^(docs\/(log|archive)\/|services\/|apps\/worker\/migrations\/|templates\/[^/]+\.html$|apps\/[^/]+\/public\/|scripts\/group-folder|\.claude\/settings|pnpm-lock|docs\/plans\/folder-grouping\.md)/;
 /** Tests about made-up files that happen to have real names. */
@@ -125,7 +125,7 @@ function relativePaths(text, file, moves, look) {
 }
 
 /** Every way a moved file is named from elsewhere: from the root, from the app, or from its
- * package. Not after `<commit>:`, which reads the file as it was. */
+ * package. Not after `<commit>:` or `<commit> (`, which read the file as it was. */
 function mentions(folder, moves) {
   const parts = folder.split("/");
   const rewrites = new Map();
@@ -136,10 +136,10 @@ function mentions(folder, moves) {
       rewrites.set(from.slice(cut), to.slice(cut));
     }
   const names = [...rewrites.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.]/g, "\\."));
-  const re = new RegExp(`(?<![\\w@-])(?<![\\w@.-]/)(?<![0-9a-f]{7}:|\\}:)(${names.join("|")})(?![\\w-])`, "g");
+  const re = new RegExp(`(?<![\\w@-])(?<![\\w@.-]/)(?<![0-9a-f]{7}:|[0-9a-f]{8} \\(|\\}:)(${names.join("|")})(?![\\w-])`, "g");
   // `src/x.ts` means this package's own file only inside the package.
   const own = parts[0] === "packages" ? new Map([...moves].map(([a, b]) => [a.slice(a.indexOf("/src/") + 1), b.slice(b.indexOf("/src/") + 1)])) : null;
-  const ownRe = own && new RegExp(`(?<![\\w@-])(?<![\\w@.-]/)(?<![0-9a-f]{7}:|\\}:)(${[...own.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.]/g, "\\.")).join("|")})(?![\\w-])`, "g");
+  const ownRe = own && new RegExp(`(?<![\\w@-])(?<![\\w@.-]/)(?<![0-9a-f]{7}:|[0-9a-f]{8} \\(|\\}:)(${[...own.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.]/g, "\\.")).join("|")})(?![\\w-])`, "g");
   const inside = parts.slice(0, 2).join("/") + "/";
   return (file, text) => {
     let out = text.replace(re, (name) => rewrites.get(name));
@@ -185,6 +185,8 @@ async function run(command, folder, all) {
       for (const file of files)
         if (sub !== "top" && dirname(file) === `${folder}/${sub}` && list.groups[sub].trim().split(/\s+/).some((n) => n === stemOf(file.split("/").pop()) || n === file.split("/").pop()))
           moves.set(`${folder}/${file.split("/").pop()}`, file);
+    // Without this, an empty list of names would match everywhere.
+    if (!moves.size) throw new Error(`${folder} isn't grouped yet: run "moves" first`);
     const mention = mentions(folder, moves);
     const more = all ? () => [] : await shipsMore();
     let changed = 0;
