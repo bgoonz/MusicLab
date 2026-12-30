@@ -1,5 +1,5 @@
 import { IS_NATIVE } from "../platform";
-import { micBlockedNote } from "../services/mic-access";
+import { micBlockedNote } from "../services/sound/mic-access";
 import { t } from "../i18n";
 import { Button } from "../ui";
 import styles from "./MicBlocked.module.css";

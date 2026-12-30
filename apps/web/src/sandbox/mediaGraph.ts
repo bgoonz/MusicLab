@@ -1,5 +1,5 @@
 import type { MediaFocus } from "@practice-lab/protocol";
-import { preferPlayback } from "../services/audio-session";
+import { preferPlayback } from "../services/sound/audio-session";
 
 /**
  * The sound path for lab.media: the file's element → an optional filter (hear one part) → an

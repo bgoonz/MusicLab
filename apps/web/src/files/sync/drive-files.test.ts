@@ -26,7 +26,7 @@ import {
 } from "../location";
 import type { FileStore } from "../store";
 import { cloudName, type ServiceId } from "../cloud-name";
-import { watchTool } from "../../services/tool-busy";
+import { watchTool } from "../../services/tools/tool-busy";
 import { takeAside } from "../drive-return";
 import { TRIES_NEW } from "../flags";
 import { offerAfterDownload, TabBlocked } from "../offer";

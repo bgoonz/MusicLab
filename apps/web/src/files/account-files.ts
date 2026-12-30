@@ -1,5 +1,5 @@
 import { t, tn } from "../i18n";
-import type { AccountCacheSteps } from "../services/account-cache";
+import type { AccountCacheSteps } from "../services/account/account-cache";
 import { mayHoldDriveFiles } from "./flags";
 import type { DriveFiles } from "./sync/drive-files";
 

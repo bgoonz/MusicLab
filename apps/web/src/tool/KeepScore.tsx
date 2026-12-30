@@ -9,7 +9,7 @@ import {
 } from "react";
 import { useServices } from "../app/services";
 import type { SandboxEvent } from "../sandbox/controller";
-import { moveDeviceProgress } from "../services/move";
+import { moveDeviceProgress } from "../services/account/move";
 import { Button, Notice } from "../ui";
 import {
   KEEP_SCORE_DISMISSED,

@@ -18,12 +18,12 @@ import {
   withDay,
   type CalendarDay,
   type CalendarWeek,
-} from "../services/calendar";
+} from "../services/practice/calendar";
 import {
   routineSessions,
   type RoutineRecord,
   type SessionRecord,
-} from "../services/routines";
+} from "../services/practice/routines";
 import type { EditableRecords } from "../services/records";
 import { AddToCalendar } from "./AddToCalendar";
 import { PlannerChat } from "./PlannerChat";

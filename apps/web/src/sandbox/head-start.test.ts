@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Tool } from "@practice-lab/protocol";
 import { SandboxController, type SandboxEvent } from "./controller";
 import type { HeadStart } from "./head-start";
-import { LocalProgressRepository } from "../services/progress";
+import { LocalProgressRepository } from "../services/tools/progress";
 
 const tool = {
   manifest: { id: "t", title: "T", permissions: [] },

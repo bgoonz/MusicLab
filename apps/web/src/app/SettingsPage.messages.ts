@@ -1,6 +1,6 @@
 import { msg, t, tn, intlLocale } from "../i18n";
 import { IS_NATIVE } from "../platform";
-import { SIGN_IN_LABEL } from "../services/sign-in-method";
+import { SIGN_IN_LABEL } from "../services/sign-in/sign-in-method";
 import type {
   BetaFeature,
   PREFERRED_SOUNDS,

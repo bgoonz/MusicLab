@@ -1,7 +1,7 @@
 import type { CalibrationResult } from "@practice-lab/sdk/calibration";
 import { outputTimeToWallClock } from "@practice-lab/sdk/output-time";
 import { t } from "../i18n";
-import { loadLatency, saveLatency } from "../services/latency";
+import { loadLatency, saveLatency } from "../services/sound/latency";
 import {
   currentOutput,
   loadOutputOffset,
@@ -9,8 +9,8 @@ import {
   refreshOutput,
   saveOutputOffset,
   type OutputDevice,
-} from "../services/output-device";
-import { isHeadphoneMic } from "../services/phone-mic";
+} from "../services/sound/output-device";
+import { isHeadphoneMic } from "../services/sound/phone-mic";
 import { InputBroker, type InputFrame } from "./input";
 import { chirp, findProbes, LONGEST_DELAY, median, probeTimes } from "./probe";
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { classes } from "../app/classes";
 import { Button, Notice } from "../ui";
-import type { LiveRoom, Role } from "../services/live";
+import type { LiveRoom, Role } from "../services/lessons/live";
 import { openMedia } from "./open-media";
 import { mediaProblem, type Devices } from "./useCall";
 import { DevicePicker, LevelMeter } from "./MicLevel";

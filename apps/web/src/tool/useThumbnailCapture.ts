@@ -2,15 +2,15 @@ import { useRef } from "react";
 import type { RunCost, Tool } from "@practice-lab/protocol";
 import { useServices } from "../app/services";
 import { useAiOff } from "../app/settings";
-import { addPublishedImage } from "../services/community";
-import { buildRunOf, drawTool } from "../services/drawings";
-import { FREE_API } from "../services/generation";
+import { addPublishedImage } from "../services/community/community";
+import { buildRunOf, drawTool } from "../services/tools/drawings";
+import { FREE_API } from "../services/ai/generation";
 import {
   AI_KINDS,
   checkedThumbnail,
   wantsThumbnail,
   type ToolRecord,
-} from "../services/tools";
+} from "../services/tools/tools";
 
 /**
  * The card picture for a tool built with AI: hand the returned function to `ToolFrame`'s `onSnapshot`

@@ -19,7 +19,7 @@ import { useServices } from "../app/services";
 import { useTheme } from "../app/theme";
 import type { LessonLink } from "../lessons/LessonPage";
 import { downloadTool } from "../library/files";
-import type { LessonRecord } from "../services/lessons";
+import type { LessonRecord } from "../services/lessons/lessons";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import { useThumbnailCapture } from "../tool/useThumbnailCapture";
 import {
@@ -42,9 +42,9 @@ import styles from "./WorkshopPage.module.css";
 import {
   collectableBuilds,
   useWorkshopPresence,
-} from "../services/build-history";
-import { loadPausedBuild } from "../services/paused-build";
-import { loadUnsavedBuild } from "../services/unsaved-build";
+} from "../services/ai/build-history";
+import { loadPausedBuild } from "../services/ai/paused-build";
+import { loadUnsavedBuild } from "../services/ai/unsaved-build";
 import { SignInNudge } from "../app/SignInNudge";
 import { useDeleteTool } from "../tool/useDeleteTool";
 import { useLeaveWarning } from "../app/leave-warning";

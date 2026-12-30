@@ -24,8 +24,8 @@ import {
 } from "../app/live-dock";
 import { FloatingCall } from "./FloatingCall";
 import { Stage } from "./Stage";
-import type { AppUser } from "../services/auth";
-import { changeLesson, newLesson } from "../services/lessons";
+import type { AppUser } from "../services/sign-in/auth";
+import { changeLesson, newLesson } from "../services/lessons/lessons";
 import {
   LIVE_KEEP_DAYS,
   addSegment,
@@ -42,11 +42,11 @@ import {
   type LiveRoom,
   type Role,
   type TranscriptSegment,
-} from "../services/live";
-import { safeFileName } from "../services/recordings";
-import { downloadBlob } from "../services/download";
+} from "../services/lessons/live";
+import { safeFileName } from "../services/lessons/recordings";
+import { downloadBlob } from "../services/files/download";
 import { LESSONS } from "../files/layout";
-import { toDateKey } from "../services/calendar";
+import { toDateKey } from "../services/practice/calendar";
 import { CleanupStatus, useLessonCleanup } from "../lessons/useCleanup";
 import { LiveGate } from "./LivePage";
 import { useCall } from "./useCall";

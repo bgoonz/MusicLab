@@ -60,20 +60,20 @@ import {
   type Tool,
   type ToolDirection,
 } from "@practice-lab/protocol";
-import { keepDataOnDevice, tellSaveFailed } from "../services/keep-data";
+import { keepDataOnDevice, tellSaveFailed } from "../services/account/keep-data";
 import {
   isProgressStoreError,
   type ProgressRepository,
-} from "../services/progress";
-import { loadLatency, onLatencyChange } from "../services/latency";
+} from "../services/tools/progress";
+import { loadLatency, onLatencyChange } from "../services/sound/latency";
 import {
   onOutputChange,
   outputForTool,
   refreshOutput,
   saveOutputOffset,
-} from "../services/output-device";
-import { isCapturing, onCaptureChange } from "../services/audio-session";
-import { lockScreenSound } from "../services/phone-sound";
+} from "../services/sound/output-device";
+import { isCapturing, onCaptureChange } from "../services/sound/audio-session";
+import { lockScreenSound } from "../services/sound/phone-sound";
 import {
   judgesTiming,
   needsSoundCheck,
@@ -91,7 +91,7 @@ import { IS_NATIVE } from "../platform";
 import {
   instrumentSounds,
   onInstrumentSoundsChange,
-} from "../services/instrument-sounds";
+} from "../services/sound/instrument-sounds";
 import styles from "./controller.module.css";
 
 /**

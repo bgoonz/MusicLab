@@ -10,8 +10,8 @@
  * safe for Google Analytics (funnel.ts) and the daily counters (analytics.ts).
  */
 import type { GenerateRequest } from "@practice-lab/protocol";
-import type { Counter } from "../services/analytics";
-import type { FunnelEvent, FunnelParams } from "../services/funnel";
+import type { Counter } from "../services/analytics/analytics";
+import type { FunnelEvent, FunnelParams } from "../services/analytics/funnel";
 
 /** How the request that produced this result began. */
 export type DeliveryStep = "first_pass" | "auto_repair" | "manual_fix";

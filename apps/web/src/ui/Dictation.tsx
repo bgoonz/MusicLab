@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "../app/icons";
 import { t } from "../i18n";
 import { IS_NATIVE } from "../platform";
-import { appendSpoken, recognizer, type Recognition } from "../services/speech";
+import { appendSpoken, recognizer, type Recognition } from "../services/lessons/speech";
 
 /**
  * Say it instead of typing it (Bryan, 19 December: a mic on every place people talk to the AI). The words

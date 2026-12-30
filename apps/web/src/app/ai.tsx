@@ -36,7 +36,7 @@ import {
   freeGenerator,
   serverGenerator,
   type ToolGenerator,
-} from "../services/generation";
+} from "../services/ai/generation";
 import { lazyChunk } from "./chunk-recovery";
 import { ChunkBoundary } from "./PageErrorBoundary";
 
@@ -50,7 +50,7 @@ const SignInCard = lazyChunk(
   (m) => m.SignInCard,
 );
 import { useServices } from "./services";
-import { readBuildChoices, saveBuildChoices } from "../services/build-choices";
+import { readBuildChoices, saveBuildChoices } from "../services/ai/build-choices";
 import { useUserSettings } from "./settings";
 import { intlLocale, t } from "../i18n";
 import { explainError } from "./load-state";

@@ -10,13 +10,13 @@ import {
   newPlanItemId,
   type LessonRecord,
   type PlanItem,
-} from "../services/lessons";
-import { routineFromLesson } from "../services/routines";
+} from "../services/lessons/lessons";
+import { routineFromLesson } from "../services/practice/routines";
 import { formatLessonDate } from "./LessonsPage";
 import { Notes } from "./Notes";
 import { VideoResources } from "../videos/VideoResources";
 import { LessonScores } from "./LessonScores";
-import { lessonScores } from "../services/scores";
+import { lessonScores } from "../services/lessons/scores";
 import { CleanupStatus, useLessonCleanup } from "./useCleanup";
 import { usePageMeta } from "../app/page-meta";
 import { AiOptions } from "../app/AiOptions";

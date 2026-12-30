@@ -6,8 +6,8 @@ import {
   recordingBlob,
   safeFileName,
   startRecording,
-} from "../services/recordings";
-import { downloadBlob } from "../services/download";
+} from "../services/lessons/recordings";
+import { downloadBlob } from "../services/files/download";
 import { LESSONS } from "../files/layout";
 import { liveAudio, resumeLiveAudio } from "./audio";
 

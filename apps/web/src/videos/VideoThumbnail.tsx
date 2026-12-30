@@ -1,4 +1,4 @@
-import { youtubeThumbnailUrl } from "../services/youtube-library";
+import { youtubeThumbnailUrl } from "../services/tools/youtube-library";
 import styles from "./VideoThumbnail.module.css";
 
 /** A YouTube still. Decorative: the video title next to it is the accessible name. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COUNTERS, type Counter } from "../services/analytics";
+import { COUNTERS, type Counter } from "../services/analytics/analytics";
 import {
   analyticsTotals,
   benchTotals,

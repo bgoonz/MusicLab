@@ -6,7 +6,7 @@ import {
   setFlags,
   watchFlags,
   type Flags,
-} from "../../services/moderation";
+} from "../../services/community/moderation";
 import { FEATURE_FLAGS, UNFINISHED } from "../../app/features";
 import { classes } from "../../app/classes";
 import { Card } from "../../ui";

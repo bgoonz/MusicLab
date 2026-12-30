@@ -6,7 +6,7 @@ import {
   type Tool,
 } from "@practice-lab/protocol";
 import { currentUndo, dismissUndo } from "../app/undo";
-import { IndexedDbToolRepository } from "../services/tools";
+import { IndexedDbToolRepository } from "../services/tools/tools";
 import {
   askImport,
   importToolFile,

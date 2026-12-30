@@ -12,9 +12,9 @@ import {
   starterRoutine,
   totalMinutes,
   type RoutineRecord,
-} from "../../services/routines";
-import type { ToolRecord } from "../../services/tools";
-import { hasVideoResources } from "../../services/youtube-library";
+} from "../../services/practice/routines";
+import type { ToolRecord } from "../../services/tools/tools";
+import { hasVideoResources } from "../../services/tools/youtube-library";
 import { Button, ButtonLink, Section } from "../../ui";
 import { timeAgo } from "../files";
 import { templatePath } from "../practice-routes";

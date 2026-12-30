@@ -4,7 +4,7 @@ import {
   announcementButton,
   announcementLive,
   type Announcement,
-} from "../services/announcement";
+} from "../services/community/announcement";
 import { SiteBanner, useBannerDoc, useDismissed } from "./SiteBanner";
 import { t } from "../i18n";
 

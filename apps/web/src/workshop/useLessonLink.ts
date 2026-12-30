@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useServices } from "../app/services";
 import type { LessonLink } from "../lessons/LessonPage";
-import { changeLesson } from "../services/lessons";
+import { changeLesson } from "../services/lessons/lessons";
 
 /**
  * Building for a lesson's plan item: the first tool built is linked to that item. The link stays

@@ -11,9 +11,9 @@ import {
   type StemPart,
   type StemSource,
 } from "@practice-lab/protocol";
-import { decodeAudio } from "../services/decode-audio";
-import { waveformPeaks } from "../services/takes";
-import { fetchFreeOffer } from "../services/generation";
+import { decodeAudio } from "../services/recordings/decode-audio";
+import { waveformPeaks } from "../services/recordings/takes";
+import { fetchFreeOffer } from "../services/ai/generation";
 import { msg, t } from "../i18n";
 import { workerFetch } from "../services/worker-request";
 

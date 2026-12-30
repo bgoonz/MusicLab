@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { classes } from "../app/classes";
 import { Modal } from "../app/Modal";
-import { addDays, weekId, type CalendarWeek } from "../services/calendar";
+import { addDays, weekId, type CalendarWeek } from "../services/practice/calendar";
 import {
   DEFAULT_START_TIME,
   ICS_FILE_NAME,
   buildPracticeIcs,
   practiceEvents,
-} from "../services/calendar-ics";
-import { downloadBlob } from "../services/download";
-import type { RoutineRecord } from "../services/routines";
+} from "../services/practice/calendar-ics";
+import { downloadBlob } from "../services/files/download";
+import type { RoutineRecord } from "../services/practice/routines";
 import styles from "../app/ConfirmDialog.module.css";
 import page from "./CalendarPage.module.css";
 

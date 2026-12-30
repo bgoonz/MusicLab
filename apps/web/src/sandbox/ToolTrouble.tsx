@@ -3,7 +3,7 @@ import {
   dismissStorageNotice,
   storageNotice,
   subscribeStorageNotice,
-} from "../services/keep-data";
+} from "../services/account/keep-data";
 import { msg, t } from "../i18n";
 import { Button } from "../ui";
 import micStyles from "./MicBlocked.module.css";

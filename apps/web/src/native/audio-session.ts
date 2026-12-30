@@ -7,8 +7,8 @@
  * Where the plugin is missing (Android for now) every call quietly does nothing.
  */
 import { registerPlugin, type PluginListenerHandle } from "@capacitor/core";
-import type { NativeAudioSession } from "../services/audio-session";
-import type { PhoneSoundEvent } from "../services/phone-sound";
+import type { NativeAudioSession } from "../services/sound/audio-session";
+import type { PhoneSoundEvent } from "../services/sound/phone-sound";
 
 export interface AudioSessionPlugin {
   setCapturing(options: { capturing: boolean }): Promise<void>;

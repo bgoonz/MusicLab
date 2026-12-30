@@ -10,8 +10,8 @@ import {
   daysLeft,
   remainingDeleted,
   type ToolRecord,
-} from "../services/tools";
-import { savedByTool } from "../services/memory";
+} from "../services/tools/tools";
+import { savedByTool } from "../services/tools/memory";
 import { Button, Card } from "../ui";
 import { tagFor } from "./ToolCard";
 import { timeAgo } from "./files";

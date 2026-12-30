@@ -7,7 +7,7 @@ import { useAi, useFreeOffer } from "./ai";
 import { useServices } from "./services";
 import { useWarmAppCheck } from "./useWarmAppCheck";
 import { BuyCreditsButton } from "./BuyCredits";
-import { reportFunnelOnce } from "../services/funnel";
+import { reportFunnelOnce } from "../services/analytics/funnel";
 import { classes } from "./classes";
 import styles from "./free-ai.module.css";
 import { currentLanguage, t, tn } from "../i18n";

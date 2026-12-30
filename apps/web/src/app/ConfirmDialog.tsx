@@ -9,7 +9,7 @@ import { classes } from "./classes";
 import { Modal } from "./Modal";
 import { Button } from "../ui";
 import { ConfirmQueue, type PendingQuestion } from "./confirm-queue";
-import { feel } from "../services/haptics";
+import { feel } from "../services/sound/haptics";
 import styles from "./ConfirmDialog.module.css";
 import { t } from "../i18n";
 import { Sentence } from "./RichText";

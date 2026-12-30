@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import type { MicFailureReport } from "../services/failures";
-import { micProblem, micProblemKind } from "../services/mic-access";
-import { isNoMicrophone } from "../services/raw-mic";
+import type { MicFailureReport } from "../services/analytics/failures";
+import { micProblem, micProblemKind } from "../services/sound/mic-access";
+import { isNoMicrophone } from "../services/sound/raw-mic";
 import { classes } from "../app/classes";
 import {
   DEFAULT_RECORD_INPUT,
@@ -11,7 +11,7 @@ import {
   saveRecordInput,
   type OpenInput,
   type RecordInput,
-} from "../services/record-input";
+} from "../services/sound/record-input";
 import { t, tn } from "../i18n";
 import { Sentence } from "../app/RichText";
 import { Field } from "../ui";

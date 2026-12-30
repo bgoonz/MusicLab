@@ -20,13 +20,13 @@ import {
   rankScore,
   type CommunityCard as CardData,
   type RatingSummary,
-} from "../services/community";
-import { keepDrawing } from "../services/drawings";
+} from "../services/community/community";
+import { keepDrawing } from "../services/tools/drawings";
 import {
   asNewTool,
   type ToolRecord,
   type ToolVersionRecord,
-} from "../services/tools";
+} from "../services/tools/tools";
 import { PublishPanel } from "./PublishPanel";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import { useTheme } from "../app/theme";

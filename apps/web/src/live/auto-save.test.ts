@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { newLesson } from "../services/lessons";
+import { newLesson } from "../services/lessons/lessons";
 import { shouldAutoSave, withWholeTranscript } from "./auto-save";
 
 describe("withWholeTranscript", () => {

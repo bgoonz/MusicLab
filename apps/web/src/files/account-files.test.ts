@@ -5,7 +5,7 @@ import {
   deleteAccountAndClear,
   signOutAndClear,
   type AccountCacheSteps,
-} from "../services/account-cache";
+} from "../services/account/account-cache";
 import {
   accountFiles,
   LOAD_LIMIT_MS,

@@ -1,4 +1,4 @@
-import { newLesson, type LessonRecord } from "../services/lessons";
+import { newLesson, type LessonRecord } from "../services/lessons/lessons";
 
 /**
  * A lesson saved from this room before everything was said (saved partway, or left and rejoined), now

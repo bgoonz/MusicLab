@@ -11,7 +11,7 @@ import {
   updateOffer,
   updateToLatest,
 } from "../library/template-update";
-import type { ToolRecord } from "../services/tools";
+import type { ToolRecord } from "../services/tools/tools";
 import { Button, Notice } from "../ui";
 
 /**

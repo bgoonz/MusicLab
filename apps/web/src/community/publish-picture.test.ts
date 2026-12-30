@@ -34,10 +34,10 @@ vi.mock("../app/action", () => ({
   ActionError: () => null,
   useSignIn: () => ({ signIn: () => {}, error: null }),
 }));
-vi.mock("../services/publish-check", () => ({
+vi.mock("../services/community/publish-check", () => ({
   checkBeforePublish: mocks.check,
 }));
-vi.mock("../services/drawings", () => ({ drawTool: mocks.drawTool }));
+vi.mock("../services/tools/drawings", () => ({ drawTool: mocks.drawTool }));
 
 import { PublishPanel } from "./PublishPanel";
 

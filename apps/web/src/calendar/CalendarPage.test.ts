@@ -6,7 +6,7 @@ import {
   emptyWeek,
   withDay,
   type CalendarWeek,
-} from "../services/calendar";
+} from "../services/practice/calendar";
 import { saveWeekChange, withShownWeek } from "./CalendarPage";
 
 let n = 0;

@@ -9,7 +9,7 @@ import {
   publicName,
   type RatingSummary,
   type Review,
-} from "../services/community";
+} from "../services/community/community";
 import { classes } from "../app/classes";
 import styles from "./Ratings.module.css";
 import { explainSignInError } from "../app/sign-in-error";

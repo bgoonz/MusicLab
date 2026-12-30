@@ -5,7 +5,7 @@ import type {
   ServerStatus,
 } from "@practice-lab/protocol";
 import { useEffect, useState } from "react";
-import { maskKey } from "../services/secrets";
+import { maskKey } from "../services/ai/secrets";
 import { FreeAiNote } from "./free-ai";
 import { classes } from "./classes";
 import { Modal } from "./Modal";

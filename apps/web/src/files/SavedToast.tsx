@@ -6,7 +6,7 @@ import { IS_NATIVE } from "../platform";
 import { Button } from "../ui";
 import { t, tn } from "../i18n";
 import { showNotice } from "../app/undo";
-import { toolBusy } from "../services/tool-busy";
+import { toolBusy } from "../services/tools/tool-busy";
 import { ConnectDrive } from "./ConnectDrive";
 import { filesHref, onAnnouncement, type Announcement } from "./announce";
 import { isKnownFolder } from "./layout";

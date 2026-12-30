@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { keepDataOnDevice } from "../services/keep-data";
+import { keepDataOnDevice } from "../services/account/keep-data";
 
-vi.mock("../services/keep-data", () => ({
+vi.mock("../services/account/keep-data", () => ({
   keepDataOnDevice: vi.fn(async () => true),
 }));
-import { MAKEUP_TARGET } from "../services/makeup-gain";
+import { MAKEUP_TARGET } from "../services/recordings/makeup-gain";
 import { TAKES_LIMITS, type TakesState } from "@practice-lab/protocol";
-import { memoryTakeStore, type StoredTake } from "../services/tool-takes";
+import { memoryTakeStore, type StoredTake } from "../services/recordings/tool-takes";
 import {
   TakeHost,
   trimPeaks,

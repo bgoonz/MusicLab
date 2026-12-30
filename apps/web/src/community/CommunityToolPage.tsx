@@ -23,9 +23,9 @@ import {
   unpublishIfGone,
   type PublishedTool,
   type RatingSummary,
-} from "../services/community";
-import { keepDrawing } from "../services/drawings";
-import { asNewTool, showableImage } from "../services/tools";
+} from "../services/community/community";
+import { keepDrawing } from "../services/tools/drawings";
+import { asNewTool, showableImage } from "../services/tools/tools";
 import { ToolIntro } from "../tool/ToolIntro";
 import { ToolPageLayout } from "../tool/ToolPageLayout";
 import type { ToolCommand } from "../tool/commands";
@@ -36,7 +36,7 @@ import { Ratings } from "./Ratings";
 import { ReportForm } from "./ReportForm";
 import { canBlock, useBlockPerson, useBlocking } from "./blocking";
 import { SignInButton } from "../app/SignInButton";
-import type { ToolRecord } from "../services/tools";
+import type { ToolRecord } from "../services/tools/tools";
 import { Icon } from "../app/icons";
 import { classes } from "../app/classes";
 import { Badge, Button, Card, Notice, PageHeader } from "../ui";
@@ -329,7 +329,7 @@ export function CommunityToolPage() {
     });
     // Email the people who run Practice Lab now, so the report is seen within a day.
     if (!user.isGuest)
-      void import("../services/report-alert").then(({ requestReportAlert }) =>
+      void import("../services/community/report-alert").then(({ requestReportAlert }) =>
         requestReportAlert(() => auth.idToken(), entry.id, reason),
       );
     setReviewing(true);

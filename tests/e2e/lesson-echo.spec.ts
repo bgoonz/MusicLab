@@ -209,7 +209,7 @@ const ROOM = "echo-lesson";
 
 /** services/live.ts with the lesson kept by the test: what the page calls during a lesson, and nothing else. */
 const LIVE = `
-export * from "/src/services/live.ts?real";
+export * from "/src/services/lessons/live.ts?real";
 let state;
 const watchers = new Set();
 const update = (next) => {
@@ -317,7 +317,7 @@ function lessonRoom() {
       contentType: "application/javascript",
       body,
     });
-    await context.route(/\/src\/services\/live\.ts$/, (route) =>
+    await context.route(/\/src\/services\/lessons\/live\.ts$/, (route) =>
       route.fulfill(script(LIVE)),
     );
     await context.route(/\/src\/live\/LivePage\.tsx$/, (route) =>

@@ -4,7 +4,7 @@ import {
   VIDEO_TITLE_MAX,
   type SavedVideo,
   type VideoReference,
-} from "../services/youtube-library";
+} from "../services/tools/youtube-library";
 import { Button, Field, Notice } from "../ui";
 import styles from "./VideoResources.module.css";
 import { t } from "../i18n";

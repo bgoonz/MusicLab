@@ -1,14 +1,14 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import { classes } from "../app/classes";
 import { t } from "../i18n";
-import { describeAudioSession } from "../services/audio-session";
-import { onLatencyChange } from "../services/latency";
+import { describeAudioSession } from "../services/sound/audio-session";
+import { onLatencyChange } from "../services/sound/latency";
 import {
   currentOutput,
   isOutputSettled,
   onOutputChange,
   type OutputChange,
-} from "../services/output-device";
+} from "../services/sound/output-device";
 import { Button, TryAgain } from "../ui";
 import type { SandboxController } from "./controller";
 import {

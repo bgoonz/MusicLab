@@ -7,7 +7,7 @@ import {
 import {
   LocalSettingsRepository,
   type SettingsRepository,
-} from "../services/user-settings";
+} from "../services/account/user-settings";
 import { SettingsSync } from "./settings-sync";
 
 class FlakySettings implements SettingsRepository {

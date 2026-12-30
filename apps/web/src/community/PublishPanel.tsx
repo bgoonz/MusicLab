@@ -2,10 +2,10 @@ import { useEffect, useRef, useState, type Ref } from "react";
 import { useWarmAppCheck } from "../app/useWarmAppCheck";
 import { useServices } from "../app/services";
 import { useAiOff } from "../app/settings";
-import { checkBeforePublish } from "../services/publish-check";
-import { drawTool } from "../services/drawings";
-import { FREE_API } from "../services/generation";
-import { myModeration, type ModerationRecord } from "../services/moderation";
+import { checkBeforePublish } from "../services/community/publish-check";
+import { drawTool } from "../services/tools/drawings";
+import { FREE_API } from "../services/ai/generation";
+import { myModeration, type ModerationRecord } from "../services/community/moderation";
 import { CATEGORIES, type Category } from "@practice-lab/protocol";
 import {
   INSTRUMENTS,
@@ -18,8 +18,8 @@ import {
   tagLabel,
   type PublishedTool,
   type RatingSummary,
-} from "../services/community";
-import type { ToolRecord, ToolVersionRecord } from "../services/tools";
+} from "../services/community/community";
+import type { ToolRecord, ToolVersionRecord } from "../services/tools/tools";
 import { RatingBadge } from "./Ratings";
 import { classes } from "../app/classes";
 import { Button, ButtonLink, Field, FieldRow } from "../ui";

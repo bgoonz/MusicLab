@@ -6,7 +6,7 @@ import { useServices } from "../app/services";
 import { useUserSettings } from "../app/settings";
 import { useTheme } from "../app/theme";
 import { VideoResources } from "../videos/VideoResources";
-import { hasVideoResources } from "../services/youtube-library";
+import { hasVideoResources } from "../services/tools/youtube-library";
 import { templateSource } from "../library/templates";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import {
@@ -20,8 +20,8 @@ import {
   suggestPickUp,
   type DrillOutcome,
   type RoutineRecord,
-} from "../services/routines";
-import { dueReview, type ScheduledItem } from "../services/review";
+} from "../services/practice/routines";
+import { dueReview, type ScheduledItem } from "../services/practice/review";
 import {
   QUIET_STATUS,
   READY_TIMER,
@@ -33,22 +33,22 @@ import {
   timerStatus,
   type DrillGuard,
   type DrillTimer,
-} from "../services/drill-timer";
+} from "../services/practice/drill-timer";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
 import { Badge, Button, Card, Field, Notice, PageHeader } from "../ui";
 import styles from "./PlayRoutinePage.module.css";
-import { recapFrom, sendRecap } from "../services/shared-routines";
+import { recapFrom, sendRecap } from "../services/practice/shared-routines";
 import { deliverRecap, recapMissed } from "./deliver-recap";
 import {
   finishPractice,
   scoresFrom,
   startPractice,
-} from "../services/completion-codes";
-import { rememberOpened } from "../services/recent";
-import { FREE_API } from "../services/generation";
-import { feel } from "../services/haptics";
-import { preferPlayback } from "../services/audio-session";
+} from "../services/practice/completion-codes";
+import { rememberOpened } from "../services/tools/recent";
+import { FREE_API } from "../services/ai/generation";
+import { feel } from "../services/sound/haptics";
+import { preferPlayback } from "../services/sound/audio-session";
 import {
   NotFoundPage,
   PageLoadFailed,
@@ -65,7 +65,7 @@ import {
   loadRoutineProgress,
   saveRoutineProgress,
   type RoutineProgress,
-} from "../services/routine-progress";
+} from "../services/practice/routine-progress";
 import { WRITE_WAIT_MS, sentOrQueued } from "../services/queued-write";
 import { routineScene } from "../art/pages";
 

@@ -1,5 +1,5 @@
 import { parseUserSettings, type UserSettings } from "@practice-lab/protocol";
-import type { SettingsRepository } from "../services/user-settings";
+import type { SettingsRepository } from "../services/account/user-settings";
 
 /**
  * One account's settings on this device (SettingsProvider makes one per repository, so a change made

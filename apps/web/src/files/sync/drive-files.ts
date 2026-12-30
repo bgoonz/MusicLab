@@ -1,7 +1,7 @@
 import { showNotice } from "../../app/undo";
 import { t, tn } from "../../i18n";
 import { IS_NATIVE } from "../../platform";
-import { toolBusy } from "../../services/tool-busy";
+import { toolBusy } from "../../services/tools/tool-busy";
 import { announce } from "../announce";
 import { cloudName, isService, type ServiceId } from "../cloud-name";
 import { DirectoryStore, type DirHandle } from "../directory-store";

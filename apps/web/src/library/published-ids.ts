@@ -1,5 +1,5 @@
 import { isPublishedToolAvailable } from "../../../../templates/feature-flags";
-import type { CommunityRepository } from "../services/community";
+import type { CommunityRepository } from "../services/community/community";
 
 /**
  * Which of a person's tools are in the Community, read once for a whole list of cards (S-9 of

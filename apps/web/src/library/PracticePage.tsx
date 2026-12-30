@@ -5,7 +5,7 @@ import { IS_NATIVE, siteUrl } from "../platform";
 import { useAiOff } from "../app/settings";
 import { Link, useNavigate, useParams } from "react-router";
 import { BuildingElsewhereNotice } from "../app/BuildingElsewhereNotice";
-import { rememberOpened } from "../services/recent";
+import { rememberOpened } from "../services/tools/recent";
 import {
   reportGapClickPractice,
   reportPracticeOpen,
@@ -14,7 +14,7 @@ import {
 import { useServices } from "../app/services";
 import { firstToolFinished } from "../services/after-startup";
 import { Ratings } from "../community/Ratings";
-import { templateKey } from "../services/community";
+import { templateKey } from "../services/community/community";
 import { useTheme } from "../app/theme";
 import { ToolFrame, ToolFrameWaiting } from "../sandbox/ToolFrame";
 import { ToolBar } from "../sandbox/tool-bar";

@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { onPaidLimit } from "../services/paid-limit";
+import { onPaidLimit } from "../services/credits/paid-limit";
 import { classes } from "./classes";
 import { Modal } from "./Modal";
 import { Button } from "../ui";
-import { requestCreditRefund } from "../services/billing";
+import { requestCreditRefund } from "../services/credits/billing";
 import { useServices } from "./services";
 import styles from "./ConfirmDialog.module.css";
 import { money, t } from "../i18n";

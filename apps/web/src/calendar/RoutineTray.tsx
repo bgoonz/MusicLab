@@ -1,5 +1,5 @@
-import { routineMinutes } from "../services/calendar";
-import { type RoutineRecord } from "../services/routines";
+import { routineMinutes } from "../services/practice/calendar";
+import { type RoutineRecord } from "../services/practice/routines";
 import { ROUTINE_TYPE } from "./drag";
 import { classes } from "../app/classes";
 import { Button } from "../ui";

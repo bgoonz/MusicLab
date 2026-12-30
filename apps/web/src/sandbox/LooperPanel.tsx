@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import type { LooperState } from "@practice-lab/protocol";
-import { currentOutputRoute, type OutputRoute } from "../services/output-route";
+import { currentOutputRoute, type OutputRoute } from "../services/sound/output-route";
 import { classes } from "../app/classes";
-import { formatTime } from "../services/takes";
+import { formatTime } from "../services/recordings/takes";
 import { t, tn } from "../i18n";
 import { Button } from "../ui";
 import { HEADPHONES_TIP } from "./looper-tip";

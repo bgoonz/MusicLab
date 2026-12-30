@@ -11,7 +11,7 @@ import {
   TEMPLATES,
 } from "../library/templates";
 import { useListedTemplates } from "../library/useTemplateStatus";
-import { latestPublication } from "../services/community";
+import { latestPublication } from "../services/community/community";
 
 type Destination = { id: string; title: string; to: string };
 type Neighbors = { previous: Destination; next: Destination };

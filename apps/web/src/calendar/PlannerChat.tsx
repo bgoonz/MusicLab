@@ -3,7 +3,7 @@ import {
   RECONNECTING,
   friendlyError,
   withRecovery,
-} from "../services/run-recovery";
+} from "../services/ai/run-recovery";
 import {
   AUTO_MODEL,
   isAuto,
@@ -31,17 +31,17 @@ import {
   weekId,
   type CalendarWeek,
   type PlannerChatMessage,
-} from "../services/calendar";
+} from "../services/practice/calendar";
 import {
   applyPlannerAction,
   buildPlannerContext,
   describeAction,
-} from "../services/planner";
-import type { RoutineRecord } from "../services/routines";
+} from "../services/ai/planner";
+import type { RoutineRecord } from "../services/practice/routines";
 import { AiOptions } from "../app/AiOptions";
 import { AiUsage } from "../app/free-ai";
 import { RequestError } from "../app/RequestError";
-import { ServerError } from "../services/paid-limit";
+import { ServerError } from "../services/credits/paid-limit";
 import { classes } from "../app/classes";
 import { Button, Card, Dictation } from "../ui";
 import styles from "./PlannerChat.module.css";

@@ -4,7 +4,7 @@ import {
   forgetToolMemory,
   type MemoryFileInfo,
   type StoredMemoryRecord,
-} from "../services/memory";
+} from "../services/tools/memory";
 import { useConfirm } from "./ConfirmDialog";
 import { useServices } from "./services";
 import { classes } from "./classes";

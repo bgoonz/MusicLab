@@ -10,12 +10,12 @@ import {
   totalMinutes,
   type RoutineRecord,
   type SessionRecord,
-} from "../services/routines";
+} from "../services/practice/routines";
 import { classes } from "../app/classes";
 import { Button, ButtonLink, EmptyState, Field, Notice, Section } from "../ui";
 import styles from "./RoutinesSection.module.css";
 import { ROUTINE_TYPE } from "../calendar/drag";
-import { hasVideoResources } from "../services/youtube-library";
+import { hasVideoResources } from "../services/tools/youtube-library";
 
 const c = classes(styles);
 

@@ -3,7 +3,7 @@ import { AppHome } from "./home/AppHome";
 import { DailyFive } from "./home/HomeSections";
 import { Art } from "../art/Art";
 import { buildScene } from "../art/scenes";
-import type { SetupRecord } from "../services/setups";
+import type { SetupRecord } from "../services/tools/setups";
 import { t, tn } from "../i18n";
 import { IS_NATIVE } from "../platform";
 import { Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
@@ -20,16 +20,16 @@ import {
   moveDeviceProgress,
   moveDeviceTools,
   otherProgressCount,
-} from "../services/move";
-import { moveCalendarWeeks } from "../services/calendar";
+} from "../services/account/move";
+import { moveCalendarWeeks } from "../services/practice/calendar";
 import { moveRecords } from "../services/records";
-import { moveDeviceMemory } from "../services/memory";
-import type { DrillSource } from "../services/routines";
+import { moveDeviceMemory } from "../services/tools/memory";
+import type { DrillSource } from "../services/practice/routines";
 import {
   suggestPublished,
   sweepOrphansOnce,
   type PublishedTool,
-} from "../services/community";
+} from "../services/community/community";
 import {
   APP_HOME_DESCRIPTION,
   APP_HOME_TITLE,

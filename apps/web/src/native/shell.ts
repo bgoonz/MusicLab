@@ -35,12 +35,12 @@ import { feelFailedActions, nativeHaptics } from "./haptics";
 import { listenForPhoneSound, nativeAudioSession } from "./audio-session";
 import { nativeScreenAwake } from "./screen-awake";
 import { nativeLastTool } from "./shortcuts";
-import { setNativeAudioSession } from "../services/audio-session";
-import { feel, setNativeHaptics } from "../services/haptics";
-import { reportPhoneSound, setLockScreenSound } from "../services/phone-sound";
-import { setOpenedListener } from "../services/recent";
+import { setNativeAudioSession } from "../services/sound/audio-session";
+import { feel, setNativeHaptics } from "../services/sound/haptics";
+import { reportPhoneSound, setLockScreenSound } from "../services/sound/phone-sound";
+import { setOpenedListener } from "../services/tools/recent";
 import { setNativeScreenAwake } from "../sandbox/wake-lock";
-import { withHandoff } from "../services/sign-in-handoff";
+import { withHandoff } from "../services/sign-in/sign-in-handoff";
 
 export interface NativeShellOptions {
   /** The signed-in account's ID token, or null when signed out: links to the website then sign in. */

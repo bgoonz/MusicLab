@@ -5,7 +5,7 @@ import {
   effectivePromotion,
   promotionLive,
   type Promotion,
-} from "../services/announcement";
+} from "../services/community/announcement";
 import { useServices } from "./services";
 import { SiteBanner, useBannerDoc, useDismissed } from "./SiteBanner";
 import { t } from "../i18n";

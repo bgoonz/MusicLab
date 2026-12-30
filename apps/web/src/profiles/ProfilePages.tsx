@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { usePageMeta } from "../app/page-meta";
-import type { PublishedTool } from "../services/community";
+import type { PublishedTool } from "../services/community/community";
 import {
   LEVELS,
   PROFILE_LIMITS,
@@ -20,12 +20,12 @@ import {
   type Level,
   type Post,
   type PublicProfile,
-} from "../services/public-profiles";
+} from "../services/community/public-profiles";
 import { classes } from "../app/classes";
 import { CommunityToolCards } from "./CommunityToolCards";
 import { canBlock, useBlockPerson, useBlocking } from "../community/blocking";
 import { Button, ButtonLink, Field, PageHeader } from "../ui";
-import { SIGN_IN_LABEL } from "../services/sign-in-method";
+import { SIGN_IN_LABEL } from "../services/sign-in/sign-in-method";
 import styles from "./Profiles.module.css";
 import {
   LoadFailed,

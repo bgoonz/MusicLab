@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { IS_NATIVE } from "../platform";
-import { FREE_API } from "../services/generation";
+import { FREE_API } from "../services/ai/generation";
 import {
   PictureCamera,
   PromptPictureList,

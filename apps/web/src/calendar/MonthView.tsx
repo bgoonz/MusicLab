@@ -9,8 +9,8 @@ import {
   weekStart,
   weekdayOf,
   type CalendarWeek,
-} from "../services/calendar";
-import { type RoutineRecord, type SessionRecord } from "../services/routines";
+} from "../services/practice/calendar";
+import { type RoutineRecord, type SessionRecord } from "../services/practice/routines";
 import { ROUTINE_TYPE } from "./drag";
 import { classes } from "../app/classes";
 import { Icon } from "../app/icons";

@@ -16,7 +16,7 @@ import {
   type ToolRecord,
   type ToolVersionRecord,
   type VersionKind,
-} from "../services/tools";
+} from "../services/tools/tools";
 
 export interface VersionItem {
   id: string;

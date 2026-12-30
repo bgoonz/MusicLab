@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { classes } from "../app/classes";
-import type { PublishedTool } from "../services/community";
+import type { PublishedTool } from "../services/community/community";
 import { useBlocking } from "../community/blocking";
 
 const c = classes();

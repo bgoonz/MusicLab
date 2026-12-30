@@ -5,7 +5,7 @@ import {
   type ExportType,
 } from "@practice-lab/protocol";
 import type { TopFolder } from "../files/layout";
-import { downloadBlob } from "../services/download";
+import { downloadBlob } from "../services/files/download";
 
 /**
  * lab.export on the app's side: the confirmation a musician sees before a tool's file is saved, and

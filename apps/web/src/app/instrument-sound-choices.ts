@@ -6,7 +6,7 @@ import {
   type ManifestInstrument,
 } from "@practice-lab/sdk/sound-sets";
 import { SANDBOX_ORIGIN } from "../config";
-import { preferPlayback } from "../services/audio-session";
+import { preferPlayback } from "../services/sound/audio-session";
 
 /** The sound library, served by the sandbox (apps/sandbox/public/sounds/ms-basic). */
 export const SOUND_LIBRARY = `${SANDBOX_ORIGIN}/sounds/ms-basic/`;

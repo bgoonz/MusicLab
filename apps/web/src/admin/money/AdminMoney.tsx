@@ -3,7 +3,7 @@ import { useConfirm } from "../../app/ConfirmDialog";
 import { useServices } from "../../app/services";
 import { classes } from "../../app/classes";
 import { timeAgo } from "../../library/files";
-import { FREE_API } from "../../services/generation";
+import { FREE_API } from "../../services/ai/generation";
 import { workerFetch } from "../../services/worker-request";
 import { Badge, ButtonLink, Card } from "../../ui";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";

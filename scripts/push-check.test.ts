@@ -51,7 +51,7 @@ describe("the push check's rules", () => {
     expect(isPrivatePath(path)).toBe(true),
   );
   it.each(
-    "apps/web/.env.example docs/notes.md src/env.ts env.d.ts src/scratch.ts packages/protocol/src/secrets.ts docs/keys.md keyboard.json .claude/settings.json src/vite.env.d.ts apps/web/src/services/secrets.ts id_card.ts".split(
+    "apps/web/.env.example docs/notes.md src/env.ts env.d.ts src/scratch.ts packages/protocol/src/secrets.ts docs/keys.md keyboard.json .claude/settings.json src/vite.env.d.ts apps/web/src/services/ai/secrets.ts id_card.ts".split(
       " ",
     ),
   )("lets %s go", (path) => expect(isPrivatePath(path)).toBe(false));

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useServices } from "../app/services";
-import { starterRoutine, type RoutineRecord } from "../services/routines";
+import { starterRoutine, type RoutineRecord } from "../services/practice/routines";
 import { classes } from "../app/classes";
 import { Icon } from "../app/icons";
 import { Button, Card } from "../ui";

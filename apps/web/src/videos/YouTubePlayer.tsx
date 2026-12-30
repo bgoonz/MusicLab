@@ -6,7 +6,7 @@ import { VideoPanel } from "../sandbox/VideoPanel";
 import {
   youtubeWatchUrl,
   type VideoReference,
-} from "../services/youtube-library";
+} from "../services/tools/youtube-library";
 import styles from "./VideoResources.module.css";
 import { t } from "../i18n";
 

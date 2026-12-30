@@ -1,4 +1,4 @@
-import { rawAudio } from "../services/raw-mic";
+import { rawAudio } from "../services/sound/raw-mic";
 
 /**
  * Music mode turns off the browser's speech processing (echo cancellation, noise suppression and
