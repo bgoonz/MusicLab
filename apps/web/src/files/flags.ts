@@ -54,15 +54,15 @@ export function subscribeCloudFlag(listener: () => void): () => void {
 }
 
 /**
- * Uploads that say how far they are (sync/send-with-progress.ts), only in a browser that opened `/files?upload-progress`
+ * Uploads that say how far they are (sync/send-with-progress.ts), only in a browser that opened `/files?try-new`
  * (`=off` ends it), until they have been tried on the real Drive. Take this out then, for everyone.
  */
-export const UPLOAD_PROGRESS = "practice-lab:upload-progress";
-export const uploadProgress = (): boolean => read(UPLOAD_PROGRESS) === "1";
+export const TRIES_NEW = "practice-lab:files-try-new";
+export const triesNew = (): boolean => read(TRIES_NEW) === "1";
 
-export function noteUploadProgress(search: string) {
-  const asked = new URLSearchParams(search).get("upload-progress");
-  if (asked !== null) write(UPLOAD_PROGRESS, asked === "off" ? null : "1");
+export function noteTriesNew(search: string) {
+  const asked = new URLSearchParams(search).get("try-new");
+  if (asked !== null) write(TRIES_NEW, asked === "off" ? null : "1");
 }
 
 /** What this browser remembers of each account's Google Drive (sync/drive-files.ts). It stays after signing out. */

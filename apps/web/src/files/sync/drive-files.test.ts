@@ -234,6 +234,26 @@ describe("connecting", () => {
   });
 });
 
+describe("before Connect is offered, the browser's storage", () => {
+  it("has to take a file, and isn't offered Connect when it doesn't", async () => {
+    const files = newBrowser();
+    root.getDirectoryHandle = async () => {
+      throw new DOMException("Unknown transient reason", "UnknownError");
+    };
+    await files.follow(ana);
+    expect(filesState()).toMatchObject({
+      status: "unavailable",
+      connect: null,
+    });
+  });
+
+  it("is left as it was", async () => {
+    await newBrowser().follow(ana);
+    expect(filesState().connect).toBeTruthy();
+    expect([...root.entries.keys()]).toEqual([]);
+  });
+});
+
 describe("a connected account", () => {
   beforeEach(() => {
     worker.drives.set("ana", { id: "connection-ana", ended: false });

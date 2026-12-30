@@ -242,8 +242,9 @@ export class SyncEngine {
     for (const listener of this.#statusListeners) listener(this.#status);
   }
 
-  /** `bytes` of this file have gone up. Told only when a percent changes. */
-  #progress(copy: LocalCopy, bytes: number) {
+  /** `bytes` of this file have gone up. Told only when a percent changes. Null: it is sent in a way that can't say. */
+  #progress(copy: LocalCopy, bytes: number | null) {
+    if (bytes === null) return this.#set({ uploading: null });
     if (this.#stop.signal.aborted) return;
     const { files, bytes: all, before } = this.#going;
     // 100 only once Google has said yes, and then nothing is uploading any more.

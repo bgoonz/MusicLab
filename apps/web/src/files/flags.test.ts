@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DRIVE_RECORDS,
   driveHere,
-  noteUploadProgress,
-  uploadProgress,
+  noteTriesNew,
+  triesNew,
   wantsDrive,
 } from "./flags";
 
@@ -44,11 +44,11 @@ it("sends uploads the new way only in a browser that asked for it, until it says
     setItem: (key: string, value: string) => kept.set(key, value),
     removeItem: (key: string) => kept.delete(key),
   });
-  noteUploadProgress("");
-  expect(uploadProgress()).toBe(false);
-  noteUploadProgress("?upload-progress");
-  noteUploadProgress("?folder=recordings");
-  expect(uploadProgress()).toBe(true);
-  noteUploadProgress("?upload-progress=off");
-  expect(uploadProgress()).toBe(false);
+  noteTriesNew("");
+  expect(triesNew()).toBe(false);
+  noteTriesNew("?try-new");
+  noteTriesNew("?folder=recordings");
+  expect(triesNew()).toBe(true);
+  noteTriesNew("?try-new=off");
+  expect(triesNew()).toBe(false);
 });
