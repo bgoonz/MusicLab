@@ -109,6 +109,7 @@ mobile versions too, above all because of Google Drive and Dropbox. **Not landed
   window that cloud storage doesn't work there. On a computer with Chrome or Edge a visitor now sees signing in first and the folder second.
 - **When Dropbox goes to everyone,** add it to `FOR_EVERY_ACCOUNT` (`files/cloud-name.ts`); a test fails until it matches `wrangler.toml`.
 - **Not switched on:** cloud storage in the iPhone app. [What is missing, step by step](docs/plans/my-files-sync.md#switch-on-iphone).
+- **Known, and the same on `main`:** the app test "turning the iPad" often fails in Chromium: it measures the page before it has drawn.
 - **Not tested:** WebKit (the cloud has only Chromium), a real iPhone or Android phone, a real Google sign-in from the new button. Nobody has read
   the five translations.
 
