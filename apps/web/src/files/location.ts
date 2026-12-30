@@ -238,6 +238,17 @@ export function loadFiles(native = IS_NATIVE): Promise<void> {
   return started;
 }
 
+/**
+ * Whether this state is settled as far as Google Drive goes. Without a picked folder it isn't until drive-files.ts has
+ * said something (`setCloudFiles`): that there is a connection, that there could be one, or neither.
+ */
+export function driveKnown(state: FilesState): boolean {
+  return (
+    (state.status !== "none" && state.status !== "unavailable") ||
+    state.connect !== undefined
+  );
+}
+
 export function filesState(): FilesState {
   return state;
 }

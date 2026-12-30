@@ -117,6 +117,8 @@ Branch `claude/folder-while-connected`, part app, on top of `claude/ask-before-s
   names it too; before, that reminder was hidden there.
 - **One file stays one:** a file in the browser and in the picked folder became "name (2)" and went up twice. Now the folder's copy stays, and
   Drive's file moves to where the folder keeps it.
+- **Waiting for Drive's list:** after signing in, the place of the files shows "Opening your files…" until the list is in, or the first try has
+  ended. The list now shows before the files are downloaded, not after.
 - **Not tested yet:** the new browser test in `tests/e2e/my-files-drive.spec.ts` hasn't run anywhere.
 
 **Next step:** run that test, then land it after the two My files branches below. After step 9 of the try, see "Not known yet" in

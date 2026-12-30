@@ -406,6 +406,9 @@ that, and only when `cloud_connections` is empty, because each row is the only w
 - **A folder picked while Drive is connected** (Bryan asked in the try, 29 December): "Use a folder on this computer" is on the Drive bar too, or
   "Choose … again" with the folder this account used before. The browser's files go into the folder. One the folder has already, with the same name
   and bytes, isn't put there twice: Drive's file takes the folder's place for it (`handOver`), after "Sync this folder too".
+- **Waiting for the first list** (Bryan asked in the try, 29 December): after signing in or connecting, the place of the files shows the standard loading
+  status, not an empty My files, until Drive's list is in or the first try has ended (`heard` in `sync-engine.ts`); at most 30 seconds. The list
+  shows before the small files have been downloaded; until this it came only after the last of them.
 - **Not known yet:** whether Google shows the app its own files again after Disconnect cancelled the permission (`drive.file`). If not, nothing
   is deleted, but My files would call them gone from Drive, and those only in Drive wouldn't be listed. Step 9 of the try (A34) shows it.
 - **Not tested:** a round stopped before it began, during a sign-out (`syncedAt` in `ask`), and the real Drive.

@@ -338,3 +338,65 @@ test("a folder can be picked while Google Drive is connected, and a file in both
   await expect(page.getByTestId("file-row")).toHaveCount(1);
   expect(cloud.drive.tree()).toHaveLength(1);
 });
+
+test("until Drive's first list is there, the place of the files says that they are being opened", async ({
+  page,
+}) => {
+  const cloud = new Cloud();
+  cloud.connected = true;
+  await cloud.serve(page);
+  // Another device's file, and answers that wait.
+  let hold: ((url: string) => boolean) | null = (url) =>
+    url.includes("/drive/v3/files?");
+  let release = () => {};
+  let held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("https://www.googleapis.com/drive/v3/**", async (route) => {
+    if (hold?.(route.request().url())) await held;
+    await route.fallback();
+  });
+  await cloud.open(page, "/files");
+  const opening = page.getByTestId("files-opening");
+  const bar = page.getByTestId("drive-bar");
+  await expect(opening).toContainText("Opening your files…");
+  await expect(bar).toContainText("Syncing…");
+  await expect(page.getByText("Nothing saved yet")).toHaveCount(0);
+
+  // An empty Drive: it ends, and nothing on the page moves.
+  const add_ = page.getByTestId("add-files");
+  const before = [
+    await add_.boundingBox(),
+    await page.evaluate(() => document.documentElement.scrollHeight),
+  ];
+  hold = null;
+  release();
+  await expect(page.getByText("Nothing saved yet")).toBeVisible();
+  await expect(opening).toHaveCount(0);
+  expect([
+    await add_.boundingBox(),
+    await page.evaluate(() => document.documentElement.scrollHeight),
+  ]).toEqual(before);
+  await add(page, "Set list.txt", "Blue in Green");
+  await expect.poll(() => cloud.drive.tree().length).toBe(1);
+
+  // Another browser: the list shows as soon as it is there, while the file is still on its way.
+  held = new Promise<void>((resolve) => (release = resolve));
+  hold = (url) => url.includes("alt=media");
+  await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory();
+    await root.removeEntry("my-files", { recursive: true });
+    for (const { name } of await indexedDB.databases())
+      indexedDB.deleteDatabase(name!);
+  });
+  await cloud.open(page, "/files");
+  await expect(page.getByTestId("file-row")).toContainText("Set list.txt");
+  await expect(bar).toContainText("Syncing…");
+  release();
+  await expect(bar).toContainText("Up to date");
+
+  // No connection: files already here stay, and nothing waits.
+  cloud.drive.offline = true;
+  await cloud.open(page, "/files");
+  await expect(page.getByTestId("file-row")).toContainText("Set list.txt");
+  await expect(bar).toContainText("Offline");
+  await expect(opening).toHaveCount(0);
+});

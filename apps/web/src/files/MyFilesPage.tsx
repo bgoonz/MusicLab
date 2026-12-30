@@ -4,7 +4,9 @@ import { currentPlatform } from "../sandbox/offline-sandbox";
 import { Link, useSearchParams } from "react-router";
 import { classes } from "../app/classes";
 import { Icon } from "../app/icons";
+import { useFeature } from "../app/features";
 import { usePageMeta } from "../app/page-meta";
+import { useServices } from "../app/services";
 import { showNotice } from "../app/undo";
 import { t, tn } from "../i18n";
 import { timeAgo } from "../library/files";
@@ -19,6 +21,7 @@ import { FOLDERS, TOP_FOLDERS, isKnownFolder, placeAdded } from "./layout";
 import {
   allowAccess,
   chooseFolder,
+  driveKnown,
   forgetFolder,
   type Connect,
   type FilesState,
@@ -31,7 +34,7 @@ import {
   type FileEntry,
   type FileStore,
 } from "./store";
-import { useAllFiles, useFilesState } from "./useFiles";
+import { useAllFiles, useAtMost, useFilesState } from "./useFiles";
 import { useUserSettings } from "../app/settings";
 import { useFolderButton, useOfferedFolder } from "./ChooseFolder";
 import { usePick } from "./usePick";
@@ -68,14 +71,28 @@ export function MyFilesPage() {
     { index: false },
   );
   const state = useFilesState();
+  const soon = useDriveSoon(state);
   useRememberFolder(state);
   return (
     <main className={c("page files-page")} data-testid="my-files">
       <Header state={state} />
       {state.earlier && <EarlierFilesNotice earlier={state.earlier} />}
-      <Body state={state} />
+      {soon ? <Opening /> : <Body state={state} />}
     </main>
   );
+}
+
+const Opening = () => <LoadingStatus>{t("Opening your files…")}</LoadingStatus>;
+
+/** Longest wait for the Drive code and our server's answer, and for Drive's first list. */
+const DRIVE_SOON_MS = 8_000;
+const FIRST_LIST_MS = 30_000;
+
+/** Signed in, and it isn't known yet whether Google Drive holds the files: no card to pick a folder flashes by. */
+function useDriveSoon(state: FilesState): boolean {
+  const on = useFeature("filesSync");
+  const { user } = useServices();
+  return useAtMost(on && !user.isGuest && !driveKnown(state), DRIVE_SOON_MS);
 }
 
 function Header({ state }: { state: FilesState }) {
@@ -98,7 +115,7 @@ function Header({ state }: { state: FilesState }) {
 function Body({ state }: { state: FilesState }) {
   switch (state.status) {
     case "loading":
-      return <LoadingStatus>{t("Opening your files…")}</LoadingStatus>;
+      return <Opening />;
     case "unavailable":
       return state.connect ? (
         <ConnectCard state={state} connect={state.connect} />
@@ -512,7 +529,8 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
   useEffect(() => {
     if (folder && remembered) setSortHere(remembered.sort);
   }, [folder, remembered?.sort]); // eslint-disable-line react-hooks/exhaustive-deps
-  const { files, error, refresh } = useAllFiles(store);
+  const { files, error, waiting, refresh } = useAllFiles(store);
+  const firstList = useAtMost(waiting, FIRST_LIST_MS);
   const empty = useEmptyFolders(store, path, files);
   const { add, busy } = useAddFiles(store, refresh);
   const [naming, setNaming] = useState(false);
@@ -549,7 +567,7 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
         onRetry={refresh}
       />
     );
-  if (!files) return <LoadingStatus>{t("Opening your files…")}</LoadingStatus>;
+  if (!files) return <Opening />;
 
   const sorted = (list: FileEntry[]) =>
     sort === "name"
@@ -571,6 +589,8 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
   const here = files.filter((file) => samePath(file.path, path));
   const folders = foldersIn(files, path, empty);
   const atTop = path.length === 0;
+  // Nothing here yet, and Drive hasn't said what it has.
+  const opening = firstList && files.length === 0 && folders.length === 0;
   const props = { store, files, onChange: refresh, picked };
 
   async function newFolder(name: string) {
@@ -732,6 +752,10 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
             <p className={c("muted")}>{t("No file matches that.")}</p>
           )}
         </section>
+      ) : opening ? (
+        <div className={c("opening")} data-testid="files-opening">
+          <Opening />
+        </div>
       ) : atTop && files.length === 0 && folders.length === 0 ? (
         <EmptyState title={t("Nothing saved yet")}>
           {store.backing === "app" || !folder
@@ -814,6 +838,7 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
       )}
       {/* The search param `file` picks a file out (the toast's Show); clearing it on a new folder. */}
       {picked &&
+        !opening &&
         !files.some(
           (file) => file.name === picked && samePath(file.path, path),
         ) && (

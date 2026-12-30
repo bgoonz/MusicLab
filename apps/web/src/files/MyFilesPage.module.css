@@ -90,6 +90,12 @@
   display: grid;
   gap: var(--space-5);
 }
+/* Where the files will be: as high as "Nothing saved yet", so an empty Drive moves nothing. */
+.opening {
+  display: grid;
+  place-items: center;
+  min-height: 11rem;
+}
 .tools {
   display: flex;
   flex-wrap: wrap;

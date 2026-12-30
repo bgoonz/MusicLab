@@ -13,8 +13,10 @@ import {
 } from "../flags";
 import {
   chooseFolder,
+  driveKnown,
   filesState,
   forgetFolder,
+  loadFiles,
   resetFilesForTest,
   storeForSave,
 } from "../location";
@@ -735,6 +737,86 @@ describe("a connected account", () => {
     await expect(inBrowser("old")).rejects.toThrow();
     expect(localStorage.getItem("practice-lab:files-drive")).toBe("{}");
     expect(localStorage.getItem(CLOUD_FLAG)).toBeNull();
+  });
+});
+
+describe("waiting for Drive's first list", () => {
+  /** Signed in on another browser, with two files in Drive already; `gate` holds back what matches. */
+  const elsewhere = async (holds: (call: string) => boolean) => {
+    worker.drives.set("ana", { id: "connection-ana", ended: false });
+    await newBrowser().follow(ana);
+    await save("One.m4a");
+    await save("Two.m4a");
+    await settled();
+    let open = () => {};
+    const opened = new Promise<void>((resolve) => (open = resolve));
+    drive.meanwhile = (call) => (holds(call) ? opened : undefined);
+    return { files: newBrowser(), open };
+  };
+  const store = () => (filesState() as { store: FileStore }).store;
+
+  it("ends with the list, before the files themselves have come", async () => {
+    let part = "list";
+    const { files, open } = await elsewhere((call) =>
+      part === "list" ? call.startsWith("GET") : false,
+    );
+    await files.follow(ana);
+    expect(store().waiting).toBe(true);
+    expect(await store().all()).toEqual([]);
+    const told = vi.fn(async () => {
+      seen.push([store().waiting, (await store().all()).length]);
+    });
+    const seen: unknown[] = [];
+    store().onChange!(() => void told());
+    // The list may come now; a download still can't.
+    part = "media";
+    const read = vi
+      .spyOn(GoogleDrive.prototype, "read")
+      .mockImplementation(() => new Promise(() => {}));
+    open();
+    await vi.waitFor(() => expect(seen).toEqual([[false, 2]]));
+    expect(filesState().sync!.status().state).toBe("syncing");
+    expect((await store().all()).every((file) => file.away)).toBe(true);
+    read.mockRestore();
+  });
+
+  it.each([
+    ["an empty Drive", "idle", () => {}],
+    ["no connection", "offline", () => (drive.offline = true)],
+    ["a refusal", "signed-out", () => drive.tokens.clear()],
+    ["a full Drive", "idle", () => (drive.capacity = 0)],
+  ])("ends with %s", async (_what, state, make) => {
+    worker.drives.set("ana", { id: "connection-ana", ended: false });
+    const files = newBrowser();
+    make();
+    await files.follow(ana);
+    await vi.waitFor(() => {
+      expect(store().waiting).toBe(false);
+      expect(filesState().sync!.status().state).toBe(state);
+    });
+    expect(await store().all()).toEqual([]);
+  });
+
+  it("isn't started again by a later round", async () => {
+    worker.drives.set("ana", { id: "connection-ana", ended: false });
+    const files = newBrowser();
+    drive.offline = true;
+    await files.follow(ana);
+    await vi.waitFor(() => expect(store().waiting).toBe(false));
+    const waits: unknown[] = [];
+    filesState().sync!.onStatus(() => waits.push(store().waiting));
+    files.look(true);
+    await vi.waitFor(() => expect(waits.length).toBeGreaterThan(1));
+    expect(waits).not.toContain(true);
+  });
+
+  it("knows whether Drive has been asked about at all", async () => {
+    const files = newBrowser();
+    await loadFiles();
+    expect(driveKnown(filesState())).toBe(false);
+    worker.offline = true;
+    await files.follow(ana);
+    expect(driveKnown(filesState())).toBe(true);
   });
 });
 
