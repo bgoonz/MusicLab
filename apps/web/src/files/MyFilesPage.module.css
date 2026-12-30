@@ -384,3 +384,10 @@
   font-size: var(--text-sm);
   font-weight: 400;
 }
+
+/* In the button, in the place of its icon: nothing moves. */
+.opening-file {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}

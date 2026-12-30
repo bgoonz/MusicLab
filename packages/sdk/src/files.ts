@@ -13,6 +13,8 @@ import type {
  * from a button) asks the app instead of opening the browser's chooser, with the input's `accept`, and
  * the file picked arrives as the input's `files` with a `change` event, as if the browser had given it.
  * `data-lab-device-only` on an input keeps the browser's own chooser.
+ *
+ * "Open in …" in My files gives one of the app's own templates a file the same way, with no press in the tool.
  */
 export interface Files {
   /** True while My files can be chosen from (the website, with a folder picked). */
@@ -76,6 +78,24 @@ export function giveToInput(input: HTMLInputElement, file: File): boolean {
   return true;
 }
 
+/** A file the musician opened in this tool from My files: to the input it names, if that takes such a file. */
+function takeFile(event: Extract<InputEvent, { kind: "open-file" }>): boolean {
+  const input = document.getElementById(event.input) as HTMLInputElement | null;
+  if (input?.type !== "file" || input.disabled) return false;
+  const name = event.name.toLowerCase();
+  const takes = input.accept
+    .toLowerCase()
+    .split(",")
+    .some((part) => /^\s*\.\w+\s*$/.test(part) && name.endsWith(part.trim()));
+  if (!takes) return false;
+  const { bytes, type, modified } = event;
+  const file = new File([bytes.slice()], event.name, {
+    type,
+    lastModified: modified,
+  });
+  return giveToInput(input, file);
+}
+
 export function createFiles(
   host: FilesHost,
   save: Files["save"],
@@ -83,6 +103,10 @@ export function createFiles(
   let available = Boolean(host.myFiles);
   host.onInput((event) => {
     if (event.kind === "my-files") available = event.available;
+    if (event.kind === "open-file")
+      void host
+        .request("file.opened", { id: event.id, ok: takeFile(event) })
+        .catch(() => {});
   });
 
   async function pick(options: { accept?: string } = {}): Promise<File | null> {

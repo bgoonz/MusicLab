@@ -848,7 +848,13 @@ test("another tool that asks for the instruments sends no song: its notes are wr
   const asks = async (where: string) => {
     await page.getByTestId("media-panel-file").setInputFiles(song());
     const frame = toolFrame(page);
-    await expect(frame.locator("#out"), where).toHaveText("heard notes", { timeout: 100_000 });
+    // Whichever comes first, so a song that left is named as the fault.
+    const out = frame.locator("#out");
+    await expect
+      .poll(async () => left.length > 0 || /^(heard|refused)/.test(await out.innerText()), { timeout: 100_000 })
+      .toBe(true);
+    expect(left, where).toEqual([]);
+    await expect(out, where).toHaveText("heard notes");
     await expect(frame.locator("#can"), where).toHaveText("false");
     expect(left, where).toEqual([]);
   };

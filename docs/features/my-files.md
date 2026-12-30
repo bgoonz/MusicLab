@@ -37,8 +37,13 @@ newest files (Recent). Search covers every file name. Files sort by Newest or Na
 in place:
 
 - takes play, pictures show, and a tool file opens in the Library;
+- **Open in <tool>** opens the file in one of our own tools, in one press: recordings and videos in Song Studio, Guitar Pro
+  files and .tab in Tab Riff Trainer, MusicXML in Score Player, MIDI and ABC in Play It as Written (`files/open-in.ts`, one table; a test checks that each tool is in the list and takes
+  those files). Loop a Passage isn't used, since it left the templates list. The file is read first (from Google Drive too),
+  kept in memory for that tool only, and given once: a reload, Reset or another tool doesn't get it. Community, AI-built and
+  changed tools never get one;
 - **Share** in the app, **Download a copy** on the website. On the website, text and PDF files can also open
-  in a new tab, as plain text; HTML and SVG never do;
+  in a new tab, as plain text; HTML and SVG never do, nor MusicXML and backups, which are only code;
 - Rename (the extension stays), Move to another folder, Delete (asks first).
 
 **Adding files** (20 December): **Add files**, or drop files on the page or on a folder card. From the top of
@@ -71,6 +76,9 @@ The toast after a save says where the file went, with **Show** (opens My files a
   `files/eligible.ts`; matching is `acceptsFile` in `packages/protocol/src/file-pick.ts`. Pass the same
   `accept` constant to your `<input type="file">` and to `FromMyFiles`; never a separate list. Tools: the
   SDK's `lab.files` (`packages/sdk/src/files.ts`) and the `file.pick` request (`sandbox/controller.ts`).
+- Google Drive needs the browser's private file storage: Chrome and Edge 86, Chrome on Android 109, Firefox 111, Safari 26 (Mac, iPhone, iPad). In an older
+  one Connect isn't offered and My files works as without Drive (`browserRoot` in
+  `files/sync/drive-files.ts`).
 - **Whether this browser keeps files** (`files/browser-storage.ts`): Connect is offered only after its storage has taken a small file and given it
   back. Where it refuses, as in many private windows, a line on My files says that Drive needs an ordinary one.
 - **How long Safari keeps files that aren't in Drive yet:** WebKit [deletes a site's script-writable storage](https://webkit.org/tracking-prevention/)

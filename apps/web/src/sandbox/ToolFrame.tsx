@@ -1,5 +1,7 @@
 import { msg, t } from "../i18n";
+import { takeHanded } from "../files/open-in";
 import { canPickFromMyFiles, usePickFile } from "../files/pick";
+import { openHanded } from "./open-handed";
 import { useFilesState } from "../files/useFiles";
 import { dismissUndo, showUndo } from "../app/undo";
 import { createScreenAwake } from "./wake-lock";
@@ -265,6 +267,11 @@ interface ToolFrameProps {
     open: (file: string, settings: SettingValues | undefined) => void;
   };
   /**
+   * The built-in template this is, on its own pages only: a file pressed on in My files opens in it once it runs
+   * (files/open-in.ts). A saved, community or changed tool never gets one.
+   */
+  opensFilesOf?: string;
+  /**
    * The page knows this is one of the site's own templates, unchanged (templateSource, never its name or its
    * manifest), so MuScriptor may write its songs away from its own pages too: a routine's step.
    */
@@ -402,6 +409,7 @@ function RunningFrame({
   onFullPageSlot,
   openPassage,
   openTool,
+  opensFilesOf,
   ownTemplate = false,
   countFailures = true,
 }: ToolFrameProps) {
@@ -438,6 +446,7 @@ function RunningFrame({
     onSnapshot,
     openPassage,
     openTool,
+    opensFilesOf,
     ownTemplate,
     bar,
   });
@@ -454,6 +463,7 @@ function RunningFrame({
     onSnapshot,
     openPassage,
     openTool,
+    opensFilesOf,
     ownTemplate,
     bar,
   };
@@ -973,6 +983,25 @@ function RunningFrame({
         if (event.kind === "samples-failed") {
           setSamplesFailed(true);
           return;
+        }
+        if (
+          event.kind === "status" &&
+          event.status === "running" &&
+          latest.current.opensFilesOf
+        ) {
+          const handed = takeHanded(latest.current.opensFilesOf);
+          if (handed)
+            openHanded(handed, {
+              alive: () => controller.current === instance,
+              play: (offer, file) =>
+                setMediaOffer({
+                  offer,
+                  mode: "media",
+                  ask: { id: ++offerCount.current, pressed: false, file },
+                }),
+              passage: (file) => latest.current.openPassage?.(file),
+              input: (file, input) => instance.openFile(file, input),
+            });
         }
         if (event.kind === "status" && FAILURE_TITLES[event.status])
           setFailure({ status: event.status, reason: event.reason });

@@ -4,6 +4,7 @@ import { useServices } from "../app/services";
 import { afterStartup } from "../services/after-startup";
 import { CONNECT_PATH } from "./drive-return";
 import { wantsDrive } from "./flags";
+import { JustSignedIn } from "./just-signed-in";
 import type { DriveFiles } from "./sync/drive-files";
 
 /**
@@ -18,37 +19,33 @@ export function FilesSync() {
     guest: user.isGuest,
     connecting: pathname === CONNECT_PATH,
   });
+  // On My files the list is what they wait for; anywhere else it can wait until the page is done.
+  const atOnce = pathname === "/files" || pathname === CONNECT_PATH;
   useEffect(() => {
-    if (!wanted) return;
+    if (!wanted || files) return;
     let live = true;
-    let stop = () => {};
-    const cancel = afterStartup(() => {
+    const load = () =>
       void import("./sync/drive-files")
         .then(({ driveFiles }) => {
-          if (!live) return;
-          stop = driveFiles.watch();
-          setFiles(driveFiles);
+          if (live) setFiles(driveFiles);
         })
         .catch(() => {});
-    });
+    const cancel = atOnce ? load() : afterStartup(load);
     return () => {
       live = false;
-      cancel();
-      stop();
+      cancel?.();
     };
-  }, [wanted]);
+  }, [wanted, atOnce, files]);
+  useEffect(() => (wanted ? files?.watch() : undefined), [wanted, files]);
 
-  /** A guest was here, on this page: the next account has just signed in. */
-  const guest = useRef(false);
+  const [signIns] = useState(() => new JustSignedIn());
   /** Said once a page: signing out starts the page again, or says it itself (account-cache.ts). */
   const said = useRef(false);
   const uid = user.isGuest ? null : user.id;
   useEffect(() => {
-    if (uid === null && auth.isReady()) guest.current = true;
-    // The code may only start loading now: that they have just signed in is still true once it is here.
+    signIns.see(uid, auth.isReady());
     if (!files) return;
-    const fresh = guest.current && uid !== null;
-    if (fresh) guest.current = false;
+    const fresh = signIns.take(uid);
     let live = true;
     void auth.ready.then(() => {
       if (!live) return;
@@ -64,6 +61,6 @@ export function FilesSync() {
     return () => {
       live = false;
     };
-  }, [files, auth, uid]);
+  }, [files, auth, uid, signIns]);
   return null;
 }
