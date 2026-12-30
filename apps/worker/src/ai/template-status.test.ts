@@ -69,6 +69,57 @@ describe("listedSources", () => {
     ]);
   });
 
+  it("answers other requests while one request's read never settles", async () => {
+    const cache: TemplateStatusCache = { status: null, at: 0 };
+    const options = { projectId: "demo", cache, now: 1_000_000 };
+    // Its visitor left: Cloudflare never settles what that request was waiting for.
+    const never = vi.fn(() => new Promise<Response>(() => {}));
+    void listedSources(sources, { ...options, fetch: never });
+    expect(never).toHaveBeenCalledTimes(1);
+
+    const next = listedSources(sources, {
+      ...options,
+      fetch: answer(["looper"], []) as unknown as typeof fetch,
+    });
+    const late = new Promise((resolve) => setTimeout(resolve, 500, "stuck"));
+    expect(await Promise.race([next, late])).toMatchObject({
+      templates: [{ file: "staff-paper.html" }, { file: "note-reader.html" }],
+    });
+    // A later one that can't read it either still has the last copy.
+    const failing = vi.fn(() => Promise.reject(new Error("offline")));
+    const later = await listedSources(sources, {
+      ...options,
+      now: 1_070_000,
+      fetch: failing,
+    });
+    expect(later.templates).toHaveLength(2);
+  });
+
+  it("doesn't let a slow, older read undo a newer one", async () => {
+    const cache: TemplateStatusCache = { status: null, at: 0 };
+    let settle = (_: Response) => {};
+    const slow = vi.fn(
+      () => new Promise<Response>((resolve) => (settle = resolve)),
+    );
+    const first = listedSources(sources, {
+      projectId: "demo",
+      cache,
+      now: 1_000_000,
+      fetch: slow,
+    });
+    const send = answer(["looper"], []) as unknown as typeof fetch;
+    await listedSources(sources, {
+      projectId: "demo",
+      cache,
+      now: 1_001_000,
+      fetch: send,
+    });
+    settle(Response.json({}));
+    await first;
+    expect(cache.status?.hidden).toEqual(["looper"]);
+    expect(cache.at).toBe(1_001_000);
+  });
+
   it("keeps every template when the status has never been read", async () => {
     const cache: TemplateStatusCache = { status: null, at: 0 };
     const offline = vi.fn(async () => {

@@ -115,7 +115,7 @@ SIGN_IN_HANDOFF = "true"
 # "web,ios,android". "" is off for everyone; disconnecting and account deletion still work. Until CLOUD_SYNC_EVERYONE
 # is "true", only the accounts in STAFF_UIDS see it. Needs the client id in src/settings.ts and two secrets Bryan sets (A34):
 # GOOGLE_DRIVE_CLIENT_SECRET and CLOUD_TOKEN_KEY.
-CLOUD_SYNC = ""
+CLOUD_SYNC = "web"
 CLOUD_SYNC_EVERYONE = "false"
 
 # The daily admin alert check (alerts.ts): 13:00 UTC, about 8 am in New Jersey.

@@ -138,6 +138,20 @@ compared and what is left: [performance-next.md](docs/plans/performance-next.md)
 **Next step:** reviewed; it lands alone. Then one timing on the live site (a practice page and a tool of one's own), and Bryan's [first-visit](docs/test-later.md#first-visit). Then,
 if wanted, repeat visits in real Chrome, which downloads a tool's runtime every time.
 
+### 29 December 2026 — The Worker no longer waits for another request's read (Claude Opus, side session)
+
+Branch `claude/worker-stuck-promise`, part worker. About 1 live request in 15 failed with Cloudflare error 1101.
+
+- **Cause:** `apps/worker/src/ai/template-status.ts` (since 9 December) kept the read of the hidden templates for other requests to wait for.
+  When the visitor who started it left, it never settled, and every later request on that instance failed.
+- **Fix:** only the result is kept, and each request that finds it old reads it itself. The key for sign-in links
+  (`accounts/handoff.ts`) was kept the same way, and is now kept as a plain key.
+- **The rule for the Worker:** keep plain values between requests, never a promise, a response or a stream.
+- **Tested** with a read that never settles (fails on the old code). The local runtime doesn't cut a request off, so the live error itself wasn't
+  reproduced.
+
+**Next step:** after it is live, probe `/free/offer` again and count the 1101s.
+
 ### 29 December 2026 — Room for the Worker's settings (Claude Opus, side session)
 
 Branch `claude/worker-settings-room`, part worker. Cloudflare refused the Worker deploy of the Drive round: 67 settings, and our plan
@@ -180,6 +194,7 @@ Bryan wants Drive to connect by itself after a Google sign-in, with no folder to
 
 **Next step:** land switched off. Bryan said yes on 29 December, migration `0026` as it stands included. Before Drive is switched
 on, two choices wait for Bryan ([plan](docs/plans/my-files-sync.md#steps)). Then Bryan tries the real Drive, on his account only. The privacy wording is approved ([A34](docs/human-tasks.md#a34)): put it in the policy with the change that turns Drive on.
+
 ### 29 December 2026 — The AI is told which text to follow (`claude/prompt-material-rule`, Claude Opus, side session)
 
 - **What changed:** the prompts for tools, their plan, lesson notes and the planner say that the musician's request is followed and
@@ -191,6 +206,7 @@ on, two choices wait for Bryan ([plan](docs/plans/my-files-sync.md#steps)). Then
   included: [what to watch](docs/features/ai-material-rule.md).
 
 **Next step:** the Handoff chat's review, then `npm run land -- worker,app "The AI is told which text to follow"`.
+
 ### 29 December 2026 — A quiet gear for how tools are built (`claude/models-per-step`, Claude Opus, side session)
 
 - **What changed:** beside Build, the Options button is a small gear. In it: a model for the plan and one for the build, and under More
@@ -233,6 +249,7 @@ the "Open a song" fix.
   Song Studio hears a song again from the start each time.
 
 **Next step:** Bryan tries [first-key](docs/test-later.md#first-key).
+
 ### 29 December 2026 — Cheaper AI calls: no model pick before a change (Claude Opus, side session)
 
 Live on `worker,app` (`8736795a`). Report: [ai-call-savings](docs/proposals/ai-call-savings.md).
@@ -258,7 +275,7 @@ Branch `claude/push-check`, part none. Built for Bryan ("Build the push check"),
   check that can't run stops the push.
 - **Work that mustn't be public yet,** such as a security fix, goes on a branch called `private/<name>`; `Keep-Private:` in a commit message
   is the backup. How, and what the check can't see: [docs/push-check.md](docs/push-check.md).
-- **Who may push:** since later on 29 December, Claude on the Mac too, within *Pushing* in AGENTS.md (Bryan agreed). It works once Bryan
+- **Who may push:** since later on 29 December, Claude on the Mac too, within _Pushing_ in AGENTS.md (Bryan agreed). It works once Bryan
   has run the settings command; until then the Mac's settings refuse. New for cloud sessions: they can't
   replace what they pushed, and their address must be this repository's. Watch the first cloud push after this lands.
 - **Work that has landed but isn't live yet** holds back `main` and any `claude/...` branch cut from it, until the release is done.
@@ -299,6 +316,7 @@ different for the moment before the font loads.
 - `/about` comes off the known faults list with this.
 
 **Next step:** the review, then Bryan's yes, then `npm run land -- app "Pages don't jump when the site's font arrives"`.
+
 ### 29 December 2026 — GitHub leaves Song Studio, the Looper and clapping to the Mac (`claude/github-cant-judge`, part `none`)
 
 - **What:** `scripts/github-browser-limits.json` can name a whole spec, and lists `song-studio`, seven `looper` specs and
@@ -310,6 +328,7 @@ different for the moment before the font loads.
 - **The trial's three runs** are in [release-tests-on-github.md](docs/proposals/release-tests-on-github.md). Releases haven't changed.
 
 **Next step:** `npm run land -- none "GitHub leaves the tests it can't judge to the Mac"`.
+
 ### 29 December 2026 — Open a song goes straight to the files in Safari (Claude Opus, cloud session)
 
 Branch `claude/awesome-johnson-0pdgmq`, part app. Not landed.
@@ -352,6 +371,7 @@ Branch `claude/branch-tests-on-github`, part none. Built and run once on GitHub,
   it fails the branch. The fix is `claude/font-stand-in`, not measured yet, and needs Bryan's yes.
 
 **Next step:** the Handoff chat lands it: `npm run land -- none "A pushed branch gets its browser tests on GitHub"`.
+
 ### 29 December 2026 — The site's security policy is enforced (Claude Opus, side session)
 
 Branch `claude/csp-enforce-419cf4`, part app; lands alone, so it can be rolled back alone. Bryan's yes by voice, 29 December: "Do
@@ -364,6 +384,7 @@ you want the security policy to go live on the website, after the song splitting
 - **If something breaks:** the console names the blocked address. Roll the app back, add the address, land again.
 
 **Next step:** right after the deploy, `scripts/heavy.sh npx tsx scripts/csp-sweep.ts`, then Bryan signs out and in, and writes down a song.
+
 ### 29 December 2026 — One picture a tool: Your tools shows what Community shows (Claude Opus, side session)
 
 Branch `community-picture-swap`, part `app`. **Not landed.** No rules or Worker change.
@@ -378,6 +399,7 @@ Branch `community-picture-swap`, part `app`. **Not landed.** No rules or Worker 
 - **Checked:** the full checks; `tool-picture.spec.ts` and `community.spec.ts` in Chromium, with one new step for this case.
 
 **Next step:** land it, part `app`, then look at Your tools signed in as Bryan.
+
 ### 29 December 2026 — Keyboard Shapes: every chord can be built on the computer keys (Claude Opus, side session)
 
 Branch `keyboard-shapes-reach`, part app (template version 6). `computer-keys.spec.ts` failed about 1 run in 16, and the fault was real:
@@ -474,6 +496,7 @@ ready to land; not landed.
 
 **Next step:** `npm run land -- none "A release waits for room for its browsers"`. After it, look for `checks: waited` and
 `Browser workers: 5` in the output of the next release that starts beside other work.
+
 - **The first release with it** (`677d3880`, 29 December 15:58, 1,118 tests): the browser stage took 24.2 minutes, 7.9 waiting and
   16.4 testing with 6 browsers on a quiet Mac, nothing flaky. T3's layout-shift suite held a slot for the whole wait while the load
   fell to 4. Starting at once with 3 browsers would have taken about 25.
@@ -499,6 +522,7 @@ Bryan tries [C32](docs/test-later.md#c32), about 8 minutes on his iPhone.
 
 Docs land without a deploy, so Admin › Docs can lag `main` until the next release that ships the Worker. Bryan asked for the
 date. Branch `claude/admin-docs-date`, parts worker and app. Live since 29 December, 20:09 UTC.
+
 ### 29 December 2026 — The modern web in 2027, researched (Claude Opus, cloud session)
 
 Branch `claude/practical-goodall-i9aj4b`, docs only, parts none. Not landed.
