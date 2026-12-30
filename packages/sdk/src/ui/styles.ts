@@ -868,7 +868,8 @@ select {
   /* What two 44px buttons and three digits (150px) leave over. */
   lab-tempo .lab-tempo-top { gap: clamp(2px, calc((100% - 150px) / 2), 14px); }
   lab-tempo .lab-tempo-value { flex-shrink: 100; }
-  lab-tempo .lab-tempo-number { min-width: 3ch; max-width: 100%; font-size: 2rem; }
+  /* A width in %, not 4ch: Safari counts a fixed width in full when it works out how narrow the row can get. */
+  lab-tempo .lab-tempo-number { width: 100%; min-width: 3ch; max-width: 4ch; font-size: 2rem; }
   lab-tempo .lab-tempo-step { width: 44px; height: 44px; font-size: 1.25rem; }
   /* With no room for both, the slider gets a line of its own instead of a stub beside the tap button. */
   lab-tempo .lab-tempo-bottom { flex-wrap: wrap; justify-content: center; margin-top: 6px; }
