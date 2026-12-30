@@ -1,5 +1,5 @@
 import type { UserSettings } from "@practice-lab/protocol";
-import type { FilesState } from "./location";
+import type { FilesState, FolderName } from "./location";
 
 /**
  * What the account remembers of the website's My files folder (UserSettings.filesFolder).
@@ -34,12 +34,19 @@ export function folderToRemember(
   };
 }
 
-/** The folder to offer again on the Choose a folder card: one the account had, on a browser that has none. */
+/** "Documents › Practice Lab", or just the folder's name. */
+export const folderText = ({ name, parent }: FolderName) =>
+  parent ? `${parent} › ${name}` : name;
+
+/** The folder to offer again: one the account had, on a browser that has none, with Google Drive or without. */
 export function folderToOffer(
   state: FilesState,
   remembered: RememberedFolder | null,
 ): RememberedFolder | null {
-  return state.status === "none" && remembered?.name ? remembered : null;
+  return (state.status === "none" || state.status === "cloud") &&
+    remembered?.name
+    ? remembered
+    : null;
 }
 
 /** The folder to pick in the picker for it: the one it is in ("Documents"), as Practice Lab makes its folder there. */

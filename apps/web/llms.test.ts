@@ -10,6 +10,7 @@ import {
 } from "./llms.ts";
 import { homeJsonLd, llmsTxt, practiceJsonLd } from "./prerender.ts";
 import { PRACTICE_PAGES } from "./src/library/seo.ts";
+import { practiceDetail } from "./src/library/search-details.ts";
 
 const SITE = "https://practicelabmusic.com";
 type Node = Record<string, unknown>;
@@ -99,7 +100,7 @@ describe("llmsFullTxt", () => {
       expect(text).toContain(
         `### ${page.title}\n\n${SITE}/practice/${page.slug}`,
       );
-      expect(text).toContain(page.detail.replace(/\s+/g, " ").trim());
+      expect(text).toContain(practiceDetail(page.file).replace(/\s+/g, " ").trim());
     }
   });
 

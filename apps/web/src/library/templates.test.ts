@@ -1,3 +1,4 @@
+import { TEMPLATE_DETAILS } from "./template-details";
 import { ENABLE_TAB_RIFF_TRAINER } from "../../../../templates/feature-flags";
 import { practiceFile, practiceSlug } from "./practice-routes";
 import { pageBySlug } from "./seo";
@@ -8,19 +9,26 @@ import {
   loadTemplate,
   loadTemplateSources,
   loadedTemplate,
+  templateSource,
   RETIRED_TEMPLATES,
   currentTemplate,
   retiredInto,
 } from "./templates";
 
 describe("templates: manifests up front, HTML on demand", () => {
-  it("lists every template from its manifest alone, the same manifest the full file gives", async () => {
+  it("lists every template from its manifest alone: the full file's, without its instructions and settings", async () => {
     expect(TEMPLATES.length).toBeGreaterThan(20);
     for (const template of TEMPLATES) {
       expect(template.tool, template.file).not.toBeNull();
       expect(template.tool).not.toHaveProperty("html");
       const tool = await loadTemplate(template.file);
-      expect(tool?.manifest, template.file).toEqual(template.tool!.manifest);
+      const { instructions, settings, ...card } = tool!.manifest;
+      expect(template.tool!.manifest, template.file).toEqual(card);
+      expect(TEMPLATE_DETAILS.get(template.file), template.file).toEqual({
+        ...card,
+        ...(instructions === undefined ? {} : { instructions }),
+        ...(settings === undefined ? {} : { settings }),
+      });
       expect(tool?.html.length, template.file).toBeGreaterThan(0);
     }
   });
@@ -32,6 +40,16 @@ describe("templates: manifests up front, HTML on demand", () => {
     const tool = await loadTemplate(file);
     expect(loadedTemplate(file)).toBe(tool);
     expect(await loadTemplate(file)).toBe(tool);
+  });
+
+  it("knows a template's own file only while the tool is that template, unchanged", async () => {
+    const tool = (await loadTemplate("standard-metronome"))!;
+    expect(templateSource(tool)).toContain("application/lab-manifest");
+    // A copy, a remix or an edit: the whole SDK (sandboxAddress).
+    expect(templateSource({ ...tool })).toBeUndefined();
+    expect(
+      templateSource({ ...tool, html: `${tool.html}<!-- mine -->` }),
+    ).toBeUndefined();
   });
 
   it.skipIf(ENABLE_TAB_RIFF_TRAINER)(

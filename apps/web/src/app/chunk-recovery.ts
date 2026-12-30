@@ -284,6 +284,28 @@ export async function loadChunk<M, T>(
   return picked;
 }
 
+let warming = 0;
+
+/**
+ * Fetch a page's code before anyone asks for it. A failure does nothing: whoever opens the page asks again, and
+ * that one recovers. (Vite reports every failed import to the window, and a reload here would stop a running tool.)
+ */
+export async function warmChunk(load: () => Promise<unknown>): Promise<void> {
+  warming += 1;
+  try {
+    await load();
+  } catch {
+    // Offline, or the app was updated.
+  } finally {
+    warming -= 1;
+  }
+}
+
+/** Vite couldn't load a chunk (its `vite:preloadError`). One being opened also fails in loadChunk, which recovers. */
+export function onPreloadError() {
+  if (!warming) recoverFromStaleChunk();
+}
+
 /** React.lazy for a named export, with the stale-chunk recovery of loadChunk. */
 export function lazyChunk<M, P extends object>(
   load: () => Promise<M>,

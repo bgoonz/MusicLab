@@ -130,6 +130,21 @@ describe("legal wording matches the app", () => {
     expect(legalIntro()).toContain("Last updated 11 December 2026");
   });
 
+  it("says what connecting Google Drive keeps, as Bryan accepted it on 29 December (A34)", () => {
+    const stores = section(PRIVACY, "What Practice Lab stores");
+    expect(stores).toContain("**Google Drive (only if you connect it):**");
+    expect(stores).toContain("we don't receive or store them");
+    expect(stores).toContain("an encrypted key for the connection");
+    expect(stores).toContain("A key nobody has used for six months is deleted");
+    expect(section(PRIVACY, "Who else sees it")).toContain(
+      "the key for a Google Drive you connect",
+    );
+    // No sentence still promises that recordings never leave the device.
+    expect(
+      text(PRIVACY).match(/saved only on your (own )?device(?!, unless)/),
+    ).toBeNull();
+  });
+
   it("says what Settings → Your data exports (B)", () => {
     expect(section(PRIVACY, "Your choices")).toContain(
       "scores and practice history as one JSON file, and the files you've kept as a zip",

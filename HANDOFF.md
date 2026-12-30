@@ -39,6 +39,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Recent
 
+- 29 Dec — The Worker keeps only plain values between requests, never a promise (Cloudflare error 1101, about 1 request in 15), `claude/worker-stuck-promise`. Next: once live, probe `/free/offer` again and count the 1101s.
 - 29 Dec — The Worker's files grouped into folders, live (`a9d1c4ca`): [plan](docs/plans/folder-grouping.md).
 - 28 Dec — My files sync: plan checked against the official docs, and step 1 (the sync engine, `files/sync/`, flag `filesSync` off) built on `claude/my-files-sync-215bb3`, not landed. 104 tests, plus 3,640 random two-device runs with nothing lost.
 - 29 Dec — The Worker's `app.ts` split by area, live (`84a4d518`): routes in `routes/`, the AI runs in `run-engine.ts`, tests in `app-<area>.test.ts`. Left: B4 of the [refactor plan](docs/plans/refactor-plan.md), the upload size and start-up time.
@@ -126,19 +127,146 @@ Branch `claude/feedback-images`, parts worker and app. Bryan asked for both on 2
 privacy words are approved and in the policy. Run `feedback.spec.ts` on the Mac: GitHub skips it, having no form address. Then Bryan's
 test message ([E36](docs/human-tasks.md#e36)), and a look at the live processor time in Cloudflare's dashboard.
 
+### 29 December 2026 — Google Drive for everyone on the website (Claude Opus, side session)
+
+Branch `claude/drive-for-everyone`, parts **worker,app**, on top of `claude/folder-while-connected` (`aaeabd6f`). Bryan's word, on the call after the
+try worked.
+
+- **What changed:** `CLOUD_SYNC_EVERYONE` is `"true"`, and the browser switch `filesSync` is gone, from the admin page too. Every signed-in account on the
+  website can connect Drive, and is offered it once after signing in with Google. The phone apps load none of it, nor does a signed-out visitor.
+- **The privacy page** has the words Bryan accepted on 29 December, dated 30 December. Change the date if it lands on another day.
+- **Switching off:** empty `CLOUD_SYNC`, part worker alone. No file goes; [what people then see](docs/rollback.md#how-to-roll-back). A page that is
+  open notices too, instead of showing an error.
+- **Not tested yet:** `tests/e2e/my-files-drive.spec.ts` in a browser. Not tried with the real Drive: a rename there, and a second browser.
+
+**Next step:** run that spec on the Mac, then land. Then "Open in" a file's own tool, and the offer of Drive when a tool saves a file.
+
+### 29 December 2026 — A folder can be picked while Google Drive is connected (Claude Opus, side session)
+
+Branch `claude/folder-while-connected`, part app, on top of `claude/ask-before-second-account` (`407fb0fb`). Bryan asked for it in the try.
+
+- **What changed:** "Use a folder on this computer" is on the Drive bar, connected or not, and names the folder this account used before. The Drive card
+  names it too; before, that reminder was hidden there.
+- **One file stays one:** a file in the browser and in the picked folder became "name (2)" and went up twice. Now the folder's copy stays, and
+  Drive's file moves to where the folder keeps it.
+- **Waiting for Drive's list:** after signing in, the place of the files shows "Opening your files…" until the list is in, or the first try has
+  ended. The list now shows before the files are downloaded, not after.
+- **Not tested yet:** the new browser test in `tests/e2e/my-files-drive.spec.ts` hasn't run anywhere.
+
+**Next step:** it lands with `claude/drive-for-everyone`, above.
+
+### 29 December 2026 — A second Google account gets no files without a yes (Claude Opus, side session)
+
+Branch `claude/ask-before-second-account`, part app, on top of `claude/offer-to-remove-leftovers`. Bryan's choice ("Yes, ask first").
+
+- **What changed:** when someone connects another Google account, files of the first stay apart in the browser. My files says how many, with
+  "Add them here"; only that copies them to the new Drive ([how](docs/plans/my-files-sync.md#steps)).
+- **A folder that can't be read:** an earlier account is forgotten only when its folder is surely empty, and never stops today's Drive from
+  opening. Deleting the account waits instead, because files could be lost.
+- **The settings count:** `scripts/worker-settings.mjs` now has the 17 secrets that are live, by the names Bryan listed. The two for the live lessons'
+  relay aren't set ([D1](docs/human-tasks.md)); they are counted as still to come. The total stays 52.
+
+**Next step:** land it after the leftovers branch. The Dropbox branch merges both; `EarlierFilesNotice` takes the service's name.
+
+### 29 December 2026 — Signing out offers to remove the files that stay (Claude Opus, side session)
+
+Branch `claude/offer-to-remove-leftovers`, part app. Bryan's choice for My files with Google Drive on a shared computer; Drive is still off.
+
+- **What changed:** when signing out leaves files in the browser, a note says how many and why, that removing them can't be undone, and offers
+  Keep or Remove from this browser. Nothing goes by itself, and Drive is never touched ([how](docs/plans/my-files-sync.md#steps)).
+- **Two gaps closed with it:** the note came only after a reload when somebody signed out offline, and not at all after disconnecting Drive.
+- **Nothing changes for anyone who never connected Drive.**
+
+**Next step:** land it (part app). The Dropbox branch changes the same files and merges this one.
+
+### 29 December 2026 — First visits: a practice tool plays in about 2 seconds, not 5.6 (Claude Opus, side session)
+
+Branch `claude/faster-first-visit-8bab11` (from T3's `faster-first-visit`), parts sandbox, Worker and app. Numbers, the designs
+compared and what is left: [performance-next.md](docs/plans/performance-next.md).
+
+- **Slowed phone profile, cold:** the seven daily entries 5.50–5.63 s → 1.77–2.31 s, old and new timed in turn on a quiet Mac.
+  Over HTTP/2, as the live site: the metronome 5.3 → 1.7 s, someone's own tool 5.97 → 5.89 s.
+  Repeat visits 0.80–0.86 → 0.57–0.86 s. In Safari, which can't hand a running tool over, 3.7–4.2 s (imitated in Chromium).
+- **The tool starts before the app** (`apps/web/head-start.js`, in each pre-rendered practice page), on a device that never opened
+  the app; `SandboxController` takes the running frame over. Not Song Studio.
+- **For the site's own unchanged templates the sandbox loads only the parts of the SDK they name**, the rest just after
+  ([how](docs/code-architecture/05-practice-sdk.md#parts-loaded-only-for-the-sites-own-templates)). Any other tool (made, edited, remixed,
+  imported, community) starts with the whole SDK, in one file: reading a stranger's source for its parts missed some. `lab.ts` is the old `index.ts`.
+- **A tool's page that doesn't start is really loaded again**, with the whole SDK: the same address with a `#` part only jumps
+  within the page. Safari remembers a missing file a part imports, so there this is all that helps.
+- **Signed out, no Firestore client** for banners, flags, hidden templates and the visit count: small REST requests, read again every
+  five minutes and on coming back (`services/public-docs.ts`). Signed in, as before.
+- **Home and Templates are asked for quietly after the app starts**, so they still open offline. Templates' category row fits before
+  its font comes.
+- **Fixed in the review:** what a visitor saves is kept when they leave before the app comes; the passage picker no longer pushes a
+  running tool down 95 px (layout shift 0.46 → 0.03 on the tab page).
+- **The security policy:** `head-start.js` is inline, so its hash is in `firebase.json`. Change the script and `hosting-csp.test.ts`
+  names the new hash. Without it no practice page opened directly gets its tool, in any browser. The built-site tests now run under
+  the live policy.
+- **The release checks hold it there:** a `speed` stage, about a minute (`npm run speed:check`), and `first-visit` in three browsers.
+
+**Live** since `2baa0c1a`. Timed on the live site afterwards, same slowed phone, Firebase blocked, on a busy Mac: the metronome's page
+2.04–2.07 s on a first visit and 0.5 s on a repeat, someone's own tool 6.13–6.15 s and 0.6 s. The golden path then failed all seven pages in
+WebKit while the tools worked: it read Safari's hidden `/warm` frame. It now takes only `/run`, 7 of 7.
+
+**Next step:** Bryan's [first-visit](docs/test-later.md#first-visit), the one check in real Safari. Then, if wanted, repeat visits in
+real Chrome, which downloads a tool's runtime every time.
+
 ### 29 December 2026 — The Worker no longer waits for another request's read (Claude Opus, side session)
+### 30 December 2026 — The microphone goes off when you turn it off (Claude Opus, side session)
 
-Branch `claude/worker-stuck-promise`, part worker. About 1 live request in 15 failed with Cloudflare error 1101.
+Branch `claude/tuner-mic-stays-on`, part app. Not landed. In the tuner's Drone, turning "Measure my notes" off sometimes left the
+microphone on (`chromatic-tuner.spec.ts:389`, failing now and then since 20 December).
 
-- **Cause:** `apps/worker/src/ai/template-status.ts` (since 9 December) kept the read of the hidden templates for other requests to wait for.
-  When the visitor who started it left, it never settled, and every later request on that instance failed.
-- **Fix:** only the result is kept, and each request that finds it old reads it itself. The key for sign-in links
-  (`accounts/handoff.ts`) was kept the same way, and is now kept as a plain key.
-- **The rule for the Worker:** keep plain values between requests, never a promise, a response or a stream.
-- **Tested** with a read that never settles (fails on the old code). The local runtime doesn't cut a request off, so the live error itself wasn't
-  reproduced.
+- **Cause:** the app answers a tool ten requests a second. Saves, starts and stops within one second used them up, the request to turn the
+  microphone off was refused ("Too many requests"), and nothing asked again. The traces of two failed runs show it.
+- **Fix:** requests that end listening or recording (microphone, MIDI, a take, the Looper) are always answered and never counted
+  (`endsRecording` in `sandbox/controller.ts`). It was the same for every tool that listens, so they are all covered.
+- **Tested:** a unit test and a browser test that fail on the old code. `packages/sdk/src/input/pitch.ts` and `sandbox/input.ts` are untouched
+  (`claude/tuner-vibrato` is changing the first).
+- **Left:** starting the microphone in such a busy second can still be refused; the tool then says so and the microphone stays off.
 
 **Next step:** after it is live, probe `/free/offer` again and count the 1101s.
+### 30 December 2026 — Staff Reader's Scales always fits a phone (`claude/note-reader-fits-phone`, Claude Opus, side session)
+
+- **Why:** `phone-fit.spec.ts` "note-reader in scales" failed now and then. The page was at fault: it picks a scale at random, and one on ledger
+  lines drew a taller staff. Of 30 openings, 25 had 4 to 5 px to spare and 5 ran 1 to 4 px past the screen (C♯ minor was the tallest).
+- **What changed:** on phones the staff keeps one height in Scales and a taller scale is drawn a little smaller, so the answers don't move
+  between scales either (template version 14). The grand staff is as before.
+- **Test:** "note-reader in scales keeps its height and fits, whatever scale is drawn" draws the lowest and highest on purpose.
+
+- **Run on the Mac (muted):** 30 openings all end 3 px above the bottom of the screen; the two scales tests passed 20 times each in a row; the 48
+  tests of `note-reader` and `phone-fit` that name a reader passed; the new test fails on the old page. Not measured: the grand staff.
+
+**Next step:** `npm run checks` hasn't run on this branch (the Mac was kept quiet for a landing). Then review and `npm run land -- worker,app "Staff Reader's Scales always fits a phone"` (`land` checks the parts).
+### 29 December 2026 — The tempo fits beside Start on a phone (`claude/tempo-row-fits-phone`, Claude Opus, side session)
+
+- **What changed:** on a phone, `<lab-tempo>` beside the wide Start button or a menu gives up its spare space, so an AI-built tool no longer
+  runs up to 22 px past the screen or squashes the − and +. CSS only (`packages/sdk/src/ui/styles.ts`).
+- **On the smallest phones** (375 px and under) a wide Start button beside a tempo is 24 px narrower, so three digits fit. Groove Pads and
+  Trade Fours already had the narrower one: they don't change.
+- **The slider** under the tempo takes its own line where the tap button leaves it no room.
+- **The gear's More has its arrow back**, the same one as "What is Practice Lab?" on home, turning when open (`AiOptions`). `ai-auto-model.spec.ts`
+  checks it and its 44 px.
+- **Tests in `phone-fit.spec.ts`:** Start and a menu beside the tempo, at 393, 375 and 360 px. They use WebKit, so GitHub skips them.
+
+- **Run on the Mac (muted, 272e67fb):** nothing sticks out sideways at 430, 412, 393, 390, 375 and 360 px at 500 BPM; both row tests pass; nine
+  templates, before and after in Chromium and WebKit, move by 1.1 px at most (Chord Play-Along at 360 and 375 px); the phone, component, metronome,
+  build and gear specs pass (95).
+
+**Next step:** `npm run checks` hasn't run on this branch. Then review and `npm run land -- sandbox,app "The tempo fits beside Start on a phone"`.
+**Next step:** land it (part app).
+### 30 December 2026 — Teachers' links and unsent recaps (Claude Opus, cloud session)
+
+Branch `claude/teacher-links`, part app, not landed. Two repairs of TE1 ([plan](docs/proposals/teaching-assignments-and-reminders.md)).
+
+- **Links:** one drill and the whole routine each keep their own link; sharing one no longer writes over the other.
+- **Recaps:** one that doesn't reach the teacher says so, with Try again, and the note and results stay, also after a reload.
+- **Checked:** `npm run checks`, 79 browser tests here and on GitHub, and `tests/live/teacher-links.spec.ts` on the emulators.
+- **Known gap:** a drill taken out of the routine keeps its link, and the panel can't stop it
+  ([where](docs/code-architecture/06-web-app.md#routines)).
+
+**Next step:** on the Mac, `npm run test:e2e:live -- teacher-links --project chromium`, then land.
 
 ### 29 December 2026 — Room for the Worker's settings (Claude Opus, side session)
 
@@ -182,6 +310,7 @@ Bryan wants Drive to connect by itself after a Google sign-in, with no folder to
 
 **Next step:** land switched off. Bryan said yes on 29 December, migration `0026` as it stands included. Before Drive is switched
 on, two choices wait for Bryan ([plan](docs/plans/my-files-sync.md#steps)). Then Bryan tries the real Drive, on his account only. The privacy wording is approved ([A34](docs/human-tasks.md#a34)): put it in the policy with the change that turns Drive on.
+
 ### 29 December 2026 — The AI is told which text to follow (`claude/prompt-material-rule`, Claude Opus, side session)
 
 - **What changed:** the prompts for tools, their plan, lesson notes and the planner say that the musician's request is followed and
@@ -193,6 +322,7 @@ on, two choices wait for Bryan ([plan](docs/plans/my-files-sync.md#steps)). Then
   included: [what to watch](docs/features/ai-material-rule.md).
 
 **Next step:** the Handoff chat's review, then `npm run land -- worker,app "The AI is told which text to follow"`.
+
 ### 29 December 2026 — A quiet gear for how tools are built (`claude/models-per-step`, Claude Opus, side session)
 
 - **What changed:** beside Build, the Options button is a small gear. In it: a model for the plan and one for the build, and under More
@@ -235,6 +365,7 @@ the "Open a song" fix.
   Song Studio hears a song again from the start each time.
 
 **Next step:** Bryan tries [first-key](docs/test-later.md#first-key).
+
 ### 29 December 2026 — Cheaper AI calls: no model pick before a change (Claude Opus, side session)
 
 Live on `worker,app` (`8736795a`). Report: [ai-call-savings](docs/proposals/ai-call-savings.md).
@@ -260,7 +391,7 @@ Branch `claude/push-check`, part none. Built for Bryan ("Build the push check"),
   check that can't run stops the push.
 - **Work that mustn't be public yet,** such as a security fix, goes on a branch called `private/<name>`; `Keep-Private:` in a commit message
   is the backup. How, and what the check can't see: [docs/push-check.md](docs/push-check.md).
-- **Who may push:** since later on 29 December, Claude on the Mac too, within *Pushing* in AGENTS.md (Bryan agreed). It works once Bryan
+- **Who may push:** since later on 29 December, Claude on the Mac too, within _Pushing_ in AGENTS.md (Bryan agreed). It works once Bryan
   has run the settings command; until then the Mac's settings refuse. New for cloud sessions: they can't
   replace what they pushed, and their address must be this repository's. Watch the first cloud push after this lands.
 - **Work that has landed but isn't live yet** holds back `main` and any `claude/...` branch cut from it, until the release is done.
@@ -301,6 +432,7 @@ different for the moment before the font loads.
 - `/about` comes off the known faults list with this.
 
 **Next step:** the review, then Bryan's yes, then `npm run land -- app "Pages don't jump when the site's font arrives"`.
+
 ### 29 December 2026 — GitHub leaves Song Studio, the Looper and clapping to the Mac (`claude/github-cant-judge`, part `none`)
 
 - **What:** `scripts/github-browser-limits.json` can name a whole spec, and lists `song-studio`, seven `looper` specs and
@@ -312,6 +444,7 @@ different for the moment before the font loads.
 - **The trial's three runs** are in [release-tests-on-github.md](docs/proposals/release-tests-on-github.md). Releases haven't changed.
 
 **Next step:** `npm run land -- none "GitHub leaves the tests it can't judge to the Mac"`.
+
 ### 29 December 2026 — Open a song goes straight to the files in Safari (Claude Opus, cloud session)
 
 Branch `claude/awesome-johnson-0pdgmq`, part app. Not landed.
@@ -354,6 +487,7 @@ Branch `claude/branch-tests-on-github`, part none. Built and run once on GitHub,
   it fails the branch. The fix is `claude/font-stand-in`, not measured yet, and needs Bryan's yes.
 
 **Next step:** the Handoff chat lands it: `npm run land -- none "A pushed branch gets its browser tests on GitHub"`.
+
 ### 29 December 2026 — The site's security policy is enforced (Claude Opus, side session)
 
 Branch `claude/csp-enforce-419cf4`, part app; lands alone, so it can be rolled back alone. Bryan's yes by voice, 29 December: "Do
@@ -366,6 +500,7 @@ you want the security policy to go live on the website, after the song splitting
 - **If something breaks:** the console names the blocked address. Roll the app back, add the address, land again.
 
 **Next step:** right after the deploy, `scripts/heavy.sh npx tsx scripts/csp-sweep.ts`, then Bryan signs out and in, and writes down a song.
+
 ### 29 December 2026 — One picture a tool: Your tools shows what Community shows (Claude Opus, side session)
 
 Branch `community-picture-swap`, part `app`. **Not landed.** No rules or Worker change.
@@ -380,6 +515,7 @@ Branch `community-picture-swap`, part `app`. **Not landed.** No rules or Worker 
 - **Checked:** the full checks; `tool-picture.spec.ts` and `community.spec.ts` in Chromium, with one new step for this case.
 
 **Next step:** land it, part `app`, then look at Your tools signed in as Bryan.
+
 ### 29 December 2026 — Keyboard Shapes: every chord can be built on the computer keys (Claude Opus, side session)
 
 Branch `keyboard-shapes-reach`, part app (template version 6). `computer-keys.spec.ts` failed about 1 run in 16, and the fault was real:
@@ -476,6 +612,7 @@ ready to land; not landed.
 
 **Next step:** `npm run land -- none "A release waits for room for its browsers"`. After it, look for `checks: waited` and
 `Browser workers: 5` in the output of the next release that starts beside other work.
+
 - **The first release with it** (`677d3880`, 29 December 15:58, 1,118 tests): the browser stage took 24.2 minutes, 7.9 waiting and
   16.4 testing with 6 browsers on a quiet Mac, nothing flaky. T3's layout-shift suite held a slot for the whole wait while the load
   fell to 4. Starting at once with 3 browsers would have taken about 25.
@@ -501,6 +638,7 @@ Bryan tries [C32](docs/test-later.md#c32), about 8 minutes on his iPhone.
 
 Docs land without a deploy, so Admin › Docs can lag `main` until the next release that ships the Worker. Bryan asked for the
 date. Branch `claude/admin-docs-date`, parts worker and app. Live since 29 December, 20:09 UTC.
+
 ### 29 December 2026 — The modern web in 2027, researched (Claude Opus, cloud session)
 
 Branch `claude/practical-goodall-i9aj4b`, docs only, parts none. Not landed.

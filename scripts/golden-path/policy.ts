@@ -48,3 +48,10 @@ export function allowRequest(
   // The player posts its own playback reports to YouTube; nothing of ours is written by them.
   return youtube && isYouTube(url);
 }
+
+/**
+ * The tool's own frame, at /run. In Safari a practice page also holds a hidden, empty one at /warm that only
+ * downloads the tool's code (apps/web/head-start.js), and it comes first.
+ */
+export const isToolFrame = (frame: { url(): string }, sandbox: string) =>
+  frame.url().startsWith(`${new URL(sandbox).origin}/run`);

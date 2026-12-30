@@ -17,7 +17,7 @@ import {
   type Theme,
   type Tool,
 } from "@practice-lab/protocol";
-import { installLab, installPanel } from "@practice-lab/sdk";
+import { installPanel, prepareLab } from "@practice-lab/sdk/lean";
 import "./fonts.css";
 import { postToParent } from "./parent-origin";
 import { requestTimeout } from "./request-timeouts";
@@ -27,6 +27,12 @@ declare const __APP_ORIGINS__: string[];
 const allowedOrigins = new Set(__APP_ORIGINS__);
 let hostOrigin: string | null = null;
 let started = false;
+
+// Which parts of the SDK to load (sandboxAddress in the SDK's source.ts). Taken out of the address before any tool code
+// runs, so a tool finds the empty hash it always did.
+const partsWanted = location.hash;
+if (partsWanted)
+  history.replaceState(null, "", location.pathname + location.search);
 
 // ---------- side channels the CSP does not cover ----------
 // WebRTC can reach the network regardless of connect-src. Removing the constructors is a
@@ -268,7 +274,10 @@ function reportResult(message: SandboxToHost) {
   );
 }
 
+type PreparedLab = Awaited<ReturnType<typeof prepareLab>>;
+
 function runTool(
+  sdk: PreparedLab,
   tool: Tool,
   theme: Theme,
   settings?: SettingValues,
@@ -293,7 +302,7 @@ function runTool(
 ) {
   applyTheme(theme);
   document.title = tool.manifest.title;
-  installLab({
+  const lab = sdk.install({
     manifest: tool.manifest,
     request,
     onInput: (listener) => inputListeners.add(listener),
@@ -343,6 +352,7 @@ function runTool(
       onInput: (listener) => inputListeners.add(listener),
     });
   }
+  return lab;
 }
 
 /**
@@ -381,6 +391,42 @@ function reportSize() {
   queue();
 }
 
+type HostMessage = ReturnType<typeof HostToSandboxSchema.parse>;
+
+/** The SDK with the parts the app asked for. The page says ready once it is here, and the tool comes after that. */
+let sdk: PreparedLab | null = null;
+
+function start(init: Extract<HostMessage, { type: "init" }>, sdk: PreparedLab) {
+  const lab = runTool(
+    sdk,
+    init.tool,
+    init.theme,
+    init.settings,
+    init.review,
+    init.defaults,
+    init.inputLatencyMs,
+    init.excerpt,
+    init.reviewItems,
+    init.panel,
+    init.phone,
+    init.output,
+    init.lockScreen,
+    init.mediaAnalyze,
+    init.mediaSession,
+    init.mediaOpen,
+    init.mediaLink,
+    init.mediaLines,
+    init.mediaParts,
+    init.pickPassage,
+    init.myFiles,
+    init.sounds,
+  );
+  const rest = () => void lab.loadRest().catch(() => undefined);
+  if ("requestIdleCallback" in window)
+    setTimeout(() => requestIdleCallback(rest, { timeout: 5000 }), 1500);
+  else setTimeout(rest, 3000);
+}
+
 window.addEventListener("message", (event: MessageEvent<unknown>) => {
   if (event.source !== window.parent || !allowedOrigins.has(event.origin))
     return;
@@ -390,44 +436,24 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
   if (!parsed.success) return;
   const message = parsed.data;
 
+  if (message.type === "init") {
+    if (started || !sdk) return;
+    started = true;
+    hostOrigin = event.origin;
+    // Optional on tool pages. Keep the port out of the tool's window message handlers.
+    if (event.ports[0]) {
+      event.stopImmediatePropagation();
+      const port = event.ports[0];
+      listenForToolSwipe(document.documentElement, port.postMessage.bind(port));
+    }
+    start(message, sdk);
+    return;
+  }
+  receive(message);
+});
+
+function receive(message: HostMessage) {
   switch (message.type) {
-    case "init":
-      if (started) return;
-      started = true;
-      hostOrigin = event.origin;
-      // Optional on tool pages. Keep the port out of the tool's window message handlers.
-      if (event.ports[0]) {
-        event.stopImmediatePropagation();
-        const port = event.ports[0];
-        listenForToolSwipe(
-          document.documentElement,
-          port.postMessage.bind(port),
-        );
-      }
-      runTool(
-        message.tool,
-        message.theme,
-        message.settings,
-        message.review,
-        message.defaults,
-        message.inputLatencyMs,
-        message.excerpt,
-        message.reviewItems,
-        message.panel,
-        message.phone,
-        message.output,
-        message.lockScreen,
-        message.mediaAnalyze,
-        message.mediaSession,
-        message.mediaOpen,
-        message.mediaLink,
-        message.mediaLines,
-        message.mediaParts,
-        message.pickPassage,
-        message.myFiles,
-        message.sounds,
-      );
-      break;
     case "ping":
       send({ type: "pong", id: message.id });
       break;
@@ -513,6 +539,14 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
       break;
     }
   }
-});
+}
 
-send({ type: "ready", sdkVersion: SDK_VERSION });
+// Ready once the parts of the SDK are here. If one never comes the page stays silent, as when the runtime itself doesn't
+// load, and the app loads it once more (READY_AFTER_LOAD_MS in its controller.ts).
+void prepareLab(partsWanted).then(
+  (prepared) => {
+    sdk = prepared;
+    send({ type: "ready", sdkVersion: SDK_VERSION });
+  },
+  () => undefined,
+);

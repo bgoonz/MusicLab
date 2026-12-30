@@ -13,6 +13,7 @@ export function AnnouncementBanner() {
   const location = useLocation();
   const announcement = useBannerDoc<Announcement>(
     "practice-lab:banner:announcement",
+    "announcements/current",
     (m) => m.watchAnnouncement,
   );
   const [dismissed, dismiss] = useDismissed(

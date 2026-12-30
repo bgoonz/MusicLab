@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { GUIDE_SLUGS } from "./src/guides/slugs.ts";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,7 +17,7 @@ import {
   robotsContent,
   type PracticePage,
 } from "./src/library/seo.ts";
-import { HOME_DETAIL } from "./src/library/search-details.ts";
+import { HOME_DETAIL, practiceDetail } from "./src/library/search-details.ts";
 import { appStoreUrl, keyFacts, questionLines } from "./llms.ts";
 
 /** The website's viewport, and the app's (prerender's `native` option). */
@@ -294,7 +294,7 @@ export function practiceJsonLd(page: PracticePage, site: string) {
         "@type": "WebApplication",
         "@id": `${url}#app`,
         name: page.title,
-        description: page.detail,
+        description: practiceDetail(page.file),
         abstract: page.description,
         url,
         image: {
@@ -552,14 +552,87 @@ export function fillShell(
   root: string,
   styles: string[] = [],
   fonts: string[] = [],
+  scripts: string[] = [],
 ) {
   return shell
     .replace(pageMeta, () => head)
     .replace(
       "</head>",
-      () => `${pageStyles(shell, styles)}${fontPreloads(fonts)}</head>`,
+      () =>
+        `${pageStyles(shell, styles)}${fontPreloads(fonts)}${pageScripts(
+          shell,
+          scripts,
+        )
+          .map(
+            (href) => `<link rel="modulepreload" crossorigin href="${href}">`,
+          )
+          .join("")}</head>`,
     )
     .replace('<div id="root"></div>', () => `<div id="root">${root}</div>`);
+}
+
+/** What a practice page tells head-start.js: how the app itself starts this tool for someone new. */
+export interface HeadStartFacts {
+  /** The app's entry script, and the files this page loads beside it. */
+  app: string;
+  scripts: string[];
+  /** The fonts it draws with (fontPreloads), left until the tool plays. */
+  fonts: string[];
+  /** The tool's file (a module whose default export is its source). */
+  tool: string;
+  /** The sandbox page the tool runs in. */
+  frame: string;
+  /** The media query for a phone (sandbox/controller.ts). */
+  phone: string;
+  /** The app's start message, its tool without the HTML. */
+  start: { tool: { manifest: unknown } } & Record<string, unknown>;
+}
+
+/**
+ * Whether a tool may start before the app. Not one that asks whether the app's note service is there (Song Studio):
+ * only the running app knows, a moment later each time, and a tool told otherwise would be started again.
+ */
+export const canHeadStart = (source: string) =>
+  !source.includes("canHearParts");
+
+/** The recorded start message without what changes from one visit to the next (sandbox/head-start.ts). */
+export function headStartMessage(start: HeadStartFacts["start"]) {
+  const { mediaParts: _service, ...message } = start;
+  return message as HeadStartFacts["start"];
+}
+
+const ENTRY_SCRIPT =
+  /\s*<script type="module" crossorigin src="(\/assets\/[\w.-]+\.js)"><\/script>/;
+
+/** head-start.js as it goes in the page. The same text every time: the CSP names its hash. */
+export const headStartScript = () =>
+  readFileSync(new URL("./head-start.js", import.meta.url), "utf8")
+    .replace(/^\s*\/\/.*$/gm, "")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\n\s*/g, "\n")
+    .trim();
+
+/** A practice page that starts its tool before the app: head-start.js loads the app instead of the page. */
+export function withHeadStart(
+  html: string,
+  facts: Omit<HeadStartFacts, "app">,
+): string {
+  const app = ENTRY_SCRIPT.exec(html)?.[1];
+  if (!app) throw new Error("The page has no app script to start later.");
+  const json = JSON.stringify({ app, ...facts }).replace(/</g, "\\u003c");
+  const origin = new URL(facts.frame).origin;
+  // Ahead of the stylesheets: a script after one waits for it.
+  const first = html.indexOf('<link rel="stylesheet"');
+  const at = first < 0 ? html.indexOf("</head>") : first;
+  const start = `<link rel="preconnect" href="${escape(origin)}"><script type="application/json" id="head-start">${json}</script><script>${headStartScript()}</script>`;
+  return (html.slice(0, at) + start + html.slice(at)).replace(ENTRY_SCRIPT, "");
+}
+
+/** The scripts a page loads after the app's entry has run, asked for beside it. */
+export function pageScripts(html: string, hrefs: string[]) {
+  return [...new Set(hrefs)]
+    .filter((href) => /^\/assets\/[\w.-]+\.js$/.test(href))
+    .filter((href) => !html.includes(`src="${href}"`));
 }
 
 /**

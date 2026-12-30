@@ -43,6 +43,12 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
 
 ## Any phone
 
+- [ ] <a id="first-visit"></a>**first-visit. A practice tool on a first visit** · from 29 December · 2 min · iPhone Safari, a **private** tab, on mobile data
+  1. Open the [Metronome](https://practicelabmusic.com/practice/online-metronome) and press Play as soon as you see it. The click starts at once and stays even while the rest of the page fills in.
+  2. In another private tab, the same with [Chord Play-Along](https://practicelabmusic.com/practice/chord-progression-play-along).
+  - Wrong: no sound, a gap or a double click in the first seconds, or the tool starting over by itself.
+  - Result (first-visit):
+
 - [ ] <a id="c32"></a>**C32. The nine phone changes** · live 29 December · 8 min · iPhone Safari
   1. [Templates](https://practicelabmusic.com/templates): open any two, then go back. Both are under "Recently opened"; the row slides sideways and a tap opens the tool.
   2. [Community](https://practicelabmusic.com/community): cards are two across. Press + on one: it is added once. Names and stars are easy to read.

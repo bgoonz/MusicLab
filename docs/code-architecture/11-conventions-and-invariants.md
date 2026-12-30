@@ -99,8 +99,8 @@ Longer pages keep a `messages.ts` and pass it through `localize()`. Markup insid
 
 | Task | Start here |
 |---|---|
-| Add an SDK method | `packages/sdk/src/…`, export it from `index.ts`, document it in `REFERENCE.md`, show it in a template |
-| Add a `<lab-*>` element | `ui/elements/<name>.ts`, register it in `ui/components.ts`, style it in `ui/styles.ts`, document it in `REFERENCE.md` |
+| Add an SDK method | `packages/sdk/src/…`, add it to `lab.ts`, document it in `REFERENCE.md`, show it in a template |
+| Add a `<lab-*>` element | `ui/elements/<name>.ts`, register it in `optional.ts`, style it in `ui/styles.ts`, document it in `REFERENCE.md` |
 | Add a permission | `PERMISSIONS` in `manifest.ts`, the request schema in `messages.ts`, the handler in `controller.ts`, the SDK wrapper, the badge in `tool/PermissionBadges.tsx` |
 | Add a template | `templates/<id>.html` with the same id. Row in `templates/README.md`. Public page, SEO copy and a picture: the checklist in [gotchas](../gotchas/app-sdk-tools.md) |
 | Add a public page | `library/seo.ts`, a `firebase.json` rewrite, a share image |

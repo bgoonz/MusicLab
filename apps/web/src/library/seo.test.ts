@@ -11,6 +11,7 @@ import {
   TEMPLATES_DETAIL,
   TERMS_DETAIL,
   guideDetail,
+  practiceDetail,
 } from "./search-details";
 import { PRACTICE_PAGES, practicePageTitle, relatedPages } from "./seo";
 import { homeJsonLd, practiceJsonLd } from "../../prerender.ts";
@@ -36,13 +37,18 @@ describe("public practice pages", () => {
       expect(title, page.slug).toMatch(/ · Practice Lab Music$/);
       expect(title.length, page.slug).toBeLessThanOrEqual(60);
       expect(page.description.length, page.slug).toBeLessThanOrEqual(160);
-      expect(page.detail.length, page.slug).toBeGreaterThanOrEqual(550);
-      expect(page.detail.length, page.slug).toBeLessThanOrEqual(1200);
-      expect(page.detail, page.slug).not.toBe(page.description);
+      expect(
+        practiceDetail(page.file).length,
+        page.slug,
+      ).toBeGreaterThanOrEqual(550);
+      expect(practiceDetail(page.file).length, page.slug).toBeLessThanOrEqual(
+        1200,
+      );
+      expect(practiceDetail(page.file), page.slug).not.toBe(page.description);
     }
-    expect(new Set(PRACTICE_PAGES.map((page) => page.detail)).size).toBe(
-      PRACTICE_PAGES.length,
-    );
+    expect(
+      new Set(PRACTICE_PAGES.map((page) => practiceDetail(page.file))).size,
+    ).toBe(PRACTICE_PAGES.length);
   });
 
   it("puts the longer description in structured data and keeps the snippet short", () => {
@@ -54,7 +60,7 @@ describe("public practice pages", () => {
       const app = data["@graph"].find(
         (node) => node["@type"] === "WebApplication",
       );
-      expect(app?.description, page.slug).toBe(page.detail);
+      expect(app?.description, page.slug).toBe(practiceDetail(page.file));
       expect(app?.abstract, page.slug).toBe(page.description);
     }
     const home = homeJsonLd(site) as {
