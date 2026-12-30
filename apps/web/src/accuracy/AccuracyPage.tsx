@@ -399,7 +399,7 @@ function TimingSection() {
 /** The accuracy page: the tuner's and the timing tools' measured accuracy, from accuracy-data.json only. */
 export function AccuracyPage() {
   usePageMeta(`${TITLE} · ${SITE_NAME}`, DESCRIPTION, {
-    image: shareImage(PAGE_ART.about),
+    image: shareImage(PAGE_ART.accuracy),
   });
 
   return (

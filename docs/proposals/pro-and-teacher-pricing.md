@@ -338,4 +338,4 @@ prices. Also read: [Firebase pricing](https://firebase.google.com/pricing) for t
 
 - Repo: [spend](../spend.md), [credits](../features/credits.md), [Song Studio](../features/song-studio.md),
   [credit funnel](../investigations/06-credit-funnel.md), [teacher assignment](../investigations/02-teacher-assignment.md),
-  [exposure plan](../plans/exposure-plan.md), and `docs/proposals/ai-call-savings.md` on `claude/ai-call-savings-326e94`.
+  [exposure plan](../archive/plans/exposure-plan.md), and `docs/proposals/ai-call-savings.md` on `claude/ai-call-savings-326e94`.

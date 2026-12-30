@@ -2,14 +2,22 @@ import {
   PROMPT_IMAGE_LIMITS,
   PromptImagesSchema,
 } from "@practice-lab/protocol";
+import { t } from "../i18n";
 
 /** Used when the only thing pasted is a picture. */
 export const PICTURE_ONLY_PROMPT =
   "Build a practice tool like the attached picture.";
 
-const READ_ERROR = "Couldn't read that picture. Try a JPEG or PNG screenshot.";
-const TOO_BIG = "That picture is too large. Try a smaller one.";
-const TOO_MANY = "You can attach up to 3 pictures. Remove one to add another.";
+const readError = () =>
+  t("Couldn't read that picture. Try a JPEG or PNG screenshot.");
+const tooBig = () => t("That picture is too large. Try a smaller one.");
+const tooMany = () =>
+  t("You can attach up to 3 pictures. Remove one to add another.");
+
+/** A picture by its type, or an iPhone HEIC photo, which some browsers give no type at all. */
+const isPicture = (file: Blob) =>
+  file.type.startsWith("image/") ||
+  (!file.type && file instanceof File && /\.hei[cf]$/i.test(file.name));
 
 interface TransferLike {
   items?: ArrayLike<{
@@ -45,16 +53,14 @@ export function imageFilesFromTransfer(data: TransferLike | null): File[] {
   if (data.items) {
     for (let i = 0; i < data.items.length; i++) {
       const item = data.items[i];
-      if (!item || item.kind !== "file" || !item.type.startsWith("image/"))
-        continue;
+      if (!item || item.kind !== "file") continue;
+      if (item.type && !item.type.startsWith("image/")) continue;
       const file = item.getAsFile?.();
-      if (file) fromItems.push(file);
+      if (file && isPicture(file)) fromItems.push(file);
     }
   }
   if (fromItems.length) return fromItems;
-  return Array.from(data.files ?? []).filter((file) =>
-    file.type.startsWith("image/"),
-  );
+  return Array.from(data.files ?? []).filter(isPicture);
 }
 
 /**
@@ -72,19 +78,19 @@ export async function shrinkDataUrl(
     edge = Math.max(480, Math.round(edge * 0.72));
     quality = Math.max(0.45, Math.round((quality - 0.1) * 100) / 100);
   }
-  throw new Error(TOO_BIG);
+  throw new Error(tooBig());
 }
 
 /** Decode a pasted picture and return a JPEG data URL small enough to send. */
 export async function preparePromptImage(file: Blob): Promise<string> {
-  if (!file.type.startsWith("image/")) throw new Error("That isn't a picture.");
+  if (!isPicture(file)) throw new Error(t("That isn't a picture."));
   const source = await decodeImage(file);
   try {
     const width =
       source instanceof HTMLImageElement ? source.naturalWidth : source.width;
     const height =
       source instanceof HTMLImageElement ? source.naturalHeight : source.height;
-    if (!width || !height) throw new Error(READ_ERROR);
+    if (!width || !height) throw new Error(readError());
     return await shrinkDataUrl((edge, quality) =>
       drawJpeg(source, width, height, edge, quality),
     );
@@ -99,20 +105,20 @@ export async function addPromptImages(
   encode: (file: Blob) => Promise<string> = preparePromptImage,
 ): Promise<{ images: string[]; error?: string }> {
   const room = PROMPT_IMAGE_LIMITS.maxCount - current.length;
-  if (room <= 0) return { images: [...current], error: TOO_MANY };
-  const pictures = files.filter((file) => file.type.startsWith("image/"));
+  if (room <= 0) return { images: [...current], error: tooMany() };
+  const pictures = files.filter(isPicture);
   if (!pictures.length)
-    return { images: [...current], error: "That isn't a picture." };
+    return { images: [...current], error: t("That isn't a picture.") };
   const next = [...current];
   let error: string | undefined;
   for (const file of pictures.slice(0, room)) {
     try {
       next.push(await encode(file));
     } catch (caught) {
-      error = caught instanceof Error ? caught.message : READ_ERROR;
+      error = caught instanceof Error ? caught.message : readError();
     }
   }
-  if (!error && pictures.length > room) error = TOO_MANY;
+  if (!error && pictures.length > room) error = tooMany();
   return error ? { images: next, error } : { images: next };
 }
 
@@ -133,7 +139,7 @@ async function decodeImage(
     await image.decode();
     return image;
   } catch {
-    throw new Error(READ_ERROR);
+    throw new Error(readError());
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -153,7 +159,7 @@ function drawJpeg(
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext("2d");
-  if (!context) return Promise.reject(new Error(READ_ERROR));
+  if (!context) return Promise.reject(new Error(readError()));
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, width, height);
   context.drawImage(source, 0, 0, width, height);
@@ -161,12 +167,12 @@ function drawJpeg(
     canvas.toBlob(
       (blob) => {
         if (!blob) {
-          reject(new Error(READ_ERROR));
+          reject(new Error(readError()));
           return;
         }
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result));
-        reader.onerror = () => reject(new Error(READ_ERROR));
+        reader.onerror = () => reject(new Error(readError()));
         reader.readAsDataURL(blob);
       },
       "image/jpeg",

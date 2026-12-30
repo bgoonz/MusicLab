@@ -23,10 +23,21 @@ export const PAGE_ART = {
   guides: "/social/guides.jpg",
   templates: "/social/template-catalog.jpg",
   community: "/social/community.jpg",
+  accuracy: "/social/accuracy.jpg",
+  pricing: "/social/pricing.jpg",
 } as const;
 
+/** Guides to one tool use that tool's own picture. */
+const TOOL_GUIDES: Readonly<Record<string, string>> = {
+  "send-a-student-an-exercise": "/social/online-metronome.jpg",
+  "three-against-two": "/social/polyrhythm-trainer.jpg",
+  "solo-over-your-own-chords": "/social/chord-progression-play-along.jpg",
+  "slow-down-and-loop-a-song": "/social/song-chords-tempo-key-score.jpg",
+};
+
 /** The picture for one guide, shown on its card, its page, and in search. */
-export const guideArt = (slug: string) => `/social/guide-${slug}.jpg`;
+export const guideArt = (slug: string) =>
+  TOOL_GUIDES[slug] ?? `/social/guide-${slug}.jpg`;
 
 export const TEMPLATES_TITLE = `Free Music Practice Templates · ${SITE_NAME}`;
 export const TEMPLATES_DESCRIPTION =

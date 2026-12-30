@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
+import { GUIDE_DATES } from "./src/guides/dates.ts";
 import { GUIDE_SLUGS } from "./src/guides/slugs.ts";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,6 +19,7 @@ import {
   type PracticePage,
 } from "./src/library/seo.ts";
 import { HOME_DETAIL, practiceDetail } from "./src/library/search-details.ts";
+import { PRIVACY, TERMS } from "./src/legal/messages.ts";
 import { appStoreUrl, keyFacts, questionLines } from "./llms.ts";
 
 /** The website's viewport, and the app's (prerender's `native` option). */
@@ -67,13 +69,114 @@ export function lastChanged(paths: string[]): string | undefined {
   }
 }
 
+/**
+ * The day (YYYY-MM-DD) of the last commit that changed one tool's own entry in library/seo.ts, so a change to
+ * one practice page doesn't date them all. Undefined outside a git checkout.
+ */
+function entryChanged(file: string): string | undefined {
+  try {
+    return (
+      execFileSync(
+        "git",
+        [
+          "log",
+          "-s",
+          "--format=%cs",
+          `-L/practiceRoute("${file}")/,/^  },/:${PRACTICE_COPY}`,
+        ],
+        { cwd: REPO, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+      )
+        .split("\n")
+        .filter(Boolean)
+        .sort()
+        .at(-1) || undefined
+    );
+  } catch {
+    return undefined;
+  }
+}
+
+const PRACTICE_COPY = "apps/web/src/library/seo.ts";
+
+/** The files that hold each other page's own words and layout. Every one must exist (prerender.test.ts). */
+export const PAGE_SOURCES: Record<string, string[]> = {
+  "/": [
+    "apps/web/src/library/LibraryPage.tsx",
+    "apps/web/src/library/HomeIntro.tsx",
+  ],
+  "/about": [
+    "apps/web/src/app/AboutPage.tsx",
+    "apps/web/src/app/public-faq.ts",
+  ],
+  "/accuracy": [
+    "apps/web/src/accuracy/AccuracyPage.tsx",
+    "apps/web/src/accuracy/accuracy-data.json",
+  ],
+  "/pricing": ["apps/web/src/app/PricingPage.tsx"],
+  "/community": ["apps/web/src/community/CommunityPage.tsx"],
+  "/templates": ["apps/web/src/library/TemplatesPage.tsx", PRACTICE_COPY],
+  "/guides": ["apps/web/src/guides"],
+};
+
+const changed = new Map<string, string | undefined>();
+
+/**
+ * The day one of the site's own pages last changed, for its sitemap <lastmod> and its search data: a guide's
+ * and a legal page's own stated date, else the last commit to what that page alone shows. A date that moves
+ * with every deploy teaches search engines to ignore it.
+ */
+export function pageChanged(path: string): string | undefined {
+  if (!changed.has(path)) changed.set(path, findChanged(path));
+  return changed.get(path);
+}
+
+function findChanged(path: string): string | undefined {
+  const slug = /^\/guides\/([\w-]+)$/.exec(path)?.[1];
+  if (slug) return GUIDE_DATES[slug as keyof typeof GUIDE_DATES]?.updated;
+  const legal = { "/terms": TERMS, "/privacy": PRIVACY }[path];
+  if (legal) return isoDay(legal.updated);
+  const tool = PRACTICE_PAGES.find((p) => path === `/practice/${p.slug}`);
+  if (tool)
+    return [
+      lastChanged([`templates/${tool.file}.html`]),
+      entryChanged(tool.file),
+    ]
+      .filter((day) => day !== undefined)
+      .sort()
+      .at(-1);
+  const sources = PAGE_SOURCES[path];
+  return sources && lastChanged(sources);
+}
+
+/** "28 December 2026" as 2026-12-28; undefined for anything else. */
+export function isoDay(day: string | undefined): string | undefined {
+  const time = Date.parse(`${day} UTC`);
+  return Number.isNaN(time)
+    ? undefined
+    : new Date(time).toISOString().slice(0, 10);
+}
+
+/** A page's date for its schema.org data, or nothing when it isn't known. */
+export const dateModified = (path: string) => {
+  const day = pageChanged(path);
+  return day ? { dateModified: day } : {};
+};
+
+/** The site as a page's author and publisher: the organization the home page describes. */
+export const siteOrganization = (site: string) => ({
+  "@type": "Organization",
+  "@id": `${site}/#organization`,
+  name: SITE_NAME,
+  url: `${site}/`,
+});
+
 /** The sitemap's opening tag, with the image extension (Google's image sitemaps) for <image:image> entries. */
 export const SITEMAP_OPEN = `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">`;
 
 /**
- * The page's own picture (its og:image path), for its sitemap entry: the home, About, Guides, Community and
- * Templates art, each guide's and each built-in tool's. Pages that only borrow the site's picture (Pricing,
- * Terms, Privacy) have none. A community tool's picture comes from the pre-render instead.
+ * The page's own picture (its og:image path), for its sitemap entry: the home, About, Guides, Community,
+ * Templates, Accuracy and Pricing art, each guide's and each built-in tool's. Pages that only borrow the site's
+ * picture (Terms, Privacy) have none. A community tool's picture comes from the pre-render instead.
  */
 export function pageImagePath(path: string): string | undefined {
   const art: Record<string, string> = {
@@ -82,6 +185,8 @@ export function pageImagePath(path: string): string | undefined {
     "/guides": PAGE_ART.guides,
     "/community": PAGE_ART.community,
     "/templates": PAGE_ART.templates,
+    "/accuracy": PAGE_ART.accuracy,
+    "/pricing": PAGE_ART.pricing,
   };
   if (art[path]) return art[path];
   const guide = /^\/guides\/([\w-]+)$/.exec(path);
@@ -109,9 +214,9 @@ export const sitemapEntry = (
     .join("")}</url>`;
 
 /** A sitemap entry for one of the site's own pages, with its picture when it has one. */
-const ownPageEntry = (site: string, path: string, lastmod?: string) => {
+const ownPageEntry = (site: string, path: string) => {
   const image = pageImagePath(path);
-  return sitemapEntry(site, path, lastmod, image ? [image] : []);
+  return sitemapEntry(site, path, pageChanged(path), image ? [image] : []);
 };
 
 /**
@@ -288,6 +393,7 @@ export function practiceJsonLd(page: PracticePage, site: string) {
         name: page.title,
         isPartOf: { "@id": `${site}/#website` },
         primaryImageOfPage: primaryImage(image, page.title),
+        ...dateModified(`/practice/${page.slug}`),
         mainEntity: { "@id": `${url}#app` },
       },
       {
@@ -309,12 +415,7 @@ export function practiceJsonLd(page: PracticePage, site: string) {
         isAccessibleForFree: true,
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
         // Which site makes it, so a tool page alone says it is part of Practice Lab Music.
-        publisher: {
-          "@type": "Organization",
-          "@id": `${site}/#organization`,
-          name: SITE_NAME,
-          url: `${site}/`,
-        },
+        publisher: siteOrganization(site),
       },
       {
         "@type": "BreadcrumbList",
@@ -708,37 +809,19 @@ export function publicPages(options: {
       const dir = output.dir!;
       if (site) {
         // prerender-snapshots.ts adds the published community tools.
-        // Each page is dated by the last commit that changed what it shows: a practice page by its
-        // template and copy, the rest by the app's source.
-        const appChanged = lastChanged(["apps/web/src"]);
         const entries = [
-          ...[
-            "/",
-            "/about",
-            "/accuracy",
-            "/pricing",
-            "/community",
-            "/templates",
-          ].map((path) => ownPageEntry(site, path, appChanged)),
-          ...PRACTICE_PAGES.map((page) =>
-            ownPageEntry(
-              site,
-              `/practice/${page.slug}`,
-              lastChanged([
-                `templates/${page.file}.html`,
-                "apps/web/src/library/seo.ts",
-                "apps/web/src/library/practice-routes.ts",
-              ]),
-            ),
-          ),
-          ...["/guides", ...GUIDE_SLUGS.map((slug) => `/guides/${slug}`)].map(
-            (path) =>
-              ownPageEntry(site, path, lastChanged(["apps/web/src/guides"])),
-          ),
-          ...["/terms", "/privacy"].map((path) =>
-            ownPageEntry(site, path, appChanged),
-          ),
-        ];
+          "/",
+          "/about",
+          "/accuracy",
+          "/pricing",
+          "/community",
+          "/templates",
+          ...PRACTICE_PAGES.map((page) => `/practice/${page.slug}`),
+          "/guides",
+          ...GUIDE_SLUGS.map((slug) => `/guides/${slug}`),
+          "/terms",
+          "/privacy",
+        ].map((path) => ownPageEntry(site, path));
         writeFileSync(
           join(dir, "sitemap.xml"),
           `<?xml version="1.0" encoding="UTF-8"?>\n${SITEMAP_OPEN}\n${entries.join("\n")}\n</urlset>\n`,
