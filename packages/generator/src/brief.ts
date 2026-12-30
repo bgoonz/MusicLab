@@ -4,12 +4,12 @@ import type {
   GenerateRequest,
   GenerateUsage,
 } from "@practice-lab/protocol";
-import { manifestOf } from "./example-picker";
-import { splitReference } from "./lean-prompt";
-import { BRIEF_MATERIAL_RULE, materialBlock } from "./material";
-import type { ChatModel } from "./openrouter";
-import type { TemplateSource } from "./prompt-variants";
-import { SDK_ELEMENTS, SDK_NAMESPACES } from "./sdk-names";
+import { manifestOf } from "./prompt/example-picker";
+import { splitReference } from "./prompt/lean-prompt";
+import { BRIEF_MATERIAL_RULE, materialBlock } from "./prompt/material";
+import type { ChatModel } from "./models/openrouter";
+import type { TemplateSource } from "./prompt/prompt-variants";
+import { SDK_ELEMENTS, SDK_NAMESPACES } from "./checks/sdk-names";
 
 /**
  * The brief (step 3 of docs/plans/ai-build-cost-and-speed.md; Bryan's plan-then-write idea, built

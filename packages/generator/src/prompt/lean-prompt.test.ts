@@ -19,7 +19,7 @@ import {
   templateCapabilities,
 } from "./prompt-variants";
 
-const root = fileURLToPath(new URL("../../../", import.meta.url));
+const root = fileURLToPath(new URL("../../../../", import.meta.url));
 const reference = readFileSync(`${root}packages/sdk/REFERENCE.md`, "utf8");
 const conventions = readFileSync(`${root}templates/README.md`, "utf8");
 const templates = readdirSync(`${root}templates`)

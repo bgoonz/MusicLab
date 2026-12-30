@@ -8,11 +8,11 @@ import {
   type GenerateUsage,
   type LessonDigest,
 } from "@practice-lab/protocol";
-import { GenerationError, addUsage, completeUnlessRefused } from "./generate";
-import { LESSON_MATERIAL_RULE, materialBlock } from "./material";
-import type { ChatMessage, ChatModel } from "./openrouter";
-import { DEFAULT_MODEL, progressCallbacks } from "./openrouter";
-import { chooseModel, type AutoOptions } from "./pick-model";
+import { GenerationError, addUsage, completeUnlessRefused } from "../generate";
+import { LESSON_MATERIAL_RULE, materialBlock } from "../prompt/material";
+import type { ChatMessage, ChatModel } from "../models/openrouter";
+import { DEFAULT_MODEL, progressCallbacks } from "../models/openrouter";
+import { chooseModel, type AutoOptions } from "../models/pick-model";
 
 /** A built-in tool the plan can point to instead of asking for a new one. */
 export interface TemplateSummary {

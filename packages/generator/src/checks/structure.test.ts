@@ -5,7 +5,7 @@ import { scriptBlocks, scriptType } from "./html-scan";
 import { scanScript, structureProblems } from "./structure";
 
 const TEMPLATES = fileURLToPath(
-  new URL("../../../templates/", import.meta.url),
+  new URL("../../../../templates/", import.meta.url),
 );
 const templates = readdirSync(TEMPLATES)
   .filter((file) => file.endsWith(".html"))

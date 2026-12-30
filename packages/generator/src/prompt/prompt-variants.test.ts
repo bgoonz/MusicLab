@@ -11,9 +11,9 @@ import {
   RETIRED_EXAMPLES,
   selectionCoverage,
   templateCapabilities,
-} from "./index";
+} from "../index";
 
-const root = fileURLToPath(new URL("../../../", import.meta.url));
+const root = fileURLToPath(new URL("../../../../", import.meta.url));
 const templates = readdirSync(`${root}templates`)
   .filter((file) => file.endsWith(".html"))
   .map((file) => ({

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ChatModel, CompletionRequest } from "./openrouter";
+import type { ChatModel, CompletionRequest } from "../models/openrouter";
 import { planPractice } from "./planner";
 
 function scripted(...replies: string[]) {

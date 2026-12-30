@@ -9,9 +9,9 @@ import {
   type HelpRequest,
   type PageTip,
 } from "@practice-lab/protocol";
-import { completeUnlessRefused } from "./generate";
+import { completeUnlessRefused } from "../generate";
 import type { TemplateSummary } from "./lesson";
-import type { ChatMessage, ChatModel } from "./openrouter";
+import type { ChatMessage, ChatModel } from "../models/openrouter";
 
 /**
  * Page help (docs/plans/page-help-chat.md): answers a musician's question about the page they're on.

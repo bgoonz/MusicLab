@@ -107,7 +107,7 @@ Longer pages keep a `messages.ts` and pass it through `localize()`. Markup insid
 | Add a setting field type | `SettingFieldSchema` in `protocol/src/settings.ts`, then the routine form that renders it |
 | Add a stored record | An `OwnedRecord` in `services/`, both implementations in `services.tsx`, then `data.ts` and `move.ts` |
 | Add an analytics counter | `COUNTERS` and `firestore.rules` |
-| Change the AI's behavior | `packages/generator/src/prompt.ts` or `lean-prompt.ts`, or the documents they embed |
+| Change the AI's behavior | `packages/generator/src/prompt/prompt.ts` or `lean-prompt.ts`, or the documents they embed |
 | Change free-AI limits | `apps/worker/wrangler.toml` `[vars]`, then redeploy the Worker |
 | Change the sandbox CSP | `apps/sandbox/headers.mjs` only |
 | Change a visible sentence | [Languages](15-languages.md) |

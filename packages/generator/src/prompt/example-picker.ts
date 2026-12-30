@@ -1,4 +1,4 @@
-import { exactManifestBody } from "./html-scan";
+import { exactManifestBody } from "../checks/html-scan";
 import type { TemplateSource } from "./prompt-variants";
 
 /**

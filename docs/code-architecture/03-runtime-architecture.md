@@ -112,7 +112,7 @@ A shared routine (`/shared/:id`) is a public Firestore document. Time spent is r
 ```
 NewLessonPage: paste a transcript
   └─ POST /free/lesson  (or /api/lesson locally)
-       packages/generator/src/lesson.ts → LessonDigest
+       packages/generator/src/assistants/lesson.ts → LessonDigest
        the musician accepts notes and plan items
        a plan item can become a tool (flow 2) or a drill in a routine
 ```
@@ -126,7 +126,7 @@ On the calendar, the planner chat proposes changes. Nothing is written until the
 ```
 PlannerChat
   └─ POST /free/plan   { week, routines, recent sessions, message }
-       packages/generator/src/planner.ts → PlannerReply { reply, actions[] }
+       packages/generator/src/assistants/planner.ts → PlannerReply { reply, actions[] }
        Accept → applyPlannerAction() checks the targets still exist, then writes
 ```
 
@@ -195,7 +195,7 @@ a page's ?  →  Ask about this page  →  help/HelpPanel.tsx (loaded on first o
   ├─ a text outline of the page (passwords and [data-help-private] skipped)
   └─ POST {worker}/free/help    ID token + App Check
        credits only, never the free allowance
-       packages/generator/src/help.ts builds the instructions
+       packages/generator/src/assistants/help.ts builds the instructions
   ◄── NDJSON answer
 ```
 

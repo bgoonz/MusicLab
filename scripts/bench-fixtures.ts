@@ -3,7 +3,7 @@
 // a project template; a repair fixture breaks one call in it (`inject`) so the error is known.
 //
 // `capabilities` lists what a good answer needs, as template capability ids (lab.x, lab.x.y, lab-*,
-// perm:*; see templateCapabilities in packages/generator/src/prompt-variants.ts). They feed the offline
+// perm:*; see templateCapabilities in packages/generator/src/prompt/prompt-variants.ts). They feed the offline
 // selection-coverage score and say which strata a fixture belongs to; they are not the acceptance test.
 // `checks` is what a reviewer (or a browser probe from Investigation 03) verifies on the delivered tool.
 //

@@ -11,7 +11,7 @@ import {
 } from "./prompt";
 import { CURATED_EXAMPLES_V1, exampleCandidates } from "./prompt-variants";
 
-const root = fileURLToPath(new URL("../../../", import.meta.url));
+const root = fileURLToPath(new URL("../../../../", import.meta.url));
 const templates = readdirSync(`${root}templates`)
   .filter((file) => file.endsWith(".html"))
   .map((file) => ({
