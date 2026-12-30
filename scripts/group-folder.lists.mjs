@@ -186,7 +186,7 @@ export const LISTS = {
   "packages/generator/src": {
     groups: {
       "top": "index generate generator attempts ask-again edits brief errors error-kinds",
-      "prompt": "prompt lean-prompt prompt-variants example-picker",
+      "prompt": "prompt lean-prompt prompt-variants example-picker material build-choices",
       "checks": "extract structure html-scan sdk-check sdk-names",
       "models": "openrouter pick-model",
       "assistants": "help lesson planner",

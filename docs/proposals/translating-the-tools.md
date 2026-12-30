@@ -218,7 +218,7 @@ message.
 ## 4. Tools the AI builds
 
 **What changes in the prompt.** Add an optional `language` to the build request
-(`packages/protocol/src/generate.ts`). In `packages/generator/src/prompt.ts`, put one line in the musician's part,
+(`packages/protocol/src/generate.ts`). In `packages/generator/src/prompt/prompt.ts`, put one line in the musician's part,
 after the shared part that is cached:
 
 > Write every word the musician sees, including the manifest's title, description, instructions, setting labels and
@@ -289,7 +289,7 @@ Effort: S is a day or two, M about a week, L several weeks.
 | # | Step | Files | Test | Effort | Needs |
 | --- | --- | --- | --- | --- | --- |
 | 0 | Read the numbers | None | The rule above | 10 min | Bryan |
-| 1 | AI builds in the musician's language | `packages/protocol/src/generate.ts`, `manifest.ts`; `packages/generator/src/prompt.ts`; `workshop/useGeneration.ts` | Prompt unit tests, cached part unchanged. Then 10 paid builds, about $3 to $9 | S | TR3, and Bryan's OK for the paid builds |
+| 1 | AI builds in the musician's language | `packages/protocol/src/generate.ts`, `manifest.ts`; `packages/generator/src/prompt/prompt.ts`; `workshop/useGeneration.ts` | Prompt unit tests, cached part unchanged. Then 10 paid builds, about $3 to $9 | S | TR3, and Bryan's OK for the paid builds |
 | 2 | Note names in Settings | `user-settings.ts`, `SettingsPage.tsx`, `firestore.rules` | Settings and rules tests; seven templates open with the choice | S | TR4 |
 | 3 | `lang`, `words`, `lab.t`, `lab.tn`; SDK controls in five languages; phone "How to use" translated | `messages.ts`, `controller.ts`, `packages/sdk/src/ui/`, `apps/sandbox/src/run.ts`, `scripts/i18n.ts` | 1.0 replay test still passes; no `words` gives today's English | M | Step 0 says go |
 | 4 | Gap Click Ramp in five languages, buttons and instructions together | Its template and tests | German and Japanese at 390 pixels; screen-reader labels; saved history unchanged | S | Step 3 |

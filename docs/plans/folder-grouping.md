@@ -33,7 +33,7 @@ Most help to a reader first, unless an open branch is in the way (branches on Gi
 | 6 | `apps/web/src/sandbox` | 112 | `awesome-johnson`; the two parked branches there follow the renames | app |
 | 7 | `packages/sdk/src` | 150 | Ready on `claude/group-sdk` | sandbox, app |
 | 8 | `packages/protocol/src` | 46 | Nothing current. Goes with 7, as both need the full browser suite | sandbox, worker, app |
-| 9 | `packages/generator/src` | 34 | `ai-call-savings` | worker, app |
+| 9 | `packages/generator/src` | 37 | Ready on `claude/group-generator` | worker, app |
 | 10 | `scripts` | 126 | `ai-call-savings`, and no landing under way | none |
 | 11 | `tests/e2e` | 159 | The scripts that read it can see subfolders (below) | none |
 
@@ -221,12 +221,14 @@ was left as it is. `optional.ts` must stay at the top: `apps/sandbox/parts-plugi
 | `storage/` | What a tool keeps or saves out | memory, export, file-pick | 6 |
 | `guide/` | Page tips and shared words | guide, glossary, tool-swipe | 3 |
 
-### `packages/generator/src` (34)
+### `packages/generator/src` (37)
+
+Done on `claude/group-generator`. The same 5,280 tests, and the same website, phone, sandbox and Worker builds apart from paths and dates.
 
 | Folder | What belongs there | Files (tests, styles and texts go along) | Count |
 | --- | --- | --- | --- |
 | stays at the top | A build from request to finished tool | index, generate, generator, attempts, ask-again, edits, brief, errors, error-kinds | 11 |
-| `prompt/` | What the model is told | prompt, lean-prompt, prompt-variants, example-picker | 7 |
+| `prompt/` | What the model is told | prompt, lean-prompt, prompt-variants, example-picker, material, build-choices (a test) | 10 |
 | `checks/` | Reading the answer and refusing a bad tool | extract, structure, html-scan, sdk-check, sdk-names | 7 |
 | `models/` | Talking to OpenRouter and choosing a model | openrouter, pick-model | 3 |
 | `assistants/` | The other AI tasks | help, lesson, planner | 6 |

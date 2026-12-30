@@ -8,12 +8,12 @@ import {
   type PlannerReply,
   type PlannerRequest,
 } from "@practice-lab/protocol";
-import { GenerationError, addUsage, completeUnlessRefused } from "./generate";
+import { GenerationError, addUsage, completeUnlessRefused } from "../generate";
 import { extractJson } from "./lesson";
-import type { ChatMessage, ChatModel } from "./openrouter";
-import { progressCallbacks } from "./openrouter";
-import { PLANNER_MATERIAL_RULE, materialBlock } from "./material";
-import { chooseModel, type AutoOptions } from "./pick-model";
+import type { ChatMessage, ChatModel } from "../models/openrouter";
+import { progressCallbacks } from "../models/openrouter";
+import { PLANNER_MATERIAL_RULE, materialBlock } from "../prompt/material";
+import { chooseModel, type AutoOptions } from "../models/pick-model";
 
 /** The planner's instructions. Stable, so OpenRouter can cache them. */
 export const PLANNER_SYSTEM_PROMPT = `You are the practice planner in Practice Lab, an app where musicians practice with small interactive tools grouped into routines. You help a musician plan their practice on a calendar: what to practice on which day, for how long, and with which settings.

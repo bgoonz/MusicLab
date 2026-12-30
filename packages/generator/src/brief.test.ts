@@ -10,8 +10,8 @@ import {
   parseBrief,
 } from "./brief";
 import { generateTool } from "./generate";
-import type { ChatModel, CompletionRequest } from "./openrouter";
-import { PICKER_MODEL } from "./pick-model";
+import type { ChatModel, CompletionRequest } from "./models/openrouter";
+import { PICKER_MODEL } from "./models/pick-model";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const reference = readFileSync(`${root}packages/sdk/REFERENCE.md`, "utf8");

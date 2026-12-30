@@ -46,7 +46,7 @@ Music Tool/
 | A custom element (`<lab-*>`) | `packages/sdk/src/ui/elements/` |
 | The tool-file schema or a permission | `packages/protocol/src/manifest.ts` |
 | A host ↔ sandbox message | `packages/protocol/src/messages.ts` |
-| The builder prompt | `packages/generator/src/prompt.ts`, `prompt-variants.ts`, `lean-prompt.ts` |
+| The builder prompt | `packages/generator/src/prompt/prompt.ts`, `prompt-variants.ts`, `lean-prompt.ts` |
 | A Worker route | its area's file in `apps/worker/src/routes/`, tests in `app-<area>.test.ts` in the folder of the same subject (`app.ts` registers them; `index.ts` has feedback, handoff and community images) |
 | Free and paid accounting | `apps/worker/src/ai/store.ts`, `apps/worker/src/credits/ledger.ts` |
 | Firestore access | `firestore.rules` |
@@ -182,12 +182,12 @@ Every schema both sides of a boundary share. Import `zod-config.ts` first in eac
 | File | Does |
 |---|---|
 | `generate.ts` | generate → extract → validate → repair |
-| `prompt.ts`, `lean-prompt.ts`, `prompt-variants.ts` | the system prompt. Default variant is `lean-v1` |
-| `example-picker.ts` | which templates a request sees |
-| `extract.ts`, `structure.ts`, `sdk-check.ts` | pull the HTML block out and reject a bad tool |
-| `openrouter.ts` | streaming chat |
-| `pick-model.ts` | Auto's choice of model |
-| `lesson.ts`, `planner.ts`, `help.ts` | the other three hosted tasks |
+| `prompt/`: `prompt.ts`, `lean-prompt.ts`, `prompt-variants.ts` | the system prompt. Default variant is `lean-v1` |
+| `prompt/example-picker.ts` | which templates a request sees |
+| `checks/`: `extract.ts`, `structure.ts`, `sdk-check.ts` | pull the HTML block out and reject a bad tool |
+| `models/openrouter.ts` | streaming chat |
+| `models/pick-model.ts` | Auto's choice of model |
+| `assistants/`: `lesson.ts`, `planner.ts`, `help.ts` | the other three hosted tasks |
 | `examples/` | one-tool copies of templates that were merged away, still shown to the model |
 
 The package uses `fetch` only and receives its documents as arguments. That is why the same code runs in the browser, in Node, and in Workers.

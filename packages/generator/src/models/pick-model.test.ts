@@ -2,12 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 
 // These tests script each model call in order, so they run without the brief (brief.test.ts covers it;
 // it is on by default since 11 December).
-vi.mock("./brief", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./brief")>()),
+vi.mock("../brief", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../brief")>()),
   BRIEF_ENABLED: false,
 }));
-import { generateTool } from "./generate";
-import { digestLesson } from "./lesson";
+import { generateTool } from "../generate";
+import { digestLesson } from "../assistants/lesson";
 import {
   ACTIVITY_EVERY_MS,
   progressCallbacks,
@@ -28,7 +28,7 @@ import {
   toolAutoOptions,
   toolTask,
 } from "./pick-model";
-import { planPractice } from "./planner";
+import { planPractice } from "../assistants/planner";
 
 const TOOL = `Done.\n\`\`\`html\n<script type="application/lab-manifest">{"id":"x","version":1,"sdkVersion":"0","title":"Drone Lab","category":"Technique","description":"A drone.","instructions":"Play long tones against it."}</script>\n<script>lab.sound.drone(\"A3\")</script>\n\`\`\``;
 const usage = (model: string, cost: number) => ({

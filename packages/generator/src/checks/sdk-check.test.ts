@@ -5,14 +5,14 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 
 // These tests script each model call in order, so they run without the brief (brief.test.ts covers it).
-vi.mock("./brief", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./brief")>()),
+vi.mock("../brief", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../brief")>()),
   BRIEF_ENABLED: false,
 }));
 import { parseToolFile, type Tool } from "@practice-lab/protocol";
-import { runtimeErrorKind, runtimeErrorKinds } from "./error-kinds";
-import { generateTool } from "./generate";
-import type { AttemptRecord, ChatModel, CompletionRequest } from "./index";
+import { runtimeErrorKind, runtimeErrorKinds } from "../error-kinds";
+import { generateTool } from "../generate";
+import type { AttemptRecord, ChatModel, CompletionRequest } from "../index";
 import {
   codeOnly,
   describeUnknown,
@@ -20,7 +20,7 @@ import {
   unknownSdkNames,
 } from "./sdk-check";
 
-const root = fileURLToPath(new URL("../../../", import.meta.url));
+const root = fileURLToPath(new URL("../../../../", import.meta.url));
 const reference = readFileSync(`${root}packages/sdk/REFERENCE.md`, "utf8");
 const templates = readdirSync(`${root}templates`)
   .filter((file) => file.endsWith(".html"))

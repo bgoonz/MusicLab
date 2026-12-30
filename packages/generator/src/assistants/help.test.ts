@@ -11,7 +11,7 @@ import {
   buildSiteGuide,
   cleanAnswer,
 } from "./help";
-import type { ChatModel, CompletionRequest } from "./openrouter";
+import type { ChatModel, CompletionRequest } from "../models/openrouter";
 
 const templates = [
   {

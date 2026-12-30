@@ -3,8 +3,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { parseToolFile, serializeToolFile } from "@practice-lab/protocol";
-import { buildBriefMessages } from "./brief";
-import { buildLessonSystemPrompt } from "./lesson";
+import { buildBriefMessages } from "../brief";
+import { buildLessonSystemPrompt } from "../assistants/lesson";
 import {
   BRIEF_MATERIAL_RULE,
   LESSON_MATERIAL_RULE,
@@ -12,11 +12,11 @@ import {
   TOOL_MATERIAL_RULE,
   materialBlock,
 } from "./material";
-import { PLANNER_SYSTEM_PROMPT } from "./planner";
+import { PLANNER_SYSTEM_PROMPT } from "../assistants/planner";
 import { buildMessages, buildSystemPrompt, buildUserMessage } from "./prompt";
 import { PROMPT_VARIANTS } from "./prompt-variants";
 
-const root = fileURLToPath(new URL("../../../", import.meta.url));
+const root = fileURLToPath(new URL("../../../../", import.meta.url));
 const templates = readdirSync(`${root}templates`)
   .filter((file) => file.endsWith(".html"))
   .map((file) => ({
