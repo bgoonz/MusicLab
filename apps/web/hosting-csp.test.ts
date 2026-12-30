@@ -69,6 +69,9 @@ describe("the app's Content-Security-Policy", () => {
     expect(sources("connect-src")).toContain(
       new URL(deploy.stemsOrigin).origin,
     );
+    // My files goes straight to the musician's own Dropbox (files/sync/dropbox.ts).
+    expect(sources("connect-src")).toContain("https://api.dropboxapi.com");
+    expect(sources("connect-src")).toContain("https://content.dropboxapi.com");
     // Google sign-in runs its helper frame on the auth domain, one of the app's hosts.
     // The iOS and Android apps' origins (capacitor://localhost, https://localhost) are also in appOrigins, so the
     // sandbox lets them frame it, but they aren't website hosts and the website never frames them.

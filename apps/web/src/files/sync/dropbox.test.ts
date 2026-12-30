@@ -1,0 +1,529 @@
+import { IDBFactory } from "fake-indexeddb";
+import "fake-indexeddb/auto";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { CloudError, type Upload } from "./cloud-service";
+import { Dropbox } from "./dropbox";
+import { FakeDropbox } from "./fake-dropbox";
+import type { AccessTokens } from "./google-drive";
+import {
+  REC,
+  editOnDisk,
+  find,
+  listed,
+  onDisk,
+  pair,
+  randomRun,
+  text,
+} from "./sync-harness";
+
+const signal = new AbortController().signal;
+const MB = 1024 * 1024;
+
+function tokens(): AccessTokens & { asked: number } {
+  let refused = false;
+  return {
+    asked: 0,
+    async get() {
+      if (this.asked === 0 || refused) this.asked++;
+      refused = false;
+      return this.asked === 1 ? "token" : `token-${this.asked}`;
+    },
+    refuse() {
+      refused = true;
+    },
+  };
+}
+const connect = (cloud: FakeDropbox, keys = tokens()) =>
+  new Dropbox(keys, { fetch: cloud.fetch });
+
+function upload(
+  path: string[],
+  name: string,
+  blob: Blob,
+  more: Partial<Upload> = {},
+): Upload & { sessions: string[] } {
+  const sessions: string[] = [];
+  return {
+    path,
+    name,
+    blob,
+    modified: 1_700,
+    session: null,
+    onSession: async (session) => void sessions.push(session),
+    signal,
+    sessions,
+    ...more,
+  };
+}
+
+async function two(cloud = new FakeDropbox()) {
+  return { cloud, ...(await pair(() => connect(cloud))) };
+}
+/** One file in Dropbox, and the class that sent it. */
+async function one(name = "A.txt", value = "a") {
+  const cloud = new FakeDropbox();
+  const service = connect(cloud);
+  const up = upload(["Other"], name, text(value));
+  const { file } = await service.create(await service.reserve(signal, up), up);
+  return { cloud, service, file, up };
+}
+const big = (letter: string) => new Blob([letter.repeat(20 * MB)]);
+
+beforeEach(() => {
+  globalThis.indexedDB = new IDBFactory();
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+});
+
+describe("Dropbox, through the sync engine", () => {
+  it("carries files, names and deletes between two devices", async () => {
+    const { cloud, mac, pc, both } = await two();
+    await mac.store.save(REC, "Åse's 🎵 take.m4a", text("one"));
+    await mac.store.save(["Tools"], "Tool.html", text("<b>é</b>"));
+    await both();
+    expect(await onDisk(pc)).toEqual([
+      "Recordings/Looper/Åse's 🎵 take.m4a=one",
+      "Tools/Tool.html=<b>é</b>",
+    ]);
+    await pc.store.rename(await find(pc, "Tool.html"), "Mine.html");
+    await pc.store.move(await find(pc, "Åse's 🎵 take.m4a"), ["Other"]);
+    await both();
+    expect(cloud.tree()).toEqual([
+      "Other/Åse's 🎵 take.m4a=one",
+      "Tools/Mine.html=<b>é</b>",
+    ]);
+    expect(await onDisk(mac)).toEqual(cloud.tree());
+    await mac.store.remove(await find(mac, "Mine.html"));
+    await both();
+    expect(await listed(pc)).toEqual(["Other/Åse's 🎵 take.m4a"]);
+    // Among Dropbox's deleted files, not gone.
+    expect(cloud.versions.some((v) => v.path.endsWith("Mine.html"))).toBe(true);
+  });
+
+  it("brings what the musician puts in the folder in Dropbox, but no Google Docs", async () => {
+    const { cloud, mac, both } = await two();
+    cloud.putThere("/Recordings/Band.mp3", "band");
+    cloud.putThere("/Notes.gdoc", "", true);
+    await both();
+    expect(await onDisk(mac)).toEqual(["Recordings/Band.mp3=band"]);
+  });
+
+  it("follows a rename there as one move, with nothing downloaded again", async () => {
+    const { cloud, mac, pc, both } = await two();
+    await mac.store.save(REC, "Take.m4a", text("one"));
+    await both();
+    cloud.calls.length = 0;
+    cloud.moveThere("/Recordings/Looper/Take.m4a", "/Other/Best.m4a");
+    await both();
+    cloud.moveThere("/Other", "/Mine");
+    await both();
+    expect(await onDisk(mac)).toEqual(["Mine/Best.m4a=one"]);
+    expect(await onDisk(pc)).toEqual(["Mine/Best.m4a=one"]);
+    expect(cloud.calls).not.toContain("files/download");
+    expect(cloud.calls).not.toContain("files/upload");
+  });
+
+  it("deletes here what went with a folder there, though its files aren't named", async () => {
+    const { cloud, mac, pc, both } = await two();
+    for (const name of ["A", "B", "C"])
+      await mac.store.save(["Other"], `${name}.txt`, text(name));
+    await mac.store.save(REC, "Take.m4a", text("one"));
+    await both();
+    cloud.deleteThere("/Recordings");
+    await both();
+    expect(await onDisk(mac)).toHaveLength(3);
+    expect(await onDisk(pc)).toHaveLength(3);
+  });
+
+  it("keeps every copy here when the whole app folder goes, and makes it again for the next save", async () => {
+    const { cloud, mac, both } = await two();
+    for (const name of ["A", "B", "C"])
+      await mac.store.save(["Other"], `${name}.txt`, text(name));
+    await both();
+    cloud.deleteFolder();
+    await both();
+    expect(await onDisk(mac)).toHaveLength(3);
+    expect(mac.engine.status).toMatchObject({ state: "idle", kept: 3 });
+    await mac.store.save(["Other"], "New.txt", text("new"));
+    await both();
+    expect(cloud.tree()).toEqual(["Other/New.txt=new"]);
+    await mac.engine.uploadKept();
+    await both();
+    expect(cloud.tree()).toHaveLength(4);
+  });
+
+  it("keeps the copies when every file goes one by one", async () => {
+    const { cloud, mac, both } = await two();
+    for (const name of ["A", "B", "C"])
+      await mac.store.save(["Other"], `${name}.txt`, text(name));
+    await both();
+    for (const name of ["A", "B", "C"]) cloud.deleteThere(`/Other/${name}.txt`);
+    await both();
+    expect(await onDisk(mac)).toHaveLength(3);
+    expect(mac.engine.status.kept).toBe(3);
+  });
+
+  it("keeps the copy here of a file moved out of the folder, or deleted for good", async () => {
+    const { cloud, mac, both } = await two();
+    await mac.store.save(["Other"], "A.txt", text("a"));
+    await mac.store.save(["Other"], "B.txt", text("b"));
+    await both();
+    cloud.moveOut("/Other/A.txt");
+    cloud.deleteForGood("/Other/B.txt");
+    await both();
+    expect(await onDisk(mac)).toHaveLength(2);
+    expect(mac.engine.status.kept).toBe(2);
+  });
+
+  it("lists everything again when its place in the changes is no longer good", async () => {
+    const { cloud, mac, both } = await two();
+    await mac.store.save(["Other"], "A.txt", text("a"));
+    await both();
+    cloud.expireCursors();
+    cloud.putThere("/Other/B.txt", "b");
+    await both();
+    expect(await onDisk(mac)).toEqual(["Other/A.txt=a", "Other/B.txt=b"]);
+    expect(mac.engine.status).toMatchObject({ kept: 0, state: "idle" });
+  });
+
+  it("changes only the case of a name, which Dropbox can't do in one step", async () => {
+    const { cloud, mac, both } = await two();
+    await mac.store.save(["Other"], "take.m4a", text("a"));
+    await both();
+    await mac.store.rename(await find(mac, "take.m4a"), "Take.m4a");
+    await both();
+    expect(cloud.tree()).toEqual(["Other/Take.m4a=a"]);
+    expect(await listed(mac)).toEqual(["Other/Take.m4a"]);
+    // Cut off between the two steps, the next try finishes it.
+    const { service, file, cloud: other } = await one("take.m4a");
+    let moves = 0;
+    other.meanwhile = (call) => {
+      if (call === "files/move_v2" && ++moves === 2)
+        other.faults = [{ at: "move_v2" }];
+    };
+    const to = { path: ["Other"], name: "Take.m4a" };
+    await expect(service.relocate(file.id, to, signal)).rejects.toThrow();
+    expect(other.tree()).toEqual(["Other/Take (renaming).m4a=a"]);
+    expect((await service.relocate(file.id, to, signal)).name).toBe(to.name);
+    expect(other.tree()).toEqual(["Other/Take.m4a=a"]);
+  });
+
+  it("gives a folder its own case, whatever a file's path says", async () => {
+    const { cloud, mac, both } = await two();
+    cloud.putThere("/Recordings/Looper/A.m4a", "a");
+    await both();
+    cloud.putThere("/Recordings/Looper/B.m4a", "b");
+    await both();
+    expect(await listed(mac)).toEqual([
+      "Recordings/Looper/A.m4a",
+      "Recordings/Looper/B.m4a",
+    ]);
+  });
+
+  it("isn't stuck on a file that was only saved again", async () => {
+    const { cloud, mac, both } = await two();
+    await mac.store.save(["Other"], "A.txt", text("a"));
+    await both();
+    await editOnDisk(mac, ["Other"], "A.txt", "a");
+    await both();
+    expect(mac.engine.status).toMatchObject({ waiting: 0, state: "idle" });
+    expect(cloud.tree()).toEqual(["Other/A.txt=a"]);
+  });
+
+  it("gets a new token when the old one runs out, and stops when there is none", async () => {
+    const cloud = new FakeDropbox();
+    const keys = tokens();
+    const service = connect(cloud, keys);
+    await service.changes(null, signal);
+    cloud.tokens = new Set(["token-2"]);
+    await service.changes(null, signal);
+    expect(keys.asked).toBe(2);
+    cloud.tokens.clear();
+    await expect(service.changes(null, signal)).rejects.toMatchObject({
+      reason: "signed-out",
+    });
+  });
+});
+
+describe("what changed", () => {
+  it("tells of a file sent and deleted before anyone heard of it, after a new start too", async () => {
+    const cloud = new FakeDropbox();
+    const service = connect(cloud);
+    const { cursor } = await service.changes(null, signal);
+    const up = upload(["Other"], "A.txt", text("a"));
+    const { file } = await service.create(
+      await service.reserve(signal, up),
+      up,
+    );
+    cloud.deleteThere("/Other/A.txt");
+    const gone = [{ type: "gone", id: file.id, trashed: true }];
+    expect((await connect(cloud).changes(cursor, signal)).changes).toEqual(
+      gone,
+    );
+    expect((await service.changes(cursor, signal)).changes).toEqual(gone);
+  });
+
+  it("tells a file from another that took its place", async () => {
+    const { cloud, service, file } = await one();
+    const { cursor } = await service.changes(null, signal);
+    cloud.deleteThere("/Other/A.txt");
+    cloud.putThere("/Other/A.txt", "other");
+    const { changes } = await service.changes(cursor, signal);
+    expect(changes).toHaveLength(2);
+    expect(changes).toContainEqual({
+      type: "gone",
+      id: file.id,
+      trashed: true,
+    });
+  });
+});
+
+describe("one upload", () => {
+  it.each([
+    ["before it arrived", false],
+    ["after it arrived", true],
+  ])("makes one file when cut off %s and tried again", async (_, after) => {
+    const cloud = new FakeDropbox();
+    const service = connect(cloud);
+    const up = upload(REC, "Take.m4a", text("one"));
+    const token = await service.reserve(signal, up);
+    cloud.faults = [{ at: "files/upload", after }];
+    await expect(service.create(token, up)).rejects.toMatchObject({
+      reason: "offline",
+    });
+    // Even when it was renamed meanwhile, and the page has started again.
+    if (after)
+      cloud.moveThere("/Recordings/Looper/Take.m4a", "/Other/Mine.m4a");
+    const { existed, file } = await connect(cloud).create(token, up);
+    expect(existed).toBe(after);
+    expect(file.modified).toBe(1_000);
+    expect(cloud.tree()).toEqual([
+      after ? "Other/Mine.m4a=one" : "Recordings/Looper/Take.m4a=one",
+    ]);
+    expect(await service.created(token, signal)).toMatchObject({
+      id: file.id,
+    });
+  });
+
+  it("isn't made again when its file was deleted there", async () => {
+    const { cloud, service, up } = await one();
+    const token = await service.reserve(signal, up);
+    cloud.deleteThere("/Other/A.txt");
+    await expect(connect(cloud).create(token, up)).rejects.toMatchObject({
+      reason: "missing",
+    });
+    expect(await service.created(token, signal)).toBeNull();
+  });
+
+  it("of a big file carries on from where it stopped", async () => {
+    const cloud = new FakeDropbox();
+    const service = connect(cloud);
+    const up = upload(["Other"], "Long.wav", big("x"));
+    const token = await service.reserve(signal, up);
+    let pieces = 0;
+    cloud.meanwhile = (call) => {
+      // The second piece arrives, though its answer doesn't.
+      if (call.includes("append") && ++pieces === 2)
+        cloud.faults = [{ after: true }];
+    };
+    await expect(service.create(token, up)).rejects.toBeInstanceOf(CloudError);
+    cloud.meanwhile = null;
+    const sent = vi.spyOn(cloud, "fetch");
+    const again = new Dropbox(tokens(), { fetch: sent });
+    const { file } = await again.create(token, {
+      ...up,
+      session: up.sessions[0]!,
+    });
+    expect(up.sessions).toHaveLength(1);
+    expect(file).toMatchObject({ size: 20 * MB, name: "Long.wav" });
+    expect(file.hash).toBe(await service.hash(up.blob));
+    const bytes = sent.mock.calls.map(([url, init]) =>
+      String(url).includes("append") ? (init!.body as Blob).size : 0,
+    );
+    expect(bytes.reduce((a, b) => a + b)).toBe(4 * MB);
+  });
+
+  it("of a big file starts again when Dropbox forgot it, and knows when it had finished", async () => {
+    const cloud = new FakeDropbox();
+    const service = connect(cloud);
+    const up = upload(["Other"], "Long.wav", big("x"));
+    const token = await service.reserve(signal, up);
+    cloud.faults = [{ at: "append" }];
+    await expect(service.create(token, up)).rejects.toThrow();
+    cloud.expireUploads();
+    cloud.faults = [{ at: "finish", after: true }];
+    const second = { ...up, session: up.sessions[0]! };
+    await expect(service.create(token, second)).rejects.toThrow();
+    expect(up.sessions).toHaveLength(2);
+    const third = { ...up, session: up.sessions[1]! };
+    expect(await service.create(token, third)).toMatchObject({ existed: true });
+    expect(cloud.tree()).toHaveLength(1);
+  });
+
+  it("finishes under another name when its own was taken meanwhile, without sending it again", async () => {
+    const cloud = new FakeDropbox();
+    const service = connect(cloud);
+    const up = upload(["Other"], "Long.wav", big("x"));
+    const token = await service.reserve(signal, up);
+    cloud.putThere("/Other/Long.wav", "theirs");
+    await expect(service.create(token, up)).rejects.toMatchObject({
+      reason: "taken",
+    });
+    const other = { ...up, name: "Long (2).wav", session: up.sessions[0]! };
+    await service.create(token, other);
+    expect(up.sessions).toHaveLength(1);
+    expect([...cloud.files.keys()]).toEqual([
+      "/other/long.wav",
+      "/other/long (2).wav",
+    ]);
+  });
+
+  it("of new bytes is refused when the file changed or went", async () => {
+    const { cloud, service, file } = await one();
+    cloud.editThere("/Other/A.txt", "theirs");
+    const mine = upload(["Other"], "A.txt", text("mine"));
+    const call = () => service.update(file.id, file.rev, mine);
+    await expect(call()).rejects.toMatchObject({ reason: "changed" });
+    await expect(
+      service.trash(file.id, file.rev, signal),
+    ).rejects.toMatchObject({ reason: "changed" });
+    cloud.deleteThere("/Other/A.txt");
+    await expect(call()).rejects.toMatchObject({ reason: "missing" });
+  });
+});
+
+describe("another device in the moment between looking and writing", () => {
+  const between = (cloud: FakeDropbox, work: () => void) => {
+    let looked = false;
+    cloud.meanwhile = (call) => {
+      if (call === "files/get_metadata") looked = true;
+      else if (looked) {
+        cloud.meanwhile = null;
+        work();
+      }
+    };
+  };
+
+  it("never loses its edit or brings back what it deleted", async () => {
+    const { cloud, service, file } = await one();
+    const mine = upload(["Other"], "A.txt", text("mine"));
+    between(cloud, () => cloud.editThere("/Other/A.txt", "theirs"));
+    await expect(service.update(file.id, file.rev, mine)).rejects.toMatchObject(
+      { reason: "changed" },
+    );
+    const rev = await service.hash(text("theirs"));
+    between(cloud, () => cloud.editThere("/Other/A.txt", "newer"));
+    await expect(service.trash(file.id, rev, signal)).rejects.toMatchObject({
+      reason: "changed",
+    });
+    expect(cloud.tree()).toEqual(["Other/A.txt=newer"]);
+    between(cloud, () => cloud.deleteThere("/Other/A.txt"));
+    await expect(
+      service.update(file.id, await service.hash(text("newer")), mine),
+    ).rejects.toMatchObject({ reason: "changed" });
+    expect(cloud.tree()).toEqual([]);
+  });
+
+  it("doesn't keep newer bytes as the older ones", async () => {
+    const { cloud, service, file } = await one();
+    cloud.editThere("/Other/A.txt", "b");
+    await expect(service.read(file, signal)).rejects.toMatchObject({
+      reason: "failed",
+    });
+  });
+});
+
+it("makes Dropbox's checksum: a block of 4 MB at a time", async () => {
+  const service = connect(new FakeDropbox());
+  // No blocks: SHA-256 of nothing, as in Dropbox's documentation.
+  expect(await service.hash(new Blob())).toBe(
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  );
+  // The three sums and the result Dropbox's page gives for its own example.
+  const sums = [
+    "2a846fa617c3361fc117e1c5c1e1838c336b6a5cef982c1a2d9bdf68f2f1992a",
+    "c68469027410ea393eba6551b9fa1e26db775f00eae70a0c3c129a0011a39cf9",
+    "7376192de020925ce6c5ef5a8a0405e931b0a9a8c75517aacd9ca24a8a56818b",
+  ].map((hex) => Uint8Array.from(hex.match(/../g)!, (b) => parseInt(b, 16)));
+  const real = crypto.subtle.digest.bind(crypto.subtle);
+  const sizes: number[] = [];
+  const digest = vi
+    .spyOn(crypto.subtle, "digest")
+    .mockImplementation(async (how, bytes) => {
+      const size = (bytes as ArrayBuffer).byteLength;
+      if (size === 96) return real(how, bytes);
+      sizes.push(size);
+      return sums[sizes.length - 1]!.buffer;
+    });
+  const picture = new Blob([new Uint8Array(9_711_423)]);
+  expect(await service.hash(picture)).toBe(
+    "485291fa0ee50c016982abbfa943957bcd231aae0492ccbaa22c58e3997b35e0",
+  );
+  expect(sizes).toEqual([4_194_304, 4_194_304, 1_322_815]);
+  digest.mockRestore();
+});
+
+describe("Dropbox's errors", () => {
+  it.each([
+    [409, "path/insufficient_space", "full"],
+    [409, "path/conflict/file", "taken"],
+    [409, "path/conflict/folder", "failed"],
+    [409, "too_many_write_operations", "busy"],
+    [429, "too_many_requests", "busy"],
+    [503, "", "busy"],
+    [500, "", "failed"],
+    [401, "missing_scope", "signed-out"],
+    [undefined, undefined, "offline"],
+  ])("%s %s means %s", async (status, summary, means) => {
+    const cloud = new FakeDropbox();
+    const fault = { at: "files/upload", status, summary };
+    cloud.faults = [fault, { ...fault }];
+    const service = connect(cloud);
+    cloud.tokens.add("token-2");
+    const up = upload(["Other"], "A.txt", text("a"));
+    await expect(
+      service.create(await service.reserve(signal, up), up),
+    ).rejects.toMatchObject({ reason: means });
+  });
+
+  it("a cursor from another version lists everything again", async () => {
+    await expect(
+      connect(new FakeDropbox()).changes("{}", signal),
+    ).rejects.toMatchObject({ reason: "reset" });
+  });
+});
+
+describe("two devices doing anything on one Dropbox, with a bad connection", () => {
+  const RUNS = Number(process.env.SYNC_RUNS ?? 40);
+  it.each(Array.from({ length: RUNS }, (_, seed) => [seed + 1] as const))(
+    "end the same with nothing lost (run %i)",
+    async (seed) => {
+      const cloud = new FakeDropbox();
+      const at = {
+        create: "files/upload",
+        relocate: "move_v2",
+        update: "files/upload",
+        read: "download",
+      };
+      await randomRun(seed, {
+        service: () => connect(cloud),
+        offline: (on) => (cloud.offline = on),
+        fault: (call, reason, after) =>
+          (cloud.faults = [
+            {
+              at: at[call],
+              after,
+              ...(reason === "offline" ? {} : { status: 500 }),
+            },
+          ]),
+        calm: () => (cloud.faults = []),
+        tree: () => cloud.tree(),
+        textOf: async (hash) => {
+          for (const { bytes } of cloud.versions)
+            if ((await connect(cloud).hash(new Blob([bytes]))) === hash)
+              return new TextDecoder().decode(bytes);
+          return "";
+        },
+      });
+    },
+  );
+});
