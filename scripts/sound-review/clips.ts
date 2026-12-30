@@ -3,7 +3,7 @@
  * sound the drone's picker offers, every metronome click and the drum kit. Pure data; page.ts plays
  * it in a browser and render.ts turns the result into files.
  */
-import type { Group } from "../../apps/web/src/admin/sound-review";
+import type { Group } from "../../apps/web/src/admin/sound-review/sound-review";
 import { STYLES } from "../../packages/sdk/src/patterns";
 import {
   DRUM_KIT,

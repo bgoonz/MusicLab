@@ -330,7 +330,7 @@ export function preloadPage(pathname: string): Promise<void> {
 
 // Local development only; left out of the live site's build.
 const DevModelsPage = import.meta.env.DEV
-  ? lazy(() => import("../admin/DevModelsPage"))
+  ? lazy(() => import("../admin/models/DevModelsPage"))
   : null;
 const DevGridsPage = import.meta.env.DEV
   ? lazy(() => import("../admin/DevGridsPage"))

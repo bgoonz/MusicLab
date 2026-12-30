@@ -49,12 +49,12 @@ import {
   BENCH_SETUPS,
   runId,
   type BenchRun,
-} from "../apps/web/src/admin/bench-config";
+} from "../apps/web/src/admin/models/bench-config";
 import { ENV_FILE, loadSources } from "../apps/server/src/sources";
 import type {
   PromptBenchFixture,
   PromptBenchRun as SharedPromptRun,
-} from "../apps/web/src/admin/prompt-bench";
+} from "../apps/web/src/admin/models/prompt-bench";
 import {
   BENCH_FIXTURES,
   CHANGES,

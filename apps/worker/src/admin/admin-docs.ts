@@ -11,7 +11,7 @@ import credits from "../../../../docs/features/credits.md?raw";
 import liveLessons from "../../../../docs/features/live-lessons.md?raw";
 import search from "../../../../docs/features/search-and-indexing.md?raw";
 import sandboxSecurity from "../../../../docs/security/sandbox-security.md?raw";
-import services from "../../../web/src/admin/services.ts?raw";
+import services from "../../../web/src/admin/system/services.ts?raw";
 import wrangler from "../../wrangler.toml?raw";
 import firebase from "../../../../firebase.json?raw";
 import reference from "../../../../packages/sdk/REFERENCE.md?raw";
@@ -35,7 +35,7 @@ export const adminDocs: ContextDoc[] = [
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([path, text]): ContextDoc => ({ path: repoPath(path), text })),
   { path: "docs/features/credits.md", text: credits },
-  { path: "apps/web/src/admin/services.ts", text: services },
+  { path: "apps/web/src/admin/system/services.ts", text: services },
   // Small config files before the long feature docs, so a growing doc can't push them out.
   { path: "apps/worker/wrangler.toml", text: wrangler },
   { path: "firebase.json", text: firebase },

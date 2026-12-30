@@ -32,7 +32,7 @@ import {
   type GenerateUsage,
   type Tool,
 } from "@practice-lab/protocol";
-import { BENCH_SETUPS, runId } from "../apps/web/src/admin/bench-config";
+import { BENCH_SETUPS, runId } from "../apps/web/src/admin/models/bench-config";
 import { loadSources } from "../apps/server/src/sources";
 import { knownPrice, PILOT_SETTINGS, ratesFor } from "./bench-plan";
 
