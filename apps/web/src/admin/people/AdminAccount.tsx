@@ -35,7 +35,7 @@ const c = classes(styles);
 const UID = /^[A-Za-z0-9_-]{20,128}$/;
 const STRIPE = "https://dashboard.stripe.com/payments/";
 
-/** What GET /free/admin/account answers (apps/worker/src/admin-reports.ts AdminAccount). */
+/** What GET /free/admin/account answers (apps/worker/src/admin/admin-reports.ts AdminAccount). */
 export interface AdminAccountRecord {
   uid: string;
   balanceMicro: number;

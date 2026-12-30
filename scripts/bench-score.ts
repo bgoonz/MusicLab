@@ -48,11 +48,24 @@ function scriptProblem(html: string): string | null {
   return null;
 }
 
+/** The call whose "(" is at `open`, up to its own ")". */
+function callAt(code: string, open: number): string {
+  let depth = 0;
+  for (let i = open; i < code.length; i++) {
+    if (code[i] === "(") depth++;
+    else if (code[i] === ")" && --depth === 0) return code.slice(open, i + 1);
+  }
+  return code.slice(open);
+}
+
 /** Sound started from a browser timer drifts; the clock and scheduled times don't. */
 function timerSound(html: string): boolean {
   const code = codeOnly(html);
-  return /set(?:Interval|Timeout)\s*\(\s*(?:async\s*)?(?:\(\s*\)|function\s*\(\s*\))\s*(?:=>)?\s*\{?[^{}]{0,200}lab\.sound\.(?:click|drum)\s*\(/.test(
-    code,
+  // Only inside the timer's own call: a sound on the next line is not the timer's.
+  return [...code.matchAll(/\bset(?:Interval|Timeout)\s*\(/g)].some((timer) =>
+    /^\(\s*(?:async\s*)?(?:\(\s*\)|function\s*\(\s*\))\s*(?:=>)?\s*\{?[^{}]{0,200}lab\.sound\.(?:click|drum)\s*\(/.test(
+      callAt(code, timer.index + timer[0].length - 1),
+    ),
   );
 }
 

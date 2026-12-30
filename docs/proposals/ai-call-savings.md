@@ -22,16 +22,16 @@ called. The rule for changes and the draft fix go live when this branch lands; t
 
 **Dropped:** leaving out examples over 60,000 characters. A request for a looper lost the looper example.
 
-**A small paid check instead of the full run:** 8 builds, about **$2, capped at $4**. It builds four requests with the shorter
-prompt, on today's Sonnet 5.5 and on 5.6, and runs the automatic checks. It shows whether they still work, not which is
-better. **Bryan said yes to this one on 28 December, once the free browser trial passes.** The full run (about $26, capped at $32) stays ready for when Bryan wants to know that.
+**The small paid check is done (29 December):** 8 builds, $2.05 of the $4 Bryan allowed ([results](#the-small-paid-check-done-29-december)).
+The shorter prompt still makes working tools; it stays off by default. The full run (about $26, capped at $32) stays ready for when Bryan
+wants to know which is better. No more paid builds until then.
 
 ```bash
-npx tsx scripts/bench-savings-run.ts --size small          # the plan and price, free
-npx tsx scripts/bench-savings-run.ts --size small --paid   # the real run, only with Bryan's yes
+npx tsx scripts/bench-savings-run.ts --size full          # the plan and price, free
+npx tsx scripts/bench-savings-run.ts --size full --paid   # the real run, only with Bryan's yes
 ```
 
-`--size full` does the same for the full run, and stops if the judge can't be trusted. Either needs Bryan to copy `.env`
+It stops if the judge can't be trusted. It needs Bryan to copy `.env`
 into the worktree first ([how](../rules.md#the-shared-checkout-and-worktrees)).
 
 **Waiting for Bryan:** free builds on Sonnet 5.5, which Auto already uses, instead of Opus. That halves a free build and
@@ -247,11 +247,22 @@ check.
 
 **Timing:** the Mac's load was between about 12 and 30 during these runs. Nothing close came up that needed a rerun.
 
-### The small paid check: not run yet
+### The small paid check: done, 29 December
 
-Tried on 29 December, with Bryan's yes for up to $4. It stopped before the first build and **spent nothing**: OpenRouter
-refused the key in this worktree's `.env` (error 401). Bryan needs to put a working `OPENROUTER_PAID_KEY` there.
-Then `npx tsx scripts/bench-savings-run.ts --size small --paid` does the rest, at about $2.
+**$2.05 spent of $4.** Each figure is from one build of each tool, so it shows whether the tools work, not which setup is better.
+
+| Setup                                      | Four tools cost | Average time | Load without errors | Start, play and stop |
+| ------------------------------------------ | --------------- | ------------ | ------------------- | -------------------- |
+| Shorter prompt (`lean-v2`), Sonnet 5.5     | $0.96           | 81 s         | 4 of 4              | 3 of 4               |
+| Shorter prompt (`lean-v2`), Sonnet 5.6     | $1.10           | 108 s        | 4 of 4              | 4 of 4               |
+| Today's prompt with a plan, 5.5 (December) | $1.09           |              |                     |                      |
+
+- **The one that didn't start** (dynamics) listens to the player first, so a silent test can't take it further. Not a fault.
+- **Too wide on a phone:** rudiments and strumming, in both setups, by 18 to 21 px at 393 px. None of December's eight were. The cause is
+  the tempo control beside a wide Start button or a menu, not the prompt. A style change for it is on
+  branch `claude/tempo-row-fits-phone`.
+- **Sonnet 5.6** was no cheaper and slower here. No reason to switch to it on this evidence.
+- **A false alarm, fixed:** the score called two rudiment tools' drums "played from a browser timer"; the drum came after the timer, not from it.
 
 ### First paid run
 

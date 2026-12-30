@@ -31,7 +31,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **Waiting on Bryan:** his ranked list, [docs/human-tasks.md](docs/human-tasks.md). E30, E31, A32 and most of section E
   were decided on 20 Dec (see Latest). Still open: E33, E35 (Apple's questions by 12 January), and
   the checks by hand C22, C25, C26, C28 and C29.
-- **My files sync** (Bryan, 21 Dec): through the musician's own Google Drive or Dropbox, website and apps; not scheduled. [Plan](docs/plans/my-files-sync.md).
+- **My files sync** (Bryan, 21 Dec): through the musician's own Google Drive or Dropbox, website and apps. Google Drive on the website is built and switched off, on `claude/my-files-sync-215bb3`; trying the real Drive needs a deploy, a D1 migration and Bryan's OK ([A34](docs/human-tasks.md#a34) is done). [Plan](docs/plans/my-files-sync.md).
 - **Archived branches:** tags `archive/<branch>`; bring one back with `git branch <branch> archive/<branch>`.
 
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
@@ -40,6 +40,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 ## Recent
 
 - 29 Dec — The Worker's files grouped into folders, live (`a9d1c4ca`): [plan](docs/plans/folder-grouping.md).
+- 28 Dec — My files sync: plan checked against the official docs, and step 1 (the sync engine, `files/sync/`, flag `filesSync` off) built on `claude/my-files-sync-215bb3`, not landed. 104 tests, plus 3,640 random two-device runs with nothing lost.
 - 29 Dec — The Worker's `app.ts` split by area, live (`84a4d518`): routes in `routes/`, the AI runs in `run-engine.ts`, tests in `app-<area>.test.ts`. Left: B4 of the [refactor plan](docs/plans/refactor-plan.md), the upload size and start-up time.
 - **29 Dec, cloud first** (Bryan): new work that can safely run in the cloud goes there; the rule is in AGENTS.md and
   [cloud-sessions.md](docs/cloud-sessions.md). It needs `main` pushed to GitHub regularly, which only Bryan does.
@@ -108,6 +109,42 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 29 December 2026 — My files: Google Drive on the website, switched off (Claude Opus, side session)
+
+Bryan wants Drive to connect by itself after a Google sign-in, with no folder to pick. Branch
+`claude/drive-key-at-google` (it holds `claude/my-files-sync-215bb3` and `claude/drive-never-loses-files`), parts sandbox, worker and app (the sandbox only for a path comment in `packages/protocol`), D1 migration `0026`. Not landed.
+
+- **Built:** the Worker's connection (`apps/worker/src/files/cloud.ts`), the Drive class, and My files on top
+  (`files/sync/drive-files.ts`): one press and Google's Allow, then every device finds the connection and keeps the files in the
+  browser's own folder. [Plan](docs/plans/my-files-sync.md#automatic-and-no-folder-to-pick).
+- **Off twice:** flag `filesSync`, and `CLOUD_SYNC = ""` in `wrangler.toml`.
+- **After the Worker split and the shared retry** (main `84a4d518` merged in): Drive's requests go through `apiFetch` ([retries](docs/retries.md)).
+- **Migration and code go together:** `deploy.mjs` runs waiting migrations before every Worker deploy, so once this is on `main`, any
+  Worker release would run `0026`. `land` asks for `--bryan-ok`. It only adds two empty tables.
+- **Nothing for a person to test** while Drive is off.
+- **No file is lost at sign-out,** and deleting an account drops Google's key first ([what was fixed](docs/plans/my-files-sync.md#steps)). Browser
+  tests haven't run on these fixes.
+- **Browser tests before them,** on `216d6fc7`: on GitHub 960 browser tests, the three Drive ones included; on the Mac the 13 WebKit specs
+  and 4 tests it left (150 passed; `phone-fit.spec.ts` "note-reader in scales" failed once, 8 px, then passed 5 of 5 alone). The Drive
+  tests also pass in WebKit with a normal profile (`scratch/drive-webkit/`; [why](docs/gotchas/testing.md)). **Not yet:** the real Drive.
+- **With Drive never on, signing out and deleting an account do what they did before:** `apps/web/src/files/account-files.test.ts` runs
+  main's own code beside today's and compares the files left and the calls made (no connection, late or missing flags, Drive code
+  that can't load). The steps are in `files/account-files.ts`.
+- **Step 1 alone** (the engine, nothing calls it) is commit `9dfd009d`, part app.
+
+**Next step:** land switched off. Bryan said yes on 29 December, migration `0026` as it stands included. Before Drive is switched
+on, two choices wait for Bryan ([plan](docs/plans/my-files-sync.md#steps)). Then Bryan tries the real Drive, on his account only. The privacy wording is approved ([A34](docs/human-tasks.md#a34)): put it in the policy with the change that turns Drive on.
+### 29 December 2026 — The AI is told which text to follow (`claude/prompt-material-rule`, Claude Opus, side session)
+
+- **What changed:** the prompts for tools, their plan, lesson notes and the planner say that the musician's request is followed and
+  lesson notes, an existing tool's code and comments and text in pictures are only material. Advice in error messages is still used. A tool never asks for
+  passwords, API keys or payment details. Text holding its own block's closing tag can no longer end the block early.
+  [How it works](docs/features/ai-material-rule.md).
+- **It lowers the risk; it doesn't remove it.** The sandbox and the Worker's checks are the real protection. About 150 tokens more in a
+  tool's cached prompt; ordinary requests are otherwise word for word the same (tested). No real AI call was made, repairs
+  included: [what to watch](docs/features/ai-material-rule.md).
+
+**Next step:** the Handoff chat's review, then `npm run land -- worker,app "The AI is told which text to follow"`.
 ### 29 December 2026 — A chosen file opens in automated Firefox again (Claude Opus, orchestrator)
 
 Branch `firefox-early-cancel`, part app. After the "Open a song" fix the live check failed in Firefox (Loop a Passage, my
@@ -140,7 +177,7 @@ the "Open a song" fix.
 **Next step:** Bryan tries [first-key](docs/test-later.md#first-key).
 ### 29 December 2026 — Cheaper AI calls: no model pick before a change (Claude Opus, side session)
 
-Branch `claude/ai-call-savings-326e94`, parts `worker,app`. Reviewed, ready to land. Report: [ai-call-savings](docs/proposals/ai-call-savings.md).
+Live on `worker,app` (`8736795a`). Report: [ai-call-savings](docs/proposals/ai-call-savings.md).
 
 - **Goes live:** a paid change or fix on Auto no longer asks Opus to pick a model first (`pickForChange`): Sonnet 5.5, or Opus 5.5
   with a picture or a long description. An answer with a draft and then a rewrite gives the rewrite, and a tool whose own script
@@ -148,11 +185,11 @@ Branch `claude/ai-call-savings-326e94`, parts `worker,app`. Reviewed, ready to l
 - **Built, switched off:** `lean-v2`, a shorter prompt, about 10% cheaper a new tool by estimate. `DEFAULT_PROMPT_VARIANT` turns it on.
 - **The free browser trial is done:** 77 saved tools, three really broken. The checks (`tests/acceptance/first-run.spec.ts`) see a tool
   that crashes, never starts or stays silent, not one that is merely poor: they caught one of the three Bryan called broken.
-- **Not run:** the small paid check of `lean-v2` ($4 at most, Bryan said yes). OpenRouter refused the key in the worktree's `.env`
-  (401); nothing was spent.
+- **The small paid check is done:** 8 builds, $2.05 of the $4 allowed, one build each. All load, seven start and play, and the eighth
+  waits for a player. `lean-v2` stays off by default. Four were 18 to 21 px too wide on a phone: the style change for that is on `claude/tempo-row-fits-phone`.
 
-**Next step:** land it, then Bryan's [quick-change](docs/test-later.md#quick-change). Once Bryan has put in a working
-`OPENROUTER_PAID_KEY`: `npx tsx scripts/bench-savings-run.ts --size small --paid`, which decides whether `lean-v2` becomes the default.
+**Next step:** Bryan's [quick-change](docs/test-later.md#quick-change). No more paid builds unless Bryan asks.
+
 ### 29 December 2026 — Every push is checked before it is public (Claude Opus, side session)
 
 Branch `claude/push-check`, part none. Built for Bryan ("Build the push check"), reviewed, ready to land.

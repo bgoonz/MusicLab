@@ -235,6 +235,15 @@ describe("the automatic checks", () => {
         "<script>setTimeout(() => { note.hidden = true; }, 500);</script>",
       ),
     ).toEqual([]);
+    // The paid check's rudiment tool (29 December 2026): the drum is after the timer, not in it.
+    expect(
+      failed(
+        '<script>setTimeout(() => pad.classList.remove("hit"), 90); lab.sound.drum("snare");</script>',
+      ),
+    ).toEqual([]);
+    expect(
+      failed("<script>setTimeout(() => lab.sound.drum(snare), 90);</script>"),
+    ).toEqual(["timer-sound"]);
     expect(
       failed('<script type="application/json">{ "a": 1 }</script>'),
     ).toEqual([]);

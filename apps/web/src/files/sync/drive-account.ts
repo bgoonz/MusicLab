@@ -1,0 +1,139 @@
+import { workerFetch } from "../../services/worker-request";
+import { CloudError } from "./cloud-service";
+import type { AccessTokens } from "./google-drive";
+
+/**
+ * The Worker's side of the connection to Google Drive (apps/worker/src/files/cloud.ts), for the signed-in account. The
+ * key that lasts stays there; here is only the one-hour token, in memory.
+ */
+
+export const DRIVE = "google-drive";
+
+/** The signed-in person, as far as this needs them. */
+export interface Account {
+  id: string;
+  idToken(): Promise<string | null>;
+}
+
+export interface Connections {
+  /** Google Drive can be connected by this account. */
+  available: boolean;
+  /** They sign in with Google, so there is no account to choose. */
+  googleAccount: boolean;
+  /** `ended`: Google took the key back; connect again. */
+  drive: { id: string; ended: boolean } | null;
+}
+
+export type FinishResult =
+  | "connected"
+  /** Drive access was left unticked or refused. */
+  | "not_allowed"
+  /** Too old, used already, or started by another account. */
+  | "invalid"
+  | "failed";
+
+export type Ask = (
+  path: string,
+  idToken: string | null,
+  body?: object,
+) => Promise<Response>;
+
+const askWorker: Ask = (path, idToken, body) =>
+  workerFetch(path, { idToken, body, appCheck: false });
+
+/** A minute early, so that a token doesn't run out on its way. */
+const EARLY_MS = 60_000;
+
+export class DriveAccount {
+  constructor(
+    readonly account: Account,
+    private readonly send: Ask = askWorker,
+  ) {}
+
+  async #ask(path: string, body?: object): Promise<Response> {
+    const idToken = await this.account.idToken();
+    if (!idToken) throw new CloudError("signed-out");
+    return this.send(path, idToken, body);
+  }
+
+  async connections(): Promise<Connections> {
+    const response = await this.#ask("/cloud/connections");
+    if (!response.ok) throw new Error(`Connections ${response.status}`);
+    const answer = (await response.json()) as {
+      available: string[];
+      googleAccount?: boolean;
+      connections: { service: string; id: string; ended: boolean }[];
+    };
+    const drive = answer.connections.find((item) => item.service === DRIVE);
+    return {
+      available: answer.available.includes(DRIVE),
+      googleAccount: answer.googleAccount === true,
+      drive: drive ? { id: drive.id, ended: drive.ended } : null,
+    };
+  }
+
+  /** The address of Google's Allow screen. */
+  async start(): Promise<string> {
+    const response = await this.#ask("/cloud/start", {});
+    if (!response.ok) throw new Error(`Start ${response.status}`);
+    const { url } = (await response.json()) as { url: string };
+    if (new URL(url).origin !== "https://accounts.google.com")
+      throw new Error("Not Google's address");
+    return url;
+  }
+
+  async finish(state: string, code: string): Promise<FinishResult> {
+    const response = await this.#ask("/cloud/finish", { state, code });
+    if (response.ok) return "connected";
+    const { status } = (await response.json().catch(() => ({}))) as {
+      status?: string;
+    };
+    return status === "not_allowed" || status === "invalid" ? status : "failed";
+  }
+
+  async disconnect(): Promise<{ cancelled: boolean }> {
+    const response = await this.#ask("/cloud/disconnect", {});
+    if (!response.ok) throw new Error(`Disconnect ${response.status}`);
+    const answer = (await response.json()) as { cancelled?: boolean };
+    return { cancelled: answer.cancelled === true };
+  }
+
+  /** Tokens for this connection only: another one's would put these files in someone else's Drive. */
+  tokens(connection: string, now = () => Date.now()): AccessTokens {
+    let held: { token: string; until: number } | null = null;
+    let asking: Promise<string> | null = null;
+    const ask = async () => {
+      let response: Response;
+      try {
+        response = await this.#ask("/cloud/token", {});
+      } catch (error) {
+        throw error instanceof CloudError ? error : new CloudError("offline");
+      }
+      if (response.status === 401 || response.status === 404)
+        throw new CloudError("signed-out");
+      if (response.status === 409) throw new CloudError("signed-out");
+      if (response.status === 429) throw new CloudError("busy");
+      if (!response.ok) throw new CloudError("failed");
+      const answer = (await response.json()) as {
+        accessToken: string;
+        expiresInMs: number;
+        connection: string;
+      };
+      if (answer.connection !== connection) throw new CloudError("signed-out");
+      held = {
+        token: answer.accessToken,
+        until: now() + answer.expiresInMs - EARLY_MS,
+      };
+      return answer.accessToken;
+    };
+    return {
+      get: async () => {
+        if (held && held.until > now()) return held.token;
+        return (asking ??= ask().finally(() => (asking = null)));
+      },
+      refuse: (token) => {
+        if (held?.token === token) held = null;
+      },
+    };
+  }
+}

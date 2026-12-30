@@ -1,5 +1,7 @@
 // Before anything else runs: a sign-in code from the app leaves the address at once (handoff-fragment.ts).
 import { claimHandoffCode } from "./handoff-fragment";
+// And so does the one Google sends back when Google Drive is connected.
+import "./files/drive-return";
 // First, so component modules (imported by App) come after it and can override it.
 import "@fontsource-variable/inter/wght.css";
 import "@fontsource/space-grotesk/latin-500.css";
