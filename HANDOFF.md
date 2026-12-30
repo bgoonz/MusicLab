@@ -39,6 +39,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Recent
 
+- 30 Dec — A signed-out visitor downloads none of Firebase until the first tap, or until Analytics starts (`claude/firebase-core-later`, with `claude/feedback-link-apart`): the home page is 217.3 KiB with the My files branches, limit 225. Tried in Chromium and WebKit against the emulators. Next: land with `app`, then one real Google sign-in on the live site.
 - **29 Dec, first visits:** a practice tool plays in about 2 s on a slowed phone, not 5.6 (3.7–4.2 as in Safari). The page starts the tool, then the app
   takes the running frame over; [numbers and what is left](docs/plans/performance-next.md). Next: Bryan's [first-visit](docs/test-later.md#first-visit).
 - 30 Dec — **Play after Stop is heard in Chrome again** (`claude/score-player-first-sound`, parts **sandbox,app**). A Stop pressed while a click sounded, then a wait of more than 2.5 s, left the whole next Play silent: Chrome 159 drops a planned volume change when the sound ends before it is due. Fixed in the one place every sound but drones passes (`createStopGate`, `sound/sound.ts`). `play-after-stop.spec.ts` listens in real sound; its @release test runs in three browsers at every release. Also: Score Player's Stop test listens from the press, and three microphone specs say why they are Chromium only. Left, as before: Play within 0.3 s of Stop lets old notes ring on ([follow-ups](docs/plans/follow-ups.md#sound)). Undo by reverting this branch's merge.
@@ -95,21 +96,20 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ## Latest
 
-### 30 December 2026 — Firebase's core loads only when something needs it (`claude/firebase-core-later`, Claude Opus, side session)
+### 30 December 2026 — The best note model for each instrument, researched (Claude Opus, cloud session)
 
-The home page's JavaScript was about to pass its 225 KiB limit with the My files branches. A signed-out visitor now downloads none of
-Firebase until the first tap, or until Analytics starts on the live site. `connectFirebase` (`services/firebase.ts`) gives out
-`loadApp()`; Auth, Firestore, App Check and Analytics ask for it together with their own code, never before it. Nothing else about them changed.
-The first half, the feedback form's id in its own file, is `claude/feedback-link-apart` (`7895b367`). Both with
-the three My files branches: 217.3 KiB, against 224.6 without this one.
+[The report](docs/investigations/instrument-transcription-models.md) extends the [bench](tests/bench/specialists/README.md): one table (best to use, best to try
+privately, today's, for each instrument), then scores, sizes and licences with links. Branch `claude/awesome-goldberg-lc10sw`, docs only, nothing to deploy.
+No model was downloaded or run.
 
-- **Tried in Chromium and WebKit** against the emulators, production builds of `main` and this in turn: the sign-in window opens about
-  0.78 s after a first tap on both (every file 150 ms away, Google's script imitated), with the tap still counting. Signed in, the core comes beside the
-  sign-in code (Chromium). Analytics starts after the page, only away from localhost. App Check sends a new token with each request (Chromium).
-- **Only a real Google sign-in can show:** the real window from Google and its answer, on a computer and an iPhone, and staying signed in after a reload.
-- **Known, and the same on `main`:** `tests/live` `template-admin` and `tool-memory` fail in Chromium.
+- **Keyboards:** Dettato stays the choice. The split looks like the limit, not the note model: five models tie on real keys. DeFormer (December, non-commercial) splits electric
+  piano, organ and synth into a part of their own. No specialist for electric piano or organ exists that could be found.
+- **Also new:** Harmonica has downloadable weights, rebuilt by a third party with no licence; SheetSage2 leads for the voice (non-commercial).
+- **Corrects two beliefs:** Dettato's non-commercial training music is in the stage that names instruments and one drum model, not in the one that finds notes; and the
+  Transkun the bench ran is already the hardened version.
+- **Not confirmed:** listed at the end of the report (URMP's terms, GAME's weights, MIREX).
 
-**Next step:** land with part `app`, then one real sign-in on the live site.
+**Next step:** on the Mac, item 1 of [what to measure](docs/investigations/instrument-transcription-models.md#what-the-mac-should-measure-next): DeFormer-M's piano and keys parts, then Dettato.
 ### 30 December 2026 — My files: Dropbox, and the iPhone app, switched off (Claude Opus, side session)
 
 Steps 3 and 4 of the [plan](docs/plans/my-files-sync.md), together at Bryan's request, on `claude/my-files-dropbox-e27cb3`, parts worker and app; the iPhone
