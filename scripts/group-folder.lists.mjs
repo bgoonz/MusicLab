@@ -1,5 +1,6 @@
 // Where each crowded folder's files go (docs/plans/folder-grouping.md says why). Names are without endings: a test,
 // styles and texts go with their file. "top" stays. `edits` are the paths a rule can't see: [file, old, new].
+// "a|b" is whichever of the two is there. The change log's patterns take both places, as older commits keep theirs.
 /** @type {Record<string, { groups: Record<string, string>, edits?: [string, string, string][] }>} */
 export const LISTS = {
   "apps/web/src/services": {
@@ -18,7 +19,23 @@ export const LISTS = {
       "files": "download device-files",
       "analytics": "analytics failures funnel gap-click-measurement practice-days practice-milestone practice-milestone-off",
     },
-    edits: [],
+    edits: [
+      [
+        "apps/mobile/ios-project.test.ts",
+        "../web/src/services/audio-session.ts",
+        "../web/src/services/sound/audio-session.ts",
+      ],
+      [
+        "tests/funnel/build-checkout.spec.ts",
+        "services\\/funnel\\.ts",
+        "services\\/analytics\\/funnel\\.ts",
+      ],
+      [
+        "tests/e2e/delivery-events.spec.ts|tests/e2e/ai/delivery-events.spec.ts",
+        "services\\/funnel\\.ts",
+        "services\\/analytics\\/funnel\\.ts",
+      ],
+    ],
   },
   "apps/web/src/app": {
     groups: {
@@ -34,7 +51,33 @@ export const LISTS = {
       "interaction": "Modal Popover ConfirmDialog confirm-queue action one-press RetryNotice retry-notice UndoMessage undo classes",
       "text": "RichText rich-text markdown markdown-links",
     },
-    edits: [],
+    edits: [
+      [
+        "apps/web/src/admin/system/change-log.ts|apps/web/src/admin/change-log.ts",
+        "app\\/SettingsPage\\b",
+        "app\\/(settings\\/)?SettingsPage\\b",
+      ],
+      [
+        "apps/web/src/admin/system/change-log.ts|apps/web/src/admin/change-log.ts",
+        "app\\/AboutPage\\b",
+        "app\\/(public\\/)?AboutPage\\b",
+      ],
+      [
+        "apps/web/src/admin/system/change-log.ts|apps/web/src/admin/change-log.ts",
+        "app\\/FeedbackPage\\b",
+        "app\\/(feedback\\/)?FeedbackPage\\b",
+      ],
+      [
+        "apps/web/src/admin/system/change-log.ts|apps/web/src/admin/change-log.ts",
+        "app\\/StartPage\\b",
+        "app\\/(public\\/)?StartPage\\b",
+      ],
+      [
+        "apps/mobile/ios-review-blockers.test.ts",
+        "../web/src/app/sign-in-error.ts",
+        "../web/src/app/account/sign-in-error.ts",
+      ],
+    ],
   },
   "apps/web/src/sandbox": {
     groups: {
@@ -47,7 +90,13 @@ export const LISTS = {
       "recording": "takes TakesPanel record-kit RecordInputPicker input-check SavedRecordingsDialog",
       "sound-check": "SoundCheck sound-check sound-check-start probe LevelMeter MicBlocked midi-support TunerDialog tuner-offer",
     },
-    edits: [],
+    edits: [
+      [
+        "tests/bench/bleed/versions.mjs",
+        "\"../../../apps/web/src/sandbox/\"",
+        "\"../../../apps/web/src/sandbox/looper/\"",
+      ],
+    ],
   },
   "packages/sdk/src": {
     groups: {
@@ -61,7 +110,33 @@ export const LISTS = {
       "recordings": "audio media markers video youtube open-link looper takes chord-beats chord-timeline wav",
       "saving": "save memory files zip spaced tally",
     },
-    edits: [],
+    edits: [
+      [
+        "packages/sdk/package.json",
+        "\"./src/wav.ts\"",
+        "\"./src/recordings/wav.ts\"",
+      ],
+      [
+        "packages/sdk/package.json",
+        "\"./src/spaced.ts\"",
+        "\"./src/saving/spaced.ts\"",
+      ],
+      [
+        "packages/sdk/package.json",
+        "\"./src/zip.ts\"",
+        "\"./src/saving/zip.ts\"",
+      ],
+      [
+        "packages/sdk/package.json",
+        "\"./src/sheet.ts\"",
+        "\"./src/score/sheet.ts\"",
+      ],
+      [
+        "packages/sdk/package.json",
+        "\"./src/sound-sets.ts\"",
+        "\"./src/sound/sound-sets.ts\"",
+      ],
+    ],
   },
   "apps/web/src/admin": {
     groups: {
@@ -89,7 +164,13 @@ export const LISTS = {
       "practice-pages": "PracticePage practice-art practice-routes RelatedPractice search-details seo site-meta",
       "export": "export-all import-tool move-again files standalone-document standalone-file zip",
     },
-    edits: [],
+    edits: [
+      [
+        "apps/web/src/admin/system/change-log.ts|apps/web/src/admin/change-log.ts",
+        "library\\/TemplatesPage\\b",
+        "library\\/(templates\\/)?TemplatesPage\\b",
+      ],
+    ],
   },
   "packages/protocol/src": {
     groups: {

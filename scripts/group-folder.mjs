@@ -110,7 +110,8 @@ function relativePaths(text, file, moves, look) {
   return out;
 }
 
-/** Every way a moved file is named from elsewhere: from the root, from the app, or from its package. */
+/** Every way a moved file is named from elsewhere: from the root, from the app, or from its
+ * package. Not after `<commit>:`, which reads the file as it was. */
 function mentions(folder, moves) {
   const parts = folder.split("/");
   const rewrites = new Map();
@@ -121,10 +122,10 @@ function mentions(folder, moves) {
       rewrites.set(from.slice(cut), to.slice(cut));
     }
   const names = [...rewrites.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.]/g, "\\."));
-  const re = new RegExp(`(?<![\\w@-])(?<![\\w@.-]/)(${names.join("|")})(?![\\w-])`, "g");
+  const re = new RegExp(`(?<![\\w@-])(?<![\\w@.-]/)(?<![0-9a-f]{7}:|\\}:)(${names.join("|")})(?![\\w-])`, "g");
   // `src/x.ts` means this package's own file only inside the package.
   const own = parts[0] === "packages" ? new Map([...moves].map(([a, b]) => [a.slice(a.indexOf("/src/") + 1), b.slice(b.indexOf("/src/") + 1)])) : null;
-  const ownRe = own && new RegExp(`(?<![\\w@-])(?<![\\w@.-]/)(${[...own.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.]/g, "\\.")).join("|")})(?![\\w-])`, "g");
+  const ownRe = own && new RegExp(`(?<![\\w@-])(?<![\\w@.-]/)(?<![0-9a-f]{7}:|\\}:)(${[...own.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.]/g, "\\.")).join("|")})(?![\\w-])`, "g");
   const inside = parts.slice(0, 2).join("/") + "/";
   return (file, text) => {
     let out = text.replace(re, (name) => rewrites.get(name));
@@ -196,7 +197,8 @@ function run(command, folder) {
     if (!MADE_UP.test(file)) out = lines(out, "code", (l) => (TEST_NAME.test(l) ? l : mention(file, l)));
     if (out !== text) next.set(file, out);
   }
-  for (const [file, old, now] of list.edits ?? []) {
+  for (const [where, old, now] of list.edits ?? []) {
+    const file = where.split("|").find((f) => existsSync(f));
     const text = next.get(file) ?? readFileSync(file, "utf8");
     if (text.split(old).length !== 2) throw new Error(`${file}: expected once, found ${text.split(old).length - 1}: ${old}`);
     next.set(file, text.replace(old, () => now));
