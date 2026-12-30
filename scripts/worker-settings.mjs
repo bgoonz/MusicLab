@@ -37,17 +37,17 @@ export const SECRETS = [
   "SIGN_IN_HANDOFF_KEY",
   "GOOGLE_DRIVE_CLIENT_SECRET",
   "CLOUD_TOKEN_KEY",
+  // Set on 30 December 2026; read only with POOL_LIVE "true" (docs/plans/monthly-build-pool.md).
+  "CLAUDE_API_KEY",
 ];
 /**
- * Not set (the names Bryan listed on 29 December 2026 are the ones above), and counted already, so there is room on
- * the day they are: the relay for live lessons, and My files with Dropbox (A35),
- * and the monthly pool of free builds.
+ * Not set (Bryan listed the names above on 29 December 2026, but for the last), and counted already, so there is room
+ * on the day they are: the relay for live lessons, and My files with Dropbox (A35).
  */
 export const COMING_SECRETS = [
   "TURN_KEY_ID",
   "TURN_KEY_API_TOKEN",
   "DROPBOX_APP_SECRET",
-  "ANTHROPIC_POOL_KEY",
 ];
 
 /** The names under [vars] in wrangler.toml, repeats included. */

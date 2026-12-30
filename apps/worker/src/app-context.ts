@@ -84,7 +84,7 @@ export interface FreeAppDeps {
     limits: NotesLimits;
   };
   /**
-   * The monthly pool of free builds (build-pool/): Anthropic with ANTHROPIC_POOL_KEY, its books, and what people and
+   * The monthly pool of free builds (build-pool/): Anthropic with CLAUDE_API_KEY, its books, and what people and
    * networks are hashed with. Absent unless it's switched on with a key and a renewal day.
    */
   pool?: { chat: ChatModel; store: PoolStore; hashKey: string };

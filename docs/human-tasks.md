@@ -210,11 +210,13 @@ first is one minute. The items about it below only point there. The Google Ads c
   1. **Claim the credits.** claude.ai › Settings › Billing › API credits: link a Claude Console organization. The link can't be changed
      without their support, and every key in that organization spends the same credits, so use one that nothing else uses.
   2. **Make sure it can't cost money.** In that organization, at platform.claude.com › Billing: auto-reload **off**, and no bought credits.
-  3. **A workspace of its own**, "Practice Lab", with a monthly spend limit of $100, and one API key in it.
-  4. **Store the key** in your own terminal, then paste it when asked. Never in a chat or a file:
+  3. **A workspace of its own**, "Practice Lab", with a monthly spend limit of $100. **Check that the key you stored (step 4) belongs to this
+     workspace:** Console › API keys names each key's workspace. A key from another one isn't held by this limit; make one here and store it again.
+  4. ~~**Store the key.**~~ Done 30 December: it is the Worker secret `CLAUDE_API_KEY`. Nothing uses it until `POOL_LIVE` is "true".
+     Only if step 3 calls for another key, store that one in your own terminal and paste it when asked, never in a chat or a file:
 
      ```bash
-     cd "/Users/bryan/Developer/Music Tool/apps/worker" && npx wrangler secret put ANTHROPIC_POOL_KEY
+     cd "/Users/bryan/Developer/Music Tool/apps/worker" && npx wrangler secret put CLAUDE_API_KEY
      ```
 
   5. **Tell a session:** the day of the month your plan renews (Console › Billing shows when the credits came); yes or no to the

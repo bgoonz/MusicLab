@@ -98,6 +98,9 @@ lasts" shows on Pricing and in "How free AI works" only while it is switched on.
 3. In `apps/worker/wrangler.toml`: `POOL_LIVE = "true"` and `POOL_RENEWS_DAY` to the day. Deploy the Worker.
 4. One build signed out on the live site; look at Admin › Money and at the Console's usage: the two should agree to the cent.
 
+The key is the Worker secret `CLAUDE_API_KEY`, which Bryan stored on 30 December. The Worker reads it only while `POOL_LIVE` is "true" and
+`POOL_RENEWS_DAY` is set.
+
 **Off again:** `POOL_LIVE = "false"` and deploy, or delete the key at Anthropic, which works at once.
 
 ## Left out on purpose

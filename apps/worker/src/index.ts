@@ -48,7 +48,7 @@ interface Env {
   /** OpenRouter key for requests paid with credits (optional; without it they use OPENROUTER_API_KEY). */
   OPENROUTER_PAID_KEY?: string;
   /** Anthropic API key for the monthly pool of free builds (docs/plans/monthly-build-pool.md); used only with POOL_LIVE. */
-  ANTHROPIC_POOL_KEY?: string;
+  CLAUDE_API_KEY?: string;
   /** Optional OpenRouter management key, to read the account's remaining credit. */
   OPENROUTER_MANAGEMENT_KEY?: string;
   /** Comma-separated Firebase uids of staff (see FreeAppDeps.staff). A secret, so ids stay out of the repo. */
@@ -247,12 +247,12 @@ export default {
             },
           }
         : {}),
-      ...(config.pool.live && config.pool.renewsDay && env.ANTHROPIC_POOL_KEY
+      ...(config.pool.live && config.pool.renewsDay && env.CLAUDE_API_KEY
         ? {
             pool: {
-              chat: createAnthropicModel({ apiKey: env.ANTHROPIC_POOL_KEY }),
+              chat: createAnthropicModel({ apiKey: env.CLAUDE_API_KEY }),
               store: new PoolStore(env.DB),
-              hashKey: `build-pool:${env.ANTHROPIC_POOL_KEY}`,
+              hashKey: `build-pool:${env.CLAUDE_API_KEY}`,
             },
           }
         : {}),
