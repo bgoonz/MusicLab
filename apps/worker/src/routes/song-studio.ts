@@ -7,8 +7,8 @@ import {
   stemsToken,
   type StemsLimits,
   type StemsQuote,
-} from "../stems";
-import { notesHash, notesReportOk, notesToken, type NotesWho } from "../notes";
+} from "../song-studio/stems";
+import { notesHash, notesReportOk, notesToken, type NotesWho } from "../song-studio/notes";
 import type { Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { type Env, type AppContext, APP_CHECK_FAILED } from "../app-context";

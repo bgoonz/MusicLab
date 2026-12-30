@@ -4,7 +4,7 @@ import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
 import type { z } from "zod";
 import type { FreeAppDeps, Env, AppContext } from "./app-context";
-import { REFUSALS, createRunEngine } from "./run-engine";
+import { REFUSALS, createRunEngine } from "./ai/run-engine";
 import { offerRoute, accountRoutes } from "./routes/account";
 import { relayRoutes } from "./routes/relay";
 import { poolRoutes } from "./routes/pool";
@@ -25,7 +25,7 @@ export {
   CostLimitError,
   PAID_UNCHARGED_LIMIT_CODE,
   RUN_DEADLINE_MS,
-} from "./run-engine";
+} from "./ai/run-engine";
 export {
   NATIVE_APP_ORIGINS,
   WORKSHOP_RETURN,

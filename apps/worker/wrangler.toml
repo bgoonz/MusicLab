@@ -19,7 +19,7 @@ command = "pnpm run build"
 # the usual way); NOTES_MONTHLY_MAX = "0" does the same.
 NOTES_URL = "https://bryan-guner--practice-lab-notes-notes-web.us-east.modal.run/transcribe"
 # Its budget (Bryan, 20 December 2026): 2,000 songs a month for everyone, about a cent and a half each (~$30);
-# 200 a day for everyone, 15 per account or browser, 30 per network signed out (apps/worker/src/notes.ts).
+# 200 a day for everyone, 15 per account or browser, 30 per network signed out (apps/worker/src/song-studio/notes.ts).
 NOTES_MONTHLY_MAX = "2000"
 NOTES_DAILY_MAX = "200"
 NOTES_PER_DAY = "15"
@@ -57,7 +57,7 @@ MONTHLY_CAP_USD = "30"
 # The publish-time check's low-cost model, as model:effort (decision 7: the cheapest that does
 # the job). Unset, it uses the FREE_ASSISTS model on low effort. Charged to the budget above.
 # MODERATION_MODEL = "deepseek/deepseek-v4.1-flash:low"
-# Checks one account may ask for in 24 hours (src/moderation-uses.ts); past it, a tool publishes unchecked.
+# Checks one account may ask for in 24 hours (src/community/moderation-uses.ts); past it, a tool publishes unchecked.
 MODERATIONS_PER_DAY = "30"
 # Completion codes for shared routines need a secret: pnpm exec wrangler secret put PRACTICE_CODE_SECRET
 # (any long random string, e.g. from `openssl rand -base64 32`).
@@ -97,14 +97,14 @@ HELP_EFFORT = "low"
 HELP_HOLD_USD = "0.0715"
 HELP_DAILY_MAX = "60"
 HELP_MAX_TOKENS = "1500"
-# Drawn pictures of the tools people build (src/picture.ts): a text model checks the words and picks what to draw,
+# Drawn pictures of the tools people build (src/pictures/picture.ts): a text model checks the words and picks what to draw,
 # then Recraft draws it like the template cards, about $0.06 in all. A tool built with credits pays for its picture in
 # credits (the paid key); the rest are the owners', on the free key, up to this much a month (Bryan, 19 December: $4).
 # Keep it plus MONTHLY_CAP_USD and LAUNCH_CAP_USD at or under the free key's $35 limit. "0" turns pictures off.
 PICTURES_MONTHLY_USD = "4"
 PICTURES_PER_DAY = "5"
 # The admin chat (staff only, on the admin page): questions about the site, answered from the repo's docs
-# bundled at build time (src/admin-docs.ts), so they refresh on every Worker deploy. It spends
+# bundled at build time (src/admin/admin-docs.ts), so they refresh on every Worker deploy. It spends
 # the paid key, OPENROUTER_PAID_KEY (the owner's choice, 4 December), at most ADMIN_CHAT_MONTHLY_USD a month
 # so it can't use up the paid key's $300 by accident. Models the picker offers, the first being the default.
 ADMIN_CHAT_MODELS = "anthropic/claude-sonnet-5.5,anthropic/claude-haiku-5.5,anthropic/claude-opus-5.5,openai/gpt-6.2-sol,google/gemini-4-carbon"
@@ -128,13 +128,13 @@ APP_CHECK_PROJECT_NUMBER = "138237056136"
 # so paid AI pauses only if a top-up fails.
 UPSTREAM_LOW_USD = "20"
 UPSTREAM_STOP_USD = "5"
-# The welcome email to new accounts (src/welcome-email.ts, docs/features/welcome-email.md) sends through
+# The welcome email to new accounts (src/accounts/welcome-email.ts, docs/features/welcome-email.md) sends through
 # Resend once these two secrets are set; without them it does nothing:
 #   pnpm exec wrangler secret put RESEND_API_KEY
 #   pnpm exec wrangler secret put WELCOME_REPLY_TO
 # Optional: WELCOME_FROM (default "Practice Lab <welcome@practicelabmusic.com>") and WELCOME_DAILY_MAX (90).
 # IndexNow key (public by design: the site serves it at /<key>.txt, apps/web/public).
-# Sign-in links from the app to the website (src/handoff.ts): "true" only once the SIGN_IN_HANDOFF_KEY secret is set.
+# Sign-in links from the app to the website (src/accounts/handoff.ts): "true" only once the SIGN_IN_HANDOFF_KEY secret is set.
 SIGN_IN_HANDOFF = "true"
 INDEXNOW_KEY = "fa1fd02abd93888cd65b992868737663"
 

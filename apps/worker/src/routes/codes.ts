@@ -9,7 +9,7 @@ import {
   sign,
   signCode,
   type StartToken,
-} from "../codes";
+} from "../teaching/codes";
 import { type Env, type AppContext, SMALL_BODY_BYTES } from "../app-context";
 
 /** Completion codes for shared routines. */

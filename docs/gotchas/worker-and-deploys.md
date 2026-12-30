@@ -25,7 +25,7 @@ starts enforcing one with a clear failure message, delete its bullet. All areas:
   `services/protected-requests.test.ts` lists them, so add a new one there.
 - **The TURN relay reads the lesson room as the caller (4 December):** `POST /free/turn` needs `{ roomId }`,
   and the Worker reads `liveLessons/{roomId}` through Firestore's REST API with the caller's own ID token
-  (`apps/worker/src/lesson-room.ts`), so Firestore's rules decide. It works because Firestore does **not**
+  (`apps/worker/src/teaching/lesson-room.ts`), so Firestore's rules decide. It works because Firestore does **not**
   enforce App Check; turning that enforcement on would stop anyone buying the relay.
 - **Stripe API version:** the account is on **2020-08-27**. Don't use fields that only exist in newer API
   versions (e.g. a payment intent's `latest_charge`); read charges with `GET /v1/charges?payment_intent=…`.

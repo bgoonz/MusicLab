@@ -40,14 +40,14 @@ All **Checked** in the code on 29 December.
   under 13" ([`messages.ts`](../../apps/web/src/legal/messages.ts)). The Terms rate the Community 13+ but give no age
   for accounts, purchases or lessons. The iPhone app is rated 13+ and has no age-signal code.
 - **One mixed message:** the publish check tells the AI that the library is "used by students, including children"
-  ([`moderation.ts`](../../apps/worker/src/moderation.ts)). That sits badly beside the privacy policy.
+  ([`moderation.ts`](../../apps/worker/src/community/moderation.ts)). That sits badly beside the privacy policy.
 - **Student links:** anyone can open `/shared/:id`, add the routine and practice it without an account; it stays on
   their device. Sending a recap needs an account. A recap stores the student's full account name, or the first part
   of their email if they have no name ([`shared-routines.ts`](../../apps/web/src/services/shared-routines.ts),
   [`firebase-auth.ts`](../../apps/web/src/services/firebase-auth.ts)). The live privacy policy doesn't list recaps.
 - **Sound:** tools process the microphone on the device. Takes stay there too. Song Studio uploads a file only when
   asked. Submitting a take to a teacher isn't built.
-- **Checkout:** [`stripe.ts`](../../apps/worker/src/stripe.ts) sells in US dollars, asks for a billing address and
+- **Checkout:** [`stripe.ts`](../../apps/worker/src/credits/stripe.ts) sells in US dollars, asks for a billing address and
   uses Stripe Tax with the tax inside the price. Nothing limits the buyer's country. The only registration recorded
   in the docs is New Jersey, so Stripe collects no tax elsewhere and the sale still goes through.
 - **Live lessons:** the notice is saved before recording starts, and nothing records if that fails. The panel says
@@ -299,7 +299,7 @@ schools.
 
 | Step | Files | Test | Effort | Depends on |
 | --- | --- | --- | --- | --- |
-| 7. Managed Payments | `apps/worker/src/stripe.ts`, webhook in `app.ts`, pricing words | Sandbox buys in NJ, TX, UK, DE; credit; part refund; dispute; Stripe-made refund | S–M | PO3, Stripe's approval |
+| 7. Managed Payments | `apps/worker/src/credits/stripe.ts`, webhook in `app.ts`, pricing words | Sandbox buys in NJ, TX, UK, DE; credit; part refund; dispute; Stripe-made refund | S–M | PO3, Stripe's approval |
 | 8. Age and recap wording; fix the "including children" prompt | `legal/messages.ts`, `SignInChooser.tsx`, web sign-in, `moderation.ts`, five translations | Text tests; both sign-in paths | S | Deletion branch landing, PO1 |
 | 9. Student links: no analytics, editable recap name, summary to share | `services/firebase.ts`, `practice/*`, `shared-routines.ts` | Network check on `/shared/*`: no Google Analytics request | S–M | PO1 |
 | 10. Teacher list with nicknames, 18+ statement, delete | New teacher pages and rules | Rules tests: only the owner reads it | M | 9, lawyer |

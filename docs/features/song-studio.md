@@ -267,8 +267,8 @@ UTC day at a time, nothing charged:
   `apps/worker/src/config.ts`).
 
 - Code: `apps/web/src/sandbox/stems.ts` (ticket, upload, zip, keeping, mixing), `MediaPanel.tsx` (Instruments),
-  `media-transcribe.ts` (one stem for `analyze` and `transcribe`), `apps/worker/src/stems.ts` (the daily limits),
-  `services/stems/app.py`. Tests: `apps/worker/src/app-song-studio.test.ts` ("Song Studio stems"), `stems.test.ts` (seven
+  `media-transcribe.ts` (one stem for `analyze` and `transcribe`), `apps/worker/src/song-studio/stems.ts` (the daily limits),
+  `services/stems/app.py`. Tests: `apps/worker/src/song-studio/app-song-studio.test.ts` ("Song Studio stems"), `stems.test.ts` (seven
   files, four, a missing one of the four; a piece of other left out is the whole less it; waveforms and levels;
   the saved file's name), `packages/protocol/src/media.test.ts`, `packages/sdk/src/media.test.ts`,
   `services/stems/test_ticket.py` (which files the zip holds), and `tests/e2e/song-studio.spec.ts` (one press on the template's page, the

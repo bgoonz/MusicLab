@@ -243,4 +243,4 @@ From Recraft's own documentation, read on 28 December 2026:
 set, dark mode works, and a small drawing stays under about 15 KB and a large one under 40 KB.
 
 Replacing the live art would be separate work. It would also cover the style sheet that pictures of people's own tools
-copy (`apps/worker/src/picture-style.ts`), or those would keep today's look.
+copy (`apps/worker/src/pictures/picture-style.ts`), or those would keep today's look.
