@@ -119,10 +119,12 @@ Bryan wants Drive to connect by itself after a Google sign-in, with no folder to
 - **Migration and code go together:** `deploy.mjs` runs waiting migrations before every Worker deploy, so once this is on `main`, any
   Worker release would run `0026`. `land` asks for `--bryan-ok`. It only adds two empty tables.
 - **Nothing for a person to test** while Drive is off.
-- **Checked:** `npm run checks`. **Not yet:** `tests/e2e/my-files-drive.spec.ts`, `npm run e2e:changed`, and the real Drive.
+- **Checked on `216d6fc7`:** `npm run checks`; on GitHub 960 browser tests, the three Drive ones included; on the Mac the 13 WebKit specs
+  and 4 tests it left (150 passed; `phone-fit.spec.ts` "note-reader in scales" failed once, 8 px, then passed 5 of 5 alone). The Drive
+  tests also pass in WebKit with a normal profile (`scratch/drive-webkit/`; [why](docs/gotchas/testing.md)). **Not yet:** the real Drive.
 - **Step 1 alone** (the engine, nothing calls it) is commit `9dfd009d`, part app.
 
-**Next step:** merge main, run the browser tests, land switched off with Bryan's OK for the migration. Then try the real Drive with
+**Next step:** the Handoff chat's review, then land switched off with Bryan's OK for the migration. Then try the real Drive with
 Bryan's account only. The privacy wording is approved ([A34](docs/human-tasks.md#a34)): put it in the policy with the change that turns Drive on.
 ### 29 December 2026 — The Worker's app.ts and its tests split by area (Claude Opus, cloud session)
 

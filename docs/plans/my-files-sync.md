@@ -188,6 +188,8 @@ Safari [may clear it](https://developer.mozilla.org/en-US/docs/Web/API/Storage_A
 after 7 days without a visit, so ask for `navigator.storage.persist()` and warn while anything is unsent. Older versions
 keep downloading as today. Not connected: nothing changes.
 
+In a private Safari window there is no such folder, so Drive isn't offered there.
+
 Nobody can see that private folder in Finder, so **while it holds files, My files stays open there with a download for
 each**, whatever the flag or the connection says. Otherwise switching sync off would hide someone's music.
 
