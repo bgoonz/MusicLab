@@ -324,16 +324,39 @@ export function createClock(
     }
   }
 
+  /**
+   * Hand out, silently, the ticks Tone still owes this run, and return the time they reach: stop there.
+   * Tone works through time every 50 ms or so. Ticks left over at a stop would come after a quick new
+   * start and use up its beats (a silent beat). And a stop within the 0.05 s before play begins makes
+   * Tone 15.1 forget the stop before it, so the run before that ticks on over the unworked time and
+   * leaves a beat behind (heard twice in a later run). With no time left unworked, neither can happen.
+   */
+  function settleTicks() {
+    const ticker = (
+      transport as unknown as {
+        _clock?: { _loop?(): void; _lastUpdate?: number };
+      }
+    )._clock;
+    if (typeof ticker?._loop !== "function") return Tone.now();
+    haltedAt = Infinity; // nothing sounds on these ticks
+    try {
+      ticker._loop();
+    } catch (error) {
+      rethrowLater(error); // stopping goes on
+    }
+    return ticker._lastUpdate ?? Tone.now();
+  }
+
   /** Stop the transport and clear what this run scheduled (stop() without its event). */
   function halt() {
-    haltedAt = Tone.now();
-    transport.stop(haltedAt);
     if (countInId !== null) transport.clear(countInId);
     countInId = null;
     for (const id of rangeIds) transport.clear(id);
     rangeIds = [];
     if (followerId !== null) transport.clear(followerId);
     followerId = null;
+    haltedAt = settleTicks();
+    transport.stop(haltedAt);
     draw.cancel(0);
     // Notes the tool (or lab.band) queued ahead would otherwise play on after Stop.
     sound.cancelScheduled();

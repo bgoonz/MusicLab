@@ -39,6 +39,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Recent
 
+- 30 Dec — The clock no longer drops or doubles a beat after a quick stop and start (`claude/no-missing-first-beats`, on `claude/group-sdk`, parts **sandbox,app**). In 54,600 simulated takes the old clock lost 76 beats and doubled 7; now none, and every other beat is the same. New tests on the real Tone (`clock-real-tone.test.ts`). Next: audio browser tests in three browsers, then land.
 - 30 Dec — The SDK's files are in folders (`packages/sdk/src`: `sound/`, `timing/`, `music/`, `chords/`, `theory/`, `score/`, `recordings/`, `saving/`; `input/` as it was), on `claude/group-sdk`, parts **sandbox,app**; moves only ([plan](docs/plans/folder-grouping.md)). Next: land it; then services, library and `tests/e2e`.
 - 30 Dec — The generator's files are in folders (`packages/generator/src`: `prompt/`, `checks/`, `models/`, `assistants/`), on `claude/group-generator`, parts **worker,app**; moves only ([plan](docs/plans/folder-grouping.md)). Next: land it; then the SDK, services, library and `tests/e2e`.
 - 30 Dec — Song Studio: marking one bar after tapping moves only the bar lines (`claude/marked-bar-keeps-tempo`, parts **sandbox,app**). Before, it could turn 96 beats a minute into 144, or 4/4 into 2/4, depending on the beat marked. Unit tests in 4/4, 3/4 and 6/8; the browser test checks the tempo right after the mark. Next: land.
