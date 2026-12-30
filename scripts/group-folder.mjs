@@ -16,7 +16,7 @@ const git = (...args) =>
   execFileSync("git", args, { encoding: "utf8", maxBuffer: 1 << 28 }).trim();
 const tracked = () => git("ls-files").split("\n");
 
-const CODE = /\.(ts|tsx|mts|mjs|js|jsx|css|html|py|sh|json|yml|yaml|toml)$/;
+const CODE = /\.(swift|ts|tsx|mts|mjs|js|jsx|css|html|py|sh|json|yml|yaml|toml)$/;
 /** Notes of what was, published files (the sounds' licences are part of their fingerprint), and files whose change means more than words (docs/plans/folder-grouping.md). */
 const KEEP = /^(docs\/(log|archive)\/|services\/|apps\/worker\/migrations\/|templates\/[^/]+\.html$|apps\/[^/]+\/public\/|scripts\/group-folder|\.claude\/settings|pnpm-lock|docs\/plans\/folder-grouping\.md)/;
 /** Tests about made-up files that happen to have real names. */

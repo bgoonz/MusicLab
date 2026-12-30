@@ -5,10 +5,10 @@
 export const LISTS = {
   "apps/web/src/services": {
     groups: {
-      "top": "firebase firestore records batch-writes queued-write worker-request protected-requests after-startup data firestore-rules firestore-tools",
+      "top": "firebase firestore firestore-rest public-docs records batch-writes queued-write worker-request protected-requests after-startup data firestore-rules firestore-tools",
       "sign-in": "auth firebase-auth firebase-auth-handoff sign-in-handoff sign-in-method native-sign-in app-check",
       "account": "account-cache delete-account move keep-data user-settings welcome-email profiles",
-      "ai": "generation browser-generation build-history run-recovery unsaved-build paused-build free-auto help planner admin-chat secrets",
+      "ai": "generation browser-generation build-choices build-history run-recovery unsaved-build paused-build free-auto help planner admin-chat secrets",
       "credits": "billing paid-limit checkout-measurement purchase-measurement reward-feedback",
       "community": "community community-rules community-suggest rank moderation publish-check report-alert public-profiles announcement",
       "tools": "tools setups memory progress offline-progress recent drawings thumbnail youtube-library",
