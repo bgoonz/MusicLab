@@ -2,13 +2,15 @@ import type { FileEntry } from "./store";
 
 /**
  * What a save tells the musician (SavedToast.tsx): where the file went, that a folder couldn't take it, or,
- * once, that a folder can keep downloads organized. Kept apart from the stores so `services/download.ts`
+ * once, that a folder or Google Drive can keep downloads organized. Kept apart from the stores so `services/download.ts`
  * and the toast share it without loading either.
  */
 export type Announcement =
   | { type: "saved"; file: FileEntry; backing: "app" | "folder"; label: string }
   | { type: "failed"; name: string; reason: string }
-  | { type: "tip"; name: string };
+  | { type: "tip"; name: string }
+  /** Just signed in with Google: Google Drive can be connected in one press. */
+  | { type: "drive"; connect: (from: string) => Promise<void> };
 
 const listeners = new Set<(announcement: Announcement) => void>();
 

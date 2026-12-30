@@ -27,8 +27,8 @@ import {
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
 import { COUNTERS } from "./analytics";
-import { firestoreSwapCard, swapPictures } from "../admin/picture-swap";
-import { loadRatings, saveRating } from "../admin/sound-review-store";
+import { firestoreSwapCard, swapPictures } from "../admin/pictures/picture-swap";
+import { loadRatings, saveRating } from "../admin/sound-review/sound-review-store";
 import type { AppUser } from "./auth";
 import {
   FirestoreCommunity,

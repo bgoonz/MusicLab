@@ -6,6 +6,29 @@
 .options-button {
   white-space: nowrap;
 }
+/* Where tools are built: a quiet gear, with a full 44px to press. */
+.gear {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+}
+.gear:is(:hover, [aria-expanded="true"]) {
+  color: var(--ink);
+}
+.step {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.model-row .hint {
+  margin: 0;
+}
 /* "Options" then who pays, set apart, so the button doesn't read as "Options Your key". */
 .options-current {
   margin-left: var(--space-2);
@@ -91,4 +114,12 @@
   min-width: 0;
   font-size: var(--text-md);
   color: var(--ink);
+}
+.more > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--muted);
+  font-size: var(--text-md);
+  cursor: pointer;
 }

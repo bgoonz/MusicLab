@@ -92,6 +92,28 @@ const catalog: Catalog = {
   "Effort": "推論レベル",
   "Auto asks Claude Opus 5.5 (low effort) which model suits each request, weighing quality, speed and cost. That short check is paid like the request.": "Auto は Claude Opus 5.5（推論レベル：低）に、品質・速度・コストを考えてリクエストごとに適したモデルを尋ねます。この短い確認にもリクエストと同じく料金がかかります。",
   "Credits can use the recommended models.": "クレジットでは推奨モデルを使えます。",
+  "AI options": "AI オプション",
+  "Plan": "計画",
+  "A short plan before each new tool. Auto uses Claude Sonnet 5.5.": "新しいツールを作る前の短い計画です。自動では Claude Sonnet 5.5 を使います。",
+  "The plan has 8 seconds. A slower model, such as Opus or Fable, may miss that, and then your tool is built without a plan.": "計画にかけられる時間は 8 秒です。Opus や Fable のような遅めのモデルでは間に合わないことがあり、その場合は計画なしでツールを作ります。",
+  "Skipped. You can turn it back on under More.": "省略しています。「その他」で元に戻せます。",
+  "Plan step": "計画の手順",
+  "Plan first": "先に計画する",
+  "Skip the plan": "計画を省略",
+  "Skipping it is quicker and costs a little less, but the tool may miss what you meant.": "省略すると速くなり、費用も少し下がりますが、意図と違うツールになることがあります。",
+  "Example tools": "お手本のツール",
+  "Auto, up to 3": "自動（最大 3 個）",
+  "Finished tools the AI learns from when it writes a new one. Fewer cost less; more give it more to go by.": "AI が新しいツールを書くときに参考にする完成済みのツールです。少ないほど安く、多いほど手がかりが増えます。",
+  "Instructions": "説明書",
+  "Standard": "標準",
+  "Shorter": "短め",
+  "Back to the defaults": "既定に戻す",
+  "This version was made with: {choices}": "このバージョンの作成時の設定: {choices}",
+  "{choice} (default)": "{choice}（既定）",
+  "Skipped": "省略",
+  "Auto uses Claude Sonnet 5.5, or Claude Opus 5.5 for harder requests.": "自動では Claude Sonnet 5.5 を、難しいリクエストには Claude Opus 5.5 を使います。",
+  "Newest Opus": "最新の Opus",
+  "What the AI reads about building tools. Shorter costs a little less, but the tool may need more fixing or fit a phone less well.": "ツールの作り方について AI が読む内容です。短めにすると費用が少し下がりますが、直しが増えたり、スマートフォンの画面に収まりにくくなったりすることがあります。",
 
   // app/AiProgress.tsx
   "Working…": "処理中…",
@@ -354,6 +376,10 @@ const catalog: Catalog = {
   // app/RequestError.tsx
   "Abort and start": "中止して開始",
 
+  // app/RetryNotice.tsx
+  "Some of this page didn't load.": "このページの一部を読み込めませんでした。",
+  "Try again": "もう一度試す",
+
   // app/RewardFeedbackForm.tsx
   "Waiting to be read": "未読",
   "Used: credits added": "採用：クレジットを追加済み",
@@ -454,13 +480,10 @@ const catalog: Catalog = {
   "Nothing measured yet. It happens the first time a rhythm tool listens to you on headphones.": "まだ測っていません。ヘッドホンでリズムのツールが初めて音を聞き取るときに測ります。",
   "Forget": "削除",
   "Forget the timing for {name}": "{name} の測定結果を削除",
-  "If a Looper recording or its count-in sounds wrong, copy this report and send it to us. It has timings and which microphone was used, never sound or names.":
-    "Looper の録音やカウントインがおかしいときは、このレポートをコピーして送ってください。タイミングと使われたマイクの種類だけで、音や名前は含まれません。",
+  "If a Looper recording or its count-in sounds wrong, copy this report and send it to us. It has timings and which microphone was used, never sound or names.": "Looper の録音やカウントインがおかしいときは、このレポートをコピーして送ってください。タイミングと使われたマイクの種類だけで、音や名前は含まれません。",
   "Copy the Looper sound report": "Looper のサウンドレポートをコピー",
-  "Report copied. Paste it into a message.":
-    "レポートをコピーしました。メッセージに貼り付けてください。",
-  "The report couldn't be copied. Try again.":
-    "レポートをコピーできませんでした。もう一度お試しください。",
+  "Report copied. Paste it into a message.": "レポートをコピーしました。メッセージに貼り付けてください。",
+  "The report couldn't be copied. Try again.": "レポートをコピーできませんでした。もう一度お試しください。",
   "My files": "マイファイル",
   "Everything you save, sorted into folders: takes, tool files, MIDI and score files, and backups. They're also in the Files app.": "保存したものはすべてフォルダに整理されます：テイク、ツールファイル、MIDI と楽譜のファイル、バックアップ。「ファイル」App にもあります。",
   "Choose a folder on this computer, and everything you save goes into it, sorted into folders: takes, tool files, MIDI and score files, and backups.": "このコンピュータのフォルダを選ぶと、保存したものはすべてそこにフォルダ別に整理されます：テイク、ツールファイル、MIDI と楽譜のファイル、バックアップ。",
@@ -708,8 +731,6 @@ const catalog: Catalog = {
   // app/load.tsx
   "This is taking longer than it should.": "通常より時間がかかっています。",
   "Check your connection, then press Try again.": "接続を確認してから「もう一度試す」を押してください。",
-  "Some of this page didn't load.": "このページの一部を読み込めませんでした。",
-  "Your files couldn't be listed.": "ファイルの一覧を表示できませんでした。",
   "This page didn't load": "このページを読み込めませんでした",
   "Back to the library": "ライブラリに戻る",
   "Not found": "ページが見つかりません",
@@ -720,7 +741,6 @@ const catalog: Catalog = {
   "Community": "コミュニティ",
   "Templates": "テンプレート",
   "Your tools": "マイツール",
-  "Your audio": "マイオーディオ",
   "Discover": "見つける",
 
   // app/offline.ts
@@ -741,8 +761,6 @@ const catalog: Catalog = {
   "This address isn't allowed to sign in. Add it under Authentication → Settings → Authorized domains.": "このアドレスはログインを許可されていません。Authentication → Settings → Authorized domains で追加してください。",
   "Sign-in didn't work. Please try again.": "ログインできませんでした。もう一度お試しください。",
 
-  "Name": "名前",
-
   // calendar/CalendarPage.tsx
   "Removed \"{title}\" from {day}.": "「{title}」を{day}から削除しました。",
 
@@ -756,7 +774,7 @@ const catalog: Catalog = {
   "Ratings stay attached in case you publish it again.": "再公開したときのために、評価はそのまま残ります。",
   "Unpublish": "公開を取り消す",
   "Couldn't unpublish \"{title}\".": "「{title}」の公開を取り消せませんでした。",
-  "\"{title}\" isn't published any more.": "「{title}」はもう公開されていません。",
+  "Couldn't add it to your library.": "ライブラリに追加できませんでした。",
   "Practice tools other musicians built and shared.": "ほかのミュージシャンが作って共有した練習ツール。",
   "Open one and practice, or add a copy to your library.": "開いて練習するか、コピーをライブラリに追加しましょう。",
   "Accounts aren't set up here, so this catalog lives on this device.": "ここではアカウントが設定されていないため、このカタログはこの端末に保存されます。",
@@ -781,6 +799,7 @@ const catalog: Catalog = {
   "top rated first": "評価の高い順",
   "newest first": "新しい順",
   "{count} tools · {order}": "ツール {count} 件 · {order}",
+  "\"{title}\" isn't published any more.": "「{title}」はもう公開されていません。",
   "Show more ({count} more)": "さらに表示（あと {count} 件）",
   "Yours": "自分のもの",
   "by {name} · v{version} · {time}": "{name} · v{version} · {time}",
@@ -820,7 +839,6 @@ const catalog: Catalog = {
   "You blocked this creator": "この作成者をブロックしました",
   "You blocked {name}, so their tools, posts and reviews are hidden from you. [Back to the community](/community).": "{name} をブロックしたため、そのツール、投稿、レビューは表示されません。[コミュニティに戻る](/community)。",
   "Unblock {name}": "{name} のブロックを解除",
-  "Couldn't add it to your library.": "ライブラリに追加できませんでした。",
   "Thanks. The report went to the people who run Practice Lab; they'll review the tool.": "ありがとうございます。報告は Practice Lab の運営者に届きました。ツールを確認します。",
   "Customize": "カスタマイズ",
   "Open in your tools": "マイツールで開く",
@@ -859,8 +877,8 @@ const catalog: Catalog = {
   // community/Ratings.tsx
   "Your rating out of {max}": "あなたの評価（{max}点満点）",
   "{rating} out of {max}": "{max}点中{rating}点",
-  "Your review was deleted.": "レビューを削除しました。",
   "Couldn't delete your review.": "レビューを削除できませんでした。",
+  "Your review was deleted.": "レビューを削除しました。",
   "Ratings and reviews": "評価とレビュー",
   "No ratings yet": "まだ評価はありません",
   "You wrote this post, so you can't rate it.": "自分の投稿なので評価できません。",
@@ -894,14 +912,53 @@ const catalog: Catalog = {
   "Blocked {who}. You won't see their tools, posts, ratings, reviews or comments; they aren't told. Unblock them any time in Settings.": "{who} をブロックしました。このユーザーのツール、投稿、評価、レビュー、コメントは表示されなくなります。相手には通知されません。ブロックはいつでも設定で解除できます。",
   "this person": "このユーザー",
 
+  // files/ConnectDrive.tsx
+  "Google Drive couldn't be opened. Try again.": "Google ドライブを開けませんでした。もう一度お試しください。",
+  "Connect again": "もう一度接続",
+  "Connect Google Drive": "Google ドライブを接続",
+
+  // files/ConnectPage.tsx
+  "Google Drive | Practice Lab": "Google ドライブ | Practice Lab",
+  "Google Drive wasn't connected. Nothing changed.": "Google ドライブは接続されませんでした。何も変わっていません。",
+  "You're signed out here. Sign in to Practice Lab, then connect Google Drive in My files.": "ここではサインアウトしています。Practice Lab にサインインしてから、マイファイルで Google ドライブを接続してください。",
+  "Google Drive is connected. What you save now goes there too, on every device you sign in on.": "Google ドライブを接続しました。これから保存するものは、サインインするどのデバイスでもドライブに保存されます。",
+  "Google didn't get your OK for Practice Lab's files, so nothing was connected. Try again, and press Allow or Continue at Google.": "Practice Lab のファイルへの許可が Google で得られなかったため、接続されませんでした。もう一度試して、Google の画面で「許可」または「続行」を押してください。",
+  "That took too long, or it was started with another account. Try again.": "時間がかかりすぎたか、別のアカウントで始められました。もう一度お試しください。",
+  "Google Drive couldn't be connected. Try again.": "Google ドライブを接続できませんでした。もう一度お試しください。",
+  "Connecting Google Drive…": "Google ドライブに接続中…",
+
+  // files/DriveBar.tsx
+  "Syncing…": "同期中…",
+  "Offline: {count} files wait to go up": "オフライン：{count}個のファイルがアップロード待ち",
+  "Offline": "オフライン",
+  "Not connected any more": "接続が切れています",
+  "Couldn't sync. It tries again by itself.": "同期できませんでした。自動的にもう一度試します。",
+  "Not started": "未開始",
+  "{count} files wait to go up": "{count}個のファイルがアップロード待ち",
+  "Up to date": "最新の状態",
+  "These files are only in this browser. Download the ones you want to keep: clearing browsing data deletes them. New saves go to your Downloads folder.": "これらのファイルはこのブラウザにしかありません。残したいものはダウンロードしてください。閲覧データを消去すると削除されます。新しく保存するものはダウンロードフォルダに入ります。",
+  "Connect your Google Drive to have these files on every device you sign in on.": "Google ドライブを接続すると、サインインするどのデバイスでもこれらのファイルを使えます。",
+  "That didn't work. Try again.": "うまくいきませんでした。もう一度お試しください。",
+  "Google Drive is disconnected. Your files stay there, and the ones on this device stay here.": "Google ドライブの接続を解除しました。ファイルはドライブに残り、このデバイスのファイルもここに残ります。",
+  "Google Drive is disconnected, and your files stay in both places. Google may still list Practice Lab in your Google Account, under third-party connections. You can remove it there.": "Google ドライブの接続を解除しました。ファイルは両方の場所に残ります。Google アカウントのサードパーティ接続に Practice Lab がまだ表示されることがあります。そこで削除できます。",
+  "Disconnect": "接続を解除",
+  "Your Google Drive is full. New files stay on this device until there is room.": "Google ドライブの容量がいっぱいです。空きができるまで、新しいファイルはこのデバイスに残ります。",
+  "Upload again": "もう一度アップロード",
+  "{count} files went from your Google Drive and were kept here.": "{count}個のファイルが Google ドライブからなくなり、ここに残されました。",
+  "Sync this folder too": "このフォルダも同期する",
+  "This folder was synced with another account before.": "このフォルダは以前、別のアカウントと同期されていました。",
+  "{count} files in this folder go to your Google Drive.": "このフォルダの{count}個のファイルが Google ドライブに入ります。",
+
   // files/FileList.tsx
   "{count} bytes": "{count} バイト",
   "{count} KB": "{count} KB",
   "{count} MB": "{count} MB",
+  "in your Google Drive": "Google ドライブにあります",
   "That isn't a valid tool file. {error}": "有効なツールファイルではありません。{error}",
-  "That didn't work. Try again.": "うまくいきませんでした。もう一度お試しください。",
   "Delete {name}?": "{name} を削除しますか？",
   "It goes from My files and from the Files app. This can't be undone.": "マイファイルと「ファイル」App から削除されます。元に戻せません。",
+  "It goes from My files on all your devices and into your Google Drive's trash, where you can get it back for 30 days.": "すべてのデバイスのマイファイルから消え、Google ドライブのゴミ箱に入ります。30日間はそこから元に戻せます。",
+  "It goes from this browser. This can't be undone.": "このブラウザから消えます。元に戻すことはできません。",
   "It goes from the folder on this computer. This can't be undone.": "このコンピュータのフォルダから削除されます。元に戻せません。",
   "Open in Library": "ライブラリで開く",
   "Open in a new tab": "新しいタブで開く",
@@ -917,6 +974,10 @@ const catalog: Catalog = {
   "Everything you save from Practice Lab, sorted into folders. They're also in the Files app, under Practice Lab.": "Practice Lab で保存したものすべてを、フォルダ別に整理しています。「ファイル」App の「Practice Lab」にもあります。",
   "Opening your files…": "ファイルを開いています…",
   "The folders Practice Lab makes": "Practice Lab が作るフォルダ",
+  "Keep everything you save in your Google Drive": "保存したものをすべて Google ドライブに残す",
+  "Connect it once. Every take, tool file, MIDI file and backup you save is then sorted into folders here and in a Practice Lab folder in your Drive, on every device you sign in on.": "接続は一度だけです。保存したテイク、ツールファイル、MIDI ファイル、バックアップは、ここと、ドライブの Practice Lab フォルダに整理され、サインインするどのデバイスでも使えます。",
+  "Google asks you to allow it. Practice Lab can only see the files it saves there, nothing else in your Drive.": "Google が許可を求めます。Practice Lab に見えるのは自分がそこに保存したファイルだけで、ドライブのほかのものは見えません。",
+  "Use a folder on this computer": "このコンピュータのフォルダを使う",
   "That folder couldn't be used. Try another one.": "そのフォルダは使えませんでした。別のフォルダをお試しください。",
   "You saved to {folder} before": "以前は {folder} に保存していました",
   "This browser has forgotten the folder, for example after clearing browsing data or on another computer. Browsers don't let a website keep a folder for you, so choose it again: pick {folder} in the window that opens, and Practice Lab carries on saving into the same Practice Lab folder.": "このブラウザーはフォルダーを忘れました（閲覧データを消去したときや、別のコンピューターの場合など）。ブラウザーはウェブサイトにフォルダーを保持させないため、もう一度選んでください。開いたウィンドウで {folder} を選ぶと、Practice Lab は同じ Practice Lab フォルダーへの保存を続けます。",
@@ -940,9 +1001,9 @@ const catalog: Catalog = {
   "Change folder": "フォルダを変更",
   "The files stay in {folder} on this computer. New saves go to your Downloads folder until you choose a folder again.": "ファイルはこのコンピュータの {folder} に残ります。もう一度フォルダを選ぶまで、新しく保存したものは「ダウンロード」に入ります。",
   "Stop using": "使用をやめる",
-  "Try again": "もう一度試す",
   "Practice Lab can't open {folder} any more. It may have been moved or deleted.": "Practice Lab は {folder} を開けなくなりました。移動または削除された可能性があります。",
   "Your files couldn't be listed. Try again.": "ファイルを一覧表示できませんでした。もう一度お試しください。",
+  "Your files couldn't be listed.": "ファイルの一覧を表示できませんでした。",
   "That folder couldn't be made. Try again.": "フォルダを作成できませんでした。もう一度お試しください。",
   "Adding…": "追加中…",
   "Add files": "ファイルを追加",
@@ -953,6 +1014,7 @@ const catalog: Catalog = {
   "or drop files here: each goes in the folder for its kind.": "またはここにファイルをドロップ:種類ごとのフォルダに入ります。",
   "or drop files here, into {folder}.": "またはここにファイルをドロップして {folder} に追加。",
   "Search your files": "ファイルを検索",
+  "Name": "名前",
   "{count} files found": "{count} 件見つかりました",
   "No file matches that.": "一致するファイルはありません。",
   "Nothing saved yet": "まだ何も保存されていません",
@@ -979,8 +1041,14 @@ const catalog: Catalog = {
   "{name} couldn't be saved in My files": "{name} をマイファイルに保存できませんでした",
   "The share sheet opened instead.": "代わりに共有シートを開きました。",
   "It was downloaded instead.": "代わりにダウンロードしました。",
+  "Keep what you save in your Google Drive?": "保存したものを Google ドライブに残しますか？",
+  "Your files are then on every device you sign in on. Google asks you once; Practice Lab sees only the files it saves there.": "サインインするどのデバイスでもファイルを使えます。Google の確認は一度だけで、Practice Lab に見えるのは自分がそこに保存したファイルだけです。",
   "Downloaded {name}": "{name} をダウンロードしました",
   "Keep everything you save in one organized folder on this computer.": "保存したものをすべて、このコンピュータの1つのフォルダに整理できます。",
+
+  // files/account-files.ts
+  "Your account wasn't deleted: we couldn't check for files that are only in this browser. Reload the page and try again.": "アカウントは削除されていません。このブラウザにしかないファイルがあるか確認できませんでした。ページを再読み込みして、もう一度お試しください。",
+  "{count} files are only in this browser, not in your Google Drive. Download or delete them in My files first, then delete your account.": "{count}個のファイルはこのブラウザにしかなく、Google ドライブにはありません。先にマイファイルでダウンロードするか削除してから、アカウントを削除してください。",
 
   // files/directory-store.ts
   "That folder isn't there any more.": "そのフォルダはもうありません。",
@@ -992,6 +1060,7 @@ const catalog: Catalog = {
   "Tools": "ツール",
   "Backups": "バックアップ",
   "Other": "その他",
+  "Your audio": "マイオーディオ",
 
   // files/native-store.ts
   "That file is too big to save from the app (over 512 MB).": "このファイルは大きすぎてアプリから保存できません（512 MB 超）。",
@@ -1018,6 +1087,12 @@ const catalog: Catalog = {
 
   // files/store.ts
   "“{name}” can't be used as a name.": "「{name}」は名前に使えません。",
+
+  // files/sync/drive-files.ts
+  "Google Drive couldn't be reached, so {count} files stay in this browser. Sign in here again to bring them up to date.": "Google ドライブに接続できなかったため、{count}個のファイルはこのブラウザに残ります。ここでもう一度サインインすると最新の状態になります。",
+  "{count} files haven't reached your Google Drive yet. They're kept in this browser and go up when you sign in here again.": "{count}個のファイルがまだ Google ドライブに届いていません。このブラウザに残り、ここでもう一度サインインするとアップロードされます。",
+  "{name} was changed in two places. Both are in My files; the one from here is now {kept}.": "{name} は2か所で変更されました。どちらもマイファイルにあり、ここのものは {kept} という名前になりました。",
+  "{count} files went from your Google Drive at once. The copies here were kept.": "{count}個のファイルが Google ドライブから一度になくなりました。ここのコピーは残されました。",
 
   // guides/messages.ts
   "Learn how to build a custom practice tool, turn lesson notes into timed drills, and schedule your music practice with routines and the calendar.": "自分専用の練習ツールの作り方、レッスンのメモを時間付きのドリルにする方法、ルーティンとカレンダーで音楽の練習を予定に組む方法を紹介します。",
@@ -1182,12 +1257,21 @@ const catalog: Catalog = {
   "TECH": "技術",
   "READ": "初見",
   "THRY": "理論",
+  "Pictures aren't available right now.": "現在、画像は利用できません。",
+  "No more pictures for now. Try again later.": "今はこれ以上画像を作れません。あとでもう一度お試しください。",
+  "Can't draw a picture for this tool.": "このツールの画像は描けません。",
+  "Couldn't draw a picture. Try again.": "画像を描けませんでした。もう一度お試しください。",
+  "Drawing a picture…": "画像を描いています…",
+  "Couldn't remove the picture. Try again.": "画像を削除できませんでした。もう一度お試しください。",
   "Made {date} · changed {when}": "{date} に作成 · {when}に変更",
   "Made {date}": "{date} に作成",
   "Not practiced on this device yet": "このデバイスではまだ練習していません",
   "More actions for {title}": "{title} のその他の操作",
   "Publish to the community…": "コミュニティに公開…",
   "Open in the community": "コミュニティで開く",
+  "Draw a different picture": "別の画像を描く",
+  "Draw a picture": "画像を描く",
+  "Remove the picture": "画像を削除",
   "Export tool file": "ツールファイルをエクスポート",
   "Delete…": "削除…",
   "Open it in the community": "コミュニティで開く",
@@ -1382,8 +1466,6 @@ const catalog: Catalog = {
   "overdubbing": "重ね録り中",
   "playing": "再生中",
   "stopped": "停止中",
-  "Use headphones for clean layers: the microphone hears the speaker.": "きれいに重ねるにはヘッドホンを。マイクはスピーカーの音も拾います。",
-  "Use headphones for clean overdubs: the speaker's sound gets into the microphone.": "きれいに重ね録りするにはヘッドホンを使ってください。スピーカーの音がマイクに入ります。",
   "Loop": "ループ",
   "{count} layers": "{count}レイヤー",
   "half speed": "半速",
@@ -1469,7 +1551,6 @@ const catalog: Catalog = {
   "All at full": "すべて最大",
   "Separating the song. This takes about a minute, up to two for a long song; keep this page open.": "曲を分離しています。約1分（長い曲は最大2分）かかります。このページを開いたままにしてください。",
   "Separate this song into vocals, drums, bass and the other instruments, to hear or silence each one. For this the song is sent to Practice Lab's separation service, which deletes it as soon as the parts come back. The parts are kept on this device.": "この曲をボーカル、ドラム、ベース、その他の楽器に分離して、それぞれを聴いたりミュートしたりできます。そのために曲を Practice Lab の分離サービスへ送信します。パートが戻るとすぐに曲は削除されます。パートはこの端末に保存されます。",
-  "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "現在、分離サービスが混み合っているため、曲を分離できませんでした。今日の曲数には数えられていません。数分後にもう一度お試しください。",
   "Separate the instruments": "楽器を分離",
   "Marker {number}": "マーカー{number}",
   "Removed the marker \"{name}\".": "マーカー「{name}」を削除しました。",
@@ -1570,8 +1651,15 @@ const catalog: Catalog = {
   "Full page": "全画面",
   "Dismiss video": "動画を閉じる",
 
+  // sandbox/looper-tip.ts
+  "Use headphones for clean overdubs: the speaker's sound gets into the microphone.": "きれいに重ね録りするにはヘッドホンを使ってください。スピーカーの音がマイクに入ります。",
+  "Use headphones for clean layers: the microphone hears the speaker.": "きれいに重ねるにはヘッドホンを。マイクはスピーカーの音も拾います。",
+
   // sandbox/sound-check.ts
   "The microphone couldn't hear the test sound, so nothing was measured.": "マイクがテスト音を聞き取れなかったため、何も測っていません。",
+
+  // sandbox/stems.ts
+  "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "現在、分離サービスが混み合っているため、曲を分離できませんでした。今日の曲数には数えられていません。数分後にもう一度お試しください。",
 
   // sandbox/tool-bar.tsx
   "Full screen": "全画面",
@@ -1640,9 +1728,9 @@ const catalog: Catalog = {
   "Saved \"{name}\" in your Library.": "「{name}」をライブラリに保存しました。",
   "Couldn't save the setup: {why}": "セットアップを保存できませんでした：{why}",
   "Save setup": "セットアップを保存",
+  "Open the tool without it": "セットアップなしでツールを開く",
   "That setup isn't in your Library any more, so the tool opened as you last left it.": "そのセットアップはライブラリにもうないため、ツールは前回の状態で開きました。",
   "Couldn't rename the setup: {why}": "セットアップの名前を変更できませんでした：{why}",
-  "Open the tool without it": "セットアップなしでツールを開く",
   "Setup": "セットアップ",
   "Setup name": "セットアップ名",
 
@@ -2151,15 +2239,6 @@ const catalog: Catalog = {
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "歌う人のために：サイレン、5音のスケール、リップロールを、自分の楽な音域で、半音ずつ上がって頂点まで行き、また下りてきます。",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "声の種類を選ぶか、「Find my range」を押して、楽に出る低い音、次に楽に出る高い音を歌います。練習を選んで「Start」を押すと、キーとパターンが流れます。そのあとに歌うか、ピアノと一緒に歌います。キーは毎回半音ずつ上がり、音域の一番上まで行くと下がっていきます。キーの横の矢印で低いキーや高いキーに移れます。無理は禁物です。きつく感じたら、キーを下げるか休みましょう。",
-  "Pictures aren't available right now.": "現在、画像は利用できません。",
-  "No more pictures for now. Try again later.": "今はこれ以上画像を作れません。あとでもう一度お試しください。",
-  "Can't draw a picture for this tool.": "このツールの画像は描けません。",
-  "Couldn't draw a picture. Try again.": "画像を描けませんでした。もう一度お試しください。",
-  "Drawing a picture…": "画像を描いています…",
-  "Couldn't remove the picture. Try again.": "画像を削除できませんでした。もう一度お試しください。",
-  "Draw a different picture": "別の画像を描く",
-  "Draw a picture": "画像を描く",
-  "Remove the picture": "画像を削除",
 };
 
 export default catalog;

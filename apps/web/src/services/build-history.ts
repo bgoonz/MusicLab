@@ -1,3 +1,4 @@
+import type { MadeWith } from "@practice-lab/protocol";
 import { useEffect } from "react";
 
 /**
@@ -40,6 +41,8 @@ export interface RunInfo {
   attempt: number;
   basedOn?: string;
   review: boolean;
+  /** The gear's choices it was sent with (ToolVersionRecord.madeWith). */
+  madeWith?: MadeWith;
   /** How the request began (workshop/delivery.ts), for the delivered stage after a reconnect. */
   step?: "first_pass" | "auto_repair" | "manual_fix";
 }

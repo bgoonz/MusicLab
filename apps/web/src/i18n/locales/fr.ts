@@ -92,6 +92,28 @@ const catalog: Catalog = {
   "Effort": "Effort",
   "Auto asks Claude Opus 5.5 (low effort) which model suits each request, weighing quality, speed and cost. That short check is paid like the request.": "Auto demande à Claude Opus 5.5 (effort faible) quel modèle convient à chaque requête, en pesant qualité, vitesse et coût. Cette courte vérification est payée comme la requête.",
   "Credits can use the recommended models.": "Les crédits permettent d'utiliser les modèles recommandés.",
+  "AI options": "Options d'IA",
+  "Plan": "Plan",
+  "A short plan before each new tool. Auto uses Claude Sonnet 5.5.": "Un court plan avant chaque nouvel outil. Auto utilise Claude Sonnet 5.5.",
+  "The plan has 8 seconds. A slower model, such as Opus or Fable, may miss that, and then your tool is built without a plan.": "Le plan dispose de 8 secondes. Un modèle plus lent, comme Opus ou Fable, peut dépasser ce délai ; votre outil est alors créé sans plan.",
+  "Skipped. You can turn it back on under More.": "Ignoré. Vous pouvez le réactiver sous Plus.",
+  "Plan step": "Étape du plan",
+  "Plan first": "Un plan d'abord",
+  "Skip the plan": "Ignorer le plan",
+  "Skipping it is quicker and costs a little less, but the tool may miss what you meant.": "L'ignorer est plus rapide et coûte un peu moins, mais l'outil peut passer à côté de ce que vous vouliez.",
+  "Example tools": "Outils d'exemple",
+  "Auto, up to 3": "Auto, jusqu'à 3",
+  "Finished tools the AI learns from when it writes a new one. Fewer cost less; more give it more to go by.": "Des outils terminés dont l'IA s'inspire pour en écrire un nouveau. Moins il y en a, moins cela coûte ; plus il y en a, mieux elle est guidée.",
+  "Instructions": "Instructions",
+  "Standard": "Standard",
+  "Shorter": "Plus courtes",
+  "Back to the defaults": "Revenir aux réglages par défaut",
+  "This version was made with: {choices}": "Cette version a été faite avec : {choices}",
+  "{choice} (default)": "{choice} (par défaut)",
+  "Skipped": "Ignoré",
+  "Auto uses Claude Sonnet 5.5, or Claude Opus 5.5 for harder requests.": "Auto utilise Claude Sonnet 5.5, ou Claude Opus 5.5 pour les demandes plus difficiles.",
+  "Newest Opus": "Le dernier Opus",
+  "What the AI reads about building tools. Shorter costs a little less, but the tool may need more fixing or fit a phone less well.": "Ce que l'IA lit sur la création d'outils. Plus courtes, elles coûtent un peu moins, mais l'outil peut demander plus de corrections ou être moins adapté au téléphone.",
 
   // app/AiProgress.tsx
   "Working…": "En cours…",
@@ -354,6 +376,10 @@ const catalog: Catalog = {
   // app/RequestError.tsx
   "Abort and start": "Annuler et commencer",
 
+  // app/RetryNotice.tsx
+  "Some of this page didn't load.": "Une partie de cette page ne s'est pas chargée.",
+  "Try again": "Réessayer",
+
   // app/RewardFeedbackForm.tsx
   "Waiting to be read": "En attente de lecture",
   "Used: credits added": "Utilisé\u00a0: crédits ajoutés",
@@ -454,13 +480,10 @@ const catalog: Catalog = {
   "Nothing measured yet. It happens the first time a rhythm tool listens to you on headphones.": "Rien n'a encore été mesuré. Cela se fait la première fois qu'un outil de rythme vous écoute au casque.",
   "Forget": "Oublier",
   "Forget the timing for {name}": "Oublier la mesure de {name}",
-  "If a Looper recording or its count-in sounds wrong, copy this report and send it to us. It has timings and which microphone was used, never sound or names.":
-    "Si un enregistrement du Looper ou son décompte sonne mal, copiez ce rapport et envoyez-le-nous. Il contient des durées et le micro utilisé, jamais de son ni de noms.",
+  "If a Looper recording or its count-in sounds wrong, copy this report and send it to us. It has timings and which microphone was used, never sound or names.": "Si un enregistrement du Looper ou son décompte sonne mal, copiez ce rapport et envoyez-le-nous. Il contient des durées et le micro utilisé, jamais de son ni de noms.",
   "Copy the Looper sound report": "Copier le rapport sonore du Looper",
-  "Report copied. Paste it into a message.":
-    "Rapport copié. Collez-le dans un message.",
-  "The report couldn't be copied. Try again.":
-    "Le rapport n'a pas pu être copié. Réessayez.",
+  "Report copied. Paste it into a message.": "Rapport copié. Collez-le dans un message.",
+  "The report couldn't be copied. Try again.": "Le rapport n'a pas pu être copié. Réessayez.",
   "My files": "Mes fichiers",
   "Everything you save, sorted into folders: takes, tool files, MIDI and score files, and backups. They're also in the Files app.": "Tout ce que vous enregistrez, rangé dans des dossiers\u00a0: prises, fichiers d'outils, fichiers MIDI et partitions, et sauvegardes. Ils sont aussi dans l'app Fichiers.",
   "Choose a folder on this computer, and everything you save goes into it, sorted into folders: takes, tool files, MIDI and score files, and backups.": "Choisissez un dossier sur cet ordinateur, et tout ce que vous enregistrez y va, rangé dans des dossiers\u00a0: prises, fichiers d'outils, fichiers MIDI et partitions, et sauvegardes.",
@@ -708,8 +731,6 @@ const catalog: Catalog = {
   // app/load.tsx
   "This is taking longer than it should.": "Cela prend plus de temps que prévu.",
   "Check your connection, then press Try again.": "Vérifiez votre connexion, puis appuyez sur Réessayer.",
-  "Some of this page didn't load.": "Une partie de cette page ne s'est pas chargée.",
-  "Your files couldn't be listed.": "Impossible d'afficher la liste de vos fichiers.",
   "This page didn't load": "Cette page ne s'est pas chargée",
   "Back to the library": "Retour à la bibliothèque",
   "Not found": "Page introuvable",
@@ -720,7 +741,6 @@ const catalog: Catalog = {
   "Community": "Communauté",
   "Templates": "Modèles",
   "Your tools": "Vos outils",
-  "Your audio": "Vos fichiers audio",
   "Discover": "Découvrir",
 
   // app/offline.ts
@@ -741,8 +761,6 @@ const catalog: Catalog = {
   "This address isn't allowed to sign in. Add it under Authentication → Settings → Authorized domains.": "Cette adresse n'est pas autorisée à se connecter. Ajoutez-la dans Authentication → Settings → Authorized domains.",
   "Sign-in didn't work. Please try again.": "La connexion n'a pas fonctionné. Veuillez réessayer.",
 
-  "Name": "Nom",
-
   // calendar/CalendarPage.tsx
   "Removed \"{title}\" from {day}.": "«\u00a0{title}\u00a0» a été retirée de {day}.",
 
@@ -756,7 +774,7 @@ const catalog: Catalog = {
   "Ratings stay attached in case you publish it again.": "Les notes sont conservées au cas où vous le republieriez.",
   "Unpublish": "Retirer de la communauté",
   "Couldn't unpublish \"{title}\".": "Impossible de dépublier « {title} ».",
-  "\"{title}\" isn't published any more.": "«\u00a0{title}\u00a0» n'est plus publié.",
+  "Couldn't add it to your library.": "Impossible de l'ajouter à votre bibliothèque.",
   "Practice tools other musicians built and shared.": "Des outils d'exercice créés et partagés par d'autres musiciens.",
   "Open one and practice, or add a copy to your library.": "Ouvrez-en un et exercez-vous, ou ajoutez-en une copie à votre bibliothèque.",
   "Accounts aren't set up here, so this catalog lives on this device.": "Les comptes ne sont pas configurés ici, ce catalogue reste donc sur cet appareil.",
@@ -781,6 +799,7 @@ const catalog: Catalog = {
   "top rated first": "les mieux notés d'abord",
   "newest first": "les plus récents d'abord",
   "{count} tools · {order}": { one: "{count} outil · {order}", other: "{count} outils · {order}" },
+  "\"{title}\" isn't published any more.": "«\u00a0{title}\u00a0» n'est plus publié.",
   "Show more ({count} more)": "Afficher plus ({count} de plus)",
   "Yours": "À vous",
   "by {name} · v{version} · {time}": "par {name} · v{version} · {time}",
@@ -820,7 +839,6 @@ const catalog: Catalog = {
   "You blocked this creator": "Vous avez bloqué cette personne",
   "You blocked {name}, so their tools, posts and reviews are hidden from you. [Back to the community](/community).": "Vous avez bloqué {name}\u00a0: ses outils, publications et avis vous sont masqués. [Retour à la communauté](/community).",
   "Unblock {name}": "Débloquer {name}",
-  "Couldn't add it to your library.": "Impossible de l'ajouter à votre bibliothèque.",
   "Thanks. The report went to the people who run Practice Lab; they'll review the tool.": "Merci. Le signalement a été envoyé à l'équipe de Practice Lab, qui examinera l'outil.",
   "Customize": "Personnaliser",
   "Open in your tools": "Ouvrir dans vos outils",
@@ -859,8 +877,8 @@ const catalog: Catalog = {
   // community/Ratings.tsx
   "Your rating out of {max}": "Votre note sur {max}",
   "{rating} out of {max}": "{rating} sur {max}",
-  "Your review was deleted.": "Votre avis a été supprimé.",
   "Couldn't delete your review.": "Impossible de supprimer votre avis.",
+  "Your review was deleted.": "Votre avis a été supprimé.",
   "Ratings and reviews": "Notes et avis",
   "No ratings yet": "Pas encore de notes",
   "You wrote this post, so you can't rate it.": "Vous avez écrit cette publication, vous ne pouvez donc pas la noter.",
@@ -894,14 +912,53 @@ const catalog: Catalog = {
   "Blocked {who}. You won't see their tools, posts, ratings, reviews or comments; they aren't told. Unblock them any time in Settings.": "{who} est bloqué. Vous ne verrez plus ses outils, publications, notes, avis ni commentaires\u00a0; cette personne n'est pas prévenue. Débloquez-la quand vous voulez dans Réglages.",
   "this person": "cette personne",
 
+  // files/ConnectDrive.tsx
+  "Google Drive couldn't be opened. Try again.": "Impossible d'ouvrir Google Drive. Réessayez.",
+  "Connect again": "Reconnecter",
+  "Connect Google Drive": "Connecter Google Drive",
+
+  // files/ConnectPage.tsx
+  "Google Drive | Practice Lab": "Google Drive | Practice Lab",
+  "Google Drive wasn't connected. Nothing changed.": "Google Drive n'a pas été connecté. Rien n'a changé.",
+  "You're signed out here. Sign in to Practice Lab, then connect Google Drive in My files.": "Vous n'êtes pas connecté ici. Connectez-vous à Practice Lab, puis connectez Google Drive dans Mes fichiers.",
+  "Google Drive is connected. What you save now goes there too, on every device you sign in on.": "Google Drive est connecté. Ce que vous enregistrez y va désormais aussi, sur chaque appareil où vous vous connectez.",
+  "Google didn't get your OK for Practice Lab's files, so nothing was connected. Try again, and press Allow or Continue at Google.": "Google n'a pas reçu votre accord pour les fichiers de Practice Lab, donc rien n'a été connecté. Réessayez et appuyez sur Autoriser ou Continuer chez Google.",
+  "That took too long, or it was started with another account. Try again.": "Cela a pris trop de temps, ou a été commencé avec un autre compte. Réessayez.",
+  "Google Drive couldn't be connected. Try again.": "Impossible de connecter Google Drive. Réessayez.",
+  "Connecting Google Drive…": "Connexion à Google Drive…",
+
+  // files/DriveBar.tsx
+  "Syncing…": "Synchronisation…",
+  "Offline: {count} files wait to go up": { one: "Hors ligne\u00a0: {count} fichier attend d'être envoyé", other: "Hors ligne\u00a0: {count} fichiers attendent d'être envoyés" },
+  "Offline": "Hors ligne",
+  "Not connected any more": "N'est plus connecté",
+  "Couldn't sync. It tries again by itself.": "Synchronisation impossible. Un nouvel essai se fera automatiquement.",
+  "Not started": "Pas commencé",
+  "{count} files wait to go up": { one: "{count} fichier attend d'être envoyé", other: "{count} fichiers attendent d'être envoyés" },
+  "Up to date": "À jour",
+  "These files are only in this browser. Download the ones you want to keep: clearing browsing data deletes them. New saves go to your Downloads folder.": "Ces fichiers sont uniquement dans ce navigateur. Téléchargez ceux que vous voulez garder\u00a0: effacer les données de navigation les supprime. Les nouveaux enregistrements vont dans votre dossier Téléchargements.",
+  "Connect your Google Drive to have these files on every device you sign in on.": "Connectez votre Google Drive pour avoir ces fichiers sur chaque appareil où vous vous connectez.",
+  "That didn't work. Try again.": "Cela n'a pas marché. Réessayez.",
+  "Google Drive is disconnected. Your files stay there, and the ones on this device stay here.": "Google Drive est déconnecté. Vos fichiers y restent, et ceux de cet appareil restent ici.",
+  "Google Drive is disconnected, and your files stay in both places. Google may still list Practice Lab in your Google Account, under third-party connections. You can remove it there.": "Google Drive est déconnecté, et vos fichiers restent aux deux endroits. Google peut encore afficher Practice Lab dans votre compte Google, parmi les connexions tierces. Vous pouvez l'y supprimer.",
+  "Disconnect": "Déconnecter",
+  "Your Google Drive is full. New files stay on this device until there is room.": "Votre Google Drive est plein. Les nouveaux fichiers restent sur cet appareil jusqu'à ce qu'il y ait de la place.",
+  "Upload again": "Envoyer à nouveau",
+  "{count} files went from your Google Drive and were kept here.": { one: "{count} fichier a disparu de votre Google Drive et a été gardé ici.", other: "{count} fichiers ont disparu de votre Google Drive et ont été gardés ici." },
+  "Sync this folder too": "Synchroniser aussi ce dossier",
+  "This folder was synced with another account before.": "Ce dossier a déjà été synchronisé avec un autre compte.",
+  "{count} files in this folder go to your Google Drive.": { one: "{count} fichier de ce dossier ira dans votre Google Drive.", other: "{count} fichiers de ce dossier iront dans votre Google Drive." },
+
   // files/FileList.tsx
   "{count} bytes": { one: "{count}\u00a0octet", other: "{count}\u00a0octets" },
   "{count} KB": "{count}\u00a0Ko",
   "{count} MB": "{count}\u00a0Mo",
+  "in your Google Drive": "dans votre Google Drive",
   "That isn't a valid tool file. {error}": "Ce n'est pas un fichier d'outil valide. {error}",
-  "That didn't work. Try again.": "Cela n'a pas marché. Réessayez.",
   "Delete {name}?": "Supprimer {name}\u00a0?",
   "It goes from My files and from the Files app. This can't be undone.": "Il disparaît de Mes fichiers et de l'app Fichiers. C'est irréversible.",
+  "It goes from My files on all your devices and into your Google Drive's trash, where you can get it back for 30 days.": "Il disparaît de Mes fichiers sur tous vos appareils et va dans la corbeille de votre Google Drive, où vous pouvez le récupérer pendant 30 jours.",
+  "It goes from this browser. This can't be undone.": "Il disparaît de ce navigateur. C'est irréversible.",
   "It goes from the folder on this computer. This can't be undone.": "Il disparaît du dossier sur cet ordinateur. C'est irréversible.",
   "Open in Library": "Ouvrir dans la Bibliothèque",
   "Open in a new tab": "Ouvrir dans un nouvel onglet",
@@ -917,6 +974,10 @@ const catalog: Catalog = {
   "Everything you save from Practice Lab, sorted into folders. They're also in the Files app, under Practice Lab.": "Tout ce que vous enregistrez depuis Practice Lab, rangé dans des dossiers. Ils sont aussi dans l'app Fichiers, sous Practice Lab.",
   "Opening your files…": "Ouverture de vos fichiers…",
   "The folders Practice Lab makes": "Les dossiers que crée Practice Lab",
+  "Keep everything you save in your Google Drive": "Gardez tout ce que vous enregistrez dans votre Google Drive",
+  "Connect it once. Every take, tool file, MIDI file and backup you save is then sorted into folders here and in a Practice Lab folder in your Drive, on every device you sign in on.": "Connectez-le une fois. Chaque prise, fichier d'outil, fichier MIDI et sauvegarde que vous enregistrez est ensuite rangé dans des dossiers ici et dans un dossier Practice Lab de votre Drive, sur chaque appareil où vous vous connectez.",
+  "Google asks you to allow it. Practice Lab can only see the files it saves there, nothing else in your Drive.": "Google vous demande votre accord. Practice Lab ne voit que les fichiers qu'il y enregistre, rien d'autre dans votre Drive.",
+  "Use a folder on this computer": "Utiliser un dossier de cet ordinateur",
   "That folder couldn't be used. Try another one.": "Ce dossier n'a pas pu être utilisé. Essayez-en un autre.",
   "You saved to {folder} before": "Vous enregistriez dans {folder} auparavant",
   "This browser has forgotten the folder, for example after clearing browsing data or on another computer. Browsers don't let a website keep a folder for you, so choose it again: pick {folder} in the window that opens, and Practice Lab carries on saving into the same Practice Lab folder.": "Ce navigateur a oublié le dossier, par exemple après avoir effacé les données de navigation ou sur un autre ordinateur. Les navigateurs ne laissent pas un site garder un dossier pour vous : choisissez-le à nouveau. Sélectionnez {folder} dans la fenêtre qui s'ouvre, et Practice Lab continue d'enregistrer dans le même dossier Practice Lab.",
@@ -940,9 +1001,9 @@ const catalog: Catalog = {
   "Change folder": "Changer de dossier",
   "The files stay in {folder} on this computer. New saves go to your Downloads folder until you choose a folder again.": "Les fichiers restent dans {folder} sur cet ordinateur. Vos nouveaux enregistrements iront dans Téléchargements jusqu'à ce que vous choisissiez à nouveau un dossier.",
   "Stop using": "Ne plus utiliser",
-  "Try again": "Réessayer",
   "Practice Lab can't open {folder} any more. It may have been moved or deleted.": "Practice Lab ne peut plus ouvrir {folder}. Il a peut-être été déplacé ou supprimé.",
   "Your files couldn't be listed. Try again.": "Impossible d'afficher vos fichiers. Réessayez.",
+  "Your files couldn't be listed.": "Impossible d'afficher la liste de vos fichiers.",
   "That folder couldn't be made. Try again.": "Ce dossier n'a pas pu être créé. Réessayez.",
   "Adding…": "Ajout…",
   "Add files": "Ajouter des fichiers",
@@ -953,6 +1014,7 @@ const catalog: Catalog = {
   "or drop files here: each goes in the folder for its kind.": "ou déposez des fichiers ici : chacun va dans le dossier de son type.",
   "or drop files here, into {folder}.": "ou déposez des fichiers ici, dans {folder}.",
   "Search your files": "Rechercher dans vos fichiers",
+  "Name": "Nom",
   "{count} files found": { one: "{count} fichier trouvé", other: "{count} fichiers trouvés" },
   "No file matches that.": "Aucun fichier ne correspond.",
   "Nothing saved yet": "Rien d'enregistré pour l'instant",
@@ -979,8 +1041,14 @@ const catalog: Catalog = {
   "{name} couldn't be saved in My files": "{name} n'a pas pu être enregistré dans Mes fichiers",
   "The share sheet opened instead.": "Le menu de partage s'est ouvert à la place.",
   "It was downloaded instead.": "Il a été téléchargé à la place.",
+  "Keep what you save in your Google Drive?": "Garder ce que vous enregistrez dans votre Google Drive\u00a0?",
+  "Your files are then on every device you sign in on. Google asks you once; Practice Lab sees only the files it saves there.": "Vos fichiers sont alors sur chaque appareil où vous vous connectez. Google vous le demande une fois\u00a0; Practice Lab ne voit que les fichiers qu'il y enregistre.",
   "Downloaded {name}": "{name} téléchargé",
   "Keep everything you save in one organized folder on this computer.": "Gardez tout ce que vous enregistrez dans un dossier bien rangé sur cet ordinateur.",
+
+  // files/account-files.ts
+  "Your account wasn't deleted: we couldn't check for files that are only in this browser. Reload the page and try again.": "Votre compte n'a pas été supprimé : nous n'avons pas pu vérifier s'il y a des fichiers qui sont seulement dans ce navigateur. Rechargez la page et réessayez.",
+  "{count} files are only in this browser, not in your Google Drive. Download or delete them in My files first, then delete your account.": { one: "{count} fichier est uniquement dans ce navigateur, pas dans votre Google Drive. Téléchargez-le ou supprimez-le d'abord dans Mes fichiers, puis supprimez votre compte.", other: "{count} fichiers sont uniquement dans ce navigateur, pas dans votre Google Drive. Téléchargez-les ou supprimez-les d'abord dans Mes fichiers, puis supprimez votre compte." },
 
   // files/directory-store.ts
   "That folder isn't there any more.": "Ce dossier n'existe plus.",
@@ -992,6 +1060,7 @@ const catalog: Catalog = {
   "Tools": "Outils",
   "Backups": "Sauvegardes",
   "Other": "Autres",
+  "Your audio": "Vos fichiers audio",
 
   // files/native-store.ts
   "That file is too big to save from the app (over 512 MB).": "Ce fichier est trop volumineux pour être enregistré depuis l'app (plus de 512\u00a0Mo).",
@@ -1018,6 +1087,12 @@ const catalog: Catalog = {
 
   // files/store.ts
   "“{name}” can't be used as a name.": "«\u00a0{name}\u00a0» ne peut pas servir de nom.",
+
+  // files/sync/drive-files.ts
+  "Google Drive couldn't be reached, so {count} files stay in this browser. Sign in here again to bring them up to date.": { one: "Google Drive était injoignable, donc {count} fichier reste dans ce navigateur. Reconnectez-vous ici pour le mettre à jour.", other: "Google Drive était injoignable, donc {count} fichiers restent dans ce navigateur. Reconnectez-vous ici pour les mettre à jour." },
+  "{count} files haven't reached your Google Drive yet. They're kept in this browser and go up when you sign in here again.": { one: "{count} fichier n'est pas encore arrivé dans votre Google Drive. Il est gardé dans ce navigateur et sera envoyé quand vous vous reconnecterez ici.", other: "{count} fichiers ne sont pas encore arrivés dans votre Google Drive. Ils sont gardés dans ce navigateur et seront envoyés quand vous vous reconnecterez ici." },
+  "{name} was changed in two places. Both are in My files; the one from here is now {kept}.": "{name} a été modifié à deux endroits. Les deux versions sont dans Mes fichiers\u00a0; celle d'ici s'appelle maintenant {kept}.",
+  "{count} files went from your Google Drive at once. The copies here were kept.": { one: "{count} fichier a disparu d'un coup de votre Google Drive. La copie d'ici a été gardée.", other: "{count} fichiers ont disparu d'un coup de votre Google Drive. Les copies d'ici ont été gardées." },
 
   // guides/messages.ts
   "Learn how to build a custom practice tool, turn lesson notes into timed drills, and schedule your music practice with routines and the calendar.": "Apprenez à créer un outil d'exercice sur mesure, à transformer vos notes de cours en exercices chronométrés et à organiser votre travail musical avec des routines et le calendrier.",
@@ -1182,12 +1257,21 @@ const catalog: Catalog = {
   "TECH": "TECH",
   "READ": "LIRE",
   "THRY": "THÉO",
+  "Pictures aren't available right now.": "Les images ne sont pas disponibles pour le moment.",
+  "No more pictures for now. Try again later.": "Plus d'images pour le moment. Réessayez plus tard.",
+  "Can't draw a picture for this tool.": "Impossible de dessiner une image pour cet outil.",
+  "Couldn't draw a picture. Try again.": "L'image n'a pas pu être dessinée. Réessayez.",
+  "Drawing a picture…": "Dessin de l'image en cours…",
+  "Couldn't remove the picture. Try again.": "L'image n'a pas pu être retirée. Réessayez.",
   "Made {date} · changed {when}": "Créé le {date} · modifié {when}",
   "Made {date}": "Créé le {date}",
   "Not practiced on this device yet": "Pas encore travaillé sur cet appareil",
   "More actions for {title}": "Plus d'actions pour {title}",
   "Publish to the community…": "Publier dans la communauté…",
   "Open in the community": "Ouvrir dans la communauté",
+  "Draw a different picture": "Dessiner une autre image",
+  "Draw a picture": "Dessiner une image",
+  "Remove the picture": "Retirer l'image",
   "Export tool file": "Exporter le fichier de l'outil",
   "Delete…": "Supprimer…",
   "Open it in the community": "L'ouvrir dans la communauté",
@@ -1382,8 +1466,6 @@ const catalog: Catalog = {
   "overdubbing": "superposition",
   "playing": "lecture",
   "stopped": "arrêté",
-  "Use headphones for clean layers: the microphone hears the speaker.": "Un casque pour des couches nettes\u00a0: le micro entend le haut-parleur.",
-  "Use headphones for clean overdubs: the speaker's sound gets into the microphone.": "Utilisez un casque pour des superpositions propres\u00a0: le son du haut-parleur passe dans le micro.",
   "Loop": "Boucle",
   "{count} layers": { one: "{count} couche", other: "{count} couches" },
   "half speed": "demi-vitesse",
@@ -1469,7 +1551,6 @@ const catalog: Catalog = {
   "All at full": "Tout au maximum",
   "Separating the song. This takes about a minute, up to two for a long song; keep this page open.": "Séparation du morceau. Cela prend environ une minute, jusqu'à deux pour un morceau long\u00a0; gardez cette page ouverte.",
   "Separate this song into vocals, drums, bass and the other instruments, to hear or silence each one. For this the song is sent to Practice Lab's separation service, which deletes it as soon as the parts come back. The parts are kept on this device.": "Séparez ce morceau en voix, batterie, basse et autres instruments pour écouter ou couper chacun d'eux. Pour cela, le morceau est envoyé au service de séparation de Practice Lab, qui le supprime dès que les parties reviennent. Les parties sont conservées sur cet appareil.",
-  "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "Le service de séparation est très sollicité en ce moment\u00a0: votre morceau n'a pas été séparé. Cet essai ne compte pas parmi les morceaux du jour. Réessayez dans quelques minutes.",
   "Separate the instruments": "Séparer les instruments",
   "Marker {number}": "Repère {number}",
   "Removed the marker \"{name}\".": "Le repère «\u00a0{name}\u00a0» a été retiré.",
@@ -1570,8 +1651,15 @@ const catalog: Catalog = {
   "Full page": "Pleine page",
   "Dismiss video": "Fermer la vidéo",
 
+  // sandbox/looper-tip.ts
+  "Use headphones for clean overdubs: the speaker's sound gets into the microphone.": "Utilisez un casque pour des superpositions propres\u00a0: le son du haut-parleur passe dans le micro.",
+  "Use headphones for clean layers: the microphone hears the speaker.": "Un casque pour des couches nettes\u00a0: le micro entend le haut-parleur.",
+
   // sandbox/sound-check.ts
   "The microphone couldn't hear the test sound, so nothing was measured.": "Le micro n'a pas entendu le son de test : rien n'a été mesuré.",
+
+  // sandbox/stems.ts
+  "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "Le service de séparation est très sollicité en ce moment\u00a0: votre morceau n'a pas été séparé. Cet essai ne compte pas parmi les morceaux du jour. Réessayez dans quelques minutes.",
 
   // sandbox/tool-bar.tsx
   "Full screen": "Plein écran",
@@ -1640,9 +1728,9 @@ const catalog: Catalog = {
   "Saved \"{name}\" in your Library.": "« {name} » est enregistré dans votre bibliothèque.",
   "Couldn't save the setup: {why}": "Impossible d'enregistrer la configuration : {why}",
   "Save setup": "Enregistrer la configuration",
+  "Open the tool without it": "Ouvrir l'outil sans elle",
   "That setup isn't in your Library any more, so the tool opened as you last left it.": "Cette configuration n'est plus dans votre bibliothèque : l'outil s'ouvre tel que vous l'avez laissé.",
   "Couldn't rename the setup: {why}": "Impossible de renommer la configuration : {why}",
-  "Open the tool without it": "Ouvrir l'outil sans elle",
   "Setup": "Configuration",
   "Setup name": "Nom de la configuration",
 
@@ -2151,15 +2239,6 @@ const catalog: Catalog = {
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "Pour les chanteurs\u00a0: sirènes, gammes de cinq notes et trilles des lèvres dans votre propre tessiture confortable, en montant d'un demi-ton à la fois jusqu'en haut, puis en redescendant.",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "Choisissez votre voix, ou appuyez sur «\u00a0Find my range\u00a0» et chantez une note grave facile, puis une aiguë facile. Choisissez un exercice et appuyez sur «\u00a0Start\u00a0»\u00a0: vous entendez la tonalité et le motif, puis vous le chantez à votre tour, ou vous chantez avec le piano. La tonalité monte d'un demi-ton à chaque fois jusqu'en haut de votre tessiture, puis redescend. Les flèches à côté de la tonalité vous mènent plus bas ou plus haut. Ne forcez jamais\u00a0: si une tonalité vous fatigue, descendez ou arrêtez.",
-  "Pictures aren't available right now.": "Les images ne sont pas disponibles pour le moment.",
-  "No more pictures for now. Try again later.": "Plus d'images pour le moment. Réessayez plus tard.",
-  "Can't draw a picture for this tool.": "Impossible de dessiner une image pour cet outil.",
-  "Couldn't draw a picture. Try again.": "L'image n'a pas pu être dessinée. Réessayez.",
-  "Drawing a picture…": "Dessin de l'image en cours…",
-  "Couldn't remove the picture. Try again.": "L'image n'a pas pu être retirée. Réessayez.",
-  "Draw a different picture": "Dessiner une autre image",
-  "Draw a picture": "Dessiner une image",
-  "Remove the picture": "Retirer l'image",
 };
 
 export default catalog;

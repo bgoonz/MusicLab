@@ -54,8 +54,8 @@ don't carry them. Each re-render of everything adds about that much to the repos
 
 ## What the machine flags
 
-A flag is a reason to listen, not a verdict ([sound-checks.ts](../../apps/web/src/admin/sound-checks.ts),
-[sound-review.ts](../../apps/web/src/admin/sound-review.ts)).
+A flag is a reason to listen, not a verdict ([sound-checks.ts](../../apps/web/src/admin/sound-review/sound-checks.ts),
+[sound-review.ts](../../apps/web/src/admin/sound-review/sound-review.ts)).
 
 | Flag            | Rule                                                                                                |
 | --------------- | --------------------------------------------------------------------------------------------------- |
@@ -92,7 +92,7 @@ is no rules change to deploy. **Copy ratings** on the page puts them on the clip
 
 ## Tests
 
-- `apps/web/src/admin/sound-checks.test.ts`, `sound-review.test.ts`: the measures and the page's logic.
+- `apps/web/src/admin/sound-review/sound-checks.test.ts`, `sound-review.test.ts`: the measures and the page's logic.
 - `scripts/sound-review.test.ts`: every sound has a clip and every clip a file.
 - `apps/web/src/services/firestore-rules.test.ts` ("sound review ratings"), with `npm run test:rules`.
 - `npx playwright test -c playwright.live.config.ts sound-review --project=chromium`: a staff account on the

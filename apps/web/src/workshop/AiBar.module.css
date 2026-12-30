@@ -97,17 +97,6 @@
   .ai-actions > :global(.row) > button:global(.link) {
     min-height: 44px;
   }
-  /* Options reads as a settings row: the label, then who pays, across the card. */
-  .ai-settings :global([data-ai-options]) {
-    flex: 1 1 100%;
-  }
-  .ai-settings :global([data-ai-options]) > button {
-    width: 100%;
-    min-height: 44px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
   .ai-status:empty {
     min-height: 0;
   }

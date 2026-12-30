@@ -5,6 +5,7 @@ import { Icon } from "../app/icons";
 import { IS_NATIVE } from "../platform";
 import { Button } from "../ui";
 import { t } from "../i18n";
+import { ConnectDrive } from "./ConnectDrive";
 import { filesHref, onAnnouncement, type Announcement } from "./announce";
 import { isKnownFolder } from "./layout";
 import styles from "./SavedToast.module.css";
@@ -12,7 +13,12 @@ import styles from "./SavedToast.module.css";
 const c = classes(styles);
 
 /** How long each kind stays, unless the pointer or focus is on it. */
-const SHOW_MS = { saved: 7_000, failed: 12_000, tip: 12_000 } as const;
+const SHOW_MS = {
+  saved: 7_000,
+  failed: 12_000,
+  tip: 12_000,
+  drive: 30_000,
+} as const;
 
 /** A folder path as the page shows it: known folders translated, joined with "›". */
 export function placeText(path: readonly string[]): string {
@@ -102,6 +108,19 @@ export function SavedToast() {
       <Button size="sm" onClick={() => go("/files")}>
         {t("Open My files")}
       </Button>
+    );
+  } else if (note.type === "drive") {
+    title = t("Keep what you save in your Google Drive?");
+    detail = t(
+      "Your files are then on every device you sign in on. Google asks you once; Practice Lab sees only the files it saves there.",
+    );
+    actions = (
+      <>
+        <Button size="sm" variant="ghost" onClick={close}>
+          {t("Not now")}
+        </Button>
+        <ConnectDrive connect={note.connect} size="sm" />
+      </>
     );
   } else {
     title = t("Downloaded {name}", { name: note.name });

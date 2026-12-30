@@ -69,7 +69,7 @@ Do these when a nearby file is already open. Each is a pure move.
 
 | What | Where | Why it is worth a few minutes |
 | --- | --- | --- |
-| Markdown link targets | `linkTargets` in `apps/web/src/admin/docs.ts` and `apps/worker/src/admin/docs-library.ts`, the same function | Admin → Docs and the Worker's doc library decide "related" and "broken" from it. One copy, imported by both (protocol is the package both already use). |
+| Markdown link targets | `linkTargets` in `apps/web/src/admin/docs/docs.ts` and `apps/worker/src/admin/docs-library.ts`, the same function | Admin → Docs and the Worker's doc library decide "related" and "broken" from it. One copy, imported by both (protocol is the package both already use). |
 | Stave menu | The option loop in `packages/sdk/src/ui/elements/sheet.ts` and `apps/sandbox/src/score.ts` | `isolationKey` already lives in `packages/sdk/src/sheet-staves.ts`. The menu ("All staves", "both staves", the value string) is still built twice. One function beside `isolationKey`, and the score page and an in-tool sheet stay in step. |
 | Revive a parsed script | `activateScripts` in `apps/sandbox/src/run.ts` and `packages/sdk/src/standalone.ts` | Same loop. The sandbox also sets `async = false` on a script that has a `src`, so a tool's scripts stay in order. The shared function keeps that. Import the small module, not the SDK barrel. |
 | Publish check | `services/publish-check.ts` still calls `fetch` for `POST /free/moderate` | [reuse-next.md](code-reuse-2026-12-15.md) item 6. Every other JSON call to the Worker goes through `workerFetch`. This one still builds App Check headers itself. Move it, and keep `protected-requests.test.ts` listing it. |

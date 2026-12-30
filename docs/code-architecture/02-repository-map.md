@@ -86,7 +86,7 @@ apps/web/
     ├── profiles/           Discover (feature flag)
     ├── guides/
     ├── excerpts/           MusicXML and the score library picker
-    ├── admin/
+    ├── admin/              the staff pages: people, money, system, docs, pictures, models, sound review
     ├── help/
     ├── legal/
     ├── ui/                 shared components (design system)
