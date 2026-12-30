@@ -212,7 +212,7 @@ export const PRIVACY: LegalDocument = {
             "**Google:** sign-in with Google, the database, hosting, website analytics, and reCAPTCHA (Firebase App Check), which checks that purchases and AI requests come from the app in a real browser.",
             "**Apple:** Sign in with Apple, and App Store distribution of the iPhone and iPad app. When you delete your account, we ask Apple to end the app's access to your Apple ID.",
             "**Stripe:** payments for credit packs. Stripe collects your card details and billing address directly; we never see your card number.",
-            "**Cloudflare:** runs the server that handles free AI, credits, payments and the key for a Google Drive you connect, and emails us the pictures you add to feedback, the relay for live-lesson calls, and cookie-free page counts on the website (Cloudflare Web Analytics).",
+            "**Cloudflare:** runs the server that handles free AI, credits, payments and the key for a Google Drive you connect, the relay for live-lesson calls, and cookie-free page counts on the website (Cloudflare Web Analytics). It also emails us the pictures you add to feedback.",
             "**OpenRouter** and the AI model providers it routes to: AI requests, as described above.",
             "**Modal:** runs the processing service that separates a song's instruments and writes each instrument apart in Song Studio, on the recording you ask it to work on, as described above.",
             "**Formspree:** feedback messages.",
