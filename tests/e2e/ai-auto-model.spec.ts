@@ -177,7 +177,13 @@ test("the gear on a phone: models for the plan and the build, the rest under Mor
   await expect(page.getByTestId("ai-plan-hint")).toContainText("8 seconds");
   // The rest waits under More, on today's settings.
   await expect(page.getByTestId("ai-examples")).toBeHidden();
-  await page.getByTestId("ai-more").click();
+  // More is seen to unfold: an arrow, turned over when open, on a line tall enough to press.
+  const more = page.getByTestId("ai-more");
+  await expect(more.locator("svg")).toBeVisible();
+  await expect(more.locator("svg")).toHaveCSS("rotate", "none");
+  expect((await more.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+  await more.click();
+  await expect(more.locator("svg")).toHaveCSS("rotate", "180deg");
   for (const id of ["ai-plan-step", "ai-examples", "ai-prompt-size"])
     await expect(page.getByTestId(id)).toHaveValue("");
   await expect(page.getByTestId("ai-effort")).toHaveValue("medium");
