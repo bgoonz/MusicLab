@@ -41,7 +41,7 @@ const drills = Array.from({ length: 30 }, (_, i) =>
   newDrill({ kind: "template", file: `t${i}` }, `Drill ${i}`),
 );
 const routine = newRoutine(teacher.id, "Warm-up", drills);
-const share = (note: string, drillId?: string) =>
+const share = (note: string | undefined, drillId?: string) =>
   shareRoutine(db, community, teacher, routine, note, drillId);
 const opens = (id: string) =>
   store.get(`sharedRoutines/${id}`) as { title: string; drills: unknown[] };
@@ -63,6 +63,12 @@ it("sharing the same thing again keeps its link", async () => {
   expect((await share("Slowly", drills[0]!.id)).id).toBe(one.id);
   expect((await share("Twice")).id).toBe(whole.id);
   expect(store.size).toBe(2);
+});
+
+it("a note not given keeps the link's own; an emptied one is taken off", async () => {
+  await share("Twice");
+  expect((await share(undefined)).note).toBe("Twice");
+  expect((await share("")).note).toBe("");
 });
 
 it("finds every link made from a full routine, and nobody else's", async () => {

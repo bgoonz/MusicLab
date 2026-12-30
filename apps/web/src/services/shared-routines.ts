@@ -137,14 +137,14 @@ export const shareKey = (routineId: string, drillId?: string) =>
 /**
  * Share a routine, or update the share made from the same thing, keeping its link. The share to update is
  * looked up here by its key, so one drill's link can't be written over with the whole routine.
- * `drillId` shares just that drill.
+ * `drillId` shares just that drill; an undefined note keeps the one the link has.
  */
 export async function shareRoutine(
   db: Firestore,
   community: CommunityRepository,
   user: AppUser,
   routine: RoutineRecord,
-  note: string,
+  note: string | undefined,
   drillId?: string,
 ): Promise<SharedRoutine> {
   const drill = routine.drills.find((d) => d.id === drillId);
@@ -161,7 +161,7 @@ export async function shareRoutine(
     ownerId: user.id,
     ownerName: (user.name || "Your teacher").slice(0, SHARE_LIMITS.name),
     title: drill?.title ?? routine.title,
-    note: note.trim().slice(0, SHARE_LIMITS.note),
+    note: (note ?? previous?.note ?? "").trim().slice(0, SHARE_LIMITS.note),
     drills,
     routineId: key,
     createdAt: previous?.createdAt ?? now,

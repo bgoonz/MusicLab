@@ -206,6 +206,16 @@ export function PlayRoutinePage() {
             .catch(() => null);
         }
         setSeconds(found.drills.map(() => 0));
+        setSendToTeacher(kept?.sendToTeacher === true);
+        setProof(kept?.proof ?? null);
+        setUnsent(
+          kept?.unsentEndedAt && found.sharedFrom
+            ? {
+                endedAt: kept.unsentEndedAt,
+                message: recapMissed(found.sharedFrom.ownerName),
+              }
+            : null,
+        );
         if (kept) {
           setIndex(kept.index);
           setSeconds(kept.seconds);
@@ -214,13 +224,6 @@ export function PlayRoutinePage() {
           setPhase(kept.phase);
           setPickUp(kept.pickUp);
           startedAt.current = kept.startedAt;
-          setSendToTeacher(kept.sendToTeacher === true);
-          setProof(kept.proof ?? null);
-          if (kept.unsentEndedAt && found.sharedFrom)
-            setUnsent({
-              endedAt: kept.unsentEndedAt,
-              message: recapMissed(found.sharedFrom.ownerName),
-            });
           // A drill whose time was already up doesn't chime again.
           kept.seconds.forEach((value, i) => {
             if (value >= (found.drills[i]?.minutes ?? 0) * 60)
@@ -495,7 +498,8 @@ export function PlayRoutinePage() {
   }
 
   function finish(skippedNow = skipped) {
-    setPickUp(suggestPickUp(outcomes(skippedNow)));
+    // A note written for a recap that didn't arrive stays.
+    if (!unsent) setPickUp(suggestPickUp(outcomes(skippedNow)));
     setPhase("recap");
     // More practice after a recap that didn't arrive: the session ends now, not then.
     setUnsent((now) => now && { ...now, endedAt: Date.now() });

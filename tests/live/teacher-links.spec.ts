@@ -150,6 +150,13 @@ test("a recap that doesn't arrive says so, keeps the note, and one press sends i
     "Thirds are still shaky",
   );
 
+  // Nor do the drills and back.
+  await student.getByRole("button", { name: "Back to the drills" }).click();
+  await student.getByRole("button", { name: "End the session now" }).click();
+  await expect(student.getByTestId("pick-up-note")).toHaveValue(
+    "Thirds are still shaky",
+  );
+
   // A reload loses nothing: the note, the choice to send, and that it's still to be sent.
   await student.reload();
   await expect(unsent).toContainText("didn't reach teacher2");

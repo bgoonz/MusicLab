@@ -96,11 +96,12 @@ export function SharePanel({
         community,
         user,
         routine,
-        note,
+        typed ?? shared?.note,
         drill?.id,
       );
       setShares((now) => [made, ...now.filter((s) => s.id !== made.id)]);
-      setTyped(null);
+      // Typed on while it was shared: kept, for the next press.
+      setTyped((now) => (now === typed ? null : now));
     } catch (e) {
       // Which tools to publish first is already plain advice; anything else says why it failed.
       setError(
