@@ -61,6 +61,10 @@ starts enforcing one with a clear failure message, delete its bullet. All areas:
   only ~0.1 s before they're due (`packages/sdk/src/timing/cancelable.ts`), and everything but drones plays through a music bus
   that Stop fades out. Code that schedules audio some other way won't be cut by Stop. An engine made inside
   `Tone.Offline` (lab.render.wav) hands everything over at once, since offline timers don't run.
+- **A stop drops the ticks Tone hasn't handed out yet** (30 Dec, `dropWaitingTicks` in `timing/clock.ts`): Tone works through time
+  every 50 ms or so. A quick new start let the old take's leftover ticks use up a beat (silent), and Stop within 0.05 s
+  of Start left a beat behind that sounded twice in a later take. `clock-real-tone.test.ts` checks it on the real Tone
+  in Node, without a browser; the other clock tests use a stand-in, which can't show such a fault.
 - **A sound that answers a press plays at `lab.sound.pressTime()`** (18 Dec): `Tone.now()`, `lab.clock.now()` and
   a `lab.sound.note` with no time are the audio clock plus Tone's 0.1 s look-ahead, which a player hears as a slow
   key. `<lab-keyboard>`, `<lab-fretboard>` and `lab.sound.hold` use `pressTime()` (clock + 10 ms). Don't move the
