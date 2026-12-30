@@ -118,8 +118,8 @@ Branch `claude/tuner-vibrato`, LI1 of [better listening](docs/proposals/better-l
   is as it was.
 - **Not the plan's single short window:** that follows the swing, and the tuner then showed a wrong name 31% to 60% of the time at 100
   to 160 cents. The table and what is left out are in the proposal.
-- **Same as before:** every reading the old code gave. **Costs:** a window with noise or wide vibrato takes about twice as long as it did,
-  still less than a steady note's.
+- **Same as before:** every reading the old code gave. **Costs:** a window with loud noise or wide vibrato takes two to two and a half times
+  as long as it did, still less than a steady note's; a fast trill reads between its notes a little more often.
 - **Not tried:** a real singer or a phone.
 
 **Next step:** land it, parts `sandbox,app`; then [vibrato](docs/test-later.md#vibrato) with a singer.

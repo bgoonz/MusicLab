@@ -65,8 +65,14 @@ const PIECE_HOP = 1024;
 const PIECES_MISSED = 2;
 /** Cents a voice can move from one piece to the next (200 cents either way at 8 Hz moves about 230). */
 const PIECE_STEP = 250;
-/** Cents from the lowest piece to the highest: 200 either way, and some room. */
+/**
+ * Cents from the lowest piece to the highest: 200 either way, and some room. Under the least, it isn't a
+ * vibrato that blanked the window but noise over a still note, whose pieces can agree on a wrong pitch.
+ */
 const WIDEST_SWING = 500;
+const LEAST_SWING = 80;
+/** The pieces' average clarity: in loud noise, chance periods sit just over the usual 0.85. */
+const PIECES_CLEAR = 0.88;
 
 /**
  * The centre of a wide vibrato. In a window of 170 ms a singer's pitch can swing by a whole tone or
@@ -109,7 +115,9 @@ function wavering(
   }
   const swing = Math.max(...cents) - Math.min(...cents);
   const oneWay = Math.abs(cents.at(-1)! - cents[0]!) > swing * 0.95;
-  if (swing > WIDEST_SWING || oneWay || biggestStep > swing * 0.75) return null;
+  if (swing < LEAST_SWING || swing > WIDEST_SWING) return null;
+  if (oneWay || biggestStep > swing * 0.75) return null;
+  if (clarity / cents.length < PIECES_CLEAR) return null;
   const centre = cents.reduce((sum, c) => sum + c, 0) / cents.length;
   return { hz: 2 ** (centre / 1200), clarity: clarity / cents.length };
 }

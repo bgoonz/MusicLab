@@ -169,7 +169,13 @@ the swing. Measured on made-up voices (82 Hz to 1047 Hz, 4 to 8 Hz, 44.1 and 48 
 - **Not met:** at most 2% blank. At 4 Hz a swing can go one way through a whole window, like a slide, and is skipped
   for a window or two (the tuner holds its note for 400 ms). A low E2 at the widest swings still loses most readings.
 - **Nothing else moved:** 22,428 readings of the band's recorded notes, clean, in noise, under a click and through the phone
-  filter, are the same to the last digit. Slides and steps between notes read as before.
+  filter, are the same to the last digit. So are still notes down to a bass low B, slides, steps, and how soon a first reading comes.
+- **Loud noise:** the first version guessed wrong notes for a still note under loud noise (11% of windows, where the
+  old code said nothing). It now needs a swing of 80 cents and clearer pieces; 2,855 such windows gave no guess.
+- **Slightly worse:** a fast trill of a whole tone or a minor third gives a pitch between its notes in 80 of 300
+  windows, 54 before.
+- **Processor time per window** (cloud machine): a still note 4.3 ms, as before; wide vibrato 1.3 to 3.3 ms; loud
+  noise 1.3 to 2.5 ms. The busiest window costs what it did.
 
 ### Which measures are worth having
 

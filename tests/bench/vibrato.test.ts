@@ -79,6 +79,34 @@ describe("wide vibrato", () => {
       }
   });
 
+  it("doesn't guess at a still note under loud noise", () => {
+    // Too noisy for the long window. Short pieces can agree on a wrong pitch (a faint fundamental's
+    // octave, or a chance long period): silence is right, as before.
+    const voices = [
+      { hz: 440, partials: [0.1, 1, 0.7, 0.5, 0.35, 0.25, 0.18] },
+      { hz: 659.26, partials: [1, 0.6, 0.4, 0.3, 0.2, 0.1] },
+      { hz: 880, partials: [1, 0.6, 0.4, 0.3, 0.2, 0.1] },
+    ];
+    for (const { hz, partials } of voices)
+      for (const seed of [1, 2, 3]) {
+        const hiss = noise(seed);
+        const samples = new Float32Array(WINDOW + 6 * HOP).map((_, i) => {
+          let v = 0.12 * hiss();
+          partials.forEach((amp, k) => {
+            v +=
+              0.15 *
+              amp *
+              Math.sin((2 * Math.PI * hz * (k + 1) * i) / 48_000 + k);
+          });
+          return v;
+        });
+        const wrong = readings(samples, 48_000, hz).filter(
+          (c) => c !== null && Math.abs(c) > 50,
+        );
+        expect(wrong, `${hz} Hz, noise ${seed}`).toEqual([]);
+      }
+  });
+
   it("still gives nothing for noise in a full window", () => {
     const hiss = noise(7);
     const samples = new Float32Array(WINDOW * 3).map(() => 0.3 * hiss());
