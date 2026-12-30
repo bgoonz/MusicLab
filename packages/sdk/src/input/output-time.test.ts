@@ -64,9 +64,9 @@ describe("clockShift", () => {
     return time;
   }
 
-  it("is 0 while the two clocks agree, however they wander within 100 ms", () => {
+  it("is 0 while the two clocks agree, however they wander within a second", () => {
     const time = page();
-    for (const apart of [0, 3, -4, 60, -90, 99]) {
+    for (const apart of [0, 3, -4, 60, -90, 150, 900]) {
       time.passed += 1_000;
       time.slept = apart;
       expect(clockShift()).toBe(0);

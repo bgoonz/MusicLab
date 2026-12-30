@@ -6,6 +6,7 @@ import {
   showNotice,
   showUndo,
   subscribeUndo,
+  undoInTime,
 } from "./undo";
 
 afterEach(() => dismissUndo());
@@ -54,4 +55,17 @@ it("passes a failed undo on, so the message can say so", async () => {
     onUndo: () => Promise.reject(new Error("offline")),
   });
   await expect(runUndo(currentUndo()!)).rejects.toThrow("offline");
+});
+
+it("doesn't wait for ever for an undo the server hasn't answered, and says so if it fails later", async () => {
+  let fail = (_: Error) => {};
+  showUndo({
+    message: "Removed A",
+    onUndo: () => new Promise((_, reject) => (fail = reject)),
+  });
+  const late = vi.fn();
+  expect(await undoInTime(currentUndo()!, late, 5)).toBe(true);
+  expect(late).not.toHaveBeenCalled();
+  fail(new Error("denied"));
+  await vi.waitFor(() => expect(late).toHaveBeenCalledOnce());
 });

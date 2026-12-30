@@ -40,7 +40,7 @@ import {
 import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
 import { showNotice, showUndo } from "../app/undo";
-import { WRITE_WAIT_MS, sentOrQueued } from "../services/queued-write";
+import { readInTime, sentOrQueued } from "../services/queued-write";
 
 const c = classes(styles);
 
@@ -128,6 +128,8 @@ function RoutineDetail({ routineId }: { routineId: string }) {
     }
   }, [routine, tools, loaded]);
 
+  const closing = useRef(false);
+  const stopReading = useRef(() => {});
   // Save shortly after the last change, and right away when leaving the page.
   async function flush() {
     if (timer.current) window.clearTimeout(timer.current);
@@ -140,10 +142,10 @@ function RoutineDetail({ routineId }: { routineId: string }) {
         // Offline the write waits on this device: the next edit and Start don't wait for the server.
         const opened = stored.current ?? toSave;
         // On top of what another tab or device saved meanwhile; what can't be read in time isn't waited for.
-        const current = await Promise.race([
-          routines.get(toSave.id).catch(() => null),
-          new Promise<null>((done) => setTimeout(done, WRITE_WAIT_MS, null)),
-        ]);
+        const read = readInTime(routines.get(toSave.id));
+        stopReading.current = read.stop;
+        if (closing.current) read.stop();
+        const current = await read.answer;
         const next = applyRoutineEdit(current ?? opened, opened, toSave);
         await sentOrQueued(routines.patch(toSave.id, next));
         stored.current = next;
@@ -174,6 +176,21 @@ function RoutineDetail({ routineId }: { routineId: string }) {
     },
     [],
   );
+  // Closing the tab: the edit goes now, without the read. Firestore keeps it on the device and sends it next time.
+  useEffect(() => {
+    const hide = () => {
+      closing.current = true;
+      stopReading.current();
+      void flushRef.current();
+    };
+    const show = () => (closing.current = false);
+    window.addEventListener("pagehide", hide);
+    window.addEventListener("pageshow", show);
+    return () => {
+      window.removeEventListener("pagehide", hide);
+      window.removeEventListener("pageshow", show);
+    };
+  }, []);
 
   function update(change: (r: RoutineRecord) => RoutineRecord) {
     setRoutine((current) => {

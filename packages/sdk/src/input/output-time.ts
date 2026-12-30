@@ -1,5 +1,9 @@
-/** Up to this many ms from the real time, a page's clock is left alone. */
-const CLOCK_APART_MS = 100;
+/**
+ * Up to this many ms from the real time, a page's clock is left alone. More than hours of a computer's clock being
+ * corrected adds up to: the app's page and a tool's frame pass a limit at different moments, and until both have,
+ * they would disagree by all of it. A sleep is longer.
+ */
+const CLOCK_APART_MS = 1_000;
 let shift = 0;
 
 /**
