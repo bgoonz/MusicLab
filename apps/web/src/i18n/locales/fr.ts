@@ -918,6 +918,7 @@ const catalog: Catalog = {
   "Connect your Google Drive to have these files on every device you sign in on.": "Connectez votre Google Drive pour avoir ces fichiers sur chaque appareil où vous vous connectez.",
   "That didn't work. Try again.": "Cela n'a pas marché. Réessayez.",
   "Google Drive is disconnected. Your files stay there, and the ones on this device stay here.": "Google Drive est déconnecté. Vos fichiers y restent, et ceux de cet appareil restent ici.",
+  "Google Drive is disconnected, and your files stay in both places. Google may still list Practice Lab in your Google Account, under third-party connections. You can remove it there.": "Google Drive est déconnecté, et vos fichiers restent aux deux endroits. Google peut encore afficher Practice Lab dans votre compte Google, parmi les connexions tierces. Vous pouvez l'y supprimer.",
   "Disconnect": "Déconnecter",
   "Your Google Drive is full. New files stay on this device until there is room.": "Votre Google Drive est plein. Les nouveaux fichiers restent sur cet appareil jusqu'à ce qu'il y ait de la place.",
   "Upload again": "Envoyer à nouveau",

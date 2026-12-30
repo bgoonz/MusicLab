@@ -918,6 +918,7 @@ const catalog: Catalog = {
   "Connect your Google Drive to have these files on every device you sign in on.": "Google ドライブを接続すると、サインインするどのデバイスでもこれらのファイルを使えます。",
   "That didn't work. Try again.": "うまくいきませんでした。もう一度お試しください。",
   "Google Drive is disconnected. Your files stay there, and the ones on this device stay here.": "Google ドライブの接続を解除しました。ファイルはドライブに残り、このデバイスのファイルもここに残ります。",
+  "Google Drive is disconnected, and your files stay in both places. Google may still list Practice Lab in your Google Account, under third-party connections. You can remove it there.": "Google ドライブの接続を解除しました。ファイルは両方の場所に残ります。Google アカウントのサードパーティ接続に Practice Lab がまだ表示されることがあります。そこで削除できます。",
   "Disconnect": "接続を解除",
   "Your Google Drive is full. New files stay on this device until there is room.": "Google ドライブの容量がいっぱいです。空きができるまで、新しいファイルはこのデバイスに残ります。",
   "Upload again": "もう一度アップロード",

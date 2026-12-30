@@ -9,7 +9,7 @@ import type { DriveFiles } from "./sync/drive-files";
  * against what the site did before).
  */
 type Load = () => Promise<
-  Pick<DriveFiles, "send" | "follow" | "forget" | "unsent">
+  Pick<DriveFiles, "send" | "follow" | "forget" | "unsent" | "endKey">
 >;
 
 const loadDrive: Load = () =>
@@ -78,4 +78,17 @@ export async function whyNotDelete(
     ),
     openFiles: true,
   };
+}
+
+/**
+ * A step of deleting the account: the key to its Google Drive goes first, and when that fails the account stays, so
+ * that it can be tried again. `on`: Drive can be connected now, maybe on another device, so this browser may not
+ * know. Otherwise the Worker still drops a key it holds, in the background, with the refund.
+ */
+export async function endDriveKey(
+  on: boolean,
+  load: Load = loadDrive,
+): Promise<void> {
+  if (!on && !mayHoldDriveFiles()) return;
+  await (await inTime(load())).endKey();
 }

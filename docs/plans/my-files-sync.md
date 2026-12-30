@@ -405,12 +405,18 @@ that, and only when `cloud_connections` is empty, because each row is the only w
   start a round before it hears so. `CLOUD_SYNC` stops everyone at once.
 - **Not tested:** a round stopped before it began, during a sign-out (`syncedAt` in `ask`), and the real Drive.
 
-**Must be done before `CLOUD_SYNC` is set, for anyone, Bryan's account included:**
+**The key at Google:** deleting an account drops it as the last step before the refund (`endDriveKey` in `files/account-files.ts`), and a
+failure keeps the account, to try again. Where Drive is off and this browser never had it, the Worker does it in the background
+(`forgetDeletedAccount`). Disconnect says so when Google didn't cancel the key; deleting an account doesn't. If a deletion stops after the
+key has gone, the files here count as only here, and have to be downloaded or deleted before the next try.
 
-1. **Account deletion ends the key in the background**, and a failure is only logged (`index.ts` in the Worker). Call `/cloud/disconnect`
-   first.
-2. **`files/DriveBar.tsx` ignores whether Google really cancelled the key.** Say so when it didn't.
-3. **Tests still missing:** the Worker before migration `0026`.
+**Must be done before `CLOUD_SYNC` is set, for anyone, Bryan's account included:** these fixes reviewed, their browser tests run, Bryan's
+yes to switching on, and two choices that are Bryan's:
+
+1. **Files left on a shared computer.** After a sign-out that Drive didn't answer, the files stay in that browser and the page says so.
+   Should it also offer to remove them? Removing them could delete the last copy.
+2. **A second Google account.** Connecting one moves the first one's files in this browser into it, and they go up to the second Drive.
+   The reviewer suggests asking first.
 
 **Before 2b goes to everyone,** try with a real test account, because the docs don't say: whether `changes.list` under
 `drive.file` lists only our files and reports the trash; whether old files come back after disconnecting and

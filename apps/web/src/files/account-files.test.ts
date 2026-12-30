@@ -6,7 +6,12 @@ import {
   signOutAndClear,
   type AccountCacheSteps,
 } from "../services/account-cache";
-import { accountFiles, LOAD_LIMIT_MS, whyNotDelete } from "./account-files";
+import {
+  accountFiles,
+  LOAD_LIMIT_MS,
+  endDriveKey,
+  whyNotDelete,
+} from "./account-files";
 import { FakeDirectory } from "./fake-directory";
 import { CLOUD_FLAG } from "./flags";
 import { chooseFolder, resetFilesForTest } from "./location";
@@ -340,5 +345,38 @@ describe("the Settings page", () => {
     expect(stops).toBeGreaterThan(asks);
     expect(stops).toBeLessThan(work.indexOf("deleteAccountInOrder("));
     expect(work.slice(asks, stops)).toContain("showNotice(stop.message)");
+  });
+
+  it("drops the Drive key as a step that keeps the account when it fails", async () => {
+    const { readFileSync } = await import("node:fs");
+    const page = readFileSync(
+      new URL("../app/SettingsPage.tsx", import.meta.url),
+      "utf8",
+    );
+    const steps = page.indexOf("deleteData: [");
+    const drops = page.indexOf("endDriveKey(", steps);
+    expect(steps).toBeGreaterThan(0);
+    expect(drops).toBeGreaterThan(steps);
+    expect(drops).toBeLessThan(page.indexOf("requestRefund:", steps));
+  });
+});
+
+describe("dropping the Drive key", () => {
+  it("does nothing, and loads nothing, where Drive was never on", async () => {
+    await browser();
+    const load = vi.fn(never);
+    await endDriveKey(false, load);
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it("asks while Drive is on, or where this browser had it, and fails when it can't", async () => {
+    const at = await browser();
+    const endKey = vi.fn(async () => {});
+    const load = async () => ({ endKey }) as never;
+    await endDriveKey(true, load);
+    at.local.setItem(CLOUD_FLAG, "here");
+    await endDriveKey(false, load);
+    expect(endKey).toHaveBeenCalledTimes(2);
+    await expect(endDriveKey(true, broken)).rejects.toThrow();
   });
 });
