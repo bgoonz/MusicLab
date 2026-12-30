@@ -159,7 +159,7 @@ function Body({ state }: { state: FilesState }) {
     case "ready":
       return (
         <>
-          <FolderBar folder={state.folder} />
+          <FolderBar folder={state.folder} sync={state.sync ?? null} />
           <DriveBar state={state} />
           <Browser store={state.store} folder={state.folder} />
         </>
@@ -421,7 +421,13 @@ function Unavailable({ why }: { why: "browser" | "app" }) {
 }
 
 /** The website's folder, with Change and Stop using. */
-function FolderBar({ folder }: { folder: FolderName }) {
+function FolderBar({
+  folder,
+  sync,
+}: {
+  folder: FolderName;
+  sync: FilesState["sync"] | null;
+}) {
   const { update } = useUserSettings();
   const { pick, problem } = usePick();
   useEffect(() => {
@@ -462,10 +468,15 @@ function FolderBar({ folder }: { folder: FolderName }) {
             void forgetFolder().then(() => {
               update({ filesFolder: null });
               showNotice(
-                t(
-                  "The files stay in {folder} on this computer. New saves go to your Downloads folder until you choose a folder again.",
-                  { folder: text },
-                ),
+                sync
+                  ? t(
+                      "The files stay in {folder} on this computer. New saves go to My files in this browser and to {cloud}.",
+                      { folder: text, cloud: cloudName(sync.service) },
+                    )
+                  : t(
+                      "The files stay in {folder} on this computer. New saves go to your Downloads folder until you choose a folder again.",
+                      { folder: text },
+                    ),
               );
             });
           }}
