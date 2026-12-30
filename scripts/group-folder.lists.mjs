@@ -1,5 +1,6 @@
 // Where each crowded folder's files go (docs/plans/folder-grouping.md says why). Names are without endings: a test,
 // styles and texts go with their file. "top" stays. `edits` are the paths a rule can't see: [file, old, new].
+// "a|b" is whichever of the two is there. The change log's patterns take both places, as older commits keep theirs.
 /** @type {Record<string, { groups: Record<string, string>, edits?: [string, string, string][] }>} */
 export const LISTS = {
   "apps/web/src/services": {
@@ -18,7 +19,23 @@ export const LISTS = {
       "files": "download device-files",
       "analytics": "analytics failures funnel gap-click-measurement practice-days practice-milestone practice-milestone-off",
     },
-    edits: [],
+    edits: [
+      [
+        "apps/mobile/ios-project.test.ts",
+        "../web/src/services/audio-session.ts",
+        "../web/src/services/sound/audio-session.ts",
+      ],
+      [
+        "tests/funnel/build-checkout.spec.ts",
+        "services\\/funnel\\.ts",
+        "services\\/analytics\\/funnel\\.ts",
+      ],
+      [
+        "tests/e2e/delivery-events.spec.ts|tests/e2e/ai/delivery-events.spec.ts",
+        "services\\/funnel\\.ts",
+        "services\\/analytics\\/funnel\\.ts",
+      ],
+    ],
   },
   "apps/web/src/app": {
     groups: {
@@ -34,7 +51,33 @@ export const LISTS = {
       "interaction": "Modal Popover ConfirmDialog confirm-queue action one-press RetryNotice retry-notice UndoMessage undo classes",
       "text": "RichText rich-text markdown markdown-links",
     },
-    edits: [],
+    edits: [
+      [
+        "apps/web/src/admin/system/change-log.ts|apps/web/src/admin/change-log.ts",
+        "app\\/SettingsPage\\b",
+        "app\\/(settings\\/)?SettingsPage\\b",
+      ],
+      [
+        "apps/web/src/admin/system/change-log.ts|apps/web/src/admin/change-log.ts",
+        "app\\/AboutPage\\b",
+        "app\\/(public\\/)?AboutPage\\b",
+      ],
+      [
+        "apps/web/src/admin/system/change-log.ts|apps/web/src/admin/change-log.ts",
+        "app\\/FeedbackPage\\b",
+        "app\\/(feedback\\/)?FeedbackPage\\b",
+      ],
+      [
+        "apps/web/src/admin/system/change-log.ts|apps/web/src/admin/change-log.ts",
+        "app\\/StartPage\\b",
+        "app\\/(public\\/)?StartPage\\b",
+      ],
+      [
+        "apps/mobile/ios-review-blockers.test.ts",
+        "../web/src/app/sign-in-error.ts",
+        "../web/src/app/account/sign-in-error.ts",
+      ],
+    ],
   },
   "apps/web/src/sandbox": {
     groups: {
@@ -47,7 +90,13 @@ export const LISTS = {
       "recording": "takes TakesPanel record-kit RecordInputPicker input-check SavedRecordingsDialog",
       "sound-check": "SoundCheck sound-check sound-check-start probe LevelMeter MicBlocked midi-support TunerDialog tuner-offer",
     },
-    edits: [],
+    edits: [
+      [
+        "tests/bench/bleed/versions.mjs",
+        "\"../../../apps/web/src/sandbox/\"",
+        "\"../../../apps/web/src/sandbox/looper/\"",
+      ],
+    ],
   },
   "packages/sdk/src": {
     groups: {
@@ -61,7 +110,33 @@ export const LISTS = {
       "recordings": "audio media markers video youtube open-link looper takes chord-beats chord-timeline wav",
       "saving": "save memory files zip spaced tally",
     },
-    edits: [],
+    edits: [
+      [
+        "packages/sdk/package.json",
+        "\"./src/wav.ts\"",
+        "\"./src/recordings/wav.ts\"",
+      ],
+      [
+        "packages/sdk/package.json",
+        "\"./src/spaced.ts\"",
+        "\"./src/saving/spaced.ts\"",
+      ],
+      [
+        "packages/sdk/package.json",
+        "\"./src/zip.ts\"",
+        "\"./src/saving/zip.ts\"",
+      ],
+      [
+        "packages/sdk/package.json",
+        "\"./src/sheet.ts\"",
+        "\"./src/score/sheet.ts\"",
+      ],
+      [
+        "packages/sdk/package.json",
+        "\"./src/sound-sets.ts\"",
+        "\"./src/sound/sound-sets.ts\"",
+      ],
+    ],
   },
   "apps/web/src/admin": {
     groups: {
@@ -89,7 +164,13 @@ export const LISTS = {
       "practice-pages": "PracticePage practice-art practice-routes RelatedPractice search-details seo site-meta",
       "export": "export-all import-tool move-again files standalone-document standalone-file zip",
     },
-    edits: [],
+    edits: [
+      [
+        "apps/web/src/admin/system/change-log.ts|apps/web/src/admin/change-log.ts",
+        "library\\/TemplatesPage\\b",
+        "library\\/(templates\\/)?TemplatesPage\\b",
+      ],
+    ],
   },
   "packages/protocol/src": {
     groups: {
@@ -113,14 +194,80 @@ export const LISTS = {
   },
   "scripts": {
     groups: {
-      "top": "heavy land deploy checks build-prod status who plans tool i18n board claim claim-hook golden-path daily-five grant-credits add-paid-key check-doc-links shared-dir lockf windows resume-status workflow-metrics cloud coordination one-retry group-folder group-folder.lists",
-      "release": "land-docs land-merge land-pending land-queue land-tools deploy-guard deploy-parts deploy-release rollback-row carry-live-assets carry-sandbox-assets warm-sandbox website-bundle indexnow-changes build-standalone offline-sandbox",
+      "top": "heavy land deploy checks build-prod build-standalone status who plans tool i18n board claim claim-hook golden-path daily-five grant-credits add-paid-key check-doc-links shared-dir lockf windows resume-status workflow-metrics cloud coordination one-retry group-folder group-folder.lists",
+      "release": "land-docs land-merge land-pending land-queue land-tools deploy-guard deploy-parts deploy-release rollback-row carry-live-assets carry-sandbox-assets warm-sandbox website-bundle indexnow-changes offline-sandbox",
       "checks": "release-select e2e-changed e2e-rerun e2e-run e2e-v8-guard e2e-workers verify-servers github-browser github-browser-known-faults github-browser-limits github-browser-times layout-shift-site csp-sweep measure-home-js measure-journeys measure-ready speed-budget speed-serve",
       "sounds": "render-alt-samples render-band-samples render-chord-fixtures render-drums render-new-samples render-orchestra-samples render-piano render-sounds render-vsco-samples sample-io shape-samples retune-samples sound-review build-bass-phrases build-chord-shapes build-comping build-grooves band-measure measure-sound-load song-chord-demo chart-glyphs chart-render score-library",
       "bench": "a25-compare acceptance-bench acceptance-report acceptance-review accuracy-data bench-fixtures bench-plan benchmark chord-accuracy",
       "pictures": "card-thumbs social-images template-images picture-style-sheet",
     },
-    edits: [],
+    edits: [
+      [
+        "vitest.config.ts",
+        "\"scripts/*.test.ts\"",
+        "\"scripts/**/*.test.ts\"",
+      ],
+      [
+        "scripts/release-select.mjs",
+        "/^scripts\\/(e2e-run|e2e-workers|e2e-v8-guard|e2e-rerun|verify-servers|build-[\\w-]+|checks|release-select|e2e-changed|heavy|shared-dir)\\.(mjs|ts|sh)$/",
+        "/^scripts\\/(checks\\/(e2e-run|e2e-workers|e2e-v8-guard|e2e-rerun|verify-servers|release-select|e2e-changed)|build-[\\w-]+|checks|heavy|shared-dir)\\.(mjs|ts|sh)$/",
+      ],
+      [
+        "scripts/release-select.test.ts",
+        "\"scripts/e2e-run.mjs\"",
+        "\"scripts/checks/e2e-run.mjs\"",
+      ],
+      [
+        "scripts/release-select.test.ts",
+        "\"scripts/e2e-workers.mjs\"",
+        "\"scripts/checks/e2e-workers.mjs\"",
+      ],
+      [
+        "scripts/release-select.test.ts",
+        "\"scripts/e2e-v8-guard.mjs\"",
+        "\"scripts/checks/e2e-v8-guard.mjs\"",
+      ],
+      [
+        "scripts/release-select.test.ts",
+        "\"scripts/e2e-rerun.mjs\"",
+        "\"scripts/checks/e2e-rerun.mjs\"",
+      ],
+      [
+        "scripts/release-select.test.ts",
+        "\"scripts/release-select.mjs\"",
+        "\"scripts/checks/release-select.mjs\"",
+      ],
+      [
+        "scripts/github-browser.test.ts",
+        "\"scripts/github-browser.mjs\"",
+        "\"scripts/checks/github-browser.mjs\"",
+      ],
+      [
+        "scripts/github-browser.test.ts",
+        "\"scripts/github-browser-limits.json\"",
+        "\"scripts/checks/github-browser-limits.json\"",
+      ],
+      [
+        "scripts/github-browser.test.ts",
+        "\"scripts/github-browser-known-faults.json\"",
+        "\"scripts/checks/github-browser-known-faults.json\"",
+      ],
+      [
+        "scripts/sound-review.test.ts",
+        "\"../apps/web/src/admin/sound-review/manifest.json\"",
+        "\"../../apps/web/src/admin/sound-review/manifest.json\"",
+      ],
+      [
+        "scripts/sound-review.test.ts",
+        "\"../templates/chromatic-tuner.html\"",
+        "\"../../templates/chromatic-tuner.html\"",
+      ],
+      [
+        "apps/mobile/ios-project.test.ts",
+        "../../scripts/website-bundle.mjs",
+        "../../scripts/release/website-bundle.mjs",
+      ],
+    ],
   },
   "tests/e2e": {
     groups: {
