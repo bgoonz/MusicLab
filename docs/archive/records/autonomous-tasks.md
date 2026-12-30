@@ -153,5 +153,5 @@ Done doesn't mean the whole proposal is finished. What the tasks left behind:
   account-deletion job, mandatory publishing moderation.
 - **The person's accounts and money:** relay secrets, Search Console, benchmarks, live payments, phones.
 - **Firestore rules tests** need Java, which isn't installed on the Mac (installing it is a system change).
-- **Growth and search:** the research is done ([exposure plan](../../plans/exposure-plan.md)); submissions, ads and
+- **Growth and search:** the research is done ([exposure plan](../plans/exposure-plan.md)); submissions, ads and
   outreach need the person's approval and accounts.

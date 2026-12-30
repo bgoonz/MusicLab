@@ -353,7 +353,7 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 
 - Added the owner's Reddit Ads dashboard to Services and tools and to Deployment health
   (`apps/web/src/admin/services.ts`, `AdminPage.tsx`). Account `k4qec00ld4x1`, business
-  `7c8a9d42-e4a4-4dbe-9a4f-db95a4361544`. The same link is in the [exposure plan](../../plans/exposure-plan.md#reddit-ads-account)
+  `7c8a9d42-e4a4-4dbe-9a4f-db95a4361544`. The same link is in the [exposure plan](../plans/exposure-plan.md#reddit-ads-account)
   and the roadmap's services note. The link does not approve spend.
 - Checks: `services.test.ts` passed (2 tests). The admin page was not opened in a browser (it needs a staff
   sign-in).
@@ -1049,9 +1049,9 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 
 ### 3 December 2026 · Bryan / Mac, Codex desktop (exposure research)
 
-- This docs commit expands the growth proposal and adds a linked [90-day exposure plan](../../plans/exposure-plan.md)
+- This docs commit expands the growth proposal and adds a linked [90-day exposure plan](../plans/exposure-plan.md)
   with a Search pilot, creative, success and pause criteria, organic search, teacher and creator outreach,
-  and [78 research sources](../../plans/exposure-research.md). The campaign remains proposed.
+  and [78 research sources](../research/exposure-research.md). The campaign remains proposed.
 - Verified eight live practice destinations and the tagged URL on site build `f7f75a5`, plus the 50-entry
   sitemap. Typecheck, 405 app unit, 70 Worker and nine public/guidance browser tests passed. Real-device
   audio, live dashboard attribution and Keyword Planner forecasts are pending preflight.

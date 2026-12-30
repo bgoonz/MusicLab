@@ -1,5 +1,7 @@
 # Practice Lab Music outreach checklist
 
+**Archived 30 December 2026.** Replaced by [Part B of the adoption plan](../../plans/adoption-plan.md#part-b-steps-that-need-bryan): ten steps, not 150. Many of these places say no by today's reported rules, and several links open tools that have since been retired.
+
 Researched December 6, 2026. 150 distinct destinations in 15 batches of 10. Each row gives you a specific practice task, app listing or editorial angle and a next action. Check a box after you decide to publish, ask, submit or skip, and add the result next to it.
 
 **Start here.** For musicians who may come back, start with Drummerworld, TalkBass and Jazz Guitar Online after staff approval. For adoption through teachers, start with Midnight Music and Confident Drummer. For public discovery you control, use a Medium lesson or YouTube demo. For directory discovery, start with AlternativeTo and WebCatalog. The numbered batches group related actions so you can work through ten at a time.
@@ -8,9 +10,9 @@ Researched December 6, 2026. 150 distinct destinations in 15 batches of 10. Each
 
 **Evidence.** Destination links point to a community, publisher, platform or official route. A second source is included where it supports a more specific claim. “Recheck link” means the research browser could not read the destination directly. A directory or precedent is evidence of fit only. An editorial pitch, proposal or study commission is a distinct route with its own conditions. Paid panels are for diagnosing first-use issues, and most maker or AI directories will be weaker sources of recurring musicians than music educators or instrument communities.
 
-**[Posting log](outreach-posting-log.md).** Add new public links there as you publish.
+**[Posting log](../../plans/adoption-plan.md#what-has-been-posted).** Add new public links there as you publish.
 
-**Already published and verified.** [r/alphaandbetausers timing challenge](https://www.reddit.com/r/alphaandbetausers/comments/1yem4ww/web_can_you_hold_the_beat_when_the_metronome_goes/) and [r/SideProject repeat-practice question](https://www.reddit.com/r/SideProject/comments/1yem8wg/i_built_a_browser_practice_lab_for_musicians_what/). Both link to a playable exercise or the template library. The [posting log](outreach-posting-log.md) also records the updated Transcribe Helper showcase on r/IMadeThis. WebCatalog confirmed it requires an account and editorial review.
+**Already published and verified.** [r/alphaandbetausers timing challenge](https://www.reddit.com/r/alphaandbetausers/comments/1yem4ww/web_can_you_hold_the_beat_when_the_metronome_goes/) and [r/SideProject repeat-practice question](https://www.reddit.com/r/SideProject/comments/1yem8wg/i_built_a_browser_practice_lab_for_musicians_what/). Both link to a playable exercise or the template library. The [posting log](../../plans/adoption-plan.md#what-has-been-posted) also records the updated Transcribe Helper showcase on r/IMadeThis. WebCatalog confirmed it requires an account and editorial review.
 
 **Outside Reddit.** The Score Player matches the OpenSheetMusicDisplay showcase criteria. The owner approved the showcase terms. A public GitHub fork is ready. The screenshot and logo upload is blocked because the Chrome extension lacks local file URL access, so the upstream pull request has not been opened. DEV currently opens a sign-in screen. [Showcase contributor terms](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay.org/blob/main/CONTRIBUTING.md#add-your-project-to-the-showcase) · [DEV editor](https://dev.to/new)
 
@@ -21,7 +23,7 @@ Track date, post URL, completed first practices, and any sign of people returnin
 ## First 30 days: assignments and testimonials
 
 **Teacher pilot deferred.** Revisit after the [first-practice study](first-practice-and-retention.md)
-and Bryan’s approval to send invitations. Use [investigation 02](../investigations/02-teacher-assignment.md#pilot-design)
+and Bryan’s approval to send invitations. Use [investigation 02](../../investigations/02-teacher-assignment.md#pilot-design)
 for three consenting teacher–adult learner pairs. Rehearse the guest link and optional recap first.
 Check on later-day practice and a second assignment at the next lesson. Consider another round
 if at least two pairs repeat and at least two teachers assign again. Ask separately before publishing.
@@ -35,7 +37,7 @@ Use the 150 leads as a research inventory. Start with **three teacher invitation
 | Check next lesson     | Ask what was repeated, assigned again, or dropped. For a teacher who built twice, ask how they would handle the same job today, what they would pay for, and whether the current credit offer fits.                      | Repeat practice or assignment, a specific missing capability, or a real purchase where independently confirmed. Record an honest refusal too.                                                                                                                                     |
 | Request a testimonial | After actual use, ask permission to quote their own wording. Send the exact quote, attribution and proposed placement for approval. Keep unattributed research feedback separate.                                        | Explicit approval for the actual text and placement, with material connections disclosed. Keep feedback credits independent of public reviews and sentiment. [FTC guidance](https://www.ftc.gov/business-guidance/resources/consumer-reviews-testimonials-rule-questions-answers) |
 
-**Interview prompts.** “Tell me about the last time you assigned or practised this skill.” “Show me what you used.” “What did you do when you reached this step?” “What happened before the next lesson?” “What would make you use it again?” Ask about past behavior first. If they bought something, ask what they bought and why. Include people who stopped, alongside successful users. The existing [interview guide](../reference/practice-lab-music-interview-guide.pdf) gives the wider discovery prompts.
+**Interview prompts.** “Tell me about the last time you assigned or practised this skill.” “Show me what you used.” “What did you do when you reached this step?” “What happened before the next lesson?” “What would make you use it again?” Ask about past behavior first. If they bought something, ask what they bought and why. Include people who stopped, alongside successful users. The existing [interview guide](../../reference/practice-lab-music-interview-guide.pdf) gives the wider discovery prompts.
 
 **Capture privately.** Date, participant role, exercise and device, existing method, observed task and result, second use, their exact words if permission allows, incentive or relationship, quote approval status, and next step. In shared planning docs use aggregate evidence or approved attribution. Keep student names, lesson content, recordings and unapproved quotes out of the repository.
 

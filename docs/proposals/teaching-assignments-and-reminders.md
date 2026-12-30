@@ -286,5 +286,5 @@ the [MakeMusic complaint](https://help.makemusic.com/hc/en-us/community/posts/36
 the 64-notification limit and the CHI 2015 paper. The streak paper was read in part; Silverman and Barasch through the
 university's summary. Repo: [investigation 02](../investigations/02-teacher-assignment.md),
 [teaching](teaching-and-lessons.md), [planning](practice-planning-and-progress.md),
-[first practice](../plans/first-practice-and-retention.md), [exposure plan](../plans/exposure-plan.md),
+[first practice](../archive/plans/first-practice-and-retention.md), [exposure plan](../archive/plans/exposure-plan.md),
 [practice time](../features/practice-time.md), [live lessons](../features/live-lessons.md).
