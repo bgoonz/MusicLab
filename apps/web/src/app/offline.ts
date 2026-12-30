@@ -29,6 +29,16 @@ export function needsConnection(what: string): string {
   );
 }
 
+/** English: show it with t(). A page whose code isn't on this device yet (chunk-recovery.ts). */
+export const PAGE_NEEDS_CONNECTION = msg(
+  "This page needs a connection. It opens by itself when you're back online.",
+);
+
+/** English: show it with t(). The same for a part outside any page, such as page help. */
+export const PART_NEEDS_CONNECTION = msg(
+  "This part needs a connection. Reload when you're back online to open it.",
+);
+
 /** English: show it with t(). */
 export const SIGN_IN_OFFLINE = msg(
   "Signing in needs a connection. You can keep practising without an account.",

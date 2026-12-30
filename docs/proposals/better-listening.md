@@ -149,6 +149,34 @@ precision comes from. This is a correctness fix, not a new vibrato coach.
 of readings blank, rate within 0.3 Hz, width within 12%. The full tuner bench loses no more than 0.1 points of
 "right note" in any condition. Then one real singer.
 
+**Built 30 December, a little differently** (`claude/tuner-vibrato`, `wavering` in `pitch.ts`). When the long
+window gives nothing, it reads short pieces across the window and gives their average: the note being sung, not
+the swing. Measured on made-up voices (82 Hz to 1047 Hz, 4 to 8 Hz, 44.1 and 48 kHz, light noise):
+
+| Vibrato, each way | Windows read: before | after | Right / wrong / no name on the tuner: before | after | One short window (the plan) |
+|---|---|---|---|---|---|
+| none, 30 cents | 100% | 100% | 100 / 0 / 0 | 100 / 0 / 0 | 100 / 0 / 0 |
+| 60 cents | 74% | 99% | 86 / 0 / 14 | 100 / 0 / 0 | 100 / 0 / 0 |
+| 100 cents | 50% | 96% | 53 / 1 / 47 | 100 / 0 / 0 | 69 / 31 / 0 |
+| 130 cents | 34% | 94% | 34 / 3 / 63 | 94 / 6 / 0 | 48 / 52 / 0 |
+| 160 cents | 33% | 91% | 29 / 5 / 66 | 83 / 15 / 1 | 40 / 60 / 0 |
+| 200 cents | 12% | 85% | 8 / 18 / 74 | 71 / 25 / 4 | 15 / 85 / 0 |
+
+- **Why not the last 2048 samples:** it follows the swing, so the tuner names the notes either side by turns, and tools
+  that judge notes would mark a good singer wrong. Taken from the window's end it is also 85 ms ahead of its date.
+- **Not met, on purpose:** the swing's true width in `lab.analysis.vibrato` (it still reads far too small). That needs a
+  second pitch in every reading and more work on every window, steady ones too. No template uses it today.
+- **Not met:** at most 2% blank. At 4 Hz a swing can go one way through a whole window, like a slide, and is skipped
+  for a window or two (the tuner holds its note for 400 ms). A low E2 at the widest swings still loses most readings.
+- **Nothing else moved:** 22,428 readings of the band's recorded notes, clean, in noise, under a click and through the phone
+  filter, are the same to the last digit. So are still notes down to a bass low B, slides, steps, and how soon a first reading comes.
+- **Loud noise:** the first version guessed wrong notes for a still note under loud noise (11% of windows, where the
+  old code said nothing). It now needs a swing of 80 cents and clearer pieces; 2,855 such windows gave no guess.
+- **Slightly worse:** a fast trill of a whole tone or a minor third gives a pitch between its notes in 80 of 300
+  windows, 54 before.
+- **Processor time per window** (cloud machine): a still note 4.3 ms, as before; wide vibrato 1.3 to 3.3 ms; loud
+  noise 1.3 to 2.5 ms. The busiest window costs what it did.
+
 ### Which measures are worth having
 
 | Measure | Means something? | Survives a phone microphone? | Verdict |

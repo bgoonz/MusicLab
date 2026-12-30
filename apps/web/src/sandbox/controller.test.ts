@@ -502,12 +502,20 @@ describe("switching off when the tool has asked too much this second (tuner, 30 
 
   /** A tool that has just used up its ten requests with saves; `ask` sends one more and gives the answer. */
   async function busyTool(extra: Record<string, unknown> = {}) {
-    const { send, posted } = fakeController(() => 0, {
+    const { send, posted, events } = fakeController(() => 0, {
       tool: {
         manifest: {
           id: "t",
           title: "T",
-          permissions: ["microphone", "midi", "record"],
+          permissions: [
+            "microphone",
+            "midi",
+            "record",
+            "media",
+            "audio",
+            "video",
+            "youtube",
+          ],
         },
       } as unknown as Tool,
       progress: { save: async () => {} },
@@ -525,7 +533,7 @@ describe("switching off when the tool has asked too much this second (tuner, 30 
       );
     };
     for (let i = 0; i < 10; i++) await ask("storage.save", { i });
-    return { ask };
+    return { ask, events };
   }
   const refused = {
     ok: false,
@@ -549,6 +557,55 @@ describe("switching off when the tool has asked too much this second (tuner, 30 
     });
     expect(takes.handle).toHaveBeenCalledTimes(1);
     expect(looper.handle).toHaveBeenCalledTimes(2);
+  });
+
+  it("still stops a recording in the player, which Song Studio and Video Loop Practice make", async () => {
+    const { ask, events } = await busyTool();
+    expect(
+      await ask("media.control", { action: "stop-recording" }),
+    ).toMatchObject({ ok: true });
+    expect(events.at(-1)).toEqual({
+      kind: "media-control",
+      command: { action: "stop-recording" },
+    });
+  });
+
+  it("still pauses and hides songs and videos", async () => {
+    const { ask, events } = await busyTool();
+    for (const method of ["media.control", "audio.control", "video.control"]) {
+      expect(await ask(method, { action: "pause" })).toMatchObject({
+        ok: true,
+      });
+      expect(events.at(-1)).toMatchObject({ command: { action: "pause" } });
+    }
+    for (const method of [
+      "media.player",
+      "audio.player",
+      "video.player",
+      "youtube.player",
+    ])
+      expect(await ask(method, { action: "hide" })).toMatchObject({ ok: true });
+  });
+
+  it("goes on refusing to play, open and seek", async () => {
+    const { ask } = await busyTool();
+    for (const method of ["media.control", "audio.control", "video.control"]) {
+      expect(await ask(method, { action: "play" })).toMatchObject(refused);
+      expect(await ask(method, { action: "seek", time: 3 })).toMatchObject(
+        refused,
+      );
+    }
+    for (const method of ["media.player", "audio.player"])
+      expect(await ask(method, { action: "show", offer: {} })).toMatchObject(
+        refused,
+      );
+    // An action that belongs to another request opens nothing.
+    expect(await ask("media.player", { action: "pause" })).toMatchObject(
+      refused,
+    );
+    expect(await ask("media.control", { action: "hide" })).toMatchObject(
+      refused,
+    );
   });
 
   it("goes on refusing everything else, however many stops came between", async () => {

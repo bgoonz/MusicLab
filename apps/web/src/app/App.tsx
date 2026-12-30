@@ -396,6 +396,9 @@ function Footer() {
       <span>Practice Lab</span>
       <Link to="/about">{t("About")}</Link>
       <Link to="/guides">{t("Guides")}</Link>
+      <Link to="/templates">{t("Templates")}</Link>
+      <Link to="/accuracy">{t("How accurate is this?")}</Link>
+      {!IS_NATIVE && <Link to="/pricing">{t("Pricing")}</Link>}
       <Link to="/terms">{t("Terms of use")}</Link>
       <Link to="/privacy">{t("Privacy policy")}</Link>
       {FEEDBACK_FORM && (

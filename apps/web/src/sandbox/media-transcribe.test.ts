@@ -64,6 +64,35 @@ describe("lab.media.transcribe with the instruments named (MuScriptor on this co
     );
   });
 
+  it("is refused for a tool that isn't the app's own, before the song is even decoded", async () => {
+    const decode = vi.fn(async () => new Float32Array(22_050 * 10));
+    const parts = vi.fn();
+    let ours = false;
+    const run = createMediaTranscriber(
+      () => new Blob(["x"]),
+      () => player(),
+      { decode, transcribe: vi.fn(), parts, mayHearParts: () => ours },
+    );
+    await expect(run({ instruments: ["electric_bass"] })).rejects.toThrow(
+      NO_PARTS_MESSAGE,
+    );
+    expect(decode).not.toHaveBeenCalled();
+    expect(parts).not.toHaveBeenCalled();
+
+    // Asked again at each request, so the app's own tool still gets it.
+    ours = true;
+    parts.mockResolvedValue({
+      parts: [],
+      drums: [],
+      beats: [],
+      downbeats: [],
+      meter: 4,
+      seconds: 10,
+    });
+    await run({ instruments: ["electric_bass"] });
+    expect(parts).toHaveBeenCalledTimes(1);
+  });
+
   it("sends the whole song once, and answers every part, the drums and the grid", async () => {
     const decode = vi.fn(async () => new Float32Array(22_050 * 10));
     const transcribe = vi.fn();

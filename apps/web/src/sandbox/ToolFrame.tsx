@@ -271,6 +271,11 @@ interface ToolFrameProps {
    * (files/open-in.ts). A saved, community or changed tool never gets one.
    */
   opensFilesOf?: string;
+  /**
+   * The page knows this is one of the site's own templates, unchanged (templateSource, never its name or its
+   * manifest), so MuScriptor may write its songs away from its own pages too: a routine's step.
+   */
+  ownTemplate?: boolean;
 }
 
 /** The card picture's size: the share-image shape (1200 × 630), small enough to keep with the tool. */
@@ -405,6 +410,7 @@ function RunningFrame({
   openPassage,
   openTool,
   opensFilesOf,
+  ownTemplate = false,
   countFailures = true,
 }: ToolFrameProps) {
   const settingsKey = settings ? JSON.stringify(settings) : "";
@@ -441,6 +447,7 @@ function RunningFrame({
     openPassage,
     openTool,
     opensFilesOf,
+    ownTemplate,
     bar,
   });
   // Phones: the tool's settings panel (ui/panel.ts in the SDK), opened by the bar's Settings button.
@@ -457,6 +464,7 @@ function RunningFrame({
     openPassage,
     openTool,
     opensFilesOf,
+    ownTemplate,
     bar,
   };
   const playing = useRef<Playing>({ ...NOTHING_PLAYING });
@@ -864,6 +872,10 @@ function RunningFrame({
                   idToken: () =>
                     services?.auth.idToken() ?? Promise.resolve(null),
                 });
+            // Only the app's own templates, on their own pages or as a routine's step, may send a song to the
+            // service. Any other tool is told there are no parts, and its notes are written on the device.
+            const mayHearParts = () =>
+              local !== null || onePress() || latest.current.ownTemplate;
             return {
               transcribeMedia: kit.createMediaTranscriber(
                 () => mediaFile.current,
@@ -873,12 +885,14 @@ function RunningFrame({
                   transcribe: (samples, range) =>
                     kit.transcribeSamples(samples, range),
                   parts: hearParts,
+                  mayHearParts,
                   rate: kit.SAMPLE_RATE,
                 },
                 () => mediaStems.current,
               ),
               partsMedia: () =>
-                local !== null || kit.notesOfferedNow() === true,
+                mayHearParts() &&
+                (local !== null || kit.notesOfferedNow() === true),
               analyzeMedia: kit.createMediaAnalyser(
                 () => mediaFile.current,
                 () => mediaState.current,

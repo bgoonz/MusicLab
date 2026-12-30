@@ -2,6 +2,7 @@ import { showNotice } from "../../app/undo";
 import { t, tn } from "../../i18n";
 import { announce } from "../announce";
 import { DirectoryStore, type DirHandle } from "../directory-store";
+import { browserRoot, hasParts, keepsFiles } from "../browser-storage";
 import { DRIVE_RECORDS as KNOWN, driveHere, setCloudFlag } from "../flags";
 import {
   filesBase,
@@ -23,7 +24,7 @@ import {
 import { GoogleDrive, type AccessTokens } from "./google-drive";
 import { openCloudStore } from "./open-cloud-store";
 import { DeviceIndex } from "./sync-index";
-import { hasWebLocks, webLocks } from "./sync-locks";
+import { webLocks } from "./sync-locks";
 import {
   CHANGE,
   entryOf,
@@ -185,21 +186,6 @@ export function deviceName(agent = navigator.userAgent): string {
   return `${browser} on ${system}`;
 }
 
-async function browserRoot(): Promise<DirHandle | null> {
-  if (
-    !hasWebLocks() ||
-    typeof FileSystemFileHandle === "undefined" ||
-    !("createWritable" in FileSystemFileHandle.prototype)
-  )
-    return null;
-  try {
-    return (await navigator.storage.getDirectory()) as unknown as DirHandle;
-  } catch {
-    // Private windows in some browsers.
-    return null;
-  }
-}
-
 const usual: DriveDeps = {
   on: () => driveHere(),
   root: browserRoot,
@@ -223,6 +209,8 @@ export class DriveFiles {
   /** How many files of accounts connected before are still apart. */
   #earlier = 0;
   #canConnect = false;
+  /** Because this browser doesn't keep files here. */
+  #refused = false;
   #googleAccount = false;
   /** The Worker hasn't answered yet: ask again. */
   #unsure = false;
@@ -263,7 +251,7 @@ export class DriveFiles {
       // Somebody is signed in again: what was left is theirs to see in My files, or not theirs to remove.
       if (mine) takeSession(LEFT);
       if (this.#account !== mine) return;
-      this.#canConnect = false;
+      this.#canConnect = this.#refused = false;
       this.#kept = null;
       this.#earlier = 0;
       if (!mine) {
@@ -317,8 +305,10 @@ export class DriveFiles {
     const uid = account.account.id;
     const on = this.deps.on();
     const known = allKnown()[uid];
-    if (!on || !(await this.deps.root())) {
+    const root = on ? await this.deps.root() : null;
+    if (!on || !root) {
       this.#canConnect = false;
+      this.#refused = Boolean(on) && hasParts();
       // Not known yet isn't off: things stay as this browser last saw them.
       if (on === null && known?.on && known.id) return this.#show(known.id);
       if (on === false && known) setKnown(uid, { on: false });
@@ -335,7 +325,10 @@ export class DriveFiles {
     this.#unsure = false;
     const { drive, available, googleAccount } = answer;
     this.#googleAccount = googleAccount;
-    this.#canConnect = available && (!drive || drive.ended);
+    const refused = available && !drive && !(await keepsFiles(root));
+    if (this.#account !== account) return;
+    this.#refused = refused;
+    this.#canConnect = available && !refused && (!drive || drive.ended);
     if (drive && available) {
       connected(uid, drive.id);
       return this.#show(drive.id);
@@ -547,6 +540,7 @@ export class DriveFiles {
     );
     setCloudFiles({
       connect: this.#canConnect ? this.connect : null,
+      refused: this.#refused,
       sync: open?.sync ?? null,
       inBrowser,
       over: open?.folder ? { folder: open.folder, store: open.store } : null,

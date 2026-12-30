@@ -5,10 +5,13 @@ import { classes } from "./classes";
 import {
   isChunkLoadError,
   isLeaving,
+  isOffline,
   isReloading,
   onRecoveryChange,
+  partMissedOffline,
   recoverFromStaleChunk,
 } from "./chunk-recovery";
+import { PageNeedsConnection } from "./OfflineNote";
 import { PagePlaceholder } from "./PagePlaceholder";
 import styles from "./App.module.css";
 import { t } from "../i18n";
@@ -30,13 +33,20 @@ interface Props {
  */
 class Boundary extends Component<
   Props,
-  { error: Error | null; key: string; reloading: boolean; leaving: boolean }
+  {
+    error: Error | null;
+    key: string;
+    reloading: boolean;
+    leaving: boolean;
+    offline: boolean;
+  }
 > {
   state = {
     error: null as Error | null,
     key: this.props.resetKey,
     reloading: isReloading(),
     leaving: false,
+    offline: false,
   };
   private stopListening = () => {};
 
@@ -54,6 +64,7 @@ class Boundary extends Component<
     return {
       error: error instanceof Error ? error : new Error(String(error)),
       leaving: isLeaving(),
+      offline: isOffline(),
     };
   }
 
@@ -81,6 +92,8 @@ class Boundary extends Component<
       // Being left, the page gave up its downloads: no deploy to speak of.
       return this.state.leaving ? (
         <PagePlaceholder />
+      ) : this.state.offline ? (
+        <PageNeedsConnection />
       ) : (
         <UpdatedNotice reloading={this.state.reloading} />
       );
@@ -152,7 +165,7 @@ export function PageErrorBoundary({ children }: { children: ReactNode }) {
 /**
  * Around a part of the app outside any page (a dialog, the help panel) whose code loads on demand: a
  * missing chunk starts the reload (or the "just updated" banner) and draws nothing, rather than taking
- * the whole app down. Any other error goes on to the boundary above.
+ * the whole app down. With no network the banner says so. Any other error goes on to the boundary above.
  */
 export class ChunkBoundary extends Component<
   { children: ReactNode },
@@ -165,7 +178,9 @@ export class ChunkBoundary extends Component<
   }
 
   componentDidCatch(error: unknown) {
-    if (isChunkLoadError(error)) recoverFromStaleChunk();
+    if (!isChunkLoadError(error)) return;
+    if (isOffline()) partMissedOffline();
+    else recoverFromStaleChunk();
   }
 
   render() {

@@ -221,7 +221,7 @@ how testers used the app, and its policy bans faking or incentivizing installs, 
    account, plays an instrument, is an adult, and can keep the app for three weeks. Aim for **20 names, start with at
    least 15**, so three can drop out.
 2. **Ask in this order:** people Bryan plays or studies with; one or two teachers and their adult students; people who
-   already wrote in using Android; then communities in the [outreach list](../plans/tester-outreach.md) whose rules
+   already wrote in using Android; then communities in the [adoption plan](../plans/adoption-plan.md#part-b-steps-that-need-bryan) whose rules
    allow it.
 3. **A line on the website for Android visitors** ("Want to test the Android app?") can link to the feedback form. Keep
    the email list out of the repository.
