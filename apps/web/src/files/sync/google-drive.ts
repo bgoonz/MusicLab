@@ -10,8 +10,7 @@ import {
   type Upload,
 } from "./cloud-service";
 import { sha256 } from "./sha256";
-import { triesNew } from "../flags";
-import { sendWithProgress } from "./send-with-progress";
+import { UploadSender, type SendOptions } from "./upload-sender";
 
 /**
  * The musician's Google Drive, behind `CloudService` (docs/plans/my-files-sync.md#google-drive-first). The files go
@@ -127,16 +126,10 @@ function readCursor(text: string): Cursor {
   throw new CloudError("reset");
 }
 
-/** A fetch for a file's bytes that says how far it is. */
-type Sender = (onProgress: (share: number) => void) => typeof fetch;
-
 export class GoogleDrive implements CloudService {
   readonly #tokens: AccessTokens;
   readonly #fetch: typeof fetch | undefined;
-  /** The new way to send a file's bytes; null sends them with fetch, as everything else. */
-  readonly #sender: () => Sender | null;
-  /** The new way failed where fetch worked: this page goes on with fetch. */
-  #plain = false;
+  readonly #bytes: UploadSender;
   readonly #now: () => number;
   /** Our folders by id, without trashed ones; null until listed. */
   #folders: Map<string, Folder> | null = null;
@@ -150,18 +143,11 @@ export class GoogleDrive implements CloudService {
 
   constructor(
     tokens: AccessTokens,
-    options: {
-      fetch?: typeof fetch;
-      /** A fetch for a file's bytes that says how far it is. */
-      sender?: Sender;
-      now?: () => number;
-    } = {},
+    options: SendOptions & { now?: () => number } = {},
   ) {
     this.#tokens = tokens;
     this.#fetch = options.fetch;
-    const { fetch: given } = options;
-    this.#sender = () =>
-      options.sender ?? (!given && triesNew() ? sendWithProgress : null);
+    this.#bytes = new UploadSender(options);
     this.#now = options.now ?? (() => Date.now());
   }
 
@@ -498,52 +484,11 @@ export class GoogleDrive implements CloudService {
   }
 
   create(token: string, upload: Upload) {
-    return this.#orPlainly(upload, (up) => this.#create(token, up));
+    return this.#bytes.orPlainly(upload, (up) => this.#create(token, up));
   }
 
   update(id: string, rev: string, upload: Upload): Promise<CloudFile> {
-    return this.#orPlainly(upload, (up) => this.#update(id, rev, up));
-  }
-
-  #sending(onProgress: (share: number) => void): typeof fetch | undefined {
-    return (this.#plain ? null : this.#sender())?.(onProgress) ?? this.#fetch;
-  }
-
-  /**
-   * Sends in the new way, and when that fails once more with fetch. The second try is the one the sync engine would
-   * make in its next round: the same file id, and the same upload where one had started, so it can't make a second file.
-   */
-  async #orPlainly<T>(
-    upload: Upload,
-    send: (upload: Upload) => Promise<T>,
-  ): Promise<T> {
-    if (this.#plain || !this.#sender()) return send(upload);
-    let { session } = upload;
-    const noted: Upload = {
-      ...upload,
-      onSession: async (started) => {
-        session = started;
-        await upload.onSession(started);
-      },
-    };
-    // What another way of sending could change; not a full Drive, a limit or a file changed elsewhere.
-    const might = (error: unknown) =>
-      !(error instanceof CloudError) ||
-      ["offline", "failed"].includes(error.reason);
-    try {
-      return await send(noted);
-    } catch (error) {
-      if (upload.signal.aborted || !might(error)) throw error;
-    }
-    this.#plain = true;
-    upload.onProgress?.(null);
-    try {
-      return await send({ ...noted, session });
-    } catch (error) {
-      // Not the new way's fault: there is no connection, or Google refuses the file.
-      if (might(error)) this.#plain = false;
-      throw error;
-    }
+    return this.#bytes.orPlainly(upload, (up) => this.#update(id, rev, up));
   }
 
   async #create(token: string, upload: Upload) {
@@ -706,7 +651,7 @@ export class GoogleDrive implements CloudService {
           ]),
           signal,
         },
-        this.#sending((share) => upload.onProgress?.(share * blob.size)),
+        this.#bytes.sending((share) => upload.onProgress?.(share * blob.size)),
       );
     }
     const started = await this.#ask(
@@ -753,7 +698,7 @@ export class GoogleDrive implements CloudService {
       },
       // 404: the address ran out, after a week.
       (status) => status === 200 || status === 201 || status === 404,
-      this.#sending((share) =>
+      this.#bytes.sending((share) =>
         onProgress?.(start + share * (blob.size - start)),
       ),
     );

@@ -79,8 +79,8 @@ export async function whyNotDelete(
   return {
     message: tn(
       unsent,
-      "{count} file is only in this browser, not in your Google Drive. Download or delete it in My files first, then delete your account.",
-      "{count} files are only in this browser, not in your Google Drive. Download or delete them in My files first, then delete your account.",
+      "{count} file is only in this browser, not in your cloud storage. Download or delete it in My files first, then delete your account.",
+      "{count} files are only in this browser, not in your cloud storage. Download or delete them in My files first, then delete your account.",
     ),
     openFiles: true,
   };

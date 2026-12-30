@@ -30,10 +30,10 @@ import { runDailyAlert, sendAlert, type SendEmail } from "./admin/alerts";
 import { WelcomeEmailStore, welcomeConfig } from "./accounts/welcome-email";
 import { HandoffStore, createHandoffApp, signerFrom } from "./accounts/handoff";
 import {
-  CloudConnections,
   cloudDeps,
   createCloudApp,
   forgetDeletedAccount,
+  sweepUnused,
 } from "./files/cloud";
 
 /** The admin chat's docs bundle, built once per Worker instance from the docs bundled at build time. */
@@ -67,8 +67,9 @@ interface Env {
   WELCOME_REPLY_TO?: string;
   /** A service-account JSON key, for sign-in links from the app (handoff.ts). Used only with SIGN_IN_HANDOFF "true". */
   SIGN_IN_HANDOFF_KEY?: string;
-  /** My files sync (files/cloud.ts): the Google client's secret, and the key that scrambles everyone's connection. */
+  /** My files sync (files/cloud.ts): the Google client's and the Dropbox app's secret, and the key that scrambles everyone's connection. */
   GOOGLE_DRIVE_CLIENT_SECRET?: string;
+  DROPBOX_APP_SECRET?: string;
   CLOUD_TOKEN_KEY?: string;
   [name: string]: unknown;
 }
@@ -141,7 +142,7 @@ export default {
           .filter(Boolean),
       }).fetch(request);
     }
-    // My files sync (files/cloud.ts): off unless CLOUD_SYNC names the platform.
+    // My files sync (files/cloud.ts): off unless CLOUD_SYNC or CLOUD_SYNC_DROPBOX names the platform.
     const cloud = () =>
       cloudDeps(
         env,
@@ -150,7 +151,7 @@ export default {
       );
     if (pathname.startsWith("/cloud/"))
       return createCloudApp(cloud()).fetch(request);
-    // Before the credits code, which answers most accounts early: an account being deleted leaves no Drive key.
+    // Before the credits code, which answers most accounts early: an account being deleted leaves no Drive or Dropbox key.
     if (pathname === "/free/credits/refund" && request.method === "POST")
       context.waitUntil(
         forgetDeletedAccount(request.clone(), cloud()).catch(() =>
@@ -328,9 +329,10 @@ export default {
     const env = withSettings(bindings);
     // Apart from the alert: neither stops the other.
     context.waitUntil(
-      new CloudConnections(env.DB)
-        .sweep(Date.now())
-        .catch((error: unknown) => console.error("cloud sweep failed", error)),
+      sweepUnused(
+        cloudDeps(env, env.DB, async () => null),
+        Date.now(),
+      ).catch((error: unknown) => console.error("cloud sweep failed", error)),
     );
     const config = readConfig(env);
     const store = new FreeStore(env.DB);

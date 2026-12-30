@@ -31,7 +31,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **Waiting on Bryan:** his ranked list, [docs/human-tasks.md](docs/human-tasks.md). E30, E31, A32 and most of section E
   were decided on 20 Dec (see Latest). Still open: E33, E35 (Apple's questions by 12 January), and
   the checks by hand C22, C25, C26, C28 and C29.
-- **My files sync** (Bryan, 21 Dec): through the musician's own Google Drive or Dropbox, website and apps. Google Drive on the website is built and switched off, on `claude/my-files-sync-215bb3`; trying the real Drive needs a deploy, a D1 migration and Bryan's OK ([A34](docs/human-tasks.md#a34) is done). [Plan](docs/plans/my-files-sync.md).
+- **My files sync** (Bryan, 21 Dec): through the musician's own Google Drive or Dropbox, website and apps. Google Drive on the website is live for every account. Dropbox and the iPhone app are built and switched off, on `claude/my-files-dropbox-e27cb3`. [Plan](docs/plans/my-files-sync.md).
 - **Archived branches:** tags `archive/<branch>`; bring one back with `git branch <branch> archive/<branch>`.
 
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
@@ -110,6 +110,30 @@ the three My files branches: 217.3 KiB, against 224.6 without this one.
 - **Known, and the same on `main`:** `tests/live` `template-admin` and `tool-memory` fail in Chromium.
 
 **Next step:** land with part `app`, then one real sign-in on the live site.
+### 30 December 2026 — My files: Dropbox, and the iPhone app, switched off (Claude Opus, side session)
+
+Steps 3 and 4 of the [plan](docs/plans/my-files-sync.md), together at Bryan's request, on `claude/my-files-dropbox-e27cb3`, parts worker and app; the iPhone
+part needs an app build. **Not landed.** Merged with main at `4364e1cc`; since `f187ecb9` it has the upload progress and the offer after a download.
+
+- **Dropbox:** the class (`files/sync/dropbox.ts`), the Worker's connection flow (`/cloud/*` takes a `service`), and the choice in My files. One service
+  at a time. After changing over, the browser's files stay apart until "Add them here", as with a second Google account. No new migration.
+- **iPhone:** `CloudSyncPlugin.swift` opens the Allow screen in the system sign-in window and tells of mobile data. Files from 20 MB
+  wait for Wi-Fi, with Send now; from 50 MB My files asks to keep the app open. The app's folder is never emptied at sign-out, so nothing is offered to
+  remove there.
+- **Both on Dropbox too:** the upload progress (`files/sync/upload-sender.ts`, shared with Drive) and the offer after a download, with a button for each
+  service that can be connected. Both still wait for `/files?try-new`, and the offer is only made on the website.
+- **Off by themselves:** `CLOUD_SYNC` without `ios`, `CLOUD_SYNC_DROPBOX = ""`, and no Dropbox app key yet. App Review has to be told
+  ([plan](docs/plans/my-files-sync.md#privacy-and-store-rules)).
+- **What changes for people now:** only words. The notes at sign-out, the storage line and the second-account question name the service, or say cloud storage.
+- **Tested** with pretend services only. **Not tried:** the real Dropbox ([what to try](docs/plans/my-files-sync.md#dropbox-second)), a real iPhone, mobile data
+  ([iphone-sync](docs/test-later.md#iphone-sync)).
+
+- **Rollback row** when it lands: "Dropbox is off and nobody has a Dropbox key, so both can go back. Once Dropbox has users: `CLOUD_SYNC_DROPBOX = ""`, keep the secret
+  and the Worker version ([why](docs/rollback.md#dropbox-off))."
+
+**Next step:** land it switched off, after `claude/firebase-core-later`, which makes room on the home page. Then [the steps to switch on](docs/plans/my-files-sync.md#dropbox-second):
+Bryan's yes to the privacy text, his [A35](docs/human-tasks.md#a35), and a TestFlight build.
+
 ### 30 December 2026 — Live lessons notice speakers that leak (Claude Opus, cloud session)
 
 Branch `claude/lesson-echo`, part `app`. Not landed; accepted in review, and its tests passed on the Mac at `1bd64ecc`.

@@ -8,8 +8,8 @@ import { JustSignedIn } from "./just-signed-in";
 import type { DriveFiles } from "./sync/drive-files";
 
 /**
- * Keeps My files' Google Drive (sync/drive-files.ts) in step with who is signed in. Its code loads for a
- * signed-in account, or while this browser may still hold files of one; never in the phone apps. Draws nothing.
+ * Keeps My files' Google Drive or Dropbox (sync/drive-files.ts) in step with who is signed in. Its code loads for a
+ * signed-in account, or while this browser may still hold files of one; never in the Android app. Draws nothing.
  */
 export function FilesSync() {
   const { auth, user } = useServices();

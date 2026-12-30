@@ -1,12 +1,15 @@
 import { showNotice } from "../../app/undo";
 import { t, tn } from "../../i18n";
+import { IS_NATIVE } from "../../platform";
 import { toolBusy } from "../../services/tool-busy";
 import { announce } from "../announce";
+import { cloudName, isService, type ServiceId } from "../cloud-name";
 import { DirectoryStore, type DirHandle } from "../directory-store";
-import { noteAside } from "../drive-return";
+import { noteAside, type DriveReturn } from "../drive-return";
 import { browserRoot, hasParts, keepsFiles } from "../browser-storage";
 import {
   DRIVE_RECORDS as KNOWN,
+  KEEP_OPEN_BYTES,
   driveHere,
   setCloudFlag,
   triesNew,
@@ -28,8 +31,11 @@ import {
   DriveAccount,
   type Account,
   type Ask,
+  type Connection,
   type FinishResult,
 } from "./drive-account";
+import { Dropbox } from "./dropbox";
+import { appOwner, folderOwner, type FolderOwner } from "./folder-owner";
 import { GoogleDrive, type AccessTokens } from "./google-drive";
 import { openCloudStore } from "./open-cloud-store";
 import { DeviceIndex } from "./sync-index";
@@ -39,18 +45,22 @@ import {
   entryOf,
   isWaiting,
   sameBytes,
+  type Network,
   type SyncEvent,
 } from "./sync-engine";
 
 /**
- * Follows who is signed in, and gives My files their Google Drive (docs/plans/my-files-sync.md#no-folder-to-pick):
+ * Follows who is signed in, and gives My files their Google Drive or Dropbox, one at a time
+ * (docs/plans/my-files-sync.md#automatic-and-no-folder-to-pick):
  *
  * - Connected on any device: My files is there on this one too, by itself, in a folder the browser keeps. Someone
  *   who picked a folder on this computer keeps that one, and is asked before what is already in it goes up.
  * - Signed out: what is safely in Drive goes from the browser's folder. Safely means that Drive was asked during this
  *   very sign-out: after an old answer, or none, everything stays, for that account only. What stays is named once,
  *   with an offer to remove it (Bryan, 29 December 2026), for a computer that others use too.
- * - Another Google account connected: files of the one before stay apart until the musician says yes (`earlier`).
+ * - The iPhone app has one folder of its own for everybody. It is treated like a picked one: asked about when it has
+ *   files already, and left alone when signing out, with nothing offered to remove.
+ * - Another account or service connected: files of the one before stay apart until the musician says yes (`earlier`).
  * - Disconnected, or sync switched off: the files stay, and My files stays open for them.
  */
 
@@ -60,10 +70,12 @@ export interface DriveDeps {
   on(): boolean | null;
   /** The browser's private storage; null where a page can't write to it. */
   root(): Promise<DirHandle | null>;
-  service(tokens: AccessTokens): CloudService;
+  service(service: ServiceId, tokens: AccessTokens): CloudService;
   go(url: string): void;
   /** An empty tab, opened in the press; null where the browser blocks it. */
   tab(): { go(url: string): void; close(): void } | null;
+  /** In the phone app, instead of `root`, `go` and `tab`: its side, or null in a build that can't sync. */
+  app?(): Promise<AppSide | null>;
 }
 
 /** An offer to connect after a download, with every file downloaded while it stood. */
@@ -71,18 +83,33 @@ interface Offering {
   files: Downloaded[];
 }
 
+/** What the phone app does natively (native/cloud-sync.ts). */
+export interface AppSide {
+  /** The service's Allow screen in the system's sign-in window. Null when it was closed. */
+  signIn(url: string): Promise<DriveReturn | null>;
+  network: Network;
+  /** Keeps the screen on: a locked phone stops the upload. */
+  awake(on: boolean): void;
+}
+
 interface Opened {
   id: string;
-  local: DirectoryStore;
-  /** Null: the browser's own folder. */
+  service: ServiceId;
+  local: FileStore;
+  /** The picked folder, or the app's. Null: the browser's own folder. */
   folder: FileStore | null;
   store: CloudStore;
   sync: DriveSync;
+  owner: FolderOwner;
+  /** Nothing was in the folder, so its sync started without a question. */
+  begun: boolean;
+  stop(): void;
 }
 
 /** Files the browser kept, with no connection now. */
 interface Kept {
   id: string;
+  service: ServiceId;
   store: DirectoryStore;
 }
 
@@ -90,7 +117,9 @@ interface Kept {
 interface Known {
   /** The connection, an opaque id. */
   id?: string;
-  /** Connections before it (another Google account), while the browser holds files of theirs. */
+  /** Google Drive when it isn't said. */
+  service?: ServiceId;
+  /** Connections before it (another account or service), while the browser holds files of theirs. */
   before?: string[];
   on?: boolean;
   offered?: boolean;
@@ -102,10 +131,12 @@ interface Known {
 /** What signing out left in the browser: which files exactly, and why. */
 interface Left {
   /**
-   * not-sent: Drive said it hasn't got them. not-asked: Drive couldn't be asked. not-connected: disconnected before.
+   * not-sent: the service said it hasn't got them. not-asked: it couldn't be asked. not-connected: disconnected before.
    * earlier: they are all from an account connected before.
    */
   why: "not-sent" | "not-asked" | "not-connected" | "earlier";
+  /** Which one that was. */
+  service: ServiceId;
   /** By connection. */
   places: Place[];
 }
@@ -123,6 +154,7 @@ interface Place {
 }
 
 const RETURN = "practice-lab:files-drive-return";
+const RETURN_SERVICE = "practice-lab:files-return-service";
 const LEFT = "practice-lab:files-drive-left";
 const FOLDER = "my-files";
 /** How long signing out waits for the last files to go up. */
@@ -134,7 +166,7 @@ const DAY_MS = 24 * 60 * 60_000;
 /** After "Not now" the offer rests this long, and after the second one it never comes again. */
 const NOT_NOW_MS = 30 * DAY_MS;
 const NOT_NOW_MOST = 2;
-/** How long an offer waits for the tool to be quiet, and a downloaded file for the tab at Google. */
+/** How long an offer waits for the tool to be quiet, and a downloaded file for the tab at the service. */
 const OFFER_WAITS_MS = 10 * 60_000;
 const QUIET_LOOK_MS = 1_000;
 
@@ -161,11 +193,11 @@ function setKnown(uid: string, change: Known | null) {
 }
 
 /** Notes the connection an account has now. */
-function connected(uid: string, id: string) {
+function connected(uid: string, { id, service }: Connection) {
   const { id: was, before = [] } = allKnown()[uid] ?? {};
   const others = new Set(was ? [...before, was] : before);
   others.delete(id);
-  setKnown(uid, { id, before: [...others], on: true });
+  setKnown(uid, { id, service, before: [...others], on: true });
 }
 
 function takeSession(key: string): string | null {
@@ -185,8 +217,11 @@ function setSession(key: string, value: string) {
   }
 }
 
-/** "Chrome on Mac", for the name of a second version of a file. */
-export function deviceName(agent = navigator.userAgent): string {
+/** "Chrome on Mac" or, in the app, "iPhone", for the name of a second version of a file. */
+export function deviceName(
+  agent = navigator.userAgent,
+  native = IS_NATIVE,
+): string {
   const first = (names: [RegExp, string][], other: string) =>
     names.find(([pattern]) => pattern.test(agent))?.[1] ?? other;
   const browser = first(
@@ -209,17 +244,26 @@ export function deviceName(agent = navigator.userAgent): string {
     ],
     "computer",
   );
+  // An iPad's web view says it is a Mac.
+  if (native) return system === "Mac" ? "iPad" : system;
   return `${browser} on ${system}`;
 }
 
+let app: Promise<AppSide | null> | null = null;
+const loadApp = () =>
+  (app ??= import("../../native/cloud-sync").then((module) =>
+    module.cloudSyncApp(),
+  ));
+
 const usual: DriveDeps = {
   on: () => driveHere(),
-  root: browserRoot,
-  service: (tokens) => new GoogleDrive(tokens),
+  root: IS_NATIVE ? async () => null : browserRoot,
+  service: (service, tokens) =>
+    service === "dropbox" ? new Dropbox(tokens) : new GoogleDrive(tokens),
   go: (url) => location.assign(url),
   tab: () => {
     const tab = window.open("", "_blank");
-    // Google's page gets no hold on this one. The tab may still close itself, because a page opened it.
+    // The service's page gets no hold on this one. The tab may still close itself, because a page opened it.
     if (tab) tab.opener = null;
     return (
       tab && {
@@ -228,7 +272,36 @@ const usual: DriveDeps = {
       }
     );
   },
+  ...(IS_NATIVE ? { app: loadApp } : {}),
 };
+
+/** What to say once the musician is back from the Allow screen, whether on our page or in the app. */
+export function answerText(
+  service: ServiceId,
+  result: FinishResult | "cancelled",
+): string {
+  const cloud = cloudName(service);
+  switch (result) {
+    case "connected":
+      return t(
+        "{cloud} is connected. What you save now goes there too, on every device you sign in on.",
+        { cloud },
+      );
+    case "cancelled":
+      return t("{cloud} wasn't connected. Nothing changed.", { cloud });
+    case "not_allowed":
+      return t(
+        "{cloud} didn't get your OK for Practice Lab's files, so nothing was connected. Try again, and press Allow or Continue there.",
+        { cloud },
+      );
+    case "invalid":
+      return t(
+        "That took too long, or it was started with another account. Try again.",
+      );
+    case "failed":
+      return t("{cloud} couldn't be connected. Try again.", { cloud });
+  }
+}
 
 /** My files says it itself, and a live lesson isn't the moment. */
 const elsewhere = () => /^\/(files|live)\b/.test(location.pathname);
@@ -248,7 +321,8 @@ export class DriveFiles {
   } | null = null;
   /** How many files of accounts connected before are still apart. */
   #earlier = 0;
-  #canConnect = false;
+  /** What Connect is offered for. */
+  #offers: ServiceId[] = [];
   /** Because this browser doesn't keep files here. */
   #refused = false;
   #googleAccount = false;
@@ -256,7 +330,7 @@ export class DriveFiles {
   #unsure = false;
   #lastLook = 0;
   #offering: Offering | null = null;
-  /** A tab is at Google, and these files go along once it is connected. */
+  /** A tab is at the service, and these files go along once it is connected. */
   #aside: {
     account: DriveAccount;
     files: Downloaded[];
@@ -284,7 +358,7 @@ export class DriveFiles {
   #next<T>(work: () => Promise<T>): Promise<T> {
     const next = this.#work.then(work);
     this.#work = next.catch((error: unknown) => {
-      console.warn("My files couldn't open Google Drive", error);
+      console.warn("My files couldn't open the musician's storage", error);
     });
     return next;
   }
@@ -302,7 +376,8 @@ export class DriveFiles {
       // Somebody is signed in again: what was left is theirs to see in My files, or not theirs to remove.
       if (mine) takeSession(LEFT);
       if (this.#account !== mine) return;
-      this.#canConnect = this.#refused = false;
+      this.#offers = [];
+      this.#refused = false;
       this.#kept = null;
       this.#earlier = 0;
       if (!mine) {
@@ -313,7 +388,7 @@ export class DriveFiles {
       await loadFiles();
       const known = allKnown()[mine.account.id];
       if (this.deps.on() !== false && known?.on && known.id)
-        await this.#show(known.id);
+        await this.#show(known.id, known.service);
       await this.#check();
       if (fresh) this.#offer();
     });
@@ -326,7 +401,7 @@ export class DriveFiles {
       this.look();
       void this.#fromAside(true);
     };
-    // The tab at Google noted the connection.
+    // The tab at the service noted the connection.
     const noted = ({ key }: StorageEvent) => {
       if (key === KNOWN) void this.#fromAside();
     };
@@ -348,7 +423,14 @@ export class DriveFiles {
   }
 
   look(now = false) {
-    if (!now && Date.now() - this.#lastLook < GLANCE_MS) return;
+    const status = this.#open?.store.engine.status;
+    // Something was cut off: that doesn't wait. An upload is when the phone app is left; on the website files wait for
+    // other reasons, such as a full Drive, and those stay the same from one glance to the next.
+    const cutOff =
+      status &&
+      (status.state === "offline" ||
+        (this.deps.app && status.waiting > status.held));
+    if (!now && !cutOff && Date.now() - this.#lastLook < GLANCE_MS) return;
     this.#lastLook = Date.now();
     if (this.#unsure) void this.#next(() => this.#check());
     void this.#open?.store.engine.sync();
@@ -366,12 +448,15 @@ export class DriveFiles {
     const uid = account.account.id;
     const on = this.deps.on();
     const known = allKnown()[uid];
-    const root = on ? await this.deps.root() : null;
-    if (!on || !root) {
-      this.#canConnect = false;
-      this.#refused = Boolean(on) && hasParts();
+    // The phone app keeps files in its own folder, so what a browser may refuse doesn't matter there.
+    const { app } = this.deps;
+    const root = on && !app ? await this.deps.root() : null;
+    if (!on || !(app ? await app() : root)) {
+      this.#offers = [];
+      this.#refused = Boolean(on) && !app && hasParts();
       // Not known yet isn't off: things stay as this browser last saw them.
-      if (on === null && known?.on && known.id) return this.#show(known.id);
+      if (on === null && known?.on && known.id)
+        return this.#show(known.id, known.service);
       if (on === false && known) setKnown(uid, { on: false });
       return this.#rest();
     }
@@ -384,15 +469,30 @@ export class DriveFiles {
     }
     if (this.#account !== account) return;
     this.#unsure = false;
-    const { drive, available, googleAccount } = answer;
+    const { connections, available, googleAccount } = answer;
     this.#googleAccount = googleAccount;
-    const refused = available && !drive && !(await keepsFiles(root));
+    // One at a time. Should there be two (made on two devices at once), this one goes on with the one it knows.
+    const live = connections.filter(({ service }) =>
+      available.includes(service),
+    );
+    const now =
+      live.find(({ id }) => id === allKnown()[uid]?.id) ??
+      live.find(({ ended }) => !ended) ??
+      live[0];
+    const refused =
+      available.length > 0 && !now && !app && !(await keepsFiles(root));
     if (this.#account !== account) return;
     this.#refused = refused;
-    this.#canConnect = available && !refused && (!drive || drive.ended);
-    if (drive && available) {
-      connected(uid, drive.id);
-      return this.#show(drive.id);
+    this.#offers = refused
+      ? []
+      : !now
+        ? available
+        : now.ended
+          ? [now.service]
+          : [];
+    if (now) {
+      connected(uid, now);
+      return this.#show(now.id, now.service);
     }
     if (allKnown()[uid]) setKnown(uid, { on: false });
     return this.#rest();
@@ -403,7 +503,7 @@ export class DriveFiles {
     if (!this.#account) return;
     const known = allKnown()[this.#account.account.id];
     if (this.deps.on() !== false && known?.on && known.id)
-      await this.#show(known.id);
+      await this.#show(known.id, known.service);
     else await this.#rest();
   }
 
@@ -425,65 +525,111 @@ export class DriveFiles {
   }
 
   /** My files with this connection. */
-  async #show(id: string): Promise<void> {
+  async #show(id: string, service: ServiceId = "google-drive"): Promise<void> {
     const base = filesBase();
     if (base.status === "locked") {
       this.#close();
       return this.#publish();
     }
-    const folder = base.status === "ready" ? base.store : null;
+    const inApp = base.status === "app";
+    const folder = inApp || base.status === "ready" ? base.store : null;
     if (this.#open?.id === id && this.#open.folder === folder)
       return this.#publish();
     this.#close();
-    const local = folder
-      ? (folder as DirectoryStore)
-      : await this.#browserFolder(id, true);
+    const app = inApp ? await this.deps.app?.() : null;
+    const local = folder ?? (await this.#browserFolder(id, true));
     if (folder) await this.#gather(folder, [id], id);
     await this.#lookBefore(this.#account!.account.id);
+    const owner = inApp
+      ? appOwner()
+      : local && folderOwner((local as DirectoryStore).root);
     const store =
       local &&
-      openCloudStore(local, this.deps.service(this.#account!.tokens(id)), {
-        connection: id,
-        device: deviceName(),
-        place: folder ? "folder" : "browser",
-      });
+      owner &&
+      openCloudStore(
+        local,
+        this.deps.service(service, this.#account!.tokens(service, id)),
+        {
+          connection: id,
+          device: deviceName(navigator.userAgent, inApp),
+          place: folder ? "folder" : "browser",
+          owner,
+          service,
+          network: app?.network,
+        },
+      );
     if (!store) return this.#rest();
     const { engine } = store;
     const sync: DriveSync = {
+      service,
       status: () => engine.status,
       onStatus: (listener) => engine.onStatus(listener),
       begin: () => engine.begin(),
       uploadKept: () => engine.uploadKept(),
+      sendNow: () => engine.sendNow(),
       disconnect: () => this.disconnect(),
     };
-    this.#open = { id, local, folder, store, sync };
+    // Everything in the browser's own folder was saved with this connection. A picked one may hold anything.
+    const begun = !folder || (await local.all()).length === 0;
+    const stop = app ? this.#mind(app, engine) : () => {};
+    this.#open = {
+      id,
+      service,
+      local,
+      folder,
+      store,
+      sync,
+      owner,
+      begun,
+      stop,
+    };
     this.#kept = null;
-    engine.onEvent(tell);
+    engine.onEvent((event) => tell(event, service));
     let was = engine.status.state;
     engine.onStatus(({ state }) => {
       // Taken back, ended or disconnected elsewhere: the Worker knows which.
       if (state === "signed-out" && was !== state) void this.recheck();
       if (state !== "syncing") was = state;
     });
-    // Everything in the browser's own folder was saved with this connection. A picked one may hold anything.
-    const mayBegin = !folder || (await local.all()).length === 0;
     this.#publish();
-    void (mayBegin ? engine.begin() : engine.sync()).catch((error: unknown) => {
+    void (begun ? engine.begin() : engine.sync()).catch((error: unknown) => {
       console.warn("My files couldn't start syncing", error);
     });
+  }
+
+  /** The phone app: the screen stays on for a big upload, Wi-Fi sends what waited for it. */
+  #mind(app: AppSide, engine: CloudStore["engine"]): () => void {
+    let big = false;
+    const offStatus = engine.onStatus(({ sending }) => {
+      const now = (sending ?? 0) > KEEP_OPEN_BYTES;
+      if (now === big) return;
+      big = now;
+      app.awake(big);
+      if (big && !/^\/files\b/.test(location.pathname))
+        showNotice(t("Keep Practice Lab open while this uploads."));
+    });
+    const offNetwork = app.network.onChange(() => {
+      if (!app.network.metered()) this.look(true);
+    });
+    return () => {
+      offStatus();
+      offNetwork();
+      if (big) app.awake(false);
+    };
   }
 
   /** Not connected: what is still in the browser's folder, if anything. */
   async #rest(): Promise<void> {
     this.#close();
     const uid = this.#account!.account.id;
-    const id = allKnown()[uid]?.id;
+    const { id, service = "google-drive" } = allKnown()[uid] ?? {};
     const base = filesBase();
     this.#kept = null;
     if (id && base.status === "ready") await this.#gather(base.store, [id], id);
     await this.#lookBefore(uid);
     const store = id ? await this.#browserFolder(id, false) : null;
-    if (id && store && (await store.all()).length) this.#kept = { id, store };
+    if (id && store && (await store.all()).length)
+      this.#kept = { id, service, store };
     this.#publish();
   }
 
@@ -550,6 +696,8 @@ export class DriveFiles {
   /** The files in the browser's folders of these connections. One that can't be read doesn't hide the others. */
   async #lookIn(ids: readonly string[]): Promise<Look> {
     const look: Look = { places: [], empty: [], problem: null };
+    // The phone app has no such folders. The connections stay known, so that `forget` finds their records.
+    if (this.deps.app) return look;
     for (const id of ids) {
       try {
         const root = await this.deps.root();
@@ -595,12 +743,12 @@ export class DriveFiles {
     setCloudFlag(
       open && !open.folder
         ? "on"
-        : open || inBrowser || this.#canConnect || this.#earlier
+        : open || inBrowser || this.#offers.length || this.#earlier
           ? "here"
           : null,
     );
     setCloudFiles({
-      connect: this.#canConnect ? this.connect : null,
+      connect: this.#offers.map((service) => this.#connect(service)),
       refused: this.#refused,
       sync: open?.sync ?? null,
       inBrowser,
@@ -615,6 +763,7 @@ export class DriveFiles {
     const open = this.#open;
     this.#open = null;
     open?.store.engine.stop();
+    open?.stop();
     return open;
   }
 
@@ -649,10 +798,11 @@ export class DriveFiles {
     if (!here) return;
     // What can't be read can't be named. It stays, and is there at the next sign-in.
     const before = await this.#lookIn(here.before);
-    noteLeft(why, [...places, ...before.places]);
+    const service = open?.service ?? here.kept?.service ?? "google-drive";
+    noteLeft(why, service, [...places, ...before.places]);
   }
 
-  /** Before signing out: the last files get a moment to go up, and Drive to say what it has. */
+  /** Before signing out: the last files get a moment to go up, and the service to say what it has. */
   async send(): Promise<void> {
     const open = this.#open;
     const kept = this.#kept;
@@ -689,9 +839,9 @@ export class DriveFiles {
     if (!files) return before;
     const { unsent } = await sortOut(open.id, open.local);
     if (asked || unsent) return before + unsent;
-    // Google ended the connection: Drive won't say, so all of them count.
+    // The connection was ended: the service won't say, so all of them count.
     if (open.store.engine.status.state === "signed-out") return before + files;
-    throw new Error("Google Drive didn't answer");
+    throw new Error(`${open.service} didn't answer`);
   }
 
   /** The account was deleted: nothing of it stays in the browser's storage. */
@@ -720,6 +870,9 @@ export class DriveFiles {
     }
     const count = countOf(left.places ?? []);
     if (!count) return;
+    const cloud = cloudName(
+      isService(left.service) ? left.service : "google-drive",
+    );
     announce({
       type: "left",
       title: tn(
@@ -731,25 +884,28 @@ export class DriveFiles {
         left.why === "not-sent"
           ? tn(
               count,
-              "It isn't in your Google Drive yet, and goes up when you sign in here again. Removing it can't be undone.",
-              "They aren't in your Google Drive yet, and go up when you sign in here again. Removing them can't be undone.",
+              "It isn't in {cloud} yet, and goes up when you sign in here again. Removing it can't be undone.",
+              "They aren't in {cloud} yet, and go up when you sign in here again. Removing them can't be undone.",
+              { cloud },
             )
           : left.why === "not-asked"
             ? tn(
                 count,
-                "Google Drive couldn't be reached, so it may not be there yet. Sign in here again to bring it up to date. Removing it can't be undone.",
-                "Google Drive couldn't be reached, so some may not be there yet. Sign in here again to bring them up to date. Removing them can't be undone.",
+                "{cloud} couldn't be reached, so it may not be there yet. Sign in here again to bring it up to date. Removing it can't be undone.",
+                "{cloud} couldn't be reached, so some may not be there yet. Sign in here again to bring them up to date. Removing them can't be undone.",
+                { cloud },
               )
             : left.why === "earlier"
               ? tn(
                   count,
-                  "It's from another Google Drive you connected before, so this may be the only copy. It's in My files when you sign in here again. Removing it can't be undone.",
-                  "They're from another Google Drive you connected before, so these may be the only copies. They're in My files when you sign in here again. Removing them can't be undone.",
+                  "It's from another account you connected before, so this may be the only copy. It's in My files when you sign in here again. Removing it can't be undone.",
+                  "They're from another account you connected before, so these may be the only copies. They're in My files when you sign in here again. Removing them can't be undone.",
                 )
               : tn(
                   count,
-                  "Google Drive isn't connected, so this may be the only copy. It's in My files when you sign in here again. Removing it can't be undone.",
-                  "Google Drive isn't connected, so these may be the only copies. They're in My files when you sign in here again. Removing them can't be undone.",
+                  "{cloud} isn't connected, so this may be the only copy. It's in My files when you sign in here again. Removing it can't be undone.",
+                  "{cloud} isn't connected, so these may be the only copies. They're in My files when you sign in here again. Removing them can't be undone.",
+                  { cloud },
                 ),
       remove: () => this.#removeLeft(left),
       untilSignedIn: (close) =>
@@ -798,16 +954,86 @@ export class DriveFiles {
   /** Offered once by itself, to someone whose sign-in already is their Google account. */
   #offer() {
     const uid = this.#account?.account.id;
-    if (!uid || !this.#canConnect || !this.#googleAccount) return;
+    if (!uid || !this.#offers.includes("google-drive")) return;
+    if (!this.#googleAccount) return;
     if (this.#open || allKnown()[uid]?.offered) return;
     // My files says it itself; and never where leaving the page could lose work.
     if (/^\/(files|new|live)\b|\/edit$/.test(location.pathname)) return;
     setKnown(uid, { offered: true, quietUntil: Date.now() + DAY_MS });
     announce({
       type: "drive",
-      connect: this.connect,
+      connect: this.#connect("google-drive"),
       notNow: () => this.#notNow(uid),
     });
+  }
+
+  #connect(service: ServiceId): Connect {
+    return {
+      service,
+      start: async (from, { aside } = {}) => {
+        if (aside) return this.#connectAside(service, aside);
+        const url = await this.#account!.start(service);
+        const app = await this.deps.app?.();
+        if (app) return this.#connectInApp(app, service, url);
+        setSession(RETURN, from);
+        setSession(RETURN_SERVICE, service);
+        // Fewer browsers clear it by themselves then. Not waited for: Firefox asks the musician.
+        void navigator.storage?.persist?.().catch(() => {});
+        this.deps.go(url);
+      },
+    };
+  }
+
+  /** The app stays where it is, under the system's window, and hears the answer itself. */
+  async #connectInApp(app: AppSide, service: ServiceId, url: string) {
+    const account = this.#account;
+    const back = await app.signIn(url);
+    if (!back?.code || this.#account !== account) {
+      showNotice(answerText(service, back?.code ? "invalid" : "cancelled"));
+      return;
+    }
+    const result = await this.finish(back.state, back.code).catch(
+      () => "failed" as const,
+    );
+    // Files that were here already wait for a yes, which My files asks for.
+    if (result === "connected" && (await this.asks())) {
+      if (!/^\/files\b/.test(location.pathname))
+        showNotice(
+          t(
+            "{cloud} is connected. Open My files to choose whether the files you already have go there too.",
+            { cloud: cloudName(service) },
+          ),
+        );
+      return;
+    }
+    showNotice(answerText(service, result));
+  }
+
+  /**
+   * Whether My files has a question before anything goes up: this folder had files, and nobody has said yes. Never
+   * throws: when it can't be read, My files is where to look.
+   */
+  async asks(): Promise<boolean> {
+    const open = this.#open;
+    if (!open?.folder || open.begun) return false;
+    try {
+      return (
+        (await open.owner.read()) !== open.id ||
+        !(await new DeviceIndex(indexName(open)).agreed())
+      );
+    } catch {
+      return true;
+    }
+  }
+
+  /** The service whose Allow screen this page went to. */
+  get wentTo(): ServiceId {
+    try {
+      const service = sessionStorage.getItem(RETURN_SERVICE);
+      return isService(service) ? service : "google-drive";
+    } catch {
+      return "google-drive";
+    }
   }
 
   #notNow(uid: string) {
@@ -825,8 +1051,8 @@ export class DriveFiles {
   }
 
   /**
-   * A file was downloaded because there is no My files here: offers to connect Google Drive, which the file then goes
-   * to as well. Only to someone who can and never did, at most once a day, and once the tool is quiet.
+   * A file was downloaded because there is no My files here: offers to connect Google Drive or Dropbox, which the file
+   * then goes to as well. Only to someone who can and never did, at most once a day, and once the tool is quiet.
    */
   readonly offerDownload = (file: Downloaded): boolean => {
     if (this.#offering) {
@@ -835,14 +1061,16 @@ export class DriveFiles {
     }
     const account = this.#account;
     const uid = account?.account.id;
-    if (this.#atGoogle() && !this.#aside!.declined) {
-      // The tab is still at Google: this one goes along too.
+    if (this.#atService() && !this.#aside!.declined) {
+      // The tab is still at the service: this one goes along too.
       this.#aside!.files.push(file);
       return true;
     }
+    // The phone app's sign-in window has no tab to open aside; there a save goes to the app's folder anyway.
+    if (this.deps.app) return false;
     // Until it has been tried with the real Google (flags.ts).
     if (!triesNew()) return false;
-    if (!uid || !this.#canConnect || this.#open) return false;
+    if (!uid || !this.#offers.length || this.#open) return false;
     if (navigator.onLine === false) return false;
     if (!["none", "unavailable"].includes(filesBase().status)) return false;
     const { id, notNow = 0, quietUntil = 0 } = allKnown()[uid] ?? {};
@@ -875,7 +1103,13 @@ export class DriveFiles {
       announce({
         type: "offer",
         name,
-        places: [(from) => this.connect(from, { aside: files })],
+        places: this.#offers.map((service) => {
+          const { start } = this.#connect(service);
+          return {
+            service,
+            start: (from) => start(from, { aside: files }),
+          };
+        }),
         notNow: () => this.#notNow(uid),
         closed,
       });
@@ -883,8 +1117,8 @@ export class DriveFiles {
     show();
   }
 
-  /** A tab went to Google for this account not long ago. */
-  #atGoogle(): boolean {
+  /** A tab went to the service for this account not long ago. */
+  #atService(): boolean {
     return (
       this.#aside !== null &&
       this.#aside.account === this.#account &&
@@ -893,15 +1127,15 @@ export class DriveFiles {
   }
 
   /** Connects in a tab of its own, so that a tool with its settings, and what is open in it, stays as it is. */
-  async #connectAside(files: Downloaded[]): Promise<void> {
+  async #connectAside(service: ServiceId, files: Downloaded[]): Promise<void> {
     // In the press itself, or the browser blocks it.
     const tab = this.deps.tab();
     // This page never leaves for it: a take or a tool being made may be open.
     if (!tab) throw new TabBlocked();
     const account = this.#account!;
     try {
-      const url = await account.start();
-      noteAside(url);
+      const url = await account.start(service);
+      noteAside(url, service);
       this.#aside = { account, files, until: Date.now() + OFFER_WAITS_MS };
       void navigator.storage?.persist?.().catch(() => {});
       tab.go(url);
@@ -917,7 +1151,7 @@ export class DriveFiles {
     if (!aside) return;
     await this.recheck();
     if (this.#aside !== aside) return;
-    const over = !this.#atGoogle();
+    const over = !this.#atService();
     if (!this.#open && !over) {
       // They came back without connecting, or closed that tab: they can try again, with the same files.
       if (back && !aside.offeredAgain && !this.#offering && !elsewhere()) {
@@ -939,22 +1173,13 @@ export class DriveFiles {
       );
   }
 
-  readonly connect: Connect = async (from, { aside } = {}) => {
-    if (aside) return this.#connectAside(aside);
-    const url = await this.#account!.start();
-    setSession(RETURN, from);
-    // Fewer browsers clear it by themselves then. Not waited for: Firefox asks the musician.
-    void navigator.storage?.persist?.().catch(() => {});
-    this.deps.go(url);
-  };
-
   /** Where Connect was pressed. */
   takeReturn(): string {
     const from = takeSession(RETURN) ?? "";
     return /^\/(?![/\\])/.test(from) ? from : "/files";
   }
 
-  /** Back from Google. */
+  /** Back from the Allow screen. */
   async finish(state: string, code: string): Promise<FinishResult> {
     const result = await this.#account!.finish(state, code);
     if (result === "connected") await this.recheck();
@@ -970,7 +1195,7 @@ export class DriveFiles {
 
   async disconnect(): Promise<{ cancelled: boolean }> {
     const account = this.#account!;
-    const answer = await account.disconnect();
+    const answer = await account.disconnect(this.#open?.service);
     if (allKnown()[account.account.id])
       setKnown(account.account.id, { on: false });
     await this.#next(async () => {
@@ -1089,7 +1314,7 @@ async function ask({ store: { engine } }: Opened): Promise<boolean> {
 }
 
 /** The files in the browser's folder that Drive has exactly so, and how many it doesn't. */
-async function sortOut(id: string, local: DirectoryStore) {
+async function sortOut(id: string, local: FileStore) {
   const files = await local.all();
   const index = new DeviceIndex(indexName({ id, folder: null }));
   const records = await index.all();
@@ -1108,8 +1333,8 @@ async function sortOut(id: string, local: DirectoryStore) {
   return { index, sent, unsent: files.length - sent.length };
 }
 
-/** Takes out what Drive has. The files that stay. */
-async function tidy(id: string, local: DirectoryStore): Promise<FileEntry[]> {
+/** Takes out what the cloud has. The files that stay. */
+async function tidy(id: string, local: FileStore): Promise<FileEntry[]> {
   const { index, sent } = await sortOut(id, local);
   for (const { file } of sent) await local.remove(file);
   await index.write({ drop: sent.map(({ key }) => key) });
@@ -1120,10 +1345,15 @@ async function tidy(id: string, local: DirectoryStore): Promise<FileEntry[]> {
 const countOf = (places: readonly Place[]) =>
   places.reduce((sum, { files }) => sum + files.length, 0);
 
-function noteLeft(why: Left["why"], places: readonly Place[]) {
+function noteLeft(
+  why: Left["why"],
+  service: ServiceId,
+  places: readonly Place[],
+) {
   if (!countOf(places)) return;
   const left: Left = {
     why,
+    service,
     places: places.map(({ id, files }) => ({
       id,
       files: files.map(({ path, name, size, modified }) => ({
@@ -1137,7 +1367,7 @@ function noteLeft(why: Left["why"], places: readonly Place[]) {
   setSession(LEFT, JSON.stringify(left));
 }
 
-function tell(event: SyncEvent) {
+function tell(event: SyncEvent, service: ServiceId) {
   showNotice(
     event.type === "kept-both"
       ? t(
@@ -1146,8 +1376,9 @@ function tell(event: SyncEvent) {
         )
       : tn(
           event.count,
-          "{count} file went from your Google Drive at once. The copy here was kept.",
-          "{count} files went from your Google Drive at once. The copies here were kept.",
+          "{count} file went from {cloud} at once. The copy here was kept.",
+          "{count} files went from {cloud} at once. The copies here were kept.",
+          { cloud: cloudName(service) },
         ),
   );
 }

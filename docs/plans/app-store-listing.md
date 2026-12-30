@@ -131,6 +131,15 @@ photos, device ID, product interaction, advertising data.
 
 **Guest mode:** without signing in nothing above is sent to us; data stays in the app on the device.
 
+**Google Drive and Dropbox in My files** (built, switched off; [plan](my-files-sync.md)): the answers above stay as they are when it is
+switched on. Apple counts as collected what is sent off the device in a way that we or a partner can reach beyond the moment.
+
+- **The files** go from the phone to the musician's own Drive or Dropbox and never through our server, so audio and other files stay "not collected".
+- **Our server keeps** the account ID (declared above as User ID, linked, App Functionality) and an encrypted key for the connection. No
+  email address or file name of theirs.
+- **Change the sentence** "recordings stay on the device" above to "recordings stay on the device, or go to the person's own Google Drive or
+  Dropbox if they connect it".
+
 If the app later adds analytics, crash reporting, purchases or AI, update all three: the label, the
 manifest and the policy.
 
@@ -201,6 +210,11 @@ Draft for the "Notes" box in App Review Information:
 >
 > To delete an account: Settings → Delete → Delete account. The app asks you to sign in again, then deletes
 > the account and its data and revokes Sign in with Apple.
+>
+> **Only from the release that has it switched on:** My files can sync with the person's own Google Drive or Dropbox (My files → Connect). It's
+> optional, and only after they allow it in the system sign-in window. The files go straight to their storage; our server never receives
+> them. It keeps an encrypted key that reaches only the files Practice Lab put there, so they don't have to allow it again every hour.
+> Disconnect, on the same page, deletes that key, and so does deleting the account.
 >
 > Demo account: <Bryan creates a Google or Apple test account and puts it here, or writes "Sign in is
 > optional; all features work without an account.">

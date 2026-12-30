@@ -1,3 +1,4 @@
+import type { Connect } from "./location";
 import type { FileEntry } from "./store";
 
 /**
@@ -10,17 +11,13 @@ export type Announcement =
   | { type: "failed"; name: string; reason: string }
   | { type: "tip"; name: string }
   /** Just signed in with Google: Google Drive can be connected in one press. */
-  | {
-      type: "drive";
-      connect: (from: string) => Promise<void>;
-      notNow: () => void;
-    }
+  | { type: "drive"; connect: Connect; notNow: () => void }
   /** Downloaded, by someone who can connect a cloud and never has: the file goes along when they do. */
   | {
       type: "offer";
       name: string;
-      /** Each opens in a tab of its own, so the tool stays as it is. */
-      places: readonly ((from: string) => Promise<void>)[];
+      /** What can be connected. Each opens in a tab of its own, so the tool stays as it is. */
+      places: readonly Connect[];
       notNow: () => void;
       /** It went from the screen, however. */
       closed: () => void;

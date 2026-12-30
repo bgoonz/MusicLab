@@ -6,6 +6,7 @@ import {
   device,
   diskFile,
   editOnDisk,
+  fakeNetwork,
   fakePair,
   find,
   listed,
@@ -15,9 +16,9 @@ import {
 } from "./sync-harness";
 import { DirectoryStore } from "../directory-store";
 import { FakeDirectory } from "../fake-directory";
-import { AUTO_DOWNLOAD_BYTES } from "./sync-engine";
+import { AUTO_DOWNLOAD_BYTES, WIFI_ONLY_BYTES } from "./sync-engine";
 import { FakeService } from "./fake-service";
-import { OWNER_FILE } from "./folder-owner";
+import { OWNER_FILE, folderOwner } from "./folder-owner";
 import { openCloudStore } from "./open-cloud-store";
 
 const platform = vi.hoisted(() => ({ native: false }));
@@ -579,6 +580,81 @@ describe("when something goes wrong", () => {
   });
 });
 
+describe("on mobile data", () => {
+  const big = () => new Blob([new Uint8Array(WIFI_ONLY_BYTES)]);
+  const phone = async (service = new FakeService()) => {
+    const network = fakeNetwork();
+    const iphone = device(service, { name: "iPhone", network });
+    await iphone.engine.begin();
+    const names = () => service.live().map((file) => file.name);
+    return { service, network, iphone, names, ...iphone };
+  };
+
+  it("sends small files, and holds a big take until Wi-Fi", async () => {
+    const { network, store, engine, names } = await phone();
+    network.set(true);
+    await store.save(REC, "Long.wav", big());
+    await store.save(REC, "Short.wav", text("a"));
+    await engine.sync();
+    expect(names()).toEqual(["Short.wav"]);
+    expect(engine.status).toMatchObject({ state: "idle", held: 1, waiting: 1 });
+    network.set(false);
+    await engine.sync();
+    expect(names()).toEqual(["Short.wav", "Long.wav"]);
+    expect(engine.status).toMatchObject({ held: 0, waiting: 0 });
+  });
+
+  it("sends a big take when the musician says so, and only that one", async () => {
+    const { network, store, engine, names } = await phone();
+    network.set(true);
+    await store.save(REC, "Long.wav", big());
+    await engine.sync();
+    await engine.sendNow();
+    expect(names()).toEqual(["Long.wav"]);
+    await store.save(REC, "Later.wav", big());
+    await engine.sync();
+    expect(names()).toEqual(["Long.wav"]);
+    expect(engine.status.held).toBe(1);
+  });
+
+  it("stops a big upload when Wi-Fi goes, and goes on from there", async () => {
+    const { service, network, store, engine, index, names } = await phone();
+    const sizes: (number | null)[] = [];
+    engine.onStatus(({ sending }) => sizes.push(sending));
+    service.meanwhile = (call) => {
+      if (call === "create") network.set(true);
+    };
+    await store.save(REC, "Long.wav", big());
+    await engine.sync();
+    expect(names()).toEqual([]);
+    expect(sizes).toContain(WIFI_ONLY_BYTES);
+    // It isn't an error, nor counted as a try that failed.
+    expect(engine.status).toMatchObject({
+      state: "idle",
+      held: 1,
+      sending: null,
+    });
+    expect((await index.all())[0]).toMatchObject({ tries: 0, retryAt: 0 });
+    expect(network.listeners.size).toBe(0);
+    service.meanwhile = null;
+    network.set(false);
+    await engine.sync();
+    expect(names()).toEqual(["Long.wav"]);
+  });
+
+  it("still sends renames and deletes of big files", async () => {
+    const { network, iphone, store, engine, names } = await phone();
+    await store.save(REC, "One.wav", big());
+    await store.save(REC, "Two.wav", big());
+    await engine.sync();
+    network.set(true);
+    await store.rename(await find(iphone, "One.wav"), "First.wav");
+    await store.remove(await find(iphone, "Two.wav"));
+    await engine.sync();
+    expect(names()).toEqual(["First.wav"]);
+  });
+});
+
 describe("whose files they are", () => {
   it("sends nothing before the musician says yes", async () => {
     const service = new FakeService();
@@ -677,21 +753,28 @@ describe("whose files they are", () => {
 });
 
 describe("where it can sync", () => {
-  const open = () =>
-    openCloudStore(
-      new DirectoryStore(new FakeDirectory("Practice Lab")),
-      new FakeService(),
-      { connection: "ana", device: "Mac", place: "folder" },
-    );
+  const open = () => {
+    const local = new DirectoryStore(new FakeDirectory("Practice Lab"));
+    return openCloudStore(local, new FakeService(), {
+      connection: "ana",
+      device: "Mac",
+      place: "folder",
+      owner: folderOwner(local.root),
+      service: "dropbox",
+    });
+  };
   afterEach(() => {
     platform.native = false;
     vi.unstubAllGlobals();
   });
 
-  it("is the website, not the phone apps", () => {
+  it("is the website and the iPhone app, not Android", () => {
     vi.stubGlobal("navigator", { locks: {} });
     expect(open()).not.toBeNull();
     platform.native = true;
+    vi.stubGlobal("Capacitor", { getPlatform: () => "ios" });
+    expect(open()).not.toBeNull();
+    vi.stubGlobal("Capacitor", { getPlatform: () => "android" });
     expect(open()).toBeNull();
   });
 

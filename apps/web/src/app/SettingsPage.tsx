@@ -34,10 +34,7 @@ import { ToolMemoryPanel } from "./ToolMemory";
 import { deviceFiles } from "../services/device-files";
 import { zipBlobs } from "../library/zip";
 import { downloadBlob } from "../services/download";
-import {
-  driveHere,
-  savesToMyFiles as savesToFolder,
-} from "../files/flags";
+import { driveHere, savesToMyFiles as savesToFolder } from "../files/flags";
 import { endDriveKey, whyNotDelete } from "../files/account-files";
 import { useMyFilesHere } from "../files/useMyFilesHere";
 import { useConfirm } from "./ConfirmDialog";

@@ -1,6 +1,7 @@
 import type { Downloaded } from "./offer";
 import { openDB } from "idb";
 import { IS_NATIVE } from "../platform";
+import type { ServiceId } from "./cloud-name";
 import { DirectoryStore, type DirHandle } from "./directory-store";
 import { canPickFolder, cloudFlag, setFolderFlag } from "./flags";
 import type { FileStore } from "./store";
@@ -17,16 +18,16 @@ import type { SyncStatus } from "./sync/sync-engine";
  * - "ready": saves go into the picked folder.
  * - "unavailable": nothing can hold the files here (Safari, Firefox, phones' browsers, older app builds);
  *   saves are downloads or the share sheet, as before.
- * - "cloud": the browser's own folder, which nobody has to pick, with Google Drive connected (`sync`); without
- *   it, what is still in there after disconnecting, and saves are downloads again.
+ * - "cloud": the browser's own folder, which nobody has to pick, with Google Drive or Dropbox connected (`sync`);
+ *   without it, what is still in there after disconnecting, and saves are downloads again.
  *
- * `connect` is there while Google Drive could be connected (or has to be again).
+ * `connect` has what could be connected, or has to be again: one service at a time.
  */
 export type FilesState = BaseState & {
   sync?: DriveSync | null;
-  connect?: Connect | null;
+  connect?: readonly Connect[];
   earlier?: EarlierFiles | null;
-  /** Google Drive isn't offered because this browser could keep files, but doesn't here: nearly always a private window. */
+  /** Nothing is offered because this browser could keep files, but doesn't here: nearly always a private window. */
   refused?: boolean;
 };
 
@@ -40,33 +41,37 @@ export interface EarlierFiles {
   add(): Promise<void>;
 }
 
-/**
- * Opens Google's Allow screen in this tab; comes back to `from`. With `aside`, in a tab of its own, so this page stays as
- * it is, and these files go to My files once it is connected; rejects with TabBlocked where the browser allows no tab.
- */
-export type Connect = (
-  from: string,
-  how?: { aside?: Downloaded[] },
-) => Promise<void>;
+export interface Connect {
+  service: ServiceId;
+  /**
+   * Opens the service's Allow screen: in this tab, coming back to `from`, or in the phone's sign-in window. With `aside`
+   * (the website only), in a tab of its own, so this page stays as it is, and these files go to My files once it is
+   * connected; rejects with TabBlocked where the browser allows no tab.
+   */
+  start(from: string, how?: { aside?: Downloaded[] }): Promise<void>;
+}
 
 export interface DriveSync {
+  service: ServiceId;
   status(): SyncStatus;
   onStatus(listener: () => void): () => void;
   /** The musician's yes for a picked folder that has files already. */
   begin(): Promise<void>;
   uploadKept(): Promise<void>;
-  /** Whether Google cancelled the key too. Ours is gone either way. */
+  /** Big files go up over mobile data after all. */
+  sendNow(): Promise<void>;
+  /** Whether the service cancelled the key too. Ours is gone either way. */
   disconnect(): Promise<{ cancelled: boolean }>;
 }
 
 /** What syncing adds. drive-files.ts hands it over, so this module stays small and works without it. */
 export interface CloudFiles {
-  connect: Connect | null;
+  connect: readonly Connect[];
   refused: boolean;
   sync: DriveSync | null;
   /** The browser's own folder, while it holds My files. */
   inBrowser: FileStore | null;
-  /** The picked folder with sync, for the same folder without. */
+  /** The picked folder, or the app's own, with sync, for the same folder without. */
   over: { folder: FileStore; store: FileStore } | null;
   earlier: EarlierFiles | null;
 }
@@ -164,7 +169,7 @@ let cloudWait = new Promise<void>((resolve) => (cloudKnown = resolve));
 function combined(): FilesState {
   if (!cloud) return base;
   const { connect, sync, inBrowser, over, earlier, refused } = cloud;
-  if (base.status === "ready")
+  if (base.status === "ready" || base.status === "app")
     return over?.folder === base.store
       ? { ...base, store: over.store, sync, connect, earlier }
       : { ...base, connect, earlier };

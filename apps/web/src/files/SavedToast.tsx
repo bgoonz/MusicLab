@@ -168,10 +168,10 @@ export function SavedToast() {
         >
           {t("Not now")}
         </Button>
-        {note.places.map((connect, at) => (
+        {note.places.map(({ service, start }) => (
           <ConnectDrive
-            key={at}
-            connect={(from) => connect(from).then(close)}
+            key={service}
+            connect={{ service, start: (from) => start(from).then(close) }}
             size="sm"
           />
         ))}

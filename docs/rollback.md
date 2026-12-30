@@ -45,6 +45,11 @@ Run `pnpm install --frozen-lockfile --offline` in that checkout and provide the 
 
 To go back to staff only, set `CLOUD_SYNC_EVERYONE = "false"` instead: the same happens to everyone else. Rolling the app back isn't needed.
 
+<a id="dropbox-off"></a>**Dropbox, off for everyone, once it has users.** Set `CLOUD_SYNC_DROPBOX = ""` in `apps/worker/wrangler.toml`, take Dropbox's two addresses out of
+`connect-src` in `firebase.json` (a test asks for both together) and land parts worker and app. In a hurry the dashboard variable alone is enough. People see what is said above for Drive.
+**Keep the secret `DROPBOX_APP_SECRET`, and don't roll the Worker back to a version from before Dropbox:** that one knows only Google, so on disconnecting
+or deleting an account it would send a Dropbox key to Google's cancel address, and its six-month clean-up cancels nothing. Either way the key would stay valid at Dropbox.
+
 **Firestore rules.** Consult the row for the previous rules revision and the clients that depend on it. Rules have no deploy marker.
 
 **Code.** A rollback of the site doesn't change `main`. If the change itself is wrong, `git revert`

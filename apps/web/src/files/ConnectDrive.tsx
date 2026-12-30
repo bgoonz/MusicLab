@@ -4,10 +4,11 @@ import { Icon } from "../app/icons";
 import { showNotice } from "../app/undo";
 import { t } from "../i18n";
 import { Button, type ButtonSize } from "../ui";
+import { cloudName } from "./cloud-name";
 import type { Connect } from "./location";
 import { TabBlocked } from "./offer";
 
-/** Opens Google's Allow screen in this tab, and comes back to this page. */
+/** Opens the service's Allow screen, and comes back to this page. */
 export function ConnectDrive({
   connect,
   size,
@@ -15,36 +16,41 @@ export function ConnectDrive({
 }: {
   connect: Connect;
   size: ButtonSize;
-  /** Google ended the connection. */
+  /** The service ended the connection. */
   again?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const { pathname, search } = useLocation();
+  const cloud = cloudName(connect.service);
   return (
     <Button
       variant="primary"
       size={size}
       icon={<Icon name="folder" size={size === "lg" ? 20 : 16} />}
-      data-testid="connect-drive"
+      data-testid={
+        connect.service === "dropbox" ? "connect-dropbox" : "connect-drive"
+      }
       aria-busy={busy || undefined}
       disabled={busy}
       onClick={() => {
         setBusy(true);
-        connect(pathname + search)
+        connect
+          .start(pathname + search)
           .catch((error: unknown) =>
             showNotice(
               error instanceof TabBlocked
                 ? t(
-                    "Your browser blocked the new tab, and this page stays as it is. Allow pop-ups for Practice Lab and try again, or connect Google Drive in My files.",
+                    "Your browser blocked the new tab, and this page stays as it is. Allow pop-ups for Practice Lab and try again, or connect {cloud} in My files.",
+                    { cloud },
                   )
-                : t("Google Drive couldn't be opened. Try again."),
+                : t("{cloud} couldn't be opened. Try again.", { cloud }),
             ),
           )
           // Also when they come back with the browser's Back button.
           .finally(() => setBusy(false));
       }}
     >
-      {again ? t("Connect again") : t("Connect Google Drive")}
+      {again ? t("Connect again") : t("Connect {cloud}", { cloud })}
     </Button>
   );
 }

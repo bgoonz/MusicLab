@@ -7,7 +7,12 @@ import { CloudStore } from "./cloud-store";
 import { FakeService } from "./fake-service";
 import { folderOwner } from "./folder-owner";
 import { DeviceIndex } from "./sync-index";
-import { SyncEngine, entryOf, type SyncEvent } from "./sync-engine";
+import {
+  SyncEngine,
+  entryOf,
+  type Network,
+  type SyncEvent,
+} from "./sync-engine";
 import { memoryLocks } from "./sync-locks";
 
 /** Devices for the sync tests, whichever cloud they talk to. */
@@ -23,6 +28,7 @@ export function device(
     root = new FakeDirectory("Practice Lab"),
     connection = "ana",
     database = `device-${++devices}`,
+    network = undefined as Network | undefined,
   } = {},
 ) {
   let now = 0;
@@ -36,6 +42,7 @@ export function device(
     locks: memoryLocks(),
     connection,
     device: name,
+    network,
     now: () => now,
   });
   const events: SyncEvent[] = [];
@@ -47,6 +54,24 @@ export function device(
   return { root, local, index, engine, store, events, database, wait };
 }
 export type Device = ReturnType<typeof device>;
+
+/** A phone's connection, for `device`. */
+export function fakeNetwork() {
+  const listeners = new Set<() => void>();
+  let metered = false;
+  return {
+    metered: () => metered,
+    onChange(listener: () => void) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    set(on: boolean) {
+      metered = on;
+      for (const listener of [...listeners]) listener();
+    },
+    listeners,
+  };
+}
 
 /** Its folder, with bytes and without the hidden owner file. */
 export async function onDisk({ local }: Device): Promise<string[]> {

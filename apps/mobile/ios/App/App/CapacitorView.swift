@@ -56,6 +56,8 @@ class PracticeLabViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(HomeShortcutsPlugin())
         // Settings › Practice Lab in the Settings app, kept in step with Settings in the app (NativeSettingsPlugin.swift).
         bridge?.registerPluginInstance(NativeSettingsPlugin())
+        // My files with the musician's own Google Drive or Dropbox: sign-in window and mobile data (CloudSyncPlugin.swift).
+        bridge?.registerPluginInstance(CloudSyncPlugin())
         // Swiping in from the screen's left edge goes back a page, like other iOS apps.
         webView?.allowsBackForwardNavigationGestures = true
         // No link-preview pop-up on a long press of a link: it would offer to open the page in Safari.

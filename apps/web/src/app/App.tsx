@@ -870,7 +870,7 @@ export function App({ platform }: { platform: Platform }) {
                       </div>
                       <PaidLimitNotice />
                       <SavedToast />
-                      {!IS_NATIVE && <FilesSync />}
+                      <FilesSync />
                       <UndoMessage />
                       <LiveDockHost />
                       <Help />
