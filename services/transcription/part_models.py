@@ -25,7 +25,7 @@ AUTO = {
     "keys": "dettato",  # 0.55 on real songs, today 0.17
     "guitar": "dettato",  # 0.50, today 0.44
     "lead": "dettato",  # 0.60, today 0.16
-    "bass": MUSCRIPTOR,  # 0.78; Tsumugi 0.83, but what it learned from isn't stated
+    "bass": "tsumugi",  # 0.83, MuScriptor 0.78, and Bryan's ear (30 December); what it learned from isn't stated
     "voice": WHOLE,  # 0.69, from the separated voice 0.56
     "drums": MUSCRIPTOR,  # 0.76; no steady winner, and Tsumugi's upset the bar lines
 }
@@ -39,7 +39,7 @@ CHOICES = {
                ("tsumugi", "Close to Dettato in our tests"), (MUSCRIPTOR, "Fewer notes")],
     "lead": [("dettato", "Best for winds, strings and synths"), ("tsumugi", "Close to Dettato in our tests"),
              (MUSCRIPTOR, "Fewer notes; misses many in real songs")],
-    "bass": [(MUSCRIPTOR, "Steady, and names no wrong high notes"), ("tsumugi", "A little more exact in our tests")],
+    "bass": [("tsumugi", "The most exact in our tests"), (MUSCRIPTOR, "Steady, a little less exact")],
     "voice": [(WHOLE, "Best for a singer in a band"), (MUSCRIPTOR, "Hears the band without its bass and drums"),
               ("dettato", "Best for a singer alone"), ("tsumugi", "Made for the voice")],
     "drums": [(MUSCRIPTOR, "Steady on most kits"), ("adtof", "Made for the drums: best on real kits"),
@@ -230,11 +230,13 @@ class Song:
             fell.append({"part": part, "wanted": NAMES[models[part]]})
             models[part] = AUTO[part] if models[part] != AUTO[part] else MUSCRIPTOR
 
-        for part in [p for p, m in models.items() if m not in (MUSCRIPTOR, WHOLE, "dettato")]:
-            try:
-                heard[part] = self.hear(models[part], part)
-            except Exception as e:  # noqa: BLE001
-                fall(part, e)
+        for part in models:
+            # Again after a failure: Auto's own model for the part may be one of these too.
+            while part not in heard and models[part] not in (MUSCRIPTOR, WHOLE, "dettato"):
+                try:
+                    heard[part] = self.hear(models[part], part)
+                except Exception as e:  # noqa: BLE001
+                    fall(part, e)
         # The leftover sound holds the tune, and often a keyboard. Not when another model writes the tune: it would
         # have written that keyboard's notes as the tune already.
         ours = [p for p, m in models.items() if m == "dettato"]

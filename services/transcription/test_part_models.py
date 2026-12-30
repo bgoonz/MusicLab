@@ -25,7 +25,7 @@ by = d.parts_of(BAND)
 # Today: as the live service hears it. Auto: MuScriptor's own parts only.
 others = ["electric_piano", "voice", "clean_electric_guitar", "flutes"]
 assert sorted(d.muscriptor_takes(by)[1]) == sorted(others) and d.muscriptor_takes(by)[0] == ["electric_bass"]
-assert d.muscriptor_takes(by, d.AUTO) == [["electric_bass"], [], ["drums"]]
+assert d.muscriptor_takes(by, d.AUTO) == [[], [], ["drums"]]
 assert d.stems_of("lead", by) == ["rest"] and d.stems_of("lead", d.parts_of(["organ", "electric_bass"])) == ["vocals", "rest"]
 
 note = lambda instrument, midi=60, time=1.0, duration=0.5: {"midi": midi, "time": time, "duration": duration, "instrument": instrument}
@@ -47,7 +47,7 @@ class Notes:
 FOUND = {("dettato", "keys"): [note("piano", 62), note("piano", 63, duration=0.01)], ("dettato", "guitar"): [note("banjo", 56)],
          ("dettato", "left"): [note("electric piano", 64), note("flute", 80), note("synth bass", 81)],
          ("transkun", "keys"): [note(None, 65)], ("tsumugi", "lead"): [note(None, 82)], ("adtof", "drums"): [note(None, 35), note(None, 99)],
-         ("tsumugi", "bass"): [note(None, 41), note(None, 80)]}
+         ("tsumugi", "bass"): [note(None, 41), note(None, 80)], ("tsumugi", "drums"): [note(None, 35)]}
 
 
 def write(chosen=None, broken=(), song=[0]):
@@ -67,32 +67,42 @@ def write(chosen=None, broken=(), song=[0]):
 # Auto: a keyboard in the leftover sound goes to the keys, the rest of it to the tune; the voice from the whole song.
 KEYS, GUITAR, TUNE = {(62, "electric_piano"), (64, "electric_piano")}, {(56, "clean_electric_guitar")}, {(80, "flutes"), (81, "flutes")}
 have, got = write()
-assert have == {(40, "electric_bass"), (71, "voice")} | KEYS | GUITAR | TUNE, have
+assert have == {(41, "electric_bass"), (71, "voice")} | KEYS | GUITAR | TUNE, have
 assert got["beats"] == [2] and got["drums"] == [{"drum": "snare", "time": 1}] and got["fellBack"] == []
 assert got["models"]["voice"] == "MuScriptor, whole song"
 
 # Another model for a part changes that part alone; the leftover's keyboard stays with the keys.
-have, got = write({"keys": "transkun", "bass": "tsumugi", "drums": "adtof"})
-assert have == {(41, "electric_bass"), (71, "voice"), (65, "electric_piano"), (64, "electric_piano")} | GUITAR | TUNE, have
-assert got["drums"] == [{"drum": "kick", "time": 1.0, "strength": 1.0}] and Notes.asked[-1] == [[], [], []]
+have, got = write({"keys": "transkun", "bass": "muscriptor", "drums": "adtof"})
+assert have == {(40, "electric_bass"), (71, "voice"), (65, "electric_piano"), (64, "electric_piano")} | GUITAR | TUNE, have
+assert got["drums"] == [{"drum": "kick", "time": 1.0, "strength": 1.0}] and Notes.asked[-1] == [["electric_bass"], [], []]
 # Another model on the tune hears all of the leftover, so Dettato's notes there would be written twice.
-assert write({"lead": "tsumugi"})[0] == {(40, "electric_bass"), (71, "voice"), (62, "electric_piano"), (82, "flutes")} | GUITAR
+assert write({"lead": "tsumugi"})[0] == {(41, "electric_bass"), (71, "voice"), (62, "electric_piano"), (82, "flutes")} | GUITAR
 # MuScriptor for the keys: its own, and none of the leftover's.
-assert write({"keys": "muscriptor"})[0] == {(40, "electric_bass"), (71, "voice"), (61, "electric_piano")} | GUITAR | TUNE
+assert write({"keys": "muscriptor"})[0] == {(41, "electric_bass"), (71, "voice"), (61, "electric_piano")} | GUITAR | TUNE
 
 # A chosen model that fails: Auto's, and said so. Auto's own failing: MuScriptor.
 have, got = write({"keys": "transkun"}, broken=("transkun",))
-assert have == {(40, "electric_bass"), (71, "voice")} | KEYS | GUITAR | TUNE and got["fellBack"] == [{"part": "keys", "wanted": "Transkun"}]
+assert have == {(41, "electric_bass"), (71, "voice")} | KEYS | GUITAR | TUNE and got["fellBack"] == [{"part": "keys", "wanted": "Transkun"}]
 have, got = write(broken=("dettato",))
-assert have == {(40, "electric_bass"), (71, "voice"), (61, "electric_piano"), (55, "clean_electric_guitar"), (90, "flutes")}, have
+assert have == {(41, "electric_bass"), (71, "voice"), (61, "electric_piano"), (55, "clean_electric_guitar"), (90, "flutes")}, have
 assert {f["part"] for f in got["fellBack"]} == {"keys", "guitar", "lead"}
+
+have, got = write(broken=("tsumugi",))
+assert (40, "electric_bass") in have and got["fellBack"] == [{"part": "bass", "wanted": "Tsumugi"}]
+# Auto's own model for a part may be such a one too: tried next, then MuScriptor.
+d.AUTO["drums"] = "tsumugi"
+have, got = write({"drums": "adtof"}, broken=("adtof",))
+assert got["drums"][0]["drum"] == "kick" and got["models"]["drums"] == "Tsumugi", got
+got = write({"drums": "adtof"}, broken=("adtof", "tsumugi"))[1]
+assert got["drums"] == [{"drum": "snare", "time": 1}] and [f["wanted"] for f in got["fellBack"] if f["part"] == "drums"] == ["ADTOF", "Tsumugi"]
+d.AUTO["drums"] = "muscriptor"
 
 # The same song again: only the model newly chosen runs.
 ran = []
 s = lambda: d.Song(Notes(), None, "medium", lambda m, p, x, r: ran.append((m, p)) or FOUND[m, p], np.ones((22050, 6), np.float32), 22050,
                    ["electric_piano", "electric_bass"])
 s().write(); s().write({"keys": "transkun"})
-assert ran == [("dettato", "keys"), ("dettato", "left"), ("transkun", "keys")], ran
+assert ran == [("tsumugi", "bass"), ("dettato", "keys"), ("dettato", "left"), ("transkun", "keys")], ran
 
 # The same key struck again while it still sounds, from two parts: the earlier note ends there.
 twice = {"keys": [note("piano", 62, 1.0, 2.0)], "left": [note("electric piano", 62, 2.0, 1.0)]}

@@ -101,12 +101,13 @@ Bryan picked E31.4 (b), then asked for Auto to use the best model measured for e
 **Nothing is live and the branch is not landed**: it waits for Bryan's ear. The live way (`takes`, `hosted-parts.ts`, `notes.py`) is unchanged, and
 the live site shows no such setting: only a server on this computer, with a development build, offers models (init's `mediaModels`).
 
-- **Auto:** Dettato for guitar, keys and tune; MuScriptor for bass, drums and beat, and for the voice from the whole song. One table: `AUTO` in `part_models.py`.
+- **Auto:** Dettato for guitar, keys and tune; Tsumugi for bass (Bryan's choice); MuScriptor for drums and beat, and for the voice from the whole song. One table: `AUTO` in `part_models.py`.
 - **Tried with the real models:** every one offered ran on the neo-soul track (2 min). Electric piano: 254 notes today, 402 Auto (Dettato), 258 Tsumugi,
   167 Transkun. Which is best is for Bryan's ear; no written score of it exists. That track has no guitar, voice or tune, so those models were only shown to run.
 - **Known:** an electric piano or organ the splitter leaves out of the piano part may be written worse than today.
 
-- **Bryan's ear (neo-soul track):** best so far is Dettato for keys with Tsumugi for bass and drums. `AUTO` is unchanged: one song, and Tsumugi's drums upset bar lines in the bench.
+- **Bryan's ear (neo-soul track):** best so far is Dettato for keys with Tsumugi for bass and drums. Bryan made Tsumugi Auto's bass; `AUTO`'s drums stay
+  MuScriptor's, because Tsumugi's upset bar lines in the bench: check that on the written page of this song first.
 
 **Next step:** Bryan listens to a song with guitar, voice or a tune. Yes: the licence questions, a timed Modal run with Bryan's OK to the amount, then the release. No: tag and drop the branch.
 ### 30 December 2026 — Firebase's core loads only when something needs it (`claude/firebase-core-later`, Claude Opus, side session)

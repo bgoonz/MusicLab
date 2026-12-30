@@ -140,7 +140,7 @@ services/transcription/trial.sh
 | Piano and keys | Dettato | Transkun, Tsumugi, MuScriptor |
 | Guitar | Dettato | Guitar-FL, Tsumugi, MuScriptor |
 | Tune and other instruments | Dettato | Tsumugi, MuScriptor |
-| Bass | MuScriptor | Tsumugi |
+| Bass | Tsumugi (Bryan, 30 December, by ear; 0.83 on real songs, MuScriptor 0.78) | MuScriptor |
 | Voice | MuScriptor on the whole song (0.69 on real songs; on the separated voice 0.56) | MuScriptor on the parts, Dettato, Tsumugi |
 | Drums | MuScriptor | ADTOF, Tsumugi |
 
