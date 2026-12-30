@@ -117,8 +117,10 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
   between scales either (template version 14). The grand staff is as before.
 - **Test:** "note-reader in scales keeps its height and fits, whatever scale is drawn" draws the lowest and highest on purpose.
 
-**Next step:** not run in a browser yet. On the Mac: 20 passes in a row of the two scales tests, the new test failing on the old page, and a look
-at the pictures. Then review and `npm run land -- worker,app "Staff Reader's Scales always fits a phone"` (`land` checks the parts).
+- **Run on the Mac (muted):** 30 openings all end 3 px above the bottom of the screen; the two scales tests passed 20 times each in a row; the 48
+  tests of `note-reader` and `phone-fit` that name a reader passed; the new test fails on the old page. Not measured: the grand staff.
+
+**Next step:** `npm run checks` hasn't run on this branch (the Mac was kept quiet for a landing). Then review and `npm run land -- worker,app "Staff Reader's Scales always fits a phone"` (`land` checks the parts).
 
 ### 29 December 2026 — Room for the Worker's settings (Claude Opus, side session)
 
