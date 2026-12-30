@@ -9,7 +9,7 @@ vi.mock("../app/services", () => ({
   useServices: () => ({ setups: {}, progress: {} }),
 }));
 // The notice floats once the page runs (tests/e2e/setups.spec.ts); here, what it is given.
-vi.mock("../app/RetryNotice", () => ({
+vi.mock("../app/interaction/RetryNotice", () => ({
   RetryNotice: (p: { testId: string; message: string; extra: ReactNode }) =>
     createElement("div", { "data-testid": p.testId }, p.message, p.extra),
 }));

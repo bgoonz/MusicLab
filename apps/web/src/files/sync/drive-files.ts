@@ -1,4 +1,4 @@
-import { showNotice } from "../../app/undo";
+import { showNotice } from "../../app/interaction/undo";
 import { t, tn } from "../../i18n";
 import { IS_NATIVE } from "../../platform";
 import { toolBusy } from "../../services/tools/tool-busy";

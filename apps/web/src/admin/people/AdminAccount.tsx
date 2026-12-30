@@ -12,7 +12,7 @@ import {
 } from "firebase/firestore";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { classes } from "../../app/classes";
+import { classes } from "../../app/interaction/classes";
 import { useServices } from "../../app/services";
 import { timeAgo } from "../../library/export/files";
 import { FREE_API } from "../../services/ai/generation";

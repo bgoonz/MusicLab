@@ -21,12 +21,12 @@ const services = vi.hoisted(() => ({
 vi.mock("../app/services", () => ({
   useServices: () => Object.assign(services, { community }),
 }));
-vi.mock("../app/settings", () => ({ useAiOff: () => true }));
-vi.mock("../app/useWarmAppCheck", () => ({ useWarmAppCheck: () => {} }));
-vi.mock("../app/ConfirmDialog", () => ({
+vi.mock("../app/settings/settings", () => ({ useAiOff: () => true }));
+vi.mock("../app/account/useWarmAppCheck", () => ({ useWarmAppCheck: () => {} }));
+vi.mock("../app/interaction/ConfirmDialog", () => ({
   useConfirm: () => ({ confirm: async () => true, dialog: null }),
 }));
-vi.mock("../app/action", () => ({
+vi.mock("../app/interaction/action", () => ({
   ActionError: () => null,
   useSignIn: () => ({ signIn: () => {}, error: null }),
 }));

@@ -14,16 +14,16 @@ import {
 import type { ToolRecord } from "../services/tools/tools";
 import { SettingsForm } from "./SettingsForm";
 import { StepPicker, type PickedStep } from "./StepPicker";
-import { Icon } from "../app/icons";
+import { Icon } from "../app/frame/icons";
 import { usePageMeta } from "../app/page-meta";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { Button, Card, Field } from "../ui";
 import { BoundedNumber } from "../ui/BoundedNumber";
 import { DRILL_PLANNED_MAX_MINUTES } from "../services/practice/drill-timer";
 import styles from "./RoutinePage.module.css";
 import { SharePanel } from "./SharePanel";
 import { unshareRoutine } from "../services/practice/shared-routines";
-import { useConfirm } from "../app/ConfirmDialog";
+import { useConfirm } from "../app/interaction/ConfirmDialog";
 import { VideoResources } from "../videos/VideoResources";
 import { hasVideoResources } from "../services/tools/youtube-library";
 import {
@@ -35,7 +35,7 @@ import {
 } from "../app/load";
 import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
-import { showUndo } from "../app/undo";
+import { showUndo } from "../app/interaction/undo";
 import { sentOrQueued } from "../services/queued-write";
 
 const c = classes(styles);

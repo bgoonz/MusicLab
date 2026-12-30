@@ -1,10 +1,10 @@
 import type { SessionResult, Tool } from "@practice-lab/protocol";
-import { SignInNudge } from "../app/SignInNudge";
+import { SignInNudge } from "../app/account/SignInNudge";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
-import { useUserSettings } from "../app/settings";
-import { useTheme } from "../app/theme";
+import { useUserSettings } from "../app/settings/settings";
+import { useTheme } from "../app/settings/theme";
 import { VideoResources } from "../videos/VideoResources";
 import { hasVideoResources } from "../services/tools/youtube-library";
 import { templateSource } from "../library/templates/templates";
@@ -35,7 +35,7 @@ import {
   type DrillTimer,
 } from "../services/practice/drill-timer";
 import { usePageMeta } from "../app/page-meta";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { Badge, Button, Card, Field, Notice, PageHeader } from "../ui";
 import styles from "./PlayRoutinePage.module.css";
 import { recapFrom, sendRecap } from "../services/practice/shared-routines";
@@ -56,10 +56,10 @@ import {
   pageRead,
   useSlow,
 } from "../app/load";
-import { ActionError, useAction } from "../app/action";
+import { ActionError, useAction } from "../app/interaction/action";
 import { t } from "../i18n";
-import { useConfirm } from "../app/ConfirmDialog";
-import { showNotice } from "../app/undo";
+import { useConfirm } from "../app/interaction/ConfirmDialog";
+import { showNotice } from "../app/interaction/undo";
 import {
   clearRoutineProgress,
   loadRoutineProgress,

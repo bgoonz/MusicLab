@@ -13,15 +13,15 @@ import { createPortal } from "react-dom";
 import { Link, useNavigate, useParams } from "react-router";
 import type { Firestore } from "firebase/firestore";
 import { useServices } from "../app/services";
-import { useAiOff } from "../app/settings";
+import { useAiOff } from "../app/settings/settings";
 import { usePageMeta } from "../app/page-meta";
-import { classes } from "../app/classes";
-import { useConfirm } from "../app/ConfirmDialog";
+import { classes } from "../app/interaction/classes";
+import { useConfirm } from "../app/interaction/ConfirmDialog";
 import {
   setLiveCallInProgress,
   useLiveDock,
   type DockView,
-} from "../app/live-dock";
+} from "../app/frame/live-dock";
 import { FloatingCall } from "./FloatingCall";
 import { Stage } from "./Stage";
 import type { AppUser } from "../services/sign-in/auth";
@@ -63,7 +63,7 @@ import { EchoNotice } from "./EchoNotice";
 import { Button, ButtonLink, Card, Notice, PageHeader } from "../ui";
 import { BoundedNumber } from "../ui/BoundedNumber";
 import { shouldAutoSave, withWholeTranscript } from "./auto-save";
-import { ActionError, useSignOut } from "../app/action";
+import { ActionError, useSignOut } from "../app/interaction/action";
 import { NotFoundPage, PageLoadFailed, pageRead } from "../app/load";
 import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";

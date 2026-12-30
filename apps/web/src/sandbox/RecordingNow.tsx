@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { formatTime } from "../services/recordings/takes";
 import styles from "./ToolFrame.module.css";
 

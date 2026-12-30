@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useUserSettings } from "../../app/settings";
+import { useUserSettings } from "../../app/settings/settings";
 import { t } from "../../i18n";
 import { Button, Notice } from "../../ui";
 import { canPickFolder } from "../flags";

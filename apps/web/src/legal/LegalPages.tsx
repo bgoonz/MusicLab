@@ -1,6 +1,6 @@
 import { currentLanguage, LANGUAGE_TAGS, t } from "../i18n";
 import { shareImage, usePageMeta } from "../app/page-meta";
-import { RichText, Text } from "../app/RichText";
+import { RichText, Text } from "../app/text/RichText";
 import { legalIntro, PRIVACY, TERMS, type LegalDocument } from "./messages";
 import styles from "./LegalPages.module.css";
 import { PageHeader } from "../ui";

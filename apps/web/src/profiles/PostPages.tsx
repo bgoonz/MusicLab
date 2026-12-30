@@ -24,9 +24,9 @@ import {
   type PostComment,
   type PublicProfile,
 } from "../services/community/public-profiles";
-import { classes } from "../app/classes";
-import { Text } from "../app/RichText";
-import { useConfirm } from "../app/ConfirmDialog";
+import { classes } from "../app/interaction/classes";
+import { Text } from "../app/text/RichText";
+import { useConfirm } from "../app/interaction/ConfirmDialog";
 import { Button, ButtonLink, Field, PageHeader } from "../ui";
 import styles from "./Profiles.module.css";
 import {
@@ -36,7 +36,7 @@ import {
   pageRead,
   useSlow,
 } from "../app/load";
-import { ActionError, useAction, useSignIn } from "../app/action";
+import { ActionError, useAction, useSignIn } from "../app/interaction/action";
 import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
 import { writeScene } from "../art/pages";

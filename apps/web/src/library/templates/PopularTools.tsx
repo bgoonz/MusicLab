@@ -1,7 +1,7 @@
 import { t } from "../../i18n";
 import { Link } from "react-router";
 import { pageBySlug, type PracticePage } from "../practice-pages/seo";
-import { classes } from "../../app/classes";
+import { classes } from "../../app/interaction/classes";
 import { Art } from "../../art/Art";
 import { TEMPLATE_ART } from "../../art/templates";
 import styles from "./PopularTools.module.css";

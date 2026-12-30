@@ -336,7 +336,7 @@ describe("the Settings page", () => {
   it("asks before anything of the account goes, and stops there", async () => {
     const { readFileSync } = await import("node:fs");
     const page = readFileSync(
-      new URL("../../app/SettingsPage.tsx", import.meta.url),
+      new URL("../../app/settings/SettingsPage.tsx", import.meta.url),
       "utf8",
     );
     const work = page.slice(page.indexOf("async function deleteAccount()"));
@@ -351,7 +351,7 @@ describe("the Settings page", () => {
   it("drops the Drive key as a step that keeps the account when it fails", async () => {
     const { readFileSync } = await import("node:fs");
     const page = readFileSync(
-      new URL("../../app/SettingsPage.tsx", import.meta.url),
+      new URL("../../app/settings/SettingsPage.tsx", import.meta.url),
       "utf8",
     );
     const steps = page.indexOf("deleteData: [");

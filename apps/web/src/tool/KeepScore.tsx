@@ -1,4 +1,4 @@
-import { Text } from "../app/RichText";
+import { Text } from "../app/text/RichText";
 import { t } from "../i18n";
 import {
   useCallback,

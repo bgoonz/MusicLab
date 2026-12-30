@@ -1,6 +1,6 @@
 import type { Marker } from "@practice-lab/protocol";
 import { useState } from "react";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { formatTime } from "../services/recordings/takes";
 import { t } from "../i18n";
 import styles from "./Markers.module.css";

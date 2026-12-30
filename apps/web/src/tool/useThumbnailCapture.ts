@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import type { RunCost, Tool } from "@practice-lab/protocol";
 import { useServices } from "../app/services";
-import { useAiOff } from "../app/settings";
+import { useAiOff } from "../app/settings/settings";
 import { addPublishedImage } from "../services/community/community";
 import { buildRunOf, drawTool } from "../services/tools/drawings";
 import { FREE_API } from "../services/ai/generation";

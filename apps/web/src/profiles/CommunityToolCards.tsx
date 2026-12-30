@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import type { PublishedTool } from "../services/community/community";
 import { useBlocking } from "../community/blocking";
 

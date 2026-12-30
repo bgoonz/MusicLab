@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useServices } from "../app/services";
-import { useTheme } from "../app/theme";
+import { useTheme } from "../app/settings/theme";
 import {
   lessonScores,
   LESSON_SCORE_MAX,

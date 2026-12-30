@@ -1,4 +1,4 @@
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import styles from "./Live.module.css";
 
 const c = classes(styles);

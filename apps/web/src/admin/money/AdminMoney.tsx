@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useConfirm } from "../../app/ConfirmDialog";
+import { useConfirm } from "../../app/interaction/ConfirmDialog";
 import { useServices } from "../../app/services";
-import { classes } from "../../app/classes";
+import { classes } from "../../app/interaction/classes";
 import { timeAgo } from "../../library/export/files";
 import { FREE_API } from "../../services/ai/generation";
 import { workerFetch } from "../../services/worker-request";

@@ -105,14 +105,14 @@ export const PAGE_SOURCES: Record<string, string[]> = {
     "apps/web/src/library/HomeIntro.tsx",
   ],
   "/about": [
-    "apps/web/src/app/AboutPage.tsx",
-    "apps/web/src/app/public-faq.ts",
+    "apps/web/src/app/public/AboutPage.tsx",
+    "apps/web/src/app/credits/public-faq.ts",
   ],
   "/accuracy": [
     "apps/web/src/accuracy/AccuracyPage.tsx",
     "apps/web/src/accuracy/accuracy-data.json",
   ],
-  "/pricing": ["apps/web/src/app/PricingPage.tsx"],
+  "/pricing": ["apps/web/src/app/credits/PricingPage.tsx"],
   "/community": ["apps/web/src/community/CommunityPage.tsx"],
   "/templates": ["apps/web/src/library/templates/TemplatesPage.tsx", PRACTICE_COPY],
   "/guides": ["apps/web/src/guides"],

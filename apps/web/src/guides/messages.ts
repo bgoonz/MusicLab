@@ -1,4 +1,4 @@
-import type { Block } from "../app/rich-text";
+import type { Block } from "../app/text/rich-text";
 import { msg } from "../i18n";
 
 /**

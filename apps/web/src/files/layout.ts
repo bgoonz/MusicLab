@@ -1,4 +1,4 @@
-import type { IconName } from "../app/icons";
+import type { IconName } from "../app/frame/icons";
 import { msg } from "../i18n";
 
 /**

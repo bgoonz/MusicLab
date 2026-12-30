@@ -1,7 +1,7 @@
 import { LIMITS_EXCERPT, type Excerpt } from "@practice-lab/protocol";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useServices } from "../app/services";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import {
   barsLabel,
   newExcerptRecord,
@@ -19,7 +19,7 @@ import {
   type LibraryEntry,
 } from "./score-library";
 import styles from "./ExcerptPicker.module.css";
-import { useConfirm } from "../app/ConfirmDialog";
+import { useConfirm } from "../app/interaction/ConfirmDialog";
 import { Button, Card, Field } from "../ui";
 
 const c = classes(styles);

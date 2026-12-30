@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { Icon } from "../../app/icons";
-import { classes } from "../../app/classes";
+import { Icon } from "../../app/frame/icons";
+import { classes } from "../../app/interaction/classes";
 import { useServices } from "../../app/services";
 import { t, tn } from "../../i18n";
 import { StepPicker, type PickedStep } from "../../practice/StepPicker";

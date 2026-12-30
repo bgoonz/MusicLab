@@ -1,5 +1,5 @@
 import { IS_NATIVE } from "../../platform";
-import { showNotice } from "../../app/undo";
+import { showNotice } from "../../app/interaction/undo";
 import { t } from "../../i18n";
 import { announce } from "../../files/saving/announce";
 import { countDownloadForTip, savesToMyFiles } from "../../files/flags";

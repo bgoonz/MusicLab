@@ -1,5 +1,5 @@
 import { PageLoadFailed, PageLoading, useSlow } from "./load";
-import { UndoMessage } from "./UndoMessage";
+import { UndoMessage } from "./interaction/UndoMessage";
 import { heldStart } from "./held-start";
 import {
   createContext,

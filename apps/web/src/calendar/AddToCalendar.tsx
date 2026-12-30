@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { classes } from "../app/classes";
-import { Modal } from "../app/Modal";
+import { classes } from "../app/interaction/classes";
+import { Modal } from "../app/interaction/Modal";
 import { addDays, weekId, type CalendarWeek } from "../services/practice/calendar";
 import {
   DEFAULT_START_TIME,
@@ -10,7 +10,7 @@ import {
 } from "../services/practice/calendar-ics";
 import { downloadBlob } from "../services/files/download";
 import type { RoutineRecord } from "../services/practice/routines";
-import styles from "../app/ConfirmDialog.module.css";
+import styles from "../app/interaction/ConfirmDialog.module.css";
 import page from "./CalendarPage.module.css";
 
 const c = classes(page, styles);

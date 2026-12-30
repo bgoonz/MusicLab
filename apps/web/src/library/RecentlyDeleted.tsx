@@ -1,10 +1,10 @@
-import { Sentence } from "../app/RichText";
+import { Sentence } from "../app/text/RichText";
 import { t, tn } from "../i18n";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
-import { useConfirm } from "../app/ConfirmDialog";
+import { useConfirm } from "../app/interaction/ConfirmDialog";
 import { useServices } from "../app/services";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import {
   DELETED_KEEP_DAYS,
   daysLeft,

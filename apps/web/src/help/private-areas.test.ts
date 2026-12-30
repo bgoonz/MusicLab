@@ -16,42 +16,42 @@ const squash = (text: string) => text.replace(/\s+/g, "");
 /** [file, the code that must carry data-help-private (whitespace ignored), what it holds] */
 const AREAS: [string, string, string][] = [
   [
-    "app/KeySettings.tsx",
+    "app/ai/KeySettings.tsx",
     "<code data-help-private>{maskKey(savedKey)}</code>",
     "the saved OpenRouter key",
   ],
   [
-    "app/KeySettings.tsx",
+    "app/ai/KeySettings.tsx",
     'id="key-input"\n              data-help-private',
     "the API key field",
   ],
   [
-    "app/SettingsPage.tsx",
+    "app/settings/SettingsPage.tsx",
     '<div className={c("profile")} data-help-private>',
     "account name, email and photo",
   ],
   [
-    "app/Account.tsx",
+    "app/account/Account.tsx",
     "<strong data-help-private>{user.name}</strong>",
     "the account menu's name",
   ],
   [
-    "app/Account.tsx",
+    "app/account/Account.tsx",
     "data-help-private>{user.email}</span>",
     "the account menu's email",
   ],
   [
-    "app/Credits.tsx",
+    "app/credits/Credits.tsx",
     "<div data-help-private>\n            <DataGrid rows={state.history}",
     "purchase and credit history",
   ],
   [
-    "app/Credits.tsx",
+    "app/credits/Credits.tsx",
     'data-testid="refund-done" data-help-private',
     "refund amounts",
   ],
   [
-    "app/Credits.tsx",
+    "app/credits/Credits.tsx",
     "<div data-help-private>\n              <strong>{T.refunds.unused",
     "the refundable amount",
   ],

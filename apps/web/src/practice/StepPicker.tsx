@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { Modal } from "../app/Modal";
-import { classes } from "../app/classes";
+import { Modal } from "../app/interaction/Modal";
+import { classes } from "../app/interaction/classes";
 import { t, tn } from "../i18n";
 import { DAILY_FIVE } from "../library/home/daily-five";
 import { TEMPLATES } from "../library/templates/templates";

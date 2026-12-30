@@ -13,7 +13,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { AccountsGrid } from "../AdminGrids";
 import type { Profile } from "../../services/account/profiles";
-import { classes } from "../../app/classes";
+import { classes } from "../../app/interaction/classes";
 import { Card } from "../../ui";
 import styles from "../AdminPage.module.css";
 

@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { currentUndo } from "../../app/undo";
+import { currentUndo } from "../../app/interaction/undo";
 import { onAnnouncement, type Announcement } from "../saving/announce";
 import { DirectoryStore } from "../storage/directory-store";
 import { FakeDirectory } from "../storage/fake-directory";

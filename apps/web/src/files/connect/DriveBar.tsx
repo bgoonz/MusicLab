@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { classes } from "../../app/classes";
-import { Icon } from "../../app/icons";
-import { showNotice } from "../../app/undo";
+import { classes } from "../../app/interaction/classes";
+import { Icon } from "../../app/frame/icons";
+import { showNotice } from "../../app/interaction/undo";
 import { t, tn } from "../../i18n";
 import { Button, Card, Notice } from "../../ui";
 import { cloudName } from "./cloud-name";

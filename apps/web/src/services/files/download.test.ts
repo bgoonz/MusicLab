@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { downloadBlob } from "./download";
-import { currentUndo } from "../../app/undo";
+import { currentUndo } from "../../app/interaction/undo";
 
 const shareFile = vi.fn(async () => true);
 vi.mock("../../native/save-file", () => ({ shareFile }));

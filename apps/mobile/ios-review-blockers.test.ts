@@ -38,7 +38,7 @@ describe("Sign in with Apple (M-5)", () => {
     expect(apple.slice(busy, apple.indexOf("return", busy))).toContain(
       'call.reject("Apple sign-in is already open.", "auth/cancelled-popup-request")',
     );
-    expect(read("../web/src/app/sign-in-error.ts")).toContain(
+    expect(read("../web/src/app/account/sign-in-error.ts")).toContain(
       'code === "auth/cancelled-popup-request"',
     );
     // The first call is never rejected or replaced by the second.

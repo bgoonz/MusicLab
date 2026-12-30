@@ -7,7 +7,7 @@ import {
   type Tool,
 } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
-import { useAi } from "../app/ai";
+import { useAi } from "../app/ai/ai";
 import { useServices } from "../app/services";
 import { rememberBuildRun } from "../services/tools/drawings";
 import { ServerError } from "../services/credits/paid-limit";
@@ -50,7 +50,7 @@ import {
   measureCheckoutReturn,
   withoutOrderDetails,
 } from "../services/credits/checkout-measurement";
-import { checkoutMeasurement } from "../app/checkout-measurement-deps";
+import { checkoutMeasurement } from "../app/credits/checkout-measurement-deps";
 import { lookUpOrder } from "../services/credits/billing";
 import { FREE_API } from "../services/ai/generation";
 import { funnelConnected } from "../services/analytics/funnel";
@@ -72,7 +72,7 @@ import {
   madeWithOf,
   progressAfter,
   startProgress,
-} from "../app/ai-progress";
+} from "../app/ai/ai-progress";
 
 /** Automatic repair attempts after a generated tool fails on load. */
 const MAX_REPAIRS = 2;

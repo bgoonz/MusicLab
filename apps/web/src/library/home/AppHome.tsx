@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { Icon } from "../../app/icons";
+import { Icon } from "../../app/frame/icons";
 import { LoadFailed, pageRead } from "../../app/load";
-import { classes } from "../../app/classes";
+import { classes } from "../../app/interaction/classes";
 import { useServices } from "../../app/services";
 import { MyFilesRow } from "../../files/MyFilesRow";
 import { t, tn } from "../../i18n";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { legalIntro, PRIVACY, TERMS, type LegalDocument } from "./messages";
-import { defaultPayer } from "../app/ai-payer";
+import { defaultPayer } from "../app/ai/ai-payer";
 import { youtubeThumbnailUrl } from "../services/tools/youtube-library";
 import { PLAYERS } from "../../../sandbox/headers.mjs";
 

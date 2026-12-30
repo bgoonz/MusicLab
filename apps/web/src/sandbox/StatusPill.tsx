@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import styles from "./StatusPill.module.css";
 
 const c = classes(styles);

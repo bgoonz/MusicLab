@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Icon } from "../app/icons";
+import { Icon } from "../app/frame/icons";
 import { t } from "../i18n";
 import { IS_NATIVE } from "../platform";
 import { appendSpoken, recognizer, type Recognition } from "../services/lessons/speech";

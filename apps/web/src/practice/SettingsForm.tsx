@@ -5,7 +5,7 @@ import {
   type SettingField,
   type SettingValues,
 } from "@practice-lab/protocol";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { Card } from "../ui";
 import styles from "./SettingsForm.module.css";
 

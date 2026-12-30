@@ -21,7 +21,7 @@ import {
   type Post,
   type PublicProfile,
 } from "../services/community/public-profiles";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { CommunityToolCards } from "./CommunityToolCards";
 import { canBlock, useBlockPerson, useBlocking } from "../community/blocking";
 import { Button, ButtonLink, Field, PageHeader } from "../ui";
@@ -38,10 +38,10 @@ import {
   useSlow,
 } from "../app/load";
 import { explainActionError } from "../app/load-state";
-import { ActionError, useSignIn } from "../app/action";
+import { ActionError, useSignIn } from "../app/interaction/action";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { t } from "../i18n";
-import { useLeaveWarning } from "../app/leave-warning";
+import { useLeaveWarning } from "../app/frame/leave-warning";
 import { peopleScene } from "../art/pages";
 import { profileScene } from "../art/pages";
 

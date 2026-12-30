@@ -3,7 +3,7 @@ import { takeHanded } from "../files/opening/open-in";
 import { canPickFromMyFiles, usePickFile } from "../files/opening/pick";
 import { openHanded } from "./open-handed";
 import { useFilesState } from "../files/useFiles";
-import { dismissUndo, showUndo } from "../app/undo";
+import { dismissUndo, showUndo } from "../app/interaction/undo";
 import { createScreenAwake } from "./wake-lock";
 import { passPageKeys } from "./page-keys";
 import {
@@ -29,7 +29,7 @@ import {
   type Video,
   type VideoControl,
 } from "@practice-lab/protocol";
-import { useUserSettings } from "../app/settings";
+import { useUserSettings } from "../app/settings/settings";
 import {
   useCallback,
   useEffect,
@@ -56,7 +56,7 @@ import {
   type SandboxEvent,
   type SandboxStatus,
 } from "./controller";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import styles from "./ToolFrame.module.css";
 import { chooseNow } from "./choose-now";
 import { tabAudioSupport } from "./tab-audio";
@@ -87,7 +87,7 @@ import {
   micFailure,
   type Failure,
 } from "../services/analytics/failures";
-import { useConfirm } from "../app/ConfirmDialog";
+import { useConfirm } from "../app/interaction/ConfirmDialog";
 import { loadChunk } from "../app/chunk-recovery";
 import { downloadBlob } from "../services/files/download";
 import {

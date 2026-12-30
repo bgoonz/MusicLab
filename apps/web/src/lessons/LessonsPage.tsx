@@ -4,12 +4,12 @@ import { Link } from "react-router";
 import { useServices } from "../app/services";
 import type { LessonRecord } from "../services/lessons/lessons";
 import { usePageMeta } from "../app/page-meta";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { ButtonLink, Notice, PageHeader } from "../ui";
-import { useAiOff } from "../app/settings";
+import { useAiOff } from "../app/settings/settings";
 import { Art } from "../art/Art";
 import { lessonsScene } from "../art/scenes";
-import { Icon, type IconName } from "../app/icons";
+import { Icon, type IconName } from "../app/frame/icons";
 import styles from "./LessonsPage.module.css";
 
 const c = classes(styles);

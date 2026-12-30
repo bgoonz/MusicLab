@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLocation } from "react-router";
-import { Icon } from "../../app/icons";
-import { showNotice } from "../../app/undo";
+import { Icon } from "../../app/frame/icons";
+import { showNotice } from "../../app/interaction/undo";
 import { t } from "../../i18n";
 import { Button, type ButtonSize } from "../../ui";
 import { cloudName } from "./cloud-name";

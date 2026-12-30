@@ -1,4 +1,4 @@
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { SMOOTH_BUFFER_MS, useCall } from "./useCall";
 import { DevicePicker } from "./MicLevel";
 import styles from "./Live.module.css";

@@ -1,5 +1,5 @@
 import type { InputHTMLAttributes } from "react";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import styles from "./SearchField.module.css";
 
 const c = classes(styles);

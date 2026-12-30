@@ -13,10 +13,10 @@ import {
   useNavigate,
   useParams,
 } from "react-router";
-import { useAi, useModels } from "../app/ai";
-import { useAiOff } from "../app/settings";
+import { useAi, useModels } from "../app/ai/ai";
+import { useAiOff } from "../app/settings/settings";
 import { useServices } from "../app/services";
-import { useTheme } from "../app/theme";
+import { useTheme } from "../app/settings/theme";
 import type { LessonLink } from "../lessons/LessonPage";
 import { downloadTool } from "../library/export/files";
 import type { LessonRecord } from "../services/lessons/lessons";
@@ -28,7 +28,7 @@ import {
 } from "../excerpts/ExcerptPicker";
 import { PermissionBadges } from "../tool/PermissionBadges";
 import { AiBar } from "./AiBar";
-import { AiProgress } from "../app/AiProgress";
+import { AiProgress } from "../app/ai/AiProgress";
 import { usePromptImages } from "./PromptPictures";
 import { COST_WAIT_MS, withTotal } from "./run-cost";
 import { useGeneration } from "./useGeneration";
@@ -36,7 +36,7 @@ import { useLessonLink } from "./useLessonLink";
 import { useToolRun } from "./useToolRun";
 import { useToolVersions } from "./useToolVersions";
 import { usePageMeta } from "../app/page-meta";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { Badge, Button, Card, Notice, PageHeader, type Crumb } from "../ui";
 import styles from "./WorkshopPage.module.css";
 import {
@@ -45,9 +45,9 @@ import {
 } from "../services/ai/build-history";
 import { loadPausedBuild } from "../services/ai/paused-build";
 import { loadUnsavedBuild } from "../services/ai/unsaved-build";
-import { SignInNudge } from "../app/SignInNudge";
+import { SignInNudge } from "../app/account/SignInNudge";
 import { useDeleteTool } from "../tool/useDeleteTool";
-import { useLeaveWarning } from "../app/leave-warning";
+import { useLeaveWarning } from "../app/frame/leave-warning";
 import {
   NotFoundPage,
   PageLoadFailed,

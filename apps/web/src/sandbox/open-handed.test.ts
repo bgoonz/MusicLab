@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { currentUndo, dismissUndo } from "../app/undo";
+import { currentUndo, dismissUndo } from "../app/interaction/undo";
 import { PickerNotReady } from "../excerpts/picker-not-ready";
 import { defaultToolFor } from "../files/opening/open-in";
 import { openHanded } from "./open-handed";

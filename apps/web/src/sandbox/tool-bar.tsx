@@ -1,6 +1,6 @@
 import type { ToolDirection } from "@practice-lab/protocol";
 import { useEffect, useRef, type ReactNode } from "react";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { t } from "../i18n";
 import { Button } from "../ui";
 import styles from "./ToolFrame.module.css";

@@ -6,9 +6,9 @@ import {
 } from "@practice-lab/protocol";
 import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useSearchParams } from "react-router";
-import { classes } from "../app/classes";
-import { Popover } from "../app/Popover";
-import { sharePage, socialLinks } from "../app/PageShare";
+import { classes } from "../app/interaction/classes";
+import { Popover } from "../app/interaction/Popover";
+import { sharePage, socialLinks } from "../app/frame/PageShare";
 import { usePublicPage } from "../app/page-meta";
 import { IS_NATIVE, siteUrl } from "../platform";
 import { SettingsForm } from "../practice/SettingsForm";

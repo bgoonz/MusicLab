@@ -1,0 +1,63 @@
+/**
+ * What the app says with no network (docs/plans/mobile-offline.md). Templates, saved tools, their sounds
+ * and practice progress work offline; the pages below need the internet, so offline they say so plainly
+ * instead of failing with an error.
+ */
+import { useEffect, useState } from "react";
+import { msg, t } from "../../i18n";
+
+const ONLINE_ONLY: { test: RegExp; what: string }[] = [
+  { test: /^\/(community|discover)(\/|$)/, what: msg("Community") },
+  { test: /^\/(u|posts)(\/|$)/, what: msg("Community") },
+  { test: /^\/live(\/|$)/, what: msg("Live lessons") },
+];
+
+/** The feature a page belongs to if it needs the internet, or null if it works offline. */
+export function onlineOnlyFeature(pathname: string): string | null {
+  return ONLINE_ONLY.find((page) => page.test.test(pathname))?.what ?? null;
+}
+
+/** English: show it with t(). */
+export const OFFLINE_NOTE = msg(
+  "Offline. Templates and your saved tools still work.",
+);
+
+export function needsConnection(what: string): string {
+  return t(
+    "{feature} needs a connection. Templates and your saved tools still work offline.",
+    { feature: t(what) },
+  );
+}
+
+/** English: show it with t(). A page whose code isn't on this device yet (chunk-recovery.ts). */
+export const PAGE_NEEDS_CONNECTION = msg(
+  "This page needs a connection. It opens by itself when you're back online.",
+);
+
+/** English: show it with t(). The same for a part outside any page, such as page help. */
+export const PART_NEEDS_CONNECTION = msg(
+  "This part needs a connection. Reload when you're back online to open it.",
+);
+
+/** English: show it with t(). */
+export const SIGN_IN_OFFLINE = msg(
+  "Signing in needs a connection. You can keep practising without an account.",
+);
+
+/** Whether the browser says it's online, following changes. */
+export function useOnline(): boolean {
+  const [online, setOnline] = useState(() =>
+    typeof navigator === "undefined" ? true : navigator.onLine,
+  );
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    update();
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
+  return online;
+}

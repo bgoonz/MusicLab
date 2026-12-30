@@ -12,7 +12,7 @@ import {
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { SANDBOX_ORIGIN } from "../config";
 import { timeAgo } from "../library/export/files";
 import { dayKey, type Counter } from "../services/analytics/analytics";

@@ -9,7 +9,7 @@ import {
   resetFunnelForTests,
   type FunnelEvent,
 } from "./funnel";
-import { starterPack } from "../../app/BuyCredits";
+import { starterPack } from "../../app/credits/BuyCredits";
 
 function memoryStorage() {
   const items = new Map<string, string>();

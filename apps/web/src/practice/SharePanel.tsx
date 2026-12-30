@@ -13,11 +13,11 @@ import {
 } from "../services/practice/shared-routines";
 import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
-import { useConfirm } from "../app/ConfirmDialog";
-import { classes } from "../app/classes";
+import { useConfirm } from "../app/interaction/ConfirmDialog";
+import { classes } from "../app/interaction/classes";
 import { hasVideoResources } from "../services/tools/youtube-library";
 import { siteUrl } from "../platform";
-import { ActionError, useSignIn } from "../app/action";
+import { ActionError, useSignIn } from "../app/interaction/action";
 import { Button, Card, Field } from "../ui";
 
 const c = classes();

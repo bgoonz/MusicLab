@@ -16,7 +16,7 @@ import {
   sumDays,
   type DayCounts,
 } from "../admin-grids";
-import { classes } from "../../app/classes";
+import { classes } from "../../app/interaction/classes";
 import { Card } from "../../ui";
 import styles from "../AdminPage.module.css";
 import { since } from "../since";

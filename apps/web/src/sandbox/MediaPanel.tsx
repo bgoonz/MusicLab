@@ -1,4 +1,4 @@
-import { RetryNotice } from "../app/RetryNotice";
+import { RetryNotice } from "../app/interaction/RetryNotice";
 import {
   AUDIO_PEAKS,
   MEDIA_ACCEPT,
@@ -30,7 +30,7 @@ import {
 } from "react";
 import { clampLoop, formatTime, waveformPeaks } from "../services/recordings/takes";
 import { decodeAudio } from "../services/recordings/decode-audio";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { createMediaGraph, type MediaGraph } from "./mediaGraph";
 import { CHOOSER_SHOWN_MS } from "./choose-now";
 import { createPassGap } from "./pass-gap";
@@ -52,7 +52,7 @@ import {
   restoreMarker,
   saveMarkers,
 } from "./markerStore";
-import { showUndo } from "../app/undo";
+import { showUndo } from "../app/interaction/undo";
 import { msg, t, tn } from "../i18n";
 import {
   fadeVolume,

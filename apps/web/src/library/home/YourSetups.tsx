@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { Icon } from "../../app/icons";
-import { classes } from "../../app/classes";
+import { Icon } from "../../app/frame/icons";
+import { classes } from "../../app/interaction/classes";
 import { useServices } from "../../app/services";
-import { showNotice, showUndo } from "../../app/undo";
+import { showNotice, showUndo } from "../../app/interaction/undo";
 import { t, tn } from "../../i18n";
 import {
   bySetupNewest,

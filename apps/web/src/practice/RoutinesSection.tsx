@@ -11,7 +11,7 @@ import {
   type RoutineRecord,
   type SessionRecord,
 } from "../services/practice/routines";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { Button, ButtonLink, EmptyState, Field, Notice, Section } from "../ui";
 import styles from "./RoutinesSection.module.css";
 import { ROUTINE_TYPE } from "../calendar/drag";

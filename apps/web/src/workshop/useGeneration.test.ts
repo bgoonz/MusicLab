@@ -29,7 +29,7 @@ vi.mock("react", () => ({
 }));
 
 const fake = vi.hoisted(() => ({ ai: {} as Record<string, unknown> }));
-vi.mock("../app/ai", () => ({ useAi: () => fake.ai }));
+vi.mock("../app/ai/ai", () => ({ useAi: () => fake.ai }));
 vi.mock("../app/services", () => ({
   useServices: () => ({
     analytics: { count: () => {} },
@@ -54,7 +54,7 @@ vi.mock("../services/credits/checkout-measurement", () => ({
   measureCheckoutReturn: () => {},
   withoutOrderDetails: (s: string) => s,
 }));
-vi.mock("../app/checkout-measurement-deps", () => ({
+vi.mock("../app/credits/checkout-measurement-deps", () => ({
   checkoutMeasurement: () => ({}),
 }));
 vi.mock("../services/credits/billing", () => ({ lookUpOrder: async () => null }));

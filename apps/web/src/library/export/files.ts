@@ -1,7 +1,7 @@
 import { intlLocale, msg, t, tn } from "../../i18n";
 import { apiFetch, parseToolFile, type Tool } from "@practice-lab/protocol";
 import { downloadBlob } from "../../services/files/download";
-import { showNotice, showUndo } from "../../app/undo";
+import { showNotice, showUndo } from "../../app/interaction/undo";
 import {
   asNewTool,
   type ToolRecord,

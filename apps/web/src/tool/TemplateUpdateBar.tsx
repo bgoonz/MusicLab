@@ -1,4 +1,4 @@
-import { Sentence } from "../app/RichText";
+import { Sentence } from "../app/text/RichText";
 import { t } from "../i18n";
 import type { Tool } from "@practice-lab/protocol";
 import { useState } from "react";

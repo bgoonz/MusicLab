@@ -9,8 +9,8 @@ import {
 } from "react";
 import { ToolNeighbors } from "./ToolRoute";
 import { Link, useNavigate } from "react-router";
-import { classes } from "../app/classes";
-import { Icon } from "../app/icons";
+import { classes } from "../app/interaction/classes";
+import { Icon } from "../app/frame/icons";
 import { IS_NATIVE } from "../platform";
 import { Button, ButtonLink } from "../ui";
 import { t } from "../i18n";

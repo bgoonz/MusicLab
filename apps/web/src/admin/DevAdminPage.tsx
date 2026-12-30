@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { PageHeader } from "../ui";
 import {
   AccountResults,

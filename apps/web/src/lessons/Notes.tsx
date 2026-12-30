@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from "react";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { Card } from "../ui";
 import styles from "./Notes.module.css";
 

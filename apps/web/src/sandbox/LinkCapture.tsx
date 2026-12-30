@@ -6,7 +6,7 @@ import {
   type VideoSource,
 } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { SANDBOX_ORIGIN } from "../config";
 import { RecordingNow } from "./RecordingNow";
 import {

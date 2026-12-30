@@ -6,7 +6,7 @@
  */
 import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
-import type { AppPlatform } from "../app/app-versions";
+import type { AppPlatform } from "../app/banners/app-versions";
 
 export interface AppInfo {
   name: string;

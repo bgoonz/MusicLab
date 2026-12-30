@@ -2,7 +2,7 @@ import { apiFetch } from "@practice-lab/protocol";
 import { useEffect, useState } from "react";
 import { SANDBOX_ORIGIN } from "../../config";
 import { HealthGrid } from "../AdminGrids";
-import { classes } from "../../app/classes";
+import { classes } from "../../app/interaction/classes";
 import { Card } from "../../ui";
 import styles from "../AdminPage.module.css";
 

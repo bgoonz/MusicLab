@@ -11,7 +11,7 @@ import {
   setAnnouncement,
   watchAnnouncement,
 } from "../../services/community/moderation";
-import { classes } from "../../app/classes";
+import { classes } from "../../app/interaction/classes";
 import { Card } from "../../ui";
 import { logAdminAction } from "../audit-log";
 import styles from "../AdminPage.module.css";

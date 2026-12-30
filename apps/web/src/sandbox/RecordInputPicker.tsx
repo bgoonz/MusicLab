@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { MicFailureReport } from "../services/analytics/failures";
 import { micProblem, micProblemKind } from "../services/sound/mic-access";
 import { isNoMicrophone } from "../services/sound/raw-mic";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import {
   DEFAULT_RECORD_INPUT,
   listRecordInputs,
@@ -13,7 +13,7 @@ import {
   type RecordInput,
 } from "../services/sound/record-input";
 import { t, tn } from "../i18n";
-import { Sentence } from "../app/RichText";
+import { Sentence } from "../app/text/RichText";
 import { Field } from "../ui";
 import styles from "./RecordInputPicker.module.css";
 import { InputCheck } from "./input-check";

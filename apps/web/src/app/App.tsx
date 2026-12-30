@@ -1,4 +1,4 @@
-import { PagePlaceholder } from "./PagePlaceholder";
+import { PagePlaceholder } from "./frame/PagePlaceholder";
 import {
   lazy,
   Suspense,
@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { PageBack } from "./PageBack";
+import { PageBack } from "./frame/PageBack";
 import { ChunkBoundary, PageErrorBoundary } from "./PageErrorBoundary";
 import { NotFoundPage } from "./load";
 import { useFeature, type UnfinishedFeature } from "./features";
@@ -28,7 +28,7 @@ import { practiceFile } from "../library/practice-pages/practice-routes";
 import { LEGACY_LINKS, legacyLink } from "./legacy-links";
 import { loadTemplate } from "../library/templates/templates";
 import type { Tool } from "@practice-lab/protocol";
-import { FEEDBACK_FORM } from "./feedback-form";
+import { FEEDBACK_FORM } from "./feedback/feedback-form";
 import { lazyRoute, type LazyRoute } from "./lazy-route";
 import {
   isNewerBuildLive,
@@ -36,37 +36,37 @@ import {
   recoverFromStaleChunk,
 } from "./chunk-recovery";
 import { BuildNotice } from "../history/BuildHistory";
-import { Sidebar } from "./Sidebar";
-import { TabBar } from "./TabBar";
-import { AiProvider } from "./ai";
+import { Sidebar } from "./frame/Sidebar";
+import { TabBar } from "./frame/TabBar";
+import { AiProvider } from "./ai/ai";
 import { DatabaseRoute, ServicesProvider, type Platform } from "./services";
 import {
   LiveDockHost,
   LiveDockProvider,
   liveCallInProgress,
-} from "./live-dock";
-import { SettingsProvider } from "./settings";
-import { ThemeProvider } from "./theme";
+} from "./frame/live-dock";
+import { SettingsProvider } from "./settings/settings";
+import { ThemeProvider } from "./settings/theme";
 import { usePageMeta } from "./page-meta";
-import { classes } from "./classes";
+import { classes } from "./interaction/classes";
 import { PageHeader } from "../ui";
 import styles from "./App.module.css";
-import { UpdateBanner } from "./UpdateBanner";
-import { PaidLimitNotice } from "./PaidLimitNotice";
+import { UpdateBanner } from "./banners/UpdateBanner";
+import { PaidLimitNotice } from "./credits/PaidLimitNotice";
 import { FilesSync } from "../files/connect/FilesSync";
 import { SavedToast } from "../files/saving/SavedToast";
-import { UndoMessage } from "./UndoMessage";
-import { AnnouncementBanner } from "./AnnouncementBanner";
-import { PromotionBanner } from "./PromotionBanner";
-import { GetAppBanner } from "./GetAppBanner";
-import { OfflineNote, OnlineOnlyGate } from "./OfflineNote";
-import { PageTip } from "./PageTip";
-import { PageShare } from "./PageShare";
-import { PageShimmer } from "./PageShimmer";
+import { UndoMessage } from "./interaction/UndoMessage";
+import { AnnouncementBanner } from "./banners/AnnouncementBanner";
+import { PromotionBanner } from "./banners/PromotionBanner";
+import { GetAppBanner } from "./banners/GetAppBanner";
+import { OfflineNote, OnlineOnlyGate } from "./banners/OfflineNote";
+import { PageTip } from "./frame/PageTip";
+import { PageShare } from "./frame/PageShare";
+import { PageShimmer } from "./frame/PageShimmer";
 import { useHelp } from "../help/store";
 import { IS_NATIVE } from "../platform";
 import { t } from "../i18n";
-import { Text } from "./RichText";
+import { Text } from "./text/RichText";
 import { buildScene } from "../art/scenes";
 
 const c = classes(styles);
@@ -201,11 +201,11 @@ const MyFilesPage = lazyRoute(
   (m) => m.MyFilesPage,
 );
 const FeedbackPage = lazyRoute(
-  () => import("./FeedbackPage"),
+  () => import("./feedback/FeedbackPage"),
   (m) => m.FeedbackPage,
 );
 const AboutPage = lazyRoute(
-  () => import("./AboutPage"),
+  () => import("./public/AboutPage"),
   (m) => m.AboutPage,
 );
 const AccuracyPage = lazyRoute(
@@ -215,7 +215,7 @@ const AccuracyPage = lazyRoute(
 const PricingPage = IS_NATIVE
   ? WEB_ONLY
   : lazyRoute(
-      () => import("./PricingPage"),
+      () => import("./credits/PricingPage"),
       (m) => m.PricingPage,
     );
 const GuidesPage = lazyRoute(
@@ -263,7 +263,7 @@ const PostPage = lazyRoute(
   (m) => m.PostPage,
 );
 const SettingsPage = lazyRoute(
-  () => import("./SettingsPage"),
+  () => import("./settings/SettingsPage"),
   (m) => m.SettingsPage,
 );
 const AdminPage = IS_NATIVE
@@ -369,15 +369,15 @@ const DevAdminPage = import.meta.env.DEV
 // The app's Sign in with Apple or Google choice (sign-in-method.ts); the website signs in with Google.
 const SignInChooser = IS_NATIVE
   ? lazy(() =>
-      import("./SignInChooser").then((m) => ({ default: m.SignInChooser })),
+      import("./account/SignInChooser").then((m) => ({ default: m.SignInChooser })),
     )
   : null;
 
 // The app's version check (NativeVersionGate.tsx): "Update Practice Lab" over everything, or a quiet note.
 // A module that fails to load shows nothing, like a failed check.
 const versionGate = () =>
-  import("./NativeVersionGate").catch(
-    (): typeof import("./NativeVersionGate") => ({
+  import("./banners/NativeVersionGate").catch(
+    (): typeof import("./banners/NativeVersionGate") => ({
       NativeVersionGate: () => null,
       AppUpdateNote: () => null,
     }),

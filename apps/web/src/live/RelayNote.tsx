@@ -1,7 +1,7 @@
 import { Link } from "react-router";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { useIceServers, type RelayOffer } from "./useIceServers";
-import { toCredits } from "../app/Credits";
+import { toCredits } from "../app/credits/Credits";
 import { Button, Notice } from "../ui";
 import styles from "./Live.module.css";
 

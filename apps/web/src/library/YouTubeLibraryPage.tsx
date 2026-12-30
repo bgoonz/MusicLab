@@ -1,10 +1,10 @@
-import { RetryNotice } from "../app/RetryNotice";
+import { RetryNotice } from "../app/interaction/RetryNotice";
 import { LoadingStatus } from "../ui/LoadingStatus";
-import { useLeaveWarning } from "../app/leave-warning";
+import { useLeaveWarning } from "../app/frame/leave-warning";
 import { youtubeVideoId } from "@practice-lab/protocol";
 import { useEffect, useId, useState } from "react";
-import { classes } from "../app/classes";
-import { useConfirm } from "../app/ConfirmDialog";
+import { classes } from "../app/interaction/classes";
+import { useConfirm } from "../app/interaction/ConfirmDialog";
 import { usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
 import { changeLesson } from "../services/lessons/lessons";
@@ -25,7 +25,7 @@ import { Art } from "../art/Art";
 import { videosScene } from "../art/scenes";
 import styles from "./YouTubeLibraryPage.module.css";
 import { t } from "../i18n";
-import { Sentence } from "../app/RichText";
+import { Sentence } from "../app/text/RichText";
 
 const c = classes(styles);
 const byTitle = (a: SavedVideo, b: SavedVideo) =>

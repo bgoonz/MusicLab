@@ -3,9 +3,9 @@ import { IS_NATIVE, siteUrl } from "../platform";
 import { usePassageSlot } from "../excerpts/passage-slot";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
-import { BuildingElsewhereNotice } from "../app/BuildingElsewhereNotice";
+import { BuildingElsewhereNotice } from "../app/banners/BuildingElsewhereNotice";
 import { useServices } from "../app/services";
-import { useTheme } from "../app/theme";
+import { useTheme } from "../app/settings/theme";
 import { downloadTool, timeAgo } from "../library/export/files";
 import {
   loadTemplate,
@@ -36,7 +36,7 @@ import type { ToolCommand } from "./commands";
 import { addTemplateToTools } from "./add-template";
 import { AccuracyLink } from "../accuracy/AccuracyLink";
 import { t } from "../i18n";
-import { Text } from "../app/RichText";
+import { Text } from "../app/text/RichText";
 import {
   NotFoundPage,
   PageLoadFailed,
@@ -44,7 +44,7 @@ import {
   pageRead,
   useSlow,
 } from "../app/load";
-import { ActionError, useAction } from "../app/action";
+import { ActionError, useAction } from "../app/interaction/action";
 import { lostScene } from "../art/scenes";
 
 type Loaded =

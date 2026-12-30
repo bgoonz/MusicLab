@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ABOUT_FAQ, GUIDES_FAQ } from "./src/app/public-faq.ts";
+import { ABOUT_FAQ, GUIDES_FAQ } from "./src/app/credits/public-faq.ts";
 import {
   HOME_DESCRIPTION,
   SITE_NAME,

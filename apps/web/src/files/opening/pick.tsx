@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { acceptParts, acceptWords } from "@practice-lab/protocol";
-import { Modal } from "../../app/Modal";
-import { classes } from "../../app/classes";
-import { Icon } from "../../app/icons";
+import { Modal } from "../../app/interaction/Modal";
+import { classes } from "../../app/interaction/classes";
+import { Icon } from "../../app/frame/icons";
 import { t } from "../../i18n";
 import { timeAgo } from "../../library/export/files";
 import { IS_NATIVE } from "../../platform";

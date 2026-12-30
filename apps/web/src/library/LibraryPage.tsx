@@ -1,4 +1,4 @@
-import { Sentence } from "../app/RichText";
+import { Sentence } from "../app/text/RichText";
 import { AppHome } from "./home/AppHome";
 import { DailyFive } from "./home/HomeSections";
 import { Art } from "../art/Art";
@@ -9,12 +9,12 @@ import { IS_NATIVE } from "../platform";
 import { Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
 import { lazyChunk } from "../app/chunk-recovery";
 import { Link, useNavigate } from "react-router";
-import { useAi } from "../app/ai";
-import { AiOptions } from "../app/AiOptions";
-import { AiUsage } from "../app/free-ai";
+import { useAi } from "../app/ai/ai";
+import { AiOptions } from "../app/ai/AiOptions";
+import { AiUsage } from "../app/ai/free-ai";
 import { shareImage, usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
-import { useAiOff, useBetaShown, useUserSettings } from "../app/settings";
+import { useAiOff, useBetaShown, useUserSettings } from "../app/settings/settings";
 import {
   moveDeviceLessons,
   moveDeviceProgress,
@@ -43,8 +43,8 @@ import { templatePath } from "./templates/TemplatesPage";
 import { matchTemplate } from "./templates/template-match";
 import { useListedTemplates } from "./templates/useTemplateStatus";
 import { Button, ButtonLink, Card, MicButton, Notice, Section } from "../ui";
-import { Icon } from "../app/icons";
-import { classes } from "../app/classes";
+import { Icon } from "../app/frame/icons";
+import { classes } from "../app/interaction/classes";
 import {
   PictureCamera,
   PromptPictureList,

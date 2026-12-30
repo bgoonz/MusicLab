@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useRef, useState } from "react";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { t } from "../i18n";
 import { describeAudioSession } from "../services/sound/audio-session";
 import { onLatencyChange } from "../services/sound/latency";

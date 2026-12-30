@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { classes } from "../../app/classes";
+import { classes } from "../../app/interaction/classes";
 import { TEMPLATES } from "../../library/templates/templates";
 import { templatePath } from "../../library/templates/TemplatesPage";
 import { useTemplateAdmin } from "../../library/templates/TemplateAdminControls";

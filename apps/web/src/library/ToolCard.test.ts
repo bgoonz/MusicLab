@@ -29,8 +29,8 @@ vi.mock("../app/services", () => {
     },
   };
 });
-vi.mock("../app/settings", () => ({ useAiOff: () => mocks.aiOff }));
-vi.mock("../app/action", () => ({
+vi.mock("../app/settings/settings", () => ({ useAiOff: () => mocks.aiOff }));
+vi.mock("../app/interaction/action", () => ({
   useSignIn: () => ({ signIn: () => {}, error: null }),
 }));
 vi.mock("../art/Art", () => ({

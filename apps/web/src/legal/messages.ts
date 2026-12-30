@@ -1,4 +1,4 @@
-import type { Block } from "../app/rich-text";
+import type { Block } from "../app/text/rich-text";
 
 /**
  * The words of the terms of use and the privacy policy. Markup inside strings is described in

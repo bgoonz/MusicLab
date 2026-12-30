@@ -6,7 +6,7 @@ import { useServices } from "../app/services";
 import { usePageMeta } from "../app/page-meta";
 import { NotFoundPage, loadScreen, useLoad } from "../app/load";
 import { explainActionError } from "../app/load-state";
-import { ActionError, useSignIn } from "../app/action";
+import { ActionError, useSignIn } from "../app/interaction/action";
 import { t } from "../i18n";
 import { TEMPLATES } from "../library/templates/templates";
 import {
@@ -16,7 +16,7 @@ import {
   type SharedRecap,
   type SharedRoutine,
 } from "../services/practice/shared-routines";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { Button, EmptyState, Field, Notice, PageHeader, Section } from "../ui";
 import { routineScene } from "../art/pages";
 

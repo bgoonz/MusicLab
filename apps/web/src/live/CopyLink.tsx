@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ShareMenu, messageLinks } from "../app/PageShare";
+import { ShareMenu, messageLinks } from "../app/frame/PageShare";
 import { Button } from "../ui";
 
 /**

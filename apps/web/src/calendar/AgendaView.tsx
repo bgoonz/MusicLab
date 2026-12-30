@@ -4,7 +4,7 @@ import {
   type CalendarWeek,
 } from "../services/practice/calendar";
 import { type RoutineRecord, type SessionRecord } from "../services/practice/routines";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { Button, ButtonLink, Card } from "../ui";
 import styles from "./CalendarPage.module.css";
 import { label } from "./shared";

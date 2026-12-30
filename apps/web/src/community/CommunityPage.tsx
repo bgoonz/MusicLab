@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useServices } from "../app/services";
 import { shareImage, usePageMeta } from "../app/page-meta";
-import { Icon } from "../app/icons";
+import { Icon } from "../app/frame/icons";
 import { timeAgo } from "../library/export/files";
 import {
   sweepOrphansOnce,
@@ -29,21 +29,21 @@ import {
 } from "../services/tools/tools";
 import { PublishPanel } from "./PublishPanel";
 import { ToolFrame } from "../sandbox/ToolFrame";
-import { useTheme } from "../app/theme";
+import { useTheme } from "../app/settings/theme";
 import { RatingBadge } from "./Ratings";
 import { PAGE_ART } from "../library/practice-pages/site-meta";
 import { useNoDrawings } from "../art/Art";
 import { ToolPicture } from "../art/ToolPicture";
 import { categoryArt } from "../art/categories";
 import { communityScene } from "../art/scenes";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { LoadFailed, pageRead } from "../app/load";
 import { explainActionError } from "../app/load-state";
-import { ActionError, useAction, useSignIn } from "../app/action";
+import { ActionError, useAction, useSignIn } from "../app/interaction/action";
 import { t, tn } from "../i18n";
-import { Text } from "../app/RichText";
+import { Text } from "../app/text/RichText";
 import styles from "./CommunityPage.module.css";
-import { useConfirm } from "../app/ConfirmDialog";
+import { useConfirm } from "../app/interaction/ConfirmDialog";
 import { useDeleteTool } from "../tool/useDeleteTool";
 import { SearchField } from "../library/SearchField";
 import { useBlocking } from "./blocking";

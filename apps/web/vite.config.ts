@@ -199,7 +199,7 @@ function leaveOutOfNative(): Plugin {
 const NATIVE_ONLY: Record<string, string> = {
   "/src/native/shell.ts":
     "export const startNativeShell = () => {}; export const hideSplash = () => {};",
-  "/src/app/NativeVersionGate.tsx":
+  "/src/app/banners/NativeVersionGate.tsx":
     "export const NativeVersionGate = () => null; export const AppUpdateNote = () => null;",
   "/src/native/app-info.ts": "export const appInfo = async () => null;",
   "/src/native/shortcuts.ts":

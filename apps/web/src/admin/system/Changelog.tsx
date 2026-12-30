@@ -1,7 +1,7 @@
 import type { ICellRendererParams } from "ag-grid-community";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { classes } from "../../app/classes";
+import { classes } from "../../app/interaction/classes";
 import { Card } from "../../ui";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
 import { groupChanges, isHandoffNote, type ChangeEntry } from "./change-log";

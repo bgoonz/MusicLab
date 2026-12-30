@@ -1,6 +1,6 @@
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { useCallback, useEffect, useState } from "react";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import {
   deleteRecording,
   extensionFor,

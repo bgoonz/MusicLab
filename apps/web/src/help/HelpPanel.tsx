@@ -12,15 +12,15 @@ import {
   type HelpRequest,
 } from "@practice-lab/protocol";
 import { useServices } from "../app/services";
-import { useUserSettings } from "../app/settings";
+import { useUserSettings } from "../app/settings/settings";
 import { useHelpOffered } from "./offered";
-import { useWarmAppCheck } from "../app/useWarmAppCheck";
+import { useWarmAppCheck } from "../app/account/useWarmAppCheck";
 import { ServerError } from "../services/credits/paid-limit";
 import { askHelp, fetchCredits, helpAvailable } from "../services/ai/help";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { Button, ButtonLink, Card, Dictation, IconButton } from "../ui";
 import { Answer } from "./Answer";
-import { ActionError, useSignIn } from "../app/action";
+import { ActionError, useSignIn } from "../app/interaction/action";
 import { toolsForHelp } from "./context";
 import { readPage } from "./snapshot";
 import {

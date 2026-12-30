@@ -16,7 +16,7 @@ import {
   type MemoryRepository,
   type StoredMemoryRecord,
 } from "./memory";
-import { describeToolMemory, summarizeToolMemory } from "../../app/ToolMemory";
+import { describeToolMemory, summarizeToolMemory } from "../../app/settings/ToolMemory";
 
 let next = 0;
 const owner = () => `owner-${(next += 1)}`;

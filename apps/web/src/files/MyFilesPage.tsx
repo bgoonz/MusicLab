@@ -1,12 +1,12 @@
-import { RetryNotice } from "../app/RetryNotice";
+import { RetryNotice } from "../app/interaction/RetryNotice";
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { currentPlatform } from "../sandbox/offline-sandbox";
 import { Link, useSearchParams } from "react-router";
-import { classes } from "../app/classes";
-import { Icon } from "../app/icons";
+import { classes } from "../app/interaction/classes";
+import { Icon } from "../app/frame/icons";
 import { usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
-import { showNotice } from "../app/undo";
+import { showNotice } from "../app/interaction/undo";
 import { t, tn } from "../i18n";
 import { timeAgo } from "../library/export/files";
 import { SearchField } from "../library/SearchField";
@@ -36,7 +36,7 @@ import {
 } from "./store";
 import { driveHere, noteTriesNew } from "./flags";
 import { useAllFiles, useAtMost, useFilesState } from "./useFiles";
-import { useUserSettings } from "../app/settings";
+import { useUserSettings } from "../app/settings/settings";
 import { useFolderButton, useOfferedFolder } from "./storage/ChooseFolder";
 import { usePick } from "./storage/usePick";
 import {

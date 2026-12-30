@@ -9,9 +9,9 @@ import {
 import { type RoutineRecord, type SessionRecord } from "../services/practice/routines";
 import { ROUTINE_TYPE, SLOT_TYPE } from "./drag";
 import { Menu, MenuHeading, MenuItem } from "./Menu";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { t } from "../i18n";
-import { Icon } from "../app/icons";
+import { Icon } from "../app/frame/icons";
 import { Button, ButtonLink } from "../ui";
 import styles from "./CalendarPage.module.css";
 import { label, TOUCH } from "./shared";

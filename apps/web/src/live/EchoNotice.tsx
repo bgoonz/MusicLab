@@ -1,4 +1,4 @@
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { t } from "../i18n";
 import { Button, Notice } from "../ui";
 import styles from "./Live.module.css";

@@ -19,10 +19,10 @@ import { LessonScores } from "./LessonScores";
 import { lessonScores } from "../services/lessons/scores";
 import { CleanupStatus, useLessonCleanup } from "./useCleanup";
 import { usePageMeta } from "../app/page-meta";
-import { AiOptions } from "../app/AiOptions";
-import { AiUsage } from "../app/free-ai";
-import { useAiOff } from "../app/settings";
-import { classes } from "../app/classes";
+import { AiOptions } from "../app/ai/AiOptions";
+import { AiUsage } from "../app/ai/free-ai";
+import { useAiOff } from "../app/settings/settings";
+import { classes } from "../app/interaction/classes";
 import {
   Badge,
   Button,
@@ -34,7 +34,7 @@ import {
   Section,
 } from "../ui";
 import styles from "./LessonPage.module.css";
-import { useConfirm } from "../app/ConfirmDialog";
+import { useConfirm } from "../app/interaction/ConfirmDialog";
 import {
   NotFoundPage,
   PageLoadFailed,

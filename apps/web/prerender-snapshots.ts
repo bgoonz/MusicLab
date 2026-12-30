@@ -52,7 +52,7 @@ import {
 } from "./prerender.ts";
 import { llmsFullTxt } from "./llms.ts";
 import { sandboxAddress } from "@practice-lab/sdk/source";
-import { ABOUT_FAQ, GUIDES_FAQ } from "./src/app/public-faq.ts";
+import { ABOUT_FAQ, GUIDES_FAQ } from "./src/app/credits/public-faq.ts";
 import {
   HOME_DESCRIPTION,
   HOME_TITLE,

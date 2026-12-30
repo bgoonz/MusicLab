@@ -1,5 +1,5 @@
 import { MediaOfferSchema, type MediaOffer } from "@practice-lab/protocol";
-import { showNotice } from "../app/undo";
+import { showNotice } from "../app/interaction/undo";
 import { PickerNotReady } from "../excerpts/picker-not-ready";
 import type { DefaultTool } from "../files/opening/open-in";
 import { t } from "../i18n";

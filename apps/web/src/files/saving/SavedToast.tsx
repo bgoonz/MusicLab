@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
-import { classes } from "../../app/classes";
-import { Icon } from "../../app/icons";
+import { classes } from "../../app/interaction/classes";
+import { Icon } from "../../app/frame/icons";
 import { IS_NATIVE } from "../../platform";
 import { Button } from "../../ui";
 import { t, tn } from "../../i18n";
-import { showNotice } from "../../app/undo";
+import { showNotice } from "../../app/interaction/undo";
 import { toolBusy } from "../../services/tools/tool-busy";
 import { ConnectDrive } from "../connect/ConnectDrive";
 import { filesHref, onAnnouncement, type Announcement } from "./announce";

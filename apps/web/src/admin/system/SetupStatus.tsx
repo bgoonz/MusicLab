@@ -1,7 +1,7 @@
 import { doc, onSnapshot, setDoc, type Firestore } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import { useServices } from "../../app/services";
-import { classes } from "../../app/classes";
+import { classes } from "../../app/interaction/classes";
 import { Badge, Card } from "../../ui";
 import { logAdminAction } from "../audit-log";
 import { MANUAL_CHECKS, SETUP_ITEMS, type AdminOverview } from "../home";

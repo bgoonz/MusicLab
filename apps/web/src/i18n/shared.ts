@@ -2,7 +2,7 @@ import { CATEGORIES, GLOSSARY, parseToolFile } from "@practice-lab/protocol";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { isTemplateAvailable } from "../../../../templates/feature-flags";
-import { ABOUT_FAQ, GUIDES_FAQ } from "../app/public-faq";
+import { ABOUT_FAQ, GUIDES_FAQ } from "../app/credits/public-faq";
 import {
   APP_HOME_DESCRIPTION,
   APP_HOME_TITLE,
@@ -52,9 +52,9 @@ export function sharedMessages(
     if (page.guide) add("library/practice-pages/seo.ts", page.guide.label);
   }
   for (const faq of Object.values(ABOUT_FAQ))
-    add("app/public-faq.ts", faq.question, faq.answer);
+    add("app/credits/public-faq.ts", faq.question, faq.answer);
   for (const faq of GUIDES_FAQ)
-    add("app/public-faq.ts", faq.question, faq.answer, faq.label);
+    add("app/credits/public-faq.ts", faq.question, faq.answer, faq.label);
   for (const { term, meaning } of GLOSSARY)
     add("guides/glossary.ts", term, meaning);
   for (const [file, manifest] of templateManifests())

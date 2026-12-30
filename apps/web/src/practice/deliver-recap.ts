@@ -1,6 +1,6 @@
 import { explainActionError } from "../app/load-state";
-import { raiseRetry } from "../app/retry-notice";
-import { showNotice } from "../app/undo";
+import { raiseRetry } from "../app/interaction/retry-notice";
+import { showNotice } from "../app/interaction/undo";
 import { t } from "../i18n";
 import { WRITE_WAIT_MS, sentOrQueued } from "../services/queued-write";
 

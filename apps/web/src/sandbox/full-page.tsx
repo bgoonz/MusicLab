@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { Button } from "../ui";
 import { IS_NATIVE } from "../platform";
 import styles from "./full-page.module.css";

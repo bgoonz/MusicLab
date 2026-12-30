@@ -20,7 +20,7 @@ import { SANDBOX_ORIGIN } from "../config";
 import styles from "./ToolFrame.module.css";
 import { MarkerList } from "./MarkerList";
 import { loadMarkers, restoreMarker, saveMarkers } from "./markerStore";
-import { showUndo } from "../app/undo";
+import { showUndo } from "../app/interaction/undo";
 import { t } from "../i18n";
 import { videoLayout } from "./video-layout";
 

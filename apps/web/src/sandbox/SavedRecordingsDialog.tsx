@@ -1,7 +1,7 @@
 import { acceptsFile } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
-import { Modal } from "../app/Modal";
-import { classes } from "../app/classes";
+import { Modal } from "../app/interaction/Modal";
+import { classes } from "../app/interaction/classes";
 import { Button, EmptyState } from "../ui";
 import { formatTime } from "../services/recordings/takes";
 import {

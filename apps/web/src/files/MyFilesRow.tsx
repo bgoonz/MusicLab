@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { classes } from "../app/classes";
-import { Icon } from "../app/icons";
+import { classes } from "../app/interaction/classes";
+import { Icon } from "../app/frame/icons";
 import { t, tn } from "../i18n";
 import styles from "./MyFilesRow.module.css";
 import { useMyFilesHere } from "./useMyFilesHere";

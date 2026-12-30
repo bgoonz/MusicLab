@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { ButtonLink } from "../ui";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { GROUPS, type GroupId } from "./home";
 import styles from "./AdminPage.module.css";
 

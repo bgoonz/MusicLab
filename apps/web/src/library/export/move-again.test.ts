@@ -40,13 +40,13 @@ vi.mock("../../app/services", async (original) => ({
   ...(await original<typeof import("../../app/services")>()),
   useServices: () => services,
 }));
-vi.mock("../../app/ai", async (original) => ({
-  ...(await original<typeof import("../../app/ai")>()),
+vi.mock("../../app/ai/ai", async (original) => ({
+  ...(await original<typeof import("../../app/ai/ai")>()),
   useAi: () => ({ canPay: { build: {} }, keySource: "none" }),
   useFreeOffer: () => null,
 }));
-vi.mock("../../app/settings", async (original) => ({
-  ...(await original<typeof import("../../app/settings")>()),
+vi.mock("../../app/settings/settings", async (original) => ({
+  ...(await original<typeof import("../../app/settings/settings")>()),
   useAiOff: () => true,
   useBetaShown: () => false,
   useUserSettings: () => ({ settings: { betaFeatures: [] } }),
