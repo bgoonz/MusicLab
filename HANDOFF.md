@@ -106,6 +106,8 @@ Firestore rules, no migration.
 - **What hurt most:** a lesson, a post or a practice lost on the way to signing in; credits refused though bought; no camera in Live lessons from the
   app's own menu; routines replacing a tool's saved settings; right answers marked wrong; a blank site when storage is blocked.
 - **Checked:** the browser tests the changes reach, and a second reading of the whole change by three reviewers.
+- **Late fixes:** the last quick change in a tool is kept when the page is reloaded at once; signing in from your own tool, routine or lesson says it is
+  still on this device, not that it may have been deleted; the Song Studio tapping test, which failed at random, taps on the beat.
 - **Not tried:** a phone, by ear, a real call, real payments.
 - **Decided (Bryan, 30 December):** when free AI is used up, paused or over budget, anyone with credits goes on with them, also someone who picked "free"
   ("it should automatically switch to paid credits"). The line at the AI box says so; an own key still comes first (`ai-payer.ts`, `run-engine.ts`).
