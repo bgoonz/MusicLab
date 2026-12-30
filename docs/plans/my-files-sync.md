@@ -233,7 +233,7 @@ Google's docs disagree on whether a web client must send its secret
 | Disconnect | One press, on all devices: told to Google or Dropbox, then deleted. Google [cancels every token the project has](https://developers.google.com/identity/protocols/oauth2/web-server) for that Google account, so its next Google sign-in here asks again. Files stay on both sides |
 | Two Practice Lab accounts, one Google account | Cancelling at Google would end both. Disconnecting one deletes only its row while the other still uses that Google account, and the message says "removed from this account", not "cancelled" |
 | Sign-out | This device forgets the access token and the names of files that are only in the cloud. It keeps which file here is which in the cloud, and the yes to syncing, so the same account carries on after signing in again and nothing is uploaded twice. The connection stays with the account |
-| Shared computer | Signing out removes the browser's own copies that are safely in the cloud. Anything unsent is never removed, and nobody else sees it |
+| Shared computer | Signing out removes the browser's own copies that are safely in the cloud. Anything unsent stays, and nobody else sees it in Practice Lab. The page names what stayed and offers to remove it |
 | Account deleted | New builds call `/cloud/disconnect` first. The Worker also disconnects inside `POST /free/credits/refund` with `account_deleted`, which **every** build already calls, 1.0 included. That hook has to run **before** the route's balance checks and its AI-key check, or it is skipped for most accounts. If the call never arrives, the unused-key sweep removes the key |
 | Unused | Google ends a token [after 6 months](https://developers.google.com/identity/protocols/oauth2); the sweep deletes ours then |
 | Database leaked | Useless without the Worker secret. Secret leaked too: change the OAuth client's secret and the encryption key; everyone connects again |
@@ -413,8 +413,10 @@ key has gone, the files here count as only here, and have to be downloaded or de
 **Needed before `CLOUD_SYNC` is set, for anyone, Bryan's account included:** Bryan's yes to switching on, and two choices that are
 Bryan's ([asked with a recommendation](../human-tasks.md#a34-try)):
 
-1. **Files left on a shared computer.** After a sign-out that Drive didn't answer, the files stay in that browser and the page says so.
-   Should it also offer to remove them? Removing them could delete the last copy.
+1. **Files left on a shared computer: decided 29 December, offer to remove them** ("Yes, offer it", passed on by the Dropbox chat). Whenever
+   signing out leaves files in the browser (Drive hasn't got them, couldn't be asked, or was disconnected), a note says how many and why, that removing
+   them can't be undone, and offers **Keep** or **Remove from this browser** (`sayWhatStayed` in `drive-files.ts`). Nothing goes by itself. The note shows
+   once, for a minute, and closes when somebody signs in. Remove takes exactly the files it counted, never one that has changed since, and never touches Drive.
 2. **A second Google account.** Connecting one moves the first one's files in this browser into it, and they go up to the second Drive.
    The reviewer suggests asking first.
 

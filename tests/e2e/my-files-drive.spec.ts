@@ -192,3 +192,56 @@ test("Cancel at Google changes nothing", async ({ page }) => {
   await expect(page.getByText("Google Drive wasn't connected.")).toBeVisible();
   expect(cloud.connected).toBe(false);
 });
+
+test("signing out names the files that stay, and removes them only when asked", async ({
+  page,
+}) => {
+  const cloud = new Cloud();
+  cloud.connected = true;
+  await cloud.serve(page);
+  await cloud.open(page, "/files");
+  await expect(page.getByTestId("drive-bar")).toContainText("Up to date");
+  await add(page, "Set list.txt", "Blue in Green");
+  await expect.poll(() => cloud.drive.tree().length).toBe(1);
+  cloud.drive.offline = true;
+  await add(page, "Not sent.txt", "So What");
+  await expect(page.getByTestId("file-row")).toHaveCount(2);
+  const signOut = () =>
+    page.evaluate(async () => {
+      const at = "/src/files/sync/drive-files.ts";
+      const { driveFiles } = (await import(at)) as {
+        driveFiles: {
+          send(): Promise<void>;
+          follow(account: null): Promise<void>;
+        };
+      };
+      await driveFiles.send();
+      await driveFiles.follow(null);
+    });
+  await signOut();
+  // The page starts again, as after a real sign-out.
+  await page.reload();
+  const note = page.getByTestId("saved-toast");
+  await expect(note).toContainText("2 files stay in this browser");
+  await expect(note).toContainText("can't be undone");
+  await note.getByTestId("keep-left").click();
+  await expect(note).toBeHidden();
+  cloud.drive.offline = false;
+  await cloud.signIn(page);
+  await expect(page.getByTestId("file-row")).toHaveCount(2);
+
+  await expect.poll(() => cloud.drive.tree().length).toBe(2);
+  cloud.drive.offline = true;
+  await signOut();
+  await page.reload();
+  await note.getByTestId("remove-left").click();
+  await expect(
+    page.getByText("2 files were removed from this browser."),
+  ).toBeVisible();
+  // Drive keeps its own, and gives them back.
+  cloud.drive.offline = false;
+  expect(cloud.drive.tree()).toHaveLength(2);
+  await cloud.signIn(page);
+  await expect(page.getByTestId("file-row")).toHaveCount(2);
+  expect(cloud.drive.tree()).toHaveLength(2);
+});

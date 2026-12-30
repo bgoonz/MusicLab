@@ -109,6 +109,17 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 29 December 2026 — Signing out offers to remove the files that stay (Claude Opus, side session)
+
+Branch `claude/offer-to-remove-leftovers`, part app. Bryan's choice for My files with Google Drive on a shared computer; Drive is still off.
+
+- **What changed:** when signing out leaves files in the browser, a note says how many and why, that removing them can't be undone, and offers
+  Keep or Remove from this browser. Nothing goes by itself, and Drive is never touched ([how](docs/plans/my-files-sync.md#steps)).
+- **Two gaps closed with it:** the note came only after a reload when somebody signed out offline, and not at all after disconnecting Drive.
+- **Nothing changes for anyone who never connected Drive.**
+
+**Next step:** land it (part app). The Dropbox branch changes the same files and merges this one.
+
 ### 29 December 2026 — Room for the Worker's settings (Claude Opus, side session)
 
 Branch `claude/worker-settings-room`, part worker. Cloudflare refused the Worker deploy of the Drive round: 67 settings, and our plan

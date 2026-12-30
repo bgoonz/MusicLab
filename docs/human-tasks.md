@@ -64,7 +64,7 @@ When he finishes one, tick it here.
 
   **First, two choices**, one sentence each:
   - **Leftover files on a shared computer:** when Drive can't be reached as someone signs out, their files stay in that browser and the
-    page says so; should it also offer to remove them? _Recommended: no, keep it as it is, because one press could delete the only copy._
+    page says so; should it also offer to remove them? **Decided 29 December: yes, offer it.** Built on `claude/offer-to-remove-leftovers`.
   - **A second Google account:** connecting another one copies the files in this browser into that account's Drive too; should it ask first?
     _Recommended: yes, ask, because someone's music could land in a Drive they didn't mean. A session builds that before anyone but staff gets
     Drive. Until then, use one Google account in the try._

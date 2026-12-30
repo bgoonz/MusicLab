@@ -1021,6 +1021,11 @@ const catalog: Catalog = {
   "It was downloaded instead.": "代わりにダウンロードしました。",
   "Keep what you save in your Google Drive?": "保存したものを Google ドライブに残しますか？",
   "Your files are then on every device you sign in on. Google asks you once; Practice Lab sees only the files it saves there.": "サインインするどのデバイスでもファイルを使えます。Google の確認は一度だけで、Practice Lab に見えるのは自分がそこに保存したファイルだけです。",
+  "{count} files were removed from this browser.": "このブラウザから{count}件のファイルを削除しました。",
+  "Nothing was removed.": "何も削除されませんでした。",
+  "The files couldn't all be removed.": "一部のファイルを削除できませんでした。",
+  "Remove from this browser": "このブラウザから削除",
+  "Keep": "残す",
   "Downloaded {name}": "{name} をダウンロードしました",
   "Keep everything you save in one organized folder on this computer.": "保存したものをすべて、このコンピュータの1つのフォルダに整理できます。",
 
@@ -1067,8 +1072,10 @@ const catalog: Catalog = {
   "“{name}” can't be used as a name.": "「{name}」は名前に使えません。",
 
   // files/sync/drive-files.ts
-  "Google Drive couldn't be reached, so {count} files stay in this browser. Sign in here again to bring them up to date.": "Google ドライブに接続できなかったため、{count}個のファイルはこのブラウザに残ります。ここでもう一度サインインすると最新の状態になります。",
-  "{count} files haven't reached your Google Drive yet. They're kept in this browser and go up when you sign in here again.": "{count}個のファイルがまだ Google ドライブに届いていません。このブラウザに残り、ここでもう一度サインインするとアップロードされます。",
+  "{count} files stay in this browser": "{count}件のファイルがこのブラウザに残っています",
+  "They aren't in your Google Drive yet, and go up when you sign in here again. Removing them can't be undone.": "まだGoogleドライブに保存されていません。ここで再度ログインするとアップロードされます。削除すると元に戻せません。",
+  "Google Drive couldn't be reached, so some may not be there yet. Sign in here again to bring them up to date. Removing them can't be undone.": "Googleドライブに接続できなかったため、まだ保存されていないファイルがあるかもしれません。ここで再度ログインすると同期されます。削除すると元に戻せません。",
+  "Google Drive isn't connected, so these may be the only copies. They're in My files when you sign in here again. Removing them can't be undone.": "Googleドライブに接続されていないため、これが唯一のコピーかもしれません。ここで再度ログインすると「マイファイル」にあります。削除すると元に戻せません。",
   "{name} was changed in two places. Both are in My files; the one from here is now {kept}.": "{name} は2か所で変更されました。どちらもマイファイルにあり、ここのものは {kept} という名前になりました。",
   "{count} files went from your Google Drive at once. The copies here were kept.": "{count}個のファイルが Google ドライブから一度になくなりました。ここのコピーは残されました。",
 

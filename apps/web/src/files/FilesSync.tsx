@@ -28,7 +28,6 @@ export function FilesSync() {
         .then(({ driveFiles }) => {
           if (!live) return;
           stop = driveFiles.watch();
-          driveFiles.sayWhatStayed();
           setFiles(driveFiles);
         })
         .catch(() => {});
@@ -42,6 +41,8 @@ export function FilesSync() {
 
   /** A guest was here, on this page: the next account has just signed in. */
   const guest = useRef(false);
+  /** Said once a page: signing out starts the page again, or says it itself (account-cache.ts). */
+  const said = useRef(false);
   const uid = user.isGuest ? null : user.id;
   useEffect(() => {
     const fresh = guest.current && uid !== null;
@@ -51,7 +52,13 @@ export function FilesSync() {
     void auth.ready.then(() => {
       if (!live) return;
       const account = uid ? { id: uid, idToken: () => auth.idToken() } : null;
-      files.follow(account, fresh).catch(() => {});
+      files
+        .follow(account, fresh)
+        .then(() => {
+          if (!said.current) files.sayWhatStayed();
+          said.current = true;
+        })
+        .catch(() => {});
     });
     return () => {
       live = false;

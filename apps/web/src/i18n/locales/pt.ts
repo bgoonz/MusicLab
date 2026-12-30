@@ -1021,6 +1021,11 @@ const catalog: Catalog = {
   "It was downloaded instead.": "No lugar, ele foi baixado.",
   "Keep what you save in your Google Drive?": "Guardar o que você salva no seu Google Drive?",
   "Your files are then on every device you sign in on. Google asks you once; Practice Lab sees only the files it saves there.": "Assim seus arquivos ficam em todos os dispositivos em que você entrar. O Google pergunta uma vez; o Practice Lab vê só os arquivos que salva lá.",
+  "{count} files were removed from this browser.": { one: "{count} arquivo foi removido deste navegador.", other: "{count} arquivos foram removidos deste navegador." },
+  "Nothing was removed.": "Nada foi removido.",
+  "The files couldn't all be removed.": "Não foi possível remover todos os arquivos.",
+  "Remove from this browser": "Remover deste navegador",
+  "Keep": "Manter",
   "Downloaded {name}": "{name} foi baixado",
   "Keep everything you save in one organized folder on this computer.": "Guarde tudo em uma pasta organizada neste computador.",
 
@@ -1067,8 +1072,10 @@ const catalog: Catalog = {
   "“{name}” can't be used as a name.": "“{name}” não pode ser usado como nome.",
 
   // files/sync/drive-files.ts
-  "Google Drive couldn't be reached, so {count} files stay in this browser. Sign in here again to bring them up to date.": { one: "Não foi possível acessar o Google Drive, então {count} arquivo fica neste navegador. Entre de novo aqui para atualizá-lo.", other: "Não foi possível acessar o Google Drive, então {count} arquivos ficam neste navegador. Entre de novo aqui para atualizá-los." },
-  "{count} files haven't reached your Google Drive yet. They're kept in this browser and go up when you sign in here again.": { one: "{count} arquivo ainda não chegou ao seu Google Drive. Ele fica neste navegador e será enviado quando você entrar aqui de novo.", other: "{count} arquivos ainda não chegaram ao seu Google Drive. Eles ficam neste navegador e serão enviados quando você entrar aqui de novo." },
+  "{count} files stay in this browser": { one: "{count} arquivo fica neste navegador", other: "{count} arquivos ficam neste navegador" },
+  "They aren't in your Google Drive yet, and go up when you sign in here again. Removing them can't be undone.": { one: "Ele ainda não está no seu Google Drive e será enviado quando você entrar aqui de novo. Se você o remover, não dá para desfazer.", other: "Eles ainda não estão no seu Google Drive e serão enviados quando você entrar aqui de novo. Se você os remover, não dá para desfazer." },
+  "Google Drive couldn't be reached, so some may not be there yet. Sign in here again to bring them up to date. Removing them can't be undone.": { one: "Não foi possível acessar o Google Drive, então ele talvez ainda não esteja lá. Entre aqui de novo para atualizá-lo. Se você o remover, não dá para desfazer.", other: "Não foi possível acessar o Google Drive, então alguns talvez ainda não estejam lá. Entre aqui de novo para atualizá-los. Se você os remover, não dá para desfazer." },
+  "Google Drive isn't connected, so these may be the only copies. They're in My files when you sign in here again. Removing them can't be undone.": { one: "O Google Drive não está conectado, então esta pode ser a única cópia. Ela estará em Meus arquivos quando você entrar aqui de novo. Se você a remover, não dá para desfazer.", other: "O Google Drive não está conectado, então estas podem ser as únicas cópias. Elas estarão em Meus arquivos quando você entrar aqui de novo. Se você as remover, não dá para desfazer." },
   "{name} was changed in two places. Both are in My files; the one from here is now {kept}.": "{name} foi alterado em dois lugares. Os dois estão em Meus arquivos; o daqui agora se chama {kept}.",
   "{count} files went from your Google Drive at once. The copies here were kept.": { one: "{count} arquivo saiu de uma vez do seu Google Drive. A cópia daqui foi mantida.", other: "{count} arquivos saíram de uma vez do seu Google Drive. As cópias daqui foram mantidas." },
 

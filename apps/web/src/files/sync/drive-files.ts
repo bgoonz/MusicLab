@@ -12,7 +12,7 @@ import {
   type Connect,
   type DriveSync,
 } from "../location";
-import type { FileStore } from "../store";
+import type { FileEntry, FileStore } from "../store";
 import { placeKey, type CloudService } from "./cloud-service";
 import type { CloudStore } from "./cloud-store";
 import {
@@ -39,7 +39,8 @@ import {
  * - Connected on any device: My files is there on this one too, by itself, in a folder the browser keeps. Someone
  *   who picked a folder on this computer keeps that one, and is asked before what is already in it goes up.
  * - Signed out: what is safely in Drive goes from the browser's folder. Safely means that Drive was asked during this
- *   very sign-out: after an old answer, or none, everything stays, for that account only.
+ *   very sign-out: after an old answer, or none, everything stays, for that account only. What stays is named once,
+ *   with an offer to remove it (Bryan, 29 December 2026), for a computer that others use too.
  * - Disconnected, or sync switched off: the files stay, and My files stays open for them.
  */
 
@@ -76,6 +77,14 @@ interface Known {
   before?: string[];
   on?: boolean;
   offered?: boolean;
+}
+
+/** What signing out left in the browser: which files exactly, and why. */
+interface Left {
+  id: string;
+  /** not-sent: Drive said it hasn't got them. not-asked: Drive couldn't be asked. not-connected: disconnected before. */
+  why: "not-sent" | "not-asked" | "not-connected";
+  files: Pick<FileEntry, "path" | "name" | "size" | "modified">[];
 }
 
 const RETURN = "practice-lab:files-drive-return";
@@ -190,7 +199,8 @@ export class DriveFiles {
   #open: Opened | null = null;
   #kept: Kept | null = null;
   /** Signing out: the store that was asked to send its last files, and whether Drive then had the last word. */
-  #leaving: { open: Opened; asked: boolean } | null = null;
+  #leaving: { open: Opened | null; asked: boolean; kept: Kept | null } | null =
+    null;
   #canConnect = false;
   #googleAccount = false;
   /** The Worker hasn't answered yet: ask again. */
@@ -229,6 +239,8 @@ export class DriveFiles {
     const mine = this.#account;
     return this.#next(async () => {
       await this.#leave();
+      // Somebody is signed in again: what was left is theirs to see in My files, or not theirs to remove.
+      if (mine) takeSession(LEFT);
       if (this.#account !== mine) return;
       this.#canConnect = false;
       this.#kept = null;
@@ -471,26 +483,42 @@ export class DriveFiles {
     const open = this.#close();
     const leaving = this.#leaving;
     this.#leaving = null;
-    if (!open) return;
+    if (!open) {
+      if (leaving?.kept)
+        noteLeft({
+          id: leaving.kept.id,
+          why: "not-connected",
+          files: await leaving.kept.store.all(),
+        });
+      return;
+    }
     if (open.folder)
       return holdChanges(() => new DeviceIndex(indexName(open)).rest());
     if (leaving?.open === open && leaving.asked) {
       const left = await holdChanges(() => tidy(open.id, open.local));
-      if (left) setSession(LEFT, String(left));
-      return;
+      return noteLeft({ id: open.id, why: "not-sent", files: left });
     }
     await holdChanges(() => new DeviceIndex(indexName(open)).rest());
-    const all = (await open.local.all()).length;
     // Signed out in this tab. In another one, that tab says it.
-    if (all && leaving?.open === open) setSession(LEFT, `?${all}`);
+    if (leaving?.open === open)
+      noteLeft({
+        id: open.id,
+        why: "not-asked",
+        files: await open.local.all(),
+      });
   }
 
   /** Before signing out: the last files get a moment to go up, and Drive to say what it has. */
   async send(): Promise<void> {
     const open = this.#open;
+    const kept = this.#kept;
     this.#leaving = null;
-    if (open)
-      this.#leaving = { open, asked: open.folder ? false : await ask(open) };
+    if (open || kept)
+      this.#leaving = {
+        open,
+        asked: !open || open.folder ? false : await ask(open),
+        kept,
+      };
   }
 
   /**
@@ -528,24 +556,79 @@ export class DriveFiles {
     }
   }
 
-  /** What signing out left behind, said once the page has started again. */
+  /** What signing out left behind, said once, with the offer to remove it. Only while nobody is signed in. */
   sayWhatStayed() {
-    const note = takeSession(LEFT) ?? "";
-    const left = Number(note.replace("?", ""));
-    if (left)
-      showNotice(
-        note.startsWith("?")
+    const note = takeSession(LEFT);
+    if (!note || this.#account) return;
+    let left: Left;
+    try {
+      left = JSON.parse(note) as Left;
+    } catch {
+      return;
+    }
+    const count = left.files?.length;
+    if (!count) return;
+    announce({
+      type: "left",
+      title: tn(
+        count,
+        "{count} file stays in this browser",
+        "{count} files stay in this browser",
+      ),
+      detail:
+        left.why === "not-sent"
           ? tn(
-              left,
-              "Google Drive couldn't be reached, so {count} file stays in this browser. Sign in here again to bring it up to date.",
-              "Google Drive couldn't be reached, so {count} files stay in this browser. Sign in here again to bring them up to date.",
+              count,
+              "It isn't in your Google Drive yet, and goes up when you sign in here again. Removing it can't be undone.",
+              "They aren't in your Google Drive yet, and go up when you sign in here again. Removing them can't be undone.",
             )
-          : tn(
-              left,
-              "{count} file hasn't reached your Google Drive yet. It's kept in this browser and goes up when you sign in here again.",
-              "{count} files haven't reached your Google Drive yet. They're kept in this browser and go up when you sign in here again.",
-            ),
-      );
+          : left.why === "not-asked"
+            ? tn(
+                count,
+                "Google Drive couldn't be reached, so it may not be there yet. Sign in here again to bring it up to date. Removing it can't be undone.",
+                "Google Drive couldn't be reached, so some may not be there yet. Sign in here again to bring them up to date. Removing them can't be undone.",
+              )
+            : tn(
+                count,
+                "Google Drive isn't connected, so this may be the only copy. It's in My files when you sign in here again. Removing it can't be undone.",
+                "Google Drive isn't connected, so these may be the only copies. They're in My files when you sign in here again. Removing them can't be undone.",
+              ),
+      remove: () => this.#removeLeft(left),
+      untilSignedIn: (close) =>
+        this.subscribe(() => {
+          if (this.#account) close();
+        }),
+    });
+  }
+
+  /**
+   * They pressed Remove: exactly the files they were told about go, and only while nobody is signed in. One that has
+   * changed since stays. Drive isn't touched: its records of these files go too, so none of this looks like a delete.
+   */
+  #removeLeft({ id, files }: Left): Promise<number> {
+    return this.#next(async () => {
+      const store = await this.#browserFolder(id, false);
+      if (!store || this.#account) return 0;
+      return holdChanges(async () => {
+        const index = new DeviceIndex(`${id}:browser`);
+        const records = await index.all();
+        const drop: string[] = [];
+        let removed = 0;
+        for (const file of await store.all()) {
+          const told = files.some(
+            (one) => placeKey(one) === placeKey(file) && sameBytes(one, file),
+          );
+          if (!told) continue;
+          await store.remove(file);
+          removed += 1;
+          for (const { key, local } of records)
+            if (local && placeKey(local) === placeKey(file)) drop.push(key);
+        }
+        await index.write({ drop });
+        await index.rest();
+        return removed;
+      });
+    });
   }
 
   /** Offered once by itself, to someone whose sign-in already is their Google account. */
@@ -647,13 +730,24 @@ async function sortOut(id: string, local: DirectoryStore) {
   return { index, sent, unsent: files.length - sent.length };
 }
 
-/** Takes out what Drive has. How many files stay. */
-async function tidy(id: string, local: DirectoryStore): Promise<number> {
-  const { index, sent, unsent } = await sortOut(id, local);
+/** Takes out what Drive has. The files that stay. */
+async function tidy(id: string, local: DirectoryStore): Promise<FileEntry[]> {
+  const { index, sent } = await sortOut(id, local);
   for (const { file } of sent) await local.remove(file);
   await index.write({ drop: sent.map(({ key }) => key) });
   await index.rest();
-  return unsent;
+  return local.all();
+}
+
+function noteLeft(left: Left) {
+  if (!left.files.length) return;
+  const files = left.files.map(({ path, name, size, modified }) => ({
+    path,
+    name,
+    size,
+    modified,
+  }));
+  setSession(LEFT, JSON.stringify({ ...left, files }));
 }
 
 function tell(event: SyncEvent) {

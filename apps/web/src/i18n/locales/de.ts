@@ -1021,6 +1021,11 @@ const catalog: Catalog = {
   "It was downloaded instead.": "Sie wurde stattdessen heruntergeladen.",
   "Keep what you save in your Google Drive?": "Was du speicherst, in deinem Google Drive aufbewahren?",
   "Your files are then on every device you sign in on. Google asks you once; Practice Lab sees only the files it saves there.": "Deine Dateien sind dann auf jedem Gerät, auf dem du dich anmeldest. Google fragt dich einmal; Practice Lab sieht nur die Dateien, die es dort speichert.",
+  "{count} files were removed from this browser.": { one: "{count} Datei wurde aus diesem Browser entfernt.", other: "{count} Dateien wurden aus diesem Browser entfernt." },
+  "Nothing was removed.": "Es wurde nichts entfernt.",
+  "The files couldn't all be removed.": "Nicht alle Dateien konnten entfernt werden.",
+  "Remove from this browser": "Aus diesem Browser entfernen",
+  "Keep": "Behalten",
   "Downloaded {name}": "{name} heruntergeladen",
   "Keep everything you save in one organized folder on this computer.": "Bewahre alles, was du speicherst, sortiert in einem Ordner auf diesem Computer auf.",
 
@@ -1067,8 +1072,10 @@ const catalog: Catalog = {
   "“{name}” can't be used as a name.": "„{name}“ kann nicht als Name verwendet werden.",
 
   // files/sync/drive-files.ts
-  "Google Drive couldn't be reached, so {count} files stay in this browser. Sign in here again to bring them up to date.": { one: "Google Drive war nicht erreichbar, deshalb bleibt {count} Datei in diesem Browser. Melde dich hier wieder an, um sie zu aktualisieren.", other: "Google Drive war nicht erreichbar, deshalb bleiben {count} Dateien in diesem Browser. Melde dich hier wieder an, um sie zu aktualisieren." },
-  "{count} files haven't reached your Google Drive yet. They're kept in this browser and go up when you sign in here again.": { one: "{count} Datei ist noch nicht in deinem Google Drive angekommen. Sie bleibt in diesem Browser und wird hochgeladen, wenn du dich hier wieder anmeldest.", other: "{count} Dateien sind noch nicht in deinem Google Drive angekommen. Sie bleiben in diesem Browser und werden hochgeladen, wenn du dich hier wieder anmeldest." },
+  "{count} files stay in this browser": { one: "{count} Datei bleibt in diesem Browser", other: "{count} Dateien bleiben in diesem Browser" },
+  "They aren't in your Google Drive yet, and go up when you sign in here again. Removing them can't be undone.": { one: "Sie ist noch nicht in deinem Google Drive und wird hochgeladen, wenn du dich hier wieder anmeldest. Das Entfernen lässt sich nicht rückgängig machen.", other: "Sie sind noch nicht in deinem Google Drive und werden hochgeladen, wenn du dich hier wieder anmeldest. Das Entfernen lässt sich nicht rückgängig machen." },
+  "Google Drive couldn't be reached, so some may not be there yet. Sign in here again to bring them up to date. Removing them can't be undone.": { one: "Google Drive war nicht erreichbar, daher ist sie vielleicht noch nicht dort. Melde dich hier wieder an, um sie abzugleichen. Das Entfernen lässt sich nicht rückgängig machen.", other: "Google Drive war nicht erreichbar, daher sind manche vielleicht noch nicht dort. Melde dich hier wieder an, um sie abzugleichen. Das Entfernen lässt sich nicht rückgängig machen." },
+  "Google Drive isn't connected, so these may be the only copies. They're in My files when you sign in here again. Removing them can't be undone.": { one: "Google Drive ist nicht verbunden, daher ist das vielleicht die einzige Kopie. Du findest sie unter Meine Dateien, wenn du dich hier wieder anmeldest. Das Entfernen lässt sich nicht rückgängig machen.", other: "Google Drive ist nicht verbunden, daher sind das vielleicht die einzigen Kopien. Du findest sie unter Meine Dateien, wenn du dich hier wieder anmeldest. Das Entfernen lässt sich nicht rückgängig machen." },
   "{name} was changed in two places. Both are in My files; the one from here is now {kept}.": "{name} wurde an zwei Stellen geändert. Beide sind in Meine Dateien; die von hier heißt jetzt {kept}.",
   "{count} files went from your Google Drive at once. The copies here were kept.": { one: "{count} Datei ist auf einmal aus deinem Google Drive verschwunden. Die Kopie hier wurde behalten.", other: "{count} Dateien sind auf einmal aus deinem Google Drive verschwunden. Die Kopien hier wurden behalten." },
 

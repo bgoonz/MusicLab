@@ -9,7 +9,10 @@ import type { DriveFiles } from "./sync/drive-files";
  * against what the site did before).
  */
 type Load = () => Promise<
-  Pick<DriveFiles, "send" | "follow" | "forget" | "unsent" | "endKey">
+  Pick<
+    DriveFiles,
+    "send" | "follow" | "forget" | "unsent" | "endKey" | "sayWhatStayed"
+  >
 >;
 
 const loadDrive: Load = () =>
@@ -46,6 +49,9 @@ export function accountFiles(
       if (!mayHoldDriveFiles()) return;
       const files = await inTime(load());
       await (deleted ? files.forget(deleted) : files.follow(null));
+    },
+    say: async () => {
+      if (mayHoldDriveFiles()) (await inTime(load())).sayWhatStayed();
     },
   };
 }

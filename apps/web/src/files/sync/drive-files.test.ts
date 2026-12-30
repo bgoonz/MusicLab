@@ -1,7 +1,6 @@
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { currentUndo } from "../../app/undo";
 import { onAnnouncement, type Announcement } from "../announce";
 import { DirectoryStore } from "../directory-store";
 import { FakeDirectory } from "../fake-directory";
@@ -276,8 +275,11 @@ describe("a connected account", () => {
     expect(filesState()).toEqual({ status: "unavailable", why: "browser" });
     expect(cloudFlag()).toBeNull();
     files = reload();
+    await files.follow(null);
     files.sayWhatStayed();
-    expect(currentUndo()?.message).toContain("2 files stay in this browser");
+    expect(heard).toMatchObject([
+      { type: "left", title: "2 files stay in this browser" },
+    ]);
 
     // The next person at this computer sees none of it, connected or not.
     worker.offline = drive.offline = false;
@@ -287,6 +289,132 @@ describe("a connected account", () => {
     await settled();
     expect(await shown()).toEqual(["Other/Sent.m4a", "Other/Unsent.m4a"]);
     expect(drive.tree()).toHaveLength(2);
+  });
+
+  describe("what stays when signing out", () => {
+    type Offer = Extract<Announcement, { type: "left" }>;
+    /** The page starts again with nobody signed in, and says it. */
+    const offer = async () => {
+      const files = reload();
+      await files.follow(null);
+      files.sayWhatStayed();
+      return { files, note: heard.at(-1) as Offer | undefined };
+    };
+    const signOut = async (files: DriveFiles) => {
+      await files.send();
+      await files.follow(null);
+    };
+    const offline = (is: boolean) => {
+      worker.offline = drive.offline = is;
+    };
+    /** One file in Drive and one that isn't, signed out without a connection. */
+    const twoLeft = async () => {
+      const files = newBrowser();
+      await files.follow(ana);
+      await save("Sent.m4a");
+      await settled();
+      offline(true);
+      await save("Unsent.m4a");
+      await signOut(files);
+      offline(false);
+    };
+
+    it("goes only when they press Remove, and Drive keeps what it has", async () => {
+      await twoLeft();
+      const { note } = await offer();
+      expect(note!.detail).toContain("can't be undone");
+      expect(await inBrowser("ana")).toHaveLength(2);
+      expect(await note!.remove()).toBe(2);
+      expect(await inBrowser("ana")).toEqual([]);
+      expect(drive.tree()).toEqual(["Other/Sent.m4a=Sent.m4a"]);
+      // Signing in again brings back what Drive has, and deletes nothing there.
+      await reload().follow(ana);
+      await settled();
+      expect(await shown()).toEqual(["Other/Sent.m4a"]);
+      expect(drive.tree()).toEqual(["Other/Sent.m4a=Sent.m4a"]);
+    });
+
+    it("is said once", async () => {
+      await twoLeft();
+      await offer();
+      await offer();
+      expect(heard).toHaveLength(1);
+    });
+
+    it("names only what Drive hasn't got, when Drive could be asked", async () => {
+      const files = newBrowser();
+      await files.follow(ana);
+      await save("Sent.m4a");
+      await save("Gone.m4a");
+      await settled();
+      drive.deleteForGood(drive.named("Gone.m4a").id);
+      await signOut(files);
+      expect(await inBrowser("ana")).toEqual(["Other/Gone.m4a"]);
+      const { note } = await offer();
+      expect(note).toMatchObject({ title: "1 file stays in this browser" });
+      expect(note!.detail).toContain("isn't in your Google Drive");
+      expect(await note!.remove()).toBe(1);
+      expect(await inBrowser("ana")).toEqual([]);
+    });
+
+    it("is offered after disconnecting too", async () => {
+      const files = newBrowser();
+      await files.follow(ana);
+      await save("Take.m4a");
+      await settled();
+      await filesState().sync!.disconnect();
+      await signOut(files);
+      const { note } = await offer();
+      expect(note!.detail).toContain("isn't connected");
+      expect(await note!.remove()).toBe(1);
+      expect(await inBrowser("ana")).toEqual([]);
+      expect(drive.tree()).toHaveLength(1);
+    });
+
+    it("can't be removed any more once somebody is signed in", async () => {
+      await twoLeft();
+      const { files, note } = await offer();
+      const close = vi.fn();
+      note!.untilSignedIn(close);
+      offline(true);
+      await files.follow(ben);
+      expect(close).toHaveBeenCalled();
+      expect(await note!.remove()).toBe(0);
+      expect(await inBrowser("ana")).toHaveLength(2);
+    });
+
+    it("isn't said to the next person who signs in and out", async () => {
+      await twoLeft();
+      const files = reload();
+      await files.follow(ben);
+      await signOut(files);
+      await offer();
+      expect(heard.filter(({ type }) => type === "left")).toEqual([]);
+      expect(await inBrowser("ana")).toHaveLength(2);
+    });
+
+    it("leaves a file that changed after it was named", async () => {
+      await twoLeft();
+      const { note } = await offer();
+      const all = (await root.getDirectoryHandle("my-files")) as FakeDirectory;
+      const store = new DirectoryStore(
+        await all.getDirectoryHandle("connection-ana"),
+      );
+      const file = (await store.all()).find((f) => f.name === "Unsent.m4a")!;
+      await store.remove(file);
+      await store.save(["Other"], "Unsent.m4a", text("a longer, newer take"));
+      expect(await note!.remove()).toBe(1);
+      expect(await inBrowser("ana")).toEqual(["Other/Unsent.m4a"]);
+    });
+
+    it("says nothing when everything is in Drive", async () => {
+      const files = newBrowser();
+      await files.follow(ana);
+      await save("Take.m4a");
+      await signOut(files);
+      await offer();
+      expect(heard).toEqual([]);
+    });
   });
 
   it("keeps the copies when a sign-out was cut short, since Drive wasn't asked", async () => {
