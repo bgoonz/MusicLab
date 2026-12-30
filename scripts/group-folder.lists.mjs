@@ -100,13 +100,14 @@ export const LISTS = {
   },
   "packages/sdk/src": {
     groups: {
-      "top": "index standalone standalone-memory reference-coverage view activity",
+      "top": "index lab lean optional source source-scan stand-in standalone standalone-memory reference-coverage view activity",
+      "optional": "optional-band optional-hint optional-numerals optional-song optional-song-map optional-tonal",
       "sound": "sound sound-catalog sound-sets sound-renew sound-recovery sound-dispose sound-retired soft-clip samples effects drone-loop render tone-stand-in audio-session interruptions",
       "timing": "clock position timing cancelable count-in remote lock-screen",
       "music": "band band-feel bass parts parts-renew patterns",
       "chords": "chord-names chord-shapes chord-symbol chord-tones charts voicings fretting harmony-rules",
-      "theory": "theory numerals note-names spelling hints random randomizer tone-row tuning tuner-instruments",
-      "score": "notation sheet sheet-sounds sheet-staves sheet-timing sheet-standalone-stub excerpt library midi-file pdf",
+      "theory": "theory theory-full numerals note-names spelling hints random randomizer tone-row tuning tuner-instruments",
+      "score": "notation sheet sheet-sounds sheet-staves sheet-timing sheet-standalone-stub tab-padding excerpt library midi-file pdf",
       "recordings": "audio media markers video youtube open-link looper takes chord-beats chord-timeline wav",
       "saving": "save memory files zip spaced tally",
     },
