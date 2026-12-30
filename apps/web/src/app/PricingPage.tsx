@@ -171,7 +171,7 @@ export function PricingPage() {
           {[
             t("**Prices include sales tax** where it applies."),
             t(
-              "**A build that fails costs nothing.** Automatic fixes are part of the same build.",
+              "**A build that fails costs nothing.** Automatic fixes are part of the same build. If your credits run out part-way, you pay for the part that was done, and can add credits to carry on.",
             ),
             t(
               "**Unused credits are refundable.** Ask in Settings and the unused part goes back to your card straight away. Deleting your account refunds them too.",
