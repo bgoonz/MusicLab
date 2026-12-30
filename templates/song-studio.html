@@ -771,6 +771,7 @@
       <button class="lab-primary" id="stop-recording" type="button">
         Stop and write it down
       </button>
+      <span id="stop-failed" role="status"></span>
     </div>
     <p class="lab-muted" id="start-help">
       Song Studio listens and writes the song down: the chords first, then a
@@ -1951,9 +1952,12 @@
     if (link) offer("link", { link });
     else $("link").focus();
   });
-  $("stop-recording").addEventListener("click", () =>
-    lab.media.stopRecording(),
-  );
+  $("stop-recording").addEventListener("click", async () => {
+    $("stop-failed").textContent = "";
+    // The time above goes on for as long as the app records; say why, rather than nothing.
+    if (!(await lab.media.stopRecording()) && lab.media.state.recording)
+      $("stop-failed").textContent = "Still recording. Press Stop again.";
+  });
   $("another").addEventListener("click", () => {
     choosing = true;
     expecting = false;
@@ -1979,6 +1983,7 @@
     $("ways").hidden = recording;
     $("link-form").hidden = recording || !lab.media.canOpenLink;
     $("recording-now").hidden = !recording;
+    if (!recording) $("stop-failed").textContent = "";
     $("back-to-song").hidden = !state.loaded || recording;
     if (recording)
       $("recording-time").textContent =

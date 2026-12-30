@@ -347,17 +347,28 @@ export function didNotStartReason(
 const PANEL_PHONE = "(max-width: 520px)";
 const MAX_REQUESTS_PER_SECOND = 10;
 /**
- * A request that only ends listening or recording. Answered even when the tool has used up its requests, and
- * not counted: refused, nothing asks again and the microphone stays on. Each costs next to nothing, and
+ * What only stops, pauses or hides something: the request's action, or null when it has none. Answered even
+ * when the tool has used up its requests, and not counted: refused, nothing asks again, and the microphone or
+ * the sound stays on. Never what starts, opens or moves something. Each costs next to nothing, and
  * MAX_MESSAGES_PER_SECOND still holds back a flood of them.
  */
-function endsRecording(method: RequestMethod, params: unknown): boolean {
-  if (method === "input.stop") return true;
+const STOPS: Partial<Record<RequestMethod, readonly string[] | null>> = {
+  "input.stop": null,
+  takes: ["stop"],
+  looper: ["stop", "finish"],
+  "media.control": ["stop-recording", "pause"],
+  "audio.control": ["pause"],
+  "video.control": ["pause"],
+  "media.player": ["hide"],
+  "audio.player": ["hide"],
+  "video.player": ["hide"],
+  "youtube.player": ["hide"],
+};
+function onlyStops(method: RequestMethod, params: unknown): boolean {
+  const actions = STOPS[method];
+  if (!actions) return actions === null;
   const action = (params as { action?: unknown } | null | undefined)?.action;
-  return (
-    (method === "takes" && action === "stop") ||
-    (method === "looper" && (action === "stop" || action === "finish"))
-  );
+  return typeof action === "string" && actions.includes(action);
 }
 const MAX_SIZES_PER_SECOND = 30;
 /** Every message of any kind, counted before it's even parsed, so a flood can't keep the app busy. */
@@ -1256,7 +1267,7 @@ export class SandboxController {
           ...(code ? { code } : {}),
         });
     };
-    if (!endsRecording(method, params) && !this.#allowRequest()) {
+    if (!onlyStops(method, params) && !this.#allowRequest()) {
       respond(false, undefined, "Too many requests. Try again in a moment.");
       return;
     }

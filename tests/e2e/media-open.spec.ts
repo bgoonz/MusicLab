@@ -240,6 +240,46 @@ test("Record starts at once and shows one recording state; Stop opens the record
   await expect(frame.locator("#file")).toContainText("My recording");
 });
 
+// A stop the app didn't take must not look like one: the tool goes on showing that it records, and says so.
+for (const slug of ["video-loop-practice", "song-studio"])
+  test(`a refused Stop leaves ${slug} showing that it's still recording`, async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { refuseStops: boolean };
+      w.refuseStops = true;
+      // Before the app's own listener: turned away as the app does it.
+      window.addEventListener("message", (event) => {
+        const { id, params } = event.data ?? {};
+        if (!w.refuseStops || params?.action !== "stop-recording") return;
+        event.stopImmediatePropagation();
+        (event.source as Window).postMessage(
+          { type: "response", id, ok: false, error: "Too many requests." },
+          "*",
+        );
+      });
+    });
+    await page.goto(`/templates/${slug}`);
+    const frame = toolFrame(page);
+    await frame.getByRole("button", { name: "Record yourself" }).press("Enter");
+    await expect(frame.locator("#recording-now")).toBeVisible({
+      timeout: 20_000,
+    });
+    await page.waitForTimeout(1200);
+    await frame.locator("#stop-recording").press("Enter");
+    await expect(frame.locator("#stop-failed")).toHaveText(
+      "Still recording. Press Stop again.",
+    );
+    await expect(page.getByTestId("media-recording")).toBeVisible();
+    await expect(frame.locator("#recording-now")).toBeVisible();
+    await page.evaluate(() => {
+      (window as unknown as { refuseStops: boolean }).refuseStops = false;
+    });
+    await frame.locator("#stop-recording").press("Enter");
+    await expect(page.getByTestId("media-recording")).toHaveCount(0);
+    await expect(frame.locator("#recording-now")).toBeHidden();
+  });
+
 const offerLink = (page: Page) =>
   toolRealm(page).evaluate(() => {
     const lab = (
