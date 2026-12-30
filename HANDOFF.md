@@ -111,7 +111,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 ### 29 December 2026 — My files: Google Drive on the website, switched off (Claude Opus, side session)
 
 Bryan wants Drive to connect by itself after a Google sign-in, with no folder to pick. Branch
-`claude/my-files-sync-215bb3`, parts worker and app, D1 migration `0026`. Not landed.
+`claude/my-files-sync-215bb3`, parts sandbox, worker and app (the sandbox only for a path comment in `packages/protocol`), D1 migration `0026`. Not landed.
 
 - **Built:** the Worker's connection (`apps/worker/src/files/cloud.ts`), the Drive class, and My files on top
   (`files/sync/drive-files.ts`): one press and Google's Allow, then every device finds the connection and keeps the files in the
@@ -121,7 +121,7 @@ Bryan wants Drive to connect by itself after a Google sign-in, with no folder to
 - **Migration and code go together:** `deploy.mjs` runs waiting migrations before every Worker deploy, so once this is on `main`, any
   Worker release would run `0026`. `land` asks for `--bryan-ok`. It only adds two empty tables.
 - **Nothing for a person to test** while Drive is off.
-- **Checked on `216d6fc7`:** `npm run checks`; on GitHub 960 browser tests, the three Drive ones included; on the Mac the 13 WebKit specs
+- **`npm run checks` passes again after the folder move.** Browser tests, on `216d6fc7`: on GitHub 960 browser tests, the three Drive ones included; on the Mac the 13 WebKit specs
   and 4 tests it left (150 passed; `phone-fit.spec.ts` "note-reader in scales" failed once, 8 px, then passed 5 of 5 alone). The Drive
   tests also pass in WebKit with a normal profile (`scratch/drive-webkit/`; [why](docs/gotchas/testing.md)). **Not yet:** the real Drive.
 - **With Drive never on, signing out and deleting an account do what they did before:** `apps/web/src/files/account-files.test.ts` runs
