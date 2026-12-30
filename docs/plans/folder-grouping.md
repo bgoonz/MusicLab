@@ -1,11 +1,15 @@
 # Grouping files into folders
 
-**Status, 30 December 2026: in progress.** The Worker (`apps/worker/src`) is live. The staff pages (`apps/web/src/admin`) are done on
-`claude/group-admin`. Bryan asked for all of them to be finished (30 December): each lands once the branches that touch it have.
+**Status, 30 December 2026: all done, the last eight not landed.** The Worker, the staff pages, the SDK and the generator are on `main`. The rest are on
+`claude/eager-mccarthy-46fq25`, two commits a folder (`services`, `library`, `files`, `app`, `sandbox`, `tests/e2e`, `packages/protocol`, `scripts`, in that
+order), because Bryan asked for every folder at once. [What was proved](#the-last-eight-done).
+
+**When `main` moves before they land:** `sh scripts/group-folder-redo.sh` on the branch merges it in and groups what is new, in about a minute. If it says a
+file "has no place", add its name to `scripts/group-folder.lists.mjs`, commit, and run it again.
 
 **How a folder is moved:** `node scripts/group-folder.mjs moves <folder>`, look at what it prints, prove it ([below](#how-to-prove-nothing-changed)),
 commit; then `refs <folder>` for comments and docs, and commit. The places are in `scripts/group-folder.lists.mjs`, one list per folder,
-which also decides where a table below is out of date. Both files go with the last folder.
+which also decides where a table below is out of date. All three `group-folder` files go once the last folder has landed.
 
 Bryan finds 30 or more files side by side hard to navigate (29 December). So each crowded folder is grouped by what the code
 is for in the product, so that a folder's name says where to look. Moves only: no renamed files, no changed code.
@@ -27,15 +31,16 @@ Most help to a reader first, unless an open branch is in the way (branches on Gi
 | --- | --- | --- | --- | --- |
 | 1 | `apps/worker/src` | 81 | Done ([below](#the-worker-done)) | worker |
 | 2 | `apps/web/src/admin` | 70 | Done ([below](#the-staff-pages-done)) | worker, app |
-| 3 | `apps/web/src/library` | 58 | The faster-first-visit branch, if it changes template loading | app |
-| 4 | `apps/web/src/services` | 171 | `my-files-sync`, faster first visit, `awesome-johnson` | app |
-| 5 | `apps/web/src/app` | 139 | `my-files-sync`, faster first visit | app |
-| 6 | `apps/web/src/sandbox` | 112 | `awesome-johnson`; the two parked branches there follow the renames | app |
-| 7 | `packages/sdk/src` | 150 | Ready on `claude/group-sdk` | sandbox, app |
-| 8 | `packages/protocol/src` | 46 | Nothing current. Goes with 7, as both need the full browser suite | sandbox, worker, app |
-| 9 | `packages/generator/src` | 37 | Ready on `claude/group-generator` | worker, app |
-| 10 | `scripts` | 126 | `ai-call-savings`, and no landing under way | none |
-| 11 | `tests/e2e` | 159 | The scripts that read it can see subfolders (below) | none |
+| 3 | `apps/web/src/library` | 58 | Done | app |
+| 4 | `apps/web/src/services` | 171 | Done | app |
+| 5 | `apps/web/src/app` | 139 | Done | app |
+| 6 | `apps/web/src/sandbox` | 112 | Done | app |
+| 7 | `packages/sdk/src` | 150 | Done | sandbox, app |
+| 8 | `packages/protocol/src` | 46 | Done | sandbox, worker, app |
+| 9 | `packages/generator/src` | 37 | Done | worker, app |
+| 10 | `scripts` | 126 | Done; land with no other landing under way | none |
+| 11 | `tests/e2e` | 159 | Done | none |
+| 12 | `apps/web/src/files` | 45 | Done (added 30 December, as it had grown past 30) | app |
 
 `services` is the folder that helps most, and is fourth only because three branches are in it. If they land first, do it second.
 
@@ -119,7 +124,21 @@ file names made from them, and the text of `services.ts` that the staff chat rea
 **Fixed on the way:** Admin → Docs never listed `apps/mobile/README.md`. Vite names it `../../../mobile/README.md` from the Worker's folder, so its
 `apps/` was lost. A test now checks that every app's Markdown is there.
 
-## The folders to come
+## The last eight, done
+
+**Proof:** the same 5,646 unit and 454 Worker tests pass, and the same 1,211 browser tests are found; ten test names hold the path of a file that
+moved. The website, phone and sandbox builds have the same files; what differs is paths, the class and file names made from them, and dates.
+
+**Choices made:**
+
+- Files that came after the tables below: `tool-busy` in `tools/`, `shared-links` in `practice/`, `template-details` in `templates/`, `feedback-form` in
+  `feedback/`, `media-kit` and `open-handed` in `media/`, `worker-settings` in `release/`, `e2e-hosted` and `spec-files` in `checks/`, `page-pictures` in
+  `pictures/`. `firestore-rest`, `public-docs`, `head-start` and `listen` stay at the top. The lists in the script are the full answer.
+- `apps/web/src/files`: `storage/` (where files are kept), `connect/` (Google Drive and Dropbox), `saving/`, `opening/`; `sync/` as it was.
+- Old paths kept in comments of `firestore.rules`, `services/`, templates and published files: changing those would ship them. Fix them with their next real change.
+- A browser test can stand in for a file by its address (`/src/services/lessons/live.ts`). Nothing fails when that is old, so the lists name each one.
+
+## Where each file goes
 
 Every file has one place; a script checked that none is missing or listed twice. Names are without endings. Recount before starting one:
 a file added since goes by the same descriptions.

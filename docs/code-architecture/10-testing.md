@@ -43,7 +43,7 @@ pnpm runs only the install scripts `allowBuilds` in `pnpm-workspace.yaml` allows
 
 ## Unit tests (Vitest)
 
-`vitest.config.ts` includes `packages/**/*.test.ts`, `apps/**/*.test.ts`, `templates/*.test.ts`, `scripts/*.test.ts` and `tests/bench/*.test.ts`, in the **node** environment. There is no jsdom. Anything that needs a DOM is a Playwright test.
+`vitest.config.ts` includes `packages/**/*.test.ts`, `apps/**/*.test.ts`, `templates/*.test.ts`, `scripts/**/*.test.ts` and `tests/bench/*.test.ts`, in the **node** environment. There is no jsdom. Anything that needs a DOM is a Playwright test.
 
 The Worker suite is a second Vitest project: `cd apps/worker && pnpm exec vitest run`. `npm run checks` runs it. The root config's `apps/**` pattern picks up the same Worker tests, so they run in both.
 

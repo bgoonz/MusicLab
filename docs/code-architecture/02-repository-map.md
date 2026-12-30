@@ -93,7 +93,7 @@ apps/web/
     └── services/           repository interfaces and their implementations
 ```
 
-`services/` is the data layer. A file there is an interface with a guest and an account implementation, a pure module with a test beside it, or a thin client of one Worker route. Nothing in `services/` imports a component. The choice between implementations is `app/services.tsx`, described in [Data model](07-data-model.md).
+`services/` is the data layer, in folders by subject: `sign-in/`, `account/`, `ai/`, `credits/`, `community/`, `tools/`, `practice/`, `lessons/`, `sound/`, `recordings/`, `files/` and `analytics/`. What they all stand on (`firebase.ts`, `firestore.ts`, `records.ts`, `worker-request.ts`) stays at the top; `app/`, `library/`, `files/`, `sandbox/`, `packages/protocol/src`, `scripts` and `tests/e2e` are laid out the same way. A file in `services/` is an interface with a guest and an account implementation, a pure module with a test beside it, or a thin client of one Worker route. Nothing in `services/` imports a component. The choice between implementations is `app/services.tsx`, described in [Data model](07-data-model.md).
 
 The largest host files, when you need to know where the weight is: `sandbox/looper/looper.ts`, `sandbox/controller.ts`, `sandbox/ToolFrame.tsx`, `live/LiveRoomPage.tsx`.
 

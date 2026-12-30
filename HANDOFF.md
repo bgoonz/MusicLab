@@ -95,6 +95,21 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ## Latest
 
+### 30 December 2026 — Every crowded folder is grouped by subject (`claude/eager-mccarthy-46fq25`, Claude Opus, cloud session)
+
+Bryan asked for all the folders, not only `services`. This takes over `claude/group-services`. **Not landed.** Moves, the paths that follow them, comments
+and docs; no code changed. Parts **sandbox,worker,app** (the protocol's paths reach all three).
+
+- **What:** `services`, `library`, `files`, `app` and `sandbox` in `apps/web/src`, `packages/protocol/src`, `scripts` and `tests/e2e`: two commits a folder.
+  Commands people type stay where they were (`scripts/land.mjs`, `checks.mjs`, `heavy.sh`). Where a file went, and the proof: [the plan](docs/plans/folder-grouping.md).
+- **`main` moved?** `sh scripts/group-folder-redo.sh` on this branch merges it and groups what is new; then the checks again.
+- **Smaller first step:** commit `d810d0f1` has only the script and `services`, and ships only `app`.
+- **Other unfinished branches:** git follows the renames; new files and import lines are fixed by hand.
+- **Left for the Mac:** the WebKit specs and what GitHub's machines can't judge.
+
+**Next step:** land the bug-fix branch first, run `sh scripts/group-folder-redo.sh` here, then with no other landing under way
+`npm run land -- sandbox,worker,app "Every crowded folder grouped by subject"`.
+
 ### 30 December 2026 — Firebase's core loads only when something needs it (`claude/firebase-core-later`, Claude Opus, side session)
 
 The home page's JavaScript was about to pass its 225 KiB limit with the My files branches. A signed-out visitor now downloads none of
