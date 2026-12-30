@@ -870,7 +870,9 @@ select {
   lab-tempo .lab-tempo-value { flex-shrink: 100; }
   lab-tempo .lab-tempo-number { min-width: 3ch; max-width: 100%; font-size: 2rem; }
   lab-tempo .lab-tempo-step { width: 44px; height: 44px; font-size: 1.25rem; }
-  lab-tempo .lab-tempo-bottom { margin-top: 6px; }
+  /* With no room for both, the slider gets a line of its own instead of a stub beside the tap button. */
+  lab-tempo .lab-tempo-bottom { flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+  lab-tempo .lab-tempo-bottom input[type="range"] { flex: 1 1 64px; }
   lab-beats { gap: 8px; }
   lab-beats .lab-beat { width: 20px; height: 20px; }
   lab-beats .lab-beat.accent { width: 26px; height: 26px; }
