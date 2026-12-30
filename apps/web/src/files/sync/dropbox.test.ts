@@ -185,6 +185,26 @@ describe("Dropbox, through the sync engine", () => {
     expect(mac.engine.status).toMatchObject({ kept: 0, state: "idle" });
   });
 
+  it("sends one file, not two, when an answer got lost and the file was edited since", async () => {
+    const { cloud, mac, both } = await two();
+    cloud.faults = [{ at: "files/upload", after: true }];
+    cloud.meanwhile = () => {
+      // Nothing gets through after it.
+      cloud.offline = cloud.faults.length === 0;
+    };
+    await mac.store.save(["Other"], "Take.txt", text("first"));
+    await mac.engine.sync();
+    expect(cloud.tree()).toEqual(["Other/Take.txt=first"]);
+    cloud.meanwhile = null;
+    cloud.offline = false;
+    await editOnDisk(mac, ["Other"], "Take.txt", "second");
+    await both();
+    // Its name may have a number: the first try was heard of as someone else's file.
+    expect(cloud.tree()).toEqual([
+      expect.stringMatching(/^Other\/Take.*=second$/),
+    ]);
+  });
+
   it("changes only the case of a name, which Dropbox can't do in one step", async () => {
     const { cloud, mac, both } = await two();
     await mac.store.save(["Other"], "take.m4a", text("a"));
@@ -260,6 +280,20 @@ describe("what changed", () => {
       gone,
     );
     expect((await service.changes(cursor, signal)).changes).toEqual(gone);
+  });
+
+  it("tells of a file whose place was taken by one sent from here", async () => {
+    const { cloud, service, file: old } = await one();
+    cloud.putThere("/Other/B.txt", "b");
+    const { cursor } = await service.changes(null, signal);
+    cloud.deleteThere("/Other/A.txt");
+    cloud.moveThere("/Other/B.txt", "/Other/A.txt");
+    const moved = cloud.named("A.txt");
+    const rev = await service.hash(text("b"));
+    const up = upload(["Other"], "A.txt", text("new"));
+    await service.update(moved.id, rev, up);
+    const { changes } = await service.changes(cursor, signal);
+    expect(changes).toContainEqual({ type: "gone", id: old.id, trashed: true });
   });
 
   it("tells a file from another that took its place", async () => {

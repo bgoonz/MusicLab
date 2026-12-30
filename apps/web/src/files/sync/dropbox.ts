@@ -304,8 +304,13 @@ export class Dropbox implements CloudService {
       at.set(path, id);
       where.set(id, path);
     };
-    if (from) for (const [id, path] of this.#sent) put(id, path);
+    // Before what was sent from here is added: that may have taken the place of a file whose end is still news.
     const before = new Map(where);
+    if (from)
+      for (const [id, path] of this.#sent) {
+        put(id, path);
+        before.set(id, path);
+      }
     const heard = new Map<string, Entry>();
     /** Deleted paths of which we didn't know what was there. */
     const strange = new Set<string>();
@@ -436,21 +441,16 @@ export class Dropbox implements CloudService {
 
   // Sending.
 
-  /** Without `first`, a file whose answer got lost can't be told from someone else's, and goes up a second time. */
   async reserve(
     signal: AbortSignal,
-    first?: Pick<Upload, "path" | "name" | "blob" | "modified">,
+    first: Pick<Upload, "path" | "name" | "blob" | "modified">,
   ): Promise<string> {
     signal.throwIfAborted();
-    const token = JSON.stringify(
-      first
-        ? ({
-            path: pathOf(first),
-            hash: await this.hash(first.blob),
-            modified: timeOf(first.modified),
-          } satisfies Token)
-        : { id: crypto.randomUUID() },
-    );
+    const token = JSON.stringify({
+      path: pathOf(first),
+      hash: await this.hash(first.blob),
+      modified: timeOf(first.modified),
+    } satisfies Token);
     this.#untried.add(token);
     return token;
   }

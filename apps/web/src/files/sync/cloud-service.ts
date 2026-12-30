@@ -58,8 +58,14 @@ export interface CloudService {
    * as older than an earlier call did. Throws `reset` when the cursor is no longer good.
    */
   changes(cursor: string | null, signal: AbortSignal): Promise<ChangePage>;
-  /** A token for one new file, kept before its upload starts, so a repeat can't make a second copy. */
-  reserve(signal: AbortSignal): Promise<string>;
+  /**
+   * A token for one new file, kept before its upload starts, so a repeat can't make a second copy. `first`: what
+   * that upload will hold, by which Dropbox finds it again.
+   */
+  reserve(
+    signal: AbortSignal,
+    first: Pick<Upload, "path" | "name" | "blob" | "modified">,
+  ): Promise<string>;
   /**
    * Makes a file, and its folders. With a token whose upload already finished it returns that file, `existed`
    * true, whatever `upload` holds, or throws `missing` when that file has gone since (only then: a missing

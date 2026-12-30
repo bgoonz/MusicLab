@@ -848,8 +848,11 @@ export class SyncEngine {
     });
     if (!ready) return;
     const copy = ready.local!;
-    const token = ready.token ?? (await service.reserve(signal));
     const blob = await local.read(entryOf(copy));
+    const { path, name, modified } = copy;
+    const token =
+      ready.token ??
+      (await service.reserve(signal, { path, name, blob, modified }));
     // A repeat may find the first try's file, so what that one carried is kept.
     const sent = ready.sent ?? { size: copy.size, modified: copy.modified };
     await this.#edit(key, (record) => ({ ...record, token, sent }));

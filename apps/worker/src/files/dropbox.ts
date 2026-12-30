@@ -1,5 +1,10 @@
 import { apiFetch } from "@practice-lab/protocol";
-import { KeyEnded, codeChallenge, type CloudProvider } from "./provider";
+import {
+  KeyEnded,
+  codeChallenge,
+  type CloudClient,
+  type CloudProvider,
+} from "./provider";
 
 /**
  * Dropbox's side of the My files connection (cloud.ts has the flow; docs/plans/my-files-sync.md#dropbox-second). Our
@@ -16,15 +21,8 @@ export const DROPBOX_SCOPES = [
 
 const TOKEN = "https://api.dropboxapi.com/oauth2/token";
 
-export interface DropboxClient {
-  /** The app key, which isn't secret. */
-  id: string;
-  secret: string;
-  redirectUri: string;
-}
-
 export function dropbox(
-  client: DropboxClient,
+  client: CloudClient,
   send?: typeof fetch,
 ): CloudProvider {
   const ask = (policy: "never" | "once", values: Record<string, string>) =>

@@ -1,3 +1,12 @@
+/** One service's own app, as registered there. */
+export interface CloudClient {
+  /** Not secret: it is in the Allow screen's address. */
+  id: string;
+  secret: string;
+  /** The one page the service returns to, on the website, for every platform and both services. */
+  redirectUri: string;
+}
+
 /** What the My files connection (cloud.ts) needs from a cloud storage service: Google Drive or Dropbox. */
 export interface CloudProvider {
   /** The address of the service's Allow screen. `hint`: which of their accounts, where it is known. */

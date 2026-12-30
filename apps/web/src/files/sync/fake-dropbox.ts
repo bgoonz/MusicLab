@@ -70,6 +70,18 @@ interface Commit {
   strict_conflict?: boolean;
 }
 
+/** What the calls are asked with; each uses some of it. */
+interface Args {
+  path: string;
+  limit: number;
+  content_hash: string;
+  cursor: string | { session_id: string; offset: number };
+  commit: Commit;
+  from_path: string;
+  to_path: string;
+  parent_rev: string;
+}
+
 export class FakeDropbox {
   /** Files by their path in lower case. */
   readonly files = new Map<string, Item>();
@@ -139,7 +151,7 @@ export class FakeDropbox {
       : new TextDecoder().decode(body);
     // eslint-disable-next-line no-control-regex
     if (content && /[^\x00-\x7e]/.test(text)) return refuse("header", {}, 400);
-    const args = JSON.parse(text) as Record<string, never>;
+    const args = JSON.parse(text) as Args;
     const turn = this.#turn.then(() =>
       this.#answer(call.replace("files/", ""), args, body),
     );
@@ -150,7 +162,7 @@ export class FakeDropbox {
 
   async #answer(
     call: string,
-    args: Record<string, never>,
+    args: Args,
     body: Uint8Array<ArrayBuffer>,
   ): Promise<Response> {
     switch (call) {
