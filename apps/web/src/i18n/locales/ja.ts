@@ -963,6 +963,8 @@ const catalog: Catalog = {
   "It goes from this browser. This can't be undone.": "このブラウザから消えます。元に戻すことはできません。",
   "It goes from the folder on this computer. This can't be undone.": "このコンピュータのフォルダから削除されます。元に戻せません。",
   "Open in Library": "ライブラリで開く",
+  "Open in {tool}": "{tool}で開く",
+  "Opening…": "開いています…",
   "Open in a new tab": "新しいタブで開く",
   "Download a copy": "コピーをダウンロード",
   "Rename": "名前を変更",

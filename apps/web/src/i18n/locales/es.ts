@@ -963,6 +963,8 @@ const catalog: Catalog = {
   "It goes from this browser. This can't be undone.": "Se elimina de este navegador. Esto no se puede deshacer.",
   "It goes from the folder on this computer. This can't be undone.": "Se borra de la carpeta de esta computadora. No se puede deshacer.",
   "Open in Library": "Abrir en la Biblioteca",
+  "Open in {tool}": "Abrir en {tool}",
+  "Opening…": "Abriendo…",
   "Open in a new tab": "Abrir en una pestaña nueva",
   "Download a copy": "Descargar una copia",
   "Rename": "Cambiar nombre",

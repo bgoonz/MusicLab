@@ -39,6 +39,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Recent
 
+- 30 Dec — My files: Drive's list comes sooner, and "Open in Song Studio" / "Open in Tab Riff Trainer" on a file (`files/open-in.ts`), on `claude/open-in-its-tool`, not landed. Next: MusicXML in Score Player, upload progress, the offer to connect Drive when a tool saves.
 - 29 Dec — The Worker's files grouped into folders, live (`a9d1c4ca`): [plan](docs/plans/folder-grouping.md).
 - 28 Dec — My files sync: plan checked against the official docs, and step 1 (the sync engine, `files/sync/`, flag `filesSync` off) built on `claude/my-files-sync-215bb3`, not landed. 104 tests, plus 3,640 random two-device runs with nothing lost.
 - 29 Dec — The Worker's `app.ts` split by area, live (`84a4d518`): routes in `routes/`, the AI runs in `run-engine.ts`, tests in `app-<area>.test.ts`. Left: B4 of the [refactor plan](docs/plans/refactor-plan.md), the upload size and start-up time.

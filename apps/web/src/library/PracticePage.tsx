@@ -261,6 +261,7 @@ export function PracticePage() {
             onFullPageSlot={passage.onFullPageSlot}
             openPassage={passage.openFile}
             openTool={templateOpener("practice", page.file, navigate)}
+            opensFilesOf={page.file}
             bar={bar}
             onEvent={(event) => {
               if (event.kind === "status" && event.status !== "booting")

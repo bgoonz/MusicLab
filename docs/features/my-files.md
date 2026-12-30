@@ -6,13 +6,13 @@ bounces, a tool's MIDI, MusicXML, PDF or picture, tool files, backups and calend
 
 ## Where it is
 
-| Where | What backs it | How to get there |
-| --- | --- | --- |
-| **iPhone app** | The app's own Documents folder. The same files show in the Files app under On My iPhone › Practice Lab. | A row on Library (first screen), Settings › Your data, and the toast after every save. No tab of its own. |
-| **Website, Chrome or Edge on a computer** | A folder the musician picks once. Practice Lab makes a `Practice Lab` folder inside it. | My files in the sidebar, Settings › Your data, the toast. After three plain downloads, a one-time toast suggests picking a folder. |
-| **Website, signed in, with Google Drive connected** | The musician's own Drive, in a folder `Practice Lab`. The browser keeps a copy, or the picked folder does. | My files offers Connect Google Drive. |
-| **Website, Safari, Firefox, phones' browsers, without Drive** | Nothing: saves are downloads, as before. My files says how to get the folder. | Same entry points. |
-| **Android app** | Local preview. Files stay in app-private storage and are removed on uninstall. | Library, Settings or Show after saving. Share sends a copy to another app. |
+| Where                                                         | What backs it                                                                                              | How to get there                                                                                                                   |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| **iPhone app**                                                | The app's own Documents folder. The same files show in the Files app under On My iPhone › Practice Lab.    | A row on Library (first screen), Settings › Your data, and the toast after every save. No tab of its own.                          |
+| **Website, Chrome or Edge on a computer**                     | A folder the musician picks once. Practice Lab makes a `Practice Lab` folder inside it.                    | My files in the sidebar, Settings › Your data, the toast. After three plain downloads, a one-time toast suggests picking a folder. |
+| **Website, signed in, with Google Drive connected**           | The musician's own Drive, in a folder `Practice Lab`. The browser keeps a copy, or the picked folder does. | My files offers Connect Google Drive.                                                                                              |
+| **Website, Safari, Firefox, phones' browsers, without Drive** | Nothing: saves are downloads, as before. My files says how to get the folder.                              | Same entry points.                                                                                                                 |
+| **Android app**                                               | Local preview. Files stay in app-private storage and are removed on uninstall.                             | Library, Settings or Show after saving. Share sends a copy to another app.                                                         |
 
 The browser asks again for the folder after it restarts. The first save then asks for it, or Allow access on
 My files does. Stop using puts saves back to Downloads. The files stay on disk.
@@ -37,8 +37,13 @@ newest files (Recent). Search covers every file name. Files sort by Newest or Na
 in place:
 
 - takes play, pictures show, and a tool file opens in the Library;
+- **Open in <tool>** opens the file in one of our own tools, in one press: recordings and videos in Song Studio, Guitar Pro
+  files and .tab in Tab Riff Trainer (`files/open-in.ts`, one table; a test checks that each tool is in the list and takes
+  those files). Loop a Passage isn't used, since it left the templates list. The file is read first (from Google Drive too),
+  kept in memory for that tool only, and given once: a reload, Reset or another tool doesn't get it. Community, AI-built and
+  changed tools never get one;
 - **Share** in the app, **Download a copy** on the website. On the website, text and PDF files can also open
-  in a new tab, as plain text; HTML and SVG never do;
+  in a new tab, as plain text; HTML and SVG never do, nor MusicXML and backups, which are only code;
 - Rename (the extension stays), Move to another folder, Delete (asks first).
 
 **Adding files** (20 December): **Add files**, or drop files on the page or on a folder card. From the top of

@@ -433,6 +433,51 @@ test("Tab Riff's Open lists its tab formats, and the player's lists take only wh
   );
 });
 
+test("a recording opens in Song Studio and a tab in Tab Riff Trainer, in one press and once", async ({
+  page,
+}) => {
+  await withFolder(page);
+  await putFiles(page, {
+    "Recordings/Groove at 92 BPM.wav": [...tinyWav()],
+    "Sheet music & MIDI/riff.gp5": [...readFileSync(fixture("riff.gp5"))],
+    "Backups/practice-lab.json": "{}",
+  });
+  const openRow = async (folder: string, name: string) => {
+    await page.goto("/files");
+    await page.getByTestId("folder").filter({ hasText: folder }).click();
+    const row = page.getByTestId("file-row").filter({ hasText: name });
+    // Closed at first: pressing the row shows the file's actions.
+    await row.getByRole("button").first().click();
+  };
+
+  await openRow("Recordings", "Groove at 92 BPM.wav");
+  await page.getByRole("button", { name: "Open in Song Studio" }).click();
+  await expect(page).toHaveURL(/\/practice\/song-chords-tempo-key-score$/);
+  await expect(toolFrame(page).locator("#file")).toHaveText(
+    "Groove at 92 BPM",
+    { timeout: 20_000 },
+  );
+  // Once: the page loaded again starts empty.
+  await page.reload();
+  await expect(toolFrame(page).locator("#open")).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(page.getByTestId("media-panel")).toHaveCount(0);
+
+  await openRow("Sheet music", "riff.gp5");
+  await page.getByRole("button", { name: "Open in Tab Riff Trainer" }).click();
+  await expect(page).toHaveURL(/\/practice\/guitar-tab-riff-trainer$/);
+  // Several parts: the app asks which, and which bars, as when the file is picked in the tool.
+  await expect(page.getByTestId("excerpt-form")).toBeVisible({
+    timeout: 20_000,
+  });
+
+  // A backup is only code: no tool, and no new tab.
+  await openRow("Backups", "practice-lab.json");
+  await expect(page.getByTestId("file-open-in")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /new tab/ })).toHaveCount(0);
+});
+
 test("a tool's save lands in My files, in its folder, and shows on the page", async ({
   page,
 }) => {

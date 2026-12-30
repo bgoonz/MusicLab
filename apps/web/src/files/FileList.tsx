@@ -9,7 +9,9 @@ import { Modal } from "../app/Modal";
 import { useServices } from "../app/services";
 import { t, tn } from "../i18n";
 import { askImport, importToolFile, timeAgo } from "../library/files";
+import { templatePath } from "../library/practice-routes";
 import { TEMPLATE_IDS } from "../library/templates";
+import { useListedTemplates } from "../library/useTemplateStatus";
 import { downloadCopy } from "../services/download";
 import { Button, Notice } from "../ui";
 import {
@@ -21,6 +23,8 @@ import {
   kindOf,
   typeFor,
 } from "./layout";
+import { defaultToolFor, handToTool, type DefaultTool } from "./open-in";
+import { readEntry } from "./read-entry";
 import { placeText } from "./SavedToast";
 import {
   samePath,
@@ -35,17 +39,11 @@ const c = classes(styles);
 
 const keyOf = (file: FileEntry) => [...file.path, file.name].join("/");
 
-/** Text files the browser shows safely as plain text in a new tab (never HTML or SVG: they'd run scripts). */
-const TEXT = new Set([
-  "txt",
-  "csv",
-  "json",
-  "md",
-  "abc",
-  "musicxml",
-  "tsv",
-  "vtt",
-]);
+/**
+ * Text files the browser shows safely as plain text in a new tab (never HTML or SVG: they'd run scripts). Not MusicXML
+ * or a backup, which are only code to a musician.
+ */
+const TEXT = new Set(["txt", "csv", "md", "abc", "tsv", "vtt"]);
 
 const OTHER_ICONS: Record<string, IconName> = {
   mid: "music",
@@ -274,6 +272,16 @@ function FileDetails({
   const [problem, setProblem] = useState("");
   const kind = kindOf(file.name);
   const ext = extensionOf(file.name);
+  // Its own tool, unless an admin has taken that off the site.
+  const { state } = useListedTemplates();
+  const found = defaultToolFor(file.name);
+  const itsTool = found && state(found.file) === "listed" ? found : null;
+  const [opening, setOpening] = useState(false);
+  const shown = useRef(true);
+  useEffect(() => {
+    shown.current = true;
+    return () => void (shown.current = false);
+  }, []);
 
   async function run(work: () => Promise<void>) {
     setBusy(true);
@@ -304,6 +312,18 @@ function FileDetails({
       );
       if (record) void navigate(`/t/${record.id}`);
     });
+
+  const openInItsTool = (tool: DefaultTool) => {
+    setOpening(true);
+    return run(async () => {
+      // Read first, from Google Drive too: what goes wrong with the file is said here, beside it.
+      const opened = await readEntry(store, file);
+      // They closed the file or left the page while it came: don't pull them along.
+      if (!shown.current) return;
+      handToTool(tool, opened);
+      void navigate(templatePath(tool.file));
+    }).finally(() => setOpening(false));
+  };
 
   const openInTab = () =>
     run(async () => {
@@ -371,6 +391,27 @@ function FileDetails({
               {t("Open in Library")}
             </Button>
           )}
+          {itsTool && (
+            <Button
+              size="sm"
+              variant="primary"
+              icon={
+                opening ? (
+                  <span className={c("opening-file spinner")} />
+                ) : (
+                  <Icon name="templates" size={16} />
+                )
+              }
+              disabled={busy}
+              data-testid="file-open-in"
+              onClick={() => void openInItsTool(itsTool)}
+            >
+              {t("Open in {tool}", { tool: itsTool.title })}
+            </Button>
+          )}
+          <span className="sr-only" role="status">
+            {opening && t("Opening…")}
+          </span>
           {store.share ? (
             <Button
               size="sm"
