@@ -9,6 +9,7 @@ import {
   type Place,
   type Upload,
 } from "./cloud-service";
+import { sha256 } from "./sha256";
 import { triesNew } from "../flags";
 import { sendWithProgress } from "./send-with-progress";
 
@@ -845,14 +846,9 @@ export class GoogleDrive implements CloudService {
     }
   }
 
-  async hash(blob: Blob): Promise<string> {
-    const digest = await crypto.subtle.digest(
-      "SHA-256",
-      await blob.arrayBuffer(),
-    );
-    return Array.from(new Uint8Array(digest), (byte) =>
-      byte.toString(16).padStart(2, "0"),
-    ).join("");
+  /** As Drive's own sha256Checksum. */
+  hash(blob: Blob): Promise<string> {
+    return sha256(blob);
   }
 }
 

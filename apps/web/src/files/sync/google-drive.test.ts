@@ -275,6 +275,10 @@ describe("one upload", () => {
     });
     expect(file).toMatchObject({ size: up.blob.size, id: token });
     expect(file.hash).toBe(await service.hash(up.blob));
+    // A song is compared with Drive's in pieces: reading it whole could close the page on a phone.
+    const song = new Blob([up.blob]);
+    song.arrayBuffer = () => Promise.reject(new Error("Read whole"));
+    expect(await service.hash(song)).toBe(file.hash);
     const puts = sent.mock.calls.filter(([, init]) => init?.method === "PUT");
     expect((puts[1]![1]!.body as Blob).size).toBe(up.blob.size - 3_000_000);
   });
