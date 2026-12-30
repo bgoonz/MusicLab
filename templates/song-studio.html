@@ -1499,7 +1499,8 @@
    * Asked as a song is opened, where MuScriptor runs (Bryan, 20 December 2026: naming the instruments makes
    * the notes far more accurate, so it is asked first, not left in Settings). The answer ticks Settings'
    * list, and listen() waits for it before writing the notes, so they are written once, the right way; the
-   * beat and chords are found meanwhile. Not asked again for a song answered before.
+   * beat and chords are found meanwhile. Not asked again for a song answered before, unless the answer sends the
+   * song to MuScriptor: then the question comes ticked as it was, because only a press may send a recording.
    */
   let asking = null; // the question up: a promise of the answer
   let askOpen = null; // the same while the dialog is open: asked again meanwhile, it stays as ticked
@@ -4211,7 +4212,8 @@
       recall();
       place();
       asking =
-        canName && !askedSongs.has(current)
+        canName &&
+        (!askedSongs.has(current) || (!chosenOne() && namedBand()))
           ? askInstruments().finally(() => (asking = null))
           : null;
       listen();
