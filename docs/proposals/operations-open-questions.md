@@ -36,7 +36,7 @@ Deploys refuse unsafe commits, and each part can be rolled back ([rollback](../r
 - `playwright.config.ts`: browser tests with Firebase turned off.
 - `playwright.live.config.ts`: Auth and Firestore emulators with the real rules, for live lessons and tool memory.
 - `playwright.funnel.config.ts`: the same emulators, but with a **pretend** Worker.
-- `apps/worker/src/app.test.ts` and its neighbours: the Worker's code with every database migration, on Node's SQLite.
+- `apps/worker/src/*/app-*.test.ts` and their neighbours: the Worker's code with every database migration, on Node's SQLite.
 - `scripts/golden-path.ts`: accepts `GOLDEN_PATH_SITE` and `GOLDEN_PATH_SANDBOX`, so it can already check another copy.
 
 **Admin.** Account pages, Money, disputes, alerts, the staff list and IndexNow are on `main`, in `apps/web/src/admin` and
@@ -99,7 +99,7 @@ only the origins in `deploy.json` embed it, so tools would not load on a preview
 for Hosting headers and redirects, not for signed-in work.
 
 **Emulators and a local Worker.** `wrangler dev` uses a local database by default, so it can't touch live data. One gap:
-the Worker accepts only sign-ins signed by Google (`apps/worker/src/auth.ts`), and emulator sign-ins aren't. Never add a
+the Worker accepts only sign-ins signed by Google (`apps/worker/src/accounts/auth.ts`), and emulator sign-ins aren't. Never add a
 switch for that to the live Worker. A test-only entry file can pass its own checker, as the unit tests do.
 
 **Canary.** Cloudflare can send a share of traffic to a new Worker version, and give a version its own address. Both use
@@ -133,7 +133,7 @@ data; a second person starts releasing; or two incidents in a quarter would clea
 | --- | --- | --- |
 | 7. Account search and page | **Built**: `AdminAccount.tsx`, `/admin/people/<id>`, `AdminReports.account` | Done. You said no to a Grant credits button |
 | 9. One admin list | **Decided 7 Dec** (keep both) and built: the staff list shows on the Admins card | No. E18 only takes your email out of the code; money stays behind the Worker's own list |
-| 10. Daily alert email | **Live since 9 Dec**: `apps/worker/src/alerts.ts` | Done |
+| 10. Daily alert email | **Live since 9 Dec**: `apps/worker/src/admin/alerts.ts` | Done |
 | 11. Live lessons card | Half: the Worker returns 7-day relay hours; no page shows them | Later. The relay's keys (D1) aren't set, so it would show zero |
 | 12. Growth group | Mostly built: usage, IndexNow, Ads, and links to Search Console, Bing and GA4 | No to the rest. A sitemap count wouldn't change a decision |
 | 13. Rolled-up stats and trend charts | Not built. Daily counters and a by-day table exist | Later: when counts get slow or costly, or there are enough people for a trend to mean something |

@@ -20,7 +20,7 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
 | `credit_entries` | Every change to a balance, never edited: `grant`, `purchase`, `usage`, `adjustment` or `refund`, the signed amount, the balance after, an optional external `ref` and a note. `(kind, ref)` is unique. |
 | `credit_holds` | Credit held for a paid request in progress: amount, when, and once settled, what was charged and the outcome (`ok`, `failed`, `expired`). |
 
-## Rules (`apps/worker/src/ledger.ts`)
+## Rules (`apps/worker/src/credits/ledger.ts`)
 
 1. **One transaction per change.** A balance update and its ledger entry are written in one D1 batch, and the entry records the balance after it.
 2. **Exactly once.** An entry with a `ref` (a Stripe event id, a hold id) is applied once; repeating it returns `duplicate` and changes nothing.
@@ -104,7 +104,7 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
 - **Payments reconciled.** Checkout records what it sold (`stripe_checkouts`); a paid session adds credit only when it matches. Each webhook event is handled once (`stripe_events`), one payment at a time (`payment_locks`). A refund or dispute that arrives before its purchase is answered 503 so Stripe retries. Disputes take credit back and a won dispute restores it, as a positive `refund` entry under `pi_…:dispute-won` (before 7 December it was an `adjustment`, which `refundedFor` missed: bug hunt B), so a later refund of the same payment takes it back. Credit that was already spent is recorded in `credit_shortfalls` (migration 0008); check it with
   `npx wrangler d1 execute practice-lab-free --remote --command "SELECT * FROM credit_shortfalls WHERE resolved_at IS NULL"`
 - **Paid AI bounded.** Only `PAID_MODELS`, at most `PAID_MAX_TOKENS` per call, no new call after half the hold is used (a call with an unreported cost, such as one that dropped part-way, counts as a quarter of the hold, so a build retries a dropped connection once or twice but stays within the hold), one paid request per account at a time, and each hold records the real upstream cost (migration 0009).
-- **Uncharged failures capped (E17, decided 9 December, built 10 December; audit finding 2).** Cancelling or failing a paid build charges nothing, but the paid key still paid for the tokens, so this could be repeated to spend the key. After `PAID_UNCHARGED_DAILY_LIMIT` (**3**, in `apps/worker/src/ledger.ts`) paid requests of an account in one UTC day ended cancelled, failed or expired without a charge, `paidRun` refuses new ones until the next midnight UTC: **429** `paid_uncharged_limit`, with `resetsAt` (ISO). The count is a query on D1 `credit_holds` (`CreditLedger.unchargedToday`: settled holds made since midnight UTC with no `ok` outcome and no charge, on the `(uid, created_at)` index), so there's **no new table, no migration and no Firestore read**. Counted: holds without a prefix (builds, fixes, lesson notes and the planner, which share the one-at-a-time paid slot). Not counted: successes, charged holds, open holds, page help (`help:`) and relay (`turn:`) holds, and, since 11 December (Bryan, 10 December), a build that paused because the person ran short of credits (`failure_reason` `credits_short`) or that OpenRouter refused for money (`spending_limit: …`), since neither was the person's doing. Free builds keep their own limits. The builder shows the Worker's message like other refusals; the app swaps "midnight UTC" for the person's clock (`inLocalTime` in `apps/web/src/services/paid-limit.ts`). Other upstream failures still count (Bryan's decision: "cancelled or failed"); if OpenRouter has a bad day, an account can hit the limit without doing anything wrong, and it resets at midnight UTC.
+- **Uncharged failures capped (E17, decided 9 December, built 10 December; audit finding 2).** Cancelling or failing a paid build charges nothing, but the paid key still paid for the tokens, so this could be repeated to spend the key. After `PAID_UNCHARGED_DAILY_LIMIT` (**3**, in `apps/worker/src/credits/ledger.ts`) paid requests of an account in one UTC day ended cancelled, failed or expired without a charge, `paidRun` refuses new ones until the next midnight UTC: **429** `paid_uncharged_limit`, with `resetsAt` (ISO). The count is a query on D1 `credit_holds` (`CreditLedger.unchargedToday`: settled holds made since midnight UTC with no `ok` outcome and no charge, on the `(uid, created_at)` index), so there's **no new table, no migration and no Firestore read**. Counted: holds without a prefix (builds, fixes, lesson notes and the planner, which share the one-at-a-time paid slot). Not counted: successes, charged holds, open holds, page help (`help:`) and relay (`turn:`) holds, and, since 11 December (Bryan, 10 December), a build that paused because the person ran short of credits (`failure_reason` `credits_short`) or that OpenRouter refused for money (`spending_limit: …`), since neither was the person's doing. Free builds keep their own limits. The builder shows the Worker's message like other refusals; the app swaps "midnight UTC" for the person's clock (`inLocalTime` in `apps/web/src/services/paid-limit.ts`). Other upstream failures still count (Bryan's decision: "cancelled or failed"); if OpenRouter has a bad day, an account can hit the limit without doing anything wrong, and it resets at midnight UTC.
 - **OpenRouter credit.** Customers' credit all draws on one OpenRouter balance, kept funded by OpenRouter's **auto top-up** (its credit settings charge a saved card when the balance falls below a threshold); set that threshold above `UPSTREAM_LOW_USD`. Decided 2 December: the Worker doesn't buy OpenRouter credit itself. OpenRouter's machine-payment API (`POST /api/v1/credits/purchases`) would need a management key that can spend money stored in an internet-facing Worker, and adds a fee and a failure point to every pack. The Worker reads the remaining credit (`GET /free/upstream`, shown on the admin page): below `UPSTREAM_LOW_USD` it warns, at `UPSTREAM_STOP_USD` paid AI pauses. To read the account balance it needs a management key (`npx wrangler secret put OPENROUTER_MANAGEMENT_KEY`, created under OpenRouter → Settings → Management keys); without one it uses the API key's own credit limit, if the key has one.
 
 ## Free AI cost and the two OpenRouter keys (decided 2 December 2026)
@@ -149,7 +149,7 @@ within a second or two, and users saw "Paid AI reached a limit". The Worker's pa
 `UPSTREAM_STOP_USD` didn't fire because `OPENROUTER_MANAGEMENT_KEY` wasn't set, so it only saw the paid
 key's own limit (about $270 left). Fixed:
 
-- **Refusals told apart** (`apps/worker/src/refusals.ts`). A 402, or a 403 that isn't moderation (the
+- **Refusals told apart** (`apps/worker/src/ai/refusals.ts`). A 402, or a 403 that isn't moderation (the
   key's limit), is a spending limit: paid runs answer `paid_limit` as above. A 403 from the provider's
   content check (OpenRouter's "flagged" error, with moderation `reasons`) answers code
   **`content_refused`**, free or paid: "The AI provider's content check refused this request, so it
@@ -211,7 +211,7 @@ expires 31 May 2027). Like every grant, it isn't refundable.
 
 ## Checks
 
-`apps/worker/src/ledger.test.ts` runs the real SQL on Node's SQLite: idempotent purchases, holds capped and settled once, insufficient holds, free failures and expiry, and refusing negative balances.
+`apps/worker/src/credits/ledger.test.ts` runs the real SQL on Node's SQLite: idempotent purchases, holds capped and settled once, insufficient holds, free failures and expiry, and refusing negative balances.
 
 ## Auto model choice (9 December 2026)
 
@@ -275,12 +275,12 @@ the paid-build rules (they don't make a build busy and don't count as failed bui
 
 Bryan's answers to the questions in [build reliability](../archive/plans/build-reliability.md#paid-hold-findings-and-decisions):
 
-| Question | Answer | What it does (`apps/worker/src/run-engine.ts`) |
+| Question | Answer | What it does (`apps/worker/src/ai/run-engine.ts`) |
 |---|---|---|
 | Paid build hold | "About $2" | `PAID_BUILD_HOLD_USD = 2` for builds and fixes (`buildHold` → `paidRun` `holdUpToUsd`). With less available, the hold is what's available, down to `PAID_HOLD_USD` ($1). Lesson notes and the planner still hold $1. New calls stop at half the hold, so an Opus build ($0.60–0.85 a call) can now retry a file that failed the checks. |
 | Paid retry after a dropped connection | "Yes, within the hold" | `metered()` counts an unreported call at a quarter of the hold instead of refusing every further call. With $2 held, a dropped call leaves room for one retry; two drops stop the request. |
 | Full hold charge | "Charge only the known cost" | `respond()` charges a paid request the cost OpenRouter reported, never the whole hold. Free runs still count the whole reservation against the free budget when a cost is unknown, to stay under the $30 cap. |
 | Visitor fixes count | "Count builds only" | `VISITOR_DAILY_BUILDS` counts visitor builds only (`store.ts`), and a visitor's fix isn't checked against it. The shared free budget still caps visitor spending. |
 
-Tests: `apps/worker/src/app-paid-runs.test.ts` "paid hold decisions".
+Tests: `apps/worker/src/ai/app-paid-runs.test.ts` "paid hold decisions".
 

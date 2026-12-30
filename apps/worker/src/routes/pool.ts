@@ -1,6 +1,6 @@
 import type { Hono } from "hono";
 import { budgetPeriod } from "../config";
-import { ACCOUNT_UNKNOWN_MESSAGE } from "../upstream";
+import { ACCOUNT_UNKNOWN_MESSAGE } from "../ai/upstream";
 import type { Env, AppContext } from "../app-context";
 
 /** The shared money: whether the OpenRouter credit is fine, and the free pool's figures (staff only). */

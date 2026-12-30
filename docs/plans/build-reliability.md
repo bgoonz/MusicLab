@@ -51,7 +51,7 @@ release) to the read, so the partial 17th is in. SELECT only, 0 rows changed, ag
 
 Step 3, reproduced locally (Worker tests on Node's SQLite with every migration, the same SQL as D1; no
 `wrangler dev` needed): save failure, preview errors and timeout (`apps/web/src/workshop/delivery.test.ts`),
-stranded runs and the reclaimer, expired or unsettled holds and the deadline (`apps/worker/src/app.test.ts`)
+stranded runs and the reclaimer, expired or unsettled holds and the deadline (`apps/worker/src/ai/app-builds.test.ts`)
 all already had regression tests and pass. One path had none and now does: a run the Worker never finished
 is reported to the app as failed after the deadline, and the next build isn't refused as busy. No new bug
 was found.

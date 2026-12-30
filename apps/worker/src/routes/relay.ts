@@ -2,8 +2,8 @@ import { apiFetch } from "@practice-lab/protocol";
 import type { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { toMicro } from "../config";
-import { RELAY_PREFIX } from "../ledger";
-import { ROOM_ID, inActiveLesson } from "../lesson-room";
+import { RELAY_PREFIX } from "../credits/ledger";
+import { ROOM_ID, inActiveLesson } from "../teaching/lesson-room";
 import {
   type FreeAppDeps,
   type Env,

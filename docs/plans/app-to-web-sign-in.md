@@ -47,7 +47,7 @@ but Safari itself doesn't see it.
 `/*/edit`. `/` isn't claimed. So neither link above would bounce back into the app if it were opened in
 Safari, and in the sheet universal links never fire anyway.
 
-**The Worker.** `apps/worker/src/auth.ts` verifies Firebase ID tokens with `jose` against Google's public
+**The Worker.** `apps/worker/src/accounts/auth.ts` verifies Firebase ID tokens with `jose` against Google's public
 keys. It holds no service account (the secrets are OpenRouter, Stripe, TURN, GitHub, Resend, the completion
 code secret and the staff list), so it **cannot mint a Firebase custom token today**. Minting one is
 signing a short JWT with a service account's private key (what the Admin SDK's `createCustomToken` does);
@@ -188,7 +188,7 @@ Not built on this branch.
 
 ## What's built on this branch
 
-- **Worker:** `apps/worker/src/handoff.ts` (create, redeem, the custom token), migration
+- **Worker:** `apps/worker/src/accounts/handoff.ts` (create, redeem, the custom token), migration
   `0020_sign_in_handoff.sql`, routing in `index.ts`, `sign_in_provider` added to `VerifiedUser`, and
   `wrangler.toml`'s `SIGN_IN_HANDOFF = "false"`. Tests in `handoff.test.ts`.
 - **Website:** `handoff-fragment.ts` (first import of `main.tsx`), `services/sign-in-handoff.ts` (redeem,

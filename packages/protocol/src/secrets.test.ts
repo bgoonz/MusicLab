@@ -38,7 +38,7 @@ describe("one list of secret patterns for the browser and the Worker", () => {
 
   it("is what the browser and the Worker both check", async () => {
     const web = await import("../../../apps/web/src/app/public-feedback");
-    const worker = await import("../../../apps/worker/src/feedback");
+    const worker = await import("../../../apps/worker/src/feedback/feedback");
     expect(web.messageHasSecret).toBe(messageHasSecret);
     expect(worker.messageHasSecret).toBe(messageHasSecret);
   });

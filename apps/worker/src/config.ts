@@ -1,9 +1,9 @@
-import type { PictureLimits } from "./picture";
-import type { NotesLimits } from "./notes";
-import type { StemsLimits } from "./stems";
+import type { PictureLimits } from "./pictures/picture";
+import type { NotesLimits } from "./song-studio/notes";
+import type { StemsLimits } from "./song-studio/stems";
 import { EFFORTS, type Effort, type FreeTier } from "@practice-lab/protocol";
-import type { Limits } from "./store";
-import { parsePacks, type CreditPack } from "./stripe";
+import type { Limits } from "./ai/store";
+import { parsePacks, type CreditPack } from "./credits/stripe";
 
 /** Settings from wrangler.toml [vars] (and the OPENROUTER_API_KEY secret). */
 export interface FreeConfig {
