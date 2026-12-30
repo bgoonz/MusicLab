@@ -116,6 +116,10 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-4);
 }
+/* An odd card out would leave a hole beside it: it takes the whole row. */
+.paths > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
 .path-head {
   display: flex;
   gap: var(--space-3);
@@ -191,6 +195,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-1h) var(--space-4);
+  /* Cards in a row are as tall as the longest: the spare room goes under the words, not between them. */
+  align-content: start;
   align-items: start;
   padding: var(--space-3) var(--space-3) var(--space-4);
 }

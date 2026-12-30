@@ -95,6 +95,23 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ## Latest
 
+### 30 December 2026 — Page polish, first batch (`claude/page-polish-a7dd68`, Claude Opus, side session)
+
+Bryan asked for pictures of every kind of page (desktop, phone, iPhone app) and for whatever looks uneven or odd to be fixed. Pictures and the
+numbered findings are in the main checkout's `scratch/page-polish/` (`findings.md`, `before/`, `after/`). Part **app**; one line needs an iPhone build.
+
+- **Fixed:** a tool's bar has buttons of one height; the editor's gear stands beside the main button and the buttons under it share a width; Your tools'
+  file buttons are equal on phones; the phone footer lines up with the page; a tool in no list has no dead Previous and Next; Templates lost
+  its TIME / RHY pills and its "Library /" line, and can clear a search; space between paragraphs on Terms and Privacy (no word changed); Guides'
+  cards; "What it trains" folds like "How to practice"; a routine's steps and timer on phones.
+- **iPhone app:** iOS drew a grey smudge behind the clock (its scroll-edge effect). Off in `CapacitorView.swift`; seen gone in the Simulator, not
+  on a real iPhone. It reaches people with the next app build.
+- **Tests:** `page-polish.spec.ts`. To photograph every page again: `scripts/shots/polish.config.ts`.
+- **Waits for `claude/bug-hunt-2026-12-30-2ad61c` to land** (it changes the same files): button heights everywhere (`global.css`), Ratings' empty score,
+  Live lessons' field, Settings' checkboxes, the calendar, and the tools themselves.
+
+**Next step:** land with `app`; then merge main and do the second batch from `findings.md`.
+
 ### 30 December 2026 — Firebase's core loads only when something needs it (`claude/firebase-core-later`, Claude Opus, side session)
 
 The home page's JavaScript was about to pass its 225 KiB limit with the My files branches. A signed-out visitor now downloads none of

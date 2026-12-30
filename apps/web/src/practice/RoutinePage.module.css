@@ -63,10 +63,19 @@
   max-width: 360px;
 }
 @media (max-width: 720px) {
+  /* Two rows: number, name and minutes; then the arrows and Remove. */
+  .drill-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
   .drill-head strong {
     min-width: 0;
-    flex-basis: 100%;
-    order: -1;
+  }
+  .drill-head > :global(.row) {
+    grid-column: 1 / -1;
+  }
+  .drill-head > :global(.row) > :last-child {
+    margin-left: auto;
   }
   .add-drill {
     max-width: none;
@@ -74,6 +83,7 @@
   .title-input,
   :global(.app) .title-input {
     width: 100%;
+    margin-left: 0;
     font-size: var(--text-xl);
   }
 }

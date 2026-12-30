@@ -15,7 +15,8 @@ import { latestPublication } from "../services/community";
 
 type Destination = { id: string; title: string; to: string };
 type Neighbors = { previous: Destination; next: Destination };
-export const ToolNeighbors = createContext<Neighbors | null>(null);
+/** The tools before and after this one; undefined while the list loads, null when there are none. */
+export const ToolNeighbors = createContext<Neighbors | null | undefined>(null);
 
 /**
  * Keep the collection while browsing, but give each tool a fresh page (frame, settings,
@@ -33,7 +34,7 @@ export function ToolRoute({ children }: { children: ReactNode }) {
     currentTemplate(file ?? practiceFile(slug ?? "") ?? "");
 
   // One list read per visit to a collection, never a download of every published tool.
-  const { value } = useLoad<Destination[]>(async () => {
+  const { value, status } = useLoad<Destination[]>(async () => {
     if (collection === "saved")
       return (await tools.list()).sort(byNewest).map(({ id, title }) => ({
         id,
@@ -73,7 +74,9 @@ export function ToolRoute({ children }: { children: ReactNode }) {
           previous: entries.at(index - 1)!,
           next: entries[(index + 1) % entries.length]!,
         }
-      : null;
+      : collection !== "templates" && status === "loading"
+        ? undefined
+        : null;
   return (
     <ToolNeighbors.Provider value={neighbors}>
       <Fragment key={current}>{children}</Fragment>

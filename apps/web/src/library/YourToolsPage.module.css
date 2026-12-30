@@ -86,7 +86,12 @@
   .toolbar-actions {
     flex: 1 1 100%;
   }
-  .toolbar-actions > :global(.button) {
+  /* Three share a phone's width: words only, so none wraps. */
+  .toolbar-actions svg {
+    display: none;
+  }
+  .toolbar-actions > :is(button, a) {
+    padding-inline: var(--space-1);
     flex: 1 1 0;
     justify-content: center;
   }

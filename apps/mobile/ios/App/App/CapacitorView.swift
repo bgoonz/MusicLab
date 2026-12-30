@@ -68,6 +68,12 @@ class PracticeLabViewController: CAPBridgeViewController {
         // follows the phone's mode with the page's own backgrounds (global.css --bg).
         webView?.backgroundColor = Self.pageBackground
         webView?.scrollView.backgroundColor = Self.pageBackground
+        // From iOS 26 a scroll view shades what runs under the status bar. The app's own top bar is already there,
+        // so all it drew was a grey smudge across the clock (30 December 2026).
+        if #available(iOS 26.0, *) {
+            webView?.scrollView.topEdgeEffect.isHidden = true
+            webView?.scrollView.bottomEdgeEffect.isHidden = true
+        }
         // The page never rubber-bands under the fixed bars: Capacitor turns the web view's bounce off
         // (prepareWebView), and nothing here turns it back on.
     }

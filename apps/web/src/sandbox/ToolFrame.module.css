@@ -112,6 +112,13 @@
 .tool-bar-button {
   justify-content: center;
 }
+/* One height for the bar's buttons, links (Customize) and buttons alike. Touch screens keep their 44px (global.css). */
+@media (min-width: 521px) and (pointer: fine) {
+  .tool-bar .tool-bar-button {
+    min-height: 32px;
+    padding-block: 0;
+  }
+}
 .tool-bar-button svg {
   width: 16px;
   height: 16px;
