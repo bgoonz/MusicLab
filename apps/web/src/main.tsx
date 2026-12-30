@@ -96,5 +96,13 @@ void Promise.race([ready, waited]).then(() => {
   void native?.then((shell) => requestAnimationFrame(() => shell.hideSplash()));
   // Home and Templates (which it holds) open at once, and still open if the connection goes. The app has every page.
   if (!IS_NATIVE)
-    afterStartup(() => void warmChunk(() => import("./library/LibraryPage")));
+    afterStartup(
+      () =>
+        void warmChunk(() =>
+          Promise.all([
+            import("./library/LibraryPage"),
+            import("./library/HomeIntro"),
+          ]),
+        ),
+    );
 });

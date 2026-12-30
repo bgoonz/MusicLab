@@ -159,7 +159,7 @@ test("a tool of one's own has all of lab from its first line, however it asks", 
   // Each takes a part in a way that can't be read off a tool's source.
   const ways = [
     `const L = window.lab; const k = "p" + "df"; return typeof L[k];`,
-    `const { notation } = lab; const kind = "midi"; return notation[kind === "midi" ? "toMidi" : "toMusicXML"]([{ midi: 60, time: 0, duration: 1 }], { bpm: 60 }) && "function";`,
+    `const { notation } = lab; const kind = "midi"; return notation[kind === "midi" ? "toMidi" : "toMusicXML"]([{ midi: 60, beat: 0, duration: 1 }], { bpm: 60 }) && "function";`,
     `const fn = "arr" + "ange"; return typeof lab.music[fn];`,
     `const m = "cre" + "ate"; return typeof lab.parts[m];`,
     `const { "pdf": make } = lab; return typeof make;`,

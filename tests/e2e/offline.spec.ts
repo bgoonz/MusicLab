@@ -245,6 +245,8 @@ test("on the website, Templates and Home open offline after landing on a practic
   ).toBeVisible();
   await page.getByRole("link", { name: "Library" }).first().click();
   await expect(page).toHaveURL(/\/$/);
+  // Its last part, a file of its own: a missing one reloads the page, and offline that is the browser's error page.
+  await expect(page.getByTestId("home-popular")).toBeAttached();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 
