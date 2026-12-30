@@ -110,6 +110,11 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 30 December 2026 — "Your data" guide: Google Drive (`claude/peaceful-shannon-gxibxe`, Claude Opus, cloud session)
+
+Part `app`. The guide says what happens to files when someone connects Google Drive, from the privacy policy only, in all six
+languages. The policy is unchanged. **Next step:** Bryan's yes to the wording, then the review and `npm run land -- app "…"`.
+
 ### 29 December 2026 — Google Drive for everyone on the website (Claude Opus, side session)
 
 Branch `claude/drive-for-everyone`, parts **worker,app**, on top of `claude/folder-while-connected` (`aaeabd6f`). Bryan's word, on the call after the

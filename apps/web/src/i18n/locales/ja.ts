@@ -913,6 +913,10 @@ const catalog: Catalog = {
   "Blocked {who}. You won't see their tools, posts, ratings, reviews or comments; they aren't told. Unblock them any time in Settings.": "{who} をブロックしました。このユーザーのツール、投稿、評価、レビュー、コメントは表示されなくなります。相手には通知されません。ブロックはいつでも設定で解除できます。",
   "this person": "このユーザー",
 
+  // files/ChooseFolder.tsx
+  "Choose {folder} again": "{folder} をもう一度選ぶ",
+  "Use a folder on this computer": "このコンピュータのフォルダを使う",
+
   // files/ConnectDrive.tsx
   "Google Drive couldn't be opened. Try again.": "Google ドライブを開けませんでした。もう一度お試しください。",
   "Connect again": "もう一度接続",
@@ -974,18 +978,15 @@ const catalog: Catalog = {
   // files/MyFilesPage.tsx
   "My files | Practice Lab": "マイファイル | Practice Lab",
   "Everything you save from Practice Lab, sorted into folders.": "Practice Lab で保存したものすべてを、フォルダ別に整理しています。",
-  "Everything you save from Practice Lab, sorted into folders. They're also in the Files app, under Practice Lab.": "Practice Lab で保存したものすべてを、フォルダ別に整理しています。「ファイル」App の「Practice Lab」にもあります。",
   "Opening your files…": "ファイルを開いています…",
+  "Everything you save from Practice Lab, sorted into folders. They're also in the Files app, under Practice Lab.": "Practice Lab で保存したものすべてを、フォルダ別に整理しています。「ファイル」App の「Practice Lab」にもあります。",
   "The folders Practice Lab makes": "Practice Lab が作るフォルダ",
   "Keep everything you save in your Google Drive": "保存したものをすべて Google ドライブに残す",
   "Connect it once. Every take, tool file, MIDI file and backup you save is then sorted into folders here and in a Practice Lab folder in your Drive, on every device you sign in on.": "接続は一度だけです。保存したテイク、ツールファイル、MIDI ファイル、バックアップは、ここと、ドライブの Practice Lab フォルダに整理され、サインインするどのデバイスでも使えます。",
   "Google asks you to allow it. Practice Lab can only see the files it saves there, nothing else in your Drive.": "Google が許可を求めます。Practice Lab に見えるのは自分がそこに保存したファイルだけで、ドライブのほかのものは見えません。",
-  "Use a folder on this computer": "このコンピュータのフォルダを使う",
-  "That folder couldn't be used. Try another one.": "そのフォルダは使えませんでした。別のフォルダをお試しください。",
   "You saved to {folder} before": "以前は {folder} に保存していました",
   "This browser has forgotten the folder, for example after clearing browsing data or on another computer. Browsers don't let a website keep a folder for you, so choose it again: pick {folder} in the window that opens, and Practice Lab carries on saving into the same Practice Lab folder.": "このブラウザーはフォルダーを忘れました（閲覧データを消去したときや、別のコンピューターの場合など）。ブラウザーはウェブサイトにフォルダーを保持させないため、もう一度選んでください。開いたウィンドウで {folder} を選ぶと、Practice Lab は同じ Practice Lab フォルダーへの保存を続けます。",
   "Until you choose it, saves go to your Downloads folder.": "選ぶまでは、保存したものはダウンロードフォルダーに入ります。",
-  "Choose {folder} again": "{folder} をもう一度選ぶ",
   "Use a different folder": "別のフォルダーを使う",
   "Keep everything you save in a folder on this computer": "保存したものをすべてこのコンピュータのフォルダに",
   "Pick a folder once: Documents works well. Practice Lab makes a Practice Lab folder inside it and sorts every take, tool file, MIDI file and backup you save into folders you can open any time in Finder or File Explorer.": "フォルダを一度選ぶだけです（「書類」がおすすめ）。Practice Lab はその中に「Practice Lab」フォルダを作り、保存したテイク、ツールファイル、MIDI ファイル、バックアップをフォルダ別に整理します。Finder やエクスプローラーでいつでも開けます。",
@@ -1104,6 +1105,9 @@ const catalog: Catalog = {
   "Google Drive isn't connected, so these may be the only copies. They're in My files when you sign in here again. Removing them can't be undone.": "Googleドライブに接続されていないため、これが唯一のコピーかもしれません。ここで再度ログインすると「マイファイル」にあります。削除すると元に戻せません。",
   "{name} was changed in two places. Both are in My files; the one from here is now {kept}.": "{name} は2か所で変更されました。どちらもマイファイルにあり、ここのものは {kept} という名前になりました。",
   "{count} files went from your Google Drive at once. The copies here were kept.": "{count}個のファイルが Google ドライブから一度になくなりました。ここのコピーは残されました。",
+
+  // files/usePick.ts
+  "That folder couldn't be used. Try another one.": "そのフォルダは使えませんでした。別のフォルダをお試しください。",
 
   // guides/GuidesPage.tsx
   "By {site}. Updated {date}.": "{site} 作成。{date}更新。",
@@ -1226,6 +1230,10 @@ const catalog: Catalog = {
   "Without an account, your tools, versions, saved progress, lessons, routines and settings are stored in this browser (IndexedDB and local storage). Your OpenRouter key is always stored here only, encrypted, and is never sent to Practice Lab. Microphone timing (measured from the bar above tools that listen) is kept per device.": "アカウントがない場合、ツール、版、練習の記録、レッスン、ルーティン、設定はこのブラウザ（IndexedDB とローカルストレージ）に保存されます。OpenRouter キーは常にここだけに暗号化して保存され、Practice Lab に送られることはありません。マイクのタイミング（音を聞くツールの上のバーで測定）は端末ごとに保存されます。",
   "In your account": "アカウント",
   "Signing in with Google moves that data into your account (Google Firestore) so it follows you to other devices. Only you can read it. Your account record holds your name and when you were last active, for the admin dashboard; no email.": "Google でログインすると、そのデータがアカウント（Google Firestore）に移り、ほかの端末でも使えるようになります。読めるのはあなただけです。アカウントの記録には、管理画面のために名前と最終利用日時が保存されます。メールアドレスは保存されません。",
+  "In your Google Drive, if you connect it": "Google ドライブ（接続した場合）",
+  "[My files](/files) can keep a copy, in your own Google Drive, of what you save. The files go directly between your device and Google: we don't receive or store them, and Practice Lab can see only the files it puts there.": "[マイファイル](/files)では、保存したもののコピーをご自分の Google ドライブに置けます。ファイルはお使いのデバイスと Google の間で直接やり取りされ、私たちが受け取ったり保存したりすることはありません。Practice Lab から見えるのは、Practice Lab がそこに置いたファイルだけです。",
+  "So you don't have to connect again each time, our server keeps an encrypted key for the connection. With it we keep your account ID, scrambled codes that stand for the connection and your Google account, when you connected, when it was last used and how often lately, but not your Google email address or your files' names. A note of each time you press Connect is deleted within two days.": "毎回接続し直さなくて済むように、私たちのサーバーは接続用の鍵を暗号化して保管します。あわせて、アカウント ID、接続と Google アカウントを表す判読できないコード、接続した日時、接続が最後に使われた日時、最近使われた回数を保管しますが、Google のメールアドレスやファイル名は保管しません。「接続」を押すたびに残る記録は、2日以内に削除されます。",
+  "If you haven't picked a folder on your computer, your browser keeps a copy of the files too; signing out removes the ones that are safely in your Drive. You can disconnect at any time in My files: we delete the key and ask Google to cancel it, and your files stay where they are. Deleting your account also deletes the key and leaves the files in your Drive. A key nobody has used for six months is deleted too.": "パソコンのフォルダーを選んでいない場合は、ブラウザにもファイルのコピーが残ります。サインアウトすると、ドライブに確実に保存されているものはブラウザから削除されます。接続はマイファイルでいつでも解除できます。解除すると、私たちは鍵を削除し、Google に無効化を依頼します。ファイルは今ある場所にそのまま残ります。Practice Lab のアカウントを削除すると鍵も削除されますが、ファイルはドライブに残ります。6か月間使われなかった鍵も削除されます。",
   "Sent to an AI provider": "AI プロバイダーに送られるもの",
   "When you build or change a tool, clean up a lesson, or use the planner, what you typed (and the tool or lesson involved) goes to OpenRouter and the model you chose. With your own key it goes straight from your browser; with free hosted AI it goes through Practice Lab's server, which keeps the cost, whether it worked, and the new tool's title, not what you typed.": "ツールを作ったり変更したり、レッスンを整理したり、プランナーを使ったりすると、入力した内容（と対象のツールやレッスン）が OpenRouter と選んだモデルに送られます。自分のキーならブラウザから直接送られます。無料の AI では Practice Lab のサーバーを経由し、サーバーには費用、成功したかどうか、新しいツールのタイトルが残り、入力内容は残りません。",
   "Public": "公開されるもの",
@@ -1478,10 +1486,6 @@ const catalog: Catalog = {
   "Back to live lessons": "ライブレッスンに戻る",
   "This live lesson doesn't exist. Check the link.": "このライブレッスンは存在しません。リンクを確認してください。",
 
-  // practice/deliver-recap.ts
-  "Your practice is saved, but the recap didn't reach {teacher}.": "練習は保存されましたが、振り返りは{teacher}さんに届きませんでした。",
-  "Your recap hasn't reached {teacher} yet. It will be sent when this device is back online.": "振り返りはまだ{teacher}さんに届いていません。この端末がオンラインに戻ると送信されます。",
-
   // practice/PlayRoutinePage.tsx
   "This device's storage is full, so this practice can't be picked up again after a reload. Save it when you finish.": "この端末の保存領域がいっぱいのため、再読み込みするとこの練習の続きから再開できません。終わったら保存してください。",
   "Back to the calendar": "カレンダーに戻る",
@@ -1519,6 +1523,10 @@ const catalog: Catalog = {
   "No tool called “{query}”.": "「{query}」というツールはありません。",
   "{count} tools ticked": "{count}個のツールをチェック済み",
   "Nothing ticked yet": "まだ何もチェックしていません",
+
+  // practice/deliver-recap.ts
+  "Your practice is saved, but the recap didn't reach {teacher}.": "練習は保存されましたが、振り返りは{teacher}さんに届きませんでした。",
+  "Your recap hasn't reached {teacher} yet. It will be sent when this device is back online.": "振り返りはまだ{teacher}さんに届いていません。この端末がオンラインに戻ると送信されます。",
 
   // profiles/PostPages.tsx
   "Discover musicians": "ミュージシャンを探す",

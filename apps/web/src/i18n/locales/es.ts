@@ -913,6 +913,10 @@ const catalog: Catalog = {
   "Blocked {who}. You won't see their tools, posts, ratings, reviews or comments; they aren't told. Unblock them any time in Settings.": "Bloqueaste a {who}. No verás sus herramientas, publicaciones, valoraciones, reseñas ni comentarios; no se le avisa. Puedes desbloquearlo cuando quieras en Ajustes.",
   "this person": "esta persona",
 
+  // files/ChooseFolder.tsx
+  "Choose {folder} again": "Elegir {folder} de nuevo",
+  "Use a folder on this computer": "Usar una carpeta de este ordenador",
+
   // files/ConnectDrive.tsx
   "Google Drive couldn't be opened. Try again.": "No se pudo abrir Google Drive. Inténtalo de nuevo.",
   "Connect again": "Volver a conectar",
@@ -974,18 +978,15 @@ const catalog: Catalog = {
   // files/MyFilesPage.tsx
   "My files | Practice Lab": "Mis archivos | Practice Lab",
   "Everything you save from Practice Lab, sorted into folders.": "Todo lo que guardas desde Practice Lab, ordenado en carpetas.",
-  "Everything you save from Practice Lab, sorted into folders. They're also in the Files app, under Practice Lab.": "Todo lo que guardas desde Practice Lab, ordenado en carpetas. También están en la app Archivos, en Practice Lab.",
   "Opening your files…": "Abriendo tus archivos…",
+  "Everything you save from Practice Lab, sorted into folders. They're also in the Files app, under Practice Lab.": "Todo lo que guardas desde Practice Lab, ordenado en carpetas. También están en la app Archivos, en Practice Lab.",
   "The folders Practice Lab makes": "Las carpetas que crea Practice Lab",
   "Keep everything you save in your Google Drive": "Conserva todo lo que guardas en tu Google Drive",
   "Connect it once. Every take, tool file, MIDI file and backup you save is then sorted into folders here and in a Practice Lab folder in your Drive, on every device you sign in on.": "Conéctalo una vez. Cada toma, archivo de herramienta, archivo MIDI y copia de seguridad que guardes se ordena en carpetas aquí y en una carpeta Practice Lab de tu Drive, en todos los dispositivos donde inicies sesión.",
   "Google asks you to allow it. Practice Lab can only see the files it saves there, nothing else in your Drive.": "Google te pide permiso. Practice Lab solo puede ver los archivos que guarda allí, nada más de tu Drive.",
-  "Use a folder on this computer": "Usar una carpeta de este ordenador",
-  "That folder couldn't be used. Try another one.": "No se pudo usar esa carpeta. Prueba con otra.",
   "You saved to {folder} before": "Antes guardabas en {folder}",
   "This browser has forgotten the folder, for example after clearing browsing data or on another computer. Browsers don't let a website keep a folder for you, so choose it again: pick {folder} in the window that opens, and Practice Lab carries on saving into the same Practice Lab folder.": "Este navegador ha olvidado la carpeta, por ejemplo tras borrar los datos de navegación o en otro ordenador. Los navegadores no permiten que un sitio web guarde una carpeta por ti, así que elígela de nuevo: selecciona {folder} en la ventana que se abre y Practice Lab seguirá guardando en la misma carpeta Practice Lab.",
   "Until you choose it, saves go to your Downloads folder.": "Hasta que la elijas, lo que guardes irá a tu carpeta Descargas.",
-  "Choose {folder} again": "Elegir {folder} de nuevo",
   "Use a different folder": "Usar otra carpeta",
   "Keep everything you save in a folder on this computer": "Guarda todo en una carpeta de esta computadora",
   "Pick a folder once: Documents works well. Practice Lab makes a Practice Lab folder inside it and sorts every take, tool file, MIDI file and backup you save into folders you can open any time in Finder or File Explorer.": "Elige una carpeta una sola vez: Documentos funciona bien. Practice Lab crea dentro una carpeta Practice Lab y ordena cada toma, archivo de herramienta, archivo MIDI y copia de seguridad que guardes en carpetas que puedes abrir cuando quieras en el Finder o el Explorador de archivos.",
@@ -1104,6 +1105,9 @@ const catalog: Catalog = {
   "Google Drive isn't connected, so these may be the only copies. They're in My files when you sign in here again. Removing them can't be undone.": { one: "Google Drive no está conectado, así que esta puede ser la única copia. La encontrarás en Mis archivos cuando vuelvas a iniciar sesión aquí. Si la quitas, no se puede deshacer.", other: "Google Drive no está conectado, así que estas pueden ser las únicas copias. Las encontrarás en Mis archivos cuando vuelvas a iniciar sesión aquí. Si las quitas, no se puede deshacer." },
   "{name} was changed in two places. Both are in My files; the one from here is now {kept}.": "{name} se cambió en dos lugares. Ambos están en Mis archivos; el de aquí ahora se llama {kept}.",
   "{count} files went from your Google Drive at once. The copies here were kept.": { one: "{count} archivo desapareció de golpe de tu Google Drive. La copia de aquí se conservó.", other: "{count} archivos desaparecieron de golpe de tu Google Drive. Las copias de aquí se conservaron." },
+
+  // files/usePick.ts
+  "That folder couldn't be used. Try another one.": "No se pudo usar esa carpeta. Prueba con otra.",
 
   // guides/GuidesPage.tsx
   "By {site}. Updated {date}.": "Por {site}. Actualizado el {date}.",
@@ -1226,6 +1230,10 @@ const catalog: Catalog = {
   "Without an account, your tools, versions, saved progress, lessons, routines and settings are stored in this browser (IndexedDB and local storage). Your OpenRouter key is always stored here only, encrypted, and is never sent to Practice Lab. Microphone timing (measured from the bar above tools that listen) is kept per device.": "Sin cuenta, tus herramientas, versiones, progreso guardado, clases, rutinas y ajustes se guardan en este navegador (IndexedDB y almacenamiento local). Tu clave de OpenRouter siempre se guarda solo aquí, cifrada, y nunca se envía a Practice Lab. El retardo del micrófono (medido desde la barra sobre las herramientas que escuchan) se guarda por dispositivo.",
   "In your account": "En tu cuenta",
   "Signing in with Google moves that data into your account (Google Firestore) so it follows you to other devices. Only you can read it. Your account record holds your name and when you were last active, for the admin dashboard; no email.": "Iniciar sesión con Google pasa esos datos a tu cuenta (Google Firestore) para que te sigan a otros dispositivos. Solo tú puedes leerlos. El registro de tu cuenta guarda tu nombre y cuándo estuviste activo por última vez, para el panel de administración; sin correo electrónico.",
+  "In your Google Drive, if you connect it": "En tu Google Drive, si lo conectas",
+  "[My files](/files) can keep a copy, in your own Google Drive, of what you save. The files go directly between your device and Google: we don't receive or store them, and Practice Lab can see only the files it puts there.": "[Mis archivos](/files) puede guardar en tu propio Google Drive una copia de lo que guardas. Los archivos van directamente entre tu dispositivo y Google: nosotros no los recibimos ni los almacenamos, y Practice Lab solo puede ver los archivos que pone ahí.",
+  "So you don't have to connect again each time, our server keeps an encrypted key for the connection. With it we keep your account ID, scrambled codes that stand for the connection and your Google account, when you connected, when it was last used and how often lately, but not your Google email address or your files' names. A note of each time you press Connect is deleted within two days.": "Para que no tengas que volver a conectar tu Drive cada vez, nuestro servidor guarda una clave cifrada de la conexión. Junto con ella guardamos el identificador de tu cuenta, códigos ilegibles que representan tanto la conexión como tu cuenta de Google, cuándo lo conectaste, cuándo se usó por última vez y con qué frecuencia se ha usado últimamente, pero no tu dirección de correo de Google ni los nombres de tus archivos. Cada vez que pulsas Conectar queda una nota, que se borra en un plazo de dos días.",
+  "If you haven't picked a folder on your computer, your browser keeps a copy of the files too; signing out removes the ones that are safely in your Drive. You can disconnect at any time in My files: we delete the key and ask Google to cancel it, and your files stay where they are. Deleting your account also deletes the key and leaves the files in your Drive. A key nobody has used for six months is deleted too.": "Si no has elegido una carpeta en tu equipo, tu navegador también guarda una copia de los archivos; al cerrar sesión se borran del navegador los que ya están a salvo en tu Drive. Puedes desconectarlo cuando quieras en Mis archivos: borramos la clave y le pedimos a Google que la cancele, y tus archivos se quedan donde están. Si eliminas tu cuenta, también se borra la clave y los archivos se quedan en tu Drive. Una clave que nadie haya usado en seis meses también se borra.",
   "Sent to an AI provider": "Enviado a un proveedor de IA",
   "When you build or change a tool, clean up a lesson, or use the planner, what you typed (and the tool or lesson involved) goes to OpenRouter and the model you chose. With your own key it goes straight from your browser; with free hosted AI it goes through Practice Lab's server, which keeps the cost, whether it worked, and the new tool's title, not what you typed.": "Cuando creas o cambias una herramienta, ordenas una clase o usas el planificador, lo que escribiste (y la herramienta o la clase en cuestión) va a OpenRouter y al modelo que elegiste. Con tu propia clave va directamente desde tu navegador; con la IA gratuita alojada pasa por el servidor de Practice Lab, que guarda el coste, si funcionó y el título de la nueva herramienta, no lo que escribiste.",
   "Public": "Público",
@@ -1478,10 +1486,6 @@ const catalog: Catalog = {
   "Back to live lessons": "Volver a las clases en directo",
   "This live lesson doesn't exist. Check the link.": "Esta clase en directo no existe. Revisa el enlace.",
 
-  // practice/deliver-recap.ts
-  "Your practice is saved, but the recap didn't reach {teacher}.": "Tu práctica está guardada, pero el resumen no le llegó a {teacher}.",
-  "Your recap hasn't reached {teacher} yet. It will be sent when this device is back online.": "Tu resumen aún no le ha llegado a {teacher}. Se enviará cuando este dispositivo vuelva a tener conexión.",
-
   // practice/PlayRoutinePage.tsx
   "This device's storage is full, so this practice can't be picked up again after a reload. Save it when you finish.": "El almacenamiento de este dispositivo está lleno, así que esta práctica no se podrá retomar si recargas la página. Guárdala cuando termines.",
   "Back to the calendar": "Volver al calendario",
@@ -1519,6 +1523,10 @@ const catalog: Catalog = {
   "No tool called “{query}”.": "Ninguna herramienta se llama «{query}».",
   "{count} tools ticked": { one: "{count} herramienta marcada", other: "{count} herramientas marcadas" },
   "Nothing ticked yet": "Nada marcado todavía",
+
+  // practice/deliver-recap.ts
+  "Your practice is saved, but the recap didn't reach {teacher}.": "Tu práctica está guardada, pero el resumen no le llegó a {teacher}.",
+  "Your recap hasn't reached {teacher} yet. It will be sent when this device is back online.": "Tu resumen aún no le ha llegado a {teacher}. Se enviará cuando este dispositivo vuelva a tener conexión.",
 
   // profiles/PostPages.tsx
   "Discover musicians": "Descubrir músicos",
