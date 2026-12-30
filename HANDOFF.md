@@ -120,8 +120,11 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
   checks it and its 44 px.
 - **Tests in `phone-fit.spec.ts`:** Start and a menu beside the tempo, at 393, 375 and 360 px. They use WebKit, so GitHub skips them.
 
-**Next step:** on the Mac, those two tests, our templates before and after, and the phone test files and `ai-auto-model.spec.ts` on the last commit (not run yet). Then
-review and `npm run land -- sandbox,app "The tempo fits beside Start on a phone"`.
+- **Run on the Mac (muted, 272e67fb):** nothing sticks out sideways at 430, 412, 393, 390, 375 and 360 px at 500 BPM; both row tests pass; nine
+  templates, before and after in Chromium and WebKit, move by 1.1 px at most (Chord Play-Along at 360 and 375 px); the phone, component, metronome,
+  build and gear specs pass (95).
+
+**Next step:** `npm run checks` hasn't run on this branch. Then review and `npm run land -- sandbox,app "The tempo fits beside Start on a phone"`.
 
 ### 29 December 2026 — Room for the Worker's settings (Claude Opus, side session)
 
