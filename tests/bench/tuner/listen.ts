@@ -15,7 +15,7 @@ import {
   createPitchFollower,
   holdNote,
 } from "../../../packages/sdk/src/input/tuner-follow";
-import { centsFromNote, tune } from "../../../packages/sdk/src/tuning";
+import { centsFromNote, tune } from "../../../packages/sdk/src/theory/tuning";
 
 export const WINDOW = 8192;
 export const HOP = 1024;

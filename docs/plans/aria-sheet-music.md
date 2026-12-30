@@ -68,7 +68,7 @@ the smallest useful version, including tests.
 
 **Why these are first.** [Score Player](../../templates/score-player.html) already scrolls the part
 labels horizontally. Its `play` and `adjust` calls currently supply fixed values. The
-[sheet engine](../../packages/sdk/src/sheet.ts) accepts 0–4 count-in bars, a fractional step and
+[sheet engine](../../packages/sdk/src/score/sheet.ts) accepts 0–4 count-in bars, a fractional step and
 `rampTo`. Update both calls and round-trip settings through `practice` and `setPractice`.
 [Song Studio](../../templates/song-studio.html) already tracks manual movement in `follow`.
 Distinguish deliberate scrolling from a tap on a chord or a scroll initiated by playback.
@@ -89,7 +89,7 @@ and [resuming follow](https://github.com/hdi200/aria/blob/main/MuseReaderiOS/Mus
 | A11 | **No** | **Show how long a speed exercise will take.** | **Medium.** Use the engine's selected duration including tempo changes, then sum duration divided by each pass rate until the target pass begins. Count the intro once. Label the estimate “Time to target” and omit it when waiting for MIDI. |
 | A12 | **Yes** · **Built** | **Play written swung sixteenths correctly.** | **Medium.** First support the 2:1 sixteenth direction Song Studio writes. Keep eighth swing, true triplets, pickups, ties and bar ends intact. Compare playback and loop length with a straight control. Leave adjustable feel for A29. |
 
-**What the timing check found.** A local, silent run of [the timing functions](../../packages/sdk/src/sheet-timing.ts)
+**What the timing check found.** A local, silent run of [the timing functions](../../packages/sdk/src/score/sheet-timing.ts)
 used two 4/4 bars at 120 then 60 BPM. The range lasted six seconds. The engine has the changed BPM, while
 the template shows the opening value. With matching 2:1 directions the offbeat eighth landed at 333 ms.
 The sixteenth direction returned false and the second sixteenth landed at 125 ms. A swung pair at that
@@ -141,13 +141,13 @@ is a useful example of showing the estimate before starting.
 
 **Why these need more care.** In Score Player a staff tap changes visibility, and muted parts tell MIDI
 Wait which notes to expect. In Song Studio a tap also solos the written part or available stem. Keep
-each default while trying the explicit actions. [Recorded stems](../../packages/sdk/src/media.ts)
+each default while trying the explicit actions. [Recorded stems](../../packages/sdk/src/recordings/media.ts)
 already accept levels from 0 to 1. Song Studio's `chosenLevels` currently emits 0 or 1, and the guitar
 and piano levels multiply the “other” level. Written notes use a different audio path.
 
 The installed OpenSheetMusicDisplay 3.0.0 declarations expose `GetNearestNote` and a transposition
 calculator. Neither establishes correct touch coordinates or sounding pitch after a redraw. For A15
-and A16, reuse the [reader's bar geometry](../../packages/sdk/src/sheet.ts) and test coordinates after
+and A16, reuse the [reader's bar geometry](../../packages/sdk/src/score/sheet.ts) and test coordinates after
 scrolling. If note selection is ambiguous, offer the surrounding bar. Aria's
 [range selection](https://github.com/hdi200/aria/blob/main/MuseReaderiOS/MuseReaderiOS/Models/ScoreReaderStatePlayback.swift#L1069-L1162)
 and [part mixer](https://github.com/hdi200/aria/blob/main/MuseReaderiOS/MuseReaderiOS/Views/ScoreReaderMixerPanel.swift)
@@ -305,7 +305,7 @@ be estimated well enough for a vote.
 
 ## Verification by area
 
-- **Reader and timing.** Extend the [timing tests](../../packages/sdk/src/sheet-timing.test.ts),
+- **Reader and timing.** Extend the [timing tests](../../packages/sdk/src/score/sheet-timing.test.ts),
   [Score Player](../../tests/e2e/score-player.spec.ts), [cursor](../../tests/e2e/score-player-cursor.spec.ts)
   and [MIDI loop](../../tests/e2e/score-player-loop.spec.ts) cases as applicable. Include 360 px, tablet,
   keyboard access, reduced motion and both themes. Preserve existing shortcuts and saved settings.

@@ -14,8 +14,8 @@
  * Glyphs are outlines from Petaluma and Petaluma Script (SIL OFL 1.1, chart-glyphs.ts); nothing else is
  * needed to draw or print.
  */
-import type { PdfPageSize } from "../pdf";
-import type { ChordKey } from "../chord-beats";
+import type { PdfPageSize } from "../score/pdf";
+import type { ChordKey } from "../recordings/chord-beats";
 import {
   ANCHORS,
   ENGRAVING,

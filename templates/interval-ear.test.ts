@@ -8,12 +8,12 @@ import {
   type ArrangedEvent,
 } from "../packages/sdk/src/music/arrange";
 import { feelFor } from "../packages/sdk/src/music/feel";
-import { numeral } from "../packages/sdk/src/numerals";
+import { numeral } from "../packages/sdk/src/theory/numerals";
 import {
   COMPING,
   GROOVES,
   STYLES as BANDS,
-} from "../packages/sdk/src/patterns";
+} from "../packages/sdk/src/music/patterns";
 
 /**
  * The Ear Trainer's Progressions: every progression's numerals against the chords it plays, in all twelve

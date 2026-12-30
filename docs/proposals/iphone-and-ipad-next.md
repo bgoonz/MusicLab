@@ -59,7 +59,7 @@ B07 needs no decision: it is a check, and what it finds gets fixed. Locked-scree
   ([FileList.tsx](../../apps/web/src/files/FileList.tsx)). On the website a tool can pick from My files. In the app
   it can't: [pick.tsx](../../apps/web/src/files/pick.tsx) turns that off, so tools use iOS's own chooser.
 - **Locked-screen sound** is in [AudioSessionPlugin.swift](../../apps/mobile/ios/App/App/AudioSessionPlugin.swift)
-  and [lock-screen.ts](../../packages/sdk/src/lock-screen.ts).
+  and [lock-screen.ts](../../packages/sdk/src/timing/lock-screen.ts).
 - **Haptics** exist for the app's own controls ([haptics.ts](../../apps/web/src/services/haptics.ts)), never for
   tools.
 - **Not there at all:** a rating prompt, an app group, a second target, any Android file handling.
@@ -150,7 +150,7 @@ My files at that file with "Open in…" buttons. A kind with only one tool goes 
 | Audio | Song Studio, Loop a Passage (through the media panel) |
 
 To hand a score over, add one host-to-tool input event, `open-file`, with the name, type and bytes. The SDK gives
-it to the tool's own file input with `giveToInput`, which [files.ts](../../packages/sdk/src/files.ts) already has.
+it to the tool's own file input with `giveToInput`, which [files.ts](../../packages/sdk/src/saving/files.ts) already has.
 The templates don't change. Only built-in templates get it, only after the musician presses the button. Old
 sandboxes ignore unknown events, as they did for M7's `interrupted`.
 

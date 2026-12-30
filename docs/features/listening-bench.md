@@ -171,7 +171,7 @@ app's source.
 
 ## Latency bench
 
-**What it checks.** The output timing feature (`lab.timing`, `packages/sdk/src/timing.ts`): every speaker
+**What it checks.** The output timing feature (`lab.timing`, `packages/sdk/src/timing/timing.ts`): every speaker
 or pair of headphones plays some time L late, which the browser may not report. The app's automatic sound
 check (`apps/web/src/sandbox/sound-check.ts`) plays a few chirps and finds them in what the microphone hears;
 on headphones what it finds beyond the browser's figure becomes that output's offset, and on a speaker

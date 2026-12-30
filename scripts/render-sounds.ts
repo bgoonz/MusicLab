@@ -17,7 +17,7 @@ import {
   SAMPLED_INSTRUMENTS,
   sampleNotes,
   type SampledInstrument,
-} from "../packages/sdk/src/sound-catalog";
+} from "../packages/sdk/src/sound/sound-catalog";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const SOUNDFONT = `${ROOT}.cache/soundfonts/MS Basic.sf3`;

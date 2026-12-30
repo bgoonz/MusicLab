@@ -29,7 +29,7 @@ Pressed keys have no spelling, so the tool picks the usual one (D♭7, not C♯7
 theirs: A♭ C E♭ F♯ is a German augmented 6th and A♭ C E♭ G♭ is A♭7.
 
 One gap was in the SDK: `lab.theory.analyze` didn't know harmonic minor's III+, i(maj7) and III+(maj7). It does
-now (`packages/sdk/src/numerals.ts`).
+now (`packages/sdk/src/theory/numerals.ts`).
 
 **Where theory has no single answer.** C E♭ G B♭ over E♭ is named E♭6, with Cm7/E♭ beside it. C major in C minor is
 V/iv or a borrowed I; the tool gives both. Jazz voicings without a root aren't guessed at.

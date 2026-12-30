@@ -167,10 +167,11 @@ test("video markers are kept per video, set before loading, and loop through the
 
   await page.getByRole("button", { name: "Load TikTok video" }).click();
   const player = page.frameLocator('iframe[title="TikTok practice video"]');
+  // By keyboard: two frames deep, a mouse click can land beside the button (docs/gotchas/testing.md).
   await player
     .frameLocator('iframe[title="TikTok video"]')
     .getByRole("button", { name: "Play" })
-    .click();
+    .press("Enter");
   await expect(player.locator("#status")).toHaveText("");
   const tiktok = page
     .frames()

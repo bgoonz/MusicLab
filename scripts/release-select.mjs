@@ -107,7 +107,7 @@ function resolveImport(
 }
 
 /**
- * `@practice-lab/sdk/sheet` → `packages/sdk/src/sheet.ts`, from each package.json's exports in `sources`.
+ * `@practice-lab/sdk/sheet` → `packages/sdk/src/score/sheet.ts`, from each package.json's exports in `sources`.
  * @param {Map<string, string>} sources @returns {Map<string, string>}
  */
 export function packageExports(sources) {

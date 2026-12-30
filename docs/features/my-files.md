@@ -75,7 +75,7 @@ The toast after a save says where the file went, with **Show** (opens My files a
 - Opening: `files/pick.tsx` (`PickFileDialog`, `usePickFile` for tools, `FromMyFiles` for pages) and
   `files/eligible.ts`; matching is `acceptsFile` in `packages/protocol/src/file-pick.ts`. Pass the same
   `accept` constant to your `<input type="file">` and to `FromMyFiles`; never a separate list. Tools: the
-  SDK's `lab.files` (`packages/sdk/src/files.ts`) and the `file.pick` request (`sandbox/controller.ts`).
+  SDK's `lab.files` (`packages/sdk/src/saving/files.ts`) and the `file.pick` request (`sandbox/controller.ts`).
 - **The offer after a download** (Bryan, 29 December): someone signed in who has no My files here, and never connected a cloud, gets it with
   the note that says the file was downloaded (`offerDownload` in `files/sync/drive-files.ts`, `files/offer.ts`). It waits until the tool is quiet
   (`services/tool-busy.ts`) and goes when they play again. It has a button for each service that can be connected; the service opens in a tab of its own, so the tool stays as it is; that tab closes

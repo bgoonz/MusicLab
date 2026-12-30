@@ -12,7 +12,7 @@
  * - The headline, "same score": F over notes with all three right (precision over the written notes,
  *   recall over the true ones).
  */
-import type { ChordKey } from "../../../packages/sdk/src/chord-beats";
+import type { ChordKey } from "../../../packages/sdk/src/recordings/chord-beats";
 import {
   barTicks,
   TICKS,

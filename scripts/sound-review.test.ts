@@ -6,8 +6,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { GAP_SECONDS, type Manifest } from "../apps/web/src/admin/sound-review/sound-review";
-import { STYLES } from "../packages/sdk/src/patterns";
-import { SAMPLED_INSTRUMENTS } from "../packages/sdk/src/sound-catalog";
+import { STYLES } from "../packages/sdk/src/music/patterns";
+import { SAMPLED_INSTRUMENTS } from "../packages/sdk/src/sound/sound-catalog";
 import { clipSpecs, DRONE_PICKER, DRONE_WAVES } from "./sound-review/clips";
 
 const read = (path: string) =>

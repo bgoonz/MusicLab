@@ -23,7 +23,7 @@ import {
   compNameFor,
   parseRecordedComp,
 } from "../packages/sdk/src/music/recorded-comp";
-import { COMPING, GROOVES, STYLES } from "../packages/sdk/src/patterns";
+import { COMPING, GROOVES, STYLES } from "../packages/sdk/src/music/patterns";
 import { parseBassPhrases } from "../packages/sdk/src/music/walking-phrases";
 import { Chord, Note } from "tonal";
 

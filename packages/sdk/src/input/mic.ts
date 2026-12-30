@@ -1,5 +1,5 @@
 import type { InputEvent, RequestMethod } from "@practice-lab/protocol";
-import { tune, type TuningOptions } from "../tuning";
+import { tune, type TuningOptions } from "../theory/tuning";
 import { describePitch, type Onset, type PitchReading } from "./analysis";
 import { clampLatencyMs, type CalibrationResult } from "./calibration";
 import { wallClockToAudioTime } from "./time";

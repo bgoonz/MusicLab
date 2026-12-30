@@ -4,7 +4,9 @@
 [feature doc](../features/song-studio.md): MuScriptor writes the instruments a musician names (20 December), separation is
 BS-RoFormer in seven parts and free with daily limits (21 December), and a separated song is written part by part. **Left:**
 the Beat This! measurement ([E30](../human-tasks.md#e30)), the one-guitar experiment ([E31](../human-tasks.md#e31)), fixing a
-single chord by hand, and a marker that follows the song on the lead sheet and full score.
+single chord by hand, and a marker that follows the song on the lead sheet and full score. **Measured 30 December:** a
+different note model for each separated part beats today's way ([results](../../tests/bench/specialists/README.md)); next is
+Dettato on the guitar, keys and tune parts, not built.
 
 *As written on 19 December:* proposed, no implementation or spending approved. Start with a local comparison and a
 playable eight-bar passage. Decide on each model only after listening to the resulting written parts.
@@ -93,9 +95,9 @@ through the actual MIDI writer and an independent reader in phase 1.
 | --- | --- | --- |
 | [Song Studio](../../templates/song-studio.html) | Open or record in one action, show chords early, a single player, three views, Fix timing, saved choices. | Separate the source description from the desired page. Stop a late analysis or cached separation from changing an active practice session. |
 | [Media decoding](../../apps/web/src/sandbox/media-transcribe.ts), [worker](../../apps/web/src/sandbox/transcribe-worker.ts), [line decoder](../../apps/web/src/sandbox/note-lines.ts) | Host owns audio, shared decode, worker on demand, bounded chunks, polyphonic notes and Viterbi single-line alternatives. | Retain original events. Request only the work needed. Keep raw samples and model tensors out of templates. |
-| [Chord analysis](../../packages/sdk/src/chord-beats.ts) and [names](../../packages/sdk/src/chord-names.ts) | Whole-mix pitch classes by range, spelling and extended chord vocabulary. | Give a chord change a measured time separate from its printed location. Add a single-chord correction. |
+| [Chord analysis](../../packages/sdk/src/recordings/chord-beats.ts) and [names](../../packages/sdk/src/chords/chord-names.ts) | Whole-mix pitch classes by range, spelling and extended chord vocabulary. | Give a chord change a measured time separate from its printed location. Add a single-chord correction. |
 | [Rhythm](../../packages/sdk/src/song/rhythm.ts), [score](../../packages/sdk/src/song/score.ts), [reduction](../../packages/sdk/src/song/reduce.ts) | Existing competing pulse and subdivision hypotheses, meter, pickup, drift, swing and `timeOf`. | Preserve attacks before joining or reducing. Stop assuming a fixed 45 ms cluster, half-bar harmony or one swing ratio covers all performances. |
-| [MusicXML and track conversion](../../packages/sdk/src/song/musicxml.ts), [MIDI writer](../../packages/sdk/src/midi-file.ts) | Existing output formats, printable charts, 480 PPQ MIDI and 12 ticks per written quarter where adequate. | The meter is written now. Add performance tempo changes, preserve offbeats and independent voices. Current Song Studio MIDI call omits meter and the writer defaults to 4/4. |
+| [MusicXML and track conversion](../../packages/sdk/src/song/musicxml.ts), [MIDI writer](../../packages/sdk/src/score/midi-file.ts) | Existing output formats, printable charts, 480 PPQ MIDI and 12 ticks per written quarter where adequate. | The meter is written now. Add performance tempo changes, preserve offbeats and independent voices. Current Song Studio MIDI call omits meter and the writer defaults to 4/4. |
 | [Stem playback and cache](../../apps/web/src/sandbox/stems.ts), [ticketing](../../apps/worker/src/song-studio/stems.ts) | Solo and mute, private reuse, explicit request, price check, quotas and settlement. | Decouple listening to a stem from replacing the score. New paid work, if justified, gets its own quote and budget. |
 
 **Defer** a new full-score editor, live multitrack microphone transcription, six-way separation by
@@ -206,6 +208,13 @@ and ask the user to review the conflict. Never silently discard an edit or attac
    against the recording on demand. Respect speed and pickup. A correction at bar 17 should not move
    bars 1–16. If two anchors contradict the meter, show the conflict and allow undo. Support sections
    with different meters only after the page, player and exporters support them together.
+   **Open point (30 December):** one marked bar now moves only the bar lines (`knownGrid` in `rhythm.ts`), so it
+   can no longer correct a misread meter. On real guitar with simulated taps and one true bar marked
+   (`tests/bench/guitarset/errors.ts`, mean page F1 before → after): exact notes, chords 84.0 → 86.5, solos
+   59.9 → 61.2; Basic Pitch notes, chords 67.1 → 65.8, solos 60.8 → 59.1. A single mark could correct a meter
+   that was clearly misread, as long as the tempo stays the tapped one. Leaving the meter free whenever the
+   beats divide the same way was tried: Basic Pitch 67.1 and 59.1, exact notes 84.2 and 60.5, and a mark can
+   then still turn 4/4 into 2/4. Not started.
 5. **Use the same timing everywhere.** Source seconds govern playback position, loop boundaries and
    stored edits. Map score ticks to seconds with local tempo. Use the event mapping for swung and
    strummed onsets because one printed position can represent several actual starts. Schedule from

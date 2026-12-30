@@ -559,7 +559,7 @@ function sample(file: string) {
 }
 const FADE = 0.06;
 
-function renderPitched(out: Float32Array, notes: BandTruth["sounds"][number]["notes"], instrument: string) {
+export function renderPitched(out: Float32Array, notes: BandTruth["sounds"][number]["notes"], instrument: string) {
   const byNote = takesOf(instrument);
   const named = [...byNote.keys()];
   notes.forEach((note, index) => {
@@ -582,7 +582,7 @@ function renderPitched(out: Float32Array, notes: BandTruth["sounds"][number]["no
   });
 }
 
-function renderKit(out: Float32Array, notes: BandTruth["sounds"][number]["notes"]) {
+export function renderKit(out: Float32Array, notes: BandTruth["sounds"][number]["notes"]) {
   for (const hit of notes) {
     const layer = hit.velocity < 0.55 ? 40 : hit.velocity < 0.8 ? 80 : 120;
     const src = loadDrum(LAYERED.has(hit.sound!) ? `drums/${hit.sound}-v${layer}.mp3` : `drums/${hit.sound}.mp3`);
@@ -607,7 +607,7 @@ export function loadDrum(file: string) {
   return data;
 }
 
-function activeRms(data: Float32Array) {
+export function activeRms(data: Float32Array) {
   let sum = 0;
   let count = 0;
   for (const v of data)

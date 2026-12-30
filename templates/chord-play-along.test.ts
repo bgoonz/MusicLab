@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { runScript } from "./cut-script";
-import { fullTheory } from "../packages/sdk/src/theory-full";
-import { parseChart } from "../packages/sdk/src/charts";
-import { guitar, keyboardVoicings } from "../packages/sdk/src/voicings";
-import { createRandom, mulberry32 } from "../packages/sdk/src/random";
-import { randomizer } from "../packages/sdk/src/randomizer";
+import { fullTheory } from "../packages/sdk/src/theory/theory-full";
+import { parseChart } from "../packages/sdk/src/chords/charts";
+import { guitar, keyboardVoicings } from "../packages/sdk/src/chords/voicings";
+import { createRandom, mulberry32 } from "../packages/sdk/src/theory/random";
+import { randomizer } from "../packages/sdk/src/theory/randomizer";
 
 /**
  * The Chord Voicing Lab's shape in words: spellShape (cut out of the template and run with the SDK's
