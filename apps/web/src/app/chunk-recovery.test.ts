@@ -9,9 +9,11 @@ import {
   isReloading,
   isStuck,
   loadChunk,
+  onPreloadError,
   onRecoveryChange,
   recoverFromStaleChunk,
   setRecoveryEnv,
+  warmChunk,
   watchForLeaving,
   type RecoveryEnv,
 } from "./chunk-recovery";
@@ -358,5 +360,36 @@ describe("lazyRoute", () => {
     );
     await expect(route.preload()).rejects.toBeInstanceOf(StaleChunkError);
     expect(tab.reloads).toBe(1);
+  });
+});
+
+describe("warmChunk", () => {
+  /** As Vite does: the window hears of it first, then the import fails. */
+  const failingImport = async () => {
+    onPreloadError();
+    throw chromeError;
+  };
+
+  it("never reloads the page for code nobody asked for", async () => {
+    const tab = fakeTab();
+    await warmChunk(failingImport);
+    expect(tab.reloads).toBe(0);
+    expect(isStuck()).toBe(false);
+  });
+
+  it("leaves a page that is opened to recover, even meanwhile", async () => {
+    const tab = fakeTab();
+    let finish = () => {};
+    const warm = warmChunk(() => new Promise<void>((done) => (finish = done)));
+    await expect(loadChunk(failingImport, () => "page")).rejects.toBeInstanceOf(
+      StaleChunkError,
+    );
+    expect(tab.reloads).toBe(1);
+    finish();
+    await warm;
+    setRecoveryEnv(tab.env);
+    tab.time += RETRY_SAME_BUILD_MS;
+    onPreloadError();
+    expect(tab.reloads).toBe(2);
   });
 });

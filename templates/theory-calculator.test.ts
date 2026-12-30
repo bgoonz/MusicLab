@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { createTheory } from "../packages/sdk/src/theory";
+import { fullTheory } from "../packages/sdk/src/theory-full";
 
 /**
  * What the Theory Calculator says, checked against answers worked out here from first principles: a note is a
@@ -50,7 +50,7 @@ const theory = new Function(
   "say",
   `${part("theory ---", "end of theory")}
    return { explain, findChord, findScale, findInterval, findNumeral, CHORDS, SCALES, KEYS, keyText, ownChords };`,
-)({ theory: createTheory() }, say) as {
+)({ theory: fullTheory() }, say) as {
   explain(notes: Given[], key: TheKey | null): Answer;
   findChord(root: string, id: string, lowest?: number): Answer;
   findScale(root: string, id: string): Answer;
@@ -1076,7 +1076,7 @@ describe("where the notes go", () => {
      ${part("where notes go", "the instrument")}
      return (on, notes) => { instrument = on; return placed(notes); };`,
   )(
-    createTheory().Note,
+    fullTheory().Note,
     (midi: number, name: string) => {
       for (let o = 0; ; o++) if (midiOf(name + o) === midi) return name + o;
     },

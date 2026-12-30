@@ -21,6 +21,7 @@ export function PromotionBanner() {
   const promotion = effectivePromotion(
     useBannerDoc<Promotion>(
       "practice-lab:banner:promotion",
+      "announcements/promotion",
       (m) => m.watchPromotion,
     ),
   );

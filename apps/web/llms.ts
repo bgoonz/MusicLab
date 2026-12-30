@@ -7,7 +7,7 @@ import {
   SITE_NAME,
   type PracticePage,
 } from "./src/library/seo.ts";
-import { HOME_DETAIL } from "./src/library/search-details.ts";
+import { HOME_DETAIL, practiceDetail } from "./src/library/search-details.ts";
 
 /**
  * What AI assistants and AI search read about the site, beyond the page HTML: the facts and question map
@@ -156,7 +156,7 @@ export function llmsFullTxt(
       "",
       `${site}/practice/${page.slug}`,
       "",
-      flat(page.detail),
+      flat(practiceDetail(page.file)),
       "",
       `What it trains: ${flat(page.trains)}`,
       "",

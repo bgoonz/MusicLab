@@ -23,7 +23,9 @@ const OFFLINE = "http://offline-sandbox.test";
 const SANDBOX_DIST = join(
   import.meta.dirname,
   "../../apps/sandbox",
-  process.env.PL_E2E_ID || SPARE_PORTS ? `dist-e2e-${process.env.PL_E2E_ID ?? SANDBOX_PORT}` : "dist",
+  process.env.PL_E2E_ID || SPARE_PORTS
+    ? `dist-e2e-${process.env.PL_E2E_ID ?? SANDBOX_PORT}`
+    : "dist",
 );
 const HEADERS = offlineSandboxHeaders({
   sandboxOrigin: OFFLINE,
@@ -75,8 +77,12 @@ async function serveAppCopy(context: BrowserContext) {
   return served;
 }
 
-const iframeSrc = (page: Page) =>
-  page.getByTestId("tool-iframe").getAttribute("src");
+/** The sandbox page the tool runs in, without the parts of the SDK named after its # (sandboxAddress). */
+const iframeSrc = async (page: Page) =>
+  (await page.getByTestId("tool-iframe").getAttribute("src"))?.replace(
+    /#.*$/,
+    "",
+  );
 
 /** Leaves the page in the app, without a page load (none is possible offline). */
 async function leaveToLibrary(page: Page, name = "Library") {
@@ -206,6 +212,8 @@ test("Community says it needs a connection instead of failing", async ({
   await expect(
     page.getByRole("link", { name: "Community" }).first(),
   ).toBeVisible();
+  // The home page's last part, which loads after the rest is drawn.
+  await expect(page.getByTestId("home-popular")).toBeAttached();
   await context.setOffline(true);
   await page.getByRole("link", { name: "Community" }).first().click();
   await expect(page.getByTestId("needs-connection")).toHaveText(
@@ -213,6 +221,33 @@ test("Community says it needs a connection instead of failing", async ({
   );
   await context.setOffline(false);
   await expect(page.getByTestId("needs-connection")).toHaveCount(0);
+});
+
+test("on the website, Templates and Home open offline after landing on a practice page", async ({
+  page,
+  context,
+}) => {
+  let fetched = false;
+  page.on("requestfinished", (request) => {
+    if (/\/TemplatesPage\.tsx/.test(request.url())) fetched = true;
+  });
+  await page.goto("/practice/online-metronome");
+  await expect(
+    toolFrame(page).getByRole("button", { name: "Play", exact: true }),
+  ).toBeVisible();
+  // Fetched once the tool has started and the browser is idle (main.tsx).
+  await expect.poll(() => fetched, { timeout: 15_000 }).toBe(true);
+  await page.waitForLoadState("networkidle");
+  await context.setOffline(true);
+  await page.getByRole("link", { name: "Templates" }).first().click();
+  await expect(
+    page.getByRole("heading", { name: "Templates", level: 1 }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Library" }).first().click();
+  await expect(page).toHaveURL(/\/$/);
+  // Its last part, a file of its own: a missing one reloads the page, and offline that is the browser's error page.
+  await expect(page.getByTestId("home-popular")).toBeAttached();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 
 test("online but unable to reach the live sandbox, a tool moves to the app's copy", async ({

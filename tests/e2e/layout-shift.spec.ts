@@ -41,7 +41,10 @@ const PAGES = [
   "/practice/metronome-with-silent-bars",
   "/practice/chord-progression-play-along",
   "/practice/online-looper-pedal",
+  // The passage picker above the tool comes in a file of its own (excerpts/passage-slot.tsx).
   "/practice/guitar-tab-riff-trainer",
+  "/practice/rhythm-reading-practice",
+  "/practice/sight-reading-practice",
   "/practice/loop-tiktok-instagram-video",
 ];
 

@@ -22,9 +22,12 @@ function library(samples: Float32Array, onRows: (rows: number[]) => void) {
   let made = 0;
   for (let i = 0; i < count; i++) {
     const window = new Float32Array(WINDOW);
-    window.set(padded.subarray(i * HOP, Math.min(padded.length, i * HOP + WINDOW)));
+    window.set(
+      padded.subarray(i * HOP, Math.min(padded.length, i * HOP + WINDOW)),
+    );
     let sum = 0;
-    for (let k = 0; k < window.length; k++) sum = (sum * 31 + window[k]! * (k + 1)) % 1_000_003;
+    for (let k = 0; k < window.length; k++)
+      sum = (sum * 31 + window[k]! * (k + 1)) % 1_000_003;
     let rows = Array.from({ length: 142 }, (_, r) => sum * 1000 + r);
     if (made >= wanted) continue;
     if (rows.length + made >= wanted) rows = rows.slice(0, wanted - made);
@@ -57,7 +60,8 @@ function inPieces(samples: Float32Array, windows: number) {
 describe("a recording for the model, as its library can take it", () => {
   const song = (seconds: number) => {
     const samples = new Float32Array(Math.round(seconds * 22_050));
-    for (let i = 0; i < samples.length; i++) samples[i] = Math.sin(i * 0.37) + ((i * 7919) % 101) / 101;
+    for (let i = 0; i < samples.length; i++)
+      samples[i] = Math.sin(i * 0.37) + ((i * 7919) % 101) / 101;
     return samples;
   };
 
@@ -65,10 +69,18 @@ describe("a recording for the model, as its library can take it", () => {
     const samples = song(42);
     const pieces = modelPieces(samples.length);
     expect(pieces).toEqual([
-      { from: 0, to: samples.length, pad: 0, skip: 0, take: windowCount(samples.length) },
+      {
+        from: 0,
+        to: samples.length,
+        pad: 0,
+        skip: 0,
+        take: windowCount(samples.length),
+      },
     ]);
     expect(pieceSamples(samples, pieces[0]!)).toBe(samples);
-    expect(modelPieces(0)).toEqual([{ from: 0, to: 0, pad: 0, skip: 0, take: 0 }]);
+    expect(modelPieces(0)).toEqual([
+      { from: 0, to: 0, pad: 0, skip: 0, take: 0 },
+    ]);
     // One window alone is no trouble: a short take goes as it is.
     expect(modelPieces(22_050).map((piece) => piece.pad)).toEqual([0]);
   });
@@ -89,7 +101,13 @@ describe("a recording for the model, as its library can take it", () => {
     // 26.887 seconds, one of them: the samples as they were, then 36 164 of silence.
     const samples = song(26.887);
     const [piece] = modelPieces(samples.length);
-    expect(piece).toMatchObject({ from: 0, to: samples.length, pad: HOP, skip: 0, take: 17 });
+    expect(piece).toMatchObject({
+      from: 0,
+      to: samples.length,
+      pad: HOP,
+      skip: 0,
+      take: 17,
+    });
     const handed = pieceSamples(samples, piece!);
     expect(handed).toHaveLength(samples.length + HOP);
     expect(handed.subarray(0, samples.length)).toEqual(samples);
@@ -100,7 +118,9 @@ describe("a recording for the model, as its library can take it", () => {
     const samples = 22_050 * 360;
     const pieces = modelPieces(samples);
     expect(pieces.length).toBeGreaterThan(4);
-    expect(pieces.reduce((sum, piece) => sum + piece.take, 0)).toBe(windowCount(samples));
+    expect(pieces.reduce((sum, piece) => sum + piece.take, 0)).toBe(
+      windowCount(samples),
+    );
     for (const piece of pieces) {
       expect(piece.take).toBeLessThanOrEqual(40);
       // Under 75 seconds a stretch, as long as the songs every browser test hears.
@@ -113,7 +133,9 @@ describe("a recording for the model, as its library can take it", () => {
     cut = [];
     // Lengths on and around the stretches' edges, with stretches of 3 windows to keep the test quick,
     // and the lengths that leave one window over (26.887 and 53.129 seconds), as one stretch and as many.
-    for (const seconds of [1, 4.9, 5, 9.84, 11.5, 13.12, 14.7, 16.401, 23, 26.887, 31.7, 53.129]) {
+    for (const seconds of [
+      1, 4.9, 5, 9.84, 11.5, 13.12, 14.7, 16.401, 23, 26.887, 31.7, 53.129,
+    ]) {
       const samples = song(seconds);
       const whole: number[] = [];
       library(samples, (rows) => whole.push(...rows));

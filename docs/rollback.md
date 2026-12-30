@@ -58,6 +58,7 @@ updated stays updated after a rollback, and that's harmless.
 
 | When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
 |---|---|---|---|---|---|
+| 30 Dec 04:41 UTC | Practice pages open much faster on a first visit | sandbox, worker, app | `d87b7abc` + this row | sandbox `3a3f8cd9`, worker `7e5bb823`, app `3a3f8cd9` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
 | 30 Dec 04:08 UTC | The server no longer gets stuck when a visitor leaves at the wrong moment; My files with Google Drive, switched on for staff accounts only | worker | `a648182c` + this row | worker `3a3f8cd9` | Bryan (claude/drive-on-for-staff): Yes, switch it on |
 | 30 Dec 03:41 UTC | A gear where tools are built: a model for the plan and one for the build, and a few quieter choices | sandbox, worker, app | `b141df5a` + this row | sandbox `b59dcd31`, worker `682fefc4`, app `682fefc4` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
 | 30 Dec 02:54 UTC | Room for the server settings, which brings My files with Google Drive live, switched off for everyone; The staff pages' files grouped into folders, nothing changed for visitors; Every script that picks browser tests sees subfolders; The rules for pushing, as Bryan agreed | worker, app | `36e2a608` + this row | worker `571b9392`, app `571b9392` | Bryan (claude/worker-settings-room): I give my consent for the going live with the feature turned off. |

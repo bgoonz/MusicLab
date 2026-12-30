@@ -2,7 +2,7 @@
  * Time to ready for the daily-five pages: how long after a musician opens the page until the tool's Play
  * (or Start) button is enabled, on a slowed phone: a Pixel 7 screen, 4x slower processor and Lighthouse's
  * "Slow 4G" network (1.6 Mbps, 150 ms), cold cache, a new browser context for every run. The plan's
- * budget is 2.5 seconds (docs/plans/professional-tool.md, the bar's "Speed" row); the median of the runs
+ * goal is 2.5 seconds, its budget a little less (docs/plans/professional-tool.md, the bar's "Speed" row); the median of the runs
  * is compared with it and the script exits 1 when a page passes it (--report-only: print and exit 0).
  *
  * What is measured: production builds of the app and the sandbox, served from this machine with Brotli
@@ -16,6 +16,7 @@
  *
  * --warm first opens the same page in a separate tab in the same context, then measures a
  * repeat visit with the HTTP cache intact. --trace lists local resources by completion time.
+ * --safari takes away what the head start needs, so the page starts as it does in Safari.
  * --transfer-only checks bytes through readiness independently of the longer-term time goal.
  *
  * The build step makes the two production builds into their own folders (the app into
@@ -39,7 +40,13 @@ import {
 async function oneRun(
   browser: Browser,
   page: DailyPage,
-  { inspect = false, throttle = true, warm = false, trace = false } = {},
+  {
+    inspect = false,
+    throttle = true,
+    warm = false,
+    trace = false,
+    safari = false,
+  } = {},
 ): Promise<{
   readyMs: number | null;
   fcpMs: number | null;
@@ -49,6 +56,9 @@ async function oneRun(
     ...devices["Pixel 7"],
     serviceWorkers: "block",
   });
+  // As Safari, which can't move a running frame: no head start (apps/web/head-start.js).
+  if (safari)
+    await context.addInitScript("delete Element.prototype.moveBefore");
   try {
     if (warm) {
       const first = await context.newPage();
@@ -94,6 +104,19 @@ async function oneRun(
     const frame = await toolFrame(tab, 30_000);
     const ready = await readyAt(frame, page.ready, 30_000);
     const transferBytes = transferred;
+    // A tool can play before the app is there (apps/web/head-start.js): the app must still come, and take it over.
+    await tab.waitForFunction(
+      () => {
+        const box = document.querySelector(
+          '[data-testid="tool-iframe"]',
+        )?.parentElement;
+        return Boolean(
+          box && Object.keys(box).some((key) => key.startsWith("__react")),
+        );
+      },
+      undefined,
+      { timeout: 30_000 },
+    );
     if (inspect) {
       await tab.waitForTimeout(1500);
       console.log(
@@ -138,6 +161,7 @@ async function main() {
   const reportOnly = args.includes("--report-only");
   const warm = args.includes("--warm");
   const trace = args.includes("--trace");
+  const safari = args.includes("--safari");
   const inspect = args.includes("--inspect");
   // For comparison only: the same load with no slowdown (the verdict is then meaningless).
   const throttle = !args.includes("--no-throttle");
@@ -165,9 +189,18 @@ async function main() {
       const results = [];
       for (let i = 0; i < runs; i += 1)
         results.push(
-          await oneRun(browser, page, { inspect, throttle, warm, trace }),
+          await oneRun(browser, page, {
+            inspect,
+            throttle,
+            warm,
+            trace,
+            safari,
+          }),
         );
-      const transfer = judgeTransfer(results, warm);
+      const transfer = judgeTransfer(
+        results,
+        warm ? "warm" : safari ? "safari" : "first",
+      );
       if (!transfer.ok) {
         transferOk = false;
         console.log(
@@ -185,7 +218,7 @@ async function main() {
     }
     const verdict = judgeReady(measured, READY_BUDGET_MS);
     console.log(
-      `\nTime to ready on a slowed phone (Pixel 7, ${PHONE_PROFILE.cpuRate}x CPU, Slow 4G, ${warm ? "warm" : "cold"} cache), median of ${runs}:`,
+      `\nTime to ready on a slowed phone (Pixel 7, ${PHONE_PROFILE.cpuRate}x CPU, Slow 4G, ${warm ? "warm" : "cold"} cache${safari ? ", started as in Safari" : ""}), median of ${runs}:`,
     );
     for (const result of verdict.results)
       console.log(

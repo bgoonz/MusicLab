@@ -7,7 +7,11 @@ import { BuildingElsewhereNotice } from "../app/BuildingElsewhereNotice";
 import { useServices } from "../app/services";
 import { useTheme } from "../app/theme";
 import { downloadTool, timeAgo } from "../library/files";
-import { loadTemplate, loadedTemplate } from "../library/templates";
+import {
+  loadTemplate,
+  loadedTemplate,
+  templateSource,
+} from "../library/templates";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import { useThumbnailCapture } from "./useThumbnailCapture";
 import type { ToolRecord, ToolVersionRecord } from "../services/tools";
@@ -383,6 +387,7 @@ export function ToolPage() {
             // Each setup is its own start: its saved state, its key.
             key={toolSetup.setup?.id ?? "own"}
             tool={tool}
+            template={templateSource(tool)}
             theme={theme}
             progress={toolSetup.progress}
             {...(toolSetup.storageKey

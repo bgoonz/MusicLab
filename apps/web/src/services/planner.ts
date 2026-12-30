@@ -4,6 +4,7 @@ import {
   type UserSettings,
 } from "@practice-lab/protocol";
 import { TEMPLATES, templateManifest } from "../library/templates";
+import { TEMPLATE_DETAILS } from "../library/template-details";
 import {
   currentTemplateStatus,
   templateListed,
@@ -140,7 +141,7 @@ export function buildPlannerContext(data: PlannerData): string {
       file: t.file,
       title: t.tool!.manifest.title,
       category: t.tool!.manifest.category,
-      settings: t.tool!.manifest.settings?.map((f) => ({
+      settings: TEMPLATE_DETAILS.get(t.file)?.settings?.map((f) => ({
         key: f.key,
         type: f.type,
         default: f.default,
