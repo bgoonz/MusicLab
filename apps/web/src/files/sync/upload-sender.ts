@@ -18,10 +18,11 @@ export class UploadSender {
   /** The new way failed where fetch worked: this page goes on with fetch. */
   #plain = false;
 
-  constructor({ fetch, sender }: SendOptions) {
-    this.#fetch = fetch;
+  constructor(options: SendOptions) {
+    const { fetch: given, sender } = options;
+    this.#fetch = given;
     this.#sender = () =>
-      sender ?? (!fetch && triesNew() ? sendWithProgress : null);
+      sender ?? (!given && triesNew() ? sendWithProgress : null);
   }
 
   /** The fetch for one request with bytes. */
