@@ -582,6 +582,8 @@ test("<lab-score> can hide the bar being played and lay the music out on one scr
   await expect(frame.locator("lab-score .lab-score-hidden")).toHaveCount(0);
 });
 
+// Chromium only: the fake microphone is one of its launch flags (playwright.config.ts). Firefox and WebKit have none,
+// so there this fails at the microphone, not in the tool.
 test("<lab-timing> has the app check the sound, and Skip leaves the tool playing", async ({
   page,
 }) => {

@@ -63,6 +63,23 @@ async function peakOver(frame: Frame, ms: number) {
 }
 
 /**
+ * Listens until something is heard, for `ms` at most, and gives how loud it was. Start it before the press: in a
+ * slow count-in the next click is almost two seconds after the first, so listening from later can miss both.
+ */
+async function firstSound(frame: Frame, ms = 8000) {
+  return frame.evaluate(async (longest) => {
+    const read = (window as unknown as { audioPeak: () => number }).audioPeak;
+    const end = performance.now() + longest;
+    let peak = read();
+    while (peak <= 0.005 && performance.now() < end) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      peak = read();
+    }
+    return peak;
+  }, ms);
+}
+
+/**
  * Presses Stop, waits out the 30 ms fade and the key press's round trip, then expects `ms` of silence. When
  * something is heard it lists each reading: the ms since Stop by the page's clock and by the audio clock, and
  * the level. A reading holds the last 2048 samples (about 45 ms), so up to some 80 ms of audio after Stop is
@@ -172,9 +189,10 @@ test("Score Player's Stop silences the count-in and the notes at once, and works
   };
 
   // In the count-in: its later clicks were already asked for.
+  const countIn = firstSound(sandbox);
   await play.press("Enter");
   await expect(sheet).toHaveAttribute("playing", "");
-  expect(await peakOver(sandbox, 1200)).toBeGreaterThan(0.005);
+  expect(await countIn).toBeGreaterThan(0.005);
   await play.press("Enter");
   await silent();
 
@@ -182,8 +200,9 @@ test("Score Player's Stop silences the count-in and the notes at once, and works
   await frame.locator("#advanced summary").press("Enter");
   await frame.getByLabel("Count-in").selectOption("0");
   await frame.locator("#position").fill("4");
+  const note = firstSound(sandbox);
   await play.press("Enter");
-  expect(await peakOver(sandbox, 800)).toBeGreaterThan(0.005);
+  expect(await note).toBeGreaterThan(0.005);
   await play.press("Enter");
   await silent();
 
