@@ -70,7 +70,7 @@ sides of the renewal day. Visitors only see today's rules when that happens.
 ## What is kept
 
 `pool_runs` ([migration 0027](../../apps/worker/migrations/0027_build_pool.sql)): each run's cost, day and result, and a keyed hash of the person and of the
-network. Never an address or an account id. The hashes are emptied after 35 days. A signed-out visitor's result is kept for collection
+network. Never an address or an account id. The hashes are emptied within 35 days, by the Worker's daily job, whether or not the pool is on. A signed-out visitor's result is kept for collection
 like an account's, under the long random id only their browser knows.
 
 The tool itself is saved in the visitor's browser, and moves into an account when they make one, as guests' tools already do.
@@ -83,19 +83,15 @@ Everything is worded to be true with the pool full, empty or off: "up to 2 free 
 lasts" shows on Pricing and in "How free AI works" only while it is switched on. Whether there is room now is asked
 (`POST /free/pool`) only when somebody is about to build and nothing else can pay.
 
-**Before switching on, the privacy page has to say so.** Today it says AI requests go to OpenRouter. Proposed, for Bryan to approve:
-
-- *AI requests*, first paragraph, add: "Some free tool builds go straight to Anthropic, which makes the Claude models, instead of through OpenRouter."
-- *AI requests*, a new paragraph: "You can use some free builds without an account. To share them fairly, we keep scrambled codes made from
-  your browser's random id (or your account) and your network address for up to 35 days. We don't keep the address itself."
-- *Who else sees it*, add: "**Anthropic:** some free tool builds, as described above."
-- The About page's "Where is my practice data kept?": "…go to OpenRouter **or Anthropic** and the selected model."
+**The privacy page** says that some free builds go straight to Anthropic, that scrambled codes of the browser or account and of the network
+are kept for up to 35 days, never the address, and lists Anthropic under "Who else sees it"; the About page's data answer names it too. Bryan
+left these words to the session on 30 December; they go live with this landing and are true with the pool on or off.
 
 ## Switching it on
 
-1. Bryan's steps in [A36](../human-tasks.md#a36), and the privacy words above, which land first.
+1. Bryan's steps in [A36](../human-tasks.md#a36).
 2. Migration 0027 on the live database, when this lands (Bryan's yes, 30 December). Without it the pool quietly does nothing.
-3. In `apps/worker/wrangler.toml`: `POOL_LIVE = "true"` and `POOL_RENEWS_DAY` to the day. Deploy the Worker.
+3. In `apps/worker/wrangler.toml`: `POOL_LIVE = "true"`. `POOL_RENEWS_DAY` is set to the 6th: the Console shows the credits expiring on 6 January. Bryan first gave the 17th, so look on 6 January that new credits came. Deploy the Worker.
 4. One build signed out on the live site; look at Admin › Money and at the Console's usage: the two should agree to the cent.
 
 The key is the Worker secret `CLAUDE_API_KEY`, which Bryan stored on 30 December. The Worker reads it only while `POOL_LIVE` is "true" and

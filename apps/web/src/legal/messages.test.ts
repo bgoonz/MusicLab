@@ -130,6 +130,13 @@ describe("legal wording matches the app", () => {
     expect(legalIntro()).toContain("Last updated 11 December 2026");
   });
 
+  it("says where the month's free builds go and what is kept to share them (A36)", () => {
+    const ai = section(PRIVACY, "AI requests");
+    expect(ai).toContain("straight to Anthropic");
+    expect(ai).toContain("for up to 35 days");
+    expect(section(PRIVACY, "Who else sees it")).toContain("**Anthropic:**");
+  });
+
   it("says what connecting Google Drive keeps, as Bryan accepted it on 29 December (A34)", () => {
     const stores = section(PRIVACY, "What Practice Lab stores");
     expect(stores).toContain("**Google Drive (only if you connect it):**");
@@ -137,12 +144,34 @@ describe("legal wording matches the app", () => {
     expect(stores).toContain("an encrypted key for the connection");
     expect(stores).toContain("A key nobody has used for six months is deleted");
     expect(section(PRIVACY, "Who else sees it")).toContain(
-      "the key for a Google Drive you connect",
+      "the key for a Google Drive or Dropbox you connect",
     );
     // No sentence still promises that recordings never leave the device.
     expect(
       text(PRIVACY).match(/saved only on your (own )?device(?!, unless)/),
     ).toBeNull();
+  });
+
+  it("says what connecting Dropbox keeps, as Bryan accepted it on 30 December (A35)", () => {
+    const stores = section(PRIVACY, "What Practice Lab stores");
+    const dropbox = stores
+      .split("\n")
+      .find((line) => line.startsWith("**Dropbox (only if you connect it):**"));
+    expect(dropbox).toContain("we don't receive or store them");
+    // An "App folder" app: all in that folder is seen, and nothing outside it (files/dropbox.ts in the Worker).
+    expect(dropbox).toContain(
+      "only its own folder there (Apps › Practice Lab), with everything in it, also files you put there yourself",
+    );
+    expect(dropbox).toContain("an encrypted key for the connection");
+    expect(dropbox).toContain(
+      "A key nobody has used for six months is deleted",
+    );
+    // A lesson's recording saved as a download goes through My files too (live/useRecorder.ts).
+    expect(stores).toContain(
+      "Recordings you make stay on your device, unless you connect Google Drive or Dropbox.",
+    );
+    // Wherever recordings are said to stay here "unless", both services are named.
+    expect(text(PRIVACY)).not.toMatch(/unless you connect Google Drive(?! or)/);
   });
 
   it("says what Settings → Your data exports (B)", () => {

@@ -5,7 +5,7 @@ import type { PoolStop } from "./anthropic";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Who a run was for (keyed hashes) is forgotten after this: a period and a little more. */
-export const POOL_FORGET_MS = 35 * DAY_MS;
+export const POOL_FORGET_MS = 34 * DAY_MS;
 /** How long the pool stays shut after Anthropic refused the key; the next request after that tries again. */
 const STOP_MS: Record<PoolStop, number> = {
   no_credit: 6 * 60 * 60 * 1000,
@@ -110,6 +110,19 @@ export class PoolStore {
     ];
   }
 
+  /**
+   * The table is about people only for as long as the limits need it. Run daily (index.ts), whether or not the pool is
+   * on: with a day between runs, 34 days keeps the privacy page's "up to 35 days".
+   */
+  async forget(now: number): Promise<void> {
+    await this.db
+      .prepare(
+        "UPDATE pool_runs SET person = NULL, network = NULL WHERE started_at < ? AND person IS NOT NULL",
+      )
+      .bind(now - POOL_FORGET_MS)
+      .run();
+  }
+
   /** Whether a build by this person would start now, and whether they have a tool from the pool with fixes left. */
   async open(who: PoolWho, period: string, now: number, limits: PoolLimits) {
     const row = await this.db
@@ -134,13 +147,6 @@ export class PoolStore {
     limits: PoolLimits,
   ): Promise<boolean> {
     const values = this.room(who, run.period, run.now, limits);
-    // The table is about people only for as long as the limits need it.
-    await this.db
-      .prepare(
-        "UPDATE pool_runs SET person = NULL, network = NULL WHERE started_at < ? AND person IS NOT NULL",
-      )
-      .bind(run.now - POOL_FORGET_MS)
-      .run();
     const took = await this.db
       .prepare(
         `INSERT INTO pool_runs (id, root, kind, period, day, person, network, signed_in, reserved_micro, started_at)

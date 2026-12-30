@@ -107,7 +107,7 @@ The toast after a save says where the file went, with **Show** (opens My files a
   (`useMayBeCleared` in `files/DriveBar.tsx`).
 - Sync with the musician's Google Drive or Dropbox, one at a time: `files/sync/`, for every account on the website and in the iPhone app, not on
   Android (`driveHere` in `files/flags.ts`). The Worker decides what is offered: Drive is on for the website (`CLOUD_SYNC`), Dropbox
-  (`CLOUD_SYNC_DROPBOX`) and the iPhone app ("ios" in either) are still off. For the app, `native/cloud-sync.ts` and `CloudSyncPlugin.swift` do the
+  (`CLOUD_SYNC_DROPBOX`) there for staff only, once its key and secret are set, and the iPhone app ("ios" in either) is still off. For the app, `native/cloud-sync.ts` and `CloudSyncPlugin.swift` do the
   sign-in window and mobile data.
   `FilesSync.tsx` starts `sync/drive-files.ts`, which follows the signed-in account and hands `location.ts` a synced
   store. Without a picked folder that is the browser's private folder (state "cloud"). A copy there is only removed

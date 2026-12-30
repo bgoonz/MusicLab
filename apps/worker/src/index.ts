@@ -340,7 +340,12 @@ export default {
     context: ExecutionContext,
   ): Promise<void> {
     const env = withSettings(bindings);
-    // Apart from the alert: neither stops the other.
+    // Apart from the alert: none stops another.
+    context.waitUntil(
+      new PoolStore(env.DB)
+        .forget(Date.now())
+        .catch((error: unknown) => console.error("pool forget failed", error)),
+    );
     context.waitUntil(
       sweepUnused(
         cloudDeps(env, env.DB, async () => null),

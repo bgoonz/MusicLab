@@ -11,7 +11,12 @@ import {
   toolOf,
 } from "../test-app";
 import { d1 } from "../test-d1";
-import { POOL_FORGET_MS, poolPeriod, type PoolLimits } from "./store";
+import {
+  POOL_FORGET_MS,
+  PoolStore,
+  poolPeriod,
+  type PoolLimits,
+} from "./store";
 import { pretendAnthropic, refuses, says, type Answer } from "./test-anthropic";
 
 const NEW_TOOL = { mode: "create", prompt: "a drone" };
@@ -130,13 +135,15 @@ describe("a build from the pool", () => {
   });
 
   it("keeps no address and no account id, and forgets who it was for", async () => {
-    const { build, rows, setClock, now } = pooled();
+    const { build, rows, now, db } = pooled();
+    const store = new PoolStore(db);
     await build({ user: "u1", ip: "203.0.113.77" });
     const [row] = await rows();
     expect(JSON.stringify(row)).not.toMatch(/203\.0|u1"/);
     expect(row!.person).toMatch(/^[0-9a-f]{32}$/);
-    setClock(new Date(now() + POOL_FORGET_MS + 1));
-    await build({ user: "u2" });
+    await store.forget(now() + POOL_FORGET_MS);
+    expect((await rows())[0]!.person).toBe(row!.person);
+    await store.forget(now() + POOL_FORGET_MS + 1);
     expect((await rows())[0]).toMatchObject({ person: null, network: null });
   });
 

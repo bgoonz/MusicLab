@@ -39,16 +39,13 @@ export const SECRETS = [
   "CLOUD_TOKEN_KEY",
   // Set on 30 December 2026; read only with POOL_LIVE "true" (docs/plans/monthly-build-pool.md).
   "CLAUDE_API_KEY",
-];
-/**
- * Not set (Bryan listed the names above on 29 December 2026, but for the last), and counted already, so there is room
- * on the day they are: the relay for live lessons, and My files with Dropbox (A35).
- */
-export const COMING_SECRETS = [
-  "TURN_KEY_ID",
-  "TURN_KEY_API_TOKEN",
   "DROPBOX_APP_SECRET",
 ];
+/**
+ * Not set (the names Bryan listed on 29 December 2026, and Dropbox's of 30 December, are the ones above), and counted
+ * already, so there is room on the day they are: the relay for live lessons.
+ */
+export const COMING_SECRETS = ["TURN_KEY_ID", "TURN_KEY_API_TOKEN"];
 
 /** The names under [vars] in wrangler.toml, repeats included. */
 export function varNames(toml) {
