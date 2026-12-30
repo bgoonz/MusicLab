@@ -119,7 +119,7 @@ compared and what is left: [performance-next.md](docs/plans/performance-next.md)
   the app; `SandboxController` takes the running frame over. Not Song Studio.
 - **For the site's own unchanged templates the sandbox loads only the parts of the SDK they name**, the rest just after
   ([how](docs/code-architecture/05-practice-sdk.md#parts-loaded-only-for-the-sites-own-templates)). Any other tool (made, edited, remixed,
-  imported, community) starts with the whole SDK: reading a stranger's source for its parts missed some. `lab.ts` is the old `index.ts`.
+  imported, community) starts with the whole SDK, in one file: reading a stranger's source for its parts missed some. `lab.ts` is the old `index.ts`.
 - **A tool's page that doesn't start is really loaded again**, with the whole SDK: the same address with a `#` part only jumps
   within the page. Safari remembers a missing file a part imports, so there this is all that helps.
 - **Signed out, no Firestore client** for banners, flags, hidden templates and the visit count: small REST requests, read again every

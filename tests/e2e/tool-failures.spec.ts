@@ -156,6 +156,11 @@ test.describe("MIDI on an iPhone or iPad (E-13)", () => {
 test("a tool of one's own has all of lab from its first line, however it asks", async ({
   page,
 }) => {
+  const scripts: string[] = [];
+  page.on("request", (request) => {
+    const file = /\/assets\/([\w.-]+)\.js$/.exec(request.url())?.[1];
+    if (file && request.url().startsWith(SANDBOX_ORIGIN)) scripts.push(file);
+  });
   // Each takes a part in a way that can't be read off a tool's source.
   const ways = [
     `const L = window.lab; const k = "p" + "df"; return typeof L[k];`,
@@ -184,4 +189,6 @@ test("a tool of one's own has all of lab from its first line, however it asks", 
   await expect(toolFrame(page).locator("#out li")).toHaveText(
     ways.map(() => "function"),
   );
+  // All in one file, which takes less time than the parts one by one.
+  expect(scripts).toEqual([expect.stringMatching(/^run-whole-/)]);
 });
