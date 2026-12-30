@@ -156,8 +156,8 @@ describe("swapping pictures", () => {
     expect(copies).toEqual({ a: NEW, b: NEW });
   });
 
-  it("says when a tool is gone, and accepts a copy with no picture of its own", async () => {
-    const { deps } = world(
+  it("says when a tool is gone, and gives a copy with no picture of its own the card's", async () => {
+    const { deps, copies } = world(
       { b: { drawing: OLD, ownerId: "me" } },
       { b: undefined },
     );
@@ -168,7 +168,8 @@ describe("swapping pictures", () => {
     );
     expect(results.map((r) => [r.card, r.copy])).toEqual([
       ["gone", undefined],
-      ["done", "already"],
+      ["done", "done"],
     ]);
+    expect(copies.b).toBe(NEW);
   });
 });
