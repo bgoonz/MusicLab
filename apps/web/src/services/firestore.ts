@@ -216,14 +216,9 @@ export class FirestoreToolRepository implements ToolRepository {
     const version = snapshot.data() as ToolVersionRecord;
     const kept = keptRecord(record, version);
     const others = all.docs.filter((d) => d.id !== versionId);
-    // Batches hold up to 500 writes.
-    for (let i = 0; i < others.length; i += 450) {
-      const batch = writeBatch(this.db);
-      for (const v of others.slice(i, i + 450)) batch.delete(v.ref);
-      await batch.commit();
-    }
-    const batch = writeBatch(this.db);
-    batch.update(this.#tool(toolId), {
+    // The tool points at the kept version before any other goes: stopped halfway, it still opens.
+    const first = writeBatch(this.db);
+    first.update(this.#tool(toolId), {
       currentVersionId: kept.currentVersionId,
       title: kept.title,
       description: kept.description,
@@ -231,7 +226,13 @@ export class FirestoreToolRepository implements ToolRepository {
       updatedAt: kept.updatedAt,
       ...(kept.thumbnail ? {} : { thumbnail: deleteField() }),
     });
-    await batch.commit();
+    await first.commit();
+    // Batches hold up to 500 writes.
+    for (let i = 0; i < others.length; i += 450) {
+      const batch = writeBatch(this.db);
+      for (const v of others.slice(i, i + 450)) batch.delete(v.ref);
+      await batch.commit();
+    }
     return { record: kept, version };
   }
 

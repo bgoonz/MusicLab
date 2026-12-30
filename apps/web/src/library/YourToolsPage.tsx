@@ -13,7 +13,12 @@ import { lastOpened } from "../services/recent";
 import { useLastPracticed } from "./useLastPracticed";
 import { sweepOrphansOnce } from "../services/community";
 import type { ToolRecord } from "../services/tools";
-import { askImport, downloadAllTools, importToolFile } from "./files";
+import {
+  askImport,
+  downloadAllTools,
+  importToolFile,
+  whyFileFailed,
+} from "./files";
 import { useConfirm } from "../app/ConfirmDialog";
 import { matchesQuery } from "./TemplatesPage";
 import { TEMPLATE_IDS } from "./templates";
@@ -96,7 +101,14 @@ export function YourToolsPage() {
 
   const shown = (mine ?? [])
     .filter((tool) =>
-      matchesQuery(query, tool.title, tool.description, tool.category),
+      // The category as the card shows it, and in English.
+      matchesQuery(
+        query,
+        tool.title,
+        tool.description,
+        tool.category,
+        t(tool.category),
+      ),
     )
     .sort(byNewest);
 
@@ -117,7 +129,7 @@ export function YourToolsPage() {
           ? t("That isn't a valid tool file. {error}", {
               error: error.message,
             })
-          : (error as Error).message,
+          : whyFileFailed(error),
       );
     } finally {
       if (fileInput.current) fileInput.current.value = "";
@@ -139,7 +151,7 @@ export function YourToolsPage() {
       await downloadAllTools(saved);
     } catch (error) {
       setExportError(
-        error instanceof Error ? error.message : t("The export didn't finish."),
+        `${t("The export didn't finish.")} ${whyFileFailed(error)}`,
       );
     } finally {
       exportLock.current = false;

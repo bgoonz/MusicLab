@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { useIsAdmin } from "../admin/access";
 import { AccountButton } from "./Account";
@@ -28,11 +28,20 @@ export function Sidebar() {
   const location = useLocation();
   const hidden = useHiddenPaths();
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  /** The drawer was opened with a key: the focus goes into it. */
+  const byKey = useRef(false);
   useEffect(() => setMenuOpen(false), [location.pathname]);
   useEffect(() => {
     if (!menuOpen) return;
+    if (byKey.current) menu.current?.querySelector("a")?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenuOpen(false);
+      if (event.key !== "Escape") return;
+      // Closed, it hides what has the focus in it.
+      if (menu.current?.contains(document.activeElement))
+        menuButton.current?.focus();
+      setMenuOpen(false);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -140,18 +149,22 @@ export function Sidebar() {
           <span className={c("brand-name")}>Practice Lab</span>
         </Link>
         <button
+          ref={menuButton}
           type="button"
           className={c("menu-button")}
           aria-expanded={menuOpen}
           aria-controls="main-menu"
           aria-label={menuOpen ? t("Close menu") : t("Open menu")}
           data-testid="menu-button"
-          onClick={() => setMenuOpen(!menuOpen)}
+          onClick={(event) => {
+            byKey.current = event.detail === 0;
+            setMenuOpen(!menuOpen);
+          }}
         >
           <Icon name={menuOpen ? "close" : "menu"} size={22} />
         </button>
       </div>
-      <div className={c("menu")} id="main-menu">
+      <div ref={menu} className={c("menu")} id="main-menu">
         <nav className={c("nav")} aria-label={t("Main")}>
           {MAIN_NAV.map(link)}
           {filesHere && link(FILES_NAV)}

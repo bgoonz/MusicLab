@@ -1,5 +1,5 @@
 import type { PlannerAction } from "@practice-lab/protocol";
-import type { OwnedRecord, RecordRepository } from "./records";
+import type { EditableRecords, OwnedRecord, RecordRepository } from "./records";
 import type { RoutineRecord, SessionRecord } from "./routines";
 
 /**
@@ -148,6 +148,20 @@ export function withDay(
     ...week,
     days: { ...week.days, [weekday]: change(week.days[weekday]) },
   };
+}
+
+/**
+ * Change a week on top of the stored copy, in one step, so a change made meanwhile (on screen, in another
+ * tab, by the planner) stays. A week nobody has planned yet starts empty.
+ */
+export async function changeWeek(
+  calendar: EditableRecords<CalendarWeek>,
+  id: string,
+  ownerId: string,
+  change: (week: CalendarWeek) => CalendarWeek,
+): Promise<CalendarWeek> {
+  if (await calendar.get(id)) return calendar.update(id, change);
+  return calendar.save(change(emptyWeek(id, ownerId)));
 }
 
 export const addSlot = (day: CalendarDay, routineId: string): CalendarDay => ({

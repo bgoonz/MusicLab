@@ -10,8 +10,8 @@ import {
 } from "react";
 import { PageBack } from "./PageBack";
 import { ChunkBoundary, PageErrorBoundary } from "./PageErrorBoundary";
-import { NotFoundPage } from "./load";
-import { useFeature, type UnfinishedFeature } from "./features";
+import { NotFoundPage, PageLoading, useSlow } from "./load";
+import { useFeaturePage, type UnfinishedFeature } from "./features";
 import {
   BrowserRouter,
   Link,
@@ -467,7 +467,10 @@ function Help() {
   ) : null;
 }
 
-/** A page of an unfinished feature: "Not found" until its flag is switched on (app/features.ts). */
+/**
+ * A page of an unfinished feature: "Not found" until its flag is switched on (app/features.ts), and the
+ * loading sketch while that isn't known yet.
+ */
 function Unfinished({
   feature,
   children,
@@ -475,7 +478,11 @@ function Unfinished({
   feature: UnfinishedFeature;
   children: ReactNode;
 }) {
-  return useFeature(feature) ? <>{children}</> : <NotFound />;
+  const state = useFeaturePage(feature);
+  const slow = useSlow(state === "waiting");
+  if (state === "on") return <>{children}</>;
+  if (state === "off") return <NotFound />;
+  return <PageLoading slow={slow} onRetry={() => location.reload()} />;
 }
 
 /** An old practice or template address goes on to where it lives now (K-2, legacy-links.ts). */

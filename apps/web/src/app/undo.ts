@@ -44,6 +44,16 @@ export function showNotice(message: string): number {
   return counter;
 }
 
+const undone = new WeakSet<UndoNote>();
+
+/** Presses the message's button: `onUndo` runs once, however often it is pressed. False for a press too many. */
+export async function runUndo(note: UndoNote): Promise<boolean> {
+  if (undone.has(note)) return false;
+  undone.add(note);
+  await note.onUndo?.();
+  return true;
+}
+
 /** Hide the message; with an id, only if that message is still the one showing. */
 export function dismissUndo(id?: number) {
   if (current && (id === undefined || current.id === id)) {

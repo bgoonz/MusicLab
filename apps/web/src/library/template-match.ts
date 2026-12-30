@@ -300,7 +300,7 @@ const STOP = new Set([
 const words = (text: string) =>
   text
     .toLowerCase()
-    .split(/[^a-z0-9#♭♯]+/)
+    .split(/[^\p{L}\p{M}\p{N}#♭♯]+/u)
     .filter((w) => w.length > 2 && !STOP.has(w));
 
 /**

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { leavingHref } from "./leave-warning";
+import { describe, expect, it, vi } from "vitest";
+import { askBeforeLeaving, leavePage, leavingHref } from "./leave-warning";
 
 const here = { origin: "https://x.test", pathname: "/workshop", search: "" };
 const plain = {
@@ -46,5 +46,28 @@ describe("leavingHref", () => {
     expect(
       leavingHref({ ...plain, defaultPrevented: true }, link("/tools"), here),
     ).toBeNull();
+  });
+});
+
+describe("leavePage, the app's own ←", () => {
+  it("leaves at once when nothing is unsaved", () => {
+    const leave = vi.fn();
+    leavePage(leave);
+    expect(leave).toHaveBeenCalledOnce();
+  });
+
+  it("asks first while a page has unsaved work, and stays on a no", async () => {
+    let answer = false;
+    const stop = askBeforeLeaving(async () => answer);
+    const leave = vi.fn();
+    leavePage(leave);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(leave).not.toHaveBeenCalled();
+    answer = true;
+    leavePage(leave);
+    await vi.waitFor(() => expect(leave).toHaveBeenCalledOnce());
+    stop();
+    leavePage(leave);
+    expect(leave).toHaveBeenCalledTimes(2);
   });
 });
