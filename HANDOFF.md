@@ -39,6 +39,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Recent
 
+- 29 Dec — The first key plays the real piano sooner, landed (`playedFirst` in `packages/sdk/src/samples.ts`): 8,963 to 779 ms on an imitated slow phone. Next: Bryan tries [first-key](docs/test-later.md#first-key); then a tool's code downloading again at every opening ([speed after the first load](docs/proposals/speed-after-first-load.md)).
 - 29 Dec — The Worker's `app.ts` split by area, live (`84a4d518`): routes in `routes/`, the AI runs in `run-engine.ts`, tests in `app-<area>.test.ts`. Left: B4 of the [refactor plan](docs/plans/refactor-plan.md), the upload size and start-up time.
 - **29 Dec, cloud first** (Bryan): new work that can safely run in the cloud goes there; the rule is in AGENTS.md and
   [cloud-sessions.md](docs/cloud-sessions.md). It needs `main` pushed to GitHub regularly, which only Bryan does.
@@ -107,27 +108,26 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
-### 29 December 2026 — The first key plays the real piano sooner; speed after the first load measured (Claude Opus, cloud session)
+### 30 December 2026 — Live lessons notice speakers that leak (Claude Opus, cloud session)
 
-Branch `claude/vibrant-cannon-1wjxs7`, parts sandbox and app (downloaded tool files carry the same sound code). Landed with
-the "Open a song" fix.
+Branch `claude/lesson-echo`, part `app`. **Not landed.**
 
-- **What changed:** a note played on an instrument nobody loaded beforehand is fetched first, then an octave either side, then
-  the rest (`playedFirst` in `packages/sdk/src/samples.ts`; `voice` in `sound.ts`). Keyboard and Scales does this, and AI-built
-  tools that play without loading. A far-off key keeps the stand-in sound until its sample is in (`reaches`).
-- **Measured** (`scripts/measure-journeys.ts --only notes`, new): first key 8,963 to 779 ms on an imitated slow phone, 210 to 60 ms
-  on desktop. The whole piano is in after 9.3 s instead of 9.0 s.
-- **With the shared retry** (`docs/retries.md`): a file that keeps failing is asked for twice in all, not twice for each step, and
-  keeps none of the others back. The note asks for it again the next time it is played. The piano's warm-up a second after the
-  first press used to ask again too; it now leaves a piano that already plays alone.
-- **Tested:** unit tests for a file failing once and always (the first note, one near it, a far one), and browser tests in
-  `instrument-sounds.spec.ts`. `first-key-webkit.spec.ts` checks the first key in Safari's engine; it
-  passes on the Mac.
-- **The research behind it:** [speed after the first load](docs/proposals/speed-after-first-load.md). Pages and typing are quick; the
-  waits are in the tools. Next there: a tool's code downloads again at every opening (after `faster-first-visit` lands), and
-  Song Studio hears a song again from the start each time.
+- **What changed:** in music mode the app now and then compares what the other person sent with your microphone, on the device, and tells
+  *you* when they hear themselves back, with headphones or **Turn music mode off** as the way out. **Play a test sound** says whether it came through
+  the speakers. How it behaves: [live lessons](docs/features/live-lessons.md#when-speakers-leak).
+- **Shared with the Looper:** `followDelay` is imported; it also returns `clear` now, and the Looper does what it did.
+- **Numbers** ([investigation](docs/investigations/lesson-echo.md)): in simulated lessons no false alarm for speech, playing, unison, silence or the click;
+  2 of 1,000 hours for the same sampled instrument in unison. A loud leak is noticed within a minute in 74 to 85% of lessons.
+- **Decided no:** removing the echo live (it takes your own notes away in unison) and
+  [cleaning recordings afterwards](docs/proposals/lesson-recording-cleanup.md).
+- **Chosen without asking:** the test sound is new (four soft bells with a brush), because a plain chord can't be told from other music; dismissing lasts
+  for that lesson, also after a reload; two people playing the same recording in step will be told they leak.
+- **Tested:** unit tests on simulated sound, and `tests/e2e/lesson-echo.spec.ts`, a real call between two pages with a made-up room. The
+  signed-in call tests (`npm run test:e2e:live`) can't run in the cloud, because the Firestore emulator's download is blocked there.
+- **Not tested:** real speakers, rooms, phones, Bluetooth, Safari; the notice in five languages wasn't read by a native speaker.
 
-**Next step:** Bryan tries [first-key](docs/test-later.md#first-key).
+**Next step:** on the Mac, review, `npm run test:e2e:live`, then `npm run land -- app "Live lessons notice speakers that leak"`. Then Bryan tries
+[lesson-echo](docs/test-later.md#lesson-echo), also judging the test sound by ear.
 
 ### 29 December 2026 — The Worker's app.ts and its tests split by area (Claude Opus, cloud session)
 ### 29 December 2026 — Files grouped into folders: the plan, and the Worker (Claude Opus, cloud session)

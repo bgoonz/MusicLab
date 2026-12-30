@@ -17,6 +17,9 @@ functions earn their place.
 [Open a song: why Safari showed a box](open-a-song-chooser.md) (29 December): the cause, the fix, and every other control that waits
 for a press in a tool.
 
+[Speakers that leak in a live lesson](lesson-echo.md) (30 December): how others handle echo, how surely the app notices it, and why it
+isn't removed live.
+
 ## Archived research
 
 - [07 · Builder token spend](../archive/research/07-token-spend.md) informed [cheaper and faster builds](../plans/ai-build-cost-and-speed.md).
