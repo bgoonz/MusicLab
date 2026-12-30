@@ -168,12 +168,12 @@ function run(command, folder) {
       const next = /\.md$/.test(file) ? mention(file, text) : MADE_UP.test(file) ? text : lines(text, "comments", (l) => mention(file, l));
       if (next !== text) { writeFileSync(file, next); changed++; }
     }
-    // The log and archive keep their words; only their links must still open.
-    for (const file of files.filter((f) => /^docs\/(log|archive)\/.*\.md$/.test(f))) {
+    // Links must open everywhere, the log and archive included, whose words stay as they were.
+    for (const file of files.filter((f) => /\.md$/.test(f) && !/^(services\/|docs\/plans\/folder-grouping)/.test(f))) {
       const text = readFileSync(file, "utf8");
       const next = text.replace(/\]\((\.\.?\/[^)#\s]+)/g, (all, path) => {
         const to = moves.get(normalize(join(dirname(file), path)));
-        return to ? `](${relative(dirname(file), to)}` : all;
+        return to ? `](${dotted(relative(dirname(file), to))}` : all;
       });
       if (next !== text) { writeFileSync(file, next); changed++; }
     }
