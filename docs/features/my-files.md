@@ -81,6 +81,8 @@ The toast after a save says where the file went, with **Show** (opens My files a
   `files/sync/drive-files.ts`).
 - **Whether this browser keeps files** (`files/browser-storage.ts`): Connect is offered only after its storage has taken a small file and given it
   back. Where it refuses, as in many private windows, a line on My files says that Drive needs an ordinary one.
+- **The same file here and in Drive** is found by its size, then by Drive's SHA-256, which we work out here half a megabyte at a time
+  (`files/sync/sha256.ts`): the browser's own SHA-256 needs the whole file in memory. When in doubt, both files stay.
 - **How long Safari keeps files that aren't in Drive yet:** WebKit [deletes a site's script-writable storage](https://webkit.org/tracking-prevention/)
   after 7 days without the musician using the site; web apps on the Home Screen are exempt. Its page lists IndexedDB, where the sync keeps its
   records, but doesn't name the private file storage, so count on both going. Lasting storage is
