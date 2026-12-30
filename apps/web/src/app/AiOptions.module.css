@@ -115,3 +115,11 @@
   font-size: var(--text-md);
   color: var(--ink);
 }
+.more > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--muted);
+  font-size: var(--text-md);
+  cursor: pointer;
+}

@@ -41,6 +41,11 @@ export interface CompletionRequest {
   maxTokens?: number;
   signal?: AbortSignal;
   /**
+   * The most this call can cost in dollars, when the caller knows: what a spending limit counts it as if its
+   * cost is never reported (it was stopped part-way). Not sent to OpenRouter.
+   */
+  mostUsd?: number;
+  /**
    * OpenRouter's sticky-routing key (`session_id`, at most 256 characters): every request with the
    * same id goes to the provider that served the first one, per model, so a cached prompt prefix is
    * found again instead of landing on one of the model's other providers with an empty cache. It

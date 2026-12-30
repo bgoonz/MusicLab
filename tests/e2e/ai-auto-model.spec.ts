@@ -110,8 +110,9 @@ test("Auto is the default, and the Workshop says which model it chose and why", 
     autoModel: true,
     model: "anthropic/claude-opus-5.5",
   });
-  // Looking in the gear changes nothing: no model is named for the plan.
-  expect(bodies[0]!.planModel).toBeUndefined();
+  // Looking in the gear changes nothing: no choice is sent.
+  for (const choice of ["planModel", "plan", "examples", "promptSize"])
+    expect(bodies[0]).not.toHaveProperty(choice);
   await expect(page.getByTestId("ai-picked")).toContainText(
     "Auto chose Claude Haiku 5.5: A simple tapping game; a small model will do.",
   );
@@ -137,7 +138,7 @@ test("Auto is the default, and the Workshop says which model it chose and why", 
   expect(bodies[1]!.autoModel).toBeUndefined();
 });
 
-test("the gear on a phone: a model for the plan and one for the build, remembered, and one press back to Auto", async ({
+test("the gear on a phone: models for the plan and the build, the rest under More, remembered, and one press back", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 667 });
@@ -160,7 +161,7 @@ test("the gear on a phone: a model for the plan and one for the build, remembere
   const build = page.getByTestId("ai-model");
   await expect(plan).toHaveAttribute("data-value", "auto");
   await expect(build).toHaveAttribute("data-value", "auto");
-  await expect(page.getByTestId("ai-models-auto")).toHaveCount(0);
+  await expect(page.getByTestId("ai-choices-reset")).toHaveCount(0);
 
   await page.getByTestId("ai-plan-model-choose").click();
   await page
@@ -174,6 +175,14 @@ test("the gear on a phone: a model for the plan and one for the build, remembere
   );
   await expect(build).toHaveAttribute("data-value", "auto");
   await expect(page.getByTestId("ai-plan-hint")).toContainText("8 seconds");
+  // The rest waits under More, on today's settings.
+  await expect(page.getByTestId("ai-examples")).toBeHidden();
+  await page.getByTestId("ai-more").click();
+  for (const id of ["ai-plan-step", "ai-examples", "ai-prompt-size"])
+    await expect(page.getByTestId(id)).toHaveValue("");
+  await expect(page.getByTestId("ai-effort")).toHaveValue("medium");
+  await page.getByTestId("ai-examples").selectOption("one");
+  await page.getByTestId("ai-prompt-size").selectOption("short");
   // The panel stays on the screen, and the page doesn't scroll sideways.
   const panel = (await page.getByTestId("ai-options-panel").boundingBox())!;
   expect(panel.x).toBeGreaterThanOrEqual(0);
@@ -198,10 +207,21 @@ test("the gear on a phone: a model for the plan and one for the build, remembere
     mode: "create",
     autoModel: true,
     planModel: "anthropic/claude-haiku-5.5",
+    examples: "one",
+    promptSize: "short",
   });
 
+  // The saved version says what it was made with, to compare it with another.
   await gear.click();
-  await page.getByTestId("ai-models-auto").click();
+  await expect(page.getByTestId("ai-made-with")).toContainText(
+    "Plan: Claude Haiku 5.5 · Example tools: 1 · Instructions: Shorter",
+  );
+  await page.getByTestId("ai-plan-step").selectOption("skip");
+  await expect(page.getByTestId("ai-plan-model")).toHaveCount(0);
+  await page.getByTestId("ai-plan-step").selectOption("");
+  await page.getByTestId("ai-choices-reset").click();
   await expect(plan).toHaveAttribute("data-value", "auto");
-  await expect(page.getByTestId("ai-models-auto")).toHaveCount(0);
+  await expect(page.getByTestId("ai-choices-reset")).toHaveCount(0);
+  for (const id of ["ai-plan-step", "ai-examples", "ai-prompt-size"])
+    await expect(page.getByTestId(id)).toHaveValue("");
 });

@@ -1,6 +1,6 @@
 import { withRetry } from "@practice-lab/protocol";
 import type { GenerateResult } from "@practice-lab/generator";
-import type { GenerateRequest } from "@practice-lab/protocol";
+import type { GenerateRequest, MadeWith } from "@practice-lab/protocol";
 import type { DeliveryPath, DeliveryStep } from "../workshop/delivery";
 
 /**
@@ -21,6 +21,7 @@ export interface UnsavedBuild {
     review: boolean;
     historyId: string;
     prompt?: string;
+    madeWith?: MadeWith;
     source: string;
     path: DeliveryPath;
     step: DeliveryStep;

@@ -107,6 +107,19 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 29 December 2026 — A quiet gear for how tools are built (`claude/models-per-step`, Claude Opus, side session)
+
+- **What changed:** beside Build, the Options button is a small gear. In it: a model for the plan and one for the build, and under More
+  the effort, skipping the plan, how many example tools are sent and shorter instructions. All start on today's defaults, with one
+  press back. Lesson notes and the planner keep their Options button. [Details](docs/features/credits.md#auto-model-choice-9-december-2026).
+- **For someone who never opens it, the request is the same** (tested, saved model and effort included). Free builds are fixed.
+- **Kept on the device, not in the account:** the settings document is at the 20 fields `firestore.rules` allows. Syncing the choices needs that
+  limit raised, which needs Bryan's yes.
+- **Claude Opus 5.6** can be chosen; it is no one's default. No real AI call was made, so nobody has timed an Opus or Fable plan.
+- Needs `claude/ai-call-savings-326e94` on `main` first (the shorter instructions); it is merged into this branch.
+
+**Next step:** the Handoff chat's review, then `npm run land -- worker,app "A quiet gear for how tools are built"`.
+
 ### 29 December 2026 — The first key plays the real piano sooner; speed after the first load measured (Claude Opus, cloud session)
 
 Branch `claude/vibrant-cannon-1wjxs7`, parts sandbox and app (downloaded tool files carry the same sound code). Landed with

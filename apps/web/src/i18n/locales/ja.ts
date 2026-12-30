@@ -133,9 +133,29 @@ const catalog: Catalog = {
     "新しいツールを作る前の短い計画です。自動では Claude Sonnet 5.5 を使います。",
   "The plan has 8 seconds. A slower model, such as Opus or Fable, may miss that, and then your tool is built without a plan.":
     "計画にかけられる時間は 8 秒です。Opus や Fable のような遅めのモデルでは間に合わないことがあり、その場合は計画なしでツールを作ります。",
+  "Skipped. You can turn it back on under More.":
+    "省略しています。「その他」で元に戻せます。",
+  "Plan step": "計画の手順",
+  "Plan first": "先に計画する",
+  "Skip the plan": "計画を省略",
+  "Skipping it is quicker and costs a little less, but the tool may miss what you meant.":
+    "省略すると速くなり、費用も少し下がりますが、意図と違うツールになることがあります。",
+  "Example tools": "お手本のツール",
+  "Auto, up to 3": "自動（最大 3 個）",
+  "Finished tools the AI learns from when it writes a new one. Fewer cost less; more give it more to go by.":
+    "AI が新しいツールを書くときに参考にする完成済みのツールです。少ないほど安く、多いほど手がかりが増えます。",
+  Instructions: "説明書",
+  Standard: "標準",
+  Shorter: "短め",
+  "What the AI reads about building tools. Shorter costs a little less, but the tool may need more fixing.":
+    "ツールの作り方について AI が読む内容です。短めにすると費用が少し下がりますが、直しが増えることがあります。",
+  "Back to the defaults": "既定に戻す",
+  "This version was made with: {choices}":
+    "このバージョンの作成時の設定: {choices}",
+  "{choice} (default)": "{choice}（既定）",
+  Skipped: "省略",
   "Auto uses Claude Sonnet 5.5, or Claude Opus 5.5 for harder requests.":
     "自動では Claude Sonnet 5.5 を、難しいリクエストには Claude Opus 5.5 を使います。",
-  "Back to Auto": "自動に戻す",
 
   // app/AiProgress.tsx
   "Working…": "処理中…",

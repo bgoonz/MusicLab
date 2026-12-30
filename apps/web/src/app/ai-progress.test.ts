@@ -6,23 +6,46 @@ import {
   describeProgress,
   modelFields,
   pickLine,
-  planField,
+  choiceFields,
+  madeWithOf,
   progressAfter,
   startProgress,
   type AiProgressState,
 } from "./ai-progress";
 
-describe("planField", () => {
-  it("sends nothing on Auto, for a change or fix, or for free AI", () => {
-    expect(planField("create", "auto", "credits")).toEqual({});
-    expect(planField("create", "auto", "key")).toEqual({});
-    expect(planField("refine", "x/y", "credits")).toEqual({});
-    expect(planField("repair", "x/y", "key")).toEqual({});
-    expect(planField("create", "x/y", "free")).toEqual({});
+describe("the gear's choices on a request", () => {
+  const all = {
+    planModel: "x/y",
+    examples: "one",
+    promptSize: "short",
+  } as const;
+  it("sends nothing for someone who never opened it, a saved model and effort included", () => {
+    for (const mode of ["create", "refine", "repair"] as const)
+      for (const payer of ["key", "credits", "free"] as const)
+        expect(choiceFields(mode, {}, payer)).toEqual({});
   });
-  it("sends the chosen plan model for a new tool on a key or credits", () => {
-    expect(planField("create", "x/y", "credits")).toEqual({ planModel: "x/y" });
-    expect(planField("create", "x/y", "key")).toEqual({ planModel: "x/y" });
+  it("sends the names chosen for a new tool, and only the instructions' size for a change or fix", () => {
+    expect(choiceFields("create", all, "credits")).toEqual(all);
+    expect(choiceFields("create", all, "key")).toEqual(all);
+    expect(choiceFields("refine", all, "key")).toEqual({ promptSize: "short" });
+    expect(choiceFields("repair", all, "key")).toEqual({ promptSize: "short" });
+  });
+  it("sends no plan model when the plan is skipped, and nothing for free AI", () => {
+    expect(choiceFields("create", { ...all, plan: "skip" }, "key")).toEqual({
+      plan: "skip",
+      examples: "one",
+      promptSize: "short",
+    });
+    expect(choiceFields("create", all, "free")).toEqual({});
+  });
+  it("keeps with the version only what wasn't the default", () => {
+    expect(madeWithOf({}, "auto", "medium", "key")).toBeUndefined();
+    expect(madeWithOf({ plan: "skip" }, "x/y", "high", "credits")).toEqual({
+      plan: "skip",
+      model: "x/y",
+      effort: "high",
+    });
+    expect(madeWithOf({}, "x/y", "high", "free")).toBeUndefined();
   });
 });
 

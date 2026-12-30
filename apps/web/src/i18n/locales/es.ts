@@ -134,9 +134,29 @@ const catalog: Catalog = {
     "Un breve plan antes de cada herramienta nueva. Auto usa Claude Sonnet 5.5.",
   "The plan has 8 seconds. A slower model, such as Opus or Fable, may miss that, and then your tool is built without a plan.":
     "El plan tiene 8 segundos. Un modelo más lento, como Opus o Fable, puede no llegar a tiempo, y entonces tu herramienta se crea sin plan.",
+  "Skipped. You can turn it back on under More.":
+    "Omitido. Puedes volver a activarlo en Más.",
+  "Plan step": "Paso del plan",
+  "Plan first": "Primero un plan",
+  "Skip the plan": "Omitir el plan",
+  "Skipping it is quicker and costs a little less, but the tool may miss what you meant.":
+    "Omitirlo es más rápido y cuesta un poco menos, pero la herramienta puede no captar lo que querías.",
+  "Example tools": "Herramientas de ejemplo",
+  "Auto, up to 3": "Auto, hasta 3",
+  "Finished tools the AI learns from when it writes a new one. Fewer cost less; more give it more to go by.":
+    "Herramientas terminadas de las que la IA aprende al escribir una nueva. Menos cuestan menos; más le dan más en qué basarse.",
+  Instructions: "Instrucciones",
+  Standard: "Estándar",
+  Shorter: "Más cortas",
+  "What the AI reads about building tools. Shorter costs a little less, but the tool may need more fixing.":
+    "Lo que la IA lee sobre cómo crear herramientas. Más cortas cuestan un poco menos, pero la herramienta puede necesitar más arreglos.",
+  "Back to the defaults": "Volver a los valores predeterminados",
+  "This version was made with: {choices}":
+    "Esta versión se hizo con: {choices}",
+  "{choice} (default)": "{choice} (predeterminado)",
+  Skipped: "Omitido",
   "Auto uses Claude Sonnet 5.5, or Claude Opus 5.5 for harder requests.":
     "Auto usa Claude Sonnet 5.5, o Claude Opus 5.5 para solicitudes más difíciles.",
-  "Back to Auto": "Volver a Auto",
 
   // app/AiProgress.tsx
   "Working…": "Trabajando…",

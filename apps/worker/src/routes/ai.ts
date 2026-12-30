@@ -188,6 +188,14 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
             )
           )
             delete request.planModel;
+          // The gear's other choices are for paid runs too: a free build is always the usual one.
+          if (!paidRuns.has(chat)) {
+            delete request.promptSize;
+            if (request.mode === "create") {
+              delete request.plan;
+              delete request.examples;
+            }
+          }
           // Only after the chosen model's service has failed three times in a row (generate.ts); a paid
           // build still stays within its hold (metered).
           const fallbackModel = config.buildFallbackModel;
