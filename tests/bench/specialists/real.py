@@ -1,4 +1,4 @@
-"""The downloaded real recordings as test pieces (light work: cutting files): <env python> -I real.py
+"""The downloaded real recordings as test pieces (light work: cutting files): <env python> -I real.py [rwc|mdb|vocadito ...]
 
 - real: 11 songs of RWC Popular with a live guitar, bass and kit and a singer; seconds 60 to 135 of each (one rule for
   all, chosen before any result). Truth: the 2026 re-aligned MIDI, every track.
@@ -6,7 +6,7 @@
 - voices: vocadito's 40 solo voices; truth: the first annotator's notes. Nothing to separate.
 Writes <WORK>/<set>/pieces.json and the cut audio.
 """
-import csv, io, json, os, re, zipfile
+import csv, io, json, os, re, sys, zipfile
 
 import numpy as np
 import pretty_midi
@@ -15,6 +15,10 @@ import soundfile as sf
 WORK = os.environ.get("SPECIALISTS") or os.path.expanduser("~/Developer/Music Tool/scratch/split-specialists")
 DL = f"{WORK}/dl"
 FROM, TO = 60.0, 135.0
+# RWC writes these singers an octave above what they sing (the usual way for a man's voice on a treble staff). Checked
+# against the pitch of the separated voice (librosa's pyin, no note model): in ten songs the median is 12 or 13 semitones
+# below the written note, in RWC_P037 none.
+SUNG_AN_OCTAVE_LOWER = {f"RWC_P{n}" for n in ("009", "034", "035", "045", "047", "051", "055", "063", "095", "098")}
 HIT = {35: "kick", 36: "kick", 38: "snare", 40: "snare", 42: "hat", 46: "hat"}
 MAYBE = {37: "snare", 39: "snare", 44: "hat", 49: "hat", 51: "hat", 52: "hat", 53: "hat", 55: "hat", 57: "hat", 59: "hat"}
 
@@ -49,8 +53,9 @@ def rwc():
         folder = f"{WORK}/real/{id}"
         os.makedirs(folder, exist_ok=True)
         rate = sf.info(f"{DL}/rwc/{f}").samplerate
-        x, _ = sf.read(f"{DL}/rwc/{f}", start=int(FROM * rate), stop=int(TO * rate), dtype="float32", always_2d=True)
-        sf.write(f"{folder}/mix.wav", x, rate, subtype="PCM_16")
+        if not os.path.exists(f"{folder}/mix.wav"):
+            x, _ = sf.read(f"{DL}/rwc/{f}", start=int(FROM * rate), stop=int(TO * rate), dtype="float32", always_2d=True)
+            sf.write(f"{folder}/mix.wav", x, rate, subtype="PCM_16")
         tracks, drums = [], []
         for i in pretty_midi.PrettyMIDI(f"{DL}/rwc-annotations/{id}.mid").instruments:
             notes = [n for n in i.notes if FROM <= n.start < TO - 0.1]
@@ -60,8 +65,9 @@ def rwc():
                     if d:
                         drums.append({"drum": d, "time": n.start - FROM, "optional": n.pitch not in HIT})
             elif notes and (p := part(i.program, i.name.strip())):
+                down = 12 if p[0] == "voice" and id in SUNG_AN_OCTAVE_LOWER else 0
                 tracks.append({"kind": p[0], "group": p[1], "notes": [
-                    {"midi": n.pitch, "time": n.start - FROM, "duration": min(n.end, TO) - n.start} for n in notes]})
+                    {"midi": n.pitch - down, "time": n.start - FROM, "duration": min(n.end, TO) - n.start} for n in notes]})
         out.append({"id": id, "tracks": tracks, "drums": sorted(drums, key=lambda d: d["time"])})
     save("real", out)
 
@@ -98,7 +104,7 @@ def vocadito():
     save("voices", out)
 
 
-for make in (rwc, mdb, vocadito):
+for make in [m for m in (rwc, mdb, vocadito) if not sys.argv[1:] or m.__name__ in sys.argv[1:]]:
     try:
         make()
     except FileNotFoundError as e:

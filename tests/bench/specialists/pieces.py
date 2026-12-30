@@ -134,10 +134,10 @@ if __name__ == "__main__":
     all.sort(key=lambda p: ["real", "songs", "scores", "kits", "voices", "guitar"].index(p["set"]))
     ready = [p for p in all if os.path.exists(p["mix"]) and (p["set"] == "voices" or os.path.exists(p["stems"]["other"]))]
     for system, hears in HEARS.items():
-        jobs = [{"id": f"{p['id']}__{f}", "wavs": wavs(p, f)} for p in ready for f in files(p) if f in hears]
+        jobs = [{"id": f"{p['id']}__{f}", "set": p["set"], "wavs": wavs(p, f)} for p in ready for f in files(p) if f in hears]
         json.dump(jobs, open(os.path.join(WORK, "jobs", f"{system}.json"), "w"))
         print(system, len(jobs))
-    jobs = [{"id": f"{p['id']}__{f}", "wavs": wavs(p, f), "instruments": names}
+    jobs = [{"id": f"{p['id']}__{f}", "set": p["set"], "wavs": wavs(p, f), "instruments": names}
             for p in ready for f, names in muscriptor(p).items()]
     json.dump(jobs, open(os.path.join(WORK, "jobs", "muscriptor-medium.json"), "w"))
     print("muscriptor-medium", len(jobs), "|", len(ready), "of", len(all), "pieces ready")

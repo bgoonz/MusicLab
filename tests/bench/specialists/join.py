@@ -69,14 +69,18 @@ def dettato_kind(name):
         return "guitar"
     if any(w in n for w in ("piano", "organ", "harpsichord", "clavinet", "keyboard", "electric piano")):
         return "keys"
+    if "voice" in n or "vocal" in n or "choir" in n:
+        return "voice"
     return "lead"
 
 
 def setup(p, who, rescue=None):
     """{kind: notes} for one piece, or None when a run is missing. `who`: {kind: (system, file)}.
     `rescue`: 'level' takes today's notes for a part whose own stem is nearly silent (under -20 dB of the parts);
-    'count' when the specialist finds under half the notes today's way finds."""
+    'count' when the specialist finds under half the notes today's way finds; 'named' files each note of the leftover
+    sound (the lead's file) under the part Dettato names for it, so a piano the splitter left there goes back to the keys."""
     out = {}
+    kinds = {x["kind"] for x in p["parts"]}
     for part in p["parts"]:
         kind = part["kind"]
         if who == "truth":
@@ -92,12 +96,22 @@ def setup(p, who, rescue=None):
             notes = clean(notes, kind)
         else:
             notes = heard(p, system, file, kind)
-        if rescue and kind != "bass":
+        if rescue in ("level", "count") and kind != "bass":
             today = heard(p, "muscriptor-medium", "rest", kind)
             weak = level(p, kind) < -20 if rescue == "level" else len(notes) < 0.5 * len(today)
             if weak:
                 notes = today
         out[kind] = notes
+    if rescue == "named":
+        left = load("dettato", p["id"], OWNFILE["lead"])
+        if left is None:  # a piece with no tune part: its leftover sound was not run, so nothing to file
+            return out
+        out = {k: [n for n in v if k != "lead"] for k, v in out.items()}
+        for n in left["notes"]:
+            kind = dettato_kind(n["instrument"])
+            kind = kind if kind in kinds - {"bass", "voice"} else "lead"
+            if kind in kinds:
+                out[kind] = out[kind] + clean([n], kind)
     return out
 
 
@@ -139,6 +153,95 @@ SETUPS = {  # name: (who writes each part, rescue, doubled notes, drums)
     "Each part, Dettato, rescue by count": (own(all=D), "count", "keep", (D, "drums")),
     "Each part, Dettato, rescue by count, louder wins": (own(all=D), "count", "louder", (D, "drums")),
 }
+
+
+BEST = {"bass": (T, "bass"), "guitar": (T, "guitar"), "keys": (D, "piano"), "lead": (D, "lead"), "voice": (M, "mix")}
+SETUPS |= {  # picked on the real songs, so judge these on the other sets; `picked` below is the fair test on the real ones
+    "Best of each part": (BEST, None, "keep", (T, "drums")),
+    "Best of each part, louder part wins": (BEST, None, "louder", (T, "drums")),
+    "Tsumugi, and MuScriptor's voice from the whole song": ({**own(all=T), "voice": (M, "mix")}, None, "keep", (T, "drums")),
+    "Best of each part, leftover notes named": (BEST, "named", "keep", (T, "drums")),
+    "Best of each part, leftover notes named, louder part wins": (BEST, "named", "louder", (T, "drums")),
+    "Best of each part, today's drums": (BEST, None, "keep", (M, "drums")),
+    "Best of each part, leftover notes named, today's drums": (BEST, "named", "keep", (M, "drums")),
+    "Dettato for guitar, keys and tune, leftover notes named; the rest MuScriptor": (
+        {**BEST, "bass": (M, "bass"), "guitar": (D, "guitar")}, "named", "keep", (M, "drums")),
+    "The same, voice as today": (
+        {**BEST, "bass": (M, "bass"), "guitar": (D, "guitar"), "voice": (M, "rest")}, "named", "keep", (M, "drums")),
+}
+LIVE_NAME = "(b) Live: bass, rest, drums, MuScriptor"
+
+
+def graded(p, name):
+    """One setup on one piece, or None when a run is missing."""
+    who, rescue, rule, (ds, df) = SETUPS[name]
+    parts = setup(p, who, rescue)
+    if parts is None or (p["drums"] and ds != "truth" and not load(ds, p["id"], df)):
+        return None
+    return grade(p, join(p, parts, rule), drums_of(p, ds, df))
+
+
+def picked(ps):
+    """The best model for each part, chosen for each song on the other songs only. [(row, choice)]."""
+    systems = [M, D, T, "bass-filo", "guitar-gaps", "guitar-fl", "kong", "transkun", "basic-pitch"]
+    hits, drum_hits = {}, {}
+    for p in ps:
+        for part in p["parts"]:
+            k = part["kind"]
+            for who in [(s, OWNFILE[k]) for s in systems] + [(M, "mix"), (M, "rest")]:
+                notes = heard(p, *who, k) if load(who[0], p["id"], who[1]) else None
+                if notes is not None:
+                    hits[p["id"], k, who] = f1(matched(part["notes"], notes), len(part["notes"]), len(notes))
+        for who in [(M, "drums"), (M, "mix"), (D, "drums"), (T, "drums"), ("adtof", "drums"), ("app-drums", "drums")]:
+            if (r := load(who[0], p["id"], who[1])) and p["drums"]:
+                drum_hits[p["id"], "drums", who] = np.mean(list(drum_f(p, r["drums"]).values()))
+
+    def best(scores, k, but):
+        by = {}
+        for (id, kind, who), v in scores.items():
+            if kind == k and id != but:
+                by.setdefault(who, []).append(v)
+        if not by:  # the only song with this part: nothing else to choose on
+            return BEST.get(k, (T, "drums"))
+        most = max(map(len, by.values()))
+        return max((np.mean(v), who) for who, v in by.items() if len(v) == most)[1]
+
+    out = []
+    for p in ps:
+        who = {x["kind"]: best(hits, x["kind"], p["id"]) for x in p["parts"]}
+        drums = best(drum_hits, "drums", p["id"])
+        out.append((grade(p, join(p, setup(p, who), "keep"), drums_of(p, *drums)), {**who, "drums": drums}))
+    return out
+
+
+def compare(sets):
+    """Each setup less today's way, song by song: the mean, where it would fall 19 times in 20 with other songs like these
+    (bootstrap over songs; too narrow for a handful), and the songs it is better on."""
+    rng = np.random.default_rng(0)
+    for s in sets:
+        ps = [p for p in PIECES if p["set"] == s and len(p["parts"]) > 1]
+        live = {p["id"]: graded(p, LIVE_NAME) for p in ps}
+        if not ps or None in live.values():
+            continue
+        rows = {n: [graded(p, n) for p in ps] for n in SETUPS if n != LIVE_NAME and not n.startswith("The true")}
+        chosen = picked(ps)
+        rows["Best of each part, picked on the other songs"] = [r for r, _ in chosen]
+        print(f"\n**{s}: against today's way** ({len(ps)} songs)\n\n| Setup | Notes F1 | Right part | Better on | Drums |\n|---|---|---|---|---|")
+        for n, got in rows.items():
+            if None in got:
+                continue
+            cells = []
+            for c in ("mix", "right", "drums"):
+                d = np.array([g[c] - live[p["id"]][c] for g, p in zip(got, ps) if c in g])
+                if not len(d):
+                    cells.append(("—", 0))
+                    continue
+                lo, hi = np.percentile(rng.choice(d, (10000, len(d))).mean(axis=1), [2.5, 97.5])
+                cells.append((f"{d.mean():+.2f} ({lo:+.2f} to {hi:+.2f})", int((d > 0).sum())))
+            print(f"| {n} | {cells[0][0]} | {cells[1][0]} | {cells[1][1]} of {len(ps)} | {cells[2][0]} |")
+        r = [x for x, _ in chosen]
+        print("\npicked:", {c: round(float(np.mean([x[c] for x in r if c in x])), 2) for c in ("mix", "ends", "right", "right ends", *KINDS, "drums") if any(c in x for x in r)})
+        print("choices:", {k: sorted({"/".join(w[k]) for _, w in chosen if k in w}) for k in (*KINDS, "drums")})
 
 
 def report(sets):

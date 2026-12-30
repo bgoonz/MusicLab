@@ -41,6 +41,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Recent
 
+- 29 Dec — Admin › Docs says "Docs as of <date>" (`claude/admin-docs-date`, worker and app). Next: Bryan looks at [docs-date](docs/test-later.md#docs-date).
 - **29 Dec, cloud sessions:** the `Music Lab` environment is saved on claude.ai and its first test passed (checks in
   1 min 23 s). The `git push` rule moved from the repository to the Mac's own settings (`~/.claude` and `~/.claude-t3`), so
   cloud chats can push their own `claude/...` branch; it works there once Bryan pushes `main`. The landing tests are skipped
@@ -104,18 +105,20 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
-### 29 December 2026 — Admin › Docs says how old its docs are (Claude Opus, side session)
+### 30 December 2026 — A transcriber for each separated part, measured (Claude Opus, side session)
 
-Docs land without a deploy, so Admin › Docs can lag `main` until the next release that ships the Worker. Bryan asked for the
-date. Branch `claude/admin-docs-date`, parts worker and app. Not landed.
+Bryan's idea of 29 December: split first, send each part to the best transcriber for it, join the notes. Branch
+`claude/split-transcribers-experiment-a77818`, part none. Measurement only: nothing live changed, nothing landed.
 
-- **What changed:** "Docs as of <date>" over the contents: the date of the commit the Worker was built from (`builtFrom` in
-  `apps/worker/repo-files-plugin.ts`, `asOf` in `GET /free/admin/docs`). An older Worker sends none, and no line shows.
-- **Checked:** `tests/e2e/admin-docs.spec.ts` passes (9 of 9, muted Chromium), with the date shown and with none sent
-  (`/dev/admin?docs=undated`), and it looks right wide and on a phone.
+- **It beats today's way.** Dettato on the guitar, keys and tune, the rest as today: 9 of 11 real songs better, and 58 % of notes
+  written exactly right on four band scores against 46 %. No gain on eight rendered songs, where the splitter loses electric piano and organ.
+- **Not worth changing:** the drums (no steady winner, and Tsumugi's upset the bar lines). Numbers, licences and what they can't show:
+  [README](tests/bench/specialists/README.md).
+- **Left:** nobody has listened; Modal time and cost not measured; Dettato's authors say some training sets have non-commercial terms.
+  Downloads and results are in the main checkout's `scratch/split-specialists`.
 
-**Next step:** it goes live together with the Community pictures (parts worker and app). Then Bryan looks at
-[docs-date](docs/test-later.md#docs-date).
+**Next step:** Bryan picks on [E31.4](docs/human-tasks.md#e31); if yes, a localhost version with Dettato on those three parts.
+
 ### 29 December 2026 — `npm run who`: each Claude account sees the other's work (Claude Opus, side session)
 
 Bryan runs two Claude accounts here, the desktop app and T3, whose chats can't see each other. Branch

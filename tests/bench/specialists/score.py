@@ -2,6 +2,7 @@
 
   <env python> -I score.py parts   [set...]   each model on its own separated part
   <env python> -I score.py joined  [set...]   the parts joined into a song, against the whole song and today's way
+  <env python> -I score.py compare [set...]   each joined setup less today's way, with how far it could move
   <env python> -I score.py dump    [set...]   the joined notes as files, for score-bench.ts
   <env python> -I score.py timing  [set...]   each model's usual onset error, and seconds per minute of audio
   "loose" among the sets: starts within 100 ms, for the real songs, whose truth was lined up by machine
@@ -152,9 +153,9 @@ def timing(sets):
 
 if __name__ == "__main__":
     what, sets = sys.argv[1], [a for a in sys.argv[2:] if a != "loose"] or SETS
-    if what in ("joined", "dump"):
+    if what in ("joined", "dump", "compare"):
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import join
-        join.report(sets) if what == "joined" else join.dump(sets)
+        {"joined": join.report, "dump": join.dump, "compare": join.compare}[what](sets)
     else:
         {"parts": parts, "timing": timing}[what](sets)

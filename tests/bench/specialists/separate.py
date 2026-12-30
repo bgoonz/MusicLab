@@ -7,8 +7,10 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "../../../services/stems"))
+sys.path.insert(1, HERE)
 import separator  # noqa: E402
 import torch  # noqa: E402
+from yields import STOPPED, make_way  # noqa: E402
 
 WORK = os.environ.get("SPECIALISTS") or os.path.expanduser("~/Developer/Music Tool/scratch/split-specialists")
 DEVICE = sys.argv[1] if len(sys.argv) > 1 else "mps"
@@ -33,10 +35,13 @@ def write(path, x):
 
 todo = [p for p in json.load(open(f"{WORK}/pieces.json"))
         if p["set"] != "voices" and os.path.exists(p["mix"]) and not os.path.exists(p["stems"]["other"])]
-todo.sort(key=lambda p: p["set"] != "real")
+todo = [p for p in todo if os.environ.get("ONLY_SET", p["set"]) == p["set"]][:int(os.environ.get("BATCH", 10**6))]
 if todo:
     model = separator.load_model(separator.fetch_checkpoint(os.path.expanduser("~/.cache/practice-lab-stems/bs-roformer-sw")), DEVICE)
 for p in todo:
+    if why := make_way():
+        print("making way:", why, flush=True)
+        sys.exit(STOPPED)
     mix = read(p["mix"])
     t0 = time.time()
     out = separator.separate(model, torch.from_numpy(mix), DEVICE).numpy()

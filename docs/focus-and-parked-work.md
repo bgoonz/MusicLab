@@ -41,6 +41,7 @@ the branch's own `HANDOFF.md`. Start with `git log --oneline main..<branch>`.
 | List of things to test later            | `claude/test-later-list*`               | Live 29 December, with the Looper             | None                                                                   | –                 |
 | Faster practice startup                 | `claude/performance-startup-cc93f8`     | Interrupted experiment, not measured          | Measure on a quiet Mac                                                 | Parked            |
 | Song Studio beat and guitar experiments | `claude/song-studio-experiments-2aaa42` | Test harness done, no results                 | Run it on a quiet Mac                                                  | Parked            |
+| A transcriber for each separated part | `claude/split-transcribers-experiment-a77818` | Measured 30 December, beats today's way; nothing to deploy | Bryan's pick on E31.4, then a localhost version | Parked |
 | Chord Play-Along chart, an earlier fix  | `claude/chord-chart-overflow`           | Uncommitted; another fix went live instead    | Bryan's OK to delete it and worktree `agent-a42b47b5449dbe75d`         | –                 |
 | Security audit                          | none yet                                | Planned                                       | Start after the security work is live                                  | Reports only      |
 

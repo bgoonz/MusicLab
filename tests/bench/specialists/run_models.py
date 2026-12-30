@@ -15,16 +15,30 @@ os.environ.setdefault("HF_HUB_OFFLINE", "1")
 import numpy as np
 import soundfile as sf
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from yields import STOPPED, make_way
+
 system, jobs_file, out = sys.argv[1:4]
 device = sys.argv[4] if len(sys.argv) > 4 else "mps"
 CK = os.path.expanduser("~/.cache/practice-lab-note-models/dl")
 DL = os.path.join(os.path.dirname(os.path.abspath(jobs_file)), "../dl")
 CHECKPOINTS = {"kong": "ckpt/kong.pth", "guitar-gaps": "hfmt/guitar-gaps.pth",
                "guitar-fl": "hfmt/guitar-fl.pth", "bass-filo": "hfmt/filobass_20000_iterations.pth"}
-jobs = [j for j in json.load(open(jobs_file)) if not os.path.exists(os.path.join(out, j["id"] + ".json"))]
+jobs = [j for j in json.load(open(jobs_file)) if not os.path.exists(os.path.join(out, j["id"] + ".json"))
+        and os.environ.get("ONLY_SET", j["set"]) == j["set"]][:int(os.environ.get("BATCH", 10**6))]
 os.makedirs(out, exist_ok=True)
 if not jobs:
     sys.exit(0)
+
+
+def plain_torch_script():
+    """This PyTorch (2.16) has no torch.jit.script, which two models put on some functions to speed them up. Without it
+    they run as the ordinary Python they are: the same sums, slower, so their times are not a fair speed test."""
+    import torch
+    if not hasattr(torch.jit, "script"):
+        torch.jit.script = lambda f: f
+    if not hasattr(torch.jit, "annotate"):
+        torch.jit.annotate = lambda _, value: value
 
 
 def read(job):
@@ -75,6 +89,7 @@ elif system == "transkun":
     # Downloaded code and weights (29 December 2026): the code was read first, and the weights load as data only.
     import soxr
     import torch
+    plain_torch_script()
     sys.path.insert(0, f"{DL}/transkun")
     from transkun.ModelTransformer import TransKun
     conf = TransKun.Config()
@@ -94,6 +109,11 @@ elif system == "tsumugi":
     # Downloaded code and weights (29 December 2026): the code was read first, and the weights load as data only.
     import torch
     import torchaudio
+    # Its progress bar, which stays off here and isn't installed: the list itself will do.
+    bar = types.ModuleType("tqdm.auto")
+    bar.tqdm = lambda items=None, **_: items
+    sys.modules["tqdm"] = sys.modules["tqdm.auto"] = bar
+    plain_torch_script()
     sys.path.insert(0, f"{DL}/tsumugi-code")
     load_any = torch.load
     torch.load = lambda *a, **k: load_any(*a, **{**k, "weights_only": True})
@@ -202,6 +222,9 @@ else:
     sys.exit(f"unknown system {system}")
 
 for job in jobs:
+    if why := make_way():
+        print("making way:", why, flush=True)
+        sys.exit(STOPPED)
     t0 = time.time()
     notes, drums = run(job)
     secs = time.time() - t0
