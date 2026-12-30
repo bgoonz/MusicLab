@@ -111,11 +111,13 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 - **What changed:** on a phone, `<lab-tempo>` beside the wide Start button or a menu gives up its spare space, so an AI-built tool no longer
   runs up to 22 px past the screen or squashes the − and +. CSS only (`packages/sdk/src/ui/styles.ts`).
-- **On the smallest phones** (375 px and under) Start is 24 px narrower beside a tempo, so three digits fit. That includes Groove Pads and
-  Trade Fours.
-- **Tested in `phone-fit.spec.ts`:** Start and a menu beside the tempo, at 393, 375 and 360 px.
+- **On the smallest phones** (375 px and under) a wide Start button beside a tempo is 24 px narrower, so three digits fit. Groove Pads and
+  Trade Fours already had the narrower one: they don't change.
+- **The slider** under the tempo takes its own line where the tap button leaves it no room.
+- **Tests in `phone-fit.spec.ts`:** Start and a menu beside the tempo, at 393, 375 and 360 px. They use WebKit, so GitHub skips them.
 
-**Next step:** those two checks, then review, then `npm run land -- sandbox,app "The tempo fits beside Start on a phone"`.
+**Next step:** on the Mac, those two tests, our templates before and after, and the phone test files on the last commit (not run yet). Then
+review and `npm run land -- sandbox,app "The tempo fits beside Start on a phone"`.
 
 ### 29 December 2026 — A chosen file opens in automated Firefox again (Claude Opus, orchestrator)
 
