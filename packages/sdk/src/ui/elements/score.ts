@@ -1,4 +1,4 @@
-import type { Clef } from "../../notation";
+import type { Clef } from "../../score/notation";
 import { timingWords, type MatchResult } from "../../input/match";
 import {
   LabElement,

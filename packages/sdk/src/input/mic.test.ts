@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { InputEvent } from "@practice-lab/protocol";
-import { createToolTuning, type TuningOptions } from "../tuning";
+import { createToolTuning, type TuningOptions } from "../theory/tuning";
 
 // The audio clock needs Web Audio; the times don't matter here.
 vi.mock("./time", () => ({ wallClockToAudioTime: (at: number) => at / 1000 }));

@@ -41,6 +41,18 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 - **29 Dec, first visits:** a practice tool plays in about 2 s on a slowed phone, not 5.6 (3.7–4.2 as in Safari). The page starts the tool, then the app
   takes the running frame over; [numbers and what is left](docs/plans/performance-next.md). Next: Bryan's [first-visit](docs/test-later.md#first-visit).
+- 30 Dec — The clock no longer doubles or drops a beat after a quick stop and start (`claude/no-missing-first-beats`, parts **sandbox,app**). Stop now drops the ticks Tone hasn't handed out yet (`dropWaitingTicks` in `packages/sdk/src/timing/clock.ts`). The doubled beat was seen in a real browser only with Stop 9 to 54 ms after Repeat (24 of 300 runs on the old clock), never with presses a person makes; it failed the tempo switch test in two releases. The missing beat was seen only in simulation. **The change to undo if** beats go missing at the start of a take, or Stop reacts late. Tests on the real Tone: `clock-real-tone.test.ts`.
+- 30 Dec — Four browser tests no longer fail on a busy Mac (`claude/steadier-under-load`, tests and docs only). It was the tests' own timing each time, not the tools (three saved traces, and slowed runs for the video markers): two clicks landed beside the button and are now pressed by key, the rhythm test measures both marks in one go, and the tuner's hold runs on the test's clock. Next: land with `none`.
+- 30 Dec — Song Studio: a transcriber for each separated part beats today's way, measured only ([README](tests/bench/specialists/README.md)), `claude/split-transcribers-experiment-a77818`. Next: Bryan's pick on [E31.4](docs/human-tasks.md#e31).
+- 30 Dec — The SDK's files are in folders (`packages/sdk/src`: `sound/`, `timing/`, `music/`, `chords/`, `theory/`, `score/`, `recordings/`, `saving/`; `input/` as it was), on `claude/group-sdk`, parts **sandbox,app**; moves only ([plan](docs/plans/folder-grouping.md)). Next: land it; then services, library and `tests/e2e`.
+- 30 Dec — The generator's files are in folders (`packages/generator/src`: `prompt/`, `checks/`, `models/`, `assistants/`), on `claude/group-generator`, parts **worker,app**; moves only ([plan](docs/plans/folder-grouping.md)). Next: land it; then the SDK, services, library and `tests/e2e`.
+- 30 Dec — Song Studio: marking one bar after tapping moves only the bar lines (`claude/marked-bar-keeps-tempo`, parts **sandbox,app**). Before, it could turn 96 beats a minute into 144, or 4/4 into 2/4, depending on the beat marked. Unit tests in 4/4, 3/4 and 6/8; the browser test checks the tempo right after the mark. Next: land.
+- 30 Dec — My files: "Open in <its tool>" on a file: Song Studio, Tab Riff Trainer, Score Player, Play It as Written (`files/open-in.ts`), and Drive's list comes sooner, on `claude/open-in-its-tool`. Next: land it.
+- 30 Dec — The template admin live test brought up to date (`claude/template-admin-live-test`, tests only, on `claude/live-tests-up-to-date`): a signed-out visitor's open page reads the hidden templates again every five minutes, so the test moves that page's clock on. Passed three times in Chromium. Next: land with `none`.
+- 30 Dec — Three live tests brought up to date (`claude/live-tests-up-to-date`, tests only): recording a lesson checks again a piece every 4 seconds and a video that plays with sound, unchecked since 18 December; the kept score ends on Score Player's opening page; signing in waits for the restart after signing out. Passed three times each on the Mac. Next: land with `none`.
+- 30 Dec — Releases also run the feedback form's 7 tests (with the hosted Song Studio tests, `scripts/e2e-hosted.mjs`) and three more first-visit tests, `claude/release-runs-feedback-tests`. Next: land it (`none`).
+- 30 Dec — Every release that runs `song-studio.spec.ts` also runs the hosted Song Studio tests it used to skip (`scripts/e2e-hosted.mjs`), `claude/release-runs-hosted-tests`. Next: land it (`none`).
+- 30 Dec — My files: "Open in <its tool>" on a file (`files/open-in.ts`), Drive's list sooner, how far an upload is, and the offer to connect Drive after a download (`claude/offer-drive-on-save`). The last two stay off until [Bryan's try](docs/human-tasks.md#a34-new-try).
 - 29 Dec — The Worker keeps only plain values between requests, never a promise (Cloudflare error 1101, about 1 request in 15), `claude/worker-stuck-promise`. Next: once live, probe `/free/offer` again and count the 1101s.
 - **29 Dec, cloud first** (Bryan): new work that can safely run in the cloud goes there; the rule is in AGENTS.md and
   [cloud-sessions.md](docs/cloud-sessions.md). It needs `main` pushed to GitHub regularly, which only Bryan does.
@@ -96,9 +108,19 @@ the three My files branches: 217.3 KiB, against 224.6 without this one.
 - **Known, and the same on `main`:** `tests/live` `template-admin` and `tool-memory` fail in Chromium.
 
 **Next step:** land with part `app`, then one real sign-in on the live site.
+### 30 December 2026 — Live lessons notice speakers that leak (Claude Opus, cloud session)
+
+Branch `claude/lesson-echo`, part `app`. Not landed; accepted in review, and its tests passed on the Mac at `1bd64ecc`.
+
+- **Built:** in music mode the app tells you when the other person hears themselves back through your speakers, and the test sound
+  says whether your microphone heard it ([how](docs/features/live-lessons.md#when-speakers-leak), [numbers](docs/investigations/lesson-echo.md)).
+- **Decided no:** removing the echo live, and [cleaning recordings afterwards](docs/proposals/lesson-recording-cleanup.md).
+- **Chosen without asking:** a new test sound (four soft bells with a brush); dismissing lasts for that lesson.
+- **Not tested:** real speakers and rooms, Bluetooth, a real call on a phone; nobody has read the five translations.
+
+**Next step:** land it, then Bryan tries [lesson-echo](docs/test-later.md#lesson-echo), also judging the test sound by ear.
 
 ### 30 December 2026 — Pictures and a microphone in the feedback form (Claude, cloud session)
-### 30 December 2026 — Reaching musicians: one plan, and its first steps built (`claude/adoption-plan`, Claude Opus, cloud session)
 
 Branch `claude/feedback-images`, parts worker and app. Bryan asked for both on 29 December. Not landed.
 
@@ -115,17 +137,12 @@ Branch `claude/feedback-images`, parts worker and app. Bryan asked for both on 2
 privacy words are approved and in the policy. Run `feedback.spec.ts` on the Mac: GitHub skips it, having no form address. Then Bryan's
 test message ([E36](docs/human-tasks.md#e36)), and a look at the live processor time in Cloudflare's dashboard.
 
-- **One plan:** [adoption-plan](docs/plans/adoption-plan.md), with its [research](docs/plans/adoption-research.md). Part A is for an agent
-  alone, Part B is Bryan's, with ready texts. The older growth and outreach files are in the [archive](docs/archive/README.md#adoption).
-- **Built (A1 to A10):** pictures for Pricing and Accuracy, true page dates, guides signed and dated; retired tools' pages stay out of search after the app loads; every listed tool gets two links from others; the
-  metronome's title and description name silent bars and random silent beats; four new guides in all six languages (send a student an
-  exercise, 3 against 2, solo over your own chords, slow down and loop a song); the silent-bar, build and developer guides corrected; Templates, accuracy and
-  Pricing in the footer; a made-up guide address is a real 404.
-- **Tested:** a test opens every ready-made link in a guide against its tool's settings, so a changed setting can't break one quietly.
-- **Bryan's yes, 30 December:** the FAQ, the "Your data" guide and `llms.txt` say when Song Studio sends a recording to our processing service.
-- **Left out:** a bass and alto clef guide (too few tunes yet). A11 waits for the first export (B3).
+### 30 December 2026 — Reaching musicians, and Google Drive in the "Your data" guide (Claude Opus, cloud session)
 
-**Next step:** the Handoff chat's review, then `npm run land -- app "New practice guides, and clearer pages for search"`. Then Bryan's B1.
+- **Live:** Part A of the [adoption plan](docs/plans/adoption-plan.md), A1 to A10. Part B is Bryan's, starting with B1. A11 waits for the first
+  export (B3).
+- **Not live, part `app`, on `claude/peaceful-shannon-gxibxe`:** the guide says what happens to files with Google Drive connected, in the privacy
+  policy's words and all six languages. **Next step:** the review compares it with the policy, then land.
 
 ### 29 December 2026 — Google Drive for everyone on the website (Claude Opus, side session)
 
@@ -178,20 +195,6 @@ Branch `claude/offer-to-remove-leftovers`, part app. Bryan's choice for My files
 - **Nothing changes for anyone who never connected Drive.**
 
 **Next step:** land it (part app). The Dropbox branch changes the same files and merges this one.
-### 30 December 2026 — Reaching musicians: one plan, and its first steps built (`claude/adoption-plan`, Claude Opus, cloud session)
-
-Part `app` (web pages and `firebase.json`). Nothing was posted, bought or changed outside the repository.
-
-- **One plan:** [adoption-plan](docs/plans/adoption-plan.md), with its [research](docs/plans/adoption-research.md). Part A is for an agent
-  alone, Part B is Bryan's, with ready texts. The older growth and outreach files are in the [archive](docs/archive/README.md#adoption).
-- **Built (A1 to A10):** pictures for Pricing and Accuracy, true page dates, guides signed and dated; retired tools' pages stay out of search after the app loads; every listed tool gets two links from others; the
-  metronome's title and description name silent bars and random silent beats; four new guides in all six languages (send a student an
-  exercise, 3 against 2, solo over your own chords, slow down and loop a song); the silent-bar, build and developer guides corrected; Templates, accuracy and
-  Pricing in the footer; a made-up guide address is a real 404.
-- **Tested:** a test opens every ready-made link in a guide against its tool's settings, so a changed setting can't break one quietly.
-- **Left out:** a bass and alto clef guide (too few tunes yet). A11 waits for the first export (B3).
-
-**Next step:** the Handoff chat's review, then `npm run land -- app "New practice guides, and clearer pages for search"`. Then Bryan's B1.
 ### 30 December 2026 — Offline, a page says it needs a connection instead of going blank (`claude/offline-no-reload`, Claude Opus, side session)
 
 **What was wrong:** with no network, opening a page whose code wasn't loaded yet made the app reload itself, as it does
@@ -335,7 +338,7 @@ Branch `claude/vibrant-cannon-1wjxs7`, parts sandbox and app (downloaded tool fi
 the "Open a song" fix.
 
 - **What changed:** a note played on an instrument nobody loaded beforehand is fetched first, then an octave either side, then
-  the rest (`playedFirst` in `packages/sdk/src/samples.ts`; `voice` in `sound.ts`). Keyboard and Scales does this, and AI-built
+  the rest (`playedFirst` in `packages/sdk/src/sound/samples.ts`; `voice` in `sound.ts`). Keyboard and Scales does this, and AI-built
   tools that play without loading. A far-off key keeps the stand-in sound until its sample is in (`reaches`).
 - **Measured** (`scripts/measure-journeys.ts --only notes`, new): first key 8,963 to 779 ms on an imitated slow phone, 210 to 60 ms
   on desktop. The whole piano is in after 9.3 s instead of 9.0 s.

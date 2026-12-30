@@ -17,6 +17,7 @@ import {
   ExcerptOpenRequestSchema,
   FilePickRequestSchema,
   FILE_PICK_MAX_BYTES,
+  FileOpenedSchema,
   type FilePickResult,
   ToolOpenRequestSchema,
   mayOpenLink,
@@ -329,6 +330,8 @@ export interface SandboxOptions {
 const MAX_EVENTS = 1_000;
 /** An error this soon after the tool loaded counts as one while starting: it may have left the tool half drawn. */
 export const START_ERROR_WINDOW_MS = 2_000;
+/** How long a tool may take to say it took the file it was given; reading it comes after. */
+const OPEN_FILE_ANSWER_MS = 5_000;
 /**
  * How long after the sandbox page loaded its "ready" may take. The page says ready as its scripts finish,
  * and its load event waits for them, so silence past this means a script didn't load: just after a sandbox
@@ -394,6 +397,9 @@ export class SandboxController {
     SandboxOptions;
   readonly #iframe: HTMLIFrameElement;
   #status: SandboxStatus = "booting";
+  /** The file given to the tool that it hasn't answered for yet (openFile). */
+  #opening: { id: number; done(ok: boolean): void } | null = null;
+  #openFileId = 0;
   #ready = false;
   #loads = 0;
   /** The sandbox page's address, for loading it once more (#retryStart). */
@@ -680,6 +686,41 @@ export class SandboxController {
       this.#myFiles = available;
       this.#post({ type: "input", event: { kind: "my-files", available } });
     }
+  }
+
+  /**
+   * Give the tool one file for its `<input type="file" id={input}>`, as if it had been picked there. Only for the
+   * app's own templates, after a press on that file in My files (files/open-in.ts). False when the tool didn't
+   * say it took it: a sandbox from before "open-file" drops the message.
+   */
+  async openFile(file: File, input: string): Promise<boolean> {
+    if (file.size > FILE_PICK_MAX_BYTES) return false;
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (!this.#ready || this.#status !== "running") return false;
+    // One at a time: a newer file takes the place of one not answered for.
+    this.#opening?.done(false);
+    const id = ++this.#openFileId;
+    return new Promise((resolve) => {
+      const done = (ok: boolean) => {
+        window.clearTimeout(timer);
+        this.#opening = null;
+        resolve(ok);
+      };
+      const timer = window.setTimeout(() => done(false), OPEN_FILE_ANSWER_MS);
+      this.#opening = { id, done };
+      this.#post({
+        type: "input",
+        event: {
+          kind: "open-file",
+          id,
+          input,
+          name: file.name,
+          type: file.type,
+          bytes,
+          modified: file.lastModified,
+        },
+      });
+    });
   }
 
   /** Tell the tool it is (or no longer is) shown full page, e.g. after the app's Exit button. */
@@ -1635,6 +1676,13 @@ export class SandboxController {
         if (!this.#pressedInTool()) return respond(true, false);
         opener!.open(parsed.data.file, parsed.data.settings);
         return respond(true, true);
+      }
+      if (method === "file.opened") {
+        const parsed = FileOpenedSchema.safeParse(params);
+        if (!parsed.success || parsed.data.id !== this.#opening?.id)
+          return respond(false, undefined, "No file was given.");
+        this.#opening.done(parsed.data.ok);
+        return respond(true);
       }
       if (method === "file.pick") {
         // Checked first: the press's activation lasts about a second in Safari.

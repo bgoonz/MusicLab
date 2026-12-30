@@ -173,17 +173,17 @@ test("rhythm reading marks each note early or late, bar by bar", async ({
   ).toHaveCount(1);
   await expect(frame.locator(".tl-ms")).toHaveText(["−45"]);
   // The green circle is around the written note's line, not where the tap fell.
-  const middle = (selector: string) =>
-    frame
-      .locator(`.tl-row[data-bar="${firstBar}"] ${selector}`)
-      .first()
-      .evaluate((el) => {
-        const box = el.getBoundingClientRect();
-        return box.left + box.width / 2;
-      });
-  expect(
-    Math.abs((await middle(".tl-dot.good")) - (await middle(".tl-tick"))),
-  ).toBeLessThan(1);
+  // Both measured in one go: the timeline is drawn anew on every beat, and a mark taken off the page measures 0.
+  const apart = await sandbox.evaluate((bar) => {
+    const middle = (selector: string) => {
+      const box = document
+        .querySelector(`.tl-row[data-bar="${bar}"] ${selector}`)!
+        .getBoundingClientRect();
+      return box.left + box.width / 2;
+    };
+    return Math.abs(middle(".tl-dot.good") - middle(".tl-tick"));
+  }, firstBar);
+  expect(apart).toBeLessThan(1);
   // Nothing else is played, so the rest turn into misses and the run ends with a summary.
   await expect(frame.locator("#phase")).toHaveText(
     /2 hits, \d+ missed or extra/,

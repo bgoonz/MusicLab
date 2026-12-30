@@ -1,5 +1,5 @@
 // First, before anything loads Tone: no audio context until the first press (tone-stand-in.ts).
-import "./tone-stand-in";
+import "./sound/tone-stand-in";
 import * as Tone from "tone";
 import {
   LIMITS,
@@ -21,19 +21,19 @@ import {
   type ToolManifest,
 } from "@practice-lab/protocol";
 import { createActivityReporter } from "./activity";
-import { connectInterruptions } from "./interruptions";
-import { connectLockScreen } from "./lock-screen";
-import { connectRemote, type Remote, type RemoteHandlers } from "./remote";
-import type { Drone, Sound } from "./sound";
-import { browserOutputLatency, createClock } from "./clock";
-import { createTiming, type OutputInfo, type TimingHost } from "./timing";
+import { connectInterruptions } from "./sound/interruptions";
+import { connectLockScreen } from "./timing/lock-screen";
+import { connectRemote, type Remote, type RemoteHandlers } from "./timing/remote";
+import type { Drone, Sound } from "./sound/sound";
+import { browserOutputLatency, createClock } from "./timing/clock";
+import { createTiming, type OutputInfo, type TimingHost } from "./timing/timing";
 import { drift } from "./input/drift";
 import { createTrace, range, stability, vibrato } from "./input/trace";
 import {
   nearestCourse,
   TUNER_INSTRUMENTS,
   tunerInstrument,
-} from "./tuner-instruments";
+} from "./theory/tuner-instruments";
 import {
   TEMPERAMENTS,
   centsFromNote,
@@ -43,7 +43,7 @@ import {
   noteName,
   tune,
   type TuningOptions,
-} from "./tuning";
+} from "./theory/tuning";
 import { centsFrom, describePitch, scoreTiming } from "./input/analysis";
 import {
   matchPerformance,
@@ -52,28 +52,28 @@ import {
 } from "./input/match";
 import { createMic } from "./input/mic";
 import { createMidi } from "./input/midi";
-import { random } from "./random";
-import { createTally, type TallyOptions } from "./tally";
-import { createRecoverableSound } from "./sound-recovery";
-import { onSampleFailure, setSoundChoices } from "./samples";
+import { random } from "./theory/random";
+import { createTally, type TallyOptions } from "./saving/tally";
+import { createRecoverableSound } from "./sound/sound-recovery";
+import { onSampleFailure, setSoundChoices } from "./sound/samples";
 import {
   connectAudioSession,
   createAudioSession,
   type ContextLike,
-} from "./audio-session";
-import { createYouTube } from "./youtube";
-import { createOpenLink } from "./open-link";
-import { createAudio } from "./audio";
-import { createVideo } from "./video";
-import { createMedia } from "./media";
-import { createTakes } from "./takes";
-import { createMemory } from "./memory";
-import { createFiles, type Files } from "./files";
-import { createLooper } from "./looper";
+} from "./sound/audio-session";
+import { createYouTube } from "./recordings/youtube";
+import { createOpenLink } from "./recordings/open-link";
+import { createAudio } from "./recordings/audio";
+import { createVideo } from "./recordings/video";
+import { createMedia } from "./recordings/media";
+import { createTakes } from "./recordings/takes";
+import { createMemory } from "./saving/memory";
+import { createFiles, type Files } from "./saving/files";
+import { createLooper } from "./recordings/looper";
 import { createView } from "./view";
 import { audioTimeToWallClock, wallClockToAudioTime } from "./input/time";
 import { announce } from "./ui/announce";
-import { createSaver } from "./save";
+import { createSaver } from "./saving/save";
 import { defineElements, optionalParts, type LoadedModules } from "./optional";
 import { installStyles } from "./ui/styles";
 import { installShortcuts, startStopTarget } from "./ui/keys";
@@ -96,22 +96,22 @@ export {
   type ProgressValues,
 } from "./ui/parts/model";
 
-export type { BeatInfo, BeatCallback, Clock } from "./clock";
-export type { Meter, Position, RangeOptions, TempoPlan } from "./position";
-export type { Drum, Instrument, Pitch, Sound, SynthInstrument } from "./sound";
-export { SAMPLED_INSTRUMENTS, DRUM_KIT } from "./sound-catalog";
-export { positionAt } from "./position";
+export type { BeatInfo, BeatCallback, Clock } from "./timing/clock";
+export type { Meter, Position, RangeOptions, TempoPlan } from "./timing/position";
+export type { Drum, Instrument, Pitch, Sound, SynthInstrument } from "./sound/sound";
+export { SAMPLED_INSTRUMENTS, DRUM_KIT } from "./sound/sound-catalog";
+export { positionAt } from "./timing/position";
 export { installPanel, PANEL_SELECTOR, type PanelState } from "./ui/panel";
 export type { Mic, TimedPitch } from "./input/mic";
-export type { Band, BandOptions, Part, Parts } from "./parts";
-export type { Effects, EffectsInput } from "./effects";
+export type { Band, BandOptions, Part, Parts } from "./music/parts";
+export type { Effects, EffectsInput } from "./sound/effects";
 export type {
   Pattern,
   PatternEvent,
   SectionStyle,
   Style,
   TimedEvent,
-} from "./patterns";
+} from "./music/patterns";
 export type {
   ChordFunction,
   MelodyNote,
@@ -121,8 +121,8 @@ export type {
   RandomPrompt,
   RandomRhythm,
   RhythmCell,
-} from "./randomizer";
-export type { GuitarOptions, GuitarShape, KeyboardOptions } from "./voicings";
+} from "./theory/randomizer";
+export type { GuitarOptions, GuitarShape, KeyboardOptions } from "./chords/voicings";
 export type { Midi, TimedMidiNote } from "./input/midi";
 export type { Onset, PitchReading, TimingResult } from "./input/analysis";
 export type {
@@ -130,19 +130,19 @@ export type {
   OutputKind,
   Strictness,
 } from "./input/calibration";
-export type { OutputInfo, TapMeasurement, Timing } from "./timing";
-export type { LabExcerpt } from "./excerpt";
+export type { OutputInfo, TapMeasurement, Timing } from "./timing/timing";
+export type { LabExcerpt } from "./score/excerpt";
 export type {
   HeardNote,
   ReadingOptions,
   ReadingResult,
   WrittenNote,
 } from "./reading";
-export type { LibraryEntry, LibraryFilter, LibraryFormat } from "./library";
-export type { YouTubeOptions } from "./youtube";
-export type { Chart, ChartBar, ChartChord } from "./charts";
+export type { LibraryEntry, LibraryFilter, LibraryFormat } from "./score/library";
+export type { YouTubeOptions } from "./recordings/youtube";
+export type { Chart, ChartBar, ChartChord } from "./chords/charts";
 export type { DriftBeat, DriftResult } from "./input/drift";
-export type { Tally, TallyOptions, TallyStats } from "./tally";
+export type { Tally, TallyOptions, TallyStats } from "./saving/tally";
 export type { AccuracyEntry } from "./ui/elements/accuracy";
 export type { BeatLevel } from "./ui/elements/beats";
 export type { Stability, TracePoint, Vibrato } from "./input/trace";
@@ -151,25 +151,25 @@ export type {
   TemperamentName,
   TunedReading,
   TuningOptions,
-} from "./tuning";
-export type { NamingSystem, NoteLabelOptions } from "./note-names";
-export type { Numeral, NumeralKind } from "./numerals";
-export type { ToneRow } from "./tone-row";
-export type { TunerCourse, TunerInstrument } from "./tuner-instruments";
-export type { VideoLinkInfo, VideoOptions, VideoShowOptions } from "./video";
+} from "./theory/tuning";
+export type { NamingSystem, NoteLabelOptions } from "./theory/note-names";
+export type { Numeral, NumeralKind } from "./theory/numerals";
+export type { ToneRow } from "./theory/tone-row";
+export type { TunerCourse, TunerInstrument } from "./theory/tuner-instruments";
+export type { VideoLinkInfo, VideoOptions, VideoShowOptions } from "./recordings/video";
 export type {
   MidiNotes,
   MidiOptions,
   MidiTrack,
   NotationItem,
-} from "./midi-file";
-export type { Passage, Render, RenderOptions } from "./render";
+} from "./score/midi-file";
+export type { Passage, Render, RenderOptions } from "./sound/render";
 export type {
   PlayOptions,
   RecordOptions,
   TakeSummary,
   TakesState,
-} from "./takes";
+} from "./recordings/takes";
 export type {
   Memory,
   MemoryAdd,
@@ -179,13 +179,13 @@ export type {
   MemoryItemWithData,
   MemoryUsage,
   Shelf,
-} from "./memory";
+} from "./saving/memory";
 export type {
   LooperLayer,
   LooperRecordOptions,
   LooperSources,
   LooperState,
-} from "./looper";
+} from "./recordings/looper";
 export type {
   BarSummary,
   ExpectedNote,

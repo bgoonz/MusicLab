@@ -45,7 +45,7 @@ stacked under anything else.
     and the player's speed (`playChart`, through `lab.sound`). The full score plays its staves as written. While the page plays, the recording's waveform
     is dimmed; leaving the page stops it. A swung song is written in straight eighths and the lead sheet plays
     them swung, the offbeat at two thirds of the beat (`writtenSeconds`, 19 December). The full score's own
-    player (`<lab-sheet>`, `packages/sdk/src/sheet-timing.ts` `timeSteps`) still plays them straight: it reads
+    player (`<lab-sheet>`, `packages/sdk/src/score/sheet-timing.ts` `timeSteps`) still plays them straight: it reads
     only the MusicXML, which says "Swing" in words, and would need a swing flag of its own in the SDK.
   - **Written as** sits beside it: Work it out, One line, One instrument playing chords, Piano, A band. It was
     in Settings, where nobody found it. **The musician's choice is kept for the song and wins** (19 December):
@@ -109,7 +109,8 @@ stacked under anything else.
   and from six taps in a go `lab.notation.beatsFromTaps` reads the beats of each tapped stretch. The rest of the
   song follows from them (`songScore`'s `grid`, taps held to 45 ms); a later go replaces taps only where it
   overlaps the old ones, so stretches add up, and the taps are kept for the song. **A bar starts here** then
-  marks a bar on the beat nearest that second, and Half and Double tempo thin the tapped beats or add midpoints.
+  marks a bar on the beat nearest that second and moves only the bar lines: the tapped tempo and the meter stay.
+  Half and Double tempo thin the tapped beats or add midpoints.
   Not playing, four presses still set a tempo. As heard clears the taps too.
 - **Save** (a screen): full score, lead sheet and chord chart as PDF (`lab.notation.songChart`, the preview and
   the PDF from one drawing; the full score prints from its sheet, drawn out of sight), MusicXML, and MIDI two
@@ -145,7 +146,7 @@ Any failure leaves the player working: the tool shows the app's sentence and not
 
 `lab.media.analyze` gives, per beat, the pitch classes above, in the bass and (since 19 December 2026) in the
 **middle** of the range, E2 to about C5, where a chord's own notes are played. `lab.theory.chordChart`
-(`packages/sdk/src/chord-beats.ts`):
+(`packages/sdk/src/recordings/chord-beats.ts`):
 
 1. picks a root and a plain shape for every beat (major, minor, 7, maj7, m7, m7b5, dim, sus), changes on bar
    lines preferred, exactly as before;
@@ -157,7 +158,7 @@ Any failure leaves the player working: the tool shows the app's sentence and not
 3. spells roots as the key writes them: F#dim7 in G minor, C#m and G#m in E major (they came out as Gbdim,
    Dbm and Abm), C#dim to Dm in C.
 
-The chord types, their tones, the spelling and the symbol are one module, `packages/sdk/src/chord-names.ts`,
+The chord types, their tones, the spelling and the symbol are one module, `packages/sdk/src/chords/chord-names.ts`,
 shared by all three of the SDK's chord namers since 19 December: `chordChart` (above), `chordTimeline(notes)`
 (chords from transcribed notes, `chord-timeline.ts`) and `chordsIn` (what a group of notes struck together
 is; it now answers `symbol`, "C", beside tonal's own `names`, "CM"). Each engine keeps its own weights: they
@@ -270,10 +271,10 @@ UTC day at a time, nothing charged:
   `media-transcribe.ts` (one stem for `analyze` and `transcribe`), `apps/worker/src/song-studio/stems.ts` (the daily limits),
   `services/stems/app.py`. Tests: `apps/worker/src/song-studio/app-song-studio.test.ts` ("Song Studio stems"), `stems.test.ts` (seven
   files, four, a missing one of the four; a piece of other left out is the whole less it; waveforms and levels;
-  the saved file's name), `packages/protocol/src/media.test.ts`, `packages/sdk/src/media.test.ts`,
+  the saved file's name), `packages/protocol/src/media.test.ts`, `packages/sdk/src/recordings/media.test.ts`,
   `services/stems/test_ticket.py` (which files the zip holds), and `tests/e2e/song-studio.spec.ts` (one press on the template's page, the
   player's button on `/edit`; they run only with `E2E_FREE_API=https://free.test`, since the test app has no
-  Worker address otherwise).
+  Worker address otherwise; the release checks run them that way by themselves).
 - The app asks the Worker whether it can separate songs when a tool first offers it. A song that opened before
   the answer came is looked at again when it does (`MediaPanel.tsx`), so the offer is never missing.
 - Playing: the parts at their levels are mixed into one WAV that the player's own element plays; all at full is
@@ -388,6 +389,6 @@ unchanged: it gives the sound of each part (Stems: Solo, Mute, Save, slowed down
   benchmarks.
 - Tests: `apps/web/src/sandbox/hosted-parts.test.ts`, `local-parts.test.ts`, `media-transcribe.test.ts`,
   `packages/sdk/src/song/song.test.ts` (the named parts, beams, voices, octaves, swung sixteenths),
-  `packages/sdk/src/sheet-sounds.test.ts`, the Worker's `app-song-studio.test.ts` ("Song Studio notes"), and four in
+  `packages/sdk/src/score/sheet-sounds.test.ts`, the Worker's `app-song-studio.test.ts` ("Song Studio notes"), and four in
   `tests/e2e/song-studio.spec.ts` (the service with a stand-in Worker, run with `E2E_FREE_API`; the developer's
   switch; the dialog, staves and a staff tapped; and no trace of it when off).

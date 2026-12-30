@@ -14,14 +14,12 @@ import {
   messageHasSecret,
   type FeedbackDelivery,
 } from "./public-feedback";
+import { FEEDBACK_FORM } from "./feedback-form";
 import styles from "./ContactForm.module.css";
 import { Button, Field, MicButton, Notice } from "../ui";
 import { t } from "../i18n";
 
 const c = classes(styles);
-
-/** The Formspree form id (formspree.io/f/{id}), set at build time. Empty: no contact or feedback form. */
-export const FEEDBACK_FORM: string = import.meta.env.VITE_FORMSPREE_FORM ?? "";
 
 const MAX_MESSAGE = 5000;
 

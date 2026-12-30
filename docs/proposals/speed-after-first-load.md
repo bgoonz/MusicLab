@@ -35,7 +35,7 @@ the phone and from 210 to **60 ms** on desktop. The whole piano is in after 9.3 
 three steps: the pressed note, an octave either side, the rest. A key more than half an octave from anything loaded keeps the
 stand-in sound until its own sample is in.
 
-- **Cause:** `voice()` in `packages/sdk/src/sound.ts` calls `library.load(name)` when an instrument hasn't been asked for.
+- **Cause:** `voice()` in `packages/sdk/src/sound/sound.ts` calls `library.load(name)` when an instrument hasn't been asked for.
   `loadSet` in `samples.ts` makes the sampler only after all its files are in. A search of the ready-made tools found
   only Keyboard and Scales doing this; so does any tool the AI builds that plays a note without loading it first.
 - **Fix:** ask for the notes being played (`loadNotes`), then the rest quietly behind them. The pieces exist: `wantNotes`

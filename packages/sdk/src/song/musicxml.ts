@@ -1,4 +1,4 @@
-import type { ChordKey } from "../chord-beats";
+import type { ChordKey } from "../recordings/chord-beats";
 import { scoreInstrument } from "./instruments";
 import { pieces, type Piece } from "./notation-pieces";
 import {

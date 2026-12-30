@@ -1,6 +1,6 @@
 # Other people's text in AI prompts
 
-Since 29 December 2026 (approved by Bryan). The code is `packages/generator/src/material.ts`.
+Since 29 December 2026 (approved by Bryan). The code is `packages/generator/src/prompt/material.ts`.
 
 What the AI reads can come from someone other than the musician: a remixed community tool's code and comments, a
 pasted lesson transcript, the words in a picture. Such text could try to steer a build.

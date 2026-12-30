@@ -9,7 +9,7 @@
  *
  * index.ts loads everything up front: downloaded tool files and the tests use that.
  */
-import type { Clock } from "./clock";
+import type { Clock } from "./timing/clock";
 import type { Deps } from "./ui/elements/shared";
 import { playButton } from "./ui/elements/play-button";
 import { tempo } from "./ui/elements/tempo";
@@ -19,30 +19,30 @@ import { timingElement } from "./ui/elements/timing";
 import { defineParts } from "./ui/parts/elements";
 import { fillRanges } from "./ui/range-fill";
 import { openTimingDialog } from "./ui/timing-dialog";
-import type { Sound } from "./sound";
+import type { Sound } from "./sound/sound";
 import type { PartName } from "./source";
 import { standIn } from "./stand-in";
 
 /** Each optional module and how it is fetched. The names are what `loaded` holds. */
 export const LOADERS = {
-  theory: () => import("./theory"),
-  "rare-tonal": () => import("./optional-tonal"),
-  "song-map": () => import("./optional-song-map"),
-  numerals: () => import("./optional-numerals"),
-  hint: () => import("./optional-hint"),
-  notation: () => import("./notation"),
-  song: () => import("./optional-song"),
-  voicings: () => import("./voicings"),
-  band: () => import("./optional-band"),
-  patterns: () => import("./patterns"),
-  charts: () => import("./charts"),
-  render: () => import("./render"),
-  pdf: () => import("./pdf"),
-  spaced: () => import("./spaced"),
-  randomizer: () => import("./randomizer"),
+  theory: () => import("./theory/theory"),
+  "rare-tonal": () => import("./optional/optional-tonal"),
+  "song-map": () => import("./optional/optional-song-map"),
+  numerals: () => import("./optional/optional-numerals"),
+  hint: () => import("./optional/optional-hint"),
+  notation: () => import("./score/notation"),
+  song: () => import("./optional/optional-song"),
+  voicings: () => import("./chords/voicings"),
+  band: () => import("./optional/optional-band"),
+  patterns: () => import("./music/patterns"),
+  charts: () => import("./chords/charts"),
+  render: () => import("./sound/render"),
+  pdf: () => import("./score/pdf"),
+  spaced: () => import("./saving/spaced"),
+  randomizer: () => import("./theory/randomizer"),
   reading: () => import("./reading"),
-  library: () => import("./library"),
-  excerpt: () => import("./excerpt"),
+  library: () => import("./score/library"),
+  excerpt: () => import("./score/excerpt"),
   "lab-pads": () => import("./ui/elements/pads"),
   "lab-keyboard": () => import("./ui/elements/keyboard"),
   "lab-fretboard": () => import("./ui/elements/fretboard"),

@@ -1,3 +1,4 @@
+import type { Downloaded } from "./offer";
 import { openDB } from "idb";
 import { IS_NATIVE } from "../platform";
 import { DirectoryStore, type DirHandle } from "./directory-store";
@@ -39,8 +40,14 @@ export interface EarlierFiles {
   add(): Promise<void>;
 }
 
-/** Opens Google's Allow screen in this tab; comes back to `from`. */
-export type Connect = (from: string) => Promise<void>;
+/**
+ * Opens Google's Allow screen in this tab; comes back to `from`. With `aside`, in a tab of its own, so this page stays as
+ * it is, and these files go to My files once it is connected; rejects with TabBlocked where the browser allows no tab.
+ */
+export type Connect = (
+  from: string,
+  how?: { aside?: Downloaded[] },
+) => Promise<void>;
 
 export interface DriveSync {
   status(): SyncStatus;

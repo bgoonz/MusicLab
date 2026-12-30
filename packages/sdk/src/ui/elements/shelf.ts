@@ -1,4 +1,4 @@
-import type { Memory, MemoryItem } from "../../memory";
+import type { Memory, MemoryItem } from "../../saving/memory";
 import { LabElement, emit, escapeHtml } from "./shared";
 
 /** "12 Dec", or "12 Dec 2025" outside this year; "Today" and "Yesterday" for the last two days. */

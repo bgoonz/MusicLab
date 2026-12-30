@@ -5,7 +5,7 @@ import {
   centsFromNote,
   exactPitch,
   type TuningOptions,
-} from "../packages/sdk/src/tuning";
+} from "../packages/sdk/src/theory/tuning";
 
 /**
  * The Drone's Measure my notes: its finish() (cut out of the template and run with stand-ins for the

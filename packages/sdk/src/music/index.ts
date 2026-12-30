@@ -1,4 +1,4 @@
-import { COMPING, GROOVES, STYLES } from "../patterns";
+import { COMPING, GROOVES, STYLES } from "./patterns";
 import { arrangeBar, initialArrangeState, type ArrangedEvent } from "./arrange";
 import { bassLine } from "./bass-lines";
 import { FEELS, feelFor, type BassStyle, type VoicingStyle } from "./feel";

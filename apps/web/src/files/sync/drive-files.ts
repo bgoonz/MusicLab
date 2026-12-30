@@ -1,9 +1,16 @@
 import { showNotice } from "../../app/undo";
 import { t, tn } from "../../i18n";
+import { toolBusy } from "../../services/tool-busy";
 import { announce } from "../announce";
 import { DirectoryStore, type DirHandle } from "../directory-store";
+import { noteAside } from "../drive-return";
 import { browserRoot, hasParts, keepsFiles } from "../browser-storage";
-import { DRIVE_RECORDS as KNOWN, driveHere, setCloudFlag } from "../flags";
+import {
+  DRIVE_RECORDS as KNOWN,
+  driveHere,
+  setCloudFlag,
+  triesNew,
+} from "../flags";
 import {
   filesBase,
   loadFiles,
@@ -12,6 +19,8 @@ import {
   type Connect,
   type DriveSync,
 } from "../location";
+import { setDownloadOffer, TabBlocked, type Downloaded } from "../offer";
+import { saveToMyFiles } from "../save";
 import type { FileEntry, FileStore } from "../store";
 import { placeKey, type CloudService } from "./cloud-service";
 import type { CloudStore } from "./cloud-store";
@@ -53,6 +62,13 @@ export interface DriveDeps {
   root(): Promise<DirHandle | null>;
   service(tokens: AccessTokens): CloudService;
   go(url: string): void;
+  /** An empty tab, opened in the press; null where the browser blocks it. */
+  tab(): { go(url: string): void; close(): void } | null;
+}
+
+/** An offer to connect after a download, with every file downloaded while it stood. */
+interface Offering {
+  files: Downloaded[];
 }
 
 interface Opened {
@@ -78,6 +94,9 @@ interface Known {
   before?: string[];
   on?: boolean;
   offered?: boolean;
+  /** How often they said "Not now", and until when nothing offers to connect by itself. */
+  notNow?: number;
+  quietUntil?: number;
 }
 
 /** What signing out left in the browser: which files exactly, and why. */
@@ -111,6 +130,13 @@ const LAST_SEND_MS = 5_000;
 const ROUND_MS = 5 * 60_000;
 /** Coming back to the page looks for changes, but not on every glance away. */
 const GLANCE_MS = 30_000;
+const DAY_MS = 24 * 60 * 60_000;
+/** After "Not now" the offer rests this long, and after the second one it never comes again. */
+const NOT_NOW_MS = 30 * DAY_MS;
+const NOT_NOW_MOST = 2;
+/** How long an offer waits for the tool to be quiet, and a downloaded file for the tab at Google. */
+const OFFER_WAITS_MS = 10 * 60_000;
+const QUIET_LOOK_MS = 1_000;
 
 function allKnown(): Record<string, Known> {
   try {
@@ -191,7 +217,21 @@ const usual: DriveDeps = {
   root: browserRoot,
   service: (tokens) => new GoogleDrive(tokens),
   go: (url) => location.assign(url),
+  tab: () => {
+    const tab = window.open("", "_blank");
+    // Google's page gets no hold on this one. The tab may still close itself, because a page opened it.
+    if (tab) tab.opener = null;
+    return (
+      tab && {
+        go: (url) => (tab.location.href = url),
+        close: () => tab.close(),
+      }
+    );
+  },
 };
+
+/** My files says it itself, and a live lesson isn't the moment. */
+const elsewhere = () => /^\/(files|live)\b/.test(location.pathname);
 
 export class DriveFiles {
   #account: DriveAccount | null = null;
@@ -215,6 +255,17 @@ export class DriveFiles {
   /** The Worker hasn't answered yet: ask again. */
   #unsure = false;
   #lastLook = 0;
+  #offering: Offering | null = null;
+  /** A tab is at Google, and these files go along once it is connected. */
+  #aside: {
+    account: DriveAccount;
+    files: Downloaded[];
+    until: number;
+    /** They came back without connecting and were offered it once more, or said "Not now": no offer again. */
+    offeredAgain?: boolean;
+    /** "Not now" while the tab was open: connecting there still works, and the files stay in Downloads. */
+    declined?: boolean;
+  } | null = null;
   /** One change of account, folder or connection at a time. */
   #work: Promise<unknown> = Promise.resolve();
   readonly #listeners = new Set<() => void>();
@@ -271,14 +322,24 @@ export class DriveFiles {
   /** Watches for the page coming back, the connection coming back, and time passing. */
   watch(): () => void {
     const look = () => {
-      if (document.visibilityState === "visible") this.look();
+      if (document.visibilityState !== "visible") return;
+      this.look();
+      void this.#fromAside(true);
+    };
+    // The tab at Google noted the connection.
+    const noted = ({ key }: StorageEvent) => {
+      if (key === KNOWN) void this.#fromAside();
     };
     const online = () => this.look(true);
     const offBase = onFilesBase(() => void this.#next(() => this.#again()));
     const timer = window.setInterval(look, ROUND_MS);
     document.addEventListener("visibilitychange", look);
     window.addEventListener("online", online);
+    window.addEventListener("storage", noted);
+    setDownloadOffer(this.offerDownload);
     return () => {
+      setDownloadOffer(null);
+      window.removeEventListener("storage", noted);
       offBase();
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", look);
@@ -741,11 +802,145 @@ export class DriveFiles {
     if (this.#open || allKnown()[uid]?.offered) return;
     // My files says it itself; and never where leaving the page could lose work.
     if (/^\/(files|new|live)\b|\/edit$/.test(location.pathname)) return;
-    setKnown(uid, { offered: true });
-    announce({ type: "drive", connect: this.connect });
+    setKnown(uid, { offered: true, quietUntil: Date.now() + DAY_MS });
+    announce({
+      type: "drive",
+      connect: this.connect,
+      notNow: () => this.#notNow(uid),
+    });
   }
 
-  readonly connect: Connect = async (from) => {
+  #notNow(uid: string) {
+    setKnown(uid, {
+      notNow: (allKnown()[uid]?.notNow ?? 0) + 1,
+      quietUntil: Date.now() + NOT_NOW_MS,
+    });
+    if (this.#aside)
+      this.#aside = {
+        ...this.#aside,
+        files: [],
+        offeredAgain: true,
+        declined: true,
+      };
+  }
+
+  /**
+   * A file was downloaded because there is no My files here: offers to connect Google Drive, which the file then goes
+   * to as well. Only to someone who can and never did, at most once a day, and once the tool is quiet.
+   */
+  readonly offerDownload = (file: Downloaded): boolean => {
+    if (this.#offering) {
+      this.#offering.files.push(file);
+      return true;
+    }
+    const account = this.#account;
+    const uid = account?.account.id;
+    if (this.#atGoogle() && !this.#aside!.declined) {
+      // The tab is still at Google: this one goes along too.
+      this.#aside!.files.push(file);
+      return true;
+    }
+    // Until it has been tried with the real Google (flags.ts).
+    if (!triesNew()) return false;
+    if (!uid || !this.#canConnect || this.#open) return false;
+    if (navigator.onLine === false) return false;
+    if (!["none", "unavailable"].includes(filesBase().status)) return false;
+    const { id, notNow = 0, quietUntil = 0 } = allKnown()[uid] ?? {};
+    if (elsewhere() || id || notNow >= NOT_NOW_MOST || Date.now() < quietUntil)
+      return false;
+    this.#offerFor(file.name, [file]);
+    return true;
+  };
+
+  /** The offer itself, once the tool is quiet, for these files and those downloaded while it stands. */
+  #offerFor(name: string, files: Downloaded[]) {
+    const account = this.#account!;
+    const uid = account.account.id;
+    const mine: Offering = { files };
+    this.#offering = mine;
+    const closed = () => {
+      if (this.#offering === mine) this.#offering = null;
+    };
+    const giveUp = Date.now() + OFFER_WAITS_MS;
+    const show = () => {
+      if (
+        this.#account !== account ||
+        this.#open ||
+        elsewhere() ||
+        Date.now() > giveUp
+      )
+        return closed();
+      if (toolBusy()) return void setTimeout(show, QUIET_LOOK_MS);
+      setKnown(uid, { quietUntil: Date.now() + DAY_MS });
+      announce({
+        type: "offer",
+        name,
+        places: [(from) => this.connect(from, { aside: files })],
+        notNow: () => this.#notNow(uid),
+        closed,
+      });
+    };
+    show();
+  }
+
+  /** A tab went to Google for this account not long ago. */
+  #atGoogle(): boolean {
+    return (
+      this.#aside !== null &&
+      this.#aside.account === this.#account &&
+      Date.now() <= this.#aside.until
+    );
+  }
+
+  /** Connects in a tab of its own, so that a tool with its settings, and what is open in it, stays as it is. */
+  async #connectAside(files: Downloaded[]): Promise<void> {
+    // In the press itself, or the browser blocks it.
+    const tab = this.deps.tab();
+    // This page never leaves for it: a take or a tool being made may be open.
+    if (!tab) throw new TabBlocked();
+    const account = this.#account!;
+    try {
+      const url = await account.start();
+      noteAside(url);
+      this.#aside = { account, files, until: Date.now() + OFFER_WAITS_MS };
+      void navigator.storage?.persist?.().catch(() => {});
+      tab.go(url);
+    } catch (error) {
+      tab.close();
+      throw error;
+    }
+  }
+
+  /** Back from that tab, or a word from it: when it connected, the files that were downloaded go to My files too. */
+  async #fromAside(back = false): Promise<void> {
+    const aside = this.#aside;
+    if (!aside) return;
+    await this.recheck();
+    if (this.#aside !== aside) return;
+    const over = !this.#atGoogle();
+    if (!this.#open && !over) {
+      // They came back without connecting, or closed that tab: they can try again, with the same files.
+      if (back && !aside.offeredAgain && !this.#offering && !elsewhere()) {
+        aside.offeredAgain = true;
+        this.#offerFor(aside.files[0]!.name, aside.files);
+      }
+      return;
+    }
+    this.#aside = null;
+    if (over) return;
+    for (const { name, blob, hint } of aside.files)
+      // One that can't be kept is in Downloads all the same, and the note says so.
+      await saveToMyFiles(name, blob, hint, false).catch((error: unknown) =>
+        announce({
+          type: "failed",
+          name,
+          reason: error instanceof Error ? error.message : "",
+        }),
+      );
+  }
+
+  readonly connect: Connect = async (from, { aside } = {}) => {
+    if (aside) return this.#connectAside(aside);
     const url = await this.#account!.start();
     setSession(RETURN, from);
     // Fewer browsers clear it by themselves then. Not waited for: Firefox asks the musician.

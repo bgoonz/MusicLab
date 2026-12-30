@@ -14,7 +14,7 @@ const WORDS: Record<string, string> = {
   "slow-down-and-loop-a-song": "9e60fe24",
   "save-and-share": "8a3c4685",
   "lessons-to-routines": "ded265de",
-  "your-data": "d1d23178",
+  "your-data": "64f49c57",
   developers: "16308263",
 };
 

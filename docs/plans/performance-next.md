@@ -73,6 +73,10 @@ The page's own fonts (82 KiB) also wait until the tool can be played, on a first
   is bytes: 2.5 s would need 250 to 350 KiB less. zod/mini would give about 30 of them (below). Most of the rest is React,
   the router and the app's shell, which means a separate small app for practice links: a much larger job, and a second thing to
   keep right. Not worth it while Safari may solve it.
+  **Test the first Safari that has `moveBefore` before trusting this:** the hand-over has only run in Chromium and Firefox,
+  and there it starts by itself, on every iPhone at once. Try a first visit to a practice page on a real iPhone: Play before the
+  app is there, the sound carrying on as the app takes the tool over, and `npm run test:first-visit` in a WebKit that has it.
+  On 30 December 2026 no released Safari was listed as having it; WebKit was well along with it ([bug 281223](https://bugs.webkit.org/show_bug.cgi?id=281223)).
 - **Song Studio has no head start.** It asks as it starts whether the app's note service is there, which only the running
   app knows. An SDK event for that would fix it.
 - **Chrome keeps nothing of a tool between visits.** A sandboxed frame has an opaque origin, and Chrome's cache is split by

@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import type { MemoryItem } from "../../memory";
+import type { MemoryItem } from "../../saving/memory";
 
 let shelfDetails: typeof import("./shelf").shelfDetails;
 beforeAll(async () => {

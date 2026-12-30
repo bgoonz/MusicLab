@@ -1,6 +1,6 @@
 // The sandbox's SDK: `lab` for one tool, with the parts the app asked for loaded first (optional.ts).
 // First, before anything loads Tone: no audio context until the first press (tone-stand-in.ts).
-import "./tone-stand-in";
+import "./sound/tone-stand-in";
 import { installLabWith, type LabHost } from "./lab";
 import { defineElements, loadParts, type LoadedModules } from "./optional";
 import { PART_NAMES, partsAskedFor, type PartName } from "./source";

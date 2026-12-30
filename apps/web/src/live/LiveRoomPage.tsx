@@ -58,6 +58,8 @@ import { useIceServers } from "./useIceServers";
 import { useSharedMetronome } from "./useSharedMetronome";
 import { useFullScreen } from "./useFullScreen";
 import { useRecorder } from "./useRecorder";
+import { useEchoWatch } from "./useEchoWatch";
+import { EchoNotice } from "./EchoNotice";
 import { Button, ButtonLink, Card, Notice, PageHeader } from "../ui";
 import { BoundedNumber } from "../ui/BoundedNumber";
 import { shouldAutoSave, withWholeTranscript } from "./auto-save";
@@ -312,6 +314,14 @@ function Room({
     title: room?.title ?? "Lesson",
     roomId,
   });
+  // Only in music mode: otherwise the browser takes the echo out itself.
+  const echo = useEchoWatch({
+    roomId,
+    watching: active && music && call.micOn && call.status === "connected",
+    local: call.local,
+    remote: call.remote,
+  });
+  const musicOff = useCallback(() => setMusic(false), []);
   const callRef = useRef<HTMLDivElement>(null);
   const fullScreen = useFullScreen(callRef);
 
@@ -560,6 +570,7 @@ function Room({
               ? { bpm: metronome.bpm, stop: metronome.stop }
               : null
           }
+          echo={echo.leaking ? { musicOff, dismiss: echo.dismiss } : null}
           onEnd={() => void endFromWindow()}
           onClose={() => closeRef.current?.()}
         />
@@ -873,6 +884,13 @@ function Room({
                     micOn={call.micOn}
                     onUnmute={call.toggleMic}
                   />
+                  {echo.leaking && (
+                    <EchoNotice
+                      other={other}
+                      onMusicOff={musicOff}
+                      onDismiss={echo.dismiss}
+                    />
+                  )}
                   <div className={c("controls")}>
                     <button
                       type="button"

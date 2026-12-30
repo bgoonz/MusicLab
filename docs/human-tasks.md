@@ -119,6 +119,29 @@ first is one minute. The items about it below only point there. The Google Ads c
   **Done 29 December: everything worked.** After Disconnect and Connect each file was there once, in the same `Practice Lab` folder. Not tried: step 5
   (a rename in Drive) and step 7 (a second browser profile).
 
+  <a id="a34-new-try"></a>**The new upload and the offer from a tool, tried once with the real Google** (15 min; sessions: only once
+  `claude/offer-drive-on-save` is live, one step at a time). Both go live switched off: they are on only in a browser that opened the link in step 1,
+  and everyone else keeps today's way. Nobody has to be staff for it. Use the Chrome profile from the try above, still connected.
+
+  The upload:
+  1. Open [this link](https://practicelabmusic.com/files?try-new).
+  2. Press **Add files** and add one small file. The bar should end at "Up to date".
+  3. Add a file over 100 MB, such as the 112 MB one from last time. The bar and the file's row should count up in percent.
+  4. At about half, turn the Mac's Wi-Fi off, wait 20 seconds, and turn it on. It should go on by itself, from about where it was, to "Up to date".
+     This can take a few minutes.
+  5. Look in [your Drive](https://drive.google.com): both files are there once, and the big one plays.
+
+  The offer, which only someone who isn't connected sees:
+  1. In the same profile, press **Disconnect** in My files. The files stay in both places.
+  2. Make a new Chrome profile, open [the same link](https://practicelabmusic.com/files?try-new) there and sign in.
+  3. Open [Groove Pads](https://practicelabmusic.com/practice/online-drum-machine), change something, and press **Save MIDI** in its settings.
+  4. The file downloads, and a note offers **Connect Google Drive**. Press it. Google opens in a new tab.
+  5. Close that tab without allowing. Back in Groove Pads your change is still there, and the offer comes again.
+  6. Press it again and allow it. The tab should close by itself, the note should say where the file went, and it should be in your Drive.
+
+  Tell the session "it worked", or what was different. If it worked, a session turns both on for everyone.
+  [This link](https://practicelabmusic.com/files?try-new=off) switches them off in that browser.
+
   Tell the session what was different, and where. Leave your usual Chrome out of this try: if it has a My files folder, "Sync this folder too" sends
   everything in it to your Drive.
 
@@ -364,6 +387,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   1. **Decided 20 December: dropped.** MuScriptor, live for band songs since 20 December, already scores note F1 0.94 on the bass part (band bench), above this model's 74 %, so Bryan dropped it. (Earlier the same day he had chosen a localhost experiment, before hearing that.) **A bass model on the separated bass part** (notes right 32 % → 74 %, the biggest gain measured). (a) No. (b) Measure it on the full-score benchmark only (recommended). (c) Measure and ship if it wins.
   2. **Decided 20 December: a localhost experiment.** Used only when the musician answers "What's playing in this song?" with one guitar alone (today that goes the usual way, Basic Pitch: `templates/song-studio.html`, the band check); bands and MuScriptor untouched. Its own branch, apart from the ongoing Song Studio work; measured on the GuitarSet bench against Basic Pitch; Bryan tests it on localhost and it ships only if it works, and only after the authors answer about the licence. Not started yet. Licence email sent from Bryan's Gmail on 20 December to the two addresses on the GAPS paper (j.x.riley and s.e.dixon at qmul.ac.uk), saying the feature would be free (not behind the paywall); waiting for their reply. **A guitar model for a recording of one guitar** (on your take: 11 wrong-pitch notes against Basic Pitch's 34). Same three choices.
   3. ~~**A guitar part in Instruments.**~~ **Done 21 December: guitar and piano parts are live, from BS-RoFormer-SW in place of Demucs** (Bryan, after a side-by-side listen; [README](../services/stems/README.md)). Earlier: **Decided 20 December: you want guitar and piano parts** (Song Studio's Stems screen). Built on `claude/stems-view`: the service runs the six-part model (`htdemucs_6s`) and sends seven files, the old four (`other` is guitar + piano + the rest added, so transcription and older apps get what they know) and guitar, piano and the rest. Left for you: deploy and time it (the commands are in [song-studio.md](features/song-studio.md#stems-live-17-december-2026), under "Six parts"), and say whether a session should measure the six-part model's vocals, bass and drums on the full-score benchmark against the four-part one's (the score is now written from the six-part model's parts). **Decided 20 December: skip that measurement.** Bryan: what's live works really well and he doubts the four-part model beats it.
+  4. **Measured 30 December: the best transcriber for each separated part** (your idea of 29 December; [results](../tests/bench/specialists/README.md)). It beats what's live. The simplest version adds one model, Dettato, for the guitar, keys and tune: on four band scores 58 % of notes are written exactly right against 46 % today; on 11 real songs it did better on 9. It showed no gain on eight rendered songs. Its licence is Apache-2.0, but its authors say some of its training music has non-commercial terms. (a) Leave it. (b) A localhost version you can listen to with your own songs, free (recommended). (c) Build it for release.
 
 <a id="e27"></a>
 

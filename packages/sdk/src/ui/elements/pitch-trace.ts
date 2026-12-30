@@ -1,6 +1,6 @@
 import { Note } from "tonal";
 import type { TracePoint } from "../../input/trace";
-import { exactPitch } from "../../tuning";
+import { exactPitch } from "../../theory/tuning";
 import { centsOff, parseTargets, pitchRange, strokes } from "../trace-layout";
 import { LabElement, numberAttr, type Deps } from "./shared";
 

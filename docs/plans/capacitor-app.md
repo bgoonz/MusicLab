@@ -563,7 +563,7 @@ Store purchases bring rules, refunds and costs the app gains nothing from today.
 | Piece                                                       | Runs in                                                                                                                                           | Code                                                      |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | Microphone capture, onsets, pitch                           | **App page** (`InputBroker`): `getUserMedia` with `RAW_AUDIO` (echo cancellation, noise suppression and AGC off), an AudioWorklet from a Blob URL | `sandbox/input.ts:142,154`, `services/raw-mic.ts:8,35-43` |
-| Tool sound and clock (Tone.js 15, `lab.clock`, `lab.sound`) | **Sandbox iframe**                                                                                                                                | `packages/sdk/src/clock.ts`, `sound.ts:243`               |
+| Tool sound and clock (Tone.js 15, `lab.clock`, `lab.sound`) | **Sandbox iframe**                                                                                                                                | `packages/sdk/src/timing/clock.ts`, `sound.ts:243`               |
 | Samples                                                     | Fetched from `{sandbox}/sounds/`                                                                                                                  | `samples.ts`                                              |
 | Takes (`lab.takes`)                                         | App page: `MediaRecorder`, IndexedDB `practice-lab-tool-takes`                                                                                    | `sandbox/takes.ts:588-590`, `services/tool-takes.ts`      |
 | Looper (`lab.looper`)                                       | App page: its own `AudioContext` + `lab-looper-input` AudioWorklet, no `MediaRecorder`                                                            | `sandbox/looper.ts:1244,1259,1279`                        |
@@ -646,7 +646,7 @@ v1's "pause in the background, keep the screen on".
   from the frame's `navigator.mediaSession.metadata` (the SDK sets the tool's title, "Practice Lab" under it,
   when the host's new `lockScreen` init field says so) and a Pause. Its Pause doesn't call the page's
   `mediaSession` handlers for Web Audio: WebKit suspends the tool's audio context. The SDK
-  (`packages/sdk/src/lock-screen.ts`) takes a suspend while the page is hidden as the musician's Pause and
+  (`packages/sdk/src/timing/lock-screen.ts`) takes a suspend while the page is hidden as the musician's Pause and
   stops the tool through its Stop (as a call does, M7). Headphones going away also make iOS pause it; the
   app sends the frame a `route-lost` input, and then the sound plays on from the speaker (Bryan's decision of
   11 December). A native `MPNowPlayingInfoCenter` was tried first and dropped: WebKit's own player took the

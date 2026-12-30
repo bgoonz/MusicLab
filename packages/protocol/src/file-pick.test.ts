@@ -6,9 +6,10 @@ import {
   acceptWords,
   acceptsFile,
   fileTypes,
+  FILE_PICK_MAX_BYTES,
 } from "./file-pick";
 import { MEDIA_ACCEPT } from "./media";
-import { REQUEST_METHODS } from "./messages";
+import { HostToSandboxSchema, REQUEST_METHODS } from "./messages";
 
 const SCORES =
   ".musicxml,.xml,.mxl,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml";
@@ -189,5 +190,31 @@ describe("the file.pick request", () => {
         from: "device",
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("the open-file message", () => {
+  const good = {
+    kind: "open-file",
+    id: 1,
+    input: "file",
+    name: "Tune.musicxml",
+    type: "",
+    bytes: new Uint8Array(3),
+    modified: 0,
+  };
+  const ok = (more: object) =>
+    HostToSandboxSchema.safeParse({
+      type: "input",
+      event: { ...good, ...more },
+    }).success;
+
+  it("is one named file, no bigger than a picked one, and nothing else", () => {
+    expect(ok({})).toBe(true);
+    expect(ok({ bytes: "text" })).toBe(false);
+    expect(ok({ name: "" })).toBe(false);
+    expect(ok({ input: "" })).toBe(false);
+    expect(ok({ path: ["Sheet music"] })).toBe(false);
+    expect(ok({ bytes: new Uint8Array(FILE_PICK_MAX_BYTES + 1) })).toBe(false);
   });
 });

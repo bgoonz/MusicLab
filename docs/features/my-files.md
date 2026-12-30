@@ -37,8 +37,13 @@ newest files (Recent). Search covers every file name. Files sort by Newest or Na
 in place:
 
 - takes play, pictures show, and a tool file opens in the Library;
+- **Open in <tool>** opens the file in one of our own tools, in one press: recordings and videos in Song Studio, Guitar Pro
+  files and .tab in Tab Riff Trainer, MusicXML in Score Player, MIDI and ABC in Play It as Written (`files/open-in.ts`, one table; a test checks that each tool is in the list and takes
+  those files). Loop a Passage isn't used, since it left the templates list. The file is read first (from Google Drive too),
+  kept in memory for that tool only, and given once: a reload, Reset or another tool doesn't get it. Community, AI-built and
+  changed tools never get one;
 - **Share** in the app, **Download a copy** on the website. On the website, text and PDF files can also open
-  in a new tab, as plain text; HTML and SVG never do;
+  in a new tab, as plain text; HTML and SVG never do, nor MusicXML and backups, which are only code;
 - Rename (the extension stays), Move to another folder, Delete (asks first).
 
 **Adding files** (20 December): **Add files**, or drop files on the page or on a folder card. From the top of
@@ -70,9 +75,28 @@ The toast after a save says where the file went, with **Show** (opens My files a
 - Opening: `files/pick.tsx` (`PickFileDialog`, `usePickFile` for tools, `FromMyFiles` for pages) and
   `files/eligible.ts`; matching is `acceptsFile` in `packages/protocol/src/file-pick.ts`. Pass the same
   `accept` constant to your `<input type="file">` and to `FromMyFiles`; never a separate list. Tools: the
-  SDK's `lab.files` (`packages/sdk/src/files.ts`) and the `file.pick` request (`sandbox/controller.ts`).
+  SDK's `lab.files` (`packages/sdk/src/saving/files.ts`) and the `file.pick` request (`sandbox/controller.ts`).
+- **The offer after a download** (Bryan, 29 December): someone signed in who has no My files here, and never connected a cloud, gets it with
+  the note that says the file was downloaded (`offerDownload` in `files/sync/drive-files.ts`, `files/offer.ts`). It waits until the tool is quiet
+  (`services/tool-busy.ts`) and goes when they play again. Google opens in a tab of its own, so the tool stays as it is; that tab closes
+  itself, and the files downloaded meanwhile go to My files too. Where the browser blocks the tab, the page stays and says so, and the same
+  button works again; back from Google without connecting, the offer comes once more with the same files, and "Not now" ends it. Every file is in Downloads first.
+  At most once a day; "Not now" rests it for 30 days, and the second one for good. Never offline, in My files or in a live lesson. A visitor
+  who isn't signed in sees nothing: they would first need an account, and signing in with Google offers Drive by itself.
+  Until [Bryan's try](../human-tasks.md#a34-new-try) it is only made in a browser that opened `/files?try-new`.
+- While a file goes up, the bar says "Uploading 2 files, 40%" (all of them together, by size) and the file's row "Uploading, 40%" in
+  place of its age, so nothing moves (`uploading` in `files/sync/sync-engine.ts`). It uses XMLHttpRequest
+  (`send-with-progress.ts`), because fetch can't say how far an upload is.
+  Until it has been tried on the real Drive ([the steps](../human-tasks.md#a34-new-try)), it is only on in a browser that opened
+  `/files?try-new`; everyone else uploads with fetch and sees "Syncing…" (`triesNew` in `files/flags.ts`).
+  When the new way fails, the same upload is tried at once with fetch, which is then used until the page is loaded again (`#orPlainly` in `files/sync/google-drive.ts`).
+- Google Drive needs the browser's private file storage: Chrome and Edge 86, Chrome on Android 109, Firefox 111, Safari 26 (Mac, iPhone, iPad). In an older
+  one Connect isn't offered and My files works as without Drive (`browserRoot` in
+  `files/browser-storage.ts`).
 - **Whether this browser keeps files** (`files/browser-storage.ts`): Connect is offered only after its storage has taken a small file and given it
   back. Where it refuses, as in many private windows, a line on My files says that Drive needs an ordinary one.
+- **The same file here and in Drive** is found by its size, then by Drive's SHA-256, which we work out here half a megabyte at a time
+  (`files/sync/sha256.ts`): the browser's own SHA-256 needs the whole file in memory. When in doubt, both files stay.
 - **How long Safari keeps files that aren't in Drive yet:** WebKit [deletes a site's script-writable storage](https://webkit.org/tracking-prevention/)
   after 7 days without the musician using the site; web apps on the Home Screen are exempt. Its page lists IndexedDB, where the sync keeps its
   records, but doesn't name the private file storage, so count on both going. Lasting storage is

@@ -73,7 +73,7 @@ still has MS Basic alone and isn't listed. The drum kit (MS Basic until 9 Dec) i
 - **Manifest.** An instrument's entry is its default set, as before (`notes`, `layers`, `release`), plus
   `set` (the default's id), `label` and `sets`: the other sets by id, each with its own `label`, `notes`,
   `release`, `layers` and `dir`. A set's plain sample of a note is `files[note]` if given, else
-  `<dir>/<note>.mp3` (`samplePath` in `packages/sdk/src/sound-sets.ts`). The guitar's default uses
+  `<dir>/<note>.mp3` (`samplePath` in `packages/sdk/src/sound/sound-sets.ts`). The guitar's default uses
   `files` to make its soft first takes the plain samples.
 - **Files.** Every other set is under `sounds/ms-basic/sets/<instrument>/<set>/`, recovered from git at
   the commit before it was replaced (MS Basic renders, Growlybass) and retuned like the rest (`retune-samples

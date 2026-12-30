@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router";
-import { FEEDBACK_FORM } from "./ContactForm";
+import { FEEDBACK_FORM } from "./feedback-form";
 import { useIsAdmin } from "../admin/access";
 import { useServices } from "./services";
 import { classes } from "./classes";
