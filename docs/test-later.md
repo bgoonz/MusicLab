@@ -227,6 +227,12 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   1. Start a [live lesson](https://practicelabmusic.com/live) on one and join it from the other. On the one that joined, reload the page and press Mute at once, while the microphone is still opening. The other side hears nothing.
   2. On that same one, still muted, press Leave, then Rejoin. The other side still hears nothing until you press Unmute.
   - Result (lesson-mute):
+- [ ] <a id="lesson-echo"></a>**lesson-echo. The app notices speakers that leak** · live after its landing · 10 min · two accounts on two devices in two rooms, music mode on
+  1. On the laptop, start a [live lesson](https://practicelabmusic.com/live) and press "Play a test sound" on the speakers, then with headphones. It says the sound came out of your speakers, then that the microphone didn't pick it up. Is the new bell sound pleasant?
+  2. Join from the other device with headphones on, and play or talk there for two minutes while the laptop is on its speakers. The laptop shows a notice that the other person hears an echo; the other device shows nothing.
+  3. Put headphones on at the laptop and keep playing at the other end: the notice goes within a minute.
+  4. Both with headphones, play together for five minutes, the same tune too, with the shared click. No notice on either side.
+  - Result (lesson-echo), and on which devices:
 - [ ] <a id="saved-setups"></a>**saved-setups. Your saved setups on both devices** · live 19 December · 4 min · the same account on two devices
   1. In the Metronome set 7/8 at 100, press ⋯, then Save setup. Change it and save a second one.
   2. On the other device, open Your setups (on [Your tools](https://practicelabmusic.com/tools), or the app's first screen). Both are there and open as you left them.

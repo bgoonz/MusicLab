@@ -4,7 +4,7 @@ A one-to-one video lesson inside Practice Lab, live on the website as a beta (Se
 
 ## What it does
 
-- **Video call with music-quality sound.** Peer to peer over WebRTC, so audio and video go straight between the two browsers and there's no media server to pay for. **Music mode** (on by default) turns off the browser's echo cancellation, noise suppression and automatic gain, and asks for stereo Opus at 256 kbps instead of the usual ~32 kbps for speech. Both people need headphones in music mode. The status line shows round-trip time, jitter buffer, audio bitrate and whether the route is direct.
+- **Video call with music-quality sound.** Peer to peer over WebRTC, so audio and video go straight between the two browsers and there's no media server to pay for. **Music mode** (on by default) turns off the browser's echo cancellation, noise suppression and automatic gain, and asks for stereo Opus at 256 kbps instead of the usual ~32 kbps for speech. Both people need headphones in music mode, and the app [notices when somebody's speakers leak](#when-speakers-leak). The status line shows round-trip time, jitter buffer, audio bitrate and whether the route is direct.
 - **Live transcript.** Each person's browser transcribes their own microphone with the built-in speech recognizer (Chrome, Edge, Safari), so every phrase is already labelled with who said it. Phrases are stored in Firestore and appear on both screens. Copy it, or download it as `.txt` or as captions (`.vtt`).
 - **Transcript into Lessons, automatically.** When the lesson ends, the transcript is saved as a lesson. It's cleaned up with AI into notes and a practice plan when an OpenRouter key or free assists are available, and saved as is otherwise (it can be cleaned up from the lesson page later). **Edit first** opens it in *Add a lesson* instead. The transcript uses the same `Speaker: text` format as pasted transcripts, so anything that reads a lesson transcript (lesson cleanup, the planner via lessons) works with it.
 - **Recording.** Records both people into one 1280×720 video (the other person large, you in the corner) with both microphones mixed in stereo. A new piece is saved every 4 seconds while recording, so a crash or closed tab loses at most a few seconds.
@@ -34,10 +34,29 @@ A one-to-one video lesson inside Practice Lab, live on the website as a beta (Se
 | `apps/web/src/live/useCall.ts` | Camera and mic, music mode, the peer connection, stats |
 | `apps/web/src/live/useTranscriber.ts` | Browser speech recognition, restarted when the browser ends a session |
 | `apps/web/src/live/useRecorder.ts` | Compositing, mixing, `MediaRecorder`, writing pieces |
+| `apps/web/src/live/useEchoWatch.ts`, `EchoNotice.tsx` | Notices this side's speakers in this side's microphone, and says so |
+| `apps/web/src/live/echo-match.ts` | The check itself and its limits; `echo-listen.ts` records the few seconds, `echo-worker.ts` runs it |
 | `apps/web/src/services/live.ts` | Firestore rooms, signaling, transcript; transcript formatting; Opus SDP tuning |
 | `apps/web/src/services/recordings.ts` | Recordings kept in IndexedDB |
 | `firestore.rules` | `liveLessons/{roomId}` and its `signals` and `transcript` subcollections |
 | `firebase.json` | Hosting rewrites for `/live` and `/live/**` |
+
+### When speakers leak
+
+In music mode nothing takes the echo out, so if your speakers reach your microphone, the *other* person hears themselves back and you
+hear nothing wrong. The app tells you, on this device only: no sound is sent, stored or logged.
+
+- **Before the lesson,** in music mode, **Play a test sound** also listens, and says whether the sound came through the speakers,
+  didn't, or can't be told. The sound is four soft bells with a touch of brush (`test-sound.ts`).
+- **During the lesson,** in music mode with your microphone on, about every 24 seconds it compares 4 seconds of what the other person sent with your
+  microphone. After five checks that agree, one notice says what the other person hears and to put on headphones, or
+  **Turn music mode off**. It never switches by itself. It goes when the leak stops, and once dismissed it stays away for that
+  lesson. The small floating window shows it too.
+- **It doesn't look** while you're muted, alone, in speech mode, on a hidden page, or when the other person is silent.
+- **It would rather miss a leak than invent one.** A loud leak is usually noticed within a minute; one far under your own playing often isn't. Two people
+  playing the same recording in step look like a leak and would be told so.
+
+The Looper's match is imported, not copied. Numbers, limits and why the echo isn't removed live: [the investigation](../investigations/lesson-echo.md).
 
 ### Connecting and reconnecting
 

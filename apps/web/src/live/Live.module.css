@@ -203,6 +203,16 @@
 .call.full .full-notice :global(.notice-body) {
   color: var(--stage-ink, #eee);
 }
+/* In the call, between the picture and the controls, so it covers neither. */
+.call.full .echo-notice {
+  margin: 0;
+  border-radius: 0;
+  color: inherit;
+  background: var(--stage-bar, #111);
+}
+.call.full .echo-notice :global(.notice-body) {
+  color: var(--stage-ink, #eee);
+}
 
 .controls {
   display: flex;

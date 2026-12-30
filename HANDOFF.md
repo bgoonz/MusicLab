@@ -79,6 +79,18 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ## Latest
 
+### 30 December 2026 — Live lessons notice speakers that leak (Claude Opus, cloud session)
+
+Branch `claude/lesson-echo`, part `app`. Not landed; accepted in review, and its tests passed on the Mac at `1bd64ecc`.
+
+- **Built:** in music mode the app tells you when the other person hears themselves back through your speakers, and the test sound
+  says whether your microphone heard it ([how](docs/features/live-lessons.md#when-speakers-leak), [numbers](docs/investigations/lesson-echo.md)).
+- **Decided no:** removing the echo live, and [cleaning recordings afterwards](docs/proposals/lesson-recording-cleanup.md).
+- **Chosen without asking:** a new test sound (four soft bells with a brush); dismissing lasts for that lesson.
+- **Not tested:** real speakers and rooms, Bluetooth, a real call on a phone; nobody has read the five translations.
+
+**Next step:** land it, then Bryan tries [lesson-echo](docs/test-later.md#lesson-echo), also judging the test sound by ear.
+
 ### 30 December 2026 — Pictures and a microphone in the feedback form (Claude, cloud session)
 
 Branch `claude/feedback-images`, parts worker and app. Bryan asked for both on 29 December. Not landed.

@@ -1493,11 +1493,22 @@ const catalog: Catalog = {
   "Kept before updating to the latest {title}": "Conservée avant la mise à jour vers la dernière version de {title}",
   "Updated to the latest {title}": "Mise à jour vers la dernière version de {title}",
 
+  // live/EchoNotice.tsx
+  "Turn music mode off": "Désactiver le mode musique",
+  "{name} hears an echo of themselves.": "{name} entend son propre son en écho.",
+  "The other person hears an echo of themselves.": "L'autre personne entend son propre son en écho.",
+  "Your microphone is picking up your speakers. Headphones fix it. Turning music mode off helps most with talking, but can cut off long notes.": "Votre micro capte vos haut-parleurs. Un casque règle le problème. Désactiver le mode musique aide surtout pour la parole, mais peut couper les notes longues.",
+
   // live/LiveRoomPage.tsx
   "Lost the connection to the lesson.": "La connexion au cours a été perdue.",
   "Couldn't end the lesson.": "Impossible de terminer le cours.",
   "Back to live lessons": "Retour aux cours en direct",
   "This live lesson doesn't exist. Check the link.": "Ce cours en direct n'existe pas. Vérifiez le lien.",
+
+  // live/PreCallCheck.tsx
+  "The test sound came out of your speakers and into your microphone, so the other person would hear themselves back. Put headphones on and play it again, or turn music mode off.": "Le son de test est sorti de vos haut-parleurs et entré dans votre micro\u00a0: l'autre personne s'entendrait donc en écho. Mettez un casque et relancez-le, ou désactivez le mode musique.",
+  "Your microphone didn't pick up the test sound, so the other person won't hear themselves back. If you didn't hear it either, turn your volume up.": "Votre micro n'a pas capté le son de test\u00a0: l'autre personne ne s'entendra pas en écho. Si vous ne l'avez pas entendu non plus, montez le volume.",
+  "Couldn't tell whether your microphone heard it. Play it again while nothing else is sounding.": "Impossible de savoir si votre micro l'a capté. Relancez-le quand rien d'autre ne sonne.",
 
   // practice/PlayRoutinePage.tsx
   "This device's storage is full, so this practice can't be picked up again after a reload. Save it when you finish.": "Le stockage de cet appareil est plein : cette séance ne pourra pas être reprise après un rechargement. Enregistrez-la quand vous aurez fini.",

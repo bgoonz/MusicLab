@@ -43,6 +43,8 @@ export interface Followed {
   sure: boolean;
   /** How strong the match is, to compare searches. */
   strength: number;
+  /** How many times its median the match is: what `sure` is judged by (a live lesson sets its own limit). */
+  clear: number;
   /** The delay at each of `path.length` even steps through the take. */
   path: Float64Array;
 }
@@ -207,6 +209,7 @@ export function followDelay(
     delay: Float64Array.from(path).sort()[steps >> 1]!,
     sure: tallest > typical * SURE,
     strength: tallest,
+    clear: typical > 0 ? tallest / typical : 0,
     path,
   };
 }

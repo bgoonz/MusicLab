@@ -1493,11 +1493,22 @@ const catalog: Catalog = {
   "Kept before updating to the latest {title}": "Guardada antes de atualizar para a mais recente {title}",
   "Updated to the latest {title}": "Atualizada para a mais recente {title}",
 
+  // live/EchoNotice.tsx
+  "Turn music mode off": "Desativar o modo música",
+  "{name} hears an echo of themselves.": "{name} ouve o eco do próprio som.",
+  "The other person hears an echo of themselves.": "A outra pessoa ouve o eco do próprio som.",
+  "Your microphone is picking up your speakers. Headphones fix it. Turning music mode off helps most with talking, but can cut off long notes.": "Seu microfone está captando seus alto-falantes. Fones de ouvido resolvem. Desativar o modo música ajuda mais na conversa, mas pode cortar notas longas.",
+
   // live/LiveRoomPage.tsx
   "Lost the connection to the lesson.": "A conexão com a aula foi perdida.",
   "Couldn't end the lesson.": "Não foi possível encerrar a aula.",
   "Back to live lessons": "Voltar às aulas ao vivo",
   "This live lesson doesn't exist. Check the link.": "Esta aula ao vivo não existe. Verifique o link.",
+
+  // live/PreCallCheck.tsx
+  "The test sound came out of your speakers and into your microphone, so the other person would hear themselves back. Put headphones on and play it again, or turn music mode off.": "O som de teste saiu dos seus alto-falantes e entrou no seu microfone, então a outra pessoa ouviria a si mesma. Coloque fones de ouvido e toque de novo, ou desative o modo música.",
+  "Your microphone didn't pick up the test sound, so the other person won't hear themselves back. If you didn't hear it either, turn your volume up.": "Seu microfone não captou o som de teste, então a outra pessoa não vai ouvir a si mesma. Se você também não ouviu, aumente o volume.",
+  "Couldn't tell whether your microphone heard it. Play it again while nothing else is sounding.": "Não deu para saber se seu microfone captou o som. Toque de novo quando não houver nenhum outro som.",
 
   // practice/PlayRoutinePage.tsx
   "This device's storage is full, so this practice can't be picked up again after a reload. Save it when you finish.": "O armazenamento deste dispositivo está cheio, então esta prática não poderá ser retomada depois de recarregar a página. Salve quando terminar.",
