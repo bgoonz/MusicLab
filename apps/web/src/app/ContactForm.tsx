@@ -171,6 +171,13 @@ export function ContactForm({
     if (ok) pictures.clear();
   }
 
+  function removePicture(index: number) {
+    if (busy) return;
+    pictures.remove(index);
+    // None left to try again: the next picture belongs to a new message.
+    if (pictures.images.length === 1) setUnsent("");
+  }
+
   async function sendPicturesAgain() {
     setRetry("sending");
     const { ok } = await deliverPictures({
@@ -276,7 +283,7 @@ export function ContactForm({
             <PromptPictureList
               images={pictures.images}
               error={pictures.error}
-              remove={busy ? () => {} : pictures.remove}
+              remove={removePicture}
               describe={(number) => t("Picture {number}", { number })}
             />
           ) : (

@@ -238,6 +238,44 @@ test("when the pictures can't be sent, the message still goes, and trying again 
   expect(emailed).toHaveLength(1);
 });
 
+test("removing the pictures that didn't go forgets their message", async ({
+  page,
+}) => {
+  const { pictured } = await openWithPictures(page, [503, 200]);
+  const shot = {
+    name: "shot.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(await png(page, 40), "base64"),
+  };
+  const input = page.getByTestId("picture-file");
+  const pictures = page.getByTestId("feedback-pictures").getByRole("img");
+  const failed = page.getByTestId("feedback-pictures-error");
+  const message = page.getByTestId("feedback-message");
+  await input.setInputFiles([shot, shot]);
+  await expect(pictures).toHaveCount(2);
+  await message.fill("The old message");
+  await page.getByTestId("feedback-send").click();
+  await expect(failed).toBeVisible();
+  // One is still left to try again; then none.
+  await page.getByRole("button", { name: "Remove picture 2" }).click();
+  await expect(pictures).toHaveCount(1);
+  await expect(failed).toBeVisible();
+  await page.getByRole("button", { name: "Remove picture 1" }).click();
+  await expect(pictures).toHaveCount(0);
+
+  await input.setInputFiles(shot);
+  await expect(pictures).toHaveCount(1);
+  await expect(failed).toHaveCount(0);
+  await message.fill("The new message");
+  await page.getByTestId("feedback-send").click();
+  await expect(page.getByTestId("feedback-sent")).toBeVisible();
+  await expect(pictures).toHaveCount(0);
+  expect(pictured.map((sent) => sent.message)).toEqual([
+    "The old message",
+    "The new message",
+  ]);
+});
+
 test("the message can be spoken, then corrected before sending", async ({
   page,
 }) => {
