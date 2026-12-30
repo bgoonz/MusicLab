@@ -150,7 +150,13 @@ export default defineConfig({
         // Opt-in: without it the app keeps .env.local's address, and specs that need one skip. The release
         // checks set it empty for the suite (no address), then to a stand-in for the ones that skipped
         // (scripts/e2e-hosted.mjs).
-        ...(process.env.E2E_FREE_API === undefined ? {} : { VITE_FREE_API: process.env.E2E_FREE_API }),
+        // The feedback form's id goes with it (feedback.spec.ts answers formspree.io).
+        ...(process.env.E2E_FREE_API === undefined
+          ? {}
+          : {
+              VITE_FREE_API: process.env.E2E_FREE_API,
+              VITE_FORMSPREE_FORM: process.env.E2E_FREE_API ? "test-form" : "",
+            }),
       },
       reuseExistingServer: false,
       timeout: 60_000,

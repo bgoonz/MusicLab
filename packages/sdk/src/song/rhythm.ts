@@ -550,9 +550,9 @@ export interface RhythmHints {
    * Beats that are known, not guessed: a beat tracker's, or ones the musician tapped. The pulse is then not
    * searched for (no half or double tempo, no beats moved onto the notes); only how the beats divide
    * (straight, swung, in three) is read from the notes. With `downbeats` (seconds, each on a beat) the
-   * meter and the bar lines are theirs too; one downbeat alone says where a bar starts and leaves the
-   * meter to be read. Beats that cover only part of the notes (a tapped stretch) are carried on from
-   * there by following the notes. `beats` are then not used.
+   * meter and the bar lines are theirs too; one downbeat alone moves the bar lines and leaves the tempo
+   * and the meter as they are read without it. Beats that cover only part of the notes (a tapped stretch)
+   * are carried on from there by following the notes. `beats` are then not used.
    */
   grid?: {
     beats: readonly number[];
@@ -1079,10 +1079,17 @@ export function readings(
       known.span,
       known.compound ? "compound" : known.bar ? "simple" : undefined,
     );
+    // One downbeat alone says where a bar starts and nothing else: the pulse and the meter stay the ones read
+    // without it. Choosing again among the readings with that bar line could end in another tempo.
+    const plain =
+      known.downbeats.length === 1
+        ? choose([...found].sort((a, b) => b.score - a.score))
+        : undefined;
     const fits = found.filter((h) => {
       if (!known.downbeats.length) return true;
-      // The bar's length is the downbeats' when there are enough to tell; one downbeat alone still says
-      // where a bar starts, in whatever meter is read or chosen.
+      if (plain && (h.pulse !== plain.pulse || h.meter !== plain.meter))
+        return false;
+      // The bar's length is the downbeats' when there are enough to tell.
       if (
         known.bar &&
         (h.meter.beats !== known.bar || h.meter.compound !== known.compound)

@@ -39,8 +39,11 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Recent
 
+- 30 Dec — Song Studio: marking one bar after tapping moves only the bar lines (`claude/marked-bar-keeps-tempo`, parts **sandbox,app**). Before, it could turn 96 beats a minute into 144, or 4/4 into 2/4, depending on the beat marked. Unit tests in 4/4, 3/4 and 6/8; the browser test checks the tempo right after the mark. Next: land.
 - 30 Dec — My files: "Open in <its tool>" on a file: Song Studio, Tab Riff Trainer, Score Player, Play It as Written (`files/open-in.ts`), and Drive's list comes sooner, on `claude/open-in-its-tool`. Next: land it.
+- 30 Dec — The template admin live test brought up to date (`claude/template-admin-live-test`, tests only, on `claude/live-tests-up-to-date`): a signed-out visitor's open page reads the hidden templates again every five minutes, so the test moves that page's clock on. Passed three times in Chromium. Next: land with `none`.
 - 30 Dec — Three live tests brought up to date (`claude/live-tests-up-to-date`, tests only): recording a lesson checks again a piece every 4 seconds and a video that plays with sound, unchecked since 18 December; the kept score ends on Score Player's opening page; signing in waits for the restart after signing out. Passed three times each on the Mac. Next: land with `none`.
+- 30 Dec — Releases also run the feedback form's 7 tests (with the hosted Song Studio tests, `scripts/e2e-hosted.mjs`) and three more first-visit tests, `claude/release-runs-feedback-tests`. Next: land it (`none`).
 - 30 Dec — Every release that runs `song-studio.spec.ts` also runs the hosted Song Studio tests it used to skip (`scripts/e2e-hosted.mjs`), `claude/release-runs-hosted-tests`. Next: land it (`none`).
 - 30 Dec — My files: "Open in <its tool>" on a file (`files/open-in.ts`), Drive's list sooner, how far an upload is, and the offer to connect Drive after a download (`claude/offer-drive-on-save`). The last two stay off until [Bryan's try](docs/human-tasks.md#a34-new-try).
 - 29 Dec — The Worker keeps only plain values between requests, never a promise (Cloudflare error 1101, about 1 request in 15), `claude/worker-stuck-promise`. Next: once live, probe `/free/offer` again and count the 1101s.
@@ -86,7 +89,7 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 ### 30 December 2026 — My files: Dropbox, and the iPhone app, switched off (Claude Opus, side session)
 
 Steps 3 and 4 of the [plan](docs/plans/my-files-sync.md), together at Bryan's request, on `claude/my-files-dropbox-e27cb3`, parts worker and app; the iPhone
-part needs an app build. **Not landed.** Merged with main at `f187ecb9`, which has the upload progress and the offer after a download.
+part needs an app build. **Not landed.** Merged with main at `6bd1fc1a`; since `f187ecb9` it has the upload progress and the offer after a download.
 
 - **Dropbox:** the class (`files/sync/dropbox.ts`), the Worker's connection flow (`/cloud/*` takes a `service`), and the choice in My files. One service
   at a time. After changing over, the browser's files stay apart until "Add them here", as with a second Google account. No new migration.

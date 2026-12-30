@@ -1,9 +1,41 @@
-import { expect, test, type Page } from "@playwright/test";
-import { APP_ORIGIN } from "./origins";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { APP_ORIGIN, SANDBOX_ORIGIN } from "./origins";
+
+const NOT_SET_UP =
+  "This app has no feedback form or Worker address: run with E2E_FREE_API=https://free.test.";
+/** Set empty (the release suite's way), the app has neither: skip at once. */
+const skipWithoutForm = () =>
+  test.skip(process.env.E2E_FREE_API === "", NOT_SET_UP);
+/** Set to a stand-in, the form has to be there; not set, the test skips where this computer's app has none. */
+async function formHas(part: Locator) {
+  if (process.env.E2E_FREE_API) await expect(part).toBeVisible();
+  else test.skip(!(await part.isVisible().catch(() => false)), NOT_SET_UP);
+}
+
+// Nothing here leaves this computer: what a test doesn't answer itself is refused, and anything sent that way
+// (a message, a picture, an issue) fails the test. A test's own page.route comes first.
+let unanswered: string[] = [];
+test.beforeEach(async ({ page }) => {
+  unanswered = [];
+  await page.route(
+    ({ origin, pathname }) =>
+      origin === APP_ORIGIN
+        ? pathname.startsWith("/api/")
+        : origin.startsWith("http") && origin !== SANDBOX_ORIGIN,
+    (route) => {
+      const request = route.request();
+      if (!["GET", "HEAD", "OPTIONS"].includes(request.method()))
+        unanswered.push(`${request.method()} ${request.url()}`);
+      return route.fulfill({ status: 503, json: {} });
+    },
+  );
+});
+test.afterEach(() => expect(unanswered).toEqual([]));
 
 test("feedback can be sent again and again, and each message is also filed as an issue", async ({
   page,
 }) => {
+  skipWithoutForm();
   const emailed: unknown[] = [];
   const filed: unknown[] = [];
   await page.route("https://formspree.io/**", async (route) => {
@@ -21,15 +53,12 @@ test("feedback can be sent again and again, and each message is also filed as an
     await route.fulfill({ json: { ok: true, issue: 1 } });
   });
   await page.goto("/feedback");
-  // The page loads after the app does: without this the tests below skipped themselves.
+  // The page loads after the app does.
   await expect(
     page.getByRole("heading", { name: "Send feedback" }),
   ).toBeVisible();
   const message = page.getByTestId("feedback-message");
-  test.skip(
-    !(await message.isVisible().catch(() => false)),
-    "No Formspree form configured for this build",
-  );
+  await formHas(message);
 
   await message.fill("First idea");
   await page.getByLabel(/Your email/).fill("me@example.com");
@@ -54,6 +83,7 @@ test("feedback can be sent again and again, and each message is also filed as an
 test("a GitHub issue is filed even when the email service refuses", async ({
   page,
 }) => {
+  skipWithoutForm();
   await page.route("https://formspree.io/**", (route) =>
     route.fulfill({
       status: 422,
@@ -69,15 +99,12 @@ test("a GitHub issue is filed even when the email service refuses", async ({
     await route.fulfill({ json: { ok: true, issue: 42 } });
   });
   await page.goto("/feedback");
-  // The page loads after the app does: without this the tests below skipped themselves.
+  // The page loads after the app does.
   await expect(
     page.getByRole("heading", { name: "Send feedback" }),
   ).toBeVisible();
   const message = page.getByTestId("feedback-message");
-  test.skip(
-    !(await message.isVisible().catch(() => false)),
-    "No Formspree form configured for this build",
-  );
+  await formHas(message);
 
   await message.fill("Please track this");
   await page.getByTestId("feedback-send").click();
@@ -99,6 +126,7 @@ const png = (page: Page, size: number) =>
 
 /** Opens the form with the Worker's answers faked (one status for each send of pictures); what each side was sent. */
 async function openWithPictures(page: Page, statuses: number[]) {
+  skipWithoutForm();
   const emailed: unknown[] = [];
   const filed: unknown[] = [];
   const pictured: { message: string; pictures: string[] }[] = [];
@@ -129,10 +157,7 @@ async function openWithPictures(page: Page, statuses: number[]) {
   await expect(
     page.getByRole("heading", { name: "Send feedback" }),
   ).toBeVisible();
-  test.skip(
-    (await page.getByTestId("add-picture").count()) === 0,
-    "No Formspree form or Worker address configured for this build",
-  );
+  await formHas(page.getByTestId("add-picture"));
   return { emailed, filed, pictured };
 }
 
@@ -279,6 +304,7 @@ test("removing the pictures that didn't go forgets their message", async ({
 test("the message can be spoken, then corrected before sending", async ({
   page,
 }) => {
+  skipWithoutForm();
   await page.addInitScript(() => {
     class FakeRecognition {
       onresult: ((event: unknown) => void) | null = null;
@@ -299,10 +325,7 @@ test("the message can be spoken, then corrected before sending", async ({
     page.getByRole("heading", { name: "Send feedback" }),
   ).toBeVisible();
   const mic = page.getByRole("button", { name: "Speak your message" });
-  test.skip(
-    (await mic.count()) === 0,
-    "No Formspree form configured for this build",
-  );
+  await formHas(mic);
   const message = page.getByTestId("feedback-message");
   await message.fill("Hello");
   await mic.click();
@@ -322,15 +345,13 @@ test("the message can be spoken, then corrected before sending", async ({
 test("the promotion's feedback form asks a signed-out visitor to sign in first", async ({
   page,
 }) => {
+  skipWithoutForm();
   await page.goto("/feedback?reward");
   await expect(
     page.getByRole("heading", { name: "Share your feedback" }),
   ).toBeVisible();
   const signIn = page.getByTestId("reward-sign-in");
-  test.skip(
-    !(await signIn.isVisible().catch(() => false)),
-    "No Worker address configured for this build",
-  );
+  await formHas(signIn);
   await expect(page.getByText("500 free credits")).toBeVisible();
   await expect(page.getByTestId("reward-message")).toHaveCount(0);
   // The plain feedback form is unchanged.
