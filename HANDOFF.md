@@ -120,8 +120,9 @@ Branch `claude/feedback-images`, parts worker and app. Bryan asked for both on 2
 - **The builder:** its picture errors are now translated, and a HEIC file with no type gets the "Couldn't read" message.
 - **Not tried:** a real email from the live Worker, a real phone, a real microphone.
 
-**Next step:** Bryan's yes to the privacy words ([E36](docs/human-tasks.md#e36)), put them in `legal/messages.ts`, then land `worker,app`,
-the Worker first: an older Worker refuses a message with pictures, though its email still goes.
+**Next step:** land `worker,app`, the Worker first (an older Worker refuses a message with pictures, though its email still goes). The
+privacy words are approved and in the policy. Run `feedback.spec.ts` on the Mac: GitHub skips it, having no form address. Then Bryan's
+test message ([E36](docs/human-tasks.md#e36)).
 
 ### 29 December 2026 — Room for the Worker's settings (Claude Opus, side session)
 

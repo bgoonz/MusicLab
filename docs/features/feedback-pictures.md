@@ -39,16 +39,10 @@ turns it into text, and Chrome sends the sound to Google for that. No icon where
   (`PICTURES_OK` in `ContactForm.tsx`, `Info.plist`, `PrivacyInfo.xcprivacy`, App Store Connect).
 - **The About page form and the feedback-for-credits form** are unchanged.
 
-## Privacy page: draft for Bryan's yes ([E36](../human-tasks.md#e36))
+## Privacy page
 
-Not in the policy yet. In `apps/web/src/legal/messages.ts`, with the date at the top changed:
+Bryan approved the words on 29 December 2026 (passed on by the orchestrator chat), without the 90 days first drafted. They are in
+`apps/web/src/legal/messages.ts`: the end of **Feedback** under What Practice Lab stores, and **Cloudflare** under Who else sees it.
 
-- **What Practice Lab stores › Feedback**, added at the end: "Pictures you add to feedback are emailed privately to the person who
-  runs Practice Lab, with your message. They are never posted on GitHub or kept in our database, and we delete them within 90 days. Your browser
-  makes them smaller first, which also removes details such as where a photo was taken. If you press the microphone to speak
-  your message, your browser turns the sound into text, and Chrome sends it to Google to do that; we never receive it."
-- **Who else sees it › Cloudflare**, "runs the server that handles free AI, credits and payments," becomes "runs the server that handles free
-  AI, credits and payments, and emails us the pictures you add to feedback,".
-
-**"Within 90 days" is a promise Bryan has to keep by hand:** nothing deletes mail from the inbox. A mail filter on the subject
-"Practice Lab feedback:" makes it easy. Without that promise, use "we delete them once we've dealt with your feedback".
+They say "we delete them once we've dealt with your feedback". **Nothing does that by itself:** Bryan deletes the emails, whose
+subjects start with "Practice Lab feedback:". Left to do once it is live: [E36](../human-tasks.md#e36).

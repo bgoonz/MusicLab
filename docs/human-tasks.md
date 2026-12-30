@@ -326,10 +326,9 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 <a id="e36"></a>
 
-- [ ] **E36. Pictures in feedback: OK the privacy page's words (3 minutes).** Read
-  [the draft](features/feedback-pictures.md#privacy-page-draft-for-bryans-yes-e36) and say yes, or what to change. One choice in it: will you delete the
-  picture emails from your inbox within 90 days? The app part should go live together with these words. After it is live, send
-  yourself one message with a picture and check that the email arrives.
+- [ ] **E36. Pictures in feedback: one test message (3 minutes, once it is live).** The privacy page's words are **approved**
+  and on the branch. Send yourself feedback with a picture and check that the email arrives. The page says picture emails are deleted once the
+  feedback is dealt with, so delete each one then ([how it works](features/feedback-pictures.md#privacy-page)).
 
 <a id="e35"></a>
 
