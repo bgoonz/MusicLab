@@ -56,10 +56,11 @@ export function defaultPayer(can: PayerAvailability): Payer {
  *
  * - No saved choice: the default for this kind of request, so free lesson requests are used while they
  *   last even when the free builds are gone, and the other way round.
- * - A saved choice is kept: it is the musician's override.
- * - A saved "free" with nothing free left (once the account's allowance is known, `known`, so a slow
- *   load doesn't flip a working choice) shows a key instead of a choice that can't run. Never credits:
- *   those are only spent by someone who chose them, or chose nothing.
+ * - A saved key or saved credits are kept: they are the musician's override.
+ * - A saved "free" means free first. Once free AI can't pay for this kind of request (and the account's
+ *   allowance is known, `known`, so a slow load doesn't flip a working choice), the default order goes
+ *   on: their own key, then credits (Bryan, 30 December: "it should automatically switch to paid
+ *   credits if they have credits. We don't want them to have to go into settings to resume").
  * - Saved credits that ran out stay chosen: the message says to buy more, and the app doesn't move
  *   a paying musician onto another purse by itself.
  */
@@ -71,13 +72,21 @@ export function payerFor(
 ): Payer {
   const anyFree = can.build.free || can.fix.free || can.assist.free;
   const own = can[kind];
-  if (saved === null) {
+  // Fixes left but no builds: a free fix only covers a tool the free AI made, and the Worker, which is
+  // the one that knows, would charge credits for any other. Someone's own key comes before their credits.
+  if (
+    saved === "free" &&
+    kind === "fix" &&
+    !can.build.free &&
+    own.key &&
+    own.credits
+  )
+    return "key";
+  if (saved === null || (saved === "free" && known && !own.free)) {
     // Nothing can pay for this kind, but another is still free: "free", so the message says what is used up.
     if (!own.key && !own.free && !own.credits && anyFree) return "free";
     return defaultPayer(own);
   }
-  if (saved === "free" && known && !anyFree && (own.key || !own.credits))
-    return "key";
   return saved;
 }
 
@@ -95,24 +104,16 @@ export function canRun(
 }
 
 /**
- * The purse a hosted request names. Left out only for a fix when nobody has chosen, the free builds are
- * gone and credits are ready: only the Worker knows whether the free AI made the tool, so it uses a free
- * fix if it did, and credits if not (the default order, run-engine.ts).
+ * The purse a hosted request names. Left out only for a fix when the free builds are gone and credits
+ * are ready: only the Worker knows whether the free AI made the tool, so it uses a free fix if it did,
+ * and credits if not (run-engine.ts), at the musician's own model (generation.ts).
  */
 export function payWithFor(
   kind: RequestKind,
-  saved: Payer | null,
   payer: Payer,
   can: Availability,
 ): "free" | "credits" | undefined {
   if (payer === "credits") return "credits";
-  if (
-    kind === "fix" &&
-    saved === null &&
-    !can.build.free &&
-    can.fix.credits &&
-    !can.fix.key
-  )
-    return undefined;
+  if (kind === "fix" && !can.build.free && can.fix.credits) return undefined;
   return "free";
 }

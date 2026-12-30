@@ -142,7 +142,7 @@ export const SETTINGS = {
       "Applies to your next build, change or AI request. Nothing already built changes.",
     ),
     freeModels: msg(
-      "Free AI is once per account and uses its own models. It does not reset each month. The model, planner model and effort below apply when Options is set to your key or paid credits.",
+      "Free AI is once per account and uses its own models. It does not reset each month: once it is used up, your credits are used if you have any. The model, planner model and effort below apply when your key or credits pay.",
     ),
     instrument: msg("Your instrument"),
     instrumentPlaceholder: msg("e.g. guitar, alto sax, voice"),
