@@ -2,11 +2,14 @@
 // follows, so a folder can be redone on the newest main in a minute. A one-off: it goes with the last folder.
 //   node scripts/group-folder.mjs check <folder>   every file has exactly one place, nothing changes
 //   node scripts/group-folder.mjs moves <folder>   git mv, import paths, and paths in the code's own strings
-//   node scripts/group-folder.mjs refs <folder>    then, in a commit of its own: comments, docs and skills
+//   node scripts/group-folder.mjs refs <folder>    then, in a commit of its own: comments, docs and skills. A comment
+//                                                  in a part the moves don't ship is listed and left (add "all")
 // The places are in group-folder.lists.mjs. `moves` prints "look:" for what it can't decide by itself.
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { dirname, join, normalize, relative } from "node:path/posix";
+import { pathToFileURL } from "node:url";
 import { LISTS } from "./group-folder.lists.mjs";
 
 const git = (...args) =>
@@ -15,7 +18,7 @@ const tracked = () => git("ls-files").split("\n");
 
 const CODE = /\.(ts|tsx|mts|mjs|js|jsx|css|html|py|sh|json|yml|yaml|toml)$/;
 /** Notes of what was, and files whose change means more than words (docs/plans/folder-grouping.md). */
-const KEEP = /^(docs\/(log|archive)\/|services\/|apps\/worker\/migrations\/|scripts\/group-folder|pnpm-lock|docs\/plans\/folder-grouping\.md)/;
+const KEEP = /^(docs\/(log|archive)\/|services\/|apps\/worker\/migrations\/|scripts\/group-folder|\.claude\/settings|pnpm-lock|docs\/plans\/folder-grouping\.md)/;
 /** Tests about made-up files that happen to have real names. */
 const MADE_UP =
   /^(scripts\/(checks\/|release\/)?(release-select|e2e-changed|land|land-docs|land-pending|deploy-guard|github-browser|checks|coordination)\.test\.ts|apps\/web\/src\/admin\/(docs\/)?docs\.test\.ts|apps\/web\/src\/admin\/(system\/)?change-log\.test\.ts)$/;
@@ -56,6 +59,12 @@ export function placesFor(folder, list, files) {
 }
 
 const EXTENSIONS = ["", ".ts", ".tsx", ".mjs", ".js"];
+/** A file or folder of this repository, or one that is built and may not be there yet. */
+function isThere(abs) {
+  if (abs.startsWith("..")) return false;
+  if (EXTENSIONS.some((ext) => existsSync(abs + ext))) return true;
+  return spawnSync("git", ["check-ignore", "-q", abs]).status === 0;
+}
 const dotted = (path) => (path.startsWith(".") ? path : `./${path}`);
 
 /** A relative path in `from`, as it must read once files have moved. */
@@ -66,6 +75,8 @@ function moved(moves, from, spec) {
   const base = path.slice(0, cut);
   const slash = base.endsWith("/");
   const abs = normalize(join(dirname(from), base)).replace(/\/$/, "");
+  // Not a path at all, such as what a test pretends a file says: leave it.
+  if (!isThere(abs)) return spec;
   let target = abs;
   if (!slash)
     for (const ext of EXTENSIONS)
@@ -87,6 +98,9 @@ const BEFORE =
 function relativePaths(text, file, moves, look) {
   const fix = (at, all, quote, bang, spec) => {
     const next = moved(moves, file, spec);
+    // Made up in a test, or wrong.
+    if (moves.has(file) && next === spec && /^\.\.?\//.test(spec) && !isThere(normalize(join(dirname(file), spec.replace(/[?#$*{].*$/, "")))))
+      look.push(`${file}: no such file: ${all}`);
     return `${quote}${bang}${next}${quote}`;
   };
   // import.meta.glob takes one pattern or a list of them.
@@ -150,7 +164,17 @@ function lines(text, wanted, change) {
     .join("\n");
 }
 
-function run(command, folder) {
+/** Says whether changing `file` would ship a part that this branch's commits don't already ship. */
+async function shipsMore() {
+  const at = (name, sub) => pathToFileURL(resolve([`scripts/${name}`, `scripts/${sub}/${name}`].find((f) => existsSync(f)))).href;
+  const { partsFor } = await import(at("deploy-parts.mjs", "release"));
+  const { readSources } = await import(at("release-select.mjs", "checks"));
+  const sources = readSources(process.cwd());
+  const ships = partsFor(git("diff", "--name-only", "--no-renames", "origin/main...HEAD").split("\n"), sources).parts;
+  return (file) => partsFor([file], sources).parts.filter((part) => !ships.includes(part));
+}
+
+async function run(command, folder, all) {
   const list = LISTS[folder];
   if (!list) throw new Error(`No list for ${folder}. There are: ${Object.keys(LISTS).join(", ")}`);
   const files = tracked();
@@ -162,12 +186,17 @@ function run(command, folder) {
         if (sub !== "top" && dirname(file) === `${folder}/${sub}` && list.groups[sub].trim().split(/\s+/).some((n) => n === stemOf(file.split("/").pop()) || n === file.split("/").pop()))
           moves.set(`${folder}/${file.split("/").pop()}`, file);
     const mention = mentions(folder, moves);
+    const more = all ? () => [] : await shipsMore();
     let changed = 0;
     for (const file of files) {
       if (KEEP.test(file) || !existsSync(file) || !(CODE.test(file) || /\.md$/.test(file))) continue;
       const text = readFileSync(file, "utf8");
       const next = /\.md$/.test(file) ? mention(file, text) : MADE_UP.test(file) ? text : lines(text, "comments", (l) => mention(file, l));
-      if (next !== text) { writeFileSync(file, next); changed++; }
+      if (next === text) continue;
+      const parts = more(file);
+      if (parts.length) { console.log(`left (would ship ${parts.join(", ")}): ${file}`); continue; }
+      writeFileSync(file, next);
+      changed++;
     }
     // Links must open everywhere, the log and archive included, whose words stay as they were.
     for (const file of files.filter((f) => /\.md$/.test(f) && !/^(services\/|docs\/plans\/folder-grouping)/.test(f))) {
@@ -215,6 +244,6 @@ function run(command, folder) {
   git("add", "--", ...new Set([...moves.values(), ...[...next.keys()].map((f) => moves.get(f) ?? f)]));
 }
 
-const [command, folder] = process.argv.slice(2);
-if (["check", "moves", "refs"].includes(command)) run(command, folder);
+const [command, folder, all] = process.argv.slice(2);
+if (["check", "moves", "refs"].includes(command)) await run(command, folder, all === "all");
 else console.error("node scripts/group-folder.mjs check|moves|refs <folder>");

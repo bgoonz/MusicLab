@@ -194,14 +194,80 @@ export const LISTS = {
   },
   "scripts": {
     groups: {
-      "top": "heavy land deploy checks build-prod status who plans tool i18n board claim claim-hook golden-path daily-five grant-credits add-paid-key check-doc-links shared-dir lockf windows resume-status workflow-metrics cloud coordination one-retry group-folder group-folder.lists",
-      "release": "land-docs land-merge land-pending land-queue land-tools deploy-guard deploy-parts deploy-release rollback-row carry-live-assets carry-sandbox-assets warm-sandbox website-bundle indexnow-changes build-standalone offline-sandbox",
+      "top": "heavy land deploy checks build-prod build-standalone status who plans tool i18n board claim claim-hook golden-path daily-five grant-credits add-paid-key check-doc-links shared-dir lockf windows resume-status workflow-metrics cloud coordination one-retry group-folder group-folder.lists",
+      "release": "land-docs land-merge land-pending land-queue land-tools deploy-guard deploy-parts deploy-release rollback-row carry-live-assets carry-sandbox-assets warm-sandbox website-bundle indexnow-changes offline-sandbox",
       "checks": "release-select e2e-changed e2e-rerun e2e-run e2e-v8-guard e2e-workers verify-servers github-browser github-browser-known-faults github-browser-limits github-browser-times layout-shift-site csp-sweep measure-home-js measure-journeys measure-ready speed-budget speed-serve",
       "sounds": "render-alt-samples render-band-samples render-chord-fixtures render-drums render-new-samples render-orchestra-samples render-piano render-sounds render-vsco-samples sample-io shape-samples retune-samples sound-review build-bass-phrases build-chord-shapes build-comping build-grooves band-measure measure-sound-load song-chord-demo chart-glyphs chart-render score-library",
       "bench": "a25-compare acceptance-bench acceptance-report acceptance-review accuracy-data bench-fixtures bench-plan benchmark chord-accuracy",
       "pictures": "card-thumbs social-images template-images picture-style-sheet",
     },
-    edits: [],
+    edits: [
+      [
+        "vitest.config.ts",
+        "\"scripts/*.test.ts\"",
+        "\"scripts/**/*.test.ts\"",
+      ],
+      [
+        "scripts/release-select.mjs",
+        "/^scripts\\/(e2e-run|e2e-workers|e2e-v8-guard|e2e-rerun|verify-servers|build-[\\w-]+|checks|release-select|e2e-changed|heavy|shared-dir)\\.(mjs|ts|sh)$/",
+        "/^scripts\\/(checks\\/(e2e-run|e2e-workers|e2e-v8-guard|e2e-rerun|verify-servers|release-select|e2e-changed)|build-[\\w-]+|checks|heavy|shared-dir)\\.(mjs|ts|sh)$/",
+      ],
+      [
+        "scripts/release-select.test.ts",
+        "\"scripts/e2e-run.mjs\"",
+        "\"scripts/checks/e2e-run.mjs\"",
+      ],
+      [
+        "scripts/release-select.test.ts",
+        "\"scripts/e2e-workers.mjs\"",
+        "\"scripts/checks/e2e-workers.mjs\"",
+      ],
+      [
+        "scripts/release-select.test.ts",
+        "\"scripts/e2e-v8-guard.mjs\"",
+        "\"scripts/checks/e2e-v8-guard.mjs\"",
+      ],
+      [
+        "scripts/release-select.test.ts",
+        "\"scripts/e2e-rerun.mjs\"",
+        "\"scripts/checks/e2e-rerun.mjs\"",
+      ],
+      [
+        "scripts/release-select.test.ts",
+        "\"scripts/release-select.mjs\"",
+        "\"scripts/checks/release-select.mjs\"",
+      ],
+      [
+        "scripts/github-browser.test.ts",
+        "\"scripts/github-browser.mjs\"",
+        "\"scripts/checks/github-browser.mjs\"",
+      ],
+      [
+        "scripts/github-browser.test.ts",
+        "\"scripts/github-browser-limits.json\"",
+        "\"scripts/checks/github-browser-limits.json\"",
+      ],
+      [
+        "scripts/github-browser.test.ts",
+        "\"scripts/github-browser-known-faults.json\"",
+        "\"scripts/checks/github-browser-known-faults.json\"",
+      ],
+      [
+        "scripts/sound-review.test.ts",
+        "\"../apps/web/src/admin/sound-review/manifest.json\"",
+        "\"../../apps/web/src/admin/sound-review/manifest.json\"",
+      ],
+      [
+        "scripts/sound-review.test.ts",
+        "\"../templates/chromatic-tuner.html\"",
+        "\"../../templates/chromatic-tuner.html\"",
+      ],
+      [
+        "apps/mobile/ios-project.test.ts",
+        "../../scripts/website-bundle.mjs",
+        "../../scripts/release/website-bundle.mjs",
+      ],
+    ],
   },
   "tests/e2e": {
     groups: {
