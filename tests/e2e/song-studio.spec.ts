@@ -567,8 +567,11 @@ test("MuScriptor and a song separated after it was written: written again, once,
   await expect.poll(() => asked.length, { timeout: 120_000 }).toBe(2);
   const parts = new URL(asked[1]!.url).searchParams;
   expect(parts.get("instruments")).toBe("acoustic_piano,electric_bass,drums");
-  expect(parts.get("takes")).toBe("electric_bass|acoustic_piano|drums");
-  expect(asked[1]!.channels).toBe(3);
+  // This computer's server is sent the six parts and picks the way itself (services/transcription/dettato_local.py);
+  // the app's service, and a song with only four stems (the test above), get a channel per take.
+  expect(parts.get("parts")).toBe("bass|vocals|guitar|piano|rest|drums");
+  expect(parts.get("takes")).toBeNull();
+  expect(asked[1]!.channels).toBe(6);
   await expect(frame.locator("#status")).toContainText("Written down by MuScriptor", { timeout: 60_000 });
   // Nothing asked a third time.
   await page.waitForTimeout(2000);
