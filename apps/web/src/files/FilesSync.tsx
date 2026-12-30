@@ -1,22 +1,24 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLocation } from "react-router";
 import { useFeature } from "../app/features";
+import { flagsLoaded, onFlagsLoaded } from "../app/flags";
 import { useServices } from "../app/services";
 import { afterStartup } from "../services/after-startup";
 import { CONNECT_PATH } from "./drive-return";
-import { cloudFlag } from "./flags";
+import { mayHoldDriveFiles } from "./flags";
 import type { DriveFiles } from "./sync/drive-files";
 
 /**
  * Keeps My files' Google Drive (sync/drive-files.ts) in step with who is signed in. Its code loads only while the
- * feature is on, or while this browser still holds files from when it was. Draws nothing.
+ * feature is on, or while this browser may still hold files from when it was. Draws nothing.
  */
 export function FilesSync() {
   const { auth, user } = useServices();
   const on = useFeature("filesSync");
+  const known = useSyncExternalStore(onFlagsLoaded, flagsLoaded);
   const [files, setFiles] = useState<DriveFiles | null>(null);
   const { pathname } = useLocation();
-  const wanted = on || cloudFlag() !== null || pathname === CONNECT_PATH;
+  const wanted = on || mayHoldDriveFiles() || pathname === CONNECT_PATH;
   useEffect(() => {
     if (!wanted) return;
     let live = true;
@@ -57,6 +59,6 @@ export function FilesSync() {
   }, [files, auth, uid]);
   useEffect(() => {
     files?.recheck().catch(() => {});
-  }, [files, on]);
+  }, [files, on, known]);
   return null;
 }

@@ -53,6 +53,17 @@ export function subscribeCloudFlag(listener: () => void): () => void {
   return () => flagListeners.delete(listener);
 }
 
+/** What this browser remembers of each account's Google Drive (sync/drive-files.ts). It stays after signing out. */
+export const DRIVE_RECORDS = "practice-lab:files-drive";
+
+/**
+ * Whether this browser may hold files of a connected Google Drive, now or from before: then the Drive code has to
+ * look, whatever is switched on. False for everyone who never connected one.
+ */
+export function mayHoldDriveFiles(): boolean {
+  return cloudFlag() !== null || /"id":/.test(read(DRIVE_RECORDS) ?? "");
+}
+
 /** Whether a save goes into My files on the website, rather than to Downloads. */
 export function savesToMyFiles(): boolean {
   return hasFolderFlag() || cloudFlag() === "on";

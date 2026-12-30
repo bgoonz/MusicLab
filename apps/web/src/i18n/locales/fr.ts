@@ -354,6 +354,10 @@ const catalog: Catalog = {
   // app/RequestError.tsx
   "Abort and start": "Annuler et commencer",
 
+  // app/RetryNotice.tsx
+  "Some of this page didn't load.": "Une partie de cette page ne s'est pas chargée.",
+  "Try again": "Réessayer",
+
   // app/RewardFeedbackForm.tsx
   "Waiting to be read": "En attente de lecture",
   "Used: credits added": "Utilisé\u00a0: crédits ajoutés",
@@ -529,7 +533,6 @@ const catalog: Catalog = {
   "Build {commit}": "Build {commit}",
 
   // app/SettingsPage.tsx
-  "{count} files are only in this browser, not in your Google Drive. Download or delete them in My files first, then delete your account.": { one: "{count} fichier est uniquement dans ce navigateur, pas dans votre Google Drive. Téléchargez-le ou supprimez-le d'abord dans Mes fichiers, puis supprimez votre compte.", other: "{count} fichiers sont uniquement dans ce navigateur, pas dans votre Google Drive. Téléchargez-les ou supprimez-les d'abord dans Mes fichiers, puis supprimez votre compte." },
   "Someone": "Quelqu'un",
 
   // app/Sidebar.tsx
@@ -706,8 +709,6 @@ const catalog: Catalog = {
   // app/load.tsx
   "This is taking longer than it should.": "Cela prend plus de temps que prévu.",
   "Check your connection, then press Try again.": "Vérifiez votre connexion, puis appuyez sur Réessayer.",
-  "Some of this page didn't load.": "Une partie de cette page ne s'est pas chargée.",
-  "Your files couldn't be listed.": "Impossible d'afficher la liste de vos fichiers.",
   "This page didn't load": "Cette page ne s'est pas chargée",
   "Back to the library": "Retour à la bibliothèque",
   "Not found": "Page introuvable",
@@ -751,7 +752,7 @@ const catalog: Catalog = {
   "Ratings stay attached in case you publish it again.": "Les notes sont conservées au cas où vous le republieriez.",
   "Unpublish": "Retirer de la communauté",
   "Couldn't unpublish \"{title}\".": "Impossible de dépublier « {title} ».",
-  "\"{title}\" isn't published any more.": "«\u00a0{title}\u00a0» n'est plus publié.",
+  "Couldn't add it to your library.": "Impossible de l'ajouter à votre bibliothèque.",
   "Practice tools other musicians built and shared.": "Des outils d'exercice créés et partagés par d'autres musiciens.",
   "Open one and practice, or add a copy to your library.": "Ouvrez-en un et exercez-vous, ou ajoutez-en une copie à votre bibliothèque.",
   "Accounts aren't set up here, so this catalog lives on this device.": "Les comptes ne sont pas configurés ici, ce catalogue reste donc sur cet appareil.",
@@ -776,6 +777,7 @@ const catalog: Catalog = {
   "top rated first": "les mieux notés d'abord",
   "newest first": "les plus récents d'abord",
   "{count} tools · {order}": { one: "{count} outil · {order}", other: "{count} outils · {order}" },
+  "\"{title}\" isn't published any more.": "«\u00a0{title}\u00a0» n'est plus publié.",
   "Show more ({count} more)": "Afficher plus ({count} de plus)",
   "Yours": "À vous",
   "by {name} · v{version} · {time}": "par {name} · v{version} · {time}",
@@ -815,7 +817,6 @@ const catalog: Catalog = {
   "You blocked this creator": "Vous avez bloqué cette personne",
   "You blocked {name}, so their tools, posts and reviews are hidden from you. [Back to the community](/community).": "Vous avez bloqué {name}\u00a0: ses outils, publications et avis vous sont masqués. [Retour à la communauté](/community).",
   "Unblock {name}": "Débloquer {name}",
-  "Couldn't add it to your library.": "Impossible de l'ajouter à votre bibliothèque.",
   "Thanks. The report went to the people who run Practice Lab; they'll review the tool.": "Merci. Le signalement a été envoyé à l'équipe de Practice Lab, qui examinera l'outil.",
   "Customize": "Personnaliser",
   "Open in your tools": "Ouvrir dans vos outils",
@@ -854,8 +855,8 @@ const catalog: Catalog = {
   // community/Ratings.tsx
   "Your rating out of {max}": "Votre note sur {max}",
   "{rating} out of {max}": "{rating} sur {max}",
-  "Your review was deleted.": "Votre avis a été supprimé.",
   "Couldn't delete your review.": "Impossible de supprimer votre avis.",
+  "Your review was deleted.": "Votre avis a été supprimé.",
   "Ratings and reviews": "Notes et avis",
   "No ratings yet": "Pas encore de notes",
   "You wrote this post, so you can't rate it.": "Vous avez écrit cette publication, vous ne pouvez donc pas la noter.",
@@ -901,8 +902,6 @@ const catalog: Catalog = {
   "Google Drive is connected. What you save now goes there too, on every device you sign in on.": "Google Drive est connecté. Ce que vous enregistrez y va désormais aussi, sur chaque appareil où vous vous connectez.",
   "Google didn't get your OK for Practice Lab's files, so nothing was connected. Try again, and press Allow or Continue at Google.": "Google n'a pas reçu votre accord pour les fichiers de Practice Lab, donc rien n'a été connecté. Réessayez et appuyez sur Autoriser ou Continuer chez Google.",
   "That took too long, or it was started with another account. Try again.": "Cela a pris trop de temps, ou a été commencé avec un autre compte. Réessayez.",
-  "Your account wasn't deleted: we couldn't check for files that are only in this browser. Reload the page and try again.":
-    "Votre compte n'a pas été supprimé : nous n'avons pas pu vérifier s'il y a des fichiers qui sont seulement dans ce navigateur. Rechargez la page et réessayez.",
   "Google Drive couldn't be connected. Try again.": "Impossible de connecter Google Drive. Réessayez.",
   "Connecting Google Drive…": "Connexion à Google Drive…",
 
@@ -979,9 +978,9 @@ const catalog: Catalog = {
   "Change folder": "Changer de dossier",
   "The files stay in {folder} on this computer. New saves go to your Downloads folder until you choose a folder again.": "Les fichiers restent dans {folder} sur cet ordinateur. Vos nouveaux enregistrements iront dans Téléchargements jusqu'à ce que vous choisissiez à nouveau un dossier.",
   "Stop using": "Ne plus utiliser",
-  "Try again": "Réessayer",
   "Practice Lab can't open {folder} any more. It may have been moved or deleted.": "Practice Lab ne peut plus ouvrir {folder}. Il a peut-être été déplacé ou supprimé.",
   "Your files couldn't be listed. Try again.": "Impossible d'afficher vos fichiers. Réessayez.",
+  "Your files couldn't be listed.": "Impossible d'afficher la liste de vos fichiers.",
   "That folder couldn't be made. Try again.": "Ce dossier n'a pas pu être créé. Réessayez.",
   "Adding…": "Ajout…",
   "Add files": "Ajouter des fichiers",
@@ -1024,6 +1023,10 @@ const catalog: Catalog = {
   "Downloaded {name}": "{name} téléchargé",
   "Keep everything you save in one organized folder on this computer.": "Gardez tout ce que vous enregistrez dans un dossier bien rangé sur cet ordinateur.",
 
+  // files/account-files.ts
+  "Your account wasn't deleted: we couldn't check for files that are only in this browser. Reload the page and try again.": "Votre compte n'a pas été supprimé : nous n'avons pas pu vérifier s'il y a des fichiers qui sont seulement dans ce navigateur. Rechargez la page et réessayez.",
+  "{count} files are only in this browser, not in your Google Drive. Download or delete them in My files first, then delete your account.": { one: "{count} fichier est uniquement dans ce navigateur, pas dans votre Google Drive. Téléchargez-le ou supprimez-le d'abord dans Mes fichiers, puis supprimez votre compte.", other: "{count} fichiers sont uniquement dans ce navigateur, pas dans votre Google Drive. Téléchargez-les ou supprimez-les d'abord dans Mes fichiers, puis supprimez votre compte." },
+
   // files/directory-store.ts
   "That folder isn't there any more.": "Ce dossier n'existe plus.",
 
@@ -1063,6 +1066,7 @@ const catalog: Catalog = {
   "“{name}” can't be used as a name.": "«\u00a0{name}\u00a0» ne peut pas servir de nom.",
 
   // files/sync/drive-files.ts
+  "Google Drive couldn't be reached, so {count} files stay in this browser. Sign in here again to bring them up to date.": { one: "Google Drive était injoignable, donc {count} fichier reste dans ce navigateur. Reconnectez-vous ici pour le mettre à jour.", other: "Google Drive était injoignable, donc {count} fichiers restent dans ce navigateur. Reconnectez-vous ici pour les mettre à jour." },
   "{count} files haven't reached your Google Drive yet. They're kept in this browser and go up when you sign in here again.": { one: "{count} fichier n'est pas encore arrivé dans votre Google Drive. Il est gardé dans ce navigateur et sera envoyé quand vous vous reconnecterez ici.", other: "{count} fichiers ne sont pas encore arrivés dans votre Google Drive. Ils sont gardés dans ce navigateur et seront envoyés quand vous vous reconnecterez ici." },
   "{name} was changed in two places. Both are in My files; the one from here is now {kept}.": "{name} a été modifié à deux endroits. Les deux versions sont dans Mes fichiers\u00a0; celle d'ici s'appelle maintenant {kept}.",
   "{count} files went from your Google Drive at once. The copies here were kept.": { one: "{count} fichier a disparu d'un coup de votre Google Drive. La copie d'ici a été gardée.", other: "{count} fichiers ont disparu d'un coup de votre Google Drive. Les copies d'ici ont été gardées." },
@@ -1524,7 +1528,6 @@ const catalog: Catalog = {
   "All at full": "Tout au maximum",
   "Separating the song. This takes about a minute, up to two for a long song; keep this page open.": "Séparation du morceau. Cela prend environ une minute, jusqu'à deux pour un morceau long\u00a0; gardez cette page ouverte.",
   "Separate this song into vocals, drums, bass and the other instruments, to hear or silence each one. For this the song is sent to Practice Lab's separation service, which deletes it as soon as the parts come back. The parts are kept on this device.": "Séparez ce morceau en voix, batterie, basse et autres instruments pour écouter ou couper chacun d'eux. Pour cela, le morceau est envoyé au service de séparation de Practice Lab, qui le supprime dès que les parties reviennent. Les parties sont conservées sur cet appareil.",
-  "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "Le service de séparation est très sollicité en ce moment\u00a0: votre morceau n'a pas été séparé. Cet essai ne compte pas parmi les morceaux du jour. Réessayez dans quelques minutes.",
   "Separate the instruments": "Séparer les instruments",
   "Marker {number}": "Repère {number}",
   "Removed the marker \"{name}\".": "Le repère «\u00a0{name}\u00a0» a été retiré.",
@@ -1631,6 +1634,9 @@ const catalog: Catalog = {
 
   // sandbox/sound-check.ts
   "The microphone couldn't hear the test sound, so nothing was measured.": "Le micro n'a pas entendu le son de test : rien n'a été mesuré.",
+
+  // sandbox/stems.ts
+  "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "Le service de séparation est très sollicité en ce moment\u00a0: votre morceau n'a pas été séparé. Cet essai ne compte pas parmi les morceaux du jour. Réessayez dans quelques minutes.",
 
   // sandbox/tool-bar.tsx
   "Full screen": "Plein écran",

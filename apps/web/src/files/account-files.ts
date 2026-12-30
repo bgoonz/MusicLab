@@ -1,6 +1,6 @@
 import { t, tn } from "../i18n";
 import type { AccountCacheSteps } from "../services/account-cache";
-import { cloudFlag } from "./flags";
+import { mayHoldDriveFiles } from "./flags";
 import type { DriveFiles } from "./sync/drive-files";
 
 /**
@@ -40,10 +40,10 @@ export function accountFiles(
 ): NonNullable<AccountCacheSteps["files"]> {
   return {
     send: async () => {
-      if (cloudFlag()) await (await inTime(load())).send();
+      if (mayHoldDriveFiles()) await (await inTime(load())).send();
     },
     leave: async (deleted) => {
-      if (!cloudFlag()) return;
+      if (!mayHoldDriveFiles()) return;
       const files = await inTime(load());
       await (deleted ? files.forget(deleted) : files.follow(null));
     },
@@ -57,7 +57,7 @@ export function accountFiles(
 export async function whyNotDelete(
   load: Load = loadDrive,
 ): Promise<{ message: string; openFiles: boolean } | null> {
-  if (!cloudFlag()) return null;
+  if (!mayHoldDriveFiles()) return null;
   let unsent: number;
   try {
     unsent = await (await inTime(load())).unsent();

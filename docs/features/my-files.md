@@ -72,7 +72,8 @@ The toast after a save says where the file went, with **Show** (opens My files a
   SDK's `lab.files` (`packages/sdk/src/files.ts`) and the `file.pick` request (`sandbox/controller.ts`).
 - Sync with the musician's Google Drive: `files/sync/`, switched off (flag `filesSync`, and the Worker's `CLOUD_SYNC`).
   `FilesSync.tsx` starts `sync/drive-files.ts`, which follows the signed-in account and hands `location.ts` a synced
-  store. Without a picked folder that is the browser's private folder (state "cloud").
+  store. Without a picked folder that is the browser's private folder (state "cloud"). A copy there is only removed
+  after Drive confirmed it during that sign-out.
   [Plan](../plans/my-files-sync.md).
 - Tests: `files/*.test.ts` (layout, and the folder store over an in-memory folder),
   `tests/e2e/my-files.spec.ts` (Chromium's private folder stands in for the picker),
