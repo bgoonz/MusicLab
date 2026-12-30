@@ -739,7 +739,7 @@ describe("buying and spending credits", () => {
     ).toBe("Drone Lab");
   });
 
-  it("does not spend credits when the musician asked to use free AI and it is used up", async () => {
+  it("goes on with credits when the musician chose free AI and it is used up (Bryan, 30 December)", async () => {
     const ledger = new CreditLedger(d1());
     await ledger.credit({
       uid: "a",
@@ -751,14 +751,13 @@ describe("buying and spending credits", () => {
     Object.assign(t.store, {
       begin: async () => ({ ok: false as const, reason: "used_up" as const }),
     });
-    const refused = await t.build("a", {
+    const built = await t.build("a", {
       mode: "create",
       prompt: "a drone",
       payWith: "free",
     });
-    expect(refused.status).toBe(403);
-    expect(refused.json).toMatchObject({ code: "used_up" });
-    expect((await ledger.balance("a")).balanceMicro).toBe(2_000_000);
+    expect(built.status).toBe(200);
+    expect((await ledger.balance("a")).balanceMicro).toBeLessThan(2_000_000);
   });
   it("refuses an oversized webhook or checkout body before reading it (security audit, 9 December)", async () => {
     const { ledger, payments } = books();
