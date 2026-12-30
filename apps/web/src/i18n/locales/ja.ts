@@ -158,6 +158,13 @@ const catalog: Catalog = {
   "Cancel": "キャンセル",
 
   // app/ContactForm.tsx
+  "Speak your message": "メッセージを話す",
+  "Send the pictures again": "画像をもう一度送信",
+  "Your message was sent, but not the pictures.": "メッセージは送信されましたが、画像は送信できませんでした。",
+  "The pictures were sent.": "画像を送信しました。",
+  "Picture {number}": "画像{number}",
+  "Add up to 3 pictures, such as screenshots: press the camera, or paste or drop them here.": "スクリーンショットなどの画像を3枚まで追加できます。カメラを押すか、ここに貼り付けるかドロップしてください。",
+  "Pictures are never posted. They are emailed privately to the person who builds Practice Lab, and only they see them.": "画像が公開されることはありません。Practice Lab の開発者にメールで非公開に送られ、ほかの人が見ることはありません。",
   "Message": "メッセージ",
   "Send": "送信",
   "The contact form isn't set up on this copy of Practice Lab.": "この Practice Lab では、お問い合わせフォームが設定されていません。",
@@ -2017,6 +2024,11 @@ const catalog: Catalog = {
   "New · open weights": "新登場・オープンウェイト",
   "Strong, cheap input": "高性能・入力が安い",
   "Lower cost": "低コスト",
+
+  // workshop/prompt-images.ts
+  "Couldn't read that picture. Try a JPEG or PNG screenshot.": "その画像を読み込めませんでした。JPEG または PNG のスクリーンショットをお試しください。",
+  "That picture is too large. Try a smaller one.": "その画像は大きすぎます。小さいものをお試しください。",
+  "You can attach up to 3 pictures. Remove one to add another.": "画像は3枚まで添付できます。追加するには1枚削除してください。",
 
   // library/site-meta.ts
   "Practice Lab Music · Metronome, Tuner and Practice Tools": "Practice Lab Music · メトロノーム、チューナーと練習ツール",

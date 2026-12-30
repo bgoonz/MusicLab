@@ -50,6 +50,7 @@ title and only there; `npm run plans` prints them all. Finished plans are in [ar
 | [Search and indexing](features/search-and-indexing.md) | Public pages, Search Console, Bing, sitemaps, and checking a deploy. |
 | [Daily health check](features/health-check.md) | `/health-check`, on demand only: what each Admin › System dashboard and deploy marker tells us, and the OK / Look / Problem thresholds (their one home). |
 | [Admin alerts](features/admin-alerts.md) | The daily email when something needs Bryan: what it checks and the one-time Email Routing setup. |
+| [Pictures in feedback](features/feedback-pictures.md) | Pictures and speaking in the feedback form: how pictures stay private, why email, what the phone apps still need, and the privacy draft. |
 | [Welcome email](features/welcome-email.md) | The one welcome email to new accounts (Resend): when it sends, the once-only guard, the admin switch, why Resend, and Bryan's setup. |
 | [Tool pictures](features/tool-pictures.md) | The drawn picture on a new tool's card: when it is made, what it costs, how to turn it on, and drawing the tools that have none. |
 | [Band sound](features/band-sound.md) | The band's recorded drummers and sampled basses and guitar: sources, licences, how it falls back, how to rebuild and render it. |

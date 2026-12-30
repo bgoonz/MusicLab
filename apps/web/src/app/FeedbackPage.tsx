@@ -123,6 +123,7 @@ export function FeedbackPage() {
         subject="Practice Lab feedback"
         page={from}
         fileIssue
+        speakAndShow
         extra={appVersion ? { app: feedbackAppLine(appVersion) } : undefined}
         intro={
           <>

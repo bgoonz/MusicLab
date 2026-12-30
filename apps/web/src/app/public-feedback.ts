@@ -13,12 +13,48 @@ export interface FeedbackDelivery {
   email: FeedbackChannel;
   /** Null when no public issue was attempted (private form, or the message looks like a key). */
   issue: ({ ok: true; number: number } | { ok: false; error: string }) | null;
+  /** Whether the pictures reached the owner. Null when there were none. */
+  pictures: { ok: boolean } | null;
+}
+
+/**
+ * Pictures (JPEG data URLs from preparePromptImage) to the Worker, which emails them to the owner with the message
+ * and never posts them. Also by itself, to try pictures again after their message went.
+ */
+export async function deliverPictures(
+  input: { api: string; message: string; page: string; pictures: string[] },
+  fetchImpl?: typeof fetch,
+): Promise<{ ok: boolean }> {
+  if (!input.api) return { ok: false };
+  try {
+    // Sent once: a repeat could be a second email.
+    const response = await apiFetch(
+      "never",
+      `${input.api.replace(/\/$/, "")}/feedback/pictures`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: input.message.trim(),
+          page: input.page,
+          pictures: input.pictures,
+        }),
+      },
+      { fetch: fetchImpl },
+    );
+    const body = (await response.json().catch(() => null)) as {
+      pictures?: unknown;
+    } | null;
+    return { ok: response.ok && body?.pictures === input.pictures.length };
+  } catch {
+    return { ok: false };
+  }
 }
 
 /**
  * Email through Formspree and, when asked, a public GitHub issue through the Worker.
  * Each request runs on its own: a failure of one does not stop the other. The issue never
- * includes the email address.
+ * includes the email address. Pictures follow in a request of their own, whatever became of the message.
  */
 export async function deliverFeedback(
   input: {
@@ -30,12 +66,15 @@ export async function deliverFeedback(
     page: string;
     subject: string;
     extra: Record<string, string>;
+    pictures?: string[];
   },
   fetchImpl?: typeof fetch,
 ): Promise<FeedbackDelivery> {
   const text = input.message.trim();
   const postIssue =
     input.fileIssue && Boolean(input.api) && !messageHasSecret(text);
+
+  const pictures = input.pictures ?? [];
 
   // Sent once each: a repeat could be a second email or a second issue.
   const email = apiFetch(
@@ -51,6 +90,9 @@ export async function deliverFeedback(
         message: text,
         ...(input.email.trim() ? { email: input.email.trim() } : {}),
         ...input.extra,
+        ...(pictures.length
+          ? { pictures: `${pictures.length} added, in a separate email` }
+          : {}),
         page: input.page,
         _subject: input.subject,
       }),
@@ -81,7 +123,11 @@ export async function deliverFeedback(
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: text, page: input.page }),
+          body: JSON.stringify({
+            message: text,
+            page: input.page,
+            ...(pictures.length ? { pictures: pictures.length } : {}),
+          }),
         },
         { fetch: fetchImpl },
       )
@@ -107,5 +153,14 @@ export async function deliverFeedback(
     : Promise.resolve(null);
 
   const [emailResult, issueResult] = await Promise.all([email, issue]);
-  return { email: emailResult, issue: issueResult };
+  return {
+    email: emailResult,
+    issue: issueResult,
+    pictures: pictures.length
+      ? await deliverPictures(
+          { api: input.api, message: text, page: input.page, pictures },
+          fetchImpl,
+        )
+      : null,
+  };
 }

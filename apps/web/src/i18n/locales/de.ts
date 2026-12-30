@@ -158,6 +158,13 @@ const catalog: Catalog = {
   "Cancel": "Abbrechen",
 
   // app/ContactForm.tsx
+  "Speak your message": "Sprich deine Nachricht",
+  "Send the pictures again": "Bilder noch einmal senden",
+  "Your message was sent, but not the pictures.": "Deine Nachricht wurde gesendet, die Bilder aber nicht.",
+  "The pictures were sent.": "Die Bilder wurden gesendet.",
+  "Picture {number}": "Bild {number}",
+  "Add up to 3 pictures, such as screenshots: press the camera, or paste or drop them here.": "Füge bis zu 3 Bilder hinzu, zum Beispiel Screenshots: Drück auf die Kamera, oder füg sie hier ein oder zieh sie hierher.",
+  "Pictures are never posted. They are emailed privately to the person who builds Practice Lab, and only they see them.": "Bilder werden nie veröffentlicht. Sie gehen privat per E-Mail an die Person, die Practice Lab baut, und niemand sonst sieht sie.",
   "Message": "Nachricht",
   "Send": "Senden",
   "The contact form isn't set up on this copy of Practice Lab.": "Das Kontaktformular ist auf dieser Kopie von Practice Lab nicht eingerichtet.",
@@ -2017,6 +2024,11 @@ const catalog: Catalog = {
   "New · open weights": "Neu · offene Gewichte",
   "Strong, cheap input": "Stark, günstige Eingabe",
   "Lower cost": "Günstiger",
+
+  // workshop/prompt-images.ts
+  "Couldn't read that picture. Try a JPEG or PNG screenshot.": "Das Bild konnte nicht gelesen werden. Versuch es mit einem Screenshot als JPEG oder PNG.",
+  "That picture is too large. Try a smaller one.": "Das Bild ist zu groß. Versuch es mit einem kleineren.",
+  "You can attach up to 3 pictures. Remove one to add another.": "Du kannst bis zu 3 Bilder anhängen. Entferne eins, um ein anderes hinzuzufügen.",
 
   // library/site-meta.ts
   "Practice Lab Music · Metronome, Tuner and Practice Tools": "Practice Lab Music · Metronom, Stimmgerät und Übe-Tools",

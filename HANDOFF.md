@@ -79,6 +79,23 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ## Latest
 
+### 30 December 2026 — Pictures and a microphone in the feedback form (Claude, cloud session)
+
+Branch `claude/feedback-images`, parts worker and app. Bryan asked for both on 29 December. Not landed.
+
+- **Built:** up to three pictures (choose, paste, drop) and speaking, with the home builder's own parts. Pictures go to the owner as
+  attachments of a private email (`ALERT_EMAIL`); the public issue only counts them. No migration, setting or storage
+  ([how, and why email](docs/features/feedback-pictures.md)).
+- **Left out on purpose:** the phone apps, the About page form and the feedback-for-credits form.
+- **The builder:** its picture errors are now translated, and a HEIC file with no type gets the "Couldn't read" message.
+- **Not tried:** a real email from the live Worker, a real phone, a real microphone.
+- **Two requests:** the message goes first, as before; the pictures follow in `POST /feedback/pictures`, because three full ones come near the
+  free plan's 10 ms of processor time ([measured](docs/features/feedback-pictures.md#processor-time)).
+
+**Next step:** land `worker,app`, the Worker first (with an older one the message goes and the form says the pictures didn't). The
+privacy words are approved and in the policy. Run `feedback.spec.ts` on the Mac: GitHub skips it, having no form address. Then Bryan's
+test message ([E36](docs/human-tasks.md#e36)), and a look at the live processor time in Cloudflare's dashboard.
+
 ### 29 December 2026 — Google Drive for everyone on the website (Claude Opus, side session)
 
 Branch `claude/drive-for-everyone`, parts **worker,app**, on top of `claude/folder-while-connected` (`aaeabd6f`). Bryan's word, on the call after the
