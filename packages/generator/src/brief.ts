@@ -6,6 +6,7 @@ import type {
 } from "@practice-lab/protocol";
 import { manifestOf } from "./example-picker";
 import { splitReference } from "./lean-prompt";
+import { BRIEF_MATERIAL_RULE, materialBlock } from "./material";
 import type { ChatModel } from "./openrouter";
 import type { TemplateSource } from "./prompt-variants";
 import { SDK_ELEMENTS, SDK_NAMESPACES } from "./sdk-names";
@@ -86,6 +87,8 @@ export function buildBriefMessages(
     )?.text ?? "";
   const system = `You plan a music-practice tool for Practice Lab before another model writes it. Read the musician's request and decide what a good teacher would have them practise, which parts of the Practice SDK the tool needs, which existing templates best show those parts, and how hard the tool is to build well.
 
+${BRIEF_MATERIAL_RULE}
+
 The SDK's capabilities:
 <capabilities>
 ${capabilities.trim()}
@@ -109,12 +112,15 @@ Answer with only a JSON object:
     ? `${request.images.length} picture(s) attached: the developer sees them, you don't. A picture to follow makes the build hard.`
     : "";
   const user = [
-    `<request>\n${request.prompt.trim().slice(0, REQUEST_CHARS)}\n</request>`,
+    materialBlock("request", request.prompt.trim().slice(0, REQUEST_CHARS)),
     request.lesson?.trim()
-      ? `<lesson_notes>\n${request.lesson.trim().slice(0, LESSON_CHARS)}\n</lesson_notes>`
+      ? materialBlock(
+          "lesson_notes",
+          request.lesson.trim().slice(0, LESSON_CHARS),
+        )
       : "",
     request.about?.trim()
-      ? `<about_the_musician>\n${request.about.trim()}\n</about_the_musician>`
+      ? materialBlock("about_the_musician", request.about.trim())
       : "",
     pictures,
   ]
@@ -214,9 +220,7 @@ export async function writeBrief(
   );
   const onAbort = () => timeout.abort();
   options.signal?.addEventListener("abort", onAbort, { once: true });
-  
-  
-  
+
   try {
     const result = await options.chat.complete({
       model: BRIEF_MODEL,

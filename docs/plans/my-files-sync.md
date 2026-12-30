@@ -315,7 +315,7 @@ a pretend Dropbox (`fake-dropbox.ts`), `files/dropbox.ts` in the Worker, and the
   [cancelling it](https://docs.dropboxapi.com/dropbox-api/api-reference/user-endpoints/auth/token-revoke) ends only that connection, so
   the Worker cancels the old one when somebody connects again, and an unused one after six months (15 a day).
 - **Scopes:** `files.metadata.read`, `files.content.read`, `files.content.write`. No name or email address.
-- **Settings:** `CLOUD_SYNC_DROPBOX`, `CLOUD_SYNC_DROPBOX_EVERYONE` and `DROPBOX_APP_KEY` in `wrangler.toml`, the secret
+- **Settings:** `CLOUD_SYNC_DROPBOX` and `CLOUD_SYNC_DROPBOX_EVERYONE` in `wrangler.toml`, `DROPBOX_APP_KEY` in `src/settings.ts`, the secret
   `DROPBOX_APP_SECRET`, and Drive's `CLOUD_TOKEN_KEY`. No migration: `0026` already names the service.
 - **Changes:** `list_folder` with a cursor; an expired one answers
   [`reset`](https://docs.dropboxapi.com/dropbox-api/docs/detecting-changes) and we list again. What went comes as a path, without an id,

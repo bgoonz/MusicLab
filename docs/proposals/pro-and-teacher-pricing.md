@@ -34,7 +34,7 @@ PR3 needs separate OKs when it starts: the invitations, the granted credits, and
 All _checked_ in the code on 29 December.
 
 - **For sale:** three one-time packs, $5, $10 and $25 (`CREDIT_PACKS` in
-  [wrangler.toml](../../apps/worker/wrangler.toml)). [Pricing](../../apps/web/src/app/PricingPage.tsx) says
+  [settings.ts](../../apps/worker/src/settings.ts)). [Pricing](../../apps/web/src/app/PricingPage.tsx) says
   "**No subscriptions.** Nothing renews." A plan would change that promise in five more languages.
 - **Free:** every template, routines, calendar, recaps, sync of the account's data, two Opus builds, ten AI requests for
   lessons and planning, and Song Studio with daily limits ([song-studio.md](../features/song-studio.md)).

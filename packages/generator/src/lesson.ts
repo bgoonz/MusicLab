@@ -9,6 +9,7 @@ import {
   type LessonDigest,
 } from "@practice-lab/protocol";
 import { GenerationError, addUsage, completeUnlessRefused } from "./generate";
+import { LESSON_MATERIAL_RULE, materialBlock } from "./material";
 import type { ChatMessage, ChatModel } from "./openrouter";
 import { DEFAULT_MODEL, progressCallbacks } from "./openrouter";
 import { chooseModel, type AutoOptions } from "./pick-model";
@@ -46,6 +47,8 @@ export function buildLessonSystemPrompt(templates: TemplateSummary[]): string {
   return `You help musicians make sense of their lessons in Practice Lab. You receive a transcript or rough notes from one music lesson and turn it into clean lesson notes and a practice plan.
 
 Transcripts usually come from speech-to-text: no punctuation, filler words, false starts, two people talking over each other, and misheard music terms ("be flat" for B♭, "a minor seven" for Am7, "para diddle" for paradiddle, "a peg geo" for arpeggio). Fix those using musical context.
+
+${LESSON_MATERIAL_RULE}
 
 The notes:
 - Keep everything the teacher actually taught: concepts and how they were explained, corrections to the student's playing, exercises, tempos (BPM), keys, fingerings, strumming or sticking patterns, chord progressions, song and piece titles, page or exercise numbers, and what to do before the next lesson.
@@ -119,9 +122,9 @@ export async function digestLesson(
     {
       role: "user",
       content: [
-        `<lesson>\n${request.transcript.trim()}\n</lesson>`,
+        materialBlock("lesson", request.transcript.trim()),
         request.about?.trim()
-          ? `<about_the_student>\n${request.about.trim()}\n</about_the_student>`
+          ? materialBlock("about_the_student", request.about.trim())
           : "",
       ]
         .filter(Boolean)

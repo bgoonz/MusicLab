@@ -39,6 +39,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Recent
 
+- 29 Dec — The Worker's files grouped into folders, live (`a9d1c4ca`): [plan](docs/plans/folder-grouping.md).
 - 28 Dec — My files sync: plan checked against the official docs, and step 1 (the sync engine, `files/sync/`, flag `filesSync` off) built on `claude/my-files-sync-215bb3`, not landed. 104 tests, plus 3,640 random two-device runs with nothing lost.
 - 29 Dec — The Worker's `app.ts` split by area, live (`84a4d518`): routes in `routes/`, the AI runs in `run-engine.ts`, tests in `app-<area>.test.ts`. Left: B4 of the [refactor plan](docs/plans/refactor-plan.md), the upload size and start-up time.
 - **29 Dec, cloud first** (Bryan): new work that can safely run in the cloud goes there; the rule is in AGENTS.md and
@@ -128,7 +129,21 @@ the whole Drive branch. Parts worker and app; the iPhone part needs an app build
   iPhone ([iphone-sync](docs/test-later.md#iphone-sync)).
 - **Android** stays without it: the app has no sign-in.
 
-**Next step:** after Drive is live and tried, merge main in (with the room made for the Worker's settings, which are at the free plan's limit) and land this switched off. Then ask Bryan for [A35](docs/human-tasks.md#a35) and a TestFlight build.
+**Next step:** after Drive is live and tried, merge main in again and land this switched off. Then ask Bryan for [A35](docs/human-tasks.md#a35) and a TestFlight build.
+
+### 29 December 2026 — Room for the Worker's settings (Claude Opus, side session)
+
+Branch `claude/worker-settings-room`, part worker. Cloudflare refused the Worker deploy of the Drive round: 67 settings, and our plan
+allows 64, secrets included.
+
+- **What changed:** 17 fixed names and numbers moved from `wrangler.toml` to `apps/worker/src/settings.ts`, values the same. The environment
+  still wins. 32 are left in `wrangler.toml`; with the deploy's commit, 17 secrets and 2 to come that is 52.
+- **Checked:** all 49 settings and what `readConfig` makes of them are equal before and after. Both builds gave the same answers in
+  Cloudflare's local runtime.
+- **Can't happen halfway again:** `scripts/worker-settings.mjs` stops at more than 60, in `npm run checks` and in the Worker's preflight, before
+  the database changes. A new secret goes in its list, by name.
+
+**Next step:** land it with the waiting round; that brings Drive's Worker and app live, switched off.
 
 ### 29 December 2026 — My files: Google Drive on the website, switched off (Claude Opus, side session)
 
@@ -155,6 +170,17 @@ Bryan wants Drive to connect by itself after a Google sign-in, with no folder to
 
 **Next step:** land switched off. Bryan said yes on 29 December, migration `0026` as it stands included. Before Drive is switched
 on, two choices wait for Bryan ([plan](docs/plans/my-files-sync.md#steps)). Then Bryan tries the real Drive, on his account only. The privacy wording is approved ([A34](docs/human-tasks.md#a34)): put it in the policy with the change that turns Drive on.
+### 29 December 2026 — The AI is told which text to follow (`claude/prompt-material-rule`, Claude Opus, side session)
+
+- **What changed:** the prompts for tools, their plan, lesson notes and the planner say that the musician's request is followed and
+  lesson notes, an existing tool's code and comments and text in pictures are only material. Advice in error messages is still used. A tool never asks for
+  passwords, API keys or payment details. Text holding its own block's closing tag can no longer end the block early.
+  [How it works](docs/features/ai-material-rule.md).
+- **It lowers the risk; it doesn't remove it.** The sandbox and the Worker's checks are the real protection. About 150 tokens more in a
+  tool's cached prompt; ordinary requests are otherwise word for word the same (tested). No real AI call was made, repairs
+  included: [what to watch](docs/features/ai-material-rule.md).
+
+**Next step:** the Handoff chat's review, then `npm run land -- worker,app "The AI is told which text to follow"`.
 ### 29 December 2026 — A chosen file opens in automated Firefox again (Claude Opus, orchestrator)
 
 Branch `firefox-early-cancel`, part app. After the "Open a song" fix the live check failed in Firefox (Loop a Passage, my
@@ -187,7 +213,7 @@ the "Open a song" fix.
 **Next step:** Bryan tries [first-key](docs/test-later.md#first-key).
 ### 29 December 2026 — Cheaper AI calls: no model pick before a change (Claude Opus, side session)
 
-Branch `claude/ai-call-savings-326e94`, parts `worker,app`. Reviewed, ready to land. Report: [ai-call-savings](docs/proposals/ai-call-savings.md).
+Live on `worker,app` (`8736795a`). Report: [ai-call-savings](docs/proposals/ai-call-savings.md).
 
 - **Goes live:** a paid change or fix on Auto no longer asks Opus to pick a model first (`pickForChange`): Sonnet 5.5, or Opus 5.5
   with a picture or a long description. An answer with a draft and then a rewrite gives the rewrite, and a tool whose own script
@@ -195,11 +221,11 @@ Branch `claude/ai-call-savings-326e94`, parts `worker,app`. Reviewed, ready to l
 - **Built, switched off:** `lean-v2`, a shorter prompt, about 10% cheaper a new tool by estimate. `DEFAULT_PROMPT_VARIANT` turns it on.
 - **The free browser trial is done:** 77 saved tools, three really broken. The checks (`tests/acceptance/first-run.spec.ts`) see a tool
   that crashes, never starts or stays silent, not one that is merely poor: they caught one of the three Bryan called broken.
-- **Not run:** the small paid check of `lean-v2` ($4 at most, Bryan said yes). OpenRouter refused the key in the worktree's `.env`
-  (401); nothing was spent.
+- **The small paid check is done:** 8 builds, $2.05 of the $4 allowed, one build each. All load, seven start and play, and the eighth
+  waits for a player. `lean-v2` stays off by default. Four were 18 to 21 px too wide on a phone: the style change for that is on `claude/tempo-row-fits-phone`.
 
-**Next step:** land it, then Bryan's [quick-change](docs/test-later.md#quick-change). Once Bryan has put in a working
-`OPENROUTER_PAID_KEY`: `npx tsx scripts/bench-savings-run.ts --size small --paid`, which decides whether `lean-v2` becomes the default.
+**Next step:** Bryan's [quick-change](docs/test-later.md#quick-change). No more paid builds unless Bryan asks.
+
 ### 29 December 2026 — Every push is checked before it is public (Claude Opus, side session)
 
 Branch `claude/push-check`, part none. Built for Bryan ("Build the push check"), reviewed, ready to land.
@@ -210,7 +236,8 @@ Branch `claude/push-check`, part none. Built for Bryan ("Build the push check"),
   check that can't run stops the push.
 - **Work that mustn't be public yet,** such as a security fix, goes on a branch called `private/<name>`; `Keep-Private:` in a commit message
   is the backup. How, and what the check can't see: [docs/push-check.md](docs/push-check.md).
-- **Who may push has not changed:** still only Bryan, except a cloud session's own `claude/...` branch. New for cloud sessions: they can't
+- **Who may push:** since later on 29 December, Claude on the Mac too, within *Pushing* in AGENTS.md (Bryan agreed). It works once Bryan
+  has run the settings command; until then the Mac's settings refuse. New for cloud sessions: they can't
   replace what they pushed, and their address must be this repository's. Watch the first cloud push after this lands.
 - **Work that has landed but isn't live yet** holds back `main` and any `claude/...` branch cut from it, until the release is done.
 - **Attacked three times in review.** Tested in throwaway repositories (`scripts/push-check*.test.ts`); nothing was pushed. The branch was built
@@ -220,27 +247,22 @@ Branch `claude/push-check`, part none. Built for Bryan ("Build the push check"),
 change afterwards, together, by Bryan.
 
 ### 29 December 2026 — The Worker's app.ts and its tests split by area (Claude Opus, cloud session)
-### 29 December 2026 — Files grouped into folders: the plan, and the Worker (Claude Opus, cloud session)
 
-Bryan asked for folders with 30 or more files side by side to be grouped into subfolders. Branch `claude/group-folders`, parts
-`sandbox,worker,app`. **Not landed.** Moves and path fixes only.
+### 30 December 2026 — Files grouped into folders: the staff pages (Claude Opus, cloud session)
 
-- **The plan:** [folder-grouping.md](docs/plans/folder-grouping.md): where every file of ten more folders goes, what breaks when a file
-  moves, and the order. `templates`, `tool` and `live` stay flat.
-- **Where the Worker's files are now:** `apps/worker/src` has `accounts/`, `admin/`, `ai/`, `community/`, `credits/`, `feedback/`,
-  `pictures/`, `song-studio/` and `teaching/`; `index.ts`, `app.ts`, `routes/` and what all of them share stay at the top
-  ([map](docs/code-architecture/02-repository-map.md)). A test is beside its file; `app-<area>.test.ts` is with its subject.
-- **Proof:** the same 386 test names, the same 76 routes and middleware in the same order, and a bundle that differs only in path
-  comments, glob keys and the file names Admin → Docs lists.
-- **Only the Worker?** The app and sandbox are named because of one commit of comments, "Comments in the web app and protocol name…".
-  It also makes the release run the full browser suite. Leave it out (`git revert 5d219636`) and the part is `worker`, with no
-  browser specs to run.
-- **A branch that changes the Worker:** git follows the renames; new files and import lines are fixed by hand. What
-  `claude/my-files-sync-215bb3` needs is in [the plan](docs/plans/folder-grouping.md#the-worker-done).
-- **Found, not fixed:** Admin → Docs never lists `apps/mobile/README.md`, though it means to (also in the plan).
+Bryan asked for every crowded folder to be grouped into subfolders. The Worker is live; this is the second, on `claude/group-admin`, parts
+`worker,app`. **Not landed.** Moves and path fixes only, and one small fix.
 
-**Next step:** on the Mac, review, `npm run land -- sandbox,worker,app "The Worker's files grouped into folders"`, then one free build.
-After that, `apps/web/src/admin`, when the orchestrator says so.
+- **Where the staff pages' files are now:** `apps/web/src/admin` has `people/`, `money/`, `system/`, `docs/`, `pictures/`, `models/` and
+  `sound-review/`; the shell they share stays at the top.
+- **The rest:** [folder-grouping.md](docs/plans/folder-grouping.md) has the order and what each folder waits for. The places are in
+  `scripts/group-folder.lists.mjs`, and `scripts/group-folder.mjs` moves a folder and fixes its paths, so each is redone on the newest
+  main when its turn comes.
+- **Fixed on the way:** Admin → Docs lists `apps/mobile/README.md`, which it always meant to.
+- **A branch that changes the staff pages:** git follows the renames; new files and import lines are fixed by hand.
+
+**Next step:** on the Mac, review, then `npm run land -- worker,app "The staff pages' files grouped into folders"`.
+
 ### 29 December 2026 — Pages don't jump when the site's font arrives (Claude Opus, side session)
 
 Branch `claude/font-stand-in`, part `app`. Not landed: it waits for its review and for Bryan's OK, as text looks slightly

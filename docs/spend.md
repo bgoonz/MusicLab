@@ -113,7 +113,7 @@ YouTube, TikTok, Facebook and Instagram embeds have no API key and no Practice L
 | Mail and forms | Resend, Formspree |
 | Stores | [App Store Connect](https://appstoreconnect.apple.com/apps) |
 
-Admin › Services lists the same outside systems with dashboard links (`apps/web/src/admin/services.ts`).
+Admin › Services lists the same outside systems with dashboard links (`apps/web/src/admin/system/services.ts`).
 
 ## Adding a spend source
 

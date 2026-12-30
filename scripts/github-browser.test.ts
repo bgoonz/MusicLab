@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   annotation,
@@ -66,6 +66,8 @@ describe("dealing the tests out", () => {
   it("names a test as the times file and Playwright's test list do", () => {
     const name = "a.spec.ts:12 › the drone › plays › on [main]";
     expect(timeKey(name)).toBe("a.spec.ts › the drone › plays › on");
+    // Times and limits know a spec by its file name, so one that moves keeps its own.
+    expect(timeKey(`tools/looper/${name}`)).toBe(timeKey(name));
     expect(listLine(name)).toBe(
       "[main] › a.spec.ts:12 › the drone › plays › on",
     );
@@ -91,7 +93,7 @@ describe("dealing the tests out", () => {
         "utf8",
       ),
     ) as Record<string, number>;
-    const names = new Set(specGroups().map((s) => s.name));
+    const names = new Set(specGroups().map((s) => basename(s.name)));
     expect(
       Object.keys(times).filter((k) => !names.has(k.split(" › ")[0]!)),
     ).toEqual([]);
@@ -206,9 +208,13 @@ describe("what a branch runs on GitHub", () => {
     const limits = JSON.parse(
       read("scripts/github-browser-limits.json"),
     ) as Record<string, string>;
+    const at = new Map(specGroups().map((s) => [basename(s.name), s.name]));
     for (const key of Object.keys(limits)) {
       const [file, ...title] = key.split(" › ");
-      expect(read(`tests/e2e/${file}`), key).toContain(title.at(-1) ?? "test(");
+      expect(at.has(file!), key).toBe(true);
+      expect(read(`tests/e2e/${at.get(file!)}`), key).toContain(
+        title.at(-1) ?? "test(",
+      );
     }
   });
   it("takes one machine for a little and never more than its share of GitHub's 20", () => {
@@ -299,7 +305,9 @@ describe("the one answer", () => {
       read("scripts/github-browser-known-faults.json"),
     ) as Record<string, { error: string; why: string }>;
     for (const [key, { error, why }] of Object.entries(faults)) {
-      expect(specGroups().map((s) => s.name)).toContain(key.split(" › ")[0]);
+      expect(specGroups().map((s) => basename(s.name))).toContain(
+        key.split(" › ")[0],
+      );
       expect(error && why).toBeTruthy();
     }
   });

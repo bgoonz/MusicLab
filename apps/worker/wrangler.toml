@@ -13,6 +13,9 @@ workers_dev = true
 [build]
 command = "pnpm run build"
 
+# Only what somebody may want to change quickly: switches, spending caps, limits, models. Fixed names and numbers are
+# in src/settings.ts, because Cloudflare allows 64 settings here, secrets included (scripts/worker-settings.mjs counts
+# them). A line added here with one of those names wins over src/settings.ts.
 [vars]
 # Song Studio notes: MuScriptor on Modal (services/transcription/app.py). Its tickets are signed with a key made
 # from STEMS_SECRET, so it needs no secret of its own. Remove this line to turn it off (the app then writes songs
@@ -27,8 +30,6 @@ NOTES_NETWORK_DAILY = "30"
 FIREBASE_PROJECT_ID = "practice-lab-dev-9d0aa3"
 # The last two are the iOS and Android apps (Capacitor). They never buy: /free/checkout refuses them (app.ts).
 APP_ORIGINS = "https://practicelabmusic.com,https://practice-lab-dev-9d0aa3.web.app,https://practice-lab-dev-9d0aa3.firebaseapp.com,capacitor://localhost,https://localhost"
-# Messages from the feedback form become issues here, labelled "feedback".
-FEEDBACK_REPO = "bgoonz/MusicLab"
 # Free builds per user, in order, as model:effort:count. 2 on Claude Opus 5.5 at medium effort (Bryan, 11 December:
 # high effort took over four minutes for a new person's first tool, $2.74 with a cold cache; was high since
 # 7 December, and before that 2 Opus low + 10 GPT-6.2 Sol). Accounts only: signed-out visitors get no free build
@@ -61,26 +62,13 @@ MONTHLY_CAP_USD = "30"
 MODERATIONS_PER_DAY = "30"
 # Completion codes for shared routines need a secret: pnpm exec wrangler secret put PRACTICE_CODE_SECRET
 # (any long random string, e.g. from `openssl rand -base64 32`).
-# Held from the budget while a build runs; the real cost is charged when it ends. A first Opus
-# build measured $0.66 on 2026-11-30, so this holds a little more than that.
-RESERVE_USD = "1"
-ASSIST_RESERVE_USD = "0.05"
 # The signed-out visitor trial build (VISITOR_TIER, VISITOR_DAILY_BUILDS) was removed on 8 December 2026
 # (Bryan): free AI is for signed-in accounts only.
 # Paid credits (phase 19). On since 2 December 2026, with live Stripe keys (STRIPE_SECRET_KEY, a "full access
 # except sensitive operations" key, and STRIPE_WEBHOOK_SECRET for "Practice Lab Worker (live)"); webhook URL:
 # /stripe/webhook. "false" limits buying to STAFF_UIDS.
 BILLING_LIVE = "true"
-# id:priceCents:creditMicro (credit in millionths of a dollar of model cost). A 40% markup on
-# model cost (decision 11): price = credit x 1.4. Credits never expire. Stripe's fee comes out of
-# the markup (about 9% of a $5 pack, 3% of a $25 one).
-CREDIT_PACKS = "small:500:3571429,medium:1000:7142857,large:2500:17857143"
-PAID_HOLD_USD = "1"
-# A paid tool build or fix holds up to this (or the buyer's available credit if less, but at least
-# PAID_HOLD_USD), so an Opus build ($0.60-0.85 a call) has room to retry. Unused hold goes back.
-PAID_BUILD_HOLD_USD = "2"
-# Live-lesson TURN relay: credit per one-hour credential, and hours one account can buy per day.
-TURN_HOUR_USD = "1"
+# Live-lesson TURN relay: hours one account can buy per day.
 TURN_DAILY_HOURS = "4"
 # Relay hours everyone together can buy in a rolling day, so one bug can't run up the Cloudflare bill.
 # 100 relayed hours is a few hundred GB at most; raise it if lessons start hitting it.
@@ -89,14 +77,8 @@ TURN_SERVICE_DAILY_HOURS = "100"
 # output tokens per model call. A paid request also stops making calls once it has spent half its hold.
 PAID_MODELS = "anthropic/claude-opus-5.5,openai/gpt-6.2-sol,moonshotai/kimi-k3,deepseek/deepseek-v4.1-flash,anthropic/claude-sonnet-5.5,anthropic/claude-haiku-5.5,anthropic/claude-fable-5.2,google/gemini-4-carbon,amazon/ergo-1.0,moonshotai/kimi-k3.1-pro,z-ai/glm-5.3-prime,x-ai/grok-4.7,google/gemini-4-argon"
 PAID_MAX_TOKENS = "32000"
-# Page help, the "?" chat (docs/plans/page-help-chat.md): credits only, one fixed model, a hold of
-# 10 credits per question (credits are 140 per dollar of model cost, so $0.0715), at most 60
-# questions per account a day, and short answers.
-HELP_MODEL = "anthropic/claude-haiku-5.5"
-HELP_EFFORT = "low"
-HELP_HOLD_USD = "0.0715"
+# Page help, the "?" chat (docs/plans/page-help-chat.md): questions per account a day.
 HELP_DAILY_MAX = "60"
-HELP_MAX_TOKENS = "1500"
 # Drawn pictures of the tools people build (src/pictures/picture.ts): a text model checks the words and picks what to draw,
 # then Recraft draws it like the template cards, about $0.06 in all. A tool built with credits pays for its picture in
 # credits (the paid key); the rest are the owners', on the free key, up to this much a month (Bryan, 19 December: $4).
@@ -106,10 +88,7 @@ PICTURES_PER_DAY = "5"
 # The admin chat (staff only, on the admin page): questions about the site, answered from the repo's docs
 # bundled at build time (src/admin/admin-docs.ts), so they refresh on every Worker deploy. It spends
 # the paid key, OPENROUTER_PAID_KEY (the owner's choice, 4 December), at most ADMIN_CHAT_MONTHLY_USD a month
-# so it can't use up the paid key's $300 by accident. Models the picker offers, the first being the default.
-ADMIN_CHAT_MODELS = "anthropic/claude-sonnet-5.5,anthropic/claude-haiku-5.5,anthropic/claude-opus-5.5,openai/gpt-6.2-sol,google/gemini-4-carbon"
-ADMIN_CHAT_EFFORT = "low"
-ADMIN_CHAT_MAX_TOKENS = "4000"
+# so it can't use up the paid key's $300 by accident.
 ADMIN_CHAT_MONTHLY_USD = "10"
 # Sales tax and VAT by Stripe Tax (decision 15). Turn Stripe Tax on and add your registrations in
 # the Stripe dashboard first, or checkout fails.
@@ -120,9 +99,6 @@ SELL_COUNTRIES = "US"
 # Require a Firebase App Check token on paid requests and checkout (decision 15: before billing goes
 # live). Needs the app built with VITE_APP_CHECK_SITE_KEY (reCAPTCHA Enterprise); see docs/features/credits.md.
 APP_CHECK = "true"
-# The Firebase project's number (Project settings > General), for checking App Check tokens. Not
-# secret. With APP_CHECK off, tokens are not required.
-APP_CHECK_PROJECT_NUMBER = "138237056136"
 # OpenRouter credit (GET /free/upstream, the admin page): at UPSTREAM_LOW_USD the admin page warns,
 # at UPSTREAM_STOP_USD paid AI pauses. Keep OpenRouter's auto top-up threshold above the low level,
 # so paid AI pauses only if a top-up fails.
@@ -133,22 +109,18 @@ UPSTREAM_STOP_USD = "5"
 #   pnpm exec wrangler secret put RESEND_API_KEY
 #   pnpm exec wrangler secret put WELCOME_REPLY_TO
 # Optional: WELCOME_FROM (default "Practice Lab <welcome@practicelabmusic.com>") and WELCOME_DAILY_MAX (90).
-# IndexNow key (public by design: the site serves it at /<key>.txt, apps/web/public).
 # Sign-in links from the app to the website (src/accounts/handoff.ts): "true" only once the SIGN_IN_HANDOFF_KEY secret is set.
 SIGN_IN_HANDOFF = "true"
 # My files sync (src/files/cloud.ts, docs/plans/my-files-sync.md): the platforms that may connect Google Drive, from
 # "web,ios,android". "" is off for everyone; disconnecting and account deletion still work. Until CLOUD_SYNC_EVERYONE
-# is "true", only the accounts in STAFF_UIDS see it. Needs the client id below and two secrets Bryan sets (A34):
+# is "true", only the accounts in STAFF_UIDS see it. Needs the client id in src/settings.ts and two secrets Bryan sets (A34):
 # GOOGLE_DRIVE_CLIENT_SECRET and CLOUD_TOKEN_KEY.
 CLOUD_SYNC = ""
 CLOUD_SYNC_EVERYONE = "false"
-GOOGLE_DRIVE_CLIENT_ID = "138237056136-mo5pgcoda28sfdjvos29ffhqmbkpnv57.apps.googleusercontent.com"
-# The same for Dropbox, by itself. Needs the app key (not secret) and the secret DROPBOX_APP_SECRET, both from A35, and
-# CLOUD_TOKEN_KEY.
+# The same for Dropbox, by itself. Needs the app key (not secret, in src/settings.ts) and the secret DROPBOX_APP_SECRET,
+# both from A35, and CLOUD_TOKEN_KEY.
 CLOUD_SYNC_DROPBOX = ""
 CLOUD_SYNC_DROPBOX_EVERYONE = "false"
-DROPBOX_APP_KEY = ""
-INDEXNOW_KEY = "fa1fd02abd93888cd65b992868737663"
 
 # The daily admin alert check (alerts.ts): 13:00 UTC, about 8 am in New Jersey.
 [triggers]

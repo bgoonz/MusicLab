@@ -301,7 +301,7 @@ Decision 5 said yes to the two counters **after a session checks the privacy wor
 - Hooks: tool errors from the frame's `error` events and failed statuses (`ToolFrame.tsx`), the microphone from
   `input-blocked` and failed opens; "sound that didn't start" needs a look at `packages/sdk/src/sound-recovery.ts` (it may need a
   new protocol message, which ships the sandbox and the app together).
-- Admin → Growth (`admin/Analytics.tsx`): the new counters beside the existing ones, and the cohort rate
+- Admin → Growth (`admin/money/Analytics.tsx`): the new counters beside the existing ones, and the cohort rate
   (`practice_return_*` over `practice_first`).
 
 #### What was built (12 December)

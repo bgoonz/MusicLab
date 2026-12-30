@@ -22,13 +22,13 @@ import { fileURLToPath } from "node:url";
 import { Mp3Encoder } from "@breezystack/lamejs";
 import { chromium, type Page } from "playwright";
 import { createServer } from "vite";
-import { measureClip, toneShape } from "../../apps/web/src/admin/sound-checks";
+import { measureClip, toneShape } from "../../apps/web/src/admin/sound-review/sound-checks";
 import {
   flagsFor,
   median,
   type Clip,
   type Manifest,
-} from "../../apps/web/src/admin/sound-review";
+} from "../../apps/web/src/admin/sound-review/sound-review";
 import { clipSpecs, probeStart, type ClipSpec, type Job } from "./clips";
 import type { Rendered } from "./page";
 

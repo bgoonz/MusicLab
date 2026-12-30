@@ -804,7 +804,7 @@ const listOf = (value: unknown) =>
     .map((part) => part.trim())
     .filter(Boolean);
 
-/** The settings and secrets (wrangler.toml) as this file needs them. */
+/** The settings (wrangler.toml, settings.ts) and secrets as this file needs them. */
 export function cloudDeps(
   env: Record<string, unknown>,
   db: D1Database,
