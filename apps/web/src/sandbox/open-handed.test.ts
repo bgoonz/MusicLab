@@ -11,6 +11,7 @@ const handed = (name: string) => ({
 const frame = () => ({
   alive: vi.fn(() => true),
   play: vi.fn(),
+  input: vi.fn(async () => true),
   passage: vi.fn<(file: File) => Promise<void> | undefined>(async () => {}),
 });
 
@@ -29,6 +30,26 @@ it("gives a recording to the app's player only", () => {
     song.file,
   );
   expect(to.passage).not.toHaveBeenCalled();
+});
+
+it("gives a score to the tool's own input, and says how when it isn't taken", async () => {
+  const to = frame();
+  const score = handed("Tune.musicxml");
+  openHanded(score, to);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(to.input).toHaveBeenCalledExactlyOnceWith(score.file, "file");
+  expect(currentUndo()).toBeNull();
+
+  // An older sandbox, or a file that can't be read.
+  for (const fails of [async () => false, () => Promise.reject(new Error())]) {
+    dismissUndo();
+    to.input.mockImplementationOnce(fails);
+    openHanded(score, to);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(currentUndo()?.message).toBe(
+      "Score Player didn't open Tune.musicxml. Press “Open a score” there and choose it.",
+    );
+  }
 });
 
 it("waits for the passage picker, then gives it the tab once", async () => {

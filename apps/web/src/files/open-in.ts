@@ -10,7 +10,9 @@ export type OpensBy =
   /** The app's own player opens it, with the offer the tool makes itself; the tool never gets the file. */
   | { by: "player"; offer: Partial<MediaOffer> }
   /** The page's passage picker reads it. */
-  | { by: "passage" };
+  | { by: "passage" }
+  /** The tool's own file input gets it, by the input's id; `button` is what opens it by hand. */
+  | { by: "input"; input: string; button: string };
 
 export type DefaultTool = {
   /** The template's file name. */
@@ -38,6 +40,22 @@ export const DEFAULT_TOOLS: readonly DefaultTool[] = [
     // Not .txt: most of those aren't tabs, and the browser shows them well.
     extensions: ["gp", "gp3", "gp4", "gp5", "gpx", "gtp", "tab"],
     by: "passage",
+  },
+  {
+    file: "score-player",
+    title: "Score Player",
+    extensions: ["musicxml", "mxl", "xml"],
+    by: "input",
+    input: "file",
+    button: "Open a score",
+  },
+  {
+    file: "sight-reading-listen",
+    title: "Play It as Written",
+    extensions: ["mid", "midi", "abc"],
+    by: "input",
+    input: "file",
+    button: "Open a score file",
   },
 ];
 

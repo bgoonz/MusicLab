@@ -43,8 +43,18 @@ describe("the tool each kind of file opens in", () => {
         expect(offer).toContain("loop: false");
         expect(MediaOfferSchema.safeParse(tool.offer).success).toBe(true);
       } else {
-        expect(manifest(tool.file).excerpt).toBe(true);
-        const accept = /accept="([^"]*)"/.exec(source(tool.file))![1]!;
+        const html = source(tool.file);
+        // The tool has one file input, so this is the one it opens with.
+        const inputs = [...html.matchAll(/<input[^>]*type="file"[^>]*>/g)];
+        expect(inputs).toHaveLength(1);
+        const [input] = inputs[0]!;
+        if (tool.by === "passage")
+          expect(manifest(tool.file).excerpt).toBe(true);
+        else {
+          expect(input).toContain(`id="${tool.input}"`);
+          expect(html).toContain(`>${tool.button}</button>`);
+        }
+        const accept = /accept="([^"]*)"/.exec(input)![1]!;
         for (const ext of tool.extensions)
           expect(accept.split(",")).toContain(`.${ext}`);
       }
@@ -56,6 +66,8 @@ describe("the tool each kind of file opens in", () => {
     expect(opens("Take 1.WAV")).toBe("song-studio");
     expect(opens("Lesson.mov")).toBe("song-studio");
     expect(opens("Riff.gp5")).toBe("tab-riff-trainer");
+    expect(opens("Tune.MusicXML")).toBe("score-player");
+    expect(opens("Groove.mid")).toBe("sight-reading-listen");
     for (const name of [
       "Backup.json",
       "Plan.ics",

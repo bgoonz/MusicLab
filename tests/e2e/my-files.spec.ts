@@ -433,13 +433,17 @@ test("Tab Riff's Open lists its tab formats, and the player's lists take only wh
   );
 });
 
-test("a recording opens in Song Studio and a tab in Tab Riff Trainer, in one press and once", async ({
+test("a recording, a tab and a score each open in their own tool, in one press and once", async ({
   page,
 }) => {
   await withFolder(page);
   await putFiles(page, {
     "Recordings/Groove at 92 BPM.wav": [...tinyWav()],
     "Sheet music & MIDI/riff.gp5": [...readFileSync(fixture("riff.gp5"))],
+    "Sheet music & MIDI/Little Tune.musicxml": readFileSync(
+      fixture("melody.musicxml"),
+      "utf8",
+    ),
     "Backups/practice-lab.json": "{}",
   });
   const openRow = async (folder: string, name: string) => {
@@ -471,6 +475,21 @@ test("a recording opens in Song Studio and a tab in Tab Riff Trainer, in one pre
   await expect(page.getByTestId("excerpt-form")).toBeVisible({
     timeout: 20_000,
   });
+
+  // A score too, and it is kept in the tool as one picked there is; opened again after a reload, it isn't sent twice.
+  await openRow("Sheet music", "Little Tune.musicxml");
+  await expect(page.getByRole("button", { name: /new tab/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Open in Score Player" }).click();
+  await expect(page).toHaveURL(/\/practice\/musicxml-score-player$/);
+  const player = toolFrame(page);
+  await expect(player.locator("#title")).toHaveText("Little Tune & Friends", {
+    timeout: 20_000,
+  });
+  await expect(player.locator("#sheet svg").first()).toBeVisible({
+    timeout: 20_000,
+  });
+  await page.reload();
+  await expect(player.locator("#open")).toBeVisible({ timeout: 20_000 });
 
   // A backup is only code: no tool, and no new tab.
   await openRow("Backups", "practice-lab.json");

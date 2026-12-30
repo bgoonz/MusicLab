@@ -965,6 +965,8 @@ const catalog: Catalog = {
   "Open in Library": "In der Bibliothek öffnen",
   "Open in {tool}": "In {tool} öffnen",
   "Opening…": "Wird geöffnet…",
+  "This file is too big to open in a tool (over {count} MB).": "Diese Datei ist zu groß, um sie in einem Tool zu öffnen (über {count} MB).",
+  "{tool} didn't open {name}. Press “{button}” there and choose it.": "{tool} hat {name} nicht geöffnet. Drücke dort auf „{button}“ und wähle die Datei aus.",
   "Open in a new tab": "In neuem Tab öffnen",
   "Download a copy": "Kopie herunterladen",
   "Rename": "Umbenennen",

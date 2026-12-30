@@ -1,6 +1,11 @@
 // The controller without a browser: a fake iframe and window, messages delivered by hand.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Tool } from "@practice-lab/protocol";
+import {
+  FILE_PICK_MAX_BYTES,
+  OpenFileEventSchema,
+  type OpenFileEvent,
+  type Tool,
+} from "@practice-lab/protocol";
 import {
   SAVE_FAILED_TEXT,
   resetKeepData,
@@ -423,5 +428,70 @@ describe("lab.media.offer after a press (Song Studio 2)", () => {
       kind: "media-control",
       command: { action: "stop-recording" },
     });
+  });
+});
+
+describe("a file from My files, for one of our own tools", () => {
+  afterEach(cleanUp);
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const score = new File(["<score-partwise/>"], "Tune.musicxml");
+  const running = () => {
+    const fake = fakeController(() => 0);
+    const timers: (() => void)[] = [];
+    window.setTimeout = ((fn: () => void) =>
+      timers.push(fn)) as unknown as typeof window.setTimeout;
+    fake.send({ type: "ready", sdkVersion: "1" });
+    fake.send({ type: "loaded" });
+    timers.length = 0;
+    const files = () =>
+      fake.posted.filter(
+        (message) =>
+          (message as { event?: { kind: string } }).event?.kind === "open-file",
+      ) as { type: "input"; event: OpenFileEvent }[];
+    const answer = (params: unknown) =>
+      fake.send({ type: "request", id: 1, method: "file.opened", params });
+    return { ...fake, timers, files, answer };
+  };
+
+  it("is sent once, and is taken when the tool says so", async () => {
+    const { controller, files, answer } = running();
+    const took = controller.openFile(score, "file");
+    await settle();
+    expect(files()).toHaveLength(1);
+    const { event } = files()[0]!;
+    expect(OpenFileEventSchema.safeParse(event).success).toBe(true);
+    expect(event).toMatchObject({ input: "file", name: "Tune.musicxml" });
+    expect(new TextDecoder().decode(event.bytes)).toBe("<score-partwise/>");
+    // An answer for something else counts for nothing.
+    answer({ id: event.id + 1, ok: true });
+    answer({ id: event.id, ok: true, more: 1 });
+    answer({ id: event.id, ok: true });
+    expect(await took).toBe(true);
+    await settle();
+    expect(files()).toHaveLength(1);
+  });
+
+  it("isn't taken when the tool refuses it, or never answers (an older sandbox)", async () => {
+    const { controller, files, answer, timers } = running();
+    const refused = controller.openFile(score, "file");
+    await settle();
+    answer({ id: files()[0]!.event.id, ok: false });
+    expect(await refused).toBe(false);
+
+    timers.length = 0;
+    const silent = controller.openFile(score, "file");
+    await settle();
+    timers.forEach((fire) => fire());
+    expect(await silent).toBe(false);
+  });
+
+  it("isn't sent when it is too big, or the tool isn't running", async () => {
+    const { controller, files } = running();
+    const big = new File(["x"], "Big.musicxml");
+    Object.defineProperty(big, "size", { value: FILE_PICK_MAX_BYTES + 1 });
+    expect(await controller.openFile(big, "file")).toBe(false);
+    controller.dispose();
+    expect(await controller.openFile(score, "file")).toBe(false);
+    expect(files()).toHaveLength(0);
   });
 });

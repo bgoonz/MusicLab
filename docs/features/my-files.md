@@ -38,7 +38,7 @@ in place:
 
 - takes play, pictures show, and a tool file opens in the Library;
 - **Open in <tool>** opens the file in one of our own tools, in one press: recordings and videos in Song Studio, Guitar Pro
-  files and .tab in Tab Riff Trainer (`files/open-in.ts`, one table; a test checks that each tool is in the list and takes
+  files and .tab in Tab Riff Trainer, MusicXML in Score Player, MIDI and ABC in Play It as Written (`files/open-in.ts`, one table; a test checks that each tool is in the list and takes
   those files). Loop a Passage isn't used, since it left the templates list. The file is read first (from Google Drive too),
   kept in memory for that tool only, and given once: a reload, Reset or another tool doesn't get it. Community, AI-built and
   changed tools never get one;

@@ -1,3 +1,4 @@
+import { FILE_PICK_MAX_BYTES } from "@practice-lab/protocol";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { currentPlatform } from "../sandbox/offline-sandbox";
 import { useNavigate } from "react-router";
@@ -316,6 +317,12 @@ function FileDetails({
   const openInItsTool = (tool: DefaultTool) => {
     setOpening(true);
     return run(async () => {
+      if (tool.by === "input" && file.size > FILE_PICK_MAX_BYTES)
+        throw new Error(
+          t("This file is too big to open in a tool (over {count} MB).", {
+            count: FILE_PICK_MAX_BYTES / 1_000_000,
+          }),
+        );
       // Read first, from Google Drive too: what goes wrong with the file is said here, beside it.
       const opened = await readEntry(store, file);
       // They closed the file or left the page while it came: don't pull them along.

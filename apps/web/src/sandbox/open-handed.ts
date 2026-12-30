@@ -16,10 +16,27 @@ export function openHanded(
     alive(): boolean;
     play(offer: MediaOffer, file: File): void;
     passage(file: File): Promise<void> | undefined;
+    /** Whether the tool's input of that id took it. */
+    input(file: File, input: string): Promise<boolean>;
   },
 ): void {
   if (tool.by === "player")
     return frame.play(MediaOfferSchema.parse(tool.offer), file);
+  if (tool.by === "input") {
+    void frame
+      .input(file, tool.input)
+      .catch(() => false)
+      .then((took) => {
+        if (took || !frame.alive()) return;
+        showNotice(
+          t(
+            "{tool} didn't open {name}. Press “{button}” there and choose it.",
+            { tool: tool.title, name: file.name, button: tool.button },
+          ),
+        );
+      });
+    return;
+  }
   const attempt = async (left: number): Promise<void> => {
     if (!frame.alive()) return;
     try {

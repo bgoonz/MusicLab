@@ -986,6 +986,7 @@ function RunningFrame({
                   ask: { id: ++offerCount.current, pressed: false, file },
                 }),
               passage: (file) => latest.current.openPassage?.(file),
+              input: (file, input) => instance.openFile(file, input),
             });
         }
         if (event.kind === "status" && FAILURE_TITLES[event.status])
