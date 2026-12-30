@@ -95,7 +95,7 @@ test("Auto is the default, and the Workshop says which model it chose and why", 
     "auto",
   );
   await expect(page.getByTestId("ai-auto-hint")).toContainText(
-    "Claude Opus 5.5 (low effort)",
+    "Auto uses Claude Sonnet 5.5, or Claude Opus 5.5 for harder requests.",
   );
   await page.keyboard.press("Escape");
 
@@ -110,6 +110,8 @@ test("Auto is the default, and the Workshop says which model it chose and why", 
     autoModel: true,
     model: "anthropic/claude-opus-5.5",
   });
+  // Looking in the gear changes nothing: no model is named for the plan.
+  expect(bodies[0]!.planModel).toBeUndefined();
   await expect(page.getByTestId("ai-picked")).toContainText(
     "Auto chose Claude Haiku 5.5: A simple tapping game; a small model will do.",
   );
@@ -133,4 +135,73 @@ test("Auto is the default, and the Workshop says which model it chose and why", 
     model: "anthropic/claude-opus-5.5",
   });
   expect(bodies[1]!.autoModel).toBeUndefined();
+});
+
+test("the gear on a phone: a model for the plan and one for the build, remembered, and one press back to Auto", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await mockServer(page);
+  const bodies: Record<string, unknown>[] = [];
+  await page.route("**/api/generate", async (route) => {
+    bodies.push(route.request().postDataJSON() as Record<string, unknown>);
+    await route.fulfill({
+      contentType: "application/x-ndjson",
+      body: JSON.stringify(done) + "\n",
+    });
+  });
+  await page.goto("/new?code");
+  const gear = page.getByRole("button", { name: "AI options" });
+  const size = (await gear.boundingBox())!;
+  expect(size.width).toBeGreaterThanOrEqual(44);
+  expect(size.height).toBeGreaterThanOrEqual(44);
+  await gear.click();
+  const plan = page.getByTestId("ai-plan-model");
+  const build = page.getByTestId("ai-model");
+  await expect(plan).toHaveAttribute("data-value", "auto");
+  await expect(build).toHaveAttribute("data-value", "auto");
+  await expect(page.getByTestId("ai-models-auto")).toHaveCount(0);
+
+  await page.getByTestId("ai-plan-model-choose").click();
+  await page
+    .locator(
+      '[data-testid="ai-plan-model-option"][value="anthropic/claude-haiku-5.5"]',
+    )
+    .click();
+  await expect(plan).toHaveAttribute(
+    "data-value",
+    "anthropic/claude-haiku-5.5",
+  );
+  await expect(build).toHaveAttribute("data-value", "auto");
+  await expect(page.getByTestId("ai-plan-hint")).toContainText("8 seconds");
+  // The panel stays on the screen, and the page doesn't scroll sideways.
+  const panel = (await page.getByTestId("ai-options-panel").boundingBox())!;
+  expect(panel.x).toBeGreaterThanOrEqual(0);
+  expect(panel.x + panel.width).toBeLessThanOrEqual(375);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(375);
+
+  await page.reload();
+  await gear.click();
+  await expect(plan).toHaveAttribute(
+    "data-value",
+    "anthropic/claude-haiku-5.5",
+  );
+  await page.keyboard.press("Escape");
+  await page.getByTestId("ai-prompt").fill("a tapping game");
+  await page.getByTestId("ai-create").click();
+  await expect(toolFrame(page).locator("#ok")).toHaveText("Tap Trainer works", {
+    timeout: 15_000,
+  });
+  expect(bodies[0]).toMatchObject({
+    mode: "create",
+    autoModel: true,
+    planModel: "anthropic/claude-haiku-5.5",
+  });
+
+  await gear.click();
+  await page.getByTestId("ai-models-auto").click();
+  await expect(plan).toHaveAttribute("data-value", "auto");
+  await expect(page.getByTestId("ai-models-auto")).toHaveCount(0);
 });

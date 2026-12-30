@@ -205,6 +205,8 @@ export async function writeBrief(
     sources: { reference: string; templates: readonly TemplateSource[] };
     signal?: AbortSignal;
     timeoutMs?: number;
+    /** The musician's own choice for the plan; without one, BRIEF_MODEL. */
+    model?: string;
   },
 ): Promise<{ brief: Brief; usage?: GenerateUsage } | null> {
   const timeout = new AbortController();
@@ -214,12 +216,10 @@ export async function writeBrief(
   );
   const onAbort = () => timeout.abort();
   options.signal?.addEventListener("abort", onAbort, { once: true });
-  
-  
-  
+
   try {
     const result = await options.chat.complete({
-      model: BRIEF_MODEL,
+      model: options.model ?? BRIEF_MODEL,
       effort: BRIEF_EFFORT,
       messages: buildBriefMessages(request, options.sources),
       maxTokens: BRIEF_MAX_TOKENS,

@@ -221,6 +221,18 @@ and cost and make a decision."
 
 - **Auto is the default** in every model picker (tools, lessons, the planner): no saved model means Auto.
   Choosing a model in Options or Settings turns it off for that picker.
+- **A model for each step** (Bryan, 29 December): where tools are built, Options is a small gear, and its panel
+  has a model for **Plan** (the brief before a new tool, `planModel` on the request) and one for **Build**.
+  - Both start on Auto, which works as described here; nothing about the plan is sent unless someone chose a
+    model. Choosing only the build model leaves the plan on Sonnet 5.5.
+  - A chosen plan model keeps the brief's low effort and 8 seconds. If it fails or is slower, the tool is built
+    without a plan. Sonnet 5.5 took 3.7 to 5.9 seconds in our saved builds; no Opus or Fable plan has been timed.
+  - The Worker accepts the choice only on a paid run and only from `PAID_MODELS`; otherwise it plans as on
+    Auto. Its cost is charged with the build. Free builds keep their fixed models.
+  - The choice is kept on the device, per account (`services/plan-model.ts`): the account's settings document
+    already has the 20 fields `firestore.rules` allows.
+- **Claude Opus 5.6** can be chosen, and is never a default (29 December). Anthropic keeps what is sent to it for
+  30 days, the same rule as Fable 5.2, which was already offered.
 - **How it picks** (`packages/generator/src/pick-model.ts`): one call to Claude Opus 5.5 at low effort, at most
   1,200 output tokens and 20 seconds, with the request's words (up to 1,500 characters), a few facts (pictures,
   the current tool's size, the number of errors; never the code) and the candidates' cost, speed and strengths.

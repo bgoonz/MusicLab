@@ -87,7 +87,7 @@ TURN_DAILY_HOURS = "4"
 TURN_SERVICE_DAILY_HOURS = "100"
 # Paid AI bounds (security audit): models a paid request may use (the picker's recommended models; empty = the free tiers' models), and
 # output tokens per model call. A paid request also stops making calls once it has spent half its hold.
-PAID_MODELS = "anthropic/claude-opus-5.5,openai/gpt-6.2-sol,moonshotai/kimi-k3,deepseek/deepseek-v4.1-flash,anthropic/claude-sonnet-5.5,anthropic/claude-haiku-5.5,anthropic/claude-fable-5.2,google/gemini-4-carbon,amazon/ergo-1.0,moonshotai/kimi-k3.1-pro,z-ai/glm-5.3-prime,x-ai/grok-4.7,google/gemini-4-argon"
+PAID_MODELS = "anthropic/claude-opus-5.5,openai/gpt-6.2-sol,moonshotai/kimi-k3,deepseek/deepseek-v4.1-flash,anthropic/claude-sonnet-5.5,anthropic/claude-haiku-5.5,anthropic/claude-opus-5.6,anthropic/claude-fable-5.2,google/gemini-4-carbon,amazon/ergo-1.0,moonshotai/kimi-k3.1-pro,z-ai/glm-5.3-prime,x-ai/grok-4.7,google/gemini-4-argon"
 PAID_MAX_TOKENS = "32000"
 # Page help, the "?" chat (docs/plans/page-help-chat.md): credits only, one fixed model, a hold of
 # 10 credits per question (credits are 140 per dollar of model cost, so $0.0715), at most 60

@@ -6,10 +6,25 @@ import {
   describeProgress,
   modelFields,
   pickLine,
+  planField,
   progressAfter,
   startProgress,
   type AiProgressState,
 } from "./ai-progress";
+
+describe("planField", () => {
+  it("sends nothing on Auto, for a change or fix, or for free AI", () => {
+    expect(planField("create", "auto", "credits")).toEqual({});
+    expect(planField("create", "auto", "key")).toEqual({});
+    expect(planField("refine", "x/y", "credits")).toEqual({});
+    expect(planField("repair", "x/y", "key")).toEqual({});
+    expect(planField("create", "x/y", "free")).toEqual({});
+  });
+  it("sends the chosen plan model for a new tool on a key or credits", () => {
+    expect(planField("create", "x/y", "credits")).toEqual({ planModel: "x/y" });
+    expect(planField("create", "x/y", "key")).toEqual({ planModel: "x/y" });
+  });
+});
 
 describe("AI progress line", () => {
   it("keeps a new tool's brief for the Building line, and a new request starts without one", () => {

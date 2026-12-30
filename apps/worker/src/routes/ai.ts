@@ -177,6 +177,17 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
             model: tier.model,
             effort: tier.effort,
           };
+          // The plan's model is the musician's choice only on a paid run, and only from the paid list;
+          // anything else (a free build, a model we don't offer) plans as on Auto.
+          if (
+            request.mode === "create" &&
+            !(
+              paidRuns.has(chat) &&
+              request.planModel &&
+              config.billing.paidModels.includes(request.planModel)
+            )
+          )
+            delete request.planModel;
           // Only after the chosen model's service has failed three times in a row (generate.ts); a paid
           // build still stays within its hold (metered).
           const fallbackModel = config.buildFallbackModel;

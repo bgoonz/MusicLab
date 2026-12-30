@@ -43,6 +43,20 @@ export function modelFields(
     : { model: choice };
 }
 
+/**
+ * The plan's model on a new tool's request, when someone chose one. Nothing for Auto (whoever writes
+ * the tool), for a change or fix (they have no plan), or for free AI (its models are fixed).
+ */
+export function planField(
+  mode: "create" | "refine" | "repair",
+  planModel: string,
+  payer: "key" | "free" | "credits",
+): { planModel?: string } {
+  return mode === "create" && payer !== "free" && !isAuto(planModel)
+    ? { planModel }
+    : {};
+}
+
 /** What the progress line shows while an AI request runs. */
 export interface AiProgressState {
   startedAt?: number;

@@ -443,6 +443,7 @@ export const RECOMMENDED_MODELS = [
   "deepseek/deepseek-v4.1-flash",
   "anthropic/claude-sonnet-5.5",
   "anthropic/claude-haiku-5.5",
+  "anthropic/claude-opus-5.6",
   "anthropic/claude-fable-5.2",
   "google/gemini-4-carbon",
   "amazon/ergo-1.0",

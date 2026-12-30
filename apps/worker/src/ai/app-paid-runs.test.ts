@@ -19,6 +19,7 @@ describe("paid requests stay within bounds", () => {
       upstream?: () => Promise<UpstreamCredit>;
       billing?: Partial<FreeConfig["billing"]>;
       buildCalls?: boolean;
+      brief?: boolean;
     } = {},
   ) => {
     const ledgerDb = d1();
@@ -26,6 +27,7 @@ describe("paid requests stay within bounds", () => {
     const t = setup({
       ledger,
       ...(extra.buildCalls ? { buildCalls: true } : {}),
+      ...(extra.brief ? { brief: true } : {}),
       cost,
       ...(reply ? { reply } : {}),
       ...(paidChat ? { paidChat } : {}),
@@ -287,6 +289,71 @@ describe("paid requests stay within bounds", () => {
     expect((await t.ledger.balance("a")).balanceMicro).toBe(
       5_000_000 - 110_000,
     );
+  });
+
+  describe("the plan's model (the gear's Plan choice)", () => {
+    const PLAN = "You plan a music-practice tool";
+    const isPlan = (request: CompletionRequest) =>
+      String(request.messages[0]?.content).startsWith(PLAN);
+    const reply = (request: CompletionRequest) =>
+      isPlan(request)
+        ? '{"title":"Drone","plan":"A steady note.","hard":false,"reason":"Simple."}'
+        : TOOL_REPLY;
+    const paid = async (planModel?: string) => {
+      const t = paidSetup(0.1, reply, undefined, {
+        billing: autoModels,
+        brief: true,
+      });
+      await t.ledger.credit({
+        uid: "a",
+        kind: "grant",
+        amountMicro: 5_000_000,
+        now: 1,
+      });
+      await t.build("a", {
+        mode: "create",
+        prompt: "a drone",
+        model: "anthropic/claude-opus-5.5",
+        autoModel: true,
+        payWith: "credits",
+        ...(planModel ? { planModel } : {}),
+      });
+      return {
+        models: t.calls.map((c) => c.model),
+        spentMicro: 5_000_000 - (await t.ledger.balance("a")).balanceMicro,
+      };
+    };
+
+    it("runs an allowed choice on credits and charges it with the build", async () => {
+      expect(await paid("anthropic/claude-haiku-5.5")).toEqual({
+        models: ["anthropic/claude-haiku-5.5", "anthropic/claude-sonnet-5.5"],
+        spentMicro: 200_000,
+      });
+    });
+
+    it("plans as on Auto when no model, or one that isn't on the paid list, is sent", async () => {
+      const auto = await paid();
+      expect(auto.models).toEqual([
+        "anthropic/claude-sonnet-5.5",
+        "anthropic/claude-sonnet-5.5",
+      ]);
+      expect(await paid("some/costly-model")).toEqual(auto);
+    });
+
+    it("ignores a choice sent with a free build", async () => {
+      const t = setup({ reply, brief: true });
+      await t.build("a", {
+        mode: "create",
+        prompt: "a drone",
+        planModel: "anthropic/claude-haiku-5.5",
+        payWith: "free",
+      });
+      expect(t.calls.length).toBeGreaterThan(1);
+      expect(t.calls[0]!.model).toBe("anthropic/claude-sonnet-5.5");
+      expect(t.calls.map((c) => c.model)).not.toContain(
+        "anthropic/claude-haiku-5.5",
+      );
+    });
   });
 
   it("Auto on credits falls back to the request's model when the pick isn't usable, and a chosen model is never re-picked", async () => {

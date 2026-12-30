@@ -453,6 +453,7 @@ export async function generateTool(
     const answer = await writeBrief(request, {
       chat: recorded,
       sources: options.sources,
+      ...(request.planModel ? { model: request.planModel } : {}),
       ...(options.signal ? { signal: options.signal } : {}),
       ...(options.briefTimeoutMs ? { timeoutMs: options.briefTimeoutMs } : {}),
     });

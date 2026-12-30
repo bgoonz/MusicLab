@@ -49,6 +49,7 @@ const SignInCard = lazyChunk(
   (m) => m.SignInCard,
 );
 import { useServices } from "./services";
+import { readPlanModel, savePlanModel } from "../services/plan-model";
 import { useUserSettings } from "./settings";
 import { intlLocale, t } from "../i18n";
 import { explainError } from "./load-state";
@@ -78,6 +79,9 @@ interface AiContextValue {
   needModels: () => void;
   setModel: (model: string) => void;
   setEffort: (effort: Effort) => void;
+  /** Who plans a new tool before it is built: a model id, or "auto" (plan-model.ts). */
+  planModel: string;
+  setPlanModel: (model: string) => void;
   /** Who pays for the next request: the saved choice, or the default (see effectivePayer). */
   payer: AiPayer;
   setPayer: (payer: AiPayer) => void;
@@ -245,6 +249,16 @@ export function AiProvider({ children }: { children: ReactNode }) {
     else if (ModelIdSchema.safeParse(next).success)
       update({ preferredModel: next });
   };
+  const [savedPlanModel, setSavedPlanModel] = useState(() =>
+    readPlanModel(user.id),
+  );
+  useEffect(() => setSavedPlanModel(readPlanModel(user.id)), [user.id]);
+  const planModel = savedPlanModel ?? AUTO_MODEL;
+  const setPlanModel = (next: string) => {
+    const saved = isAuto(next) ? null : next;
+    setSavedPlanModel(saved);
+    savePlanModel(user.id, saved);
+  };
   const saveKey = async (key: string) => {
     await secrets.set(KEY_NAME, key);
     setApiKey(key);
@@ -401,6 +415,8 @@ export function AiProvider({ children }: { children: ReactNode }) {
       setEffort: (next) => {
         if (EFFORTS.includes(next)) update({ effort: next });
       },
+      planModel,
+      setPlanModel,
       payer,
       setPayer: (next) => update({ aiPayer: next }),
       canPay,
@@ -441,8 +457,10 @@ export function AiProvider({ children }: { children: ReactNode }) {
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the functions left out only read values that are listed
     [
+      user.id,
       user.isGuest,
       auth,
+      planModel,
       ready,
       loaded,
       freeLoaded,

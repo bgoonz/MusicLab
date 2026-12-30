@@ -12,6 +12,7 @@ import { useUserSettings } from "./settings";
 import { useAi, useModels, type AiPayer } from "./ai";
 import { modelName } from "./free-ai";
 import { Popover } from "./Popover";
+import { Icon } from "./icons";
 import { classes } from "./classes";
 import styles from "./AiOptions.module.css";
 import { msg, t } from "../i18n";
@@ -27,8 +28,10 @@ const PAYER_LABEL: Record<AiPayer, string> = {
 };
 
 /**
- * A small Options button beside an AI action. The panel chooses who pays (your OpenRouter key,
- * the one-time free allowance, or paid credits) and, for a key or credits, the model and effort.
+ * The AI options beside an AI action: a small gear where tools are built, an Options button for lesson
+ * notes and the planner. The panel chooses who pays (your OpenRouter key, the one-time free allowance,
+ * or paid credits) and, for a key or credits, the effort and the model. Building a tool has two steps,
+ * so there the panel has a model for each: Plan and Build, both on Auto until someone changes them.
  */
 export function AiOptions({
   kind,
@@ -45,6 +48,7 @@ export function AiOptions({
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const can = ai.canPay[kind];
+  const building = kind === "build";
   const choosing = ai.payer === "key" || ai.payer === "credits";
   // No saved model is Auto, for the planner as for tools.
   const currentModel =
@@ -59,6 +63,10 @@ export function AiOptions({
     if (model === "planner")
       update({ plannerModel: isAuto(id) ? null : id || null });
     else ai.setModel(id);
+  };
+  const setPlanModel = (id: string) => {
+    if (ai.payer === "credits" && !isAuto(id) && !PAID_MODELS.has(id)) return;
+    ai.setPlanModel(id);
   };
 
   useEffect(() => {
@@ -84,8 +92,14 @@ export function AiOptions({
       const room = Math.max(80, up ? above : below);
       panel.style.maxHeight = `${Math.min(room, window.innerHeight - margin * 2)}px`;
       panel.style.width = "";
+      panel.style.left = "";
       const placed = panel.getBoundingClientRect();
-      if (placed.right > window.innerWidth - margin) {
+      const over = placed.right - (window.innerWidth - margin);
+      // The gear can sit at the right edge: move its panel left rather than squeeze it.
+      if (over > 0 && building) {
+        const shift = Math.min(over, placed.left - margin);
+        panel.style.left = `${panel.offsetLeft - Math.max(0, shift)}px`;
+      } else if (over > 0) {
         panel.style.width = `${Math.max(200, Math.floor(window.innerWidth - placed.left - margin))}px`;
       }
     };
@@ -97,8 +111,9 @@ export function AiOptions({
       panel.style.bottom = "";
       panel.style.maxHeight = "";
       panel.style.width = "";
+      panel.style.left = "";
     };
-  }, [open, ai.payer]);
+  }, [open, ai.payer, building]);
 
   function close() {
     setOpen(false);
@@ -113,6 +128,8 @@ export function AiOptions({
         ai.setModel("anthropic/claude-opus-5.5");
       if (settings.plannerModel && !PAID_MODELS.has(settings.plannerModel))
         update({ plannerModel: "anthropic/claude-haiku-5.5" });
+      if (!isAuto(ai.planModel) && !PAID_MODELS.has(ai.planModel))
+        ai.setPlanModel(AUTO_MODEL);
     }
   }
 
@@ -144,15 +161,18 @@ export function AiOptions({
     >
       <button
         type="button"
-        className={c("options-button")}
+        className={c(building ? "gear" : "options-button")}
         data-testid="ai-options"
+        {...(building
+          ? { "aria-label": t("AI options"), title: t("AI options") }
+          : {})}
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => (open ? close() : setOpen(true))}
       >
-        {t("Options")}
+        {building ? <Icon name="settings" size={18} /> : t("Options")}
         {/* Only once the account is loaded: before then the default isn't known yet. */}
-        {ai.ready && (
+        {!building && ai.ready && (
           <span className={c("options-current")}>
             {t(PAYER_LABEL[ai.payer])}
           </span>
@@ -268,16 +288,65 @@ export function AiOptions({
             ))}
           {choosing && (
             <div className={c("fields")}>
+              {building && (
+                <div className={c("model-row")}>
+                  <span className={c("step")}>{t("Plan")}</span>
+                  <ModelPicker
+                    models={models}
+                    value={ai.planModel}
+                    onChange={setPlanModel}
+                    label={t("Plan")}
+                    testId="ai-plan-model"
+                    access={ai.payer === "key" ? "key" : "credits"}
+                  />
+                  <p className={c("hint")} data-testid="ai-plan-hint">
+                    {isAuto(ai.planModel)
+                      ? t(
+                          "A short plan before each new tool. Auto uses Claude Sonnet 5.5.",
+                        )
+                      : t(
+                          "The plan has 8 seconds. A slower model, such as Opus or Fable, may miss that, and then your tool is built without a plan.",
+                        )}
+                  </p>
+                </div>
+              )}
               <div className={c("model-row")}>
+                {building && <span className={c("step")}>{t("Build")}</span>}
                 <ModelPicker
                   models={models}
                   value={currentModel}
                   onChange={setCurrentModel}
-                  label={model === "planner" ? t("Planner model") : t("Model")}
+                  label={
+                    building
+                      ? t("Build")
+                      : model === "planner"
+                        ? t("Planner model")
+                        : t("Model")
+                  }
                   testId="ai-model"
                   access={ai.payer === "key" ? "key" : "credits"}
                 />
+                {building && isAuto(currentModel) && (
+                  <p className={c("hint")} data-testid="ai-auto-hint">
+                    {t(
+                      "Auto uses Claude Sonnet 5.5, or Claude Opus 5.5 for harder requests.",
+                    )}
+                  </p>
+                )}
               </div>
+              {building && !(isAuto(ai.planModel) && isAuto(currentModel)) && (
+                <button
+                  type="button"
+                  className={c("key-link button-sm")}
+                  data-testid="ai-models-auto"
+                  onClick={() => {
+                    ai.setPlanModel(AUTO_MODEL);
+                    ai.setModel(AUTO_MODEL);
+                  }}
+                >
+                  {t("Back to Auto")}
+                </button>
+              )}
               <label className={c("effort")}>
                 <span>{t("Effort")}</span>
                 <select
@@ -295,7 +364,7 @@ export function AiOptions({
                   ))}
                 </select>
               </label>
-              {isAuto(currentModel) && (
+              {!building && isAuto(currentModel) && (
                 <p className={c("hint")} data-testid="ai-auto-hint">
                   {t(
                     "Auto asks Claude Opus 5.5 (low effort) which model suits each request, weighing quality, speed and cost. That short check is paid like the request.",

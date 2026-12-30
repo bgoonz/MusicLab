@@ -71,6 +71,8 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     /** Lesson notes or a transcript to build from. */
     lesson: z.string().max(30_000).optional(),
     images,
+    /** Who writes the plan before a new tool (brief.ts). Left out ("Auto"): Practice Lab's own choice. */
+    planModel: ModelIdSchema.optional(),
     model: ModelIdSchema.optional(),
     effort: z.enum(EFFORTS).optional(),
     /** About the musician (instrument, level, preferences), from their settings. */

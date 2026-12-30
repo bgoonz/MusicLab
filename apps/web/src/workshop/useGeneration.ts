@@ -67,6 +67,7 @@ import { DEFAULT_MODEL } from "@practice-lab/generator";
 import {
   isAuto,
   modelFields,
+  planField,
   progressAfter,
   startProgress,
 } from "../app/ai-progress";
@@ -234,6 +235,7 @@ export function useGeneration(deps: GenerationDeps) {
               ...request,
               ...(resume ? { resume } : {}),
               ...modelFields(ai.model, DEFAULT_MODEL),
+              ...planField(request.mode, ai.planModel, ai.payer),
               effort: ai.effort,
               ...(ai.about ? { about: ai.about } : {}),
             },
