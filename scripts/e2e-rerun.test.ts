@@ -24,8 +24,8 @@ describe("testsOf", () => {
         },
       ],
     };
-    expect(testsOf(r)).toEqual([
-      { name: "a.spec.ts:3 › loads [main]", status: "expected" },
+    expect(testsOf(r)).toMatchObject([
+      { name: "a.spec.ts:3 › loads [main]", status: "expected", file: "a.spec.ts", line: 3, skips: [] },
       { name: "a.spec.ts:9 › Tuner › hears A4 [webkit]", status: "unexpected" },
     ]);
   });

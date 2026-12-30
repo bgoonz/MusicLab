@@ -104,7 +104,10 @@ export default defineConfig({
         CHROMIUM_MUTE,
         // Test runs never reach the live database, even through a dev server that is already running
         // with apps/web/.env.local: their reads would spend the site's free daily Firestore quota.
-        "--host-resolver-rules=MAP firestore.googleapis.com ~NOTFOUND",
+        // With a stand-in Worker address (below) they reach nothing but this computer: the specs answer the rest.
+        process.env.E2E_FREE_API
+          ? "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1"
+          : "--host-resolver-rules=MAP firestore.googleapis.com ~NOTFOUND",
         "--site-per-process",
         // A fake microphone that plays a known file, and no permission prompt.
         "--use-fake-ui-for-media-stream",
@@ -144,8 +147,10 @@ export default defineConfig({
         VITE_FIREBASE_PROJECT_ID: "",
         VITE_FIREBASE_APP_ID: "",
         // A stand-in Worker address the specs answer with page.route (song-studio.spec.ts, separating).
-        // Opt-in: without it the app keeps .env.local's address, and specs that need one skip.
-        ...(process.env.E2E_FREE_API ? { VITE_FREE_API: process.env.E2E_FREE_API } : {}),
+        // Opt-in: without it the app keeps .env.local's address, and specs that need one skip. The release
+        // checks set it empty for the suite (no address), then to a stand-in for the ones that skipped
+        // (scripts/e2e-hosted.mjs).
+        ...(process.env.E2E_FREE_API === undefined ? {} : { VITE_FREE_API: process.env.E2E_FREE_API }),
       },
       reuseExistingServer: false,
       timeout: 60_000,
