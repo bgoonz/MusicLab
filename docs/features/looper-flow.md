@@ -11,7 +11,7 @@ Bryan asked for this flow on 10 December, after testing iPhone 1.0 (7):
 Code:
 - The template is `templates/looper.html` (the pedal, count-ins, click and display).
 - The app's audio is in `apps/web/src/sandbox/looper/looper.ts` (`LooperHost`).
-- The requests are in `packages/protocol/src/looper.ts` and the SDK in `packages/sdk/src/recordings/looper.ts`.
+- The requests are in `packages/protocol/src/media/looper.ts` and the SDK in `packages/sdk/src/recordings/looper.ts`.
 
 Tests:
 - `apps/web/src/sandbox/looper/looper.test.ts` (host).

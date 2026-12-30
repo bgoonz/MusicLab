@@ -802,7 +802,7 @@ a build-time choice made before resubmitting, never a remote switch.
   native build uses the file picker plugin with explicit types for:
   - MusicXML (`ExcerptPicker.tsx:131`, `LessonScores.tsx:58`);
   - audio (`AudioPracticePage.tsx:297`, `looper.ts:1391`, `MediaPanel.tsx:316`, `MEDIA_ACCEPT` in
-    `protocol/src/media.ts:17`).
+    `protocol/src/media/media.ts:17`).
 
   It passes the bytes to the same import functions.
 

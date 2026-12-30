@@ -175,7 +175,7 @@ lab.media.show / lab.audio.show        needs "media" or "audio"
 
 The player appears when the musician asks. A pasted link may load immediately only if the app just saw typing or a press inside the tool. Otherwise the Load button stays. Markers, loops and speed are host state. The tool hears a summary (`onChange`), not the media bytes.
 
-`lab.openLink` can open a YouTube or TikTok search, or one video, in a new tab. The allow-list is `packages/protocol/src/open-link.ts`. The iframe has no `allow-popups`. The app calls `window.open`.
+`lab.openLink` can open a YouTube or TikTok search, or one video, in a new tab. The allow-list is `packages/protocol/src/media/open-link.ts`. The iframe has no `allow-popups`. The app calls `window.open`.
 
 ## Flow 8: guest → account
 
@@ -199,7 +199,7 @@ a page's ?  →  Ask about this page  →  help/HelpPanel.tsx (loaded on first o
   ◄── NDJSON answer
 ```
 
-The Worker will not answer about paths in `HELP_HIDDEN_PATHS` (`packages/protocol/src/help.ts`), which tracks the unfinished features.
+The Worker will not answer about paths in `HELP_HIDDEN_PATHS` (`packages/protocol/src/ai/help.ts`), which tracks the unfinished features.
 
 ## Flow 10: a live lesson
 

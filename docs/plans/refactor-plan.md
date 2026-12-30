@@ -66,7 +66,7 @@ A split conflicts with any unmerged work in the same file, so these wait.
 
 | Area                                                                                                                           | Held by                                                                   | Free when                                                      |
 | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Worker `app.ts`, `config.ts`, `build-calls.ts`; `packages/generator/src/`; `packages/protocol/src/generate.ts`                 | Cheaper AI builds (T3's line; the test runs continue in `ai-build-tests`) | Steps 2 to 4 are switched on and the In flight line is removed |
+| Worker `app.ts`, `config.ts`, `build-calls.ts`; `packages/generator/src/`; `packages/protocol/src/ai/generate.ts`                 | Cheaper AI builds (T3's line; the test runs continue in `ai-build-tests`) | Steps 2 to 4 are switched on and the In flight line is removed |
 | 17 templates, `controller.ts`, `ToolFrame.tsx`, `apps/web/src/library/`, `packages/protocol/src/settings.ts` and `messages.ts` | Template reduction round 2                                                | `claude/template-reduction-2` is merged                        |
 | Host `looper.ts` (53 changed lines)                                                                                            | `claude/looper-echo-cancel-experiment`, unmerged, waiting for Bryan       | Bryan keeps or drops the experiment                            |
 

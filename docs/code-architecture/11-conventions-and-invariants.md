@@ -45,7 +45,7 @@ These move together. Missing the second one fails silently or fails a test you w
 | A new page | `<Routes>` and the preload list in `App.tsx` |
 | A new Worker route that App Check guards | `appCheckHeaders()` at the call site, and `services/protected-requests.test.ts` |
 | A new outside origin (script, frame, fetch) | the CSP in `firebase.json` and `hosting-csp.test.ts`. For the sandbox, `headers.mjs` only |
-| `app/features.ts` `UNFINISHED` paths | `HELP_HIDDEN_PATHS` in `packages/protocol/src/help.ts` |
+| `app/features.ts` `UNFINISHED` paths | `HELP_HIDDEN_PATHS` in `packages/protocol/src/ai/help.ts` |
 | A musician-facing sentence | `t()`, `tn()` or `msg()`, then the catalogs (`npm test` runs `catalogs.test.ts`) |
 | A new D1 table | the next migration under `apps/worker/migrations/`. Do not edit a migration that has shipped |
 

@@ -41,7 +41,7 @@ All Checked in the code on this branch.
 | Score Player | MusicXML (`.musicxml`, `.xml`, `.mxl`), every part | [score-player.html](../../templates/score-player.html) |
 | Passage picker (`lab.excerpt`) | MusicXML, Guitar Pro 3 to 8, text tab. One part goes to the tool | [read-score.ts](../../apps/web/src/excerpts/read-score.ts) |
 | Play It as Written | MusicXML, **MIDI** and ABC, as one melody line | [reading/index.ts](../../packages/sdk/src/reading/index.ts) |
-| My files | Keeps PDF, MIDI and score files, and offers them to tools that accept them | [layout.ts](../../apps/web/src/files/layout.ts), [file-pick.ts](../../packages/protocol/src/file-pick.ts) |
+| My files | Keeps PDF, MIDI and score files, and offers them to tools that accept them | [layout.ts](../../apps/web/src/files/layout.ts), [file-pick.ts](../../packages/protocol/src/storage/file-pick.ts) |
 
 Four details matter below.
 

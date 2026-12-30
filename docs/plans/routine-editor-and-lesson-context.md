@@ -41,7 +41,7 @@ characters. The play page (`PlayRoutinePage.tsx`) shows only that goal.
 
 1. **Remember the source.** Add `lessonItemId?: string` to `Drill`, set from `item.id` in `routineFromLesson`.
 2. **Find the matching part of the notes.** The AI cleanup (`packages/generator/src/assistants/lesson.ts`, schema in
-   `packages/protocol/src/lesson.ts`) also returns a short passage from the cleaned-up notes for each plan
+   `packages/protocol/src/ai/lesson.ts`) also returns a short passage from the cleaned-up notes for each plan
    item, up to about 400 characters (`PlanItem.notesExcerpt`). Lessons cleaned up before this change have no
    passage. For those, show the item's full details and a link to the lesson notes at the closest heading.
 3. **Show it in the play page.** Add a "From your lesson" panel above or beside the tool, open by default and

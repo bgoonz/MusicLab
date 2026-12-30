@@ -20,7 +20,7 @@ files and store files from any tool that uses files… not show ineligible optio
   folder; not the phone apps' plugin). Folders the musician made show while empty; the app's own top folders
   show only while they hold files.
 - **One chooser for opening** (`files/opening/pick.tsx`): `PickFileDialog` lists only the files an opener's `accept`
-  takes (`acceptsFile` in `packages/protocol/src/file-pick.ts`, by extension and media type; "audio/\*" never
+  takes (`acceptsFile` in `packages/protocol/src/storage/file-pick.ts`, by extension and media type; "audio/\*" never
   takes MIDI), newest first, with search past eight. Tools get it through `lab.files.pick({ accept })` and their
   own `<input type="file">` (the SDK answers it while the app says My files is there), with From this device
   beside it; the tool gets only the file picked. App pages get a **From My files** button beside their own Open

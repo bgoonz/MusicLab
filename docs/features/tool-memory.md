@@ -48,7 +48,7 @@ Settings panel with the other settings (Score Player does this). A `<lab-shelf>`
 ## Limits and safety
 
 The same rules run in the app and in a downloaded tool file:
-`handleMemoryRequest` in [protocol/memory.ts](../../packages/protocol/src/memory.ts).
+`handleMemoryRequest` in [protocol/memory.ts](../../packages/protocol/src/storage/memory.ts).
 
 | Limit                              | Value                                               |
 | ---------------------------------- | --------------------------------------------------- |
@@ -87,7 +87,7 @@ How the rules keep things safe:
 
 | Area     | Files                                                                                                                                                                                                                                                                                |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Protocol | `packages/protocol/src/memory.ts`: schemas, limits, the handler, and an in-page backend. `"memory"` is in `REQUEST_METHODS`.                                                                                                                                                         |
+| Protocol | `packages/protocol/src/storage/memory.ts`: schemas, limits, the handler, and an in-page backend. `"memory"` is in `REQUEST_METHODS`.                                                                                                                                                         |
 | SDK      | `packages/sdk/src/saving/memory.ts` (`lab.memory`), `ui/elements/shelf.ts` (`<lab-shelf>`), and `standalone-memory.ts` (IndexedDB, for a downloaded tool file).                                                                                                                             |
 | App      | `services/tools/memory.ts`: device items, the file store, the backend, moving a guest's items, and forgetting a tool's items. `FirestoreMemoryRepository` in `services/firestore.ts`. `services.memory` and `services.memoryFiles`. `ToolFrame` passes the backend to `SandboxController`. |
 | Settings | `app/settings/ToolMemory.tsx`                                                                                                                                                                                                                                                                 |

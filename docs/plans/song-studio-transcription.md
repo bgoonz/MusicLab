@@ -152,7 +152,7 @@ to select any short passage before analysis finishes, including one beyond the f
 ### 2. Preserve performance information through the entire pipeline
 
 Use three small representations, with player corrections stored separately. Keep new internals private
-until an actual second consumer needs them. Extend [the protocol](../../packages/protocol/src/transcribe.ts)
+until an actual second consumer needs them. Extend [the protocol](../../packages/protocol/src/media/transcribe.ts)
 additively. Older phones, saved templates and tools must still receive today's valid result.
 
 | Representation | Minimum contents | Recompute when |

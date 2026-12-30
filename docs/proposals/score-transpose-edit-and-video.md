@@ -51,7 +51,7 @@ All **Checked** in this branch.
 - **Sound to a file exists.** [render.ts](../../packages/sdk/src/sound/render.ts) (`lab.render.wav`) renders up to two
   minutes faster than real time. `<lab-sheet>` has no way to use it yet.
 - **Saving a file exists.** `lab.export` allows MIDI, MusicXML, PDF, PNG, WAV and a few more, up to 24 MB
-  ([export.ts](../../packages/protocol/src/export.ts)). MP4 is not on the list.
+  ([export.ts](../../packages/protocol/src/storage/export.ts)). MP4 is not on the list.
 - The first wave of sheet music changes, which also edits `sheet.ts`, is on `claude/sheet-music-mac-a11f71` and
   not on `main`. Build on top of it.
 
@@ -138,7 +138,7 @@ percussion, tab or an octave line. A small hand-written test file is needed.
 ### What a note's identity is today
 
 There isn't one. A heard note is only `{ midi, time, duration, velocity }`
-([transcribe.ts](../../packages/protocol/src/transcribe.ts)). A written note keeps `time`, `duration` and
+([transcribe.ts](../../packages/protocol/src/media/transcribe.ts)). A written note keeps `time`, `duration` and
 `velocity` where it came from one heard note, plus its place on the page (`start`, `length`). Reduced chords may
 have no `time`. Array positions change on every rewrite, so they are not safe names.
 
