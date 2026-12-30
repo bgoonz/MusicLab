@@ -65,16 +65,22 @@ export const LISTS = {
   },
   "apps/web/src/admin": {
     groups: {
-      "top": "AdminPage AdminNav AdminHome home AdminGrids admin-grids access services fresh-sign-in audit-log since DevAdminPage DevGridsPage",
+      "top": "AdminPage AdminNav AdminHome home AdminGrids admin-grids access fresh-sign-in audit-log since DevAdminPage DevGridsPage",
       "people": "AdminAccount Users Admins Moderation FeedbackRewards Announcements",
       "money": "AdminMoney BuildUsage Usage Analytics AdvertisingPanel advertising",
-      "system": "Health FlagsSection ServicesSection SetupStatus SearchEngines Changelog change-log",
+      "system": "Health FlagsSection ServicesSection services SetupStatus SearchEngines Changelog change-log",
       "docs": "AdminDocs docs dev-docs AdminChat",
       "pictures": "TemplatesAdmin CommunityPictures PictureSwaps picture-swap",
       "models": "ModelLab DevModelsPage PromptComparison prompt-bench bench-config bench-store",
       "sound-review": "SoundReview sound-review sound-review-clips sound-review-store sound-checks",
     },
-    edits: [],
+    edits: [
+      [
+        "apps/web/src/admin/sound-review-clips.ts",
+        "`./sound-review/clips/${file}`",
+        "`./clips/${file}`",
+      ],
+    ],
   },
   "apps/web/src/library": {
     groups: {

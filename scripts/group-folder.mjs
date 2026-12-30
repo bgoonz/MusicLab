@@ -133,6 +133,8 @@ function mentions(folder, moves) {
   };
 }
 
+/** A test's name is compared before and after, so it stays as it is, even when it names a file. */
+const TEST_NAME = /^\s*(describe|test|it)(\.\w+)*(\(|$)/;
 const COMMENT = /^\s*(\/\/|\/?\*|#(?!!)|<!--)/;
 /** Applies `change` to the code of a file, or to its comments. */
 function lines(text, wanted, change) {
@@ -191,7 +193,7 @@ function run(command, folder) {
     if (KEEP.test(file) || !CODE.test(file)) continue;
     const text = readFileSync(file, "utf8");
     let out = /\.(json|py|sh|ya?ml|toml|html)$/.test(file) ? text : lines(text, "code", (l) => l) && relativePaths(text, file, moves, look);
-    if (!MADE_UP.test(file)) out = lines(out, "code", (l) => mention(file, l));
+    if (!MADE_UP.test(file)) out = lines(out, "code", (l) => (TEST_NAME.test(l) ? l : mention(file, l)));
     if (out !== text) next.set(file, out);
   }
   for (const [file, old, now] of list.edits ?? []) {
