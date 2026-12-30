@@ -138,3 +138,17 @@ export function safePlace(place: Place): Place {
     name: safeFileName(place.name),
   };
 }
+
+/**
+ * The same for a file that has a copy here. A name the copy has exactly as the cloud does is the musician's own, from
+ * this device: it stays, also when another disk couldn't hold it.
+ */
+export function placeFor(copy: Place, place: Place): Place {
+  const safe = safePlace(place);
+  const keep = (own: string | undefined, theirs: string, other: string) =>
+    own?.normalize("NFC") === theirs.normalize("NFC") ? own : other;
+  return {
+    path: place.path.map((part, i) => keep(copy.path[i], part, safe.path[i]!)),
+    name: keep(copy.name, place.name, safe.name),
+  };
+}

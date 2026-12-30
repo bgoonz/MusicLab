@@ -204,7 +204,8 @@ export function deviceName(agent = navigator.userAgent): string {
       [/iPad/, "iPad"],
       [/Android/, "Android"],
       [/CrOS/, "Chromebook"],
-      [/Mac/, "Mac"],
+      // An iPad's Safari says it is a Mac; its touch screen tells.
+      [/Mac/, navigator.maxTouchPoints > 1 ? "iPad" : "Mac"],
       [/Windows/, "Windows"],
     ],
     "computer",

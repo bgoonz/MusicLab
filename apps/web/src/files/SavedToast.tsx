@@ -43,7 +43,12 @@ export function SavedToast() {
   const navigate = useNavigate();
 
   useEffect(
-    () => onAnnouncement((note) => setShown({ note, id: ++count.current })),
+    () =>
+      onAnnouncement((note) => {
+        setShown({ note, id: ++count.current });
+        // The last note may have closed under the pointer, which then never leaves it.
+        setHeld(false);
+      }),
     [],
   );
   useEffect(() => {

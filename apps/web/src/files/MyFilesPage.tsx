@@ -19,7 +19,6 @@ import { FileList, sizeText } from "./FileList";
 import { FOLDERS, TOP_FOLDERS, isKnownFolder, placeAdded } from "./layout";
 import {
   allowAccess,
-  chooseFolder,
   driveKnown,
   forgetFolder,
   type Connect,
@@ -329,6 +328,7 @@ function ChooseNew() {
 
 function Locked({ folder }: { folder: FolderName }) {
   const [refused, setRefused] = useState(false);
+  const { pick, problem } = usePick();
   return (
     <Card pad="lg" className={c("intro")} data-testid="allow-folder-card">
       <div className={c("intro-text")}>
@@ -348,15 +348,15 @@ function Locked({ folder }: { folder: FolderName }) {
           >
             {t("Allow access")}
           </Button>
-          <Button
-            variant="ghost"
-            onClick={() => {
-              void chooseFolder();
-            }}
-          >
+          <Button variant="ghost" onClick={pick}>
             {t("Choose another folder")}
           </Button>
         </div>
+        {problem && (
+          <Notice tone="bad" role="alert">
+            {problem}
+          </Notice>
+        )}
         {refused && (
           <Notice tone="warn" role="status">
             {t(
@@ -400,6 +400,10 @@ function Unavailable({ why }: { why: "browser" | "app" }) {
 /** The website's folder, with Change and Stop using. */
 function FolderBar({ folder }: { folder: FolderName }) {
   const { update } = useUserSettings();
+  const { pick, problem } = usePick();
+  useEffect(() => {
+    if (problem) showNotice(problem);
+  }, [problem]);
   return (
     <Card
       tone="sunken"
@@ -419,9 +423,7 @@ function FolderBar({ folder }: { folder: FolderName }) {
           size="sm"
           variant="ghost"
           data-testid="change-folder"
-          onClick={() => {
-            void chooseFolder();
-          }}
+          onClick={pick}
         >
           {t("Change folder")}
         </Button>
@@ -543,6 +545,7 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
   const firstList = useAtMost(waiting, FIRST_LIST_MS);
   const empty = useEmptyFolders(store, path, files);
   const { add, busy } = useAddFiles(store, refresh);
+  const { pick, problem } = usePick();
   const [naming, setNaming] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   /** Where a drag is over: the page ("page"), a folder's path, or nothing. */
@@ -552,24 +555,21 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
   useEffect(() => setQuery(""), [path]);
 
   if (error)
-    return store.backing === "folder" ? (
+    return folder ? (
       <Notice
         tone="bad"
         role="alert"
         action={
-          <Button size="sm" onClick={() => void chooseFolder()}>
+          <Button size="sm" onClick={pick}>
             {t("Choose a folder")}
           </Button>
         }
       >
-        {folder
-          ? t(
-              "Practice Lab can't open {folder} any more. It may have been moved or deleted.",
-              {
-                folder: folderText(folder),
-              },
-            )
-          : t("Your files couldn't be listed. Try again.")}
+        {t(
+          "Practice Lab can't open {folder} any more. It may have been moved or deleted.",
+          { folder: folderText(folder) },
+        )}
+        {problem && ` ${problem}`}
       </Notice>
     ) : (
       <RetryNotice

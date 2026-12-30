@@ -341,11 +341,14 @@ describe("the Settings page", () => {
     );
     const work = page.slice(page.indexOf("async function deleteAccount()"));
     const asks = work.indexOf("await whyNotDelete()");
-    const stops = work.indexOf("return;", asks);
+    // Not being able to ask stops it as well.
+    expect(work.slice(asks)).toMatch(/^[^;]*;\s*if \(!files\) return;/);
+    const says = work.indexOf("if (files.stop)", asks);
+    const stops = work.indexOf("return;", says);
     expect(asks).toBeGreaterThan(0);
     expect(stops).toBeGreaterThan(asks);
     expect(stops).toBeLessThan(work.indexOf("deleteAccountInOrder("));
-    expect(work.slice(asks, stops)).toContain("showNotice(stop.message)");
+    expect(work.slice(asks, stops)).toContain("showNotice(files.stop.message)");
   });
 
   it("drops the Drive key as a step that keeps the account when it fails", async () => {
