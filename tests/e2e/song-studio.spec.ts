@@ -811,17 +811,9 @@ async function watchService(page: import("@playwright/test").Page) {
   return { offered, left };
 }
 
-// Like the one-press separation: only the app's own templates on their own pages may send a song. This tool asks by
-// itself as soon as a song is open. It runs where a tool AI built or someone edited runs (the Workshop), on its own
-// page once saved, and in the Community.
-test("another tool that asks for the instruments sends no song: its notes are written on the device", async ({
-  page,
-}) => {
-  test.setTimeout(240_000);
-  await page.addInitScript(() => localStorage.setItem("practice-lab:community", "device"));
-  const { offered, left } = await watchService(page);
-  const id = "song-asker-dd4444";
-  const source = toolFile(
+/** A tool that asks for the instruments by itself as soon as a song is open, and says what came back. */
+const songAsker = (id: string) =>
+  toolFile(
     id,
     `<p id="can"></p><p id="out">waiting</p>
 <script>
@@ -841,6 +833,18 @@ test("another tool that asks for the instruments sends no song: its notes are wr
 </script>`,
     { title: "Song Asker", category: "Theory", permissions: ["media"] },
   );
+
+// Like the one-press separation: only the app's own templates on their own pages may send a song. This tool asks by
+// itself as soon as a song is open. It runs where a tool AI built or someone edited runs (the Workshop), on its own
+// page once saved, and in the Community.
+test("another tool that asks for the instruments sends no song: its notes are written on the device", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await page.addInitScript(() => localStorage.setItem("practice-lab:community", "device"));
+  const { offered, left } = await watchService(page);
+  const id = "song-asker-dd4444";
+  const source = songAsker(id);
   const asks = async (where: string) => {
     await page.getByTestId("media-panel-file").setInputFiles(song());
     const frame = toolFrame(page);
@@ -875,6 +879,45 @@ test("a copy of Song Studio that can be edited names no instruments, and writes 
   await expect(frame.locator("#status")).toContainText("Written down", { timeout: 200_000 });
   await expect(frame.locator("#status")).not.toContainText("MuScriptor");
   await expect(frame.locator("#heard-instruments")).toHaveCount(0);
+  expect(left).toEqual([]);
+});
+
+// The step is the site's own template as it was loaded, which the app knows by the tool itself, not by its name.
+test("in a routine, Song Studio's step sends the song after its press, and another tool's step still sends none", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const { offered, left } = await watchService(page);
+  await runTool(page, songAsker("song-asker-ee5555"));
+  test.skip(!(await offered), NO_WORKER);
+  await page.goto("/tools");
+  await page.getByTestId("home-new-routine").click();
+  const picker = page.getByTestId("step-picker");
+  for (const name of ["Song Studio", "Song Asker"])
+    await picker.getByRole("checkbox", { name, exact: true }).check();
+  await page.getByTestId("step-picker-add").click();
+  await expect(page.getByTestId("drill")).toHaveCount(2);
+  await page.getByTestId("play-routine").click();
+
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  const ask = frame.getByRole("dialog", { name: "What's playing in this song?" });
+  for (const name of ["Piano", "Bass guitar"])
+    await setTick(ask.getByRole("checkbox", { name, exact: true }), true);
+  expect(left).toEqual([]);
+  await ask.getByRole("button", { name: "Write it down" }).press("Enter");
+  // The ticket, then the song (this stand-in then refuses it: what comes back is tested above).
+  await expect.poll(() => left.length, { timeout: 120_000 }).toBe(2);
+  expect(left[0]).toContain("/free/notes/ticket");
+  expect(left[1]).toContain("https://notes.test/transcribe");
+
+  left.length = 0;
+  await page.getByTestId("next-drill").click();
+  await expect(page.getByTestId("drill-title")).toHaveText("Song Asker");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  await expect(frame.locator("#out")).toHaveText("heard notes", { timeout: 100_000 });
+  await expect(frame.locator("#can")).toHaveText("false");
   expect(left).toEqual([]);
 });
 
