@@ -177,19 +177,62 @@ first is one minute. The items about it below only point there. The Google Ads c
 
 <a id="a35"></a>
 
-- [ ] **A35. My files sync: make the Dropbox app** (~15 min, free; added 29 December; **wait until a session says Drive is
-  live and Dropbox is next**). The Dropbox part is built and switched off. [The plan](plans/my-files-sync.md#dropbox-second).
-  1. Open [dropbox.com/developers/apps](https://www.dropbox.com/developers/apps), sign in, and press **Create app**.
+- [ ] **A35. My files sync: make the Dropbox app** (~15 min, free; added 29 December; **ready to do now**: Drive is live and Dropbox is
+  next). The Dropbox part is built and switched off. [The plan](plans/my-files-sync.md#dropbox-second).
+  1. Open [dropbox.com/developers/apps](https://www.dropbox.com/developers/apps), sign in with the Dropbox account you will also try it with (only
+     that account can connect until **Enable additional users**, below), and press **Create app**.
   2. Choose **Scoped access**, then **App folder**, and name it `Practice Lab`. The name can't change once Dropbox has approved the app.
      If it is taken, stop and tell the session.
   3. **Permissions** tab: tick `files.metadata.read`, `files.content.read` and `files.content.write`, and press **Submit**. Leave the rest.
   4. **Settings** tab › OAuth 2 › Redirect URIs: add `https://practicelabmusic.com/files/connect`, exactly that.
-  5. In your own terminal, in `apps/worker`: `npx wrangler secret put DROPBOX_APP_SECRET`, then paste the **App secret** from the
-     Settings tab. It should answer "Success! Uploaded secret". Never paste it into a chat.
+  5. In your own terminal, run this, then paste the **App secret** from the Settings tab when it asks. It should answer "Success! Uploaded
+     secret". Never paste it into a chat.
+
+     ```bash
+     cd "/Users/bryan/Developer/Music Tool/apps/worker" && npx wrangler secret put DROPBOX_APP_SECRET
+     ```
+
   6. Tell the session: "A35 is done", and the **App key** (it isn't secret). It then tries it with your account only.
   - **Later, before other people get it:** on the Settings tab press **Enable additional users**, and add the icon on the Branding tab.
   - **At 50 people:** press **Apply for production** the same day. From then there are two weeks to be approved, or nobody new
     can connect. Asking before 50 isn't possible without a special reason.
+
+  <a id="a35-try"></a>**Your own try of the real Dropbox** (25 min; sessions: only once Dropbox for staff is live, and give Bryan one step at a time).
+  Use Chrome on your Mac with a **new Chrome profile** (your picture at the top right › Add Chrome profile). Changes made in Dropbox can take up to five
+  minutes to show in My files; reloading My files shows them sooner.
+
+  Connect:
+  1. Open [My files](https://practicelabmusic.com/files) and sign in with the account that opens the admin page.
+  2. If it says "Google Drive › Practice Lab", press **Disconnect**. Your files stay in both places. Only one service can be connected at a time.
+  3. If a note then offers **Add them here**, leave it alone during the try: it would copy those files to Dropbox.
+  4. Press **Connect Dropbox** and allow it. You should come back to My files, with "Dropbox › Practice Lab" and "Up to date".
+
+  Save:
+  5. Press **Add files** and add three small files and one bigger than 10 MB. Wait for "Up to date".
+  6. Open [your Dropbox](https://www.dropbox.com/home). In `Apps` › `Practice Lab` all four should be there once, in folders by kind.
+  7. In My files, open one small file's menu, press **Move**, and choose **Calendar**. In Dropbox a new `Calendar` folder should appear with the file in it.
+
+  Change things in Dropbox, and look in My files after each:
+  8. Rename the second small file. My files should show the new name, and the file once.
+  9. Rename the `Calendar` folder to `Gigs`. The file should move to Gigs in My files.
+  10. Delete the `Gigs` folder. Its file should go from My files.
+  11. Move the third small file out of `Practice Lab`, to the top of your Dropbox. It should **stay** in My files, with a note that 1 file was kept and
+      a button **Upload again**. Don't press it.
+  12. Put any small file from your Mac straight into the `Practice Lab` folder. It should show up in My files.
+
+  Delete, and sign out:
+  13. In My files, delete the file from step 12. In Dropbox it should be under **Deleted files**.
+  14. Sign out. A note should offer to remove the file from step 11, which isn't in Dropbox (and any files left from Google
+      Drive): press **Keep**. Sign in again: the files should come back by themselves,
+      without a Dropbox screen.
+
+  Last:
+  15. In Dropbox, delete the whole `Practice Lab` folder. The files that are in this browser should stay in My files.
+  16. Add one new small file in My files. Dropbox should have a `Practice Lab` folder again, with that file in it.
+  17. Press **Disconnect**. On Dropbox's [connected apps page](https://www.dropbox.com/account/connected_apps) Practice Lab should be gone.
+  18. Want Google Drive back? Press **Connect Google Drive**.
+
+  Tell the session "it worked", or the number of the step that went differently and what you saw. Other people get Dropbox only after a separate yes from you.
 
 <a id="a29"></a>
 
