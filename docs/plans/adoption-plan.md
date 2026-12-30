@@ -60,7 +60,7 @@ In order of value. Each is a small commit with its tests. None changes how a too
 | A6 | **Guides for jobs our tools do and search answers badly**, one at a time: 3 against 2 with both hands; soloing over your own chord changes; a metronome that drops beats at random (a part of the silent-bar guide, not a page of its own). All three are written. Reading bass or alto clef into the microphone **waits**: the tool has three bass tunes and one alto, too few for an honest guide. | Point 2 above. | Half a day each | Impressions after 8 to 12 weeks | No impressions at 12 weeks: fold it into its tool's page and write no more like it |
 | A7 ✓ | **Link the guides and the tools both ways**, and put Templates, Pricing and Accuracy in the footer. | Only one practice page links to a guide. | Hours | A test | Done once |
 | A8 ✓ | **A real "not found" for guide addresses that don't exist.** | They answer "fine" today, which confuses search engines. | Hours | A test | Done once |
-| A9 | **Share pictures and page data:** a real picture for Pricing and Accuracy, a true "last changed" date for each page, author and date on guides. | Links look better when shared. | A day | Checked in the built pages | **Waits** for the faster first visit work, which is changing the same files |
+| A9 ✓ | **Share pictures and page data:** a real picture for Pricing and Accuracy, a true "last changed" date for each page, author and date on guides. | Links look better when shared. | A day | Checked in the built pages | ✓ |
 | A10 ✓ | **Looping and slowing a recording** (Song Studio): a guide for "Amazing Slow Downer in the browser" searches. | Weak results, and a strong tool. | Half a day | As A6 | As A6 |
 | A11 | **Read the numbers each month** and act by [these rules](#reading-the-numbers). | So the plan changes with what happens. | An hour a month | A dated line in this file | Needs [B3](#b3) |
 
@@ -213,7 +213,7 @@ interesting to you", not a "quickly-generated" one-off, that people can try with
 
 | To | How | Text |
 | --- | --- | --- |
-| Teaching Music, "Music Room" (NAfME's magazine) | LauraR@nafme.org, one sharp picture, 125 words at most; members go first | See below |
+| Teaching Music, "Music Room" (NAfME's magazine) | through [its Teaching Music page](https://nafme.org/publications-resources/teaching-music/advertise/), one sharp picture, 125 words at most; members go first | See below |
 | Color In My Piano and Midnight Music (reviewers teachers read) | Color In My Piano's site; support@midnightmusic.com | "I made a free browser tool that lets a teacher send a student an exercise that is already set up, with no student account. Would you try it with one student? If it's any good I'd be glad of a mention, and if it isn't I'd like to know why. [guide link]" |
 | Apple's featuring team | App Store Connect → Featuring Nominations, two weeks to three months before an update | What's new in that update, and that one person makes it |
 

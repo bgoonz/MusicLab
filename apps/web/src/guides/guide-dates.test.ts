@@ -7,10 +7,10 @@ import { GUIDES } from "./guides";
 const WORDS: Record<string, string> = {
   "build-a-tool": "e6944af1",
   "practice-routines": "c7049bf4",
-  "practice-with-a-gap-click": "fbee28c8",
-  "send-a-student-an-exercise": "7c02c397",
+  "practice-with-a-gap-click": "f233d6f3",
+  "send-a-student-an-exercise": "dc5934bd",
   "three-against-two": "3944a992",
-  "solo-over-your-own-chords": "5c1df1c6",
+  "solo-over-your-own-chords": "2415a256",
   "slow-down-and-loop-a-song": "9e60fe24",
   "save-and-share": "8a3c4685",
   "lessons-to-routines": "ded265de",

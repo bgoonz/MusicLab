@@ -115,12 +115,12 @@ Part `app` (web pages and `firebase.json`). Nothing was posted, bought or change
 
 - **One plan:** [adoption-plan](docs/plans/adoption-plan.md), with its [research](docs/plans/adoption-research.md). Part A is for an agent
   alone, Part B is Bryan's, with ready texts. The older growth and outreach files are in the [archive](docs/archive/README.md#adoption).
-- **Built (A1 to A8, A10):** retired tools' pages stay out of search after the app loads; every listed tool gets two links from others; the
+- **Built (A1 to A10):** pictures for Pricing and Accuracy, true page dates, guides signed and dated; retired tools' pages stay out of search after the app loads; every listed tool gets two links from others; the
   metronome's title and description name silent bars and random silent beats; four new guides in all six languages (send a student an
   exercise, 3 against 2, solo over your own chords, slow down and loop a song); the silent-bar, build and developer guides corrected; Templates, accuracy and
   Pricing in the footer; a made-up guide address is a real 404.
 - **Tested:** a test opens every ready-made link in a guide against its tool's settings, so a changed setting can't break one quietly.
-- **Left out:** a bass and alto clef guide (too few tunes yet). A9 waits for the faster first visit, A11 for the first export (B3).
+- **Left out:** a bass and alto clef guide (too few tunes yet). A11 waits for the first export (B3).
 
 **Next step:** the Handoff chat's review, then `npm run land -- app "New practice guides, and clearer pages for search"`. Then Bryan's B1.
 

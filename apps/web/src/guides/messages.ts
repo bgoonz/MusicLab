@@ -124,7 +124,7 @@ export const GUIDES: readonly Guide[] = [
       ),
       { h2: msg("Can the metronome drop beats at random?") },
       msg(
-        "Yes. Under **Go silent**, choose 1 beat in 10, 1 beat in 4 or half the beats. You can't tell which click will go missing, so you can't lean on the next one. Start with 1 beat in 10 at a tempo that feels easy, or [open it with 1 beat in 4 missing](/practice/online-metronome?settings=eyJzaWxlbnRCZWF0cyI6IjAuMjUifQ).",
+        "Yes. Under **Go silent**, choose 1 beat in 10, 1 beat in 4 or half the beats. The first beat of every bar always stays; any of the others can go missing, so you can't lean on the next click. Start with 1 beat in 10 at a tempo that feels easy, or [open it with 1 beat in 4 missing](/practice/online-metronome?settings=eyJzaWxlbnRCZWF0cyI6IjAuMjUifQ).",
       ),
       { h2: msg("When should I make it harder?") },
       msg(
@@ -150,7 +150,7 @@ export const GUIDES: readonly Guide[] = [
             "Open a tool, such as the [metronome](/practice/online-metronome), and press **Share**.",
           ),
           msg(
-            "Turn on **Choose settings for the link** and set the exercise there: the tempo, for example, or how many bars go silent. The link carries what you choose there, not what is set in the tool at that moment.",
+            "Turn on **Choose settings for the link** and set the exercise there: the tempo, for example, or how many bars go silent. The link carries only the settings listed there, as you choose them there, not what is set in the tool at that moment.",
           ),
           msg(
             "Press **Copy link** and send it in a message, an email or your lesson notes.",
@@ -171,7 +171,7 @@ export const GUIDES: readonly Guide[] = [
             "[Name notes on the bass clef](/practice/note-reading-practice?settings=eyJjbGVmIjoiYmFzcyJ9), one at a time.",
           ),
           msg(
-            "[Hear seconds and thirds](/practice/interval-ear-training?settings=eyJmb2N1cyI6InNtYWxsIn0), going up from one note.",
+            "[Hear seconds and thirds](/practice/interval-ear-training?settings=eyJmb2N1cyI6InNtYWxsIn0), each going up from a different starting note.",
           ),
           msg(
             "[Play Ode to Joy from the bass clef](/practice/sight-reading-practice?settings=eyJ0dW5lIjoib2RlLWJhc3MiLCJ0aW1pbmciOiJmcmVlIn0) at any pace, while the microphone checks the notes.",
@@ -242,12 +242,12 @@ export const GUIDES: readonly Guide[] = [
     audience: "musicians",
     body: [
       msg(
-        "A backing track helps most when it has your chords in it. Enter the changes you're working on, and bass, drums and chords play them as slowly as you need.",
+        "A backing track helps most when it has your chords in it. Enter the changes you're working on, and bass, drums and chords play them slowly.",
       ),
       {
         ol: [
           msg(
-            "Open [Chord Play-Along](/practice/chord-progression-play-along) and press **Clear**. Press a note, then the kind of chord, for each one. Or press **Type** and write them: `Dm7 G7 Cmaj7`.",
+            "Open [Chord Play-Along](/practice/chord-progression-play-along) and press **Clear**. For Dm7 G7 Cmaj7, press **D**, **Minor**, **Dm7** and **Next chord**, then **G**, **G7** and **Next chord**, then **C** and **Cmaj7**. Or press **Type** and write them: `Dm7 G7 Cmaj7`.",
           ),
           msg(
             "Choose a groove under **Band**, and a tempo slow enough to say each chord's name before it arrives. Press Play.",
@@ -273,7 +273,7 @@ export const GUIDES: readonly Guide[] = [
       },
       { h2: msg("How do I take it through all 12 keys?") },
       msg(
-        "In the tool's settings, set **Through the keys** to go up a 4th each time. [Open a ii–V–I that does this](/practice/chord-progression-play-along?settings=eyJwcm9ncmVzc2lvbiI6IkRtNyBHNyBDbWFqNyBDbWFqNyIsImRydW1zIjoic3dpbmciLCJrZXlzIjoiNSIsImJhc3MiOiJ3YWxraW5nIn0).",
+        "In the tool's settings, under **Each time through**, set **Change key** to go up a 4th each time. [Open a ii–V–I that does this](/practice/chord-progression-play-along?settings=eyJwcm9ncmVzc2lvbiI6IkRtNyBHNyBDbWFqNyBDbWFqNyIsImRydW1zIjoic3dpbmciLCJrZXlzIjoiNSIsImJhc3MiOiJ3YWxraW5nIn0).",
       ),
     ],
   },

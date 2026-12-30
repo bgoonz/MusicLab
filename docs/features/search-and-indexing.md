@@ -128,7 +128,13 @@ Everything else is kept out of results:
   chose to keep allowing every crawler, AI ones included, in `robots.txt`. The pre-render reads these facts
   from the page's `data-*` attributes (`data-testid="community-entry"` in `CommunityToolPage.tsx`) and
   stops the build if they're missing, so the tools never silently drop out of search.
-- **Sitemap dates.** Community tools now carry `<lastmod>` from their last update.
+- **Page dates.** Every page's `<lastmod>`, and `dateModified` in its search data, is the day that page last changed
+  (`pageChanged` in `apps/web/prerender.ts`): a guide's day in `guides/dates.ts`, a legal page's own date, the later of
+  a tool's template and its own entry in `library/seo.ts`, otherwise the page's own files (`PAGE_SOURCES`). Shared code
+  and styles don't count. A guide also shows its day and says it is by Practice Lab Music; `guide-dates.test.ts` asks for
+  a new day when its words change. Community tools carry the day of their last update.
+- **Pictures for Pricing and Accuracy** come from their own drawings: `npx tsx scripts/page-pictures.ts`, then
+  `npm run card-thumbs`.
 - **Links.** Each community tool page links up to three built-in practice pages for the same kind of
   practice ("Free tools for the same practice", `apps/web/src/library/RelatedPractice.tsx`), pre-rendered.
 - **`/llms.txt`** ([llmstxt.org](https://llmstxt.org)): written by the pre-render. Site summary, every
