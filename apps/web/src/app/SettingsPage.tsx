@@ -204,9 +204,20 @@ export function SettingsPage() {
     // Deleting needs a fresh Google sign-in; set its popup up now so it opens on the confirming click.
     auth.preparePopup();
     // Music that is nowhere else yet must not go with the account by surprise.
-    const unsent = cloudFlag()
-      ? await (await import("../files/sync/drive-files")).driveFiles.unsent()
-      : 0;
+    let unsent = 0;
+    if (cloudFlag())
+      try {
+        unsent = await (
+          await import("../files/sync/drive-files")
+        ).driveFiles.unsent();
+      } catch {
+        showNotice(
+          t(
+            "Your account wasn't deleted: we couldn't check for files that are only in this browser. Reload the page and try again.",
+          ),
+        );
+        return;
+      }
     if (unsent) {
       showNotice(
         tn(

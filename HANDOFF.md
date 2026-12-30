@@ -124,7 +124,8 @@ Bryan wants Drive to connect by itself after a Google sign-in, with no folder to
   tests also pass in WebKit with a normal profile (`scratch/drive-webkit/`; [why](docs/gotchas/testing.md)). **Not yet:** the real Drive.
 - **Step 1 alone** (the engine, nothing calls it) is commit `9dfd009d`, part app.
 
-**Next step:** the Handoff chat's review, then land switched off with Bryan's OK for the migration. Then try the real Drive with
+**Next step:** land switched off. Bryan said yes on 29 December, migration `0026` as it stands included. **Not safe to switch on yet:** the
+review found ways to lose a file at sign-out, listed in the [plan](docs/plans/my-files-sync.md#steps); fix those on a new branch first. Then try the real Drive with
 Bryan's account only. The privacy wording is approved ([A34](docs/human-tasks.md#a34)): put it in the policy with the change that turns Drive on.
 ### 29 December 2026 — The Worker's app.ts and its tests split by area (Claude Opus, cloud session)
 

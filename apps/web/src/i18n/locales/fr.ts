@@ -901,6 +901,8 @@ const catalog: Catalog = {
   "Google Drive is connected. What you save now goes there too, on every device you sign in on.": "Google Drive est connecté. Ce que vous enregistrez y va désormais aussi, sur chaque appareil où vous vous connectez.",
   "Google didn't get your OK for Practice Lab's files, so nothing was connected. Try again, and press Allow or Continue at Google.": "Google n'a pas reçu votre accord pour les fichiers de Practice Lab, donc rien n'a été connecté. Réessayez et appuyez sur Autoriser ou Continuer chez Google.",
   "That took too long, or it was started with another account. Try again.": "Cela a pris trop de temps, ou a été commencé avec un autre compte. Réessayez.",
+  "Your account wasn't deleted: we couldn't check for files that are only in this browser. Reload the page and try again.":
+    "Votre compte n'a pas été supprimé : nous n'avons pas pu vérifier s'il y a des fichiers qui sont seulement dans ce navigateur. Rechargez la page et réessayez.",
   "Google Drive couldn't be connected. Try again.": "Impossible de connecter Google Drive. Réessayez.",
   "Connecting Google Drive…": "Connexion à Google Drive…",
 

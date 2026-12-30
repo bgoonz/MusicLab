@@ -901,6 +901,8 @@ const catalog: Catalog = {
   "Google Drive is connected. What you save now goes there too, on every device you sign in on.": "Google ドライブを接続しました。これから保存するものは、サインインするどのデバイスでもドライブに保存されます。",
   "Google didn't get your OK for Practice Lab's files, so nothing was connected. Try again, and press Allow or Continue at Google.": "Practice Lab のファイルへの許可が Google で得られなかったため、接続されませんでした。もう一度試して、Google の画面で「許可」または「続行」を押してください。",
   "That took too long, or it was started with another account. Try again.": "時間がかかりすぎたか、別のアカウントで始められました。もう一度お試しください。",
+  "Your account wasn't deleted: we couldn't check for files that are only in this browser. Reload the page and try again.":
+    "アカウントは削除されていません。このブラウザにしかないファイルがあるか確認できませんでした。ページを再読み込みして、もう一度お試しください。",
   "Google Drive couldn't be connected. Try again.": "Google ドライブを接続できませんでした。もう一度お試しください。",
   "Connecting Google Drive…": "Google ドライブに接続中…",
 

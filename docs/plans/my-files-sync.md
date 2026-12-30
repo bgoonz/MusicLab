@@ -389,6 +389,26 @@ that, and only when `cloud_connections` is empty, because each row is the only w
 `DROP TABLE cloud_starts; DROP TABLE cloud_connections; DELETE FROM d1_migrations WHERE name = '0026_cloud_connections.sql';`
 (live data, so Bryan's OK).
 
+**Must be done before `CLOUD_SYNC` is set, for anyone, Bryan's account included** (the review of 29 December; 1 to 3 were shown with
+tests, in the main checkout's `scratch/drive-review/review.test.ts`; paths are in `apps/web/src/files/sync/` unless given):
+
+1. **Signing out after Disconnect deletes files we promised to keep.** Disconnect, delete the Drive folder for good, sign out: no copy is
+   left. `#leave` in `drive-files.ts` must only tidy accounts whose remembered `on` is true, and every way of turning sync off
+   must set it to false (the feature going off doesn't).
+2. **Signing out deletes copies by old records.** `send()` waits 5 seconds and ignores a failure, so a file deleted in Drive and then
+   an offline sign-out loses the last copy. Delete only after a round that finished well during this sign-out; else keep. `#leave`
+   also clears other accounts by records of any age, and `unsent()` can let an account deletion through the same way.
+3. **Connecting another Google account hides unsent files** of the first one, and `unsent()` then says 0. Remember every connection id,
+   and show or move the old folder's files first.
+4. **The feature switched off while signed out** makes unsent files unreachable (`files/FilesSync.tsx`). Load the code too when
+   `practice-lab:files-drive` holds a connection.
+5. **Until the flags have arrived, each page load acts as if sync were off** (`drive-files.ts`). Wait until they are known.
+6. **Account deletion ends the key in the background**, and a failure is only logged (`index.ts` in the Worker). Call `/cloud/disconnect`
+   first.
+7. **`files/DriveBar.tsx` ignores whether Google really cancelled the key.** Say so when it didn't.
+8. **Tests still missing:** 1 to 5, the file steps in `signOutAndClear` and `deleteAccountAndClear`, flags that arrive late, and the
+   Worker before migration `0026`.
+
 **Before 2b goes to everyone,** try with a real test account, because the docs don't say: whether `changes.list` under
 `drive.file` lists only our files and reports the trash; whether old files come back after disconnecting and
 connecting; whether a browser may read the resumable upload's answers (CORS), from the website and from the iPhone app's own address (`capacitor://localhost`); how a renamed folder is
