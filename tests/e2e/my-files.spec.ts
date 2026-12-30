@@ -454,6 +454,12 @@ test("a recording, a tab and a score each open in their own tool, in one press a
     await row.getByRole("button").first().click();
   };
 
+  // Opening a song asks for no separation or transcription: those start, and count, only when pressed.
+  const paid: string[] = [];
+  page.on("request", (request) => {
+    if (/\/(stems|notes)\/ticket|\/separate/.test(request.url()))
+      paid.push(request.url());
+  });
   await openRow("Recordings", "Groove at 92 BPM.wav");
   await page.getByRole("button", { name: "Open in Song Studio" }).click();
   await expect(page).toHaveURL(/\/practice\/song-chords-tempo-key-score$/);
@@ -467,6 +473,7 @@ test("a recording, a tab and a score each open in their own tool, in one press a
     timeout: 20_000,
   });
   await expect(page.getByTestId("media-panel")).toHaveCount(0);
+  expect(paid).toEqual([]);
 
   await openRow("Sheet music", "riff.gp5");
   await page.getByRole("button", { name: "Open in Tab Riff Trainer" }).click();
@@ -495,6 +502,32 @@ test("a recording, a tab and a score each open in their own tool, in one press a
   await openRow("Backups", "practice-lab.json");
   await expect(page.getByTestId("file-open-in")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /new tab/ })).toHaveCount(0);
+});
+
+test("a long file name and its actions fit a 360 px phone", async ({
+  page,
+}) => {
+  await withFolder(page);
+  const name = `Rehearsal_${"BlueInGreen".repeat(9)}_take 12.wav`;
+  await putFiles(page, { [`Recordings/${name}`]: [...tinyWav()] });
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/files");
+  await page.getByTestId("folder").filter({ hasText: "Recordings" }).click();
+  const row = page.getByTestId("file-row");
+  await row.getByRole("button").first().click();
+  await expect(page.getByTestId("file-open-in")).toBeVisible();
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+  for (const button of await row.getByRole("button").all()) {
+    const box = (await button.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(360);
+  }
 });
 
 test("a tool's save lands in My files, in its folder, and shows on the page", async ({
