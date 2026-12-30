@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { walkingBass } from "./bass";
+import { bassLine } from "./bass-lines";
 import { GROOVES, COMPING } from "./patterns";
 import { mulberry32 } from "../theory/random";
 import { arrangeBar, initialArrangeState } from "./arrange";
@@ -314,5 +315,70 @@ describe("arrangeBar with live players", () => {
       (e) => e.role === "comp",
     );
     expect(keys.every((e) => (e.strum ?? 0) >= 0)).toBe(true);
+  });
+});
+
+describe("the bass plays the chord's own third and fifth (bug hunt, 30 December)", () => {
+  /** Every pitch class a line makes of a chord that carries on, over many draws. */
+  const over = (
+    symbol: string,
+    line: (seed: number) => { midi: number; velocity: number }[],
+  ) => {
+    const heard = new Set<number>();
+    for (let seed = 0; seed < 300; seed++)
+      for (const note of line(seed)) heard.add(pc(note.midi));
+    expect(heard, symbol).toContain(0);
+    return heard;
+  };
+  const pop = parseRecordedGroove(json("grooves/pop.json"))!;
+  const kicked = (symbol: string) =>
+    over(symbol, (seed) =>
+      kickBass(
+        recordedBar(pop, { bar: seed, next: mulberry32(seed), noFill: true }),
+        [{ symbol, beat: 0, beats: 4, next: symbol }],
+        { style: "pop", next: mulberry32(seed + 1) },
+      ),
+    );
+  const cells = (symbol: string) =>
+    over(symbol, (bar) =>
+      (["reggae", "motown", "boogie"] as const).flatMap((style) =>
+        bassLine(style, symbol, symbol, { bar }),
+      ),
+    );
+
+  it("on the kick and in the written cells", () => {
+    for (const line of [kicked, cells]) {
+      expect(line("Caug")).toContain(8);
+      expect(line("Caug")).not.toContain(7);
+      expect(line("Csus4")).toContain(5);
+      expect(line("Csus2")).toContain(2);
+      expect(line("C7b5")).toContain(6);
+      for (const symbol of ["Csus4", "Csus2", "C5"]) {
+        expect(line(symbol)).not.toContain(3);
+        expect(line(symbol)).not.toContain(4);
+      }
+      expect(line("Cm7")).toContain(3);
+      expect(line("C")).toContain(4);
+    }
+  });
+
+  it("where a walking bar starts off its root", () => {
+    const starts = (symbol: string) => {
+      const heard = new Set<number>();
+      for (let seed = 0; seed < 300; seed++)
+        heard.add(
+          pc(
+            walkingLine(symbol, symbol, {
+              held: true,
+              next: mulberry32(seed),
+            })[0]!.midi,
+          ),
+        );
+      return [...heard].sort((a, b) => a - b);
+    };
+    expect(starts("Bm7b5")).toEqual([2, 5, 11]); // D F B, no F#
+    expect(starts("Cdim7")).toEqual([0, 3, 6]);
+    expect(starts("C7sus4")).toEqual([0, 5, 7]);
+    expect(starts("C7")).toEqual([0, 4, 7]);
   });
 });

@@ -88,6 +88,16 @@ function make() {
   return el;
 }
 
+it("<lab-tempo> keeps its fields' own change events to itself", () => {
+  const el = make();
+  for (const field of [el.kids.number!, el.kids.range!]) {
+    const stop = vi.spyOn(Event.prototype, "stopPropagation");
+    field.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(stop).toHaveBeenCalledOnce();
+    stop.mockRestore();
+  }
+});
+
 describe("<lab-tempo> presses (bug hunt 5)", () => {
   it("a keyboard press of + steps after a press that was dragged off the button, and a mouse press steps once", () => {
     const el = make();

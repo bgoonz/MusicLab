@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { outputTimeToWallClock } from "./output-time";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { clockShift, outputTimeToWallClock } from "./output-time";
 
 describe("outputTimeToWallClock", () => {
   it("uses the context's output timestamp when it has one", () => {
@@ -42,5 +42,49 @@ describe("outputTimeToWallClock", () => {
       performance.timeOrigin + before + extra,
     );
     expect(heard).toBeLessThanOrEqual(performance.timeOrigin + after + extra);
+  });
+});
+
+describe("clockShift", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    clockShift();
+  });
+
+  /** A page whose own clock, `performance.now()`, missed `slept` ms. */
+  function page() {
+    const real = performance.timeOrigin + performance.now();
+    const time = { passed: 0, slept: 0 };
+    vi.spyOn(performance, "now").mockImplementation(
+      () => real - performance.timeOrigin + time.passed - time.slept,
+    );
+    vi.spyOn(Date, "now").mockImplementation(() =>
+      Math.floor(real + time.passed),
+    );
+    return time;
+  }
+
+  it("is 0 while the two clocks agree, however they wander within 100 ms", () => {
+    const time = page();
+    for (const apart of [0, 3, -4, 60, -90, 99]) {
+      time.passed += 1_000;
+      time.slept = apart;
+      expect(clockShift()).toBe(0);
+    }
+  });
+
+  it("makes up for a sleep, then stays the same to the hair", () => {
+    const time = page();
+    time.passed = 130_000;
+    time.slept = 120_000;
+    const shift = clockShift();
+    expect(Math.abs(shift - 120_000)).toBeLessThan(2);
+    for (const more of [0.4, 17.3, 5_000.7]) {
+      time.passed += more;
+      expect(clockShift()).toBe(shift);
+    }
+    // A second sleep.
+    time.slept += 5_000;
+    expect(Math.abs(clockShift() - 125_000)).toBeLessThan(2);
   });
 });

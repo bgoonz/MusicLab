@@ -104,6 +104,32 @@ export const scriptsOf = (html: string) =>
     .join("\n;\n");
 
 const ID = "[A-Za-z_$][\\w$]*";
+/** Before a name, these make it the end of a longer one, or a property. */
+const JOINED = /[\w$.]/;
+
+/**
+ * Every match of `pattern` (global, never empty) that `allowed` takes, given the character before it; after one it
+ * turns down, the search goes on from the next character. The same as a lookbehind at the start of the pattern, which
+ * Safari reads only from 16.4: before that, one lookbehind stops the whole file.
+ */
+export function* matchesAfter(
+  text: string,
+  pattern: RegExp,
+  allowed: (before: string, match: RegExpExecArray) => boolean,
+): Generator<RegExpExecArray> {
+  pattern.lastIndex = 0;
+  for (let match; (match = pattern.exec(text)); ) {
+    if (allowed(text.charAt(match.index - 1), match)) yield match;
+    else pattern.lastIndex = match.index + 1;
+  }
+}
+
+/** Whether what's at `at` is taken from something (`x.lab`, `x. lab`), not spread (`...lab`). */
+function takenAt(text: string, at: number): boolean {
+  let i = at - 1;
+  while (i >= 0 && /\s/.test(text[i]!)) i -= 1;
+  return text[i] === "." && text.slice(Math.max(0, i - 2), i) !== "..";
+}
 /**
  * The merged templates' own copier (scripts/merges/merge_template.py; saved copies keep it): it makes a getter for
  * each name lab has and takes none of them.
@@ -137,10 +163,15 @@ function listAt(code: string, open: number): string[] | null {
 function parametersOf(code: string, name: string): string[][] {
   const safe = name.replace(/\$/g, "\\$");
   const starts = new RegExp(
-    `(?:\\bfunction\\s*\\*?\\s*${safe}\\s*|(?<![\\w$.])${safe}\\s*=\\s*(?:async\\s*)?(?:function\\s*[\\w$]*\\s*)?)\\(`,
+    `(?:\\bfunction\\s*\\*?\\s*${safe}\\s*|(${safe}\\s*=\\s*(?:async\\s*)?(?:function\\s*[\\w$]*\\s*)?))\\(`,
     "g",
   );
-  return [...code.matchAll(starts)].flatMap((match) => {
+  const found = matchesAfter(
+    code,
+    starts,
+    (before, match) => match[1] === undefined || !JOINED.test(before),
+  );
+  return [...found].flatMap((match) => {
     const list = listAt(code, match.index + match[0].length - 1);
     return list ? [list] : [];
   });
@@ -166,10 +197,14 @@ export function hidesNames(bare: string): boolean {
     const name = queue.pop()!.replace(/\$/g, "\\$");
     // On its own: not `lab.x`, `x.lab`, `lab-x`, `{ lab: … }`.
     const alone = new RegExp(
-      `(?<![\\w$-])(?<!(?<!\\.\\.)\\.\\s*)${name}(?![\\w$-])(?!\\s*(?:\\?\\.|\\.(?!\\.)|\\[|:(?!:)|=(?!=|>)))`,
+      `${name}(?![\\w$-])(?!\\s*(?:\\?\\.|\\.(?!\\.)|\\[|:(?!:)|=(?!=|>)))`,
       "g",
     );
-    for (const match of text.matchAll(alone)) {
+    for (const match of matchesAfter(
+      text,
+      alone,
+      (char, { index }) => !/[\w$-]/.test(char) && !takenAt(text, index),
+    )) {
       const before = text.slice(Math.max(0, match.index - 200), match.index);
       const after = text.slice(
         match.index + match[0].length,
@@ -195,14 +230,14 @@ export function hidesNames(bare: string): boolean {
         continue;
       // `x = lab`, `x = { ...lab`, `x = Object.assign({}, lab`, `x = () => lab`, `x = new Proxy(lab`.
       const given = new RegExp(
-        `(?<![\\w$.])(${ID})\\s*=\\s*(?:(?:window|self|globalThis)\\s*\\.\\s*|\\{[^{}]*\\.\\.\\.\\s*|Object\\s*\\.\\s*(?:assign|create|freeze)\\s*\\((?:[^()]*,)?\\s*|(?:async\\s*)?\\(\\s*\\)\\s*=>\\s*\\(?\\s*|new\\s+Proxy\\s*\\(\\s*)?$`,
+        `(?:^|[^\\w$.])(${ID})\\s*=\\s*(?:(?:window|self|globalThis)\\s*\\.\\s*|\\{[^{}]*\\.\\.\\.\\s*|Object\\s*\\.\\s*(?:assign|create|freeze)\\s*\\((?:[^()]*,)?\\s*|(?:async\\s*)?\\(\\s*\\)\\s*=>\\s*\\(?\\s*|new\\s+Proxy\\s*\\(\\s*)?$`,
       ).exec(before);
       if (given) {
         follow(given[1]!);
         continue;
       }
       // `f(a, lab)`, where f is a function here: its parameter in that place.
-      const call = new RegExp(`(?<![\\w$.])(${ID})\\s*\\(([^()]*)$`).exec(
+      const call = new RegExp(`(?:^|[^\\w$.])(${ID})\\s*\\(([^()]*)$`).exec(
         before,
       );
       const functions = call ? parametersOf(text, call[1]!) : [];
@@ -242,11 +277,13 @@ export function hidesNames(bare: string): boolean {
   for (const name of names)
     if (name !== "lab") {
       const one = name.replace(/\$/g, "\\$");
-      for (const match of text.matchAll(
+      for (const match of matchesAfter(
+        text,
         new RegExp(
-          `(?<![\\w$.])${one}\\s*(?:\\(\\s*\\)\\s*)?(?:\\?\\.\\s*)?${KEY}\\s*(${ID})?`,
+          `${one}\\s*(?:\\(\\s*\\)\\s*)?(?:\\?\\.\\s*)?${KEY}\\s*(${ID})?`,
           "g",
         ),
+        (before) => !JOINED.test(before),
       ))
         if (!match[1] || !walksNames(text, match[1], match.index)) return true;
     }
@@ -260,14 +297,14 @@ export function hidesNames(bare: string): boolean {
 function walksNames(text: string, key: string, at: number): boolean {
   const name = key.replace(/\$/g, "\\$");
   const sets = [
-    ...text
-      .slice(0, at)
-      .matchAll(
-        new RegExp(
-          `(?<![\\w$.])${name}\\s*(?:=(?![=>])|\\bof\\b|\\bin\\b|=>|[,)][^;{}]*(?:=>|\\)\\s*\\{))`,
-          "g",
-        ),
+    ...matchesAfter(
+      text.slice(0, at),
+      new RegExp(
+        `${name}\\s*(?:=(?![=>])|\\bof\\b|\\bin\\b|=>|[,)][^;{}]*(?:=>|\\)\\s*\\{))`,
+        "g",
       ),
+      (before) => !JOINED.test(before),
+    ),
   ];
   const last = sets.at(-1);
   return (

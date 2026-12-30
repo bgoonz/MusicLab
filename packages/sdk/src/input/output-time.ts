@@ -1,3 +1,21 @@
+/** Up to this many ms from the real time, a page's clock is left alone. */
+const CLOCK_APART_MS = 100;
+let shift = 0;
+
+/**
+ * Ms to add to this page's own time (performance.timeOrigin + performance.now()) in a message between the
+ * app's page and a tool's frame, and to take off one that arrives. `performance.now()` stops while some
+ * devices sleep, so a page opened before a sleep runs behind a frame opened after it, by as long as the
+ * sleep. Date.now() is the same in both. It is 0 unless this page is further than CLOCK_APART_MS from it,
+ * and then stays as it is, so times never jitter with Date.now(). Within a page, use the page's own time.
+ */
+export function clockShift(): number {
+  const apart = Date.now() - performance.timeOrigin - performance.now();
+  if (Math.abs(apart - shift) > CLOCK_APART_MS)
+    shift = Math.abs(apart) > CLOCK_APART_MS ? apart : 0;
+  return shift;
+}
+
 /**
  * Wall-clock milliseconds when audio scheduled for `time` (seconds on this context)
  * comes out of the speakers. No Tone import: the host page is not inside Tone, and

@@ -686,6 +686,30 @@ describe("hint basics", () => {
   });
 });
 
+describe("hint wording (bug hunt, 30 December)", () => {
+  it("names a bass past the 3rd inversion", () => {
+    expect(hint.chord("C9/D", "C9")).toBe(
+      "The 9th (D) is in the bass, not the root (C).",
+    );
+    expect(hint.chord("C9/D", "C9/E")).toBe(
+      "The 9th (D) is in the bass, not the 3rd (E).",
+    );
+  });
+  it("says when two numerals are one chord", () => {
+    expect(hint.numeral("N6", "bII6", "C")).toMatch(
+      /^Two names for the same chord: .+ and .+ are both D♭ major \(F A♭ D♭\)\.$/,
+    );
+    expect(hint.numeral("Ger+6", "V7/bII", "C")).toMatch(
+      /^Same sound, spelled differently/,
+    );
+  });
+  it("leans the raised 7th up to 1 in minor too", () => {
+    expect(hint.degree("7", "♭7", { mode: "minor" })).toMatch(
+      /; 7 leans up to 1\.$/,
+    );
+  });
+});
+
 describe("chord answers written with ♯ and ♭ (bug hunt U)", () => {
   it("reads the signs in an object answer as it does in a symbol", () => {
     expect(

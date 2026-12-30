@@ -119,15 +119,17 @@ export function listKeys(root: Document = document): KeyLine[] {
     lines.push({ keys: ["Esc"], label: "Stop" });
   if (piano) {
     lines.push(
-      {
-        keys: ["A", "S", "D", "F", "G", "H", "J", "K", "L"],
-        label: "Play the white keys, from C",
-      },
-      {
-        keys: ["W", "E", "T", "Y", "U", "O", "P"],
-        label: "Play the black keys",
-      },
-      { keys: ["Z", "X"], label: "Octave down, octave up" },
+      ...[
+        {
+          keys: free(["A", "S", "D", "F", "G", "H", "J", "K", "L"]),
+          label: "Play the white keys, from C",
+        },
+        {
+          keys: free(["W", "E", "T", "Y", "U", "O", "P"]),
+          label: "Play the black keys",
+        },
+        { keys: free(["Z", "X"]), label: "Octave down, octave up" },
+      ].filter((line) => line.keys.length),
     );
   }
   if (root.documentElement.hasAttribute("data-lab-full-page"))

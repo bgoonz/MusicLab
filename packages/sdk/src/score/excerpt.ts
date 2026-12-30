@@ -6,6 +6,7 @@ import type {
 } from "@practice-lab/protocol";
 import { Note } from "tonal";
 import { formatLength } from "./notation";
+import { speller } from "../song/chart-music";
 import { positionText } from "../ui/tab-model";
 import type { TempoMark } from "../timing/position";
 
@@ -34,34 +35,16 @@ const MAJOR_FIFTHS: Record<string, number> = {
   "F#": 6,
   "C#": 7,
 };
-const SHARP_NAMES = [
-  "C",
-  "^C",
-  "D",
-  "^D",
-  "E",
-  "F",
-  "^F",
-  "G",
-  "^G",
-  "A",
-  "^A",
-  "B",
-];
-const FLAT_NAMES = [
-  "C",
-  "_D",
-  "D",
-  "_E",
-  "E",
-  "F",
-  "_G",
-  "G",
-  "_A",
-  "A",
-  "_B",
-  "B",
-];
+const LETTERS = "CDEFGAB";
+const ACCIDENTALS: Record<string, string> = {
+  "-2": "__",
+  "-1": "_",
+  "0": "",
+  "1": "^",
+  "2": "^^",
+};
+/** Times come from the file rounded to 6 decimals: a gap smaller than this is rounding, not a rest. */
+const GAP = 1e-3;
 
 /** Fifths of a key name like "G", "Bb", "F#m". */
 export function keyFifths(key: string | null): number {
@@ -76,6 +59,12 @@ export function keyFifths(key: string | null): number {
       : undefined);
   if (fifths === undefined) return 0;
   return minor ? fifths - 3 : fifths;
+}
+
+/** How a key writes each pitch: C sharp in D minor, C flat in G flat major (the printed lead sheet's rules). */
+function spellerFor(key: string | null) {
+  const tonic = key?.endsWith("m") ? Note.chroma(key.slice(0, -1)) : null;
+  return speller(keyFifths(key), tonic ?? null);
 }
 
 /** The accidental the key signature gives each letter: "^", "_" or "". */
@@ -184,13 +173,12 @@ export function excerptToAbc(
       tokens.push(`[K:${keyText(measure)}]`);
     const keySig = signature(fifthsOf(measure));
     const inBar: Record<string, string> = {};
-    const flats = fifthsOf(measure) < 0;
+    const spelled = spellerFor(measure.key);
     const spell = (midi: number) => {
       if (options.rhythmOnly) return "B";
-      const name = (flats ? FLAT_NAMES : SHARP_NAMES)[midi % 12]!;
-      const accidental = name.length > 1 ? name[0]! : "";
-      const letter = name.at(-1)!;
-      const octave = Math.floor(midi / 12) - 1;
+      const { letter: step, alter, octave } = spelled(midi);
+      const accidental = ACCIDENTALS[alter]!;
+      const letter = LETTERS[step]!;
       const where = `${letter}${octave}`;
       const current = inBar[where] ?? keySig[letter]!;
       let mark = "";
@@ -256,7 +244,7 @@ export function excerptToAbc(
     }
     const inMeasure = notes.filter((n) => n.measure === index);
     inMeasure.forEach((note, k) => {
-      if (note.start > cursor + 1e-6)
+      if (note.start > cursor + GAP)
         write([], (note.start - cursor) * 4, false, true);
       const next = inMeasure[k + 1];
       const until = Math.min(
@@ -272,7 +260,7 @@ export function excerptToAbc(
       carry = beyond > 0 ? { pitches: note.pitches, length: beyond } : null;
       cursor = Math.max(cursor, note.start + inside);
     });
-    if (cursor < end - 1e-6) write([], (end - cursor) * 4, false, true);
+    if (cursor < end - GAP) write([], (end - cursor) * 4, false, true);
     endTuplet();
     bars.push(tokens.join(" "));
   });
@@ -388,9 +376,13 @@ export function excerptToTab(
   const indexes: number[] = excerpt.notes.map(() => -1);
   let index = 0;
   const length = (quarters: number) => {
+    // Plain lengths exactly, triplets as they are: rounded to a sixteenth, their bar would run ahead.
+    const plain = Math.round(quarters * 16) / 16;
     const value = Math.min(
       16,
-      Math.max(0.0625, Math.round(quarters * 16) / 16),
+      Math.abs(plain - quarters) < GAP
+        ? plain
+        : Math.round(quarters * 1e6) / 1e6,
     );
     return value === 1 ? "" : `:${formatLength(value)}`;
   };
@@ -403,7 +395,7 @@ export function excerptToTab(
       .map((note, i) => ({ note, i }))
       .filter(({ note }) => note.measure === m);
     inMeasure.forEach(({ note, i }, k) => {
-      if (note.start > cursor + 1e-6) {
+      if (note.start > cursor + GAP) {
         words.push(`z${length(note.start - cursor)}`);
         index++;
       }
@@ -418,12 +410,12 @@ export function excerptToTab(
         return fret ? fretText(fret) : Note.fromMidiSharps(midi);
       });
       words.push(
-        positions.join("+") + length(Math.max(until - note.start, 0.0625)),
+        positions.join("+") + length(Math.max(until - note.start, 1 / 64)),
       );
       indexes[i] = index++;
       cursor = Math.max(cursor, until);
     });
-    if (cursor < end - 1e-6) {
+    if (cursor < end - GAP) {
       words.push(`z${length(end - cursor)}`);
       index++;
     }

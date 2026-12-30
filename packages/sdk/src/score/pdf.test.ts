@@ -172,6 +172,16 @@ describe("createPdf: text", () => {
     expect(text).not.toContain("#");
   });
 
+  it("writes an accent typed apart from its letter as one letter", () => {
+    const written = (title: string) => {
+      const doc = createPdf();
+      doc.text(36, 72, title);
+      return content(doc.bytes());
+    };
+    expect(written("Cafe\u0301 mu\u0308de")).toEqual(written("Café müde"));
+    expect(written("Cafe\u0301").join()).not.toContain("?");
+  });
+
   it("measures with Helvetica's widths, so alignment works", () => {
     const doc = createPdf();
     expect(doc.textWidth("Hello", { size: 10 })).toBeCloseTo(22.78, 5);
