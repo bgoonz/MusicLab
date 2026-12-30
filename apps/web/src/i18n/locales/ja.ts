@@ -1057,6 +1057,8 @@ const catalog: Catalog = {
   "Remove from this browser": "このブラウザから削除",
   "Keep": "残す",
   "Downloaded {name}": "{name} をダウンロードしました",
+  "You can close this tab and go on in the other one.": "このタブを閉じて、元のタブで続けられます。",
+  "It's in your Downloads folder. Connect your own cloud storage, and it goes there too, with what you save from now on.": "ダウンロードフォルダにあります。自分のクラウドストレージを接続すると、これから保存するものと一緒にそこにも入ります。",
   "Keep everything you save in one organized folder on this computer.": "保存したものをすべて、このコンピュータの1つのフォルダに整理できます。",
 
   // files/account-files.ts

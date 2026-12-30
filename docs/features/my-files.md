@@ -76,6 +76,12 @@ The toast after a save says where the file went, with **Show** (opens My files a
   `files/eligible.ts`; matching is `acceptsFile` in `packages/protocol/src/file-pick.ts`. Pass the same
   `accept` constant to your `<input type="file">` and to `FromMyFiles`; never a separate list. Tools: the
   SDK's `lab.files` (`packages/sdk/src/files.ts`) and the `file.pick` request (`sandbox/controller.ts`).
+- **The offer after a download** (Bryan, 29 December): someone signed in who has no My files here, and never connected a cloud, gets it with
+  the note that says the file was downloaded (`offerDownload` in `files/sync/drive-files.ts`, `files/offer.ts`). It waits until the tool is quiet
+  (`services/tool-busy.ts`) and goes when they play again. Google opens in a tab of its own, so the tool stays as it is; that tab closes
+  itself, and the files downloaded meanwhile go to My files too. At most once a day; "Not now" rests it for 30 days, and the second one
+  for good. Never offline, in My files or in a live lesson. A visitor who isn't signed in sees nothing: they would first need an
+  account, and signing in with Google offers Drive by itself.
 - While a file goes up, the bar says "Uploading 2 files, 40%" (all of them together, by size) and the file's row "Uploading, 40%" in
   place of its age, so nothing moves (`uploading` in `files/sync/sync-engine.ts`). It uses XMLHttpRequest
   (`send-with-progress.ts`), because fetch can't say how far an upload is.

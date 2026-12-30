@@ -1057,6 +1057,8 @@ const catalog: Catalog = {
   "Remove from this browser": "Supprimer de ce navigateur",
   "Keep": "Conserver",
   "Downloaded {name}": "{name} téléchargé",
+  "You can close this tab and go on in the other one.": "Tu peux fermer cet onglet et continuer dans l'autre.",
+  "It's in your Downloads folder. Connect your own cloud storage, and it goes there too, with what you save from now on.": "Il est dans ton dossier Téléchargements. Connecte ton propre stockage en ligne et il y ira aussi, avec ce que tu enregistreras désormais.",
   "Keep everything you save in one organized folder on this computer.": "Gardez tout ce que vous enregistrez dans un dossier bien rangé sur cet ordinateur.",
 
   // files/account-files.ts

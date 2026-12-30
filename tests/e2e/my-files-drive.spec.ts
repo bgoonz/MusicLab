@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { toolFrame } from "./helpers";
 import { FakeDrive } from "../../apps/web/src/files/sync/fake-drive";
 
 /**
@@ -32,7 +33,8 @@ class Cloud {
     });
   }
 
-  async serve(page: Page) {
+  /** A page, or every page of a browser, tabs it opens included. */
+  async serve(page: Pick<Page, "addInitScript" | "route">) {
     // Nobody is signed in for the page itself, and visitors don't load the Drive code: a browser that has held
     // another account's files does.
     await page.addInitScript(() => {
@@ -56,7 +58,9 @@ class Cloud {
           });
         case "start":
           return route.fulfill({
-            json: { url: "https://accounts.google.com/allow" },
+            json: {
+              url: "https://accounts.google.com/allow?state=one-time-state",
+            },
           });
         case "finish":
           expect(route.request().postDataJSON()).toEqual({
@@ -80,7 +84,7 @@ class Cloud {
           return route.fulfill({ json: {} });
       }
     });
-    await page.route("https://accounts.google.com/allow", (route) => {
+    await page.route("https://accounts.google.com/allow*", (route) => {
       const back = new URL("/files/connect", test.info().project.use.baseURL);
       const link = (text: string, query: string) =>
         `<a href="${back}?state=one-time-state&${query}">${text}</a>`;
@@ -198,6 +202,78 @@ test("a file going up says how far it is, and nothing on the page moves", async 
   await expect(row).not.toContainText("Uploading");
   expect([await bar.boundingBox(), await row.boundingBox()]).toEqual(during);
   expect(cloud.drive.tree()).toHaveLength(1);
+});
+
+/** Groove Pads, with its Save MIDI in reach. */
+async function openPads(page: Page, cloud: Cloud) {
+  await cloud.open(page, "/practice/online-drum-machine");
+  const frame = toolFrame(page);
+  const advanced = frame.locator("details#advanced");
+  await expect(async () => {
+    if ((await advanced.getAttribute("open")) === null)
+      await advanced.locator("summary").press("Enter");
+    await expect(advanced).toHaveAttribute("open", "", { timeout: 1_000 });
+  }).toPass();
+  return {
+    frame,
+    /** Saves, and gives the name of the download. */
+    async save() {
+      const download = page.waitForEvent("download");
+      await frame.locator("#save-midi").press("Enter");
+      return (await download).suggestedFilename();
+    },
+  };
+}
+
+test("a save in a tool is downloaded, and connecting Drive from its note leaves the tool as it is", async ({
+  page,
+}) => {
+  const cloud = new Cloud();
+  await cloud.serve(page.context());
+  const { frame, save } = await openPads(page, cloud);
+  const tool = page.locator("iframe").first();
+  const before = await tool.boundingBox();
+  const name = await save();
+  const note = page.getByTestId("saved-toast");
+  await expect(note).toContainText(`Downloaded ${name}`);
+  expect(await tool.boundingBox()).toEqual(before);
+
+  const opened = page.waitForEvent("popup");
+  await note.getByTestId("connect-drive").click();
+  const google = await opened;
+  await google.getByRole("link", { name: "Allow" }).click();
+  await expect(google).toHaveURL(/\/files\/connect$/);
+  const closed = google.waitForEvent("close");
+  // It closes as soon as it is connected, maybe before the answer to this.
+  await cloud.signIn(google).catch(() => {});
+  await closed;
+
+  // The file goes along, and the tool was never left.
+  await expect
+    .poll(() => cloud.drive.tree().map((line) => line.split("=")[0]))
+    .toEqual([`Sheet music & MIDI/Groove Pads/${name}`]);
+  await expect(page).toHaveURL(/\/practice\/online-drum-machine$/);
+  await expect(frame.locator("details#advanced")).toHaveAttribute("open", "");
+});
+
+test("Not now is remembered, and a save without a connection offers nothing", async ({
+  page,
+}) => {
+  const cloud = new Cloud();
+  await cloud.serve(page.context());
+  const pads = await openPads(page, cloud);
+  const note = page.getByTestId("saved-toast");
+  await page.context().setOffline(true);
+  expect(await pads.save()).toMatch(/\.mid$/);
+  await expect(note).toHaveCount(0);
+  await page.context().setOffline(false);
+
+  await pads.save();
+  await note.getByTestId("offer-not-now").click();
+  await expect(note).toHaveCount(0);
+  const again = await openPads(page, cloud);
+  expect(await again.save()).toMatch(/\.mid$/);
+  await expect(page.getByTestId("offer-not-now")).toHaveCount(0);
 });
 
 test("after disconnecting, the files stay open with a download each", async ({

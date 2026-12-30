@@ -21,6 +21,9 @@ import {
   storeForSave,
 } from "../location";
 import type { FileStore } from "../store";
+import { watchTool } from "../../services/tool-busy";
+import { takeAside } from "../drive-return";
+import { offerAfterDownload } from "../offer";
 import { deviceName, DriveFiles, type DriveDeps } from "./drive-files";
 import { FakeDrive } from "./fake-drive";
 import { GoogleDrive } from "./google-drive";
@@ -52,7 +55,9 @@ class FakeWorker {
           connections: drive ? [{ service: "google-drive", ...drive }] : [],
         });
       case "/cloud/start":
-        return answer({ url: "https://accounts.google.com/allow" });
+        return answer({
+          url: "https://accounts.google.com/allow?state=one-time",
+        });
       case "/cloud/finish":
         this.drives.set(uid!, { id: `connection-${uid}`, ended: false });
         return answer({});
@@ -87,6 +92,8 @@ let root: FakeDirectory;
 /** False: the browser's storage can't be opened just now. */
 let storageOpens: boolean;
 let went: string[];
+/** Addresses opened in a tab of their own; null: the browser blocks them. */
+let tabs: string[] | null;
 let heard: Announcement[];
 let stopHearing: () => void;
 let switchedOn: boolean | null;
@@ -124,6 +131,11 @@ function reload() {
     root: async () => (storageOpens ? root : null),
     service: (tokens) => new GoogleDrive(tokens, { fetch: drive.fetch }),
     go: (url) => went.push(url),
+    tab: () =>
+      tabs && {
+        go: (url) => tabs!.push(url),
+        close: () => tabs!.push("closed"),
+      },
   });
 }
 /** A folder on this computer, the next one picked. */
@@ -159,6 +171,7 @@ beforeEach(() => {
   worker = new FakeWorker();
   drive = new FakeDrive();
   went = [];
+  tabs = [];
   heard = [];
   switchedOn = true;
   storageOpens = true;
@@ -188,7 +201,7 @@ describe("connecting", () => {
     expect(cloudFlag()).toBe("here");
     expect(savesToMyFiles()).toBe(false);
     await filesState().connect!("/t/looper?x=1");
-    expect(went).toEqual(["https://accounts.google.com/allow"]);
+    expect(went).toEqual(["https://accounts.google.com/allow?state=one-time"]);
 
     const back = reload();
     await back.follow(ana);
@@ -231,6 +244,165 @@ describe("connecting", () => {
     vi.stubGlobal("location", { pathname: "/" });
     await newBrowser().follow(ana);
     expect(heard).toHaveLength(1);
+  });
+});
+
+describe("the offer after a download", () => {
+  const take = { name: "Take.m4a", blob: text("take") };
+  const offers = () =>
+    heard.filter((note) => note.type === "offer") as Extract<
+      Announcement,
+      { type: "offer" }
+    >[];
+  let now: number;
+  let stop: () => void;
+  beforeEach(() => {
+    now = 1_000_000;
+    vi.spyOn(Date, "now").mockImplementation(() => now);
+    vi.stubGlobal("window", new EventTarget());
+    Object.assign(window, { setInterval: () => 0, clearInterval: () => {} });
+    vi.stubGlobal("document", new EventTarget());
+    vi.stubGlobal("location", { pathname: "/practice/online-looper-pedal" });
+    stop = () => {};
+  });
+  afterEach(() => stop());
+  const here = async (
+    files = newBrowser(),
+    account: typeof ana | null = ana,
+  ) => {
+    stop();
+    stop = files.watch();
+    await files.follow(account);
+    return files;
+  };
+  /** Another page's note reaches this one. */
+  const noted = () =>
+    window.dispatchEvent(
+      Object.assign(new Event("storage"), { key: "practice-lab:files-drive" }),
+    );
+
+  it("connects in a tab of its own, and the files downloaded meanwhile go along", async () => {
+    await here();
+    expect(offerAfterDownload(take)).toBe(true);
+    expect(offers()).toMatchObject([{ name: "Take.m4a" }]);
+    // One more while it stands: no second offer, and it goes along too.
+    expect(offerAfterDownload({ name: "Riff.txt", blob: text("riff") })).toBe(
+      true,
+    );
+    expect(offers()).toHaveLength(1);
+    await offers()[0]!.places[0]!("/practice/online-looper-pedal");
+    offers()[0]!.closed();
+    expect(tabs).toEqual(["https://accounts.google.com/allow?state=one-time"]);
+    expect(went).toEqual([]);
+    expect(takeAside("another")).toBe(false);
+    expect(takeAside("one-time")).toBe(true);
+    expect(takeAside("one-time")).toBe(false);
+
+    // Something else changed: not connected yet, so it goes on waiting.
+    noted();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(filesState().status).toBe("unavailable");
+    worker.drives.set("ana", { id: "connection-ana", ended: false });
+    noted();
+    await vi.waitFor(() =>
+      expect(drive.tree()).toEqual([
+        "Notes & data/Riff.txt=riff",
+        "Recordings/Take.m4a=take",
+      ]),
+    );
+    expect(heard.filter((note) => note.type === "saved")).toHaveLength(2);
+    // Connected: saves go there, and nothing is offered any more.
+    expect(savesToMyFiles()).toBe(true);
+    expect(offerAfterDownload(take)).toBe(false);
+  });
+
+  it("rests a day, a month after Not now, and for good after the second", async () => {
+    const day = 24 * 60 * 60_000;
+    let files = await here();
+    const again = async () => {
+      files = await here(reload());
+      return offerAfterDownload(take);
+    };
+    expect(offerAfterDownload(take)).toBe(true);
+    expect(await again()).toBe(false);
+    now += day;
+    expect(await again()).toBe(true);
+    offers().at(-1)!.notNow();
+    now += 29 * day;
+    expect(await again()).toBe(false);
+    now += day;
+    expect(await again()).toBe(true);
+    offers().at(-1)!.notNow();
+    now += 1_000 * day;
+    expect(await again()).toBe(false);
+    expect(files.signedIn).toBe(true);
+  });
+
+  it("waits until the tool is quiet", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      await here();
+      let playing = true;
+      const gone = watchTool(() => playing);
+      expect(offerAfterDownload(take)).toBe(true);
+      vi.advanceTimersByTime(5_000);
+      expect(offers()).toHaveLength(0);
+      playing = false;
+      vi.advanceTimersByTime(1_000);
+      expect(offers()).toHaveLength(1);
+      gone();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("isn't made to a visitor, offline, in My files or a lesson, or once they connected or picked a folder", async () => {
+    await here(newBrowser(), null);
+    expect(offerAfterDownload(take)).toBe(false);
+
+    await here();
+    Object.assign(navigator, { onLine: false });
+    expect(offerAfterDownload(take)).toBe(false);
+    Object.assign(navigator, { onLine: true });
+    for (const pathname of ["/files", "/live/abc"]) {
+      vi.stubGlobal("location", { pathname });
+      expect(offerAfterDownload(take)).toBe(false);
+    }
+    vi.stubGlobal("location", { pathname: "/" });
+
+    // Connected before, and disconnected since: they decided.
+    worker.drives.set("ana", { id: "connection-ana", ended: false });
+    const files = await here();
+    await files.disconnect();
+    expect(filesState().connect).toBeTruthy();
+    expect(offerAfterDownload(take)).toBe(false);
+
+    worker.on = false;
+    await here();
+    expect(offerAfterDownload(take)).toBe(false);
+    worker.on = true;
+
+    stop();
+    pickable(new FakeDirectory("Documents"));
+    await here();
+    await chooseFolder();
+    expect(offerAfterDownload(take)).toBe(false);
+    expect(heard.filter((note) => note.type === "offer")).toHaveLength(0);
+  });
+
+  it("goes on in this tab where a new one is blocked, and says when Google can't be asked", async () => {
+    tabs = null;
+    await here();
+    offerAfterDownload(take);
+    await offers()[0]!.places[0]!("/t/looper");
+    expect(went).toHaveLength(1);
+
+    tabs = [];
+    await here();
+    offerAfterDownload(take);
+    worker.offline = true;
+    await expect(offers()[1]!.places[0]!("/")).rejects.toThrow();
+    expect(tabs).toEqual(["closed"]);
   });
 });
 

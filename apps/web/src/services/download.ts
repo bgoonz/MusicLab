@@ -4,6 +4,7 @@ import { t } from "../i18n";
 import { announce } from "../files/announce";
 import { countDownloadForTip, savesToMyFiles } from "../files/flags";
 import type { SaveHint } from "../files/layout";
+import { offerAfterDownload } from "../files/offer";
 
 /**
  * Every save in Practice Lab goes through here (docs/plans/my-files.md). Where it goes:
@@ -42,7 +43,8 @@ export function downloadBlob(
   // The website with no folder picked: the download it always was, right in the click.
   if (!native && !savesToMyFiles()) {
     viaLink();
-    if (countDownloadForTip()) announce({ type: "tip", name });
+    if (!offerAfterDownload({ name, blob, hint }) && countDownloadForTip())
+      announce({ type: "tip", name });
     return;
   }
   void (async () => {
