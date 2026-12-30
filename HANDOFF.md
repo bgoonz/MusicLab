@@ -109,6 +109,20 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 29 December 2026 — The Worker no longer waits for another request's read (Claude Opus, side session)
+
+Branch `claude/worker-stuck-promise`, part worker. About 1 live request in 15 failed with Cloudflare error 1101.
+
+- **Cause:** `apps/worker/src/ai/template-status.ts` (since 9 December) kept the read of the hidden templates for other requests to wait for.
+  When the visitor who started it left, it never settled, and every later request on that instance failed.
+- **Fix:** only the result is kept, and each request that finds it old reads it itself. The key for sign-in links
+  (`accounts/handoff.ts`) was kept the same way, and is now kept as a plain key.
+- **The rule for the Worker:** keep plain values between requests, never a promise, a response or a stream.
+- **Tested** with a read that never settles (fails on the old code). The local runtime doesn't cut a request off, so the live error itself wasn't
+  reproduced.
+
+**Next step:** after it is live, probe `/free/offer` again and count the 1101s.
+
 ### 29 December 2026 — Room for the Worker's settings (Claude Opus, side session)
 
 Branch `claude/worker-settings-room`, part worker. Cloudflare refused the Worker deploy of the Drive round: 67 settings, and our plan
