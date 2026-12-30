@@ -923,24 +923,24 @@ const catalog: Catalog = {
   "Blocked {who}. You won't see their tools, posts, ratings, reviews or comments; they aren't told. Unblock them any time in Settings.": "{who} est bloqué. Vous ne verrez plus ses outils, publications, notes, avis ni commentaires\u00a0; cette personne n'est pas prévenue. Débloquez-la quand vous voulez dans Réglages.",
   "this person": "cette personne",
 
-  // files/ChooseFolder.tsx
+  // files/storage/ChooseFolder.tsx
   "Choose {folder} again": "Choisir {folder} à nouveau",
   "Use a folder on this computer": "Utiliser un dossier de cet ordinateur",
 
-  // files/ConnectDrive.tsx
+  // files/connect/ConnectDrive.tsx
   "{cloud} couldn't be opened. Try again.": "Impossible d'ouvrir {cloud}. Réessayez.",
   "Your browser blocked the new tab, and this page stays as it is. Allow pop-ups for Practice Lab and try again, or connect {cloud} in My files.": "Ton navigateur a bloqué le nouvel onglet, et cette page reste telle quelle. Autorise les fenêtres pop-up pour Practice Lab et réessaie, ou connecte {cloud} dans Mes fichiers.",
   "Connect again": "Reconnecter",
   "Connect {cloud}": "Connecter {cloud}",
 
-  // files/ConnectPage.tsx
+  // files/connect/ConnectPage.tsx
   "My files | Practice Lab": "Mes fichiers | Practice Lab",
   "Open the app": "Ouvrir l'app",
   "Going back to the Practice Lab app…": "Retour à l'app Practice Lab…",
   "You're signed out here. Sign in to Practice Lab, then connect {cloud} in My files.": "Vous n'êtes pas connecté ici. Connectez-vous à Practice Lab, puis connectez {cloud} dans Mes fichiers.",
   "Connecting {cloud}…": "Connexion à {cloud}…",
 
-  // files/DriveBar.tsx
+  // files/connect/DriveBar.tsx
   "Syncing…": "Synchronisation…",
   "Uploading {count} files": { one: "Envoi de {count} fichier", other: "Envoi de {count} fichiers" },
   "Offline: {count} files wait to go up": { one: "Hors ligne\u00a0: {count} fichier attend d'être envoyé", other: "Hors ligne\u00a0: {count} fichiers attendent d'être envoyés" },
@@ -1061,7 +1061,7 @@ const catalog: Catalog = {
   // files/MyFilesRow.tsx
   "Takes, tool files and backups you save": "Prises, fichiers d'outils et sauvegardes que vous enregistrez",
 
-  // files/SavedToast.tsx
+  // files/saving/SavedToast.tsx
   "Saved to My files": "Enregistré dans Mes fichiers",
   "Saved to {folder}": "Enregistré dans {folder}",
   "Show": "Afficher",
@@ -1080,14 +1080,14 @@ const catalog: Catalog = {
   "It's in your Downloads folder. Connect your own cloud storage, and it goes there too, with what you save from now on.": "Il est dans ton dossier Téléchargements. Connecte ton propre stockage en ligne et il y ira aussi, avec ce que tu enregistreras désormais.",
   "Keep everything you save in one organized folder on this computer.": "Gardez tout ce que vous enregistrez dans un dossier bien rangé sur cet ordinateur.",
 
-  // files/account-files.ts
+  // files/connect/account-files.ts
   "Your account wasn't deleted: we couldn't check for files that are only in this browser. Reload the page and try again.": "Votre compte n'a pas été supprimé : nous n'avons pas pu vérifier s'il y a des fichiers qui sont seulement dans ce navigateur. Rechargez la page et réessayez.",
   "{count} files are only in this browser, not in your cloud storage. Download or delete them in My files first, then delete your account.": { one: "{count} fichier est uniquement dans ce navigateur, pas dans votre stockage en ligne. Téléchargez-le ou supprimez-le d'abord dans Mes fichiers, puis supprimez votre compte.", other: "{count} fichiers sont uniquement dans ce navigateur, pas dans votre stockage en ligne. Téléchargez-les ou supprimez-les d'abord dans Mes fichiers, puis supprimez votre compte." },
 
-  // files/cloud-name.ts
+  // files/connect/cloud-name.ts
   "Google Drive": "Google Drive",
 
-  // files/directory-store.ts
+  // files/storage/directory-store.ts
   "That folder isn't there any more.": "Ce dossier n'existe plus.",
 
   // files/layout.ts
@@ -1099,11 +1099,11 @@ const catalog: Catalog = {
   "Other": "Autres",
   "Your audio": "Vos fichiers audio",
 
-  // files/native-store.ts
+  // files/storage/native-store.ts
   "That file is too big to save from the app (over 512 MB).": "Ce fichier est trop volumineux pour être enregistré depuis l'app (plus de 512\u00a0Mo).",
   "That file couldn't be read.": "Ce fichier n'a pas pu être lu.",
 
-  // files/pick.tsx
+  // files/opening/pick.tsx
   "audio files": "fichiers audio",
   "video files": "fichiers vidéo",
   "image files": "fichiers d'image",
@@ -1140,7 +1140,7 @@ const catalog: Catalog = {
   "{name} was changed in two places. Both are in My files; the one from here is now {kept}.": "{name} a été modifié à deux endroits. Les deux versions sont dans Mes fichiers\u00a0; celle d'ici s'appelle maintenant {kept}.",
   "{count} files went from {cloud} at once. The copies here were kept.": { one: "{count} fichier a disparu d'un coup de {cloud}. La copie d'ici a été gardée.", other: "{count} fichiers ont disparu d'un coup de {cloud}. Les copies d'ici ont été gardées." },
 
-  // files/usePick.ts
+  // files/storage/usePick.ts
   "That folder couldn't be used. Try another one.": "Ce dossier n'a pas pu être utilisé. Essayez-en un autre.",
 
   // guides/GuidesPage.tsx

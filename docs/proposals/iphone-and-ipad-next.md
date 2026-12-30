@@ -57,7 +57,7 @@ B07 needs no decision: it is a check, and what it finds gets fixed. Locked-scree
   saves, lists and moves files up to 512 MB. The page reads them through a local address, not over the bridge.
 - **A file in My files can't be sent to a tool.** Only a tool-file row has an open button
   ([FileList.tsx](../../apps/web/src/files/FileList.tsx)). On the website a tool can pick from My files. In the app
-  it can't: [pick.tsx](../../apps/web/src/files/pick.tsx) turns that off, so tools use iOS's own chooser.
+  it can't: [pick.tsx](../../apps/web/src/files/opening/pick.tsx) turns that off, so tools use iOS's own chooser.
 - **Locked-screen sound** is in [AudioSessionPlugin.swift](../../apps/mobile/ios/App/App/AudioSessionPlugin.swift)
   and [lock-screen.ts](../../packages/sdk/src/timing/lock-screen.ts).
 - **Haptics** exist for the app's own controls ([haptics.ts](../../apps/web/src/services/sound/haptics.ts)), never for

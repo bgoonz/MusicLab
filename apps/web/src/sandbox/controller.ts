@@ -690,7 +690,7 @@ export class SandboxController {
 
   /**
    * Give the tool one file for its `<input type="file" id={input}>`, as if it had been picked there. Only for the
-   * app's own templates, after a press on that file in My files (files/open-in.ts). False when the tool didn't
+   * app's own templates, after a press on that file in My files (files/opening/open-in.ts). False when the tool didn't
    * say it took it: a sandbox from before "open-file" drops the message.
    */
   async openFile(file: File, input: string): Promise<boolean> {

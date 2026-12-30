@@ -923,24 +923,24 @@ const catalog: Catalog = {
   "Blocked {who}. You won't see their tools, posts, ratings, reviews or comments; they aren't told. Unblock them any time in Settings.": "{who} をブロックしました。このユーザーのツール、投稿、評価、レビュー、コメントは表示されなくなります。相手には通知されません。ブロックはいつでも設定で解除できます。",
   "this person": "このユーザー",
 
-  // files/ChooseFolder.tsx
+  // files/storage/ChooseFolder.tsx
   "Choose {folder} again": "{folder} をもう一度選ぶ",
   "Use a folder on this computer": "このコンピュータのフォルダを使う",
 
-  // files/ConnectDrive.tsx
+  // files/connect/ConnectDrive.tsx
   "{cloud} couldn't be opened. Try again.": "{cloud} を開けませんでした。もう一度お試しください。",
   "Your browser blocked the new tab, and this page stays as it is. Allow pop-ups for Practice Lab and try again, or connect {cloud} in My files.": "ブラウザが新しいタブをブロックしました。このページはそのままです。Practice Labのポップアップを許可してもう一度試すか、マイファイルで{cloud}を接続してください。",
   "Connect again": "もう一度接続",
   "Connect {cloud}": "{cloud} を接続",
 
-  // files/ConnectPage.tsx
+  // files/connect/ConnectPage.tsx
   "My files | Practice Lab": "マイファイル | Practice Lab",
   "Open the app": "アプリを開く",
   "Going back to the Practice Lab app…": "Practice Lab アプリに戻っています…",
   "You're signed out here. Sign in to Practice Lab, then connect {cloud} in My files.": "ここではサインアウトしています。Practice Lab にサインインしてから、マイファイルで {cloud} を接続してください。",
   "Connecting {cloud}…": "{cloud} に接続中…",
 
-  // files/DriveBar.tsx
+  // files/connect/DriveBar.tsx
   "Syncing…": "同期中…",
   "Uploading {count} files": "{count}個のファイルをアップロード中",
   "Offline: {count} files wait to go up": "オフライン：{count}個のファイルがアップロード待ち",
@@ -1061,7 +1061,7 @@ const catalog: Catalog = {
   // files/MyFilesRow.tsx
   "Takes, tool files and backups you save": "保存したテイク、ツールファイル、バックアップ",
 
-  // files/SavedToast.tsx
+  // files/saving/SavedToast.tsx
   "Saved to My files": "マイファイルに保存しました",
   "Saved to {folder}": "{folder} に保存しました",
   "Show": "表示",
@@ -1080,14 +1080,14 @@ const catalog: Catalog = {
   "It's in your Downloads folder. Connect your own cloud storage, and it goes there too, with what you save from now on.": "ダウンロードフォルダにあります。自分のクラウドストレージを接続すると、これから保存するものと一緒にそこにも入ります。",
   "Keep everything you save in one organized folder on this computer.": "保存したものをすべて、このコンピュータの1つのフォルダに整理できます。",
 
-  // files/account-files.ts
+  // files/connect/account-files.ts
   "Your account wasn't deleted: we couldn't check for files that are only in this browser. Reload the page and try again.": "アカウントは削除されていません。このブラウザにしかないファイルがあるか確認できませんでした。ページを再読み込みして、もう一度お試しください。",
   "{count} files are only in this browser, not in your cloud storage. Download or delete them in My files first, then delete your account.": "{count}個のファイルはこのブラウザにしかなく、クラウドストレージにはありません。先にマイファイルでダウンロードするか削除してから、アカウントを削除してください。",
 
-  // files/cloud-name.ts
+  // files/connect/cloud-name.ts
   "Google Drive": "Google ドライブ",
 
-  // files/directory-store.ts
+  // files/storage/directory-store.ts
   "That folder isn't there any more.": "そのフォルダはもうありません。",
 
   // files/layout.ts
@@ -1099,11 +1099,11 @@ const catalog: Catalog = {
   "Other": "その他",
   "Your audio": "マイオーディオ",
 
-  // files/native-store.ts
+  // files/storage/native-store.ts
   "That file is too big to save from the app (over 512 MB).": "このファイルは大きすぎてアプリから保存できません（512 MB 超）。",
   "That file couldn't be read.": "そのファイルを読み込めませんでした。",
 
-  // files/pick.tsx
+  // files/opening/pick.tsx
   "audio files": "音声ファイル",
   "video files": "動画ファイル",
   "image files": "画像ファイル",
@@ -1140,7 +1140,7 @@ const catalog: Catalog = {
   "{name} was changed in two places. Both are in My files; the one from here is now {kept}.": "{name} は2か所で変更されました。どちらもマイファイルにあり、ここのものは {kept} という名前になりました。",
   "{count} files went from {cloud} at once. The copies here were kept.": "{count}個のファイルが {cloud} から一度になくなりました。ここのコピーは残されました。",
 
-  // files/usePick.ts
+  // files/storage/usePick.ts
   "That folder couldn't be used. Try another one.": "そのフォルダは使えませんでした。別のフォルダをお試しください。",
 
   // guides/GuidesPage.tsx

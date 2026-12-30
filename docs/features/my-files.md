@@ -38,7 +38,7 @@ in place:
 
 - takes play, pictures show, and a tool file opens in the Library;
 - **Open in <tool>** opens the file in one of our own tools, in one press: recordings and videos in Song Studio, Guitar Pro
-  files and .tab in Tab Riff Trainer, MusicXML in Score Player, MIDI and ABC in Play It as Written (`files/open-in.ts`, one table; a test checks that each tool is in the list and takes
+  files and .tab in Tab Riff Trainer, MusicXML in Score Player, MIDI and ABC in Play It as Written (`files/opening/open-in.ts`, one table; a test checks that each tool is in the list and takes
   those files). Loop a Passage isn't used, since it left the templates list. The file is read first (from Google Drive too),
   kept in memory for that tool only, and given once: a reload, Reset or another tool doesn't get it. Community, AI-built and
   changed tools never get one;
@@ -72,12 +72,12 @@ The toast after a save says where the file went, with **Show** (opens My files a
   before. A localStorage flag (`files/flags.ts`) tells it a folder is picked without loading My files.
 - `files/store.ts` is the interface. It has two backings: `directory-store.ts` (a File System Access handle)
   and `native-store.ts` (`FileLibraryPlugin.swift`). Both check every name, so a path can't leave My files.
-- Opening: `files/pick.tsx` (`PickFileDialog`, `usePickFile` for tools, `FromMyFiles` for pages) and
-  `files/eligible.ts`; matching is `acceptsFile` in `packages/protocol/src/file-pick.ts`. Pass the same
+- Opening: `files/opening/pick.tsx` (`PickFileDialog`, `usePickFile` for tools, `FromMyFiles` for pages) and
+  `files/opening/eligible.ts`; matching is `acceptsFile` in `packages/protocol/src/file-pick.ts`. Pass the same
   `accept` constant to your `<input type="file">` and to `FromMyFiles`; never a separate list. Tools: the
   SDK's `lab.files` (`packages/sdk/src/saving/files.ts`) and the `file.pick` request (`sandbox/controller.ts`).
 - **The offer after a download** (Bryan, 29 December): someone signed in who has no My files here, and never connected a cloud, gets it with
-  the note that says the file was downloaded (`offerDownload` in `files/sync/drive-files.ts`, `files/offer.ts`). It waits until the tool is quiet
+  the note that says the file was downloaded (`offerDownload` in `files/sync/drive-files.ts`, `files/saving/offer.ts`). It waits until the tool is quiet
   (`services/tools/tool-busy.ts`) and goes when they play again. It has a button for each service that can be connected; the service opens in a tab of its own, so the tool stays as it is; that tab closes
   itself, and the files downloaded meanwhile go to My files too. Where the browser blocks the tab, the page stays and says so, and the same
   button works again; back without connecting, the offer comes once more with the same files, and "Not now" ends it. Every file is in Downloads first.
@@ -93,8 +93,8 @@ The toast after a save says where the file went, with **Show** (opens My files a
   `files/sync/upload-sender.ts`, for Google Drive and Dropbox alike).
 - Google Drive needs the browser's private file storage: Chrome and Edge 86, Chrome on Android 109, Firefox 111, Safari 26 (Mac, iPhone, iPad). In an older
   one Connect isn't offered and My files works as without Drive (`browserRoot` in
-  `files/browser-storage.ts`).
-- **Whether this browser keeps files** (`files/browser-storage.ts`): Connect is offered only after its storage has taken a small file and given it
+  `files/storage/browser-storage.ts`).
+- **Whether this browser keeps files** (`files/storage/browser-storage.ts`): Connect is offered only after its storage has taken a small file and given it
   back. Where it refuses, as in many private windows, a line on My files says that cloud storage needs an ordinary one.
 - **The same file here and in Drive** is found by its size, then by Drive's SHA-256, which we work out here half a megabyte at a time
   (`files/sync/sha256.ts`): the browser's own SHA-256 needs the whole file in memory. Dropbox's checksum is
@@ -104,7 +104,7 @@ The toast after a save says where the file went, with **Show** (opens My files a
   records, but doesn't name the private file storage, so count on both going. Lasting storage is
   [granted by its own rules](https://webkit.org/blog/14403/updates-to-storage-policy/), and WebKit doesn't say whether that also stops the 7 days.
   We ask for it on connecting. Where it wasn't given and files have waited 10 seconds to go up, My files says to keep the page open
-  (`useMayBeCleared` in `files/DriveBar.tsx`).
+  (`useMayBeCleared` in `files/connect/DriveBar.tsx`).
 - Sync with the musician's Google Drive or Dropbox, one at a time: `files/sync/`, for every account on the website and in the iPhone app, not on
   Android (`driveHere` in `files/flags.ts`). The Worker decides what is offered: Drive is on for the website (`CLOUD_SYNC`), Dropbox
   (`CLOUD_SYNC_DROPBOX`) and the iPhone app ("ios" in either) are still off. For the app, `native/cloud-sync.ts` and `CloudSyncPlugin.swift` do the

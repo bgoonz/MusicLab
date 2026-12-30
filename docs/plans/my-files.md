@@ -19,7 +19,7 @@ files and store files from any tool that uses files… not show ineligible optio
   folder** (inline name field) where the store can hold an empty folder (`FileStore.makeFolder`: the website's
   folder; not the phone apps' plugin). Folders the musician made show while empty; the app's own top folders
   show only while they hold files.
-- **One chooser for opening** (`files/pick.tsx`): `PickFileDialog` lists only the files an opener's `accept`
+- **One chooser for opening** (`files/opening/pick.tsx`): `PickFileDialog` lists only the files an opener's `accept`
   takes (`acceptsFile` in `packages/protocol/src/file-pick.ts`, by extension and media type; "audio/\*" never
   takes MIDI), newest first, with search past eight. Tools get it through `lab.files.pick({ accept })` and their
   own `<input type="file">` (the SDK answers it while the app says My files is there), with From this device
@@ -126,7 +126,7 @@ suggests picking a folder.
    row and the sidebar entry. Unit tests for the layout and the folder store (over a fake handle); an e2e
    spec that stands in a private folder for the picker.
 2. **The iPhone app** (this branch): `FileLibraryPlugin.swift`, registered in `CapacitorView.swift`; the two
-   `Info.plist` keys; `files/native-store.ts`; the fake plugin in `tests/app/fake-capacitor.ts` and an
+   `Info.plist` keys; `files/storage/native-store.ts`; the fake plugin in `tests/app/fake-capacitor.ts` and an
    app-build test; checked in the Simulator. Ships in the next TestFlight build (a human task for Bryan's
    phone check).
 3. **Android** is in the local guest preview (17 December).

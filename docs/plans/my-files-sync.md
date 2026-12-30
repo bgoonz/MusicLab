@@ -208,7 +208,7 @@ One flow for the website and the apps, for Drive and Dropbox:
    [which Google blocks](https://developers.google.com/identity/protocols/oauth2/policies).
 3. Google returns to one page of ours, `https://practicelabmusic.com/files/connect`. The platform is written
    in the state (`ios.…`); for an app the page hands the code to the app's one fixed address
-   (`com.practicelabmusic.app://files/connect`, `files/drive-return.ts`), never to one read from the URL. The system gives that address
+   (`com.practicelabmusic.app://files/connect`, `files/connect/drive-return.ts`), never to one read from the URL. The system gives that address
    to the sign-in window that is waiting for it. No app registers the scheme, so outside that window it opens nothing.
 4. The app sends code and state to the Worker (`POST /cloud/finish`) **with its sign-in token**. The Worker refuses it
    unless the same account started it. Without this, someone could send a musician a link that ties the musician's
@@ -417,7 +417,7 @@ The page's date changes with it. For the iPhone app, "your browser also keeps a 
   - Dropbox is taken out: its own sentence goes in together with it, not with Drive.
   - Logs: our code writes only which step failed and why, such as Google's status number; no account, key or file name.
     `wrangler.toml` turns no stored logs on. The setting in Cloudflare's dashboard wasn't looked at.
-  - Google's one-time code leaves the page address before analytics loads (`files/drive-return.ts`).
+  - Google's one-time code leaves the page address before analytics loads (`files/connect/drive-return.ts`).
 - **Changed with it** (the page is in English only): "saved only on your device" (twice in `legal/messages.ts`) needs
   "unless you connect Google Drive", and the Cloudflare line under "Who else sees it" needs the Drive key.
 - **Google:** the [user data policy](https://developers.google.com/terms/api-services-user-data-policy) asks for that
@@ -495,7 +495,7 @@ that, and only when `cloud_connections` is empty, because each row is the only w
   browser profile.
 - **Not tested:** a round stopped before it began, during a sign-out (`syncedAt` in `ask`).
 
-**The key at Google:** deleting an account drops it as the last step before the refund (`endDriveKey` in `files/account-files.ts`), and a
+**The key at Google:** deleting an account drops it as the last step before the refund (`endDriveKey` in `files/connect/account-files.ts`), and a
 failure keeps the account, to try again. Where Drive is off and this browser never had it, the Worker does it in the background
 (`forgetDeletedAccount`). Disconnect says so when Google didn't cancel the key; deleting an account doesn't. If a deletion stops after the
 key has gone, the files here count as only here, and have to be downloaded or deleted before the next try.

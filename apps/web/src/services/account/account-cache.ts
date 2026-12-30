@@ -24,7 +24,7 @@ export interface AccountCacheSteps {
     send(): Promise<void>;
     /** What is safely in the musician's Drive goes from here; all of it when the account is gone. */
     leave(deleted: string | null): Promise<void>;
-    /** Says what stayed, where the page doesn't start again: then the start does it (files/FilesSync.tsx). */
+    /** Says what stayed, where the page doesn't start again: then the start does it (files/connect/FilesSync.tsx). */
     say?(): Promise<void>;
   };
   /** Start the page again (at `to`, or where it is). */

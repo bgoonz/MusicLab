@@ -42,7 +42,7 @@ export type FilePickResult = z.infer<typeof FilePickResultSchema>;
 /**
  * "Open in Score Player" in My files: the musician pressed it on a file, and the app gives that one file to the
  * named `<input type="file">` of one of its own templates, as if they had picked it there. Sent once, to a
- * template on its own page only (apps/web/src/files/open-in.ts). The SDK answers with "file.opened"; a sandbox
+ * template on its own page only (apps/web/src/files/opening/open-in.ts). The SDK answers with "file.opened"; a sandbox
  * from before it drops the message, and the app then says how to open the file in the tool.
  */
 export const OpenFileEventSchema = z.strictObject({

@@ -8,7 +8,7 @@ import { t } from "../i18n";
 const PICKER_TRIES = 40;
 const PICKER_EVERY_MS = 250;
 
-/** Opens a file from My files in the tool that has just started, the way that tool takes one (files/open-in.ts). */
+/** Opens a file from My files in the tool that has just started, the way that tool takes one (files/opening/open-in.ts). */
 export function openHanded(
   { tool, file }: { tool: DefaultTool; file: File },
   frame: {

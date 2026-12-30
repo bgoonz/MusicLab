@@ -269,7 +269,7 @@ interface ToolFrameProps {
   };
   /**
    * The built-in template this is, on its own pages only: a file pressed on in My files opens in it once it runs
-   * (files/open-in.ts). A saved, community or changed tool never gets one.
+   * (files/opening/open-in.ts). A saved, community or changed tool never gets one.
    */
   opensFilesOf?: string;
   /**
