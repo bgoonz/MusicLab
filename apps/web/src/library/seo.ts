@@ -354,6 +354,10 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "Select “Open a song”, choose a file from your device, and wait a few seconds while it listens.",
     example:
       "Open a song you are learning. Press Chorus to loop it and slow the player to 75%. Play the chords along with the loop, then press Lead sheet and compare the melody with what you hear.",
+    guide: {
+      slug: "slow-down-and-loop-a-song",
+      label: "How to slow down and loop part of a song",
+    },
     skills: ["harmony", "timing"],
   },
   {

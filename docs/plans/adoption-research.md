@@ -8,7 +8,8 @@ and the founder accounts.
 
 - **SEARCH**: seen only in a search result or its summary of the page. **OPENED**: the page itself was read.
   **ESTIMATE**: our own judgement. "n.d.": no date seen.
-- **Nothing here is OPENED yet.** This cloud machine's network settings refused the sites themselves, so every number, quote and
+- **Most of this is not OPENED.** On 30 December we could read our own live site, Hacker News and Wikipedia; those rows say OPENED. TalkBass
+  refuses automated visits (403) and Reddit can't be allowed on the cloud machine, so their rules are SEARCH only. Every other number, quote and
   rule needs a look at its page before anyone repeats it in public. For a community rule, look on the day of posting.
 - The search tool's result order is not Google's ranking. Search volumes are unknown, and none are guessed. The one real
   sign we have is our own: on 7 December Google Ads marked 7 of 10 practice phrases "low search volume", among them "metronome with
@@ -24,7 +25,7 @@ and the founder accounts.
 
 | Claim | Source (date) | Label |
 |---|---|---|
-| Soundbrenner sold hardware through Kickstarter/Indiegogo (over US$1M pre-orders); Pulse campaign showed $239,079 from 2,367 backers | https://en.wikipedia.org/wiki/Soundbrenner ; https://indiegogo.com/projects/soundbrenner-pulse-wearable-device-for-musicians (n.d.) | SEARCH |
+| Soundbrenner sold hardware through Kickstarter/Indiegogo (over US$1M pre-orders); Pulse campaign showed $239,079 from 2,367 backers | https://en.wikipedia.org/wiki/Soundbrenner ; https://indiegogo.com/projects/soundbrenner-pulse-wearable-device-for-musicians (n.d.) | OPENED for the US$1M (the Core, 2019); the Pulse figures SEARCH |
 | Soundbrenner reported over 600,000 app users and 80,000+ wearables sold; the free app sits under a hardware business | https://hivelife.com/soundbrenner/ (n.d.) | SEARCH |
 | Soundbrenner also runs a free web tuner on its own subdomain | https://tuner.soundbrenner.com/ (n.d.) | SEARCH |
 | TonalEnergy: iOS app since 2012; says it is used in "thousands" of US band, orchestra and choir programs | https://tonalenergy.com/our-mission ; https://apps.apple.com/us/app/id497716362 (n.d.) | SEARCH |
@@ -32,7 +33,7 @@ and the founder accounts.
 | There are many free solo-built browser metronome/tuner sites (The Online Metronome, MetronoTuner in 35 languages, TuneStand, Tonelume, Tempo Kit). None published traffic | https://zenpiano.art/alternatives/free-online-metronomes (2026); https://metronotuner.com/en/about/ ; https://theonlinemetronome.swinney.co/ | SEARCH |
 | So a plain web metronome/tuner is a crowded, weak door for a newcomer | from the row above | ESTIMATE |
 | Anytune (slow-downer/looper): some App Store reviewers found it through a sponsored music podcast or another musician | https://apps.apple.com/us/app/id415365180 (n.d.) | SEARCH |
-| A 2014 Show HN browser guitar tuner reached 134 points, 54 comments; its author's earlier tuner had gone unnoticed | https://news.ycombinator.com/item?id=7279412 (2014) | SEARCH |
+| A 2014 Show HN browser guitar tuner reached 134 points, 54 comments; its author's earlier tuner had gone unnoticed | https://news.ycombinator.com/item?id=7279412 (2014) | OPENED for the points and comments; the rest SEARCH |
 
 Not found: origin stories for Amazing Slow Downer or Transcribe!; any traffic figures for a free tuner or metronome site.
 
@@ -59,7 +60,7 @@ Not found: ToneGym user numbers; any account of Tonedear (only a similarly named
 | Chordify: public launch at Eurosonic, January 2013, after a research-conference beta (ISMIR); company says it went from 1,000 visitors a day to 6 million unique a month, and "fast and organic" | https://chordify.pr.co/181470-chordify-launch-tune-into-chords ; https://chordify.pr.co/164901-chordify-5-years-x-jamuary (2018) | SEARCH |
 | A 2025 profile says Chordify grew because it was good at SEO from the start; input is usually a YouTube video | https://www.crowe.com/nl/nuance/nuance-35-chordify (Jul 2025, Dutch) | SEARCH |
 | Semrush estimates about 49% of chordify.net traffic is Google organic, 39% direct (third-party estimate) | https://de.semrush.com/website/chordify.net/overview/ (Nov 2025) | SEARCH |
-| Ultimate Guitar began 1998 when a student posted a tab he could not find; grew on user-submitted tabs; licensing came years later (2010 onward) | https://en.wikipedia.org/wiki/Ultimate_Guitar ; https://t3n.de/news/?p=810879 | SEARCH |
+| Ultimate Guitar began 1998 when a student posted a tab he could not find; grew on user-submitted tabs; licensing came years later (2010 onward) | https://en.wikipedia.org/wiki/Ultimate_Guitar ; https://t3n.de/news/?p=810879 | OPENED for 1998 and the 2010 licence (publishers had licensed before it too); the rest SEARCH |
 | iReal Pro: built by jazz bassist Massimo Biolcati for his own practice; app since 2008; thousands of free community-shared chord charts; share by email or forum | https://www.irealpro.com/about/ ; https://apps.apple.com/us/app/ireal-pro/id409035833 | SEARCH |
 | iReal Pro forum statistics showed about 224,000 members, 12,000 threads | https://forums.irealpro.com (n.d.) | SEARCH |
 | Noteflight: in 2011 about 25,000 teachers and hundreds of thousands of accounts; "over two million users" in 2016; acquired by Hal Leonard 2014 | https://geekdad.com/2011/07/noteflight-compose-on-your-computer/ ; https://prnewswire.com/news-releases/worlds-first-and-best-online-music-notation-software-noteflight-launches-new-interface-for-over-two-million-users-300251508.html (2016) | SEARCH |
@@ -86,7 +87,7 @@ Not found: how Songsterr, Chordu or Klang.io got first users; MuseScore.com shar
 | Hooktheory: founders' own song analyses, then users asked to contribute; wiki-style editing; tens of thousands of entries by 2020, support page says 75,000 songs | https://hooktheory.com/support/tabs ; https://www.datanami.com/2020/07/14/hooktheory-uses-data-to-quantify-what-makes-songs-great/ | SEARCH |
 | Hooktheory pushed into schools; one New Hampshire teacher reported using it with about 600 students | https://engineering.berkeley.edu/news/2015/01/what-makes-pop-pop/ (Jan 2015) | SEARCH |
 | Desmos (math, not music): teacher-made activities were reviewed by the team, edited and made searchable; communities formed on Reddit, TikTok, Discord | https://blog.desmos.com/articles/searching-and-sharing-on-activity-builder/ ; https://blog.desmos.com/articles/the-desmos-activity-builder-community/ | SEARCH |
-| Tonara, a teacher practice-tracking app, shut down on 8 December 2023 | https://en.wikipedia.org/wiki/Tonara_(company) | SEARCH |
+| Tonara, a teacher practice-tracking app, shut down on 8 December 2023 | https://en.wikipedia.org/wiki/Tonara_(company) | OPENED |
 
 Note on Tonara: I did not see a stated reason for the shutdown.
 
@@ -113,7 +114,7 @@ Note on Tonara: I did not see a stated reason for the shutdown.
 | Wordle: 90 players on 1 Nov 2021, 300,000 by 2 Jan 2022, over 2M a week later. A player invented the emoji grid; Wardle built a share button for it in Dec 2021. Share of growth due to the grid is not quantified | https://www.statista.com/chart/amp/26667/usage-of-wordle-and-other-online-games-in-the-us ; https://techcrunch.com/2022/05/04/wordle-new-york-times-user-growth | SEARCH |
 | Tally: an A/B test of the "Powered by Tally" badge attributed about 15% of new registrations to it (co-founder tweet, Oct 2021), the only badge figure found with a method | https://martinkrizan.com/aarrr/powered-by-badge-loop ; https://newsletter.saasstrats.com/p/the-powered-by-badge-that-grew-tally-to-2m-arr (secondary) | SEARCH |
 | Calendly "25% of new users from the badge" and Tally "40%" are secondhand; do not cite | https://www.flowjam.com/blog/viral-loop-examples-saas-the-definitive-playbook-for-engineering-self-sustaining-growth | SEARCH |
-| Lovable: every free-plan app carries an "Edit with Lovable" badge; no published count of what it brought | https://genvibe.pro/blog/remove-lovable-badge ; https://en.wikipedia.org/wiki/Lovable_(company) | SEARCH |
+| Lovable: every free-plan app carries an "Edit with Lovable" badge; no published count of what it brought | https://genvibe.pro/blog/remove-lovable-badge ; https://en.wikipedia.org/wiki/Lovable_(company) | SEARCH; the Wikipedia page was opened and does not say it |
 | GPT Store (a public gallery of user-made AI tools): creators reported trouble getting users, missing analytics, weak discovery; an estimate put its traffic under 2% of ChatGPT's after three months | https://www.ctol.digital/news/gpt-store-struggles-three-months-post-launch/ (2024); https://ca.news.yahoo.com/openais-chatbot-store-filling-spam-121550565.html | SEARCH |
 | Glitch (remixable hosted apps) ended project hosting in July 2025, citing cost and abuse | https://blog.glitch.com/post/changes-are-coming-to-glitch/ (22 May 2025) | SEARCH |
 | Sharing works where the shared thing is useful to someone who does not yet use the product (a teacher's exercise, a chart for a bandmate, a song link). A gallery does not create demand by itself | rows above | ESTIMATE |
@@ -145,7 +146,7 @@ Not found: numbers for remixing/forking driving acquisition anywhere (Scratch re
 |---|---|---|
 | Product Hunt: a solo maker with no audience got 1 upvote; six weeks of commenting did not make an audience | https://www.indiehackers.com/post/postmortem-our-product-hunt-launch-got-1-upvote-heres-everything-that-went-wrong-56ee98d76d (n.d.) | SEARCH |
 | A solo browser game: 2% of launch-day players returned next day | https://itch.io/t/6645181/launch-week-postmortem-solo-browser-td-product-hunt-a-portal-rejection-and-a-flagged-show-hn-numbers-inside | SEARCH |
-| Show HN front page results vary widely: 11k visitors/300+ signups; 600/22; about 500 visitors with no conversions; one commenter had 2 of about 30 signups left at day 30 | https://www.indiehackers.com/post/front-page-of-hn-the-full-postmortem-traffic-lessons-surprises-cbe9e0a7f6 ; https://news.ycombinator.com/item?id=12030863 (attribution of each figure to a page not confirmed) | SEARCH |
+| Show HN front page results vary widely: 11k visitors/300+ signups; 600/22; about 500 visitors with no conversions; one commenter had 2 of about 30 signups left at day 30 | https://www.indiehackers.com/post/front-page-of-hn-the-full-postmortem-traffic-lessons-surprises-cbe9e0a7f6 ; https://news.ycombinator.com/item?id=12030863 (opened; none of these figures were found in it) | SEARCH |
 | About EUR 800 of Google Ads produced no conversions | https://www.indiehackers.com/post/what-we-learnt-from-spending-800-on-google-ads-681ab9e739 | SEARCH |
 | A solo app maker stopped TikTok, Apple Search Ads and Reddit ads after about $5,674: about $114 per paying user against about $18 lifetime value | https://gainframe.app/blog/almost-quit-in-may-12-month-goals/ (n.d.) | SEARCH |
 | Counter-case: about $500 of Google Ads gave a URL shortener about 100 users, 5 paying | https://dev.to/anand_rathnas_d5b608cc3de/how-i-got-100-users-in-48-days-solo-founder-500-ad-spend-5-conversion-3okf | SEARCH |
@@ -300,7 +301,7 @@ All SEARCH; the queries are my guesses at what musicians type, not measured data
 - ESTIMATE: judge each page by Search Console impressions after 8-12 weeks; improve or remove pages with none. Verify the site in Search Console and Bing Webmaster Tools.
 
 ### B: could not verify
-- Any search volume. Any actual Google position. The live site.
+- Any search volume. Any actual Google position. 
 - Every Google statement against the primary page (host not reachable).
 - Whether the sitelinks search box removal date, Organization/logo support, or Google's hreflang rules: not established by these searches.
 - December 2026 effects on small sites.
@@ -336,7 +337,7 @@ All ranking and "why winnable" judgements are ESTIMATE; "Who appears" is SEARCH 
 
 ### C0. Things that apply everywhere
 
-- Hacker News bans generated or AI-edited text in posts and comments, so any HN text must be typed by the maker. SEARCH https://news.ycombinator.com/newsguidelines.html . ESTIMATE: do the same on forums and Reddit.
+- Hacker News bans generated or AI-edited text in posts and comments, so any HN text must be typed by the maker. OPENED https://news.ycombinator.com/newsguidelines.html . ESTIMATE: do the same on forums and Reddit.
 - Many communities dislike AI. ESTIMATE: lead with the free tools, say plainly how the builder uses AI, disclose "I made this".
 - Reddit: no sitewide permission to self-promote; each sub sets rules; the "10%" figure is a heuristic. SEARCH https://www.rankcow.com/blog/reddit-self-promotion-rules
 - Reddit stopped showing member counts (Sept 2025; now weekly visitors), so member figures below come from third parties and are rough. SEARCH https://www.tubefilter.com/2025/09/10/reddit-new-performance-metrics-member-count-visitors-contributions/
@@ -428,7 +429,7 @@ All sizes: not found. All SEARCH.
 
 | Site | Rule (SEARCH) | AI / what does well | Fit |
 |---|---|---|---|
-| Show HN | Must be something people can try; avoid sign-up or email walls; no landing pages, waitlists; no asking for upvotes; be there to discuss. https://news.ycombinator.com/showhn.html . New accounts restricted since about March 2026: take part first (or email hn@ycombinator.com, per a thread). https://news.ycombinator.com/showlim . No generated/AI-edited text (see section C0) | AI-built is allowed, but write it yourself. Music trainers get posted (e.g. https://news.ycombinator.com/item?id=46527213 ); point counts not seen | YES, once, with sign-up-free tools, from an account with history |
+| Show HN | Must be something people can try; avoid sign-up or email walls; no landing pages, waitlists; no asking for upvotes; be there to discuss. https://news.ycombinator.com/showhn.html . OPENED: "quickly-generated one-offs" are unwelcome too. New accounts are "temporarily" refused: take part first (or email hn@ycombinator.com, per a thread). https://news.ycombinator.com/showlim . No generated/AI-edited text (see section C0) | AI-built is allowed, but write it yourself. Music trainers get posted (e.g. https://news.ycombinator.com/item?id=46527213 ); point counts not seen | YES, once, with sign-up-free tools, from an account with history |
 | Product Hunt | Makers may post their own; personal account at least one week old. https://help.producthunt.com/en/articles/481909-how-can-i-get-access-to-post ; https://help.producthunt.com/en/articles/479581-can-i-post-my-own-product-on-product-hunt . Featuring is editorial, bar rising. https://help.producthunt.com/en/articles/9883485-product-hunt-featuring-guidelines . Third parties: never ask for upvotes | Crowded with AI apps | YES, low expectation |
 | AlternativeTo | Free account, "Suggest new application"; reviewed; Terms reportedly say the queue is months long. https://alternativeto.net/faq ; https://alternativeto.net/terms/ . Owner can request control https://alternativeto.net/developers/ | Users search for alternatives to known apps | YES (one-off) |
 | Peerlist Launchpad | Free weekly cohorts. https://pinggy.io/blog/best_producthunt_alternatives/ (third party) | maker audience | YES, minor |
@@ -460,3 +461,10 @@ Also worth doing, free: Apple featuring nomination. And a habit that costs no pe
 - Forum, Discord, Facebook, newsletter and YouTube sizes: none found. Most subreddit sizes: none.
 - Rules not found for the subs and forums listed as such above.
 - Whether the TalkBass and Piano World maker threads were allowed by staff.
+
+## D. Our live site, opened 30 December 2026
+
+- The home page, the metronome and Song Studio (`/practice/song-chords-tempo-key-score`) answer 200 and are open to search engines. The sitemap
+  has 50 addresses, 19 of them tools.
+- The retired silent-bar page says `noindex` in its HTML. The app then turned it off after loading; step A1 fixes that.
+- `/guides/no-such-guide` answers 200 and is open to search engines; step A8 fixes that.

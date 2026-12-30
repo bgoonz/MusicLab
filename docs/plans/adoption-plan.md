@@ -61,7 +61,7 @@ In order of value. Each is a small commit with its tests. None changes how a too
 | A7 ✓ | **Link the guides and the tools both ways**, and put Templates, Pricing and Accuracy in the footer. | Only one practice page links to a guide. | Hours | A test | Done once |
 | A8 ✓ | **A real "not found" for guide addresses that don't exist.** | They answer "fine" today, which confuses search engines. | Hours | A test | Done once |
 | A9 | **Share pictures and page data:** a real picture for Pricing and Accuracy, a true "last changed" date for each page, author and date on guides. | Links look better when shared. | A day | Checked in the built pages | **Waits** for the faster first visit work, which is changing the same files |
-| A10 | **Looping and slowing a recording** (Song Studio): a guide for "Amazing Slow Downer in the browser" searches. | Weak results, and a strong tool. | Half a day | As A6 | **Waits** for [B1](#b1): the page may be hidden |
+| A10 ✓ | **Looping and slowing a recording** (Song Studio): a guide for "Amazing Slow Downer in the browser" searches. | Weak results, and a strong tool. | Half a day | As A6 | As A6 |
 | A11 | **Read the numbers each month** and act by [these rules](#reading-the-numbers). | So the plan changes with what happens. | An hour a month | A dated line in this file | Needs [B3](#b3) |
 
 **Not doing:** a page for each tempo, key or instrument; pages for songs; more languages for the guides until the English page
@@ -84,9 +84,10 @@ https://practicelabmusic.com/practice/online-metronome?settings=eyJzaWxlbnRCYXJz
 
 <a id="b1"></a>
 
-### B1. Put Song Studio back on the list (1 minute)
+### B1. Check Song Studio is back on the list (1 minute)
 
-Already on your list as [A33](../human-tasks.md#a33). While it's hidden, visitors and Google can't find the tool you improved most.
+**This looks done.** On 30 December the live site had it on the Templates page and in the sitemap, open to search engines. A build reads the
+hidden list, so it was off that list by the last one. Check it once, then tick [A33](../human-tasks.md#a33).
 **Worked if:** you see it in Templates while signed out.
 
 <a id="b2"></a>
@@ -194,8 +195,9 @@ People look there for a replacement for a named app. Needs a free account in you
 ### B9. Show HN, once (an hour of writing, a day of answering)
 
 The best single shot for a tool people can try at once, but only after B4 and the faster first visit are live.
-**Hacker News bans text written or edited by AI, so there's no draft here; write every word yourself.** New accounts are limited,
-so take part for some weeks first. Never ask anyone for votes. Facts you can use:
+**Hacker News bans text written or edited by AI, so there's no draft here; write every word yourself.** New accounts can't post
+a Show HN for now, so take part for some weeks first. Don't ask friends for votes or comments. It wants something "deeply personal and
+interesting to you", not a "quickly-generated" one-off, that people can try without signing up (rules read 30 December). Facts you can use:
 
 - The title has to start with "Show HN:" and say what it is.
 - Link to something that works at once without an account: the templates list or one tool.

@@ -30,6 +30,7 @@ const TOOL_GUIDES: Readonly<Record<string, string>> = {
   "send-a-student-an-exercise": "/social/online-metronome.jpg",
   "three-against-two": "/social/polyrhythm-trainer.jpg",
   "solo-over-your-own-chords": "/social/chord-progression-play-along.jpg",
+  "slow-down-and-loop-a-song": "/social/song-chords-tempo-key-score.jpg",
 };
 
 /** The picture for one guide, shown on its card, its page, and in search. */

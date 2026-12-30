@@ -9,6 +9,7 @@ export const GUIDE_SLUGS = [
   "send-a-student-an-exercise",
   "three-against-two",
   "solo-over-your-own-chords",
+  "slow-down-and-loop-a-song",
   "save-and-share",
   "lessons-to-routines",
   "your-data",

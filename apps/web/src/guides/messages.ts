@@ -278,6 +278,48 @@ export const GUIDES: readonly Guide[] = [
     ],
   },
   {
+    slug: "slow-down-and-loop-a-song",
+    title: msg("How to slow down and loop part of a song"),
+    summary: msg(
+      "Open a recording in your browser, loop the hard bars, slow them down without changing the pitch, and work back up to full speed.",
+    ),
+    audience: "musicians",
+    body: [
+      msg(
+        "Learning a part from a recording goes faster when you hear a few bars again and again, slowly. [Song Studio](/practice/song-chords-tempo-key-score) does that with an audio file you have, and finds the bars for you.",
+      ),
+      { h2: msg("How do I loop the hard part?") },
+      {
+        ol: [
+          msg(
+            "Press **Open a song** and choose a file. It listens for a few seconds and writes the chords bar by bar.",
+          ),
+          msg(
+            "Press **Chords**. On that page Play plays your recording. On the lead sheet and the full score, choose **The recording** to hear it instead of the written notes.",
+          ),
+          msg(
+            "Under **Loop**, choose 1, 2, 4 or 8 bars, or this section. Then press the bar where the loop should start.",
+          ),
+          msg(
+            "Under **Speed**, start at 50% or 60%. The pitch stays the same, so you can play along in tune.",
+          ),
+        ],
+      },
+      { h2: msg("How slow should I start?") },
+      msg(
+        "Slow enough to play the loop three times in a row without a mistake. Then go up one step: 60%, 70%, 75%, 80%, 90%, 100%. If a step falls apart, go back one and make the loop shorter.",
+      ),
+      { h2: msg("What if the bars are in the wrong place?") },
+      msg(
+        "A computer can't always tell 60 beats a minute from 120, or where a bar starts. Press **Fix timing** and choose half or double tempo, or move the bar line. The fix is kept for that song.",
+      ),
+      { h2: msg("Can I change the key?") },
+      msg(
+        "Yes. **Key** moves the recording up or down by as many as 6 semitones, so you can play it where it suits your voice or instrument. The chords on the page are estimates: check them by ear.",
+      ),
+    ],
+  },
+  {
     slug: "save-and-share",
     title: msg("Save, export and share your tools"),
     summary: msg(

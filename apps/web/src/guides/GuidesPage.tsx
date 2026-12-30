@@ -53,6 +53,7 @@ const GUIDE_ART: Readonly<Record<string, Drawing>> = {
   "send-a-student-an-exercise": checkedArt,
   "three-against-two": timerArt,
   "solo-over-your-own-chords": playArt,
+  "slow-down-and-loop-a-song": fileArt,
   "save-and-share": shareArt,
   "lessons-to-routines": checkedArt,
   "your-data": cloudArt,
