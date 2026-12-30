@@ -1,7 +1,7 @@
 /**
  * Whether a feedback message looks like a credential. The browser checks it to skip the public
  * GitHub copy (`apps/web/src/app/public-feedback.ts`); the Worker checks it again and is the real
- * gate (`apps/worker/src/feedback/feedback.ts`). One list, so a pattern added here covers both. Kept
+ * gate (`apps/worker/src/feedback.ts`). One list, so a pattern added here covers both. Kept
  * specific so ordinary feedback still files. Deploy the Worker and the app from the same commit.
  */
 export const SECRET_PATTERNS: readonly RegExp[] = [

@@ -222,7 +222,7 @@ export function AdminChat() {
               <p>
                 Bundled from the repo when the Worker is built, so it refreshes
                 with each Worker deploy (
-                <code>apps/worker/src/admin/admin-docs.ts</code>).
+                <code>apps/worker/src/admin-docs.ts</code>).
               </p>
             </details>
           </div>

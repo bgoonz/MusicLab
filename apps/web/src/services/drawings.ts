@@ -12,7 +12,7 @@ import {
 
 /**
  * A drawing of a tool in Practice Lab's own style (Bryan, 19 December 2026). The Worker checks its
- * words, picks what to draw and has it engraved (apps/worker/src/pictures/picture.ts); the shapes are kept with the tool and
+ * words, picks what to draw and has it engraved (apps/worker/src/picture.ts); the shapes are kept with the tool and
  * its Community entry. It happens on its own while the tool is being used, never holds anything
  * up, and when there is none (no account, the month's budget used up, any failure) cards show their
  * category's drawing.

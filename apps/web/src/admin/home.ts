@@ -58,7 +58,7 @@ export interface AdminOverview {
     /** Card disputes Stripe opened that haven't closed. */
     disputes?: { open: number };
   } | null;
-  /** The welcome email for new accounts (apps/worker/src/accounts/welcome-email.ts); absent on an older Worker. */
+  /** The welcome email for new accounts (apps/worker/src/welcome-email.ts); absent on an older Worker. */
   welcomeEmail?: WelcomeEmailStats;
 }
 

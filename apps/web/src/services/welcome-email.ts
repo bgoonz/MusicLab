@@ -1,7 +1,7 @@
 /**
  * Asks the Worker to send the welcome email (POST /free/welcome), right after a sign-in that made a
  * new account. The Worker decides and sends it at most once per account
- * (apps/worker/src/accounts/welcome-email.ts). Fire and forget: any failure is ignored, sign-in carries on.
+ * (apps/worker/src/welcome-email.ts). Fire and forget: any failure is ignored, sign-in carries on.
  */
 export async function requestWelcomeEmail(
   idToken: () => Promise<string>,

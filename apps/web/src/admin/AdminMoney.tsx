@@ -14,7 +14,7 @@ import styles from "./AdminPage.module.css";
 
 const c = classes(styles);
 
-/** What GET /free/admin/money answers (apps/worker/src/admin/admin-reports.ts). */
+/** What GET /free/admin/money answers (apps/worker/src/admin-reports.ts). */
 export interface AdminMoney {
   creditsPerUsd: number;
   /** Card disputes from Stripe's webhook, newest first; closedAt is null while open. */

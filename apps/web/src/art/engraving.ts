@@ -1,7 +1,7 @@
 import type { Drawing } from "./Art";
 
 /**
- * A tool's own engraving, as the Worker keeps it (apps/worker/src/pictures/engraving.ts):
+ * A tool's own engraving, as the Worker keeps it (apps/worker/src/engraving.ts):
  * "engraving1;<width> <height>;<i|g|p><path data>;…", where i is ink, g marigold and p paper. A published tool's
  * comes from a stranger, so nothing but path commands and numbers is ever put on the page.
  */

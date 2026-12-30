@@ -9,7 +9,7 @@ import styles from "./AdminPage.module.css";
 
 const c = classes(styles);
 
-/** What GET /free/admin/build-calls answers (apps/worker/src/ai/build-calls.ts). */
+/** What GET /free/admin/build-calls answers (apps/worker/src/build-calls.ts). */
 export interface BuildUsageSummary {
   days: number;
   builds: number;
