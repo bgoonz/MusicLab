@@ -39,6 +39,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Recent
 
+- 29 Dec — The Worker keeps only plain values between requests, never a promise (Cloudflare error 1101, about 1 request in 15), `claude/worker-stuck-promise`. Next: once live, probe `/free/offer` again and count the 1101s.
 - 29 Dec — The Worker's files grouped into folders, live (`a9d1c4ca`): [plan](docs/plans/folder-grouping.md).
 - 28 Dec — My files sync: plan checked against the official docs, and step 1 (the sync engine, `files/sync/`, flag `filesSync` off) built on `claude/my-files-sync-215bb3`, not landed. 104 tests, plus 3,640 random two-device runs with nothing lost.
 - 29 Dec — The Worker's `app.ts` split by area, live (`84a4d518`): routes in `routes/`, the AI runs in `run-engine.ts`, tests in `app-<area>.test.ts`. Left: B4 of the [refactor plan](docs/plans/refactor-plan.md), the upload size and start-up time.
@@ -109,19 +110,20 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
-### 29 December 2026 — The Worker no longer waits for another request's read (Claude Opus, side session)
+### 30 December 2026 — The microphone goes off when you turn it off (Claude Opus, side session)
 
-Branch `claude/worker-stuck-promise`, part worker. About 1 live request in 15 failed with Cloudflare error 1101.
+Branch `claude/tuner-mic-stays-on`, part app. Not landed. In the tuner's Drone, turning "Measure my notes" off sometimes left the
+microphone on (`chromatic-tuner.spec.ts:389`, failing now and then since 20 December).
 
-- **Cause:** `apps/worker/src/ai/template-status.ts` (since 9 December) kept the read of the hidden templates for other requests to wait for.
-  When the visitor who started it left, it never settled, and every later request on that instance failed.
-- **Fix:** only the result is kept, and each request that finds it old reads it itself. The key for sign-in links
-  (`accounts/handoff.ts`) was kept the same way, and is now kept as a plain key.
-- **The rule for the Worker:** keep plain values between requests, never a promise, a response or a stream.
-- **Tested** with a read that never settles (fails on the old code). The local runtime doesn't cut a request off, so the live error itself wasn't
-  reproduced.
+- **Cause:** the app answers a tool ten requests a second. Saves, starts and stops within one second used them up, the request to turn the
+  microphone off was refused ("Too many requests"), and nothing asked again. The traces of two failed runs show it.
+- **Fix:** requests that end listening or recording (microphone, MIDI, a take, the Looper) are always answered and never counted
+  (`endsRecording` in `sandbox/controller.ts`). It was the same for every tool that listens, so they are all covered.
+- **Tested:** a unit test and a browser test that fail on the old code. `packages/sdk/src/input/pitch.ts` and `sandbox/input.ts` are untouched
+  (`claude/tuner-vibrato` is changing the first).
+- **Left:** starting the microphone in such a busy second can still be refused; the tool then says so and the microphone stays off.
 
-**Next step:** after it is live, probe `/free/offer` again and count the 1101s.
+**Next step:** land it (part app).
 
 ### 29 December 2026 — Room for the Worker's settings (Claude Opus, side session)
 
