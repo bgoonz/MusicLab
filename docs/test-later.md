@@ -68,6 +68,10 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   2. With a song you have separated, open Stems and press Solo on a part while it plays. It carries on from the same place with only that part.
   3. Open Lead sheet and press Play. You hear a piano playing the tune and chords, not your recording.
   - Result (C26), Safari and app:
+- [ ] <a id="settings-keyboard"></a>**settings-keyboard. Closing Settings leaves the keyboard away** · live after its landing · 1 min · iPhone Safari: [Metronome](https://practicelabmusic.com/practice/online-metronome)
+  1. Tap the tempo number and type 90. Don't press Return: tap Settings above the tool, then Done.
+  2. The keyboard should stay away. In a computer's copy of Safari it does.
+  - Result (settings-keyboard):
 - [ ] <a id="held-stop"></a>**held-stop. Stop answers a finger while a recording plays** · live after its landing · 2 min · iPhone Safari: [Loop a Passage](https://practicelabmusic.com/practice/loop-tiktok-instagram-video)
   1. Choose My recording, open any recording and press Play. While it plays, press the word Stop with a normal, slightly slow press. It stops on that press. Play and stop it five times.
   - Result (held-stop), and how many of the five stopped:
