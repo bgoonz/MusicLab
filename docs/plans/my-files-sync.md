@@ -63,7 +63,7 @@ account, so after that one time their other devices find it too. In the iPhone a
 | On a conflict the incoming file is renamed | Two devices would each rename the other's file and never agree | The device holding the unsent change renames **its own** copy |
 | A delete follows everywhere | A folder on a disk that isn't plugged in, a second folder or a lost permission can all look like "everything was deleted" | Only **Delete in My files**, or the service's own trash, deletes elsewhere. See [Deletes](#deletes) |
 | Browsers without a picked folder use a private one | True, but Safari writes to it only from version 26, and may clear it after 7 days without a visit | Such a copy counts as a cache. Uploads go at once and unsent files are shown |
-| Dropbox approval past 50 users | At 50 there are two weeks to get approval; the hard limit before it is 500 | Ask early, in step 4 |
+| Dropbox approval past 50 users | At 50 there are two weeks to get approval; the hard limit before it is 500 | Not possible early: ask the day it reaches 50 ([Dropbox](#dropbox-second)) |
 | (not covered) | **Two accounts on one computer share one folder**, so the second person would upload the first one's files | The folder itself remembers its connection, in a small hidden file; sync stops until the musician chooses |
 
 ## Today
@@ -295,20 +295,43 @@ device that already has an access token can go on for up to an hour.
 
 ### Dropbox (second)
 
+**Built on 29 December, switched off, never tried with the real Dropbox** (`claude/my-files-dropbox-e27cb3`): `files/sync/dropbox.ts` with
+a pretend Dropbox (`fake-dropbox.ts`), and `files/dropbox.ts` in the Worker. **Nothing in the app opens it yet:** `drive-files.ts`,
+`DriveBar.tsx` and `/files/connect` know only Drive.
+
 - **Access:** an **App folder** app sees only [`Apps/Practice Lab`](https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/developer-guide).
   Files dropped there by the musician do show up.
-- **Sign-in:** the same flow, with `token_access_type=offline`. Access tokens last about 4 hours. Revoking one
-  [ends its refresh token](https://docs.dropboxapi.com/dropbox-api/api-reference/user-endpoints/auth/token-revoke) too.
-- **Scopes:** `files.metadata.read`, `files.content.read`, `files.content.write`.
+- **Sign-in:** the same flow and the same `/files/connect`, with `token_access_type=offline`. `/cloud/start`, `token` and `disconnect` take
+  `{ service: "dropbox" }`; left out, it is Drive. Access tokens last 4 hours. The key never runs out by itself, and
+  [cancelling it](https://docs.dropboxapi.com/dropbox-api/api-reference/user-endpoints/auth/token-revoke) ends only that connection, so
+  the Worker cancels the old one when somebody connects again, and an unused one after six months (15 a day).
+- **Scopes:** `files.metadata.read`, `files.content.read`, `files.content.write`. No name or email address.
+- **Settings:** `CLOUD_SYNC_DROPBOX`, `CLOUD_SYNC_DROPBOX_EVERYONE` and `DROPBOX_APP_KEY` in `wrangler.toml`, the secret
+  `DROPBOX_APP_SECRET`, and Drive's `CLOUD_TOKEN_KEY`. No migration: `0026` already names the service.
 - **Changes:** `list_folder` with a cursor; an expired one answers
-  [`reset`](https://docs.dropboxapi.com/dropbox-api/docs/detecting-changes) and we list again. A rename arrives as a
-  delete and a new entry with the same id; the class turns it into one move. Waiting for changes (longpoll) isn't needed.
-- **Uploads:** [150 MB in one request](https://docs.dropboxapi.com/dropbox-api/api-reference/user-endpoints/files/upload),
-  sessions above that. "Only if unchanged" is built in (`update` with the revision).
-- **The whole app folder deleted** looks like every file deleted: the rule for many at once keeps the copies here.
-- **Approval:** at [50 people](https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/developer-guide) there are
-  two weeks to get it, and the name can't change afterwards. "Practice Lab" fits the
-  [name rules](https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/branding-guide).
+  [`reset`](https://docs.dropboxapi.com/dropbox-api/docs/detecting-changes) and we list again. What went comes as a path, without an id,
+  and a deleted folder as one path for all in it, so our cursor also carries which file was where. A rename is a delete and a new entry
+  with the same id; the class turns it into one move. Waiting for changes (longpoll) isn't needed.
+- **Only bytes count as a change:** Dropbox's `rev` also changes on a move, so the engine is given `content_hash` instead.
+- **A new file whose answer got lost** is found again by its path, checksum and time (`list_revisions`), since Dropbox hands out no ids beforehand.
+- **Uploads:** one request up to 8 MB, [sessions](https://docs.dropboxapi.com/dropbox-api/api-reference/user-endpoints/files/upload-session-start)
+  above that. Dropbox takes 150 MB at once, but a request cut off would start again. "Only if unchanged" is built in (`update` with the revision).
+- **Only the case of a name:** Dropbox can't, so it goes by way of `Name (renaming)`.
+- **Deleted, or moved out of the folder?** `list_revisions` says when it was deleted (`server_deleted`); without that the copy here stays.
+- **The whole app folder deleted:** every copy here is kept, and the next save makes the folder again.
+- **Approval, corrected 29 December:** asking early isn't possible. A new app connects only its owner until **Enable additional users**
+  is pressed, then up to 500 people. Dropbox [reviews an app](https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/developer-guide)
+  only once 50 have connected, unless there is a reason for an early review. From 50 there are two weeks to ask **and be approved**, or
+  no one new can connect. So: watch the count, and ask on the day it reaches 50. The name can't change afterwards; "Practice Lab"
+  fits the [name rules](https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/branding-guide).
+
+**Before Dropbox is switched on:** Drive live first; a way to pick it in My files; the account deletion step (`endDriveKey`), which asks only
+for Drive (the Worker's own step on deletion already covers both); "Dropbox" in the privacy policy; [A35](../human-tasks.md#a35); Bryan's yes.
+
+**To try with the real Dropbox, because the docs don't say:** what a deleted app folder answers; whether deletes carry `server_deleted` and files
+moved out don't; whether a deleted or moved folder names its files; whether a file keeps its id; whether a move makes the
+folders it needs; what `list_revisions` says of a path a file moved away from; whether `account_id` comes with only these scopes; whether a
+browser may call both hosts, from the website and from `capacitor://localhost`.
 
 ### OneDrive and iCloud Drive
 
@@ -347,7 +370,7 @@ against the code and corrected on 29 December:
   - Too strong: "the key is cancelled". We always delete ours, but Google may not answer, and we don't ask it while
     another Practice Lab account uses the same Drive.
   - Left out: the two codes, last use and the count, the Connect notes, the six months, the browser's own copy.
-  - Dropbox is taken out until step 4 builds it.
+  - Dropbox is taken out: its own sentence goes in together with it, not with Drive.
   - Logs: our code writes only which step failed and why, such as Google's status number; no account, key or file name.
     `wrangler.toml` turns no stored logs on. The setting in Cloudflare's dashboard wasn't looked at.
   - Google's one-time code leaves the page address before analytics loads (`files/drive-return.ts`).
@@ -381,7 +404,7 @@ Each lands switched off, and is turned on on its own.
 | **2b. Drive on the website** (built, except the privacy policy) | Drive class, `/files/connect`, Connect and Disconnect, first-connect count, the "another account" question, "in your Drive" and waiting marks, status messages, privacy policy. Listed accounts first, then everyone | Flag, `CLOUD_SYNC` | Flag off: the plain folder is back at once, files and all |
 | **3. iPhone** | System sign-in window for step 2's flow, mobile-data rule, resume on opening, privacy label. A TestFlight build, then a release | `CLOUD_SYNC` without `ios` | Same |
 | **3b. Android** | The same, once Android can sign in | `CLOUD_SYNC` without `android` | Same |
-| **4. Dropbox** | One more class and Worker entry; approval asked for early | Its own setting | Same |
+| **4. Dropbox** (class and Worker built; not connected to the page) | One more class and Worker entry, then the choice in My files | `CLOUD_SYNC_DROPBOX` empty | Same |
 
 **Undoing 2a.** Migration `0026` only makes two new tables, `cloud_starts` and `cloud_connections`; it touches no other
 data. To stop, empty `CLOUD_SYNC` or deploy the previous Worker: the tables can stay, unused. Removing them altogether is for after
@@ -430,7 +453,7 @@ fails, the change is inside the Drive class.
 **Step 2 also touches:** `location.ts` (wrap the store), `flags.ts` and `useMyFilesHere.ts` (My files opens in Safari, and a
 save there stops being a plain download, once connected), the delete question in `FileList.tsx` ("This can't be undone"
 becomes "It goes to your Drive's trash"), sign-out in `account-cache.ts`, the CSP in `firebase.json`
-(`*.googleapis.com` is allowed already; Dropbox's hosts aren't).
+(`*.googleapis.com` is allowed already; Dropbox's two hosts were added in step 4).
 
 ## Tests
 
@@ -449,4 +472,4 @@ verification and Dropbox approval: free.
 ## Bryan does
 
 [A34](../human-tasks.md#a34) before step 2: the OAuth client, the Drive scope, two Worker secrets, and a yes to the
-privacy wording. Later: each app release, and the Dropbox app.
+privacy wording. Later: each app release, and the Dropbox app ([A35](../human-tasks.md#a35)).

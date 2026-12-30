@@ -83,6 +83,22 @@ When he finishes one, tick it here.
   8. Tell the session: "A34 is done", the **client ID** (it ends in `.apps.googleusercontent.com`, and isn't secret), and
      your answer on the wording. It then tries it with your account only, and asks you before anyone else sees it.
 
+<a id="a35"></a>
+
+- [ ] **A35. My files sync: make the Dropbox app** (~15 min, free; added 29 December; **wait until a session says Drive is
+  live and Dropbox is next**). The Dropbox part is built and switched off. [The plan](plans/my-files-sync.md#dropbox-second).
+  1. Open [dropbox.com/developers/apps](https://www.dropbox.com/developers/apps), sign in, and press **Create app**.
+  2. Choose **Scoped access**, then **App folder**, and name it `Practice Lab`. The name can't change once Dropbox has approved the app.
+     If it is taken, stop and tell the session.
+  3. **Permissions** tab: tick `files.metadata.read`, `files.content.read` and `files.content.write`, and press **Submit**. Leave the rest.
+  4. **Settings** tab › OAuth 2 › Redirect URIs: add `https://practicelabmusic.com/files/connect`, exactly that.
+  5. In your own terminal, in `apps/worker`: `npx wrangler secret put DROPBOX_APP_SECRET`, then paste the **App secret** from the
+     Settings tab. It should answer "Success! Uploaded secret". Never paste it into a chat.
+  6. Tell the session: "A35 is done", and the **App key** (it isn't secret). It then tries it with your account only.
+  - **Later, before other people get it:** on the Settings tab press **Enable additional users**, and add the icon on the Branding tab.
+  - **At 50 people:** press **Apply for production** the same day. From then there are two weeks to be approved, or nobody new
+    can connect. Asking before 50 isn't possible without a special reason.
+
 <a id="a29"></a>
 
 - [x] **A29. Turn on sign-in links from the app to the website** (~10 min, free; added 16 December; **wait until a session says the sign-in links code is live**). Someone signed in inside the iPhone app (Apple or Google) who taps "Build your own on the website" then arrives signed in. The Worker needs a key that can sign people in; only you can make it. [The plan](plans/app-to-web-sign-in.md#what-bryan-does).

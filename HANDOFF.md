@@ -108,6 +108,22 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 29 December 2026 — My files: Dropbox, the part behind the page, switched off (Claude Opus, side session)
+
+Step 4 of the [plan](docs/plans/my-files-sync.md#dropbox-second), on `claude/my-files-dropbox-e27cb3`, which holds the whole Drive branch.
+Parts worker and app. **Not landed:** it waits for Drive to land and be tried.
+
+- **Built:** the Dropbox class (`files/sync/dropbox.ts`), and Dropbox in the Worker's connection flow (`/cloud/*` takes a `service`; without
+  one it is Drive, whose tests pass unchanged). Its two hosts are in the content policy. No new migration.
+- **Off by itself:** `CLOUD_SYNC_DROPBOX = ""`, and there is no app key yet. **Nothing in My files opens it:** the choice of Dropbox there is the next piece.
+- **One change to the shared engine:** a new file's token now says what it holds (`reserve` in `cloud-service.ts`). Drive ignores it.
+- **Tested** with a pretend Dropbox: 76 tests and 2,870 random two-device runs after the last fix; 500 each for Drive and the plain pretend
+  service after the engine change. They found one real fault, fixed with its own test: a file replaced by one just sent from here was never
+  reported as gone. **Not tried:** the real Dropbox ([what to try](docs/plans/my-files-sync.md#dropbox-second)), and no browser tests were run.
+- **Approval can't be asked for early:** Dropbox reviews an app only from 50 connected people, and then gives two weeks.
+
+**Next step:** after Drive is live and tried, build the choice in My files, then ask Bryan for [A35](docs/human-tasks.md#a35).
+
 ### 29 December 2026 — My files: Google Drive on the website, switched off (Claude Opus, side session)
 
 Bryan wants Drive to connect by itself after a Google sign-in, with no folder to pick. Branch
