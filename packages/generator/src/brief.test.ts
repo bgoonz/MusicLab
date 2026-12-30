@@ -211,6 +211,71 @@ describe("the brief", () => {
     expect(JSON.stringify(fixed.calls[1]!.messages)).toContain("<brief>");
   });
 
+  it("plans with the model someone chose, and leaves the build to Auto; without one nothing changes", async () => {
+    const run = async (planModel?: string) => {
+      const { chat, calls } = scripted(BRIEF);
+      await generateTool(
+        {
+          mode: "create",
+          prompt: "silent bars",
+          autoModel: true,
+          model: "anthropic/claude-opus-5.5",
+          ...(planModel ? { planModel } : {}),
+        },
+        { chat, sources, brief: true },
+      );
+      return calls;
+    };
+    const auto = await run();
+    expect(auto.map((c) => [c.model, c.effort])).toEqual([
+      ["anthropic/claude-sonnet-5.5", "low"],
+      ["anthropic/claude-sonnet-5.5", "medium"],
+    ]);
+    const chosen = await run("anthropic/claude-haiku-5.5");
+    expect(chosen.map((c) => c.model)).toEqual([
+      "anthropic/claude-haiku-5.5",
+      "anthropic/claude-sonnet-5.5",
+    ]);
+    // Only who plans differs: the same words go to both steps.
+    expect(chosen.map((c) => c.messages)).toEqual(auto.map((c) => c.messages));
+  });
+
+  it("keeps planning with Sonnet when only the build model was chosen", async () => {
+    const { chat, calls } = scripted(BRIEF);
+    await generateTool(
+      {
+        mode: "create",
+        prompt: "silent bars",
+        model: "openai/gpt-6.2-sol",
+      },
+      { chat, sources, brief: true },
+    );
+    expect(calls.map((c) => c.model)).toEqual([
+      BRIEF_MODEL,
+      "openai/gpt-6.2-sol",
+    ]);
+  });
+
+  it("builds without a plan when a chosen plan model fails or is slow", async () => {
+    for (const reply of [new Error("down"), "not json", "slow"] as const) {
+      const { chat, calls } = scripted(reply);
+      const result = await generateTool(
+        {
+          mode: "create",
+          prompt: "silent bars",
+          planModel: "anthropic/claude-fable-5.2",
+          model: "anthropic/claude-haiku-5.5",
+        },
+        { chat, sources, brief: true, briefTimeoutMs: 50 },
+      );
+      expect(calls.map((c) => c.model)).toEqual([
+        "anthropic/claude-fable-5.2",
+        "anthropic/claude-haiku-5.5",
+      ]);
+      expect(result.tool.manifest.title).toBe("Drift");
+    }
+  });
+
   it("goes on without a plan when the brief fails or is slow, on the default model and without a second wait", async () => {
     for (const reply of [new Error("down"), "not json", "slow"] as const) {
       const { chat, calls } = scripted(reply);

@@ -490,6 +490,7 @@ export async function importAll(
         label: version.label,
         kind: version.kind,
         usage: version.usage,
+        ...(version.madeWith ? { madeWith: version.madeWith } : {}),
         basedOn: record.basedOn ?? (taken ? record.id : undefined),
         ...(record.basedOnVersion !== undefined
           ? { basedOnVersion: record.basedOnVersion }

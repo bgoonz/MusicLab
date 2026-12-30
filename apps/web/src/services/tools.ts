@@ -1,5 +1,10 @@
 import { readEngraving } from "../art/engraving";
-import type { Category, GenerateUsage, Tool } from "@practice-lab/protocol";
+import type {
+  Category,
+  GenerateUsage,
+  MadeWith,
+  Tool,
+} from "@practice-lab/protocol";
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 
 /**
@@ -140,6 +145,8 @@ export interface ToolVersionRecord {
   tool: Tool;
   createdAt: number;
   usage?: GenerateUsage;
+  /** The gear's choices it was made with, where they weren't the defaults. */
+  madeWith?: MadeWith;
   /**
    * An AI change waiting for the musician's Keep or Undo: the version it would replace. Keep deletes
    * that version (and any others); Undo goes back to it and deletes this one. A tool keeps one version,
@@ -153,6 +160,7 @@ export interface NewVersion {
   label: string;
   kind: VersionKind;
   usage?: GenerateUsage;
+  madeWith?: MadeWith;
   basedOn?: string;
   /** The template version this copy is of; replaces the one recorded before (an update). */
   basedOnVersion?: number;
@@ -352,6 +360,7 @@ export class IndexedDbToolRepository implements ToolRepository {
       tool,
       createdAt: now,
       ...(input.usage ? { usage: input.usage } : {}),
+      ...(input.madeWith ? { madeWith: input.madeWith } : {}),
       ...(input.replaces ? { replaces: input.replaces } : {}),
     };
     const record: ToolRecord = {
