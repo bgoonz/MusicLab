@@ -580,9 +580,16 @@ export class DriveFiles {
     return result;
   }
 
-  async disconnect(): Promise<void> {
+  /** Before the account is deleted: the Worker drops its key while it can still be asked. The files stay as they are. */
+  async endKey(): Promise<void> {
+    await this.#work;
+    if (!this.#account) throw new Error("My files isn't open yet");
+    await this.#account.disconnect();
+  }
+
+  async disconnect(): Promise<{ cancelled: boolean }> {
     const account = this.#account!;
-    await account.disconnect();
+    const answer = await account.disconnect();
     if (allKnown()[account.account.id])
       setKnown(account.account.id, { on: false });
     await this.#next(async () => {
@@ -592,6 +599,7 @@ export class DriveFiles {
       }
       await this.#check();
     });
+    return answer;
   }
 }
 

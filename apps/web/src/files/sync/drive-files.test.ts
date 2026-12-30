@@ -30,6 +30,8 @@ class FakeWorker {
   on = true;
   offline = false;
   googleAccount = true;
+  /** Google takes the key back when asked. */
+  cancels = true;
   /** By account. */
   readonly drives = new Map<string, { id: string; ended: boolean }>();
   readonly calls: string[] = [];
@@ -62,7 +64,7 @@ class FakeWorker {
         });
       default:
         this.drives.delete(uid!);
-        return answer({ removed: true });
+        return answer({ removed: 1, cancelled: this.cancels });
     }
   };
 }
@@ -483,6 +485,31 @@ describe("a connected account", () => {
       expect(await save("Next.m4a")).toBe(false);
     },
   );
+
+  it("says whether Google cancelled the key too", async () => {
+    const files = newBrowser();
+    await files.follow(ana);
+    await settled();
+    worker.cancels = false;
+    expect(await filesState().sync!.disconnect()).toEqual({ cancelled: false });
+  });
+
+  it("drops the key before the account goes, or says that it couldn't", async () => {
+    const files = newBrowser();
+    await expect(files.endKey()).rejects.toThrow();
+    await files.follow(ana);
+    await save("Take.m4a");
+    await settled();
+    worker.offline = true;
+    await expect(files.endKey()).rejects.toThrow();
+    expect(worker.drives.size).toBe(1);
+    worker.offline = false;
+    await files.endKey();
+    // Tried again: nothing left to drop is fine.
+    await files.endKey();
+    expect(worker.drives.size).toBe(0);
+    expect(await inBrowser("ana")).toEqual(["Other/Take.m4a"]);
+  });
 
   it("forgets everything here when the account is deleted", async () => {
     const files = newBrowser();

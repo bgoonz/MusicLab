@@ -35,7 +35,8 @@ export interface DriveSync {
   /** The musician's yes for a picked folder that has files already. */
   begin(): Promise<void>;
   uploadKept(): Promise<void>;
-  disconnect(): Promise<void>;
+  /** Whether Google cancelled the key too. Ours is gone either way. */
+  disconnect(): Promise<{ cancelled: boolean }>;
 }
 
 /** What syncing adds. drive-files.ts hands it over, so this module stays small and works without it. */

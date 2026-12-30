@@ -91,9 +91,11 @@ export class DriveAccount {
     return status === "not_allowed" || status === "invalid" ? status : "failed";
   }
 
-  async disconnect(): Promise<void> {
+  async disconnect(): Promise<{ cancelled: boolean }> {
     const response = await this.#ask("/cloud/disconnect", {});
     if (!response.ok) throw new Error(`Disconnect ${response.status}`);
+    const answer = (await response.json()) as { cancelled?: boolean };
+    return { cancelled: answer.cancelled === true };
   }
 
   /** Tokens for this connection only: another one's would put these files in someone else's Drive. */

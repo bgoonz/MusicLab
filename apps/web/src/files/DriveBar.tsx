@@ -112,11 +112,15 @@ export function DriveBar({
             // One press does it: every file stays, here and in Drive, and Connect brings it back.
             onClick={() =>
               run(async () => {
-                await sync.disconnect();
+                const { cancelled } = await sync.disconnect();
                 showNotice(
-                  t(
-                    "Google Drive is disconnected. Your files stay there, and the ones on this device stay here.",
-                  ),
+                  cancelled
+                    ? t(
+                        "Google Drive is disconnected. Your files stay there, and the ones on this device stay here.",
+                      )
+                    : t(
+                        "Google Drive is disconnected, and your files stay in both places. Google may still list Practice Lab in your Google Account, under third-party connections. You can remove it there.",
+                      ),
                 );
               })
             }
