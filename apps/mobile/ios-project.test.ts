@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -89,6 +89,34 @@ describe("iOS permissions (a missing usage string crashes the app when the featu
         ),
       ),
     ).toBe(true);
+  });
+
+  it("declares every required-reason API the app's Swift uses, and no other", () => {
+    const folder = new URL("./ios/App/App/", import.meta.url);
+    const swift = readdirSync(folder)
+      .filter((file) => file.endsWith(".swift"))
+      .map((file) => read(`./ios/App/App/${file}`))
+      .join("\n");
+    // Apple's list, by the names Swift calls them (developer.apple.com, "Describing use of required reason API").
+    const used = {
+      UserDefaults: /\b(?:UserDefaults|AppStorage)\b/,
+      FileTimestamp:
+        /(?:[mM]odification|[cC]reation)Date(?:Key)?\b|\bf?stat\(|\bgetattrlist/,
+      SystemBootTime: /\bsystemUptime\b|\bmach_absolute_time\b/,
+      DiskSpace: /\bvolume\w*Capacity|\bsystem(?:Free)?Size\b|\bstatv?fs\b/,
+      ActiveKeyboards: /\bactiveInputModes\b/,
+    };
+    const declared = [
+      ...read("./ios/App/App/PrivacyInfo.xcprivacy").matchAll(
+        /<string>NSPrivacyAccessedAPICategory(\w+)<\/string>/g,
+      ),
+    ].map((match) => match[1]);
+    expect(declared.sort()).toEqual(
+      Object.entries(used)
+        .filter(([, names]) => names.test(swift))
+        .map(([name]) => name)
+        .sort(),
+    );
   });
 });
 

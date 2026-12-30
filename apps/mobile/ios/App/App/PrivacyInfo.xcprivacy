@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  The app's privacy manifest (docs/plans/app-store-listing.md#app-privacy). No tracking and no
-  required-reason APIs in the app's own code or its Capacitor plugins (checked 9 December 2026;
-  Capacitor ships its own empty manifest). What it collects is only for signed-in accounts: the
+  The app's privacy manifest (docs/plans/app-store-listing.md#app-privacy). No tracking.
+  Required-reason APIs in the app's own Swift (checked 30 December 2026; Capacitor ships its own
+  manifest): UserDefaults, for the app's own settings (CA92.1: read and written by this app only), and the
+  modification dates of the files in My files, the app's own Documents folder (C617.1: files inside the
+  app's container). ios-project.test.ts fails when the Swift uses one that isn't declared. What it collects is only for signed-in accounts: the
   email, name and user ID from Apple or Google sign-in, and the tools, routines and reviews people
   save, and feedback sent from About (its optional reply email and the message). The app has no analytics: Google Analytics and the daily counters run on the website only.
   Keep this, the App Store Connect App Privacy answers and the privacy policy in step.
@@ -15,7 +17,24 @@
 	<key>NSPrivacyTrackingDomains</key>
 	<array/>
 	<key>NSPrivacyAccessedAPITypes</key>
-	<array/>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSPrivacyCollectedDataTypes</key>
 	<array>
 		<dict>
