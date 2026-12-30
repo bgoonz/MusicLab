@@ -273,7 +273,7 @@ UTC day at a time, nothing charged:
   the saved file's name), `packages/protocol/src/media.test.ts`, `packages/sdk/src/media.test.ts`,
   `services/stems/test_ticket.py` (which files the zip holds), and `tests/e2e/song-studio.spec.ts` (one press on the template's page, the
   player's button on `/edit`; they run only with `E2E_FREE_API=https://free.test`, since the test app has no
-  Worker address otherwise).
+  Worker address otherwise; the release checks run them that way by themselves).
 - The app asks the Worker whether it can separate songs when a tool first offers it. A song that opened before
   the answer came is looked at again when it does (`MediaPanel.tsx`), so the offer is never missing.
 - Playing: the parts at their levels are mixed into one WAV that the player's own element plays; all at full is

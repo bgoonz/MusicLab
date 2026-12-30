@@ -16,7 +16,10 @@ import styles from "./MyFilesPage.module.css";
 
 const c = classes(styles);
 
-function useStatus(sync: DriveSync | null | undefined): SyncStatus | null {
+/** How syncing is going, kept up to date. */
+export function useStatus(
+  sync: DriveSync | null | undefined,
+): SyncStatus | null {
   const [, update] = useState(0);
   useEffect(() => sync?.onStatus(() => update((n) => n + 1)), [sync]);
   return sync?.status() ?? null;
@@ -46,9 +49,20 @@ function useMayBeCleared(waits: boolean): boolean {
   return may;
 }
 
-function statusText({ state, waiting, syncedAt }: SyncStatus): string {
+function statusText({
+  state,
+  waiting,
+  syncedAt,
+  uploading,
+}: SyncStatus): string {
   switch (state) {
     case "syncing":
+      if (uploading)
+        return tn(
+          uploading.files,
+          "Uploading {count} file",
+          "Uploading {count} files",
+        );
       return t("Syncing…");
     case "offline":
       return waiting
@@ -145,8 +159,14 @@ export function DriveBar({
           <Icon name="folder" size={18} />
           <span>
             {cloud} › Practice Lab
-            <span className={c("muted", "drive-status")} role="status">
-              {statusText(status)}
+            <span className={c("muted", "drive-status")}>
+              <span role="status">{statusText(status)}</span>
+              {/* Apart, so a screen reader hears the words once and not each percent. */}
+              {status.state === "syncing" && status.uploading && (
+                <span aria-hidden="true">
+                  {`, ${status.uploading.allPercent}%`}
+                </span>
+              )}
             </span>
           </span>
         </span>

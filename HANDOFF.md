@@ -39,6 +39,10 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Recent
 
+- 30 Dec — My files: "Open in <its tool>" on a file: Song Studio, Tab Riff Trainer, Score Player, Play It as Written (`files/open-in.ts`), and Drive's list comes sooner, on `claude/open-in-its-tool`. Next: land it.
+- 30 Dec — Three live tests brought up to date (`claude/live-tests-up-to-date`, tests only): recording a lesson checks again a piece every 4 seconds and a video that plays with sound, unchecked since 18 December; the kept score ends on Score Player's opening page; signing in waits for the restart after signing out. Passed three times each on the Mac. Next: land with `none`.
+- 30 Dec — Every release that runs `song-studio.spec.ts` also runs the hosted Song Studio tests it used to skip (`scripts/e2e-hosted.mjs`), `claude/release-runs-hosted-tests`. Next: land it (`none`).
+- 30 Dec — My files: "Open in <its tool>" on a file (`files/open-in.ts`), Drive's list sooner, how far an upload is, and the offer to connect Drive after a download (`claude/offer-drive-on-save`). The last two stay off until [Bryan's try](docs/human-tasks.md#a34-new-try).
 - 29 Dec — The Worker keeps only plain values between requests, never a promise (Cloudflare error 1101, about 1 request in 15), `claude/worker-stuck-promise`. Next: once live, probe `/free/offer` again and count the 1101s.
 - **29 Dec, cloud first** (Bryan): new work that can safely run in the cloud goes there; the rule is in AGENTS.md and
   [cloud-sessions.md](docs/cloud-sessions.md). It needs `main` pushed to GitHub regularly, which only Bryan does.
@@ -82,24 +86,36 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 ### 30 December 2026 — My files: Dropbox, and the iPhone app, switched off (Claude Opus, side session)
 
 Steps 3 and 4 of the [plan](docs/plans/my-files-sync.md), together at Bryan's request, on `claude/my-files-dropbox-e27cb3`, parts worker and app; the iPhone
-part needs an app build. **Not landed.** Merged with main at `676f241f`, which has Drive for everyone and the storage check.
+part needs an app build. **Not landed.** Merged with main at `f187ecb9`, which has the upload progress and the offer after a download.
 
 - **Dropbox:** the class (`files/sync/dropbox.ts`), the Worker's connection flow (`/cloud/*` takes a `service`), and the choice in My files. One service
   at a time. After changing over, the browser's files stay apart until "Add them here", as with a second Google account. No new migration.
 - **iPhone:** `CloudSyncPlugin.swift` opens the Allow screen in the system sign-in window and tells of mobile data. Files from 20 MB
   wait for Wi-Fi, with Send now; from 50 MB My files asks to keep the app open. The app's folder is never emptied at sign-out, so nothing is offered to
   remove there.
+- **Both on Dropbox too:** the upload progress (`files/sync/upload-sender.ts`, shared with Drive) and the offer after a download, with a button for each
+  service that can be connected. Both still wait for `/files?try-new`, and the offer is only made on the website.
 - **Off by themselves:** `CLOUD_SYNC` without `ios`, `CLOUD_SYNC_DROPBOX = ""`, and no Dropbox app key yet. App Review has to be told
   ([plan](docs/plans/my-files-sync.md#privacy-and-store-rules)).
 - **What changes for people now:** only words. The notes at sign-out, the storage line and the second-account question name the service, or say cloud storage.
 - **Tested** with pretend services only. **Not tried:** the real Dropbox ([what to try](docs/plans/my-files-sync.md#dropbox-second)), a real iPhone, mobile data
   ([iphone-sync](docs/test-later.md#iphone-sync)).
 
-**Next step:** when the upload progress and the offer when saving are on main, merge again, add Dropbox to both, run `npm run checks`, and land it
-switched off. Then Bryan's [A35](docs/human-tasks.md#a35) and a TestFlight build.
+**Next step:** land it switched off, after `claude/firebase-core-later`, which makes room on the home page. Then Bryan's [A35](docs/human-tasks.md#a35) and a TestFlight build.
+
+### 30 December 2026 — Live lessons notice speakers that leak (Claude Opus, cloud session)
+
+Branch `claude/lesson-echo`, part `app`. Not landed; accepted in review, and its tests passed on the Mac at `1bd64ecc`.
+
+- **Built:** in music mode the app tells you when the other person hears themselves back through your speakers, and the test sound
+  says whether your microphone heard it ([how](docs/features/live-lessons.md#when-speakers-leak), [numbers](docs/investigations/lesson-echo.md)).
+- **Decided no:** removing the echo live, and [cleaning recordings afterwards](docs/proposals/lesson-recording-cleanup.md).
+- **Chosen without asking:** a new test sound (four soft bells with a brush); dismissing lasts for that lesson.
+- **Not tested:** real speakers and rooms, Bluetooth, a real call on a phone; nobody has read the five translations.
+
+**Next step:** land it, then Bryan tries [lesson-echo](docs/test-later.md#lesson-echo), also judging the test sound by ear.
 
 ### 30 December 2026 — Pictures and a microphone in the feedback form (Claude, cloud session)
-### 30 December 2026 — Reaching musicians: one plan, and its first steps built (`claude/adoption-plan`, Claude Opus, cloud session)
 
 Branch `claude/feedback-images`, parts worker and app. Bryan asked for both on 29 December. Not landed.
 
@@ -116,17 +132,12 @@ Branch `claude/feedback-images`, parts worker and app. Bryan asked for both on 2
 privacy words are approved and in the policy. Run `feedback.spec.ts` on the Mac: GitHub skips it, having no form address. Then Bryan's
 test message ([E36](docs/human-tasks.md#e36)), and a look at the live processor time in Cloudflare's dashboard.
 
-- **One plan:** [adoption-plan](docs/plans/adoption-plan.md), with its [research](docs/plans/adoption-research.md). Part A is for an agent
-  alone, Part B is Bryan's, with ready texts. The older growth and outreach files are in the [archive](docs/archive/README.md#adoption).
-- **Built (A1 to A10):** pictures for Pricing and Accuracy, true page dates, guides signed and dated; retired tools' pages stay out of search after the app loads; every listed tool gets two links from others; the
-  metronome's title and description name silent bars and random silent beats; four new guides in all six languages (send a student an
-  exercise, 3 against 2, solo over your own chords, slow down and loop a song); the silent-bar, build and developer guides corrected; Templates, accuracy and
-  Pricing in the footer; a made-up guide address is a real 404.
-- **Tested:** a test opens every ready-made link in a guide against its tool's settings, so a changed setting can't break one quietly.
-- **Bryan's yes, 30 December:** the FAQ, the "Your data" guide and `llms.txt` say when Song Studio sends a recording to our processing service.
-- **Left out:** a bass and alto clef guide (too few tunes yet). A11 waits for the first export (B3).
+### 30 December 2026 — Reaching musicians, and Google Drive in the "Your data" guide (Claude Opus, cloud session)
 
-**Next step:** the Handoff chat's review, then `npm run land -- app "New practice guides, and clearer pages for search"`. Then Bryan's B1.
+- **Live:** Part A of the [adoption plan](docs/plans/adoption-plan.md), A1 to A10. Part B is Bryan's, starting with B1. A11 waits for the first
+  export (B3).
+- **Not live, part `app`, on `claude/peaceful-shannon-gxibxe`:** the guide says what happens to files with Google Drive connected, in the privacy
+  policy's words and all six languages. **Next step:** the review compares it with the policy, then land.
 
 ### 29 December 2026 — Google Drive for everyone on the website (Claude Opus, side session)
 
@@ -179,20 +190,6 @@ Branch `claude/offer-to-remove-leftovers`, part app. Bryan's choice for My files
 - **Nothing changes for anyone who never connected Drive.**
 
 **Next step:** land it (part app). The Dropbox branch changes the same files and merges this one.
-### 30 December 2026 — Reaching musicians: one plan, and its first steps built (`claude/adoption-plan`, Claude Opus, cloud session)
-
-Part `app` (web pages and `firebase.json`). Nothing was posted, bought or changed outside the repository.
-
-- **One plan:** [adoption-plan](docs/plans/adoption-plan.md), with its [research](docs/plans/adoption-research.md). Part A is for an agent
-  alone, Part B is Bryan's, with ready texts. The older growth and outreach files are in the [archive](docs/archive/README.md#adoption).
-- **Built (A1 to A10):** pictures for Pricing and Accuracy, true page dates, guides signed and dated; retired tools' pages stay out of search after the app loads; every listed tool gets two links from others; the
-  metronome's title and description name silent bars and random silent beats; four new guides in all six languages (send a student an
-  exercise, 3 against 2, solo over your own chords, slow down and loop a song); the silent-bar, build and developer guides corrected; Templates, accuracy and
-  Pricing in the footer; a made-up guide address is a real 404.
-- **Tested:** a test opens every ready-made link in a guide against its tool's settings, so a changed setting can't break one quietly.
-- **Left out:** a bass and alto clef guide (too few tunes yet). A11 waits for the first export (B3).
-
-**Next step:** the Handoff chat's review, then `npm run land -- app "New practice guides, and clearer pages for search"`. Then Bryan's B1.
 ### 30 December 2026 — Offline, a page says it needs a connection instead of going blank (`claude/offline-no-reload`, Claude Opus, side session)
 
 **What was wrong:** with no network, opening a page whose code wasn't loaded yet made the app reload itself, as it does

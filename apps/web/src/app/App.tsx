@@ -28,7 +28,7 @@ import { practiceFile } from "../library/practice-routes";
 import { LEGACY_LINKS, legacyLink } from "./legacy-links";
 import { loadTemplate } from "../library/templates";
 import type { Tool } from "@practice-lab/protocol";
-import { FEEDBACK_FORM } from "./ContactForm";
+import { FEEDBACK_FORM } from "./feedback-form";
 import { lazyRoute, type LazyRoute } from "./lazy-route";
 import {
   isNewerBuildLive,

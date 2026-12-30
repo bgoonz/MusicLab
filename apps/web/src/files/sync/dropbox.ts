@@ -10,6 +10,7 @@ import {
   type Upload,
 } from "./cloud-service";
 import type { AccessTokens } from "./google-drive";
+import { UploadSender, type SendOptions } from "./upload-sender";
 
 /**
  * The musician's Dropbox, behind `CloudService` (docs/plans/my-files-sync.md#dropbox-second). The files go straight
@@ -145,6 +146,7 @@ const isUnder = (path: string, folder: string) => path.startsWith(`${folder}/`);
 export class Dropbox implements CloudService {
   readonly #tokens: AccessTokens;
   readonly #fetch: typeof fetch | undefined;
+  readonly #bytes: UploadSender;
   /** Each folder's own name by its path in lower case, as last heard. */
   #folders = new Map<string, string>();
   /** Where files sent or moved from here are, until the list of changes has had time to say so. */
@@ -153,15 +155,17 @@ export class Dropbox implements CloudService {
   readonly #untried = new Set<string>();
   readonly #hashes = new WeakMap<Blob, Promise<string>>();
 
-  constructor(tokens: AccessTokens, options: { fetch?: typeof fetch } = {}) {
+  constructor(tokens: AccessTokens, options: SendOptions = {}) {
     this.#tokens = tokens;
     this.#fetch = options.fetch;
+    this.#bytes = new UploadSender(options);
   }
 
   /** One request, with a new token and one more try when Dropbox says the token is over. */
   async #ask(
     url: string,
     init: RequestInit & { signal: AbortSignal },
+    send = this.#fetch,
   ): Promise<Response> {
     for (let attempt = 0; ; attempt++) {
       const token = await this.#tokens.get(init.signal);
@@ -174,7 +178,7 @@ export class Dropbox implements CloudService {
           "never",
           url,
           { ...init, method: "POST", headers },
-          { fetch: this.#fetch },
+          { fetch: send },
         );
       } catch {
         // No connection, or stopped; fetch doesn't say more.
@@ -219,15 +223,27 @@ export class Dropbox implements CloudService {
   }
 
   /** Sends bytes. */
-  #send(call: string, args: object, body: Blob, signal: AbortSignal) {
-    return this.#ask(`${CONTENT}files/${call}`, {
-      headers: {
-        "Content-Type": "application/octet-stream",
-        "Dropbox-API-Arg": headerJson(args),
+  #send(
+    call: string,
+    args: object,
+    body: Blob,
+    signal: AbortSignal,
+    /** Hears how many bytes of `body` have gone up. */
+    onProgress?: (bytes: number) => void,
+  ) {
+    return this.#ask(
+      `${CONTENT}files/${call}`,
+      {
+        headers: {
+          "Content-Type": "application/octet-stream",
+          "Dropbox-API-Arg": headerJson(args),
+        },
+        body,
+        signal,
       },
-      body,
-      signal,
-    });
+      onProgress &&
+        this.#bytes.sending((share) => onProgress(share * body.size)),
+    );
   }
 
   // What is there.
@@ -484,11 +500,19 @@ export class Dropbox implements CloudService {
     return made && made !== "gone" ? this.#known(made) : null;
   }
 
-  async create(token: string, upload: Upload) {
+  create(token: string, upload: Upload) {
+    return this.#bytes.orPlainly(upload, (up) => this.#create(token, up));
+  }
+
+  update(id: string, rev: string, upload: Upload): Promise<CloudFile> {
+    return this.#bytes.orPlainly(upload, (up) => this.#update(id, rev, up));
+  }
+
+  async #create(token: string, upload: Upload) {
     if (!this.#untried.delete(token)) {
       const made = await this.#made(token, upload.signal);
       if (made === "gone") throw new CloudError("missing");
-      if (made) return { file: this.#known(made), existed: true };
+      if (made) return { file: this.#known(made, upload), existed: true };
     }
     // The same bytes already there under this name are that file: Dropbox answers with it and writes nothing.
     const entry = await this.#upload(upload, {
@@ -498,7 +522,7 @@ export class Dropbox implements CloudService {
     return { file: this.#known(entry, upload), existed: false };
   }
 
-  async update(id: string, rev: string, upload: Upload): Promise<CloudFile> {
+  async #update(id: string, rev: string, upload: Upload): Promise<CloudFile> {
     const now = await this.#still(id, rev, upload.signal);
     // Only saved again: there is nothing to send, and Dropbox would call it a conflict.
     if ((await this.hash(upload.blob)) === rev) return this.#known(now);
@@ -541,6 +565,7 @@ export class Dropbox implements CloudService {
           { ...commit, content_hash: await this.hash(blob) },
           blob,
           signal,
+          (bytes) => upload.onProgress?.(bytes),
         ),
       );
     // How much of an upload that was cut off arrived.
@@ -560,13 +585,16 @@ export class Dropbox implements CloudService {
       await upload.onSession(session);
       sent = 0;
     }
-    for (; sent < blob.size; sent += PIECE)
+    for (; sent < blob.size; sent += PIECE) {
+      const before = sent;
       await this.#send(
         "upload_session/append_v2",
         { cursor: { session_id: session, offset: sent }, close: false },
         blob.slice(sent, sent + PIECE),
         signal,
+        (bytes) => upload.onProgress?.(before + bytes),
       );
+    }
     return this.#json<Entry>(
       await this.#send(
         "upload_session/finish",

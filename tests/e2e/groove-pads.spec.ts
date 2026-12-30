@@ -231,6 +231,30 @@ test.describe("groove pads on a touch screen", () => {
   });
 });
 
+// A tool never changes height while it's used (Bryan, 20 December 2026).
+test("what a save says fits in the room kept for it, so the tool keeps its height in a narrow frame", async ({
+  page,
+}) => {
+  await page.goto("/templates/groove-pads");
+  const frame = toolFrame(page);
+  await openAdvanced(frame);
+  const row = frame.locator(".save:has(#save-midi)");
+  const said = frame.locator("#save-status");
+  const height = () => row.evaluate((el) => el.getBoundingClientRect().height);
+  for (const width of [560, 420, 300]) {
+    await row.evaluate((el, px) => {
+      el.style.maxWidth = `${px}px`;
+      el.querySelector("#save-status")!.textContent = "";
+    }, width);
+    const empty = await height();
+    const download = page.waitForEvent("download");
+    await frame.locator("#save-midi").press("Enter");
+    await download;
+    await expect(said).toHaveText("Saved Groove at 70 BPM.mid.");
+    expect(await height(), `${width} px wide`).toBe(empty);
+  }
+});
+
 test("groove pads saves four bars as MIDI and as audio, only after the musician says Save", async ({
   page,
 }) => {

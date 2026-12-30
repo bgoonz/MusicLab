@@ -6,6 +6,7 @@ import { t } from "../i18n";
 import { Button, type ButtonSize } from "../ui";
 import { cloudName } from "./cloud-name";
 import type { Connect } from "./location";
+import { TabBlocked } from "./offer";
 
 /** Opens the service's Allow screen, and comes back to this page. */
 export function ConnectDrive({
@@ -35,8 +36,15 @@ export function ConnectDrive({
         setBusy(true);
         connect
           .start(pathname + search)
-          .catch(() =>
-            showNotice(t("{cloud} couldn't be opened. Try again.", { cloud })),
+          .catch((error: unknown) =>
+            showNotice(
+              error instanceof TabBlocked
+                ? t(
+                    "Your browser blocked the new tab, and this page stays as it is. Allow pop-ups for Practice Lab and try again, or connect {cloud} in My files.",
+                    { cloud },
+                  )
+                : t("{cloud} couldn't be opened. Try again.", { cloud }),
+            ),
           )
           // Also when they come back with the browser's Back button.
           .finally(() => setBusy(false));

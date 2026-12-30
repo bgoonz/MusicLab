@@ -1,5 +1,7 @@
 import { msg, t } from "../i18n";
+import { takeHanded } from "../files/open-in";
 import { canPickFromMyFiles, usePickFile } from "../files/pick";
+import { openHanded } from "./open-handed";
 import { useFilesState } from "../files/useFiles";
 import { dismissUndo, showUndo } from "../app/undo";
 import { createScreenAwake } from "./wake-lock";
@@ -97,6 +99,7 @@ import {
 import type { TakeHost, TakeReference } from "./takes";
 import type { LooperHost } from "./looper";
 import { loadLatency } from "../services/latency";
+import { watchTool } from "../services/tool-busy";
 import { offersTuner } from "./tuner-offer";
 import { retiredInto, TEMPLATE_IDS } from "../library/templates";
 import { TunerDialog } from "./TunerDialog";
@@ -265,6 +268,11 @@ interface ToolFrameProps {
     open: (file: string, settings: SettingValues | undefined) => void;
   };
   /**
+   * The built-in template this is, on its own pages only: a file pressed on in My files opens in it once it runs
+   * (files/open-in.ts). A saved, community or changed tool never gets one.
+   */
+  opensFilesOf?: string;
+  /**
    * The page knows this is one of the site's own templates, unchanged (templateSource, never its name or its
    * manifest), so MuScriptor may write its songs away from its own pages too: a routine's step.
    */
@@ -402,6 +410,7 @@ function RunningFrame({
   onFullPageSlot,
   openPassage,
   openTool,
+  opensFilesOf,
   ownTemplate = false,
   countFailures = true,
 }: ToolFrameProps) {
@@ -438,6 +447,7 @@ function RunningFrame({
     onSnapshot,
     openPassage,
     openTool,
+    opensFilesOf,
     ownTemplate,
     bar,
   });
@@ -454,6 +464,7 @@ function RunningFrame({
     onSnapshot,
     openPassage,
     openTool,
+    opensFilesOf,
     ownTemplate,
     bar,
   };
@@ -974,6 +985,25 @@ function RunningFrame({
           setSamplesFailed(true);
           return;
         }
+        if (
+          event.kind === "status" &&
+          event.status === "running" &&
+          latest.current.opensFilesOf
+        ) {
+          const handed = takeHanded(latest.current.opensFilesOf);
+          if (handed)
+            openHanded(handed, {
+              alive: () => controller.current === instance,
+              play: (offer, file) =>
+                setMediaOffer({
+                  offer,
+                  mode: "media",
+                  ask: { id: ++offerCount.current, pressed: false, file },
+                }),
+              passage: (file) => latest.current.openPassage?.(file),
+              input: (file, input) => instance.openFile(file, input),
+            });
+        }
         if (event.kind === "status" && FAILURE_TITLES[event.status])
           setFailure({ status: event.status, reason: event.reason });
         if (
@@ -1288,6 +1318,14 @@ function RunningFrame({
       }),
     [],
   );
+  /** Playing, listening or recording now: the app keeps what it wants to say for later. */
+  const busy = useRef<() => boolean>(() => false);
+  busy.current = () =>
+    Object.values(playing.current).some(Boolean) ||
+    listening.microphone ||
+    !["empty", "stopped"].includes(looperState.status) ||
+    takesState.status !== "idle";
+  useEffect(() => watchTool(() => busy.current()), []);
   /**
    * The app left the screen (locked, or another app in front; the iPhone app since M12, where tools play on
    * in the background): a tool that listens while it plays, or a take on its way, would go on with a

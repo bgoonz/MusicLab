@@ -323,7 +323,10 @@ test("the same account on a second device asks before taking over, and can sign 
   );
 
   // Signing out there and in with another account joins as the guest, and the call connects.
+  // Signing out starts the page again; signing in before that would be lost with the old page.
+  const restarted = second.waitForEvent("load");
   await second.getByTestId("live-elsewhere-sign-out").click();
+  await restarted;
   await signIn(second, `other-${run}@example.com`);
   await joinCall(second);
   for (const page of [first, second])
@@ -757,6 +760,59 @@ test("devices, the mute key and the shared click's tempo change", async ({
   ).toBeVisible();
 });
 
+/** How many pieces of a recording this browser has kept so far (services/recordings.ts). */
+const savedPieces = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<number>((resolve, reject) => {
+        const opening = indexedDB.open("practice-lab-recordings");
+        opening.onerror = () => reject(opening.error);
+        opening.onsuccess = () => {
+          const db = opening.result;
+          const count = db.transaction("chunks").objectStore("chunks").count();
+          count.onerror = () => reject(count.error);
+          count.onsuccess = () => {
+            db.close();
+            resolve(count.result);
+          };
+        };
+      }),
+  );
+
+/** Plays a video file in the page: its picture's size, how far it got, and how long and loud its sound is. */
+async function playVideo(page: Page, path: string) {
+  await page.evaluate(() => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.id = "test-video";
+    document.body.append(input);
+  });
+  await page.locator("#test-video").setInputFiles(path);
+  return page.evaluate(async () => {
+    const input = document.querySelector<HTMLInputElement>("#test-video")!;
+    const file = input.files![0]!;
+    input.remove();
+    const video = document.createElement("video");
+    video.muted = true;
+    video.src = URL.createObjectURL(file);
+    await video.play();
+    const until = performance.now() + 15_000;
+    while (video.currentTime < 2 && performance.now() < until)
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    const played = video.currentTime;
+    const { videoWidth: width, videoHeight: height } = video;
+    video.pause();
+    URL.revokeObjectURL(video.src);
+    const sound = await new OfflineAudioContext(1, 1, 48_000).decodeAudioData(
+      await file.arrayBuffer(),
+    );
+    let peak = 0;
+    for (const sample of sound.getChannelData(0))
+      peak = Math.max(peak, Math.abs(sample));
+    return { width, height, played, seconds: sound.duration, peak };
+  });
+}
+
 test("recording in the browser saves pieces as it goes, with the click, and downloads one video", async ({
   browser,
   browserName,
@@ -767,22 +823,27 @@ test("recording in the browser saves pieces as it goes, with the click, and down
   );
   const { teacher } = await connectedPair(browser, "record");
   await teacher.getByRole("button", { name: "Start click for both" }).click();
+  // One press starts it.
   await teacher.getByTestId("record-browser").click();
-  await teacher.getByRole("button", { name: "Start recording" }).click();
   await expect(teacher.getByTestId("recording-status")).toBeVisible();
-  // A piece is saved every 4 seconds while recording.
+  // A piece is saved every 4 seconds while recording, not all at the end.
+  for (const pieces of [1, 2, 3])
+    await expect
+      .poll(() => savedPieces(teacher), { timeout: 8_000, intervals: [250] })
+      .toBeGreaterThanOrEqual(pieces);
   await expect(teacher.getByTestId("recording-status")).not.toContainText(
     " 0 MB",
-    { timeout: 15_000 },
   );
   const download = teacher.waitForEvent("download");
   await teacher.getByRole("button", { name: "Stop recording" }).click();
   const file = await download;
   expect(file.suggestedFilename()).toMatch(/\.webm$/);
-  const size = (
-    await (await import("node:fs/promises")).stat((await file.path())!)
-  ).size;
-  expect(size).toBeGreaterThan(10_000);
+  // The pieces make one video that plays, as long as what was recorded, with sound in it.
+  const video = await playVideo(teacher, (await file.path())!);
+  expect(video).toMatchObject({ width: 1280, height: 720 });
+  expect(video.played).toBeGreaterThanOrEqual(2);
+  expect(video.seconds).toBeGreaterThan(10);
+  expect(video.peak).toBeGreaterThan(0.01);
   // The metronome keeps going on the shared audio context after the recording lets go of it.
   await expect(
     teacher.getByRole("button", { name: "Stop click" }),

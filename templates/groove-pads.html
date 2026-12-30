@@ -126,6 +126,20 @@
     gap: var(--lab-space-2);
     align-items: center;
   }
+  /* Its room is kept while it's empty, whatever it says later, so a save never makes the tool taller. */
+  #save-status {
+    flex: 1 1 13rem;
+    min-width: 0;
+    min-height: 1.5em;
+    line-height: 1.5;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  /* What went wrong is read whole. */
+  #save-status.failed {
+    white-space: normal;
+  }
   #copy-row {
     margin-bottom: var(--lab-space-3);
   }
@@ -830,8 +844,9 @@
     const bpm = Math.round(lab.clock.bpm);
     const pattern = groove();
     button.disabled = true;
-    $("save-status").textContent =
-      type === "wav" ? "Recording the groove…" : "";
+    const status = $("save-status");
+    status.classList.remove("failed");
+    status.textContent = type === "wav" ? "Recording the groove…" : "";
     try {
       const data =
         type === "midi"
@@ -849,9 +864,10 @@
         type,
         data,
       });
-      $("save-status").textContent = saved ? `Saved ${name}.` : "Not saved.";
+      status.textContent = saved ? `Saved ${name}.` : "Not saved.";
     } catch (error) {
-      $("save-status").textContent = `Couldn't save: ${error.message}`;
+      status.classList.add("failed");
+      status.textContent = `Couldn't save: ${error.message}`;
     } finally {
       button.disabled = false;
     }

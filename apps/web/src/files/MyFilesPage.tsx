@@ -34,7 +34,7 @@ import {
   type FileEntry,
   type FileStore,
 } from "./store";
-import { driveHere } from "./flags";
+import { driveHere, noteTriesNew } from "./flags";
 import { useAllFiles, useAtMost, useFilesState } from "./useFiles";
 import { useUserSettings } from "../app/settings";
 import { useFolderButton, useOfferedFolder } from "./ChooseFolder";
@@ -71,6 +71,7 @@ export function MyFilesPage() {
     t("Everything you save from Practice Lab, sorted into folders."),
     { index: false },
   );
+  useState(() => noteTriesNew(window.location.search));
   const state = useFilesState();
   const soon = useDriveSoon(state);
   useRememberFolder(state);

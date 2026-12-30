@@ -109,7 +109,7 @@ and the toast says why, so nothing is ever lost silently.
 - **Inside a folder:** breadcrumbs (My files › Recordings › Looper), its tool folders, then its files.
 - **A file row:** type icon, name, size, date. Tapping it opens it in place (no hidden menu): takes play, a
   picture shows, then the actions: Open in Library (a tool file), Share (app) or Download a copy (website;
-  text and PDF also open in a new tab as plain text), and Rename, Move, Delete (asks first).
+  text and PDF also open in a new tab as plain text, MusicXML and backups not since 30 December), and Rename, Move, Delete (asks first).
 - **The toast after a save:** "Saved to My files" (or "Saved to Practice Lab", the website's folder), the
   folder path and file, with **Show** (My files at that file, opened) and, in the app, **Share**. If the
   folder couldn't take it, "couldn't be saved in My files" and what happened instead.

@@ -929,6 +929,7 @@ const catalog: Catalog = {
 
   // files/ConnectDrive.tsx
   "{cloud} couldn't be opened. Try again.": "{cloud} を開けませんでした。もう一度お試しください。",
+  "Your browser blocked the new tab, and this page stays as it is. Allow pop-ups for Practice Lab and try again, or connect {cloud} in My files.": "ブラウザが新しいタブをブロックしました。このページはそのままです。Practice Labのポップアップを許可してもう一度試すか、マイファイルで{cloud}を接続してください。",
   "Connect again": "もう一度接続",
   "Connect {cloud}": "{cloud} を接続",
 
@@ -941,6 +942,7 @@ const catalog: Catalog = {
 
   // files/DriveBar.tsx
   "Syncing…": "同期中…",
+  "Uploading {count} files": "{count}個のファイルをアップロード中",
   "Offline: {count} files wait to go up": "オフライン：{count}個のファイルがアップロード待ち",
   "Offline": "オフライン",
   "Not connected any more": "接続が切れています",
@@ -982,6 +984,11 @@ const catalog: Catalog = {
   "It goes from this browser. This can't be undone.": "このブラウザから消えます。元に戻すことはできません。",
   "It goes from the folder on this computer. This can't be undone.": "このコンピュータのフォルダから削除されます。元に戻せません。",
   "Open in Library": "ライブラリで開く",
+  "Uploading, {count}%": "アップロード中、{count}%",
+  "Open in {tool}": "{tool}で開く",
+  "Opening…": "開いています…",
+  "This file is too big to open in a tool (over {count} MB).": "このファイルは大きすぎてツールで開けません（{count} MB超）。",
+  "{tool} didn't open {name}. Press “{button}” there and choose it.": "{tool}で{name}を開けませんでした。ツールの「{button}」を押してファイルを選んでください。",
   "Open in a new tab": "新しいタブで開く",
   "Download a copy": "コピーをダウンロード",
   "Rename": "名前を変更",
@@ -1069,6 +1076,8 @@ const catalog: Catalog = {
   "Remove from this browser": "このブラウザから削除",
   "Keep": "残す",
   "Downloaded {name}": "{name} をダウンロードしました",
+  "You can close this tab and go on in the other one.": "このタブを閉じて、元のタブで続けられます。",
+  "It's in your Downloads folder. Connect your own cloud storage, and it goes there too, with what you save from now on.": "ダウンロードフォルダにあります。自分のクラウドストレージを接続すると、これから保存するものと一緒にそこにも入ります。",
   "Keep everything you save in one organized folder on this computer.": "保存したものをすべて、このコンピュータの1つのフォルダに整理できます。",
 
   // files/account-files.ts
@@ -1255,6 +1264,10 @@ const catalog: Catalog = {
   "Without an account, your tools, versions, saved progress, lessons, routines and settings are stored in this browser (IndexedDB and local storage). Your OpenRouter key is always stored here only, encrypted, and is never sent to Practice Lab. Microphone timing (measured from the bar above tools that listen) is kept per device.": "アカウントがない場合、ツール、版、練習の記録、レッスン、ルーティン、設定はこのブラウザ（IndexedDB とローカルストレージ）に保存されます。OpenRouter キーは常にここだけに暗号化して保存され、Practice Lab に送られることはありません。マイクのタイミング（音を聞くツールの上のバーで測定）は端末ごとに保存されます。",
   "In your account": "アカウント",
   "Signing in with Google moves that data into your account (Google Firestore) so it follows you to other devices. Only you can read it. Your account record holds your name and when you were last active, for the admin dashboard; no email.": "Google でログインすると、そのデータがアカウント（Google Firestore）に移り、ほかの端末でも使えるようになります。読めるのはあなただけです。アカウントの記録には、管理画面のために名前と最終利用日時が保存されます。メールアドレスは保存されません。",
+  "In your Google Drive, if you connect it": "Google ドライブ（接続した場合）",
+  "[My files](/files) can keep a copy, in your own Google Drive, of what you save. The files go directly between your device and Google: we don't receive or store them, and Practice Lab can see only the files it puts there.": "[マイファイル](/files)では、保存したもののコピーをご自分の Google ドライブに置けます。ファイルはお使いのデバイスと Google の間で直接やり取りされ、私たちが受け取ったり保存したりすることはありません。Practice Lab から見えるのは、Practice Lab がそこに置いたファイルだけです。",
+  "So you don't have to connect again each time, our server keeps an encrypted key for the connection. With it we keep your account ID, scrambled codes that stand for the connection and your Google account, when you connected, and when and how often it was last used, but not your Google email address or your files' names. A note of each time you press Connect is deleted within two days.": "毎回接続し直さなくて済むように、私たちのサーバーは接続用の鍵を暗号化して保管します。あわせて、アカウント ID、接続と Google アカウントを表す判読できないコード、接続した日時、接続が最近いつ、どのくらいの頻度で使われたかを保管しますが、Google のメールアドレスやファイル名は保管しません。「接続」を押すたびに残る記録は、2日以内に削除されます。",
+  "If you haven't picked a folder on your computer, your browser keeps a copy of the files too; signing out removes the ones that are safely in your Drive. You can disconnect at any time in My files: we delete the key and ask Google to cancel it, and your files stay where they are. Deleting your account also deletes the key and leaves the files in your Drive. A key nobody has used for six months is deleted too.": "パソコンのフォルダーを選んでいない場合は、ブラウザにもファイルのコピーが残ります。サインアウトすると、ドライブに確実に保存されているものはブラウザから削除されます。接続はマイファイルでいつでも解除できます。解除すると、私たちは鍵を削除し、Google に無効化を依頼します。ファイルは今ある場所にそのまま残ります。Practice Lab のアカウントを削除すると鍵も削除されますが、ファイルはドライブに残ります。6か月間使われなかった鍵も削除されます。",
   "Sent to an AI provider": "AI プロバイダーに送られるもの",
   "When you build or change a tool, clean up a lesson, or use the planner, what you typed (and the tool or lesson involved) goes to OpenRouter and the model you chose. With your own key it goes straight from your browser; with free hosted AI it goes through Practice Lab's server, which keeps the cost, whether it worked, and the new tool's title, not what you typed.": "ツールを作ったり変更したり、レッスンを整理したり、プランナーを使ったりすると、入力した内容（と対象のツールやレッスン）が OpenRouter と選んだモデルに送られます。自分のキーならブラウザから直接送られます。無料の AI では Practice Lab のサーバーを経由し、サーバーには費用、成功したかどうか、新しいツールのタイトルが残り、入力内容は残りません。",
   "Sent from Song Studio": "Song Studio から送られるもの",
@@ -1503,11 +1516,22 @@ const catalog: Catalog = {
   "Kept before updating to the latest {title}": "最新の {title} に更新する前に残したコピー",
   "Updated to the latest {title}": "最新の {title} に更新",
 
+  // live/EchoNotice.tsx
+  "Turn music mode off": "音楽モードをオフにする",
+  "{name} hears an echo of themselves.": "{name}さんに自分の音がエコーで聞こえています。",
+  "The other person hears an echo of themselves.": "相手に自分の音がエコーで聞こえています。",
+  "Your microphone is picking up your speakers. Headphones fix it. Turning music mode off helps most with talking, but can cut off long notes.": "マイクがスピーカーの音を拾っています。ヘッドホンを使えば解決します。音楽モードをオフにすると会話には効果的ですが、長い音が途切れることがあります。",
+
   // live/LiveRoomPage.tsx
   "Lost the connection to the lesson.": "レッスンとの接続が切れました。",
   "Couldn't end the lesson.": "レッスンを終了できませんでした。",
   "Back to live lessons": "ライブレッスンに戻る",
   "This live lesson doesn't exist. Check the link.": "このライブレッスンは存在しません。リンクを確認してください。",
+
+  // live/PreCallCheck.tsx
+  "The test sound came out of your speakers and into your microphone, so the other person would hear themselves back. Put headphones on and play it again, or turn music mode off.": "テスト音がスピーカーから出てマイクに入りました。このままだと相手に自分の音が返って聞こえます。ヘッドホンを着けてもう一度再生するか、音楽モードをオフにしてください。",
+  "Your microphone didn't pick up the test sound, so the other person won't hear themselves back. If you didn't hear it either, turn your volume up.": "マイクはテスト音を拾わなかったので、相手に自分の音が返ることはありません。あなたにも聞こえなかった場合は、音量を上げてください。",
+  "Couldn't tell whether your microphone heard it. Play it again while nothing else is sounding.": "マイクが拾ったかどうか判断できませんでした。ほかに音が鳴っていないときに、もう一度再生してください。",
 
   // practice/PlayRoutinePage.tsx
   "This device's storage is full, so this practice can't be picked up again after a reload. Save it when you finish.": "この端末の保存領域がいっぱいのため、再読み込みするとこの練習の続きから再開できません。終わったら保存してください。",

@@ -56,7 +56,7 @@ import { appVersionLabel } from "./app-versions";
 import { useAppVersion } from "./use-app-version";
 import { WEB_ONLY_BETA } from "./features";
 import { MORE_NAV } from "./nav";
-import { FEEDBACK_FORM } from "./ContactForm";
+import { FEEDBACK_FORM } from "./feedback-form";
 import { SignInButton } from "./SignInButton";
 import { ActionError, useSignIn, useSignOut } from "./action";
 import { Button, ButtonLink, Card, Field, Notice, PageHeader } from "../ui";

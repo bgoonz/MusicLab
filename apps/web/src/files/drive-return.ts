@@ -1,4 +1,5 @@
 import { IS_NATIVE } from "../platform";
+import { isService, type ServiceId } from "./cloud-name";
 
 /**
  * Google or Dropbox comes back to /files/connect with a one-time code in the address. Like a sign-in link
@@ -51,6 +52,33 @@ export function leaveForApp(
 ) {
   if (page.readyState === "complete") go(address);
   else view.addEventListener("load", () => go(address), { once: true });
+}
+
+/**
+ * Which connecting has a tab of its own, and to which service: that tab closes when it is done, and the page that opened
+ * it goes on.
+ */
+const ASIDE = "practice-lab:files-connect-tab";
+
+export function noteAside(allowUrl: string, service: ServiceId) {
+  try {
+    const state = new URL(allowUrl).searchParams.get("state");
+    if (state) localStorage.setItem(ASIDE, `${service} ${state}`);
+  } catch {
+    // Storage blocked: the tab goes on to My files instead.
+  }
+}
+
+/** The service this answer came from, when it came to such a tab. Once; null for any other. */
+export function takeAside(state: string): ServiceId | null {
+  try {
+    const [service, noted] = (localStorage.getItem(ASIDE) ?? "").split(" ");
+    if (noted !== state || !isService(service)) return null;
+    localStorage.removeItem(ASIDE);
+    return service;
+  } catch {
+    return null;
+  }
 }
 
 let taken: DriveReturn | null = null;

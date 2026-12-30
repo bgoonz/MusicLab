@@ -11,7 +11,17 @@ export type Announcement =
   | { type: "failed"; name: string; reason: string }
   | { type: "tip"; name: string }
   /** Just signed in with Google: Google Drive can be connected in one press. */
-  | { type: "drive"; connect: Connect }
+  | { type: "drive"; connect: Connect; notNow: () => void }
+  /** Downloaded, by someone who can connect a cloud and never has: the file goes along when they do. */
+  | {
+      type: "offer";
+      name: string;
+      /** What can be connected. Each opens in a tab of its own, so the tool stays as it is. */
+      places: readonly Connect[];
+      notNow: () => void;
+      /** It went from the screen, however. */
+      closed: () => void;
+    }
   /** Signed out, and files stay in this browser: they may be the last copies, so removing them is only offered. */
   | {
       type: "left";

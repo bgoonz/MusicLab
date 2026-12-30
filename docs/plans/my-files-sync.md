@@ -459,6 +459,7 @@ that, and only when `cloud_connections` is empty, because each row is the only w
 - **Waiting for the first list** (Bryan asked in the try, 29 December): after signing in or connecting, the place of the files shows the standard loading
   status, not an empty My files, until Drive's list is in or the first try has ended (`heard` in `sync-engine.ts`); at most 30 seconds. The list
   shows before the small files have been downloaded; until this it came only after the last of them.
+  On My files the Drive code loads at once, not when the page is idle (up to 3 seconds later), and Google is asked for folders and files together.
 - **The real Drive, tried by Bryan on 29 December 2026: everything worked.** Connecting, a small file and one of 112 MB, deletes in both directions, signing
   out and in, playing a 21 MB song. After Disconnect and Connect with the same Google account the app found the same `Practice Lab` folder, and
   each file was there once: a permission given again still reaches the files the app made before. Not tried: a rename in Drive, and a second

@@ -677,6 +677,7 @@ test("MuScriptor on the app's service: free, a ticket from the Worker, the song 
 }) => {
   // Bryan, 20 December 2026: Kyutai's permission, so MuScriptor goes live on Modal, free for everyone up to a
   // monthly budget (services/transcription/app.py, apps/worker/src/song-studio/notes.ts). No developer switch here.
+  skipWithoutWorker();
   test.setTimeout(300_000);
   const cors = {
     "Access-Control-Allow-Origin": "*",
@@ -789,6 +790,7 @@ test("MuScriptor on the app's service: free, a ticket from the Worker, the song 
 
 /** The service offered, and every ticket asked for or song sent to it. */
 async function watchService(page: import("@playwright/test").Page) {
+  skipWithoutWorker();
   const cors = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST",
@@ -848,7 +850,13 @@ test("another tool that asks for the instruments sends no song: its notes are wr
   const asks = async (where: string) => {
     await page.getByTestId("media-panel-file").setInputFiles(song());
     const frame = toolFrame(page);
-    await expect(frame.locator("#out"), where).toHaveText("heard notes", { timeout: 100_000 });
+    // Whichever comes first, so a song that left is named as the fault.
+    const out = frame.locator("#out");
+    await expect
+      .poll(async () => left.length > 0 || /^(heard|refused)/.test(await out.innerText()), { timeout: 100_000 })
+      .toBe(true);
+    expect(left, where).toEqual([]);
+    await expect(out, where).toHaveText("heard notes");
     await expect(frame.locator("#can"), where).toHaveText("false");
     expect(left, where).toEqual([]);
   };
@@ -903,6 +911,8 @@ test("in a routine, Song Studio's step sends the song after its press, and anoth
   await frame.getByRole("button", { name: "Open a song" }).press("Enter");
   await page.getByTestId("media-panel-file").setInputFiles(song());
   const ask = frame.getByRole("dialog", { name: "What's playing in this song?" });
+  // Without the service there is no question, and this says so at once.
+  await expect(ask).toBeVisible({ timeout: 30_000 });
   for (const name of ["Piano", "Bass guitar"])
     await setTick(ask.getByRole("checkbox", { name, exact: true }), true);
   expect(left).toEqual([]);
@@ -1798,6 +1808,7 @@ async function standInStems(
   offerAfter = 0,
   parts: 4 | 7 = 7,
 ) {
+  skipWithoutWorker();
   const cors = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST",
@@ -1879,6 +1890,8 @@ async function standInStems(
 
 const NO_WORKER =
   "This app has no Worker address, so it offers no separating: run with E2E_FREE_API=https://free.test.";
+/** Set empty (the release suite's way), the app has no address: skip at once, not after 30 s without a request. */
+const skipWithoutWorker = () => test.skip(process.env.E2E_FREE_API === "", NO_WORKER);
 
 // One press does it (Bryan, 17 December 2026): the template's own button sends the song, with no second
 // button in the player.

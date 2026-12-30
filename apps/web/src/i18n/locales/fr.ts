@@ -929,6 +929,7 @@ const catalog: Catalog = {
 
   // files/ConnectDrive.tsx
   "{cloud} couldn't be opened. Try again.": "Impossible d'ouvrir {cloud}. Réessayez.",
+  "Your browser blocked the new tab, and this page stays as it is. Allow pop-ups for Practice Lab and try again, or connect {cloud} in My files.": "Ton navigateur a bloqué le nouvel onglet, et cette page reste telle quelle. Autorise les fenêtres pop-up pour Practice Lab et réessaie, ou connecte {cloud} dans Mes fichiers.",
   "Connect again": "Reconnecter",
   "Connect {cloud}": "Connecter {cloud}",
 
@@ -941,6 +942,7 @@ const catalog: Catalog = {
 
   // files/DriveBar.tsx
   "Syncing…": "Synchronisation…",
+  "Uploading {count} files": { one: "Envoi de {count} fichier", other: "Envoi de {count} fichiers" },
   "Offline: {count} files wait to go up": { one: "Hors ligne\u00a0: {count} fichier attend d'être envoyé", other: "Hors ligne\u00a0: {count} fichiers attendent d'être envoyés" },
   "Offline": "Hors ligne",
   "Not connected any more": "N'est plus connecté",
@@ -982,6 +984,11 @@ const catalog: Catalog = {
   "It goes from this browser. This can't be undone.": "Il disparaît de ce navigateur. C'est irréversible.",
   "It goes from the folder on this computer. This can't be undone.": "Il disparaît du dossier sur cet ordinateur. C'est irréversible.",
   "Open in Library": "Ouvrir dans la Bibliothèque",
+  "Uploading, {count}%": "Envoi, {count} %",
+  "Open in {tool}": "Ouvrir dans {tool}",
+  "Opening…": "Ouverture…",
+  "This file is too big to open in a tool (over {count} MB).": "Ce fichier est trop gros pour être ouvert dans un outil (plus de {count} Mo).",
+  "{tool} didn't open {name}. Press “{button}” there and choose it.": "{tool} n'a pas ouvert {name}. Appuie sur « {button} » dans l'outil et choisis-le.",
   "Open in a new tab": "Ouvrir dans un nouvel onglet",
   "Download a copy": "Télécharger une copie",
   "Rename": "Renommer",
@@ -1069,6 +1076,8 @@ const catalog: Catalog = {
   "Remove from this browser": "Supprimer de ce navigateur",
   "Keep": "Conserver",
   "Downloaded {name}": "{name} téléchargé",
+  "You can close this tab and go on in the other one.": "Tu peux fermer cet onglet et continuer dans l'autre.",
+  "It's in your Downloads folder. Connect your own cloud storage, and it goes there too, with what you save from now on.": "Il est dans ton dossier Téléchargements. Connecte ton propre stockage en ligne et il y ira aussi, avec ce que tu enregistreras désormais.",
   "Keep everything you save in one organized folder on this computer.": "Gardez tout ce que vous enregistrez dans un dossier bien rangé sur cet ordinateur.",
 
   // files/account-files.ts
@@ -1255,6 +1264,10 @@ const catalog: Catalog = {
   "Without an account, your tools, versions, saved progress, lessons, routines and settings are stored in this browser (IndexedDB and local storage). Your OpenRouter key is always stored here only, encrypted, and is never sent to Practice Lab. Microphone timing (measured from the bar above tools that listen) is kept per device.": "Sans compte, vos outils, versions, progression, cours, routines et réglages sont stockés dans ce navigateur (IndexedDB et stockage local). Votre clé OpenRouter est toujours stockée ici seulement, chiffrée, et n'est jamais envoyée à Practice Lab. Le décalage du micro (mesuré depuis la barre au-dessus des outils qui écoutent) est gardé par appareil.",
   "In your account": "Dans votre compte",
   "Signing in with Google moves that data into your account (Google Firestore) so it follows you to other devices. Only you can read it. Your account record holds your name and when you were last active, for the admin dashboard; no email.": "Se connecter avec Google transfère ces données dans votre compte (Google Firestore) pour qu'elles vous suivent sur vos autres appareils. Vous seul pouvez les lire. La fiche de votre compte contient votre nom et votre dernière activité, pour le tableau de bord d'administration\u00a0; pas d'e-mail.",
+  "In your Google Drive, if you connect it": "Dans votre Google Drive, si vous le connectez",
+  "[My files](/files) can keep a copy, in your own Google Drive, of what you save. The files go directly between your device and Google: we don't receive or store them, and Practice Lab can see only the files it puts there.": "[Mes fichiers](/files) peut garder, dans votre propre Google Drive, une copie de ce que vous enregistrez. Les fichiers circulent directement entre votre appareil et Google\u00a0: nous ne les recevons pas et ne les stockons pas, et Practice Lab ne voit que les fichiers qu'il y place.",
+  "So you don't have to connect again each time, our server keeps an encrypted key for the connection. With it we keep your account ID, scrambled codes that stand for the connection and your Google account, when you connected, and when and how often it was last used, but not your Google email address or your files' names. A note of each time you press Connect is deleted within two days.": "Pour que vous n'ayez pas à reconnecter Google Drive à chaque fois, notre serveur garde une clé chiffrée pour la connexion. Avec cette clé, nous gardons l'identifiant de votre compte, des codes brouillés qui représentent la connexion et votre compte Google, le moment où vous l'avez connecté, ainsi que quand et à quelle fréquence la connexion a été utilisée dernièrement, mais pas votre adresse e-mail Google ni les noms de vos fichiers. Une note est prise à chaque appui sur Connecter\u00a0; elle est supprimée dans les deux jours.",
+  "If you haven't picked a folder on your computer, your browser keeps a copy of the files too; signing out removes the ones that are safely in your Drive. You can disconnect at any time in My files: we delete the key and ask Google to cancel it, and your files stay where they are. Deleting your account also deletes the key and leaves the files in your Drive. A key nobody has used for six months is deleted too.": "Si vous n'avez pas choisi de dossier sur votre ordinateur, votre navigateur garde aussi une copie des fichiers\u00a0; si vous vous déconnectez de votre compte Practice Lab, il efface sa copie de ceux qui sont bien dans votre Drive. Vous pouvez déconnecter Google Drive à tout moment dans Mes fichiers\u00a0: nous supprimons la clé et demandons à Google de l'annuler, et vos fichiers restent où ils sont. Si vous supprimez votre compte, la clé est aussi supprimée et les fichiers restent dans votre Drive. Une clé que personne n'a utilisée depuis six mois est aussi supprimée.",
   "Sent to an AI provider": "Envoyé à un fournisseur d'IA",
   "When you build or change a tool, clean up a lesson, or use the planner, what you typed (and the tool or lesson involved) goes to OpenRouter and the model you chose. With your own key it goes straight from your browser; with free hosted AI it goes through Practice Lab's server, which keeps the cost, whether it worked, and the new tool's title, not what you typed.": "Quand vous créez ou modifiez un outil, mettez en forme un cours ou utilisez le planificateur, ce que vous avez tapé (et l'outil ou le cours concerné) part chez OpenRouter et le modèle choisi. Avec votre propre clé, cela part directement de votre navigateur\u00a0; avec l'IA hébergée gratuite, cela passe par le serveur de Practice Lab, qui garde le coût, si cela a marché et le titre du nouvel outil, pas ce que vous avez tapé.",
   "Sent from Song Studio": "Envoyé depuis Song Studio",
@@ -1503,11 +1516,22 @@ const catalog: Catalog = {
   "Kept before updating to the latest {title}": "Conservée avant la mise à jour vers la dernière version de {title}",
   "Updated to the latest {title}": "Mise à jour vers la dernière version de {title}",
 
+  // live/EchoNotice.tsx
+  "Turn music mode off": "Désactiver le mode musique",
+  "{name} hears an echo of themselves.": "{name} entend son propre son en écho.",
+  "The other person hears an echo of themselves.": "L'autre personne entend son propre son en écho.",
+  "Your microphone is picking up your speakers. Headphones fix it. Turning music mode off helps most with talking, but can cut off long notes.": "Votre micro capte vos haut-parleurs. Un casque règle le problème. Désactiver le mode musique aide surtout pour la parole, mais peut couper les notes longues.",
+
   // live/LiveRoomPage.tsx
   "Lost the connection to the lesson.": "La connexion au cours a été perdue.",
   "Couldn't end the lesson.": "Impossible de terminer le cours.",
   "Back to live lessons": "Retour aux cours en direct",
   "This live lesson doesn't exist. Check the link.": "Ce cours en direct n'existe pas. Vérifiez le lien.",
+
+  // live/PreCallCheck.tsx
+  "The test sound came out of your speakers and into your microphone, so the other person would hear themselves back. Put headphones on and play it again, or turn music mode off.": "Le son de test est sorti de vos haut-parleurs et entré dans votre micro\u00a0: l'autre personne s'entendrait donc en écho. Mettez un casque et relancez-le, ou désactivez le mode musique.",
+  "Your microphone didn't pick up the test sound, so the other person won't hear themselves back. If you didn't hear it either, turn your volume up.": "Votre micro n'a pas capté le son de test\u00a0: l'autre personne ne s'entendra pas en écho. Si vous ne l'avez pas entendu non plus, montez le volume.",
+  "Couldn't tell whether your microphone heard it. Play it again while nothing else is sounding.": "Impossible de savoir si votre micro l'a capté. Relancez-le quand rien d'autre ne sonne.",
 
   // practice/PlayRoutinePage.tsx
   "This device's storage is full, so this practice can't be picked up again after a reload. Save it when you finish.": "Le stockage de cet appareil est plein : cette séance ne pourra pas être reprise après un rechargement. Enregistrez-la quand vous aurez fini.",

@@ -9,6 +9,7 @@ import {
   type Place,
   type Upload,
 } from "./cloud-service";
+import { UploadSender, type SendOptions } from "./upload-sender";
 
 /**
  * The musician's Google Drive, behind `CloudService` (docs/plans/my-files-sync.md#google-drive-first). The files go
@@ -127,6 +128,7 @@ function readCursor(text: string): Cursor {
 export class GoogleDrive implements CloudService {
   readonly #tokens: AccessTokens;
   readonly #fetch: typeof fetch | undefined;
+  readonly #bytes: UploadSender;
   readonly #now: () => number;
   /** Our folders by id, without trashed ones; null until listed. */
   #folders: Map<string, Folder> | null = null;
@@ -140,10 +142,11 @@ export class GoogleDrive implements CloudService {
 
   constructor(
     tokens: AccessTokens,
-    options: { fetch?: typeof fetch; now?: () => number } = {},
+    options: SendOptions & { now?: () => number } = {},
   ) {
     this.#tokens = tokens;
     this.#fetch = options.fetch;
+    this.#bytes = new UploadSender(options);
     this.#now = options.now ?? (() => Date.now());
   }
 
@@ -153,6 +156,7 @@ export class GoogleDrive implements CloudService {
     init: RequestInit & { signal: AbortSignal },
     accept: (status: number) => boolean = (status) =>
       status >= 200 && status < 300,
+    send = this.#fetch,
   ): Promise<Response> {
     for (let attempt = 0; ; attempt++) {
       const token = await this.#tokens.get(init.signal);
@@ -165,7 +169,7 @@ export class GoogleDrive implements CloudService {
           "never",
           url,
           { ...init, headers },
-          { fetch: this.#fetch },
+          { fetch: send },
         );
       } catch {
         // No connection, or stopped; fetch doesn't say more.
@@ -184,8 +188,9 @@ export class GoogleDrive implements CloudService {
   async #json<T>(
     url: string,
     init: RequestInit & { signal: AbortSignal },
+    send = this.#fetch,
   ): Promise<T> {
-    const response = await this.#ask(url, init);
+    const response = await this.#ask(url, init, undefined, send);
     try {
       return (await response.json()) as T;
     } catch {
@@ -430,9 +435,12 @@ export class GoogleDrive implements CloudService {
       `${API}/changes/startPageToken`,
       { signal },
     );
-    await this.#listFolders(signal);
-    // Trashed ones too: that is how a file in a trashed folder is told from one out of reach.
-    const files = await this.#list(`mimeType != '${FOLDER}'`, signal);
+    // Together, to save a wait: what changes between the two is after the token, so the next page has it.
+    const [files] = await Promise.all([
+      // Trashed ones too: that is how a file in a trashed folder is told from one out of reach.
+      this.#list(`mimeType != '${FOLDER}'`, signal),
+      this.#listFolders(signal),
+    ]);
     const listed = new Set(files.map((file) => file.id));
     for (const id of this.#fresh.keys()) {
       if (listed.has(id) || !this.#isFresh(id) || this.#made.has(id)) continue;
@@ -474,7 +482,15 @@ export class GoogleDrive implements CloudService {
     return this.#describe(file);
   }
 
-  async create(token: string, upload: Upload) {
+  create(token: string, upload: Upload) {
+    return this.#bytes.orPlainly(upload, (up) => this.#create(token, up));
+  }
+
+  update(id: string, rev: string, upload: Upload): Promise<CloudFile> {
+    return this.#bytes.orPlainly(upload, (up) => this.#update(id, rev, up));
+  }
+
+  async #create(token: string, upload: Upload) {
     const { signal } = upload;
     const existing = async () => {
       const file = await this.created(token, signal);
@@ -513,7 +529,7 @@ export class GoogleDrive implements CloudService {
     }
   }
 
-  async update(id: string, rev: string, upload: Upload): Promise<CloudFile> {
+  async #update(id: string, rev: string, upload: Upload): Promise<CloudFile> {
     const { signal } = upload;
     // Drive has no "only if unchanged": look just before, and again after (`#saveOverwritten`).
     const now = await this.#still(id, rev, signal);
@@ -634,6 +650,7 @@ export class GoogleDrive implements CloudService {
           ]),
           signal,
         },
+        this.#bytes.sending((share) => upload.onProgress?.(share * blob.size)),
       );
     }
     const started = await this.#ask(
@@ -661,7 +678,7 @@ export class GoogleDrive implements CloudService {
   /** The rest of an upload, from `start`. Null when Google wants it started again. */
   async #sendFrom(
     session: string,
-    { blob, signal }: Upload,
+    { blob, signal, onProgress }: Upload,
     start: number,
   ): Promise<DriveFile | null> {
     const response = await this.#ask(
@@ -680,6 +697,9 @@ export class GoogleDrive implements CloudService {
       },
       // 404: the address ran out, after a week.
       (status) => status === 200 || status === 201 || status === 404,
+      this.#bytes.sending((share) =>
+        onProgress?.(start + share * (blob.size - start)),
+      ),
     );
     if (response.status === 404) return null;
     return (await response.json()) as DriveFile;

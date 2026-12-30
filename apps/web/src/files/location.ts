@@ -1,3 +1,4 @@
+import type { Downloaded } from "./offer";
 import { openDB } from "idb";
 import { IS_NATIVE } from "../platform";
 import type { ServiceId } from "./cloud-name";
@@ -42,8 +43,12 @@ export interface EarlierFiles {
 
 export interface Connect {
   service: ServiceId;
-  /** Opens the service's Allow screen: in this tab, coming back to `from`, or in the phone's sign-in window. */
-  start(from: string): Promise<void>;
+  /**
+   * Opens the service's Allow screen: in this tab, coming back to `from`, or in the phone's sign-in window. With `aside`
+   * (the website only), in a tab of its own, so this page stays as it is, and these files go to My files once it is
+   * connected; rejects with TabBlocked where the browser allows no tab.
+   */
+  start(from: string, how?: { aside?: Downloaded[] }): Promise<void>;
 }
 
 export interface DriveSync {

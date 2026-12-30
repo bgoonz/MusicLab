@@ -3,7 +3,7 @@ import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CloudError, type Upload } from "./cloud-service";
 import { Dropbox } from "./dropbox";
-import { FakeDropbox } from "./fake-dropbox";
+import { FakeDropbox, type DropboxFault } from "./fake-dropbox";
 import type { AccessTokens } from "./google-drive";
 import {
   REC,
@@ -434,6 +434,93 @@ describe("one upload", () => {
   });
 });
 
+describe("the new way of sending a file", () => {
+  it("says how far it is, piece by piece, also when it carries on from where it stopped", async () => {
+    const cloud = new FakeDropbox();
+    const heard: (number | null)[] = [];
+    const more = { onProgress: (at: number | null) => void heard.push(at) };
+    const service = new Dropbox(tokens(), {
+      fetch: cloud.fetch,
+      // The browser says it is half way, then done.
+      sender: (onProgress) => (url, init) => {
+        onProgress(0.5);
+        onProgress(1);
+        return cloud.fetch(url, init);
+      },
+    });
+    const small = upload(["Other"], "A.txt", text("four"), more);
+    await service.create(await service.reserve(signal, small), small);
+    expect(heard.splice(0)).toEqual([2, 4]);
+
+    const up = upload(["Other"], "Long.wav", big("x"), more);
+    const token = await service.reserve(signal, up);
+    let pieces = 0;
+    cloud.meanwhile = (call) => {
+      if (call.includes("append") && ++pieces === 2) cloud.faults = [{}];
+    };
+    // Cut off in the old way after one piece of 8 MB, and carried on in the new one.
+    await expect(connect(cloud).create(token, up)).rejects.toBeInstanceOf(
+      CloudError,
+    );
+    cloud.meanwhile = null;
+    expect(heard).toEqual([]);
+    await service.create(token, { ...up, session: up.sessions[0]! });
+    expect(heard.map((bytes) => bytes! / MB)).toEqual([12, 16, 18, 20]);
+  });
+
+  it.each([
+    ["Dropbox refuses a small file", text("one"), { status: 400 }],
+    ["Dropbox has a fault with a small file", text("one"), { status: 500 }],
+    ["a small file's answer is lost", text("one"), { after: true }],
+    ["a small file never gets there", text("one"), {}],
+    ["a big file's piece never gets there", big("x"), {}],
+    ["the answer to a big file's piece is lost", big("x"), { after: true }],
+  ] as [string, Blob, DropboxFault][])(
+    "falls back to the old way when %s, and makes one file",
+    async (_, blob, fault) => {
+      const cloud = new FakeDropbox();
+      const ways: string[] = [];
+      const { mac } = await pair(
+        () =>
+          new Dropbox(tokens(), {
+            fetch: (url, init) => {
+              if (init?.body instanceof Blob && init.body.size)
+                ways.push("fetch");
+              return cloud.fetch(url, init);
+            },
+            sender: () => (url, init) => {
+              ways.push("new");
+              cloud.faults = [{ ...fault }];
+              return cloud.fetch(url, init);
+            },
+          }),
+      );
+      const sync = async () => {
+        await mac.engine.sync();
+        expect(mac.engine.status).toMatchObject({
+          state: "idle",
+          waiting: 0,
+          uploading: null,
+        });
+      };
+      await mac.local.save(["Other"], "One.bin", blob);
+      await sync();
+      const tree = cloud.tree();
+      expect(tree).toHaveLength(1);
+      // Compared as a yes or no: a big file would fill the screen.
+      expect(tree[0] === `Other/One.bin=${await blob.text()}`).toBe(true);
+      expect(ways[0]).toBe("new");
+
+      // And the old way is used for the next file at once.
+      ways.length = 0;
+      await mac.local.save(["Other"], "Two.bin", text("two"));
+      await sync();
+      expect(ways).toEqual(["fetch"]);
+      expect(cloud.tree()).toHaveLength(2);
+    },
+  );
+});
+
 describe("another device in the moment between looking and writing", () => {
   const between = (cloud: FakeDropbox, work: () => void) => {
     let looked = false;
@@ -536,9 +623,12 @@ describe("Dropbox's errors", () => {
 });
 
 describe("two devices doing anything on one Dropbox, with a bad connection", () => {
-  it.each(Array.from({ length: 40 }, (_, seed) => [seed + 1] as const))(
-    "end the same with nothing lost (run %i)",
-    async (seed) => {
+  // In the old way of sending files, and in the new one with its fallback.
+  it.each(
+    Array.from({ length: 80 }, (_, i) => [(i % 40) + 1, i >= 40] as const),
+  )(
+    "end the same with nothing lost (run %i, the new way: %s)",
+    async (seed, newWay) => {
       const cloud = new FakeDropbox();
       const at = {
         create: "files/upload",
@@ -547,7 +637,11 @@ describe("two devices doing anything on one Dropbox, with a bad connection", () 
         read: "download",
       };
       await randomRun(seed, {
-        service: () => connect(cloud),
+        service: () =>
+          new Dropbox(tokens(), {
+            fetch: cloud.fetch,
+            ...(newWay ? { sender: () => cloud.fetch } : {}),
+          }),
         offline: (on) => (cloud.offline = on),
         fault: (call, reason, after) =>
           (cloud.faults = [

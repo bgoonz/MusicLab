@@ -10,6 +10,7 @@ import { cloudName } from "./cloud-name";
 import {
   claimDriveReturn,
   returnToApp,
+  takeAside,
   type DriveReturn,
 } from "./drive-return";
 import { filesState } from "./location";
@@ -45,8 +46,11 @@ function Finish() {
   usePageMeta(t("My files | Practice Lab"), "", { index: false });
   const navigate = useNavigate();
   const [problem, setProblem] = useState("");
-  const [service] = useState(() => driveFiles.wentTo);
+  const [service, setService] = useState(() => driveFiles.wentTo);
   const cloud = cloudName(service);
+  /** In a tab of its own, which closes by itself where the browser lets it: what it came to. */
+  const [ended, setEnded] = useState("");
+  const aside = useRef(false);
   const signedIn = useSyncExternalStore(
     (listener) => driveFiles.subscribe(listener),
     () => driveFiles.signedIn,
@@ -56,8 +60,21 @@ function Finish() {
   const done = useRef(false);
   useEffect(() => {
     if (done.current) return;
-    if (returned.current === undefined) returned.current = claimDriveReturn();
+    let from = service;
+    if (returned.current === undefined) {
+      returned.current = claimDriveReturn();
+      const opened = returned.current && takeAside(returned.current.state);
+      if (opened) {
+        aside.current = true;
+        setService((from = opened));
+      }
+    }
     const back = (message?: string) => {
+      if (aside.current) {
+        done.current = true;
+        setEnded(message ?? "");
+        return window.close();
+      }
       const to = driveFiles.takeReturn();
       done.current = true;
       if (message) showNotice(message);
@@ -65,13 +82,13 @@ function Finish() {
     };
     if (!returned.current) return back();
     const { state, code } = returned.current;
-    if (!code) return back(answerText(service, "cancelled"));
+    if (!code) return back(answerText(from, "cancelled"));
     if (signedIn === "waiting") return;
     if (!signedIn) {
       setProblem(
         t(
           "You're signed out here. Sign in to Practice Lab, then connect {cloud} in My files.",
-          { cloud },
+          { cloud: cloudName(from) },
         ),
       );
       return;
@@ -83,18 +100,19 @@ function Finish() {
         // A picked folder with files waits for a yes, and so do files of another account. My files asks for both.
         if (
           result === "connected" &&
+          !aside.current &&
           (filesState().earlier || (await driveFiles.asks()))
         ) {
           driveFiles.takeReturn();
           return void navigate("/files", { replace: true });
         }
-        const said = answerText(service, result);
+        const said = answerText(from, result);
         if (result === "connected") back(said);
         else setProblem(said);
       },
-      () => setProblem(answerText(service, "failed")),
+      () => setProblem(answerText(from, "failed")),
     );
-  }, [signedIn, navigate, service, cloud]);
+  }, [signedIn, navigate, service]);
   return (
     <main className={c("page files-page")} data-testid="connect-page">
       <PageHeader glow="peach" title={cloud} />
@@ -105,6 +123,10 @@ function Finish() {
           action={<Link to="/files">{t("Open My files")}</Link>}
         >
           {problem}
+        </Notice>
+      ) : ended ? (
+        <Notice tone="info" role="status">
+          {ended} {t("You can close this tab and go on in the other one.")}
         </Notice>
       ) : (
         <LoadingStatus>{t("Connecting {cloud}…", { cloud })}</LoadingStatus>

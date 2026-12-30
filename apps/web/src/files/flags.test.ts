@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DRIVE_RECORDS, driveHere, wantsDrive } from "./flags";
+import {
+  DRIVE_RECORDS,
+  driveHere,
+  noteTriesNew,
+  triesNew,
+  wantsDrive,
+} from "./flags";
 
 const holding = (record: string | null) =>
   vi.stubGlobal("localStorage", {
@@ -38,4 +44,20 @@ describe("loading the Google Drive code", () => {
       for (const connecting of [true, false])
         expect(wantsDrive({ guest, connecting }, true, "android")).toBe(false);
   });
+});
+
+it("sends uploads the new way only in a browser that asked for it, until it says off", () => {
+  const kept = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => kept.get(key) ?? null,
+    setItem: (key: string, value: string) => kept.set(key, value),
+    removeItem: (key: string) => kept.delete(key),
+  });
+  noteTriesNew("");
+  expect(triesNew()).toBe(false);
+  noteTriesNew("?try-new");
+  noteTriesNew("?folder=recordings");
+  expect(triesNew()).toBe(true);
+  noteTriesNew("?try-new=off");
+  expect(triesNew()).toBe(false);
 });

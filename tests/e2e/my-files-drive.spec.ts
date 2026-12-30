@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { toolFrame } from "./helpers";
 import { FakeDrive } from "../../apps/web/src/files/sync/fake-drive";
 import { FakeDropbox } from "../../apps/web/src/files/sync/fake-dropbox";
 
@@ -58,7 +59,8 @@ class Cloud {
     });
   }
 
-  async serve(page: Page) {
+  /** A page, or every page of a browser, tabs it opens included. */
+  async serve(page: Pick<Page, "addInitScript" | "route">) {
     // Nobody is signed in for the page itself, and visitors don't load the Drive code: a browser that has held
     // another account's files does.
     await page.addInitScript(() => {
@@ -85,7 +87,9 @@ class Cloud {
             service: this.service,
           });
           return route.fulfill({
-            json: { url: SERVICES[this.service].allow },
+            json: {
+              url: `${SERVICES[this.service].allow}?state=one-time-state`,
+            },
           });
         case "finish":
           expect(route.request().postDataJSON()).toEqual({
@@ -109,7 +113,7 @@ class Cloud {
           return route.fulfill({ json: {} });
       }
     });
-    await page.route(SERVICES[this.service].allow, (route) => {
+    await page.route(`${SERVICES[this.service].allow}*`, (route) => {
       const back = new URL("/files/connect", test.info().project.use.baseURL);
       const link = (text: string, query: string) =>
         `<a href="${back}?state=one-time-state&${query}">${text}</a>`;
@@ -204,6 +208,203 @@ for (const [service, { name, button }] of Object.entries(SERVICES))
     await expect.poll(() => cloud.drive.tree().length).toBe(1);
     await other.close();
   });
+
+test("a file going up says how far it is, and nothing on the page moves", async ({
+  page,
+}) => {
+  const cloud = new Cloud();
+  cloud.connected = true;
+  await cloud.serve(page);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("https://www.googleapis.com/upload/**", async (route) => {
+    await held;
+    await route.fallback();
+  });
+  // A request held by page.route never says how far it is, though a real one does while it waits for its answer:
+  // said here in its place.
+  await page.addInitScript(() => {
+    const send = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.send = function (
+      body?: XMLHttpRequestBodyInit | null,
+    ) {
+      send.call(this, body);
+      this.upload.dispatchEvent(
+        new ProgressEvent("progress", {
+          lengthComputable: true,
+          loaded: 1,
+          total: 2,
+        }),
+      );
+    };
+  });
+  await cloud.open(page, "/files?try-new");
+  const bar = page.getByTestId("drive-bar");
+  await expect(bar).toContainText("Up to date");
+  await add(page, "Set list.txt", "Blue in Green");
+  const row = page.getByTestId("file-row");
+  // Half of it has left, and Google hasn't answered yet.
+  await expect(bar).toContainText("Uploading 1 file, 50%");
+  await expect(row).toContainText("Uploading, 50%");
+  const during = [await bar.boundingBox(), await row.boundingBox()];
+  release();
+  await expect(bar).toContainText("Up to date");
+  await expect(row).not.toContainText("Uploading");
+  expect([await bar.boundingBox(), await row.boundingBox()]).toEqual(during);
+  expect(cloud.drive.tree()).toHaveLength(1);
+});
+
+/** Where something is once it has stopped moving: the page takes a tool's new height a moment after the tool grew. */
+async function steadyBox(of: Locator) {
+  let last = await of.boundingBox();
+  let since = Date.now();
+  await expect
+    .poll(
+      async () => {
+        const now = await of.boundingBox();
+        if (JSON.stringify(now) !== JSON.stringify(last)) {
+          last = now;
+          since = Date.now();
+        }
+        return Date.now() - since;
+      },
+      { intervals: [50] },
+    )
+    .toBeGreaterThan(500);
+  return last;
+}
+
+/** Groove Pads, with its Save MIDI in reach. */
+async function openPads(page: Page, cloud: Cloud) {
+  // The offer is only made where the new things are tried, for now (files/flags.ts).
+  await page.addInitScript(() =>
+    localStorage.setItem("practice-lab:files-try-new", "1"),
+  );
+  await cloud.open(page, "/practice/online-drum-machine");
+  const frame = toolFrame(page);
+  const advanced = frame.locator("details#advanced");
+  await expect(async () => {
+    if ((await advanced.getAttribute("open")) === null)
+      await advanced.locator("summary").press("Enter");
+    await expect(advanced).toHaveAttribute("open", "", { timeout: 1_000 });
+  }).toPass();
+  return {
+    frame,
+    /** Saves, and gives the name of the download. */
+    async save() {
+      const download = page.waitForEvent("download");
+      await frame.locator("#save-midi").press("Enter");
+      return (await download).suggestedFilename();
+    },
+  };
+}
+
+test("a save in a tool is downloaded, and connecting Drive from its note leaves the tool as it is", async ({
+  page,
+}) => {
+  const cloud = new Cloud();
+  await cloud.serve(page.context());
+  const { frame, save } = await openPads(page, cloud);
+  const tool = page.locator("iframe").first();
+  const before = await steadyBox(tool);
+  const name = await save();
+  const note = page.getByTestId("saved-toast");
+  await expect(note).toContainText(`Downloaded ${name}`);
+  expect(await tool.boundingBox()).toEqual(before);
+
+  const opened = page.waitForEvent("popup");
+  await note.getByTestId("connect-drive").click();
+  const google = await opened;
+  await expect(google.getByRole("link", { name: "Allow" })).toBeVisible();
+  // Google's page has no hold on the tool's.
+  expect(await google.evaluate(() => window.opener === null)).toBe(true);
+  await google.getByRole("link", { name: "Allow" }).click();
+  await expect(google).toHaveURL(/\/files\/connect$/);
+  const closed = google.waitForEvent("close");
+  // It closes as soon as it is connected, maybe before the answer to this.
+  await cloud.signIn(google).catch(() => {});
+  await closed;
+
+  // The file goes along, and the tool was never left.
+  await expect
+    .poll(() => cloud.drive.tree().map((line) => line.split("=")[0]))
+    .toEqual([`Sheet music & MIDI/Groove Pads/${name}`]);
+  await expect(page).toHaveURL(/\/practice\/online-drum-machine$/);
+  await expect(frame.locator("details#advanced")).toHaveAttribute("open", "");
+});
+
+test("the offer after a save has a button for each service, fits a phone, and the file goes to the one pressed", async ({
+  page,
+}) => {
+  const cloud = new Cloud("dropbox", ["google-drive", "dropbox"]);
+  await cloud.serve(page.context());
+  const { save } = await openPads(page, cloud);
+  const name = await save();
+  await page.setViewportSize({ width: 375, height: 667 });
+  const note = page.getByTestId("saved-toast");
+  await expect(note.getByTestId("connect-drive")).toBeInViewport({ ratio: 1 });
+  const dropbox = note.getByTestId("connect-dropbox");
+  await expect(dropbox).toBeInViewport({ ratio: 1 });
+  const opened = page.waitForEvent("popup");
+  await dropbox.click();
+  const tab = await opened;
+  await tab.getByRole("link", { name: "Allow" }).click();
+  await expect(tab.getByRole("heading", { level: 1 })).toHaveText("Dropbox");
+  const closed = tab.waitForEvent("close");
+  await cloud.signIn(tab).catch(() => {});
+  await closed;
+  await expect
+    .poll(() => cloud.drive.tree().map((line) => line.split("=")[0]))
+    .toEqual([`Sheet music & MIDI/Groove Pads/${name}`]);
+});
+
+test("where the browser blocks the new tab, the tool stays and the offer can be pressed again", async ({
+  page,
+}) => {
+  const cloud = new Cloud();
+  await cloud.serve(page.context());
+  const { frame, save } = await openPads(page, cloud);
+  await save();
+  await page.evaluate(() => {
+    const open = window.open;
+    window.open = () => {
+      window.open = open;
+      return null;
+    };
+  });
+  const connect = page.getByTestId("saved-toast").getByTestId("connect-drive");
+  await connect.click();
+  await expect(
+    page.getByText("Your browser blocked the new tab"),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/practice\/online-drum-machine$/);
+  await expect(frame.locator("details#advanced")).toHaveAttribute("open", "");
+  const opened = page.waitForEvent("popup");
+  await connect.click();
+  await expect(
+    (await opened).getByRole("link", { name: "Allow" }),
+  ).toBeVisible();
+});
+
+test("Not now is remembered, and a save without a connection offers nothing", async ({
+  page,
+}) => {
+  const cloud = new Cloud();
+  await cloud.serve(page.context());
+  const pads = await openPads(page, cloud);
+  const note = page.getByTestId("saved-toast");
+  await page.context().setOffline(true);
+  expect(await pads.save()).toMatch(/\.mid$/);
+  await expect(note).toHaveCount(0);
+  await page.context().setOffline(false);
+
+  await pads.save();
+  await note.getByTestId("offer-not-now").click();
+  await expect(note).toHaveCount(0);
+  const again = await openPads(page, cloud);
+  expect(await again.save()).toMatch(/\.mid$/);
+  await expect(page.getByTestId("offer-not-now")).toHaveCount(0);
+});
 
 test("after disconnecting, the files stay open with a download each", async ({
   page,
@@ -480,7 +681,8 @@ test("files that wait to go up, where the browser may clear them, say to keep th
   cloud.connected = true;
   await cloud.serve(page);
   await page.addInitScript(() => {
-    navigator.storage.persisted = async () => false;
+    // On the prototype: WebKit doesn't keep what is set on navigator.storage itself.
+    StorageManager.prototype.persisted = async () => false;
   });
   let release = () => {};
   const held = new Promise<void>((resolve) => (release = resolve));
@@ -504,7 +706,8 @@ test("a window that refuses to keep files says why Google Drive isn't offered", 
   const cloud = new Cloud();
   await cloud.serve(page);
   await page.addInitScript(() => {
-    navigator.storage.getDirectory = async () => {
+    // On the prototype: WebKit doesn't keep what is set on navigator.storage itself.
+    StorageManager.prototype.getDirectory = async () => {
       throw new DOMException("Unknown transient reason", "UnknownError");
     };
   });
