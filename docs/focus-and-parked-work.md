@@ -30,7 +30,7 @@ the branch's own `HANDOFF.md`. Start with `git log --oneline main..<branch>`.
 | --------------------------------------- | --------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------- | ----------------- |
 | Looper: AirPods microphone and count-in | `claude/looper-airpods-mic-countin*`    | Live 29 December, passed on Bryan's iPhone    | None                                                                   | 1                 |
 | Phone interface, nine items             | `claude/phone-interface-nine-items-bf4833` | Built, tests cleared, not live               | Bryan's yes to it going live, then land; then his C32                  | 1, 3              |
-| Cheaper AI builds                       | `claude/ai-call-savings-326e94`         | Report and benchmark written                  | Free trial, then Bryan's yes to the paid test (about $26, $32 at most) | 2                 |
+| Cheaper AI builds                       | `claude/ai-call-savings-326e94`         | Reviewed, ready; free trial done              | Land: `worker,app`; then the small paid check ($4 at most, OK given)   | 2                 |
 | Drawn tool pictures                     | `claude/community-engravings`           | Live 29 December, confirmed by Bryan          | None                                                                   | 3                 |
 | Published tools' pictures replaced      | `community-picture-swap`                | Built, not live; Bryan said yes to the button | Land: `app`; then Bryan picks and presses Replace                      | 3                 |
 | Sheet music, first wave                 | `claude/sheet-music-mac-a11f71`         | Ready                                         | Land (already agreed)                                                  | –                 |
@@ -43,7 +43,6 @@ the branch's own `HANDOFF.md`. Start with `git log --oneline main..<branch>`.
 | Faster practice startup                 | `claude/performance-startup-cc93f8`     | Interrupted experiment, not measured          | Measure on a quiet Mac                                                 | Parked            |
 | Song Studio beat and guitar experiments | `claude/song-studio-experiments-2aaa42` | Test harness done, no results                 | Run it on a quiet Mac                                                  | Parked            |
 | Chord Play-Along chart, an earlier fix  | `claude/chord-chart-overflow`           | Uncommitted; another fix went live instead    | Bryan's OK to delete it and worktree `agent-a42b47b5449dbe75d`         | –                 |
-| Files grouped into folders              | `claude/group-folders`                  | Plan and the Worker's folder done, not live   | Land: `sandbox,worker,app`; then `admin` ([plan](plans/folder-grouping.md)) | –                 |
 | One retry for every service call        | `claude/api-retries-8ac4a4`             | Built and tested, not live                    | The browser specs, then land: `sandbox,worker,app` (Bryan said yes)          | –                 |
 | Security audit                          | none yet                                | Planned                                       | Start after the security work is live                                  | Reports only      |
 

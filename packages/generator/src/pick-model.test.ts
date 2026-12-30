@@ -22,6 +22,7 @@ import {
   autoCandidates,
   buildPickerMessages,
   parsePick,
+  pickForChange,
   pickModel,
   TOOL_AUTO_MODELS,
   toolAutoOptions,
@@ -274,20 +275,8 @@ describe("Auto model choice", () => {
     );
     const result = await generateTool(
       {
-        mode: "refine",
-        prompt: "make it louder",
-        base: {
-          manifest: {
-            id: "drone-lab",
-            version: 1,
-            sdkVersion: "0",
-            title: "Drone Lab",
-            description: "A drone.",
-            category: "Technique",
-            permissions: [],
-          },
-          html: '<script>lab.sound.drone("A3")</script>',
-        },
+        mode: "create",
+        prompt: "a loud drone",
         autoModel: true,
         model: "anthropic/claude-opus-5.5",
       },
@@ -295,6 +284,7 @@ describe("Auto model choice", () => {
         chat: offered.chat,
         sources: { reference: "", conventions: "", templates: [] },
         auto: { candidates: AUTO_CANDIDATES },
+        brief: false,
       },
     );
     const prompt = JSON.stringify(offered.calls[0]!.messages);
@@ -311,10 +301,74 @@ describe("Auto model choice", () => {
     expect(result.model).toBe("anthropic/claude-opus-5.5");
     expect(toolAutoOptions(false)).toBe(false);
     expect(
-      (toolAutoOptions(undefined) as { candidates: { id: string }[] })
-        .candidates.map((c) => c.id)
+      (
+        toolAutoOptions(undefined) as { candidates: { id: string }[] }
+      ).candidates
+        .map((c) => c.id)
         .sort(),
     ).toEqual([...TOOL_AUTO_MODELS].sort());
+  });
+
+  it("chooses for a change or fix by rule, without asking a model first", async () => {
+    const base = {
+      manifest: {
+        id: "drone-lab",
+        version: 1,
+        sdkVersion: "0" as const,
+        title: "Drone Lab",
+        description: "A drone.",
+        category: "Technique" as const,
+        permissions: [],
+      },
+      html: '<script>lab.sound.drone("A3")</script>',
+    };
+    const small = {
+      mode: "refine" as const,
+      prompt: "make it louder",
+      base,
+      autoModel: true,
+    };
+    const { chat, calls } = scripted("unused");
+    const events: { type: string }[] = [];
+    const result = await generateTool(small, {
+      chat,
+      sources: { reference: "", conventions: "", templates: [] },
+      onEvent: (e) => events.push(e),
+    });
+    expect(calls.map((c) => c.model)).toEqual(["anthropic/claude-sonnet-5.5"]);
+    expect(result.model).toBe("anthropic/claude-sonnet-5.5");
+    expect(events.filter((e) => e.type === "model")).toHaveLength(1);
+
+    const pick = (r: Parameters<typeof pickForChange>[0]) =>
+      pickForChange(r, AUTO_CANDIDATES, "x/fallback").model;
+    const picture = { mediaType: "image/png", data: "AAAA" };
+    expect(
+      pick({ ...small, images: [picture] } as unknown as Parameters<
+        typeof pickForChange
+      >[0]),
+    ).toBe("anthropic/claude-opus-5.5");
+    expect(pick({ ...small, prompt: "and also ".repeat(80) })).toBe(
+      "anthropic/claude-opus-5.5",
+    );
+    expect(pick({ mode: "repair", base, errors: ["x is not defined"] })).toBe(
+      "anthropic/claude-sonnet-5.5",
+    );
+    // A host that allows only one other model, still with no call to pick: Opus makes the small change. One
+    // Auto never builds with (TOOL_AUTO_MODELS) isn't used; the host's default is.
+    for (const [allowed, used] of [
+      ["anthropic/claude-opus-5.5", "anthropic/claude-opus-5.5"],
+      ["moonshotai/kimi-k3", "x/fallback"],
+    ] as const) {
+      const only = scripted("unused");
+      await generateTool(small, {
+        chat: only.chat,
+        sources: { reference: "", conventions: "", templates: [] },
+        auto: { candidates: autoCandidates([allowed]), fallback: "x/fallback" },
+      });
+      expect(only.calls.map((c) => c.model)).toEqual([used]);
+    }
+    // A host that allows neither keeps its own default.
+    expect(pickForChange(small, [], "x/fallback").model).toBe("x/fallback");
   });
 
   it("uses the request's model as the fallback, and skips Auto where the host fixes the model", async () => {

@@ -238,6 +238,8 @@ and cost and make a decision."
   the current tool's size, the number of errors; never the code) and the candidates' cost, speed and strengths.
   It must answer `{"model", "reason"}` naming one candidate; anything else, an error or a timeout uses the
   default (the model the app sends as the fallback: Opus 5.5 for tools and lessons, Haiku 5.5 for the planner).
+- **A change or fix of a tool isn't asked about** (29 December, [why](../proposals/ai-call-savings.md)): a rule gives it Sonnet 5.5,
+  or Opus 5.5 when it comes with a picture or more than 600 characters of description (`pickForChange`). It starts at once.
 - **Who pays for the pick:** whoever pays for the request. Your own key pays OpenRouter directly; with credits
   the pick runs inside the request's hold and is charged with it (only the known cost); free AI counts it
   in the free budget.
