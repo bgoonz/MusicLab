@@ -72,7 +72,7 @@ export const DRILL_MAX_SECONDS = FREE_PLAY_SITTING_MAX_SECONDS;
 export const DRILL_PLANNED_MAX_MINUTES = 120;
 
 /**
- * C-5 (Bryan, 16 December 2026): a running drill's time has free play's guards (services/free-play.ts),
+ * C-5 (Bryan, 16 December 2026): a running drill's time has free play's guards (services/practice/free-play.ts),
  * since it feeds the session, the analytics and the recap a student sends a teacher.
  * - A hidden page counts {@link FREE_PLAY_HIDDEN_LIMIT_SECONDS} at a time, then holds until it shows again.
  * - While only sounds keep the drill going (a quiz, a keyboard: no clock, microphone or player running,

@@ -1799,7 +1799,7 @@ const catalog: Catalog = {
   "Full screen": "Plein écran",
   "Exit full screen": "Quitter le plein écran",
 
-  // services/community.ts
+  // services/community/community.ts
   "piano and keys": "piano et claviers",
   "guitar": "guitare",
   "bass": "basse",
@@ -1812,30 +1812,30 @@ const catalog: Catalog = {
   "advanced": "avancé",
   "This tool can't be published: its file isn't valid or is too big. Open it in the workshop, fix it and try again.": "Cet outil ne peut pas être publié : son fichier n'est pas valide ou est trop volumineux. Ouvrez-le dans l'atelier, corrigez-le et réessayez.",
 
-  // services/delete-account.ts
+  // services/account/delete-account.ts
   "Your account isn't deleted yet: what was in it is gone, but we couldn't refund any unused credit, so the account was kept. Delete your account again to finish. If it keeps failing, use the contact form on the About page.": "Votre compte n'est pas encore supprimé : son contenu a été effacé, mais les crédits inutilisés n'ont pas pu être remboursés, le compte a donc été conservé. Supprimez de nouveau votre compte pour terminer. Si le problème persiste, utilisez le formulaire de contact de la page À propos.",
   "Your account isn't deleted yet: it took so long that you need to sign in again. Delete your account again to finish.": "Votre compte n'est pas encore supprimé : l'opération a duré si longtemps que vous devez vous reconnecter. Supprimez de nouveau votre compte pour terminer.",
   "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.": "Votre compte n'est pas encore supprimé : une partie de son contenu n'a pas pu être effacée. Vérifiez votre connexion et supprimez de nouveau votre compte pour terminer.",
 
-  // services/download.ts
+  // services/files/download.ts
   "{name} couldn't be saved.": "{name} n'a pas pu être enregistré.",
 
-  // services/keep-data.ts
+  // services/account/keep-data.ts
   "Safari may clear recordings and progress kept on this device after seven days without a visit. To keep them, add Practice Lab to your Home Screen, or sign in so your progress is kept in your account.": "Safari peut effacer les enregistrements et la progression conservés sur cet appareil après sept jours sans visite. Pour les garder, ajoutez Practice Lab à votre écran d'accueil, ou connectez-vous pour que votre progression soit conservée dans votre compte.",
   "This wasn't saved: this device's storage is full or blocked (a private window can block it). Free some space, or sign in to keep your progress in your account.": "Cela n'a pas été enregistré\u00a0: le stockage de cet appareil est plein ou bloqué (une fenêtre privée peut le bloquer). Libérez de l'espace, ou connectez-vous pour conserver votre progression dans votre compte.",
 
-  // services/mic-access.ts
+  // services/sound/mic-access.ts
   "Settings › Practice Lab › Microphone": "Réglages › Practice Lab › Microphone",
   "Practice Lab doesn't have permission to use the microphone. Turn it on in {setting}, then try again.": "Practice Lab n'a pas l'autorisation d'utiliser le micro. Activez-la dans {setting}, puis réessayez.",
   "Microphone access was blocked. To turn it back on, open the site settings (the icon left of the address) and allow the microphone, then try again.": "L'accès au micro a été bloqué. Pour le réactiver, ouvrez les réglages du site (l'icône à gauche de l'adresse), autorisez le micro, puis réessayez.",
 
-  // services/output-device.ts
+  // services/sound/output-device.ts
   "this device's speaker": "le haut-parleur de cet appareil",
   "wired headphones": "un casque filaire",
   "Bluetooth headphones": "un casque Bluetooth",
   "these speakers or headphones": "ces haut-parleurs ou ce casque",
 
-  // services/phone-sound.ts
+  // services/sound/phone-sound.ts
   "Stopped because the phone needed the sound (a call, Siri or an alarm). Start again when you're ready.": "Arrêté parce que le téléphone avait besoin du son (un appel, Siri ou une alarme). Relancez quand vous êtes prêt.",
   "Stopped when Practice Lab left the screen: it doesn't listen in the background. Start again when you're ready.": "Arrêté quand Practice Lab a quitté l'écran\u00a0: il n'écoute pas en arrière-plan. Relancez quand vous êtes prêt.",
 

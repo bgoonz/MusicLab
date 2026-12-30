@@ -917,7 +917,7 @@ export function SettingsPage() {
                         checked={settings.betaFeatures.includes(name)}
                         data-testid={`beta-${name}`}
                         onChange={(event) => {
-                          // A switch: a tick you can feel in the app (services/haptics.ts).
+                          // A switch: a tick you can feel in the app (services/sound/haptics.ts).
                           feel("switch");
                           set("betaFeatures")(
                             event.target.checked

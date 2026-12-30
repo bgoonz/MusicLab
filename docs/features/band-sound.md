@@ -86,7 +86,7 @@ still has MS Basic alone and isn't listed. The drum kit (MS Basic until 9 Dec) i
   it, and a set's few samples when its ▶ is pressed.
 - **Reaching tools.** The choice is a user setting (`instrumentSounds`, synced to the account; it is the
   20th field, the most `firestore.rules` allows). The app hands it to each tool in `init` (`sounds`) and
-  sends a `sounds` input when it changes (`apps/web/src/services/instrument-sounds.ts`,
+  sends a `sounds` input when it changes (`apps/web/src/services/sound/instrument-sounds.ts`,
   `sandbox/controller.ts`); the SDK keeps it with `setSoundChoices`.
 - **Changing over.** A loaded instrument moves to the new set the next time it plays: the same notes load
   from the new set while the old samples keep playing, then every sampler of it (effect buses' copies too)

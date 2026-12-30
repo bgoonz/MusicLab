@@ -241,7 +241,7 @@ interface ToolFrameProps {
   onSnapshot?: (image: string) => void;
   className?: string;
   /**
-   * Count this run's failures in the day's totals (services/failures.ts). Off where the tool is being
+   * Count this run's failures in the day's totals (services/analytics/failures.ts). Off where the tool is being
    * made or tested (Workshop, the admin's labs), as "tool opened" is.
    */
   countFailures?: boolean;
@@ -691,7 +691,7 @@ function RunningFrame({
 
   useEffect(() => {
     if (!container.current) return;
-    // This run's failures, each kind counted once (services/failures.ts).
+    // This run's failures, each kind counted once (services/analytics/failures.ts).
     const count = failuresOfOneRun(countFailures);
     const micError = (error: unknown) => count(micFailure(error));
     countRun.current = count;
@@ -1247,7 +1247,7 @@ function RunningFrame({
     setGeneration((value) => value + 1);
   };
 
-  // The phone and the sound (phone app plan M7; services/phone-sound.ts, the app only).
+  // The phone and the sound (phone app plan M7; services/sound/phone-sound.ts, the app only).
   const sendMedia = (command: MediaControl) => {
     const id = ++commandId.current;
     mediaSent.current = id;

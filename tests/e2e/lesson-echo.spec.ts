@@ -207,7 +207,7 @@ function simulatedRoom(seed: number) {
 
 const ROOM = "echo-lesson";
 
-/** services/live.ts with the lesson kept by the test: what the page calls during a lesson, and nothing else. */
+/** services/lessons/live.ts with the lesson kept by the test: what the page calls during a lesson, and nothing else. */
 const LIVE = `
 export * from "/src/services/lessons/live.ts?real";
 let state;

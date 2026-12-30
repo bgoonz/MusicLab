@@ -177,7 +177,7 @@ if (which === "native") {
     VITE_FIREBASE_MEASUREMENT_ID: "",
     // The website token in deploy.json must not reach the app bundle.
     VITE_CF_ANALYTICS_TOKEN: "",
-    // Google sign-in in the app: the project's iOS OAuth client (public; services/native-sign-in.ts).
+    // Google sign-in in the app: the project's iOS OAuth client (public; services/sign-in/native-sign-in.ts).
     VITE_GOOGLE_IOS_CLIENT_ID: config.googleIosClientId ?? "",
     // The sandbox inside the app, used when offline (apps/web/src/sandbox/offline-sandbox.ts).
     VITE_OFFLINE_SANDBOX_ORIGINS: JSON.stringify(config.offlineSandboxOrigins),

@@ -18,7 +18,7 @@ Use the links in the [study kit](../../investigations/01-05-study-kit.md). Recor
 | Loop a Passage · Online video | A pass or rep counted | One clean rep logged | Finding a clip, provider failures and switching to My recording |
 | Ear Trainer · Intervals | One answer | Five answers | Understanding feedback and switching to another mode |
 
-Check one tagged visit per route for the [two events](../../../apps/web/src/services/practice-milestone.ts)
+Check one tagged visit per route for the [two events](../../../apps/web/src/services/analytics/practice-milestone.ts)
 and their exercise, entry and version. They count once per exercise per tab. Reloading can suppress
 a later event. Internal entry can come from any in-app link. Use observation to identify homepage
 starts and exact modes. Keep the older direct-only timing events separate.
@@ -33,7 +33,7 @@ starts and exact modes. Keep the older direct-only timing events separate.
    available. Mark days before tracking or dimension registration as missing. Report relevant impressions,
    clicks, eligible landing sessions and distinct sessions with each milestone. Keep internal visits separate.
 3. After day 7, ask willing participants whether they completed the same exercise again or another
-   one on days 2–7. Show missing replies separately. [Website return counters](../../../apps/web/src/services/practice-days.ts)
+   one on days 2–7. Show missing replies separately. [Website return counters](../../../apps/web/src/services/analytics/practice-days.ts)
    use a minute of practice across tools per browser. They cannot establish which exercise brought someone back.
 4. Use the [first-use decisions](../../investigations/01-first-practice.md#follow-up-measurements-and-decisions)
    and [weekly readout](../../investigations/05-practice-discovery.md#weekly-readout) to choose one blocker

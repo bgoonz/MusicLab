@@ -43,7 +43,7 @@ IDs are opaque. An email address is never an id. Guests use a stable `guest-{uui
 | Your-audio takes | `practice-lab-takes` | |
 | Lesson recordings kept in the browser | `practice-lab-recordings` | |
 | Community, when Firebase is absent or tests force the device | `practice-lab-community` | |
-| Which tools were opened recently | localStorage, per account, this device | `services/recent.ts` |
+| Which tools were opened recently | localStorage, per account, this device | `services/tools/recent.ts` |
 | Language, theme, feature preview, move renames | localStorage prefix `practice-lab:` | |
 | Free-build counts, credits, payments, handoff codes | Worker D1 | uid |
 | Published tools, reviews, flags, announcements, template catalog | Firestore, world-readable as the rules allow | |
@@ -64,7 +64,7 @@ Publishing writes `community/{publishedId}`. The id is `{first10AlnumOfOwnerId}-
 
 ### Deleting an account keeps its Community tools
 
-Account deletion sets `ownerId` to `former-member` and `ownerName` to `Former member` on that person's community entries, and deletes their reviews. The rules allow only that update. Afterwards only an admin can delete the entry. Their comments on other people's posts keep the words and become `uid: former-member`, `name: Deleted user`; the recaps they sent and the live lessons they hosted are deleted, and in someone else's live lesson their words go and the guest seat becomes `former-member` (`SettingsPage.tsx`, `services/delete-account.ts`; each step is retried, and the account is kept if one still fails). Finding comments and recaps needs the collection-group indexes on `uid` in `firestore.indexes.json`. Code that treats `ownerId` as a uid checks `isFormerMember` first (`services/community.ts`).
+Account deletion sets `ownerId` to `former-member` and `ownerName` to `Former member` on that person's community entries, and deletes their reviews. The rules allow only that update. Afterwards only an admin can delete the entry. Their comments on other people's posts keep the words and become `uid: former-member`, `name: Deleted user`; the recaps they sent and the live lessons they hosted are deleted, and in someone else's live lesson their words go and the guest seat becomes `former-member` (`SettingsPage.tsx`, `services/account/delete-account.ts`; each step is retried, and the account is kept if one still fails). Finding comments and recaps needs the collection-group indexes on `uid` in `firestore.indexes.json`. Code that treats `ownerId` as a uid checks `isFormerMember` first (`services/community/community.ts`).
 
 ## Routines, sessions, calendar
 
@@ -103,7 +103,7 @@ The preferences include practice defaults (tempo, sound, clef), beta features, l
 
 `isAdmin()` is a verified email equal to the owner's, or listed in `admin/config.adminEmails` (capped). The admin UI discovers this by trying to read `admin/config`. The rules are the authority.
 
-Adding an analytics counter means editing `COUNTERS` in `services/analytics.ts` and the matching rule. A write of an unknown counter is rejected.
+Adding an analytics counter means editing `COUNTERS` in `services/analytics/analytics.ts` and the matching rule. A write of an unknown counter is rejected.
 
 ## Template catalog status
 
@@ -151,7 +151,7 @@ The Worker database `practice-lab-free`. Schema history is `apps/worker/migratio
 }
 ```
 
-Tools in Recently deleted are omitted. Memory entries are included without their files. A separate zip (`services/device-files.ts`) carries the device blobs when the musician exports those. Importing a tool whose id is taken creates a copy with a new id and rewrites references. Lessons, routines, sessions and weeks that already exist are skipped.
+Tools in Recently deleted are omitted. Memory entries are included without their files. A separate zip (`services/files/device-files.ts`) carries the device blobs when the musician exports those. Importing a tool whose id is taken creates a copy with a new id and rewrites references. Lessons, routines, sessions and weeks that already exist are skipped.
 
 ## Identity
 

@@ -4,10 +4,10 @@
  *
  * - Metronome and Tuner are fixed, in Info.plist (`UIApplicationShortcutItems`), each with the page it
  *   opens. apps/mobile/ios-project.test.ts checks those pages are the ones below.
- * - The last tool is set here: each tool opened (services/recent.ts's rememberOpened, the same moment the
+ * - The last tool is set here: each tool opened (services/tools/recent.ts's rememberOpened, the same moment the
  *   Library's Continue hears of it) goes to HomeShortcutsPlugin.swift, which sets the app's one dynamic
  *   shortcut. Metronome and Tuner are left out of it, since they have their own. Signing out or deleting
- *   the account takes it away (services/firebase-auth.ts), so a private tool's name doesn't stay behind.
+ *   the account takes it away (services/sign-in/firebase-auth.ts), so a private tool's name doesn't stay behind.
  * - Choosing a shortcut opens its page the way a link to the website does: Swift hands
  *   `https://practicelabmusic.com<path>` to Capacitor as a universal link, and native/shell.ts's
  *   `appUrlOpen` and `getLaunchUrl()` send the path to React Router. No second way in.
@@ -59,7 +59,7 @@ export function lastToolShortcut(
 }
 
 /**
- * services/recent.ts's listener, on top of the plugin (or a stand-in, for tests): each tool opened sets the
+ * services/tools/recent.ts's listener, on top of the plugin (or a stand-in, for tests): each tool opened sets the
  * shortcut; signing out or deleting the account takes it away. Never throws.
  */
 export function nativeLastTool(

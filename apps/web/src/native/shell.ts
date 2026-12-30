@@ -7,11 +7,11 @@
  * - Links to other sites, and to the website itself, open in an in-app browser sheet instead of
  *   replacing the app. YouTube, TikTok and Instagram links go to those apps (video-link.ts).
  * - The splash screen stays up until the first page has drawn.
- * - Taps you can feel (haptics.ts, services/haptics.ts): the tab bar, switches, a routine step done, a
+ * - Taps you can feel (haptics.ts, services/sound/haptics.ts): the tab bar, switches, a routine step done, a
  *   destructive action confirmed, and an action that failed. Nothing else.
  * - The screen stays on while a tool sounds or listens, natively (screen-awake.ts).
  * - On iOS a call, Siri or an alarm stops the running tool and says why; headphones going away leave the
- *   sound playing on the speaker (audio-session.ts, services/phone-sound.ts).
+ *   sound playing on the speaker (audio-session.ts, services/sound/phone-sound.ts).
  * - On iOS a tool's sound plays on with the screen locked or another app in front, and the lock screen names
  *   the tool with a Pause that stops it (M12: Info.plist's audio background mode, sandbox/controller.ts,
  *   the SDK's lock-screen.ts). A tool that listens while it plays stops when the app leaves the screen.
@@ -55,7 +55,7 @@ export function startNativeShell(options: NativeShellOptions = {}): void {
   followTheme();
   followKeyboard();
   if (Capacitor.getPlatform() === "ios") {
-    // The AVAudioSession follows the page's open microphones (services/audio-session.ts).
+    // The AVAudioSession follows the page's open microphones (services/sound/audio-session.ts).
     setNativeAudioSession(nativeAudioSession());
     // A call, Siri or an alarm stops the running tool; headphones going away leave it playing (M7).
     listenForPhoneSound(reportPhoneSound);

@@ -123,7 +123,7 @@ export function LooperPanel({
   state: LooperState;
   onStop: () => void;
   onClear: () => void;
-  /** Where the sound comes out (services/output-route.ts); a stand-in for tests. */
+  /** Where the sound comes out (services/sound/output-route.ts); a stand-in for tests. */
   outputRoute?: () => Promise<OutputRoute>;
 }) {
   const route = useOutputRoute(state, outputRoute);

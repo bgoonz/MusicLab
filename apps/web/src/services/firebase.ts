@@ -185,7 +185,7 @@ export function connectFirebase(config: FirebaseOptions): FirebaseHandles {
         app = undefined;
         throw error;
       }));
-  // App Check starts when a request to the Worker first needs a token (services/app-check.ts).
+  // App Check starts when a request to the Worker first needs a token (services/sign-in/app-check.ts).
   setAppCheckApp(loadApp);
   let db: Promise<Firestore> | undefined;
   const emulators = emulatorHost();

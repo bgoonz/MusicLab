@@ -288,7 +288,7 @@ export class InputBroker {
       if (asking && !allowed) this.#onAsking("microphone", true);
     });
     try {
-      // With headphones in, the phone's own microphone, as the Looper records with (services/phone-mic.ts):
+      // With headphones in, the phone's own microphone, as the Looper records with (services/sound/phone-mic.ts):
       // the headphones' own would also move AirPods to their call profile, in quality and in delay, and the
       // sound check would time that instead of what the tool plays in.
       stream = await openDefaultInput(phoneMicEnv(devices), (id) => ({

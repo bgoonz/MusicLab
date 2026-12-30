@@ -207,7 +207,7 @@ export interface SandboxOptions {
   settings?: SettingValues | null;
   /**
    * Items to bring back, for tools that declare "review": true: plain words, or items with their
-   * review box and due date (spaced repetition, services/review.ts).
+   * review box and due date (spaced repetition, services/practice/review.ts).
    */
   review?: readonly (string | ReviewItem)[] | null;
   /** Starting values from the musician's preferences (e.g. { bpm: 90 }), used where nothing else is set. */
@@ -266,7 +266,7 @@ export interface SandboxOptions {
     handle(request: TakesRequest, activated: boolean): Promise<unknown>;
   };
   /**
-   * Where lab.memory keeps this person's items and files (services/memory.ts). Items are filed under
+   * Where lab.memory keeps this person's items and files (services/tools/memory.ts). Items are filed under
    * the storage key, like progress. Without it, lab.memory isn't available here.
    */
   memory?: MemoryBackend;
@@ -464,7 +464,7 @@ export class SandboxController {
 
   /**
    * Whether any microphone is open on the app page reaches the tool, whose SDK sets the iPhone's
-   * shared audio session to match and resumes its sound (services/audio-session.ts).
+   * shared audio session to match and resumes its sound (services/sound/audio-session.ts).
    */
   #stopCaptureWatch = onCaptureChange((on) => {
     if (this.#ready && this.#status !== "stopped")

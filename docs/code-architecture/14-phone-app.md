@@ -55,7 +55,7 @@ iOS-only plugins in `apps/mobile/ios/App/App/`, called from `apps/web/src/native
 
 | Plugin | Web side | What it does |
 |---|---|---|
-| `NativeSignInPlugin` | `services/native-sign-in.ts` | Apple and Google credentials for Firebase |
+| `NativeSignInPlugin` | `services/sign-in/native-sign-in.ts` | Apple and Google credentials for Firebase |
 | `AudioSessionPlugin` | `native/audio-session.ts` | The AVAudioSession, so practice audio and the microphone behave through interruptions |
 | `SaveFilePlugin` | `native/save-file.ts` | The share sheet. A `blob:` download does nothing in the webview, so files are sent in pieces |
 | `ScreenAwakePlugin` | `native/screen-awake.ts` | Keep the screen on while a tool is running |

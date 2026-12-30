@@ -104,7 +104,7 @@ export interface Services {
   scores: RecordRepository<ScoreRecord>;
   videos: RecordRepository<SavedVideo>;
   playlists: EditableRecords<VideoPlaylist>;
-  /** Named setups of tools (services/setups.ts): private, with the account or on this device. */
+  /** Named setups of tools (services/tools/setups.ts): private, with the account or on this device. */
   setups: SetupRepository;
   settings: SettingsRepository;
   /** Published tools and ratings, shared with everyone (or on this device without accounts). */
@@ -249,7 +249,7 @@ export function createPlatform(): Platform {
       ? new DeviceCommunity()
       : new FirestoreCommunity(
           loadDb,
-          // The list reads cards and pictures by Firestore's REST API (services/community.ts).
+          // The list reads cards and pictures by Firestore's REST API (services/community/community.ts).
           rest,
         ),
     analytics,

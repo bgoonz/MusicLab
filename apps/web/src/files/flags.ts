@@ -2,7 +2,7 @@ import { IS_NATIVE } from "../platform";
 import { currentPlatform } from "../sandbox/offline-sandbox";
 
 /**
- * The few things `services/download.ts` must know at once, in the click, without loading My files: whether
+ * The few things `services/files/download.ts` must know at once, in the click, without loading My files: whether
  * a folder is picked, whether this browser could pick one, and whether the one-time tip was shown.
  */
 

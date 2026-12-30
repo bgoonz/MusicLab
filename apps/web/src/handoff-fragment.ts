@@ -5,7 +5,7 @@ import { IS_NATIVE } from "./platform";
  * one-time code in the address's fragment, `#handoff=<code>`. This module is the first import of
  * main.tsx, so it runs before anything else on the page (analytics included): it takes the code into
  * memory and removes it from the address, so it never shows in history, a copied link or a report.
- * services/sign-in-handoff.ts then trades it for a sign-in.
+ * services/sign-in/sign-in-handoff.ts then trades it for a sign-in.
  */
 
 export const HANDOFF_PARAM = "handoff";

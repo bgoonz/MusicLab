@@ -7,7 +7,7 @@ export interface ShelfTool {
 /**
  * Most recently edited or created first: /tools and the library's preview of your tools. A new
  * version, Keep change or picking another version counts as an edit; a card picture or opening the
- * tool doesn't (updatedAt in services/tools.ts and firestore.ts). Bryan, 8 December.
+ * tool doesn't (updatedAt in services/tools/tools.ts and firestore.ts). Bryan, 8 December.
  */
 export function byNewest<T extends ShelfTool>(a: T, b: T) {
   return (

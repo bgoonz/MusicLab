@@ -3,7 +3,7 @@
  * through the silent switch (playback, mixing with other apps) and, while a microphone is open on the
  * page, switches to play-and-record in measurement mode (no voice processing, speaker by default,
  * Bluetooth A2DP allowed), so the metronome and the microphone work at the same time. The web page
- * decides when: services/audio-session.ts counts the open microphones and calls setCapturing.
+ * decides when: services/sound/audio-session.ts counts the open microphones and calls setCapturing.
  * Where the plugin is missing (Android for now) every call quietly does nothing.
  */
 import { registerPlugin, type PluginListenerHandle } from "@capacitor/core";
@@ -30,7 +30,7 @@ const AudioSession = registerPlugin<AudioSessionPlugin>("AudioSession");
 const missing = (error: unknown) =>
   (error as { code?: string } | null)?.code === "UNIMPLEMENTED";
 
-/** The services/audio-session.ts hook, on top of the plugin (or a stand-in, for tests). */
+/** The services/sound/audio-session.ts hook, on top of the plugin (or a stand-in, for tests). */
 export function nativeAudioSession(
   plugin: Pick<AudioSessionPlugin, "setCapturing" | "describe"> = AudioSession,
 ): NativeAudioSession {
@@ -90,7 +90,7 @@ export function routeEvent(
   return null;
 }
 
-/** Pass what the phone does to the sound to the page (services/phone-sound.ts). */
+/** Pass what the phone does to the sound to the page (services/sound/phone-sound.ts). */
 export function listenForPhoneSound(
   report: (event: PhoneSoundEvent) => void,
   plugin: Pick<AudioSessionPlugin, "addListener"> = AudioSession,

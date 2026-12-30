@@ -114,7 +114,7 @@ function ConfirmDialog({
         onSubmit={(event) => {
           event.preventDefault();
           if (!ready) return;
-          // A destructive action confirmed: a warning tap you can feel in the app (services/haptics.ts).
+          // A destructive action confirmed: a warning tap you can feel in the app (services/sound/haptics.ts).
           if ((request.tone ?? "danger") === "danger") feel("warning");
           onClose(true, note);
         }}

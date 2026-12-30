@@ -52,7 +52,7 @@ export interface AuthService {
   /** A short-lived token proving who's signed in (for the free-builds API), or null when signed out. */
   idToken(): Promise<string | null>;
   /**
-   * Sign in with a custom token from a sign-in link from the app (services/sign-in-handoff.ts): at once
+   * Sign in with a custom token from a sign-in link from the app (services/sign-in/sign-in-handoff.ts): at once
    * when signed out, nothing when already that account, and only if `ask` says yes when signed in as
    * someone else. Absent where there are no accounts.
    */

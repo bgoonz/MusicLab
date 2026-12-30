@@ -1799,7 +1799,7 @@ const catalog: Catalog = {
   "Full screen": "全画面",
   "Exit full screen": "全画面を終了",
 
-  // services/community.ts
+  // services/community/community.ts
   "piano and keys": "ピアノ・キーボード",
   "guitar": "ギター",
   "bass": "ベース",
@@ -1812,30 +1812,30 @@ const catalog: Catalog = {
   "advanced": "上級",
   "This tool can't be published: its file isn't valid or is too big. Open it in the workshop, fix it and try again.": "このツールは公開できません。ファイルが正しくないか、大きすぎます。ワークショップで開いて修正し、もう一度お試しください。",
 
-  // services/delete-account.ts
+  // services/account/delete-account.ts
   "Your account isn't deleted yet: what was in it is gone, but we couldn't refund any unused credit, so the account was kept. Delete your account again to finish. If it keeps failing, use the contact form on the About page.": "アカウントはまだ削除されていません。データは削除されましたが、未使用のクレジットを返金できなかったため、アカウントは残っています。もう一度アカウントを削除して完了してください。何度も失敗する場合は、概要ページのお問い合わせフォームをご利用ください。",
   "Your account isn't deleted yet: it took so long that you need to sign in again. Delete your account again to finish.": "アカウントはまだ削除されていません。時間がかかったため、もう一度ログインする必要があります。もう一度アカウントを削除して完了してください。",
   "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.": "アカウントはまだ削除されていません。一部のデータを削除できませんでした。接続を確認し、もう一度アカウントを削除して完了してください。",
 
-  // services/download.ts
+  // services/files/download.ts
   "{name} couldn't be saved.": "{name} を保存できませんでした。",
 
-  // services/keep-data.ts
+  // services/account/keep-data.ts
   "Safari may clear recordings and progress kept on this device after seven days without a visit. To keep them, add Practice Lab to your Home Screen, or sign in so your progress is kept in your account.": "Safariは、7日間アクセスがないと、このデバイスに保存された録音や進捗を消去することがあります。残すには、Practice Labをホーム画面に追加するか、ログインして進捗をアカウントに保存してください。",
   "This wasn't saved: this device's storage is full or blocked (a private window can block it). Free some space, or sign in to keep your progress in your account.": "保存されませんでした。このデバイスのストレージがいっぱいか、ブロックされています（プライベートウィンドウではブロックされることがあります）。空き容量を作るか、ログインして進捗をアカウントに保存してください。",
 
-  // services/mic-access.ts
+  // services/sound/mic-access.ts
   "Settings › Practice Lab › Microphone": "設定 › Practice Lab › マイク",
   "Practice Lab doesn't have permission to use the microphone. Turn it on in {setting}, then try again.": "Practice Labにマイクの使用が許可されていません。{setting}でオンにしてから、もう一度お試しください。",
   "Microphone access was blocked. To turn it back on, open the site settings (the icon left of the address) and allow the microphone, then try again.": "マイクへのアクセスがブロックされました。再びオンにするには、サイトの設定（アドレスの左にあるアイコン）を開いてマイクを許可し、もう一度お試しください。",
 
-  // services/output-device.ts
+  // services/sound/output-device.ts
   "this device's speaker": "この端末のスピーカー",
   "wired headphones": "有線ヘッドホン",
   "Bluetooth headphones": "Bluetooth ヘッドホン",
   "these speakers or headphones": "このスピーカーまたはヘッドホン",
 
-  // services/phone-sound.ts
+  // services/sound/phone-sound.ts
   "Stopped because the phone needed the sound (a call, Siri or an alarm). Start again when you're ready.": "電話が音声を必要としたため停止しました（通話、Siri、アラームなど）。準備ができたらもう一度開始してください。",
   "Stopped when Practice Lab left the screen: it doesn't listen in the background. Start again when you're ready.": "Practice Labが画面を離れたため停止しました。バックグラウンドでは音を聞き取りません。準備ができたらもう一度開始してください。",
 

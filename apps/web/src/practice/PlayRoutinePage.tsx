@@ -489,7 +489,7 @@ export function PlayRoutinePage() {
 
   function advance(skip: boolean) {
     if (!routine || !drill) return;
-    // A step done (not skipped): a success tap you can feel in the app (services/haptics.ts).
+    // A step done (not skipped): a success tap you can feel in the app (services/sound/haptics.ts).
     if (!skip) feel("done");
     const nextSkipped = skip ? new Set(skipped).add(drill.id) : skipped;
     if (skip) setSkipped(nextSkipped);

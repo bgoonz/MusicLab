@@ -5,7 +5,7 @@ import type { TakeSummary } from "@practice-lab/protocol";
  * Takes recorded for tools (lab.takes), kept in this browser's IndexedDB and nowhere else. A take
  * belongs to the musician: the tool that recorded it ("owner", the tool's storage key) can rename,
  * note and remove it; other tools may list and play it, except community tools, which see only
- * their own. The retired /audio page's takes are still apart, in services/takes.ts.
+ * their own. The retired /audio page's takes are still apart, in services/recordings/takes.ts.
  */
 export interface StoredTake {
   id: string;
@@ -32,7 +32,7 @@ export interface StoredTake {
   /** Loudness 0–1 in TAKES_LIMITS.peaks slices. */
   peaks: number[];
   /**
-   * Make-up gain for playing a quiet take (services/makeup-gain.ts): its loudest moment plays at
+   * Make-up gain for playing a quiet take (services/recordings/makeup-gain.ts): its loudest moment plays at
    * -6 dBFS, by at most +30 dB. The file itself stays as recorded. Missing on older takes (1).
    */
   gain?: number;

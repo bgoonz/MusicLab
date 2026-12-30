@@ -1799,7 +1799,7 @@ const catalog: Catalog = {
   "Full screen": "Tela cheia",
   "Exit full screen": "Sair da tela cheia",
 
-  // services/community.ts
+  // services/community/community.ts
   "piano and keys": "piano e teclados",
   "guitar": "violão e guitarra",
   "bass": "baixo",
@@ -1812,30 +1812,30 @@ const catalog: Catalog = {
   "advanced": "avançado",
   "This tool can't be published: its file isn't valid or is too big. Open it in the workshop, fix it and try again.": "Esta ferramenta não pode ser publicada: o arquivo não é válido ou é grande demais. Abra-a na oficina, corrija e tente de novo.",
 
-  // services/delete-account.ts
+  // services/account/delete-account.ts
   "Your account isn't deleted yet: what was in it is gone, but we couldn't refund any unused credit, so the account was kept. Delete your account again to finish. If it keeps failing, use the contact form on the About page.": "Sua conta ainda não foi excluída: o conteúdo foi removido, mas não foi possível reembolsar os créditos não usados, por isso a conta foi mantida. Exclua a conta de novo para terminar. Se continuar falhando, use o formulário de contato da página Sobre.",
   "Your account isn't deleted yet: it took so long that you need to sign in again. Delete your account again to finish.": "Sua conta ainda não foi excluída: demorou tanto que você precisa entrar de novo. Exclua a conta de novo para terminar.",
   "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.": "Sua conta ainda não foi excluída: parte do conteúdo não pôde ser removida. Verifique sua conexão e exclua a conta de novo para terminar.",
 
-  // services/download.ts
+  // services/files/download.ts
   "{name} couldn't be saved.": "Não foi possível salvar {name}.",
 
-  // services/keep-data.ts
+  // services/account/keep-data.ts
   "Safari may clear recordings and progress kept on this device after seven days without a visit. To keep them, add Practice Lab to your Home Screen, or sign in so your progress is kept in your account.": "O Safari pode apagar as gravações e o progresso guardados neste dispositivo após sete dias sem visita. Para mantê-los, adicione o Practice Lab à tela de início ou entre para que seu progresso fique salvo na sua conta.",
   "This wasn't saved: this device's storage is full or blocked (a private window can block it). Free some space, or sign in to keep your progress in your account.": "Não foi salvo: o armazenamento deste dispositivo está cheio ou bloqueado (uma janela privada pode bloqueá-lo). Libere espaço ou entre para guardar seu progresso na sua conta.",
 
-  // services/mic-access.ts
+  // services/sound/mic-access.ts
   "Settings › Practice Lab › Microphone": "Ajustes › Practice Lab › Microfone",
   "Practice Lab doesn't have permission to use the microphone. Turn it on in {setting}, then try again.": "O Practice Lab não tem permissão para usar o microfone. Ative em {setting} e tente de novo.",
   "Microphone access was blocked. To turn it back on, open the site settings (the icon left of the address) and allow the microphone, then try again.": "O acesso ao microfone foi bloqueado. Para ativá-lo de novo, abra as configurações do site (o ícone à esquerda do endereço), permita o microfone e tente de novo.",
 
-  // services/output-device.ts
+  // services/sound/output-device.ts
   "this device's speaker": "o alto-falante deste dispositivo",
   "wired headphones": "fones com fio",
   "Bluetooth headphones": "fones Bluetooth",
   "these speakers or headphones": "estes alto-falantes ou fones",
 
-  // services/phone-sound.ts
+  // services/sound/phone-sound.ts
   "Stopped because the phone needed the sound (a call, Siri or an alarm). Start again when you're ready.": "Parou porque o telefone precisou do som (uma chamada, a Siri ou um alarme). Comece de novo quando estiver pronto.",
   "Stopped when Practice Lab left the screen: it doesn't listen in the background. Start again when you're ready.": "Parou quando o Practice Lab saiu da tela: ele não ouve em segundo plano. Comece de novo quando estiver pronto.",
 

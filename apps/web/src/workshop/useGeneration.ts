@@ -788,7 +788,7 @@ function toolResult(event: unknown): GenerateResult | undefined {
     : undefined;
 }
 
-/** What a build that stopped for credits needs to carry on (services/paused-build.ts). */
+/** What a build that stopped for credits needs to carry on (services/ai/paused-build.ts). */
 function pausedFrom(
   run: {
     request: GenerateRequest;

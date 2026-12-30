@@ -36,8 +36,8 @@ A one-to-one video lesson inside Practice Lab, live on the website as a beta (Se
 | `apps/web/src/live/useRecorder.ts` | Compositing, mixing, `MediaRecorder`, writing pieces |
 | `apps/web/src/live/useEchoWatch.ts`, `EchoNotice.tsx` | Notices this side's speakers in this side's microphone, and says so |
 | `apps/web/src/live/echo-match.ts` | The check itself and its limits; `echo-listen.ts` records the few seconds, `echo-worker.ts` runs it |
-| `apps/web/src/services/live.ts` | Firestore rooms, signaling, transcript; transcript formatting; Opus SDP tuning |
-| `apps/web/src/services/recordings.ts` | Recordings kept in IndexedDB |
+| `apps/web/src/services/lessons/live.ts` | Firestore rooms, signaling, transcript; transcript formatting; Opus SDP tuning |
+| `apps/web/src/services/lessons/recordings.ts` | Recordings kept in IndexedDB |
 | `firestore.rules` | `liveLessons/{roomId}` and its `signals` and `transcript` subcollections |
 | `firebase.json` | Hosting rewrites for `/live` and `/live/**` |
 
@@ -85,7 +85,7 @@ page's twice running, restarts the connection, and the server copy is used strai
 
 ## Not checked yet
 
-This was written in a workspace without the project's dependencies installed, so it hasn't been type-checked, built or run. The pure functions in `services/live.ts` were tested separately (`services/live.test.ts`: 6 passing). Before merging:
+This was written in a workspace without the project's dependencies installed, so it hasn't been type-checked, built or run. The pure functions in `services/lessons/live.ts` were tested separately (`services/lessons/live.test.ts`: 6 passing). Before merging:
 
 - [ ] `npm run typecheck`, `npm test`, `npm run build`
 - [ ] Call between two accounts on one machine, then across two networks

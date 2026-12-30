@@ -760,7 +760,7 @@ test("devices, the mute key and the shared click's tempo change", async ({
   ).toBeVisible();
 });
 
-/** How many pieces of a recording this browser has kept so far (services/recordings.ts). */
+/** How many pieces of a recording this browser has kept so far (services/lessons/recordings.ts). */
 const savedPieces = (page: Page) =>
   page.evaluate(
     () =>

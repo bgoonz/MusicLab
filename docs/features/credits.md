@@ -88,10 +88,10 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
   (bug hunt 15 December, A-2: before, an account holding $1-2 could spend the paid key without limit on pauses).
   The resumed build charges only the rest. The Worker keeps its draft in
   `run_results`. After adding credits, a request with `resume: <runId>` carries on from it. The app holds the
-  paused build for a day (`services/paused-build.ts`), and `POST /free/checkout` takes a Workshop `returnTo`.
+  paused build for a day (`services/ai/paused-build.ts`), and `POST /free/checkout` takes a Workshop `returnTo`.
 - A finished build whose save fails is kept, not thrown away (bug hunt 15 December, E-2; Bryan, 16 December): the
   save is tried three times over about four seconds, then the build waits on the device
-  (`services/unsaved-build.ts`, a week, per account) and the Workshop page it was built on offers **Save again**
+  (`services/ai/unsaved-build.ts`, a week, per account) and the Workshop page it was built on offers **Save again**
   (and Discard, which asks first), also after a reload. Nothing is built or charged again.
 - A finished hosted build reports its cost in the AI bar (`RunCost`, `workshop/run-cost.ts`): credits charged and
   left, or free builds left.
@@ -104,7 +104,7 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
 - **Payments reconciled.** Checkout records what it sold (`stripe_checkouts`); a paid session adds credit only when it matches. Each webhook event is handled once (`stripe_events`), one payment at a time (`payment_locks`). A refund or dispute that arrives before its purchase is answered 503 so Stripe retries. Disputes take credit back and a won dispute restores it, as a positive `refund` entry under `pi_…:dispute-won` (before 7 December it was an `adjustment`, which `refundedFor` missed: bug hunt B), so a later refund of the same payment takes it back. Credit that was already spent is recorded in `credit_shortfalls` (migration 0008); check it with
   `npx wrangler d1 execute practice-lab-free --remote --command "SELECT * FROM credit_shortfalls WHERE resolved_at IS NULL"`
 - **Paid AI bounded.** Only `PAID_MODELS`, at most `PAID_MAX_TOKENS` per call, no new call after half the hold is used (a call with an unreported cost, such as one that dropped part-way, counts as a quarter of the hold, so a build retries a dropped connection once or twice but stays within the hold), one paid request per account at a time, and each hold records the real upstream cost (migration 0009).
-- **Uncharged failures capped (E17, decided 9 December, built 10 December; audit finding 2).** Cancelling or failing a paid build charges nothing, but the paid key still paid for the tokens, so this could be repeated to spend the key. After `PAID_UNCHARGED_DAILY_LIMIT` (**3**, in `apps/worker/src/credits/ledger.ts`) paid requests of an account in one UTC day ended cancelled, failed or expired without a charge, `paidRun` refuses new ones until the next midnight UTC: **429** `paid_uncharged_limit`, with `resetsAt` (ISO). The count is a query on D1 `credit_holds` (`CreditLedger.unchargedToday`: settled holds made since midnight UTC with no `ok` outcome and no charge, on the `(uid, created_at)` index), so there's **no new table, no migration and no Firestore read**. Counted: holds without a prefix (builds, fixes, lesson notes and the planner, which share the one-at-a-time paid slot). Not counted: successes, charged holds, open holds, page help (`help:`) and relay (`turn:`) holds, and, since 11 December (Bryan, 10 December), a build that paused because the person ran short of credits (`failure_reason` `credits_short`) or that OpenRouter refused for money (`spending_limit: …`), since neither was the person's doing. Free builds keep their own limits. The builder shows the Worker's message like other refusals; the app swaps "midnight UTC" for the person's clock (`inLocalTime` in `apps/web/src/services/paid-limit.ts`). Other upstream failures still count (Bryan's decision: "cancelled or failed"); if OpenRouter has a bad day, an account can hit the limit without doing anything wrong, and it resets at midnight UTC.
+- **Uncharged failures capped (E17, decided 9 December, built 10 December; audit finding 2).** Cancelling or failing a paid build charges nothing, but the paid key still paid for the tokens, so this could be repeated to spend the key. After `PAID_UNCHARGED_DAILY_LIMIT` (**3**, in `apps/worker/src/credits/ledger.ts`) paid requests of an account in one UTC day ended cancelled, failed or expired without a charge, `paidRun` refuses new ones until the next midnight UTC: **429** `paid_uncharged_limit`, with `resetsAt` (ISO). The count is a query on D1 `credit_holds` (`CreditLedger.unchargedToday`: settled holds made since midnight UTC with no `ok` outcome and no charge, on the `(uid, created_at)` index), so there's **no new table, no migration and no Firestore read**. Counted: holds without a prefix (builds, fixes, lesson notes and the planner, which share the one-at-a-time paid slot). Not counted: successes, charged holds, open holds, page help (`help:`) and relay (`turn:`) holds, and, since 11 December (Bryan, 10 December), a build that paused because the person ran short of credits (`failure_reason` `credits_short`) or that OpenRouter refused for money (`spending_limit: …`), since neither was the person's doing. Free builds keep their own limits. The builder shows the Worker's message like other refusals; the app swaps "midnight UTC" for the person's clock (`inLocalTime` in `apps/web/src/services/credits/paid-limit.ts`). Other upstream failures still count (Bryan's decision: "cancelled or failed"); if OpenRouter has a bad day, an account can hit the limit without doing anything wrong, and it resets at midnight UTC.
 - **OpenRouter credit.** Customers' credit all draws on one OpenRouter balance, kept funded by OpenRouter's **auto top-up** (its credit settings charge a saved card when the balance falls below a threshold); set that threshold above `UPSTREAM_LOW_USD`. Decided 2 December: the Worker doesn't buy OpenRouter credit itself. OpenRouter's machine-payment API (`POST /api/v1/credits/purchases`) would need a management key that can spend money stored in an internet-facing Worker, and adds a fee and a failure point to every pack. The Worker reads the remaining credit (`GET /free/upstream`, shown on the admin page): below `UPSTREAM_LOW_USD` it warns, at `UPSTREAM_STOP_USD` paid AI pauses. To read the account balance it needs a management key (`npx wrangler secret put OPENROUTER_MANAGEMENT_KEY`, created under OpenRouter → Settings → Management keys); without one it uses the API key's own credit limit, if the key has one.
 
 ## Free AI cost and the two OpenRouter keys (decided 2 December 2026)
@@ -135,7 +135,7 @@ paying customers. So:
 If a paid request is blocked by an OpenRouter limit (the paid key is out of credit or past its limit,
 HTTP 402/403, or the Worker's credit check says `out`), the Worker answers with code **`paid_limit`** and
 says Practice Lab is still in testing with set spending limits; the request uses no credits. The app
-(`PaidLimitNotice.tsx`, triggered from `services/paid-limit.ts`) then offers:
+(`PaidLimitNotice.tsx`, triggered from `services/credits/paid-limit.ts`) then offers:
 
 - **Refund unused credits:** the normal automatic refund (`POST /free/credits/refund`).
 - **Report it, get $5 of credits:** opens `/feedback` with the reward form (topic `paid-limit`). Since
@@ -154,7 +154,7 @@ key's own limit (about $270 left). Fixed:
   content check (OpenRouter's "flagged" error, with moderation `reasons`) answers code
   **`content_refused`**, free or paid: "The AI provider's content check refused this request, so it
   wasn't run. No credits were used. Try rewording it." It offers no refund or reward and doesn't open
-  `PaidLimitNotice` (`CONTENT_REFUSED_CODE` in `services/paid-limit.ts`). A free 402 keeps its own
+  `PaidLimitNotice` (`CONTENT_REFUSED_CODE` in `services/credits/paid-limit.ts`). A free 402 keeps its own
   message.
 - **The reason is recorded.** Every failed paid or free run logs one `console.error` JSON line
   (`paid_failed` / `free_failed`, or `paid_paused` for the pre-check): uid, model, and the reason:
@@ -240,7 +240,7 @@ and cost and make a decision."
     the build's limit, not as a whole build call, so a correction still fits.
     `packages/generator/src/prompt/build-choices.test.ts` builds every combination without an AI call.
   - **To compare builds**, a saved version keeps the choices that weren't the defaults (`madeWith`), and the gear shows them.
-  - The choices are kept on the device, per account (`services/build-choices.ts`): the account's settings document
+  - The choices are kept on the device, per account (`services/ai/build-choices.ts`): the account's settings document
     already has the 20 fields `firestore.rules` allows. The build model and effort sync as before.
 - **Claude Opus 5.6** can be chosen, and is never a default (29 December). Anthropic keeps what is sent to it for
   30 days, the same rule as Fable 5.2, which was already offered.
@@ -293,7 +293,7 @@ the paid-build rules (they don't make a build busy and don't count as failed bui
 
 ## Funnel events and inline buy button (7 December 2026)
 
-- **Funnel events** (`apps/web/src/services/funnel.ts`, Google Analytics on the live site only): `sign_up` / `login`, `build_start` / `build_done` / `build_failed` (mode, who pays: visitor, free, credits, browser or server key; a failure's code, never its message), `build_delivered` / `build_delivery_failed` (after `build_done`: the tool was saved and ran with no errors, or the fixed stage delivery stopped at, with `path` direct or reconnect and `step` first pass, automatic or manual fix; `workshop/delivery.ts`), `free_builds_used` (once a tab), `begin_checkout` (pack, price, where: `settings` or `free_builds_used`), `checkout_cancelled`, and `purchase` (`purchase-measurement.ts`). No account, email, prompt or payment detail is sent.
+- **Funnel events** (`apps/web/src/services/analytics/funnel.ts`, Google Analytics on the live site only): `sign_up` / `login`, `build_start` / `build_done` / `build_failed` (mode, who pays: visitor, free, credits, browser or server key; a failure's code, never its message), `build_delivered` / `build_delivery_failed` (after `build_done`: the tool was saved and ran with no errors, or the fixed stage delivery stopped at, with `path` direct or reconnect and `step` first pass, automatic or manual fix; `workshop/delivery.ts`), `free_builds_used` (once a tab), `begin_checkout` (pack, price, where: `settings` or `free_builds_used`), `checkout_cancelled`, and `purchase` (`purchase-measurement.ts`). No account, email, prompt or payment detail is sent.
 - **Inline buy button** (`app/BuyCredits.tsx`): where a signed-in person's free builds run out, "Buy 500 credits, $5.00" goes straight to Stripe Checkout for the smallest pack on sale (`GET /free/offer` packs), with "Other packs" linking to Plan & billing. Not in the iOS and Android apps.
 
 ## Paid hold decisions (7 December 2026)

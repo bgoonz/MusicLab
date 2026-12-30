@@ -64,7 +64,7 @@ The toast after a save says where the file went, with **Show** (opens My files a
 
 ## For developers
 
-- Every save goes through `downloadBlob(name, blob, { hint })` (`services/download.ts`). Never use your own
+- Every save goes through `downloadBlob(name, blob, { hint })` (`services/files/download.ts`). Never use your own
   `<a download>`: it does nothing in the app, and it skips My files. `hint` is `{ folder, sub }` from
   `files/layout.ts`: the top folder and the folder inside it, usually the tool's title. Without a hint the
   folder comes from the file's extension.
@@ -78,7 +78,7 @@ The toast after a save says where the file went, with **Show** (opens My files a
   SDK's `lab.files` (`packages/sdk/src/saving/files.ts`) and the `file.pick` request (`sandbox/controller.ts`).
 - **The offer after a download** (Bryan, 29 December): someone signed in who has no My files here, and never connected a cloud, gets it with
   the note that says the file was downloaded (`offerDownload` in `files/sync/drive-files.ts`, `files/offer.ts`). It waits until the tool is quiet
-  (`services/tool-busy.ts`) and goes when they play again. It has a button for each service that can be connected; the service opens in a tab of its own, so the tool stays as it is; that tab closes
+  (`services/tools/tool-busy.ts`) and goes when they play again. It has a button for each service that can be connected; the service opens in a tab of its own, so the tool stays as it is; that tab closes
   itself, and the files downloaded meanwhile go to My files too. Where the browser blocks the tab, the page stays and says so, and the same
   button works again; back without connecting, the offer comes once more with the same files, and "Not now" ends it. Every file is in Downloads first.
   At most once a day; "Not now" rests it for 30 days, and the second one for good. Never offline, in My files or in a live lesson. A visitor

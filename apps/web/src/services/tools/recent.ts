@@ -92,7 +92,7 @@ export function setOpenedListener(listener: OpenedListener | null) {
 }
 
 /**
- * The account signed out or was deleted (services/firebase-auth.ts): nothing it opened stays on the
+ * The account signed out or was deleted (services/sign-in/firebase-auth.ts): nothing it opened stays on the
  * phone's home screen. Never throws.
  */
 export function forgetLastOpened() {

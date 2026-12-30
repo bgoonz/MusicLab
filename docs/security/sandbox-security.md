@@ -59,7 +59,7 @@ library loads, self-navigation, infinite loops, error reporting and storage.
 ## API keys
 
 - **Keys you bring:** stored in localStorage encrypted with AES-GCM; the encryption key is a
-  non-extractable `CryptoKey` in IndexedDB (`apps/web/src/services/secrets.ts`). Requests go
+  non-extractable `CryptoKey` in IndexedDB (`apps/web/src/services/ai/secrets.ts`). Requests go
   from the browser straight to openrouter.ai. The sandbox origin can't reach the app's storage,
   so tools can never read the key. Code running on the app's own origin (XSS, a malicious
   extension) could still use it, which is why the app must never run third-party or

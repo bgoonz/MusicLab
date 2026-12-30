@@ -49,7 +49,7 @@ option 2 from that plan: a copy of the sandbox ships inside the app, on an origi
 
 ## Practice progress offline
 
-`services/offline-progress.ts` wraps the signed-in `FirestoreProgressRepository`:
+`services/tools/offline-progress.ts` wraps the signed-in `FirestoreProgressRepository`:
 
 - **Save** writes to the phone (localStorage, per account) and returns at once, then sends it to Firestore.
   Firestore's own `setDoc` waits for the server, which offline meant a tool's save never finished.

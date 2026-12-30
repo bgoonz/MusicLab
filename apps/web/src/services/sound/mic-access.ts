@@ -25,7 +25,7 @@ export type MicProblemKind =
   | "unsupported"
   /**
    * The page's audio session was set to playback only ("AudioSession category is not compatible
-   * with audio capture"). services/audio-session.ts switches it before every open, so this should
+   * with audio capture"). services/sound/audio-session.ts switches it before every open, so this should
    * not reach anyone; if it does, starting over resets it.
    */
   | "session"

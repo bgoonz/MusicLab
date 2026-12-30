@@ -3,7 +3,7 @@ import Capacitor
 import AuthenticationServices
 import CryptoKit
 
-/// Sign in with Apple and Google for the app's web Firebase Auth (apps/web/src/services/native-sign-in.ts).
+/// Sign in with Apple and Google for the app's web Firebase Auth (apps/web/src/services/sign-in/native-sign-in.ts).
 ///
 /// Firebase's sign-in popup can't run on `capacitor://`, and Google refuses its sign-in page inside a web
 /// view (403 disallowed_useragent). So the app gets an ID token here and the web SDK signs in with it

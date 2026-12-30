@@ -40,7 +40,7 @@ files and store files from any tool that uses files… not show ineligible optio
 
 ## What gets saved today
 
-Every save goes through `downloadBlob` (`services/download.ts`): a `blob:` link on the website, the share
+Every save goes through `downloadBlob` (`services/files/download.ts`): a `blob:` link on the website, the share
 sheet in the iOS app (`native/save-file.ts` → `SaveFilePlugin.swift`). The callers:
 
 | What                                                                                 | Where it's saved from                     | File                                                                                        |

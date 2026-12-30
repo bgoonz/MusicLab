@@ -13,7 +13,7 @@ service-account key it doesn't have today, so that key is the one thing Bryan ha
 
 ## How it works today
 
-**Sign-in in the app.** `apps/web/src/services/firebase-auth.ts` and `native-sign-in.ts`. The Swift plugin
+**Sign-in in the app.** `apps/web/src/services/sign-in/firebase-auth.ts` and `native-sign-in.ts`. The Swift plugin
 `NativeSignInPlugin` shows Apple's sheet or Google's sign-in window and returns an ID token, and the web
 Firebase SDK signs in with `signInWithCredential`. The app's Firebase session is stored in the web view's
 own storage (`capacitor://localhost`). No other browser can see it.
@@ -191,7 +191,7 @@ Not built on this branch.
 - **Worker:** `apps/worker/src/accounts/handoff.ts` (create, redeem, the custom token), migration
   `0020_sign_in_handoff.sql`, routing in `index.ts`, `sign_in_provider` added to `VerifiedUser`, and
   `wrangler.toml`'s `SIGN_IN_HANDOFF = "false"`. Tests in `handoff.test.ts`.
-- **Website:** `handoff-fragment.ts` (first import of `main.tsx`), `services/sign-in-handoff.ts` (redeem,
+- **Website:** `handoff-fragment.ts` (first import of `main.tsx`), `services/sign-in/sign-in-handoff.ts` (redeem,
   then sign in or ask), `signInWithHandoff` in `firebase-auth.ts` and `auth.ts`. Tests beside each.
 - **App (JavaScript only, no Swift):** `native/shell.ts` adds a code when it opens a link to the website and
   someone is signed in. Ships in the next TestFlight build (38); 1.0 (29) and 1.0.1 (37) keep opening the

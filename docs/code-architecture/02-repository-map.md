@@ -38,7 +38,7 @@ Music Tool/
 | The sidebar and beta pages | `apps/web/src/app/nav.ts`, `packages/protocol/src/user-settings.ts` (`BETA_FEATURES`) |
 | Unfinished feature flags | `apps/web/src/app/features.ts` |
 | The tool iframe and its requests | `apps/web/src/sandbox/ToolFrame.tsx`, `controller.ts` |
-| Microphone and MIDI | `apps/web/src/sandbox/input.ts`, `apps/web/src/services/raw-mic.ts` |
+| Microphone and MIDI | `apps/web/src/sandbox/input.ts`, `apps/web/src/services/sound/raw-mic.ts` |
 | The looper | `apps/web/src/sandbox/looper.ts` (host) and `packages/sdk/src/recordings/looper.ts` (what the tool calls) |
 | How a tool is executed | `apps/sandbox/src/run.ts` |
 | Sandbox security headers | `apps/sandbox/headers.mjs` |

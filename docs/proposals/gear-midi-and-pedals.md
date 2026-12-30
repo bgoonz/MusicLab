@@ -48,7 +48,7 @@ All **Checked** in the code.
 | Keys pressed on the page around a tool | Space, 1 to 9, ? and the piano keys are passed in, if nothing on the page has focus. **Enter is not** | `apps/web/src/sandbox/page-keys.ts`, `KeyMessage` in `packages/protocol/src/messages.ts` |
 | Headset and media keys, website | Play, Pause and Stop press the tool's Start/Stop. Bryan's real-device check (C21) is still open | `packages/sdk/src/timing/remote.ts`, [C21](../human-tasks.md#c21) |
 | Lock screen, iPhone app | Pause stops the tool while the screen is locked. The website's media-key code is off in the app | `packages/sdk/src/timing/lock-screen.ts` |
-| Taps you can feel | iPhone app only, for the app's own switches and results. Tools can't use them | `apps/web/src/services/haptics.ts`, `apps/web/src/native/haptics.ts` |
+| Taps you can feel | iPhone app only, for the app's own switches and results. Tools can't use them | `apps/web/src/services/sound/haptics.ts`, `apps/web/src/native/haptics.ts` |
 | Screen flash on the beat | Removed, with a test that keeps it out | `templates/standard-metronome.test.ts` |
 
 So ranked row 1's "nothing like it in code" is out of date: about half is there. `lab.keys` also already exists,

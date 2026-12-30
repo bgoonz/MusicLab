@@ -54,7 +54,7 @@ function stampOwnChange() {
  * When this page last changed the iPhone's audio session itself: asked for a microphone, or opened or
  * closed the last one (performance.now() ms), or null. iOS answers the switch to play-and-record and back
  * with an "interruption began" of its own (TestFlight 1.0.1 (37): Overdub stopped "because the phone
- * needed the sound"), which services/phone-sound.ts then doesn't count as a call.
+ * needed the sound"), which services/sound/phone-sound.ts then doesn't count as a call.
  */
 export function ownSessionChangeAt(): number | null {
   return ownChangeAt;
