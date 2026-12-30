@@ -32,6 +32,18 @@ visit; Tuner's repeat visits were 822, 830 and 618.
 Downloaded before the tool can be played: 825 to 869 KiB before, 238 to 322 KiB after (522 to 606 as in Safari). The homepage's
 scripts, idle loads included: 360.7 KiB before, 212.5 KiB after.
 
+These were served over HTTP/1.1, before the last change to the SDK's files (below). The live site answers over HTTP/2, so two
+starts were timed again that way later the same evening, with main `3a3f8cd9` merged in. First visits:
+
+| Over HTTP/2                                   | Before | Split files for every tool | After, one file for a tool of one's own |
+| --------------------------------------------- | -----: | -------------------------: | --------------------------------------: |
+| Standard Metronome's practice page (4 starts) |   5310 |                       1716 |                                    1719 |
+| Someone's own tool, at its own address (6)    |   5969 |                       6160 |                                    5890 |
+
+A tool of one's own needs the whole SDK, and as some forty files that took 0.2 s longer than `main`'s one: they compress about
+50 KiB worse. So the sandbox build makes both, and `run.html` picks. A tool of one's own opened again took 0.8 s before and after
+(over HTTP/1.1, with the split files; not timed since). The other practice pages were not timed over HTTP/2.
+
 "As in Safari" is Chromium without `moveBefore`, not Safari itself. No real phone was measured.
 
 ### The designs compared

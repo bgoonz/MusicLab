@@ -115,6 +115,7 @@ Branch `claude/faster-first-visit-8bab11` (from T3's `faster-first-visit`), part
 compared and what is left: [performance-next.md](docs/plans/performance-next.md).
 
 - **Slowed phone profile, cold:** the seven daily entries 5.50–5.63 s → 1.77–2.31 s, old and new timed in turn on a quiet Mac.
+  Over HTTP/2, as the live site: the metronome 5.3 → 1.7 s, someone's own tool 5.97 → 5.89 s.
   Repeat visits 0.80–0.86 → 0.57–0.86 s. In Safari, which can't hand a running tool over, 3.7–4.2 s (imitated in Chromium).
 - **The tool starts before the app** (`apps/web/head-start.js`, in each pre-rendered practice page), on a device that never opened
   the app; `SandboxController` takes the running frame over. Not Song Studio.
@@ -134,7 +135,7 @@ compared and what is left: [performance-next.md](docs/plans/performance-next.md)
   the live policy.
 - **The release checks hold it there:** a `speed` stage, about a minute (`npm run speed:check`), and `first-visit` in three browsers.
 
-**Next step:** the Handoff chat's review, then it lands alone. After that Bryan's [first-visit](docs/test-later.md#first-visit). Then,
+**Next step:** reviewed; it lands alone. Then one timing on the live site (a practice page and a tool of one's own), and Bryan's [first-visit](docs/test-later.md#first-visit). Then,
 if wanted, repeat visits in real Chrome, which downloads a tool's runtime every time.
 
 ### 29 December 2026 — Room for the Worker's settings (Claude Opus, side session)
