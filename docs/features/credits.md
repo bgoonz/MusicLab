@@ -221,6 +221,29 @@ and cost and make a decision."
 
 - **Auto is the default** in every model picker (tools, lessons, the planner): no saved model means Auto.
   Choosing a model in Options or Settings turns it off for that picker.
+- **The gear: choices for people who want to experiment** (Bryan, 29 December). Where tools are built, Options is a
+  small gear. Everything in it starts on the default, which is what is described here, and nothing extra is sent
+  unless something was changed. One press goes back to all the defaults.
+  - **Plan** and **Build** each have their own model. Choosing only the build model leaves the plan on Sonnet 5.5.
+    A chosen plan model keeps the plan's low effort and 8 seconds; if it fails or is slower, the tool is built
+    without a plan. Sonnet 5.5 took 3.7 to 5.9 seconds in our saved builds; no Opus or Fable plan has been timed.
+  - Under **More**: effort; skip the plan; how many example tools are sent (Auto, none, 1, 2 or 3); standard or shorter
+    instructions (`lean-v2`). With the plan skipped, Auto builds with Sonnet 5.5, or Opus 5.5 for a picture or a
+    long request (`pickForChange`).
+  - **Not offered:** the old, fuller prompt (`curated-v1`). It is about 3.5 times the size, and with a dear model one
+    call could pass half of the $2 a build holds.
+  - **By name only.** The request carries the names (`planModel`, `plan`, `examples`, `promptSize`); the Worker refuses
+    one it doesn't know. It uses them only on a paid run, and a plan model only from `PAID_MODELS`. Free builds are
+    fixed. The plan's cost is charged with the build.
+  - **Spending.** No combination sends more than the default can, so the hold and the limits are unchanged. A chosen plan
+    stopped at 8 seconds has no reported cost; it counts as $0.15 (`BRIEF_MOST_USD`, more than any plan can cost) towards
+    the build's limit, not as a whole build call, so a correction still fits.
+    `packages/generator/src/build-choices.test.ts` builds every combination without an AI call.
+  - **To compare builds**, a saved version keeps the choices that weren't the defaults (`madeWith`), and the gear shows them.
+  - The choices are kept on the device, per account (`services/build-choices.ts`): the account's settings document
+    already has the 20 fields `firestore.rules` allows. The build model and effort sync as before.
+- **Claude Opus 5.6** can be chosen, and is never a default (29 December). Anthropic keeps what is sent to it for
+  30 days, the same rule as Fable 5.2, which was already offered.
 - **How it picks** (`packages/generator/src/pick-model.ts`): one call to Claude Opus 5.5 at low effort, at most
   1,200 output tokens and 20 seconds, with the request's words (up to 1,500 characters), a few facts (pictures,
   the current tool's size, the number of errors; never the code) and the candidates' cost, speed and strengths.

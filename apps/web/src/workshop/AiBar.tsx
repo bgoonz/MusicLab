@@ -274,7 +274,7 @@ export function AiBar(props: AiBarProps) {
         </div>
 
         <div className={c("row ai-settings")}>
-          <AiOptions kind="build" />
+          <AiOptions kind="build" madeWith={props.publish?.version.madeWith} />
         </div>
       </div>
 
