@@ -1095,6 +1095,9 @@ const catalog: Catalog = {
   "{name} was changed in two places. Both are in My files; the one from here is now {kept}.": "{name} se cambió en dos lugares. Ambos están en Mis archivos; el de aquí ahora se llama {kept}.",
   "{count} files went from your Google Drive at once. The copies here were kept.": { one: "{count} archivo desapareció de golpe de tu Google Drive. La copia de aquí se conservó.", other: "{count} archivos desaparecieron de golpe de tu Google Drive. Las copias de aquí se conservaron." },
 
+  // guides/GuidesPage.tsx
+  "By {site}. Updated {date}.": "Por {site}. Actualizado el {date}.",
+
   // guides/messages.ts
   "Learn how to build a custom practice tool, turn lesson notes into timed drills, and schedule your music practice with routines and the calendar.": "Aprende a crear una herramienta de práctica a tu medida, convertir tus notas de clase en ejercicios cronometrados y organizar tu práctica musical con rutinas y el calendario.",
   "How Practice Lab fits together": "Cómo encaja todo en Practice Lab",

@@ -10,7 +10,8 @@ import { PAGE_ART, SITE_NAME, guideArt } from "../library/site-meta";
 import { GLOSSARY } from "./glossary";
 import { RichText } from "../app/RichText";
 import { GUIDES_PAGE } from "./messages";
-import { localize, t } from "../i18n";
+import { intlLocale, localize, t } from "../i18n";
+import { GUIDE_DATES } from "./dates";
 import { GUIDES, guideBySlug, type Guide } from "./guides";
 import { Art, type Drawing } from "../art/Art";
 import {
@@ -149,6 +150,12 @@ export function GuidesPage() {
   );
 }
 
+/** The day a guide's words last changed, written out in the reader's language. */
+const guideDay = (slug: string) =>
+  new Date(
+    `${GUIDE_DATES[slug as keyof typeof GUIDE_DATES].updated}T00:00:00Z`,
+  ).toLocaleDateString(intlLocale(), { dateStyle: "long", timeZone: "UTC" });
+
 /** /guides/:slug: one guide, with links to the others. */
 export function GuidePage() {
   const T = localize(GUIDES_PAGE);
@@ -184,7 +191,14 @@ export function GuidePage() {
         crumbs={[{ label: T.eyebrow, to: "/guides" }]}
         title={t(guide.title)}
         lede={t(guide.summary)}
-      />
+      >
+        <p className="muted small" data-testid="guide-byline">
+          {t("By {site}. Updated {date}.", {
+            site: SITE_NAME,
+            date: guideDay(guide.slug),
+          })}
+        </p>
+      </PageHeader>
       <RichText blocks={localize(guide.body)} />
       {others.length > 0 && (
         <nav aria-label={T.moreGuides}>

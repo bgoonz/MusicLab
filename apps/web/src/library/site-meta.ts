@@ -23,6 +23,8 @@ export const PAGE_ART = {
   guides: "/social/guides.jpg",
   templates: "/social/template-catalog.jpg",
   community: "/social/community.jpg",
+  accuracy: "/social/accuracy.jpg",
+  pricing: "/social/pricing.jpg",
 } as const;
 
 /** Guides to one tool use that tool's own picture. */

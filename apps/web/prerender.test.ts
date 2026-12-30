@@ -1,9 +1,13 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { GUIDE_DATES } from "./src/guides/dates.ts";
 import { GUIDE_SLUGS } from "./src/guides/slugs.ts";
 import {
+  PAGE_SOURCES,
+  isoDay,
+  pageChanged,
   SITEMAP_OPEN,
   communityJsonLd,
   fillShell,
@@ -305,9 +309,9 @@ describe("sitemap images", () => {
       expect(pageImagePath(`/practice/${page.slug}`)).toBe(
         practiceImageSrc(page),
       );
+    expect(pageImagePath("/accuracy")).toBe(PAGE_ART.accuracy);
+    expect(pageImagePath("/pricing")).toBe(PAGE_ART.pricing);
     for (const path of [
-      "/accuracy",
-      "/pricing",
       "/terms",
       "/privacy",
       "/practice/no-such-tool",
@@ -340,11 +344,11 @@ describe("sitemap images", () => {
       );
       expect(xml).toMatch(
         new RegExp(
-          `<loc>${SITE}/pricing</loc>(<lastmod>[^<]+</lastmod>)?</url>`,
+          `<loc>${SITE}/terms</loc><lastmod>\\d{4}-\\d{2}-\\d{2}</lastmod></url>`,
         ),
       );
       expect(xml.match(/<image:image>/g)!.length).toBe(
-        5 + GUIDE_SLUGS.length + PRACTICE_PAGES.length,
+        7 + GUIDE_SLUGS.length + PRACTICE_PAGES.length,
       );
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -423,5 +427,29 @@ describe("Smart App Banner (phone app plan M16)", () => {
     expect(
       headTags({ title: "T", description: "D", noindex: true }),
     ).not.toContain("apple-itunes-app");
+  });
+});
+
+describe("page dates", () => {
+  it("come from files that exist, so a moved one is noticed", () => {
+    for (const path of Object.values(PAGE_SOURCES).flat())
+      expect(existsSync(path), path).toBe(true);
+  });
+
+  it("find every tool's own entry", () => {
+    const copy = readFileSync("apps/web/src/library/seo.ts", "utf8");
+    for (const page of PRACTICE_PAGES)
+      expect(copy, page.file).toContain(`...practiceRoute("${page.file}"),`);
+  });
+
+  it("are a guide's and a legal page's own stated dates", () => {
+    expect(pageChanged("/guides/practice-routines")).toBe(
+      GUIDE_DATES["practice-routines"].updated,
+    );
+    expect(pageChanged("/terms")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(pageChanged("/privacy")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(isoDay("28 December 2026")).toBe("2026-12-28");
+    expect(isoDay(undefined)).toBeUndefined();
+    expect(pageChanged("/community/sam-drill-1")).toBeUndefined();
   });
 });

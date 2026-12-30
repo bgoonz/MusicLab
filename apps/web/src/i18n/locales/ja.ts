@@ -1095,6 +1095,9 @@ const catalog: Catalog = {
   "{name} was changed in two places. Both are in My files; the one from here is now {kept}.": "{name} は2か所で変更されました。どちらもマイファイルにあり、ここのものは {kept} という名前になりました。",
   "{count} files went from your Google Drive at once. The copies here were kept.": "{count}個のファイルが Google ドライブから一度になくなりました。ここのコピーは残されました。",
 
+  // guides/GuidesPage.tsx
+  "By {site}. Updated {date}.": "{site} 作成。{date}更新。",
+
   // guides/messages.ts
   "Learn how to build a custom practice tool, turn lesson notes into timed drills, and schedule your music practice with routines and the calendar.": "自分専用の練習ツールの作り方、レッスンのメモを時間付きのドリルにする方法、ルーティンとカレンダーで音楽の練習を予定に組む方法を紹介します。",
   "How Practice Lab fits together": "Practice Lab のしくみ",
