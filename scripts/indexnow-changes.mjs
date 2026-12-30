@@ -3,7 +3,7 @@
 // pages are sent, as the protocol asks; Google doesn't use IndexNow and reads the sitemap itself.
 // scripts/deploy.mjs calls notifyIndexNow; a failure is reported and never fails the deploy.
 // The key isn't a secret: the site serves it at /<key>.txt (apps/web/public), and it is INDEXNOW_KEY in
-// apps/worker/wrangler.toml.
+// apps/worker/src/settings.ts.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -41,10 +41,10 @@ export function changedUrls(beforeXml, afterXml, origin) {
   );
 }
 
-/** The public IndexNow key, from the Worker's wrangler.toml. */
+/** The public IndexNow key, from the Worker's settings.ts. */
 export function indexNowKey(root) {
-  const toml = readFileSync(join(root, "apps/worker/wrangler.toml"), "utf8");
-  return /^INDEXNOW_KEY\s*=\s*"([0-9a-f]{8,128})"/m.exec(toml)?.[1];
+  const settings = readFileSync(join(root, "apps/worker/src/settings.ts"), "utf8");
+  return /^\s*INDEXNOW_KEY:\s*"([0-9a-f]{8,128})"/m.exec(settings)?.[1];
 }
 
 /** The live sitemap, or null when it can't be read (first deploy, network trouble). */
@@ -59,7 +59,7 @@ export async function fetchSitemap(site, send = fetch) {
 
 /** Sends the changed pages to IndexNow. Returns a line for the deploy log; never throws. */
 export async function notifyIndexNow({ site, key, urls, send = fetch }) {
-  if (!key) return "IndexNow: no key in apps/worker/wrangler.toml; skipped.";
+  if (!key) return "IndexNow: no key in apps/worker/src/settings.ts; skipped.";
   if (!urls.length) return "IndexNow: no new or changed pages in the sitemap.";
   const host = new URL(site).host;
   try {

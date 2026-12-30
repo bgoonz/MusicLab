@@ -13,6 +13,7 @@ import search from "../../../../docs/features/search-and-indexing.md?raw";
 import sandboxSecurity from "../../../../docs/security/sandbox-security.md?raw";
 import services from "../../../web/src/admin/services.ts?raw";
 import wrangler from "../../wrangler.toml?raw";
+import settings from "../settings.ts?raw";
 import firebase from "../../../../firebase.json?raw";
 import reference from "../../../../packages/sdk/REFERENCE.md?raw";
 import proposals from "../../../../docs/proposals/README.md?raw";
@@ -38,6 +39,7 @@ export const adminDocs: ContextDoc[] = [
   { path: "apps/web/src/admin/services.ts", text: services },
   // Small config files before the long feature docs, so a growing doc can't push them out.
   { path: "apps/worker/wrangler.toml", text: wrangler },
+  { path: "apps/worker/src/settings.ts", text: settings },
   { path: "firebase.json", text: firebase },
   { path: "firestore.rules", text: firestoreRules },
   { path: "docs/features/live-lessons.md", text: liveLessons },

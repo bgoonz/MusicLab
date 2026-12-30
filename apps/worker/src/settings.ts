@@ -1,0 +1,55 @@
+/**
+ * The Worker's fixed settings: names and numbers nobody changes in a hurry. They are here and not in wrangler.toml
+ * because Cloudflare allows 64 settings per Worker, secrets included, and refuses the deploy past that (29 December
+ * 2026; scripts/worker-settings.mjs counts them). Nothing here is secret. A setting of the same name in wrangler.toml,
+ * `.dev.vars` or a test wins.
+ */
+export const FIXED_SETTINGS = {
+  // Messages from the feedback form become issues here, labelled "feedback".
+  FEEDBACK_REPO: "bgoonz/MusicLab",
+  // The Firebase project's number (Project settings > General), for checking App Check tokens. With APP_CHECK
+  // off, tokens are not required.
+  APP_CHECK_PROJECT_NUMBER: "138237056136",
+  // Google's id for My files with Google Drive (files/cloud.ts). It does nothing while CLOUD_SYNC is "".
+  GOOGLE_DRIVE_CLIENT_ID:
+    "138237056136-mo5pgcoda28sfdjvos29ffhqmbkpnv57.apps.googleusercontent.com",
+  // IndexNow key, public by design: the site serves it at /<key>.txt (apps/web/public). scripts/indexnow-changes.mjs
+  // reads this line.
+  INDEXNOW_KEY: "fa1fd02abd93888cd65b992868737663",
+
+  // Held from the free budget while a build runs; the real cost is charged when it ends. A first Opus build
+  // measured $0.66 on 2026-11-30, so this holds a little more than that.
+  RESERVE_USD: "1",
+  ASSIST_RESERVE_USD: "0.05",
+
+  // id:priceCents:creditMicro (credit in millionths of a dollar of model cost). A 40% markup on model cost
+  // (decision 11): price = credit x 1.4. Credits never expire. Stripe's fee comes out of the markup (about 9% of a
+  // $5 pack, 3% of a $25 one).
+  CREDIT_PACKS: "small:500:3571429,medium:1000:7142857,large:2500:17857143",
+  PAID_HOLD_USD: "1",
+  // A paid tool build or fix holds up to this (or the buyer's available credit if less, but at least PAID_HOLD_USD),
+  // so an Opus build ($0.60-0.85 a call) has room to retry. Unused hold goes back.
+  PAID_BUILD_HOLD_USD: "2",
+  // Live-lesson TURN relay: credit per one-hour credential.
+  TURN_HOUR_USD: "1",
+
+  // Page help, the "?" chat (docs/plans/page-help-chat.md): credits only, one fixed model, a hold of 10 credits per
+  // question (credits are 140 per dollar of model cost, so $0.0715), and short answers. HELP_DAILY_MAX is in
+  // wrangler.toml.
+  HELP_MODEL: "anthropic/claude-haiku-5.5",
+  HELP_EFFORT: "low",
+  HELP_HOLD_USD: "0.0715",
+  HELP_MAX_TOKENS: "1500",
+
+  // The admin chat (staff only): the models its picker offers, the first being the default. ADMIN_CHAT_MONTHLY_USD
+  // is in wrangler.toml.
+  ADMIN_CHAT_MODELS:
+    "anthropic/claude-sonnet-5.5,anthropic/claude-haiku-5.5,anthropic/claude-opus-5.5,openai/gpt-6.2-sol,google/gemini-4-carbon",
+  ADMIN_CHAT_EFFORT: "low",
+  ADMIN_CHAT_MAX_TOKENS: "4000",
+} as const satisfies Record<string, string>;
+
+/** Everything the Worker is set to: the fixed settings, and over them what its environment says. */
+export function withSettings<T extends object>(env: T): T {
+  return { ...FIXED_SETTINGS, ...env };
+}

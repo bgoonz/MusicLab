@@ -79,6 +79,7 @@ describe("the admin chat's docs bundle", () => {
         "docs/features/credits.md",
         "apps/web/src/admin/services.ts",
         "apps/worker/wrangler.toml",
+        "apps/worker/src/settings.ts",
       ]),
     );
     // The most important docs always fit.
