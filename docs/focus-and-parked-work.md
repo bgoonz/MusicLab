@@ -45,6 +45,7 @@ the branch's own `HANDOFF.md`. Start with `git log --oneline main..<branch>`.
 | Chord Play-Along chart, an earlier fix  | `claude/chord-chart-overflow`           | Uncommitted; another fix went live instead    | Bryan's OK to delete it and worktree `agent-a42b47b5449dbe75d`         | –                 |
 | Files grouped into folders              | `claude/group-admin`                    | The Worker is live; the staff pages are ready | Land: `worker,app`; then the next folder ([plan](plans/folder-grouping.md)) | –                 |
 | One retry for every service call        | `claude/api-retries-8ac4a4`             | Built and tested, not live                    | The browser specs, then land: `sandbox,worker,app` (Bryan said yes)          | –                 |
+| Tuner follows wide vibrato              | `claude/tuner-vibrato`                  | Built and tested in the cloud, not live       | Land: `sandbox,app`; then a singer's two minutes ([vibrato](test-later.md#vibrato)) | –             |
 | Security audit                          | none yet                                | Planned                                       | Start after the security work is live                                  | Reports only      |
 
 **Live, rows still to remove** (29 December): sheet music's first wave and Your audio retired. The rows beside them are being

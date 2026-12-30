@@ -109,6 +109,21 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 30 December 2026 — The tuner follows a wide vibrato (Claude Opus, cloud session)
+
+Branch `claude/tuner-vibrato`, LI1 of [better listening](docs/proposals/better-listening.md#the-vibrato-fault-li1). Not landed.
+
+- **What changed:** only `packages/sdk/src/input/pitch.ts`. When the 8192-sample window has no one period, short pieces of it are
+  read and averaged, so a swing gives the note being sung. Slides, steps and noise still give nothing. The microphone window
+  is as it was.
+- **Not the plan's single short window:** that follows the swing, and the tuner then showed a wrong name 31% to 60% of the time at 100
+  to 160 cents. The table and what is left out are in the proposal.
+- **Same as before:** every reading the old code gave. **Costs:** a window with noise or wide vibrato takes about twice as long as it did,
+  still less than a steady note's.
+- **Not tried:** a real singer or a phone.
+
+**Next step:** land it, parts `sandbox,app`; then [vibrato](docs/test-later.md#vibrato) with a singer.
+
 ### 29 December 2026 — Room for the Worker's settings (Claude Opus, side session)
 
 Branch `claude/worker-settings-room`, part worker. Cloudflare refused the Worker deploy of the Drive round: 67 settings, and our plan

@@ -12,40 +12,113 @@
  * same idea: a robust period, then a spectral peak. If the spectrum has no peak
  * there (a missing fundamental), the YIN frequency is kept.
  *
+ * A wide vibrato leaves a long window without one period; its centre is then read from short pieces
+ * (`wavering`).
+ *
  * Defaults cover the piano, from A0 to the top of the treble staff and past it.
  * Callers that pass a short buffer still get the lowest note that buffer can hold.
  */
 export function detectPitch(
   samples: Float32Array,
   sampleRate: number,
-  options: {
-    minHz?: number;
-    maxHz?: number;
-    threshold?: number;
-    minLevel?: number;
-  } = {},
+  options: PitchOptions = {},
 ): { hz: number; clarity: number } | null {
-  const whole = periodOf(samples, sampleRate, options);
+  const whole = refined(samples, sampleRate, options);
   // Energy is measured over whole periods of what was heard, so a low note's own ripple isn't a burst.
   const block = Math.max(
     BLOCK,
     whole ? Math.ceil(sampleRate / whole.hz) : BLOCK,
   );
   const steady = withoutBurst(samples, sampleRate, block);
-  if (steady === samples) return whole;
   if (steady === null) return null;
-  return periodOf(steady, sampleRate, options);
+  const found =
+    steady === samples ? whole : refined(steady, sampleRate, options);
+  return found ?? wavering(steady, sampleRate, options);
 }
 
+/** The period, then its spectral peak. */
+function refined(
+  samples: Float32Array,
+  sampleRate: number,
+  options: PitchOptions,
+) {
+  const found = periodOf(samples, sampleRate, options);
+  return (
+    found && {
+      hz: refineFundamental(samples, sampleRate, found.hz),
+      clarity: found.clarity,
+    }
+  );
+}
+
+interface PitchOptions {
+  minHz?: number;
+  maxHz?: number;
+  threshold?: number;
+  minLevel?: number;
+}
+
+/** A piece short enough that a wide vibrato hardly moves inside it, and how far apart pieces start. */
+const PIECE = 2048;
+const PIECE_HOP = 1024;
+/** Pieces that may give nothing (the steepest part of the widest swings). */
+const PIECES_MISSED = 2;
+/** Cents a voice can move from one piece to the next (200 cents either way at 8 Hz moves about 230). */
+const PIECE_STEP = 250;
+/** Cents from the lowest piece to the highest: 200 either way, and some room. */
+const WIDEST_SWING = 500;
+
+/**
+ * The centre of a wide vibrato. In a window of 170 ms a singer's pitch can swing by a whole tone or
+ * more, so no one period fits it and YIN finds nothing. Short pieces of the window each have a
+ * period; their average is the note being sung, as the long window itself reads a narrower vibrato.
+ * (The swing itself isn't the answer: a tuner would name the notes either side by turns, and a tool
+ * that judges notes would mark them wrong.) Only a swing counts: a slide goes one way and a step or a
+ * trill jumps, and between two notes there is no note to name, so those give nothing, as before.
+ */
+function wavering(
+  samples: Float32Array,
+  sampleRate: number,
+  options: PitchOptions,
+): { hz: number; clarity: number } | null {
+  const pieces = Math.floor((samples.length - PIECE) / PIECE_HOP) + 1;
+  if (pieces < 4) return null;
+  const cents: number[] = [];
+  let clarity = 0;
+  let last = 0;
+  let biggestStep = 0;
+  for (let k = 0; k < pieces; k++) {
+    const piece = samples.subarray(k * PIECE_HOP, k * PIECE_HOP + PIECE);
+    // The steepest part of the widest swings needs half the piece again (notes above about 94 Hz).
+    const found =
+      periodOf(piece, sampleRate, options) ??
+      periodOf(piece.subarray(PIECE / 4, (PIECE * 3) / 4), sampleRate, options);
+    if (!found) {
+      if (k + 1 - cents.length > PIECES_MISSED) return null;
+      continue;
+    }
+    const at = 1200 * Math.log2(found.hz);
+    if (cents.length) {
+      const step = Math.abs(at - cents.at(-1)!) / (k - last);
+      if (step > PIECE_STEP) return null;
+      biggestStep = Math.max(biggestStep, step);
+    }
+    cents.push(at);
+    clarity += found.clarity;
+    last = k;
+  }
+  const swing = Math.max(...cents) - Math.min(...cents);
+  const oneWay = Math.abs(cents.at(-1)! - cents[0]!) > swing * 0.95;
+  if (swing > WIDEST_SWING || oneWay || biggestStep > swing * 0.75) return null;
+  const centre = cents.reduce((sum, c) => sum + c, 0) / cents.length;
+  return { hz: 2 ** (centre / 1200), clarity: clarity / cents.length };
+}
+
+/** The period as a frequency, before the spectral refinement. */
 function periodOf(
   samples: Float32Array,
   sampleRate: number,
-  options: {
-    minHz?: number;
-    maxHz?: number;
-    threshold?: number;
-    minLevel?: number;
-  },
+  options: PitchOptions,
 ): { hz: number; clarity: number } | null {
   const {
     minHz = 27,
@@ -80,8 +153,7 @@ function periodOf(
   best = octaveBelow(samples, cmnd, best, maxLag);
   const clarity = Math.max(0, Math.min(1, 1 - cmnd[best]!));
   const lag = parabolicMinimum(diff, best);
-  const rough = sampleRate / lag;
-  return { hz: refineFundamental(samples, sampleRate, rough), clarity };
+  return { hz: sampleRate / lag, clarity };
 }
 
 const BLOCK = 256;
@@ -257,16 +329,21 @@ function level(samples: Float32Array) {
   return Math.sqrt(sum / Math.max(1, samples.length));
 }
 
-/** Reused for the autocorrelation. Pitch runs on the main thread, one buffer at a time. */
-let scratch: { n: number; re: Float64Array; im: Float64Array } | null = null;
+/**
+ * Reused for the autocorrelation, one pair per size (the window, its halves and its pieces). Pitch runs
+ * on the main thread, one buffer at a time.
+ */
+const scratches = new Map<number, { re: Float64Array; im: Float64Array }>();
 
 function buffers(fftSize: number) {
-  if (!scratch || scratch.n !== fftSize)
+  let scratch = scratches.get(fftSize);
+  if (!scratch) {
     scratch = {
-      n: fftSize,
       re: new Float64Array(fftSize),
       im: new Float64Array(fftSize),
     };
+    scratches.set(fftSize, scratch);
+  }
   scratch.re.fill(0);
   scratch.im.fill(0);
   return scratch;
