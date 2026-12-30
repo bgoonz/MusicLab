@@ -3,7 +3,7 @@
 // results, and a verdict per arm against today's settings. Pure functions; scripts/benchmark.ts prints them.
 import { Script } from "node:vm";
 import { codeOnly, unknownSdkNames } from "@practice-lab/generator";
-import type { PromptBenchResult } from "../apps/web/src/admin/prompt-bench";
+import type { PromptBenchResult } from "../apps/web/src/admin/models/prompt-bench";
 import type { BenchFixture } from "./bench-fixtures";
 import type { CallTiming } from "./bench-arms";
 import { ratesFor, type Rates } from "./bench-plan";

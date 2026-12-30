@@ -15,7 +15,7 @@ import { loadSources } from "../apps/server/src/sources";
 import {
   pairsOf,
   type PromptBenchRun,
-} from "../apps/web/src/admin/prompt-bench";
+} from "../apps/web/src/admin/models/prompt-bench";
 import {
   armByLabel,
   armChat,
