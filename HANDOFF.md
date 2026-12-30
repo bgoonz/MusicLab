@@ -109,8 +109,8 @@ builder spends those first, for anyone, and is as today once they are gone.
 - **Not tried:** the real Anthropic (no key, no paid call). The builds-per-$100 figure is an estimate.
 - **`run-engine.ts` has one small addition,** so the big bug-fix branch should merge easily. `routes/ai.ts` moved the build into a function, so look there.
 
-**Next step:** once the bug-fix branch is on main, merge main into this branch, run the checks again and land `sandbox,worker,app` (it stays off). `land` stops for
-migration 0027 and needs Bryan's yes. Then [A36](docs/human-tasks.md#a36), the privacy words, and `POOL_LIVE`.
+**Next step:** once the bug-fix branch is on main, merge main into this branch, run the checks again and land `sandbox,worker,app` (it stays off). Bryan said yes on
+30 December to migration 0027 (two new, empty tables) running on the live database when this lands; it hasn't run yet (`--bryan-ok "Yes, they may."`). Then [A36](docs/human-tasks.md#a36), the privacy words, and `POOL_LIVE`.
 
 ### 30 December 2026 — Firebase's core loads only when something needs it (`claude/firebase-core-later`, Claude Opus, side session)
 

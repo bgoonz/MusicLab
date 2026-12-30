@@ -94,7 +94,7 @@ lasts" shows on Pricing and in "How free AI works" only while it is switched on.
 ## Switching it on
 
 1. Bryan's steps in [A36](../human-tasks.md#a36), and the privacy words above, which land first.
-2. Run migration 0027 on the live database (Bryan's yes). Without it the pool quietly does nothing.
+2. Migration 0027 on the live database, when this lands (Bryan's yes, 30 December). Without it the pool quietly does nothing.
 3. In `apps/worker/wrangler.toml`: `POOL_LIVE = "true"` and `POOL_RENEWS_DAY` to the day. Deploy the Worker.
 4. One build signed out on the live site; look at Admin › Money and at the Console's usage: the two should agree to the cent.
 

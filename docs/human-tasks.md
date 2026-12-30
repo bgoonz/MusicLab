@@ -220,7 +220,8 @@ first is one minute. The items about it below only point there. The Google Ads c
      ```
 
   5. **Tell a session:** the day of the month your plan renews (Console › Billing shows when the credits came); yes or no to the
-     [privacy words](plans/monthly-build-pool.md#what-visitors-read); yes or no to migration 0027 on the live database; and yes to switching it on.
+     [privacy words](plans/monthly-build-pool.md#what-visitors-read); and yes to switching it on.
+     (Migration 0027 on the live database when this lands: **yes**, 30 December.)
 
 <a id="a31"></a>
 
