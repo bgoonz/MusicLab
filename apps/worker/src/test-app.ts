@@ -89,6 +89,8 @@ export function setup(
     paidChat?: ChatModel;
     chat?: ChatModel;
     adminReports?: boolean;
+    /** Plan new tools first, as live. */
+    brief?: boolean;
     buildCalls?: boolean;
     runDeadlineMs?: number;
     indexNow?: { key: string; fetch?: typeof fetch };
@@ -203,7 +205,7 @@ export function setup(
     ...(options.upstream ? { upstream: options.upstream } : {}),
     retrySleep: async () => {},
     // The scripted replies are whole files with no brief (brief.ts and edits.ts have their own tests).
-    brief: false,
+    brief: options.brief ?? false,
     edits: false,
     now: () => clock,
   });

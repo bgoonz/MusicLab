@@ -294,18 +294,18 @@ export async function chooseModel(args: {
 const LONG_CHANGE_CHARS = 600;
 
 /**
- * Auto's model for a change or fix, by rule (docs/proposals/ai-call-savings.md): Sonnet, or Opus when the
- * change comes with a picture or a long description. Asking a model first made people wait, often longer
+ * Auto's model for a change or fix, or a new tool whose plan was skipped, by rule
+ * (docs/proposals/ai-call-savings.md): Sonnet, or Opus when it comes with a picture or a long description. Asking a model first made people wait, often longer
  * than the edit itself takes.
  */
 export function pickForChange(
-  request: Exclude<GenerateRequest, { mode: "create" }>,
+  request: GenerateRequest,
   candidates: readonly AutoCandidate[],
   fallback: string,
 ): ModelPick {
   const hard =
     !!request.images?.length ||
-    (request.mode === "refine" &&
+    (request.mode !== "repair" &&
       request.prompt.trim().length > LONG_CHANGE_CHARS);
   const wanted = hard
     ? "anthropic/claude-opus-5.5"
@@ -315,10 +315,14 @@ export function pickForChange(
       ? wanted
       : (candidates[0]?.id ?? fallback),
     reason: hard
-      ? "A bigger change: the stronger model makes it."
-      : request.mode === "repair"
-        ? "A fix to one tool: the quicker model makes it."
-        : "A focused change: the quicker model makes it.",
+      ? request.mode === "create"
+        ? "A detailed request: the stronger model writes it."
+        : "A bigger change: the stronger model makes it."
+      : request.mode === "create"
+        ? "Without a plan, the quicker model writes it."
+        : request.mode === "repair"
+          ? "A fix to one tool: the quicker model makes it."
+          : "A focused change: the quicker model makes it.",
     auto: true,
   };
 }
