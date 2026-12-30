@@ -20,6 +20,12 @@ import { FakeService } from "./fake-service";
 import { OWNER_FILE } from "./folder-owner";
 import { openCloudStore } from "./open-cloud-store";
 
+const flags = vi.hoisted(() => ({ loaded: false }));
+vi.mock("../../app/flags", async (original) => ({
+  ...(await original<typeof import("../../app/flags")>()),
+  flagsLoaded: () => flags.loaded,
+}));
+
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory();
   vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -623,11 +629,21 @@ describe("whose files they are", () => {
 
 describe("the switch", () => {
   it("gives no syncing store while the flag is off", () => {
+    flags.loaded = true;
     vi.stubGlobal("navigator", { locks: {} });
     const local = new DirectoryStore(new FakeDirectory("Practice Lab"));
     const who = { connection: "ana", device: "Mac", place: "folder" as const };
     expect(openCloudStore(local, new FakeService(), who)).toBeNull();
     vi.stubGlobal("localStorage", { getItem: () => "filesSync" });
+    expect(openCloudStore(local, new FakeService(), who)).not.toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  it("doesn't take flags that haven't come for off", () => {
+    vi.stubGlobal("navigator", { locks: {} });
+    const local = new DirectoryStore(new FakeDirectory("Practice Lab"));
+    const who = { connection: "ana", device: "Mac", place: "folder" as const };
+    flags.loaded = false;
     expect(openCloudStore(local, new FakeService(), who)).not.toBeNull();
     vi.unstubAllGlobals();
   });

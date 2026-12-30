@@ -40,7 +40,7 @@ Google, and nobody should have to pick a folder on disk.
 | Browsers | Chrome and Edge | Also Safari 26 and Firefox 111 or later. Older ones keep downloading |
 | A folder already picked | Synced | Stays, and syncs after one yes that says how many files go up. **Stop using** moves on to the browser's own folder |
 | Not connected | Pick a folder, or downloads | The same; picking a folder is now the second choice |
-| Sign-out | Offer to remove the copies | What is safely in Drive goes from the browser's folder by itself. What isn't stays there, for that account only, and the page says so. A picked folder is left alone |
+| Sign-out | Offer to remove the copies | What Drive has just confirmed goes from the browser's folder by itself. The rest stays there, for that account only, and the page says so. A picked folder is left alone |
 | Disconnected or switched off | The plain folder is back | The files stay open in My files, each with a download; new saves are downloads again. Someone who then picks a folder gets them moved into it |
 | Deleting the account | – | Stops first if a file is only in this browser, so that music isn't lost by surprise |
 
@@ -389,25 +389,28 @@ that, and only when `cloud_connections` is empty, because each row is the only w
 `DROP TABLE cloud_starts; DROP TABLE cloud_connections; DELETE FROM d1_migrations WHERE name = '0026_cloud_connections.sql';`
 (live data, so Bryan's OK).
 
-**Must be done before `CLOUD_SYNC` is set, for anyone, Bryan's account included** (the review of 29 December; 1 to 3 were shown with
-tests, in the main checkout's `scratch/drive-review/review.test.ts`; paths are in `apps/web/src/files/sync/` unless given):
+**No file is lost at sign-out** (the review of 29 December found five ways; fixed on `claude/drive-never-loses-files`, with tests in
+`drive-files.test.ts`; paths are in `apps/web/src/files/sync/` unless given):
 
-1. **Signing out after Disconnect deletes files we promised to keep.** Disconnect, delete the Drive folder for good, sign out: no copy is
-   left. `#leave` in `drive-files.ts` must only tidy accounts whose remembered `on` is true, and every way of turning sync off
-   must set it to false (the feature going off doesn't).
-2. **Signing out deletes copies by old records.** `send()` waits 5 seconds and ignores a failure, so a file deleted in Drive and then
-   an offline sign-out loses the last copy. Delete only after a round that finished well during this sign-out; else keep. `#leave`
-   also clears other accounts by records of any age, and `unsent()` can let an account deletion through the same way.
-3. **Connecting another Google account hides unsent files** of the first one, and `unsent()` then says 0. Remember every connection id,
-   and show or move the old folder's files first.
-4. **The feature switched off while signed out** makes unsent files unreachable (`files/FilesSync.tsx`). Load the code too when
-   `practice-lab:files-drive` holds a connection.
-5. **Until the flags have arrived, each page load acts as if sync were off** (`drive-files.ts`). Wait until they are known.
-6. **Account deletion ends the key in the background**, and a failure is only logged (`index.ts` in the Worker). Call `/cloud/disconnect`
+- **A copy goes only when Drive has just said it has the file:** a whole round finished during this very sign-out (`ask` in
+  `drive-files.ts`). Offline, after 5 seconds, or when a tab was closed halfway, everything stays, for that account only, and the page says
+  so. On a shared computer that means copies can stay until that person signs in there again; nobody else sees them in Practice Lab.
+- **Only the account that signs out is tidied,** never another one by old records. Disconnecting and switching off both set `on` to false.
+- **Another Google account:** earlier connections are remembered (`before`) until their files are in the new folder. They then go up
+  to the new Drive, also those the old Drive has.
+- **Deleting the account** stops when Drive can't be asked, instead of guessing that nothing is only here.
+- **Switched off while signed out:** the code loads wherever this browser remembers a connection (`mayHoldDriveFiles` in `files/flags.ts`).
+- **Flags that haven't come are not "off"** (`featureKnown` in `app/features.ts`): things stay as this browser last saw them. No flags at
+  all, which is what offline and an error give, counts as not known. So after the flag is switched off, the first page load can still
+  start a round before it hears so. `CLOUD_SYNC` stops everyone at once.
+- **Not tested:** a round stopped before it began, during a sign-out (`syncedAt` in `ask`), and the real Drive.
+
+**Must be done before `CLOUD_SYNC` is set, for anyone, Bryan's account included:**
+
+1. **Account deletion ends the key in the background**, and a failure is only logged (`index.ts` in the Worker). Call `/cloud/disconnect`
    first.
-7. **`files/DriveBar.tsx` ignores whether Google really cancelled the key.** Say so when it didn't.
-8. **Tests still missing:** 1 to 5, the file steps in `signOutAndClear` and `deleteAccountAndClear`, flags that arrive late, and the
-   Worker before migration `0026`.
+2. **`files/DriveBar.tsx` ignores whether Google really cancelled the key.** Say so when it didn't.
+3. **Tests still missing:** the Worker before migration `0026`.
 
 **Before 2b goes to everyone,** try with a real test account, because the docs don't say: whether `changes.list` under
 `drive.file` lists only our files and reports the trash; whether old files come back after disconnecting and

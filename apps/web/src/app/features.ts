@@ -1,4 +1,4 @@
-import { cachedFlag, useFlag } from "./flags";
+import { cachedFlag, flagsLoaded, useFlag } from "./flags";
 import { IS_NATIVE } from "../platform";
 
 /**
@@ -78,6 +78,11 @@ export function useFeature(name: UnfinishedFeature): boolean {
  */
 export function featureNow(name: UnfinishedFeature): boolean {
   return !IS_NATIVE && (cachedFlag(name) || previewed(name));
+}
+
+/** The same, with null while the flags haven't come: for what must not take "not yet" for "off". */
+export function featureKnown(name: UnfinishedFeature): boolean | null {
+  return featureNow(name) || (IS_NATIVE || flagsLoaded() ? false : null);
 }
 
 /**

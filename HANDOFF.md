@@ -129,8 +129,9 @@ Bryan wants Drive to connect by itself after a Google sign-in, with no folder to
   that can't load). The steps are in `files/account-files.ts`.
 - **Step 1 alone** (the engine, nothing calls it) is commit `9dfd009d`, part app.
 
-**Next step:** land switched off. Bryan said yes on 29 December, migration `0026` as it stands included. **Not safe to switch on yet:** the
-review found ways to lose a file at sign-out, listed in the [plan](docs/plans/my-files-sync.md#steps); fix those on a new branch first. Then try the real Drive with
+**Next step:** land switched off. Bryan said yes on 29 December, migration `0026` as it stands included. **The ways to lose a file at
+sign-out are fixed on `claude/drive-never-loses-files`** (built on this branch, parts app; land it after this one, before Drive is switched
+on). Two small things are left in the [plan](docs/plans/my-files-sync.md#steps). Then try the real Drive with
 Bryan's account only. The privacy wording is approved ([A34](docs/human-tasks.md#a34)): put it in the policy with the change that turns Drive on.
 ### 29 December 2026 — The first key plays the real piano sooner; speed after the first load measured (Claude Opus, cloud session)
 

@@ -1,4 +1,4 @@
-import { featureNow } from "../../app/features";
+import { featureKnown } from "../../app/features";
 import type { DirectoryStore } from "../directory-store";
 import { CloudStore } from "./cloud-store";
 import { SyncEngine } from "./sync-engine";
@@ -19,7 +19,7 @@ export function openCloudStore(
   service: CloudService,
   who: { connection: string; device: string; place: "folder" | "browser" },
 ): CloudStore | null {
-  if (!featureNow("filesSync") || !hasWebLocks()) return null;
+  if (featureKnown("filesSync") === false || !hasWebLocks()) return null;
   const index = new DeviceIndex(`${who.connection}:${who.place}`);
   const engine = new SyncEngine({
     local,

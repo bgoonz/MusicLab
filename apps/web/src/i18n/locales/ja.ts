@@ -354,6 +354,10 @@ const catalog: Catalog = {
   // app/RequestError.tsx
   "Abort and start": "中止して開始",
 
+  // app/RetryNotice.tsx
+  "Some of this page didn't load.": "このページの一部を読み込めませんでした。",
+  "Try again": "もう一度試す",
+
   // app/RewardFeedbackForm.tsx
   "Waiting to be read": "未読",
   "Used: credits added": "採用：クレジットを追加済み",
@@ -529,7 +533,6 @@ const catalog: Catalog = {
   "Build {commit}": "ビルド {commit}",
 
   // app/SettingsPage.tsx
-  "{count} files are only in this browser, not in your Google Drive. Download or delete them in My files first, then delete your account.": "{count}個のファイルはこのブラウザにしかなく、Google ドライブにはありません。先にマイファイルでダウンロードするか削除してから、アカウントを削除してください。",
   "Someone": "名前なし",
 
   // app/Sidebar.tsx
@@ -706,8 +709,6 @@ const catalog: Catalog = {
   // app/load.tsx
   "This is taking longer than it should.": "通常より時間がかかっています。",
   "Check your connection, then press Try again.": "接続を確認してから「もう一度試す」を押してください。",
-  "Some of this page didn't load.": "このページの一部を読み込めませんでした。",
-  "Your files couldn't be listed.": "ファイルの一覧を表示できませんでした。",
   "This page didn't load": "このページを読み込めませんでした",
   "Back to the library": "ライブラリに戻る",
   "Not found": "ページが見つかりません",
@@ -751,7 +752,7 @@ const catalog: Catalog = {
   "Ratings stay attached in case you publish it again.": "再公開したときのために、評価はそのまま残ります。",
   "Unpublish": "公開を取り消す",
   "Couldn't unpublish \"{title}\".": "「{title}」の公開を取り消せませんでした。",
-  "\"{title}\" isn't published any more.": "「{title}」はもう公開されていません。",
+  "Couldn't add it to your library.": "ライブラリに追加できませんでした。",
   "Practice tools other musicians built and shared.": "ほかのミュージシャンが作って共有した練習ツール。",
   "Open one and practice, or add a copy to your library.": "開いて練習するか、コピーをライブラリに追加しましょう。",
   "Accounts aren't set up here, so this catalog lives on this device.": "ここではアカウントが設定されていないため、このカタログはこの端末に保存されます。",
@@ -776,6 +777,7 @@ const catalog: Catalog = {
   "top rated first": "評価の高い順",
   "newest first": "新しい順",
   "{count} tools · {order}": "ツール {count} 件 · {order}",
+  "\"{title}\" isn't published any more.": "「{title}」はもう公開されていません。",
   "Show more ({count} more)": "さらに表示（あと {count} 件）",
   "Yours": "自分のもの",
   "by {name} · v{version} · {time}": "{name} · v{version} · {time}",
@@ -815,7 +817,6 @@ const catalog: Catalog = {
   "You blocked this creator": "この作成者をブロックしました",
   "You blocked {name}, so their tools, posts and reviews are hidden from you. [Back to the community](/community).": "{name} をブロックしたため、そのツール、投稿、レビューは表示されません。[コミュニティに戻る](/community)。",
   "Unblock {name}": "{name} のブロックを解除",
-  "Couldn't add it to your library.": "ライブラリに追加できませんでした。",
   "Thanks. The report went to the people who run Practice Lab; they'll review the tool.": "ありがとうございます。報告は Practice Lab の運営者に届きました。ツールを確認します。",
   "Customize": "カスタマイズ",
   "Open in your tools": "マイツールで開く",
@@ -854,8 +855,8 @@ const catalog: Catalog = {
   // community/Ratings.tsx
   "Your rating out of {max}": "あなたの評価（{max}点満点）",
   "{rating} out of {max}": "{max}点中{rating}点",
-  "Your review was deleted.": "レビューを削除しました。",
   "Couldn't delete your review.": "レビューを削除できませんでした。",
+  "Your review was deleted.": "レビューを削除しました。",
   "Ratings and reviews": "評価とレビュー",
   "No ratings yet": "まだ評価はありません",
   "You wrote this post, so you can't rate it.": "自分の投稿なので評価できません。",
@@ -901,8 +902,6 @@ const catalog: Catalog = {
   "Google Drive is connected. What you save now goes there too, on every device you sign in on.": "Google ドライブを接続しました。これから保存するものは、サインインするどのデバイスでもドライブに保存されます。",
   "Google didn't get your OK for Practice Lab's files, so nothing was connected. Try again, and press Allow or Continue at Google.": "Practice Lab のファイルへの許可が Google で得られなかったため、接続されませんでした。もう一度試して、Google の画面で「許可」または「続行」を押してください。",
   "That took too long, or it was started with another account. Try again.": "時間がかかりすぎたか、別のアカウントで始められました。もう一度お試しください。",
-  "Your account wasn't deleted: we couldn't check for files that are only in this browser. Reload the page and try again.":
-    "アカウントは削除されていません。このブラウザにしかないファイルがあるか確認できませんでした。ページを再読み込みして、もう一度お試しください。",
   "Google Drive couldn't be connected. Try again.": "Google ドライブを接続できませんでした。もう一度お試しください。",
   "Connecting Google Drive…": "Google ドライブに接続中…",
 
@@ -979,9 +978,9 @@ const catalog: Catalog = {
   "Change folder": "フォルダを変更",
   "The files stay in {folder} on this computer. New saves go to your Downloads folder until you choose a folder again.": "ファイルはこのコンピュータの {folder} に残ります。もう一度フォルダを選ぶまで、新しく保存したものは「ダウンロード」に入ります。",
   "Stop using": "使用をやめる",
-  "Try again": "もう一度試す",
   "Practice Lab can't open {folder} any more. It may have been moved or deleted.": "Practice Lab は {folder} を開けなくなりました。移動または削除された可能性があります。",
   "Your files couldn't be listed. Try again.": "ファイルを一覧表示できませんでした。もう一度お試しください。",
+  "Your files couldn't be listed.": "ファイルの一覧を表示できませんでした。",
   "That folder couldn't be made. Try again.": "フォルダを作成できませんでした。もう一度お試しください。",
   "Adding…": "追加中…",
   "Add files": "ファイルを追加",
@@ -1024,6 +1023,10 @@ const catalog: Catalog = {
   "Downloaded {name}": "{name} をダウンロードしました",
   "Keep everything you save in one organized folder on this computer.": "保存したものをすべて、このコンピュータの1つのフォルダに整理できます。",
 
+  // files/account-files.ts
+  "Your account wasn't deleted: we couldn't check for files that are only in this browser. Reload the page and try again.": "アカウントは削除されていません。このブラウザにしかないファイルがあるか確認できませんでした。ページを再読み込みして、もう一度お試しください。",
+  "{count} files are only in this browser, not in your Google Drive. Download or delete them in My files first, then delete your account.": "{count}個のファイルはこのブラウザにしかなく、Google ドライブにはありません。先にマイファイルでダウンロードするか削除してから、アカウントを削除してください。",
+
   // files/directory-store.ts
   "That folder isn't there any more.": "そのフォルダはもうありません。",
 
@@ -1063,6 +1066,7 @@ const catalog: Catalog = {
   "“{name}” can't be used as a name.": "「{name}」は名前に使えません。",
 
   // files/sync/drive-files.ts
+  "Google Drive couldn't be reached, so {count} files stay in this browser. Sign in here again to bring them up to date.": "Google ドライブに接続できなかったため、{count}個のファイルはこのブラウザに残ります。ここでもう一度サインインすると最新の状態になります。",
   "{count} files haven't reached your Google Drive yet. They're kept in this browser and go up when you sign in here again.": "{count}個のファイルがまだ Google ドライブに届いていません。このブラウザに残り、ここでもう一度サインインするとアップロードされます。",
   "{name} was changed in two places. Both are in My files; the one from here is now {kept}.": "{name} は2か所で変更されました。どちらもマイファイルにあり、ここのものは {kept} という名前になりました。",
   "{count} files went from your Google Drive at once. The copies here were kept.": "{count}個のファイルが Google ドライブから一度になくなりました。ここのコピーは残されました。",
@@ -1524,7 +1528,6 @@ const catalog: Catalog = {
   "All at full": "すべて最大",
   "Separating the song. This takes about a minute, up to two for a long song; keep this page open.": "曲を分離しています。約1分（長い曲は最大2分）かかります。このページを開いたままにしてください。",
   "Separate this song into vocals, drums, bass and the other instruments, to hear or silence each one. For this the song is sent to Practice Lab's separation service, which deletes it as soon as the parts come back. The parts are kept on this device.": "この曲をボーカル、ドラム、ベース、その他の楽器に分離して、それぞれを聴いたりミュートしたりできます。そのために曲を Practice Lab の分離サービスへ送信します。パートが戻るとすぐに曲は削除されます。パートはこの端末に保存されます。",
-  "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "現在、分離サービスが混み合っているため、曲を分離できませんでした。今日の曲数には数えられていません。数分後にもう一度お試しください。",
   "Separate the instruments": "楽器を分離",
   "Marker {number}": "マーカー{number}",
   "Removed the marker \"{name}\".": "マーカー「{name}」を削除しました。",
@@ -1631,6 +1634,9 @@ const catalog: Catalog = {
 
   // sandbox/sound-check.ts
   "The microphone couldn't hear the test sound, so nothing was measured.": "マイクがテスト音を聞き取れなかったため、何も測っていません。",
+
+  // sandbox/stems.ts
+  "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "現在、分離サービスが混み合っているため、曲を分離できませんでした。今日の曲数には数えられていません。数分後にもう一度お試しください。",
 
   // sandbox/tool-bar.tsx
   "Full screen": "全画面",
