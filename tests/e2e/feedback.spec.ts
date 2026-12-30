@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { APP_ORIGIN } from "./origins";
 
 test("feedback can be sent again and again, and each message is also filed as an issue", async ({
@@ -21,6 +21,10 @@ test("feedback can be sent again and again, and each message is also filed as an
     await route.fulfill({ json: { ok: true, issue: 1 } });
   });
   await page.goto("/feedback");
+  // The page loads after the app does: without this the tests below skipped themselves.
+  await expect(
+    page.getByRole("heading", { name: "Send feedback" }),
+  ).toBeVisible();
   const message = page.getByTestId("feedback-message");
   test.skip(
     !(await message.isVisible().catch(() => false)),
@@ -65,6 +69,10 @@ test("a GitHub issue is filed even when the email service refuses", async ({
     await route.fulfill({ json: { ok: true, issue: 42 } });
   });
   await page.goto("/feedback");
+  // The page loads after the app does: without this the tests below skipped themselves.
+  await expect(
+    page.getByRole("heading", { name: "Send feedback" }),
+  ).toBeVisible();
   const message = page.getByTestId("feedback-message");
   test.skip(
     !(await message.isVisible().catch(() => false)),
@@ -78,6 +86,175 @@ test("a GitHub issue is filed even when the email service refuses", async ({
   );
   await expect(page.getByTestId("feedback-issue")).toContainText("over quota");
   await expect(page.getByTestId("feedback-sent")).toHaveCount(0);
+});
+
+/** A real PNG, `size` px square, made in the page. */
+const png = (page: Page, size: number) =>
+  page.evaluate((s) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = s;
+    canvas.getContext("2d")!.fillRect(0, 0, s / 2, s);
+    return canvas.toDataURL("image/png").split(",")[1]!;
+  }, size);
+
+/** Opens the form with the Worker's answers faked; what each side was sent. */
+async function openWithPictures(page: Page, answers: object[]) {
+  const emailed: unknown[] = [];
+  const filed: { message: string; pictures?: string[] }[] = [];
+  await page.route("https://formspree.io/**", async (route) => {
+    emailed.push(route.request().postDataJSON());
+    await route.fulfill({ json: { ok: true } });
+  });
+  await page.route("**/feedback", async (route) => {
+    if (
+      route.request().method() !== "POST" ||
+      route.request().url().startsWith(APP_ORIGIN)
+    )
+      return route.fallback();
+    filed.push(route.request().postDataJSON());
+    await route.fulfill({ json: answers[filed.length - 1] });
+  });
+  await page.goto("/feedback");
+  await expect(
+    page.getByRole("heading", { name: "Send feedback" }),
+  ).toBeVisible();
+  test.skip(
+    (await page.getByTestId("add-picture").count()) === 0,
+    "No Formspree form or Worker address configured for this build",
+  );
+  return { emailed, filed };
+}
+
+test("pictures can be chosen, pasted, dropped and removed, and go only to the Worker", async ({
+  page,
+}) => {
+  const { emailed, filed } = await openWithPictures(page, [
+    { ok: true, issue: 7, pictures: 3 },
+  ]);
+  const shot = await png(page, 1600);
+  const send = page.getByTestId("feedback-send");
+  const before = await send.boundingBox();
+  await expect(page.getByText("Pictures are never posted.")).toBeVisible();
+
+  const file = {
+    name: "shot.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(shot, "base64"),
+  };
+  await page.getByTestId("picture-file").setInputFiles([file, file]);
+  const pictures = page.getByTestId("feedback-pictures").getByRole("img");
+  await expect(pictures).toHaveCount(2);
+  await page.getByRole("button", { name: "Remove picture 2" }).click();
+  await expect(pictures).toHaveCount(1);
+
+  for (const [selector, type, key] of [
+    ["[data-testid=feedback-message]", "paste", "clipboardData"],
+    ["[data-testid=feedback-pictures]", "drop", "dataTransfer"],
+  ] as const)
+    await page.locator(selector).evaluate(
+      (element, [data, name, field]) => {
+        const transfer = new DataTransfer();
+        const bytes = Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0));
+        transfer.items.add(new File([bytes], "s.png", { type: "image/png" }));
+        const event = new Event(name, { bubbles: true, cancelable: true });
+        Object.defineProperty(event, field, { value: transfer });
+        element.dispatchEvent(event);
+      },
+      [shot, type, key] as const,
+    );
+  await expect(pictures).toHaveCount(3);
+  await expect(page.getByTestId("add-picture")).toBeDisabled();
+  // The strip was already as tall as its pictures: nothing below it moved.
+  expect((await send.boundingBox())!.y).toBeCloseTo(before!.y, 0);
+
+  await page.getByTestId("feedback-message").fill("See the pictures");
+  await send.click();
+  await expect(page.getByTestId("feedback-sent")).toBeVisible();
+  await expect(pictures).toHaveCount(0);
+  await expect(page.getByTestId("feedback-pictures-error")).toHaveCount(0);
+  expect(filed[0]!.pictures).toHaveLength(3);
+  for (const picture of filed[0]!.pictures!)
+    expect(picture).toMatch(/^data:image\/jpeg;base64,/);
+  expect(JSON.stringify(emailed)).not.toContain("base64");
+});
+
+test("when the pictures can't be sent, the message still goes and the pictures stay", async ({
+  page,
+}) => {
+  const { filed } = await openWithPictures(page, [
+    { ok: true, issue: 7, pictures: 0 },
+    { ok: true, issue: 8, pictures: 1 },
+  ]);
+  const input = page.getByTestId("picture-file");
+  await input.setInputFiles({
+    name: "IMG_1.heic",
+    mimeType: "image/heic",
+    buffer: Buffer.from("not a picture this browser can read"),
+  });
+  await expect(page.getByTestId("feedback-pictures")).toContainText(
+    "Couldn't read that picture",
+  );
+  await input.setInputFiles({
+    name: "shot.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(await png(page, 40), "base64"),
+  });
+  const pictures = page.getByTestId("feedback-pictures").getByRole("img");
+  await expect(pictures).toHaveCount(1);
+  const message = page.getByTestId("feedback-message");
+  await message.fill("See the picture");
+  await page.getByTestId("feedback-send").click();
+  await expect(page.getByTestId("feedback-sent")).toBeVisible();
+  await expect(page.getByTestId("feedback-pictures-error")).toBeVisible();
+  await expect(pictures).toHaveCount(1);
+  await message.fill("Again");
+  await page.getByTestId("feedback-send").click();
+  await expect(page.getByTestId("feedback-issue")).toContainText("#8");
+  await expect(pictures).toHaveCount(0);
+  expect(filed).toHaveLength(2);
+});
+
+test("the message can be spoken, then corrected before sending", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    class FakeRecognition {
+      onresult: ((event: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      start() {
+        (window as unknown as { __mic: FakeRecognition }).__mic = this;
+      }
+      stop() {
+        this.onend?.();
+      }
+      abort() {}
+    }
+    const w = window as unknown as Record<string, unknown>;
+    w.SpeechRecognition = w.webkitSpeechRecognition = FakeRecognition;
+  });
+  await page.goto("/feedback");
+  await expect(
+    page.getByRole("heading", { name: "Send feedback" }),
+  ).toBeVisible();
+  const mic = page.getByRole("button", { name: "Speak your message" });
+  test.skip(
+    (await mic.count()) === 0,
+    "No Formspree form configured for this build",
+  );
+  const message = page.getByTestId("feedback-message");
+  await message.fill("Hello");
+  await mic.click();
+  await page.evaluate(() =>
+    (
+      window as unknown as { __mic: { onresult: (event: unknown) => void } }
+    ).__mic.onresult({
+      resultIndex: 0,
+      results: [{ isFinal: true, 0: { transcript: "the tuner is great" } }],
+    }),
+  );
+  await expect(message).toHaveValue("Hello the tuner is great");
+  await message.fill("Hello, the tuner is great!");
+  await expect(mic).toHaveAttribute("aria-pressed", "false");
 });
 
 test("the promotion's feedback form asks a signed-out visitor to sign in first", async ({

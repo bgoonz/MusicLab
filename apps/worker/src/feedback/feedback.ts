@@ -2,7 +2,9 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { apiFetch, messageHasSecret } from "@practice-lab/protocol";
+import type { EmailAttachment } from "../admin/alerts";
 import type { D1Database } from "../ai/store";
+import { MAX_BYTES, feedbackPictures, pictureCount } from "./pictures";
 
 export interface FeedbackDeps {
   appOrigins: string[];
@@ -11,6 +13,12 @@ export interface FeedbackDeps {
   /** A GitHub token that can create issues there (the GITHUB_TOKEN secret). Unset: feedback is refused. */
   token?: string;
   db: D1Database;
+  /** Emails the owner a message's pictures. Without it (no ALERT_EMAIL binding) pictures are refused. */
+  sendPictures?: (
+    subject: string,
+    text: string,
+    pictures: EmailAttachment[],
+  ) => Promise<void>;
   fetch?: typeof fetch;
   now?: () => Date;
 }
@@ -52,9 +60,15 @@ export function issueTitle(message: string) {
 
 /**
  * The issue body. The message is quoted as written, except that @mentions are broken (so a message
- * can't notify GitHub users) and nothing about the sender is included: no email, no account.
+ * can't notify GitHub users) and nothing about the sender is included: no email, no account. Pictures
+ * that were emailed are only counted: the issue is public, and they are not.
  */
-export function issueBody(message: string, page: string | null, date: Date) {
+export function issueBody(
+  message: string,
+  page: string | null,
+  date: Date,
+  pictures = 0,
+) {
   const quoted = message
     .trim()
     .replace(/@(?=\w)/g, "@​")
@@ -67,7 +81,10 @@ export function issueBody(message: string, page: string | null, date: Date) {
       : page
         ? `Sent from \`${page.replace(/`/g, "")}\``
         : "Sent from the feedback form";
-  return `${quoted}\n\n---\n${where} on ${date.toISOString().slice(0, 10)}. Filed automatically from Practice Lab's feedback form.`;
+  const privately = pictures
+    ? `\n\n${pictureCount(pictures)}, sent privately.`
+    : "";
+  return `${quoted}${privately}\n\n---\n${where} on ${date.toISOString().slice(0, 10)}. Filed automatically from Practice Lab's feedback form.`;
 }
 
 async function senderKey(ip: string) {
@@ -82,11 +99,14 @@ async function senderKey(ip: string) {
 }
 
 /**
- * POST /feedback { message, page? } → { ok: true, issue: number }
+ * POST /feedback { message, page?, pictures?, private? } → { ok: true, issue: number | null, pictures?: number }
  *
  * Files a message from the app's feedback form as a GitHub issue labelled "feedback", so requests
  * become a queue of work. The email copy still goes through Formspree from the browser; this only
  * makes the issue, and never sees the sender's email.
+ *
+ * Pictures (data URLs) go to the owner by email first, with the message; `pictures` in the answer is how many
+ * went. With `private`, or when the message looks like a key, only that email is sent and no issue is made.
  */
 export function createFeedbackApp(deps: FeedbackDeps) {
   const now = deps.now ?? (() => new Date());
@@ -101,7 +121,7 @@ export function createFeedbackApp(deps: FeedbackDeps) {
     }),
   );
 
-  app.post("/feedback", bodyLimit({ maxSize: 32 * 1024 }), async (c) => {
+  app.post("/feedback", bodyLimit({ maxSize: MAX_BYTES }), async (c) => {
     if (!deps.token)
       return c.json(
         { error: "Feedback issues aren't set up (no GITHUB_TOKEN secret)." },
@@ -110,6 +130,8 @@ export function createFeedbackApp(deps: FeedbackDeps) {
     const body = (await c.req.json().catch(() => null)) as {
       message?: unknown;
       page?: unknown;
+      pictures?: unknown;
+      private?: unknown;
     } | null;
     const message =
       typeof body?.message === "string" ? body.message.trim() : "";
@@ -119,8 +141,11 @@ export function createFeedbackApp(deps: FeedbackDeps) {
     if (!message) return c.json({ error: "Write a message first." }, 400);
     if (message.length > MAX_MESSAGE)
       return c.json({ error: `Keep it under ${MAX_MESSAGE} characters.` }, 400);
+    const withPictures =
+      Array.isArray(body?.pictures) && body.pictures.length > 0;
+    const secret = messageHasSecret(message);
     // Before the rate-limit write, so a refused key doesn't use up the sender's issue quota.
-    if (messageHasSecret(message)) {
+    if (secret && !withPictures) {
       return c.json(
         {
           error:
@@ -171,6 +196,30 @@ export function createFeedbackApp(deps: FeedbackDeps) {
       .bind(since(2 * 86_400_000))
       .run();
 
+    // Before the issue, which says how many went. A failure here never stops the message.
+    let sent = 0;
+    if (withPictures) {
+      const pictures = feedbackPictures(body!.pictures);
+      if (pictures && deps.sendPictures) {
+        try {
+          await deps.sendPictures(
+            `Practice Lab feedback: ${pictureCount(pictures.length)}`,
+            `${message}\n\n---\nSent from ${typeof body?.page === "string" && body.page ? body.page.slice(0, 300) : "the feedback form"} on ${at.toISOString().slice(0, 10)}.\nThe pictures are private: they are in this email only. If the sender left an address, it is in the Formspree email with the same message.\n`,
+            pictures,
+          );
+          sent = pictures.length;
+        } catch (error) {
+          console.error(
+            "feedback pictures not sent",
+            error instanceof Error ? error.message : "",
+          );
+        }
+      }
+    }
+    const answer = withPictures ? { pictures: sent } : {};
+    if (withPictures && (secret || body?.private === true))
+      return c.json({ ok: true, issue: null, ...answer });
+
     // A repeat would open a second issue, so the sender presses again instead.
     const response = await apiFetch(
       "never",
@@ -186,22 +235,22 @@ export function createFeedbackApp(deps: FeedbackDeps) {
         },
         body: JSON.stringify({
           title: issueTitle(message),
-          body: issueBody(message, page, at),
+          body: issueBody(message, page, at, sent),
           labels: ["feedback"],
         }),
       },
       { fetch: deps.fetch },
-    );
-    if (!response.ok) {
+    ).catch(() => null);
+    if (!response?.ok) {
       console.error(
         "GitHub refused the feedback issue",
-        response.status,
-        await response.text().catch(() => ""),
+        response?.status,
+        await response?.text().catch(() => ""),
       );
-      return c.json({ error: "Couldn't file the issue." }, 502);
+      return c.json({ error: "Couldn't file the issue.", ...answer }, 502);
     }
     const issue = (await response.json()) as { number: number };
-    return c.json({ ok: true, issue: issue.number });
+    return c.json({ ok: true, issue: issue.number, ...answer });
   });
   return app;
 }

@@ -109,6 +109,20 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 30 December 2026 — Pictures and a microphone in the feedback form (Claude, cloud session)
+
+Branch `claude/feedback-images`, parts worker and app. Bryan asked for both on 29 December. Not landed.
+
+- **Built:** up to three pictures (choose, paste, drop) and speaking, with the home builder's own parts. Pictures go to the owner as
+  attachments of a private email (`ALERT_EMAIL`); the public issue only counts them. No migration, setting or storage
+  ([how, and why email](docs/features/feedback-pictures.md)).
+- **Left out on purpose:** the phone apps, the About page form and the feedback-for-credits form.
+- **The builder:** its picture errors are now translated, and a HEIC file with no type gets the "Couldn't read" message.
+- **Not tried:** a real email from the live Worker, a real phone, a real microphone.
+
+**Next step:** Bryan's yes to the privacy words ([E36](docs/human-tasks.md#e36)), put them in `legal/messages.ts`, then land `worker,app`,
+the Worker first: an older Worker refuses a message with pictures, though its email still goes.
+
 ### 29 December 2026 — Room for the Worker's settings (Claude Opus, side session)
 
 Branch `claude/worker-settings-room`, part worker. Cloudflare refused the Worker deploy of the Drive round: 67 settings, and our plan

@@ -133,12 +133,17 @@ const catalog: Catalog = {
   "Cancel": "Cancelar",
 
   // app/ContactForm.tsx
+  "Speak your message": "Fale sua mensagem",
   "Message": "Mensagem",
   "Send": "Enviar",
   "The contact form isn't set up on this copy of Practice Lab.": "O formulário de contato não está configurado nesta cópia do Practice Lab.",
   "Also filed as public GitHub issue #{number}.": "Também registrado como issue público nº {number} no GitHub.",
   "The public issue wasn't filed: {error} The email still went through.": "O issue público não foi registrado: {error} O e-mail foi enviado mesmo assim.",
   "Filed as public GitHub issue #{number}. The email didn't send: {error}": "Registrado como issue público nº {number} no GitHub. O e-mail não foi enviado: {error}",
+  "Your message was sent, but not the pictures. They're still below: write a line and send again to retry.": "Sua mensagem foi enviada, mas as imagens não. Elas continuam abaixo: escreva uma linha e envie de novo para tentar outra vez.",
+  "Picture {number}": "Imagem {number}",
+  "Reading picture…": "Lendo imagem…",
+  "Add up to 3 pictures, such as screenshots: press the camera, or paste or drop them here.": "Adicione até 3 imagens, como capturas de tela: toque na câmera, ou cole ou solte aqui.",
   "Your email": "Seu e-mail",
   "(optional, if you'd like a reply)": "(opcional, se quiser uma resposta)",
   "Sending…": "Enviando…",
@@ -146,6 +151,7 @@ const catalog: Catalog = {
   "This looks like a key or token. It will be emailed privately and will not be posted on GitHub. Take it out if you didn't mean to include it.": "Isso parece uma chave ou um token. Vai ser enviado por e-mail de forma privada e não será publicado no GitHub. Remova se não queria incluir.",
   "Sent with Formspree. Your message and email (if you give one) are only used to read and answer it.": "Enviado pelo Formspree. Sua mensagem e seu e-mail (se informar) só são usados para ler e responder.",
   "The same message, without your email, is also posted as an issue on Practice Lab's public GitHub page. The email and the issue are sent separately, so one can succeed if the other doesn't. Leave out anything private, including keys.": "A mesma mensagem, sem o seu e-mail, também é publicada como issue na página pública do Practice Lab no GitHub. O e-mail e o issue são enviados separadamente, então um pode dar certo mesmo que o outro falhe. Não inclua nada privado, como chaves.",
+  "Pictures are never posted. They are emailed privately to the person who builds Practice Lab, and only they see them.": "As imagens nunca são publicadas. Elas são enviadas por e-mail de forma privada para quem cria o Practice Lab, e ninguém mais as vê.",
 
   // app/Credits.messages.ts
   "What you have, what's left, and what you can buy. Questions about a payment? [Contact us](/feedback).": "O que você tem, o que resta e o que pode comprar. Dúvidas sobre um pagamento? [Fale com a gente](/feedback).",
@@ -1888,7 +1894,6 @@ const catalog: Catalog = {
   "That isn't a picture.": "Isso não é uma imagem.",
   "Picture {number} for the AI": "Imagem {number} para a IA",
   "Remove picture {number}": "Remover imagem {number}",
-  "Reading picture…": "Lendo imagem…",
   "Add another picture": "Adicionar outra imagem",
   "Add a picture": "Adicionar uma imagem",
   "Paste a picture of a tool into the box. The AI can see it.": "Cole a imagem de uma ferramenta na caixa. A IA consegue vê-la.",
@@ -1911,6 +1916,11 @@ const catalog: Catalog = {
   "New · open weights": "Novo · pesos abertos",
   "Strong, cheap input": "Forte, entrada barata",
   "Lower cost": "Menor custo",
+
+  // workshop/prompt-images.ts
+  "Couldn't read that picture. Try a JPEG or PNG screenshot.": "Não foi possível ler essa imagem. Tente uma captura de tela em JPEG ou PNG.",
+  "That picture is too large. Try a smaller one.": "Essa imagem é grande demais. Tente uma menor.",
+  "You can attach up to 3 pictures. Remove one to add another.": "Você pode anexar até 3 imagens. Remova uma para adicionar outra.",
 
   // library/site-meta.ts
   "Practice Lab Music · Metronome, Tuner and Practice Tools": "Practice Lab Music · Metrônomo, afinador e ferramentas de prática",

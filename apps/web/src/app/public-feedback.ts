@@ -13,12 +13,15 @@ export interface FeedbackDelivery {
   email: FeedbackChannel;
   /** Null when no public issue was attempted (private form, or the message looks like a key). */
   issue: ({ ok: true; number: number } | { ok: false; error: string }) | null;
+  /** Whether the pictures reached the owner. Null when there were none. */
+  pictures: { ok: boolean } | null;
 }
 
 /**
  * Email through Formspree and, when asked, a public GitHub issue through the Worker.
  * Each request runs on its own: a failure of one does not stop the other. The issue never
- * includes the email address.
+ * includes the email address. Pictures go to the Worker with the message, which emails them to the owner
+ * and never posts them.
  */
 export async function deliverFeedback(
   input: {
@@ -30,12 +33,16 @@ export async function deliverFeedback(
     page: string;
     subject: string;
     extra: Record<string, string>;
+    /** JPEG data URLs from preparePromptImage. */
+    pictures?: string[];
   },
   fetchImpl?: typeof fetch,
 ): Promise<FeedbackDelivery> {
   const text = input.message.trim();
   const postIssue =
     input.fileIssue && Boolean(input.api) && !messageHasSecret(text);
+  const pictures = input.pictures ?? [];
+  let picturesSent = false;
 
   // Sent once each: a repeat could be a second email or a second issue.
   const email = apiFetch(
@@ -51,6 +58,9 @@ export async function deliverFeedback(
         message: text,
         ...(input.email.trim() ? { email: input.email.trim() } : {}),
         ...input.extra,
+        ...(pictures.length
+          ? { pictures: `${pictures.length}, in a separate email` }
+          : {}),
         page: input.page,
         _subject: input.subject,
       }),
@@ -74,38 +84,55 @@ export async function deliverFeedback(
       error: t("The email couldn't be sent."),
     }));
 
-  const issue = postIssue
-    ? apiFetch(
-        "never",
-        `${input.api.replace(/\/$/, "")}/feedback`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: text, page: input.page }),
-        },
-        { fetch: fetchImpl },
-      )
-        .then(async (response) => {
-          const body = (await response.json().catch(() => null)) as {
-            issue?: unknown;
-            error?: unknown;
-          } | null;
-          if (response.ok && typeof body?.issue === "number")
-            return { ok: true as const, number: body.issue };
-          return {
-            ok: false as const,
-            error:
-              typeof body?.error === "string"
-                ? body.error
-                : t("The public issue couldn't be filed."),
-          };
-        })
-        .catch(() => ({
-          ok: false as const,
-          error: t("The public issue couldn't be filed."),
-        }))
-    : Promise.resolve(null);
+  const issue =
+    postIssue || (pictures.length && input.api)
+      ? apiFetch(
+          "never",
+          `${input.api.replace(/\/$/, "")}/feedback`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              message: text,
+              page: input.page,
+              ...(pictures.length ? { pictures } : {}),
+              ...(postIssue ? {} : { private: true }),
+            }),
+          },
+          { fetch: fetchImpl },
+        )
+          .then(async (response) => {
+            const body = (await response.json().catch(() => null)) as {
+              issue?: unknown;
+              error?: unknown;
+              pictures?: unknown;
+            } | null;
+            picturesSent = body?.pictures === pictures.length;
+            if (!postIssue) return null;
+            if (response.ok && typeof body?.issue === "number")
+              return { ok: true as const, number: body.issue };
+            return {
+              ok: false as const,
+              error:
+                typeof body?.error === "string"
+                  ? body.error
+                  : t("The public issue couldn't be filed."),
+            };
+          })
+          .catch(() =>
+            postIssue
+              ? {
+                  ok: false as const,
+                  error: t("The public issue couldn't be filed."),
+                }
+              : null,
+          )
+      : Promise.resolve(null);
 
   const [emailResult, issueResult] = await Promise.all([email, issue]);
-  return { email: emailResult, issue: issueResult };
+  return {
+    email: emailResult,
+    issue: issueResult,
+    pictures: pictures.length ? { ok: picturesSent } : null,
+  };
 }

@@ -1,5 +1,12 @@
 import { useState, type ReactNode } from "react";
+import { IS_NATIVE } from "../platform";
 import { FREE_API } from "../services/generation";
+import {
+  PictureCamera,
+  PromptPictureList,
+  usePromptImages,
+  type PromptImageControls,
+} from "../workshop/PromptPictures";
 import { classes } from "./classes";
 import {
   deliverFeedback,
@@ -7,13 +14,21 @@ import {
   type FeedbackDelivery,
 } from "./public-feedback";
 import styles from "./ContactForm.module.css";
-import { Button, Field, Notice } from "../ui";
+import { Button, Field, MicButton, Notice } from "../ui";
 import { t } from "../i18n";
 
 const c = classes(styles);
 
 /** The Formspree form id (formspree.io/f/{id}), set at build time. Empty: no contact or feedback form. */
 export const FEEDBACK_FORM: string = import.meta.env.VITE_FORMSPREE_FORM ?? "";
+
+const MAX_MESSAGE = 5000;
+
+/**
+ * Pictures need the Worker, which emails them. Not in the phone apps yet: Apple's privacy answers and the camera
+ * permission's words don't cover them (docs/features/feedback-pictures.md).
+ */
+const PICTURES_OK = Boolean(FREE_API) && !IS_NATIVE;
 
 type SendState =
   | { kind: "idle" }
@@ -37,6 +52,58 @@ interface ContactFormProps {
   initialMessage?: string;
   /** Extra fields for the email only (never the public issue), e.g. the account to credit. */
   extra?: Record<string, string>;
+  /** Speak the message, and add pictures (emailed privately, never in the public issue). */
+  speakAndShow?: boolean;
+}
+
+/** The message box with the home builder's microphone and camera in its corner. Field gives it its id. */
+function MessageBox({
+  value,
+  onChange,
+  pictures,
+  disabled,
+  ...box
+}: {
+  value: string;
+  onChange: (text: string) => void;
+  /** Leave out for a plain box. */
+  pictures?: PromptImageControls;
+  disabled: boolean;
+  id?: string;
+}) {
+  const textarea = (
+    <textarea
+      {...box}
+      required
+      rows={7}
+      maxLength={MAX_MESSAGE}
+      value={value}
+      data-testid="feedback-message"
+      onChange={(event) => onChange(event.target.value)}
+      onPaste={PICTURES_OK && !disabled ? pictures?.onPaste : undefined}
+    />
+  );
+  if (!pictures) return textarea;
+  return (
+    <div className={c("message-box")}>
+      {textarea}
+      <span className={c("message-tools")}>
+        <MicButton
+          value={value}
+          onChange={(text) => onChange(text.slice(0, MAX_MESSAGE))}
+          label={t("Speak your message")}
+          disabled={disabled}
+        />
+        {PICTURES_OK && (
+          <PictureCamera
+            images={pictures.images}
+            busy={pictures.busy || disabled}
+            add={pictures.add}
+          />
+        )}
+      </span>
+    </div>
+  );
 }
 
 /** A message (and optional reply email) sent straight to the maintainer through Formspree. */
@@ -50,10 +117,14 @@ export function ContactForm({
   fileIssue = false,
   initialMessage = "",
   extra = {},
+  speakAndShow = false,
 }: ContactFormProps) {
   const [message, setMessage] = useState(initialMessage);
   const [email, setEmail] = useState("");
   const [state, setState] = useState<SendState>({ kind: "idle" });
+  const pictures = usePromptImages();
+  const showPictures = speakAndShow && PICTURES_OK;
+  const sending = state.kind === "sending";
 
   if (!FEEDBACK_FORM)
     return (
@@ -73,8 +144,10 @@ export function ContactForm({
       page,
       subject,
       extra,
+      pictures: pictures.images,
     });
-    if (!delivery.email.ok && !delivery.issue?.ok) {
+    // The pictures' email carries the message too, so it counts as delivered.
+    if (!delivery.email.ok && !delivery.issue?.ok && !delivery.pictures?.ok) {
       const parts = [delivery.email.error];
       if (delivery.issue && !delivery.issue.ok)
         parts.push(delivery.issue.error);
@@ -83,6 +156,8 @@ export function ContactForm({
     }
     setState({ kind: "sent", delivery });
     setMessage("");
+    // Pictures that didn't go stay, to try again.
+    if (delivery.pictures?.ok) pictures.clear();
   }
 
   return (
@@ -92,28 +167,36 @@ export function ContactForm({
         event.preventDefault();
         void send();
       }}
+      onDragOver={showPictures ? pictures.onDragOver : undefined}
+      onDrop={
+        showPictures
+          ? (event) =>
+              sending ? event.preventDefault() : pictures.onDrop(event)
+          : undefined
+      }
     >
       {intro}
-      {state.kind === "sent" && state.delivery.email.ok && (
-        <Notice tone="good" className={c("feedback-sent")} role="status">
-          {sent}
-          {state.delivery.issue?.ok && (
-            <p data-testid="feedback-issue">
-              {t("Also filed as public GitHub issue #{number}.", {
-                number: state.delivery.issue.number,
-              })}
-            </p>
-          )}
-          {state.delivery.issue && !state.delivery.issue.ok && (
-            <p data-testid="feedback-issue-error">
-              {t(
-                "The public issue wasn't filed: {error} The email still went through.",
-                { error: state.delivery.issue.error },
-              )}
-            </p>
-          )}
-        </Notice>
-      )}
+      {state.kind === "sent" &&
+        (state.delivery.email.ok || !state.delivery.issue?.ok) && (
+          <Notice tone="good" className={c("feedback-sent")} role="status">
+            {sent}
+            {state.delivery.issue?.ok && (
+              <p data-testid="feedback-issue">
+                {t("Also filed as public GitHub issue #{number}.", {
+                  number: state.delivery.issue.number,
+                })}
+              </p>
+            )}
+            {state.delivery.issue && !state.delivery.issue.ok && (
+              <p data-testid="feedback-issue-error">
+                {t(
+                  "The public issue wasn't filed: {error} The email still went through.",
+                  { error: state.delivery.issue.error },
+                )}
+              </p>
+            )}
+          </Notice>
+        )}
       {state.kind === "sent" &&
         !state.delivery.email.ok &&
         state.delivery.issue?.ok && (
@@ -129,19 +212,44 @@ export function ContactForm({
             </p>
           </Notice>
         )}
+      {state.kind === "sent" && state.delivery.pictures?.ok === false && (
+        <Notice tone="bad" role="alert" data-testid="feedback-pictures-error">
+          {t(
+            "Your message was sent, but not the pictures. They're still below: write a line and send again to retry.",
+          )}
+        </Notice>
+      )}
       <Field label={messageLabel}>
-        <textarea
-          required
-          rows={7}
-          maxLength={5000}
+        <MessageBox
           value={message}
-          data-testid="feedback-message"
-          onChange={(event) => {
-            setMessage(event.target.value);
+          onChange={(text) => {
+            setMessage(text);
             if (state.kind === "sent") setState({ kind: "idle" });
           }}
+          pictures={speakAndShow ? pictures : undefined}
+          disabled={sending}
         />
       </Field>
+      {showPictures && (
+        <div className={c("message-pictures")} data-testid="feedback-pictures">
+          {pictures.images.length > 0 || pictures.error ? (
+            <PromptPictureList
+              images={pictures.images}
+              error={pictures.error}
+              remove={sending ? () => {} : pictures.remove}
+              describe={(number) => t("Picture {number}", { number })}
+            />
+          ) : (
+            <p className={c("muted small")}>
+              {pictures.busy
+                ? t("Reading picture…")
+                : t(
+                    "Add up to 3 pictures, such as screenshots: press the camera, or paste or drop them here.",
+                  )}
+            </p>
+          )}
+        </div>
+      )}
       <Field
         label={
           <>
@@ -165,9 +273,9 @@ export function ContactForm({
           type="submit"
           variant="primary"
           data-testid="feedback-send"
-          disabled={state.kind === "sending" || !message.trim()}
+          disabled={sending || pictures.busy || !message.trim()}
         >
-          {state.kind === "sending" ? t("Sending…") : sendLabel}
+          {sending ? t("Sending…") : sendLabel}
         </Button>
         {state.kind === "error" && (
           <span className={c("error")} role="alert">
@@ -190,6 +298,13 @@ export function ContactForm({
           FREE_API &&
           ` ${t("The same message, without your email, is also posted as an issue on Practice Lab's public GitHub page. The email and the issue are sent separately, so one can succeed if the other doesn't. Leave out anything private, including keys.")}`}
       </p>
+      {showPictures && (
+        <p className={c("muted small")}>
+          {t(
+            "Pictures are never posted. They are emailed privately to the person who builds Practice Lab, and only they see them.",
+          )}
+        </p>
+      )}
     </form>
   );
 }

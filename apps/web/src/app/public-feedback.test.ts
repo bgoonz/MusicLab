@@ -91,4 +91,59 @@ describe("deliverFeedback", () => {
     expect(result.issue).toBeNull();
     expect(calls).toHaveLength(1);
   });
+
+  const pictures = ["data:image/jpeg;base64,/9j/AAAA"];
+  const ok = () => new Response(JSON.stringify({ ok: true }), { status: 200 });
+
+  it("sends pictures only to the Worker, and says when they went", async () => {
+    const { calls, fetchImpl } = fakeFetch({
+      "https://formspree.io/f/form": ok(),
+      "https://worker.example/feedback": Response.json({
+        ok: true,
+        issue: 18,
+        pictures: 1,
+      }),
+    });
+    const result = await deliverFeedback({ ...input, pictures }, fetchImpl);
+    expect(result.pictures).toEqual({ ok: true });
+    expect(result.issue).toEqual({ ok: true, number: 18 });
+    const [email, worker] = calls;
+    expect(JSON.stringify(email!.body)).not.toContain("base64");
+    expect(worker!.body).toMatchObject({ pictures });
+    expect(worker!.body).not.toHaveProperty("private");
+  });
+
+  it("keeps the message when the pictures fail, also with an older Worker", async () => {
+    for (const answer of [
+      Response.json({ ok: true, issue: 18, pictures: 0 }),
+      Response.json({ ok: true, issue: 18 }),
+      new Response("Payload Too Large", { status: 413 }),
+    ]) {
+      const { fetchImpl } = fakeFetch({
+        "https://formspree.io/f/form": ok(),
+        "https://worker.example/feedback": answer,
+      });
+      const result = await deliverFeedback({ ...input, pictures }, fetchImpl);
+      expect(result.email.ok).toBe(true);
+      expect(result.pictures).toEqual({ ok: false });
+    }
+  });
+
+  it("asks for no issue when the message with the pictures looks like a key", async () => {
+    const { calls, fetchImpl } = fakeFetch({
+      "https://formspree.io/f/form": ok(),
+      "https://worker.example/feedback": Response.json({
+        ok: true,
+        issue: null,
+        pictures: 1,
+      }),
+    });
+    const result = await deliverFeedback(
+      { ...input, message: "sk_live_abcdefghij", pictures },
+      fetchImpl,
+    );
+    expect(calls[1]!.body).toMatchObject({ private: true });
+    expect(result.issue).toBeNull();
+    expect(result.pictures).toEqual({ ok: true });
+  });
 });

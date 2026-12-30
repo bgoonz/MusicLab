@@ -133,12 +133,17 @@ const catalog: Catalog = {
   "Cancel": "Annuler",
 
   // app/ContactForm.tsx
+  "Speak your message": "Dictez votre message",
   "Message": "Message",
   "Send": "Envoyer",
   "The contact form isn't set up on this copy of Practice Lab.": "Le formulaire de contact n'est pas configuré sur cette copie de Practice Lab.",
   "Also filed as public GitHub issue #{number}.": "Également publié comme ticket GitHub public n°\u00a0{number}.",
   "The public issue wasn't filed: {error} The email still went through.": "Le ticket public n'a pas été publié\u00a0: {error} L'e-mail a bien été envoyé.",
   "Filed as public GitHub issue #{number}. The email didn't send: {error}": "Publié comme ticket GitHub public n°\u00a0{number}. L'e-mail n'a pas été envoyé\u00a0: {error}",
+  "Your message was sent, but not the pictures. They're still below: write a line and send again to retry.": "Votre message a été envoyé, mais pas les images. Elles sont toujours ci-dessous\u00a0: écrivez une ligne et renvoyez pour réessayer.",
+  "Picture {number}": "Image {number}",
+  "Reading picture…": "Lecture de l'image…",
+  "Add up to 3 pictures, such as screenshots: press the camera, or paste or drop them here.": "Ajoutez jusqu'à 3 images, par exemple des captures d'écran\u00a0: appuyez sur l'appareil photo, ou collez-les ou déposez-les ici.",
   "Your email": "Votre e-mail",
   "(optional, if you'd like a reply)": "(facultatif, si vous souhaitez une réponse)",
   "Sending…": "Envoi…",
@@ -146,6 +151,7 @@ const catalog: Catalog = {
   "This looks like a key or token. It will be emailed privately and will not be posted on GitHub. Take it out if you didn't mean to include it.": "Cela ressemble à une clé ou à un jeton. Il sera envoyé par e-mail en privé et ne sera pas publié sur GitHub. Retirez-le si vous ne vouliez pas l'inclure.",
   "Sent with Formspree. Your message and email (if you give one) are only used to read and answer it.": "Envoyé avec Formspree. Votre message et votre e-mail (si vous l'indiquez) servent uniquement à le lire et à y répondre.",
   "The same message, without your email, is also posted as an issue on Practice Lab's public GitHub page. The email and the issue are sent separately, so one can succeed if the other doesn't. Leave out anything private, including keys.": "Le même message, sans votre e-mail, est aussi publié comme ticket sur la page GitHub publique de Practice Lab. L'e-mail et le ticket sont envoyés séparément\u00a0: l'un peut réussir même si l'autre échoue. N'incluez rien de privé, ni clés.",
+  "Pictures are never posted. They are emailed privately to the person who builds Practice Lab, and only they see them.": "Les images ne sont jamais publiées. Elles sont envoyées par e-mail en privé à la personne qui crée Practice Lab, et personne d'autre ne les voit.",
 
   // app/Credits.messages.ts
   "What you have, what's left, and what you can buy. Questions about a payment? [Contact us](/feedback).": "Ce que vous avez, ce qu'il vous reste et ce que vous pouvez acheter. Une question sur un paiement\u00a0? [Contactez-nous](/feedback).",
@@ -1888,7 +1894,6 @@ const catalog: Catalog = {
   "That isn't a picture.": "Ce n'est pas une image.",
   "Picture {number} for the AI": "Image {number} pour l'IA",
   "Remove picture {number}": "Retirer l'image {number}",
-  "Reading picture…": "Lecture de l'image…",
   "Add another picture": "Ajouter une autre image",
   "Add a picture": "Ajouter une image",
   "Paste a picture of a tool into the box. The AI can see it.": "Collez l'image d'un outil dans la zone. L'IA peut la voir.",
@@ -1911,6 +1916,11 @@ const catalog: Catalog = {
   "New · open weights": "Nouveau · poids ouverts",
   "Strong, cheap input": "Solide, entrée peu chère",
   "Lower cost": "Moins cher",
+
+  // workshop/prompt-images.ts
+  "Couldn't read that picture. Try a JPEG or PNG screenshot.": "Impossible de lire cette image. Essayez une capture d'écran JPEG ou PNG.",
+  "That picture is too large. Try a smaller one.": "Cette image est trop grande. Essayez-en une plus petite.",
+  "You can attach up to 3 pictures. Remove one to add another.": "Vous pouvez joindre jusqu'à 3 images. Retirez-en une pour en ajouter une autre.",
 
   // library/site-meta.ts
   "Practice Lab Music · Metronome, Tuner and Practice Tools": "Practice Lab Music · Métronome, accordeur et outils d'entraînement",

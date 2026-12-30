@@ -133,12 +133,17 @@ const catalog: Catalog = {
   "Cancel": "キャンセル",
 
   // app/ContactForm.tsx
+  "Speak your message": "メッセージを話す",
   "Message": "メッセージ",
   "Send": "送信",
   "The contact form isn't set up on this copy of Practice Lab.": "この Practice Lab では、お問い合わせフォームが設定されていません。",
   "Also filed as public GitHub issue #{number}.": "GitHub の公開 Issue #{number} としても登録しました。",
   "The public issue wasn't filed: {error} The email still went through.": "公開 Issue は登録できませんでした：{error} メールは送信されました。",
   "Filed as public GitHub issue #{number}. The email didn't send: {error}": "GitHub の公開 Issue #{number} として登録しました。メールは送信できませんでした：{error}",
+  "Your message was sent, but not the pictures. They're still below: write a line and send again to retry.": "メッセージは送信されましたが、画像は送信できませんでした。画像は下に残っています。ひとこと書いてもう一度送信してください。",
+  "Picture {number}": "画像{number}",
+  "Reading picture…": "画像を読み込み中…",
+  "Add up to 3 pictures, such as screenshots: press the camera, or paste or drop them here.": "スクリーンショットなどの画像を3枚まで追加できます。カメラを押すか、ここに貼り付けるかドロップしてください。",
   "Your email": "メールアドレス",
   "(optional, if you'd like a reply)": "（任意。返信をご希望の場合）",
   "Sending…": "送信中…",
@@ -146,6 +151,7 @@ const catalog: Catalog = {
   "This looks like a key or token. It will be emailed privately and will not be posted on GitHub. Take it out if you didn't mean to include it.": "キーまたはトークンのようです。メールで非公開に送られ、GitHub には投稿されません。含めるつもりがなければ削除してください。",
   "Sent with Formspree. Your message and email (if you give one) are only used to read and answer it.": "Formspree で送信されます。メッセージとメールアドレス（入力した場合）は、読んで返信するためだけに使われます。",
   "The same message, without your email, is also posted as an issue on Practice Lab's public GitHub page. The email and the issue are sent separately, so one can succeed if the other doesn't. Leave out anything private, including keys.": "同じメッセージが、メールアドレスを除いて Practice Lab の公開 GitHub ページにも Issue として投稿されます。メールと Issue は別々に送られるため、片方が失敗してももう片方は届くことがあります。キーなどの個人的な情報は書かないでください。",
+  "Pictures are never posted. They are emailed privately to the person who builds Practice Lab, and only they see them.": "画像が公開されることはありません。Practice Lab の開発者にメールで非公開に送られ、ほかの人が見ることはありません。",
 
   // app/Credits.messages.ts
   "What you have, what's left, and what you can buy. Questions about a payment? [Contact us](/feedback).": "持っているもの、残り、購入できるもの。支払いについての質問は[お問い合わせ](/feedback)ください。",
@@ -1888,7 +1894,6 @@ const catalog: Catalog = {
   "That isn't a picture.": "画像ではありません。",
   "Picture {number} for the AI": "AI用の画像{number}",
   "Remove picture {number}": "画像{number}を削除",
-  "Reading picture…": "画像を読み込み中…",
   "Add another picture": "画像をもう1枚追加",
   "Add a picture": "画像を追加",
   "Paste a picture of a tool into the box. The AI can see it.": "ツールの画像をボックスに貼り付けてください。AIが見ることができます。",
@@ -1911,6 +1916,11 @@ const catalog: Catalog = {
   "New · open weights": "新登場・オープンウェイト",
   "Strong, cheap input": "高性能・入力が安い",
   "Lower cost": "低コスト",
+
+  // workshop/prompt-images.ts
+  "Couldn't read that picture. Try a JPEG or PNG screenshot.": "その画像を読み込めませんでした。JPEG または PNG のスクリーンショットをお試しください。",
+  "That picture is too large. Try a smaller one.": "その画像は大きすぎます。小さいものをお試しください。",
+  "You can attach up to 3 pictures. Remove one to add another.": "画像は3枚まで添付できます。追加するには1枚削除してください。",
 
   // library/site-meta.ts
   "Practice Lab Music · Metronome, Tuner and Practice Tools": "Practice Lab Music · メトロノーム、チューナーと練習ツール",

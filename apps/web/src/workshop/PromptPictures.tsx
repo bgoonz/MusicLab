@@ -26,6 +26,8 @@ export interface PromptImageControls {
   busy: boolean;
   add: (files: File[]) => void;
   remove: (index: number) => void;
+  /** Forgets every picture, once they are sent. */
+  clear: () => void;
   onPaste: (event: ClipboardEvent) => void;
   onDragOver: (event: DragEvent) => void;
   onDrop: (event: DragEvent) => void;
@@ -67,6 +69,12 @@ export function usePromptImages(initial?: string[]): PromptImageControls {
     setError("");
   }, []);
 
+  const clear = useCallback(() => {
+    imagesRef.current = [];
+    setImages([]);
+    setError("");
+  }, []);
+
   const onPaste = useCallback(
     (event: ClipboardEvent) => {
       const files = imageFilesFromTransfer(event.clipboardData);
@@ -95,7 +103,17 @@ export function usePromptImages(initial?: string[]): PromptImageControls {
     [add],
   );
 
-  return { images, error, busy, add, remove, onPaste, onDragOver, onDrop };
+  return {
+    images,
+    error,
+    busy,
+    add,
+    remove,
+    clear,
+    onPaste,
+    onDragOver,
+    onDrop,
+  };
 }
 
 /** The pictures' file picker, for people who can't paste or drag. */
@@ -125,18 +143,21 @@ function PictureInput({
 
 /** Thumbnails for the pictures the build will send, and why a picture was refused. */
 function PictureList(
-  props: Pick<PromptImageControls, "images" | "error" | "remove">,
+  props: Pick<PromptImageControls, "images" | "error" | "remove"> & {
+    /** What a screen reader calls a picture; the AI's by default. */
+    describe?: (number: number) => string;
+  },
 ) {
+  const describe =
+    props.describe ??
+    ((number: number) => t("Picture {number} for the AI", { number }));
   return (
     <>
       {props.images.length > 0 && (
         <ul className={c("picture-list")}>
           {props.images.map((src, index) => (
             <li key={`${index}-${src.length}`}>
-              <img
-                src={src}
-                alt={t("Picture {number} for the AI", { number: index + 1 })}
-              />
+              <img src={src} alt={describe(index + 1)} />
               <button
                 type="button"
                 className="icon-button icon-sm"
@@ -191,9 +212,7 @@ export function PictureCamera(
 }
 
 /** The pictures under the home builder's box: thumbnails and errors, no button (that is PictureCamera). */
-export function PromptPictureList(
-  props: Pick<PromptImageControls, "images" | "error" | "remove">,
-) {
+export function PromptPictureList(props: Parameters<typeof PictureList>[0]) {
   if (!props.images.length && !props.error) return null;
   return (
     <div className={c("pictures")}>

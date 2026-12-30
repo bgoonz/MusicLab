@@ -251,6 +251,13 @@ When he finishes one, tick it here.
 
 Quick yes/no calls a session can act on straight away. Sessions can bring these to you as a form.
 
+<a id="e36"></a>
+
+- [ ] **E36. Pictures in feedback: OK the privacy page's words (3 minutes).** Read
+  [the draft](features/feedback-pictures.md#privacy-page-draft-for-bryans-yes-e36) and say yes, or what to change. One choice in it: will you delete the
+  picture emails from your inbox within 90 days? The app part should go live together with these words. After it is live, send
+  yourself one message with a picture and check that the email arrives.
+
 <a id="e35"></a>
 
 - [ ] **E35. The 29 December research: what only you can do.** The other choices are **decided 29 December** ("Make
