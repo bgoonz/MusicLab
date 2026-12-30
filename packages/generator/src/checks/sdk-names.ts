@@ -1,6 +1,6 @@
 // Generated from the SDK by packages/sdk/src/reference-coverage.test.ts; don't edit by hand.
 // After an SDK change: UPDATE_SDK_NAMES=1 npx vitest run packages/sdk/src/reference-coverage.test.ts
-// then npx prettier --write packages/generator/src/sdk-names.ts
+// then npx prettier --write packages/generator/src/checks/sdk-names.ts
 
 /** Every `lab.x` a tool can use, with the members each has ("*": members not checked). */
 export const SDK_NAMESPACES: Readonly<Record<string, readonly string[] | "*">> =

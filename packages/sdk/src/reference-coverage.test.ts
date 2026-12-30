@@ -1,4 +1,4 @@
-// The AI builder learns the SDK only from REFERENCE.md (packages/generator/src/prompt.ts puts it in the system
+// The AI builder learns the SDK only from REFERENCE.md (packages/generator/src/prompt/prompt.ts puts it in the system
 // prompt). These checks keep the two in step: every part of `lab` a tool can call is mentioned there, every
 // <lab-*> element is shown, and every `lab.x.y` the reference, the template guide or the prompt names exists.
 // Add the docs when you add an API; when something is deliberately left out, add it to UNDOCUMENTED with why.
@@ -154,7 +154,7 @@ function allMembers(value: unknown): string[] {
 function renderNames(names: { namespaces: Record<string, string[] | "*">; elements: string[] }) {
   return `// Generated from the SDK by packages/sdk/src/reference-coverage.test.ts; don't edit by hand.
 // After an SDK change: UPDATE_SDK_NAMES=1 npx vitest run packages/sdk/src/reference-coverage.test.ts
-// then npx prettier --write packages/generator/src/sdk-names.ts
+// then npx prettier --write packages/generator/src/checks/sdk-names.ts
 
 /** Every \`lab.x\` a tool can use, with the members each has ("*": members not checked). */
 export const SDK_NAMESPACES: Readonly<Record<string, readonly string[] | "*">> = ${JSON.stringify(names.namespaces, null, 2)};
@@ -239,10 +239,10 @@ describe("REFERENCE.md covers the SDK the AI builds with", () => {
   });
 
   // The AI builder checks every lab.x.y and <lab-*> in a generated tool against this list
-  // (packages/generator/src/sdk-check.ts), so a made-up name goes back to the model before anyone sees
+  // (packages/generator/src/checks/sdk-check.ts), so a made-up name goes back to the model before anyone sees
   // the tool. After an SDK change, regenerate it:
   //   UPDATE_SDK_NAMES=1 npx vitest run packages/sdk/src/reference-coverage.test.ts
-  //   npx prettier --write packages/generator/src/sdk-names.ts
+  //   npx prettier --write packages/generator/src/checks/sdk-names.ts
   it("keeps the AI builder's list of SDK names current", () => {
     const namespaces: Record<string, string[] | "*"> = {};
     for (const space of Object.keys(lab).sort()) {

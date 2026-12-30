@@ -42,7 +42,7 @@ Deploys refuse unsafe commits, and each part can be rolled back ([rollback](../r
 **Admin.** Account pages, Money, disputes, alerts, the staff list and IndexNow are on `main`, in `apps/web/src/admin` and
 `apps/worker/src`. [admin-panel.md](admin-panel.md) still says several of them sit on an unmerged branch.
 
-**AI cost.** The browser and the Worker share `packages/generator/src/openrouter.ts`. The Worker adds up reported costs in
+**AI cost.** The browser and the Worker share `packages/generator/src/models/openrouter.ts`. The Worker adds up reported costs in
 `metered()`, and settles in `respond()`, both in `apps/worker/src/app.ts`. `build_calls` keeps each call's cost and outcome.
 
 ## 1. A dev copy of the site
@@ -246,7 +246,7 @@ A call stopped before any reply starts has no id, so a few may stay unknown. Tha
 | Step | Files | Test | Effort | Depends on, and what only you do |
 | --- | --- | --- | --- | --- |
 | 1. The free count | None | The three results above | 10 minutes | You OK and run it (OP1) |
-| 2. Look up missing costs | `packages/generator/src/openrouter.ts`; `apps/worker/src/app.ts`, `index.ts`, `upstream.ts`, `store.ts`, `ledger.ts` | Worker tests: plan timeout, dropped stream, 404 then found, never found, no late charge, settled once | S | After `claude/owner-email-419cf4` lands: it changes the same settling code. No migration |
+| 2. Look up missing costs | `packages/generator/src/models/openrouter.ts`; `apps/worker/src/app.ts`, `index.ts`, `upstream.ts`, `store.ts`, `ledger.ts` | Worker tests: plan timeout, dropped stream, 404 then found, never found, no late charge, settled once | S | After `claude/owner-email-419cf4` lands: it changes the same settling code. No migration |
 | 3. Inquiries and the deadline | `apps/worker/src/app.ts`, `admin-reports.ts`, `alerts.ts`; `AdminMoney.tsx` | Worker tests for inquiry closed, inquiry escalated, dispute won and lost; then a Stripe sandbox | S | The same branch. You add `charge.dispute.funds_withdrawn` to the live webhook **before** it ships |
 | 4. Golden path before release | `scripts/checks.mjs`, `scripts/golden-path.ts`, a small local server for the built files | Cover Play on purpose: the landing must stop, with `main` untouched | S | OP3 |
 | 5. Local Stripe rehearsal | A test-only Worker entry and a short page in `docs/` | Purchase, refund, dispute, inquiry | S to M | Only when payment code next changes. You make the sandbox and paste its key |

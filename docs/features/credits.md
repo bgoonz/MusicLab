@@ -238,13 +238,13 @@ and cost and make a decision."
   - **Spending.** No combination sends more than the default can, so the hold and the limits are unchanged. A chosen plan
     stopped at 8 seconds has no reported cost; it counts as $0.15 (`BRIEF_MOST_USD`, more than any plan can cost) towards
     the build's limit, not as a whole build call, so a correction still fits.
-    `packages/generator/src/build-choices.test.ts` builds every combination without an AI call.
+    `packages/generator/src/prompt/build-choices.test.ts` builds every combination without an AI call.
   - **To compare builds**, a saved version keeps the choices that weren't the defaults (`madeWith`), and the gear shows them.
   - The choices are kept on the device, per account (`services/build-choices.ts`): the account's settings document
     already has the 20 fields `firestore.rules` allows. The build model and effort sync as before.
 - **Claude Opus 5.6** can be chosen, and is never a default (29 December). Anthropic keeps what is sent to it for
   30 days, the same rule as Fable 5.2, which was already offered.
-- **How it picks** (`packages/generator/src/pick-model.ts`): one call to Claude Opus 5.5 at low effort, at most
+- **How it picks** (`packages/generator/src/models/pick-model.ts`): one call to Claude Opus 5.5 at low effort, at most
   1,200 output tokens and 20 seconds, with the request's words (up to 1,500 characters), a few facts (pictures,
   the current tool's size, the number of errors; never the code) and the candidates' cost, speed and strengths.
   It must answer `{"model", "reason"}` naming one candidate; anything else, an error or a timeout uses the

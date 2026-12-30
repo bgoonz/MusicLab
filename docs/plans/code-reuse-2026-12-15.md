@@ -92,7 +92,7 @@ Do these when a nearby file is already open. Each is a pure move.
 
 **Score, streak, and the space bar.** [reuse-next.md](code-reuse-2026-12-15.md) item 7 still says ten templates share a score-panel style, six share a score/streak/best block, and nine share a space-bar handler, and it proposes a `<lab-score>` element. Recounted today: the score/streak block is the quiz markup inside Ear Trainer (four modes), Staff Reader (four) and Key Signatures, and `<lab-score>` is now the notation element. A space-bar start/stop remains in the Looper, Tab Riff Trainer, Practice Randomizer and Polyrhythm Trainer, each with its own guard. The pair-hint watcher is about twenty lines, repeated inside those quiz modes and in the one-tool examples the builder copies. An SDK helper for it would change the prompt, so it needs a bench run, which costs money and needs Bryan's OK. The observer leak in item 1 is fixed by the harness, with the hint code left where the model can see it.
 
-**Generator examples that match a template.** Intentional. `packages/generator/src/prompt.ts` shows the one-tool file from `packages/generator/examples/` so a merge does not change the cached prompt.
+**Generator examples that match a template.** Intentional. `packages/generator/src/prompt/prompt.ts` shows the one-tool file from `packages/generator/examples/` so a merge does not change the cached prompt.
 
 **WAV headers in tests and scripts.** `encodeWav` in `packages/sdk/src/wav.ts` is the implementation, and the Looper already wraps it. Playwright's fake microphone, the golden-path tone and a few specs write a 44-byte header in Node because that was easy. Use `encodeWav` the next time one of those files changes. A new helper would be a third writer.
 
