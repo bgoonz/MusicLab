@@ -54,7 +54,7 @@ function param() {
 describe("the music bus after Stop", () => {
   it("opens for the earliest sound, whichever is asked for first", () => {
     const gain = param();
-    const gate = createStopGate();
+    const gate = createStopGate(() => {});
     gate.close(gain, 10);
     // An offbeat chord queued first, then the downbeat's bass, then a key pressed now.
     gate.open(gain, 11, 12.4);
@@ -71,7 +71,7 @@ describe("the music bus after Stop", () => {
 
   it("opens by itself after 2.5 s, however late the first sound is", () => {
     const gain = param();
-    const gate = createStopGate();
+    const gate = createStopGate(() => {});
     gate.close(gain, 10);
     gate.open(gain, 10.1, 14);
     expect(gain.at(12)).toBe(0);
@@ -80,11 +80,61 @@ describe("the music bus after Stop", () => {
 
   it("finishes the fade when play is pressed just after Stop, instead of bringing the old sound back", () => {
     const gain = param();
-    const gate = createStopGate();
+    const gate = createStopGate(() => {});
     gate.close(gain, 10);
     gate.open(gain, 10.01, 10.2);
     expect(gain.at(10.02)).toBeLessThan(0.5);
     expect(gain.at(10.05)).toBe(0);
     expect(gain.at(10.2)).toBe(1);
+  });
+
+  // Chromium 159 drops a planned change when the sound ends before it is due (the audible side, in real browsers:
+  // tests/e2e/play-after-stop.spec.ts).
+  it("is kept awake until it has opened, again from each Stop", () => {
+    const awake = vi.fn();
+    const gate = createStopGate(awake);
+    gate.close(param(), 10);
+    gate.close(param(), 11);
+    expect(awake.mock.calls.map(([until]) => until)).toEqual([
+      expect.closeTo(12.6),
+      expect.closeTo(13.6),
+    ]);
+  });
+
+  it("is set open by the first sound handed over after its time, once, and never before", () => {
+    const gain = param();
+    const gate = createStopGate(() => {});
+    const set = vi.spyOn(gain, "setValueAtTime");
+    gate.settle(gain, 9);
+    expect(set).not.toHaveBeenCalled();
+    gate.close(gain, 10);
+    set.mockClear();
+    gate.settle(gain, 11);
+    expect(set).not.toHaveBeenCalled();
+    gate.settle(gain, 13);
+    gate.settle(gain, 14);
+    expect(set.mock.calls).toEqual([[1, 13]]);
+    // Opened early by a sound: the next one checks.
+    gate.close(gain, 20);
+    gate.open(gain, 20.5, 20.6);
+    set.mockClear();
+    gate.settle(gain, 20.5);
+    gate.settle(gain, 21);
+    expect(set.mock.calls).toEqual([[1, 21]]);
+  });
+
+  it("stays closed after two Stops in a row, and after a Stop while it opens", () => {
+    const gain = param();
+    const gate = createStopGate(() => {});
+    gate.close(gain, 10);
+    gate.close(gain, 10.01);
+    expect(gain.at(10.05)).toBe(0);
+    expect(gain.at(12.4)).toBe(0);
+    gate.open(gain, 11, 11.1);
+    gate.close(gain, 11.095);
+    expect(gain.at(11.13)).toBe(0);
+    gate.settle(gain, 11.2);
+    expect(gain.at(13)).toBe(0);
+    expect(gain.at(13.7)).toBe(1);
   });
 });
