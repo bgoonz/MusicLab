@@ -116,7 +116,7 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
 1. Create `templates/<id>.html` with a manifest whose `id` matches the file name.
 2. `npm run dev` picks it up in the playground sidebar without a restart.
 3. `npm test` checks the manifest and the sandbox rules; `npm run test:e2e` checks it loads
-   with no errors or warnings. Add an interaction test to `tests/e2e/templates.spec.ts` if
+   with no errors or warnings. Add an interaction test to `tests/e2e/library/templates.spec.ts` if
    it has behaviour worth protecting.
 
 ## Retiring a template

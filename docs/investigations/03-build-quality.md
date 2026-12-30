@@ -48,7 +48,7 @@ Grade each case on mandatory request fit and musical correctness, safety and per
 
 ## Execution and decisions
 
-1. Start with the aggregate comparison and rehearse the tool-run rubric on curated fixtures, known bad examples and the fake-model dry run. Exercise stop, retry, restore and reconnect with stubs. Existing examples include [generation browser tests](../../tests/e2e/generate.spec.ts), [interrupted streams](../../tests/e2e/ai-stream-cut.spec.ts), and [generator tests](../../packages/generator/src/generator.test.ts).
+1. Start with the aggregate comparison and rehearse the tool-run rubric on curated fixtures, known bad examples and the fake-model dry run. Exercise stop, retry, restore and reconnect with stubs. Existing examples include [generation browser tests](../../tests/e2e/ai/generate.spec.ts), [interrupted streams](../../tests/e2e/ai/ai-stream-cut.spec.ts), and [generator tests](../../packages/generator/src/generator.test.ts).
 2. If admission or unsettled runs dominate, prioritize recovery and accounting and repeat the release comparison. If candidates are valid but fail runtime, fix the recurring sandbox/delivery gap and keep the regression case. If tools start but miss musical requirements, investigate prompt/reference coverage, model routing or a template solution using the corpus.
 3. Run a small, capped paid evaluation only after Bryan approves the spend. Keep models, effort, cache state, routing and runtime snapshot recorded. Where possible isolate one change and use comparable trials. Reject an intervention that shifts failures into automatic repair, breaks a required workflow or reduces musical correctness beyond the agreed margin, even if reported generation prices fall.
 
@@ -79,7 +79,7 @@ Workshop now reports one of two new events per request ([delivery.ts](../../apps
   with errors. A run replaced by another (the musician pressed Run) is dropped, never counted.
 - Tests: [delivery.test.ts](../../apps/web/src/workshop/delivery.test.ts) (stubs and fake timers: first pass,
   auto-repair to success, repairs exhausted, manual fix, reconnect, save failure, timeout, a live sandbox that
-  falls back) and [delivery-events.spec.ts](../../tests/e2e/delivery-events.spec.ts) (the real Workshop with the
+  falls back) and [delivery-events.spec.ts](../../tests/e2e/ai/delivery-events.spec.ts) (the real Workshop with the
   model mocked: healthy build, broken build then automatic fix, stream cut then reconnect).
 - **Deploy order matters:** `firestore.rules` allows the two new counters. Deploy rules before the app, or a
   browser's whole daily-counter write is refused (the rule lists allowed keys) until rules catch up.

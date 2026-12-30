@@ -4,7 +4,7 @@ import { PRIVATE } from "./snapshot";
 
 /**
  * Page help sends an outline of the page to the AI, and skips anything marked data-help-private
- * (the reader itself is tested in the browser: tests/e2e/help-snapshot.spec.ts). These checks fail if a
+ * (the reader itself is tested in the browser: tests/e2e/ai/help-snapshot.spec.ts). These checks fail if a
  * marker is lost from an area whose contents must never be sent.
  */
 const source = (path: string) =>

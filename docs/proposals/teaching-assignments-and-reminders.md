@@ -47,7 +47,7 @@ All **Checked** in code.
 | Calendar file | [calendar-ics.ts](../../apps/web/src/services/practice/calendar-ics.ts), [AddToCalendar.tsx](../../apps/web/src/calendar/AddToCalendar.tsx) | Built; four weeks, no alert inside, only on the Beta Calendar |
 | Due dates, rosters, grades, notifications, web push | None | Not in code |
 
-Browser tests cover one missing `/shared/` link ([b1-load-fail](../../tests/e2e/b1-load-fail.spec.ts)). I found none that
+Browser tests cover one missing `/shared/` link ([b1-load-fail](../../tests/e2e/tool-page/b1-load-fail.spec.ts)). I found none that
 shares a routine, plays it as a student and reads the recap. The parts have unit tests.
 
 ## 1. What a teacher does today, and where it breaks

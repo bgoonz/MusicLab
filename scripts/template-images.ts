@@ -252,7 +252,7 @@ const prepare: Partial<
   },
   "sight-reading-listen": async (page, frame) => {
     // A real result on the music: Ode to Joy played at its own pace with five slips (so it plays back), the notes posted as
-    // the app's microphone readings (as tests/e2e/sight-reading-listen.spec.ts does).
+    // the app's microphone readings (as tests/e2e/tools/scores/sight-reading-listen.spec.ts does).
     await frame.evaluate("lab.mic.start = async () => {}");
     await frame.locator("#timing").evaluate((select: HTMLSelectElement) => {
       select.value = "free";

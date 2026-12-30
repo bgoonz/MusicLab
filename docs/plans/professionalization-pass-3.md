@@ -389,7 +389,7 @@ Checked against `main`. A package not in this list is still open.
 | --- | --- |
 | A1 | Merged `38b1baa1`, live in `079cd60c`. The signed-in phone check is [community-a1.md](../archive/plans/community-a1.md). |
 | A2 | Merged `c6f25429`. Written up in [app review risks](app-review-risks.md). |
-| B1 | Live in app `edbdceb4` (17 December): `app/load.tsx`, `app/interaction/action.tsx`, `app/load-state.ts` on every page that reads; tests in `tests/e2e/b1-load-fail.spec.ts`. [Log](../log/2026-12-17-b1-load-fail.md). |
+| B1 | Live in app `edbdceb4` (17 December): `app/load.tsx`, `app/interaction/action.tsx`, `app/load-state.ts` on every page that reads; tests in `tests/e2e/tool-page/b1-load-fail.spec.ts`. [Log](../log/2026-12-17-b1-load-fail.md). |
 | B2 | Merged `ad5d2921`, live. |
 | C1 | The save path shipped (`f2e98f7b`: coalesced `lab.save`, persistent storage, a full store said once). The rest of the package is open. |
 | D1 | The SDK half shipped with [template quality](../archive/plans/template-quality.md) (`49855030`, live `bfd14b52`): sharps and flats, the count-in click, tap tempo, sustain. |

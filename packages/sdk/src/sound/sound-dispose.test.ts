@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createStopGate, disposeLive } from "./sound";
 
-// The audible side, in a real browser: tests/e2e/sandbox.spec.ts, "keeps sounds that end early".
+// The audible side, in a real browser: tests/e2e/tool-page/sandbox.spec.ts, "keeps sounds that end early".
 describe("disposeLive", () => {
   it("frees a finished node when playing live", () => {
     const node = { context: { isOffline: false }, dispose: vi.fn() };
@@ -89,7 +89,7 @@ describe("the music bus after Stop", () => {
   });
 
   // Chromium 159 drops a planned change when the sound ends before it is due (the audible side, in real browsers:
-  // tests/e2e/play-after-stop.spec.ts).
+  // tests/e2e/tool-page/play-after-stop.spec.ts).
   it("is kept awake until it has opened, again from each Stop", () => {
     const awake = vi.fn();
     const gate = createStopGate(awake);

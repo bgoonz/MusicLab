@@ -297,13 +297,13 @@ So the normal pattern is: allow it, say plainly whose responsibility it is, and 
 
 | Step | Work and files | Test | Size | Needs |
 |---|---|---|---|---|
-| 1 | Better words for a PDF or photo in `cantOpen` in [score-player.html](../../templates/score-player.html): say that scanning apps such as Soundslice or PlayScore 2 can make MusicXML from a page | `tests/e2e/score-player.spec.ts` | S (hours) | Nothing |
+| 1 | Better words for a PDF or photo in `cantOpen` in [score-player.html](../../templates/score-player.html): say that scanning apps such as Soundslice or PlayScore 2 can make MusicXML from a page | `tests/e2e/tools/scores/score-player.spec.ts` | S (hours) | Nothing |
 | 2 | Website PDF page: new lazy `apps/web/src/files/PdfPage.tsx`, opened from `FileList.tsx`. Page turns by tap, swipe, arrow keys and pedals that send them. Fit to width, last page remembered, [screen kept awake](../../apps/web/src/sandbox/tool-view/wake-lock.ts) | Browser spec: normal, scanned, 200-page, locked and broken PDFs | S | SC1 |
 | 3 | iPhone: PDFKit plugin beside `FileLibraryPlugin.swift` | iOS 16 simulator, then Bryan's phone | S | Step 2, an app release |
 | 4 | Metronome on the PDF page | Same spec; follow the [audio gotchas](../gotchas/README.md) | S | Step 2 |
 | 5 | Scan trial above. Report goes back to row A32 | The go and stop limits | S | SC3, Bryan's photos |
 | 6 | Full MIDI reader in `packages/sdk/src/reading/`, all tracks, triplets, changes. Keep `parseMidi` working for Play It as Written | Unit tests against the library's MIDI and MusicXML pairs | M with step 7 | SC2 |
-| 7 | MIDI to MusicXML for Score Player; `.mid` in the passage picker and `read-score.ts` | Unit tests, Score Player and [excerpt](../../tests/e2e/excerpts.spec.ts) specs | with step 6 | Step 6 |
+| 7 | MIDI to MusicXML for Score Player; `.mid` in the passage picker and `read-score.ts` | Unit tests, Score Player and [excerpt](../../tests/e2e/tools/scores/excerpts.spec.ts) specs | with step 6 | Step 6 |
 | 8 | Only after "Go": `services/scan` on Modal, Worker tickets, daily caps, camera button in Score Player, original beside the result | Trial pages as a benchmark; cap and failure tests | M to L | Step 5 and a new yes |
 
 Step 8 also needs a new camera sentence in the app's `Info.plist`. Today's says the camera is used only for video, and that

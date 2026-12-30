@@ -1,5 +1,5 @@
 /**
- * The latency bench's simulated listener, run inside the tool's frame (tests/e2e/listening-latency.spec.ts).
+ * The latency bench's simulated listener, run inside the tool's frame (tests/e2e/tool-page/listening-latency.spec.ts).
  *
  * Nothing delays the audio (the bench has no speakers): the listener is assumed to hear each click
  * at its scheduled audio time plus L, and acts then. The tapper polls the audio clock (the playing

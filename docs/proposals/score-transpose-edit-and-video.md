@@ -286,7 +286,7 @@ asking.
 | Step | What | Files | Test | Effort | Depends on |
 |---|---|---|---|---|---|
 | 1 | Sheet engine: `transpose` (−6 to 6), base notes kept, one number to page and sound. Mark parts our own check calls drums as percussion before drawing | `sheet.ts`, new `sheet-transpose.ts` and test | Unit: the +2 table, −6 to +6 and back, drums, no double shift | S | First sheet music wave on `main` |
-| 2 | `<lab-sheet>` property and a Key setting in Score Player's Advanced settings. Stop playback before changing it | `ui/elements/sheet.ts`, `score-player.html`, SDK `REFERENCE.md` | Extend [score-player.spec.ts](../../tests/e2e/score-player.spec.ts): printed key, `expected()`, one stave alone, back to 0. Muted | S | 1 |
+| 2 | `<lab-sheet>` property and a Key setting in Score Player's Advanced settings. Stop playback before changing it | `ui/elements/sheet.ts`, `score-player.html`, SDK `REFERENCE.md` | Extend [score-player.spec.ts](../../tests/e2e/tools/scores/score-player.spec.ts): printed key, `expected()`, one stave alone, back to 0. Muted | S | 1 |
 | 3 | "Show it for" B♭, E♭, F | Same files | Page moves, `expected()` doesn't | S | 2, ST2 |
 | 4 | Bundle and recording id, then A22 chord fixes | Planned in the Aria plan | Two takes with the same name and length stay apart | L | Separate work |
 | 5 | `applyFixes` and matching, no screen yet | `packages/sdk/src/song/fixes.ts`, `song.test.ts` | Eight bars: change, remove, hold a tied note; compare page, MusicXML, both MIDIs; shift times by 30 ms and 80 ms; two equal notes close together | S | 4 |

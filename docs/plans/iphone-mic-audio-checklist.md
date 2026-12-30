@@ -24,7 +24,7 @@ Bryan (15 December): in the app there is sometimes no sound, and it happens when
 - **Safari too, not only the app.** The SDK already sets "playback" in the tool frame in Safari on every tap, and the page and the frame share one audio session, so leaving the page at "auto" only made the same sound play or not depending on what was tapped first. On a computer `navigator.audioSession` changes nothing audible.
 - **Native** (`AudioSessionPlugin.swift`): on a category change, the wanted setting is put back only if the category is now `.ambient` or `.soloAmbient`, never from `.playAndRecord` or `.playback` (WebKit's choice while it listens or plays, or the plugin's own), and at most 3 times in 10 seconds, so it can't loop with WebKit. Typechecked against Capacitor's API with the archive's modules (handoff gotcha); needs a new TestFlight build.
 - **No prompt and no detection.** There is no public API for the switch, so nothing guesses at it.
-- **Tests:** `services/sound/audio-session.test.ts` (start-up, before the page's sound, never over an open microphone, no `audioSession`, a refusing setter); `apps/mobile/ios-project.test.ts` (only from the ambient categories, rate-limited, the page's start-up call); `tests/e2e/audio-session-phone.spec.ts` (the page asks for playback at start-up before any tap; a transposed own file asks again after something set "ambient"; it fails without the fix).
+- **Tests:** `services/sound/audio-session.test.ts` (start-up, before the page's sound, never over an open microphone, no `audioSession`, a refusing setter); `apps/mobile/ios-project.test.ts` (only from the ambient categories, rate-limited, the page's start-up call); `tests/e2e/tool-page/audio-session-phone.spec.ts` (the page asks for playback at start-up before any tap; a transposed own file asks again after something set "ambient"; it fails without the fix).
 
 ### Checks on the next TestFlight build, silent switch on (about 5 minutes)
 
@@ -44,7 +44,7 @@ Bryan (10 December): now that the Looper records properly, it records its own me
 - **1. The click counts in, then stops while recording.** `templates/looper.html`: the count-in bar always clicks (when the click or the count-in is on); after it, while the microphone records a layer (the first one or an overdub), the click is silent and the beat lights carry on. When the loop just plays, the Click switch works as before. **Advanced › Click while recording** (off by default) keeps the click on throughout. A free loop that starts on the first note never had a click and still doesn't; a free loop that starts on the press counts in, then records without the click. Tempo and bars are unchanged: the count-in sets them.
 - **3. Headphones tip.** When there's a loop to overdub on and the sound comes out of the speaker, the app's loop strip under the tool says "Use headphones for clean overdubs: the speaker's sound gets into the microphone." with **Got it**, which hides it for good on this device. In the app the route comes from the native session (`AudioSessionPlugin.describe()`, output port `Speaker` or `Receiver`); in a browser only Chromium names its output, so elsewhere there's no tip. It's the last line of the strip, under the tool, so nothing in the tool or the strip moves.
 - **2. Cancelling the loop out of the microphone:** future work, on its own branch (see the handoff's open tasks).
-- **Tests:** `tests/e2e/looper-bleed.spec.ts` (the click counts in, is silent while the first layer records and comes back while it plays; the setting keeps it; the tip on the speaker, not with headphones, and the tool and the strip don't move when it goes); `services/sound/output-route.test.ts`.
+- **Tests:** `tests/e2e/tools/looper/looper-bleed.spec.ts` (the click counts in, is silent while the first layer records and comes back while it plays; the setting keeps it; the tip on the speaker, not with headphones, and the tool and the strip don't move when it goes); `services/sound/output-route.test.ts`.
 
 ### Checks on 1.0 (5), click and tip (about 2 minutes)
 
@@ -59,7 +59,7 @@ Bryan (10 December): "The second it finishes recording the baseline loop it imme
 - **After the first layer, it plays.** Nothing overdubbed by itself: the big button became Overdub as the loop closed, so a press meant for the end of the loop started an overdub. A press within 0.7 s after a layer closes is now ignored.
 - **Overdub counts in.** While the loop plays, the big button says Overdub (and "Count in, add a layer"). A press counts in one bar of the loop's beats (four even beats in a free loop), with clicks even when the click is off, then records from the top of the loop: "Overdub in 4, 3, 2, 1", then "Overdubbing". It records the passes set under Advanced (1 by default), or until pressed again. Pressing during the count-in cancels it. Count in one bar off: no clicks, it still starts at the top.
 - **Advanced › I'm wearing headphones** replaces Click while recording. On, the click keeps playing while recording and overdubbing, and the loop strip's headphones tip goes away. Until it's chosen it follows the app's output route (on in the iPhone app with headphones in; off on the speaker and in browsers that don't say).
-- **Tests:** `tests/e2e/looper-overdub.spec.ts`; `tests/e2e/looper-bleed.spec.ts` uses the new setting.
+- **Tests:** `tests/e2e/tools/looper/looper-overdub.spec.ts`; `tests/e2e/tools/looper/looper-bleed.spec.ts` uses the new setting.
 
 ### Checks on 1.0 (5), Overdub (about 2 minutes)
 
@@ -79,7 +79,7 @@ Bryan (10 December, Chrome on iPhone, the live site): Record worked once; after 
   - `lab.sound` stays the same object for the tool: the volume, the effects buses, the loaded samples and any drones still sounding carry over to the fresh context. `lab.clock` moves to the fresh transport with its tempo, meter, swing and every `onBeat`/`every` callback; a clock that was playing starts again from the top.
   - Only when even a fresh context won't start (1.5 seconds more) does `lab.clock.start` fail, and the Looper shows its sentence; the next press tries again.
   - Before the tool's sound has ever run, nothing changes: the browser decides when it starts, as before.
-- **Tests:** `packages/sdk/src/sound/sound-recovery.test.ts`; `tests/e2e/looper-background.spec.ts` (Record after the old context stops answering, waited for or pressed straight away; a playing clock beats again after a press; the sentence when no context can start). These are Chromium with a stand-in for WebKit's paused context; **not checked on a phone.**
+- **Tests:** `packages/sdk/src/sound/sound-recovery.test.ts`; `tests/e2e/tools/looper/looper-background.spec.ts` (Record after the old context stops answering, waited for or pressed straight away; a playing clock beats again after a press; the sentence when no context can start). These are Chromium with a stand-in for WebKit's paused context; **not checked on a phone.**
 
 ### Checks on 1.0 (5), any tool after another app (about 3 minutes)
 
@@ -115,7 +115,7 @@ Bryan (10 December), on 1.0 (4) and on his Mac with an SM57: the Looper "records
 - **Start on sound:** "Playing" used to mean a sample at 0.04 (-28 dBFS), which a faint microphone may never reach. It is now 6 times the quietest 10 ms after the press, between 0.01 (-40 dBFS) and 0.04.
 - **Takes (Sing-Back and every tool's takes):** a take stores a make-up gain worked out the same way, and plays through a gain on the app page's audio context (an audio element stops at full volume). If that context can't run, the take plays as recorded. The saved file stays as recorded. Older takes play as before.
 - **Not changed:** the iPhone's `.measurement` mode. `.default` would raise the level but adds Apple's input processing, which the pitch, onset and calibration tools are tuned without; with the make-up gain it isn't needed. If the Looper is still too quiet on 1.0 (5), the next step is the native input gain (`AVAudioSession.setInputGain`, where the route allows it). /audio (Beta features) records quiet takes too and isn't changed.
-- **Tests:** `services/recordings/makeup-gain.test.ts` (the gain, the cap, no clipping, one gain for every sample); `sandbox/looper/looper.test.ts` (a quiet layer comes up to -6 dBFS, near silence by +30 dB only, a loud layer untouched, a louder last moment brought back down, a faint start heard); `sandbox/recording/takes.test.ts` (a quiet take's gain, older takes at 1); `tests/e2e/looper-level.spec.ts` (a -30 dBFS microphone in Chromium comes back at -6 dBFS).
+- **Tests:** `services/recordings/makeup-gain.test.ts` (the gain, the cap, no clipping, one gain for every sample); `sandbox/looper/looper.test.ts` (a quiet layer comes up to -6 dBFS, near silence by +30 dB only, a loud layer untouched, a louder last moment brought back down, a faint start heard); `sandbox/recording/takes.test.ts` (a quiet take's gain, older takes at 1); `tests/e2e/tools/looper/looper-level.spec.ts` (a -30 dBFS microphone in Chromium comes back at -6 dBFS).
 
 ### Checks on 1.0 (5) (about 3 minutes)
 
@@ -133,7 +133,7 @@ Bryan (10 December): "I was not able to use loop pedal in the app … Got an err
 - **Fix:** the getUserMedia wrapper sets `play-and-record` synchronously, just before every open that asks for audio (so the tap still counts). If the open fails and nothing else is listening, it goes back to playback. If WebKit still says the category is wrong, it sets it again and tries once more.
 - **Messages:** every microphone path now uses one set of sentences (`services/sound/mic-access.ts`): the Looper, takes, the record-input picker, `lab.mic`, /audio and live lessons. Each says what happened and what to do, in the app without "browser" or "address bar". Before, the Looper, takes and /audio printed "Couldn't open the microphone: " plus WebKit's own words. A busy or missing input no longer blocks takes for 10 seconds (only a refusal does). The Looper template's input text no longer says "the browser picks".
 - **Checked in the Simulator (iPhone 18 Pro, debug build of this branch):** Looper: Record, the first layer loops, an overdub makes 2 layers, Check input shows a level. The tuner popup: Start listening, Stop mic, Start again, it shows the note. Sing-Back: the live mic and a take together. No microphone errors in the app log.
-- **Tests:** `tests/e2e/mic-errors-phone.spec.ts`, 23 Playwright tests at 375 px: `lab.mic`, the Looper and takes, each against NotAllowedError, NotFoundError, NotReadableError, AbortError, OverconstrainedError, WebKit's session refusal and an unknown error. Two more play WebKit's playback rule: the Looper records then overdubs, and a tool's microphone opens, stops and opens again with a take. Both fail without the fix. vitest: the wrapper (`services/sound/audio-session.test.ts`), every kind and message (`services/sound/mic-access.test.ts`), takes and the Looper.
+- **Tests:** `tests/e2e/tool-page/mic-errors-phone.spec.ts`, 23 Playwright tests at 375 px: `lab.mic`, the Looper and takes, each against NotAllowedError, NotFoundError, NotReadableError, AbortError, OverconstrainedError, WebKit's session refusal and an unknown error. Two more play WebKit's playback rule: the Looper records then overdubs, and a tool's microphone opens, stops and opens again with a take. Both fail without the fix. vitest: the wrapper (`services/sound/audio-session.test.ts`), every kind and message (`services/sound/mic-access.test.ts`), takes and the Looper.
 
 ### Every path that opens a microphone or camera
 
@@ -187,7 +187,7 @@ Tests:
   - `apps/web/src/native/audio-session.test.ts`
   - `apps/web/src/sandbox/calibration.test.ts`
   - `apps/mobile/ios-project.test.ts`
-- Playwright: `tests/e2e/audio-session-phone.spec.ts`, with a mocked `navigator.audioSession` in both frames.
+- Playwright: `tests/e2e/tool-page/audio-session-phone.spec.ts`, with a mocked `navigator.audioSession` in both frames.
 
 **Checked in the Simulator:** Gap Click Ramp in mic mode counts in, clicks and listens. A failed calibration's Details show `pageSession: play-and-record`, `microphonesOpen: 1`, category PlayAndRecord, mode Measurement, output Speaker. The first build showed `microphonesOpen: 0`, because the iPhone's WebKit ignores a getUserMedia assigned on `navigator.mediaDevices`; the wrapper now goes on the prototype. If Bryan's Details ever show `microphonesOpen: 0` while a tool is listening, that wrapper has failed again.
 

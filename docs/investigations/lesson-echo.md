@@ -110,7 +110,7 @@ Two cancellers on the same simulated lessons: our own linear one (a page could r
 two kinds of laptop and an iPhone, speakers on, the same held notes and the same tune together, recorded with it on and off. Nobody
 should be able to tell the playing apart, and the echo should be at least 20 dB down within 5 seconds.
 
-**Today's sound is untouched.** [The browser test](../../tests/e2e/lesson-echo.spec.ts) checks in a real call that the
+**Today's sound is untouched.** [The browser test](../../tests/e2e/practice/lesson-echo.spec.ts) checks in a real call that the
 microphone's own track is what is sent, that nothing new is connected to the speakers, and that the volume is the same.
 
 ## Run it again

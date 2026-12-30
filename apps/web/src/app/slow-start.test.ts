@@ -9,7 +9,7 @@ import { heldStart } from "./held-start";
 import { ServicesProvider } from "./services";
 
 // While these waits last the app itself isn't there (App.tsx draws the notice's usual place), so the
-// "taking longer than it should" notice needs one of its own. tests/e2e/b1-load-fail.spec.ts sees it appear.
+// "taking longer than it should" notice needs one of its own. tests/e2e/tool-page/b1-load-fail.spec.ts sees it appear.
 it.each(["sign-in", "account"])(
   "the wait for %s has a place for the retry notice",
   (hold) => {

@@ -1,5 +1,5 @@
 /**
- * Scores the latency bench (tests/e2e/listening-latency.spec.ts, docs/features/listening-bench.md):
+ * Scores the latency bench (tests/e2e/tool-page/listening-latency.spec.ts, docs/features/listening-bench.md):
  * whether, on an output that plays L seconds late, an on-time tap reads as on time and a beat light
  * lands on the heard click. Pure, so it is unit-tested without a browser
  * (tests/bench/latency-analysis.test.ts).

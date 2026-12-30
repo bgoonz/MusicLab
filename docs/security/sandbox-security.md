@@ -33,7 +33,7 @@ goal: a tool can do anything with its own page and its own saved data, and nothi
 
 ## Verified by tests
 
-`tests/e2e/sandbox.spec.ts` runs hostile tools in real Chromium and checks that each of these
+`tests/e2e/tool-page/sandbox.spec.ts` runs hostile tools in real Chromium and checks that each of these
 is blocked: fetch (app, external, the sandbox outside its libraries, and a `/sounds/../` path
 escape), XHR, WebSocket, remote images, cookies, localStorage, IndexedDB, reading the parent DOM
 or URL, top-level navigation, popups, WebRTC and oversized saves. It also checks that the sample

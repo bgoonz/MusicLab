@@ -100,7 +100,7 @@ Tests:
   The plain `vitest run` skips it. It covers the owner, another account, a guest and an admin; ids,
   sizes and shape; tool and shelf fixed; and the neighbouring rules (tools, progress, settings, admin
   reads, Community, the catch-all);
-- browser tests: `tests/e2e/score-player.spec.ts`, `tests/e2e/shelf-phone.spec.ts` (iPhone, WebKit);
+- browser tests: `tests/e2e/tools/scores/score-player.spec.ts`, `tests/e2e/tool-page/shelf-phone.spec.ts` (iPhone, WebKit);
 - with an account: `tests/live/tool-memory.spec.ts` in the live suite (`npm run test:e2e:live`,
   Auth and Firestore emulators): a guest's score moves into the account on sign-in, a second device
   sees it as "file on another device", and Settings → Kept by tools deletes it.

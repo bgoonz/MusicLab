@@ -1,5 +1,5 @@
 /**
- * The latency bench's room (tests/e2e/listening-latency.spec.ts): the app page's microphone hears what that
+ * The latency bench's room (tests/e2e/tool-page/listening-latency.spec.ts): the app page's microphone hears what that
  * page plays, `window.__room.setDelay(ms)` later, so the app's automatic sound check
  * (apps/web/src/sandbox/sound-check/sound-check.ts) runs end to end in muted headless Chromium.
  *

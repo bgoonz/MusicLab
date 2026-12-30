@@ -135,7 +135,7 @@ suggests picking a folder.
 
 ## Checks
 
-- `npm run checks` (typecheck, lint, unit tests, Worker tests), the new `tests/e2e/my-files.spec.ts`, every
+- `npm run checks` (typecheck, lint, unit tests, Worker tests), the new `tests/e2e/library/my-files.spec.ts`, every
   spec that waits for a download (they keep passing: with no folder picked, saves are still downloads), and
   `npm run test:app` for the app build.
 - Simulator: save a take, find it in My files and in the Files app, share it, rename, move and delete it.

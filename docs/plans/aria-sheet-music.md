@@ -122,7 +122,7 @@ is a useful example of showing the estimate before starting.
 - **A09.** `<lab-sheet look-ahead>` (`.following`): the same Back to playing button, over the music. A wheel, finger
   or key counts once the music has scrolled, never before.
 - **A12.** A 2:1 sixteenth direction swings each pair of sixteenths; triplets, bar lines and loops are unmoved.
-- **Tests:** `tests/e2e/score-player-practice.spec.ts`, "reading ahead on a phone" in `song-studio.spec.ts` and
+- **Tests:** `tests/e2e/tools/scores/score-player-practice.spec.ts`, "reading ahead on a phone" in `song-studio.spec.ts` and
   `sheet-timing.test.ts`.
 
 <a id="phase-3"></a>
@@ -306,11 +306,11 @@ be estimated well enough for a vote.
 ## Verification by area
 
 - **Reader and timing.** Extend the [timing tests](../../packages/sdk/src/score/sheet-timing.test.ts),
-  [Score Player](../../tests/e2e/score-player.spec.ts), [cursor](../../tests/e2e/score-player-cursor.spec.ts)
-  and [MIDI loop](../../tests/e2e/score-player-loop.spec.ts) cases as applicable. Include 360 px, tablet,
+  [Score Player](../../tests/e2e/tools/scores/score-player.spec.ts), [cursor](../../tests/e2e/tools/scores/score-player-cursor.spec.ts)
+  and [MIDI loop](../../tests/e2e/tools/scores/score-player-loop.spec.ts) cases as applicable. Include 360 px, tablet,
   keyboard access, reduced motion and both themes. Preserve existing shortcuts and saved settings.
-- **Song Studio and handoff.** Use [Song Studio](../../tests/e2e/song-studio.spec.ts) and
-  [excerpt](../../tests/e2e/excerpts.spec.ts) cases with local fixtures. Check cancellation, switching
+- **Song Studio and handoff.** Use [Song Studio](../../tests/e2e/tools/songs/song-studio.spec.ts) and
+  [excerpt](../../tests/e2e/tools/scores/excerpts.spec.ts) cases with local fixtures. Check cancellation, switching
   songs and reopening the original. Verify supported exports by reading the results back.
 - **Notation quality.** Borrow Aria's [separate compatibility checks](https://github.com/hdi200/aria/blob/main/sandbox/engraving/compat/README.md).
   For any proposed change to notation, compare musical events, rendered layout and playback separately

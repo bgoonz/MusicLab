@@ -180,7 +180,7 @@ try worked.
 - **The privacy page** has the words Bryan accepted on 29 December, dated 30 December. Change the date if it lands on another day.
 - **Switching off:** empty `CLOUD_SYNC`, part worker alone. No file goes; [what people then see](docs/rollback.md#how-to-roll-back). A page that is
   open notices too, instead of showing an error.
-- **Not tested yet:** `tests/e2e/my-files-drive.spec.ts` in a browser. Not tried with the real Drive: a rename there, and a second browser.
+- **Not tested yet:** `tests/e2e/library/my-files-drive.spec.ts` in a browser. Not tried with the real Drive: a rename there, and a second browser.
 
 **Next step:** run that spec on the Mac, then land. Then "Open in" a file's own tool, and the offer of Drive when a tool saves a file.
 
@@ -194,7 +194,7 @@ Branch `claude/folder-while-connected`, part app, on top of `claude/ask-before-s
   Drive's file moves to where the folder keeps it.
 - **Waiting for Drive's list:** after signing in, the place of the files shows "Opening your files…" until the list is in, or the first try has
   ended. The list now shows before the files are downloaded, not after.
-- **Not tested yet:** the new browser test in `tests/e2e/my-files-drive.spec.ts` hasn't run anywhere.
+- **Not tested yet:** the new browser test in `tests/e2e/library/my-files-drive.spec.ts` hasn't run anywhere.
 
 **Next step:** it lands with `claude/drive-for-everyone`, above.
 

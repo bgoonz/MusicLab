@@ -15,14 +15,14 @@ Code:
 
 Tests:
 - `apps/web/src/sandbox/looper/looper.test.ts` (host).
-- `tests/e2e/looper-overdub.spec.ts` (every transition below, headless, muted, with Chromium's fake mic).
-- `tests/e2e/clock-start-webkit.spec.ts` (WebKit: the loop is silent in the count-in and heard while
+- `tests/e2e/tools/looper/looper-overdub.spec.ts` (every transition below, headless, muted, with Chromium's fake mic).
+- `tests/e2e/tools/rhythm/clock-start-webkit.spec.ts` (WebKit: the loop is silent in the count-in and heard while
   overdubbing).
 - `apps/web/src/sandbox/looper/looper-dsp.test.ts` (trim), `looper-bleed.test.ts` (the loop taken out of overdubs,
   with measurements, and the louder loop) and
-  `tests/e2e/looper-round2.spec.ts` (the ring, By sound, the speaker options).
-- `tests/e2e/looper-seam.spec.ts` (no silence at the seam of a loop played straight through) and
-  `tests/e2e/looper-messages.spec.ts` (the line under the pedal after a silent take).
+  `tests/e2e/tools/looper/looper-round2.spec.ts` (the ring, By sound, the speaker options).
+- `tests/e2e/tools/looper/looper-seam.spec.ts` (no silence at the seam of a loop played straight through) and
+  `tests/e2e/tools/looper/looper-messages.spec.ts` (the line under the pedal after a silent take).
 
 ## The flow
 
@@ -160,7 +160,7 @@ a 2-bar loop at 90 BPM (5.3 s) closed with the ring at 67%. Now:
   "pass n of m" in the numbers.
 - A free loop has no end to count down to, so its ring goes round once a bar (By sound with rounding)
   or once every 4 s, like a second hand.
-- Checked with `tests/e2e/looper-round2.spec.ts`: sampled every frame, the ring is past 97% at the
+- Checked with `tests/e2e/tools/looper/looper-round2.spec.ts`: sampled every frame, the ring is past 97% at the
   last frame before the loop closes and about half way at the middle.
 
 **On a speaker** (Advanced: "On the speaker", "Always" or "Never"; the default follows "I'm wearing
@@ -327,7 +327,7 @@ silence and then trim off the silence at the end"):
   and pressing the pedal still ends it sooner.
 - The chip, the hint while waiting and recording, and the tool's instructions say so.
 - Tests: `looper.test.ts` ("stops a free loop begun on sound after 5 s of quiet …") and
-  `tests/e2e/looper-round2.spec.ts` ("Free: … stops by itself after 5 s of quiet").
+  `tests/e2e/tools/looper/looper-round2.spec.ts` ("Free: … stops by itself after 5 s of quiet").
 
 **WebRTC's own audio processing** (Bryan asked about the standalone webrtc-audio-processing library,
 AEC3):
@@ -496,7 +496,7 @@ after 3 seconds".
   by default) rounds up to a whole bar, so quiet after the last note stays in both (A3: a loop in beats or
   bars never changes length).
 - Tests: `phone-sound.test.ts`, `audio-session.test.ts`, three in `looper.test.ts` (the tap, the faint
-  knocks, the held last note) and `tests/e2e/looper-trim-end.spec.ts` (a hissy microphone and a tap; passed
+  knocks, the held last note) and `tests/e2e/tools/looper/looper-trim-end.spec.ts` (a hissy microphone and a tap; passed
   in Chromium and, under a Safari device, WebKit).
 - **Not checked:** a real phone. Bryan's check is in the next build (1.0.2).
 

@@ -443,7 +443,7 @@ Record disagreements rather than forcing a single correct jazz spelling.
   [round-trip suite](../../tests/bench/roundtrip/report.ts) and [chord evaluation](../../scripts/chord-accuracy.ts).
   Keep offline fixtures separate from paid service runs. Continue to honor [E30](../human-tasks.md#e30)
   and [E31](../human-tasks.md#e31). This plan authorizes neither remote benchmarks nor model distribution.
-- Extend [Song Studio browser tests](../../tests/e2e/song-studio.spec.ts) and worker tests with fake
+- Extend [Song Studio browser tests](../../tests/e2e/tools/songs/song-studio.spec.ts) and worker tests with fake
   network and billing. Assert zero uploads and ticket requests on normal analysis, reopen, retry and
   export. Check opening B while A loads, a separation completing during playback, old host capabilities,
   double taps, interrupted downloads, failed model initialization, offline reopening and exhausted quota.

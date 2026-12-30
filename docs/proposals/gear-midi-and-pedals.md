@@ -291,7 +291,7 @@ Each step is one session. Steps 1 and 2 don't depend on steps 3 to 6.
 
 | Step | Work and files | Tests | Effort |
 |---|---|---|---|
-| 1. Enter from the page | Add Enter to `KeyMessage` (`packages/protocol/src/messages.ts`), `page-keys.ts` and the key switch in `apps/sandbox/src/run.ts`. Ship sandbox and app together | `page-keys.test.ts`; `tests/e2e/hands-free.spec.ts` | Half a day |
+| 1. Enter from the page | Add Enter to `KeyMessage` (`packages/protocol/src/messages.ts`), `page-keys.ts` and the key switch in `apps/sandbox/src/run.ts`. Ship sandbox and app together | `page-keys.test.ts`; `tests/e2e/tool-page/hands-free.spec.ts` | Half a day |
 | 2. Foot pedal | A learn-the-key row in `SettingsPage.tsx`, saved on the device. Learned keys go to the tool in the init message; `ui/keys.ts` acts on them first; `page-keys.ts` passes them on. Add the line to `keys-overlay.ts` and one help line | Unit tests: refused keys, typing, dialogs, repeats. Browser test in Metronome, Interval Ear, Looper and Score Player (a pedal must not turn a line). The same on the app build | S |
 | 3. One MIDI source | New `apps/web/src/sandbox/midi-source.ts`, used by `input.ts` and `looper.ts`. No change anyone sees | Existing MIDI specs (`score-player-loop.spec.ts`, `score-player.spec.ts`) stay green | S |
 | 4. The plugin | `MidiInputPlugin.swift`, registered in `CapacitorView.swift`; `apps/web/src/native/midi.ts`; clock matching | Vitest with a stand-in plugin: chords, unplugging mid-note, clock offset. In the Simulator, a virtual keyboard if CoreMIDI allows it | S to M |

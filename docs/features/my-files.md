@@ -114,6 +114,6 @@ The toast after a save says where the file went, with **Show** (opens My files a
   after Drive confirmed it during that sign-out.
   [Plan](../plans/my-files-sync.md).
 - Tests: `files/*.test.ts` (layout, and the folder store over an in-memory folder),
-  `tests/e2e/my-files.spec.ts` (Chromium's private folder stands in for the picker),
-  `tests/e2e/my-files-drive.spec.ts` (a pretend Worker, Allow screen, Drive and Dropbox),
+  `tests/e2e/library/my-files.spec.ts` (Chromium's private folder stands in for the picker),
+  `tests/e2e/library/my-files-drive.spec.ts` (a pretend Worker, Allow screen, Drive and Dropbox),
   `tests/app/app-build.spec.ts` (the fake `FileLibrary` in `fake-capacitor.ts`).

@@ -39,7 +39,7 @@ version** and **Not now**.
 
 `apps/web/src/library/templates/template-update.test.ts` (the version comparison and the offer),
 `apps/web/src/services/tools/tools.test.ts` (the field survives saves and is replaced by an update),
-`tests/e2e/template-update.spec.ts` (the bar, Not now, and an update that keeps the old copy).
+`tests/e2e/library/template-update.spec.ts` (the bar, Not now, and an update that keeps the old copy).
 
 ## Not done
 
