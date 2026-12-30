@@ -107,6 +107,8 @@ No model was downloaded or run.
 - **Also new:** Harmonica has downloadable weights, rebuilt by a third party with no licence; SheetSage2 leads for the voice (non-commercial).
 - **Corrects two beliefs:** Dettato's non-commercial training music is in the stage that names instruments and one drum model, not in the one that finds notes; and the
   Transkun the bench ran is already the hardened version.
+- **Bryan listened to the localhost version** (`claude/dettato-notes`, on his Mac only) on 30 December: Dettato sounds better than today's notes. What is left before a release is in
+  that branch's own entry: the licence question, then a timed Modal run with his OK to the amount.
 - **Not confirmed:** listed at the end of the report (URMP's terms, GAME's weights, MIREX).
 
 **Next step:** on the Mac, item 1 of [what to measure](docs/investigations/instrument-transcription-models.md#what-the-mac-should-measure-next): DeFormer-M's piano and keys parts, then Dettato.
