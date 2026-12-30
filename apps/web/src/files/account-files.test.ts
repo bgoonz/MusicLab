@@ -142,6 +142,7 @@ function driveCode(at: Browser, on: () => boolean) {
     service: (tokens) =>
       new GoogleDrive(tokens, { fetch: new FakeDrive().fetch }),
     go: (url) => void at.calls.push(`go ${url}`),
+    tab: () => null,
   });
 }
 

@@ -928,6 +928,7 @@ const catalog: Catalog = {
 
   // files/ConnectDrive.tsx
   "Google Drive couldn't be opened. Try again.": "Google ドライブを開けませんでした。もう一度お試しください。",
+  "Your browser blocked the new tab, and this page stays as it is. Allow pop-ups for Practice Lab and try again, or connect Google Drive in My files.": "ブラウザが新しいタブをブロックしました。このページはそのままです。Practice Labのポップアップを許可してもう一度試すか、マイファイルでGoogle ドライブを接続してください。",
   "Connect again": "もう一度接続",
   "Connect Google Drive": "Google ドライブを接続",
 
@@ -943,6 +944,7 @@ const catalog: Catalog = {
 
   // files/DriveBar.tsx
   "Syncing…": "同期中…",
+  "Uploading {count} files": "{count}個のファイルをアップロード中",
   "Offline: {count} files wait to go up": "オフライン：{count}個のファイルがアップロード待ち",
   "Offline": "オフライン",
   "Not connected any more": "接続が切れています",
@@ -977,6 +979,7 @@ const catalog: Catalog = {
   "It goes from this browser. This can't be undone.": "このブラウザから消えます。元に戻すことはできません。",
   "It goes from the folder on this computer. This can't be undone.": "このコンピュータのフォルダから削除されます。元に戻せません。",
   "Open in Library": "ライブラリで開く",
+  "Uploading, {count}%": "アップロード中、{count}%",
   "Open in {tool}": "{tool}で開く",
   "Opening…": "開いています…",
   "This file is too big to open in a tool (over {count} MB).": "このファイルは大きすぎてツールで開けません（{count} MB超）。",
@@ -1068,6 +1071,8 @@ const catalog: Catalog = {
   "Remove from this browser": "このブラウザから削除",
   "Keep": "残す",
   "Downloaded {name}": "{name} をダウンロードしました",
+  "You can close this tab and go on in the other one.": "このタブを閉じて、元のタブで続けられます。",
+  "It's in your Downloads folder. Connect your own cloud storage, and it goes there too, with what you save from now on.": "ダウンロードフォルダにあります。自分のクラウドストレージを接続すると、これから保存するものと一緒にそこにも入ります。",
   "Keep everything you save in one organized folder on this computer.": "保存したものをすべて、このコンピュータの1つのフォルダに整理できます。",
 
   // files/account-files.ts

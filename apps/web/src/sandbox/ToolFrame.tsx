@@ -99,6 +99,7 @@ import {
 import type { TakeHost, TakeReference } from "./takes";
 import type { LooperHost } from "./looper";
 import { loadLatency } from "../services/latency";
+import { watchTool } from "../services/tool-busy";
 import { offersTuner } from "./tuner-offer";
 import { retiredInto, TEMPLATE_IDS } from "../library/templates";
 import { TunerDialog } from "./TunerDialog";
@@ -1317,6 +1318,14 @@ function RunningFrame({
       }),
     [],
   );
+  /** Playing, listening or recording now: the app keeps what it wants to say for later. */
+  const busy = useRef<() => boolean>(() => false);
+  busy.current = () =>
+    Object.values(playing.current).some(Boolean) ||
+    listening.microphone ||
+    !["empty", "stopped"].includes(looperState.status) ||
+    takesState.status !== "idle";
+  useEffect(() => watchTool(() => busy.current()), []);
   /**
    * The app left the screen (locked, or another app in front; the iPhone app since M12, where tools play on
    * in the background): a tool that listens while it plays, or a take on its way, would go on with a

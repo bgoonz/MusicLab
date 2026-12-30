@@ -928,6 +928,7 @@ const catalog: Catalog = {
 
   // files/ConnectDrive.tsx
   "Google Drive couldn't be opened. Try again.": "Impossible d'ouvrir Google Drive. Réessayez.",
+  "Your browser blocked the new tab, and this page stays as it is. Allow pop-ups for Practice Lab and try again, or connect Google Drive in My files.": "Ton navigateur a bloqué le nouvel onglet, et cette page reste telle quelle. Autorise les fenêtres pop-up pour Practice Lab et réessaie, ou connecte Google Drive dans Mes fichiers.",
   "Connect again": "Reconnecter",
   "Connect Google Drive": "Connecter Google Drive",
 
@@ -943,6 +944,7 @@ const catalog: Catalog = {
 
   // files/DriveBar.tsx
   "Syncing…": "Synchronisation…",
+  "Uploading {count} files": { one: "Envoi de {count} fichier", other: "Envoi de {count} fichiers" },
   "Offline: {count} files wait to go up": { one: "Hors ligne\u00a0: {count} fichier attend d'être envoyé", other: "Hors ligne\u00a0: {count} fichiers attendent d'être envoyés" },
   "Offline": "Hors ligne",
   "Not connected any more": "N'est plus connecté",
@@ -977,6 +979,7 @@ const catalog: Catalog = {
   "It goes from this browser. This can't be undone.": "Il disparaît de ce navigateur. C'est irréversible.",
   "It goes from the folder on this computer. This can't be undone.": "Il disparaît du dossier sur cet ordinateur. C'est irréversible.",
   "Open in Library": "Ouvrir dans la Bibliothèque",
+  "Uploading, {count}%": "Envoi, {count} %",
   "Open in {tool}": "Ouvrir dans {tool}",
   "Opening…": "Ouverture…",
   "This file is too big to open in a tool (over {count} MB).": "Ce fichier est trop gros pour être ouvert dans un outil (plus de {count} Mo).",
@@ -1068,6 +1071,8 @@ const catalog: Catalog = {
   "Remove from this browser": "Supprimer de ce navigateur",
   "Keep": "Conserver",
   "Downloaded {name}": "{name} téléchargé",
+  "You can close this tab and go on in the other one.": "Tu peux fermer cet onglet et continuer dans l'autre.",
+  "It's in your Downloads folder. Connect your own cloud storage, and it goes there too, with what you save from now on.": "Il est dans ton dossier Téléchargements. Connecte ton propre stockage en ligne et il y ira aussi, avec ce que tu enregistreras désormais.",
   "Keep everything you save in one organized folder on this computer.": "Gardez tout ce que vous enregistrez dans un dossier bien rangé sur cet ordinateur.",
 
   // files/account-files.ts

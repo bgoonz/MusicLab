@@ -49,6 +49,8 @@ export interface Upload extends Place {
   session: string | null;
   /** Called when an upload that can be resumed starts; kept until it finishes. */
   onSession(session: string): Promise<void>;
+  /** How many of the bytes have gone up, now and then while they do; null once that can't be told. */
+  onProgress?(bytes: number | null): void;
   signal: AbortSignal;
 }
 

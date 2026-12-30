@@ -2,7 +2,7 @@ import { IDBFactory } from "fake-indexeddb";
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CloudError, type Upload } from "./cloud-service";
-import { FakeDrive } from "./fake-drive";
+import { FakeDrive, type DriveFault } from "./fake-drive";
 import { GoogleDrive, type AccessTokens } from "./google-drive";
 import {
   REC,
@@ -13,6 +13,7 @@ import {
   randomRun,
   text,
 } from "./sync-harness";
+import type { SyncStatus } from "./sync-engine";
 
 const signal = new AbortController().signal;
 const FIVE_MB = 5 * 1024 * 1024;
@@ -282,6 +283,38 @@ describe("one upload", () => {
     expect((puts[1]![1]!.body as Blob).size).toBe(up.blob.size - 3_000_000);
   });
 
+  it("says how far it is, also when it carries on from where it stopped", async () => {
+    const drive = new FakeDrive();
+    const heard: number[] = [];
+    const service = new GoogleDrive(tokens(), {
+      fetch: drive.fetch,
+      // The browser says it is half way, then done.
+      sender: (onProgress) => (url, init) => {
+        onProgress(0.5);
+        onProgress(1);
+        return drive.fetch(url, init);
+      },
+    });
+    const more = { onProgress: (bytes: number) => heard.push(bytes) };
+    await service.create(
+      await service.reserve(signal),
+      upload(REC, "Take.m4a", text("four"), more),
+    );
+    expect(heard.splice(0)).toEqual([2, 4]);
+
+    const token = await service.reserve(signal);
+    const up = upload(["Other"], "Long.wav", big("x"), more);
+    const { size } = up.blob;
+    drive.faults = [{ method: "PUT", bytes: 3_000_000 }];
+    // Cut off in the old way, and carried on in the new one.
+    await expect(connect(drive).create(token, up)).rejects.toBeInstanceOf(
+      CloudError,
+    );
+    expect(heard).toEqual([]);
+    await service.create(token, { ...up, session: up.sessions[0]! });
+    expect(heard).toEqual([3_000_000 + (size - 3_000_000) / 2, size]);
+  });
+
   it("of a big file starts again when Google forgot it, and knows when it had finished", async () => {
     const drive = new FakeDrive();
     const service = connect(drive);
@@ -430,9 +463,12 @@ describe("Google's errors", () => {
 });
 
 describe("two devices doing anything on one Drive, with a bad connection", () => {
-  it.each(Array.from({ length: 40 }, (_, seed) => [seed + 1] as const))(
-    "end the same with nothing lost (run %i)",
-    async (seed) => {
+  // In the old way of sending files, and in the new one with its fallback.
+  it.each(
+    Array.from({ length: 80 }, (_, i) => [(i % 40) + 1, i >= 40] as const),
+  )(
+    "end the same with nothing lost (run %i, the new way: %s)",
+    async (seed, newWay) => {
       const drive = new FakeDrive();
       const at = {
         create: { method: "POST", at: "uploadType=multipart" },
@@ -441,7 +477,11 @@ describe("two devices doing anything on one Drive, with a bad connection", () =>
         read: { at: "alt=media" },
       };
       await randomRun(seed, {
-        service: () => connect(drive),
+        service: () =>
+          new GoogleDrive(tokens(), {
+            fetch: drive.fetch,
+            ...(newWay ? { sender: () => drive.fetch } : {}),
+          }),
         offline: (on) => (drive.offline = on),
         fault: (call, reason, after) =>
           (drive.faults = [
@@ -462,4 +502,143 @@ describe("two devices doing anything on one Drive, with a bad connection", () =>
       });
     },
   );
+});
+
+describe("the new way of sending a file", () => {
+  /** A Mac whose new way fails with this fault every time, half sent; `ways` says which way each file's bytes went. */
+  const failing = async (fault: DriveFault | null) => {
+    const drive = new FakeDrive();
+    const ways: string[] = [];
+    const plain: typeof fetch = (url, init) => {
+      if (init?.body instanceof Blob) ways.push("fetch");
+      return drive.fetch(url, init);
+    };
+    const { mac } = await pair(
+      () =>
+        new GoogleDrive(tokens(), {
+          fetch: plain,
+          sender: (onProgress) => (url, init) => {
+            ways.push("new");
+            onProgress(0.5);
+            if (fault) drive.faults = [{ ...fault }];
+            return drive.fetch(url, init);
+          },
+        }),
+    );
+    return { drive, mac, ways };
+  };
+  const status = ({ engine }: { engine: { status: SyncStatus } }) => ({
+    state: engine.status.state,
+    waiting: engine.status.waiting,
+    uploading: engine.status.uploading,
+  });
+  const done = { state: "idle", waiting: 0, uploading: null };
+
+  it.each([
+    ["Google refuses a small file", text("one"), { status: 400 }],
+    ["Google has a fault with a small file", text("one"), { status: 500 }],
+    ["a small file's answer is lost", text("one"), { after: true }],
+    ["a small file never gets there", text("one"), {}],
+    ["Google refuses a big file", big("x"), { status: 400 }],
+    ["a big file stops part of the way", big("x"), { bytes: 3_000_000 }],
+    ["a big file's answer is lost", big("x"), { after: true }],
+  ] as [string, Blob, DriveFault][])(
+    "falls back to the old way when %s, and makes one file",
+    async (_, blob, fault) => {
+      const { drive, mac, ways } = await failing(fault);
+      await mac.local.save(["Other"], "One.bin", blob);
+      await mac.engine.sync();
+      expect(status(mac)).toEqual(done);
+      const tree = drive.tree();
+      expect(tree).toHaveLength(1);
+      // Compared as a yes or no: a big file would fill the screen.
+      expect(tree[0] === `Other/One.bin=${await blob.text()}`).toBe(true);
+      expect(ways[0]).toBe("new");
+
+      // And the old way is used for the next file at once; changed again, a file is still one.
+      ways.length = 0;
+      await mac.local.save(["Other"], "Two.bin", text("two"));
+      await mac.engine.sync();
+      expect(ways).toEqual(["fetch"]);
+      expect(drive.tree()).toHaveLength(2);
+    },
+  );
+
+  it("falls back for new bytes of a file that is there", async () => {
+    const drive = new FakeDrive();
+    const service = new GoogleDrive(tokens(), {
+      fetch: drive.fetch,
+      sender: () => (url, init) => {
+        drive.faults = [{ bytes: 3_000_000 }];
+        return drive.fetch(url, init);
+      },
+    });
+    const token = await service.reserve(signal);
+    const { file } = await connect(drive).create(
+      token,
+      upload(["Other"], "Long.wav", big("x")),
+    );
+    const next = await service.update(
+      file.id,
+      file.rev,
+      upload(["Other"], "Long.wav", big("y")),
+    );
+    expect(next.rev).not.toBe(file.rev);
+    expect(next.hash).toBe(await service.hash(big("y")));
+    expect(drive.tree()).toHaveLength(1);
+  });
+
+  it("isn't given up when it was only the connection, and the interrupted file ends up there once", async () => {
+    const { drive, mac, ways } = await failing(null);
+    drive.meanwhile = (call) => {
+      if (call.startsWith("PUT")) drive.offline = true;
+    };
+    await mac.local.save(["Other"], "Long.wav", big("x"));
+    await mac.engine.sync();
+    expect(status(mac)).toEqual({
+      state: "offline",
+      waiting: 1,
+      uploading: null,
+    });
+    expect(drive.tree()).toEqual([]);
+    drive.meanwhile = null;
+    drive.offline = false;
+    ways.length = 0;
+    await mac.engine.sync();
+    expect(status(mac)).toEqual(done);
+    expect(ways).toEqual(["new"]);
+    expect(drive.tree()).toHaveLength(1);
+  });
+
+  it("is up to date only once Google has said yes, though every byte has left", async () => {
+    const drive = new FakeDrive();
+    let answer = () => {};
+    const asked = new Promise<void>((resolve) => (answer = resolve));
+    let sent = () => {};
+    const left = new Promise<void>((resolve) => (sent = resolve));
+    const { mac } = await pair(
+      () =>
+        new GoogleDrive(tokens(), {
+          fetch: drive.fetch,
+          sender: (onProgress) => async (url, init) => {
+            onProgress(1);
+            sent();
+            await asked;
+            return drive.fetch(url, init);
+          },
+        }),
+    );
+    await mac.local.save(["Other"], "One.txt", text("one"));
+    const round = mac.engine.sync();
+    await left;
+    expect(status(mac)).toMatchObject({
+      state: "syncing",
+      uploading: { percent: 99, allPercent: 99 },
+    });
+    expect((await mac.index.all()).map(({ cloud }) => cloud)).toEqual([null]);
+    answer();
+    await round;
+    expect(status(mac)).toEqual(done);
+    expect((await mac.index.all())[0]!.cloud).toMatchObject({ size: 3 });
+  });
 });
