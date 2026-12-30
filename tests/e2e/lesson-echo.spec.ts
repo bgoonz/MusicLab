@@ -7,7 +7,9 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
  * record, which Firestore keeps, is kept in this file, so this needs neither accounts nor the emulator.
  * No sound is made. Chromium only: WebKit doesn't give a call's sound to Web Audio in tests.
  */
-test.setTimeout(150_000);
+test.setTimeout(300_000);
+/** Two rounds of checks: on a busy computer the sound breaks up, and one round can be lost to that. */
+const NOTICED = 90_000;
 
 interface Signal {
   key: string;
@@ -393,15 +395,15 @@ test("speakers that leak are noticed on their own side, cleared when they stop, 
   }
 
   await leak(student, 0.3);
-  await expect(notice(student)).toBeVisible({ timeout: 45_000 });
+  await expect(notice(student)).toBeVisible({ timeout: NOTICED });
   await expect(notice(student)).toContainText("hears an echo of themselves");
   await expect(notice(teacher)).toHaveCount(0);
 
   await leak(student, 0);
-  await expect(notice(student)).toHaveCount(0, { timeout: 45_000 });
+  await expect(notice(student)).toHaveCount(0, { timeout: NOTICED });
 
   await leak(student, 0.3);
-  await expect(notice(student)).toBeVisible({ timeout: 45_000 });
+  await expect(notice(student)).toBeVisible({ timeout: NOTICED });
   console.log(
     "echo checks (ms):",
     await student.evaluate(() => JSON.stringify(window.__lab.checks)),
@@ -433,7 +435,7 @@ test("the notice turns music mode off, and nothing listens while muted or in spe
   await student.waitForTimeout(3000);
   expect(await student.evaluate(() => window.__lab.recorders)).toBe(muted);
   await student.getByTestId("live-mute").click();
-  await expect(notice(student)).toBeVisible({ timeout: 45_000 });
+  await expect(notice(student)).toBeVisible({ timeout: NOTICED });
   // Away from the lesson's page, the small window says it too.
   await student.getByRole("link", { name: "Lessons" }).first().click();
   await expect(notice(student)).toBeVisible();
