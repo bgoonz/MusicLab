@@ -12,7 +12,7 @@ test("every control fits one screen while it plays; only a pattern of your own w
   const view = toolFrame(page);
   await expect(view.getByRole("button", { name: "Play" })).toBeVisible();
   await view.locator("#signature").selectOption("7/8");
-  await view.getByRole("button", { name: "Play" }).click();
+  await view.getByRole("button", { name: "Play" }).press("Enter");
   // Bar 1 shows with the first beat heard: enough, since only the layout is checked while it plays. A whole bar
   // more could take over 10 s when the Mac's audio service is overloaded (docs/gotchas/testing.md).
   await expect(view.locator("#status")).toContainText("Bar 1", {
