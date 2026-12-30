@@ -79,7 +79,7 @@ Admin › Moderation › Published tools has **Open a pictures file**: JSON, `{"
 "pictures": [{"id", "title", "original", "replacement"}]}`, with `id` the Community entry's and both pictures as the
 app keeps them (`drawing`). Untick any to leave alone, then **Replace** or, from the same file, **Put back**. A tool
 whose picture is no longer the one in the file is left alone and named. Your own private copies change with their
-cards; another account's can't, and the report names those tools. The code is `admin/picture-swap.ts`.
+cards; another account's can't, and the report names those tools. The code is `admin/pictures/picture-swap.ts`.
 
 ## Changing the style
 

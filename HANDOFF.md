@@ -239,7 +239,7 @@ credits in the engraving style, not OpenRouter. Branch `community-picture-swap`,
   private to Bryan. The pictures file, with every original, is `scratch/community-redraw/community-pictures.json` in the main
   checkout, not in git; `originals.json` beside it is a second copy. **Keep both.** All 16 originals matched the live site on 29 December.
 - **The button:** Admin › Moderation › Published tools › Open a pictures file, then Replace or Put back for the ticked ones
-  ([how it works](docs/features/tool-pictures.md#swapping-pictures-for-ones-made-elsewhere), `admin/picture-swap.ts`). A card changes only if its
+  ([how it works](docs/features/tool-pictures.md#swapping-pictures-for-ones-made-elsewhere), `admin/pictures/picture-swap.ts`). A card changes only if its
   picture is still the one in the file. Another account's private copy
   can't be changed; publishing such a tool again may bring its old picture back.
 - **Checked:** 7 unit tests, 4 emulator tests with the real rules, 1 browser test on `/dev/admin`. Not tried on the live site.

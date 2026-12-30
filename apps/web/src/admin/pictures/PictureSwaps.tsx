@@ -11,7 +11,7 @@ import {
 
 /**
  * Replaces the drawings of picked Community tools with those in a pictures file, or puts the originals back from the
- * same file (admin/picture-swap.ts). Spends nothing: the pictures are already drawn.
+ * same file (admin/pictures/picture-swap.ts). Spends nothing: the pictures are already drawn.
  */
 export function PictureSwaps({
   deps,
