@@ -57,6 +57,10 @@ starts enforcing one with a clear failure message, delete its bullet. All areas:
   tests open them with `fromMenu(page, "<testid>")` from `tests/e2e/helpers.ts`. Phones have no room to spare in
   that row: anything added to the bar must keep it one 44 px row (ux-decisions.spec).
   The built-in browser pane blocks the sandbox iframe on `127.0.0.1:5174`, so tools show blank there. Use Playwright for tool content.
+- **Chrome drops a planned volume change when the sound ends before it is due (30 Dec, Chrome 159):** a gain faded to
+  0 while something sounds, with its return planned for later, stays at 0, and all sound after it is silent. A Stop during
+  a click did this to the next Play. A silent source into the gain keeps the plan alive, and setting the value again
+  later works (`createStopGate` in `packages/sdk/src/sound/sound.ts`). Never count on a planned value having arrived.
 - **Stop goes through `lab.sound.cancelScheduled()` (7 Dec):** sounds asked for more than 0.15 s ahead reach Web Audio
   only ~0.1 s before they're due (`packages/sdk/src/timing/cancelable.ts`), and everything but drones plays through a music bus
   that Stop fades out. Code that schedules audio some other way won't be cut by Stop. An engine made inside

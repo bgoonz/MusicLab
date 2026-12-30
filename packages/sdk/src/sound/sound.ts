@@ -313,12 +313,19 @@ const STOP_SILENCE = 2.5;
  * Stop's silence on the music bus: `close` fades it out, `open` opens it for a sound at `at`, or it
  * opens by itself after STOP_SILENCE (by then the longest release has died away). Sounds aren't asked
  * for in the order they are heard, so each earlier one opens it earlier. All times are audio times.
+ *
+ * Chromium (159) drops a planned change when the sound ends before it is due: the gain stays where it was,
+ * and every sound after it is silent. So `keepAwake` must feed the gain something until the time it is given, and
+ * `settle`, called as each sound is handed over, sets the gain open itself once its time has passed.
  */
-export function createStopGate() {
+export function createStopGate(keepAwake: (until: number) => void) {
   let fadedAt = 0;
   let opensAt = 0;
+  let closed = false;
   return {
     close(gain: GateGain, now: number) {
+      closed = true;
+      keepAwake(now + STOP_SILENCE + 0.1);
       const level = gain.getValueAtTime(now);
       fadedAt = now + STOP_FADE;
       opensAt = now + STOP_SILENCE;
@@ -341,6 +348,12 @@ export function createStopGate() {
       }
       gain.setValueAtTime(0, from);
       gain.linearRampToValueAtTime(1, Math.max(now + 0.01, at));
+    },
+    settle(gain: GateGain, now: number) {
+      if (!closed || now < opensAt + 0.02) return;
+      closed = false;
+      gain.cancelScheduledValues(now);
+      gain.setValueAtTime(1, now);
     },
   };
 }
@@ -394,7 +407,17 @@ export function createSound(
   let musicBus: Tone.Gain | null = null;
   /** Everything else plays through this, so Stop can silence what's already sounding or on its way. */
   const out = () => (musicBus ??= new Tone.Gain(1).connect(master()));
-  const stopGate = createStopGate();
+  /** Something without a sound for the music bus to work on while it is closed (see createStopGate). */
+  let awake: Tone.Signal | null = null;
+  let asleep = 0;
+  const stopGate = createStopGate((until) => {
+    awake ??= new Tone.Signal(0).connect(out());
+    context().clearTimeout(asleep);
+    asleep = context().setTimeout(() => {
+      if (awake) disposeLive(awake);
+      awake = null;
+    }, until - Tone.immediate());
+  });
   // lab.render.wav builds an engine inside Tone's offline context, whose timers never fire while it
   // renders: there, every sound is handed over straight away (nothing can press Stop mid-render).
   // The context is read when first needed, not when lab.sound is made (S-6 of professionalization pass 3).
@@ -409,7 +432,10 @@ export function createSound(
   /** Play a sound at `at`, through the queue Stop can cancel, opening the music bus after a Stop. */
   function play(at: number, start: () => void) {
     if (musicBus) stopGate.open(musicBus.gain, Tone.immediate(), at);
-    queued.run(at, start);
+    queued.run(at, () => {
+      if (musicBus) stopGate.settle(musicBus.gain, Tone.immediate());
+      start();
+    });
   }
 
   /** Release every note, drop queued ones and fade the music bus out (drones carry on). */

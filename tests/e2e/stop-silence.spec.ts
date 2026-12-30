@@ -7,46 +7,7 @@ import {
 } from "@playwright/test";
 import { ENABLE_TAB_RIFF_TRAINER } from "../../templates/feature-flags";
 import { status, toolFrame } from "./helpers";
-
-// Listen to what reaches the speakers: every connection to an AudioContext's destination is also fed
-// to an analyser, in every frame (the tool runs in the sandbox frame).
-const tapScript = () => {
-  const connect = AudioNode.prototype.connect as (
-    this: AudioNode,
-    ...args: unknown[]
-  ) => unknown;
-  const taps: AnalyserNode[] = [];
-  const tapped = new WeakMap<BaseAudioContext, AnalyserNode>();
-  (AudioNode.prototype as unknown as { connect: unknown }).connect = function (
-    this: AudioNode,
-    ...args: unknown[]
-  ) {
-    const result = connect.apply(this, args);
-    if (args[0] instanceof AudioDestinationNode) {
-      let tap = tapped.get(this.context);
-      if (!tap) {
-        tap = this.context.createAnalyser();
-        tap.fftSize = 2048;
-        tapped.set(this.context, tap);
-        taps.push(tap);
-      }
-      connect.call(this, tap);
-    }
-    return result;
-  };
-  (window as unknown as { audioPeak: () => number }).audioPeak = () => {
-    let peak = 0;
-    for (const tap of taps) {
-      const data = new Float32Array(tap.fftSize);
-      tap.getFloatTimeDomainData(data);
-      for (const value of data) peak = Math.max(peak, Math.abs(value));
-    }
-    return peak;
-  };
-  // How far the audio clocks have run (s), to tell a sound after Stop from a slow clock still fading.
-  (window as unknown as { audioTime: () => number }).audioTime = () =>
-    Math.max(0, ...taps.map((tap) => tap.context.currentTime));
-};
+import { firstSound, tapScript } from "./listen";
 
 /** The loudest sample heard over `ms` milliseconds. */
 async function peakOver(frame: Frame, ms: number) {
@@ -172,9 +133,10 @@ test("Score Player's Stop silences the count-in and the notes at once, and works
   };
 
   // In the count-in: its later clicks were already asked for.
+  const countIn = firstSound(sandbox);
   await play.press("Enter");
   await expect(sheet).toHaveAttribute("playing", "");
-  expect(await peakOver(sandbox, 1200)).toBeGreaterThan(0.005);
+  expect(await countIn).toBeGreaterThan(0.005);
   await play.press("Enter");
   await silent();
 
@@ -182,8 +144,9 @@ test("Score Player's Stop silences the count-in and the notes at once, and works
   await frame.locator("#advanced summary").press("Enter");
   await frame.getByLabel("Count-in").selectOption("0");
   await frame.locator("#position").fill("4");
+  const note = firstSound(sandbox);
   await play.press("Enter");
-  expect(await peakOver(sandbox, 800)).toBeGreaterThan(0.005);
+  expect(await note).toBeGreaterThan(0.005);
   await play.press("Enter");
   await silent();
 

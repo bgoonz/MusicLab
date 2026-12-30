@@ -107,6 +107,8 @@ test("polyrhythm: a saved 'Nothing: listen' from version 2 opens on the default 
   await expect(toolFrame(page).locator("#play")).toHaveValue("none");
 });
 
+// Chromium only: the fake microphone is one of its launch flags (playwright.config.ts). Firefox and WebKit have none,
+// so there this fails at the microphone, not in the tool.
 test("the polyrhythm trainer lays out 3 against 2 and scores the voice you play", async ({
   page,
 }) => {
