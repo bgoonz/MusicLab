@@ -122,6 +122,9 @@ Bryan wants Drive to connect by itself after a Google sign-in, with no folder to
 - **Checked on `216d6fc7`:** `npm run checks`; on GitHub 960 browser tests, the three Drive ones included; on the Mac the 13 WebKit specs
   and 4 tests it left (150 passed; `phone-fit.spec.ts` "note-reader in scales" failed once, 8 px, then passed 5 of 5 alone). The Drive
   tests also pass in WebKit with a normal profile (`scratch/drive-webkit/`; [why](docs/gotchas/testing.md)). **Not yet:** the real Drive.
+- **With Drive never on, signing out and deleting an account do what they did before:** `apps/web/src/files/account-files.test.ts` runs
+  main's own code beside today's and compares the files left and the calls made (no connection, late or missing flags, Drive code
+  that can't load). The steps are in `files/account-files.ts`.
 - **Step 1 alone** (the engine, nothing calls it) is commit `9dfd009d`, part app.
 
 **Next step:** land switched off. Bryan said yes on 29 December, migration `0026` as it stands included. **Not safe to switch on yet:** the
