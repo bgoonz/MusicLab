@@ -26,6 +26,8 @@ export type FilesState = BaseState & {
   sync?: DriveSync | null;
   connect?: Connect | null;
   earlier?: EarlierFiles | null;
+  /** Google Drive isn't offered because this browser could keep files, but doesn't here: nearly always a private window. */
+  refused?: boolean;
 };
 
 /**
@@ -60,6 +62,7 @@ export interface DriveSync {
 /** What syncing adds. drive-files.ts hands it over, so this module stays small and works without it. */
 export interface CloudFiles {
   connect: Connect | null;
+  refused: boolean;
   sync: DriveSync | null;
   /** The browser's own folder, while it holds My files. */
   inBrowser: FileStore | null;
@@ -160,7 +163,7 @@ let cloudWait = new Promise<void>((resolve) => (cloudKnown = resolve));
 
 function combined(): FilesState {
   if (!cloud) return base;
-  const { connect, sync, inBrowser, over, earlier } = cloud;
+  const { connect, sync, inBrowser, over, earlier, refused } = cloud;
   if (base.status === "ready")
     return over?.folder === base.store
       ? { ...base, store: over.store, sync, connect, earlier }
@@ -168,7 +171,7 @@ function combined(): FilesState {
   if (base.status !== "none" && base.status !== "unavailable") return base;
   return inBrowser
     ? { status: "cloud", store: inBrowser, sync, connect, earlier }
-    : { ...base, connect, earlier };
+    : { ...base, connect, earlier, refused };
 }
 
 function changed() {
