@@ -38,7 +38,10 @@ test("offline, a page that isn't loaded yet says it needs a connection, and open
 
   await context.setOffline(false);
   await expect(
-    page.getByRole("heading", { name: "Guides", level: 1 }),
+    page.getByRole("heading", {
+      name: "How Practice Lab fits together",
+      level: 1,
+    }),
   ).toBeVisible();
   await expect(page.getByTestId("needs-connection")).toHaveCount(0);
   // Browsers remember a module that failed to load, so the page is opened afresh: once.
