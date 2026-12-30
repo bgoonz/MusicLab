@@ -121,7 +121,10 @@ allows 64, secrets included.
 - **Can't happen halfway again:** `scripts/worker-settings.mjs` stops at more than 60, in `npm run checks` and in the Worker's preflight, before
   the database changes. A new secret goes in its list, by name.
 
-**Next step:** land it with the waiting round; that brings Drive's Worker and app live, switched off.
+**Live** since `682fefc4`, and My files with Google Drive with it, switched off.
+
+**Next step:** [Bryan's own try of the real Drive](docs/human-tasks.md#a34-try). With Bryan's yes, land `claude/drive-on-for-staff` (part worker,
+one line); not before.
 
 ### 29 December 2026 — My files: Google Drive on the website, switched off (Claude Opus, side session)
 
