@@ -77,10 +77,10 @@ async function serveAppCopy(context: BrowserContext) {
   return served;
 }
 
-/** The sandbox page the tool runs in, without the parts of the SDK named after its # (withPartsHint). */
+/** The sandbox page the tool runs in, without the parts of the SDK named after its # (sandboxAddress). */
 const iframeSrc = async (page: Page) =>
   (await page.getByTestId("tool-iframe").getAttribute("src"))?.replace(
-    /#[\w,-]*$/,
+    /#.*$/,
     "",
   );
 

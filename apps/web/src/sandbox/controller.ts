@@ -83,7 +83,7 @@ import {
 } from "./sound-check";
 import { InputBroker } from "./input";
 import { cancelSongTranscription } from "./transcribe";
-import { withPartsHint } from "@practice-lab/sdk/source";
+import { sandboxAddress } from "@practice-lab/sdk/source";
 import { takeHeadStart } from "./head-start";
 import { sandboxPage } from "./offline-sandbox";
 import { IS_NATIVE } from "../platform";
@@ -319,6 +319,11 @@ export interface SandboxOptions {
    * it off where it moves to the app's own copy of the sandbox instead.
    */
   retryStart?: boolean;
+  /**
+   * The tool is one of the site's own templates, unchanged, and this is its file (templateSource in
+   * library/templates.ts): the sandbox loads only the parts of the SDK it names. Without it, the whole SDK.
+   */
+  template?: string;
 }
 
 const MAX_EVENTS = 1_000;
@@ -444,9 +449,9 @@ export class SandboxController {
     };
     const { tool, sandboxOrigin, container } = this.#options;
 
-    this.#src = withPartsHint(
+    this.#src = sandboxAddress(
       new URL(sandboxPage(sandboxOrigin), sandboxOrigin).href,
-      tool.html,
+      this.#options.template,
     );
     window.__toolStart?.(this.#initMessage());
     // Started by the page before the app loaded (head-start.ts), or made here.
@@ -586,7 +591,8 @@ export class SandboxController {
     this.#retried = true;
     this.#loads = 0;
     this.#startBootTimer();
-    this.#iframe.src = this.#src;
+    // With the whole SDK this time, as an address that differs only after its # wouldn't load the page again.
+    this.#iframe.src = sandboxAddress(this.#src.replace(/#.*/, ""));
   }
 
   get status() {

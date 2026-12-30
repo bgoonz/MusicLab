@@ -209,6 +209,8 @@ export function ToolFrameWaiting({
 
 interface ToolFrameProps {
   tool: Tool;
+  /** The site's own template this tool is, unchanged (templateSource): it starts with less to download. */
+  template?: string | undefined;
   theme: Theme;
   progress: ProgressRepository;
   /** Where its progress is saved, if not under its manifest id (see SandboxOptions.storageKey). */
@@ -380,6 +382,7 @@ function RunningFrame({
   tool,
   theme,
   progress,
+  template,
   storageKey,
   fromCommunity = false,
   settings,
@@ -816,6 +819,7 @@ function RunningFrame({
         ? { bootTimeoutMs: LIVE_SANDBOX_TIMEOUT_MS, retryStart: false }
         : {}),
       tool,
+      ...(template === undefined ? {} : { template }),
       theme: latest.current.theme,
       progress,
       memory,
@@ -1158,6 +1162,7 @@ function RunningFrame({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- adding these would rebuild the sandbox and restart the tool; memory changes with progress
   }, [
     tool,
+    template,
     progress,
     storageKey,
     generation,

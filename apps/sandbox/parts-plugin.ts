@@ -12,13 +12,16 @@ const PART_MODULES = new Map(
   ].map(([, name, path]) => [name!, path!]),
 );
 
-/** In run.html's head: ask for the files of the parts named after the # (withPartsHint in the SDK's source.ts). */
+/**
+ * In run.html's head: ask for the files of the parts named after the #, or of them all (sandboxAddress in the SDK's
+ * source.ts). What to run is lean.ts's to decide.
+ */
 const script = (files: Record<string, string[]>) =>
-  `(function(p){location.hash.slice(1).split(",").forEach(function(n){(Object.hasOwn(p,n)?p[n]:[]).forEach(function(f){if(document.querySelector('link[href="'+f+'"]'))return;var l=document.createElement("link");l.rel="modulepreload";l.crossOrigin="";l.href=f;document.head.appendChild(l)})})})(${JSON.stringify(files).replace(/</g, "\\u003c")})`;
+  `(function(p){var m=/^#parts=(.*)$/.exec(location.hash);(m?m[1].split(","):Object.keys(p)).forEach(function(n){(Object.hasOwn(p,n)?p[n]:[]).forEach(function(f){if(document.querySelector('link[href="'+f+'"]'))return;var l=document.createElement("link");l.rel="modulepreload";l.crossOrigin="";l.href=f;document.head.appendChild(l)})})})(${JSON.stringify(files).replace(/</g, "\\u003c")})`;
 
 /**
  * run.html knows which files each optional part of the SDK is in (packages/sdk/src/optional.ts), so a tool's parts
- * download beside the runtime rather than after it has run and read the tool.
+ * download beside the runtime rather than after it has run.
  */
 export function partFiles(): Plugin {
   return {

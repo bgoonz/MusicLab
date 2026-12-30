@@ -123,8 +123,9 @@ const MADE_BY_NAME =
   /createElement(?:NS)?\s*\((?!\s*["'`][\w-]+["'`])|<(?:["'`]\s*\+|\$\{|lab-(?:["'`]\s*\+|\$\{))/;
 
 /**
- * The optional parts a tool's source names, or every part when it reaches for one in a way that can't be
- * read off the source. Naming one by accident (a class called "parts") only loads something unused.
+ * The optional parts a template's source names, or every part when it reaches for one in a way this can see it can't
+ * read. Not proof for just any tool (sandboxAddress). Naming one by accident (a class called "parts") only loads
+ * something unused.
  */
 export function partsNamedIn(source: string): Set<PartName> {
   const read = withoutComments(scriptsOf(source));
@@ -166,19 +167,22 @@ export function partsNamedIn(source: string): Set<PartName> {
 }
 
 /**
- * The sandbox page's address with the parts its tool names after the #, so the page asks for them beside its own
- * code instead of a round trip later (apps/sandbox/parts-plugin.ts). Only a hint: the sandbox reads the tool.
+ * The sandbox page's address for a tool. `template` is the source of one of the site's own templates, unchanged: the
+ * page then loads the parts it names, beside its own code (apps/sandbox/parts-plugin.ts). What a tool uses can't always
+ * be read off its source, and only the templates are checked one by one (source.test.ts), so any other tool, or
+ * none named, gets the address without parts, which means the whole SDK.
  */
-export const withPartsHint = (page: string, source: string): string => {
-  const parts = [...partsNamedIn(source)];
-  return parts.length ? `${page}#${parts.join(",")}` : page;
-};
+export const sandboxAddress = (page: string, template?: string): string =>
+  template === undefined
+    ? page
+    : `${page}#parts=${[...partsNamedIn(template)].join(",")}`;
 
-/** The parts named in such an address (`location.hash`). */
-export const hintedParts = (hash: string): PartName[] =>
-  hash
-    .slice(1)
-    .split(",")
-    .filter((name): name is PartName =>
-      (PART_NAMES as readonly string[]).includes(name),
-    );
+/** The parts to load for such an address (`location.hash`): all of them unless it lists parts this SDK knows. */
+export function partsAskedFor(hash: string): PartName[] {
+  const list = /^#parts=([\w,-]*)$/.exec(hash)?.[1];
+  const names = list ? list.split(",") : [];
+  const known: readonly string[] = PART_NAMES;
+  return list === undefined || names.some((name) => !known.includes(name))
+    ? [...PART_NAMES]
+    : (names as PartName[]);
+}

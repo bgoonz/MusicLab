@@ -112,14 +112,19 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 Branch `claude/faster-first-visit-8bab11` (from T3's `faster-first-visit`), parts sandbox, Worker and app. Numbers, the designs
 compared and what is left: [performance-next.md](docs/plans/performance-next.md).
 
-- **Slowed phone profile, cold:** the seven daily entries 5.55–5.74 s → 1.74–2.30 s; repeat visits about 1.0 → 0.7 s. The
-  homepage's scripts 360.7 → 212.5 KiB. In Safari, which can't hand a running tool over, about 3.7–4.2 s (imitated in Chromium).
+- **Slowed phone profile, cold:** the seven daily entries 5.50–5.63 s → 1.77–2.31 s, old and new timed in turn on a quiet Mac.
+  Repeat visits 0.80–0.86 → 0.57–0.86 s. In Safari, which can't hand a running tool over, 3.7–4.2 s (imitated in Chromium).
 - **The tool starts before the app** (`apps/web/head-start.js`, in each pre-rendered practice page), on a device that never opened
   the app; `SandboxController` takes the running frame over. Not Song Studio.
-- **The sandbox loads only the parts of the SDK a tool names** (`packages/sdk/src/optional.ts`, `source.ts`), the rest just after.
-  A tool that hides which parts it uses gets them all. `lab` is the same to a tool. `lab.ts` is the old `index.ts`.
+- **For the site's own unchanged templates the sandbox loads only the parts of the SDK they name**, the rest just after
+  ([how](docs/code-architecture/05-practice-sdk.md#parts-loaded-only-for-the-sites-own-templates)). Any other tool (made, edited, remixed,
+  imported, community) starts with the whole SDK: reading a stranger's source for its parts missed some. `lab.ts` is the old `index.ts`.
+- **A tool's page that doesn't start is really loaded again**, with the whole SDK: the same address with a `#` part only jumps
+  within the page. Safari remembers a missing file a part imports, so there this is all that helps.
 - **Signed out, no Firestore client** for banners, flags, hidden templates and the visit count: small REST requests, read again every
   five minutes and on coming back (`services/public-docs.ts`). Signed in, as before.
+- **Home and Templates are asked for quietly after the app starts**, so they still open offline. Templates' category row fits before
+  its font comes.
 - **Fixed in the review:** what a visitor saves is kept when they leave before the app comes; the passage picker no longer pushes a
   running tool down 95 px (layout shift 0.46 → 0.03 on the tab page).
 - **The security policy:** `head-start.js` is inline, so its hash is in `firebase.json`. Change the script and `hosting-csp.test.ts`

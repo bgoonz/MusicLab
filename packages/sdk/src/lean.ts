@@ -1,13 +1,16 @@
-// The sandbox's SDK: `lab` for one tool, with the parts its source names loaded first (optional.ts).
+// The sandbox's SDK: `lab` for one tool, with the parts the app asked for loaded first (optional.ts).
 // First, before anything loads Tone: no audio context until the first press (tone-stand-in.ts).
 import "./tone-stand-in";
-import { installLabWith, type Lab, type LabHost } from "./lab";
+import { installLabWith, type LabHost } from "./lab";
 import { defineElements, loadParts, type LoadedModules } from "./optional";
-import { PART_NAMES, hintedParts, partsNamedIn, type PartName } from "./source";
+import { PART_NAMES, partsAskedFor, type PartName } from "./source";
 
 export { installPanel } from "./ui/panel";
 
-/** How long to wait before each new try for a part that didn't download. */
+/**
+ * How long to wait before each new try for a part that did not download. Safari remembers a missing file that a part
+ * itself imports for as long as the page lives: there the app loading the page again is what helps (controller.ts).
+ */
 const RETRIES_MS = [500, 2000];
 
 const loaded: LoadedModules = {};
@@ -25,20 +28,22 @@ async function load(names: Iterable<PartName>) {
   return loadParts(wanted, loaded);
 }
 
-/** The parts the app named in this page's address (withPartsHint): before the page says it is ready. */
-export const hintedPartsLoaded = (hash: string) => load(hintedParts(hash));
-
-/** Load what `source` names. Then `install` makes `window.lab` at once, and `loadRest` fetches the others. */
-export async function prepareLab(source: string, hasExcerpt = false) {
-  const named = partsNamedIn(source);
-  if (hasExcerpt) named.add("excerpt");
-  await load(named);
-  let lab: Lab;
+/**
+ * Load the parts the page's address asks for (all of them unless the app named some: sandboxAddress), before the page
+ * says it is ready. Then `install` makes `window.lab` at once, and `loadRest` fetches what a template didn't name.
+ */
+export async function prepareLab(hash: string) {
+  await load(partsAskedFor(hash));
   return {
-    install: (host: LabHost) => (lab = installLabWith(host, loaded)),
-    async loadRest() {
-      await load(PART_NAMES);
-      defineElements(lab, loaded);
+    install(host: LabHost) {
+      const lab = installLabWith(host, loaded);
+      return {
+        async loadRest() {
+          if (PART_NAMES.every((name) => loaded[name])) return;
+          await load(PART_NAMES);
+          defineElements(lab, loaded);
+        },
+      };
     },
   };
 }

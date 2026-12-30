@@ -35,7 +35,7 @@ import {
   practiceImageSrc,
   relatedPages,
 } from "./seo";
-import { TEMPLATES } from "./templates";
+import { TEMPLATES, templateSource } from "./templates";
 import { useTemplateLoad } from "./useTemplate";
 import { LoadFailed, NotFoundPage } from "../app/load";
 import { useListedTemplates } from "./useTemplateStatus";
@@ -250,6 +250,7 @@ export function PracticePage() {
             // Each setup is its own start: its saved state, its key.
             key={toolSetup.setup?.id ?? "own"}
             tool={tool}
+            template={templateSource(tool)}
             theme={theme}
             progress={toolSetup.progress}
             {...(toolSetup.storageKey

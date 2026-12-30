@@ -1,7 +1,12 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { PART_NAMES, partsNamedIn } from "./source";
+import {
+  PART_NAMES,
+  partsAskedFor,
+  partsNamedIn,
+  sandboxAddress,
+} from "./source";
 
 const parts = (script: string) =>
   [...partsNamedIn(`<div></div><script>${script}</script>`)].sort();
@@ -168,5 +173,190 @@ describe("the parts of lab a tool names", () => {
       expect(of(file.replace(".html", "")).size, file).toBeLessThan(
         PART_NAMES.length,
       );
+  });
+});
+
+/**
+ * What each of the site's templates loads before it runs: all that ever starts without the whole SDK. A change here is
+ * to be looked at: does the template use anything of lab it no longer lists? What it doesn't list throws "still loading"
+ * when used as it starts.
+ */
+const TEMPLATE_PARTS: Record<string, string[]> = {
+  "chord-change-minute": [
+    "lab-fretboard",
+    "lab-keyboard",
+    "theory",
+    "voicings",
+  ],
+  "chord-play-along": [
+    "band",
+    "charts",
+    "hint",
+    "lab-fretboard",
+    "lab-keyboard",
+    "patterns",
+    "randomizer",
+    "theory",
+    "voicings",
+  ],
+  "chromatic-tuner": ["lab-tuner", "rare-tonal", "theory"],
+  "fretboard-shapes": [
+    "hint",
+    "lab-accuracy",
+    "lab-fretboard",
+    "theory",
+    "voicings",
+  ],
+  "gap-click-ramp": ["lab-pads"],
+  "groove-pads": ["band", "lab-pads", "notation", "patterns", "render", "song"],
+  "interval-ear": ["band", "hint", "lab-accuracy", "numerals", "theory"],
+  "key-signature-reader": [
+    "hint",
+    "lab-accuracy",
+    "lab-staff",
+    "lab-staff-input",
+    "notation",
+    "theory",
+  ],
+  "keyboard-shapes": ["hint", "lab-accuracy", "lab-keyboard", "theory"],
+  looper: ["hint", "theory"],
+  "note-reader": [
+    "hint",
+    "lab-accuracy",
+    "lab-keyboard",
+    "lab-staff",
+    "notation",
+    "theory",
+  ],
+  "polyrhythm-trainer": ["lab-pads"],
+  "practice-randomizer": [
+    "hint",
+    "lab-keyboard",
+    "numerals",
+    "randomizer",
+    "theory",
+  ],
+  "rhythm-reading": ["excerpt", "lab-score", "lab-staff", "notation"],
+  "score-player": ["lab-keyboard", "lab-sheet", "lab-shelf", "library"],
+  "sight-reading-listen": [
+    "excerpt",
+    "hint",
+    "lab-keyboard",
+    "lab-score",
+    "lab-shelf",
+    "library",
+    "notation",
+    "reading",
+    "render",
+    "theory",
+  ],
+  "sing-back": ["hint", "lab-pitch-trace", "lab-staff", "notation", "theory"],
+  "song-studio": [
+    "band",
+    "lab-sheet",
+    "notation",
+    "numerals",
+    "patterns",
+    "pdf",
+    "song",
+    "song-map",
+    "theory",
+  ],
+  "staff-paper": ["notation", "pdf", "render"],
+  "staff-writer": [
+    "hint",
+    "lab-accuracy",
+    "lab-staff",
+    "lab-staff-input",
+    "notation",
+    "theory",
+  ],
+  "standard-metronome": [],
+  "tab-riff-trainer": [
+    "band",
+    "excerpt",
+    "lab-fretboard",
+    "lab-note-highway",
+    "lab-tab",
+    "reading",
+    "theory",
+  ],
+  "theory-calculator": [
+    "hint",
+    "lab-fretboard",
+    "lab-keyboard",
+    "lab-staff",
+    "lab-staff-input",
+    "notation",
+    "numerals",
+    "theory",
+    "voicings",
+  ],
+  "trade-fours": ["band", "patterns", "randomizer", "theory"],
+  "video-loop-practice": [
+    "hint",
+    "lab-keyboard",
+    "lab-lanes",
+    "numerals",
+    "song-map",
+    "theory",
+  ],
+  "vocal-warm-ups": ["theory"],
+};
+
+describe("the site's templates", () => {
+  const root = fileURLToPath(new URL("../../../templates/", import.meta.url));
+  const files = readdirSync(root).filter((f) => f.endsWith(".html"));
+
+  it("are all listed", () => {
+    expect(files.map((f) => f.replace(".html", "")).sort()).toEqual(
+      Object.keys(TEMPLATE_PARTS).sort(),
+    );
+  });
+
+  it.each(Object.entries(TEMPLATE_PARTS))("%s", (file, listed) => {
+    const source = readFileSync(`${root}${file}.html`, "utf8");
+    expect([...partsNamedIn(source)].sort()).toEqual(listed);
+    // Counted another way: nothing is taken from lab, by whatever name, that isn't core or listed.
+    const code = source.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, " ");
+    for (const part of PART_NAMES) {
+      if (listed.includes(part)) continue;
+      const taken = part.startsWith("lab-")
+        ? new RegExp(part, "i")
+        : new RegExp(
+            `\\blab\\s*\\??\\.\\s*${part}\\b|\\{[^{}]*\\b${part}\\b[^{}]*\\}\\s*=\\s*(?:window\\.)?lab\\b`,
+          );
+      expect(taken.test(code), `${file} uses ${part}`).toBe(false);
+    }
+    // A passage comes as it starts (lab.ts makes lab.excerpt at once).
+    if (/"excerpt"\s*:\s*true/.test(source))
+      expect(listed).toContain("excerpt");
+  });
+});
+
+describe("the sandbox's address", () => {
+  const PAGE = "https://sandbox.example/run";
+  const asked = (address: string) => partsAskedFor(new URL(address).hash);
+
+  it("names a template's parts, also when there are none", () => {
+    const address = sandboxAddress(PAGE, `<script>lab.pdf()</script>`);
+    expect(address).toBe(`${PAGE}#parts=pdf`);
+    expect(asked(address)).toEqual(["pdf"]);
+    expect(asked(sandboxAddress(PAGE, "<p>No parts</p>"))).toEqual([]);
+  });
+
+  it("means the whole SDK where no template is given, and for anything it doesn't know", () => {
+    expect(sandboxAddress(PAGE)).toBe(PAGE);
+    for (const hash of [
+      "",
+      "#",
+      "#theory",
+      "#parts",
+      "#parts=theory,later",
+      "#parts=theory,",
+      "#parts=theory&x=1",
+      "#xparts=theory",
+    ])
+      expect(partsAskedFor(hash), hash).toEqual([...PART_NAMES]);
   });
 });

@@ -47,7 +47,7 @@ import {
   type HeadStartFacts,
 } from "./prerender.ts";
 import { llmsFullTxt } from "./llms.ts";
-import { withPartsHint } from "@practice-lab/sdk/source";
+import { sandboxAddress } from "@practice-lab/sdk/source";
 import { ABOUT_FAQ, GUIDES_FAQ } from "./src/app/public-faq.ts";
 import {
   HOME_DESCRIPTION,
@@ -436,7 +436,7 @@ function headStart(
     scripts: pageScripts(shell, snap.scripts),
     fonts: [...new Set(snap.fonts)],
     tool,
-    frame: withPartsHint(new URL(sandboxPage(sandbox), sandbox).href, source),
+    frame: sandboxAddress(new URL(sandboxPage(sandbox), sandbox).href, source),
     phone: PANEL_PHONE,
     start: headStartMessage(snap.start),
   };

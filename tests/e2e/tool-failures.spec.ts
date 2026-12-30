@@ -152,3 +152,36 @@ test.describe("MIDI on an iPhone or iPad (E-13)", () => {
     );
   });
 });
+
+test("a tool of one's own has all of lab from its first line, however it asks", async ({
+  page,
+}) => {
+  // Each takes a part in a way that can't be read off a tool's source.
+  const ways = [
+    `const L = window.lab; const k = "p" + "df"; return typeof L[k];`,
+    `const { notation } = lab; const kind = "midi"; return notation[kind === "midi" ? "toMidi" : "toMusicXML"]([{ midi: 60, time: 0, duration: 1 }], { bpm: 60 }) && "function";`,
+    `const fn = "arr" + "ange"; return typeof lab.music[fn];`,
+    `const m = "cre" + "ate"; return typeof lab.parts[m];`,
+    `const { "pdf": make } = lab; return typeof make;`,
+    `const all = Object.assign({}, lab); return typeof all["p" + "df"];`,
+    `return customElements.get(document.createElement("LAB-KEYBOARD").localName) && "function";`,
+    `return customElements.get(["lab", "staff"].join("-")) && "function";`,
+  ];
+  await runTool(
+    page,
+    toolFile(
+      "own-ways",
+      `<ol id="out"></ol><script id="lab-app">
+        for (const way of [${ways.map((way) => `() => { ${way} }`).join(",")}]) {
+          let said;
+          try { said = String(way()); } catch (error) { said = String(error); }
+          document.getElementById("out").insertAdjacentHTML("beforeend", "<li>" + said + "</li>");
+        }
+      </script>`,
+    ),
+  );
+  await expect(page.getByTestId("tool-iframe")).not.toHaveAttribute("src", /#/);
+  await expect(toolFrame(page).locator("#out li")).toHaveText(
+    ways.map(() => "function"),
+  );
+});

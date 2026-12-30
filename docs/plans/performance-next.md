@@ -14,23 +14,23 @@ was and still over; see [what is left](#what-is-left).
 
 ### Before and after
 
-Median milliseconds until the tool's first button works, three visits each, a new browser every time. Both versions were
-built and measured on 29 December (`a13b895e` before, `13b1fd58` after), pre-rendered as the live site is. The Mac was busy, and
-Bryan said to go ahead: the 1-minute load was 15 before the first visits and 7 before the repeats of the old version, and
-16 to 19 for the new. First visits to one page agreed within about 150 ms at any load, so the difference is not noise.
+Median milliseconds until the tool's first button works, three visits each, a new browser every time. Both versions, `main` at
+`6304cf85` and this work with it merged in (`e4385d28`), were built and pre-rendered as the live site is, then opened in turn on
+the evening of 29 December on a quiet Mac (1-minute load 3 to 5). The three visits to a page agreed within about 100 ms on a first
+visit; Tuner's repeat visits were 822, 830 and 618.
 
 | Practice entry               | Before, first | After, first | After, as in Safari | Before, repeat | After, repeat |
 | ---------------------------- | ------------: | -----------: | ------------------: | -------------: | ------------: |
-| Standard Metronome           |          5552 |         1738 |                3690 |            946 |           633 |
-| Tuner and Drone, tuner       |          5565 |         1998 |                3941 |            994 |           673 |
-| Tuner and Drone, drone       |          5597 |         2009 |                3933 |           1012 |           685 |
-| Chord Play-Along             |          5739 |         2296 |                4218 |           1056 |           700 |
-| Loop a Passage, online video |          5652 |         2081 |                4134 |            936 |           699 |
-| Loop a Passage, my recording |          5597 |         2079 |                4200 |            986 |           696 |
-| Looper Pedal                 |          5687 |         2002 |                4084 |            920 |           592 |
+| Standard Metronome           |          5503 |         1771 |                3665 |            795 |           580 |
+| Tuner and Drone, tuner       |          5556 |         1995 |                3908 |            822 |           822 |
+| Tuner and Drone, drone       |          5557 |         1994 |                3911 |            830 |           621 |
+| Chord Play-Along             |          5624 |         2309 |                4232 |            860 |           662 |
+| Loop a Passage, online video |          5591 |         2064 |                4125 |            829 |           862 |
+| Loop a Passage, my recording |          5575 |         2062 |                4140 |            819 |           848 |
+| Looper Pedal                 |          5634 |         1988 |                4061 |            797 |           569 |
 
-Downloaded before the tool can be played: 819 to 863 KiB before, 235 to 309 KiB after (516 to 591 as in Safari). The homepage's scripts, idle loads
-included: 360.7 KiB before, 212.5 KiB after (its entry 203.7 and 166.2).
+Downloaded before the tool can be played: 825 to 869 KiB before, 238 to 322 KiB after (522 to 606 as in Safari). The homepage's
+scripts, idle loads included: 360.7 KiB before, 212.5 KiB after.
 
 "As in Safari" is Chromium without `moveBefore`, not Safari itself. No real phone was measured.
 
@@ -50,7 +50,7 @@ fetched the app, then thirty small files, then the tool's page, then its runtime
 The pre-rendered page starts the tool itself, the app loads after it, and takes over the running frame. The other two make
 that quick: it is the split that brings the runtime under what 2.5 s can carry. How each works:
 [the web app](../code-architecture/06-web-app.md#first-paint),
-[the SDK](../code-architecture/05-practice-sdk.md#parts-loaded-only-for-the-tools-that-name-them).
+[the SDK](../code-architecture/05-practice-sdk.md#parts-loaded-only-for-the-sites-own-templates).
 
 The page's own fonts (82 KiB) also wait until the tool can be played, on a first visit only.
 

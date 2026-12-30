@@ -64,6 +64,8 @@ const loaders = new Map(
 );
 const loading = new Map<string, Promise<Tool | null>>();
 const loaded = new Map<string, Tool | null>();
+/** Each template's file, by the very tool loadTemplate() made of it. A copy, an edit or a saved tool isn't here. */
+const files = new WeakMap<Tool, { source: string; html: string }>();
 
 /**
  * Templates merged into another one (6 and 10 December 2026). Saved routines, lesson plans and links that
@@ -244,7 +246,9 @@ export function loadTemplate(name: string): Promise<Tool | null> {
       ? Promise.resolve(null)
       : load().then((source) => {
           try {
-            return parseToolFile(source);
+            const parsed = parseToolFile(source);
+            files.set(parsed, { source, html: parsed.html });
+            return parsed;
           } catch (error) {
             console.error(`Template ${file} is invalid:`, error);
             return null;
@@ -258,6 +262,12 @@ export function loadTemplate(name: string): Promise<Tool | null> {
     );
   }
   return tool;
+}
+
+/** The file of a tool that is one of the site's templates as it was loaded; undefined for any other tool. */
+export function templateSource(tool: Tool): string | undefined {
+  const file = files.get(tool);
+  return file?.html === tool.html ? file.source : undefined;
 }
 
 /** The template's tool if loadTemplate() has already loaded it, so a page can draw it without waiting; undefined until then. */

@@ -9,6 +9,7 @@ import {
   loadTemplate,
   loadTemplateSources,
   loadedTemplate,
+  templateSource,
   RETIRED_TEMPLATES,
   currentTemplate,
   retiredInto,
@@ -39,6 +40,16 @@ describe("templates: manifests up front, HTML on demand", () => {
     const tool = await loadTemplate(file);
     expect(loadedTemplate(file)).toBe(tool);
     expect(await loadTemplate(file)).toBe(tool);
+  });
+
+  it("knows a template's own file only while the tool is that template, unchanged", async () => {
+    const tool = (await loadTemplate("standard-metronome"))!;
+    expect(templateSource(tool)).toContain("application/lab-manifest");
+    // A copy, a remix or an edit: the whole SDK (sandboxAddress).
+    expect(templateSource({ ...tool })).toBeUndefined();
+    expect(
+      templateSource({ ...tool, html: `${tool.html}<!-- mine -->` }),
+    ).toBeUndefined();
   });
 
   it.skipIf(ENABLE_TAB_RIFF_TRAINER)(

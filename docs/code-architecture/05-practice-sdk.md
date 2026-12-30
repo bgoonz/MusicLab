@@ -10,15 +10,22 @@ The SDK is TypeScript imported straight from `src/`. The sandbox bundle compiles
 
 `installStyles` injects the tool stylesheet and the theme variables. `defineElements` (`optional.ts`) registers the `<lab-*>` elements. Shortcuts (Space to start and stop, and the piano keys when a keyboard is on screen) are installed last.
 
-### Parts loaded only for the tools that name them
+### Parts loaded only for the site's own templates
 
-Everything before a tool can be played is downloaded on a first visit, so the sandbox loads the smaller half of the SDK (`lean.ts`) and then only what the tool uses. `optional.ts` lists the parts: theory, notation, voicings, the band, PDF, each larger `<lab-*>` element and so on. `source.ts` reads the tool's source for their names before the tool runs. A tool still finds the same `lab` as ever, whole, from its first line.
+Everything before a tool can be played is downloaded on a first visit, so for a template the sandbox loads the smaller half of the SDK (`lean.ts`) and then only what it uses. `optional.ts` lists the parts: theory, notation, voicings, the band, PDF, each larger `<lab-*>` element and so on. A template finds the same `lab` as ever.
 
-- **It errs towards loading.** A part counts as used when its name appears as `.name`, `["name"]` or `{ name }`, comments
-  aside. `source-scan.ts` also follows `lab` under other names: a copy, an alias, a function that gives it, a parameter.
-  Indexed there by anything the source doesn't spell out, or handed on in a way it can't follow, the tool gets everything.
-- **What a tool never named arrives a moment after it starts.** Until then a stand-in (`stand-in.ts`) of the same type is there, which can be copied, bound and passed on.
-- **The app names the parts in the frame's address** (`run.html#theory,lab-tuner`, `withPartsHint`), so they download beside the runtime. The sandbox says `ready` when they are there. The app's reload-once covers one that didn't come.
+- **Any other tool gets the whole SDK before its first line**: one made with AI, imported, remixed, edited or from the
+  community. What a tool uses can't always be read off its source, and a part it finds missing throws. So less has to be
+  asked for: a page passes `template={templateSource(tool)}` to `ToolFrame`, which is undefined for all but the very tool
+  `loadTemplate()` made of its file. An app from before this asks for nothing, and gets everything.
+- **`source.ts` reads a template's parts** by name, and `source.test.ts` lists what each one loads. Changed a template and that
+  test fails? Check that it uses nothing it doesn't list, then update the list.
+- **What a template never named arrives a moment after it starts.** Until then a stand-in (`stand-in.ts`) of the same type is there.
+- **The parts are in the frame's address** (`run.html#parts=theory,lab-tuner`, `sandboxAddress`), so they download beside the
+  runtime. The sandbox takes them out of the address before any tool code runs, and says `ready` when they are there.
+- **A page that never says ready is loaded once more, with the whole SDK** (`#retryStart` in `controller.ts`). It has to be
+  another address before the `#`-part, or the browser only jumps within the page. In Safari this is all that helps
+  when a file a part imports was missing: it remembers that for as long as the page lives.
 - **`index.ts` has it all at once**, for downloaded tool files and the tests.
 
 A new part is one line in `optional.ts` and `PART_NAMES` in `source.ts`, and in `index.ts`; the types ask for each. If core code imports it, it is in every first visit again: `npm run speed:check` fails when that is a lot.

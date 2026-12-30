@@ -155,7 +155,7 @@ Lint is a filter on the way in. The CSP and the opaque origin are what hold if a
 
 ## How tool code is actually executed
 
-`run.ts` receives `init`, loads the parts of the SDK the tool names ([how](05-practice-sdk.md#parts-loaded-only-for-the-tools-that-name-them)), installs `window.lab`, parses the HTML with `DOMParser`, adopts the nodes into the live document, and recreates each `<script>` so the browser runs it. Scripts do not run inside `DOMParser`'s document. The tool then posts `loaded`.
+`run.ts` loads the SDK, or for the site's own templates the parts they name ([how](05-practice-sdk.md#parts-loaded-only-for-the-sites-own-templates)), and says `ready`. It receives `init`, installs `window.lab`, parses the HTML with `DOMParser`, adopts the nodes into the live document, and recreates each `<script>` so the browser runs it. Scripts do not run inside `DOMParser`'s document. The tool then posts `loaded`.
 
 There is one tool per iframe. Switching tools destroys the frame and starts again. Theme and a few later messages can update a running tool; they do not deliver a second HTML document.
 

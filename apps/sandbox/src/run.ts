@@ -17,11 +17,7 @@ import {
   type Theme,
   type Tool,
 } from "@practice-lab/protocol";
-import {
-  hintedPartsLoaded,
-  installPanel,
-  prepareLab,
-} from "@practice-lab/sdk/lean";
+import { installPanel, prepareLab } from "@practice-lab/sdk/lean";
 import "./fonts.css";
 import { postToParent } from "./parent-origin";
 import { requestTimeout } from "./request-timeouts";
@@ -31,6 +27,12 @@ declare const __APP_ORIGINS__: string[];
 const allowedOrigins = new Set(__APP_ORIGINS__);
 let hostOrigin: string | null = null;
 let started = false;
+
+// Which parts of the SDK to load (sandboxAddress in the SDK's source.ts). Taken out of the address before any tool code
+// runs, so a tool finds the empty hash it always did.
+const partsWanted = location.hash;
+if (partsWanted)
+  history.replaceState(null, "", location.pathname + location.search);
 
 // ---------- side channels the CSP does not cover ----------
 // WebRTC can reach the network regardless of connect-src. Removing the constructors is a
@@ -300,7 +302,7 @@ function runTool(
 ) {
   applyTheme(theme);
   document.title = tool.manifest.title;
-  sdk.install({
+  const lab = sdk.install({
     manifest: tool.manifest,
     request,
     onInput: (listener) => inputListeners.add(listener),
@@ -350,6 +352,7 @@ function runTool(
       onInput: (listener) => inputListeners.add(listener),
     });
   }
+  return lab;
 }
 
 /**
@@ -390,23 +393,11 @@ function reportSize() {
 
 type HostMessage = ReturnType<typeof HostToSandboxSchema.parse>;
 
-/** Messages for a tool whose parts of the SDK are still coming, in order; null once it runs. */
-let early: HostMessage[] | null = [];
+/** The SDK with the parts the app asked for. The page says ready once it is here, and the tool comes after that. */
+let sdk: PreparedLab | null = null;
 
-/** Load the parts of the SDK this tool names, run it, then fetch the rest while nothing else is going on. */
-async function start(init: Extract<HostMessage, { type: "init" }>) {
-  applyTheme(init.theme);
-  let sdk: PreparedLab;
-  try {
-    sdk = await prepareLab(init.tool.html, Boolean(init.excerpt));
-  } catch (error) {
-    // Only for an app that named no parts (one installed before they were split off), after every retry. Leaving
-    // the page is what it knows how to report, with Restart tool.
-    send({ type: "error", source: "load", message: clip(describe(error)) });
-    location.reload();
-    return;
-  }
-  runTool(
+function start(init: Extract<HostMessage, { type: "init" }>, sdk: PreparedLab) {
+  const lab = runTool(
     sdk,
     init.tool,
     init.theme,
@@ -430,10 +421,7 @@ async function start(init: Extract<HostMessage, { type: "init" }>) {
     init.myFiles,
     init.sounds,
   );
-  const waiting = early ?? [];
-  early = null;
-  for (const message of waiting) receive(message);
-  const rest = () => void sdk.loadRest().catch(() => undefined);
+  const rest = () => void lab.loadRest().catch(() => undefined);
   if ("requestIdleCallback" in window)
     setTimeout(() => requestIdleCallback(rest, { timeout: 5000 }), 1500);
   else setTimeout(rest, 3000);
@@ -449,7 +437,7 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
   const message = parsed.data;
 
   if (message.type === "init") {
-    if (started) return;
+    if (started || !sdk) return;
     started = true;
     hostOrigin = event.origin;
     // Optional on tool pages. Keep the port out of the tool's window message handlers.
@@ -458,12 +446,10 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
       const port = event.ports[0];
       listenForToolSwipe(document.documentElement, port.postMessage.bind(port));
     }
-    void start(message);
+    start(message, sdk);
     return;
   }
-  // The answer to a ping says this page is alive; the rest is for the tool.
-  if (early && message.type !== "ping") early.push(message);
-  else receive(message);
+  receive(message);
 });
 
 function receive(message: HostMessage) {
@@ -555,9 +541,12 @@ function receive(message: HostMessage) {
   }
 }
 
-// Ready once the parts of the SDK the app named are here. If one never comes the page stays silent, as when the
-// runtime itself doesn't load, and the app loads it once more (READY_AFTER_LOAD_MS in its controller.ts).
-void hintedPartsLoaded(location.hash).then(
-  () => send({ type: "ready", sdkVersion: SDK_VERSION }),
+// Ready once the parts of the SDK are here. If one never comes the page stays silent, as when the runtime itself doesn't
+// load, and the app loads it once more (READY_AFTER_LOAD_MS in its controller.ts).
+void prepareLab(partsWanted).then(
+  (prepared) => {
+    sdk = prepared;
+    send({ type: "ready", sdkVersion: SDK_VERSION });
+  },
   () => undefined,
 );

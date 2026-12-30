@@ -346,6 +346,121 @@ test("a part of the SDK that doesn't download at first is asked for again", asyn
   expect(refused).toBeGreaterThan(1);
 });
 
+/** Every load of the sandbox's page here, as the server sees them. */
+function pageLoads(page: Page) {
+  const loads: string[] = [];
+  page.on("request", (request) => {
+    if (request.isNavigationRequest() && /\/run\.html/.test(request.url()))
+      loads.push(request.url());
+  });
+  return loads;
+}
+/** A device that has opened the app: the app itself makes the tool's frame. */
+const openedBefore = (page: Page) =>
+  page.addInitScript(() => {
+    if (window === window.top)
+      localStorage.setItem("practice-lab:guest-id", "guest-first-visit-spec");
+  });
+
+test("a tool's page that didn't start is really loaded again, with the whole SDK @release", async ({
+  page,
+}) => {
+  await openedBefore(page);
+  const loads = pageLoads(page);
+  // Safari's warm-up frame asks for the same script, and would be the one refused.
+  await page.route(/\/warm\.html/, (route) => route.abort());
+  let refused = 0;
+  // As just after a deploy: the page from one version, its script from the other.
+  await page.route(/\/assets\/run-[\w-]+\.js$/, (route) =>
+    refused++ === 0
+      ? route.fulfill({ status: 404, body: "" })
+      : route.continue(),
+  );
+  await page.goto("/practice/vocal-warm-ups-in-your-range");
+  const frame = page.getByTestId("tool-iframe");
+  await expect(frame).toHaveAttribute("src", /#parts=theory$/);
+  await expect
+    .poll(
+      async () =>
+        (await sandboxOf(page))
+          .getByRole("button", { name: "Start", exact: true })
+          .isEnabled()
+          .catch(() => false),
+      { timeout: 20_000 },
+    )
+    .toBe(true);
+  expect(loads).toHaveLength(2);
+  await expect(frame).not.toHaveAttribute("src", /#/);
+  // A part it doesn't name, at once.
+  expect(
+    await (
+      await sandboxOf(page)
+    ).evaluate(() => typeof window.lab.charts.parse("C | F")),
+  ).toBe("object");
+  await expect(page.getByText("This tool couldn't start")).toHaveCount(0);
+});
+
+for (const known of [false, true])
+  test(`a part that stays missing until the page is loaded again (${known ? "started by the app" : "a first visit"}) @release`, async ({
+    page,
+  }) => {
+    // Asking again on the same page is not enough in Safari, which remembers that a file a part imports was missing.
+    if (known) await openedBefore(page);
+    const loads = pageLoads(page);
+    await page.route(/\/warm\.html/, (route) => route.abort());
+    await page.route(/\/assets\/theory-[\w-]+\.js$/, (route) =>
+      loads.length < 2
+        ? route.fulfill({ status: 404, body: "" })
+        : route.continue(),
+    );
+    await page.goto("/practice/vocal-warm-ups-in-your-range");
+    await expect
+      .poll(
+        async () =>
+          (await sandboxOf(page))
+            .getByRole("button", { name: "Start", exact: true })
+            .isEnabled()
+            .catch(() => false),
+        { timeout: 20_000 },
+      )
+      .toBe(true);
+    await appHasTool(page);
+    expect(loads).toHaveLength(2);
+    await expect(page.getByText("This tool couldn't start")).toHaveCount(0);
+  });
+
+for (const known of [false, true])
+  test(`a tool finds nothing in its address (${known ? "started by the app" : "a first visit"}) @release`, async ({
+    page,
+  }) => {
+    if (known) await openedBefore(page);
+    // What the address says as the tool's first element arrives, which is before any of its scripts runs.
+    await page.addInitScript(() => {
+      if (window === window.top) return;
+      new MutationObserver((_changes, watching) => {
+        if (!document.body?.firstElementChild) return;
+        (window as unknown as { __hash?: string }).__hash = location.hash;
+        watching.disconnect();
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await page.goto("/practice/vocal-warm-ups-in-your-range");
+    await appHasTool(page);
+    await expect(page.getByTestId("tool-iframe")).toHaveAttribute(
+      "src",
+      /#parts=theory$/,
+    );
+    await expect
+      .poll(async () =>
+        (await sandboxOf(page)).evaluate(
+          () => (window as unknown as { __hash?: string }).__hash,
+        ),
+      )
+      .toBe("");
+    expect(
+      await (await sandboxOf(page)).evaluate(() => document.URL),
+    ).not.toContain("#");
+  });
+
 test("what a tool saved before the app came is kept as the app takes it over @release", async ({
   page,
   browserName,
