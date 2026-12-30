@@ -176,7 +176,7 @@ the "Open a song" fix.
 **Next step:** Bryan tries [first-key](docs/test-later.md#first-key).
 ### 29 December 2026 — Cheaper AI calls: no model pick before a change (Claude Opus, side session)
 
-Branch `claude/ai-call-savings-326e94`, parts `worker,app`. Reviewed, ready to land. Report: [ai-call-savings](docs/proposals/ai-call-savings.md).
+Live on `worker,app` (`8736795a`). Report: [ai-call-savings](docs/proposals/ai-call-savings.md).
 
 - **Goes live:** a paid change or fix on Auto no longer asks Opus to pick a model first (`pickForChange`): Sonnet 5.5, or Opus 5.5
   with a picture or a long description. An answer with a draft and then a rewrite gives the rewrite, and a tool whose own script
@@ -184,11 +184,11 @@ Branch `claude/ai-call-savings-326e94`, parts `worker,app`. Reviewed, ready to l
 - **Built, switched off:** `lean-v2`, a shorter prompt, about 10% cheaper a new tool by estimate. `DEFAULT_PROMPT_VARIANT` turns it on.
 - **The free browser trial is done:** 77 saved tools, three really broken. The checks (`tests/acceptance/first-run.spec.ts`) see a tool
   that crashes, never starts or stays silent, not one that is merely poor: they caught one of the three Bryan called broken.
-- **Not run:** the small paid check of `lean-v2` ($4 at most, Bryan said yes). OpenRouter refused the key in the worktree's `.env`
-  (401); nothing was spent.
+- **The small paid check is done:** 8 builds, $2.05 of the $4 allowed, one build each. All load, seven start and play, and the eighth
+  waits for a player. `lean-v2` stays off by default. Four were 18 to 21 px too wide on a phone: the style change for that is on `claude/tempo-row-fits-phone`.
 
-**Next step:** land it, then Bryan's [quick-change](docs/test-later.md#quick-change). Once Bryan has put in a working
-`OPENROUTER_PAID_KEY`: `npx tsx scripts/bench-savings-run.ts --size small --paid`, which decides whether `lean-v2` becomes the default.
+**Next step:** Bryan's [quick-change](docs/test-later.md#quick-change). No more paid builds unless Bryan asks.
+
 ### 29 December 2026 — Every push is checked before it is public (Claude Opus, side session)
 
 Branch `claude/push-check`, part none. Built for Bryan ("Build the push check"), reviewed, ready to land.
