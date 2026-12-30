@@ -44,6 +44,7 @@ it("still passes on lab.result after the tool's output passed the display limit"
     sandboxOrigin: "https://sandbox.example",
     tool: {
       manifest: { id: "t", title: "T", permissions: [] },
+      html: "",
     } as unknown as Tool,
     onEvent: (event: SandboxEvent) => events.push(event),
   } as unknown as ConstructorParameters<typeof SandboxController>[0]);
@@ -105,6 +106,7 @@ function fakeController(
     sandboxOrigin: "https://sandbox.example",
     tool: {
       manifest: { id: "t", title: "T", permissions: [] },
+      html: "",
     } as unknown as Tool,
     onEvent: (event: SandboxEvent) => events.push(event),
     ...extra,
@@ -299,6 +301,7 @@ describe("a sandbox page that loaded but never said ready (mixed sandbox rollout
       sandboxOrigin: "https://sandbox.example",
       tool: {
         manifest: { id: "t", title: "T", permissions: [] },
+        html: "",
       } as unknown as Tool,
       onEvent: (event: SandboxEvent) => events.push(event),
       ...extra,
@@ -334,6 +337,19 @@ describe("a sandbox page that loaded but never said ready (mixed sandbox rollout
     expect(frame.statuses()).toEqual(["unavailable"]);
   });
 
+  it("asks for parts of the SDK only for a template's own file, and for all of it the second time", () => {
+    const own = startingController();
+    expect(own.srcs[0]).not.toContain("#");
+    const template = startingController({
+      template: "<script>lab.pdf()</script>",
+    });
+    expect(template.srcs[0]).toMatch(/#parts=pdf$/);
+    template.onLoad();
+    template.elapse(READY_AFTER_LOAD_MS);
+    // An address that differs only after its # would not load the page again.
+    expect(template.srcs[1]).toBe(template.srcs[0]!.replace(/#.*/, ""));
+  });
+
   it("leaves a page that said ready alone, and still stops one that navigates", () => {
     const frame = startingController();
     frame.onLoad();
@@ -360,6 +376,7 @@ describe("lab.media.offer after a press (Song Studio 2)", () => {
   const media = {
     tool: {
       manifest: { id: "t", title: "T", permissions: ["media"] },
+      html: "",
     } as unknown as Tool,
   };
 

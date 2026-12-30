@@ -5,6 +5,16 @@ The web app, the SDK (`packages/sdk`), templates, the AI builder's examples, vid
 _Read this file only when you touch its area. Add a gotcha as one dated bullet in the closest file. When a test
 starts enforcing one with a clear failure message, delete its bullet. All areas: [README](README.md)._
 
+- **Core SDK code importing an optional part puts it back in every first visit** (29 December): the parts in
+  `packages/sdk/src/optional.ts` are separate files only while nothing in `lab.ts`'s own imports reaches them. Share a
+  constant through a small file of its own (`tab-padding.ts`). `npm run speed:check` fails when the total grows.
+- **A practice page's own HTML can start the tool, before the app exists** (29 December, `apps/web/head-start.js`). What
+  a tool is told as it starts goes in `SandboxController`'s `#initMessage` and nowhere else: the head start is compared
+  with it, and a tool started differently is started again. After changing the script put its new hash in
+  `firebase.json` (`hosting-csp.test.ts` names it). Test it with `npm run test:layout-shift`; the dev server has no
+  pre-rendered pages, so it never happens there.
+- **`TEMPLATES` has no instructions or settings** (29 December): they come with `loadTemplate()`, or from
+  `library/template-details.ts` in code that loads on its own. In the shared list they were 15 KB of every page.
 - **A page header's glow is its own background, reaching 400px down** (20 December, page glow): `PageHeader glow` draws `--glow-image` as the header's background with `padding-bottom` and an equal negative `margin-bottom`, so nothing moves and the cards after it paint over it. Don't make it a `::before` layer: in the header's own stacking context it paints over the cards below, and without one it goes under `.app`'s background (the sidebar gradient) and vanishes. Keep later siblings of a glowing header opaque or plain paper, and don't give the header a background of its own.
 - **Chord shapes are a checked list first, then worked out** (19 December): `lab.voicings.guitar` takes standard
   guitar and ukulele shapes from `packages/sdk/src/chord-shapes.ts`, built from chords-db by
@@ -104,3 +114,5 @@ starts enforcing one with a clear failure message, delete its bullet. All areas:
   templates wraps `lab.*.on…`, `on` and `every` and drops what they return when the mode is left; a listener
   added any other way (a `document` listener, a custom element's event) must go through `__mode.on(...)` or the
   old mode's code keeps running against removed elements. Until 20 December `lab.clock.on("stop", …)` leaked.
+- **Setting a frame's `src` to the address it has, with a `#` part, doesn't load it again** (29 December): the browser jumps within the
+  page, in all three engines. Change something before the `#`, or drop it (`#retryStart` in `controller.ts`).

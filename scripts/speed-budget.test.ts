@@ -11,15 +11,15 @@ import {
 const kib = (n: number) => Math.round(n * 1024);
 
 describe("homepage JavaScript budget", () => {
-  it("is the 300 KiB Brotli budget of performance-next.md and the professional tool plan", () => {
-    expect(HOME_JS_BUDGET_KIB).toBe(300);
+  it("is what the homepage loads since 29 December 2026 and a little more, under the 300 KiB goal", () => {
+    expect(HOME_JS_BUDGET_KIB).toBe(225);
   });
 
   it("passes at the budget and fails one byte over", () => {
-    const at = judgeHomeJs([{ file: "a.js", bytes: kib(300) }]);
+    const at = judgeHomeJs([{ file: "a.js", bytes: kib(225) }]);
     expect(at.ok).toBe(true);
     expect(at.overKiB).toBe(0);
-    const over = judgeHomeJs([{ file: "a.js", bytes: kib(300) + 1 }]);
+    const over = judgeHomeJs([{ file: "a.js", bytes: kib(225) + 1 }]);
     expect(over.ok).toBe(false);
     expect(over.overKiB).toBeGreaterThan(0);
   });
@@ -32,7 +32,7 @@ describe("homepage JavaScript budget", () => {
     ]);
     expect(result.kib).toBeCloseTo(333, 5);
     expect(result.ok).toBe(false);
-    expect(result.overKiB).toBeCloseTo(33, 5);
+    expect(result.overKiB).toBeCloseTo(108, 5);
     expect(result.largest.map((s) => s.file)).toEqual([
       "entry.js",
       "firestore.js",
@@ -42,8 +42,8 @@ describe("homepage JavaScript budget", () => {
 });
 
 describe("time to ready budget", () => {
-  it("is 2.5 seconds", () => {
-    expect(READY_BUDGET_MS).toBe(2500);
+  it("is a little under the goal of 2.5 seconds", () => {
+    expect(READY_BUDGET_MS).toBe(2400);
   });
 
   it("takes the median of the runs", () => {
@@ -78,15 +78,22 @@ describe("time to ready budget", () => {
 });
 
 it("checks each transfer, including cache misses on a warm visit and missing first actions", () => {
-  const run = { readyMs: 5000, transferBytes: kib(800) };
-  expect(judgeTransfer([run], false).ok).toBe(true);
+  const run = { readyMs: 5000, transferBytes: kib(300) };
+  expect(judgeTransfer([run], "first").ok).toBe(true);
   expect(
-    judgeTransfer([run, { ...run, transferBytes: kib(930) }], false).ok,
+    judgeTransfer([run, { ...run, transferBytes: kib(340) }], "first").ok,
   ).toBe(false);
-  expect(judgeTransfer([run], true).ok).toBe(false);
-  expect(judgeTransfer([{ ...run, transferBytes: kib(5) }], true).ok).toBe(
+  // Without the head start the app comes first, so there is more before the tool.
+  expect(
+    judgeTransfer([{ ...run, transferBytes: kib(600) }], "safari").ok,
+  ).toBe(true);
+  expect(
+    judgeTransfer([{ ...run, transferBytes: kib(630) }], "safari").ok,
+  ).toBe(false);
+  expect(judgeTransfer([run], "warm").ok).toBe(false);
+  expect(judgeTransfer([{ ...run, transferBytes: kib(5) }], "warm").ok).toBe(
     true,
   );
-  expect(judgeTransfer([{ ...run, readyMs: null }], false).ok).toBe(false);
-  expect(judgeTransfer([], false).ok).toBe(false);
+  expect(judgeTransfer([{ ...run, readyMs: null }], "first").ok).toBe(false);
+  expect(judgeTransfer([], "first").ok).toBe(false);
 });

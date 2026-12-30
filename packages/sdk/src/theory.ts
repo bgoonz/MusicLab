@@ -1,19 +1,37 @@
-import * as Tonal from "tonal";
-import { chordChart, estimateKey } from "./chord-beats";
+import {
+  AbcNotation,
+  Array as TonalArray,
+  Chord,
+  ChordDictionary,
+  ChordType,
+  Collection,
+  Core,
+  DurationValue,
+  Interval,
+  Key,
+  Midi,
+  Mode,
+  Note,
+  Pattern,
+  PcSet,
+  Pcset,
+  Progression,
+  Range,
+  RomanNumeral,
+  Scale,
+  ScaleDictionary,
+  ScaleType,
+  TimeSignature,
+} from "tonal";
 import {
   CHORD_TYPES,
   chordOf,
   chordSymbol,
   type ChordKey,
 } from "./chord-names";
-import { chordTimeline } from "./chord-timeline";
-import { romanNumeral, songMap } from "./song/form";
-import { hint } from "./hints";
 import { NAMING_SYSTEMS, noteLabel, octaveName } from "./note-names";
-import { analyze, numeral, numerals } from "./numerals";
 import { spellMidi } from "./spelling";
 import { voiceChord } from "./sound";
-import { toneRow } from "./tone-row";
 
 const INTERVAL_NAMES = [
   "unison",
@@ -31,10 +49,81 @@ const INTERVAL_NAMES = [
   "octave",
 ];
 
+/** lab.theory.scaleNotes. */
+export function scaleNotes(name: string, octave = 4, octaves = 1): string[] {
+  const scale = Scale.get(name);
+  if (scale.empty) throw new RangeError(`Unknown scale "${name}"`);
+  const result: string[] = [];
+  let previous = -Infinity;
+  for (let o = 0; o < octaves; o++) {
+    for (const pc of scale.notes) {
+      let midi = Note.midi(`${pc}${octave + o}`) ?? 60;
+      while (midi <= previous) midi += 12;
+      previous = midi;
+      result.push(spellMidi(pc, midi));
+    }
+  }
+  const top = Note.midi(`${scale.notes[0]}${octave + octaves}`);
+  if (top !== null) {
+    let midi = top;
+    while (midi <= previous) midi += 12;
+    result.push(spellMidi(scale.notes[0]!, midi));
+  }
+  return result;
+}
+
+/** tonal.js but for the parts few tools use, which optional.ts loads (optional-tonal.ts). */
+const Tonal = {
+  ...Core,
+  AbcNotation,
+  Array: TonalArray,
+  Chord,
+  ChordDictionary,
+  ChordType,
+  Collection,
+  Core,
+  DurationValue,
+  Interval,
+  Key,
+  Midi,
+  Mode,
+  Note,
+  Pattern,
+  PcSet,
+  Pcset,
+  Progression,
+  Range,
+  RomanNumeral,
+  Scale,
+  ScaleDictionary,
+  ScaleType,
+  TimeSignature,
+  Tonal: Core,
+};
+
+/** What lab.theory has beyond this file: the bigger parts, which a tool may never use (optional.ts). */
+type Extras = typeof import("./optional-tonal") &
+  typeof import("./optional-song-map") &
+  typeof import("./optional-numerals") &
+  typeof import("./optional-hint");
+
 /** tonal.js (Note, Chord, Scale, Interval, Key, Progression, …) plus a few shortcuts. */
-export function createTheory() {
+export function createTheory({
+  chordTimeline,
+  chordChart,
+  chordKey,
+  romanNumeral,
+  songMap,
+  numeral,
+  analyze,
+  numerals,
+  toneRow,
+  hint,
+  ...rareTonal
+}: Extras) {
   return {
     ...Tonal,
+    ...rareTonal,
     chordTimeline,
     /**
      * A chord chart from lab.media.analyze: `{ key, tempo, beatsPerBar, bars: [{ time, chords: [{ text,
@@ -42,7 +131,7 @@ export function createTheory() {
      */
     chordChart,
     /** The likely key of lab.media.analyze's result: `{ tonic, mode, name: "G major", confidence }`, or null. */
-    chordKey: estimateKey,
+    chordKey,
     /**
      * A chord symbol from its parts, as every chord namer here writes it: chordSymbol(7, "m6") → "Gm6";
      * chordSymbol(6, "dim7", { key }) → "F#dim7" in G minor; chordSymbol(2, "", { bass: 6 }) → "D/F#".
@@ -87,27 +176,7 @@ export function createTheory() {
     chordNotes: voiceChord,
 
     /** Scale notes with octaves: scaleNotes("A minor pentatonic", 3) → ["A3","C4","D4","E4","G4","A4"]. */
-    scaleNotes(name: string, octave = 4, octaves = 1): string[] {
-      const scale = Tonal.Scale.get(name);
-      if (scale.empty) throw new RangeError(`Unknown scale "${name}"`);
-      const result: string[] = [];
-      let previous = -Infinity;
-      for (let o = 0; o < octaves; o++) {
-        for (const pc of scale.notes) {
-          let midi = Tonal.Note.midi(`${pc}${octave + o}`) ?? 60;
-          while (midi <= previous) midi += 12;
-          previous = midi;
-          result.push(spellMidi(pc, midi));
-        }
-      }
-      const top = Tonal.Note.midi(`${scale.notes[0]}${octave + octaves}`);
-      if (top !== null) {
-        let midi = top;
-        while (midi <= previous) midi += 12;
-        result.push(spellMidi(scale.notes[0]!, midi));
-      }
-      return result;
-    },
+    scaleNotes,
 
     /** Name of an interval in semitones: intervalName(7) → "perfect 5th". */
     intervalName(semitones: number): string {
@@ -132,7 +201,11 @@ export function createTheory() {
      */
     chordsIn(
       notes: readonly { midi: number; time: number; velocity?: number }[],
-      options: { window?: number; minVelocity?: number; key?: ChordKey | null } = {},
+      options: {
+        window?: number;
+        minVelocity?: number;
+        key?: ChordKey | null;
+      } = {},
     ) {
       const window = options.window ?? 0.12;
       const minVelocity = options.minVelocity ?? 0.25;

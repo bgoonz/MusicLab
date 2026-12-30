@@ -1,6 +1,7 @@
-import type { Firestore } from "firebase/firestore";
 import { afterStartup } from "./after-startup";
+import type { CommunityRest } from "./firestore-rest";
 import { practiceDay } from "./practice-days";
+import { addToCounters } from "./public-docs";
 
 /**
  * Privacy-friendly product analytics: a handful of counters per day (analytics/{YYYY-MM-DD}),
@@ -95,7 +96,7 @@ export class FirestoreAnalytics implements Analytics {
   #pending = new Map<Counter, number>();
   #timer: number | null = null;
 
-  constructor(private readonly loadDb: () => Promise<Firestore>) {
+  constructor(private readonly rest: CommunityRest) {
     // Write what's waiting when the tab is hidden or closed, and otherwise every minute.
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") void this.flush();
@@ -142,22 +143,12 @@ export class FirestoreAnalytics implements Analytics {
     if (this.#timer) window.clearTimeout(this.#timer);
     this.#timer = null;
     if (!this.#pending.size) return;
+    const changes = this.#pending;
+    this.#pending = new Map();
     try {
-      const [db, { doc, increment, setDoc }] = await Promise.all([
-        this.loadDb(),
-        import("firebase/firestore"),
-      ]);
-      if (!this.#pending.size) return;
-      const changes = Object.fromEntries(
-        [...this.#pending].map(([counter, value]) => [
-          counter,
-          increment(value),
-        ]),
-      );
-      this.#pending.clear();
-      await setDoc(doc(db, "analytics", dayKey()), changes, { merge: true });
+      await addToCounters(this.rest, `analytics/${dayKey()}`, changes);
     } catch {
-      // Analytics is best effort, including when the database module can't be loaded.
+      // Analytics is best effort, including offline and where the request is blocked.
     }
   }
 }

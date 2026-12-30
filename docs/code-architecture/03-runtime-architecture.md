@@ -64,7 +64,7 @@ Handshake:
 |---|---|---|---|
 | 1 | sandbox → host | `{ type: "ready", sdkVersion }` | The bootstrap is alive |
 | 2 | host → sandbox | `{ type: "init", tool, theme, settings?, … }` | The one delivery of the tool |
-| 3 | sandbox | `installLab`, then parse the HTML and run its scripts | The tool runs |
+| 3 | sandbox | Install `window.lab`, then parse the HTML and run its scripts | The tool runs |
 | 4 | sandbox → host | `{ type: "loaded" }`, `{ type: "size", height }` | Status becomes `running` |
 | 5 | host → sandbox | `{ type: "ping", id }` about once a second | Watchdog |
 | 6 | sandbox → host | `{ type: "pong", id }` | Silence for a few seconds removes the iframe (`unresponsive`) |

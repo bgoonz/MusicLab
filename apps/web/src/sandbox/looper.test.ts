@@ -2101,10 +2101,7 @@ describe("the app's looper", () => {
     await host.handle({ action: "record", bars: 1, bpm: 120 }, true);
     advance(2_600);
     host.undo();
-    const pending = host.handle(
-      { action: "record", bars: 1, bpm: 240 },
-      true,
-    );
+    const pending = host.handle({ action: "record", bars: 1, bpm: 240 }, true);
     host.redo();
     await expect(pending).rejects.toThrow(/loop changed just now/);
     expect(host.state).toMatchObject({

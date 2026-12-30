@@ -35,7 +35,7 @@ import {
   practiceImageSrc,
   relatedPages,
 } from "./seo";
-import { TEMPLATES } from "./templates";
+import { TEMPLATES, templateSource } from "./templates";
 import { useTemplateLoad } from "./useTemplate";
 import { LoadFailed, NotFoundPage } from "../app/load";
 import { useListedTemplates } from "./useTemplateStatus";
@@ -68,7 +68,8 @@ export function PracticePage() {
   const navigate = useNavigate();
   const { slug = "" } = useParams();
   const page = pageBySlug(slug);
-  // The manifest comes with the app; the tool's HTML loads with the page (preloaded when the visit lands here).
+  // Its title and so on come with the app; its settings, instructions and HTML load with the page (preloaded
+  // when the visit lands here).
   const manifest = page
     ? TEMPLATES.find((t) => t.file === page.file)?.tool?.manifest
     : undefined;
@@ -111,7 +112,7 @@ export function PracticePage() {
       : null,
   );
   // Share, and the settings a link opened this page with.
-  const settingsLink = useSettingsLink(manifest?.settings, {
+  const settingsLink = useSettingsLink(tool?.manifest.settings, {
     idPrefix: "practice",
     title: manifest?.title ?? "",
   });
@@ -250,6 +251,7 @@ export function PracticePage() {
             // Each setup is its own start: its saved state, its key.
             key={toolSetup.setup?.id ?? "own"}
             tool={tool}
+            template={templateSource(tool)}
             theme={theme}
             progress={toolSetup.progress}
             {...(toolSetup.storageKey
@@ -308,7 +310,7 @@ export function PracticePage() {
             permissions={manifest.permissions}
             description={t(page.description)}
             firstStep={t(firstStep)}
-            instructions={manifest.instructions}
+            instructions={tool?.manifest.instructions}
           />
           <AccuracyLink file={page.file} />
           <p className={c("muted small")}>

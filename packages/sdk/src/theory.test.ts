@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { createTheory } from "./theory";
+import { fullTheory } from "./theory-full";
 
-const theory = createTheory();
+const theory = fullTheory();
 
 describe("noteName", () => {
   it("spells black keys with sharps by default and flats when asked", () => {
@@ -34,7 +34,7 @@ describe("noteName", () => {
 });
 
 describe("chordsIn", () => {
-  const theory = createTheory();
+  const theory = fullTheory();
   it("groups notes that start together and names them, leaving out quiet overtones", () => {
     const groups = theory.chordsIn([
       { midi: 60, time: 0.2, velocity: 0.8 },

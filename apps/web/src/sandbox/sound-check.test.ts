@@ -77,12 +77,20 @@ class FakeBroker {
       const samples = new Float32Array(now - sent);
       for (const { time, data, round } of this.context.plays) {
         const at = Math.round((time + delay) * RATE) - sent;
-        for (let i = Math.max(0, -at); i < data.length && at + i < samples.length; i++)
+        for (
+          let i = Math.max(0, -at);
+          i < data.length && at + i < samples.length;
+          i++
+        )
           samples[at + i]! += loudness(round) * data[i]!;
       }
       const endsAt = now / RATE;
       for (const tap of this.#taps)
-        tap({ samples, endsAt, wallClockAt: performance.timeOrigin + endsAt * 1000 });
+        tap({
+          samples,
+          endsAt,
+          wallClockAt: performance.timeOrigin + endsAt * 1000,
+        });
       sent = now;
     }, 40);
     return () => {
@@ -107,19 +115,25 @@ vi.stubGlobal("navigator", {
   mediaDevices: { enumerateDevices: async () => outputs },
 });
 
-const { needsSoundCheck, outputMayHaveChanged, runSoundCheck, skipSoundCheck, lastSoundCheckDetails } =
-  await import("./sound-check");
+const {
+  needsSoundCheck,
+  outputMayHaveChanged,
+  runSoundCheck,
+  skipSoundCheck,
+  lastSoundCheckDetails,
+} = await import("./sound-check");
 const { loadLatency } = await import("../services/latency");
-const { currentOutput, listOutputOffsets, refreshOutput, resetOutputForTests } = await import(
-  "../services/output-device"
-);
+const { currentOutput, listOutputOffsets, refreshOutput, resetOutputForTests } =
+  await import("../services/output-device");
 
 const use = async (label?: string) => {
   outputs = label ? [{ kind: "audiooutput", label, deviceId: "default" }] : [];
   await refreshOutput();
 };
 
-async function check(options: Partial<Parameters<typeof runSoundCheck>[0]> = {}) {
+async function check(
+  options: Partial<Parameters<typeof runSoundCheck>[0]> = {},
+) {
   const states: string[] = [];
   const result = runSoundCheck({
     signal: new AbortController().signal,
@@ -136,7 +150,14 @@ async function check(options: Partial<Parameters<typeof runSoundCheck>[0]> = {})
 
 beforeEach(() => {
   vi.useFakeTimers({
-    toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "performance", "Date"],
+    toFake: [
+      "setTimeout",
+      "clearTimeout",
+      "setInterval",
+      "clearInterval",
+      "performance",
+      "Date",
+    ],
   });
   store.clear();
   outputs = [];
@@ -153,7 +174,12 @@ describe("the automatic sound check", () => {
     expect(needsSoundCheck()).toBe(true);
     const { result, states } = await check();
     // Heard 50 ms after it was scheduled, of which the browser already reports 20.
-    expect(result).toMatchObject({ ok: true, latencyMs: 30, heard: 5, clicks: 5 });
+    expect(result).toMatchObject({
+      ok: true,
+      latencyMs: 30,
+      heard: 5,
+      clicks: 5,
+    });
     expect(loadLatency()).toMatchObject({ latencyMs: 30, source: "measured" });
     // Checked for taps and beat lights too: the ear hears it when the browser says (the rest is the microphone's).
     expect(listOutputOffsets()).toMatchObject([
@@ -226,7 +252,12 @@ describe("the automatic sound check", () => {
     expect(loadLatency()).toBeNull();
     expect(listOutputOffsets()).toEqual([]);
     expect(needsSoundCheck()).toBe(false);
-    expect(lastSoundCheckDetails()).toMatchObject({ output: "wired", rounds: 8, heard: 0, peak: 0 });
+    expect(lastSoundCheckDetails()).toMatchObject({
+      output: "wired",
+      rounds: 8,
+      heard: 0,
+      peak: 0,
+    });
     vi.advanceTimersByTime(8 * 86_400_000);
     expect(needsSoundCheck()).toBe(true);
   });
@@ -260,7 +291,10 @@ describe("the automatic sound check", () => {
     const stop = new AbortController();
     setTimeout(() => stop.abort(), 900);
     const { result } = await check({ signal: stop.signal });
-    expect(result).toMatchObject({ ok: "threw", message: "The sound check was stopped." });
+    expect(result).toMatchObject({
+      ok: "threw",
+      message: "The sound check was stopped.",
+    });
     expect(FakeBroker.made[0]!.disposed).toBe(1);
     expect(needsSoundCheck()).toBe(true);
     skipSoundCheck();

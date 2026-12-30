@@ -27,8 +27,15 @@ import {
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
 import { COUNTERS } from "./analytics";
-import { firestoreSwapCard, swapPictures } from "../admin/pictures/picture-swap";
-import { loadRatings, saveRating } from "../admin/sound-review/sound-review-store";
+import { addToCounters, readDocs } from "./public-docs";
+import {
+  firestoreSwapCard,
+  swapPictures,
+} from "../admin/pictures/picture-swap";
+import {
+  loadRatings,
+  saveRating,
+} from "../admin/sound-review/sound-review-store";
 import type { AppUser } from "./auth";
 import {
   FirestoreCommunity,
@@ -856,6 +863,23 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
     });
   });
 
+  it("anyone reads the site's public documents without the Firestore client", async () => {
+    const admin = await listedAdmin();
+    await setDoc(doc(admin, "flags", "public"), {
+      flags: { profiles: true },
+      updatedAt: 1,
+    });
+    const found = await readDocs(
+      { projectId: PROJECT, emulatorHost: HOST!.split(":")[0]! },
+      ["flags/public", "announcements/current"],
+    );
+    expect(found.get("flags/public")).toEqual({
+      flags: { profiles: true },
+      updatedAt: 1,
+    });
+    expect(found.get("announcements/current")).toBeNull();
+  });
+
   describe("analytics/{day}, the anonymous daily counters", () => {
     const day = (db: Firestore) => doc(db, "analytics", "2026-12-12");
     const add = (db: Firestore, changes: Record<string, number>) =>
@@ -880,6 +904,26 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
       for (const name of all) await add(guest, { [name]: COUNTERS[name] });
       const admin = await listedAdmin();
       expect((await getDoc(day(admin))).data()).toEqual({ ...COUNTERS });
+    });
+
+    it("takes them as the site sends them, without the Firestore client", async () => {
+      const rest = { projectId: PROJECT, emulatorHost: HOST!.split(":")[0]! };
+      const send = (changes: Record<string, number>) =>
+        addToCounters(
+          rest,
+          "analytics/2026-12-12",
+          new Map(Object.entries(changes)),
+        );
+      await send({ visits: 1, land_home: 1 });
+      await send({ visits: 1, tool_opened: 3 });
+      const admin = await listedAdmin();
+      expect((await getDoc(day(admin))).data()).toEqual({
+        visits: 2,
+        land_home: 1,
+        tool_opened: 3,
+      });
+      await expect(send({ visits: 2 })).rejects.toThrow("403");
+      await expect(send({ made_up: 1 })).rejects.toThrow("403");
     });
 
     it("still takes a large batch on a day that holds every counter", async () => {
