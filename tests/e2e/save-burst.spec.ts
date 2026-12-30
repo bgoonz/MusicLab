@@ -39,10 +39,16 @@ test("the last of several quick changes is kept when the page is reloaded at onc
   const frame = await open(page, "chord-play-along");
   const number = frame.locator("lab-tempo .lab-tempo-number");
   await expect(number).toHaveValue("70");
-  // Eight presses in one go: more than the burst, so the last waits its turn when the reload comes.
-  await frame.getByRole("button", { name: "Faster" }).evaluate((button) => {
-    for (let i = 0; i < 8; i++) (button as HTMLElement).click();
-  });
+  // Quick presses, each saved, until the next has to wait its turn (up to 0.2 s): the reload comes while the last waits.
+  await frame
+    .getByRole("button", { name: "Faster" })
+    .evaluate(async (button) => {
+      for (let i = 0; i < 8; i++) {
+        (button as HTMLElement).click();
+        await new Promise((done) => setTimeout(done, 30));
+      }
+      (button as HTMLElement).click();
+    });
   const last = await number.inputValue();
   expect(Number(last)).toBeGreaterThan(70);
   await page.reload();
