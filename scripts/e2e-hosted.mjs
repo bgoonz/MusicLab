@@ -1,4 +1,5 @@
-// The hosted tests: browser tests of a feature that needs a Worker address. The test app has none, so in the
+// The hosted tests: browser tests of a feature that needs a Worker address (Song Studio's service, the feedback
+// form, which gets a stand-in form id with it). The test app has none, so in the
 // suite they skip themselves. checks.mjs then runs the ones that did, and only those, in a second small run
 // whose app has a stand-in address (E2E_FREE_API, playwright.config.ts). There a skipped test fails the check.
 // They are picked from the suite's own report: a test whose skip names E2E_FREE_API. So a new one needs no list,
