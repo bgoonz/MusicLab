@@ -188,14 +188,31 @@ test("a file going up says how far it is, and nothing on the page moves", async 
     await held;
     await route.fallback();
   });
+  // A request held by page.route never says how far it is, though a real one does while it waits for its answer:
+  // said here in its place.
+  await page.addInitScript(() => {
+    const send = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.send = function (
+      body?: XMLHttpRequestBodyInit | null,
+    ) {
+      send.call(this, body);
+      this.upload.dispatchEvent(
+        new ProgressEvent("progress", {
+          lengthComputable: true,
+          loaded: 1,
+          total: 2,
+        }),
+      );
+    };
+  });
   await cloud.open(page, "/files?try-new");
   const bar = page.getByTestId("drive-bar");
   await expect(bar).toContainText("Up to date");
   await add(page, "Set list.txt", "Blue in Green");
   const row = page.getByTestId("file-row");
-  // Its bytes have left, and Google hasn't answered yet.
-  await expect(bar).toContainText(/Uploading 1 file, \d+%/);
-  await expect(row).toContainText(/Uploading, \d+%/);
+  // Half of it has left, and Google hasn't answered yet.
+  await expect(bar).toContainText("Uploading 1 file, 50%");
+  await expect(row).toContainText("Uploading, 50%");
   const during = [await bar.boundingBox(), await row.boundingBox()];
   release();
   await expect(bar).toContainText("Up to date");
@@ -551,7 +568,8 @@ test("files that wait to go up, where the browser may clear them, say to keep th
   cloud.connected = true;
   await cloud.serve(page);
   await page.addInitScript(() => {
-    navigator.storage.persisted = async () => false;
+    // On the prototype: WebKit doesn't keep what is set on navigator.storage itself.
+    StorageManager.prototype.persisted = async () => false;
   });
   let release = () => {};
   const held = new Promise<void>((resolve) => (release = resolve));
@@ -575,7 +593,8 @@ test("a window that refuses to keep files says why Google Drive isn't offered", 
   const cloud = new Cloud();
   await cloud.serve(page);
   await page.addInitScript(() => {
-    navigator.storage.getDirectory = async () => {
+    // On the prototype: WebKit doesn't keep what is set on navigator.storage itself.
+    StorageManager.prototype.getDirectory = async () => {
       throw new DOMException("Unknown transient reason", "UnknownError");
     };
   });
