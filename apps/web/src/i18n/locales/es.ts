@@ -914,6 +914,7 @@ const catalog: Catalog = {
 
   // files/ConnectDrive.tsx
   "Google Drive couldn't be opened. Try again.": "No se pudo abrir Google Drive. Inténtalo de nuevo.",
+  "Your browser blocked the new tab, and this page stays as it is. Allow pop-ups for Practice Lab and try again, or connect Google Drive in My files.": "Tu navegador bloqueó la pestaña nueva, y esta página sigue como está. Permite las ventanas emergentes de Practice Lab e inténtalo de nuevo, o conecta Google Drive en Mis archivos.",
   "Connect again": "Volver a conectar",
   "Connect Google Drive": "Conectar Google Drive",
 
@@ -1001,6 +1002,8 @@ const catalog: Catalog = {
   "Allow access": "Permitir acceso",
   "Choose another folder": "Elegir otra carpeta",
   "The browser didn't allow it. Try again, or choose another folder.": "El navegador no lo permitió. Inténtalo de nuevo o elige otra carpeta.",
+  "This browser isn't letting Practice Lab keep files, so Google Drive doesn't work here. That is usual in a private window: open Practice Lab in an ordinary one.": "Este navegador no deja que Practice Lab guarde archivos, así que Google Drive no funciona aquí. Es lo habitual en una ventana privada: abre Practice Lab en una normal.",
+  "Not everything is in your Google Drive yet. Keep this page open until it is.": "Aún no está todo en tu Google Drive. Deja esta página abierta hasta que lo esté.",
   "This browser saves each file to Downloads": "Este navegador guarda cada archivo en Descargas",
   "To keep everything you save organized in a folder you choose, open Practice Lab in Chrome or Edge on a computer. Everything else works the same here.": "Para guardar todo ordenado en una carpeta que elijas, abre Practice Lab en Chrome o Edge en una computadora. Todo lo demás funciona igual aquí.",
   "My files is coming to this app": "Mis archivos llegará pronto a esta app",

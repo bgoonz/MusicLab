@@ -188,7 +188,7 @@ test("a file going up says how far it is, and nothing on the page moves", async 
     await held;
     await route.fallback();
   });
-  await cloud.open(page, "/files");
+  await cloud.open(page, "/files?try-new");
   const bar = page.getByTestId("drive-bar");
   await expect(bar).toContainText("Up to date");
   await add(page, "Set list.txt", "Blue in Green");
@@ -206,6 +206,10 @@ test("a file going up says how far it is, and nothing on the page moves", async 
 
 /** Groove Pads, with its Save MIDI in reach. */
 async function openPads(page: Page, cloud: Cloud) {
+  // The offer is only made where the new things are tried, for now (files/flags.ts).
+  await page.addInitScript(() =>
+    localStorage.setItem("practice-lab:files-try-new", "1"),
+  );
   await cloud.open(page, "/practice/online-drum-machine");
   const frame = toolFrame(page);
   const advanced = frame.locator("details#advanced");
@@ -241,6 +245,9 @@ test("a save in a tool is downloaded, and connecting Drive from its note leaves 
   const opened = page.waitForEvent("popup");
   await note.getByTestId("connect-drive").click();
   const google = await opened;
+  await expect(google.getByRole("link", { name: "Allow" })).toBeVisible();
+  // Google's page has no hold on the tool's.
+  expect(await google.evaluate(() => window.opener === null)).toBe(true);
   await google.getByRole("link", { name: "Allow" }).click();
   await expect(google).toHaveURL(/\/files\/connect$/);
   const closed = google.waitForEvent("close");
@@ -254,6 +261,34 @@ test("a save in a tool is downloaded, and connecting Drive from its note leaves 
     .toEqual([`Sheet music & MIDI/Groove Pads/${name}`]);
   await expect(page).toHaveURL(/\/practice\/online-drum-machine$/);
   await expect(frame.locator("details#advanced")).toHaveAttribute("open", "");
+});
+
+test("where the browser blocks the new tab, the tool stays and the offer can be pressed again", async ({
+  page,
+}) => {
+  const cloud = new Cloud();
+  await cloud.serve(page.context());
+  const { frame, save } = await openPads(page, cloud);
+  await save();
+  await page.evaluate(() => {
+    const open = window.open;
+    window.open = () => {
+      window.open = open;
+      return null;
+    };
+  });
+  const connect = page.getByTestId("saved-toast").getByTestId("connect-drive");
+  await connect.click();
+  await expect(
+    page.getByText("Your browser blocked the new tab"),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/practice\/online-drum-machine$/);
+  await expect(frame.locator("details#advanced")).toHaveAttribute("open", "");
+  const opened = page.waitForEvent("popup");
+  await connect.click();
+  await expect(
+    (await opened).getByRole("link", { name: "Allow" }),
+  ).toBeVisible();
 });
 
 test("Not now is remembered, and a save without a connection offers nothing", async ({
@@ -507,4 +542,46 @@ test("until Drive's first list is there, the place of the files says that they a
   await expect(page.getByTestId("file-row")).toContainText("Set list.txt");
   await expect(bar).toContainText("Offline");
   await expect(opening).toHaveCount(0);
+});
+
+test("files that wait to go up, where the browser may clear them, say to keep the page open", async ({
+  page,
+}) => {
+  const cloud = new Cloud();
+  cloud.connected = true;
+  await cloud.serve(page);
+  await page.addInitScript(() => {
+    navigator.storage.persisted = async () => false;
+  });
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("https://www.googleapis.com/upload/**", async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await cloud.open(page, "/files");
+  await expect(page.getByTestId("drive-bar")).toContainText("Up to date");
+  await add(page, "Set list.txt", "Blue in Green");
+  const line = page.getByTestId("keep-page-open");
+  await expect(line).toBeVisible({ timeout: 20_000 });
+  release();
+  await expect(page.getByTestId("drive-bar")).toContainText("Up to date");
+  await expect(line).toHaveCount(0);
+});
+
+test("a window that refuses to keep files says why Google Drive isn't offered", async ({
+  page,
+}) => {
+  const cloud = new Cloud();
+  await cloud.serve(page);
+  await page.addInitScript(() => {
+    navigator.storage.getDirectory = async () => {
+      throw new DOMException("Unknown transient reason", "UnknownError");
+    };
+  });
+  await cloud.open(page, "/files");
+  await expect(page.getByTestId("storage-refused")).toContainText(
+    "private window",
+  );
+  await expect(page.getByTestId("connect-drive")).toHaveCount(0);
 });

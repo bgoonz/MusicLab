@@ -120,6 +120,29 @@ When he finishes one, tick it here.
   **Done 29 December: everything worked.** After Disconnect and Connect each file was there once, in the same `Practice Lab` folder. Not tried: step 5
   (a rename in Drive) and step 7 (a second browser profile).
 
+  <a id="a34-new-try"></a>**The new upload and the offer from a tool, tried once with the real Google** (15 min; sessions: only once
+  `claude/offer-drive-on-save` is live, one step at a time). Both go live switched off: they are on only in a browser that opened the link in step 1,
+  and everyone else keeps today's way. Nobody has to be staff for it. Use the Chrome profile from the try above, still connected.
+
+  The upload:
+  1. Open [this link](https://practicelabmusic.com/files?try-new).
+  2. Press **Add files** and add one small file. The bar should end at "Up to date".
+  3. Add a file over 100 MB, such as the 112 MB one from last time. The bar and the file's row should count up in percent.
+  4. At about half, turn the Mac's Wi-Fi off, wait 20 seconds, and turn it on. It should go on by itself, from about where it was, to "Up to date".
+     This can take a few minutes.
+  5. Look in [your Drive](https://drive.google.com): both files are there once, and the big one plays.
+
+  The offer, which only someone who isn't connected sees:
+  1. In the same profile, press **Disconnect** in My files. The files stay in both places.
+  2. Make a new Chrome profile, open [the same link](https://practicelabmusic.com/files?try-new) there and sign in.
+  3. Open [Groove Pads](https://practicelabmusic.com/practice/online-drum-machine), change something, and press **Save MIDI** in its settings.
+  4. The file downloads, and a note offers **Connect Google Drive**. Press it. Google opens in a new tab.
+  5. Close that tab without allowing. Back in Groove Pads your change is still there, and the offer comes again.
+  6. Press it again and allow it. The tab should close by itself, the note should say where the file went, and it should be in your Drive.
+
+  Tell the session "it worked", or what was different. If it worked, a session turns both on for everyone.
+  [This link](https://practicelabmusic.com/files?try-new=off) switches them off in that browser.
+
   Tell the session what was different, and where. Leave your usual Chrome out of this try: if it has a My files folder, "Sync this folder too" sends
   everything in it to your Drive.
 

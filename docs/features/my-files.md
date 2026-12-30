@@ -79,15 +79,28 @@ The toast after a save says where the file went, with **Show** (opens My files a
 - **The offer after a download** (Bryan, 29 December): someone signed in who has no My files here, and never connected a cloud, gets it with
   the note that says the file was downloaded (`offerDownload` in `files/sync/drive-files.ts`, `files/offer.ts`). It waits until the tool is quiet
   (`services/tool-busy.ts`) and goes when they play again. Google opens in a tab of its own, so the tool stays as it is; that tab closes
-  itself, and the files downloaded meanwhile go to My files too. At most once a day; "Not now" rests it for 30 days, and the second one
-  for good. Never offline, in My files or in a live lesson. A visitor who isn't signed in sees nothing: they would first need an
-  account, and signing in with Google offers Drive by itself.
+  itself, and the files downloaded meanwhile go to My files too. Where the browser blocks the tab, the page stays and says so, and the same
+  button works again; back from Google without connecting, the offer comes once more with the same files. Every file is in Downloads first.
+  At most once a day; "Not now" rests it for 30 days, and the second one for good. Never offline, in My files or in a live lesson. A visitor
+  who isn't signed in sees nothing: they would first need an account, and signing in with Google offers Drive by itself.
+  Until [Bryan's try](../human-tasks.md#a34-new-try) it is only made in a browser that opened `/files?try-new`.
 - While a file goes up, the bar says "Uploading 2 files, 40%" (all of them together, by size) and the file's row "Uploading, 40%" in
   place of its age, so nothing moves (`uploading` in `files/sync/sync-engine.ts`). It uses XMLHttpRequest
   (`send-with-progress.ts`), because fetch can't say how far an upload is.
+  Until it has been tried on the real Drive ([the steps](../human-tasks.md#a34-new-try)), it is only on in a browser that opened
+  `/files?try-new`; everyone else uploads with fetch and sees "Syncing…" (`triesNew` in `files/flags.ts`).
+  When the new way fails, the same upload is tried at once with fetch, which is then used until the page is loaded again (`#orPlainly` in `files/sync/google-drive.ts`).
 - Google Drive needs the browser's private file storage: Chrome and Edge 86, Chrome on Android 109, Firefox 111, Safari 26 (Mac, iPhone, iPad). In an older
   one, or a private window that refuses the storage, Connect isn't offered and My files works as without Drive (`browserRoot` in
-  `files/sync/drive-files.ts`).
+  `files/browser-storage.ts`).
+- **Whether this browser keeps files** (`files/browser-storage.ts`): Connect is offered only after its storage has taken a small file and given it
+  back. Where it refuses, as in many private windows, a line on My files says that Drive needs an ordinary one.
+- **How long Safari keeps files that aren't in Drive yet:** WebKit [deletes a site's script-writable storage](https://webkit.org/tracking-prevention/)
+  after 7 days without the musician using the site; web apps on the Home Screen are exempt. Its page lists IndexedDB, where the sync keeps its
+  records, but doesn't name the private file storage, so count on both going. Lasting storage is
+  [granted by its own rules](https://webkit.org/blog/14403/updates-to-storage-policy/), and WebKit doesn't say whether that also stops the 7 days.
+  We ask for it on connecting. Where it wasn't given and files have waited 10 seconds to go up, My files says to keep the page open
+  (`useMayBeCleared` in `files/DriveBar.tsx`).
 - Sync with the musician's Google Drive: `files/sync/`, for every account on the website, not in the phone apps (`driveHere` in `files/flags.ts`).
   The Worker's `CLOUD_SYNC` switches it off for everyone.
   `FilesSync.tsx` starts `sync/drive-files.ts`, which follows the signed-in account and hands `location.ts` a synced

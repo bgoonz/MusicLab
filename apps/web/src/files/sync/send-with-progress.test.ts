@@ -78,3 +78,22 @@ it("rejects when there is no answer, and when it is stopped", async () => {
     name: "AbortError",
   });
 });
+
+it("settles for answers without a body, and for a status that isn't one", async () => {
+  for (const status of [204, 205, 304]) {
+    const { answer, request } = start();
+    request.status = status;
+    request.onload();
+    expect((await answer).status).toBe(status);
+  }
+  const odd = start();
+  odd.request.status = 0;
+  odd.request.onload();
+  await expect(odd.answer).rejects.toBeInstanceOf(TypeError);
+});
+
+it("rejects with an AbortError when the browser stops it by itself", async () => {
+  const { answer, request } = start();
+  request.abort();
+  await expect(answer).rejects.toMatchObject({ name: "AbortError" });
+});

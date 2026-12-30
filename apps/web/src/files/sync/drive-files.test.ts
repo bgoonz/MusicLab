@@ -23,7 +23,8 @@ import {
 import type { FileStore } from "../store";
 import { watchTool } from "../../services/tool-busy";
 import { takeAside } from "../drive-return";
-import { offerAfterDownload } from "../offer";
+import { TRIES_NEW } from "../flags";
+import { offerAfterDownload, TabBlocked } from "../offer";
 import { deviceName, DriveFiles, type DriveDeps } from "./drive-files";
 import { FakeDrive } from "./fake-drive";
 import { GoogleDrive } from "./google-drive";
@@ -271,6 +272,7 @@ describe("the offer after a download", () => {
     account: typeof ana | null = ana,
   ) => {
     stop();
+    localStorage.setItem(TRIES_NEW, "1");
     stop = files.watch();
     await files.follow(account);
     return files;
@@ -313,6 +315,40 @@ describe("the offer after a download", () => {
     expect(heard.filter((note) => note.type === "saved")).toHaveLength(2);
     // Connected: saves go there, and nothing is offered any more.
     expect(savesToMyFiles()).toBe(true);
+    expect(offerAfterDownload(take)).toBe(false);
+  });
+
+  it("takes along what is downloaded while that tab is at Google, and offers again when they come back without connecting", async () => {
+    await here();
+    offerAfterDownload(take);
+    await offers()[0]!.places[0]!("/practice/online-looper-pedal");
+    offers()[0]!.closed();
+    // At Google now: no other offer.
+    expect(offerAfterDownload({ name: "Riff.txt", blob: text("riff") })).toBe(
+      true,
+    );
+    expect(offers()).toHaveLength(1);
+
+    // The tab was closed there.
+    Object.assign(document, { visibilityState: "visible" });
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.waitFor(() => expect(offers()).toHaveLength(2));
+    expect(offers()[1]).toMatchObject({ name: "Take.m4a" });
+    await offers()[1]!.places[0]!("/practice/online-looper-pedal");
+    offers()[1]!.closed();
+    worker.drives.set("ana", { id: "connection-ana", ended: false });
+    noted();
+    await vi.waitFor(() =>
+      expect(drive.tree()).toEqual([
+        "Notes & data/Riff.txt=riff",
+        "Recordings/Take.m4a=take",
+      ]),
+    );
+  });
+
+  it("is only made where the new things are tried, for now", async () => {
+    await here();
+    localStorage.removeItem(TRIES_NEW);
     expect(offerAfterDownload(take)).toBe(false);
   });
 
@@ -390,12 +426,19 @@ describe("the offer after a download", () => {
     expect(heard.filter((note) => note.type === "offer")).toHaveLength(0);
   });
 
-  it("goes on in this tab where a new one is blocked, and says when Google can't be asked", async () => {
+  it("never leaves the page where a new tab is blocked, and says when Google can't be asked", async () => {
+    // Making a tool: leaving the page would lose it.
+    vi.stubGlobal("location", { pathname: "/new" });
     tabs = null;
     await here();
     offerAfterDownload(take);
-    await offers()[0]!.places[0]!("/t/looper");
-    expect(went).toHaveLength(1);
+    const connect = offers()[0]!.places[0]!;
+    await expect(connect("/new")).rejects.toBeInstanceOf(TabBlocked);
+    expect(went).toEqual([]);
+    // The tab allowed: the same button works.
+    tabs = [];
+    await connect("/new");
+    expect(tabs).toHaveLength(1);
 
     tabs = [];
     await here();
@@ -403,6 +446,26 @@ describe("the offer after a download", () => {
     worker.offline = true;
     await expect(offers()[1]!.places[0]!("/")).rejects.toThrow();
     expect(tabs).toEqual(["closed"]);
+  });
+});
+
+describe("before Connect is offered, the browser's storage", () => {
+  it("has to take a file, and isn't offered Connect when it doesn't", async () => {
+    const files = newBrowser();
+    root.getDirectoryHandle = async () => {
+      throw new DOMException("Unknown transient reason", "UnknownError");
+    };
+    await files.follow(ana);
+    expect(filesState()).toMatchObject({
+      status: "unavailable",
+      connect: null,
+    });
+  });
+
+  it("is left as it was", async () => {
+    await newBrowser().follow(ana);
+    expect(filesState().connect).toBeTruthy();
+    expect([...root.entries.keys()]).toEqual([]);
   });
 });
 

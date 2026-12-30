@@ -4,7 +4,13 @@ import { toolBusy } from "../../services/tool-busy";
 import { announce } from "../announce";
 import { DirectoryStore, type DirHandle } from "../directory-store";
 import { noteAside } from "../drive-return";
-import { DRIVE_RECORDS as KNOWN, driveHere, setCloudFlag } from "../flags";
+import { browserRoot, keepsFiles } from "../browser-storage";
+import {
+  DRIVE_RECORDS as KNOWN,
+  driveHere,
+  setCloudFlag,
+  triesNew,
+} from "../flags";
 import {
   filesBase,
   loadFiles,
@@ -13,7 +19,7 @@ import {
   type Connect,
   type DriveSync,
 } from "../location";
-import { setDownloadOffer, type Downloaded } from "../offer";
+import { setDownloadOffer, TabBlocked, type Downloaded } from "../offer";
 import { saveToMyFiles } from "../save";
 import type { FileEntry, FileStore } from "../store";
 import { placeKey, type CloudService } from "./cloud-service";
@@ -27,7 +33,7 @@ import {
 import { GoogleDrive, type AccessTokens } from "./google-drive";
 import { openCloudStore } from "./open-cloud-store";
 import { DeviceIndex } from "./sync-index";
-import { hasWebLocks, webLocks } from "./sync-locks";
+import { webLocks } from "./sync-locks";
 import {
   CHANGE,
   entryOf,
@@ -206,21 +212,6 @@ export function deviceName(agent = navigator.userAgent): string {
   return `${browser} on ${system}`;
 }
 
-async function browserRoot(): Promise<DirHandle | null> {
-  if (
-    !hasWebLocks() ||
-    typeof FileSystemFileHandle === "undefined" ||
-    !("createWritable" in FileSystemFileHandle.prototype)
-  )
-    return null;
-  try {
-    return (await navigator.storage.getDirectory()) as unknown as DirHandle;
-  } catch {
-    // Private windows in some browsers.
-    return null;
-  }
-}
-
 const usual: DriveDeps = {
   on: () => driveHere(),
   root: browserRoot,
@@ -228,6 +219,8 @@ const usual: DriveDeps = {
   go: (url) => location.assign(url),
   tab: () => {
     const tab = window.open("", "_blank");
+    // Google's page gets no hold on this one. The tab may still close itself, because a page opened it.
+    if (tab) tab.opener = null;
     return (
       tab && {
         go: (url) => (tab.location.href = url),
@@ -236,6 +229,9 @@ const usual: DriveDeps = {
     );
   },
 };
+
+/** My files says it itself, and a live lesson isn't the moment. */
+const elsewhere = () => /^\/(files|live)\b/.test(location.pathname);
 
 export class DriveFiles {
   #account: DriveAccount | null = null;
@@ -319,7 +315,7 @@ export class DriveFiles {
     const look = () => {
       if (document.visibilityState !== "visible") return;
       this.look();
-      void this.#fromAside();
+      void this.#fromAside(true);
     };
     // The tab at Google noted the connection.
     const noted = ({ key }: StorageEvent) => {
@@ -379,7 +375,11 @@ export class DriveFiles {
     this.#unsure = false;
     const { drive, available, googleAccount } = answer;
     this.#googleAccount = googleAccount;
-    this.#canConnect = available && (!drive || drive.ended);
+    const canConnect =
+      available &&
+      (drive ? drive.ended : await keepsFiles(await this.deps.root()));
+    if (this.#account !== account) return;
+    this.#canConnect = canConnect;
     if (drive && available) {
       connected(uid, drive.id);
       return this.#show(drive.id);
@@ -817,42 +817,69 @@ export class DriveFiles {
     }
     const account = this.#account;
     const uid = account?.account.id;
-    if (!uid || !this.#canConnect || this.#open || this.#aside) return false;
+    if (this.#atGoogle()) {
+      // The tab is still at Google: this one goes along too.
+      this.#aside!.files.push(file);
+      return true;
+    }
+    // Until it has been tried with the real Google (flags.ts).
+    if (!triesNew()) return false;
+    if (!uid || !this.#canConnect || this.#open) return false;
     if (navigator.onLine === false) return false;
     if (!["none", "unavailable"].includes(filesBase().status)) return false;
-    // My files says it itself; a live lesson isn't the moment.
-    const where = () => /^\/(files|live)\b/.test(location.pathname);
     const { id, notNow = 0, quietUntil = 0 } = allKnown()[uid] ?? {};
-    if (where() || id || notNow >= NOT_NOW_MOST || Date.now() < quietUntil)
+    if (elsewhere() || id || notNow >= NOT_NOW_MOST || Date.now() < quietUntil)
       return false;
-    const mine: Offering = { files: [file] };
+    this.#offerFor(file.name, [file]);
+    return true;
+  };
+
+  /** The offer itself, once the tool is quiet, for these files and those downloaded while it stands. */
+  #offerFor(name: string, files: Downloaded[]) {
+    const account = this.#account!;
+    const uid = account.account.id;
+    const mine: Offering = { files };
     this.#offering = mine;
     const closed = () => {
       if (this.#offering === mine) this.#offering = null;
     };
     const giveUp = Date.now() + OFFER_WAITS_MS;
     const show = () => {
-      if (this.#account !== account || where() || Date.now() > giveUp)
+      if (
+        this.#account !== account ||
+        this.#open ||
+        elsewhere() ||
+        Date.now() > giveUp
+      )
         return closed();
       if (toolBusy()) return void setTimeout(show, QUIET_LOOK_MS);
       setKnown(uid, { quietUntil: Date.now() + DAY_MS });
       announce({
         type: "offer",
-        name: file.name,
-        places: [(from) => this.#connectAside(from, mine.files)],
+        name,
+        places: [(from) => this.connect(from, { aside: files })],
         notNow: () => this.#notNow(uid),
         closed,
       });
     };
     show();
-    return true;
-  };
+  }
+
+  /** A tab went to Google for this account not long ago. */
+  #atGoogle(): boolean {
+    return (
+      this.#aside !== null &&
+      this.#aside.account === this.#account &&
+      Date.now() <= this.#aside.until
+    );
+  }
 
   /** Connects in a tab of its own, so that a tool with its settings, and what is open in it, stays as it is. */
-  async #connectAside(from: string, files: Downloaded[]): Promise<void> {
+  async #connectAside(files: Downloaded[]): Promise<void> {
     // In the press itself, or the browser blocks it.
     const tab = this.deps.tab();
-    if (!tab) return this.connect(from);
+    // This page never leaves for it: a take or a tool being made may be open.
+    if (!tab) throw new TabBlocked();
     const account = this.#account!;
     try {
       const url = await account.start();
@@ -866,14 +893,19 @@ export class DriveFiles {
     }
   }
 
-  /** Back from that tab: when it connected, the files that were downloaded go to My files too. */
-  async #fromAside(): Promise<void> {
+  /** Back from that tab, or a word from it: when it connected, the files that were downloaded go to My files too. */
+  async #fromAside(back = false): Promise<void> {
     const aside = this.#aside;
     if (!aside) return;
     await this.recheck();
     if (this.#aside !== aside) return;
-    const over = aside.account !== this.#account || Date.now() > aside.until;
-    if (!this.#open && !over) return;
+    const over = !this.#atGoogle();
+    if (!this.#open && !over) {
+      // They came back without connecting, or closed that tab: they can try again, with the same files.
+      if (back && !this.#offering && !elsewhere())
+        this.#offerFor(aside.files[0]!.name, aside.files);
+      return;
+    }
     this.#aside = null;
     if (over) return;
     for (const { name, blob, hint } of aside.files)
@@ -887,7 +919,8 @@ export class DriveFiles {
       );
   }
 
-  readonly connect: Connect = async (from) => {
+  readonly connect: Connect = async (from, { aside } = {}) => {
+    if (aside) return this.#connectAside(aside);
     const url = await this.#account!.start();
     setSession(RETURN, from);
     // Fewer browsers clear it by themselves then. Not waited for: Firefox asks the musician.

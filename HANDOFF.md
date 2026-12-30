@@ -39,7 +39,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Recent
 
-- 30 Dec — My files: Drive's list comes sooner, and "Open in <its tool>" on a file: Song Studio, Tab Riff Trainer, Score Player, Play It as Written (`files/open-in.ts`), on `claude/open-in-its-tool`, not landed. How far an upload is shows in the bar and on the file (`claude/upload-progress`). The offer to connect Drive after a download is on `claude/offer-drive-on-save`; Dropbox joins it when its branch is merged.
+- 30 Dec — My files, on stacked branches, not landed: "Open in <its tool>" on a file, and Song Studio never sends a song on opening (`claude/open-in-its-tool`); Connect only where the browser really keeps files (`claude/drive-storage-safe`); how far an upload is (`claude/upload-progress`); the offer to connect Drive after a download (`claude/offer-drive-on-save`, holds all four). The last two go live switched off, until [Bryan's try](docs/human-tasks.md#a34-new-try). Dropbox joins once its branch is merged.
 - 29 Dec — The Worker's files grouped into folders, live (`a9d1c4ca`): [plan](docs/plans/folder-grouping.md).
 - 28 Dec — My files sync: plan checked against the official docs, and step 1 (the sync engine, `files/sync/`, flag `filesSync` off) built on `claude/my-files-sync-215bb3`, not landed. 104 tests, plus 3,640 random two-device runs with nothing lost.
 - 29 Dec — The Worker's `app.ts` split by area, live (`84a4d518`): routes in `routes/`, the AI runs in `run-engine.ts`, tests in `app-<area>.test.ts`. Left: B4 of the [refactor plan](docs/plans/refactor-plan.md), the upload size and start-up time.

@@ -17,3 +17,6 @@ export function setDownloadOffer(to: typeof offer) {
 /** After a plain download, in the click, without loading any of the Drive code. True when an offer comes. */
 export const offerAfterDownload = (file: Downloaded): boolean =>
   offer?.(file) ?? false;
+
+/** The browser didn't allow the new tab. Nothing happened, and the same button can be pressed again. */
+export class TabBlocked extends Error {}
