@@ -158,6 +158,13 @@ const catalog: Catalog = {
   "Cancel": "Cancelar",
 
   // app/ContactForm.tsx
+  "Speak your message": "Di tu mensaje",
+  "Send the pictures again": "Volver a enviar las imágenes",
+  "Your message was sent, but not the pictures.": "Tu mensaje se envió, pero las imágenes no.",
+  "The pictures were sent.": "Las imágenes se enviaron.",
+  "Picture {number}": "Imagen {number}",
+  "Add up to 3 pictures, such as screenshots: press the camera, or paste or drop them here.": "Añade hasta 3 imágenes, como capturas de pantalla: pulsa la cámara, o pégalas o suéltalas aquí.",
+  "Pictures are never posted. They are emailed privately to the person who builds Practice Lab, and only they see them.": "Las imágenes nunca se publican. Se envían por correo de forma privada a quien crea Practice Lab, y nadie más las ve.",
   "Message": "Mensaje",
   "Send": "Enviar",
   "The contact form isn't set up on this copy of Practice Lab.": "El formulario de contacto no está configurado en esta copia de Practice Lab.",
@@ -747,6 +754,8 @@ const catalog: Catalog = {
   // app/offline.ts
   "Offline. Templates and your saved tools still work.": "Sin conexión. Las plantillas y tus herramientas guardadas siguen funcionando.",
   "{feature} needs a connection. Templates and your saved tools still work offline.": "{feature} necesita conexión. Las plantillas y tus herramientas guardadas funcionan sin conexión.",
+  "This page needs a connection. It opens by itself when you're back online.": "Esta página necesita conexión. Se abre sola cuando vuelvas a tener internet.",
+  "This part needs a connection. Reload when you're back online to open it.": "Esta parte necesita conexión. Recarga cuando vuelvas a tener internet para abrirla.",
   "Signing in needs a connection. You can keep practising without an account.": "Iniciar sesión necesita conexión. Puedes seguir practicando sin cuenta.",
 
   // app/public-feedback.ts
@@ -997,6 +1006,8 @@ const catalog: Catalog = {
   "Allow access": "Permitir acceso",
   "Choose another folder": "Elegir otra carpeta",
   "The browser didn't allow it. Try again, or choose another folder.": "El navegador no lo permitió. Inténtalo de nuevo o elige otra carpeta.",
+  "This browser isn't letting Practice Lab keep files, so Google Drive doesn't work here. That is usual in a private window: open Practice Lab in an ordinary one.": "Este navegador no deja que Practice Lab guarde archivos, así que Google Drive no funciona aquí. Es lo habitual en una ventana privada: abre Practice Lab en una normal.",
+  "Not everything is in your Google Drive yet. Keep this page open until it is.": "Aún no está todo en tu Google Drive. Deja esta página abierta hasta que lo esté.",
   "This browser saves each file to Downloads": "Este navegador guarda cada archivo en Descargas",
   "To keep everything you save organized in a folder you choose, open Practice Lab in Chrome or Edge on a computer. Everything else works the same here.": "Para guardar todo ordenado en una carpeta que elijas, abre Practice Lab en Chrome o Edge en una computadora. Todo lo demás funciona igual aquí.",
   "My files is coming to this app": "Mis archivos llegará pronto a esta app",
@@ -1232,10 +1243,12 @@ const catalog: Catalog = {
   "Signing in with Google moves that data into your account (Google Firestore) so it follows you to other devices. Only you can read it. Your account record holds your name and when you were last active, for the admin dashboard; no email.": "Iniciar sesión con Google pasa esos datos a tu cuenta (Google Firestore) para que te sigan a otros dispositivos. Solo tú puedes leerlos. El registro de tu cuenta guarda tu nombre y cuándo estuviste activo por última vez, para el panel de administración; sin correo electrónico.",
   "In your Google Drive, if you connect it": "En tu Google Drive, si lo conectas",
   "[My files](/files) can keep a copy, in your own Google Drive, of what you save. The files go directly between your device and Google: we don't receive or store them, and Practice Lab can see only the files it puts there.": "[Mis archivos](/files) puede guardar en tu propio Google Drive una copia de lo que guardas. Los archivos van directamente entre tu dispositivo y Google: nosotros no los recibimos ni los almacenamos, y Practice Lab solo puede ver los archivos que pone ahí.",
-  "So you don't have to connect again each time, our server keeps an encrypted key for the connection. With it we keep your account ID, scrambled codes that stand for the connection and your Google account, when you connected, when it was last used and how often lately, but not your Google email address or your files' names. A note of each time you press Connect is deleted within two days.": "Para que no tengas que volver a conectar tu Drive cada vez, nuestro servidor guarda una clave cifrada de la conexión. Junto con ella guardamos el identificador de tu cuenta, códigos ilegibles que representan tanto la conexión como tu cuenta de Google, cuándo lo conectaste, cuándo se usó por última vez y con qué frecuencia se ha usado últimamente, pero no tu dirección de correo de Google ni los nombres de tus archivos. Cada vez que pulsas Conectar queda una nota, que se borra en un plazo de dos días.",
+  "So you don't have to connect again each time, our server keeps an encrypted key for the connection. With it we keep your account ID, scrambled codes that stand for the connection and your Google account, when you connected, and when and how often it was last used, but not your Google email address or your files' names. A note of each time you press Connect is deleted within two days.": "Para que no tengas que volver a conectar tu Drive cada vez, nuestro servidor guarda una clave cifrada de la conexión. Junto con ella guardamos el identificador de tu cuenta, códigos ilegibles que representan tanto la conexión como tu cuenta de Google, cuándo lo conectaste, y cuándo y con qué frecuencia se ha usado últimamente, pero no tu dirección de correo de Google ni los nombres de tus archivos. Cada vez que pulsas Conectar queda una nota, que se borra en un plazo de dos días.",
   "If you haven't picked a folder on your computer, your browser keeps a copy of the files too; signing out removes the ones that are safely in your Drive. You can disconnect at any time in My files: we delete the key and ask Google to cancel it, and your files stay where they are. Deleting your account also deletes the key and leaves the files in your Drive. A key nobody has used for six months is deleted too.": "Si no has elegido una carpeta en tu equipo, tu navegador también guarda una copia de los archivos; al cerrar sesión se borran del navegador los que ya están a salvo en tu Drive. Puedes desconectarlo cuando quieras en Mis archivos: borramos la clave y le pedimos a Google que la cancele, y tus archivos se quedan donde están. Si eliminas tu cuenta, también se borra la clave y los archivos se quedan en tu Drive. Una clave que nadie haya usado en seis meses también se borra.",
   "Sent to an AI provider": "Enviado a un proveedor de IA",
   "When you build or change a tool, clean up a lesson, or use the planner, what you typed (and the tool or lesson involved) goes to OpenRouter and the model you chose. With your own key it goes straight from your browser; with free hosted AI it goes through Practice Lab's server, which keeps the cost, whether it worked, and the new tool's title, not what you typed.": "Cuando creas o cambias una herramienta, ordenas una clase o usas el planificador, lo que escribiste (y la herramienta o la clase en cuestión) va a OpenRouter y al modelo que elegiste. Con tu propia clave va directamente desde tu navegador; con la IA gratuita alojada pasa por el servidor de Practice Lab, que guarda el coste, si funcionó y el título de la nueva herramienta, no lo que escribiste.",
+  "Sent from Song Studio": "Lo que se envía desde Song Studio",
+  "A song you open in [Song Studio](/practice/song-chords-tempo-key-score) is played and analysed on your device. If you ask it to separate the instruments, or to write each instrument apart, that recording is sent to our processing service (Modal) for that one job. The service keeps no copy: the recording is deleted when the job is done.": "Una canción que abres en [Song Studio](/practice/song-chords-tempo-key-score) se reproduce y se analiza en tu dispositivo. Si le pides que separe los instrumentos o que escriba cada uno por separado, esa grabación se envía a nuestro servicio de procesamiento (Modal) solo para esa tarea. El servicio no guarda ninguna copia: la grabación se borra cuando termina la tarea.",
   "Public": "Público",
   "Only what you publish to the community, and ratings and reviews you write, are public.": "Solo es público lo que publicas en la comunidad y las valoraciones y reseñas que escribes.",
   "Inside tools": "Dentro de las herramientas",
@@ -2022,6 +2035,11 @@ const catalog: Catalog = {
   "Strong, cheap input": "Potente, entrada barata",
   "Lower cost": "Menor costo",
 
+  // workshop/prompt-images.ts
+  "Couldn't read that picture. Try a JPEG or PNG screenshot.": "No se pudo leer esa imagen. Prueba con una captura en JPEG o PNG.",
+  "That picture is too large. Try a smaller one.": "Esa imagen es demasiado grande. Prueba con una más pequeña.",
+  "You can attach up to 3 pictures. Remove one to add another.": "Puedes adjuntar hasta 3 imágenes. Quita una para añadir otra.",
+
   // library/site-meta.ts
   "Practice Lab Music · Metronome, Tuner and Practice Tools": "Practice Lab Music · Metrónomo, afinador y herramientas de práctica",
   "Start practicing in one press: a free metronome, tuner, chord play-along and looper, with no account. When nothing fits, describe a tool and AI builds it.": "Empieza a practicar con un toque: metrónomo, afinador, acompañamiento de acordes y looper gratis, sin cuenta. Si nada encaja, describe una herramienta y la IA la crea.",
@@ -2205,7 +2223,7 @@ const catalog: Catalog = {
   "Is Practice Lab Music free?": "¿Practice Lab Music es gratis?",
   "The built-in practice tools are free to play without an account. Free AI tool builds need an account: sign in with Google to get them, while the shared free budget lasts. Without an account you can still build with your own OpenRouter key. Signed-in musicians can buy optional credits for more hosted AI.": "Las herramientas de práctica incluidas se usan gratis y sin cuenta. Las creaciones gratis con IA necesitan una cuenta: inicia sesión con Google para obtenerlas, mientras dure el presupuesto gratuito compartido. Sin cuenta, igualmente puedes crear con tu propia clave de OpenRouter. Con sesión iniciada, puedes comprar créditos opcionales para usar más IA.",
   "Where is my practice data kept?": "¿Dónde se guardan mis datos de práctica?",
-  "As a guest, your saved tools, lessons and routines stay in this browser. Sign in with Google to sync your practice data across devices. Prompts and lesson text you choose to send to AI go to OpenRouter and the selected model.": "Como invitado, tus herramientas, clases y rutinas guardadas se quedan en este navegador. Inicia sesión con Google para sincronizar tus datos de práctica entre dispositivos. Las instrucciones y el texto de clases que elijas enviar a la IA van a OpenRouter y al modelo seleccionado.",
+  "As a guest, your saved tools, lessons and routines stay in this browser. Sign in with Google to sync your practice data across devices. Prompts and lesson text you choose to send to AI go to OpenRouter and the selected model. If you ask Song Studio to separate the instruments or write each one apart, that recording is sent to our processing service for that one job and deleted when it's done.": "Como invitado, tus herramientas, clases y rutinas guardadas se quedan en este navegador. Inicia sesión con Google para sincronizar tus datos de práctica entre dispositivos. Las instrucciones y el texto de clases que elijas enviar a la IA van a OpenRouter y al modelo seleccionado. Si le pides a Song Studio que separe los instrumentos o que escriba cada uno por separado, esa grabación se envía a nuestro servicio de procesamiento solo para esa tarea y se borra al terminar.",
   "How do I turn lesson notes into a practice routine?": "¿Cómo convierto mis notas de clase en una rutina de práctica?",
   "Add a lesson, paste your notes or transcript, and select Clean up with AI to create a practice plan. Select Make a practice routine to turn the plan into timed drills you can schedule on the calendar.": "Añade una clase, pega tus notas o la transcripción y elige Clean up with AI para crear un plan de práctica. Elige Make a practice routine para convertir el plan en ejercicios cronometrados que puedes programar en el calendario.",
   "Can AI build a custom metronome drill?": "¿Puede la IA crear un ejercicio de metrónomo a medida?",

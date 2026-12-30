@@ -158,6 +158,13 @@ const catalog: Catalog = {
   "Cancel": "キャンセル",
 
   // app/ContactForm.tsx
+  "Speak your message": "メッセージを話す",
+  "Send the pictures again": "画像をもう一度送信",
+  "Your message was sent, but not the pictures.": "メッセージは送信されましたが、画像は送信できませんでした。",
+  "The pictures were sent.": "画像を送信しました。",
+  "Picture {number}": "画像{number}",
+  "Add up to 3 pictures, such as screenshots: press the camera, or paste or drop them here.": "スクリーンショットなどの画像を3枚まで追加できます。カメラを押すか、ここに貼り付けるかドロップしてください。",
+  "Pictures are never posted. They are emailed privately to the person who builds Practice Lab, and only they see them.": "画像が公開されることはありません。Practice Lab の開発者にメールで非公開に送られ、ほかの人が見ることはありません。",
   "Message": "メッセージ",
   "Send": "送信",
   "The contact form isn't set up on this copy of Practice Lab.": "この Practice Lab では、お問い合わせフォームが設定されていません。",
@@ -747,6 +754,8 @@ const catalog: Catalog = {
   // app/offline.ts
   "Offline. Templates and your saved tools still work.": "オフラインです。テンプレートと保存したツールは引き続き使えます。",
   "{feature} needs a connection. Templates and your saved tools still work offline.": "{feature}を使うにはインターネット接続が必要です。テンプレートと保存したツールはオフラインでも使えます。",
+  "This page needs a connection. It opens by itself when you're back online.": "このページを開くにはインターネット接続が必要です。接続が戻ると自動で開きます。",
+  "This part needs a connection. Reload when you're back online to open it.": "この部分を開くにはインターネット接続が必要です。接続が戻ったら再読み込みしてください。",
   "Signing in needs a connection. You can keep practising without an account.": "ログインにはインターネット接続が必要です。アカウントなしでも練習を続けられます。",
 
   // app/public-feedback.ts
@@ -997,6 +1006,8 @@ const catalog: Catalog = {
   "Allow access": "アクセスを許可",
   "Choose another folder": "別のフォルダを選ぶ",
   "The browser didn't allow it. Try again, or choose another folder.": "ブラウザに許可されませんでした。もう一度お試しいただくか、別のフォルダを選んでください。",
+  "This browser isn't letting Practice Lab keep files, so Google Drive doesn't work here. That is usual in a private window: open Practice Lab in an ordinary one.": "このブラウザではPractice Labがファイルを保存できないため、Google ドライブはここでは使えません。プライベートウィンドウではよくあることです。通常のウィンドウでPractice Labを開いてください。",
+  "Not everything is in your Google Drive yet. Keep this page open until it is.": "まだすべてがGoogle ドライブに入っていません。終わるまでこのページを開いたままにしてください。",
   "This browser saves each file to Downloads": "このブラウザではファイルは「ダウンロード」に保存されます",
   "To keep everything you save organized in a folder you choose, open Practice Lab in Chrome or Edge on a computer. Everything else works the same here.": "保存したものを選んだフォルダに整理するには、コンピュータの Chrome か Edge で Practice Lab を開いてください。ほかの機能はここでも同じように使えます。",
   "My files is coming to this app": "マイファイルはこのアプリにまもなく対応します",
@@ -1232,10 +1243,12 @@ const catalog: Catalog = {
   "Signing in with Google moves that data into your account (Google Firestore) so it follows you to other devices. Only you can read it. Your account record holds your name and when you were last active, for the admin dashboard; no email.": "Google でログインすると、そのデータがアカウント（Google Firestore）に移り、ほかの端末でも使えるようになります。読めるのはあなただけです。アカウントの記録には、管理画面のために名前と最終利用日時が保存されます。メールアドレスは保存されません。",
   "In your Google Drive, if you connect it": "Google ドライブ（接続した場合）",
   "[My files](/files) can keep a copy, in your own Google Drive, of what you save. The files go directly between your device and Google: we don't receive or store them, and Practice Lab can see only the files it puts there.": "[マイファイル](/files)では、保存したもののコピーをご自分の Google ドライブに置けます。ファイルはお使いのデバイスと Google の間で直接やり取りされ、私たちが受け取ったり保存したりすることはありません。Practice Lab から見えるのは、Practice Lab がそこに置いたファイルだけです。",
-  "So you don't have to connect again each time, our server keeps an encrypted key for the connection. With it we keep your account ID, scrambled codes that stand for the connection and your Google account, when you connected, when it was last used and how often lately, but not your Google email address or your files' names. A note of each time you press Connect is deleted within two days.": "毎回接続し直さなくて済むように、私たちのサーバーは接続用の鍵を暗号化して保管します。あわせて、アカウント ID、接続と Google アカウントを表す判読できないコード、接続した日時、接続が最後に使われた日時、最近使われた回数を保管しますが、Google のメールアドレスやファイル名は保管しません。「接続」を押すたびに残る記録は、2日以内に削除されます。",
+  "So you don't have to connect again each time, our server keeps an encrypted key for the connection. With it we keep your account ID, scrambled codes that stand for the connection and your Google account, when you connected, and when and how often it was last used, but not your Google email address or your files' names. A note of each time you press Connect is deleted within two days.": "毎回接続し直さなくて済むように、私たちのサーバーは接続用の鍵を暗号化して保管します。あわせて、アカウント ID、接続と Google アカウントを表す判読できないコード、接続した日時、接続が最近いつ、どのくらいの頻度で使われたかを保管しますが、Google のメールアドレスやファイル名は保管しません。「接続」を押すたびに残る記録は、2日以内に削除されます。",
   "If you haven't picked a folder on your computer, your browser keeps a copy of the files too; signing out removes the ones that are safely in your Drive. You can disconnect at any time in My files: we delete the key and ask Google to cancel it, and your files stay where they are. Deleting your account also deletes the key and leaves the files in your Drive. A key nobody has used for six months is deleted too.": "パソコンのフォルダーを選んでいない場合は、ブラウザにもファイルのコピーが残ります。サインアウトすると、ドライブに確実に保存されているものはブラウザから削除されます。接続はマイファイルでいつでも解除できます。解除すると、私たちは鍵を削除し、Google に無効化を依頼します。ファイルは今ある場所にそのまま残ります。Practice Lab のアカウントを削除すると鍵も削除されますが、ファイルはドライブに残ります。6か月間使われなかった鍵も削除されます。",
   "Sent to an AI provider": "AI プロバイダーに送られるもの",
   "When you build or change a tool, clean up a lesson, or use the planner, what you typed (and the tool or lesson involved) goes to OpenRouter and the model you chose. With your own key it goes straight from your browser; with free hosted AI it goes through Practice Lab's server, which keeps the cost, whether it worked, and the new tool's title, not what you typed.": "ツールを作ったり変更したり、レッスンを整理したり、プランナーを使ったりすると、入力した内容（と対象のツールやレッスン）が OpenRouter と選んだモデルに送られます。自分のキーならブラウザから直接送られます。無料の AI では Practice Lab のサーバーを経由し、サーバーには費用、成功したかどうか、新しいツールのタイトルが残り、入力内容は残りません。",
+  "Sent from Song Studio": "Song Studio から送られるもの",
+  "A song you open in [Song Studio](/practice/song-chords-tempo-key-score) is played and analysed on your device. If you ask it to separate the instruments, or to write each instrument apart, that recording is sent to our processing service (Modal) for that one job. The service keeps no copy: the recording is deleted when the job is done.": "[Song Studio](/practice/song-chords-tempo-key-score) で開いた曲は、お使いのデバイスで再生・解析されます。楽器の分離や、楽器ごとの採譜を頼むと、その録音はその作業のためだけに処理サービス（Modal）へ送られます。サービスにコピーは残りません。録音は作業が終わると削除されます。",
   "Public": "公開されるもの",
   "Only what you publish to the community, and ratings and reviews you write, are public.": "公開されるのは、コミュニティに公開したものと、自分が書いた評価とレビューだけです。",
   "Inside tools": "ツールの中",
@@ -2022,6 +2035,11 @@ const catalog: Catalog = {
   "Strong, cheap input": "高性能・入力が安い",
   "Lower cost": "低コスト",
 
+  // workshop/prompt-images.ts
+  "Couldn't read that picture. Try a JPEG or PNG screenshot.": "その画像を読み込めませんでした。JPEG または PNG のスクリーンショットをお試しください。",
+  "That picture is too large. Try a smaller one.": "その画像は大きすぎます。小さいものをお試しください。",
+  "You can attach up to 3 pictures. Remove one to add another.": "画像は3枚まで添付できます。追加するには1枚削除してください。",
+
   // library/site-meta.ts
   "Practice Lab Music · Metronome, Tuner and Practice Tools": "Practice Lab Music · メトロノーム、チューナーと練習ツール",
   "Start practicing in one press: a free metronome, tuner, chord play-along and looper, with no account. When nothing fits, describe a tool and AI builds it.": "ワンタップで練習を開始：無料のメトロノーム、チューナー、コード伴奏、ルーパー。アカウント不要。合うものがなければ、ツールを説明するとAIが作ります。",
@@ -2205,7 +2223,7 @@ const catalog: Catalog = {
   "Is Practice Lab Music free?": "Practice Lab Music は無料ですか？",
   "The built-in practice tools are free to play without an account. Free AI tool builds need an account: sign in with Google to get them, while the shared free budget lasts. Without an account you can still build with your own OpenRouter key. Signed-in musicians can buy optional credits for more hosted AI.": "内蔵の練習ツールは、アカウントなしで無料で使えます。AI によるツール作成を無料で使うにはアカウントが必要で、Google でログインすると、共有の無料予算がある間使えます。アカウントがなくても、自分の OpenRouter キーで作成できます。ログインすると、オプションのクレジットを購入して AI をさらに使えます。",
   "Where is my practice data kept?": "練習データはどこに保存されますか？",
-  "As a guest, your saved tools, lessons and routines stay in this browser. Sign in with Google to sync your practice data across devices. Prompts and lesson text you choose to send to AI go to OpenRouter and the selected model.": "ゲストの場合、保存したツール、レッスン、ルーティンはこのブラウザに残ります。Google でログインすると、練習データをデバイス間で同期できます。AI に送ると決めた依頼文やレッスンのテキストは、OpenRouter と選んだモデルに送られます。",
+  "As a guest, your saved tools, lessons and routines stay in this browser. Sign in with Google to sync your practice data across devices. Prompts and lesson text you choose to send to AI go to OpenRouter and the selected model. If you ask Song Studio to separate the instruments or write each one apart, that recording is sent to our processing service for that one job and deleted when it's done.": "ゲストの場合、保存したツール、レッスン、ルーティンはこのブラウザに残ります。Google でログインすると、練習データをデバイス間で同期できます。AI に送ると決めた依頼文やレッスンのテキストは、OpenRouter と選んだモデルに送られます。Song Studio に楽器の分離や、楽器ごとの採譜を頼むと、その録音はその作業のためだけに処理サービスへ送られ、終わると削除されます。",
   "How do I turn lesson notes into a practice routine?": "レッスンのメモを練習ルーティンにするには？",
   "Add a lesson, paste your notes or transcript, and select Clean up with AI to create a practice plan. Select Make a practice routine to turn the plan into timed drills you can schedule on the calendar.": "レッスンを追加してメモや文字起こしを貼り付け、Clean up with AI を選ぶと練習計画ができます。Make a practice routine を選ぶと、カレンダーに入れられる時間付きのドリルになります。",
   "Can AI build a custom metronome drill?": "AI でメトロノームのドリルを作れる？",

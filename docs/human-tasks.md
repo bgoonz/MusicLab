@@ -321,6 +321,12 @@ first is one minute. The items about it below only point there. The Google Ads c
 
 Quick yes/no calls a session can act on straight away. Sessions can bring these to you as a form.
 
+<a id="e36"></a>
+
+- [ ] **E36. Pictures in feedback: one test message (3 minutes, once it is live).** The privacy page's words are **approved**
+  and on the branch. Send yourself feedback with a picture and check that the email arrives. The page says picture emails are deleted once the
+  feedback is dealt with, so delete each one then ([how it works](features/feedback-pictures.md#privacy-page)).
+
 <a id="e35"></a>
 
 - [ ] **E35. The 29 December research: what only you can do.** The other choices are **decided 29 December** ("Make

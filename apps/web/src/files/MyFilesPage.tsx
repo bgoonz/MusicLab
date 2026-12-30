@@ -78,6 +78,13 @@ export function MyFilesPage() {
       <Header state={state} />
       {state.earlier && <EarlierFilesNotice earlier={state.earlier} />}
       {soon ? <Opening /> : <Body state={state} />}
+      {state.refused && (
+        <p className={c("muted")} data-testid="storage-refused">
+          {t(
+            "This browser isn't letting Practice Lab keep files, so Google Drive doesn't work here. That is usual in a private window: open Practice Lab in an ordinary one.",
+          )}
+        </p>
+      )}
     </main>
   );
 }

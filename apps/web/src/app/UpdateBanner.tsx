@@ -2,11 +2,13 @@ import { apiFetch } from "@practice-lab/protocol";
 import { useEffect, useState } from "react";
 import { afterStartup } from "../services/after-startup";
 import {
+  hasMissedOffline,
   isStuck,
   markNewerBuildLive,
   onRecoveryChange,
 } from "./chunk-recovery";
 import { classes } from "./classes";
+import { PART_NEEDS_CONNECTION, useOnline } from "./offline";
 import { Button } from "../ui";
 import styles from "./UpdateBanner.module.css";
 import { t } from "../i18n";
@@ -42,7 +44,17 @@ export function UpdateBanner() {
   const [update, setUpdate] = useState<DeployMeta | null>(null);
   // Part of the app failed to load after a deploy and couldn't reload by itself (chunk-recovery.ts).
   const [stuck, setStuck] = useState(isStuck);
-  useEffect(() => onRecoveryChange(() => setStuck(isStuck())), []);
+  // The same with no network.
+  const [missed, setMissed] = useState(hasMissedOffline);
+  const online = useOnline();
+  useEffect(
+    () =>
+      onRecoveryChange(() => {
+        setStuck(isStuck());
+        setMissed(hasMissedOffline());
+      }),
+    [],
+  );
   const [dismissed, setDismissed] = useState(() => {
     try {
       return localStorage.getItem(DISMISSED) ?? "";
@@ -94,6 +106,22 @@ export function UpdateBanner() {
         <Button variant="primary" size="sm" onClick={() => location.reload()}>
           {t("Reload")}
         </Button>
+      </div>
+    );
+  }
+  if (missed) {
+    return (
+      <div
+        className={c("update-banner")}
+        role="alert"
+        data-testid="update-banner"
+      >
+        <span>{t(PART_NEEDS_CONNECTION)}</span>
+        {online ? (
+          <Button variant="primary" size="sm" onClick={() => location.reload()}>
+            {t("Reload")}
+          </Button>
+        ) : null}
       </div>
     );
   }

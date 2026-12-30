@@ -664,6 +664,7 @@
       <div class="lab-row" id="recording-now" hidden>
         <span role="status" id="recording-time"></span>
         <button id="stop-recording" type="button">Stop recording</button>
+        <span id="stop-failed" role="status"></span>
       </div>
       <p class="lab-muted" id="start-help">
         A song, solo or lesson from your device, audio or video. It stays on
@@ -1781,6 +1782,7 @@
       $("start").hidden = next.loaded;
       // Recording in the app's player (open "record"): its time here too, with a Stop.
       $("recording-now").hidden = !next.recording;
+      if (!next.recording) $("stop-failed").textContent = "";
       if (next.recording)
         $("recording-time").textContent = `Recording ${Math.floor(next.recording.seconds / 60)}:${String(Math.floor(next.recording.seconds % 60)).padStart(2, "0")}`;
       for (const id of ["work", "chords", "find", "advanced"])
@@ -1877,9 +1879,12 @@
       $("saved").hidden = false;
       $("saved").addEventListener("click", () => offer("saved"));
     }
-    $("stop-recording").addEventListener("click", () =>
-      lab.media.stopRecording().catch(showError),
-    );
+    $("stop-recording").addEventListener("click", async () => {
+      $("stop-failed").textContent = "";
+      // The time beside it goes on for as long as the app records; say why, rather than nothing.
+      if (!(await lab.media.stopRecording()) && lab.media.state.recording)
+        $("stop-failed").textContent = "Still recording. Press Stop again.";
+    });
     // Record yourself, then the chords come by themselves: apps that can find a song's chords can also record.
     if (lab.media.canAnalyze) {
       $("record").hidden = false;

@@ -152,4 +152,14 @@ describe("legal wording matches the app", () => {
     expect(text(TERMS)).toContain("download the files you've kept");
     expect(text(TERMS) + text(PRIVACY)).not.toContain("export everything");
   });
+
+  it("says feedback pictures are emailed, never posted or stored", () => {
+    const stores = section(PRIVACY, "What Practice Lab stores");
+    expect(stores).toContain(
+      "They are never posted on GitHub or kept in our database, and we delete them once we've dealt with your feedback.",
+    );
+    expect(section(PRIVACY, "Who else sees it")).toContain(
+      "emails us the pictures you add to feedback",
+    );
+  });
 });

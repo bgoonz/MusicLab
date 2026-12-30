@@ -7,6 +7,7 @@ import { useUserSettings } from "../app/settings";
 import { useTheme } from "../app/theme";
 import { VideoResources } from "../videos/VideoResources";
 import { hasVideoResources } from "../services/youtube-library";
+import { templateSource } from "../library/templates";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import {
   drillSettings,
@@ -907,6 +908,7 @@ export function PlayRoutinePage() {
             theme={theme}
             progress={progress}
             fromCommunity={communityCopies[index] === true}
+            ownTemplate={templateSource(tool) !== undefined}
             settings={drillSettings(drill!)}
             review={reviews[index]}
             onEvent={(event) => {
