@@ -2,7 +2,7 @@ import { DirectoryStore, type DirHandle } from "./directory-store";
 import { hasWebLocks } from "./sync/sync-locks";
 
 /** Whether this browser has every part My files needs to keep files itself (docs/features/my-files.md). */
-const hasParts = () =>
+export const hasParts = (): boolean =>
   hasWebLocks() &&
   typeof FileSystemFileHandle !== "undefined" &&
   "createWritable" in FileSystemFileHandle.prototype;
@@ -36,7 +36,3 @@ export async function keepsFiles(root: DirHandle | null): Promise<boolean> {
     return false;
   }
 }
-
-/** The browser could keep files, but doesn't here: nearly always a private window. */
-export const refusesFiles = async (): Promise<boolean> =>
-  hasParts() && !(await keepsFiles(await browserRoot()));
