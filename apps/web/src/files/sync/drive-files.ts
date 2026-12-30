@@ -467,18 +467,21 @@ export class DriveFiles {
     connections: readonly string[],
     own: string | null = null,
   ) {
-    const there = await into.all().catch(() => []);
+    const there = await into.all().catch((): FileEntry[] => []);
     for (const from of connections) {
       try {
         const root = await this.deps.root();
         if (!root) continue;
         const store = await this.#folderIn(root, from, false);
-        for (const file of store ? await store.all() : [])
+        const files = store ? await store.all() : [];
+        const places = new Set(files.map(placeKey));
+        for (const file of files)
           await holdChanges(async () => {
             const bytes = await store!.read(file);
-            const to =
-              (await sameFileIn(into, there, file, bytes)) ??
-              (await into.save(file.path, file.name, bytes));
+            // Each of the folder's files stands for one of ours: a recording kept in two places stays in two.
+            const same = await sameFileIn(into, there, file, places, bytes);
+            if (same) there.splice(there.indexOf(same), 1);
+            const to = same ?? (await into.save(file.path, file.name, bytes));
             if (from === own) await handOver(from, file, to);
             await store!.remove(file);
           });
@@ -793,22 +796,28 @@ export class DriveFiles {
   }
 }
 
-/** The file in `store` with this one's name and bytes: at the same place, or else the only one elsewhere. */
+/**
+ * The file in `store` with this one's name and bytes: at the same place, or else the only one elsewhere. Not one at
+ * the place of another file that moves (`places`): that one is its match.
+ */
 async function sameFileIn(
   store: FileStore,
   files: readonly FileEntry[],
   file: FileEntry,
+  places: ReadonlySet<string>,
   bytes: Blob,
 ): Promise<FileEntry | null> {
   const alike: FileEntry[] = [];
   for (const one of files) {
     if (one.name.toLowerCase() !== file.name.toLowerCase()) continue;
     if (one.size !== bytes.size) continue;
+    const here = placeKey(one) === placeKey(file);
+    if (!here && places.has(placeKey(one))) continue;
     // One that can't be read, or went meanwhile, counts as another file: then both stay.
     const other = await store.read(one).catch(() => null);
     if (!other || !(await equalBytes(other, bytes).catch(() => false)))
       continue;
-    if (placeKey(one) === placeKey(file)) return one;
+    if (here) return one;
     alike.push(one);
   }
   return alike.length === 1 ? alike[0]! : null;
@@ -857,6 +866,8 @@ async function handOver(id: string, file: FileEntry, to: FileEntry) {
         local: { ...place, size: to.size, modified: to.modified },
         want: placeKey(to) === placeKey(record.cloud) ? null : place,
         session: null,
+        // Changed since the last look at the browser's folder: Drive hasn't got that yet.
+        edited: record.edited || !sameBytes(record.local!, file),
       },
     ],
     drop: known

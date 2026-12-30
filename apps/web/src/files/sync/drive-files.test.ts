@@ -1068,6 +1068,76 @@ describe("a folder picked on this computer", () => {
       off();
     });
 
+    it.each([
+      ["has the same new bytes", { "Set.m4a": [["Other"], "changed!"] }],
+      ["is empty", {}],
+    ] as [string, Record<string, [string[], string]>][])(
+      "sends a change no round had seen, when the folder %s",
+      async (_what, mine) => {
+        worker.drives.set("ana", { id: "connection-ana", ended: false });
+        const files = newBrowser();
+        await files.follow(ana);
+        await save("Set.m4a");
+        await settled();
+        // Changed in the browser's own folder, with no round after it.
+        const all = (await root.getDirectoryHandle(
+          "my-files",
+        )) as FakeDirectory;
+        const dir = await all.getDirectoryHandle("connection-ana");
+        const other = await dir.getDirectoryHandle("Other");
+        const handle = await other.getFileHandle("Set.m4a");
+        const writable = await handle.createWritable();
+        await writable.write(text("changed!"));
+        await writable.close();
+        const folder = new FakeDirectory("Practice Lab");
+        for (const [name, [path, bytes]] of Object.entries(mine))
+          await new DirectoryStore(folder).save(path, name, text(bytes));
+        pickable(folder);
+        const off = files.watch();
+        await chooseFolder();
+        await vi.waitFor(() =>
+          expect(filesState().sync?.status().state).toBe("not-started"),
+        );
+        await begin();
+        expect(tree()).toEqual(["Other/Set.m4a=changed!"]);
+        expect(await shown()).toEqual(["Other/Set.m4a"]);
+        off();
+      },
+    );
+
+    it.each([
+      ["somewhere else", ["Mine"], ["A", "B", "Mine"]],
+      ["where the first one is", ["A"], ["A", "B"]],
+      ["where the second one is", ["B"], ["A", "B"]],
+    ])(
+      "keeps the same recording in two places, when the folder has it %s",
+      async (_where, place, places) => {
+        worker.drives.set("ana", { id: "connection-ana", ended: false });
+        const files = newBrowser();
+        await files.follow(ana);
+        const store = (await storeForSave(false))!;
+        for (const path of ["A", "B"])
+          await store.save([path], "Take.m4a", text("take"));
+        await settled();
+        const folder = new FakeDirectory("Practice Lab");
+        await new DirectoryStore(folder).save(place, "Take.m4a", text("take"));
+        pickable(folder);
+        const off = files.watch();
+        await chooseFolder();
+        await vi.waitFor(() =>
+          expect(filesState().sync?.status().state).toBe("not-started"),
+        );
+        const kept = await shown();
+        expect(kept).toHaveLength(2);
+        for (const at of kept)
+          expect(places.map((name) => `${name}/Take.m4a`)).toContain(at);
+        await begin();
+        expect(await shown()).toEqual(kept);
+        expect(tree()).toEqual((kept as string[]).map((at) => `${at}=take`));
+        off();
+      },
+    );
+
     it("keeps both when only the name is the same", async () => {
       // As many bytes, too.
       const { off } = await pickWith({ "Set.m4a": [["Other"], "Sat.m4a"] });

@@ -409,9 +409,11 @@ that, and only when `cloud_connections` is empty, because each row is the only w
 - **Waiting for the first list** (Bryan asked in the try, 29 December): after signing in or connecting, the place of the files shows the standard loading
   status, not an empty My files, until Drive's list is in or the first try has ended (`heard` in `sync-engine.ts`); at most 30 seconds. The list
   shows before the small files have been downloaded; until this it came only after the last of them.
-- **Not known yet:** whether Google shows the app its own files again after Disconnect cancelled the permission (`drive.file`). If not, nothing
-  is deleted, but My files would call them gone from Drive, and those only in Drive wouldn't be listed. Step 9 of the try (A34) shows it.
-- **Not tested:** a round stopped before it began, during a sign-out (`syncedAt` in `ask`), and the real Drive.
+- **The real Drive, tried by Bryan on 29 December 2026: everything worked.** Connecting, a small file and one of 112 MB, deletes in both directions, signing
+  out and in, playing a 21 MB song. After Disconnect and Connect with the same Google account the app found the same `Practice Lab` folder, and
+  each file was there once: a permission given again still reaches the files the app made before. Not tried: a rename in Drive, and a second
+  browser profile.
+- **Not tested:** a round stopped before it began, during a sign-out (`syncedAt` in `ask`).
 
 **The key at Google:** deleting an account drops it as the last step before the refund (`endDriveKey` in `files/account-files.ts`), and a
 failure keeps the account, to try again. Where Drive is off and this browser never had it, the Worker does it in the background
