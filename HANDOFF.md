@@ -114,7 +114,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **Tested in `phone-fit.spec.ts`** (Start and a menu beside the tempo, at 393 px). Not run yet on the final version, and our own templates
   haven't been compared before and after: both wait for a quiet Mac or GitHub's run. At 360 px a third digit may be cut off beside Start.
 
-**Next step:** those two checks, then review, then `npm run land -- sandbox "The tempo fits beside Start on a phone"`.
+**Next step:** those two checks, then review, then `npm run land -- sandbox,app "The tempo fits beside Start on a phone"`.
 
 ### 29 December 2026 — A chosen file opens in automated Firefox again (Claude Opus, orchestrator)
 
