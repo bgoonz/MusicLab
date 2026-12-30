@@ -38,12 +38,14 @@ export interface Picked {
 /** A list in My files only works on the website with a folder (the phone apps keep their own chooser). */
 function storeOf(state: FilesState): FileStore | null {
   if (IS_NATIVE) return null;
-  return state.status === "ready" ? state.store : null;
+  return state.status === "ready" || state.status === "cloud"
+    ? state.store
+    : null;
 }
 
 /** True where My files can be chosen from now: a folder picked on the website, allowed or waiting for an OK. */
 export function canPickFromMyFiles(state: FilesState = filesState()): boolean {
-  return !IS_NATIVE && (state.status === "ready" || state.status === "locked");
+  return !IS_NATIVE && ["ready", "locked", "cloud"].includes(state.status);
 }
 
 /** A file in My files as a File the opener reads like one from the browser's chooser. */

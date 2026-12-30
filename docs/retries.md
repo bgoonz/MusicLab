@@ -61,6 +61,8 @@ at random (not `save`, `order` and `busy`), so many devices don't all ask again 
 | Firestore: lesson room, community picture | `once` | Reads |
 | Firestore: hidden templates | `never` | 2 seconds in all; the last copy stands in |
 | IndexNow and the sitemap | `once` | The same list twice changes nothing |
+| Google Drive: swap the one-time code for a key | `never` | The code works once; the person presses Connect again |
+| Google Drive: a one-hour token, which account it is, cancelling a key | `once` | A repeat changes nothing |
 | Firebase's public keys, D1 | – | Their own libraries look after it |
 
 ## Song separation and notes (Modal)
@@ -98,6 +100,7 @@ notice and the button say **Try again**. In Song Studio the tool itself shows th
 | Sign-in token, App Check token | `once` | The reason from the request that needed it |
 | Signing in on the website from the app | `once` | The website opens signed out |
 | Community cards and drawings (Firestore over HTTP) | `once` | Falls back to the Firestore library, then Try again |
+| My files in Google Drive | `never` | The sync asks again itself in its next round, 30 seconds later at first |
 | Everything else in Firestore; signing in | – | Firebase tries again itself. Then Try again |
 | Export player, score library, sound samples | `read` | The reason; the next press asks again |
 | New version, phone app version | `never` | Nothing; checked again within minutes |

@@ -54,6 +54,7 @@ import { PageHeader } from "../ui";
 import styles from "./App.module.css";
 import { UpdateBanner } from "./UpdateBanner";
 import { PaidLimitNotice } from "./PaidLimitNotice";
+import { FilesSync } from "../files/FilesSync";
 import { SavedToast } from "../files/SavedToast";
 import { UndoMessage } from "./UndoMessage";
 import { AnnouncementBanner } from "./AnnouncementBanner";
@@ -184,6 +185,10 @@ const ToolPage = lazyRoute(
   () => import("../tool/ToolPage"),
   (m) => m.ToolPage,
 );
+const ConnectPage = lazyRoute(
+  () => import("../files/ConnectPage"),
+  (m) => m.ConnectPage,
+);
 const MyFilesPage = lazyRoute(
   () => import("../files/MyFilesPage"),
   (m) => m.MyFilesPage,
@@ -277,6 +282,7 @@ const LAZY_PAGES: [string, LazyRoute][] = [
   ["/live", LivePage],
   ["/live/:roomId", LiveRoomPage],
   ["/files", MyFilesPage],
+  ["/files/connect", ConnectPage],
   ["/t/:id", ToolPage],
   ["/t/:id/edit", WorkshopPage],
   ["/feedback", FeedbackPage],
@@ -330,7 +336,7 @@ export function preloadPage(pathname: string): Promise<void> {
 
 // Local development only; left out of the live site's build.
 const DevModelsPage = import.meta.env.DEV
-  ? lazy(() => import("../admin/DevModelsPage"))
+  ? lazy(() => import("../admin/models/DevModelsPage"))
   : null;
 const DevGridsPage = import.meta.env.DEV
   ? lazy(() => import("../admin/DevGridsPage"))
@@ -556,6 +562,10 @@ export function App({ platform }: { platform: Platform }) {
                                 <Route
                                   path="/tools"
                                   element={<YourToolsPage />}
+                                />
+                                <Route
+                                  path="/files/connect"
+                                  element={<ConnectPage />}
                                 />
                                 <Route
                                   path="/files"
@@ -835,6 +845,7 @@ export function App({ platform }: { platform: Platform }) {
                       </div>
                       <PaidLimitNotice />
                       <SavedToast />
+                      {!IS_NATIVE && <FilesSync />}
                       <UndoMessage />
                       <LiveDockHost />
                       <Help />

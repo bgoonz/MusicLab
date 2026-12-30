@@ -32,6 +32,7 @@ import {
   toolAutoOptions,
   toolTask,
   type AutoOptions,
+  pickForChange,
 } from "./pick-model";
 import {
   BRIEF_ENABLED,
@@ -61,6 +62,7 @@ import {
   promptVersion,
   type PromptVariant,
   type PromptVersion,
+  isLean,
 } from "./prompt-variants";
 
 export class GenerationError extends Error {
@@ -391,7 +393,10 @@ export async function generateTool(
   const effort = request.effort ?? options.defaultEffort ?? "medium";
   const maxAttempts = options.maxAttempts ?? 2;
   const base = request.mode === "create" ? undefined : request.base;
-  const variant = options.promptVariant ?? DEFAULT_PROMPT_VARIANT;
+  const variant =
+    request.promptSize === "short"
+      ? "lean-v2"
+      : (options.promptVariant ?? DEFAULT_PROMPT_VARIANT);
   const attempts: AttemptRecord[] = [];
   const report = (record: AttemptRecord) => options.onAttempt?.(record);
   const nameCheck = options.nameCheck ?? SDK_NAME_CHECK;
@@ -446,13 +451,17 @@ export async function generateTool(
   // The brief (brief.ts, step 3): a new tool's plan before it is written, in place of Auto's pick.
   let brief: Brief | null = null;
   const briefed =
-    request.mode === "create" && !resume && (options.brief ?? BRIEF_ENABLED);
+    request.mode === "create" &&
+    request.plan !== "skip" &&
+    !resume &&
+    (options.brief ?? BRIEF_ENABLED);
   if (briefed) {
     emit({ type: "status", message: "Planning your tool…" });
     role = "brief";
     const answer = await writeBrief(request, {
       chat: recorded,
       sources: options.sources,
+      ...(request.planModel ? { model: request.planModel } : {}),
       ...(options.signal ? { signal: options.signal } : {}),
       ...(options.briefTimeoutMs ? { timeoutMs: options.briefTimeoutMs } : {}),
     });
@@ -494,6 +503,17 @@ export async function generateTool(
           auto: true,
           fellBack: true,
         };
+    emit({ type: "model", pick });
+    model = pick.model;
+  } else if (
+    autoApplies &&
+    (request.mode !== "create" || request.plan === "skip")
+  ) {
+    const pick = pickForChange(
+      request,
+      (auto ? auto.candidates : undefined) ?? [],
+      fallbackModel,
+    );
     emit({ type: "model", pick });
     model = pick.model;
   } else {
@@ -542,12 +562,11 @@ export async function generateTool(
     hints,
   );
   const picked = pickedExamplesFor(options.sources, request, variant, hints);
-  const sections =
-    variant === "lean-v1"
-      ? leanSelection(options.sources, request, hints).sections.map(
-          (s) => s.heading,
-        )
-      : [];
+  const sections = isLean(variant)
+    ? leanSelection(options.sources, request, hints).sections.map(
+        (s) => s.heading,
+      )
+    : [];
   const version = await versionOf(messages, variant, options.sources);
   const prompt = version
     ? {

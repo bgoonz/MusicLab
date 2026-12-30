@@ -261,7 +261,8 @@ export async function pickModel(
 
 /** How a host lets Auto run: which models it may pick and the default if the pick fails. `false`: never (the model is fixed). */
 export type AutoOptions =
-  { candidates?: AutoCandidate[]; fallback?: string } | false;
+  | { candidates?: AutoCandidate[]; fallback?: string }
+  | false;
 
 /**
  * The model for a request: the one asked for, or, when the request leaves it to Auto, the picker's
@@ -287,6 +288,43 @@ export async function chooseModel(args: {
   });
   args.onPick(pick);
   return { model: pick.model, ...(usage ? { usage } : {}) };
+}
+
+/** A change described at this length usually asks for several things at once. */
+const LONG_CHANGE_CHARS = 600;
+
+/**
+ * Auto's model for a change or fix, or a new tool whose plan was skipped, by rule
+ * (docs/proposals/ai-call-savings.md): Sonnet, or Opus when it comes with a picture or a long description. Asking a model first made people wait, often longer
+ * than the edit itself takes.
+ */
+export function pickForChange(
+  request: GenerateRequest,
+  candidates: readonly AutoCandidate[],
+  fallback: string,
+): ModelPick {
+  const hard =
+    !!request.images?.length ||
+    (request.mode !== "repair" &&
+      request.prompt.trim().length > LONG_CHANGE_CHARS);
+  const wanted = hard
+    ? "anthropic/claude-opus-5.5"
+    : "anthropic/claude-sonnet-5.5";
+  return {
+    model: candidates.some((c) => c.id === wanted)
+      ? wanted
+      : (candidates[0]?.id ?? fallback),
+    reason: hard
+      ? request.mode === "create"
+        ? "A detailed request: the stronger model writes it."
+        : "A bigger change: the stronger model makes it."
+      : request.mode === "create"
+        ? "Without a plan, the quicker model writes it."
+        : request.mode === "repair"
+          ? "A fix to one tool: the quicker model makes it."
+          : "A focused change: the quicker model makes it.",
+    auto: true,
+  };
 }
 
 const k = (n: number) => `${Math.round(n / 100) / 10}k`;

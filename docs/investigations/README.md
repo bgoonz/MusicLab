@@ -1,6 +1,7 @@
 # Practice Lab investigations
 
 Use the plans for current steps and the numbered reports for the evidence behind them.
+**Start here:** [What to work on next](what-next-2026-12-29.md) (29 December) ranks ten pieces of work across the whole project.
 The [17 December review](../log/2026-12-17-investigation-plans.md) records the handoff.
 
 | Research | Where to continue | Decision |

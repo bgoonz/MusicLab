@@ -5,7 +5,7 @@ import { EFFORTS, type Effort, type FreeTier } from "@practice-lab/protocol";
 import type { Limits } from "./ai/store";
 import { parsePacks, type CreditPack } from "./credits/stripe";
 
-/** Settings from wrangler.toml [vars] (and the OPENROUTER_API_KEY secret). */
+/** The settings from wrangler.toml [vars] and settings.ts, read into numbers and lists. */
 export interface FreeConfig {
   limits: Limits;
   /** Which model each free build uses, in order; `limits.builds` is their total. */

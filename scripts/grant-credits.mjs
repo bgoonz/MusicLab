@@ -27,7 +27,7 @@ if (
   );
   process.exit(1);
 }
-// Credits per dollar of AI, from the packs in wrangler.toml: 500 credits = 3,571,429 millionths of a dollar.
+// Credits per dollar of AI, from the packs in apps/worker/src/settings.ts: 500 credits = 3,571,429 millionths of a dollar.
 const amountMicro = Math.round((credits * 3_571_429) / 500);
 const note = (noteParts.join(" ") || "Grant").replace(/'/g, "''").slice(0, 300);
 const day = new Date().toISOString().slice(0, 10);

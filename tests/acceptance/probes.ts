@@ -4,6 +4,7 @@ import {
   type FrameLocator,
   type Page,
 } from "@playwright/test";
+import { errorLines } from "../../scripts/bench-score";
 import { openCode, status, toolFrame } from "../e2e/helpers";
 import { chordPitches, midiOf, pc } from "./music";
 
@@ -41,6 +42,8 @@ interface Recorded {
     m: string;
     t: number;
     pitch: unknown;
+    /** Given a time of its own, not "now". */
+    planned: boolean;
     wall: number;
   }[];
   beats: {
@@ -68,10 +71,13 @@ const SPY = `(() => {
     if (typeof f !== "function") continue;
     s[m] = function (...a) {
       let t = m in at ? a[at[m]] : m === "sequence" ? a[1] && a[1].time : undefined;
-      if (typeof t !== "number") t = lab.clock.now();
+      // Planned: given a time of its own (lab.clock's callbacks and look-ahead code do), not just "now".
+      const now = lab.clock.now();
+      const planned = typeof t === "number" && Math.abs(t - now) > 0.0005;
+      if (typeof t !== "number") t = now;
       let pitch = ["note", "notes", "chord", "hold", "drone"].includes(m) ? a[0] : null;
       try { pitch = JSON.parse(JSON.stringify(pitch)); } catch { pitch = null; }
-      acc.sounds.push({ m, t, pitch, wall: performance.now() });
+      acc.sounds.push({ m, t, pitch, planned, wall: performance.now() });
       return f.apply(this, a);
     };
   }
@@ -102,6 +108,8 @@ export async function stubMidi(page: Page) {
 export class Probe {
   readonly checks: Check[] = [];
   readonly ui: FrameLocator;
+  /** Start was pressed and turned into something else (Stop, say), though nothing ran or sounded. */
+  startChanged = false;
 
   constructor(readonly page: Page) {
     this.ui = toolFrame(page);
@@ -138,19 +146,44 @@ export class Probe {
 
   /** Errors the Workshop's console shows for this run (the same lines automatic fixes send). */
   async errors() {
-    const lines = this.page
+    // The level is in the line's class, not its text: a plain warning isn't an error (useToolRun.ts).
+    const lines = await this.page
       .getByTestId("console")
-      .locator('li[class*="error"], li[class*="warn"]');
-    const texts = await lines.allTextContents();
-    return texts.filter(
-      (t) => !/warn/.test(t) || t.startsWith("Blocked by the sandbox"),
-    );
+      .locator("li")
+      .evaluateAll((items) =>
+        items.map((li) => ({
+          level: /error/.test(li.className)
+            ? "error"
+            : /warn/.test(li.className)
+              ? "warn"
+              : "other",
+          text: li.textContent ?? "",
+        })),
+      );
+    return errorLines(lines);
+  }
+
+  /**
+   * The audio clock moves: sound can be heard. Asking for a sound (what `start` sees) doesn't show that,
+   * because the clock stands still until the browser starts the audio.
+   */
+  async audioRuns() {
+    const before = await this.eval<number>("lab.clock.now()");
+    return expect
+      .poll(() => this.eval<number>("lab.clock.now()"), { timeout: 2_000 })
+      .toBeGreaterThan(before)
+      .then(
+        () => true,
+        () => false,
+      );
   }
 
   /** The control that starts practice: the SDK's play button, else a Start/Play-like button. */
   async startControl() {
     for (const locator of [
       this.ui.locator("lab-play-button button"),
+      // "Start" itself before a longer name: "Play it" can be a mode, not the start.
+      this.ui.getByRole("button", { name: /^\W*(start|play|begin|go)\W*$/i }),
       this.ui.getByRole("button", { name: /^(start|play|begin|go)\b/i }),
       this.ui.getByRole("button", { name: /\b(start|play)\b/i }),
       this.ui.getByRole("button", { name: /^(listen|tune)\b/i }),
@@ -190,6 +223,11 @@ export class Probe {
     const before = (await this.recorded()).sounds.length;
     // Audio sometimes fails to start on the first press on a busy machine: press once more.
     for (let attempt = 0; attempt < 2; attempt++) {
+      // A microphone tool's Start becomes Stop without a sound: there is nothing left to press.
+      if (attempt && !(await control.count())) {
+        this.startChanged = true;
+        break;
+      }
       await this.press(control);
       const ok = await expect
         .poll(

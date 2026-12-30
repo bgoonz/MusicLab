@@ -1,7 +1,13 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { status, toolFrame } from "./helpers";
+
+/** Tick or untick a box in the tool by keyboard: a click just after a scroll can miss the tool (docs/gotchas/testing.md). */
+async function setTick(box: Locator, on: boolean) {
+  if ((await box.isChecked()) !== on) await box.press("Space");
+  await expect(box).toBeChecked({ checked: on });
+}
 
 // Song Studio (docs/plans/song-studio.md, song-studio-3.md): open a song, get its chords bar by bar as it
 // plays, its key, tempo and sections, then a lead sheet and a score. One page, with the tool's own Play
@@ -213,11 +219,11 @@ test("sixths, added ninths and diminished sevenths are named, and Simple chords 
   await expect.poll(() => first(4)).toEqual(["G-6", "G-6", "C-(add9)", "C-(add9)"]);
   await expect.poll(async () => (await first(13))[12]).toBe("F♯°7");
   await frame.locator("#chord-style").selectOption({ index: 0 });
-  await frame.locator("#simple").check();
+  await setTick(frame.locator("#simple"), true);
   await expect.poll(() => first(16)).toEqual([
     "Gm", "Gm", "Cm", "Cm", "D", "D", "Gm", "Gm", "E♭", "E♭", "Cm", "D", "F♯dim", "D", "Gm", "Gm",
   ]);
-  await frame.locator("#simple").uncheck();
+  await setTick(frame.locator("#simple"), false);
 
   // The lead sheet and the MusicXML carry the same names.
   await frame.getByRole("button", { name: "Lead sheet", exact: true }).click();
@@ -446,7 +452,7 @@ test("MuScriptor on this computer (a development build): the instruments named, 
   await expect(frame.getByRole("heading", { name: "Instruments in the song" })).toBeVisible();
   const heardSet = frame.getByRole("region", { name: "Instruments in the song" });
   const tick = (name: string) => heardSet.getByRole("checkbox", { name, exact: true });
-  for (const name of ["Piano", "Bass guitar", "Flute", "Drums"]) await tick(name).check();
+  for (const name of ["Piano", "Bass guitar", "Flute", "Drums"]) await setTick(tick(name), true);
   await expect(frame.locator("#status")).toContainText("Written down by MuScriptor", { timeout: 60_000 });
   // A part for each instrument named, top to bottom tune, keys, bass, drums (20 December: the guitar and the
   // keys used to share one "Instruments" staff).
@@ -458,7 +464,7 @@ test("MuScriptor on this computer (a development build): the instruments named, 
 
   // The model not running: the page is written the usual way, and the page says why.
   down = true;
-  await tick("Flute").uncheck();
+  await setTick(tick("Flute"), false);
   await expect(frame.locator("#status")).toContainText("MuScriptor isn't running on this computer", { timeout: 60_000 });
   await expect(frame.locator("#status")).toContainText("Written the usual way instead");
   await expect(frame.locator("#staves")).toContainText("Staves, top to bottom: Upper staff, Lower staff.");
@@ -466,7 +472,7 @@ test("MuScriptor on this computer (a development build): the instruments named, 
   // None ticked: Song Studio as it always was, nothing asked of the model.
   down = false;
   const before = asked.length;
-  for (const name of ["Piano", "Bass guitar", "Drums"]) await tick(name).uncheck();
+  for (const name of ["Piano", "Bass guitar", "Drums"]) await setTick(tick(name), false);
   await expect(frame.locator("#status")).toContainText("Written down", { timeout: 60_000 });
   await expect(frame.locator("#status")).not.toContainText("MuScriptor");
   expect(asked.length).toBe(before);
@@ -524,7 +530,7 @@ test("MuScriptor and a separated song: each part written with its own instrument
   // A bass and a guitar named: the bass part with the bass, the rest with the guitar, the drums part for the beat.
   await frame.locator("#advanced summary").press("Enter");
   const heardSet = frame.getByRole("region", { name: "Instruments in the song" });
-  for (const name of ["Bass guitar", "Acoustic guitar"]) await heardSet.getByRole("checkbox", { name, exact: true }).check();
+  for (const name of ["Bass guitar", "Acoustic guitar"]) await setTick(heardSet.getByRole("checkbox", { name, exact: true }), true);
   await expect(frame.locator("#status")).toContainText("Written down by MuScriptor", { timeout: 60_000 });
   expect(asked).toHaveLength(1);
   expect(new URL(asked[0]!.url).searchParams.get("takes")).toBe("electric_bass|acoustic_guitar|-");
@@ -548,7 +554,7 @@ test("MuScriptor and a song separated after it was written: written again, once,
   // A band named: written by MuScriptor from the whole song, as a song not separated always is.
   await frame.locator("#advanced summary").press("Enter");
   const heardSet = frame.getByRole("region", { name: "Instruments in the song" });
-  for (const name of ["Piano", "Bass guitar", "Drums"]) await heardSet.getByRole("checkbox", { name, exact: true }).check();
+  for (const name of ["Piano", "Bass guitar", "Drums"]) await setTick(heardSet.getByRole("checkbox", { name, exact: true }), true);
   await expect(frame.locator("#status")).toContainText("Written down by MuScriptor", { timeout: 60_000 });
   await expect.poll(() => asked.length, { timeout: 30_000 }).toBe(1);
   expect(new URL(asked[0]!.url).searchParams.get("takes")).toBeNull();
@@ -608,7 +614,7 @@ test("MuScriptor on this computer: asked the instruments as the song opens, a st
   // While it is asked, the notes wait for the answer.
   await expect(frame.locator("#status")).toContainText("Waiting for your answer", { timeout: 60_000 });
   for (const name of ["Electric guitar, clean", "Bass guitar", "Flute", "Drums"])
-    await ask.getByRole("checkbox", { name, exact: true }).check();
+    await setTick(ask.getByRole("checkbox", { name, exact: true }), true);
   await ask.getByRole("button", { name: "Write it down" }).press("Enter");
   await expect(ask).toBeHidden();
   await expect(frame.locator("#status")).toContainText("Written down by MuScriptor", { timeout: 120_000 });
@@ -627,10 +633,10 @@ test("MuScriptor on this computer: asked the instruments as the song opens, a st
   await expect(frame.locator("#want-melody")).toBeHidden();
   // (Again if this song's saved settings arrive just after the press and tick it back.)
   await expect(async () => {
-    await staves.getByRole("checkbox", { name: "Electric guitar, clean" }).uncheck();
+    await setTick(staves.getByRole("checkbox", { name: "Electric guitar, clean" }), false);
     await expect(frame.locator("#staves")).toContainText("Staves, top to bottom: Flute, Bass Guitar, Drums.", { timeout: 5_000 });
   }).toPass({ timeout: 30_000 });
-  await staves.getByRole("checkbox", { name: "Electric guitar, clean" }).check();
+  await setTick(staves.getByRole("checkbox", { name: "Electric guitar, clean" }), true);
   await expect(frame.locator("#staves")).toContainText("Staves, top to bottom: Flute, Electric Guitar, Bass Guitar, Drums.");
 
   // A staff tapped: shown alone, and heard alone (Play plays what is written on the score).
@@ -670,7 +676,7 @@ test("MuScriptor on the app's service: free, a ticket from the Worker, the song 
   page,
 }) => {
   // Bryan, 20 December 2026: Kyutai's permission, so MuScriptor goes live on Modal, free for everyone up to a
-  // monthly budget (services/transcription/app.py, apps/worker/src/notes.ts). No developer switch here.
+  // monthly budget (services/transcription/app.py, apps/worker/src/song-studio/notes.ts). No developer switch here.
   test.setTimeout(300_000);
   const cors = {
     "Access-Control-Allow-Origin": "*",

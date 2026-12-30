@@ -370,3 +370,10 @@
   min-height: 36px;
   width: min(240px, 100%);
 }
+
+/* Google Drive's line under its name (DriveBar.tsx): always there, so the bar never changes height. */
+.drive-status {
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: 400;
+}

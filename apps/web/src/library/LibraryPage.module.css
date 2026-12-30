@@ -53,7 +53,7 @@
     display: none;
   }
 }
-.hero-form label {
+.hero-form > label {
   font-family: var(--display);
   font-weight: 700;
   font-size: var(--text-3xl);
@@ -159,7 +159,7 @@
   .hero-form {
     padding: var(--space-4);
   }
-  .hero-form label {
+  .hero-form > label {
     font-size: var(--text-xl);
   }
   :global(.app) .prompt-box textarea {

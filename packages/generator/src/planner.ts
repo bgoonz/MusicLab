@@ -12,12 +12,15 @@ import { GenerationError, addUsage, completeUnlessRefused } from "./generate";
 import { extractJson } from "./lesson";
 import type { ChatMessage, ChatModel } from "./openrouter";
 import { progressCallbacks } from "./openrouter";
+import { PLANNER_MATERIAL_RULE, materialBlock } from "./material";
 import { chooseModel, type AutoOptions } from "./pick-model";
 
 /** The planner's instructions. Stable, so OpenRouter can cache them. */
 export const PLANNER_SYSTEM_PROMPT = `You are the practice planner in Practice Lab, an app where musicians practice with small interactive tools grouped into routines. You help a musician plan their practice on a calendar: what to practice on which day, for how long, and with which settings.
 
 You get a JSON summary of their data in <practice_data>: today's date, their settings (instrument, what they told you about themselves), their routines (each a list of drills: a tool, minutes, a goal, preset settings), recent practice sessions (what they did, results, what they missed), lessons with practice plans, their calendar for the coming weeks, and the tools available (built-in templates with their settings, and their own tools).
+
+${PLANNER_MATERIAL_RULE}
 
 How to plan well:
 - Use what exists first: schedule their existing routines; create a new routine only when none fits.
@@ -81,7 +84,7 @@ export async function planPractice(
     ...history.map((m): ChatMessage => ({ role: m.role, content: m.text })),
     {
       role: "user",
-      content: `<practice_data>\n${request.context}\n</practice_data>\n\n${latest.text}`,
+      content: `${materialBlock("practice_data", request.context)}\n\n${latest.text}`,
     },
   ];
   if (request.autoModel && options.auto !== false)

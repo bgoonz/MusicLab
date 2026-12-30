@@ -20,7 +20,7 @@ import { FREE_API } from "../services/generation";
 import { workerFetch } from "../services/worker-request";
 import { Badge, Button, Card, Notice } from "../ui";
 import { logAdminAction } from "./audit-log";
-import { ADS_REVIEW } from "./advertising";
+import { ADS_REVIEW } from "./money/advertising";
 import { recentAdminLog, type AdminLogEntry } from "./audit-log";
 import {
   attentionItems,
@@ -30,7 +30,7 @@ import {
   type AttentionItem,
   type WelcomeEmailStats,
 } from "./home";
-import { Changelog } from "./Changelog";
+import { Changelog } from "./system/Changelog";
 import styles from "./AdminPage.module.css";
 
 const c = classes(styles);

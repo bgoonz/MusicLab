@@ -9,7 +9,10 @@ import { createFreeApp } from "./app";
 import { createFeedbackApp } from "./feedback/feedback";
 import { appCheckVerifier, firebaseVerifier } from "./accounts/auth";
 import { firestoreLessonRooms } from "./teaching/lesson-room";
-import { communityImage, isCommunityImagePath } from "./community/community-image";
+import {
+  communityImage,
+  isCommunityImagePath,
+} from "./community/community-image";
 import { budgetPeriod, readConfig } from "./config";
 import { sources } from "./ai/sources";
 import { listedSources } from "./ai/template-status";
@@ -22,9 +25,16 @@ import { buildAdminContext, type AdminContext } from "./admin/admin-context";
 import { adminDocs } from "./admin/admin-docs";
 import { docsLibrary } from "./admin/docs-library";
 import { deployMeta } from "./deploy-meta";
+import { withSettings } from "./settings";
 import { runDailyAlert, sendAlert, type SendEmail } from "./admin/alerts";
 import { WelcomeEmailStore, welcomeConfig } from "./accounts/welcome-email";
 import { HandoffStore, createHandoffApp, signerFrom } from "./accounts/handoff";
+import {
+  CloudConnections,
+  cloudDeps,
+  createCloudApp,
+  forgetDeletedAccount,
+} from "./files/cloud";
 
 /** The admin chat's docs bundle, built once per Worker instance from the docs bundled at build time. */
 let adminContext: AdminContext | undefined;
@@ -57,6 +67,9 @@ interface Env {
   WELCOME_REPLY_TO?: string;
   /** A service-account JSON key, for sign-in links from the app (handoff.ts). Used only with SIGN_IN_HANDOFF "true". */
   SIGN_IN_HANDOFF_KEY?: string;
+  /** My files sync (files/cloud.ts): the Google client's secret, and the key that scrambles everyone's connection. */
+  GOOGLE_DRIVE_CLIENT_SECRET?: string;
+  CLOUD_TOKEN_KEY?: string;
   [name: string]: unknown;
 }
 
@@ -68,9 +81,10 @@ interface ExecutionContext {
 export default {
   async fetch(
     request: Request,
-    env: Env,
+    bindings: Env,
     context: ExecutionContext,
   ): Promise<Response> {
+    const env = withSettings(bindings);
     const { pathname } = new URL(request.url);
     // Public pictures of published community tools, for search results and link previews.
     if (isCommunityImagePath(pathname)) {
@@ -113,6 +127,22 @@ export default {
           .filter(Boolean),
       }).fetch(request);
     }
+    // My files sync (files/cloud.ts): off unless CLOUD_SYNC names the platform.
+    const cloud = () =>
+      cloudDeps(
+        env,
+        env.DB,
+        firebaseVerifier(String(env.FIREBASE_PROJECT_ID ?? "")),
+      );
+    if (pathname.startsWith("/cloud/"))
+      return createCloudApp(cloud()).fetch(request);
+    // Before the credits code, which answers most accounts early: an account being deleted leaves no Drive key.
+    if (pathname === "/free/credits/refund" && request.method === "POST")
+      context.waitUntil(
+        forgetDeletedAccount(request.clone(), cloud()).catch(() =>
+          console.error("a deleted account's cloud connections stayed"),
+        ),
+      );
     if (!env.OPENROUTER_API_KEY)
       return Response.json(
         { error: "Free builds aren't set up (no OPENROUTER_API_KEY secret)." },
@@ -278,9 +308,16 @@ export default {
   /** The daily admin alert (cron in wrangler.toml): emails only when something needs Bryan. */
   async scheduled(
     _controller: unknown,
-    env: Env,
+    bindings: Env,
     context: ExecutionContext,
   ): Promise<void> {
+    const env = withSettings(bindings);
+    // Apart from the alert: neither stops the other.
+    context.waitUntil(
+      new CloudConnections(env.DB)
+        .sweep(Date.now())
+        .catch((error: unknown) => console.error("cloud sweep failed", error)),
+    );
     const config = readConfig(env);
     const store = new FreeStore(env.DB);
     const reports = new AdminReports(env.DB);

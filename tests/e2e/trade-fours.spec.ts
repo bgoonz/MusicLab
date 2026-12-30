@@ -143,7 +143,7 @@ test("trade fours: mode and length changed while it plays start with the next ca
   const play = frame.locator("#play button");
   await frame.locator("#bars").selectOption("1");
   await frame.locator("lab-tempo input[type=range]").fill("200");
-  await play.click();
+  await play.press("Enter");
   await expect(frame.locator("#what")).toHaveText("Your turn: tap it back", {
     timeout: 10_000,
   });

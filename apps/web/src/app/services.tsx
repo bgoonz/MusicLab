@@ -26,6 +26,7 @@ import {
   type CommunityRepository,
 } from "../services/community";
 import { NoProfiles, type ProfileRepository } from "../services/profiles";
+import { accountFiles } from "../files/account-files";
 import { AccountCacheAuth } from "../services/account-cache";
 import { forgetAccountProgress } from "../services/offline-progress";
 import { afterStartup } from "../services/after-startup";
@@ -193,6 +194,7 @@ export function createPlatform(): Platform {
           settled: () => accountWritesSettled(),
           forgetProgress: (uid, all) => void forgetAccountProgress(uid, all),
           markForClearing: () => markAccountCacheForClearing(),
+          files: accountFiles(),
           restart: (to) => (to ? location.replace(to) : location.reload()),
         },
       );
@@ -409,7 +411,8 @@ function DatabaseStatus({
 }) {
   const slow = useSlow(!error);
   // Outside the router (App.tsx), so no "back" link: Retry is the way on.
-  if (error) return <PageLoadFailed error={error} onRetry={onRetry} back={null} />;
+  if (error)
+    return <PageLoadFailed error={error} onRetry={onRetry} back={null} />;
   return <PageLoading slow={slow} onRetry={onRetry} />;
 }
 

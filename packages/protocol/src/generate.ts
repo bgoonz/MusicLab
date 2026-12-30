@@ -40,6 +40,32 @@ export const ModelIdSchema = z
   .max(120);
 
 /**
+ * How a new tool may be built differently from the usual way (the gear beside Build), by name only: never
+ * prompt text or a number. A field left out is the default. Only a run on credits or the musician's own key
+ * uses them; free builds are fixed.
+ */
+export const PROMPT_SIZES = ["short"] as const;
+/** How many finished templates the model is shown. Left out: up to three, chosen for the request. */
+export const EXAMPLE_CHOICES = ["none", "one", "two", "three"] as const;
+export type ExampleChoice = (typeof EXAMPLE_CHOICES)[number];
+const promptSize = z.enum(PROMPT_SIZES).optional();
+
+/** The gear's choices as kept on a device; one it doesn't know (an older or newer app's) is dropped. */
+export const BuildChoicesSchema = z.object({
+  planModel: ModelIdSchema.optional().catch(undefined),
+  promptSize: promptSize.catch(undefined),
+  examples: z.enum(EXAMPLE_CHOICES).optional().catch(undefined),
+  plan: z.literal("skip").optional().catch(undefined),
+});
+export type BuildChoices = z.infer<typeof BuildChoicesSchema>;
+
+/** What a saved version was made with, where it wasn't the default: to compare one build with another. */
+export interface MadeWith extends BuildChoices {
+  model?: string;
+  effort?: Effort;
+}
+
+/**
  * Pictures pasted with a build. The browser shrinks them to JPEG data URLs first, so a request
  * stays within the generate endpoint's body limit (tool file plus these pictures).
  */
@@ -71,6 +97,12 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     /** Lesson notes or a transcript to build from. */
     lesson: z.string().max(30_000).optional(),
     images,
+    /** Who writes the plan before a new tool (brief.ts). Left out ("Auto"): Practice Lab's own choice. */
+    planModel: ModelIdSchema.optional(),
+    /** "skip": write the tool without a plan. */
+    plan: z.literal("skip").optional(),
+    examples: z.enum(EXAMPLE_CHOICES).optional(),
+    promptSize,
     model: ModelIdSchema.optional(),
     effort: z.enum(EFFORTS).optional(),
     /** About the musician (instrument, level, preferences), from their settings. */
@@ -88,6 +120,7 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     prompt: z.string().trim().min(1).max(4_000),
     base: ToolSchema,
     images,
+    promptSize,
     model: ModelIdSchema.optional(),
     effort: z.enum(EFFORTS).optional(),
     /** About the musician (instrument, level, preferences), from their settings. */
@@ -106,6 +139,7 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     /** What the user originally asked for, so the fix keeps the intent. */
     prompt: z.string().max(4_000).optional(),
     images,
+    promptSize,
     model: ModelIdSchema.optional(),
     effort: z.enum(EFFORTS).optional(),
     /** About the musician (instrument, level, preferences), from their settings. */

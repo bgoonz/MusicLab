@@ -11,8 +11,10 @@ import {
   exampleCandidates,
   examplesFor,
   type PromptVariant,
+  isLean,
 } from "./prompt-variants";
 import { pickExamples } from "./example-picker";
+import { TOOL_MATERIAL_RULE, materialBlock } from "./material";
 import { briefBlock, type Brief } from "./brief";
 import { EDIT_FORMAT } from "./edits";
 import { leanBlock, leanCore, leanSelection } from "./lean-prompt";
@@ -35,6 +37,17 @@ export interface GeneratorSources {
 }
 
 /**
+ * The "## Conventions" part of templates/README.md: the rest is a catalogue and notes for contributors, about
+ * a quarter of the lean prompt (docs/proposals/ai-call-savings.md). The whole text if that heading ever goes.
+ */
+export function conventionsOnly(readme: string): string {
+  const start = readme.indexOf("## Conventions");
+  if (start < 0) return readme;
+  const end = readme.indexOf("\n## ", start + 3);
+  return readme.slice(start, end < 0 ? undefined : end).trim();
+}
+
+/**
  * The system prompt is identical for every request and placed first, so OpenRouter can cache it.
  * Nothing request-specific may go in here. `variant` picks which templates go in as examples
  * (prompt-variants.ts); every host sends "full", the default.
@@ -43,7 +56,7 @@ export function buildSystemPrompt(
   sources: GeneratorSources,
   variant: PromptVariant = DEFAULT_PROMPT_VARIANT,
 ): string {
-  const lean = variant === "lean-v1";
+  const lean = isLean(variant);
   const templates = examplesFor(sources.templates, variant, sources.examples)
     .map((t) => `<template file="${t.file}">\n${t.source.trim()}\n</template>`)
     .join("\n\n");
@@ -65,7 +78,7 @@ ${reference}
 </sdk_reference>
 
 <template_guide>
-${sources.conventions.trim()}
+${(variant === "lean-v2" ? conventionsOnly(sources.conventions) : sources.conventions).trim()}
 </template_guide>
 
 How to build a good tool:
@@ -87,6 +100,7 @@ How to build a good tool:
 - Style with the lab-* components, classes and CSS variables so the tool works in light and dark themes.
 - Write readable code. People and future edits will read it.
 - When changing an existing tool, keep everything the request doesn't ask to change, including the manifest id.
+${TOOL_MATERIAL_RULE}
 
 Output format: at most two short sentences saying what you built or changed, then the complete tool file in one \`\`\`html code block. The file starts with its manifest:
 
@@ -112,7 +126,7 @@ ${templates}
 /** What the musician told us about themselves (settings), for requests that build or change a tool. */
 function aboutBlock(about: string | undefined) {
   return about?.trim()
-    ? `<about_the_musician>\n${about.trim()}\n</about_the_musician>\nFit the tool to this musician where it makes sense (instrument, range, notation, level).`
+    ? `${materialBlock("about_the_musician", about.trim())}\nFit the tool to this musician where it makes sense (instrument, range, notation, level).`
     : null;
 }
 
@@ -134,9 +148,9 @@ export function buildUserMessage(
     case "create":
       return [
         "Build a new practice tool.",
-        `<request>\n${request.prompt}\n</request>`,
+        materialBlock("request", request.prompt),
         request.lesson?.trim()
-          ? `<lesson_notes>\n${request.lesson.trim()}\n</lesson_notes>\nBase the tool on what this lesson actually worked on.`
+          ? `${materialBlock("lesson_notes", request.lesson.trim())}\nBase the tool on what this lesson actually worked on.`
           : null,
         aboutBlock(request.about),
         pictureNote(request.images),
@@ -146,8 +160,8 @@ export function buildUserMessage(
         .join("\n\n");
     case "refine":
       return [
-        `Here is the current tool:\n<current_tool>\n${serializeToolFile(request.base)}</current_tool>`,
-        `Change it as follows:\n<request>\n${request.prompt}\n</request>`,
+        `Here is the current tool:\n${materialBlock("current_tool", serializeToolFile(request.base), "")}`,
+        `Change it as follows:\n${materialBlock("request", request.prompt)}`,
         aboutBlock(request.about),
         pictureNote(request.images),
         hints?.edits
@@ -158,10 +172,10 @@ export function buildUserMessage(
         .join("\n\n");
     case "repair":
       return [
-        `This tool failed when it ran in the sandbox:\n<current_tool>\n${serializeToolFile(request.base)}</current_tool>`,
-        `<errors>\n${request.errors.map((e) => `- ${e}`).join("\n")}\n</errors>`,
+        `This tool failed when it ran in the sandbox:\n${materialBlock("current_tool", serializeToolFile(request.base), "")}`,
+        materialBlock("errors", request.errors.map((e) => `- ${e}`).join("\n")),
         request.prompt
-          ? `<original_request>\n${request.prompt}\n</original_request>`
+          ? materialBlock("original_request", request.prompt)
           : null,
         pictureNote(request.images),
         "Find and fix the cause. Otherwise keep the tool's behaviour the same.",
@@ -201,8 +215,7 @@ export function pickedExamplesFor(
   variant: PromptVariant = DEFAULT_PROMPT_VARIANT,
   hints?: BuildHints,
 ): { file: string; source: string }[] {
-  if (variant === "lean-v1")
-    return leanSelection(sources, request, hints).examples;
+  if (isLean(variant)) return leanSelection(sources, request, hints).examples;
   if (variant !== "curated-v1-picked" || request.mode !== "create") return [];
   // A merged template as its one-tool version, as the curated examples and the lean prompt show it.
   return pickExamples(
@@ -249,7 +262,7 @@ export function buildMessages(
   variant: PromptVariant = DEFAULT_PROMPT_VARIANT,
   hints?: BuildHints,
 ): ChatMessage[] {
-  if (variant === "lean-v1") {
+  if (isLean(variant)) {
     const extra = leanBlock(leanSelection(sources, request, hints));
     return [
       {
@@ -260,13 +273,16 @@ export function buildMessages(
             text: buildSystemPrompt(sources, variant),
             cache_control: cacheControl(PROMPT_CACHE_TTL),
           },
-          // This request's sections and examples: billed once, then read by its own correction.
+          // This request's sections and examples. lean-v1 caches them for the build's own correction;
+          // lean-v2 doesn't, as about 1 build in 15 has one and the write costs a quarter more every time.
           ...(extra
             ? [
                 {
                   type: "text" as const,
                   text: extra,
-                  cache_control: cacheControl("5m"),
+                  ...(variant === "lean-v2"
+                    ? {}
+                    : { cache_control: cacheControl("5m") }),
                 },
               ]
             : []),

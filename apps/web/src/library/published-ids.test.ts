@@ -9,7 +9,7 @@ import {
 function community(ids: string[], fail = false) {
   const listBy = vi.fn(async () => {
     if (fail) throw new Error("offline");
-    return ids.map((id) => ({ id }));
+    return ids.map((id) => ({ id, drawing: `drawing of ${id}` }));
   });
   return { repo: { listBy } as unknown as CommunityRepository, listBy };
 }
@@ -23,7 +23,7 @@ describe("publishedIds (S-9)", () => {
     ]);
     expect(listBy).toHaveBeenCalledTimes(1);
     expect(listBy).toHaveBeenCalledWith("u1");
-    expect(first.has("u1-a")).toBe(true);
+    expect(first.get("u1-a")).toBe("drawing of u1-a");
     expect(second.has("u1-c")).toBe(false);
     await publishedIds(repo, "u1", 1000 + PUBLISHED_IDS_FOR_MS);
     expect(listBy).toHaveBeenCalledTimes(2);
