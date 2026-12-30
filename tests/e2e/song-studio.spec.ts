@@ -677,6 +677,7 @@ test("MuScriptor on the app's service: free, a ticket from the Worker, the song 
 }) => {
   // Bryan, 20 December 2026: Kyutai's permission, so MuScriptor goes live on Modal, free for everyone up to a
   // monthly budget (services/transcription/app.py, apps/worker/src/song-studio/notes.ts). No developer switch here.
+  skipWithoutWorker();
   test.setTimeout(300_000);
   const cors = {
     "Access-Control-Allow-Origin": "*",
@@ -789,6 +790,7 @@ test("MuScriptor on the app's service: free, a ticket from the Worker, the song 
 
 /** The service offered, and every ticket asked for or song sent to it. */
 async function watchService(page: import("@playwright/test").Page) {
+  skipWithoutWorker();
   const cors = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST",
@@ -1804,6 +1806,7 @@ async function standInStems(
   offerAfter = 0,
   parts: 4 | 7 = 7,
 ) {
+  skipWithoutWorker();
   const cors = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST",
@@ -1885,6 +1888,8 @@ async function standInStems(
 
 const NO_WORKER =
   "This app has no Worker address, so it offers no separating: run with E2E_FREE_API=https://free.test.";
+/** Set empty (the release suite's way), the app has no address: skip at once, not after 30 s without a request. */
+const skipWithoutWorker = () => test.skip(process.env.E2E_FREE_API === "", NO_WORKER);
 
 // One press does it (Bryan, 17 December 2026): the template's own button sends the song, with no second
 // button in the player.

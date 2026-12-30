@@ -12,8 +12,8 @@ export const RERUN_ARGS = ["--last-failed", "--workers=1", "--retries=0"];
 
 /**
  * Every test in a Playwright JSON report, with a readable name and its status
- * ("expected", "unexpected", "flaky" or "skipped").
- * @returns {{ name: string, status: string }[]}
+ * ("expected", "unexpected", "flaky" or "skipped"), where it is, and why it skipped.
+ * @returns {{ name: string, status: string, file: string, line: number, skips: string[] }[]}
  */
 export function testsOf(report) {
   const out = [];
@@ -25,6 +25,11 @@ export function testsOf(report) {
             `${spec.file}:${spec.line} › ${[...path, spec.title].join(" › ")}` +
             (test.projectName ? ` [${test.projectName}]` : ""),
           status: test.status,
+          file: spec.file,
+          line: spec.line,
+          skips: (test.annotations ?? [])
+            .filter((a) => a.type === "skip")
+            .map((a) => String(a.description ?? "")),
         });
     for (const child of suite.suites ?? []) walk(child, [...path, child.title]);
   };
