@@ -747,6 +747,8 @@ const catalog: Catalog = {
   // app/offline.ts
   "Offline. Templates and your saved tools still work.": "Sem conexão. Os modelos e suas ferramentas salvas continuam funcionando.",
   "{feature} needs a connection. Templates and your saved tools still work offline.": "{feature} precisa de conexão. Os modelos e suas ferramentas salvas funcionam sem internet.",
+  "This page needs a connection. It opens by itself when you're back online.": "Esta página precisa de conexão. Ela abre sozinha quando a internet voltar.",
+  "This part needs a connection. Reload when you're back online to open it.": "Esta parte precisa de conexão. Recarregue quando a internet voltar para abri-la.",
   "Signing in needs a connection. You can keep practising without an account.": "Para entrar é preciso conexão. Você pode continuar praticando sem conta.",
 
   // app/public-feedback.ts
