@@ -25,8 +25,16 @@ export const PAGE_ART = {
   community: "/social/community.jpg",
 } as const;
 
+/** Guides to one tool use that tool's own picture. */
+const TOOL_GUIDES: Readonly<Record<string, string>> = {
+  "send-a-student-an-exercise": "/social/online-metronome.jpg",
+  "three-against-two": "/social/polyrhythm-trainer.jpg",
+  "solo-over-your-own-chords": "/social/chord-progression-play-along.jpg",
+};
+
 /** The picture for one guide, shown on its card, its page, and in search. */
-export const guideArt = (slug: string) => `/social/guide-${slug}.jpg`;
+export const guideArt = (slug: string) =>
+  TOOL_GUIDES[slug] ?? `/social/guide-${slug}.jpg`;
 
 export const TEMPLATES_TITLE = `Free Music Practice Templates · ${SITE_NAME}`;
 export const TEMPLATES_DESCRIPTION =

@@ -49,7 +49,7 @@ export const GUIDES: readonly Guide[] = [
       {
         ol: [
           msg(
-            `On the [Library](/), answer *What do you want to practice?* in a sentence: "a metronome that drops out every fourth bar", "flashcards for notes on the bass clef up to two ledger lines", "trade fours with me over a blues in F".`,
+            `On the [Library](/), describe it in a sentence under *Build your own music tool*: "a metronome that drops out every fourth bar", "flashcards for notes on the bass clef up to two ledger lines", "trade fours with me over a blues in F".`,
           ),
           msg(
             "Press **Build tool**. Free AI tool builds need an account: sign in to use the free hosted AI allowance when available. Without signing in, add your own OpenRouter key. You can buy credits in [Plan & billing](/settings#billing) or add your own OpenRouter key in [AI settings](/settings#ai). Under *Options* you can pick the model and how hard it thinks, when you pay with your own key or credits.",
@@ -122,6 +122,10 @@ export const GUIDES: readonly Guide[] = [
       msg(
         "To see how early or late you are in milliseconds, use [Groove Pads](/practice/online-drum-machine): let the band drop out, and keep pressing **Tap the beat** until it comes back.",
       ),
+      { h2: msg("Can the metronome drop beats at random?") },
+      msg(
+        "Yes. Under **Go silent**, choose 1 beat in 10, 1 beat in 4 or half the beats. You can't tell which click will go missing, so you can't lean on the next one. Start with 1 beat in 10 at a tempo that feels easy, or [open it with 1 beat in 4 missing](/practice/online-metronome?settings=eyJzaWxlbnRCZWF0cyI6IjAuMjUifQ).",
+      ),
       { h2: msg("When should I make it harder?") },
       msg(
         "Once you land with the click three times in a row, choose a longer gap, up to 4 bars in 8. When you can hold the pulse through it, turn on **Speed up** to build up to your target tempo.",
@@ -129,9 +133,156 @@ export const GUIDES: readonly Guide[] = [
     ],
   },
   {
+    slug: "send-a-student-an-exercise",
+    title: msg("Send a student an exercise that is already set up"),
+    summary: msg(
+      "Choose the tempo and settings, copy one link, and your student opens exactly that. No account needed.",
+    ),
+    audience: "musicians",
+    body: [
+      msg(
+        "Every ready-made tool with settings can open the way you set it. Your student opens the link on a phone, tablet or computer and starts. Neither of you needs an account.",
+      ),
+      { h2: msg("How do I make the link?") },
+      {
+        ol: [
+          msg(
+            "Open a tool, such as the [metronome](/practice/online-metronome), and press **Share**.",
+          ),
+          msg(
+            "Turn on **Choose settings for the link** and set the exercise there: the tempo, for example, or how many bars go silent. The link carries what you choose there, not what is set in the tool at that moment.",
+          ),
+          msg(
+            "Press **Copy link** and send it in a message, an email or your lesson notes.",
+          ),
+        ],
+      },
+      { h2: msg("Which exercises can I send right now?") },
+      msg("Open one of these, try it, then copy its address."),
+      {
+        ul: [
+          msg(
+            "[Keep the beat through two silent bars](/practice/online-metronome?settings=eyJzaWxlbnRCYXJzIjoiMi0yIn0): two bars of clicks, two bars of nothing.",
+          ),
+          msg(
+            "[Read and tap quarters and eighths](/practice/rhythm-reading-practice?settings=eyJicG0iOjYwfQ) at 60 BPM, with each tap marked early, late or on time.",
+          ),
+          msg(
+            "[Name notes on the bass clef](/practice/note-reading-practice?settings=eyJjbGVmIjoiYmFzcyJ9), one at a time.",
+          ),
+          msg(
+            "[Hear seconds and thirds](/practice/interval-ear-training?settings=eyJmb2N1cyI6InNtYWxsIn0), going up from one note.",
+          ),
+          msg(
+            "[Play Ode to Joy from the bass clef](/practice/sight-reading-practice?settings=eyJ0dW5lIjoib2RlLWJhc3MiLCJ0aW1pbmciOiJmcmVlIn0) at any pace, while the microphone checks the notes.",
+          ),
+        ],
+      },
+      { h2: msg("What does my student see?") },
+      msg(
+        "The tool, with a line that says it was opened with shared settings. The same link works every day, and **Use my own settings** goes back to theirs.",
+      ),
+      { h2: msg("Will I know if they did it?") },
+      msg(
+        "No, the link doesn't report back to you. Ask for something you can check at the next lesson: the fastest tempo that stayed steady, or the bar where the beat slipped.",
+      ),
+    ],
+  },
+  {
+    slug: "three-against-two",
+    title: msg("How to play 3 against 2 with both hands"),
+    summary: msg(
+      "Learn it as one rhythm, count six, then put your hands together slowly. The same way works for 4 against 3.",
+    ),
+    audience: "musicians",
+    body: [
+      msg(
+        "In 3 against 2, one hand plays three even notes in the time the other plays two. It feels hard while you try to hear two rhythms at once. Learn it first as a single rhythm shared between your hands.",
+      ),
+      { h2: msg("How do I count 3 against 2?") },
+      msg(
+        "Count a slow, even **1 2 3 4 5 6**. The hand with three notes plays on 1, 3 and 5. The hand with two plays on 1 and 4. So you play both hands together, then three, two, three: long, short, short, long.",
+      ),
+      { h2: msg("How do I practice it with both hands?") },
+      {
+        ol: [
+          msg(
+            "Open the [polyrhythm trainer with both voices on](/practice/polyrhythm-trainer?settings=eyJicG0iOjUwLCJwbGF5IjoiYm90aCJ9) at 50 BPM and press Play. Listen to the first cycle.",
+          ),
+          msg(
+            "Tap the high voice, which has three, with your left hand (**F** on a computer) and the low voice, which has two, with your right (**J**). Each tap tells you if it was early or late.",
+          ),
+          msg(
+            "If it falls apart, choose one voice under **You play** and let the tool play the other. Do that for each hand, then go back to both.",
+          ),
+          msg(
+            "When a few cycles in a row score 90 or more, raise the tempo a little.",
+          ),
+          msg(
+            "Choose **2 against 3** to swap, so that your other hand has the three.",
+          ),
+        ],
+      },
+      { h2: msg("How do I play 4 against 3?") },
+      msg(
+        "The same way, counting twelve. The hand with four notes plays on 1, 4, 7 and 10, and the hand with three on 1, 5 and 9. [Open 4 against 3](/practice/polyrhythm-trainer?settings=eyJyYXRpbyI6IjQ6MyIsImJwbSI6NDAsInBsYXkiOiJib3RoIn0) at 40 BPM and learn it one hand at a time.",
+      ),
+      { h2: msg("Where will I use it?") },
+      msg(
+        "In piano music such as Debussy's Arabesque No. 1, where triplets in the right hand run over eighth notes in the left, and anywhere you want a triplet feel over a straight beat.",
+      ),
+    ],
+  },
+  {
+    slug: "solo-over-your-own-chords",
+    title: msg("How to solo over your own chord changes"),
+    summary: msg(
+      "Type the chords you're working on, let a band play them at your tempo, and practice landing on the right notes.",
+    ),
+    audience: "musicians",
+    body: [
+      msg(
+        "A backing track helps most when it has your chords in it. Enter the changes you're working on, and bass, drums and chords play them as slowly as you need.",
+      ),
+      {
+        ol: [
+          msg(
+            "Open [Chord Play-Along](/practice/chord-progression-play-along) and press **Clear**. Press a note, then the kind of chord, for each one. Or press **Type** and write them: `Dm7 G7 Cmaj7`.",
+          ),
+          msg(
+            "Choose a groove under **Band**, and a tempo slow enough to say each chord's name before it arrives. Press Play.",
+          ),
+          msg(
+            "Under **Show**, choose the scale on piano or guitar to see the notes that fit each chord.",
+          ),
+        ],
+      },
+      { h2: msg("What should I practice first?") },
+      {
+        ul: [
+          msg(
+            "**Landing notes.** Play only the third of each chord, on beat one: F on Dm7, B on G7, E on Cmaj7. Your line should tell a listener which chord it is, even without the band.",
+          ),
+          msg(
+            "**One rhythm.** Keep one short rhythm and change only the notes as the chords move.",
+          ),
+          msg(
+            "**The hard spot.** Press **Loop bars**, then the first and last bar of the change that trips you up.",
+          ),
+        ],
+      },
+      { h2: msg("How do I take it through all 12 keys?") },
+      msg(
+        "In the tool's settings, set **Through the keys** to go up a 4th each time. [Open a ii–V–I that does this](/practice/chord-progression-play-along?settings=eyJwcm9ncmVzc2lvbiI6IkRtNyBHNyBDbWFqNyBDbWFqNyIsImRydW1zIjoic3dpbmciLCJrZXlzIjoiNSIsImJhc3MiOiJ3YWxraW5nIn0).",
+      ),
+    ],
+  },
+  {
     slug: "save-and-share",
     title: msg("Save, export and share your tools"),
-    summary: msg("Files, the community library, and ratings."),
+    summary: msg(
+      "Keep a practice tool as a file, publish it to the Community, or send someone a copy that runs in any browser.",
+    ),
     audience: "musicians",
     body: [
       {
@@ -234,12 +385,13 @@ export const GUIDES: readonly Guide[] = [
           "`apps/sandbox`: the page that runs tool code, served from a separate site with strict security headers.",
           "`apps/server`: the local API for generation with a server key (loopback only, for development).",
           "`apps/worker`: the Cloudflare Worker for free hosted AI (budgets and allowances in D1) and feedback issues.",
+          "`apps/mobile`: the iPhone app, which wraps the web app with Capacitor.",
           "`packages/protocol`: shared types and zod schemas. `packages/sdk`: the Practice SDK tools are written against. `packages/generator`: prompts, validation and repair.",
           "`templates/`: the built-in tools, which double as SDK integration tests and examples for the generator.",
         ],
       },
       { h2: "Run it" },
-      "Node 22.12 or newer, then `npm install` and `npm run dev`. That starts the app on `localhost:5173`, the sandbox on `127.0.0.1:5174` and the API on `127.0.0.1:8787`. The app and sandbox must stay on different hosts so the browser isolates them.",
+      "Node 22.12 or newer and pnpm, then `pnpm install` and `pnpm run dev` (`npm install` does not work here). That starts the app on `localhost:5173`, the sandbox on `127.0.0.1:5174` and the API on `127.0.0.1:8787`. The app and sandbox must stay on different hosts so the browser isolates them.",
       "`npm run check` runs the type check, unit tests (Vitest) and browser tests (Playwright).",
       { h2: "Tools and the sandbox" },
       "A tool is one HTML file with a JSON manifest (title, category, permissions, settings). It runs in an opaque-origin iframe with a content security policy that blocks networking, and talks to the app only through a validated message protocol. The SDK gives it a shared clock, instrument sounds, theory, notation, scoring, microphone and MIDI events, settings, results and per-tool storage. See `packages/sdk/REFERENCE.md` and `docs/security/sandbox-security.md`.",

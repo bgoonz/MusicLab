@@ -320,7 +320,7 @@ test("guides are listed and each opens", async ({ page }) => {
   await page.goto("/guides");
   const guides = page.getByTestId("guides-musicians");
   // The lessons guide waits until Lessons, a beta feature, is on.
-  await expect(guides.getByRole("link")).toHaveCount(5);
+  await expect(guides.getByRole("link")).toHaveCount(8);
   await page.getByRole("link", { name: "Where your data goes" }).click();
   await expect(page.getByTestId("guide")).toContainText("Removing it");
   await page

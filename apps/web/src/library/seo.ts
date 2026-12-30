@@ -84,9 +84,9 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
   {
     ...practiceRoute("standard-metronome"),
     title: "Online Metronome – Any Time Signature, Free",
-    searchTitle: "Online Metronome",
+    searchTitle: "Online Metronome with Silent Bars",
     description:
-      "A free online metronome with tap tempo, 1/4 to 12/8, subdivisions, accents, silent bars, groove patterns and a speed trainer. No account needed.",
+      "A free online metronome that can go silent for whole bars or drop beats at random, with tap tempo, 1/4 to 12/8, groove patterns and a speed trainer.",
     trains:
       "Steady time at any tempo and in any meter. Hear the beat you count, with the subdivisions between, and silence beats or whole bars to practise feeling the time rather than hearing every click.",
     firstStep: "Press Play and count one beat per click.",
@@ -123,6 +123,10 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     firstStep: "Press Play and change chords as each new bar lights up.",
     example:
       "Under Ready-made, choose Pop I–V–vi–IV in C. Play C, G, Am and F once each, counting four beats per chord. Press Loop bars, then the G bar and the Am bar, to repeat just that change.",
+    guide: {
+      slug: "solo-over-your-own-chords",
+      label: "How to solo over your own chord changes",
+    },
     skills: ["harmony", "timing", "guitar", "piano"],
     goesWith: ["song-studio"],
   },
@@ -151,6 +155,10 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "Press Play and tap along with the warm-up bar. Keep going for four more bars.",
     example:
       "Choose Eighths from the music menu. Count “one and two and three and four and” and tap only on the written notes. In bar two, tap twice on beat two. Choose Hear your timing to compare your taps with the score.",
+    guide: {
+      slug: "send-a-student-an-exercise",
+      label: "Send a student an exercise that is already set up",
+    },
     skills: ["rhythm", "reading", "timing"],
   },
   {
@@ -165,6 +173,10 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "In Intervals, press Start and name the distance between the notes.",
     example:
       "Sing the two notes back before answering. Try singing from C up to F for a fourth, C up to G for a fifth, or C to the next C for an octave. Press Replay to check the jump.",
+    guide: {
+      slug: "send-a-student-an-exercise",
+      label: "Send a student an exercise that is already set up",
+    },
     skills: ["ear", "pitch", "harmony"],
   },
   {
@@ -205,6 +217,10 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "In Notes, tap the piano key that matches the note on the staff.",
     example:
       "In treble clef, the spaces from bottom to top spell F, A, C, E. Use the nearest space to work out a line note. For example, the line between F and A is G.",
+    guide: {
+      slug: "send-a-student-an-exercise",
+      label: "Send a student an exercise that is already set up",
+    },
     skills: ["reading", "piano", "harmony"],
     goesWith: ["sight-reading-listen", "staff-paper"],
   },
@@ -245,6 +261,10 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     firstStep: "Press Play, listen for one cycle, then play the low part.",
     example:
       "For 3 against 2, count six equal pulses. Tap the low part on 1 and 4 while the high part plays on 1, 3 and 5. Listen for both parts landing together on 1.",
+    guide: {
+      slug: "three-against-two",
+      label: "How to play 3 against 2 with both hands",
+    },
     skills: ["rhythm", "timing"],
   },
   {
@@ -273,6 +293,10 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "In Tunes, choose Hear it to listen or Start to play after the count-in.",
     example:
       "Choose C steps from the music menu. Read the first bar as C, D, E, G. Play the four bars through without stopping, holding the final C for the whole bar. Try again at a slower speed if you miss the same note twice.",
+    guide: {
+      slug: "send-a-student-an-exercise",
+      label: "Send a student an exercise that is already set up",
+    },
     skills: ["reading", "ear"],
   },
   {

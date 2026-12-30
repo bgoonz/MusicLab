@@ -22,6 +22,7 @@ import {
   fileArt,
   guidesScene,
   lostScene,
+  playArt,
   shareArt,
   timerArt,
 } from "../art/scenes";
@@ -49,6 +50,9 @@ const GUIDE_ART: Readonly<Record<string, Drawing>> = {
   "build-a-tool": deviceArt,
   "practice-routines": calendarArt,
   "practice-with-a-gap-click": timerArt,
+  "send-a-student-an-exercise": checkedArt,
+  "three-against-two": timerArt,
+  "solo-over-your-own-chords": playArt,
   "save-and-share": shareArt,
   "lessons-to-routines": checkedArt,
   "your-data": cloudArt,
