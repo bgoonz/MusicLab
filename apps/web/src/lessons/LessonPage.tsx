@@ -39,13 +39,8 @@ import {
 } from "../ui";
 import styles from "./LessonPage.module.css";
 import { useConfirm } from "../app/ConfirmDialog";
-import {
-  NotFoundPage,
-  PageLoadFailed,
-  PageLoading,
-  pageRead,
-  useSlow,
-} from "../app/load";
+import { PageLoadFailed, PageLoading, pageRead, useSlow } from "../app/load";
+import { MissingItem, deviceLesson } from "../app/MissingItem";
 import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
 
@@ -200,7 +195,9 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
   if (lesson === undefined) return <PageLoading slow={slow} onRetry={retry} />;
   if (lesson === null)
     return (
-      <NotFoundPage
+      <MissingItem
+        id={lessonId}
+        find={deviceLesson}
         detail={t("This lesson may have been deleted.")}
         back={back}
       />

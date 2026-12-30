@@ -48,12 +48,8 @@ import { loadUnsavedBuild } from "../services/unsaved-build";
 import { SignInNudge } from "../app/SignInNudge";
 import { useDeleteTool } from "../tool/useDeleteTool";
 import { useLeaveWarning } from "../app/leave-warning";
-import {
-  NotFoundPage,
-  PageLoadFailed,
-  PageLoading,
-  useSlow,
-} from "../app/load";
+import { PageLoadFailed, PageLoading, useSlow } from "../app/load";
+import { MissingItem, deviceTool } from "../app/MissingItem";
 import { t } from "../i18n";
 
 const c = classes(styles);
@@ -390,7 +386,13 @@ function Workshop() {
   if (subject.kind === "failed")
     return <PageLoadFailed error={subject.error} onRetry={retry} />;
   if (subject.kind === "missing")
-    return <NotFoundPage detail={t("This tool may have been deleted.")} />;
+    return (
+      <MissingItem
+        id={id}
+        find={deviceTool}
+        detail={t("This tool may have been deleted.")}
+      />
+    );
 
   const crumbs: Crumb[] = [{ label: "Library", to: "/" }];
   if (subject.kind === "saved")

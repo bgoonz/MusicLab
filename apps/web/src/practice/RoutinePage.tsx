@@ -30,13 +30,8 @@ import { unshareRoutine } from "../services/shared-routines";
 import { useConfirm } from "../app/ConfirmDialog";
 import { VideoResources } from "../videos/VideoResources";
 import { hasVideoResources } from "../services/youtube-library";
-import {
-  NotFoundPage,
-  PageLoadFailed,
-  PageLoading,
-  pageRead,
-  useSlow,
-} from "../app/load";
+import { PageLoadFailed, PageLoading, pageRead, useSlow } from "../app/load";
+import { MissingItem, deviceRoutine } from "../app/MissingItem";
 import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
 import { showNotice, showUndo } from "../app/undo";
@@ -303,7 +298,9 @@ function RoutineDetail({ routineId }: { routineId: string }) {
   if (routine === undefined) return <PageLoading slow={slow} onRetry={retry} />;
   if (routine === null)
     return (
-      <NotFoundPage
+      <MissingItem
+        id={routineId}
+        find={deviceRoutine}
         detail={t("This routine may have been deleted.")}
         back={back}
       />

@@ -1943,6 +1943,9 @@ const catalog: Catalog = {
   "Couldn't restore it.": "Impossible de le restaurer.",
   "Restoring…": "Restauration…",
   "This tool may have been deleted.": "Cet outil a peut-être été supprimé.",
+  "Still on this device": "Toujours sur cet appareil",
+  "You saved this before you signed in, so it isn't in your account yet. Nothing is lost: on the home page, press Move to my account.": "Vous l'avez enregistré avant de vous connecter, il n'est donc pas encore dans votre compte. Rien n'est perdu : sur la page d'accueil, appuyez sur Transférer vers mon compte.",
+  "Go to the home page": "Aller à la page d'accueil",
   "{category} · Template": "{category} · Modèle",
   "{category} · saved {when}": "{category} · enregistré {when}",
 
