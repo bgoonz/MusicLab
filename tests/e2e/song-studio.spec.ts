@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Locator } from "@playwright/test";
-import { status, toolFrame } from "./helpers";
+import { runTool, status, toolFile, toolFrame } from "./helpers";
 
 /** Tick or untick a box in the tool by keyboard: a click just after a scroll can miss the tool (docs/gotchas/testing.md). */
 async function setTick(box: Locator, on: boolean) {
@@ -728,9 +728,9 @@ test("MuScriptor on the app's service: free, a ticket from the Worker, the song 
     return asks < 2 ? answer(route, { pending: true }, 202) : answer(route, notes);
   });
 
-  await page.goto("/templates/song-studio/edit");
+  // Its own page: the service takes songs from nowhere else (the test after this one).
+  await page.goto("/templates/song-studio");
   test.skip(!(await offered), NO_WORKER);
-  await expect(status(page)).toHaveText("running");
   const frame = toolFrame(page);
   await frame.getByRole("button", { name: "Open a song" }).press("Enter");
   await page.getByTestId("media-panel-file").setInputFiles(song());
@@ -770,6 +770,155 @@ test("MuScriptor on the app's service: free, a ticket from the Worker, the song 
   await expect(frame.locator("#status")).toContainText("used up for everyone this month", { timeout: 60_000 });
   await expect(frame.locator("#status")).toContainText("Written the usual way instead");
   expect(sent.filter((s) => s.method === "POST")).toHaveLength(1);
+
+  // Opened another day: the answer is remembered, and still nothing is sent until they press.
+  refuse = false;
+  tickets.length = sent.length = asks = 0;
+  await page.goto("/templates/song-studio");
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  await expect(ask.getByRole("checkbox", { name: "Piano", exact: true })).toBeChecked();
+  await expect(ask.getByRole("checkbox", { name: "Drums", exact: true })).not.toBeChecked();
+  // The beat and the chords are found on the device meanwhile.
+  await expect(frame.locator("#status")).toContainText("Waiting for your answer", { timeout: 200_000 });
+  expect([tickets, sent]).toEqual([[], []]);
+  await ask.getByRole("button", { name: "Write it down" }).press("Enter");
+  await expect(frame.locator("#status")).toContainText("Written down by MuScriptor", { timeout: 120_000 });
+  expect(sent.filter((s) => s.method === "POST")).toHaveLength(1);
+});
+
+/** The service offered, and every ticket asked for or song sent to it. */
+async function watchService(page: import("@playwright/test").Page) {
+  const cors = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, POST",
+    "Access-Control-Allow-Headers": "authorization, content-type, x-firebase-appcheck",
+  };
+  const left: string[] = [];
+  const offered = page.waitForRequest("**/free/offer*", { timeout: 30_000 }).catch(() => null);
+  await page.route("**/free/offer*", (route) =>
+    route.fulfill({
+      json: { limit: 2, tiers: [], assists: { model: "x", effort: "medium", builds: 0 }, packs: [], notes: { perDay: 15 } },
+      headers: cors,
+    }),
+  );
+  for (const url of ["**/free/notes/ticket", "https://notes.test/**"])
+    await page.route(url, (route) => {
+      if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+      left.push(route.request().url());
+      return route.fulfill({ json: { url: "https://notes.test/transcribe", token: "t.k", expires: 0 }, headers: cors });
+    });
+  return { offered, left };
+}
+
+/** A tool that asks for the instruments by itself as soon as a song is open, and says what came back. */
+const songAsker = (id: string) =>
+  toolFile(
+    id,
+    `<p id="can"></p><p id="out">waiting</p>
+<script>
+  let asked = false;
+  const out = document.getElementById("out");
+  lab.media.onChange((state) => {
+    document.getElementById("can").textContent = String(lab.media.canHearParts);
+    if (asked || !state.loaded) return;
+    asked = true;
+    out.textContent = "asked";
+    lab.media
+      .transcribe({ from: 0, to: 8, instruments: ["acoustic_piano", "electric_bass"] })
+      .then((heard) => (out.textContent = "heard " + (heard.parts ? "parts" : "notes")))
+      .catch((error) => (out.textContent = "refused " + error.message));
+  });
+  lab.media.offer({ kind: "audio" });
+</script>`,
+    { title: "Song Asker", category: "Theory", permissions: ["media"] },
+  );
+
+// Like the one-press separation: only the app's own templates on their own pages may send a song. This tool asks by
+// itself as soon as a song is open. It runs where a tool AI built or someone edited runs (the Workshop), on its own
+// page once saved, and in the Community.
+test("another tool that asks for the instruments sends no song: its notes are written on the device", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await page.addInitScript(() => localStorage.setItem("practice-lab:community", "device"));
+  const { offered, left } = await watchService(page);
+  const id = "song-asker-dd4444";
+  const source = songAsker(id);
+  const asks = async (where: string) => {
+    await page.getByTestId("media-panel-file").setInputFiles(song());
+    const frame = toolFrame(page);
+    await expect(frame.locator("#out"), where).toHaveText("heard notes", { timeout: 100_000 });
+    await expect(frame.locator("#can"), where).toHaveText("false");
+    expect(left, where).toEqual([]);
+  };
+
+  await runTool(page, source);
+  test.skip(!(await offered), NO_WORKER);
+  await asks("the Workshop");
+  await page.goto(`/t/${id}`);
+  await asks("its own page");
+  await page.getByTestId("publish").click();
+  await page.getByTestId("confirm-publish").click();
+  await page.getByTestId("view-published").click();
+  await expect(page.getByTestId("community-title")).toHaveText("Song Asker");
+  await asks("the Community");
+});
+
+test("a copy of Song Studio that can be edited names no instruments, and writes the song the usual way", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  const { offered, left } = await watchService(page);
+  await page.goto("/templates/song-studio/edit");
+  test.skip(!(await offered), NO_WORKER);
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  await expect(frame.locator("#status")).toContainText("Written down", { timeout: 200_000 });
+  await expect(frame.locator("#status")).not.toContainText("MuScriptor");
+  await expect(frame.locator("#heard-instruments")).toHaveCount(0);
+  expect(left).toEqual([]);
+});
+
+// The step is the site's own template as it was loaded, which the app knows by the tool itself, not by its name.
+test("in a routine, Song Studio's step sends the song after its press, and another tool's step still sends none", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const { offered, left } = await watchService(page);
+  await runTool(page, songAsker("song-asker-ee5555"));
+  test.skip(!(await offered), NO_WORKER);
+  await page.goto("/tools");
+  await page.getByTestId("home-new-routine").click();
+  const picker = page.getByTestId("step-picker");
+  for (const name of ["Song Studio", "Song Asker"])
+    await picker.getByRole("checkbox", { name, exact: true }).check();
+  await page.getByTestId("step-picker-add").click();
+  await expect(page.getByTestId("drill")).toHaveCount(2);
+  await page.getByTestId("play-routine").click();
+
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  const ask = frame.getByRole("dialog", { name: "What's playing in this song?" });
+  for (const name of ["Piano", "Bass guitar"])
+    await setTick(ask.getByRole("checkbox", { name, exact: true }), true);
+  expect(left).toEqual([]);
+  await ask.getByRole("button", { name: "Write it down" }).press("Enter");
+  // The ticket, then the song (this stand-in then refuses it: what comes back is tested above).
+  await expect.poll(() => left.length, { timeout: 120_000 }).toBe(2);
+  expect(left[0]).toContain("/free/notes/ticket");
+  expect(left[1]).toContain("https://notes.test/transcribe");
+
+  left.length = 0;
+  await page.getByTestId("next-drill").click();
+  await expect(page.getByTestId("drill-title")).toHaveText("Song Asker");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  await expect(frame.locator("#out")).toHaveText("heard notes", { timeout: 100_000 });
+  await expect(frame.locator("#can")).toHaveText("false");
+  expect(left).toEqual([]);
 });
 
 test("without MuScriptor switched on, Settings has no instruments to name", async ({ page }) => {

@@ -6,12 +6,13 @@ bounces, a tool's MIDI, MusicXML, PDF or picture, tool files, backups and calend
 
 ## Where it is
 
-| Where | What backs it | How to get there |
-| --- | --- | --- |
-| **iPhone app** | The app's own Documents folder. The same files show in the Files app under On My iPhone › Practice Lab. | A row on Library (first screen), Settings › Your data, and the toast after every save. No tab of its own. |
-| **Website, Chrome or Edge on a computer** | A folder the musician picks once. Practice Lab makes a `Practice Lab` folder inside it. | My files in the sidebar, Settings › Your data, the toast. After three plain downloads, a one-time toast suggests picking a folder. |
-| **Website, Safari, Firefox, phones' browsers** | Nothing: saves are downloads, as before. My files says how to get the folder. | Same entry points. |
-| **Android app** | Local preview. Files stay in app-private storage and are removed on uninstall. | Library, Settings or Show after saving. Share sends a copy to another app. |
+| Where                                                         | What backs it                                                                                              | How to get there                                                                                                                   |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| **iPhone app**                                                | The app's own Documents folder. The same files show in the Files app under On My iPhone › Practice Lab.    | A row on Library (first screen), Settings › Your data, and the toast after every save. No tab of its own.                          |
+| **Website, Chrome or Edge on a computer**                     | A folder the musician picks once. Practice Lab makes a `Practice Lab` folder inside it.                    | My files in the sidebar, Settings › Your data, the toast. After three plain downloads, a one-time toast suggests picking a folder. |
+| **Website, signed in, with Google Drive connected**           | The musician's own Drive, in a folder `Practice Lab`. The browser keeps a copy, or the picked folder does. | My files offers Connect Google Drive.                                                                                              |
+| **Website, Safari, Firefox, phones' browsers, without Drive** | Nothing: saves are downloads, as before. My files says how to get the folder.                              | Same entry points.                                                                                                                 |
+| **Android app**                                               | Local preview. Files stay in app-private storage and are removed on uninstall.                             | Library, Settings or Show after saving. Share sends a copy to another app.                                                         |
 
 The browser asks again for the folder after it restarts. The first save then asks for it, or Allow access on
 My files does. Stop using puts saves back to Downloads. The files stay on disk.
@@ -70,9 +71,18 @@ The toast after a save says where the file went, with **Show** (opens My files a
   `files/eligible.ts`; matching is `acceptsFile` in `packages/protocol/src/file-pick.ts`. Pass the same
   `accept` constant to your `<input type="file">` and to `FromMyFiles`; never a separate list. Tools: the
   SDK's `lab.files` (`packages/sdk/src/files.ts`) and the `file.pick` request (`sandbox/controller.ts`).
-- Sync with the musician's Google Drive or Dropbox, one at a time: `files/sync/`, switched off (flag `filesSync` on the website, and the
-  Worker's `CLOUD_SYNC`; Dropbox also needs `CLOUD_SYNC_DROPBOX`). The iPhone app has it too, with no flag: only the Worker's switch
-  (`sync-on.ts`), and `native/cloud-sync.ts` with `CloudSyncPlugin.swift` for the sign-in window and mobile data.
+- **Whether this browser keeps files** (`files/browser-storage.ts`): Connect is offered only after its storage has taken a small file and given it
+  back. Where it refuses, as in many private windows, a line on My files says that cloud storage needs an ordinary one.
+- **How long Safari keeps files that aren't in Drive yet:** WebKit [deletes a site's script-writable storage](https://webkit.org/tracking-prevention/)
+  after 7 days without the musician using the site; web apps on the Home Screen are exempt. Its page lists IndexedDB, where the sync keeps its
+  records, but doesn't name the private file storage, so count on both going. Lasting storage is
+  [granted by its own rules](https://webkit.org/blog/14403/updates-to-storage-policy/), and WebKit doesn't say whether that also stops the 7 days.
+  We ask for it on connecting. Where it wasn't given and files have waited 10 seconds to go up, My files says to keep the page open
+  (`useMayBeCleared` in `files/DriveBar.tsx`).
+- Sync with the musician's Google Drive or Dropbox, one at a time: `files/sync/`, for every account on the website and in the iPhone app, not on
+  Android (`driveHere` in `files/flags.ts`). The Worker decides what is offered: Drive is on for the website (`CLOUD_SYNC`), Dropbox
+  (`CLOUD_SYNC_DROPBOX`) and the iPhone app ("ios" in either) are still off. For the app, `native/cloud-sync.ts` and `CloudSyncPlugin.swift` do the
+  sign-in window and mobile data.
   `FilesSync.tsx` starts `sync/drive-files.ts`, which follows the signed-in account and hands `location.ts` a synced
   store. Without a picked folder that is the browser's private folder (state "cloud"). A copy there is only removed
   after Drive confirmed it during that sign-out.

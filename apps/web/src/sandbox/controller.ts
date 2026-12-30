@@ -83,6 +83,8 @@ import {
 } from "./sound-check";
 import { InputBroker } from "./input";
 import { cancelSongTranscription } from "./transcribe";
+import { sandboxAddress } from "@practice-lab/sdk/source";
+import { takeHeadStart } from "./head-start";
 import { sandboxPage } from "./offline-sandbox";
 import { IS_NATIVE } from "../platform";
 import {
@@ -317,6 +319,11 @@ export interface SandboxOptions {
    * it off where it moves to the app's own copy of the sandbox instead.
    */
   retryStart?: boolean;
+  /**
+   * The tool is one of the site's own templates, unchanged, and this is its file (templateSource in
+   * library/templates.ts): the sandbox loads only the parts of the SDK it names. Without it, the whole SDK.
+   */
+  template?: string;
 }
 
 const MAX_EVENTS = 1_000;
@@ -345,7 +352,33 @@ export function didNotStartReason(
 }
 /** A phone-sized window: only there do tools put their settings in the Settings panel (the SDK's ui/panel.ts). */
 const PANEL_PHONE = "(max-width: 520px)";
+/** The number of the request that keeps what a tool saved before the app was there (head-start.ts). */
+const SAVED_EARLY_ID = Number.MAX_SAFE_INTEGER;
 const MAX_REQUESTS_PER_SECOND = 10;
+/**
+ * What only stops, pauses or hides something: the request's action, or null when it has none. Answered even
+ * when the tool has used up its requests, and not counted: refused, nothing asks again, and the microphone or
+ * the sound stays on. Never what starts, opens or moves something. Each costs next to nothing, and
+ * MAX_MESSAGES_PER_SECOND still holds back a flood of them.
+ */
+const STOPS: Partial<Record<RequestMethod, readonly string[] | null>> = {
+  "input.stop": null,
+  takes: ["stop"],
+  looper: ["stop", "finish"],
+  "media.control": ["stop-recording", "pause"],
+  "audio.control": ["pause"],
+  "video.control": ["pause"],
+  "media.player": ["hide"],
+  "audio.player": ["hide"],
+  "video.player": ["hide"],
+  "youtube.player": ["hide"],
+};
+function onlyStops(method: RequestMethod, params: unknown): boolean {
+  const actions = STOPS[method];
+  if (!actions) return actions === null;
+  const action = (params as { action?: unknown } | null | undefined)?.action;
+  return typeof action === "string" && actions.includes(action);
+}
 const MAX_SIZES_PER_SECOND = 30;
 /** Every message of any kind, counted before it's even parsed, so a flood can't keep the app busy. */
 const MAX_MESSAGES_PER_SECOND = 300;
@@ -440,7 +473,16 @@ export class SandboxController {
     };
     const { tool, sandboxOrigin, container } = this.#options;
 
-    const iframe = document.createElement("iframe");
+    this.#src = sandboxAddress(
+      new URL(sandboxPage(sandboxOrigin), sandboxOrigin).href,
+      this.#options.template,
+    );
+    window.__toolStart?.(this.#initMessage());
+    // Started by the page before the app loaded (head-start.ts), or made here.
+    const early = window.__headStart
+      ? takeHeadStart(this.#initMessage(), container)
+      : null;
+    const iframe = early?.frame ?? document.createElement("iframe");
     // allow-scripts only: an opaque origin with no same-origin access, forms, popups, modals
     // or top-level navigation.
     iframe.setAttribute("sandbox", "allow-scripts");
@@ -457,19 +499,98 @@ export class SandboxController {
     iframe.referrerPolicy = "no-referrer";
     iframe.title = tool.manifest.title;
     iframe.className = styles["tool-iframe"] ?? "tool-iframe";
+    if (early) iframe.removeAttribute("style");
     iframe.dataset.testid = "tool-iframe";
     this.#iframe = iframe;
 
     window.addEventListener("message", this.#onMessage);
     // Listeners go on before src is set, so the first load event is always the sandbox page.
     iframe.addEventListener("load", this.#onLoad);
-    this.#src = new URL(sandboxPage(sandboxOrigin), sandboxOrigin).href;
-    iframe.src = this.#src;
-    container.appendChild(iframe);
+    if (!early) {
+      iframe.src = this.#src;
+      container.appendChild(iframe);
+    }
     // The same window for the frame's whole life, also once the page has taken the frame out.
     this.#frameWindow = iframe.contentWindow;
 
     this.#startBootTimer();
+    if (early) {
+      this.#loads = early.loads;
+      this.#ready = true;
+      this.#useSwipes(early.port);
+      this.#initMyFiles();
+      this.#afterInit();
+      // What the tool said meanwhile, once the page has this controller.
+      queueMicrotask(() => {
+        // Told it was kept, so not answered again: the tool's page knows no request by this number.
+        if (early.saved)
+          this.#receive(
+            {
+              type: "request",
+              id: SAVED_EARLY_ID,
+              method: "storage.save",
+              params: early.saved.data,
+            },
+            "null",
+          );
+        for (const { data, origin } of early.messages)
+          this.#receive(data, origin);
+        this.setTheme(this.#options.theme);
+        this.#sendOutput();
+      });
+    }
+  }
+
+  /** Everything the tool is told as it starts. */
+  #initMessage(): Extract<HostToSandbox, { type: "init" }> {
+    return {
+      type: "init",
+      tool: this.#options.tool,
+      theme: this.#options.theme,
+      ...this.#presetSettings(),
+      ...this.#defaultSettings(),
+      ...this.#review(),
+      ...this.#inputLatency(),
+      output: outputForTool(),
+      ...(this.#options.tool.manifest.excerpt && this.#options.excerpt
+        ? { excerpt: this.#options.excerpt }
+        : {}),
+      ...(this.#options.panel
+        ? {
+            panel: true,
+            phone:
+              typeof matchMedia === "function" &&
+              matchMedia(PANEL_PHONE).matches,
+          }
+        : {}),
+      // The lock screen names the tool, and its Pause stops it (the iPhone app, M12).
+      ...(IS_NATIVE && lockScreenSound() ? { lockScreen: true } : {}),
+      ...(this.#options.analyzeMedia ? { mediaAnalyze: true } : {}),
+      // lab.media.offer's `open` and `link`, the recording state and stop-recording (Song Studio 2).
+      mediaOpen: true,
+      ...(this.#options.mediaLink ? { mediaLink: true } : {}),
+      ...(this.#options.transcribeMedia ? { mediaLines: true } : {}),
+      ...(this.#options.transcribeMedia &&
+      (typeof this.#options.partsMedia === "function"
+        ? this.#options.partsMedia()
+        : this.#options.partsMedia)
+        ? { mediaParts: true }
+        : {}),
+      ...(this.#options.openPassage ? { pickPassage: true } : {}),
+      ...(this.#options.pickFile?.available() ? { myFiles: true } : {}),
+      // Headset and lock-screen Play and Stop through the browser (pass 3 H2); the phone app has its own.
+      ...(IS_NATIVE ? {} : { mediaSession: true }),
+      ...(Object.keys(instrumentSounds()).length
+        ? { sounds: { ...instrumentSounds() } }
+        : {}),
+    };
+  }
+
+  #afterInit() {
+    // A microphone already open on the page (another tool's, the tuner popup): play-and-record.
+    if (isCapturing())
+      this.#post({ type: "input", event: { kind: "capture", on: true } });
+    this.#startWatchdog();
   }
 
   #startBootTimer() {
@@ -494,7 +615,8 @@ export class SandboxController {
     this.#retried = true;
     this.#loads = 0;
     this.#startBootTimer();
-    this.#iframe.src = this.#src;
+    // With the whole SDK this time, as an address that differs only after its # wouldn't load the page again.
+    this.#iframe.src = sandboxAddress(this.#src.replace(/#.*/, ""));
   }
 
   get status() {
@@ -855,15 +977,19 @@ export class SandboxController {
       navigator.maxTouchPoints > 0
     ) {
       const channel = new MessageChannel();
-      this.#swipes = channel.port1;
-      this.#swipes.onmessage = ({ data }: MessageEvent<unknown>) => {
-        if (data === "previous" || data === "next")
-          this.#options.onSwipe?.(data);
-      };
+      this.#useSwipes(channel.port1);
       target.postMessage(message, "*", [channel.port2]);
       return;
     }
     target.postMessage(message, "*");
+  }
+
+  #useSwipes(port: MessagePort | null) {
+    if (!port) return;
+    this.#swipes = port;
+    port.onmessage = ({ data }: MessageEvent<unknown>) => {
+      if (data === "previous" || data === "next") this.#options.onSwipe?.(data);
+    };
   }
 
   #emit(event: SandboxEvent) {
@@ -961,9 +1087,14 @@ export class SandboxController {
         this.#keepLastSave(event);
       return;
     }
+    this.#receive(event.data, event.origin);
+  };
+
+  #receive(data: unknown, origin: string) {
+    if (this.#status === "stopped") return;
     // The tool's lifecycle signals always get through (each is cheap to handle), so a flood of other
     // messages can't make a working tool look hung.
-    const type = (event.data as { type?: unknown } | null)?.type;
+    const type = (data as { type?: unknown } | null)?.type;
     if (
       type !== "ready" &&
       type !== "loaded" &&
@@ -971,17 +1102,17 @@ export class SandboxController {
       !this.#withinBudget()
     )
       return;
-    if (event.origin !== "null") {
+    if (origin !== "null") {
       this.#halt(
         "unavailable",
         import.meta.env.DEV
-          ? `The sandbox is not isolated (origin ${event.origin}). Check the iframe sandbox attribute.`
+          ? `The sandbox is not isolated (origin ${origin}). Check the iframe sandbox attribute.`
           : "Check your internet connection, then press Restart tool.",
       );
       return;
     }
 
-    const parsed = SandboxToHostSchema.safeParse(event.data);
+    const parsed = SandboxToHostSchema.safeParse(data);
     if (!parsed.success) {
       this.#invalidMessages += 1;
       if (this.#invalidMessages === 1)
@@ -998,51 +1129,9 @@ export class SandboxController {
       case "ready":
         if (this.#ready) return;
         this.#ready = true;
-        this.#post({
-          type: "init",
-          tool: this.#options.tool,
-          theme: this.#options.theme,
-          ...this.#presetSettings(),
-          ...this.#defaultSettings(),
-          ...this.#review(),
-          ...this.#inputLatency(),
-          output: outputForTool(),
-          ...(this.#options.tool.manifest.excerpt && this.#options.excerpt
-            ? { excerpt: this.#options.excerpt }
-            : {}),
-          ...(this.#options.panel
-            ? {
-                panel: true,
-                phone:
-                  typeof matchMedia === "function" &&
-                  matchMedia(PANEL_PHONE).matches,
-              }
-            : {}),
-          // The lock screen names the tool, and its Pause stops it (the iPhone app, M12).
-          ...(IS_NATIVE && lockScreenSound() ? { lockScreen: true } : {}),
-          ...(this.#options.analyzeMedia ? { mediaAnalyze: true } : {}),
-          // lab.media.offer's `open` and `link`, the recording state and stop-recording (Song Studio 2).
-          mediaOpen: true,
-          ...(this.#options.mediaLink ? { mediaLink: true } : {}),
-          ...(this.#options.transcribeMedia ? { mediaLines: true } : {}),
-          ...(this.#options.transcribeMedia &&
-          (typeof this.#options.partsMedia === "function"
-            ? this.#options.partsMedia()
-            : this.#options.partsMedia)
-            ? { mediaParts: true }
-            : {}),
-          ...(this.#options.openPassage ? { pickPassage: true } : {}),
-          ...(this.#initMyFiles() ? { myFiles: true } : {}),
-          // Headset and lock-screen Play and Stop through the browser (pass 3 H2); the phone app has its own.
-          ...(IS_NATIVE ? {} : { mediaSession: true }),
-          ...(Object.keys(instrumentSounds()).length
-            ? { sounds: { ...instrumentSounds() } }
-            : {}),
-        });
-        // A microphone already open on the page (another tool's, the tuner popup): play-and-record.
-        if (isCapturing())
-          this.#post({ type: "input", event: { kind: "capture", on: true } });
-        this.#startWatchdog();
+        this.#initMyFiles();
+        this.#post(this.#initMessage());
+        this.#afterInit();
         break;
       case "loaded":
         this.#loadedAt ??= performance.now();
@@ -1153,7 +1242,7 @@ export class SandboxController {
         break;
       }
     }
-  };
+  }
 
   /** What to bring back, as words (every sandbox reads them) and, when known, with boxes and due dates. */
   #review(): { review?: string[]; reviewItems?: ReviewItem[] } {
@@ -1243,7 +1332,7 @@ export class SandboxController {
           ...(code ? { code } : {}),
         });
     };
-    if (!this.#allowRequest()) {
+    if (!onlyStops(method, params) && !this.#allowRequest()) {
       respond(false, undefined, "Too many requests. Try again in a moment.");
       return;
     }

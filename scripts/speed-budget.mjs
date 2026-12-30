@@ -1,11 +1,11 @@
 // The speed budgets of the professional tool plan's bar ("Speed"), and the pure checks against them.
 // scripts/measure-home-js.mjs and scripts/measure-ready.ts measure; this decides pass or fail.
 
-/** Homepage JavaScript, Brotli, everything the page loads including idle loads (docs/plans/performance-next.md). */
-export const HOME_JS_BUDGET_KIB = 300;
+/** 212 KiB on 29 December 2026; the goal was 300. Homepage JavaScript, Brotli, everything the page loads including idle loads (docs/plans/performance-next.md). */
+export const HOME_JS_BUDGET_KIB = 225;
 
-/** A daily-five page has its Play button enabled this soon after navigation, on the slowed phone profile. */
-export const READY_BUDGET_MS = 2500;
+/** The goal is 2.5 s; the slowest entry took 2.3 on 29 December 2026. A daily-five page has its Play button enabled this soon after navigation, on the slowed phone profile. */
+export const READY_BUDGET_MS = 2400;
 
 const KIB = 1024;
 
@@ -58,13 +58,24 @@ export function judgeReady(pages, budgetMs = READY_BUDGET_MS) {
 }
 
 /**
- * Catch the idle Firestore bundle competing with the frame again, or a broken repeat-visit cache.
- * Limits based on the seven practice routes on 19 Dec. Independent of the 2.5 s product goal.
- * @param {{readyMs: number | null, transferBytes: number}[]} runs
- * @param {boolean} warm
+ * What a page may download before its tool can be played, a little over the largest of the seven practice entries on
+ * 29 December 2026 (309, 591 and 12 KiB). Bytes are the same on a busy Mac, so the release checks hold to these.
  */
-export function judgeTransfer(runs, warm) {
-  const limitKiB = warm ? 32 : 820;
+export const TRANSFER_BUDGET_KIB = {
+  /** A first visit whose page starts the tool before the app (apps/web/head-start.js). */
+  first: 330,
+  /** A first visit in a browser that can't hand a running tool over: Safari. */
+  safari: 620,
+  /** A repeat visit with everything cached. */
+  warm: 32,
+};
+
+/**
+ * @param {{readyMs: number | null, transferBytes: number}[]} runs
+ * @param {keyof typeof TRANSFER_BUDGET_KIB} visit
+ */
+export function judgeTransfer(runs, visit) {
+  const limitKiB = TRANSFER_BUDGET_KIB[visit];
   return {
     limitKiB,
     ok:

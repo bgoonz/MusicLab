@@ -15,7 +15,7 @@ C0: a fresh source-map report of the homepage entry and `run-*.js`, and the home
 ## Done
 
 - Measured on `936987e3`. Homepage 372.7 KiB Brotli (72.7 over 300). `run-*.js` 226.5 KiB Brotli, up from 136.5, because the SDK in that file grew from 121 KiB raw to 392.
-- Wrote the table in [performance-next.md](../../../plans/performance-next.md#measurements-17-december-2026) and pointed [chapter 16](../../../code-architecture/16-dependencies.md) at it.
+- Wrote the table in [performance-next.md](../../plans/performance-next.md#measurements-17-december-2026) and pointed [chapter 16](../../../code-architecture/16-dependencies.md) at it.
 - Not committed. Nothing deployed.
 
 ## Verify

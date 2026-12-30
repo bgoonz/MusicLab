@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "note-reader",
-    "version": 13,
+    "version": 14,
     "sdkVersion": "0",
     "title": "Staff Reader",
     "description": "Read the staff four ways: find single notes on the keyboard, a MIDI keyboard or your instrument; name an interval; name a written scale's tonic and type; or name a chord's root, quality and inversion. Any clef, untimed or against the clock.",
@@ -546,6 +546,14 @@
     }
     :root[data-read="scales"] .staff-card {
       padding-block: 0;
+    }
+    /* The staff's height follows its notes (C♯ minor starts on a ledger line), which moved the answers between
+       scales and pushed the tallest off the screen. It keeps one height; a taller scale is drawn a little smaller. */
+    :root[data-read="scales"] .staff-card lab-staff:not([hidden], [clef="grand"]) {
+      height: 27vw;
+    }
+    :root[data-read="scales"] .staff-card lab-staff:not([clef="grand"]) svg {
+      max-height: 27vw;
     }
     :root[data-read="scales"] .degrees {
       margin-bottom: 4px;

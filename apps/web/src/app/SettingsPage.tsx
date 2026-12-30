@@ -34,9 +34,8 @@ import { ToolMemoryPanel } from "./ToolMemory";
 import { deviceFiles } from "../services/device-files";
 import { zipBlobs } from "../library/zip";
 import { downloadBlob } from "../services/download";
-import { savesToMyFiles as savesToFolder } from "../files/flags";
+import { driveHere, savesToMyFiles as savesToFolder } from "../files/flags";
 import { endDriveKey, whyNotDelete } from "../files/account-files";
-import { syncKnown } from "../files/sync-on";
 import { useMyFilesHere } from "../files/useMyFilesHere";
 import { useConfirm } from "./ConfirmDialog";
 import { useServices } from "./services";
@@ -260,7 +259,7 @@ export function SettingsPage() {
               ]
             : []),
           // Last: once Drive is disconnected, its files count as only here if the deletion has to be tried again.
-          () => endDriveKey(syncKnown() === true),
+          () => endDriveKey(driveHere()),
         ],
         // Decision 13: unused credit is refunded when an account is deleted (set aside here, refunded in
         // Stripe). It needs the ID token, so it's filed while the account still exists.

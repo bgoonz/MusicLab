@@ -4,8 +4,14 @@ import { IS_NATIVE } from "../../platform";
 import { announce } from "../announce";
 import { cloudName, isService, type ServiceId } from "../cloud-name";
 import { DirectoryStore, type DirHandle } from "../directory-store";
+import { browserRoot, hasParts, keepsFiles } from "../browser-storage";
 import type { DriveReturn } from "../drive-return";
-import { DRIVE_RECORDS as KNOWN, setCloudFlag } from "../flags";
+import {
+  DRIVE_RECORDS as KNOWN,
+  KEEP_OPEN_BYTES,
+  driveHere,
+  setCloudFlag,
+} from "../flags";
 import {
   filesBase,
   loadFiles,
@@ -14,8 +20,7 @@ import {
   type Connect,
   type DriveSync,
 } from "../location";
-import type { FileStore } from "../store";
-import { KEEP_OPEN_BYTES, syncKnown } from "../sync-on";
+import type { FileEntry, FileStore } from "../store";
 import { placeKey, type CloudService } from "./cloud-service";
 import type { CloudStore } from "./cloud-store";
 import {
@@ -30,7 +35,7 @@ import { appOwner, folderOwner, type FolderOwner } from "./folder-owner";
 import { GoogleDrive, type AccessTokens } from "./google-drive";
 import { openCloudStore } from "./open-cloud-store";
 import { DeviceIndex } from "./sync-index";
-import { hasWebLocks, webLocks } from "./sync-locks";
+import { webLocks } from "./sync-locks";
 import {
   CHANGE,
   entryOf,
@@ -47,9 +52,11 @@ import {
  * - Connected on any device: My files is there on this one too, by itself, in a folder the browser keeps. Someone
  *   who picked a folder on this computer keeps that one, and is asked before what is already in it goes up.
  * - Signed out: what is safely in Drive goes from the browser's folder. Safely means that Drive was asked during this
- *   very sign-out: after an old answer, or none, everything stays, for that account only.
+ *   very sign-out: after an old answer, or none, everything stays, for that account only. What stays is named once,
+ *   with an offer to remove it (Bryan, 29 December 2026), for a computer that others use too.
  * - The iPhone app has one folder of its own for everybody. It is treated like a picked one: asked about when it has
- *   files already, and left alone when signing out.
+ *   files already, and left alone when signing out, with nothing offered to remove.
+ * - Another account or service connected: files of the one before stay apart until the musician says yes (`earlier`).
  * - Disconnected, or sync switched off: the files stay, and My files stays open for them.
  */
 
@@ -91,6 +98,7 @@ interface Opened {
 /** Files the browser kept, with no connection now. */
 interface Kept {
   id: string;
+  service: ServiceId;
   store: DirectoryStore;
 }
 
@@ -104,6 +112,31 @@ interface Known {
   before?: string[];
   on?: boolean;
   offered?: boolean;
+}
+
+/** What signing out left in the browser: which files exactly, and why. */
+interface Left {
+  /**
+   * not-sent: the service said it hasn't got them. not-asked: it couldn't be asked. not-connected: disconnected before.
+   * earlier: they are all from an account connected before.
+   */
+  why: "not-sent" | "not-asked" | "not-connected" | "earlier";
+  /** Which one that was. */
+  service: ServiceId;
+  /** By connection. */
+  places: Place[];
+}
+/** What a look at the browser's folders of some connections found. */
+interface Look {
+  places: Place[];
+  /** Surely nothing there: the browser's storage opened, and the folder is missing or empty. */
+  empty: string[];
+  /** Why the rest couldn't be read. Those may still hold files. */
+  problem: Error | null;
+}
+interface Place {
+  id: string;
+  files: Pick<FileEntry, "path" | "name" | "size" | "modified">[];
 }
 
 const RETURN = "practice-lab:files-drive-return";
@@ -195,21 +228,6 @@ export function deviceName(
   return `${browser} on ${system}`;
 }
 
-async function browserRoot(): Promise<DirHandle | null> {
-  if (
-    !hasWebLocks() ||
-    typeof FileSystemFileHandle === "undefined" ||
-    !("createWritable" in FileSystemFileHandle.prototype)
-  )
-    return null;
-  try {
-    return (await navigator.storage.getDirectory()) as unknown as DirHandle;
-  } catch {
-    // Private windows in some browsers.
-    return null;
-  }
-}
-
 let app: Promise<AppSide | null> | null = null;
 const loadApp = () =>
   (app ??= import("../../native/cloud-sync").then((module) =>
@@ -217,7 +235,7 @@ const loadApp = () =>
   ));
 
 const usual: DriveDeps = {
-  on: syncKnown,
+  on: () => driveHere(),
   root: IS_NATIVE ? async () => null : browserRoot,
   service: (service, tokens) =>
     service === "dropbox" ? new Dropbox(tokens) : new GoogleDrive(tokens),
@@ -260,9 +278,18 @@ export class DriveFiles {
   #open: Opened | null = null;
   #kept: Kept | null = null;
   /** Signing out: the store that was asked to send its last files, and whether Drive then had the last word. */
-  #leaving: { open: Opened; asked: boolean } | null = null;
+  #leaving: {
+    open: Opened | null;
+    asked: boolean;
+    kept: Kept | null;
+    before: string[];
+  } | null = null;
+  /** How many files of accounts connected before are still apart. */
+  #earlier = 0;
   /** What Connect is offered for. */
   #offers: ServiceId[] = [];
+  /** Because this browser doesn't keep files here. */
+  #refused = false;
   #googleAccount = false;
   /** The Worker hasn't answered yet: ask again. */
   #unsure = false;
@@ -300,9 +327,13 @@ export class DriveFiles {
     const mine = this.#account;
     return this.#next(async () => {
       await this.#leave();
+      // Somebody is signed in again: what was left is theirs to see in My files, or not theirs to remove.
+      if (mine) takeSession(LEFT);
       if (this.#account !== mine) return;
       this.#offers = [];
+      this.#refused = false;
       this.#kept = null;
+      this.#earlier = 0;
       if (!mine) {
         setCloudFlag(null);
         setCloudFiles(null);
@@ -351,12 +382,6 @@ export class DriveFiles {
     return this.#next(() => this.#check());
   }
 
-  /** Whether files can be kept in step here at all. */
-  async #canSync(): Promise<boolean> {
-    const { app, root } = this.deps;
-    return (await (app ? app() : root())) !== null;
-  }
-
   /** What the Worker says of this account's connection; without an answer, things stay as they are. */
   async #check(): Promise<void> {
     const account = this.#account;
@@ -364,8 +389,12 @@ export class DriveFiles {
     const uid = account.account.id;
     const on = this.deps.on();
     const known = allKnown()[uid];
-    if (!on || !(await this.#canSync())) {
+    // The phone app keeps files in its own folder, so what a browser may refuse doesn't matter there.
+    const { app } = this.deps;
+    const root = on && !app ? await this.deps.root() : null;
+    if (!on || !(app ? await app() : root)) {
       this.#offers = [];
+      this.#refused = Boolean(on) && !app && hasParts();
       // Not known yet isn't off: things stay as this browser last saw them.
       if (on === null && known?.on && known.id)
         return this.#show(known.id, known.service);
@@ -391,7 +420,17 @@ export class DriveFiles {
       live.find(({ id }) => id === allKnown()[uid]?.id) ??
       live.find(({ ended }) => !ended) ??
       live[0];
-    this.#offers = !now ? available : now.ended ? [now.service] : [];
+    const refused =
+      available.length > 0 && !now && !app && !(await keepsFiles(root));
+    if (this.#account !== account) return;
+    this.#refused = refused;
+    this.#offers = refused
+      ? []
+      : !now
+        ? available
+        : now.ended
+          ? [now.service]
+          : [];
     if (now) {
       connected(uid, now);
       return this.#show(now.id, now.service);
@@ -409,9 +448,13 @@ export class DriveFiles {
     else await this.#rest();
   }
 
+  /** Null when it isn't there, and also when the browser's storage can't be opened just now. */
   async #browserFolder(id: string, create: boolean) {
     const root = await this.deps.root();
-    if (!root) return null;
+    return root && this.#folderIn(root, id, create);
+  }
+
+  async #folderIn(root: DirHandle, id: string, create: boolean) {
     try {
       const all = await root.getDirectoryHandle(FOLDER, { create });
       const dir = await all.getDirectoryHandle(id, { create });
@@ -436,7 +479,8 @@ export class DriveFiles {
     this.#close();
     const app = inApp ? await this.deps.app?.() : null;
     const local = folder ?? (await this.#browserFolder(id, true));
-    if (local) await this.#gather(local, folder ? id : null);
+    if (folder) await this.#gather(folder, [id], id);
+    await this.#lookBefore(this.#account!.account.id);
     const owner = inApp
       ? appOwner()
       : local && folderOwner((local as DirectoryStore).root);
@@ -519,33 +563,66 @@ export class DriveFiles {
   async #rest(): Promise<void> {
     this.#close();
     const uid = this.#account!.account.id;
-    const id = allKnown()[uid]?.id;
+    const { id, service = "google-drive" } = allKnown()[uid] ?? {};
     const base = filesBase();
     this.#kept = null;
-    if (id && base.status === "ready") await this.#gather(base.store, id);
-    else if (id && (await this.#countBefore(uid))) {
-      const all = await this.#browserFolder(id, true);
-      if (all) await this.#gather(all, null);
-    }
+    if (id && base.status === "ready") await this.#gather(base.store, [id], id);
+    await this.#lookBefore(uid);
     const store = id ? await this.#browserFolder(id, false) : null;
-    if (id && store && (await store.all()).length) this.#kept = { id, store };
+    if (id && store && (await store.all()).length)
+      this.#kept = { id, service, store };
     this.#publish();
   }
 
+  /** They said yes: files of the accounts connected before go with the others, and up to the account connected now. */
+  readonly #addEarlier = (): Promise<void> =>
+    this.#next(async () => {
+      const uid = this.#account?.account.id;
+      const { id, before = [] } = (uid && allKnown()[uid]) || {};
+      if (!uid || !id) return;
+      const base = filesBase();
+      const into =
+        this.#open?.local ??
+        (base.status === "ready"
+          ? base.store
+          : await this.#browserFolder(id, true));
+      if (!into) return;
+      await this.#gather(into, before);
+      if (!this.#open) return this.#rest();
+      await this.#lookBefore(uid);
+      this.#publish();
+      void this.#open.store.engine.sync();
+    });
+
   /**
-   * Brings together what the browser kept in more than one place, so that nothing is out of sight: files of a
-   * Google account connected before, and those of `id` when a folder was picked after all. A file leaves its old
-   * place only once it is in the new one, and what can't be moved stays where it is until the next time.
+   * Brings the files the browser kept for these connections into one place: those of the same connection when a
+   * folder was picked after all, and those of an earlier one only after a yes. A file leaves its old place only once
+   * it is in the new one, and what can't be moved stays where it is until the next time.
+   *
+   * A file the new place already has, with the same name and bytes, isn't put there twice. The folder's own copy stays
+   * where the musician keeps it; for files of the connection in use (`own`), the one in Drive then follows it.
    */
-  async #gather(into: FileStore, id: string | null): Promise<void> {
-    const uid = this.#account!.account.id;
-    const before = allKnown()[uid]?.before ?? [];
-    for (const from of id ? [id, ...before] : before) {
+  async #gather(
+    into: FileStore,
+    connections: readonly string[],
+    own: string | null = null,
+  ) {
+    const there = await into.all().catch((): FileEntry[] => []);
+    for (const from of connections) {
       try {
-        const store = await this.#browserFolder(from, false);
-        for (const file of store ? await store.all() : [])
+        const root = await this.deps.root();
+        if (!root) continue;
+        const store = await this.#folderIn(root, from, false);
+        const files = store ? await store.all() : [];
+        const places = new Set(files.map(placeKey));
+        for (const file of files)
           await holdChanges(async () => {
-            await into.save(file.path, file.name, await store!.read(file));
+            const bytes = await store!.read(file);
+            // Each of the folder's files stands for one of ours: a recording kept in two places stays in two.
+            const same = await sameFileIn(into, there, file, places, bytes);
+            if (same) there.splice(there.indexOf(same), 1);
+            const to = same ?? (await into.save(file.path, file.name, bytes));
+            if (from === own) await handOver(from, file, to);
             await store!.remove(file);
           });
         // Another tab may have saved one there meanwhile.
@@ -553,22 +630,51 @@ export class DriveFiles {
         await new DeviceIndex(`${from}:browser`).clear();
       } catch (error) {
         console.warn("My files couldn't bring all files together", error);
-        continue;
       }
-      if (from !== id)
-        setKnown(uid, {
-          before: (allKnown()[uid]?.before ?? []).filter((old) => old !== from),
-        });
     }
   }
 
-  /** Files of Google accounts connected before that are still where they were. */
-  async #countBefore(uid: string): Promise<number> {
-    let count = 0;
-    for (const id of allKnown()[uid]?.before ?? [])
-      count +=
-        (await (await this.#browserFolder(id, false))?.all())?.length ?? 0;
-    return count;
+  /** The files in the browser's folders of these connections. One that can't be read doesn't hide the others. */
+  async #lookIn(ids: readonly string[]): Promise<Look> {
+    const look: Look = { places: [], empty: [], problem: null };
+    // The phone app has no such folders. The connections stay known, so that `forget` finds their records.
+    if (this.deps.app) return look;
+    for (const id of ids) {
+      try {
+        const root = await this.deps.root();
+        if (!root) throw new Error("The browser's storage couldn't be opened");
+        const files = await (await this.#folderIn(root, id, false))?.all();
+        if (files?.length) look.places.push({ id, files });
+        else look.empty.push(id);
+      } catch (error) {
+        look.problem ??=
+          error instanceof Error ? error : new Error(String(error));
+      }
+    }
+    return look;
+  }
+
+  /**
+   * Counts the files of accounts connected before, for the question in My files. Never throws: today's files must open
+   * whatever an old folder does. An account is forgotten only when there is surely nothing of it left.
+   */
+  async #lookBefore(uid: string): Promise<void> {
+    const look = await this.#lookIn(allKnown()[uid]?.before ?? []);
+    this.#earlier = countOf(look.places);
+    if (look.problem)
+      console.warn("My files couldn't read all earlier files", look.problem);
+    try {
+      for (const id of look.empty)
+        await new DeviceIndex(`${id}:browser`).clear();
+      if (look.empty.length)
+        setKnown(uid, {
+          before: (allKnown()[uid]?.before ?? []).filter(
+            (id) => !look.empty.includes(id),
+          ),
+        });
+    } catch (error) {
+      console.warn("My files couldn't forget an earlier account", error);
+    }
   }
 
   #publish() {
@@ -578,15 +684,19 @@ export class DriveFiles {
     setCloudFlag(
       open && !open.folder
         ? "on"
-        : open || inBrowser || this.#offers.length
+        : open || inBrowser || this.#offers.length || this.#earlier
           ? "here"
           : null,
     );
     setCloudFiles({
       connect: this.#offers.map((service) => this.#connect(service)),
+      refused: this.#refused,
       sync: open?.sync ?? null,
       inBrowser,
       over: open?.folder ? { folder: open.folder, store: open.store } : null,
+      earlier: this.#earlier
+        ? { count: this.#earlier, add: this.#addEarlier }
+        : null,
     });
   }
 
@@ -607,39 +717,64 @@ export class DriveFiles {
     const open = this.#close();
     const leaving = this.#leaving;
     this.#leaving = null;
-    if (!open) return;
-    if (open.folder)
-      return holdChanges(() => new DeviceIndex(indexName(open)).rest());
-    if (leaving?.open === open && leaving.asked) {
-      const left = await holdChanges(() => tidy(open.id, open.local));
-      if (left) setSession(LEFT, String(left));
-      return;
+    // Signed out in this tab. In another one, that tab says what stays.
+    const here = leaving && leaving.open === open ? leaving : null;
+    let why: Left["why"] = "earlier";
+    const places: Place[] = [];
+    if (open && !open.folder && here?.asked) {
+      why = "not-sent";
+      const files = await holdChanges(() => tidy(open.id, open.local));
+      places.push({ id: open.id, files });
+    } else if (open) {
+      await holdChanges(() => new DeviceIndex(indexName(open)).rest());
+      if (!open.folder && here) {
+        why = "not-asked";
+        places.push({ id: open.id, files: await open.local.all() });
+      }
+    } else if (here?.kept) {
+      why = "not-connected";
+      places.push({ id: here.kept.id, files: await here.kept.store.all() });
     }
-    await holdChanges(() => new DeviceIndex(indexName(open)).rest());
-    const all = (await open.local.all()).length;
-    // Signed out in this tab. In another one, that tab says it.
-    if (all && leaving?.open === open) setSession(LEFT, `?${all}`);
+    if (!countOf(places)) why = "earlier";
+    if (!here) return;
+    // What can't be read can't be named. It stays, and is there at the next sign-in.
+    const before = await this.#lookIn(here.before);
+    const service = open?.service ?? here.kept?.service ?? "google-drive";
+    noteLeft(why, service, [...places, ...before.places]);
   }
 
   /** Before signing out: the last files get a moment to go up, and the service to say what it has. */
   async send(): Promise<void> {
     const open = this.#open;
+    const kept = this.#kept;
+    const uid = this.#account?.account.id;
+    const before = (uid && allKnown()[uid]?.before) || [];
     this.#leaving = null;
-    if (open)
-      this.#leaving = { open, asked: open.folder ? false : await ask(open) };
+    if (open || kept || before.length)
+      this.#leaving = {
+        open,
+        asked: !open || open.folder ? false : await ask(open),
+        kept,
+        before,
+      };
   }
 
   /**
    * How many files are only in this browser: neither in Drive nor in a folder on the computer. Throws when that
-   * can't be said now, because nobody is known to be signed in yet or Drive doesn't answer.
+   * can't be said now, because nobody is known to be signed in yet, a folder can't be read or Drive doesn't answer.
    */
   async unsent(): Promise<number> {
     await this.#work;
     if (!this.#account) throw new Error("My files isn't open yet");
-    const before = await this.#countBefore(this.#account.account.id);
-    if (this.#kept) return before + (await this.#kept.store.all()).length;
+    const { id, before: earlier = [] } =
+      allKnown()[this.#account.account.id] ?? {};
     const open = this.#open;
-    if (!open || open.folder) return before;
+    const inUse = open !== null && !open.folder;
+    // Nothing in the browser's folders is in use then, so all that is there is only there.
+    const look = await this.#lookIn(id && !inUse ? [id, ...earlier] : earlier);
+    if (look.problem) throw look.problem;
+    const before = countOf(look.places);
+    if (!inUse) return before;
     const asked = await ask(open);
     const files = (await open.local.all()).length;
     if (!files) return before;
@@ -664,24 +799,97 @@ export class DriveFiles {
     }
   }
 
-  /** What signing out left behind, said once the page has started again. */
+  /** What signing out left behind, said once, with the offer to remove it. Only while nobody is signed in. */
   sayWhatStayed() {
-    const note = takeSession(LEFT) ?? "";
-    const left = Number(note.replace("?", ""));
-    if (left)
-      showNotice(
-        note.startsWith("?")
+    const note = takeSession(LEFT);
+    if (!note || this.#account) return;
+    let left: Left;
+    try {
+      left = JSON.parse(note) as Left;
+    } catch {
+      return;
+    }
+    const count = countOf(left.places ?? []);
+    if (!count) return;
+    const cloud = cloudName(
+      isService(left.service) ? left.service : "google-drive",
+    );
+    announce({
+      type: "left",
+      title: tn(
+        count,
+        "{count} file stays in this browser",
+        "{count} files stay in this browser",
+      ),
+      detail:
+        left.why === "not-sent"
           ? tn(
-              left,
-              "Your cloud storage couldn't be reached, so {count} file stays in this browser. Sign in here again to bring it up to date.",
-              "Your cloud storage couldn't be reached, so {count} files stay in this browser. Sign in here again to bring them up to date.",
+              count,
+              "It isn't in {cloud} yet, and goes up when you sign in here again. Removing it can't be undone.",
+              "They aren't in {cloud} yet, and go up when you sign in here again. Removing them can't be undone.",
+              { cloud },
             )
-          : tn(
-              left,
-              "{count} file hasn't reached your cloud storage yet. It's kept in this browser and goes up when you sign in here again.",
-              "{count} files haven't reached your cloud storage yet. They're kept in this browser and go up when you sign in here again.",
-            ),
-      );
+          : left.why === "not-asked"
+            ? tn(
+                count,
+                "{cloud} couldn't be reached, so it may not be there yet. Sign in here again to bring it up to date. Removing it can't be undone.",
+                "{cloud} couldn't be reached, so some may not be there yet. Sign in here again to bring them up to date. Removing them can't be undone.",
+                { cloud },
+              )
+            : left.why === "earlier"
+              ? tn(
+                  count,
+                  "It's from another account you connected before, so this may be the only copy. It's in My files when you sign in here again. Removing it can't be undone.",
+                  "They're from another account you connected before, so these may be the only copies. They're in My files when you sign in here again. Removing them can't be undone.",
+                )
+              : tn(
+                  count,
+                  "{cloud} isn't connected, so this may be the only copy. It's in My files when you sign in here again. Removing it can't be undone.",
+                  "{cloud} isn't connected, so these may be the only copies. They're in My files when you sign in here again. Removing them can't be undone.",
+                  { cloud },
+                ),
+      remove: () => this.#removeLeft(left),
+      untilSignedIn: (close) =>
+        this.subscribe(() => {
+          if (this.#account) close();
+        }),
+    });
+  }
+
+  /**
+   * They pressed Remove: exactly the files they were told about go, and only while nobody is signed in. One that has
+   * changed since stays. Drive isn't touched: its records of these files go too, so none of this looks like a delete.
+   */
+  #removeLeft({ places }: Left): Promise<number> {
+    return this.#next(async () => {
+      let removed = 0;
+      for (const place of places) removed += await this.#removeFrom(place);
+      return removed;
+    });
+  }
+
+  async #removeFrom({ id, files }: Place): Promise<number> {
+    const store = await this.#browserFolder(id, false);
+    if (!store || this.#account) return 0;
+    return holdChanges(async () => {
+      const index = new DeviceIndex(`${id}:browser`);
+      const records = await index.all();
+      const drop: string[] = [];
+      let removed = 0;
+      for (const file of await store.all()) {
+        const told = files.some(
+          (one) => placeKey(one) === placeKey(file) && sameBytes(one, file),
+        );
+        if (!told) continue;
+        await store.remove(file);
+        removed += 1;
+        for (const { key, local } of records)
+          if (local && placeKey(local) === placeKey(file)) drop.push(key);
+      }
+      await index.write({ drop });
+      await index.rest();
+      return removed;
+    });
   }
 
   /** Offered once by itself, to someone whose sign-in already is their Google account. */
@@ -793,6 +1001,86 @@ export class DriveFiles {
   }
 }
 
+/**
+ * The file in `store` with this one's name and bytes: at the same place, or else the only one elsewhere. Not one at
+ * the place of another file that moves (`places`): that one is its match.
+ */
+async function sameFileIn(
+  store: FileStore,
+  files: readonly FileEntry[],
+  file: FileEntry,
+  places: ReadonlySet<string>,
+  bytes: Blob,
+): Promise<FileEntry | null> {
+  const alike: FileEntry[] = [];
+  for (const one of files) {
+    if (one.name.toLowerCase() !== file.name.toLowerCase()) continue;
+    if (one.size !== bytes.size) continue;
+    const here = placeKey(one) === placeKey(file);
+    if (!here && places.has(placeKey(one))) continue;
+    // One that can't be read, or went meanwhile, counts as another file: then both stay.
+    const other = await store.read(one).catch(() => null);
+    if (!other || !(await equalBytes(other, bytes).catch(() => false)))
+      continue;
+    if (here) return one;
+    alike.push(one);
+  }
+  return alike.length === 1 ? alike[0]! : null;
+}
+
+const PART = 4 * 1024 * 1024;
+/** A part at a time: a recording can be large. */
+async function equalBytes(a: Blob, b: Blob): Promise<boolean> {
+  if (a.size !== b.size) return false;
+  for (let at = 0; at < a.size; at += PART) {
+    const [x, y] = await Promise.all(
+      [a, b].map(
+        async (blob) =>
+          new Uint8Array(await blob.slice(at, at + PART).arrayBuffer()),
+      ),
+    );
+    if (x!.length !== y!.length || x!.some((byte, i) => byte !== y![i]))
+      return false;
+  }
+  return true;
+}
+
+/**
+ * What is known of the browser's copy now goes for the one in the folder: the same file in Drive, which gets the
+ * folder's place. Without this, one with another name or folder than in Drive would be there twice. Nothing is sent
+ * before a yes.
+ */
+async function handOver(id: string, file: FileEntry, to: FileEntry) {
+  const record = (await new DeviceIndex(`${id}:browser`).all()).find(
+    ({ local }) => local && placeKey(local) === placeKey(file),
+  );
+  if (!record?.cloud || record.trash) return;
+  const index = new DeviceIndex(`${id}:folder`);
+  const known = await index.all();
+  const taken = known.some(
+    ({ local, cloud }) =>
+      local &&
+      (placeKey(local) === placeKey(to) || cloud?.id === record.cloud!.id),
+  );
+  if (taken) return;
+  const place = { path: [...to.path], name: to.name };
+  await index.write({
+    put: [
+      {
+        ...record,
+        local: { ...place, size: to.size, modified: to.modified },
+        want: placeKey(to) === placeKey(record.cloud) ? null : place,
+        session: null,
+        // Changed since the last look at the browser's folder: Drive hasn't got that yet.
+        edited: record.edited || !sameBytes(record.local!, file),
+      },
+    ],
+    drop: known
+      .filter(({ cloud }) => cloud?.id === record.cloud!.id)
+      .map(({ key }) => key),
+  });
+}
+
 const indexName = ({ id, folder }: Pick<Opened, "id" | "folder">) =>
   `${id}:${folder ? "folder" : "browser"}`;
 
@@ -837,13 +1125,38 @@ async function sortOut(id: string, local: FileStore) {
   return { index, sent, unsent: files.length - sent.length };
 }
 
-/** Takes out what Drive has. How many files stay. */
-async function tidy(id: string, local: FileStore): Promise<number> {
-  const { index, sent, unsent } = await sortOut(id, local);
+/** Takes out what the cloud has. The files that stay. */
+async function tidy(id: string, local: FileStore): Promise<FileEntry[]> {
+  const { index, sent } = await sortOut(id, local);
   for (const { file } of sent) await local.remove(file);
   await index.write({ drop: sent.map(({ key }) => key) });
   await index.rest();
-  return unsent;
+  return local.all();
+}
+
+const countOf = (places: readonly Place[]) =>
+  places.reduce((sum, { files }) => sum + files.length, 0);
+
+function noteLeft(
+  why: Left["why"],
+  service: ServiceId,
+  places: readonly Place[],
+) {
+  if (!countOf(places)) return;
+  const left: Left = {
+    why,
+    service,
+    places: places.map(({ id, files }) => ({
+      id,
+      files: files.map(({ path, name, size, modified }) => ({
+        path,
+        name,
+        size,
+        modified,
+      })),
+    })),
+  };
+  setSession(LEFT, JSON.stringify(left));
 }
 
 function tell(event: SyncEvent, service: ServiceId) {

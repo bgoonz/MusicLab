@@ -11,7 +11,17 @@ export type Announcement =
   | { type: "failed"; name: string; reason: string }
   | { type: "tip"; name: string }
   /** Just signed in with Google: Google Drive can be connected in one press. */
-  | { type: "drive"; connect: Connect };
+  | { type: "drive"; connect: Connect }
+  /** Signed out, and files stay in this browser: they may be the last copies, so removing them is only offered. */
+  | {
+      type: "left";
+      title: string;
+      detail: string;
+      /** How many went. */
+      remove: () => Promise<number>;
+      /** Calls `close` once somebody signs in. Returns how to stop listening. */
+      untilSignedIn: (close: () => void) => () => void;
+    };
 
 const listeners = new Set<(announcement: Announcement) => void>();
 

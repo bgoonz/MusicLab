@@ -57,9 +57,15 @@ export class CloudStore implements FileStore {
   }
 
   onChange(listener: () => void): () => void {
-    return this.engine.onStatus(({ state }) => {
-      if (state !== "syncing") listener();
+    let { heard } = this.engine.status;
+    return this.engine.onStatus((status) => {
+      if (status.state !== "syncing" || status.heard !== heard) listener();
+      heard = status.heard;
     });
+  }
+
+  get waiting() {
+    return !this.engine.status.heard;
   }
 
   async #records(): Promise<SyncRecord[]> {

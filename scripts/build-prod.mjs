@@ -123,7 +123,7 @@ if (which === "all" || which === "app") {
   // JavaScript, and write the shells firebase.json serves (shell.html, app.html, 404.html).
   run(
     `pnpm exec tsx apps/web/prerender-snapshots.ts apps/web/dist ${JSON.stringify(config.siteUrl)}`,
-    {},
+    { VITE_SANDBOX_ORIGIN: config.sandboxOrigin },
   );
   // Read by the admin dashboard and by the reload banner. `change` is the newest commit the
   // admin change log would show (handoff notes skipped), written by the changelog Vite plugin.

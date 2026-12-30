@@ -39,6 +39,11 @@ describe("prompt pictures", () => {
       }),
     ).toEqual([shot]);
     expect(imageFilesFromTransfer({ files: [note, shot] })).toEqual([shot]);
+    // An iPhone photo dropped in a browser that doesn't know HEIC: kept, so the person is told why it fails.
+    const heic = new File(["heic"], "IMG_1.HEIC");
+    expect(
+      imageFilesFromTransfer({ files: [heic, new File([""], "a")] }),
+    ).toEqual([heic]);
     expect(transferHasFiles({ types: ["Files"] })).toBe(true);
     expect(transferHasFiles({ types: ["text/plain"] })).toBe(false);
   });

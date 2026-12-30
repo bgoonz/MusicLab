@@ -1,3 +1,4 @@
+import { apiFetch } from "@practice-lab/protocol";
 import { lazy, type ComponentType, type LazyExoticComponent } from "react";
 import { liveCallInProgress } from "./live-dock";
 
@@ -16,6 +17,9 @@ import { liveCallInProgress } from "./live-dock";
  * Leaving a page looks the same from here: Safari and Firefox give up its downloads as soon as a full page
  * load starts, and a reload then would beat that load and keep the person where they were. So nothing
  * reloads while the page is being left (watchForLeaving).
+ *
+ * Nor does anything reload with no network: that would leave the browser's own blank offline page, and take a
+ * running tool with it. The page says it needs a connection and opens once the site answers (reopenOnceOnline).
  */
 
 /** A page's code (or a part of one) couldn't be loaded because the app was updated under the tab. */
@@ -62,6 +66,10 @@ export interface RecoveryEnv {
   reload(): void;
   /** Whether a live lesson is on (a reload would hang it up). */
   inCall?(): boolean;
+  /** Whether the device has a network. The phone apps hold all their own code, so there it doesn't matter. */
+  online?(): boolean;
+  /** Whether the site answers: a phone says it's online a moment before anything gets through. */
+  reachable?(): Promise<boolean>;
 }
 
 export const RELOADED_KEY = "practice-lab:reloaded-for-chunk";
@@ -99,6 +107,16 @@ function browserEnv(): RecoveryEnv {
     },
     reload: () => location.reload(),
     inCall: liveCallInProgress,
+    online: () =>
+      import.meta.env.VITE_TARGET === "native" || navigator.onLine !== false,
+    reachable: () =>
+      apiFetch("never", location.pathname, {
+        method: "HEAD",
+        cache: "no-store",
+      }).then(
+        (response) => response.status < 500,
+        () => false,
+      ),
   };
 }
 
@@ -122,6 +140,7 @@ function lastReload(env: RecoveryEnv): Reloaded | null {
 
 let env: RecoveryEnv | null = null;
 let reloading = false;
+let missedOffline = false;
 let stuck = false;
 let leaving = false;
 let missedWhileLeaving = false;
@@ -136,6 +155,7 @@ function notify() {
 export function setRecoveryEnv(next: RecoveryEnv | null) {
   env = next;
   reloading = false;
+  missedOffline = false;
   stuck = false;
   leaving = false;
   missedWhileLeaving = false;
@@ -154,6 +174,22 @@ export function isReloading() {
  */
 export function isStuck() {
   return stuck;
+}
+
+/** Whether there's no network, so a failed load says nothing about a deploy and a reload would lose the page. */
+export function isOffline() {
+  return !((env ??= browserEnv()).online?.() ?? true);
+}
+
+/** A part outside any page (page help, a dialog) couldn't load with no network: UpdateBanner says so. */
+export function partMissedOffline() {
+  if (missedOffline) return;
+  missedOffline = true;
+  notify();
+}
+
+export function hasMissedOffline() {
+  return missedOffline;
 }
 
 /** Whether the page is being left by a full page load, so a failed load says nothing about a deploy. */
@@ -224,7 +260,8 @@ export function watchForLeaving(
 /**
  * Reload the same address to get the new version, unless this build already reloaded for a missing
  * chunk recently (then the reload didn't help, and the page shows the "just updated" message instead)
- * or a live lesson is on. While the page is being left it only notes the failure (see stayed).
+ * or a live lesson is on. While the page is being left it only notes the failure (see stayed), and with
+ * no network it does nothing: the page on screen says so (reopenOnceOnline).
  * Returns whether a reload is under way.
  */
 export function recoverFromStaleChunk(): boolean {
@@ -233,6 +270,7 @@ export function recoverFromStaleChunk(): boolean {
     missedWhileLeaving = true;
     return false;
   }
+  if (isOffline()) return false;
   const e = (env ??= browserEnv());
   const build = e.build();
   const last = lastReload(e);
@@ -249,14 +287,46 @@ export function recoverFromStaleChunk(): boolean {
     }
     return false;
   }
+  startReload(e);
+  return true;
+}
+
+function startReload(e: RecoveryEnv) {
   e.write(
     RELOADED_KEY,
-    JSON.stringify({ build, at: e.now() } satisfies Reloaded),
+    JSON.stringify({ build: e.build(), at: e.now() } satisfies Reloaded),
   );
   reloading = true;
   notify();
   e.reload();
-  return true;
+}
+
+/** How often a page that is waiting for a connection looks whether there is one. */
+export const RECONNECT_MS = 2_000;
+
+/**
+ * For a page that couldn't load with no network: reloads the same address once the site answers again (a
+ * browser may remember that a module failed, so asking for it again isn't enough). An earlier reload doesn't
+ * count against it: it waited for the network, so it can't loop. A live lesson is never hung up for it.
+ * Returns how to stop waiting, for when the person goes to another page.
+ */
+export function reopenOnceOnline(): () => void {
+  const e = (env ??= browserEnv());
+  let waiting = true;
+  let asking = false;
+  const timer = setInterval(() => {
+    if (asking || reloading || leaving || isOffline() || e.inCall?.()) return;
+    asking = true;
+    void (e.reachable?.() ?? Promise.resolve(true)).then((answers) => {
+      asking = false;
+      if (answers && waiting && !reloading && !leaving && !e.inCall?.())
+        startReload(e);
+    });
+  }, RECONNECT_MS);
+  return () => {
+    waiting = false;
+    clearInterval(timer);
+  };
 }
 
 /**
@@ -282,6 +352,28 @@ export async function loadChunk<M, T>(
     throw new StaleChunkError();
   }
   return picked;
+}
+
+let warming = 0;
+
+/**
+ * Fetch a page's code before anyone asks for it. A failure does nothing: whoever opens the page asks again, and
+ * that one recovers. (Vite reports every failed import to the window, and a reload here would stop a running tool.)
+ */
+export async function warmChunk(load: () => Promise<unknown>): Promise<void> {
+  warming += 1;
+  try {
+    await load();
+  } catch {
+    // Offline, or the app was updated.
+  } finally {
+    warming -= 1;
+  }
+}
+
+/** Vite couldn't load a chunk (its `vite:preloadError`). One being opened also fails in loadChunk, which recovers. */
+export function onPreloadError() {
+  if (!warming) recoverFromStaleChunk();
 }
 
 /** React.lazy for a named export, with the stale-chunk recovery of loadChunk. */

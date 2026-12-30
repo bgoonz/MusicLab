@@ -1,4 +1,5 @@
 import { IS_NATIVE } from "../platform";
+import { currentPlatform } from "../sandbox/offline-sandbox";
 
 /**
  * The few things `services/download.ts` must know at once, in the click, without loading My files: whether
@@ -63,6 +64,28 @@ export const DRIVE_RECORDS = "practice-lab:files-drive";
 export function mayHoldDriveFiles(): boolean {
   return cloudFlag() !== null || /"id":/.test(read(DRIVE_RECORDS) ?? "");
 }
+
+/**
+ * Whether My files can use Google Drive or Dropbox here: on the website and in the iPhone app. The Android app loads
+ * none of the code and asks our server nothing: it waits for a sign-in of its own (docs/plans/my-files-sync.md, step 3b).
+ * Whether an account may connect is the Worker's to say (CLOUD_SYNC and CLOUD_SYNC_DROPBOX in wrangler.toml): without
+ * "ios" in them, My files in the iPhone app stays as it was.
+ */
+export const driveHere = (
+  native = IS_NATIVE,
+  platform = currentPlatform(),
+): boolean => !native || platform === "ios";
+
+/** Uploads from this size say to keep the app open: iOS stops a page soon after the app is left. */
+export const KEEP_OPEN_BYTES = 50 * 1024 * 1024;
+
+/** Whether the page loads the syncing code: for an account, for files it may have left here, and for the service's answer. */
+export const wantsDrive = (
+  { guest, connecting }: { guest: boolean; connecting: boolean },
+  native = IS_NATIVE,
+  platform = currentPlatform(),
+): boolean =>
+  driveHere(native, platform) && (!guest || connecting || mayHoldDriveFiles());
 
 /** Whether a save goes into My files on the website, rather than to Downloads. */
 export function savesToMyFiles(): boolean {

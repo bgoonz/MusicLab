@@ -103,7 +103,7 @@ export default {
     // Which commit is live, read by scripts/deploy.mjs before the next Worker deploy.
     if (pathname === "/deploy-meta" && request.method === "GET")
       return deployMeta(env);
-    if (pathname === "/feedback") {
+    if (pathname === "/feedback" || pathname === "/feedback/pictures") {
       return createFeedbackApp({
         appOrigins: String(env.APP_ORIGINS ?? "")
           .split(",")
@@ -112,6 +112,20 @@ export default {
         repo: String(env.FEEDBACK_REPO ?? ""),
         token: env.GITHUB_TOKEN,
         db: env.DB,
+        ...(env.ALERT_EMAIL && env.ALERT_TO && env.ALERT_FROM
+          ? {
+              sendPictures: (subject, text, pictures) =>
+                sendAlert(
+                  env.ALERT_EMAIL!,
+                  String(env.ALERT_FROM),
+                  String(env.ALERT_TO),
+                  subject,
+                  text,
+                  new Date(),
+                  pictures,
+                ),
+            }
+          : {}),
       }).fetch(request);
     }
     // Sign-in links from the app to the website (handoff.ts): off unless SIGN_IN_HANDOFF and its key are set.

@@ -61,6 +61,8 @@ export interface FileStore {
   readonly synced?: boolean;
   /** Which cloud that is. */
   readonly cloud?: ServiceId;
+  /** The first list from the cloud is still on its way: there may be more files than `all()` knows. */
+  readonly waiting?: boolean;
   /** Tells when files changed by themselves. */
   onChange?(listener: () => void): () => void;
   /** The app's share sheet for the file; true when it was sent or saved. Missing on the website. */

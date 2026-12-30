@@ -5,6 +5,7 @@ import { Link, useSearchParams } from "react-router";
 import { classes } from "../app/classes";
 import { Icon } from "../app/icons";
 import { usePageMeta } from "../app/page-meta";
+import { useServices } from "../app/services";
 import { showNotice } from "../app/undo";
 import { t, tn } from "../i18n";
 import { timeAgo } from "../library/files";
@@ -14,12 +15,13 @@ import { LoadingStatus } from "../ui/LoadingStatus";
 import { filesHref } from "./announce";
 import { cloudName } from "./cloud-name";
 import { ConnectDrive } from "./ConnectDrive";
-import { DriveBar } from "./DriveBar";
+import { DriveBar, EarlierFilesNotice } from "./DriveBar";
 import { FileList, sizeText } from "./FileList";
 import { FOLDERS, TOP_FOLDERS, isKnownFolder, placeAdded } from "./layout";
 import {
   allowAccess,
   chooseFolder,
+  driveKnown,
   forgetFolder,
   type Connect,
   type FilesState,
@@ -32,9 +34,13 @@ import {
   type FileEntry,
   type FileStore,
 } from "./store";
-import { useAllFiles, useFilesState } from "./useFiles";
+import { driveHere } from "./flags";
+import { useAllFiles, useAtMost, useFilesState } from "./useFiles";
 import { useUserSettings } from "../app/settings";
+import { useFolderButton, useOfferedFolder } from "./ChooseFolder";
+import { usePick } from "./usePick";
 import {
+  folderText,
   folderToOffer,
   folderToPick,
   folderToRemember,
@@ -46,11 +52,6 @@ import { filesScene } from "../art/pages";
 const c = classes(styles);
 
 type Sort = "newest" | "name";
-
-/** "Documents › Practice Lab", or just the folder's name. */
-function folderText(folder: FolderName) {
-  return folder.parent ? `${folder.parent} › ${folder.name}` : folder.name;
-}
 
 /** A folder's name as the page shows it (the known ones translated). */
 const shownName = (name: string) => (isKnownFolder(name) ? t(name) : name);
@@ -71,12 +72,45 @@ export function MyFilesPage() {
     { index: false },
   );
   const state = useFilesState();
+  const soon = useDriveSoon(state);
   useRememberFolder(state);
   return (
     <main className={c("page files-page")} data-testid="my-files">
       <Header state={state} />
-      <Body state={state} />
+      {state.earlier && (
+        <EarlierFilesNotice earlier={state.earlier} cloud={goesTo(state)} />
+      )}
+      {soon ? <Opening /> : <Body state={state} />}
+      {state.refused && (
+        <p className={c("muted")} data-testid="storage-refused">
+          {t(
+            "This browser isn't letting Practice Lab keep files, so cloud storage such as Google Drive doesn't work here. That is usual in a private window: open Practice Lab in an ordinary one.",
+          )}
+        </p>
+      )}
     </main>
+  );
+}
+
+/** Where files go once they are added: the service connected now, or the only one that can be. */
+function goesTo({ sync, connect = [] }: FilesState): string {
+  const service =
+    sync?.service ?? (connect.length === 1 ? connect[0]!.service : null);
+  return service ? cloudName(service) : t("your cloud storage");
+}
+
+const Opening = () => <LoadingStatus>{t("Opening your files…")}</LoadingStatus>;
+
+/** Longest wait for the Drive code and our server's answer, and for Drive's first list. */
+const DRIVE_SOON_MS = 8_000;
+const FIRST_LIST_MS = 30_000;
+
+/** Signed in, and it isn't known yet whether their cloud holds the files: no card to pick a folder flashes by. */
+function useDriveSoon(state: FilesState): boolean {
+  const { user } = useServices();
+  return useAtMost(
+    driveHere() && !user.isGuest && !driveKnown(state),
+    DRIVE_SOON_MS,
   );
 }
 
@@ -100,16 +134,16 @@ function Header({ state }: { state: FilesState }) {
 function Body({ state }: { state: FilesState }) {
   switch (state.status) {
     case "loading":
-      return <LoadingStatus>{t("Opening your files…")}</LoadingStatus>;
+      return <Opening />;
     case "unavailable":
       return state.connect?.length ? (
-        <ConnectCard connect={state.connect} />
+        <ConnectCard state={state} connect={state.connect} />
       ) : (
         <Unavailable why={state.why} />
       );
     case "none":
       return state.connect?.length ? (
-        <ConnectCard connect={state.connect} orFolder />
+        <ConnectCard state={state} connect={state.connect} />
       ) : (
         <ChooseFolder />
       );
@@ -159,13 +193,14 @@ function LayoutPreview() {
 
 /** The cloud first: there is nothing to pick, and the files are on every device. */
 function ConnectCard({
+  state,
   connect,
-  orFolder,
 }: {
+  state: FilesState;
   connect: readonly Connect[];
-  orFolder?: boolean;
 }) {
-  const { pick, problem } = usePick();
+  const offer = useOfferedFolder(state);
+  const { button, problem } = useFolderButton(state, "lg");
   return (
     <Card pad="lg" className={c("intro")} data-testid="connect-drive-card">
       <div className={c("intro-text")}>
@@ -186,26 +221,18 @@ function ConnectCard({
             "You're asked to allow it once. Practice Lab can't see anything else you keep there.",
           )}
         </p>
+        {offer && (
+          <p className={c("muted")} data-testid="folder-before">
+            {t("You saved to {folder} before", { folder: folderText(offer) })}
+          </p>
+        )}
         <div className={c("intro-actions")}>
           {connect.map((each) => (
             <ConnectDrive key={each.service} connect={each} size="lg" />
           ))}
-          {orFolder && (
-            <Button
-              variant="ghost"
-              size="lg"
-              data-testid="choose-folder"
-              onClick={pick}
-            >
-              {t("Use a folder on this computer")}
-            </Button>
-          )}
+          {button}
         </div>
-        {problem && (
-          <Notice tone="bad" role="alert">
-            {problem}
-          </Notice>
-        )}
+        {problem}
       </div>
       <LayoutPreview />
     </Card>
@@ -228,22 +255,6 @@ function ChooseFolder() {
   if (!loaded) return <LoadingStatus>{t("Opening your files…")}</LoadingStatus>;
   const offer = folderToOffer({ status: "none" }, settings.filesFolder);
   return offer ? <ChooseAgain folder={offer} /> : <ChooseNew />;
-}
-
-/** Picks a folder from a click; says why when it couldn't be used. */
-function usePick() {
-  const [problem, setProblem] = useState("");
-  const pick = () => {
-    setProblem("");
-    chooseFolder().catch((error: unknown) =>
-      setProblem(
-        error instanceof Error
-          ? error.message
-          : t("That folder couldn't be used. Try another one."),
-      ),
-    );
-  };
-  return { pick, problem };
 }
 
 /**
@@ -550,7 +561,8 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
   useEffect(() => {
     if (folder && remembered) setSortHere(remembered.sort);
   }, [folder, remembered?.sort]); // eslint-disable-line react-hooks/exhaustive-deps
-  const { files, error, refresh } = useAllFiles(store);
+  const { files, error, waiting, refresh } = useAllFiles(store);
+  const firstList = useAtMost(waiting, FIRST_LIST_MS);
   const empty = useEmptyFolders(store, path, files);
   const { add, busy } = useAddFiles(store, refresh);
   const [naming, setNaming] = useState(false);
@@ -587,7 +599,7 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
         onRetry={refresh}
       />
     );
-  if (!files) return <LoadingStatus>{t("Opening your files…")}</LoadingStatus>;
+  if (!files) return <Opening />;
 
   const sorted = (list: FileEntry[]) =>
     sort === "name"
@@ -609,6 +621,8 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
   const here = files.filter((file) => samePath(file.path, path));
   const folders = foldersIn(files, path, empty);
   const atTop = path.length === 0;
+  // Nothing here yet, and Drive hasn't said what it has.
+  const opening = firstList && files.length === 0 && folders.length === 0;
   const props = { store, files, onChange: refresh, picked };
 
   async function newFolder(name: string) {
@@ -770,6 +784,10 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
             <p className={c("muted")}>{t("No file matches that.")}</p>
           )}
         </section>
+      ) : opening ? (
+        <div className={c("opening")} data-testid="files-opening">
+          <Opening />
+        </div>
       ) : atTop && files.length === 0 && folders.length === 0 ? (
         <EmptyState title={t("Nothing saved yet")}>
           {store.backing === "app" || !folder
@@ -852,6 +870,7 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
       )}
       {/* The search param `file` picks a file out (the toast's Show); clearing it on a new folder. */}
       {picked &&
+        !opening &&
         !files.some(
           (file) => file.name === picked && samePath(file.path, path),
         ) && (

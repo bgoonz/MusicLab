@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { runScript } from "./cut-script";
-import { createTheory } from "../packages/sdk/src/theory";
+import { fullTheory } from "../packages/sdk/src/theory-full";
 import { parseChart } from "../packages/sdk/src/charts";
 import { guitar, keyboardVoicings } from "../packages/sdk/src/voicings";
 import { createRandom, mulberry32 } from "../packages/sdk/src/random";
@@ -39,7 +39,7 @@ const spellShape = new Function(
   ${/const prettyNote = [^;]*;/.exec(source)![0]}
   ${cut("function spellShape(")}
   return spellShape;`,
-)({ theory: createTheory() }, tunings, () => "guitar") as (
+)({ theory: fullTheory() }, tunings, () => "guitar") as (
   symbol: string,
   voicing: unknown,
 ) => string;
@@ -64,7 +64,7 @@ const { chartKey, numeralsFor } = new Function(
   ${cut("function chartKey(")}
   ${cut("function numeralsFor(")}
   return { chartKey, numeralsFor };`,
-)({ theory: createTheory() }) as {
+)({ theory: fullTheory() }) as {
   chartKey: (symbols: string[]) => string | null;
   numeralsFor: (symbols: string[]) => ((symbol: string) => string) | null;
 };
@@ -110,7 +110,7 @@ const picker = new Function(
   `${/const CHART_MARKS = [^;]*;/.exec(source)![0]}
   ${source.split("/* chord-picker:start */")[1]!.split("/* chord-picker:end */")[0]}
   return { KINDS, chordParts, chordSymbol, chordTokens, withChord, withChange };`,
-)({ theory: createTheory() }) as {
+)({ theory: fullTheory() }) as {
   KINDS: { name: string; ends: [string, string][] }[];
   chordParts: (symbol: string) => Parts;
   chordSymbol: (parts: Parts) => string;
@@ -124,7 +124,7 @@ const picker = new Function(
 };
 
 describe("Chord Play-Along: the chord picker", () => {
-  const theory = createTheory();
+  const theory = fullTheory();
   const all = picker.KINDS.flatMap((kind, k) =>
     kind.ends.map((_, end) => ({ kind: k, end })),
   );
@@ -207,7 +207,7 @@ const switcher = new Function(
   ${cut("function chartKey(")}
   ${source.split("/* progression-switch:start */")[1]!.split("/* progression-switch:end */")[0]}
   return { progressionKey, newProgression };`,
-)({ theory: createTheory(), randomizer }) as {
+)({ theory: fullTheory(), randomizer }) as {
   progressionKey: (symbols: string[]) => Key;
   newProgression: (
     before: Made,
@@ -219,7 +219,7 @@ const switcher = new Function(
 };
 
 describe("Chord Play-Along: random progressions", () => {
-  const theory = createTheory();
+  const theory = fullTheory();
   const written = (text: string): Made => {
     const symbols = text.split(" ");
     return { key: switcher.progressionKey(symbols), symbols, text };

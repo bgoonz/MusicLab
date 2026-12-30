@@ -1,6 +1,6 @@
 import { IDBFactory } from "fake-indexeddb";
 import "fake-indexeddb/auto";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   REC,
   device,
@@ -21,10 +21,12 @@ import { FakeService } from "./fake-service";
 import { OWNER_FILE, folderOwner } from "./folder-owner";
 import { openCloudStore } from "./open-cloud-store";
 
-const flags = vi.hoisted(() => ({ loaded: false }));
-vi.mock("../../app/flags", async (original) => ({
-  ...(await original<typeof import("../../app/flags")>()),
-  flagsLoaded: () => flags.loaded,
+const platform = vi.hoisted(() => ({ native: false }));
+vi.mock("../../platform", async (original) => ({
+  ...(await original<typeof import("../../platform")>()),
+  get IS_NATIVE() {
+    return platform.native;
+  },
 }));
 
 beforeEach(() => {
@@ -73,6 +75,18 @@ describe("My files sync, one device to the other", () => {
     expect(await onDisk(mac)).toEqual(want);
     expect(await onDisk(pc)).toEqual(want);
     expect(await service.tree()).toEqual(want);
+  });
+
+  it("says that a file waits while it is going up, and not any more once it is there", async () => {
+    const { service, mac } = await fakePair();
+    const during: number[] = [];
+    service.meanwhile = (call) => {
+      if (call === "create") during.push(mac.engine.status.waiting);
+    };
+    await mac.local.save(REC, "Take.m4a", text("one"));
+    await mac.engine.sync();
+    expect(during).toEqual([1]);
+    expect(mac.engine.status).toMatchObject({ state: "idle", waiting: 0 });
   });
 
   it("renames and deletes a file that is only in the cloud", async () => {
@@ -703,37 +717,35 @@ describe("whose files they are", () => {
   });
 });
 
-describe("the switch", () => {
-  it("gives no syncing store while the flag is off", () => {
-    flags.loaded = true;
-    vi.stubGlobal("navigator", { locks: {} });
+describe("where it can sync", () => {
+  const open = () => {
     const local = new DirectoryStore(new FakeDirectory("Practice Lab"));
-    const who = {
+    return openCloudStore(local, new FakeService(), {
       connection: "ana",
       device: "Mac",
-      place: "folder" as const,
+      place: "folder",
       owner: folderOwner(local.root),
-      service: "dropbox" as const,
-    };
-    expect(openCloudStore(local, new FakeService(), who)).toBeNull();
-    vi.stubGlobal("localStorage", { getItem: () => "filesSync" });
-    expect(openCloudStore(local, new FakeService(), who)).not.toBeNull();
+      service: "dropbox",
+    });
+  };
+  afterEach(() => {
+    platform.native = false;
     vi.unstubAllGlobals();
   });
 
-  it("doesn't take flags that haven't come for off", () => {
+  it("is the website and the iPhone app, not Android", () => {
     vi.stubGlobal("navigator", { locks: {} });
-    const local = new DirectoryStore(new FakeDirectory("Practice Lab"));
-    const who = {
-      connection: "ana",
-      device: "Mac",
-      place: "folder" as const,
-      owner: folderOwner(local.root),
-      service: "dropbox" as const,
-    };
-    flags.loaded = false;
-    expect(openCloudStore(local, new FakeService(), who)).not.toBeNull();
-    vi.unstubAllGlobals();
+    expect(open()).not.toBeNull();
+    platform.native = true;
+    vi.stubGlobal("Capacitor", { getPlatform: () => "ios" });
+    expect(open()).not.toBeNull();
+    vi.stubGlobal("Capacitor", { getPlatform: () => "android" });
+    expect(open()).toBeNull();
+  });
+
+  it("needs Web Locks", () => {
+    vi.stubGlobal("navigator", {});
+    expect(open()).toBeNull();
   });
 });
 

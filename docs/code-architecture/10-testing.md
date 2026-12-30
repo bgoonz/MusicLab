@@ -82,7 +82,7 @@ Templates are three things at once: the tools people open, the AI's examples, an
 |---|---|---|
 | `playwright.config.ts` | `tests/e2e` | Chromium against the local app and sandbox. Fake microphone. Blocks live Firestore DNS |
 | `playwright.app.config.ts` | `tests/app` | The native web bundle in WebKit at iPhone size, with a fake Capacitor bridge |
-| `playwright.live.config.ts` | `tests/live` | Live lessons against the Auth and Firestore emulators, two browsers |
+| `playwright.live.config.ts` | `tests/live` | Live lessons, a teacher's links and recaps, and account data against the Auth and Firestore emulators |
 | `playwright.acceptance.config.ts` | `tests/acceptance` | The acceptance corpus |
 | `playwright.funnel.config.ts` | `tests/funnel` | The signup and pricing funnel, with a mock Worker |
 | `playwright.layout-shift.config.ts` | `tests/e2e` layout-shift specs | Shift measured against a prerendered, hosting-shaped site |

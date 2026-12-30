@@ -8,7 +8,7 @@ the same exercise or that every paid order reached the right account.
 - Extended [build reliability](../plans/build-reliability.md) and [offline and audio checks](../plans/mobile-offline.md#physical-device-checks).
   A11 recorded approval on 12 December. A25 still needs results.
 - Promoted the read-only [credit reconciliation](../plans/credit-reconciliation.md) and combined
-  01 and 05 into [first practice and retention](../plans/first-practice-and-retention.md).
+  01 and 05 into [first practice and retention](../archive/plans/first-practice-and-retention.md).
   Updated the study materials for the three merged tools. Teacher recruitment remains deferred.
 - Filed 07–09, their notes, the 10 December review, preflight, microphone inventory and eight U1
   screenshots in the [archive](../archive/README.md#research). Updated document links

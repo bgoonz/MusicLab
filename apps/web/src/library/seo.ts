@@ -1,7 +1,6 @@
 import { UNLISTED_TEMPLATES } from "../../../../templates/catalog-status";
 import { isTemplateAvailable } from "../../../../templates/feature-flags";
 import { practiceRoute } from "./practice-routes";
-import { practiceDetail } from "./search-details";
 
 /**
  * Public, search-indexable pages for the built-in tools (/practice/:slug). The same copy is used
@@ -49,11 +48,6 @@ export interface PracticePage {
   searchTitle?: string;
   /** Meta description, under 160 characters. Shown under the title, and used for search snippets and link previews. */
   description: string;
-  /**
-   * Longer description for structured data. The build writes it into the page's JSON-LD, which search
-   * engines read from the HTML. It is not shown on the page. It only restates what the page already says.
-   */
-  detail: string;
   /** What it trains and why it helps. */
   trains: string;
   /** A starting action visible even when the instructions are folded. */
@@ -63,9 +57,11 @@ export interface PracticePage {
   /** A guide that walks through using this tool. */
   guide?: { slug: string; label: string };
   skills: Skill[];
+  /** Tools (template files) that go naturally with this one, linked first under "Related practice". */
+  goesWith?: string[];
 }
 
-const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
+const PRACTICE_PAGE_SOURCES: PracticePage[] = [
   {
     ...practiceRoute("video-loop-practice"),
     title: "Loop a Video Lick or Transcribe by Ear",
@@ -82,9 +78,9 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
   {
     ...practiceRoute("standard-metronome"),
     title: "Online Metronome – Any Time Signature, Free",
-    searchTitle: "Online Metronome",
+    searchTitle: "Online Metronome with Silent Bars",
     description:
-      "A free online metronome with tap tempo, 1/4 to 12/8, subdivisions, accents, silent bars, groove patterns and a speed trainer. No account needed.",
+      "A free online metronome that can go silent for whole bars or drop beats at random, with tap tempo, 1/4 to 12/8, groove patterns and a speed trainer.",
     trains:
       "Steady time at any tempo and in any meter. Hear the beat you count, with the subdivisions between, and silence beats or whole bars to practise feeling the time rather than hearing every click.",
     firstStep: "Press Play and count one beat per click.",
@@ -121,7 +117,12 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     firstStep: "Press Play and change chords as each new bar lights up.",
     example:
       "Under Ready-made, choose Pop I–V–vi–IV in C. Play C, G, Am and F once each, counting four beats per chord. Press Loop bars, then the G bar and the Am bar, to repeat just that change.",
+    guide: {
+      slug: "solo-over-your-own-chords",
+      label: "How to solo over your own chord changes",
+    },
     skills: ["harmony", "timing", "guitar", "piano"],
+    goesWith: ["song-studio"],
   },
   {
     ...practiceRoute("groove-pads"),
@@ -148,6 +149,10 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "Press Play and tap along with the warm-up bar. Keep going for four more bars.",
     example:
       "Choose Eighths from the music menu. Count “one and two and three and four and” and tap only on the written notes. In bar two, tap twice on beat two. Choose Hear your timing to compare your taps with the score.",
+    guide: {
+      slug: "send-a-student-an-exercise",
+      label: "Send a student an exercise that is already set up",
+    },
     skills: ["rhythm", "reading", "timing"],
   },
   {
@@ -162,6 +167,10 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "In Intervals, press Start and name the distance between the notes.",
     example:
       "Sing the two notes back before answering. Try singing from C up to F for a fourth, C up to G for a fifth, or C to the next C for an octave. Press Replay to check the jump.",
+    guide: {
+      slug: "send-a-student-an-exercise",
+      label: "Send a student an exercise that is already set up",
+    },
     skills: ["ear", "pitch", "harmony"],
   },
   {
@@ -202,7 +211,12 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "In Notes, tap the piano key that matches the note on the staff.",
     example:
       "In treble clef, the spaces from bottom to top spell F, A, C, E. Use the nearest space to work out a line note. For example, the line between F and A is G.",
+    guide: {
+      slug: "send-a-student-an-exercise",
+      label: "Send a student an exercise that is already set up",
+    },
     skills: ["reading", "piano", "harmony"],
+    goesWith: ["sight-reading-listen", "staff-paper"],
   },
   {
     ...practiceRoute("tab-riff-trainer"),
@@ -241,6 +255,10 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     firstStep: "Press Play, listen for one cycle, then play the low part.",
     example:
       "For 3 against 2, count six equal pulses. Tap the low part on 1 and 4 while the high part plays on 1, 3 and 5. Listen for both parts landing together on 1.",
+    guide: {
+      slug: "three-against-two",
+      label: "How to play 3 against 2 with both hands",
+    },
     skills: ["rhythm", "timing"],
   },
   {
@@ -269,6 +287,10 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "In Tunes, choose Hear it to listen or Start to play after the count-in.",
     example:
       "Choose C steps from the music menu. Read the first bar as C, D, E, G. Play the four bars through without stopping, holding the final C for the whole bar. Try again at a slower speed if you miss the same note twice.",
+    guide: {
+      slug: "send-a-student-an-exercise",
+      label: "Send a student an exercise that is already set up",
+    },
     skills: ["reading", "ear"],
   },
   {
@@ -312,6 +334,7 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     example:
       "In Ode to Joy, press Loop bars, then tap bar 1 and bar 2. Slow the music to 75% and play the melody along with it. Then switch off Melody under Hear and play it with just the bass.",
     skills: ["reading", "piano"],
+    goesWith: ["sight-reading-listen", "song-studio"],
   },
   {
     ...practiceRoute("song-studio"),
@@ -325,6 +348,10 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "Select “Open a song”, choose a file from your device, and wait a few seconds while it listens.",
     example:
       "Open a song you are learning. Press Chorus to loop it and slow the player to 75%. Play the chords along with the loop, then press Lead sheet and compare the melody with what you hear.",
+    guide: {
+      slug: "slow-down-and-loop-a-song",
+      label: "How to slow down and loop part of a song",
+    },
     skills: ["harmony", "timing"],
   },
   {
@@ -352,6 +379,7 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     example:
       "For major keys, no sharps or flats means C. One sharp means G and one flat means F. For two or more flats, read the second-to-last flat to find the key.",
     skills: ["reading", "harmony"],
+    goesWith: ["staff-paper"],
   },
   {
     ...practiceRoute("keyboard-shapes"),
@@ -420,15 +448,13 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     example:
       "Press C, E and G: C major. Press E again to take it off, then press E♭. Lowering just the middle note turns the major chord into C minor. Press Play to hear it.",
     skills: ["harmony", "reading"],
+    goesWith: ["interval-ear"],
   },
 ];
 
 export const PRACTICE_PAGES: PracticePage[] = PRACTICE_PAGE_SOURCES.filter(
   ({ file }) => isTemplateAvailable(file),
-).map((page) => ({
-  ...page,
-  detail: practiceDetail(page.file),
-}));
+);
 
 /** The pages of the tools on the templates list (not the ones taken off it, templates/catalog-status.ts). */
 export const LISTED_PRACTICE_PAGES = PRACTICE_PAGES.filter(
@@ -448,7 +474,8 @@ export const practicePageTitle = (page: PracticePage) =>
   `${page.searchTitle ?? page.title} · ${SITE_NAME}`;
 
 /**
- * Other pages that share a skill, most shared skills first, topped up with the first pages listed.
+ * Pages that go with this one, then those that share the most skills, topped up with other listed pages. Ties go to
+ * the pages that follow this one in the list, so no page is left with hardly any links to it.
  * `listed` leaves out templates an admin hid or deleted.
  */
 export function relatedPages(
@@ -456,19 +483,17 @@ export function relatedPages(
   limit = 3,
   listed: (file: string) => boolean = () => true,
 ): PracticePage[] {
-  const others = LISTED_PRACTICE_PAGES.filter(
-    (other) => other.slug !== page.slug && listed(other.file),
-  );
-  const sharing = others
-    .map((other) => ({
-      other,
-      shared: other.skills.filter((s) => page.skills.includes(s)).length,
-    }))
-    .filter(({ shared }) => shared > 0)
-    .sort((a, b) => b.shared - a.shared)
-    .map(({ other }) => other);
-  return [
-    ...sharing,
-    ...others.filter((other) => !sharing.includes(other)),
-  ].slice(0, limit);
+  const at = PRACTICE_PAGES.findIndex(({ slug }) => slug === page.slug);
+  const closeness = (other: PracticePage) =>
+    page.goesWith?.includes(other.file)
+      ? Infinity
+      : other.skills.filter((s) => page.skills.includes(s)).length;
+  return [...PRACTICE_PAGES.slice(at + 1), ...PRACTICE_PAGES.slice(0, at)]
+    .filter(({ file }) => !UNLISTED_TEMPLATES.has(file) && listed(file))
+    .sort(
+      (a, b) =>
+        Number(closeness(b) > closeness(a)) -
+        Number(closeness(a) > closeness(b)),
+    )
+    .slice(0, limit);
 }

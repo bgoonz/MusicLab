@@ -70,9 +70,9 @@ goal in a separate text message. The student opens it with no account.
 
 | Break | Why (Checked) | Repair |
 | --- | --- | --- |
-| **A one-drill link gets lost.** | `shareOf` looks only for the whole routine's id. One-drill links use `<routine>--<drill>`, so after leaving the page no screen leads back to that link, its recaps or its Stop button | List every link made from this routine |
-| **A one-drill link can turn into the whole routine.** | After sharing one drill, the panel keeps that link as "the" link. Choosing the whole routine and pressing Update writes the routine over it | Keep the two kinds of link apart |
-| **A recap can fail silently.** | `sendRecap(...).catch(() => {})`, then the page moves on. The student believes it was sent | Say "Sent" or "Not sent, try again" |
+| **A one-drill link gets lost.** | `shareOf` looks only for the whole routine's id. One-drill links use `<routine>--<drill>`, so after leaving the page no screen leads back to that link, its recaps or its Stop button | List every link made from this routine. **Mostly built 30 December** on `claude/teacher-links`: the panel finds each current drill's link. Still lost: the link of a drill since taken out of the routine |
+| **A one-drill link can turn into the whole routine.** | After sharing one drill, the panel keeps that link as "the" link. Choosing the whole routine and pressing Update writes the routine over it | Keep the two kinds of link apart. **Built 30 December** on `claude/teacher-links` |
+| **A recap can fail silently.** | `sendRecap(...).catch(() => {})`, then the page moves on. The student believes it was sent | Say "Sent" or "Not sent, try again". **"Not sent" built 30 December** on `claude/teacher-links` |
 | **A guest hits a wall at the end.** | Both the recap and the code need an account | TE2: send the result as text |
 | **An updated assignment does not reach anyone who already added it.** | The student has a copy. The panel says only "Update the shared copy" | Say so in the panel; adding again makes a second copy |
 | **A drill can disappear.** | If a Community tool was unpublished, `importShared` skips that drill without a word | Name the missing drill |
@@ -286,5 +286,5 @@ the [MakeMusic complaint](https://help.makemusic.com/hc/en-us/community/posts/36
 the 64-notification limit and the CHI 2015 paper. The streak paper was read in part; Silverman and Barasch through the
 university's summary. Repo: [investigation 02](../investigations/02-teacher-assignment.md),
 [teaching](teaching-and-lessons.md), [planning](practice-planning-and-progress.md),
-[first practice](../plans/first-practice-and-retention.md), [exposure plan](../plans/exposure-plan.md),
+[first practice](../archive/plans/first-practice-and-retention.md), [exposure plan](../archive/plans/exposure-plan.md),
 [practice time](../features/practice-time.md), [live lessons](../features/live-lessons.md).

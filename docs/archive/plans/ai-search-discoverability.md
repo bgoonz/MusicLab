@@ -218,7 +218,7 @@ The original questions, for reference:
    - A Wikipedia article only if independent sources write about Practice Lab first; don't write one
      yourself.
    - Google warns that manufactured mentions don't help; real ones from musicians and teachers do.
-   - [Exposure plan](../../plans/exposure-plan.md) and the paused ads budget still decide spending and timing.
+   - [Exposure plan](exposure-plan.md) and the paused ads budget still decide spending and timing.
 
 ## How to check after the deploy
 

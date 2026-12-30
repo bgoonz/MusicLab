@@ -11,7 +11,7 @@ import { DAILY_FIVE } from "./daily-five";
 import { checkAfterDeploy } from "./golden-path/after-deploy.mjs";
 import { toneWav } from "./golden-path/drive";
 import { SILENCE_SCRIPT } from "./golden-path/init";
-import { allowRequest } from "./golden-path/policy";
+import { allowRequest, isToolFrame } from "./golden-path/policy";
 import {
   markdown,
   passed,
@@ -283,6 +283,15 @@ describe("its pages", () => {
           page.name,
         ).toBeTypeOf("object");
     }
+  });
+
+  it("reads the tool's frame, not the hidden one Safari only downloads with", () => {
+    const at = (path: string) =>
+      isToolFrame({ url: () => targets.sandbox + path }, targets.sandbox);
+    expect(at("/run#parts=theory")).toBe(true);
+    expect(at("/run")).toBe(true);
+    // apps/web/head-start.js: it comes first on the page, and stays empty.
+    expect(at("/warm#parts=theory")).toBe(false);
   });
 
   it("opens a real WAV in Loop a Passage's My recording", () => {

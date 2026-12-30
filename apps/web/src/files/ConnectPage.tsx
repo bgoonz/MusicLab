@@ -12,6 +12,7 @@ import {
   returnToApp,
   type DriveReturn,
 } from "./drive-return";
+import { filesState } from "./location";
 import { answerText, driveFiles } from "./sync/drive-files";
 import styles from "./MyFilesPage.module.css";
 
@@ -79,8 +80,11 @@ function Finish() {
     done.current = true;
     driveFiles.finish(state, code).then(
       async (result) => {
-        // A picked folder with files waits for a yes, which My files asks for.
-        if (result === "connected" && (await driveFiles.asks())) {
+        // A picked folder with files waits for a yes, and so do files of another account. My files asks for both.
+        if (
+          result === "connected" &&
+          (filesState().earlier || (await driveFiles.asks()))
+        ) {
           driveFiles.takeReturn();
           return void navigate("/files", { replace: true });
         }
