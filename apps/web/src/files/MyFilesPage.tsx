@@ -12,6 +12,7 @@ import { SearchField } from "../library/SearchField";
 import { Button, Card, EmptyState, Notice, PageHeader, Segmented } from "../ui";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { filesHref } from "./announce";
+import { cloudName } from "./cloud-name";
 import { ConnectDrive } from "./ConnectDrive";
 import { DriveBar } from "./DriveBar";
 import { FileList, sizeText } from "./FileList";
@@ -101,13 +102,13 @@ function Body({ state }: { state: FilesState }) {
     case "loading":
       return <LoadingStatus>{t("Opening your files…")}</LoadingStatus>;
     case "unavailable":
-      return state.connect ? (
+      return state.connect?.length ? (
         <ConnectCard connect={state.connect} />
       ) : (
         <Unavailable why={state.why} />
       );
     case "none":
-      return state.connect ? (
+      return state.connect?.length ? (
         <ConnectCard connect={state.connect} orFolder />
       ) : (
         <ChooseFolder />
@@ -115,7 +116,12 @@ function Body({ state }: { state: FilesState }) {
     case "locked":
       return <Locked folder={state.folder} />;
     case "app":
-      return <Browser store={state.store} />;
+      return (
+        <>
+          <DriveBar state={state} />
+          <Browser store={state.store} />
+        </>
+      );
     case "ready":
       return (
         <>
@@ -151,31 +157,39 @@ function LayoutPreview() {
   );
 }
 
-/** Google Drive first: there is nothing to pick, and the files are on every device. */
+/** The cloud first: there is nothing to pick, and the files are on every device. */
 function ConnectCard({
   connect,
   orFolder,
 }: {
-  connect: Connect;
+  connect: readonly Connect[];
   orFolder?: boolean;
 }) {
   const { pick, problem } = usePick();
   return (
     <Card pad="lg" className={c("intro")} data-testid="connect-drive-card">
       <div className={c("intro-text")}>
-        <h2>{t("Keep everything you save in your Google Drive")}</h2>
+        <h2>
+          {connect.length > 1
+            ? t("Keep everything you save in Google Drive or Dropbox")
+            : t("Keep everything you save in {cloud}", {
+                cloud: cloudName(connect[0]!.service),
+              })}
+        </h2>
         <p>
           {t(
-            "Connect it once. Every take, tool file, MIDI file and backup you save is then sorted into folders here and in a Practice Lab folder in your Drive, on every device you sign in on.",
+            "Connect it once. Every take, tool file, MIDI file and backup you save is then sorted into folders here and in a Practice Lab folder there, on every device you sign in on.",
           )}
         </p>
         <p className={c("muted")}>
           {t(
-            "Google asks you to allow it. Practice Lab can only see the files it saves there, nothing else in your Drive.",
+            "You're asked to allow it once. Practice Lab can't see anything else you keep there.",
           )}
         </p>
         <div className={c("intro-actions")}>
-          <ConnectDrive connect={connect} size="lg" />
+          {connect.map((each) => (
+            <ConnectDrive key={each.service} connect={each} size="lg" />
+          ))}
           {orFolder && (
             <Button
               variant="ghost"

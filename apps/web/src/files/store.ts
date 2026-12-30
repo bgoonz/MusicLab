@@ -1,4 +1,5 @@
 import { t } from "../i18n";
+import type { ServiceId } from "./cloud-name";
 
 /**
  * My files' storage, whatever backs it (docs/plans/my-files.md#where-the-files-live): the app's Documents
@@ -58,6 +59,8 @@ export interface FileStore {
   remove(entry: Entry): Promise<void>;
   /** Files here are also in the musician's cloud, so a delete reaches it (sync/cloud-store.ts). */
   readonly synced?: boolean;
+  /** Which cloud that is. */
+  readonly cloud?: ServiceId;
   /** Tells when files changed by themselves. */
   onChange?(listener: () => void): () => void;
   /** The app's share sheet for the file; true when it was sent or saved. Missing on the website. */

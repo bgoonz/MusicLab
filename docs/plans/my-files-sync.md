@@ -3,6 +3,7 @@
 **Status, 29 December 2026:** steps 1, 2a and 2b (Google Drive on the website) are built on `claude/my-files-sync-215bb3`,
 switched off and not landed. They are tested against a pretend Drive (`files/sync/fake-drive.ts`), never yet the real
 one. Bryan did [A34](../human-tasks.md#a34) on 29 December, so the first try with the real Drive is next, with Bryan's OK.
+Steps 3 (iPhone) and 4 (Dropbox, on the website and the iPhone) are built together on `claude/my-files-dropbox-e27cb3`, switched off too.
 
 Bryan's decisions (21 December): My files syncs through the musician's own cloud storage, on the website and in the
 apps. Google Drive first, then Dropbox. Practice Lab stores none of the files. The copy on the device stays: sync adds
@@ -171,12 +172,13 @@ online, and every few minutes while My files is open. One tab at a time does it 
 | One file keeps failing | Only that file waits; the rest carry on |
 | Index lost (cleared browsing data) | Sync goes back to "not started" and asks before uploading anything, then rebuilds as on first connect. Unsent deletes and renames are lost; files aren't |
 
-### Large takes and mobile data (step 3)
+### Large takes and mobile data (step 3, built)
 
-- Over mobile data, only files under 20 MB go or come by themselves. Bigger ones wait for Wi-Fi, with **Send now**. The
-  app needs a small native check for a metered connection; a web view can't tell.
-- iOS pauses the web view soon after the app is left. A long upload then carries on at the next opening. Say "Keep
-  Practice Lab open while this uploads" on takes over 50 MB. A native background upload comes later, if it's needed.
+- Over mobile data, a hotspot or in Low Data Mode, only files under 20 MB go up by themselves. Bigger ones wait for Wi-Fi, and My
+  files says how many, with **Send now**. A big upload under way stops when Wi-Fi goes and carries on from there when it is back.
+  `CloudSyncPlugin.swift` tells the page (`network`); a web view can't tell. The website has no such rule. Downloads by themselves are 5 MB at most anyway.
+- iOS pauses the web view soon after the app is left. A long upload then carries on at the next opening. My files says "Keep
+  Practice Lab open while this uploads" from 50 MB, and the screen stays on meanwhile. A native background upload comes later, if it's needed.
 - To measure on a real iPhone before release: memory while uploading a 200 MB take through `convertFileSrc`. If it isn't
   read in pieces, the upload moves into the plugin.
 
@@ -195,7 +197,7 @@ each**, whatever the flag or the connection says. Otherwise switching sync off w
 
 ## Signing in, and the key we keep
 
-One flow for the website and the apps, and later for Dropbox:
+One flow for the website and the apps, for Drive and Dropbox:
 
 1. The signed-in app asks the Worker to start (`POST /cloud/start`). The Worker makes a one-time `state` and a PKCE
    verifier, keeps the state's hash with the account id and the platform for 10 minutes, and returns Google's address,
@@ -206,7 +208,9 @@ One flow for the website and the apps, and later for Dropbox:
    (`ASWebAuthenticationSession`, as `NativeSignInPlugin.swift` does); on Android in a Custom Tab. Never in the web view,
    [which Google blocks](https://developers.google.com/identity/protocols/oauth2/policies).
 3. Google returns to one page of ours, `https://practicelabmusic.com/files/connect`. The platform is written
-   in the state; for an app the page hands the code to the app's one fixed address, never to one read from the URL.
+   in the state (`ios.…`); for an app the page hands the code to the app's one fixed address
+   (`com.practicelabmusic.app://files/connect`, `files/drive-return.ts`), never to one read from the URL. The system gives that address
+   to the sign-in window that is waiting for it. No app registers the scheme, so outside that window it opens nothing.
 4. The app sends code and state to the Worker (`POST /cloud/finish`) **with its sign-in token**. The Worker refuses it
    unless the same account started it. Without this, someone could send a musician a link that ties the musician's
    Drive to the sender's account.
@@ -296,8 +300,13 @@ device that already has an access token can go on for up to an hour.
 ### Dropbox (second)
 
 **Built on 29 December, switched off, never tried with the real Dropbox** (`claude/my-files-dropbox-e27cb3`): `files/sync/dropbox.ts` with
-a pretend Dropbox (`fake-dropbox.ts`), and `files/dropbox.ts` in the Worker. **Nothing in the app opens it yet:** `drive-files.ts`,
-`DriveBar.tsx` and `/files/connect` know only Drive.
+a pretend Dropbox (`fake-dropbox.ts`), `files/dropbox.ts` in the Worker, and the choice in My files, on the website and the iPhone.
+
+- **One service at a time.** My files offers both until one is connected; for the other one, Disconnect first. The files in the
+  browser then move into the new connection and go up there; the ones in the first service stay there too. Two at once would mean two
+  "the cloud's version keeps the name" rules for one folder.
+- **What the Worker lists is what is offered** (`available`), so with `CLOUD_SYNC_DROPBOX` empty My files shows only Drive, as before.
+- **The five ways to lose a file at sign-out** ([below](#steps)) are tested for Dropbox as for Drive: the same tests run with each.
 
 - **Access:** an **App folder** app sees only [`Apps/Practice Lab`](https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/developer-guide).
   Files dropped there by the musician do show up.
@@ -325,8 +334,7 @@ a pretend Dropbox (`fake-dropbox.ts`), and `files/dropbox.ts` in the Worker. **N
   no one new can connect. So: watch the count, and ask on the day it reaches 50. The name can't change afterwards; "Practice Lab"
   fits the [name rules](https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/branding-guide).
 
-**Before Dropbox is switched on:** Drive live first; a way to pick it in My files; the account deletion step (`endDriveKey`), which asks only
-for Drive (the Worker's own step on deletion already covers both); "Dropbox" in the privacy policy; [A35](../human-tasks.md#a35); Bryan's yes.
+**Before Dropbox is switched on:** Drive live first; "Dropbox" in the privacy policy; [A35](../human-tasks.md#a35); Bryan's yes.
 
 **To try with the real Dropbox, because the docs don't say:** what a deleted app folder answers; whether deletes carry `server_deleted` and files
 moved out don't; whether a deleted or moved folder names its files; whether a file keeps its id; whether a move makes the
@@ -365,6 +373,11 @@ against the code and corrected on 29 December:
 > where they are. Deleting your account also deletes the key, and leaves the files in your Drive. A key nobody has used for
 > six months is deleted too.
 
+**Dropbox's part, to publish together with Dropbox** (draft; Bryan hasn't seen it):
+
+> **Dropbox (only if you connect it):** the same as for Google Drive above, with your own Dropbox instead. Practice Lab can see only its own
+> folder there (Apps › Practice Lab). When you disconnect, we delete the key and ask Dropbox to cancel it.
+
 - **What the check found** (`apps/worker/src/files/cloud.ts`, migration `0026`):
   - True as drafted: files never pass through the Worker, no email address or file name reaches the tables, and the key is encrypted.
   - Too strong: "the key is cancelled". We always delete ours, but Google may not answer, and we don't ask it while
@@ -380,11 +393,24 @@ against the code and corrected on 29 December:
   disclosure and safe keeping. Its stricter Limited Use part is written for sensitive scopes; we meet it anyway.
 - **Apple:** [connecting storage isn't an account login](https://developer.apple.com/app-store/review/guidelines/), so 4.8
   shouldn't apply (our reading). 5.1.1 wants consent and an easy way out: Connect and Disconnect. It also wants
-  *social network* keys kept only on the device; Drive isn't one, but the review notes explain the server-held key. The
-  files aren't "collected", since we can't reach them; the account id we keep is already declared. Check the label again
-  at step 3. Never sell or advertise storage.
+  _social network_ keys kept only on the device; Drive isn't one, but the review notes explain the server-held key. The
+  files aren't "collected", since we can't reach them; the account id we keep is already declared. **Checked at step 3: the label's
+  answers don't change**; the wording is in [the listing](app-store-listing.md#app-privacy). Never sell or advertise storage.
+- **Apple, hidden features:** a released app must not hold something the reviewer can't see
+  ([2.3.1](https://developer.apple.com/app-store/review/guidelines/#accurate-metadata)). So the release that brings this either has `ios` in `CLOUD_SYNC`
+  for everyone when it is sent in, or the review notes say that it is there and off. Never switch it on after a review that wasn't told.
 - **Google Play:** [transfers the person starts](https://support.google.com/googleplay/android-developer/answer/10787469)
   aren't "shared". Deleting an account must also work from the web; it does.
+
+### The iPhone app's one folder (step 3)
+
+The app has a single My files folder, also in the Files app, whoever is signed in. It is treated like a folder picked on a computer:
+
+- Files already in it wait for one yes that says how many go up; an empty folder syncs at once.
+- Signing out or deleting the account leaves the files in it. The app remembers which connection it belongs to
+  (`practice-lab:files-owner` on the device), so somebody else signing in is asked first, and the same person isn't asked twice.
+- The app has no flags, so it asks the Worker each time someone is signed in. While the Worker says no, My files is exactly as it was.
+- **Android** uses all of this but has no plugin (`cloudSyncApp()` gives nothing), so it offers nothing.
 
 ## The apps already out
 
@@ -402,9 +428,9 @@ Each lands switched off, and is turned on on its own.
 | **1. Engine** (built) | `CloudStore`, engine, index, a fake service, tests. Nothing in the app opens it | Flag `filesSync`, and no code calls it | Redeploy the app; nothing is stored |
 | **2a. Worker** (built) | `/cloud/*`, D1 migration 0026, the sweep, the deletion hook | `CLOUD_SYNC` empty | Empty it again; the tables only add |
 | **2b. Drive on the website** (built, except the privacy policy) | Drive class, `/files/connect`, Connect and Disconnect, first-connect count, the "another account" question, "in your Drive" and waiting marks, status messages, privacy policy. Listed accounts first, then everyone | Flag, `CLOUD_SYNC` | Flag off: the plain folder is back at once, files and all |
-| **3. iPhone** | System sign-in window for step 2's flow, mobile-data rule, resume on opening, privacy label. A TestFlight build, then a release | `CLOUD_SYNC` without `ios` | Same |
+| **3. iPhone** (built, with 4; no TestFlight build yet)          | System sign-in window for step 2's flow, mobile-data rule, resume on opening, privacy label. A TestFlight build, then a release                                                                                      | `CLOUD_SYNC` without `ios`             | Same                                                      |
 | **3b. Android** | The same, once Android can sign in | `CLOUD_SYNC` without `android` | Same |
-| **4. Dropbox** (class and Worker built; not connected to the page) | One more class and Worker entry, then the choice in My files | `CLOUD_SYNC_DROPBOX` empty | Same |
+| **4. Dropbox** (built, website and iPhone)                      | One more class and Worker entry, and the choice in My files                                                                                                                                                          | `CLOUD_SYNC_DROPBOX` empty             | Same                                                      |
 
 **Undoing 2a.** Migration `0026` only makes two new tables, `cloud_starts` and `cloud_connections`; it touches no other
 data. To stop, empty `CLOUD_SYNC` or deploy the previous Worker: the tables can stay, unused. Removing them altogether is for after
@@ -462,7 +488,8 @@ becomes "It goes to your Drive's trash"), sign-out in `account-cache.ts`, the CS
   and each fault they found has its own fixed test.
 - **Step 2:** the same contract tests against the Drive class with recorded answers; Worker tests for a wrong account, a
   reused or old state, a missing scope, `off`, limits and deletion; one browser test with a fake Drive. A live check by hand.
-- **Step 3:** the app tests' fake plugin; a real iPhone: a 200 MB take, leaving the app halfway, flight mode, mobile data.
+- **Step 3:** unit tests with a pretend app folder, sign-in window and network (`drive-files.test.ts`, `sync.test.ts`), and the app
+  tests' fake plugin. [By hand on a real iPhone](../test-later.md#iphone-sync): a 200 MB take, leaving the app halfway, flight mode, mobile data.
 
 ## Cost
 

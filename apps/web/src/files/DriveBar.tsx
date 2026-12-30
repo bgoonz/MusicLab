@@ -4,9 +4,12 @@ import { Icon } from "../app/icons";
 import { showNotice } from "../app/undo";
 import { t, tn } from "../i18n";
 import { Button, Card, Notice } from "../ui";
+import { cloudName } from "./cloud-name";
 import { ConnectDrive } from "./ConnectDrive";
 import type { DriveSync, FilesState } from "./location";
 import type { FileStore } from "./store";
+import { IS_NATIVE } from "../platform";
+import { KEEP_OPEN_BYTES } from "./sync-on";
 import type { SyncStatus } from "./sync/sync-engine";
 import styles from "./MyFilesPage.module.css";
 
@@ -48,35 +51,38 @@ function statusText({ state, waiting, syncedAt }: SyncStatus): string {
   }
 }
 
-/** Google Drive in My files: how it is going, and what only the musician can decide. */
+/** Google Drive or Dropbox in My files: how it is going, and what only the musician can decide. */
 export function DriveBar({
   state,
 }: {
   state: Extract<FilesState, { store: FileStore }>;
 }) {
-  const { sync, connect, store } = state;
+  const { sync, connect = [], store } = state;
   const status = useStatus(sync);
   const [busy, setBusy] = useState(false);
   if (!sync || !status) {
     const kept = state.status === "cloud";
-    if (!kept && !connect) return null;
+    if (!kept && !connect.length) return null;
     return (
       <Notice
         tone={kept ? "warn" : "info"}
         role="status"
         data-testid="drive-off"
-        action={connect && <ConnectDrive connect={connect} size="sm" />}
+        action={connect.map((each) => (
+          <ConnectDrive key={each.service} connect={each} size="sm" />
+        ))}
       >
         {kept
           ? t(
               "These files are only in this browser. Download the ones you want to keep: clearing browsing data deletes them. New saves go to your Downloads folder.",
             )
           : t(
-              "Connect your Google Drive to have these files on every device you sign in on.",
+              "Connect your own cloud storage to have these files on every device you sign in on.",
             )}
       </Notice>
     );
   }
+  const cloud = cloudName(sync.service);
   const run = (work: () => Promise<void>) => {
     setBusy(true);
     work()
@@ -96,30 +102,34 @@ export function DriveBar({
         <span className={c("folder-bar-name")}>
           <Icon name="folder" size={18} />
           <span>
-            Google Drive › Practice Lab
+            {cloud} › Practice Lab
             <span className={c("muted", "drive-status")} role="status">
               {statusText(status)}
             </span>
           </span>
         </span>
         <span className={c("folder-bar-actions")}>
-          {connect && <ConnectDrive connect={connect} size="sm" again />}
+          {connect.map((each) => (
+            <ConnectDrive key={each.service} connect={each} size="sm" again />
+          ))}
           <Button
             size="sm"
             variant="ghost"
             data-testid="disconnect-drive"
             disabled={busy}
-            // One press does it: every file stays, here and in Drive, and Connect brings it back.
+            // One press does it: every file stays, here and there, and Connect brings it back.
             onClick={() =>
               run(async () => {
                 const { cancelled } = await sync.disconnect();
                 showNotice(
                   cancelled
                     ? t(
-                        "Google Drive is disconnected. Your files stay there, and the ones on this device stay here.",
+                        "{cloud} is disconnected. Your files stay there, and the ones on this device stay here.",
+                        { cloud },
                       )
                     : t(
-                        "Google Drive is disconnected, and your files stay in both places. Google may still list Practice Lab in your Google Account, under third-party connections. You can remove it there.",
+                        "{cloud} is disconnected, and your files stay in both places. {cloud} may still list Practice Lab among your connected apps. You can remove it there.",
+                        { cloud },
                       ),
                 );
               })
@@ -129,11 +139,47 @@ export function DriveBar({
           </Button>
         </span>
       </Card>
-      {asks && <SyncFolder sync={sync} store={store} status={status} />}
+      {asks && (
+        <SyncFolder
+          sync={sync}
+          store={store}
+          status={status}
+          app={state.status === "app"}
+        />
+      )}
       {status.full && (
         <Notice tone="warn" role="status">
           {t(
-            "Your Google Drive is full. New files stay on this device until there is room.",
+            "{cloud} is full. New files stay on this device until there is room.",
+            { cloud },
+          )}
+        </Notice>
+      )}
+      {IS_NATIVE && (status.sending ?? 0) > KEEP_OPEN_BYTES && (
+        <Notice tone="info" role="status" data-testid="keep-open">
+          {t("Keep Practice Lab open while this uploads.")}
+        </Notice>
+      )}
+      {status.held > 0 && (
+        <Notice
+          tone="info"
+          role="status"
+          data-testid="waits-for-wifi"
+          action={
+            <Button
+              size="sm"
+              data-testid="send-now"
+              disabled={busy}
+              onClick={() => run(() => sync.sendNow())}
+            >
+              {t("Send now")}
+            </Button>
+          }
+        >
+          {tn(
+            status.held,
+            "{count} big file waits for Wi-Fi.",
+            "{count} big files wait for Wi-Fi.",
           )}
         </Notice>
       )}
@@ -153,8 +199,9 @@ export function DriveBar({
         >
           {tn(
             status.kept,
-            "{count} file went from your Google Drive and was kept here.",
-            "{count} files went from your Google Drive and were kept here.",
+            "{count} file went from {cloud} and was kept here.",
+            "{count} files went from {cloud} and were kept here.",
+            { cloud },
           )}
         </Notice>
       )}
@@ -162,16 +209,19 @@ export function DriveBar({
   );
 }
 
-/** A picked folder that already has files: they go up only after a yes that says how many. */
+/** A picked folder, or the app's own, that already has files: they go up only after a yes that says how many. */
 function SyncFolder({
   sync,
   store,
   status,
+  app,
 }: {
   sync: DriveSync;
   store: FileStore;
   status: SyncStatus;
+  app: boolean;
 }) {
+  const cloud = cloudName(sync.service);
   const [count, setCount] = useState<number | null>(null);
   useEffect(() => {
     let live = true;
@@ -198,17 +248,25 @@ function SyncFolder({
           data-testid="sync-folder-yes"
           onClick={() => void sync.begin()}
         >
-          {t("Sync this folder too")}
+          {app ? t("Sync them too") : t("Sync this folder too")}
         </Button>
       }
     >
       {status.state === "other-connection" &&
-        `${t("This folder was synced with another account before.")} `}
-      {tn(
-        count,
-        "{count} file in this folder goes to your Google Drive.",
-        "{count} files in this folder go to your Google Drive.",
-      )}
+        `${app ? t("My files here was synced with another account before.") : t("This folder was synced with another account before.")} `}
+      {app
+        ? tn(
+            count,
+            "{count} file on this device goes to {cloud}.",
+            "{count} files on this device go to {cloud}.",
+            { cloud },
+          )
+        : tn(
+            count,
+            "{count} file in this folder goes to {cloud}.",
+            "{count} files in this folder go to {cloud}.",
+            { cloud },
+          )}
     </Notice>
   );
 }

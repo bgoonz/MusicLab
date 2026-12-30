@@ -1,3 +1,4 @@
+import { cloudName } from "./cloud-name";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { currentPlatform } from "../sandbox/offline-sandbox";
 import { useNavigate } from "react-router";
@@ -178,7 +179,9 @@ function FileRow({
           <span className={c("muted")}>
             {showPlace && file.path.length > 0 && `${placeText(file.path)} · `}
             {sizeText(file.size)} · {timeAgo(file.modified)}
-            {file.away && ` · ${t("in your Google Drive")}`}
+            {file.away &&
+              store.cloud &&
+              ` · ${t("in {cloud}", { cloud: cloudName(store.cloud) })}`}
           </span>
         </span>
         <span className={c("chevron")} aria-hidden="true">
@@ -319,16 +322,17 @@ function FileDetails({
     void confirm({
       title: t("Delete {name}?", { name: file.name }),
       body:
-        store.backing === "app"
-          ? currentPlatform() === "android"
-            ? t("It can't be undone.")
-            : t(
-                "It goes from My files and from the Files app. This can't be undone.",
-              )
-          : store.synced
-            ? t(
-                "It goes from My files on all your devices and into your Google Drive's trash, where you can get it back for 30 days.",
-              )
+        store.synced && store.cloud
+          ? t(
+              "It goes from My files on all your devices and from {cloud}, where you can still get it back for 30 days.",
+              { cloud: cloudName(store.cloud) },
+            )
+          : store.backing === "app"
+            ? currentPlatform() === "android"
+              ? t("It can't be undone.")
+              : t(
+                  "It goes from My files and from the Files app. This can't be undone.",
+                )
             : inBrowser
               ? t("It goes from this browser. This can't be undone.")
               : t(

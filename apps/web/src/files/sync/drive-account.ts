@@ -1,13 +1,18 @@
 import { workerFetch } from "../../services/worker-request";
+import { isService, type ServiceId } from "../cloud-name";
 import { CloudError } from "./cloud-service";
 import type { AccessTokens } from "./google-drive";
 
 /**
- * The Worker's side of the connection to Google Drive (apps/worker/src/files/cloud.ts), for the signed-in account. The
- * key that lasts stays there; here is only the one-hour token, in memory.
+ * The Worker's side of the connection to Google Drive or Dropbox (apps/worker/src/files/cloud.ts), for the
+ * signed-in account. The key that lasts stays there; here is only the token of a few hours, in memory.
  */
 
-export const DRIVE = "google-drive";
+/** Where each service's Allow screen is. */
+const ALLOW: Record<ServiceId, string> = {
+  "google-drive": "https://accounts.google.com",
+  dropbox: "https://www.dropbox.com",
+};
 
 /** The signed-in person, as far as this needs them. */
 export interface Account {
@@ -15,18 +20,24 @@ export interface Account {
   idToken(): Promise<string | null>;
 }
 
+export interface Connection {
+  service: ServiceId;
+  id: string;
+  /** The service took the key back; connect again. */
+  ended: boolean;
+}
+
 export interface Connections {
-  /** Google Drive can be connected by this account. */
-  available: boolean;
+  /** What this account can connect here. */
+  available: ServiceId[];
   /** They sign in with Google, so there is no account to choose. */
   googleAccount: boolean;
-  /** `ended`: Google took the key back; connect again. */
-  drive: { id: string; ended: boolean } | null;
+  connections: Connection[];
 }
 
 export type FinishResult =
   | "connected"
-  /** Drive access was left unticked or refused. */
+  /** Access was left unticked or refused. */
   | "not_allowed"
   /** Too old, used already, or started by another account. */
   | "invalid"
@@ -64,21 +75,22 @@ export class DriveAccount {
       googleAccount?: boolean;
       connections: { service: string; id: string; ended: boolean }[];
     };
-    const drive = answer.connections.find((item) => item.service === DRIVE);
     return {
-      available: answer.available.includes(DRIVE),
+      available: answer.available.filter(isService),
       googleAccount: answer.googleAccount === true,
-      drive: drive ? { id: drive.id, ended: drive.ended } : null,
+      connections: answer.connections.flatMap(({ service, id, ended }) =>
+        isService(service) ? [{ service, id, ended }] : [],
+      ),
     };
   }
 
-  /** The address of Google's Allow screen. */
-  async start(): Promise<string> {
-    const response = await this.#ask("/cloud/start", {});
+  /** The address of the service's Allow screen. */
+  async start(service: ServiceId): Promise<string> {
+    const response = await this.#ask("/cloud/start", { service });
     if (!response.ok) throw new Error(`Start ${response.status}`);
     const { url } = (await response.json()) as { url: string };
-    if (new URL(url).origin !== "https://accounts.google.com")
-      throw new Error("Not Google's address");
+    if (new URL(url).origin !== ALLOW[service])
+      throw new Error(`Not ${service}'s address`);
     return url;
   }
 
@@ -91,21 +103,26 @@ export class DriveAccount {
     return status === "not_allowed" || status === "invalid" ? status : "failed";
   }
 
-  async disconnect(): Promise<{ cancelled: boolean }> {
-    const response = await this.#ask("/cloud/disconnect", {});
+  /** Without a service, every key of the account goes. */
+  async disconnect(service?: ServiceId): Promise<{ cancelled: boolean }> {
+    const response = await this.#ask("/cloud/disconnect", { service });
     if (!response.ok) throw new Error(`Disconnect ${response.status}`);
     const answer = (await response.json()) as { cancelled?: boolean };
     return { cancelled: answer.cancelled === true };
   }
 
-  /** Tokens for this connection only: another one's would put these files in someone else's Drive. */
-  tokens(connection: string, now = () => Date.now()): AccessTokens {
+  /** Tokens for this connection only: another one's would put these files in someone else's storage. */
+  tokens(
+    service: ServiceId,
+    connection: string,
+    now = () => Date.now(),
+  ): AccessTokens {
     let held: { token: string; until: number } | null = null;
     let asking: Promise<string> | null = null;
     const ask = async () => {
       let response: Response;
       try {
-        response = await this.#ask("/cloud/token", {});
+        response = await this.#ask("/cloud/token", { service });
       } catch (error) {
         throw error instanceof CloudError ? error : new CloudError("offline");
       }

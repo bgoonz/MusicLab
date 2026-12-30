@@ -1,20 +1,20 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLocation } from "react-router";
-import { useFeature } from "../app/features";
 import { flagsLoaded, onFlagsLoaded } from "../app/flags";
 import { useServices } from "../app/services";
 import { afterStartup } from "../services/after-startup";
 import { CONNECT_PATH } from "./drive-return";
 import { mayHoldDriveFiles } from "./flags";
+import { useSyncOn } from "./sync-on";
 import type { DriveFiles } from "./sync/drive-files";
 
 /**
- * Keeps My files' Google Drive (sync/drive-files.ts) in step with who is signed in. Its code loads only while the
+ * Keeps My files' Google Drive or Dropbox (sync/drive-files.ts) in step with who is signed in. Its code loads only while the
  * feature is on, or while this browser may still hold files from when it was. Draws nothing.
  */
 export function FilesSync() {
   const { auth, user } = useServices();
-  const on = useFeature("filesSync");
+  const on = useSyncOn();
   const known = useSyncExternalStore(onFlagsLoaded, flagsLoaded);
   const [files, setFiles] = useState<DriveFiles | null>(null);
   const { pathname } = useLocation();

@@ -16,13 +16,15 @@ import {
 
 /**
  * My files sync: the connection to the musician's own Google Drive or Dropbox
- * (docs/plans/my-files-sync.md#signing-in-and-the-key-we-keep). `service` is "google-drive" when left out.
+ * (docs/plans/my-files-sync.md#signing-in-and-the-key-we-keep). `service` is "google-drive" when left out, but for
+ * disconnecting.
  *
  *   GET  /cloud/connections → what this account may connect here, and what it has connected
  *   POST /cloud/start       { service? } → { url } the service's Allow screen, for the signed-in account
  *   POST /cloud/finish      { state, code } → the connection; only the account that started it
  *   POST /cloud/token       { service? } → { accessToken } good for an hour or more, for one device's memory
- *   POST /cloud/disconnect  { service? } → the key is deleted here and cancelled at the service
+ *   POST /cloud/disconnect  { service? } → the key is deleted here and cancelled at the service; every key when no
+ *                                          service is named, as when the account is deleted
  *
  * The files never pass through here: only the key does. It is stored encrypted, reaches only files Practice Lab made
  * (drive.file) or Practice Lab's own Dropbox folder, and never leaves the Worker. Nothing here logs a code, a state or
@@ -45,7 +47,11 @@ export const UNUSED_MS = 183 * 24 * 60 * 60_000;
 export const SWEEP_CANCELS = 15;
 const KEEP_STARTS_MS = 24 * 60 * 60_000;
 const KEY_VERSION = 1;
-const STATE_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+/**
+ * A start from an app says so in front ("ios."), for the page the service returns to: it hands the answer to the app
+ * (apps/web/src/files/drive-return.ts). It proves nothing: what counts is the platform kept with the start.
+ */
+const STATE_PATTERN = /^(?:(?:ios|android)\.)?([A-Za-z0-9_-]{43})$/;
 
 export type Platform = "web" | "ios" | "android";
 
@@ -673,25 +679,23 @@ export function createCloudApp(deps: CloudDeps) {
       now: now(),
     });
     if (!kept) return c.json({ status: "limited" }, 429);
-    return c.json({ url: await on.ask.allowUrl(state, verifier, googleId) });
+    const platform = c.get("platform");
+    const marked = platform === "web" ? state : `${platform}.${state}`;
+    return c.json({ url: await on.ask.allowUrl(marked, verifier, googleId) });
   });
 
   app.post("/cloud/finish", async (c) => {
     if (!(await openServices(c)).length) return c.json(OFF, 503);
     const { state, code } = await bodyOf(c);
-    if (
-      typeof state !== "string" ||
-      !STATE_PATTERN.test(state) ||
-      typeof code !== "string" ||
-      !code ||
-      code.length > 2048
-    )
+    const secret =
+      typeof state === "string" ? STATE_PATTERN.exec(state)?.[1] : undefined;
+    if (!secret || typeof code !== "string" || !code || code.length > 2048)
       return c.json({ status: "invalid" }, 400);
     const { uid } = c.get("user");
     const at = now();
     // Unknown, used, too old and someone else's all get the same answer.
     const started = await deps.store.use(
-      await hashCode(state),
+      await hashCode(secret),
       uid,
       c.get("platform"),
       at,
@@ -765,8 +769,9 @@ export function createCloudApp(deps: CloudDeps) {
   });
 
   app.post("/cloud/disconnect", async (c) => {
-    const service = await serviceOf(c);
-    if (!service) return c.json({ status: "invalid" }, 400);
+    const { service } = await bodyOf(c);
+    if (service !== undefined && !isService(service))
+      return c.json({ status: "invalid" }, 400);
     return c.json(await disconnect(deps, c.get("user").uid, service));
   });
 

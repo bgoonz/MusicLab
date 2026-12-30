@@ -7,6 +7,7 @@ import { FakeDropbox } from "./fake-dropbox";
 import type { AccessTokens } from "./google-drive";
 import {
   REC,
+  device,
   editOnDisk,
   find,
   listed,
@@ -237,6 +238,14 @@ describe("Dropbox, through the sync engine", () => {
       "Recordings/Looper/A.m4a",
       "Recordings/Looper/B.m4a",
     ]);
+  });
+
+  it("has nothing left to send after the first file in a new folder", async () => {
+    const mac = device(connect(new FakeDropbox()));
+    await mac.engine.begin();
+    await mac.store.save(REC, "Take.m4a", text("one"));
+    await mac.engine.sync();
+    expect(mac.engine.status.waiting).toBe(0);
   });
 
   it("isn't stuck on a file that was only saved again", async () => {

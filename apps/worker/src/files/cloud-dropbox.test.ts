@@ -87,7 +87,7 @@ function setup(over: Partial<CloudDeps> = {}, db = d1()) {
   const call = async (path: string, who: string, body?: object) => {
     const response = await app.request(`/cloud/${path}`, {
       method: body ? "POST" : "GET",
-      headers: { Origin: SITE, Authorization: `Bearer ${who}` },
+      headers: { Origin: deps.origins[0]!, Authorization: `Bearer ${who}` },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
     return {
@@ -145,7 +145,8 @@ describe("connecting Dropbox", () => {
     expect((await t.call("token", "ana", {})).body.accessToken).toMatch(
       /^google-/,
     );
-    expect((await t.call("disconnect", "ana", {})).body).toEqual({
+    const drive = { service: "google-drive" };
+    expect((await t.call("disconnect", "ana", drive)).body).toEqual({
       removed: 1,
       cancelled: true,
     });
@@ -227,7 +228,54 @@ describe("Dropbox's own switch", () => {
   });
 });
 
+describe("the iPhone app", () => {
+  const IOS = "capacitor://localhost";
+  const app = (platforms: string[]) =>
+    setup({ origins: [IOS], platforms, dropbox: { ...on, platforms } });
+
+  it.each([DROPBOX, { service: "google-drive" }])(
+    "connects $service through the website's page, which can tell whose start it is",
+    async (service) => {
+      const t = app(["web", "ios"]);
+      const url = await t.start("ana", service);
+      expect(url.searchParams.get("redirect_uri")).toBe(client.redirectUri);
+      expect(url.searchParams.get("state")).toMatch(/^ios\.[\w-]{43}$/);
+      await t.connect("ana", "ana", service);
+      expect(await t.rows()).toEqual([`u-ana ${service.service}`]);
+    },
+  );
+
+  it("can't have its start finished on the website, whatever the state says", async () => {
+    const t = app(["web", "ios"]);
+    const state = (await t.start("ana", DROPBOX)).searchParams.get("state")!;
+    const web = setup({}, t.db);
+    for (const said of [state, state.slice("ios.".length), `web.${state}`])
+      expect(
+        (await web.call("finish", "ana", { state: said, code: "ana" })).status,
+      ).toBe(400);
+    expect(await t.rows()).toEqual([]);
+  });
+
+  it("is offered nothing while the settings name only the website", async () => {
+    const t = app(["web"]);
+    expect((await t.call("connections", "ana")).body.available).toEqual([]);
+    expect((await t.call("start", "ana", DROPBOX)).status).toBe(503);
+  });
+});
+
 describe("the end of a Dropbox key", () => {
+  it("comes for every service when none is named, as before deleting the account", async () => {
+    const t = setup();
+    await t.connect("ana");
+    await t.connect("ana", "ana", { service: "google-drive" });
+    await t.connect("ben");
+    expect((await t.call("disconnect", "ana", {})).body).toEqual({
+      removed: 2,
+      cancelled: true,
+    });
+    expect(await t.rows()).toEqual(["u-ben dropbox"]);
+  });
+
   it("cancels the key it replaces, and only that one", async () => {
     const t = setup();
     const first = await t.connect("ana", "shared");

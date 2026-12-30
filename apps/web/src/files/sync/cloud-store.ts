@@ -1,3 +1,4 @@
+import type { ServiceId } from "../cloud-name";
 import { uniqueName } from "../layout";
 import {
   checkName,
@@ -34,6 +35,7 @@ export class CloudStore implements FileStore {
     private readonly local: FileStore,
     private readonly index: SyncIndex,
     readonly engine: SyncEngine,
+    readonly cloud: ServiceId = "google-drive",
   ) {
     if (local.makeFolder) this.makeFolder = (path) => local.makeFolder!(path);
     if (local.share)

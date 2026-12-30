@@ -139,7 +139,7 @@ function driveCode(at: Browser, on: () => boolean) {
     },
     on,
     root: async () => at.hidden,
-    service: (tokens) =>
+    service: (_, tokens) =>
       new GoogleDrive(tokens, { fetch: new FakeDrive().fetch }),
     go: (url) => void at.calls.push(`go ${url}`),
   });

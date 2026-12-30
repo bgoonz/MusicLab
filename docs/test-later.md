@@ -86,6 +86,15 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   1. On the phone's speaker, press Play and clap the low part. Your claps are marked, and the tool's own clicks are not marked as claps.
   2. Do it again with headphones, then with a guitar or another instrument.
   - Result (clap-in-time):
+- [ ] <a id="iphone-sync"></a>**iphone-sync. My files with Google Drive or Dropbox, in the phone app** · **not yet: switched off; a session says when** · 20 min · phone app
+  1. My files › Connect. The system's window opens, you press Allow, and it closes by itself. Files already there wait for your yes.
+  2. Save a short take: a moment later it is in your Drive (or Dropbox) under Practice Lab, and in My files on the computer.
+  3. On mobile data, save a take over 20 MB (15 minutes or so). My files says it waits for Wi-Fi. Turn Wi-Fi on: it goes by itself. Once, press Send now instead.
+  4. On Wi-Fi, a recording of about 200 MB: "Keep Practice Lab open" shows and the screen stays on. Does the app stay smooth, and not close by itself?
+  5. Start such an upload again, leave the app halfway, wait a minute and come back: it goes on, not from the start, and arrives once.
+  6. Flight mode on halfway, then off: the same.
+  7. Sign out: the files are still in the app and in the Files app.
+  - Result (iphone-sync):
 - [ ] <a id="c22"></a>**C22. My files on the iPhone** · live 17 December, more on 21 December · 6 min · phone app
   1. On the first screen, is the My files row easy to see? Tap it: is the page clear?
   2. Save a Looper take, then Settings › Your data › Export. Each time a note says "Saved to My files"; Show opens the right file and Share opens the share sheet.

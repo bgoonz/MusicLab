@@ -6,18 +6,46 @@ import { showNotice } from "../app/undo";
 import { t } from "../i18n";
 import { Notice, PageHeader } from "../ui";
 import { LoadingStatus } from "../ui/LoadingStatus";
-import { claimDriveReturn, type DriveReturn } from "./drive-return";
-import { filesState } from "./location";
-import { driveFiles } from "./sync/drive-files";
+import { cloudName } from "./cloud-name";
+import {
+  claimDriveReturn,
+  returnToApp,
+  type DriveReturn,
+} from "./drive-return";
+import { answerText, driveFiles } from "./sync/drive-files";
 import styles from "./MyFilesPage.module.css";
 
 const c = classes(styles);
 
-/** Where Google comes back to: hands the code to the Worker, then goes back to where Connect was pressed. */
+/** Where Google and Dropbox come back to: hands the code to the Worker, then goes back to where Connect was pressed. */
 export function ConnectPage() {
-  usePageMeta(t("Google Drive | Practice Lab"), "", { index: false });
+  const app = returnToApp();
+  return app ? <BackToApp address={app} /> : <Finish />;
+}
+
+/** In the phone app's sign-in window, which closes by itself. The link is for when it doesn't. */
+function BackToApp({ address }: { address: string }) {
+  usePageMeta(t("My files | Practice Lab"), "", { index: false });
+  return (
+    <main className={c("page files-page")} data-testid="connect-page">
+      <PageHeader glow="peach" title={t("My files")} />
+      <Notice
+        tone="info"
+        role="status"
+        action={<a href={address}>{t("Open the app")}</a>}
+      >
+        {t("Going back to the Practice Lab app…")}
+      </Notice>
+    </main>
+  );
+}
+
+function Finish() {
+  usePageMeta(t("My files | Practice Lab"), "", { index: false });
   const navigate = useNavigate();
   const [problem, setProblem] = useState("");
+  const [service] = useState(() => driveFiles.wentTo);
+  const cloud = cloudName(service);
   const signedIn = useSyncExternalStore(
     (listener) => driveFiles.subscribe(listener),
     () => driveFiles.signedIn,
@@ -36,13 +64,13 @@ export function ConnectPage() {
     };
     if (!returned.current) return back();
     const { state, code } = returned.current;
-    if (!code)
-      return back(t("Google Drive wasn't connected. Nothing changed."));
+    if (!code) return back(answerText(service, "cancelled"));
     if (signedIn === "waiting") return;
     if (!signedIn) {
       setProblem(
         t(
-          "You're signed out here. Sign in to Practice Lab, then connect Google Drive in My files.",
+          "You're signed out here. Sign in to Practice Lab, then connect {cloud} in My files.",
+          { cloud },
         ),
       );
       return;
@@ -50,36 +78,22 @@ export function ConnectPage() {
     setProblem("");
     done.current = true;
     driveFiles.finish(state, code).then(
-      (result) => {
+      async (result) => {
         // A picked folder with files waits for a yes, which My files asks for.
-        if (result === "connected" && filesState().status === "ready") {
+        if (result === "connected" && (await driveFiles.asks())) {
           driveFiles.takeReturn();
           return void navigate("/files", { replace: true });
         }
-        if (result === "connected")
-          return back(
-            t(
-              "Google Drive is connected. What you save now goes there too, on every device you sign in on.",
-            ),
-          );
-        setProblem(
-          result === "not_allowed"
-            ? t(
-                "Google didn't get your OK for Practice Lab's files, so nothing was connected. Try again, and press Allow or Continue at Google.",
-              )
-            : result === "invalid"
-              ? t(
-                  "That took too long, or it was started with another account. Try again.",
-                )
-              : t("Google Drive couldn't be connected. Try again."),
-        );
+        const said = answerText(service, result);
+        if (result === "connected") back(said);
+        else setProblem(said);
       },
-      () => setProblem(t("Google Drive couldn't be connected. Try again.")),
+      () => setProblem(answerText(service, "failed")),
     );
-  }, [signedIn, navigate]);
+  }, [signedIn, navigate, service, cloud]);
   return (
     <main className={c("page files-page")} data-testid="connect-page">
-      <PageHeader glow="peach" title="Google Drive" />
+      <PageHeader glow="peach" title={cloud} />
       {problem ? (
         <Notice
           tone="bad"
@@ -89,7 +103,7 @@ export function ConnectPage() {
           {problem}
         </Notice>
       ) : (
-        <LoadingStatus>{t("Connecting Google Drive…")}</LoadingStatus>
+        <LoadingStatus>{t("Connecting {cloud}…", { cloud })}</LoadingStatus>
       )}
     </main>
   );

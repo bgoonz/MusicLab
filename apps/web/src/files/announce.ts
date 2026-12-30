@@ -1,3 +1,4 @@
+import type { Connect } from "./location";
 import type { FileEntry } from "./store";
 
 /**
@@ -10,7 +11,7 @@ export type Announcement =
   | { type: "failed"; name: string; reason: string }
   | { type: "tip"; name: string }
   /** Just signed in with Google: Google Drive can be connected in one press. */
-  | { type: "drive"; connect: (from: string) => Promise<void> };
+  | { type: "drive"; connect: Connect };
 
 const listeners = new Set<(announcement: Announcement) => void>();
 

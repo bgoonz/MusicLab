@@ -699,6 +699,28 @@ test.describe("the app's own build", () => {
     await expect(page).toHaveURL(/\/files$/);
   });
 
+  // My files with Google Drive or Dropbox needs an account (docs/plans/my-files-sync.md, step 3): a guest's My files
+  // is as it was, and neither the Worker nor the phone is asked anything.
+  test("a guest's My files says nothing of Google Drive or Dropbox", async ({
+    page,
+  }) => {
+    const asked: string[] = [];
+    page.on("request", (request) => {
+      if (request.url().includes("/cloud/")) asked.push(request.url());
+    });
+    await open(page, "/files");
+    await expect(page.getByText("Nothing saved yet")).toBeVisible();
+    await expect(page.getByTestId("drive-bar")).toHaveCount(0);
+    await expect(page.getByTestId("connect-drive")).toHaveCount(0);
+    await expect(page.getByTestId("connect-dropbox")).toHaveCount(0);
+    expect(asked).toEqual([]);
+    expect(
+      (await nativeCalls(page)).filter(
+        ({ plugin, method }) => plugin === "CloudSync" && method === "signIn",
+      ),
+    ).toEqual([]);
+  });
+
   // U4 (docs/plans/intuitive-app.md): the app's Library starts practice too. The daily five lead, the
   // metronome bright; no builder; routines show to everyone, in the app too (Bryan, 17 December).
   test("Library leads with the daily five, one press from the metronome", async ({

@@ -31,7 +31,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **Waiting on Bryan:** his ranked list, [docs/human-tasks.md](docs/human-tasks.md). E30, E31, A32 and most of section E
   were decided on 20 Dec (see Latest). Still open: E33, E35 (Apple's questions by 12 January), and
   the checks by hand C22, C25, C26, C28 and C29.
-- **My files sync** (Bryan, 21 Dec): through the musician's own Google Drive or Dropbox, website and apps. Google Drive on the website is built and switched off, on `claude/my-files-sync-215bb3`; trying the real Drive needs a deploy, a D1 migration and Bryan's OK ([A34](docs/human-tasks.md#a34) is done). [Plan](docs/plans/my-files-sync.md).
+- **My files sync** (Bryan, 21 Dec): through the musician's own Google Drive or Dropbox, website and apps. Google Drive on the website is built and switched off, on `claude/my-files-sync-215bb3`; trying the real Drive needs a deploy, a D1 migration and Bryan's OK ([A34](docs/human-tasks.md#a34) is done). Dropbox and the iPhone app are built on `claude/my-files-dropbox-e27cb3`. [Plan](docs/plans/my-files-sync.md).
 - **Archived branches:** tags `archive/<branch>`; bring one back with `git branch <branch> archive/<branch>`.
 
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
@@ -108,21 +108,26 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
-### 29 December 2026 — My files: Dropbox, the part behind the page, switched off (Claude Opus, side session)
+### 29 December 2026 — My files: Dropbox, and the iPhone app, switched off (Claude Opus, side session)
 
-Step 4 of the [plan](docs/plans/my-files-sync.md#dropbox-second), on `claude/my-files-dropbox-e27cb3`, which holds the whole Drive branch.
-Parts worker and app. **Not landed:** it waits for Drive to land and be tried.
+Steps 3 and 4 of the [plan](docs/plans/my-files-sync.md), delivered together at Bryan's request, on `claude/my-files-dropbox-e27cb3`, which holds
+the whole Drive branch. Parts worker and app; the iPhone part needs an app build. **Not landed:** it waits for Drive to land and be tried.
 
-- **Built:** the Dropbox class (`files/sync/dropbox.ts`), and Dropbox in the Worker's connection flow (`/cloud/*` takes a `service`; without
-  one it is Drive, whose tests pass unchanged). Its two hosts are in the content policy. No new migration.
-- **Off by itself:** `CLOUD_SYNC_DROPBOX = ""`, and there is no app key yet. **Nothing in My files opens it:** the choice of Dropbox there is the next piece.
-- **One change to the shared engine:** a new file's token now says what it holds (`reserve` in `cloud-service.ts`). Drive ignores it.
-- **Tested** with a pretend Dropbox: 76 tests and 2,870 random two-device runs after the last fix; 500 each for Drive and the plain pretend
-  service after the engine change. They found one real fault, fixed with its own test: a file replaced by one just sent from here was never
-  reported as gone. **Not tried:** the real Dropbox ([what to try](docs/plans/my-files-sync.md#dropbox-second)), and no browser tests were run.
-- **Approval can't be asked for early:** Dropbox reviews an app only from 50 connected people, and then gives two weeks.
+- **Dropbox:** the class (`files/sync/dropbox.ts`), the Worker's connection flow (`/cloud/*` takes a `service`), and the choice in My files. One service
+  at a time; the files move along when somebody changes over. No new migration.
+- **iPhone:** `CloudSyncPlugin.swift` opens Google's or Dropbox's Allow screen in the system sign-in window and tells of mobile data. Files from 20 MB
+  wait for Wi-Fi, with Send now; from 50 MB My files asks to keep the app open. The app's folder is never emptied at sign-out.
+- **Off by themselves:** `CLOUD_SYNC` without `ios`, `CLOUD_SYNC_DROPBOX = ""`, and no Dropbox app key yet. The flag `filesSync` doesn't reach the
+  apps, so there the Worker's setting is the only switch. App Review has to be told ([plan](docs/plans/my-files-sync.md#privacy-and-store-rules)).
+- **Shared code changed:** a new file's token says what it holds (`reserve`), the engine can hold big uploads, and `drive-files.ts` and My files' texts
+  name the service. Drive's own tests pass.
+- **Tested** with pretend services: unit tests, the ways to lose a file at sign-out for each service, and 800 more random two-device runs.
+  **Not run yet** (the Mac was kept quiet on 29 December): the browser tests (`my-files-drive.spec.ts`), the app tests, `npm run checks`, and
+  any build of the Swift code, so `CloudSyncPlugin.swift` has never been compiled. **Not tried:** the real Dropbox ([what to try](docs/plans/my-files-sync.md#dropbox-second)) and a real
+  iPhone ([iphone-sync](docs/test-later.md#iphone-sync)).
+- **Android** stays without it: the app has no sign-in.
 
-**Next step:** after Drive is live and tried, build the choice in My files, then ask Bryan for [A35](docs/human-tasks.md#a35).
+**Next step:** run what is listed as not run, with the sign-in window tried in the Simulator. After Drive is live and tried, merge main in and land this switched off. Then ask Bryan for [A35](docs/human-tasks.md#a35) and a TestFlight build.
 
 ### 29 December 2026 — My files: Google Drive on the website, switched off (Claude Opus, side session)
 
@@ -149,6 +154,7 @@ Bryan wants Drive to connect by itself after a Google sign-in, with no folder to
 sign-out, and the two things about the key at Google, are fixed on `claude/drive-key-at-google`**, which holds this whole branch: land that
 one, parts sandbox, worker and app. Its browser specs haven't run yet, and two choices wait for Bryan before Drive is switched on ([plan](docs/plans/my-files-sync.md#steps)). Then try the real Drive with
 Bryan's account only. The privacy wording is approved ([A34](docs/human-tasks.md#a34)): put it in the policy with the change that turns Drive on.
+
 ### 29 December 2026 — The first key plays the real piano sooner; speed after the first load measured (Claude Opus, cloud session)
 
 Branch `claude/vibrant-cannon-1wjxs7`, parts sandbox and app (downloaded tool files carry the same sound code). Landed with
@@ -172,6 +178,7 @@ the "Open a song" fix.
 **Next step:** Bryan tries [first-key](docs/test-later.md#first-key).
 
 ### 29 December 2026 — The Worker's app.ts and its tests split by area (Claude Opus, cloud session)
+
 ### 29 December 2026 — Files grouped into folders: the plan, and the Worker (Claude Opus, cloud session)
 
 Bryan asked for folders with 30 or more files side by side to be grouped into subfolders. Branch `claude/group-folders`, parts
@@ -193,6 +200,7 @@ Bryan asked for folders with 30 or more files side by side to be grouped into su
 
 **Next step:** on the Mac, review, `npm run land -- sandbox,worker,app "The Worker's files grouped into folders"`, then one free build.
 After that, `apps/web/src/admin`, when the orchestrator says so.
+
 ### 29 December 2026 — Pages don't jump when the site's font arrives (Claude Opus, side session)
 
 Branch `claude/font-stand-in`, part `app`. Not landed: it waits for its review and for Bryan's OK, as text looks slightly
@@ -207,6 +215,7 @@ different for the moment before the font loads.
 - `/about` comes off the known faults list with this.
 
 **Next step:** the review, then Bryan's yes, then `npm run land -- app "Pages don't jump when the site's font arrives"`.
+
 ### 29 December 2026 — GitHub leaves Song Studio, the Looper and clapping to the Mac (`claude/github-cant-judge`, part `none`)
 
 - **What:** `scripts/github-browser-limits.json` can name a whole spec, and lists `song-studio`, seven `looper` specs and
@@ -218,6 +227,7 @@ different for the moment before the font loads.
 - **The trial's three runs** are in [release-tests-on-github.md](docs/proposals/release-tests-on-github.md). Releases haven't changed.
 
 **Next step:** `npm run land -- none "GitHub leaves the tests it can't judge to the Mac"`.
+
 ### 29 December 2026 — Open a song goes straight to the files in Safari (Claude Opus, cloud session)
 
 Branch `claude/awesome-johnson-0pdgmq`, part app. Not landed.
@@ -260,6 +270,7 @@ Branch `claude/branch-tests-on-github`, part none. Built and run once on GitHub,
   it fails the branch. The fix is `claude/font-stand-in`, not measured yet, and needs Bryan's yes.
 
 **Next step:** the Handoff chat lands it: `npm run land -- none "A pushed branch gets its browser tests on GitHub"`.
+
 ### 29 December 2026 — The site's security policy is enforced (Claude Opus, side session)
 
 Branch `claude/csp-enforce-419cf4`, part app; lands alone, so it can be rolled back alone. Bryan's yes by voice, 29 December: "Do
@@ -272,6 +283,7 @@ you want the security policy to go live on the website, after the song splitting
 - **If something breaks:** the console names the blocked address. Roll the app back, add the address, land again.
 
 **Next step:** right after the deploy, `scripts/heavy.sh npx tsx scripts/csp-sweep.ts`, then Bryan signs out and in, and writes down a song.
+
 ### 29 December 2026 — Community pictures: replace them from a file, and put them back (Claude Opus, side session)
 
 Bryan, by voice through the orchestrator: replace the Community tools' pictures with ones drawn through the Recraft connector's
@@ -289,6 +301,7 @@ credits in the engraving style, not OpenRouter. Branch `community-picture-swap`,
   pass: "Yeah, it can go live." Pressing Replace is Bryan's own step, and which numbers stay as they are is still to be said.
 
 **Next step:** the Handoff chat reviews and signs it up, part `app`. Then Bryan's [community-pictures](docs/test-later.md#community-pictures).
+
 ### 29 December 2026 — Keyboard Shapes: every chord can be built on the computer keys (Claude Opus, side session)
 
 Branch `keyboard-shapes-reach`, part app (template version 6). `computer-keys.spec.ts` failed about 1 run in 16, and the fault was real:
@@ -385,6 +398,7 @@ ready to land; not landed.
 
 **Next step:** `npm run land -- none "A release waits for room for its browsers"`. After it, look for `checks: waited` and
 `Browser workers: 5` in the output of the next release that starts beside other work.
+
 - **The first release with it** (`677d3880`, 29 December 15:58, 1,118 tests): the browser stage took 24.2 minutes, 7.9 waiting and
   16.4 testing with 6 browsers on a quiet Mac, nothing flaky. T3's layout-shift suite held a slot for the whole wait while the load
   fell to 4. Starting at once with 3 browsers would have taken about 25.
@@ -410,6 +424,7 @@ Bryan tries [C32](docs/test-later.md#c32), about 8 minutes on his iPhone.
 
 Docs land without a deploy, so Admin › Docs can lag `main` until the next release that ships the Worker. Bryan asked for the
 date. Branch `claude/admin-docs-date`, parts worker and app. Live since 29 December, 20:09 UTC.
+
 ### 29 December 2026 — The modern web in 2027, researched (Claude Opus, cloud session)
 
 Branch `claude/practical-goodall-i9aj4b`, docs only, parts none. Not landed.

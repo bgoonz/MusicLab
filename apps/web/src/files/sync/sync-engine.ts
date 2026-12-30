@@ -34,6 +34,8 @@ import {
 
 /** Files up to this size download without being opened. */
 export const AUTO_DOWNLOAD_BYTES = 5 * 1024 * 1024;
+/** Files this big go up by themselves only where the connection isn't paid for by the byte (`Network`). */
+export const WIFI_ONLY_BYTES = 20 * 1024 * 1024;
 /** This many incoming deletes at once, if also over half of the synced files, are not acted on here. */
 export const MANY_DELETES = 3;
 /** DirectoryStore lists files at most this many folders deep; deeper ones can't be kept here. */
@@ -57,6 +59,10 @@ export interface SyncStatus {
   waiting: number;
   /** Files kept here after they went from the cloud: `uploadKept()`, or delete them in My files. */
   kept: number;
+  /** Of those waiting: big ones that go up on Wi-Fi, or with `sendNow()`. */
+  held: number;
+  /** The size of the file going up now, in bytes. */
+  sending: number | null;
   /** The musician's cloud storage is full; uploads wait. */
   full: boolean;
   /** When a round last finished, in milliseconds. */
@@ -69,6 +75,12 @@ export type SyncEvent =
   /** Many files went at once in the cloud, so the copies here were kept. */
   | { type: "kept-many"; count: number };
 
+/** What only an app can tell: whether this is mobile data, or a hotspot, or Low Data Mode. */
+export interface Network {
+  metered(): boolean;
+  onChange(listener: () => void): () => void;
+}
+
 export interface EngineOptions {
   local: FileStore;
   service: CloudService;
@@ -79,6 +91,8 @@ export interface EngineOptions {
   connection: string;
   /** This device for a kept-both name: "Chrome on Mac". */
   device: string;
+  /** Left out where the page can't tell: then nothing is held back. */
+  network?: Network;
   now?: () => number;
 }
 
@@ -131,6 +145,15 @@ export function isWaiting(record: SyncRecord): boolean {
   );
 }
 
+/** The size of what this record has to upload; null when it is a delete, a new place or nothing. */
+const toUpload = (record: SyncRecord): number | null =>
+  isWaiting(record) &&
+  !record.trash &&
+  record.local &&
+  (!record.cloud || record.edited)
+    ? record.local.size
+    : null;
+
 export class SyncEngine {
   readonly #options: EngineOptions;
   readonly #now: () => number;
@@ -141,10 +164,14 @@ export class SyncEngine {
   #running: Promise<void> | null = null;
   #again = false;
   #full = false;
+  /** Big files the musician sends over mobile data after all. */
+  readonly #anyway = new Set<string>();
   #status: SyncStatus = {
     state: "idle",
     waiting: 0,
     kept: 0,
+    held: 0,
+    sending: null,
     full: false,
     syncedAt: null,
   };
@@ -219,6 +246,54 @@ export class SyncEngine {
     await this.sync();
   }
 
+  /** The musician doesn't want to wait for Wi-Fi with the big files that wait now. */
+  async sendNow(): Promise<void> {
+    for (const record of await this.#options.index.all())
+      if (this.#isHeld(record)) this.#anyway.add(record.key);
+    await this.sync();
+  }
+
+  #isHeld(record: SyncRecord): boolean {
+    return (
+      (toUpload(record) ?? 0) >= WIFI_ONLY_BYTES &&
+      !this.#anyway.has(record.key) &&
+      Boolean(this.#options.network?.metered())
+    );
+  }
+
+  /**
+   * Uploads one file. A big one stops where Wi-Fi does, without an error: it is waiting again, and goes on from
+   * there later.
+   */
+  async #upload(
+    record: SyncRecord,
+    send: (signal: AbortSignal) => Promise<void>,
+  ): Promise<void> {
+    const stop = this.#stop.signal;
+    const pause = new AbortController();
+    let paused = false;
+    const end = () => pause.abort();
+    const look = () => {
+      if (!this.#isHeld(record)) return;
+      paused = true;
+      end();
+    };
+    if (stop.aborted) end();
+    stop.addEventListener("abort", end);
+    const off = this.#options.network?.onChange(look);
+    this.#set({ sending: record.local!.size });
+    try {
+      look();
+      if (!paused) await send(pause.signal);
+    } catch (error) {
+      if (!paused || stop.aborted) throw error;
+    } finally {
+      off?.();
+      stop.removeEventListener("abort", end);
+      this.#set({ sending: null });
+    }
+  }
+
   #set(change: Partial<SyncStatus>) {
     this.#status = { ...this.#status, ...change };
     for (const listener of this.#statusListeners) listener(this.#status);
@@ -274,6 +349,7 @@ export class SyncEngine {
       state,
       waiting: records.filter(isWaiting).length,
       kept: records.filter((record) => record.kept).length,
+      held: records.filter((record) => this.#isHeld(record)).length,
       full: this.#full,
     });
   }
@@ -738,10 +814,13 @@ export class SyncEngine {
       if (!record.trash && record.want)
         await attempt(record, (key) => this.#sendPlace(key));
     for (const record of ready) {
-      if (record.trash || !record.local) continue;
-      if (record.cloud && !record.edited) continue;
+      if (toUpload(record) === null || this.#isHeld(record)) continue;
       const failed = await attempt(record, (key) =>
-        record.cloud ? this.#sendEdit(key) : this.#sendNew(key),
+        this.#upload(record, (signal) =>
+          record.cloud
+            ? this.#sendEdit(key, signal)
+            : this.#sendNew(key, signal),
+        ),
       );
       if (failed === "full") {
         this.#full = true;
@@ -828,9 +907,8 @@ export class SyncEngine {
     });
   }
 
-  async #sendNew(key: string): Promise<void> {
+  async #sendNew(key: string, signal: AbortSignal): Promise<void> {
     const { local, service, index } = this.#options;
-    const signal = this.#stop.signal;
     const ready = await this.change(async () => {
       const all = await index.all();
       const record = all.find((item) => item.key === key);
@@ -913,7 +991,7 @@ export class SyncEngine {
     });
   }
 
-  async #sendEdit(key: string): Promise<void> {
+  async #sendEdit(key: string, signal: AbortSignal): Promise<void> {
     const { local, service } = this.#options;
     const record = await this.#get(key);
     if (!record?.cloud || !record.local || !record.edited || record.trash)
@@ -932,7 +1010,7 @@ export class SyncEngine {
       session: record.session,
       onSession: (session) =>
         this.#edit(key, (current) => ({ ...current, session })),
-      signal: this.#stop.signal,
+      signal,
     });
     await this.#edit(key, (current) => ({
       ...current,

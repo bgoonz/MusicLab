@@ -136,6 +136,10 @@ function readToken(text: string): Token | null {
   }
 }
 
+/** The same but for case, and the two ways of writing é. */
+const sameText = (a: string, b: string) =>
+  a.normalize("NFC").toLowerCase() === b.normalize("NFC").toLowerCase();
+
 const isUnder = (path: string, folder: string) => path.startsWith(`${folder}/`);
 
 export class Dropbox implements CloudService {
@@ -228,8 +232,11 @@ export class Dropbox implements CloudService {
 
   // What is there.
 
-  /** The file as the engine knows it; null for what has no bytes to keep (a Google Doc, a link). */
-  #describe(entry: Entry): CloudFile | null {
+  /**
+   * The file as the engine knows it; null for what has no bytes to keep (a Google Doc, a link). `asked`: where it was
+   * just sent, for the case of folders that were made for it and that we haven't heard of yet.
+   */
+  #describe(entry: Entry, asked?: Place): CloudFile | null {
     const { path_lower: lower, path_display: display } = entry;
     if (!lower || !display) return null;
     if (entry.is_downloadable === false || entry.symlink_info) return null;
@@ -237,9 +244,11 @@ export class Dropbox implements CloudService {
     const path = display
       .split("/")
       .slice(1, -1)
-      .map(
-        (name, at) => this.#folders.get(low.slice(0, at + 2).join("/")) ?? name,
-      );
+      .map((name, at) => {
+        const known = this.#folders.get(low.slice(0, at + 2).join("/"));
+        const ours = asked?.path[at];
+        return known ?? (ours && sameText(ours, name) ? ours : name);
+      });
     return {
       id: entry.id,
       path,
@@ -252,8 +261,8 @@ export class Dropbox implements CloudService {
   }
 
   /** A file sent or moved from here. */
-  #known(entry: Entry): CloudFile {
-    const file = this.#describe(entry);
+  #known(entry: Entry, asked?: Place): CloudFile {
+    const file = this.#describe(entry, asked);
     if (!file) throw new CloudError("missing");
     this.#sent.set(entry.id, entry.path_lower!);
     return file;
@@ -486,7 +495,7 @@ export class Dropbox implements CloudService {
       path: pathOf(upload),
       mode: "add",
     });
-    return { file: this.#known(entry), existed: false };
+    return { file: this.#known(entry, upload), existed: false };
   }
 
   async update(id: string, rev: string, upload: Upload): Promise<CloudFile> {
@@ -600,12 +609,10 @@ export class Dropbox implements CloudService {
     const now = await this.#get(id, signal);
     if (!now) throw new CloudError("missing");
     const target = pathOf(to);
-    const same = (a: string, b: string) =>
-      a.normalize("NFC").toLowerCase() === b.normalize("NFC").toLowerCase();
-    if (same(target, now.path_display ?? "")) {
+    if (sameText(target, now.path_display ?? "")) {
       // Already there. A folder's case is the folder's own.
       if (to.name.normalize("NFC") === now.name.normalize("NFC"))
-        return this.#known(now);
+        return this.#known(now, to);
       // Dropbox can't change only the case of a name, so by way of another. Cut off between the two, the next try
       // finds it there.
       const dot = to.name.lastIndexOf(".");
@@ -613,7 +620,7 @@ export class Dropbox implements CloudService {
       const between = `${base} (renaming)${to.name.slice(base.length)}`;
       await this.#move(id, pathOf({ ...to, name: between }), signal);
     }
-    return this.#known(await this.#move(id, target, signal));
+    return this.#known(await this.#move(id, target, signal), to);
   }
 
   async #move(id: string, to: string, signal: AbortSignal): Promise<Entry> {

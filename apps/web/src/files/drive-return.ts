@@ -1,15 +1,22 @@
 import { IS_NATIVE } from "../platform";
 
 /**
- * Google comes back to /files/connect with a one-time code in the address. Like a sign-in link
+ * Google or Dropbox comes back to /files/connect with a one-time code in the address. Like a sign-in link
  * (handoff-fragment.ts), it is taken into memory and out of the address before anything else runs, analytics
  * included. ConnectPage.tsx hands it to the Worker.
+ *
+ * The iPhone app connects through the same page, in the system's sign-in window. The Worker marks its state then
+ * ("ios."), and the page hands the answer on to the app. Always to the one address below, never to one read from this
+ * page's address: the system gives it to the app that opened the window and no other, and the code works only with the
+ * account and platform that started it.
  */
 export const CONNECT_PATH = "/files/connect";
+/** CloudSyncPlugin.swift waits for this scheme. No app registers it, so outside that window it opens nothing. */
+export const APP_RETURN = "com.practicelabmusic.app://files/connect";
 
 export interface DriveReturn {
   state: string;
-  /** Null when the musician pressed Cancel at Google. */
+  /** Null when the musician pressed Cancel at the service. */
   code: string | null;
 }
 
@@ -25,7 +32,15 @@ export function takeDriveReturn(
   return state ? { state, code: params.get("code") } : null;
 }
 
+/** Where an answer meant for the app goes; null when it is this page's own. */
+export function appAddress({ state, code }: DriveReturn): string | null {
+  if (!/^(ios|android)\.[\w-]+$/.test(state)) return null;
+  const answer = new URLSearchParams({ state, ...(code ? { code } : {}) });
+  return `${APP_RETURN}?${answer}`;
+}
+
 let taken: DriveReturn | null = null;
+let forApp: string | null = null;
 
 /** What the page opened with, once. */
 export function claimDriveReturn(): DriveReturn | null {
@@ -34,4 +49,14 @@ export function claimDriveReturn(): DriveReturn | null {
   return mine;
 }
 
-if (!IS_NATIVE && typeof window !== "undefined") taken = takeDriveReturn();
+/** The app's address, when this page only passes an answer on to it. */
+export const returnToApp = (): string | null => forApp;
+
+if (!IS_NATIVE && typeof window !== "undefined") {
+  taken = takeDriveReturn();
+  forApp = taken && appAddress(taken);
+  if (forApp) {
+    taken = null;
+    location.replace(forApp);
+  }
+}
