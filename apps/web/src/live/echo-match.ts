@@ -15,7 +15,7 @@
  *   the limit in up to a third of the checks, each time at another delay. A leak keeps its delay, to about
  *   3 ms in Chromium, so five checks of seven have to agree on it (`EchoVerdict`).
  */
-import { followDelay } from "../sandbox/looper-bleed";
+import { followDelay } from "../sandbox/looper/looper-bleed";
 
 /** How many times over the median a match has to stand. */
 export const LIMIT = 20;

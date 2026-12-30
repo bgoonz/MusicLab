@@ -17,7 +17,7 @@ import { Ratings } from "../../community/Ratings";
 import { templateKey } from "../../services/community/community";
 import { useTheme } from "../../app/settings/theme";
 import { ToolFrame, ToolFrameWaiting } from "../../sandbox/ToolFrame";
-import { ToolBar } from "../../sandbox/tool-bar";
+import { ToolBar } from "../../sandbox/tool-view/tool-bar";
 import type { SandboxEvent } from "../../sandbox/controller";
 import { ToolIntro } from "../../tool/ToolIntro";
 import { PermissionBadges } from "../../tool/PermissionBadges";

@@ -137,7 +137,7 @@ describe("requests the Worker checks with App Check", () => {
   });
 
   it("a ticket to the stems service (Song Studio)", async () => {
-    const { separate } = await import("../sandbox/stems");
+    const { separate } = await import("../sandbox/media/stems");
     reply = () => Response.json({ error: "no" }, { status: 429 });
     await expect(
       separate(new Blob(["x"]), { idToken: async () => "id-token" }),

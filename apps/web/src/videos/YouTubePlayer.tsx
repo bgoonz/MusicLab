@@ -2,7 +2,7 @@ import type { Video, VideoState } from "@practice-lab/protocol";
 import { useId, useMemo, useState } from "react";
 import { useTheme } from "../app/settings/theme";
 import { Modal } from "../app/interaction/Modal";
-import { VideoPanel } from "../sandbox/VideoPanel";
+import { VideoPanel } from "../sandbox/media/VideoPanel";
 import {
   youtubeWatchUrl,
   type VideoReference,

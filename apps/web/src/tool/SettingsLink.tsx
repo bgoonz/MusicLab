@@ -13,7 +13,7 @@ import { usePublicPage } from "../app/page-meta";
 import { IS_NATIVE, siteUrl } from "../platform";
 import { SettingsForm } from "../practice/SettingsForm";
 import { Button, Notice } from "../ui";
-import { TOOL_BAR_BUTTON, TOOL_BAR_LABEL } from "../sandbox/tool-bar";
+import { TOOL_BAR_BUTTON, TOOL_BAR_LABEL } from "../sandbox/tool-view/tool-bar";
 import {
   SETTINGS_PARAM,
   decodeSettings,

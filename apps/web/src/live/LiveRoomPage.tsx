@@ -51,7 +51,7 @@ import { CleanupStatus, useLessonCleanup } from "../lessons/useCleanup";
 import { LiveGate } from "./LivePage";
 import { useCall } from "./useCall";
 import { closeLiveAudio, resumeLiveAudio } from "./audio";
-import { createScreenAwake } from "../sandbox/wake-lock";
+import { createScreenAwake } from "../sandbox/tool-view/wake-lock";
 import { PreCallCheck } from "./PreCallCheck";
 import { useTranscriber } from "./useTranscriber";
 import { useIceServers } from "./useIceServers";

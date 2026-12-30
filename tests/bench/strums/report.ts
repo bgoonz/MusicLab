@@ -54,13 +54,13 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ChordAnalysis, TranscribedNote } from "@practice-lab/protocol";
-import { analyseChords } from "../../../apps/web/src/sandbox/chord-features";
+import { analyseChords } from "../../../apps/web/src/sandbox/chord-chart/chord-features";
 import {
   decodePoly,
   NOTES,
   type Posterior,
-} from "../../../apps/web/src/sandbox/note-lines";
-import { toNotes } from "../../../apps/web/src/sandbox/transcribe";
+} from "../../../apps/web/src/sandbox/transcription/note-lines";
+import { toNotes } from "../../../apps/web/src/sandbox/transcription/transcribe";
 import { songMap, type SongMap } from "../../../packages/sdk/src/song/form";
 import { joinNotes } from "../../../packages/sdk/src/song/lines";
 import { reduceChords } from "../../../packages/sdk/src/song/reduce";

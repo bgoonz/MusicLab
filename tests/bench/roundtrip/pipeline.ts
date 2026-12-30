@@ -16,7 +16,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ChordAnalysis, TranscribedNote } from "@practice-lab/protocol";
-import { analyseChords } from "../../../apps/web/src/sandbox/chord-features";
+import { analyseChords } from "../../../apps/web/src/sandbox/chord-chart/chord-features";
 import {
   BASS,
   decodeLine,
@@ -27,8 +27,8 @@ import {
   rises,
   SOLO,
   type Posterior,
-} from "../../../apps/web/src/sandbox/note-lines";
-import { SAMPLE_RATE, toNotes } from "../../../apps/web/src/sandbox/transcribe";
+} from "../../../apps/web/src/sandbox/transcription/note-lines";
+import { SAMPLE_RATE, toNotes } from "../../../apps/web/src/sandbox/transcription/transcribe";
 import { songMap, type SongMap } from "../../../packages/sdk/src/song/form";
 import { hearClip, resample } from "../chords/recording-path";
 import type { Clip } from "./perform";

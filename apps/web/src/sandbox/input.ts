@@ -1,4 +1,4 @@
-import { chordPitches } from "./chord-spectrum";
+import { chordPitches } from "./chord-chart/chord-spectrum";
 import {
   OnsetDetector,
   detectPitch,
@@ -14,7 +14,7 @@ import {
 } from "../services/sound/raw-mic";
 import { isMicBlocked, micProblem } from "../services/sound/mic-access";
 import { openDefaultInput, phoneMicEnv } from "../services/sound/phone-mic";
-import { midiUnsupportedText } from "./midi-support";
+import { midiUnsupportedText } from "./sound-check/midi-support";
 import { IS_NATIVE } from "../platform";
 
 /**

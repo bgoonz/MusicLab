@@ -159,8 +159,8 @@ async function basicPitchEngine(samples: Float32Array): Promise<Estimate[]> {
   const tf = await import("@tensorflow/tfjs");
   const bp = await import("@spotify/basic-pitch");
   const { chordTimeline } = await import("../packages/sdk/src/recordings/chord-timeline");
-  const { toNotes } = await import("../apps/web/src/sandbox/transcribe");
-  const { decodePoly } = await import("../apps/web/src/sandbox/note-lines");
+  const { toNotes } = await import("../apps/web/src/sandbox/transcription/transcribe");
+  const { decodePoly } = await import("../apps/web/src/sandbox/transcription/note-lines");
   await tf.setBackend("cpu");
   const dir = `${ROOT}apps/web/public/models/basic-pitch/`;
   const json = JSON.parse(readFileSync(`${dir}model.json`, "utf8"));
@@ -209,7 +209,7 @@ async function basicPitchEngine(samples: Float32Array): Promise<Estimate[]> {
 
 async function featuresEngine(samples: Float32Array): Promise<Estimate[]> {
   const { analyseChords } =
-    await import("../apps/web/src/sandbox/chord-features");
+    await import("../apps/web/src/sandbox/chord-chart/chord-features");
   const { chordTimeline } = await import("../packages/sdk/src/recordings/chord-timeline");
   const analysis = await analyseChords(samples, RATE);
   return chordTimeline(analysis).map((item) => ({ ...item }));

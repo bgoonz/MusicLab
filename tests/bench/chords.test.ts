@@ -15,7 +15,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
-import { chordPitches } from "../../apps/web/src/sandbox/chord-spectrum";
+import { chordPitches } from "../../apps/web/src/sandbox/chord-chart/chord-spectrum";
 import {
   chord,
   CLIP_SECONDS,

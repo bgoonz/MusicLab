@@ -6,7 +6,7 @@
  * so the website never ships the plugin.
  */
 import { registerPlugin } from "@capacitor/core";
-import type { NativeScreenAwake } from "../sandbox/wake-lock";
+import type { NativeScreenAwake } from "../sandbox/tool-view/wake-lock";
 
 export interface ScreenAwakePlugin {
   setAwake(options: { on: boolean }): Promise<void>;

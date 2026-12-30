@@ -81,9 +81,9 @@ import {
   runSoundCheck,
   skipSoundCheck,
   type SoundCheckState,
-} from "./sound-check";
+} from "./sound-check/sound-check";
 import { InputBroker } from "./input";
-import { cancelSongTranscription } from "./transcribe";
+import { cancelSongTranscription } from "./transcription/transcribe";
 import { sandboxAddress } from "@practice-lab/sdk/source";
 import { takeHeadStart } from "./head-start";
 import { sandboxPage } from "./offline-sandbox";

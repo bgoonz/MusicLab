@@ -39,7 +39,7 @@ import { setNativeAudioSession } from "../services/sound/audio-session";
 import { feel, setNativeHaptics } from "../services/sound/haptics";
 import { reportPhoneSound, setLockScreenSound } from "../services/sound/phone-sound";
 import { setOpenedListener } from "../services/tools/recent";
-import { setNativeScreenAwake } from "../sandbox/wake-lock";
+import { setNativeScreenAwake } from "../sandbox/tool-view/wake-lock";
 import { withHandoff } from "../services/sign-in/sign-in-handoff";
 
 export interface NativeShellOptions {

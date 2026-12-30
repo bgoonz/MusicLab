@@ -12,7 +12,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { fft, pow2 } from "../../../apps/web/src/sandbox/looper-fft";
+import { fft, pow2 } from "../../../apps/web/src/sandbox/looper/looper-fft";
 
 export const RATE = 48_000;
 const ROOT = fileURLToPath(new URL("../../..", import.meta.url));

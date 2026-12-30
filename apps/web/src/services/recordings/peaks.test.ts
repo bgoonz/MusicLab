@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { layerPeaks } from "../../sandbox/looper";
-import { trimPeaks } from "../../sandbox/takes";
+import { layerPeaks } from "../../sandbox/looper/looper";
+import { trimPeaks } from "../../sandbox/recording/takes";
 import { bucketPeaks, roundPeak } from "./peaks";
 import { waveformPeaks } from "./takes";
 

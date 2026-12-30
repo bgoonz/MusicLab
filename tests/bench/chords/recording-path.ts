@@ -15,8 +15,8 @@ import * as tf from "@tensorflow/tfjs";
 import {
   decodePoly,
   type Posterior,
-} from "../../../apps/web/src/sandbox/note-lines";
-import { toNotes } from "../../../apps/web/src/sandbox/transcribe";
+} from "../../../apps/web/src/sandbox/transcription/note-lines";
+import { toNotes } from "../../../apps/web/src/sandbox/transcription/transcribe";
 import { fullTheory } from "../../../packages/sdk/src/theory/theory-full";
 
 export const MODEL_RATE = 22_050;

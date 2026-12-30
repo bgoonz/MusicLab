@@ -13,8 +13,8 @@ import {
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { drumHits } from "../../../apps/web/src/sandbox/drum-hits";
-import { SAMPLE_RATE } from "../../../apps/web/src/sandbox/transcribe";
+import { drumHits } from "../../../apps/web/src/sandbox/chord-chart/drum-hits";
+import { SAMPLE_RATE } from "../../../apps/web/src/sandbox/transcription/transcribe";
 import { resample } from "../chords/recording-path";
 import { RATE, readWav } from "../tuner/samples";
 

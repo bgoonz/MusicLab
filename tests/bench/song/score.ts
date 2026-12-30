@@ -7,8 +7,8 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ChordAnalysis, TranscribedNote } from "@practice-lab/protocol";
-import { analyseChords } from "../../../apps/web/src/sandbox/chord-features";
-import { SAMPLE_RATE } from "../../../apps/web/src/sandbox/transcribe";
+import { analyseChords } from "../../../apps/web/src/sandbox/chord-chart/chord-features";
+import { SAMPLE_RATE } from "../../../apps/web/src/sandbox/transcription/transcribe";
 import { songMap, type SongMap } from "../../../packages/sdk/src/song/form";
 import {
   songScore,

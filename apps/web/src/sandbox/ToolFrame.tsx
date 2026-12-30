@@ -1,11 +1,11 @@
 import { msg, t } from "../i18n";
 import { takeHanded } from "../files/opening/open-in";
 import { canPickFromMyFiles, usePickFile } from "../files/opening/pick";
-import { openHanded } from "./open-handed";
+import { openHanded } from "./media/open-handed";
 import { useFilesState } from "../files/useFiles";
 import { dismissUndo, showUndo } from "../app/interaction/undo";
-import { createScreenAwake } from "./wake-lock";
-import { passPageKeys } from "./page-keys";
+import { createScreenAwake } from "./tool-view/wake-lock";
+import { passPageKeys } from "./tool-view/page-keys";
 import {
   LOOPER_EMPTY,
   MEDIA_ACCEPT,
@@ -46,8 +46,8 @@ import {
   liveSandboxFailedThisSession,
   rememberLiveSandboxFailed,
 } from "./offline-sandbox";
-import { PLACEHOLDER_FADE_MS, stillStarting } from "./tool-starting";
-import { rememberHeight, rememberedHeight } from "./frame-height";
+import { PLACEHOLDER_FADE_MS, stillStarting } from "./tool-view/tool-starting";
+import { rememberHeight, rememberedHeight } from "./tool-view/frame-height";
 import type { ProgressRepository } from "../services/tools/progress";
 import { memoryBackend } from "../services/tools/memory";
 import { useOptionalServices } from "../app/services";
@@ -58,15 +58,15 @@ import {
 } from "./controller";
 import { classes } from "../app/interaction/classes";
 import styles from "./ToolFrame.module.css";
-import { chooseNow } from "./choose-now";
-import { tabAudioSupport } from "./tab-audio";
+import { chooseNow } from "./media/choose-now";
+import { tabAudioSupport } from "./media/tab-audio";
 import { featureNow } from "../app/features";
-import { SoundCheckBar, SoundCheckCover } from "./SoundCheck";
-import { judgesTaps, judgesTiming, type SoundCheckState } from "./sound-check";
+import { SoundCheckBar, SoundCheckCover } from "./sound-check/SoundCheck";
+import { judgesTaps, judgesTiming, type SoundCheckState } from "./sound-check/sound-check";
 
-import { MicBlocked } from "./MicBlocked";
-import { SamplesFailed, StartError, StorageNotice } from "./ToolTrouble";
-import { Interrupted } from "./Interrupted";
+import { MicBlocked } from "./sound-check/MicBlocked";
+import { SamplesFailed, StartError, StorageNotice } from "./tool-view/ToolTrouble";
+import { Interrupted } from "./tool-view/Interrupted";
 import {
   INTERRUPTED_NOTE,
   LEFT_SCREEN_NOTE,
@@ -96,26 +96,26 @@ import {
   exportPrompt,
   stemSavePrompt,
 } from "./save-file";
-import type { TakeHost, TakeReference } from "./takes";
-import type { LooperHost } from "./looper";
+import type { TakeHost, TakeReference } from "./recording/takes";
+import type { LooperHost } from "./looper/looper";
 import { loadLatency } from "../services/sound/latency";
 import { watchTool } from "../services/tools/tool-busy";
-import { offersTuner } from "./tuner-offer";
+import { offersTuner } from "./sound-check/tuner-offer";
 import { retiredInto, TEMPLATE_IDS } from "../library/templates/templates";
-import { TunerDialog } from "./TunerDialog";
-import { useFullPage } from "./full-page";
-import { ToolBar, useBackLeavesFullPage, type ToolBarParts } from "./tool-bar";
-import { StatusPill, StatusPillButton, StatusPillLabel } from "./StatusPill";
-import { LevelMeter } from "./LevelMeter";
+import { TunerDialog } from "./sound-check/TunerDialog";
+import { useFullPage } from "./tool-view/full-page";
+import { ToolBar, useBackLeavesFullPage, type ToolBarParts } from "./tool-view/tool-bar";
+import { StatusPill, StatusPillButton, StatusPillLabel } from "./tool-view/StatusPill";
+import { LevelMeter } from "./sound-check/LevelMeter";
 import { Button } from "../ui";
 
 // Loaded only for tools with the "record" permission, as the frame starts.
-const loadRecordKit = () => import("./record-kit");
+const loadRecordKit = () => import("./recording/record-kit");
 type RecordKit = Awaited<ReturnType<typeof loadRecordKit>>;
 
 // The media and video panels, for tools with a permission that shows one. Loaded before the frame is made, not
 // as it starts: mounting them late let a tool drive its player before the panel was there.
-type MediaKit = typeof import("./media-kit");
+type MediaKit = typeof import("./media/media-kit");
 let mediaKit: MediaKit | null = null;
 const MEDIA_PERMISSIONS: readonly Permission[] = [
   "media",
@@ -132,7 +132,7 @@ export async function preloadFrame(tool: Tool): Promise<void> {
     void loadRecordKit().catch(() => {});
   if (needsMediaKit(tool) && !mediaKit)
     mediaKit = await loadChunk(
-      () => import("./media-kit"),
+      () => import("./media/media-kit"),
       (kit) => kit,
     );
 }

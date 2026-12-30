@@ -13,9 +13,9 @@
  * true one; a crash counts as a hat). Its thresholds were set on the four band scores, so this is their
  * held-out check too. 18 December: kick 92, snare 96, hat 96 (90 before a hat counted by its climb).
  */
-import { analyseChords } from "../../../apps/web/src/sandbox/chord-features";
-import { drumHits } from "../../../apps/web/src/sandbox/drum-hits";
-import { SAMPLE_RATE } from "../../../apps/web/src/sandbox/transcribe";
+import { analyseChords } from "../../../apps/web/src/sandbox/chord-chart/chord-features";
+import { drumHits } from "../../../apps/web/src/sandbox/chord-chart/drum-hits";
+import { SAMPLE_RATE } from "../../../apps/web/src/sandbox/transcription/transcribe";
 import { songMap } from "../../../packages/sdk/src/song/form";
 import { WEIGHTS } from "../../../packages/sdk/src/song/rhythm";
 import { songScore } from "../../../packages/sdk/src/song/score";

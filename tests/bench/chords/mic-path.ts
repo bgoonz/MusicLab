@@ -7,7 +7,7 @@
  * The AnalyserNode is reproduced from the Web Audio specification: a Blackman window (a0 0.42, a1 0.5,
  * a2 0.08), an FFT divided by its size, and 20·log10 of the magnitude.
  */
-import { chordPitches } from "../../../apps/web/src/sandbox/chord-spectrum";
+import { chordPitches } from "../../../apps/web/src/sandbox/chord-chart/chord-spectrum";
 
 export const FFT_SIZE = 8192;
 export const POLL_SECONDS = 0.08;

@@ -9,7 +9,7 @@ test("Basic Pitch hears a chord and a melody", async ({ page }) => {
   await page.goto("/");
   const result = await page.evaluate(async () => {
     type Notes = { notes: { midi: number; time: number }[] };
-    const path = "/src/sandbox/transcribe.ts"; // served by the app's dev server
+    const path = "/src/sandbox/transcription/transcribe.ts"; // served by the app's dev server
     const { transcribeSamples } = (await import(/* @vite-ignore */ path)) as {
       transcribeSamples(
         samples: Float32Array,
@@ -73,7 +73,7 @@ test("chordTimeline names sevenths, sus and slash chords in what Basic Pitch hea
   await page.goto("/");
   const timelinePath = `/@fs${fileURLToPath(new URL("../../packages/sdk/src/recordings/chord-timeline.ts", import.meta.url))}`;
   const out = await page.evaluate(async (timelinePath) => {
-    const transcribePath = "/src/sandbox/transcribe.ts";
+    const transcribePath = "/src/sandbox/transcription/transcribe.ts";
     const { transcribeSamples } = (await import(
       /* @vite-ignore */ transcribePath
     )) as any; // served by the app's dev server

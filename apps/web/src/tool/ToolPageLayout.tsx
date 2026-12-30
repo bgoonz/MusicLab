@@ -22,7 +22,7 @@ import {
   TOOL_BAR_BUTTON,
   TOOL_BAR_LABEL,
   type ToolBarParts,
-} from "../sandbox/tool-bar";
+} from "../sandbox/tool-view/tool-bar";
 
 export type { ToolBarParts };
 import styles from "./ToolPageLayout.module.css";

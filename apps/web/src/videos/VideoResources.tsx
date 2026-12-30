@@ -4,7 +4,7 @@ import { useEffect, useId, useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
 import { useTheme } from "../app/settings/theme";
-import { VideoPanel } from "../sandbox/VideoPanel";
+import { VideoPanel } from "../sandbox/media/VideoPanel";
 import {
   appendVideo,
   isPlaylistId,

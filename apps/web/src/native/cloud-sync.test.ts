@@ -2,7 +2,7 @@ import { expect, it, vi } from "vitest";
 import { cloudSyncApp, type CloudSyncPlugin } from "./cloud-sync";
 
 // It watches the page, which Node has none of; screen-awake.test.ts tests it.
-vi.mock("../sandbox/wake-lock", () => ({
+vi.mock("../sandbox/tool-view/wake-lock", () => ({
   createScreenAwake: () => ({ set: () => {} }),
 }));
 

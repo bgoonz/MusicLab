@@ -60,9 +60,9 @@ const KEPT: { file: string; title: string; why: Why }[] = [
   { file: "sandbox/ToolFrame.tsx", title: "stemSavePrompt", why: "the app's own button for a tool it didn't write" },
   { file: "sandbox/ToolFrame.tsx", title: 't("Reset {title}?"', why: "reset" },
   { file: "sandbox/ToolFrame.tsx", title: 't("Delete “{name}”?"', why: "can't be brought back" },
-  { file: "sandbox/takes.ts", title: "`Delete “${take.name}”?`", why: "can't be brought back" },
+  { file: "sandbox/recording/takes.ts", title: "`Delete “${take.name}”?`", why: "can't be brought back" },
   // lab.takes save from a tool the app didn't write, or without a press.
-  { file: "sandbox/takes.ts", title: "`Save ${name}?`", why: "the app's own button for a tool it didn't write" },
+  { file: "sandbox/recording/takes.ts", title: "`Save ${name}?`", why: "the app's own button for a tool it didn't write" },
   { file: "tool/useDeleteTool.tsx", title: "t('Delete \"{title}\"?'", why: "publishing" },
   { file: "tool/useDeleteTool.tsx", title: 't("Couldn\'t delete it")', why: "an error, not a question" },
   { file: "videos/PlaylistLibrary.tsx", title: 't("Delete this playlist?")', why: "can't be brought back" },

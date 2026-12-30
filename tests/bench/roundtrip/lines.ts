@@ -7,8 +7,8 @@ import {
   decodeLine,
   SOLO,
   type LineOptions,
-} from "../../../apps/web/src/sandbox/note-lines";
-import { toNotes } from "../../../apps/web/src/sandbox/transcribe";
+} from "../../../apps/web/src/sandbox/transcription/note-lines";
+import { toNotes } from "../../../apps/web/src/sandbox/transcription/transcribe";
 import { PIECES } from "./corpus";
 import { noteF } from "./metrics";
 import { renderClip, VERSIONS } from "./perform";
