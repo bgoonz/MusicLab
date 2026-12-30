@@ -258,6 +258,8 @@ UTC day at a time, nothing charged:
   person's try back. Only the service's report does that, never the browser. A ticket with no report gives the
   person's own try back after 10 minutes (it was never used, or the report was lost). A song paid for before
   21 December gets its held credit back when reported.
+- A person can also take at most twice their songs in tickets a day (4 signed out, 20 for an account), used or not, so that one person can't use
+  up everyone's 50: "Too many tries at separating a song today. Try again tomorrow."
 - Everyone's 50 a day counts every ticket given, whatever came of it. So failing on purpose doesn't run the GPU for
   free, and if the service's reports ever stop arriving (an old service, a changed Worker address) the cost stays
   bounded. The service logs a report the Worker refuses. Deploy the service before the Worker when both change.
