@@ -98,7 +98,7 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ### 30 December 2026 — My files in the navigation on phones (Claude Opus, cloud session)
 
-Branch `claude/funny-mccarthy-1ctrcm`, part `app`. Bryan, 30 December: he didn't see My files in the navigation, and it should be there in both
+Branch `claude/my-files-on-phones` (from the cloud chat's `claude/funny-mccarthy-1ctrcm`), part `app`. Bryan, 30 December: he didn't see My files in the navigation, and it should be there in both
 mobile versions too, above all because of Google Drive and Dropbox. **Not landed.**
 
 - **The app:** My files is a tab between Templates and Settings, lit on `/files`, on iPhone and Android, in builds that have the file library. The five
@@ -110,10 +110,13 @@ mobile versions too, above all because of Google Drive and Dropbox. **Not landed
 - **When Dropbox goes to everyone,** add it to `FOR_EVERY_ACCOUNT` (`files/cloud-name.ts`); a test fails until it matches `wrangler.toml`.
 - **Not switched on:** cloud storage in the iPhone app. [What is missing, step by step](docs/plans/my-files-sync.md#switch-on-iphone).
 - **Known, and the same on `main`:** the app test "turning the iPad" often fails in Chromium: it measures the page before it has drawn.
-- **Not tested:** WebKit (the cloud has only Chromium), a real iPhone or Android phone, a real Google sign-in from the new button. Nobody has read
-  the five translations.
+- **On a phone** the page no longer says "or drop files here": nothing can be dropped there. iPads and computers still say it.
+- **Checked on the Mac:** `npm run test:app` in WebKit (47 of 47). The Drive tests in WebKit, from a temporary copy with a normal profile
+  ([why](docs/gotchas/testing.md)): all pass but the one about picking a folder, which WebKit can't do. The five tabs in the iPhone 18 Pro Simulator at
+  normal, largest and largest accessibility text: every name whole, on one line, the lit tab right.
+- **Not tested:** a real iPhone or Android phone, a real Google sign-in from the new button. Nobody has read the five translations.
 
-**Next step:** `npm run test:app` and `my-files-drive.spec.ts` in WebKit on the Mac, land with part `app`, then a new TestFlight build for the tab.
+**Next step:** land with part `app`, then a new TestFlight build for the tab.
 
 ### 30 December 2026 — Dropbox in My files for staff accounts, prepared (Claude, cloud session)
 

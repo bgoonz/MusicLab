@@ -849,6 +849,33 @@ test.describe("on a phone", () => {
   });
 });
 
+test("only where files can be dropped does the page say so", async ({
+  browser,
+}) => {
+  for (const [size, isMobile, shown] of [
+    [{ width: 390, height: 844 }, true, false],
+    [{ width: 844, height: 390 }, true, false],
+    [{ width: 820, height: 1180 }, true, true],
+    [{ width: 1280, height: 800 }, false, true],
+  ] as const) {
+    const context = await browser.newContext({
+      viewport: size,
+      isMobile,
+      hasTouch: isMobile,
+    });
+    const page = await context.newPage();
+    const cloud = new Cloud();
+    cloud.connected = true;
+    await cloud.serve(page);
+    await cloud.open(page, "/files");
+    await expect(page.getByTestId("add-files")).toBeVisible();
+    await expect(page.getByText("or drop files here")).toBeVisible({
+      visible: shown,
+    });
+    await context.close();
+  }
+});
+
 test("a visitor whose browser can keep a folder is offered both", async ({
   page,
 }) => {
