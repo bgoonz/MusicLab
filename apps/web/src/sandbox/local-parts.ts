@@ -36,7 +36,19 @@ export interface PartsRange {
   to: number;
   instruments: readonly string[];
   takes?: readonly Take[];
+  /** This computer's server only: a separated song's six parts, in LOCAL_STEMS_SENT's order, instead of takes. */
+  six?: readonly Float32Array[];
 }
+
+/** The parts the server on this computer is sent (services/transcription/dettato_local.py, STEMS). */
+export const LOCAL_STEMS_SENT = [
+  "bass",
+  "vocals",
+  "guitar",
+  "piano",
+  "rest",
+  "drums",
+] as const;
 
 /** What the private model answers, in the file's timeline. */
 export interface HeardParts {
@@ -232,14 +244,17 @@ export function createLocalParts(
     range: PartsRange,
   ): Promise<HeardParts> {
     const named = namedOf(range.instruments);
+    const { six, from, to } = range;
     let response: Response;
     try {
       response = await send(
-        `${origin}/transcribe${partsQuery(named, range.takes)}`,
+        `${origin}/transcribe${partsQuery(named, range.takes)}${six ? `&parts=${LOCAL_STEMS_SENT.join("%7C")}` : ""}`,
         {
           method: "POST",
           headers: { "Content-Type": "audio/wav" },
-          body: partsWav(samples, rate, range),
+          body: six
+            ? passageWavOf(six, rate, from, to)
+            : partsWav(samples, rate, range),
         },
       );
     } catch {

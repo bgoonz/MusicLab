@@ -887,6 +887,7 @@ function RunningFrame({
                     kit.transcribeSamples(samples, range),
                   parts: hearParts,
                   mayHearParts,
+                  sixParts: local !== null,
                   rate: kit.SAMPLE_RATE,
                 },
                 () => mediaStems.current,

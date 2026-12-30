@@ -612,8 +612,8 @@ export function stemSamples(
   set: StemSet,
   decode: (blob: Blob) => Promise<Float32Array>,
 ) {
-  const cache = new Map<StemSource, Promise<Float32Array>>();
-  const one = (source: StemSource): Promise<Float32Array> => {
+  const cache = new Map<StemSource | FineStem, Promise<Float32Array>>();
+  const one = (source: StemSource | FineStem): Promise<Float32Array> => {
     let samples = cache.get(source);
     if (!samples) {
       samples =
@@ -628,7 +628,9 @@ export function stemSamples(
                 return out;
               },
             )
-          : decode(set[source]);
+          : set[source]
+            ? decode(set[source])
+            : Promise.reject(new Error(`no ${source}`));
       cache.set(source, samples);
       samples.catch(() => cache.delete(source));
     }

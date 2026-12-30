@@ -45,7 +45,6 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - 30 Dec — "Skip to the tool" works in Firefox (`claude/skip-link-firefox`, part **app**). Firefox won't move the focus into a tool's frame while a key is being handled, so the link did nothing there, on every tool's page tried; the focus now moves just after the press. Test in `hands-free.spec.ts`. Next: land it.
 - 30 Dec — The clock no longer doubles or drops a beat after a quick stop and start (`claude/no-missing-first-beats`, parts **sandbox,app**). Stop now drops the ticks Tone hasn't handed out yet (`dropWaitingTicks` in `packages/sdk/src/timing/clock.ts`). The doubled beat was seen in a real browser only with Stop 9 to 54 ms after Repeat (24 of 300 runs on the old clock), never with presses a person makes; it failed the tempo switch test in two releases. The missing beat was seen only in simulation. **The change to undo if** beats go missing at the start of a take, or Stop reacts late. Tests on the real Tone: `clock-real-tone.test.ts`.
 - 30 Dec — Four browser tests no longer fail on a busy Mac (`claude/steadier-under-load`, tests and docs only). It was the tests' own timing each time, not the tools (three saved traces, and slowed runs for the video markers): two clicks landed beside the button and are now pressed by key, the rhythm test measures both marks in one go, and the tuner's hold runs on the test's clock. Next: land with `none`.
-- 30 Dec — Song Studio: a transcriber for each separated part beats today's way, measured only ([README](tests/bench/specialists/README.md)), `claude/split-transcribers-experiment-a77818`. Next: Bryan's pick on [E31.4](docs/human-tasks.md#e31).
 - 30 Dec — The SDK's files are in folders (`packages/sdk/src`: `sound/`, `timing/`, `music/`, `chords/`, `theory/`, `score/`, `recordings/`, `saving/`; `input/` as it was), on `claude/group-sdk`, parts **sandbox,app**; moves only ([plan](docs/plans/folder-grouping.md)). Next: land it; then services, library and `tests/e2e`.
 - 30 Dec — The generator's files are in folders (`packages/generator/src`: `prompt/`, `checks/`, `models/`, `assistants/`), on `claude/group-generator`, parts **worker,app**; moves only ([plan](docs/plans/folder-grouping.md)). Next: land it; then the SDK, services, library and `tests/e2e`.
 - 30 Dec — Song Studio: marking one bar after tapping moves only the bar lines (`claude/marked-bar-keeps-tempo`, parts **sandbox,app**). Before, it could turn 96 beats a minute into 144, or 4/4 into 2/4, depending on the beat marked. Unit tests in 4/4, 3/4 and 6/8; the browser test checks the tempo right after the mark. Next: land.
@@ -95,6 +94,17 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ## Latest
 
+### 30 December 2026 — Song Studio: Dettato on Bryan's Mac, to compare by ear (`claude/dettato-notes`, Claude Opus)
+
+Bryan picked E31.4 (b). `services/transcription/trial.sh` starts separation, both ways of writing the notes and a page to hear them in step
+([README](services/transcription/README.md#the-dettato-trial-30-december-2026-never-deployed)). **Nothing is live and the branch is not landed**: it waits
+for his ear. The live way (`takes`, `hosted-parts.ts`, `notes.py`) is unchanged; the six parts go only to a server on this computer, from a development build.
+
+- **Tried with the real models:** his neo-soul track (2 min): 254 electric piano notes today, 402 with Dettato, bass and drums the same. A 25-second
+  clip went through the page and through Song Studio, both ways. Whether 402 is better is for his ear; no written score of it exists.
+- **Known:** an electric piano or organ the splitter leaves out of the piano part may be written worse than today.
+
+**Next step:** Bryan listens. Yes: the licence question, a timed Modal run with his OK to the amount, then the release. No: tag and drop the branch.
 ### 30 December 2026 — Firebase's core loads only when something needs it (`claude/firebase-core-later`, Claude Opus, side session)
 
 The home page's JavaScript was about to pass its 225 KiB limit with the My files branches. A signed-out visitor now downloads none of

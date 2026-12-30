@@ -4,12 +4,14 @@ import {
   TRANSCRIBE_LIMITS,
   type ChordAnalysis,
   type DrumHit,
+  type FineStem,
   type MediaState,
   type StemSource,
   type Transcription,
 } from "@practice-lab/protocol";
 import { CANCELLED_MESSAGE, MEMORY_MESSAGE } from "./chord-analysis";
 import {
+  LOCAL_STEMS_SENT,
   namedOf,
   type HeardParts,
   type PartsRange,
@@ -18,7 +20,7 @@ import {
 
 /** Mono samples of a stem of the open song, or null when it isn't separated (stems.ts). */
 export type StemReader = () =>
-  | ((source: StemSource) => Promise<Float32Array>)
+  | ((source: StemSource | FineStem) => Promise<Float32Array>)
   | null;
 export const NO_STEMS_MESSAGE = "Separate the instruments first.";
 
@@ -72,6 +74,11 @@ export interface MediaTranscribeEnv {
    * the app's own templates on their own pages (ToolFrame.tsx). Left out, it may.
    */
   mayHearParts?: () => boolean;
+  /**
+   * Send a separated song as its six parts, for the trial of Dettato on this computer
+   * (services/transcription/dettato_local.py). Development only; the app's service takes `takes`.
+   */
+  sixParts?: boolean;
   /** The rate `decode` gives (Basic Pitch's). */
   rate?: number;
 }
@@ -133,6 +140,18 @@ async function readTakes(
   }
 }
 
+/** A separated band's six parts (LOCAL_STEMS_SENT), or null when it isn't one or has only the four stems. */
+async function readSix(
+  stems: StemReader,
+  instruments: readonly string[],
+): Promise<Float32Array[] | null> {
+  const read = stems();
+  if (!read || !separatedTakes(instruments)) return null;
+  return Promise.all(LOCAL_STEMS_SENT.map((stem) => read(stem))).catch(
+    () => null,
+  );
+}
+
 export function createMediaTranscriber(
   file: () => Blob | null,
   state: () => MediaState | null,
@@ -192,12 +211,13 @@ export function createMediaTranscriber(
       }
       onProgress?.(0);
       // A separated song: each part written with the instruments it holds.
-      const takes = await readTakes(stems, range.instruments);
+      const six = env.sixParts ? await readSix(stems, range.instruments) : null;
+      const takes = six ? null : await readTakes(stems, range.instruments);
       const heard = await env.parts(samples, env.rate ?? 22_050, {
         from,
         to,
         instruments: range.instruments,
-        ...(takes ? { takes } : {}),
+        ...(six ? { six } : takes ? { takes } : {}),
       });
       onProgress?.(1);
       const all = heard.parts

@@ -123,3 +123,24 @@ Each time:
 browser's console: `localStorage.setItem("practice-lab:local-parts", "1")` and reload: Song Studio uses MuScriptor
 on this computer instead of the service. About 13 s of work per minute of audio on an M-series Mac once loaded
 (loading takes about 25 s).
+
+### The Dettato trial (30 December 2026, never deployed)
+
+Dettato writes the guitar, the keys and the tune of a separated song; MuScriptor keeps the bass, the voice, the drums and
+the beat, as measured in [tests/bench/specialists](../../tests/bench/specialists/README.md). It needs the environment
+above, Dettato's own (`envs/dettato`, `dettato` 2.0.1 and `soxr`; its weights are already downloaded on Bryan's Mac) and
+the separation's ([services/stems](../stems/README.md)). One command starts all of it:
+
+```
+services/transcription/trial.sh
+```
+
+- **<http://127.0.0.1:8790/>** plays the recording, today's notes and Dettato's in step, and writes any other song both
+  ways (about a minute and a half of work for a two-minute song, plus the separation). Songs tried are kept in the main
+  checkout's `scratch/song-studio-compare`; delete them there.
+- **In Song Studio** (`npm run dev`, then `localStorage` keys `practice-lab:local-parts` and `practice-lab:local-stems`
+  set to `"1"`): a separated band is sent as six parts, and the page's last buttons choose today's way or Dettato.
+- `dettato_local.py` has the rules, `test_dettato.py` their test (no model needed). Two things the measurement didn't
+  have: a key struck again while it sounds ends its earlier note, and what is left is read even with no tune named.
+- **Known:** when the splitter leaves an electric piano or organ out of the piano part, Dettato may write the keys
+  worse than today. Not solved.
