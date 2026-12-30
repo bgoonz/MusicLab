@@ -84,6 +84,8 @@ class Cloud {
       });
     });
     await page.route("https://www.googleapis.com/**", async (route) => {
+      // Without a connection the pretend Drive throws, as a real request would.
+      if (this.drive.offline) return route.abort("internetdisconnected");
       const request = route.request();
       const body = request.postDataBuffer();
       const answer = await this.drive.fetch(request.url(), {
