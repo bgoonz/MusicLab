@@ -52,7 +52,7 @@ test("groove pads drop out for a bar and report how far your taps drifted", asyn
   const frame = await openTemplate(page, "Groove Pads");
   await frame.locator("#dropout").selectOption("3-1");
   await frame.locator("lab-tempo input[type=range]").fill("180");
-  await frame.locator("lab-play-button button").click();
+  await frame.locator("lab-play-button button").press("Enter");
   const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
   // The fourth bar is silent; tap its beats (and the band's return) 30 ms late: close, so no figure.
   // As soon as the first silent beat is queued, queue taps for it, the next three and the return.
@@ -943,7 +943,7 @@ test("the wait-mode play-along waits for each note and chord, then scores playin
 
   // Both hands: the first step is the left-hand chord with the melody note, played on the screen keys.
   await frame.locator("#hand").selectOption("both");
-  await frame.locator("#go button").click();
+  await frame.locator("#go button").press("Enter");
   await expect(frame.locator("#phase")).toHaveText(
     "Play C3 + G3 + E4 together",
   );
@@ -1106,7 +1106,7 @@ test("the practice randomizer rolls a new progression and counts in", async ({
   await expect(frame.locator("#status")).toHaveText("Roll 2");
   await frame.locator("#key").selectOption("G");
   await expect(frame.locator("#heading")).toHaveText("G major");
-  await frame.locator("#play").click();
+  await frame.locator("#play").press("Enter");
   await expect(frame.locator("#status")).toContainText("Count-in", {
     timeout: 4_000,
   });

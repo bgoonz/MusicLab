@@ -236,7 +236,9 @@ test("the chord progression ear trainer names a progression from several styles"
   const sandbox = sandboxFrame(page);
   const bar = frame.locator("#bars > * > strong").first();
   await frame.locator("#set").selectOption("all");
-  await frame.locator("#play button").click();
+  // By keyboard: a click just after a scroll can miss the tool (docs/gotchas/testing.md).
+  await frame.locator("#play button").press("Enter");
+  await expect(frame.locator("#play button")).toHaveText("Stop");
   await expect(bar).toHaveText("?");
   await expect.poll(() => sandbox.evaluate("lab.clock.running")).toBe(true);
   const item = await asked(page);

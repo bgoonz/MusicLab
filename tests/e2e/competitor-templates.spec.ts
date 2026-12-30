@@ -70,7 +70,7 @@ test("interval ear: accuracy per interval fills in, survives a reload, and compo
     again.locator("#choices button:not([hidden])").first(),
   ).toHaveText("minor 9th");
   await again.locator("#direction").selectOption("mixed");
-  await again.locator("#start").click();
+  await again.locator("#start button").press("Enter");
   await expect(again.locator("#feedback")).toHaveText(
     /^Which interval was that \((ascending|descending)\)\?$/,
   );

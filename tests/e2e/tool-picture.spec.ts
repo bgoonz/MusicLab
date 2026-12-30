@@ -78,7 +78,7 @@ async function mockServer(page: Page) {
 }
 
 /** Reads the one saved tool, after putting `fields` on it when given. */
-const savedTool = (page: Page, fields?: Record<string, string>) =>
+const savedTool = (page: Page, fields?: Record<string, string | undefined>) =>
   page.evaluate(async (change) => {
     const db: IDBDatabase = await new Promise((resolve, reject) => {
       const open = indexedDB.open("practice-lab");
@@ -160,6 +160,10 @@ test("a tool built with AI keeps its screenshot, and its cards show a drawing", 
   await expect(page.getByTestId("publish-panel")).toContainText("Published");
   await page.goto("/tools");
   await expect(page.getByTestId("tool-card")).toContainText("Published");
+  // One picture a tool: without one of its own, the card shows the one in Community.
+  await savedTool(page, { drawing: undefined });
+  await page.reload();
+  await expect(page.getByTestId("card-picture")).toHaveAttribute("src", src);
   await page.goto("/community");
   await expect(page.getByTestId("community-picture")).toHaveAttribute(
     "src",

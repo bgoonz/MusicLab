@@ -27,9 +27,16 @@ export const PROMPT_VARIANTS = [
   // core and the instructions cached, then only the sections and two or three examples a request
   // needs (lean-prompt.ts). About 80,000 tokens instead of 285,000.
   "lean-v1",
+  // lean-v1 with only the conventions of templates/README.md, and no cache write for the request's own block
+  // (docs/proposals/ai-call-savings.md): about 10% cheaper by estimate. Not the default yet.
+  "lean-v2",
 ] as const;
 export type PromptVariant = (typeof PROMPT_VARIANTS)[number];
 export const DEFAULT_PROMPT_VARIANT: PromptVariant = "lean-v1";
+
+/** The variants that send the reference's core and each request's own sections and examples. */
+export const isLean = (variant: PromptVariant): boolean =>
+  variant === "lean-v1" || variant === "lean-v2";
 
 export function isPromptVariant(value: unknown): value is PromptVariant {
   return (PROMPT_VARIANTS as readonly unknown[]).includes(value);
@@ -110,8 +117,8 @@ export function examplesFor(
   variant: PromptVariant = DEFAULT_PROMPT_VARIANT,
   examples: readonly TemplateSource[] = [],
 ): TemplateSource[] {
-  // lean-v1's core carries no examples; each request's block has its own (lean-prompt.ts).
-  if (variant === "lean-v1") return [];
+  // A lean core carries no examples; each request's block has its own (lean-prompt.ts).
+  if (isLean(variant)) return [];
   const chosen =
     variant === "full"
       ? [...templates]
