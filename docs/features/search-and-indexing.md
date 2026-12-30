@@ -110,6 +110,7 @@ Everything else is kept out of results:
 - Any other address is served from `404.html` with a real 404 status (no catch-all rewrite in
   `firebase.json`). The app still starts there, so a route missing from `firebase.json` keeps working
   for people but returns 404 to search engines: add new public routes to the rewrites.
+  Every guide is built as its own page, so `/guides/**` has no rewrite and a made-up guide is a real 404.
 - Community tools published after the last deploy are served from `shell.html` (indexable); the app
   sets their title and canonical link.
 
