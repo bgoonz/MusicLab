@@ -107,6 +107,15 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 29 December 2026 — A chosen file opens in automated Firefox again (Claude Opus, orchestrator)
+
+Branch `firefox-early-cancel`, part app. After the "Open a song" fix the live check failed in Firefox (Loop a Passage, my
+recording): automated Firefox says "cancel" about 4 ms after the chooser opens and hands the file over later, and
+`choose-now.ts` had stopped listening. It now keeps listening after a cancel nobody could have pressed. A person's own Firefox
+should say "cancel" only when they cancel; that is not tested. `media-open.spec.ts` covers it.
+
+**Next step:** none, if the golden path passes in Firefox after this lands.
+
 ### 29 December 2026 — The first key plays the real piano sooner; speed after the first load measured (Claude Opus, cloud session)
 
 Branch `claude/vibrant-cannon-1wjxs7`, parts sandbox and app (downloaded tool files carry the same sound code). Landed with
