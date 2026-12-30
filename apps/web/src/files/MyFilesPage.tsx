@@ -13,6 +13,7 @@ import { SearchField } from "../library/SearchField";
 import { Button, Card, EmptyState, Notice, PageHeader, Segmented } from "../ui";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { filesHref } from "./announce";
+import { cloudName } from "./cloud-name";
 import { ConnectDrive } from "./ConnectDrive";
 import { DriveBar, EarlierFilesNotice } from "./DriveBar";
 import { FileList, sizeText } from "./FileList";
@@ -76,17 +77,26 @@ export function MyFilesPage() {
   return (
     <main className={c("page files-page")} data-testid="my-files">
       <Header state={state} />
-      {state.earlier && <EarlierFilesNotice earlier={state.earlier} />}
+      {state.earlier && (
+        <EarlierFilesNotice earlier={state.earlier} cloud={goesTo(state)} />
+      )}
       {soon ? <Opening /> : <Body state={state} />}
       {state.refused && (
         <p className={c("muted")} data-testid="storage-refused">
           {t(
-            "This browser isn't letting Practice Lab keep files, so Google Drive doesn't work here. That is usual in a private window: open Practice Lab in an ordinary one.",
+            "This browser isn't letting Practice Lab keep files, so cloud storage such as Google Drive doesn't work here. That is usual in a private window: open Practice Lab in an ordinary one.",
           )}
         </p>
       )}
     </main>
   );
+}
+
+/** Where files go once they are added: the service connected now, or the only one that can be. */
+function goesTo({ sync, connect = [] }: FilesState): string {
+  const service =
+    sync?.service ?? (connect.length === 1 ? connect[0]!.service : null);
+  return service ? cloudName(service) : t("your cloud storage");
 }
 
 const Opening = () => <LoadingStatus>{t("Opening your files…")}</LoadingStatus>;
@@ -95,7 +105,7 @@ const Opening = () => <LoadingStatus>{t("Opening your files…")}</LoadingStatus
 const DRIVE_SOON_MS = 8_000;
 const FIRST_LIST_MS = 30_000;
 
-/** Signed in, and it isn't known yet whether Google Drive holds the files: no card to pick a folder flashes by. */
+/** Signed in, and it isn't known yet whether their cloud holds the files: no card to pick a folder flashes by. */
 function useDriveSoon(state: FilesState): boolean {
   const { user } = useServices();
   return useAtMost(
@@ -126,13 +136,13 @@ function Body({ state }: { state: FilesState }) {
     case "loading":
       return <Opening />;
     case "unavailable":
-      return state.connect ? (
+      return state.connect?.length ? (
         <ConnectCard state={state} connect={state.connect} />
       ) : (
         <Unavailable why={state.why} />
       );
     case "none":
-      return state.connect ? (
+      return state.connect?.length ? (
         <ConnectCard state={state} connect={state.connect} />
       ) : (
         <ChooseFolder />
@@ -140,7 +150,12 @@ function Body({ state }: { state: FilesState }) {
     case "locked":
       return <Locked folder={state.folder} />;
     case "app":
-      return <Browser store={state.store} />;
+      return (
+        <>
+          <DriveBar state={state} />
+          <Browser store={state.store} />
+        </>
+      );
     case "ready":
       return (
         <>
@@ -176,28 +191,34 @@ function LayoutPreview() {
   );
 }
 
-/** Google Drive first: there is nothing to pick, and the files are on every device. */
+/** The cloud first: there is nothing to pick, and the files are on every device. */
 function ConnectCard({
   state,
   connect,
 }: {
   state: FilesState;
-  connect: Connect;
+  connect: readonly Connect[];
 }) {
   const offer = useOfferedFolder(state);
   const { button, problem } = useFolderButton(state, "lg");
   return (
     <Card pad="lg" className={c("intro")} data-testid="connect-drive-card">
       <div className={c("intro-text")}>
-        <h2>{t("Keep everything you save in your Google Drive")}</h2>
+        <h2>
+          {connect.length > 1
+            ? t("Keep everything you save in Google Drive or Dropbox")
+            : t("Keep everything you save in {cloud}", {
+                cloud: cloudName(connect[0]!.service),
+              })}
+        </h2>
         <p>
           {t(
-            "Connect it once. Every take, tool file, MIDI file and backup you save is then sorted into folders here and in a Practice Lab folder in your Drive, on every device you sign in on.",
+            "Connect it once. Every take, tool file, MIDI file and backup you save is then sorted into folders here and in a Practice Lab folder there, on every device you sign in on.",
           )}
         </p>
         <p className={c("muted")}>
           {t(
-            "Google asks you to allow it. Practice Lab can only see the files it saves there, nothing else in your Drive.",
+            "You're asked to allow it once. Practice Lab can't see anything else you keep there.",
           )}
         </p>
         {offer && (
@@ -206,7 +227,9 @@ function ConnectCard({
           </p>
         )}
         <div className={c("intro-actions")}>
-          <ConnectDrive connect={connect} size="lg" />
+          {connect.map((each) => (
+            <ConnectDrive key={each.service} connect={each} size="lg" />
+          ))}
           {button}
         </div>
         {problem}

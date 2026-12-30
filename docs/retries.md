@@ -63,6 +63,8 @@ at random (not `save`, `order` and `busy`), so many devices don't all ask again 
 | IndexNow and the sitemap | `once` | The same list twice changes nothing |
 | Google Drive: swap the one-time code for a key | `never` | The code works once; the person presses Connect again |
 | Google Drive: a one-hour token, which account it is, cancelling a key | `once` | A repeat changes nothing |
+| Dropbox: swap the one-time code for a key | `never` | The code works once; the person presses Connect again |
+| Dropbox: a four-hour token, cancelling a key | `once` | A repeat changes nothing |
 | Firebase's public keys, D1 | – | Their own libraries look after it |
 
 ## Song separation and notes (Modal)
@@ -102,7 +104,7 @@ notice and the button say **Try again**. In Song Studio the tool itself shows th
 | Community cards and drawings (Firestore over HTTP) | `once` | Falls back to the Firestore library, then Try again |
 | Banners, flags, hidden templates, signed out (Firestore over HTTP) | `quiet` | Nothing; read again every 5 minutes and on coming back |
 | Visit counters, signed out (Firestore over HTTP) | `never` | Nothing. A repeat would count twice. One made offline is lost; signed in, the database client can still send it later |
-| My files in Google Drive | `never` | The sync asks again itself in its next round, 30 seconds later at first |
+| My files in Google Drive or Dropbox | `never` | The sync asks again itself in its next round, 30 seconds later at first |
 | Everything else in Firestore; signing in | – | Firebase tries again itself. Then Try again |
 | Export player, score library, sound samples | `read` | The reason; the next press asks again |
 | New version, phone app version | `never` | Nothing; checked again within minutes |

@@ -45,6 +45,11 @@ Run `pnpm install --frozen-lockfile --offline` in that checkout and provide the 
 
 To go back to staff only, set `CLOUD_SYNC_EVERYONE = "false"` instead: the same happens to everyone else. Rolling the app back isn't needed.
 
+<a id="dropbox-off"></a>**Dropbox, off for everyone, once it has users.** Set `CLOUD_SYNC_DROPBOX = ""` in `apps/worker/wrangler.toml`, take Dropbox's two addresses out of
+`connect-src` in `firebase.json` (a test asks for both together) and land parts worker and app. In a hurry the dashboard variable alone is enough. People see what is said above for Drive.
+**Keep the secret `DROPBOX_APP_SECRET`, and don't roll the Worker back to a version from before Dropbox:** that one knows only Google, so on disconnecting
+or deleting an account it would send a Dropbox key to Google's cancel address, and its six-month clean-up cancels nothing. Either way the key would stay valid at Dropbox.
+
 **Firestore rules.** Consult the row for the previous rules revision and the clients that depend on it. Rules have no deploy marker.
 
 **Code.** A rollback of the site doesn't change `main`. If the change itself is wrong, `git revert`
@@ -58,6 +63,7 @@ updated stays updated after a rollback, and that's harmless.
 
 | When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
 |---|---|---|---|---|---|
+| 30 Dec 18:08 UTC | Dropbox for My files is built in, switched off for everyone | worker, app | `22971268` + this row | worker `4e446d9a`, app `1c9eaeba` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
 | 30 Dec 17:31 UTC | The home page is lighter: Firebase loads only when something needs it (undo this if signing in fails) | app | `64c9531d` + this row | app `4364e1cc` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
 | 30 Dec 14:47 UTC | Play after Stop is heard again in Chrome (undo this if a Play is silent, or something sounds after Stop); Skip to the tool works by keyboard in Firefox | sandbox, app | `dc9fc2b4` + this row | sandbox `1dc9fbff`, app `1dc9fbff` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
 | 30 Dec 13:01 UTC | The clock no longer doubles or drops a beat after a quick stop and start (undo this if beats go missing at the start of a take, or Stop reacts late); Four browser tests no longer fail on a busy Mac; Song Studio: a transcriber for each separated part, measured only | sandbox, app | `3b96e1c4` + this row | sandbox `c0c96bb3`, app `c0c96bb3` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |

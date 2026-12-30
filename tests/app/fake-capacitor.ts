@@ -9,7 +9,8 @@
  * as the native side would (AudioSession's "interruption" and "routeChange", App's "appUrlOpen" for a link
  * or a home-screen shortcut). App.getLaunchUrl answers with `window.__fakeLaunchUrl` when a test sets it,
  * the link or shortcut the app was started from. FileLibrary (My files) keeps its files in
- * `window.__fakeFiles`, in memory, and hands each back as a `data:` address. Nothing here touches a real
+ * `window.__fakeFiles`, in memory, and hands each back as a `data:` address. CloudSync (Google Drive or Dropbox) answers its sign-in with
+ * `window.__fakeCloudSignIn` and is on mobile data when `window.__fakeMetered` is set. Nothing here touches a real
  * device, the network or the speakers.
  */
 export interface NativeCall {
@@ -30,6 +31,7 @@ const PLUGINS = [
   "AppLauncher",
   "AudioSession",
   "Browser",
+  "CloudSync",
   "FileLibrary",
   "Haptics",
   "HomeShortcuts",
@@ -84,6 +86,8 @@ const PROMISE_METHODS = [
   "setScroll",
   "signInWithApple",
   "signInWithGoogle",
+  "signIn",
+  "network",
 ];
 
 export const FAKE_CAPACITOR_SCRIPT = `(() => {
@@ -101,6 +105,12 @@ export const FAKE_CAPACITOR_SCRIPT = `(() => {
     "AppLauncher.canOpenUrl": () => ({ value: true }),
     "OpenLink.open": () => ({ opened: "app" }),
     "AudioSession.describe": () => ({}),
+    // My files' Allow screen closed at once, on Wi-Fi, unless a test says otherwise.
+    "CloudSync.signIn": (o) =>
+      window.__fakeCloudSignIn
+        ? window.__fakeCloudSignIn(o)
+        : Promise.reject(Object.assign(new Error("closed"), { code: "cancelled" })),
+    "CloudSync.network": () => ({ metered: !!window.__fakeMetered }),
     "SaveFile.begin": () => ({ id: "e2e-file" }),
     "SaveFile.finish": () => ({ completed: true, activityType: "" }),
     ...fileLibrary(),

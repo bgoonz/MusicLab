@@ -8,6 +8,8 @@
   app's container). ios-project.test.ts fails when the Swift uses one that isn't declared. What it collects is only for signed-in accounts: the
   email, name and user ID from Apple or Google sign-in, and the tools, routines and reviews people
   save, and feedback sent from About (its optional reply email and the message). The app has no analytics: Google Analytics and the daily counters run on the website only.
+  My files with the person's own Google Drive or Dropbox (CloudSyncPlugin.swift) adds nothing here: the files go straight to their
+  storage, never to us, and what our server keeps for it belongs to the user ID already listed.
   Keep this, the App Store Connect App Privacy answers and the privacy policy in step.
 -->
 <plist version="1.0">

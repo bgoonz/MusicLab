@@ -117,6 +117,10 @@ SIGN_IN_HANDOFF = "true"
 # GOOGLE_DRIVE_CLIENT_SECRET and CLOUD_TOKEN_KEY.
 CLOUD_SYNC = "web"
 CLOUD_SYNC_EVERYONE = "true"
+# The same for Dropbox, by itself. Needs the app key (not secret, in src/settings.ts) and the secret DROPBOX_APP_SECRET,
+# both from A35, and CLOUD_TOKEN_KEY.
+CLOUD_SYNC_DROPBOX = ""
+CLOUD_SYNC_DROPBOX_EVERYONE = "false"
 
 # The daily admin alert check (alerts.ts): 13:00 UTC, about 8 am in New Jersey.
 [triggers]

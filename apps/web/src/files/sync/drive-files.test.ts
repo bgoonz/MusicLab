@@ -1,13 +1,17 @@
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { currentUndo } from "../../app/undo";
 import { onAnnouncement, type Announcement } from "../announce";
 import { DirectoryStore } from "../directory-store";
 import { FakeDirectory } from "../fake-directory";
+import { FakeLibrary } from "../fake-library";
+import { NativeStore } from "../native-store";
 import {
   CLOUD_FLAG,
   FOLDER_FLAG,
   cloudFlag,
+  KEEP_OPEN_BYTES,
   mayHoldDriveFiles,
   savesToMyFiles,
 } from "../flags";
@@ -21,15 +25,33 @@ import {
   storeForSave,
 } from "../location";
 import type { FileStore } from "../store";
+import { cloudName, type ServiceId } from "../cloud-name";
 import { watchTool } from "../../services/tool-busy";
 import { takeAside } from "../drive-return";
 import { TRIES_NEW } from "../flags";
 import { offerAfterDownload, TabBlocked } from "../offer";
 import { deviceName, DriveFiles, type DriveDeps } from "./drive-files";
 import { FakeDrive } from "./fake-drive";
+import { Dropbox } from "./dropbox";
+import { FakeDropbox } from "./fake-dropbox";
 import { GoogleDrive } from "./google-drive";
+import { fakeNetwork } from "./sync-harness";
 import { DeviceIndex } from "./sync-index";
 import { memoryLocks } from "./sync-locks";
+
+/** The app's My files, over the pretend folder. */
+const phone = vi.hoisted(() => ({ store: null as unknown }));
+vi.mock("../native-store", async (original) => {
+  const real = await original<typeof import("../native-store")>();
+  return {
+    ...real,
+    hasFileLibrary: () => true,
+    NativeStore: new Proxy(real.NativeStore, {
+      construct: (Real, args: []) =>
+        args.length ? new Real(...args) : (phone.store as object),
+    }),
+  };
+});
 
 /** The Worker as the website sees it: who is connected, and whether it is switched on. */
 class FakeWorker {
@@ -39,10 +61,19 @@ class FakeWorker {
   /** Google takes the key back when asked. */
   cancels = true;
   /** By account. */
-  readonly drives = new Map<string, { id: string; ended: boolean }>();
+  readonly drives = new Map<
+    string,
+    { id: string; ended: boolean; service?: string }
+  >();
+  available = ["google-drive"];
+  /** What the last start was for. */
+  #started = "";
+  /** The services named when disconnecting. */
+  readonly dropped: unknown[] = [];
   readonly calls: string[] = [];
 
-  ask: DriveDeps["ask"] = async (path, uid) => {
+  ask: DriveDeps["ask"] = async (path, uid, body) => {
+    const { service } = (body ?? {}) as { service?: string };
     this.calls.push(path);
     if (this.offline) throw new TypeError("Failed to fetch");
     const drive = this.drives.get(uid!);
@@ -51,16 +82,24 @@ class FakeWorker {
     switch (path) {
       case "/cloud/connections":
         return answer({
-          available: this.on ? ["google-drive"] : [],
+          available: this.on ? this.available : [],
           googleAccount: this.googleAccount,
           connections: drive ? [{ service: "google-drive", ...drive }] : [],
         });
       case "/cloud/start":
+        this.#started = service!;
         return answer({
-          url: "https://accounts.google.com/allow?state=one-time",
+          url:
+            service === "dropbox"
+              ? "https://www.dropbox.com/allow?state=one-time"
+              : "https://accounts.google.com/allow?state=one-time",
         });
       case "/cloud/finish":
-        this.drives.set(uid!, { id: `connection-${uid}`, ended: false });
+        this.drives.set(uid!, {
+          id: `connection-${this.#started === "dropbox" ? "box-" : ""}${uid}`,
+          ended: false,
+          service: this.#started,
+        });
         return answer({});
       case "/cloud/token":
         if (!this.on) return answer({ status: "off" }, 503);
@@ -72,6 +111,7 @@ class FakeWorker {
           connection: drive.id,
         });
       default:
+        this.dropped.push(service);
         this.drives.delete(uid!);
         return answer({ removed: 1, cancelled: this.cancels });
     }
@@ -89,6 +129,7 @@ const storage = () => {
 
 let worker: FakeWorker;
 let drive: FakeDrive;
+let box: FakeDropbox;
 let root: FakeDirectory;
 /** False: the browser's storage can't be opened just now. */
 let storageOpens: boolean;
@@ -130,7 +171,10 @@ function reload() {
     ask,
     on: () => switchedOn,
     root: async () => (storageOpens ? root : null),
-    service: (tokens) => new GoogleDrive(tokens, { fetch: drive.fetch }),
+    service: (service, tokens) =>
+      service === "dropbox"
+        ? new Dropbox(tokens, { fetch: box.fetch })
+        : new GoogleDrive(tokens, { fetch: drive.fetch }),
     go: (url) => went.push(url),
     tab: () =>
       tabs && {
@@ -171,6 +215,7 @@ beforeEach(() => {
   page++;
   worker = new FakeWorker();
   drive = new FakeDrive();
+  box = new FakeDropbox();
   went = [];
   tabs = [];
   heard = [];
@@ -201,7 +246,7 @@ describe("connecting", () => {
     expect(filesState()).toMatchObject({ status: "unavailable" });
     expect(cloudFlag()).toBe("here");
     expect(savesToMyFiles()).toBe(false);
-    await filesState().connect!("/t/looper?x=1");
+    await filesState().connect![0]!.start("/t/looper?x=1");
     expect(went).toEqual(["https://accounts.google.com/allow?state=one-time"]);
 
     const back = reload();
@@ -209,7 +254,7 @@ describe("connecting", () => {
     expect(await back.finish("state", "code")).toBe("connected");
     expect(back.takeReturn()).toBe("/t/looper?x=1");
     expect(back.takeReturn()).toBe("/files");
-    expect(filesState()).toMatchObject({ status: "cloud", connect: null });
+    expect(filesState()).toMatchObject({ status: "cloud", connect: [] });
     expect(savesToMyFiles()).toBe(true);
     expect(await save("Take.m4a")).toBe(true);
     await settled();
@@ -237,7 +282,7 @@ describe("connecting", () => {
     worker.googleAccount = false;
     await newBrowser().follow(ben, true);
     expect(heard).toHaveLength(1);
-    expect(filesState().connect).toBeTruthy();
+    expect(filesState().connect).toHaveLength(1);
     // Not where leaving the page could lose work, and not to someone who was signed in already.
     worker.googleAccount = true;
     vi.stubGlobal("location", { pathname: "/t/looper/edit" });
@@ -292,13 +337,13 @@ describe("the offer after a download", () => {
       true,
     );
     expect(offers()).toHaveLength(1);
-    await offers()[0]!.places[0]!("/practice/online-looper-pedal");
+    await offers()[0]!.places[0]!.start("/practice/online-looper-pedal");
     offers()[0]!.closed();
     expect(tabs).toEqual(["https://accounts.google.com/allow?state=one-time"]);
     expect(went).toEqual([]);
-    expect(takeAside("another")).toBe(false);
-    expect(takeAside("one-time")).toBe(true);
-    expect(takeAside("one-time")).toBe(false);
+    expect(takeAside("another")).toBeNull();
+    expect(takeAside("one-time")).toBe("google-drive");
+    expect(takeAside("one-time")).toBeNull();
 
     // Something else changed: not connected yet, so it goes on waiting.
     noted();
@@ -318,10 +363,35 @@ describe("the offer after a download", () => {
     expect(offerAfterDownload(take)).toBe(false);
   });
 
+  it("has a button for each service, and the files go to the one pressed", async () => {
+    worker.available = ["google-drive", "dropbox"];
+    await here();
+    offerAfterDownload(take);
+    const { places, closed } = offers()[0]!;
+    expect(places.map(({ service }) => service)).toEqual([
+      "google-drive",
+      "dropbox",
+    ]);
+    await places[1]!.start("/practice/online-looper-pedal");
+    closed();
+    expect(tabs).toEqual(["https://www.dropbox.com/allow?state=one-time"]);
+    expect(takeAside("one-time")).toBe("dropbox");
+    worker.drives.set("ana", {
+      id: "connection-box-ana",
+      ended: false,
+      service: "dropbox",
+    });
+    noted();
+    await vi.waitFor(() =>
+      expect(box.tree()).toEqual(["Recordings/Take.m4a=take"]),
+    );
+    expect(drive.tree()).toEqual([]);
+  });
+
   it("takes along what is downloaded while that tab is at Google, and offers again when they come back without connecting", async () => {
     await here();
     offerAfterDownload(take);
-    await offers()[0]!.places[0]!("/practice/online-looper-pedal");
+    await offers()[0]!.places[0]!.start("/practice/online-looper-pedal");
     offers()[0]!.closed();
     // At Google now: no other offer.
     expect(offerAfterDownload({ name: "Riff.txt", blob: text("riff") })).toBe(
@@ -334,7 +404,7 @@ describe("the offer after a download", () => {
     document.dispatchEvent(new Event("visibilitychange"));
     await vi.waitFor(() => expect(offers()).toHaveLength(2));
     expect(offers()[1]).toMatchObject({ name: "Take.m4a" });
-    await offers()[1]!.places[0]!("/practice/online-looper-pedal");
+    await offers()[1]!.places[0]!.start("/practice/online-looper-pedal");
     offers()[1]!.closed();
     worker.drives.set("ana", { id: "connection-ana", ended: false });
     noted();
@@ -356,7 +426,7 @@ describe("the offer after a download", () => {
   it("ends with Not now after coming back, counts it once, and connecting in that tab still works", async () => {
     await here();
     offerAfterDownload(take);
-    await offers()[0]!.places[0]!("/practice/online-looper-pedal");
+    await offers()[0]!.places[0]!.start("/practice/online-looper-pedal");
     offers()[0]!.closed();
     await back();
     expect(offers()).toHaveLength(2);
@@ -379,7 +449,7 @@ describe("the offer after a download", () => {
   it("comes only once more when they come back and let it pass", async () => {
     await here();
     offerAfterDownload(take);
-    await offers()[0]!.places[0]!("/practice/online-looper-pedal");
+    await offers()[0]!.places[0]!.start("/practice/online-looper-pedal");
     offers()[0]!.closed();
     await back();
     offers()[1]!.closed();
@@ -473,7 +543,7 @@ describe("the offer after a download", () => {
     tabs = null;
     await here();
     offerAfterDownload(take);
-    const connect = offers()[0]!.places[0]!;
+    const connect = offers()[0]!.places[0]!.start;
     await expect(connect("/new")).rejects.toBeInstanceOf(TabBlocked);
     expect(went).toEqual([]);
     // The tab allowed: the same button works.
@@ -485,7 +555,7 @@ describe("the offer after a download", () => {
     await here();
     offerAfterDownload(take);
     worker.offline = true;
-    await expect(offers()[1]!.places[0]!("/")).rejects.toThrow();
+    await expect(offers()[1]!.places[0]!.start("/")).rejects.toThrow();
     expect(tabs).toEqual(["closed"]);
   });
 });
@@ -499,23 +569,33 @@ describe("before Connect is offered, the browser's storage", () => {
     await files.follow(ana);
     expect(filesState()).toMatchObject({
       status: "unavailable",
-      connect: null,
+      connect: [],
       refused: true,
     });
   });
 
   it("is left as it was", async () => {
     await newBrowser().follow(ana);
-    expect(filesState().connect).toBeTruthy();
+    expect(filesState().connect).toHaveLength(1);
     expect(filesState().refused).toBe(false);
     expect([...root.entries.keys()]).toEqual([]);
   });
 });
 
-describe("a connected account", () => {
+describe.each(["google-drive", "dropbox"])("an account with %s", (service) => {
+  let cloud: FakeDrive | FakeDropbox;
   beforeEach(() => {
-    worker.drives.set("ana", { id: "connection-ana", ended: false });
+    cloud = service === "dropbox" ? box : drive;
+    worker.available = [service];
+    connect("ana");
   });
+  /** Gone there for good, which no other device may take for a delete. */
+  const lose = (name: string) =>
+    service === "dropbox"
+      ? box.deleteForGood(`/Other/${name}`)
+      : drive.deleteForGood(drive.named(name).id);
+  const connect = (id: string) =>
+    worker.drives.set("ana", { id: `connection-${id}`, ended: false, service });
 
   it("has its files on every device by itself, with no folder to pick", async () => {
     await newBrowser().follow(ana);
@@ -532,15 +612,15 @@ describe("a connected account", () => {
     let files = newBrowser();
     await files.follow(ana);
     await settled();
-    worker.offline = drive.offline = true;
+    worker.offline = cloud.offline = true;
     files = reload();
     await files.follow(ana);
     expect(await save("Take.m4a")).toBe(true);
     expect(await shown()).toEqual(["Other/Take.m4a"]);
-    worker.offline = drive.offline = false;
+    worker.offline = cloud.offline = false;
     files.look(true);
     await settled();
-    expect(drive.tree()).toEqual(["Other/Take.m4a=Take.m4a"]);
+    expect(cloud.tree()).toEqual(["Other/Take.m4a=Take.m4a"]);
   });
 
   it("leaves nothing behind when signing out with everything in Drive", async () => {
@@ -551,7 +631,7 @@ describe("a connected account", () => {
     await files.send();
     await files.follow(null);
     expect(await inBrowser("ana")).toEqual([]);
-    expect(drive.tree()).toHaveLength(1);
+    expect(cloud.tree()).toHaveLength(1);
     reload().sayWhatStayed();
     expect(sessionStorage.getItem("practice-lab:files-drive-left")).toBeNull();
   });
@@ -561,7 +641,7 @@ describe("a connected account", () => {
     await files.follow(ana);
     await save("Sent.m4a");
     await settled();
-    worker.offline = drive.offline = true;
+    worker.offline = cloud.offline = true;
     await save("Unsent.m4a");
     expect(await files.unsent()).toBe(1);
     await files.send();
@@ -580,13 +660,13 @@ describe("a connected account", () => {
     ]);
 
     // The next person at this computer sees none of it, connected or not.
-    worker.offline = drive.offline = false;
+    worker.offline = cloud.offline = false;
     await files.follow(ben);
     expect(await shown()).toBe("unavailable");
     await files.follow(ana);
     await settled();
     expect(await shown()).toEqual(["Other/Sent.m4a", "Other/Unsent.m4a"]);
-    expect(drive.tree()).toHaveLength(2);
+    expect(cloud.tree()).toHaveLength(2);
   });
 
   describe("what stays when signing out", () => {
@@ -603,7 +683,7 @@ describe("a connected account", () => {
       await files.follow(null);
     };
     const offline = (is: boolean) => {
-      worker.offline = drive.offline = is;
+      worker.offline = cloud.offline = is;
     };
     /** One file in Drive and one that isn't, signed out without a connection. */
     const twoLeft = async () => {
@@ -624,12 +704,12 @@ describe("a connected account", () => {
       expect(await inBrowser("ana")).toHaveLength(2);
       expect(await note!.remove()).toBe(2);
       expect(await inBrowser("ana")).toEqual([]);
-      expect(drive.tree()).toEqual(["Other/Sent.m4a=Sent.m4a"]);
+      expect(cloud.tree()).toEqual(["Other/Sent.m4a=Sent.m4a"]);
       // Signing in again brings back what Drive has, and deletes nothing there.
       await reload().follow(ana);
       await settled();
       expect(await shown()).toEqual(["Other/Sent.m4a"]);
-      expect(drive.tree()).toEqual(["Other/Sent.m4a=Sent.m4a"]);
+      expect(cloud.tree()).toEqual(["Other/Sent.m4a=Sent.m4a"]);
     });
 
     it("is said once", async () => {
@@ -645,12 +725,14 @@ describe("a connected account", () => {
       await save("Sent.m4a");
       await save("Gone.m4a");
       await settled();
-      drive.deleteForGood(drive.named("Gone.m4a").id);
+      lose("Gone.m4a");
       await signOut(files);
       expect(await inBrowser("ana")).toEqual(["Other/Gone.m4a"]);
       const { note } = await offer();
       expect(note).toMatchObject({ title: "1 file stays in this browser" });
-      expect(note!.detail).toContain("isn't in your Google Drive");
+      expect(note!.detail).toContain(
+        "isn't in " + cloudName(service as ServiceId),
+      );
       expect(await note!.remove()).toBe(1);
       expect(await inBrowser("ana")).toEqual([]);
     });
@@ -666,7 +748,7 @@ describe("a connected account", () => {
       expect(note!.detail).toContain("isn't connected");
       expect(await note!.remove()).toBe(1);
       expect(await inBrowser("ana")).toEqual([]);
-      expect(drive.tree()).toHaveLength(1);
+      expect(cloud.tree()).toHaveLength(1);
     });
 
     it("can't be removed any more once somebody is signed in", async () => {
@@ -732,7 +814,7 @@ describe("a connected account", () => {
     await settled();
     await filesState().sync!.disconnect();
     expect(await files.unsent()).toBe(1);
-    drive.deleteForGood(drive.named("Take.m4a").id);
+    lose("Take.m4a");
     await files.send();
     await files.follow(null);
     expect(await inBrowser("ana")).toEqual(["Other/Take.m4a"]);
@@ -749,8 +831,8 @@ describe("a connected account", () => {
     await files.follow(ana);
     await save("Take.m4a");
     await settled();
-    drive.deleteForGood(drive.named("Take.m4a").id);
-    worker.offline = drive.offline = true;
+    lose("Take.m4a");
+    worker.offline = cloud.offline = true;
     await files.send();
     await files.follow(null);
     expect(await inBrowser("ana")).toEqual(["Other/Take.m4a"]);
@@ -762,7 +844,7 @@ describe("a connected account", () => {
     await save("Take.m4a");
     await files.send();
     // They stayed after all, and signed out later without a connection.
-    worker.offline = drive.offline = true;
+    worker.offline = cloud.offline = true;
     await files.send();
     await files.follow(null);
     expect(await inBrowser("ana")).toEqual(["Other/Take.m4a"]);
@@ -774,22 +856,23 @@ describe("a connected account", () => {
     await files.follow(ana);
     await save("Take.m4a");
     await settled();
-    worker.offline = drive.offline = true;
+    worker.offline = cloud.offline = true;
     await expect(files.unsent()).rejects.toThrow();
   });
 
-  describe("another Google account", () => {
-    /** One file in the first account's Drive and one that isn't; then the second account's own, empty Drive. */
+  describe("another account", () => {
+    /** One file with the first account and one that isn't; then the second account's own, empty one. */
     const second = async () => {
       const files = newBrowser();
       await files.follow(ana);
       await save("Sent.m4a");
       await settled();
-      drive.offline = true;
+      cloud.offline = true;
       await save("Unsent.m4a");
       await filesState().sync!.disconnect();
-      worker.drives.set("ana", { id: "connection-other", ended: false });
-      drive = new FakeDrive();
+      connect("other");
+      if (service === "dropbox") cloud = box = new FakeDropbox();
+      else cloud = drive = new FakeDrive();
       await files.recheck();
       await settled();
       return files;
@@ -808,16 +891,16 @@ describe("a connected account", () => {
       await filesState().sync!.disconnect();
       expect(filesState().earlier).toMatchObject({ count: 2 });
       expect(cloudFlag()).toBe("here");
-      worker.drives.set("ana", { id: "connection-other", ended: false });
+      connect("other");
       files = reload();
       await files.follow(ana);
       await settled();
-      expect(drive.tree()).toEqual([]);
+      expect(cloud.tree()).toEqual([]);
       expect(await inBrowser("ana")).toEqual(both);
 
       await filesState().earlier!.add();
       await settled();
-      await vi.waitFor(() => expect(drive.tree()).toHaveLength(2));
+      await vi.waitFor(() => expect(cloud.tree()).toHaveLength(2));
       expect(await shown()).toEqual(both);
       expect(await inBrowser("ana")).toEqual([]);
       expect(filesState().earlier).toBeNull();
@@ -829,7 +912,7 @@ describe("a connected account", () => {
       await files.follow(ana);
       await settled();
       await filesState().sync!.disconnect();
-      worker.drives.set("ana", { id: "connection-other", ended: false });
+      connect("other");
       await files.recheck();
       expect(filesState().earlier).toBeNull();
       expect(localStorage.getItem("practice-lab:files-drive")).toContain(
@@ -842,7 +925,7 @@ describe("a connected account", () => {
       await save("New.m4a");
       await settled();
       await filesState().sync!.disconnect();
-      worker.drives.set("ana", { id: "connection-ana", ended: false });
+      connect("ana");
       await files.recheck();
       expect(await shown()).toEqual(both);
       // Now the other one's file is the one apart.
@@ -860,7 +943,7 @@ describe("a connected account", () => {
         earlier: null,
       });
       expect(await shown()).toEqual(both);
-      expect(drive.tree()).toEqual([]);
+      expect(cloud.tree()).toEqual([]);
     });
 
     it("counts them before the account is deleted, and names them when signing out", async () => {
@@ -874,7 +957,7 @@ describe("a connected account", () => {
       next.sayWhatStayed();
       const note = heard.at(-1) as Extract<Announcement, { type: "left" }>;
       expect(note.title).toBe("2 files stay in this browser");
-      expect(note.detail).toContain("another Google Drive");
+      expect(note.detail).toContain("another account");
       expect(await note.remove()).toBe(2);
       expect(await inBrowser("ana")).toEqual([]);
     });
@@ -906,7 +989,7 @@ describe("a connected account", () => {
     expect(savesToMyFiles()).toBe(true);
     expect(await save("Next.m4a")).toBe(true);
     await settled();
-    expect(drive.tree()).toHaveLength(2);
+    expect(cloud.tree()).toHaveLength(2);
     // Then it comes, and it is off.
     switchedOn = false;
     await files.recheck();
@@ -920,7 +1003,7 @@ describe("a connected account", () => {
     const files = reload();
     await files.follow(ana);
     await settled();
-    worker.offline = drive.offline = true;
+    worker.offline = cloud.offline = true;
     await save("Unsent.m4a");
     await files.send();
     await files.follow(null);
@@ -938,21 +1021,21 @@ describe("a connected account", () => {
     await settled();
     await filesState().sync!.disconnect();
     expect(filesState()).toMatchObject({ status: "cloud", sync: null });
-    expect(filesState().connect).toBeTruthy();
+    expect(filesState().connect).toHaveLength(1);
     expect(await shown()).toEqual(["Other/Take.m4a"]);
-    expect(drive.tree()).toHaveLength(1);
+    expect(cloud.tree()).toHaveLength(1);
     // Saves are downloads again.
     expect(await save("Next.m4a")).toBe(false);
     expect(savesToMyFiles()).toBe(false);
 
-    worker.drives.set("ana", { id: "connection-ana", ended: false });
+    connect("ana");
     files = reload();
     await files.follow(ana);
     await settled();
     expect(await shown()).toEqual(["Other/Take.m4a"]);
-    expect(drive.tree()).toHaveLength(1);
+    expect(cloud.tree()).toHaveLength(1);
     worker.drives.delete("ana");
-    drive.tokens.clear();
+    cloud.tokens.clear();
     files.look(true);
     await vi.waitFor(() => expect(filesState().sync).toBeNull());
     expect(await shown()).toEqual(["Other/Take.m4a"]);
@@ -964,9 +1047,9 @@ describe("a connected account", () => {
     await save("Take.m4a");
     await settled();
     worker.drives.get("ana")!.ended = true;
-    drive.tokens.clear();
+    cloud.tokens.clear();
     files.look(true);
-    await vi.waitFor(() => expect(filesState().connect).toBeTruthy());
+    await vi.waitFor(() => expect(filesState().connect).toHaveLength(1));
     expect(filesState().sync!.status().state).toBe("signed-out");
     expect(await save("Next.m4a")).toBe(true);
     expect(await shown()).toHaveLength(2);
@@ -981,7 +1064,7 @@ describe("a connected account", () => {
       if (what === "the feature") switchedOn = false;
       else worker.on = false;
       await reload().follow(ana);
-      expect(filesState()).toMatchObject({ status: "cloud", connect: null });
+      expect(filesState()).toMatchObject({ status: "cloud", connect: [] });
       expect(filesState().sync).toBeNull();
       expect(await shown()).toEqual(["Other/Take.m4a"]);
       expect(await save("Next.m4a")).toBe(false);
@@ -994,20 +1077,20 @@ describe("a connected account", () => {
     await save("Take.m4a");
     await settled();
     worker.on = false;
-    drive.tokens.clear();
+    cloud.tokens.clear();
     files.look(true);
     await vi.waitFor(() => expect(filesState().sync).toBeNull());
-    expect(filesState()).toMatchObject({ status: "cloud", connect: null });
+    expect(filesState()).toMatchObject({ status: "cloud", connect: [] });
     expect(await shown()).toEqual(["Other/Take.m4a"]);
-    expect(drive.tree()).toEqual(["Other/Take.m4a=Take.m4a"]);
+    expect(cloud.tree()).toEqual(["Other/Take.m4a=Take.m4a"]);
     expect(worker.drives.size).toBe(1);
     // Switched on again: the same connection, and nothing twice.
     worker.on = true;
-    drive.tokens.add("token");
+    cloud.tokens.add("token");
     await reload().follow(ana);
     await settled();
     expect(await shown()).toEqual(["Other/Take.m4a"]);
-    expect(drive.tree()).toEqual(["Other/Take.m4a=Take.m4a"]);
+    expect(cloud.tree()).toEqual(["Other/Take.m4a=Take.m4a"]);
   });
 
   it("says whether Google cancelled the key too", async () => {
@@ -1032,6 +1115,8 @@ describe("a connected account", () => {
     // Tried again: nothing left to drop is fine.
     await files.endKey();
     expect(worker.drives.size).toBe(0);
+    // Every key of the account, not only this service's.
+    expect(worker.dropped).toEqual([undefined, undefined]);
     expect(await inBrowser("ana")).toEqual(["Other/Take.m4a"]);
   });
 
@@ -1051,6 +1136,109 @@ describe("a connected account", () => {
     await expect(inBrowser("old")).rejects.toThrow();
     expect(localStorage.getItem("practice-lab:files-drive")).toBe("{}");
     expect(localStorage.getItem(CLOUD_FLAG)).toBeNull();
+  });
+});
+
+describe("coming back to the page", () => {
+  it("looks at most every 30 seconds, also while files wait for a full Drive", async () => {
+    worker.drives.set("ana", { id: "connection-ana", ended: false });
+    const files = newBrowser();
+    await files.follow(ana);
+    await settled();
+    drive.capacity = 0;
+    await save("Take.m4a");
+    files.look(true);
+    await vi.waitFor(() =>
+      expect(filesState().sync!.status()).toMatchObject({
+        state: "idle",
+        waiting: 1,
+        full: true,
+      }),
+    );
+    const asked = drive.calls.length;
+    files.look();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(drive.calls).toHaveLength(asked);
+  });
+
+  it("looks at once when the last round found no connection", async () => {
+    worker.drives.set("ana", { id: "connection-ana", ended: false });
+    const files = newBrowser();
+    await files.follow(ana);
+    await settled();
+    drive.offline = true;
+    await save("Take.m4a");
+    files.look(true);
+    await vi.waitFor(() =>
+      expect(filesState().sync!.status().state).toBe("offline"),
+    );
+    drive.offline = false;
+    files.look();
+    await settled();
+    expect(drive.tree()).toHaveLength(1);
+  });
+});
+
+describe("a browser that used Google Drive before Dropbox came", () => {
+  it("opens its files, sent and unsent, its earlier ones and its sign-out note", async () => {
+    // What the version before wrote: no service anywhere.
+    const asBefore = () => {
+      const known = JSON.parse(
+        localStorage.getItem("practice-lab:files-drive")!,
+      ) as Record<string, { service?: string }>;
+      expect(known.ana!.service).toBe("google-drive");
+      delete known.ana!.service;
+      localStorage.setItem("practice-lab:files-drive", JSON.stringify(known));
+    };
+    worker.drives.set("ana", { id: "connection-old", ended: false });
+    await newBrowser().follow(ana);
+    await save("Earlier.m4a");
+    await settled();
+    // Another Google account since.
+    drive = new FakeDrive();
+    worker.drives.set("ana", { id: "connection-ana", ended: false });
+    let files = reload();
+    await files.follow(ana);
+    await save("Sent.m4a");
+    await settled();
+    drive.offline = true;
+    await save("Unsent.m4a");
+    asBefore();
+
+    // Opened without a connection first, then with one.
+    worker.offline = true;
+    files = reload();
+    await files.follow(ana);
+    expect(filesState().sync!.service).toBe("google-drive");
+    expect(await shown()).toEqual(["Other/Sent.m4a", "Other/Unsent.m4a"]);
+    expect(filesState().earlier).toMatchObject({ count: 1 });
+    worker.offline = drive.offline = false;
+    files = reload();
+    await files.follow(ana);
+    await settled();
+    expect(filesState().sync!.service).toBe("google-drive");
+    expect(await shown()).toEqual(["Other/Sent.m4a", "Other/Unsent.m4a"]);
+    expect(drive.tree()).toEqual([
+      "Other/Sent.m4a=Sent.m4a",
+      "Other/Unsent.m4a=Unsent.m4a",
+    ]);
+
+    // A sign-out in the version before left its note for this one.
+    await files.send();
+    await files.follow(null);
+    const note = JSON.parse(
+      sessionStorage.getItem("practice-lab:files-drive-left")!,
+    ) as { service?: string };
+    delete note.service;
+    sessionStorage.setItem(
+      "practice-lab:files-drive-left",
+      JSON.stringify(note),
+    );
+    files = reload();
+    await files.follow(null);
+    files.sayWhatStayed();
+    expect(heard.at(-1)).toMatchObject({ type: "left" });
+    expect(await inBrowser("old")).toEqual(["Other/Earlier.m4a"]);
   });
 });
 
@@ -1502,6 +1690,320 @@ describe("a folder picked on this computer", () => {
   });
 });
 
+describe("Google Drive or Dropbox", () => {
+  const offered = () => filesState().connect!.map((connect) => connect.service);
+  beforeEach(() => {
+    worker.available = ["google-drive", "dropbox"];
+  });
+
+  it("offers both, and connects the one chosen", async () => {
+    const files = newBrowser();
+    await files.follow(ana);
+    expect(offered()).toEqual(["google-drive", "dropbox"]);
+    await filesState().connect![1]!.start("/files");
+    expect(went).toEqual(["https://www.dropbox.com/allow?state=one-time"]);
+    const back = reload();
+    expect(back.wentTo).toBe("dropbox");
+    await back.follow(ana);
+    expect(await back.finish("state", "code")).toBe("connected");
+    // One at a time: the other one only after Disconnect.
+    expect(offered()).toEqual([]);
+    expect(filesState().sync!.service).toBe("dropbox");
+    await save("Take.m4a");
+    await settled();
+    expect(box.tree()).toEqual(["Other/Take.m4a=Take.m4a"]);
+    expect(drive.tree()).toEqual([]);
+    expect((await storeForSave(false))!.cloud).toBe("dropbox");
+  });
+
+  it("goes from one to the other, takes the files along after a yes, and leaves them in the first", async () => {
+    worker.drives.set("ana", { id: "connection-ana", ended: false });
+    let files = newBrowser();
+    await files.follow(ana);
+    await save("Take.m4a");
+    await settled();
+    await filesState().sync!.disconnect();
+    expect(worker.dropped).toEqual(["google-drive"]);
+    expect(offered()).toEqual(["google-drive", "dropbox"]);
+    await filesState().connect![1]!.start("/files");
+    files = reload();
+    await files.follow(ana);
+    await files.finish("state", "code");
+    await settled();
+    expect(await shown()).toEqual([]);
+    expect(box.tree()).toEqual([]);
+    expect(filesState().earlier).toMatchObject({ count: 1 });
+    await filesState().earlier!.add();
+    await vi.waitFor(() => expect(box.tree()).toHaveLength(1));
+    await settled();
+    expect(filesState().earlier).toBeNull();
+    expect(await shown()).toEqual(["Other/Take.m4a"]);
+    expect(box.tree()).toEqual(["Other/Take.m4a=Take.m4a"]);
+    expect(drive.tree()).toEqual(["Other/Take.m4a=Take.m4a"]);
+    expect(await inBrowser("box-ana")).toEqual(["Other/Take.m4a"]);
+    expect(await files.unsent()).toBe(0);
+  });
+
+  it("opens the one it knows offline", async () => {
+    worker.drives.set("ana", {
+      id: "connection-ana",
+      ended: false,
+      service: "dropbox",
+    });
+    await newBrowser().follow(ana);
+    await settled();
+    worker.offline = box.offline = true;
+    await reload().follow(ana);
+    expect(filesState().sync!.service).toBe("dropbox");
+  });
+
+  it("offers only the ended one again", async () => {
+    worker.drives.set("ana", {
+      id: "connection-ana",
+      ended: true,
+      service: "dropbox",
+    });
+    const files = newBrowser();
+    await files.follow(ana);
+    expect(offered()).toEqual(["dropbox"]);
+    await vi.waitFor(() =>
+      expect(filesState().sync!.status().state).toBe("signed-out"),
+    );
+    await files.recheck();
+  });
+});
+
+describe("the iPhone app", () => {
+  let library: FakeLibrary;
+  let network: ReturnType<typeof fakeNetwork>;
+  let opened: string[];
+  let awake: boolean[];
+  let answer: { state: string; code: string | null } | null;
+  let inApp: DriveFiles;
+  /** The app opened again. */
+  const launch = async () => {
+    resetFilesForTest();
+    inApp = new DriveFiles({
+      ask: worker.ask,
+      on: () => true,
+      root: async () => null,
+      service: (service, tokens) =>
+        service === "dropbox"
+          ? new Dropbox(tokens, { fetch: box.fetch })
+          : new GoogleDrive(tokens, { fetch: drive.fetch }),
+      go: () => expect.fail("The app's page never leaves"),
+      tab: () => expect.fail("The app opens no tab"),
+      app: async () => ({
+        signIn: async (url) => {
+          opened.push(url);
+          return answer;
+        },
+        network,
+        awake: (on) => void awake.push(on),
+      }),
+    });
+    await loadFiles(true);
+    return inApp;
+  };
+  const put = (name: string, blob = text(name)) =>
+    new NativeStore(library, (url) => url).save(["Other"], name, blob);
+  const said = () => currentUndo()?.message;
+
+  beforeEach(async () => {
+    // Node has none, and the app sends a file's pieces with it.
+    vi.stubGlobal(
+      "FileReader",
+      class {
+        result = "";
+        onload = () => {};
+        readAsDataURL(blob: Blob) {
+          void blob.arrayBuffer().then((bytes) => {
+            this.result = `data:;base64,${Buffer.from(bytes).toString("base64")}`;
+            this.onload();
+          });
+        }
+      },
+    );
+    newBrowser();
+    worker.available = ["google-drive", "dropbox"];
+    library = new FakeLibrary();
+    phone.store = new NativeStore(library, (url) => url);
+    network = fakeNetwork();
+    opened = [];
+    awake = [];
+    answer = { state: "ios.state", code: "code" };
+    await launch();
+  });
+
+  it.each([
+    [
+      "google-drive",
+      "https://accounts.google.com/allow?state=one-time",
+      "Google Drive",
+    ],
+    ["dropbox", "https://www.dropbox.com/allow?state=one-time", "Dropbox"],
+  ])("connects %s in the system's window", async (service, url, name) => {
+    await inApp.follow(ana);
+    expect(filesState().status).toBe("app");
+    await filesState()
+      .connect!.find((each) => each.service === service)!
+      .start("/files");
+    expect(opened).toEqual([url]);
+    expect(said()).toContain(`${name} is connected.`);
+    const store = (await storeForSave(true))!;
+    await store.save(["Other"], "Take.m4a", text("one"));
+    await settled();
+    const cloud = service === "dropbox" ? box : drive;
+    expect(cloud.tree()).toEqual(["Other/Take.m4a=one"]);
+    expect(store.backing).toBe("app");
+  });
+
+  it.each([null, { state: "ios.state", code: null }])(
+    "changes nothing when the window is closed or Cancel pressed: %o",
+    async (closed) => {
+      answer = closed;
+      await inApp.follow(ana);
+      await filesState().connect![1]!.start("/files");
+      expect(said()).toContain("Dropbox wasn't connected.");
+      expect(worker.calls).not.toContain("/cloud/finish");
+      expect(filesState().connect).toHaveLength(2);
+    },
+  );
+
+  it("does nothing at all while the Worker says no", async () => {
+    worker.on = false;
+    await put("Take.m4a");
+    await inApp.follow(ana);
+    expect(filesState()).toMatchObject({
+      status: "app",
+      connect: [],
+    });
+    expect(filesState().sync).toBeFalsy();
+    expect(cloudFlag()).toBeNull();
+    expect((await storeForSave(true))!.cloud).toBeUndefined();
+  });
+
+  it("asks before what is already in the app goes up, and again for somebody else", async () => {
+    await put("Old.m4a");
+    await inApp.follow(ana);
+    await filesState().connect![0]!.start("/files/x");
+    const state = () => filesState().sync!.status().state;
+    await vi.waitFor(() => expect(state()).toBe("not-started"));
+    expect(await inApp.asks()).toBe(true);
+    expect(drive.tree()).toEqual([]);
+    await filesState().sync!.begin();
+    await settled();
+    expect(await inApp.asks()).toBe(false);
+    expect(drive.tree()).toEqual(["Other/Old.m4a=Old.m4a"]);
+    // When that can't be read, My files is where to look: the page that waits for this never stays waiting.
+    vi.spyOn(DeviceIndex.prototype, "agreed").mockRejectedValueOnce(
+      new Error("The database is closed"),
+    );
+    expect(await inApp.asks()).toBe(true);
+
+    // Signing out leaves the app's folder alone; the next person isn't given it unasked.
+    await inApp.send();
+    await inApp.follow(null);
+    expect(library.files).toHaveLength(1);
+    worker.drives.set("ben", { id: "connection-ben", ended: false });
+    await inApp.follow(ben);
+    await vi.waitFor(() => expect(state()).toBe("other-connection"));
+
+    // Back to the first one, with the app opened again: no question a second time.
+    await launch();
+    await inApp.follow(ana);
+    await settled();
+    expect(drive.tree()).toHaveLength(1);
+  });
+
+  it("deleting the account leaves the app's files, and counts none as lost", async () => {
+    worker.drives.set("ana", { id: "connection-ana", ended: false });
+    await inApp.follow(ana);
+    await put("Take.m4a");
+    worker.offline = drive.offline = true;
+    expect(await inApp.unsent()).toBe(0);
+    await inApp.forget("ana");
+    expect(library.files).toHaveLength(1);
+  });
+
+  it("has no other place for an earlier account's files, so nothing stays apart or counts as lost", async () => {
+    worker.drives.set("ana", { id: "connection-ana", ended: false });
+    await inApp.follow(ana);
+    await settled();
+    await put("Take.m4a");
+    inApp.look(true);
+    await vi.waitFor(() => expect(drive.tree()).toHaveLength(1));
+    await settled();
+    await filesState().sync!.disconnect();
+    worker.drives.set("ana", {
+      id: "connection-box",
+      ended: false,
+      service: "dropbox",
+    });
+    await inApp.recheck();
+    await vi.waitFor(() =>
+      expect(filesState().sync!.status().state).toBe("other-connection"),
+    );
+    expect(filesState()).toMatchObject({ status: "app", earlier: null });
+    expect(await inApp.unsent()).toBe(0);
+    await inApp.send();
+    await inApp.follow(null);
+    inApp.sayWhatStayed();
+    expect(heard.filter(({ type }) => type === "left")).toEqual([]);
+    expect(library.files).toHaveLength(1);
+    // Deleting the account clears what was noted of the first connection too.
+    const first = () => new DeviceIndex("connection-ana:folder").all();
+    expect(await first()).toHaveLength(1);
+    await inApp.forget("ana");
+    expect(await first()).toEqual([]);
+  });
+
+  it("sends a big take once Wi-Fi is back, with the screen on", async () => {
+    worker.drives.set("ana", { id: "connection-ana", ended: false });
+    await inApp.follow(ana);
+    await settled();
+    network.set(true);
+    await put("Long.wav", new Blob([new Uint8Array(KEEP_OPEN_BYTES + 1)]));
+    inApp.look(true);
+    await vi.waitFor(
+      () =>
+        expect(filesState().sync!.status()).toMatchObject({
+          state: "idle",
+          held: 1,
+        }),
+      10_000,
+    );
+    expect(awake).toEqual([]);
+    network.set(false);
+    await vi.waitFor(() => expect(awake).toEqual([true, false]), 10_000);
+    await settled();
+    expect(said()).toContain("Keep Practice Lab open");
+    expect(filesState().sync!.status().held).toBe(0);
+  });
+
+  it("goes on by itself when the app is opened again after an upload was cut off", async () => {
+    worker.drives.set("ana", { id: "connection-ana", ended: false });
+    await inApp.follow(ana);
+    await settled();
+    // Looked a moment ago: coming back so soon asks nothing, unless something was cut off.
+    inApp.look(true);
+    await settled();
+    const asked = drive.calls.length;
+    inApp.look();
+    expect(drive.calls).toHaveLength(asked);
+    drive.offline = true;
+    await put("Take.m4a");
+    inApp.look(true);
+    await vi.waitFor(() =>
+      expect(filesState().sync!.status().state).toBe("offline"),
+    );
+    drive.offline = false;
+    inApp.look();
+    await settled();
+    expect(drive.tree()).toEqual(["Other/Take.m4a=Take.m4a"]);
+  });
+});
+
 it("names the device a second version came from", () => {
   const on = (agent: string) => deviceName(agent);
   expect(on("Macintosh Version/26 Safari/605")).toBe("Safari on Mac");
@@ -1511,4 +2013,7 @@ it("names the device a second version came from", () => {
   expect(on("Linux; Android 16 Chrome/143 Mobile Safari")).toBe(
     "Chrome on Android",
   );
+  const inApp = (agent: string) => deviceName(agent, true);
+  expect(inApp("iPhone; CPU iPhone OS 27_2 AppleWebKit")).toBe("iPhone");
+  expect(inApp("Macintosh; Intel Mac OS X AppleWebKit")).toBe("iPad");
 });

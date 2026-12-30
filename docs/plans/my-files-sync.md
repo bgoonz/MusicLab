@@ -1,8 +1,8 @@
 # My files sync: through the musician's own Google Drive or Dropbox
 
-**Status, 29 December 2026:** Google Drive works on the website, tried by Bryan with the real one. Branch `claude/drive-for-everyone` opens it to
-every account there, at Bryan's word the same day. The phone apps have none of it yet (step 3), and Dropbox is step 4.
-[How to switch it off](../rollback.md#how-to-roll-back).
+**Status, 30 December 2026:** Google Drive works on the website for every account, live since 30 December, tried by Bryan with the real one.
+[How to switch it off](../rollback.md#how-to-roll-back). Steps 3 (iPhone) and 4 (Dropbox, on the website and the iPhone) are built together on
+`claude/my-files-dropbox-e27cb3`, switched off and not landed.
 
 Bryan's decisions (21 December): My files syncs through the musician's own cloud storage, on the website and in the
 apps. Google Drive first, then Dropbox. Practice Lab stores none of the files. The copy on the device stays: sync adds
@@ -63,7 +63,7 @@ account, so after that one time their other devices find it too. In the iPhone a
 | On a conflict the incoming file is renamed | Two devices would each rename the other's file and never agree | The device holding the unsent change renames **its own** copy |
 | A delete follows everywhere | A folder on a disk that isn't plugged in, a second folder or a lost permission can all look like "everything was deleted" | Only **Delete in My files**, or the service's own trash, deletes elsewhere. See [Deletes](#deletes) |
 | Browsers without a picked folder use a private one | True, but Safari writes to it only from version 26, and may clear it after 7 days without a visit | Such a copy counts as a cache. Uploads go at once and unsent files are shown |
-| Dropbox approval past 50 users | At 50 there are two weeks to get approval; the hard limit before it is 500 | Ask early, in step 4 |
+| Dropbox approval past 50 users | At 50 there are two weeks to get approval; the hard limit before it is 500 | Not possible early: ask the day it reaches 50 ([Dropbox](#dropbox-second)) |
 | (not covered) | **Two accounts on one computer share one folder**, so the second person would upload the first one's files | The folder itself remembers its connection, in a small hidden file; sync stops until the musician chooses |
 
 ## Today
@@ -171,12 +171,13 @@ online, and every few minutes while My files is open. One tab at a time does it 
 | One file keeps failing | Only that file waits; the rest carry on |
 | Index lost (cleared browsing data) | Sync goes back to "not started" and asks before uploading anything, then rebuilds as on first connect. Unsent deletes and renames are lost; files aren't |
 
-### Large takes and mobile data (step 3)
+### Large takes and mobile data (step 3, built)
 
-- Over mobile data, only files under 20 MB go or come by themselves. Bigger ones wait for Wi-Fi, with **Send now**. The
-  app needs a small native check for a metered connection; a web view can't tell.
-- iOS pauses the web view soon after the app is left. A long upload then carries on at the next opening. Say "Keep
-  Practice Lab open while this uploads" on takes over 50 MB. A native background upload comes later, if it's needed.
+- Over mobile data, a hotspot or in Low Data Mode, only files under 20 MB go up by themselves. Bigger ones wait for Wi-Fi, and My
+  files says how many, with **Send now**. A big upload under way stops when Wi-Fi goes and carries on from there when it is back.
+  `CloudSyncPlugin.swift` tells the page (`network`); a web view can't tell. The website has no such rule. Downloads by themselves are 5 MB at most anyway.
+- iOS pauses the web view soon after the app is left. A long upload then carries on at the next opening. My files says "Keep
+  Practice Lab open while this uploads" from 50 MB, and the screen stays on meanwhile. A native background upload comes later, if it's needed.
 - To measure on a real iPhone before release: memory while uploading a 200 MB take through `convertFileSrc`. If it isn't
   read in pieces, the upload moves into the plugin.
 
@@ -195,7 +196,7 @@ each**, whatever the flag or the connection says. Otherwise switching sync off w
 
 ## Signing in, and the key we keep
 
-One flow for the website and the apps, and later for Dropbox:
+One flow for the website and the apps, for Drive and Dropbox:
 
 1. The signed-in app asks the Worker to start (`POST /cloud/start`). The Worker makes a one-time `state` and a PKCE
    verifier, keeps the state's hash with the account id and the platform for 10 minutes, and returns Google's address,
@@ -206,7 +207,9 @@ One flow for the website and the apps, and later for Dropbox:
    (`ASWebAuthenticationSession`, as `NativeSignInPlugin.swift` does); on Android in a Custom Tab. Never in the web view,
    [which Google blocks](https://developers.google.com/identity/protocols/oauth2/policies).
 3. Google returns to one page of ours, `https://practicelabmusic.com/files/connect`. The platform is written
-   in the state; for an app the page hands the code to the app's one fixed address, never to one read from the URL.
+   in the state (`ios.…`); for an app the page hands the code to the app's one fixed address
+   (`com.practicelabmusic.app://files/connect`, `files/drive-return.ts`), never to one read from the URL. The system gives that address
+   to the sign-in window that is waiting for it. No app registers the scheme, so outside that window it opens nothing.
 4. The app sends code and state to the Worker (`POST /cloud/finish`) **with its sign-in token**. The Worker refuses it
    unless the same account started it. Without this, someone could send a musician a link that ties the musician's
    Drive to the sender's account.
@@ -260,7 +263,8 @@ device that already has an access token can go on for up to an hour.
   past sign-out, cleared browsing data and picking the folder again. Another connection finds "These files were synced
   with another account" and nothing moves until the musician chooses. On a computer: pick another folder, or add them to
   mine too. In the iPhone app there is only one folder, so: add them to mine too, or don't sync on this iPhone.
-- **A different Google account on reconnect:** a different connection, so the same question.
+- **A different Google account, or the other service, on reconnect:** a different connection, so the same question. Files the browser itself kept for the
+  first one wait too, with a line in My files ([below](#steps)). The iPhone app keeps none apart: its one folder has the question above.
 
 ## Each service
 
@@ -295,20 +299,60 @@ device that already has an access token can go on for up to an hour.
 
 ### Dropbox (second)
 
+**Built on 29 December, switched off, never tried with the real Dropbox** (`claude/my-files-dropbox-e27cb3`): `files/sync/dropbox.ts` with
+a pretend Dropbox (`fake-dropbox.ts`), `files/dropbox.ts` in the Worker, and the choice in My files, on the website and the iPhone.
+
+- **One service at a time.** My files offers both until one is connected; for the other one, Disconnect first. The files in the
+  browser then stay apart until the musician presses **Add them here**, as with a second Google account; the ones in the first service stay there. Two at once would mean two
+  "the cloud's version keeps the name" rules for one folder.
+- **What the Worker lists is what is offered** (`available`), so with `CLOUD_SYNC_DROPBOX` empty My files shows only Drive, as before.
+- **The five ways to lose a file at sign-out** ([below](#steps)) are tested for Dropbox as for Drive: the same tests run with each.
+
 - **Access:** an **App folder** app sees only [`Apps/Practice Lab`](https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/developer-guide).
   Files dropped there by the musician do show up.
-- **Sign-in:** the same flow, with `token_access_type=offline`. Access tokens last about 4 hours. Revoking one
-  [ends its refresh token](https://docs.dropboxapi.com/dropbox-api/api-reference/user-endpoints/auth/token-revoke) too.
-- **Scopes:** `files.metadata.read`, `files.content.read`, `files.content.write`.
+- **Sign-in:** the same flow and the same `/files/connect`, with `token_access_type=offline`. `/cloud/start`, `token` and `disconnect` take
+  `{ service: "dropbox" }`; left out, it is Drive. Access tokens last 4 hours. The key never runs out by itself, and
+  [cancelling it](https://docs.dropboxapi.com/dropbox-api/api-reference/user-endpoints/auth/token-revoke) ends only that connection, so
+  the Worker cancels the old one when somebody connects again, and an unused one after six months (15 a day).
+- **Scopes:** `files.metadata.read`, `files.content.read`, `files.content.write`. No name or email address.
+- **Settings:** `CLOUD_SYNC_DROPBOX` and `CLOUD_SYNC_DROPBOX_EVERYONE` in `wrangler.toml`, `DROPBOX_APP_KEY` in `src/settings.ts`, the secret
+  `DROPBOX_APP_SECRET`, and Drive's `CLOUD_TOKEN_KEY`. No migration: `0026` already names the service.
 - **Changes:** `list_folder` with a cursor; an expired one answers
-  [`reset`](https://docs.dropboxapi.com/dropbox-api/docs/detecting-changes) and we list again. A rename arrives as a
-  delete and a new entry with the same id; the class turns it into one move. Waiting for changes (longpoll) isn't needed.
-- **Uploads:** [150 MB in one request](https://docs.dropboxapi.com/dropbox-api/api-reference/user-endpoints/files/upload),
-  sessions above that. "Only if unchanged" is built in (`update` with the revision).
-- **The whole app folder deleted** looks like every file deleted: the rule for many at once keeps the copies here.
-- **Approval:** at [50 people](https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/developer-guide) there are
-  two weeks to get it, and the name can't change afterwards. "Practice Lab" fits the
-  [name rules](https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/branding-guide).
+  [`reset`](https://docs.dropboxapi.com/dropbox-api/docs/detecting-changes) and we list again. What went comes as a path, without an id,
+  and a deleted folder as one path for all in it, so our cursor also carries which file was where. A rename is a delete and a new entry
+  with the same id; the class turns it into one move. Waiting for changes (longpoll) isn't needed.
+- **Only bytes count as a change:** Dropbox's `rev` also changes on a move, so the engine is given `content_hash` instead.
+- **A new file whose answer got lost** is found again by its path, checksum and time (`list_revisions`), since Dropbox hands out no ids beforehand.
+- **Uploads:** one request up to 8 MB, [sessions](https://docs.dropboxapi.com/dropbox-api/api-reference/user-endpoints/files/upload-session-start)
+  above that. Dropbox takes 150 MB at once, but a request cut off would start again. "Only if unchanged" is built in (`update` with the revision).
+- **Only the case of a name:** Dropbox can't, so it goes by way of `Name (renaming)`.
+- **Deleted, or moved out of the folder?** `list_revisions` says when it was deleted (`server_deleted`); without that the copy here stays.
+- **The whole app folder deleted:** every copy here is kept, and the next save makes the folder again.
+- **Approval, corrected 29 December:** asking early isn't possible. A new app connects only its owner until **Enable additional users**
+  is pressed, then up to 500 people. Dropbox [reviews an app](https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/developer-guide)
+  only once 50 have connected, unless there is a reason for an early review. From 50 there are two weeks to ask **and be approved**, or
+  no one new can connect. So: watch the count, and ask on the day it reaches 50. The name can't change afterwards; "Practice Lab"
+  fits the [name rules](https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/branding-guide).
+
+**To switch Dropbox on**, in this order:
+
+1. Bryan approves the [privacy text](#privacy-dropbox), and it goes on the page.
+2. [A35](../human-tasks.md#a35): the Dropbox app, its key in `src/settings.ts` and its secret.
+3. Staff first, in one landing, parts worker and app: `CLOUD_SYNC_DROPBOX = "web"` with `CLOUD_SYNC_DROPBOX_EVERYONE = "false"`, and
+   `https://api.dropboxapi.com https://content.dropboxapi.com` in `connect-src` in `firebase.json`. `hosting-csp.test.ts` fails when only one of the two
+   is done. A page that was open before keeps the old policy: reload it.
+4. Try the list below with the real Dropbox. Then Bryan's yes for everyone (`CLOUD_SYNC_DROPBOX_EVERYONE = "true"`).
+
+**To switch it off** once people use it: only `CLOUD_SYNC_DROPBOX = ""`. Keep `DROPBOX_APP_SECRET` and never go back to a Worker from before Dropbox
+([why](../rollback.md#dropbox-off)).
+
+**A place taken again:** when a file went and another has its name, Dropbox no longer tells whether the first was deleted or moved out. The copy on other devices
+is then kept, with "Upload again" and "Delete here", never deleted.
+
+**To try with the real Dropbox, because the docs don't say:** what a deleted app folder answers; whether deletes carry `server_deleted` and files
+moved out don't; whether a deleted or moved folder names its files; whether a file keeps its id; whether a move makes the
+folders it needs; what `list_revisions` says of a path a file moved away from; whether `account_id` comes with only these scopes; whether a
+browser may call both hosts, from the website and from `capacitor://localhost`.
 
 ### OneDrive and iCloud Drive
 
@@ -344,12 +388,33 @@ against the code and corrected on 29 December:
 
 - **Checked again for everyone, 29 December:** still true with the folder button, the second-account question, the offer to remove leftovers and
   Disconnect. One thing it doesn't say: a folder you pick syncs everything in it, your own files too. My files says so before it starts ("Sync this folder too").
+
+<a id="privacy-dropbox"></a>**Dropbox's part, to publish before Dropbox is switched on** (draft, 30 December; Bryan hasn't approved it). A paragraph after Google Drive's:
+
+> **Dropbox (only if you connect it):** My files can keep a copy of what you save in your own Dropbox. The files go directly
+> between your device and Dropbox; we don't receive or store them. Practice Lab can see only its own folder there (Apps › Practice Lab),
+> with everything in it, also files you put there yourself. So you don't have to connect again each time, our server keeps an encrypted key for the
+> connection. With it we keep your account ID, scrambled codes that stand for the connection and your Dropbox account, when you
+> connected, and when and how often it was last used. We don't keep your Dropbox email address or your files' names there. A note of each time you
+> press Connect is deleted within two days. We use all this only to run the connection, and we don't share it. If you haven't
+> picked a folder on your computer, your browser also keeps a copy of the files; signing out removes the ones that are safely in
+> your Dropbox. You can disconnect at any time in My files: we delete the key and ask Dropbox to cancel it, and your files stay
+> where they are. Deleting your account also deletes the key, and leaves the files in your Dropbox. A key nobody has used for six
+> months is deleted too.
+
+And in three sentences of `legal/messages.ts` that name Google Drive now:
+
+- "unless you connect Google Drive" (twice, about recordings) becomes "unless you connect Google Drive or Dropbox";
+- Cloudflare runs "the key for a Google Drive you connect" becomes "the key for a Google Drive or Dropbox you connect".
+
+The page's date changes with it. For the iPhone app, "your browser also keeps a copy" doesn't apply: the app has its own folder, and signing out leaves it as it is.
+
 - **What the check found** (`apps/worker/src/files/cloud.ts`, migration `0026`):
   - True as drafted: files never pass through the Worker, no email address or file name reaches the tables, and the key is encrypted.
   - Too strong: "the key is cancelled". We always delete ours, but Google may not answer, and we don't ask it while
     another Practice Lab account uses the same Drive.
   - Left out: the two codes, last use and the count, the Connect notes, the six months, the browser's own copy.
-  - Dropbox is taken out until step 4 builds it.
+  - Dropbox is taken out: its own sentence goes in together with it, not with Drive.
   - Logs: our code writes only which step failed and why, such as Google's status number; no account, key or file name.
     `wrangler.toml` turns no stored logs on. The setting in Cloudflare's dashboard wasn't looked at.
   - Google's one-time code leaves the page address before analytics loads (`files/drive-return.ts`).
@@ -359,11 +424,24 @@ against the code and corrected on 29 December:
   disclosure and safe keeping. Its stricter Limited Use part is written for sensitive scopes; we meet it anyway.
 - **Apple:** [connecting storage isn't an account login](https://developer.apple.com/app-store/review/guidelines/), so 4.8
   shouldn't apply (our reading). 5.1.1 wants consent and an easy way out: Connect and Disconnect. It also wants
-  *social network* keys kept only on the device; Drive isn't one, but the review notes explain the server-held key. The
-  files aren't "collected", since we can't reach them; the account id we keep is already declared. Check the label again
-  at step 3. Never sell or advertise storage.
+  _social network_ keys kept only on the device; Drive isn't one, but the review notes explain the server-held key. The
+  files aren't "collected", since we can't reach them; the account id we keep is already declared. **Checked at step 3: the label's
+  answers don't change**; the wording is in [the listing](app-store-listing.md#app-privacy). Never sell or advertise storage.
+- **Apple, hidden features:** a released app must not hold something the reviewer can't see
+  ([2.3.1](https://developer.apple.com/app-store/review/guidelines/#accurate-metadata)). So the release that brings this either has `ios` in `CLOUD_SYNC`
+  for everyone when it is sent in, or the review notes say that it is there and off. Never switch it on after a review that wasn't told.
 - **Google Play:** [transfers the person starts](https://support.google.com/googleplay/android-developer/answer/10787469)
   aren't "shared". Deleting an account must also work from the web; it does.
+
+### The iPhone app's one folder (step 3)
+
+The app has a single My files folder, also in the Files app, whoever is signed in. It is treated like a folder picked on a computer:
+
+- Files already in it wait for one yes that says how many go up; an empty folder syncs at once.
+- Signing out or deleting the account leaves the files in it. The app remembers which connection it belongs to
+  (`practice-lab:files-owner` on the device), so somebody else signing in is asked first, and the same person isn't asked twice.
+- The app has no flags, so it asks the Worker each time someone is signed in. While the Worker says no, My files is exactly as it was.
+- **Android** uses all of this but has no plugin (`cloudSyncApp()` gives nothing), so it offers nothing.
 
 ## The apps already out
 
@@ -381,9 +459,9 @@ Each lands switched off, and is turned on on its own.
 | **1. Engine** (built) | `CloudStore`, engine, index, a fake service, tests. Nothing in the app opens it | Flag `filesSync`, and no code calls it | Redeploy the app; nothing is stored |
 | **2a. Worker** (built) | `/cloud/*`, D1 migration 0026, the sweep, the deletion hook | `CLOUD_SYNC` empty | Empty it again; the tables only add |
 | **2b. Drive on the website** (built, except the privacy policy) | Drive class, `/files/connect`, Connect and Disconnect, first-connect count, the "another account" question, "in your Drive" and waiting marks, status messages, privacy policy. Listed accounts first, then everyone | `CLOUD_SYNC` | Empty it: the plain folder is back, files and all |
-| **3. iPhone** | System sign-in window for step 2's flow, mobile-data rule, resume on opening, privacy label. A TestFlight build, then a release | `CLOUD_SYNC` without `ios` | Same |
+| **3. iPhone** (built, with 4; no TestFlight build yet) | System sign-in window for step 2's flow, mobile-data rule, resume on opening, privacy label. A TestFlight build, then a release | `CLOUD_SYNC` without `ios` | Same |
 | **3b. Android** | The same, once Android can sign in | `CLOUD_SYNC` without `android` | Same |
-| **4. Dropbox** | One more class and Worker entry; approval asked for early | Its own setting | Same |
+| **4. Dropbox** (built, website and iPhone) | One more class and Worker entry, and the choice in My files | `CLOUD_SYNC_DROPBOX` empty | Same |
 
 **Undoing 2a.** Migration `0026` only makes two new tables, `cloud_starts` and `cloud_connections`; it touches no other
 data. To stop, empty `CLOUD_SYNC` or deploy the previous Worker: the tables can stay, unused. Removing them altogether is for after
@@ -398,7 +476,7 @@ that, and only when `cloud_connections` is empty, because each row is the only w
   `drive-files.ts`). Offline, after 5 seconds, or when a tab was closed halfway, everything stays, for that account only, and the page says
   so. On a shared computer that means copies can stay until that person signs in there again; nobody else sees them in Practice Lab.
 - **Only the account that signs out is tidied,** never another one by old records. Disconnecting and switching off both set `on` to false.
-- **Another Google account:** earlier connections are remembered (`before`) while the browser holds files of theirs, which go to the new Drive
+- **Another account or service:** earlier connections are remembered (`before`) while the browser holds files of theirs, which go to the new one
   only after a yes (below).
 - **Deleting the account** stops when Drive can't be asked, instead of guessing that nothing is only here.
 - **Switched off while signed out:** the code loads wherever this browser remembers a connection (`mayHoldDriveFiles` in `files/flags.ts`).
@@ -435,8 +513,8 @@ Bryan's ([asked with a recommendation](../human-tasks.md#a34-try)):
    here when the account is deleted, and are named at sign-out.
 
 **Staff first, then everyone:** staff accounts from 29 December, when Bryan tried it. Then everyone on the website, with `CLOUD_SYNC_EVERYONE = "true"`
-and no switch left in the browser: the flag `filesSync` is gone, from the admin page too. `driveHere` in `files/flags.ts` keeps it out of the phone apps, which
-load none of its code and ask the server nothing. A signed-out visitor doesn't load it either, unless the browser may still hold an
+and no switch left in the browser: the flag `filesSync` is gone, from the admin page too. `driveHere` in `files/flags.ts` keeps it out of the Android app, which
+loads none of its code and asks the server nothing. The iPhone app asks the server once it has steps 3 and 4, and is told no until `CLOUD_SYNC` has `ios`. A signed-out visitor doesn't load it either, unless the browser may still hold an
 account's files (`wantsDrive`). Emptying `CLOUD_SYNC` is enough to stop it for everyone.
 
 **Asked before 2b went to everyone,** because the docs don't say. The try answered the ones about our files, the trash, connecting again and uploads from the website; the rest is still open: whether `changes.list` under
@@ -449,7 +527,7 @@ fails, the change is inside the Drive class.
 **Step 2 also touches:** `location.ts` (wrap the store), `flags.ts` and `useMyFilesHere.ts` (My files opens in Safari, and a
 save there stops being a plain download, once connected), the delete question in `FileList.tsx` ("This can't be undone"
 becomes "It goes to your Drive's trash"), sign-out in `account-cache.ts`, the CSP in `firebase.json`
-(`*.googleapis.com` is allowed already; Dropbox's hosts aren't).
+(`*.googleapis.com` is allowed already; Dropbox's two hosts go in when it is [switched on](#dropbox-second)).
 
 ## Tests
 
@@ -458,7 +536,8 @@ becomes "It goes to your Drive's trash"), sign-out in `account-cache.ts`, the CS
   and each fault they found has its own fixed test.
 - **Step 2:** the same contract tests against the Drive class with recorded answers; Worker tests for a wrong account, a
   reused or old state, a missing scope, `off`, limits and deletion; one browser test with a fake Drive. A live check by hand.
-- **Step 3:** the app tests' fake plugin; a real iPhone: a 200 MB take, leaving the app halfway, flight mode, mobile data.
+- **Step 3:** unit tests with a pretend app folder, sign-in window and network (`drive-files.test.ts`, `sync.test.ts`), and the app
+  tests' fake plugin. [By hand on a real iPhone](../test-later.md#iphone-sync): a 200 MB take, leaving the app halfway, flight mode, mobile data.
 
 ## Cost
 
@@ -468,4 +547,4 @@ verification and Dropbox approval: free.
 ## Bryan does
 
 [A34](../human-tasks.md#a34) before step 2: the OAuth client, the Drive scope, two Worker secrets, and a yes to the
-privacy wording. Later: each app release, and the Dropbox app.
+privacy wording. Later: each app release, and the Dropbox app ([A35](../human-tasks.md#a35)).

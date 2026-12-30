@@ -28,12 +28,21 @@ describe("loading the Google Drive code", () => {
     expect(wantsDrive(visitor, false)).toBe(true);
   });
 
-  it("never happens in the phone apps", () => {
+  it("is for an account in the iPhone app too, where the Worker decides", () => {
+    holding(null);
+    expect(driveHere(true, "ios")).toBe(true);
+    expect(wantsDrive(visitor, true, "ios")).toBe(false);
+    expect(wantsDrive({ guest: false, connecting: false }, true, "ios")).toBe(
+      true,
+    );
+  });
+
+  it("never happens in the Android app", () => {
     holding('{"ana":{"id":"connection-ana"}}');
-    expect(driveHere(true)).toBe(false);
+    expect(driveHere(true, "android")).toBe(false);
     for (const guest of [true, false])
       for (const connecting of [true, false])
-        expect(wantsDrive({ guest, connecting }, true)).toBe(false);
+        expect(wantsDrive({ guest, connecting }, true, "android")).toBe(false);
   });
 });
 

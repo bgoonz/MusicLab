@@ -4,7 +4,8 @@ import type { DirHandle } from "../directory-store";
  * Which connection a folder's files were last synced with. It belongs to the folder, not to the browser: a
  * second person who picks the same folder again, or opens it in another browser, must be asked before the first
  * one's files go to their Drive. So on the website it is a hidden file in the folder, which My files never
- * lists. (The phone apps have one folder of their own and will keep it with the app's data, step 3.)
+ * lists. The phone app has one folder of its own, which the Files app shows too, so it keeps this with the
+ * app's data instead.
  */
 export interface FolderOwner {
   /** The connection's opaque id; null for a folder never synced. */
@@ -31,5 +32,15 @@ export function folderOwner(root: DirHandle): FolderOwner {
       await writable.write(new Blob([connection]));
       await writable.close();
     },
+  };
+}
+
+/** The app's own folder (native-store.ts). Lost with the app's data, and then My files asks again. */
+export const APP_OWNER = "practice-lab:files-owner";
+
+export function appOwner(): FolderOwner {
+  return {
+    read: async () => localStorage.getItem(APP_OWNER),
+    write: async (connection) => localStorage.setItem(APP_OWNER, connection),
   };
 }

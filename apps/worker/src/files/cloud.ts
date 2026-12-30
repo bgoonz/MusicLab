@@ -5,19 +5,31 @@ import { cors } from "hono/cors";
 import type { VerifiedUser, VerifyToken } from "../accounts/auth";
 import { hashCode, isSiteOrigin, newCode } from "../accounts/handoff";
 import type { D1Database } from "../ai/store";
+import { DROPBOX, dropbox } from "./dropbox";
+import {
+  KeyEnded,
+  base64url,
+  codeChallenge,
+  type CloudClient,
+  type CloudProvider,
+} from "./provider";
 
 /**
- * My files sync: the connection to the musician's own Google Drive (docs/plans/my-files-sync.md#signing-in-and-the-key-we-keep).
+ * My files sync: the connection to the musician's own Google Drive or Dropbox
+ * (docs/plans/my-files-sync.md#signing-in-and-the-key-we-keep). `service` is "google-drive" when left out, but for
+ * disconnecting.
  *
  *   GET  /cloud/connections → what this account may connect here, and what it has connected
- *   POST /cloud/start       → { url } Google's Allow screen, for the signed-in account
+ *   POST /cloud/start       { service? } → { url } the service's Allow screen, for the signed-in account
  *   POST /cloud/finish      { state, code } → the connection; only the account that started it
- *   POST /cloud/token       → { accessToken } good for an hour, for one device's memory
- *   POST /cloud/disconnect  → the key is deleted here and cancelled at Google
+ *   POST /cloud/token       { service? } → { accessToken } good for an hour or more, for one device's memory
+ *   POST /cloud/disconnect  { service? } → the key is deleted here and cancelled at the service; every key when no
+ *                                          service is named, as when the account is deleted
  *
  * The files never pass through here: only the key does. It is stored encrypted, reaches only files Practice Lab made
- * (drive.file), and never leaves the Worker. Nothing here logs a code, a state or a token. Off unless CLOUD_SYNC names
- * the platform; disconnecting, account deletion and the sweep work whatever it says.
+ * (drive.file) or Practice Lab's own Dropbox folder, and never leaves the Worker. Nothing here logs a code, a state or
+ * a token. Off unless CLOUD_SYNC, or for Dropbox CLOUD_SYNC_DROPBOX, names the platform; disconnecting, account
+ * deletion and the sweep work whatever it says.
  */
 
 export const DRIVE = "google-drive";
@@ -29,21 +41,21 @@ export const START_WINDOW_MS = 10 * 60_000;
 /** Access tokens one account may ask for per window: each lasts an hour, so this is many devices and reloads. */
 export const TOKEN_LIMIT = 60;
 export const TOKEN_WINDOW_MS = 10 * 60_000;
-/** Google ends a key nobody uses for six months; ours goes then too. */
+/** Google ends a key nobody uses for six months; ours goes then too, and so does Dropbox's, which never runs out. */
 export const UNUSED_MS = 183 * 24 * 60 * 60_000;
+/** Unused keys cancelled at their service in one day's sweep: a Worker may make only so many requests. */
+export const SWEEP_CANCELS = 15;
 const KEEP_STARTS_MS = 24 * 60 * 60_000;
 const KEY_VERSION = 1;
-const STATE_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+/**
+ * A start from an app says so in front ("ios."), for the page the service returns to: it hands the answer to the app
+ * (apps/web/src/files/drive-return.ts). It proves nothing: what counts is the platform kept with the start.
+ */
+const STATE_PATTERN = /^(?:(?:ios|android)\.)?([A-Za-z0-9_-]{43})$/;
 
 export type Platform = "web" | "ios" | "android";
 
 const encoder = new TextEncoder();
-
-function base64url(bytes: Uint8Array): string {
-  let text = "";
-  for (const byte of bytes) text += String.fromCharCode(byte);
-  return btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
 
 function fromBase64(text: string): Uint8Array<ArrayBuffer> {
   const raw = atob(text.replace(/-/g, "+").replace(/_/g, "/"));
@@ -310,12 +322,40 @@ export class CloudConnections {
     return Number(row?.n ?? 0) > 0;
   }
 
-  /** The keys nobody used for six months, deleted. Google has ended them by then. */
+  /** Takes out up to `most` of a service's connections nobody used for six months, and returns them. */
+  async takeUnused(
+    service: string,
+    now: number,
+    most: number,
+  ): Promise<ConnectionRow[]> {
+    const { results } = await this.db
+      .prepare(
+        `SELECT ${COLUMNS} FROM cloud_connections WHERE service = ? AND used_at < ? LIMIT ?`,
+      )
+      .bind(service, now - UNUSED_MS, most)
+      .all<ConnectionRow>();
+    const taken: ConnectionRow[] = [];
+    for (const row of results) {
+      // Not when a device has used it in this very moment.
+      const gone = await this.db
+        .prepare(
+          "DELETE FROM cloud_connections WHERE uid = ? AND service = ? AND used_at < ?",
+        )
+        .bind(row.uid, row.service, now - UNUSED_MS)
+        .run();
+      if (gone.meta.changes === 1) taken.push(row);
+    }
+    return taken;
+  }
+
+  /** The Google keys nobody used for six months, deleted. Google has ended them by then. */
   async sweep(now: number): Promise<void> {
     await this.db.batch([
       this.db
-        .prepare("DELETE FROM cloud_connections WHERE used_at < ?")
-        .bind(now - UNUSED_MS),
+        .prepare(
+          "DELETE FROM cloud_connections WHERE service = ? AND used_at < ?",
+        )
+        .bind(DRIVE, now - UNUSED_MS),
       this.db
         .prepare("DELETE FROM cloud_starts WHERE created_at < ?")
         .bind(now - KEEP_STARTS_MS),
@@ -323,20 +363,10 @@ export class CloudConnections {
   }
 }
 
-export interface GoogleClient {
-  id: string;
-  secret: string;
-  /** The one page Google returns to, on the website, for every platform. */
-  redirectUri: string;
-}
-
-/** Google said the key is over (taken back, unused, revoked), not that something went wrong. */
-class KeyEnded extends Error {}
-
 type Fetch = typeof fetch;
 
 /** The four things we ask Google (docs/plans/my-files-sync.md has the pages). */
-export function google(client: GoogleClient, send?: Fetch) {
+export function google(client: CloudClient, send?: Fetch): CloudProvider {
   const post = (
     policy: RetryPolicyName,
     url: string,
@@ -352,12 +382,24 @@ export function google(client: GoogleClient, send?: Fetch) {
       },
       { fetch: send },
     );
+  /** Which Google account it is, as Drive's own id for it. No email address is asked for. */
+  const accountOf = async (accessToken: string): Promise<string> => {
+    const response = await apiFetch(
+      "once",
+      "https://www.googleapis.com/drive/v3/about?fields=user(permissionId)",
+      { headers: { Authorization: `Bearer ${accessToken}` } },
+      { fetch: send },
+    );
+    const body = (await response.json().catch(() => null)) as {
+      user?: { permissionId?: unknown };
+    } | null;
+    const id = body?.user?.permissionId;
+    if (!response.ok || typeof id !== "string" || !id)
+      throw new Error(`about ${response.status}`);
+    return id;
+  };
   return {
-    async allowUrl(state: string, verifier: string, hint: string | undefined) {
-      const digest = await crypto.subtle.digest(
-        "SHA-256",
-        encoder.encode(verifier),
-      );
+    async allowUrl(state, verifier, hint) {
       const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
       url.search = new URLSearchParams({
         client_id: client.id,
@@ -366,7 +408,7 @@ export function google(client: GoogleClient, send?: Fetch) {
         // Only this one: with a single permission Google shows no box to leave unticked.
         scope: DRIVE_SCOPE,
         state,
-        code_challenge: base64url(new Uint8Array(digest)),
+        code_challenge: await codeChallenge(verifier),
         code_challenge_method: "S256",
         access_type: "offline",
         // "consent" or a second connect gets no refresh token. With no Google account to go by, ask which.
@@ -377,7 +419,7 @@ export function google(client: GoogleClient, send?: Fetch) {
     },
 
     /** Never repeated: the code works once. */
-    async exchange(code: string, verifier: string) {
+    async connect(code, verifier) {
       const response = await post(
         "never",
         "https://oauth2.googleapis.com/token",
@@ -391,14 +433,23 @@ export function google(client: GoogleClient, send?: Fetch) {
         },
       );
       if (!response.ok) throw new Error(`code exchange ${response.status}`);
-      return (await response.json()) as {
+      const got = (await response.json()) as {
         access_token?: string;
         refresh_token?: string;
         scope?: string;
       };
+      if (!(got.scope ?? "").split(" ").includes(DRIVE_SCOPE))
+        return "not_allowed";
+      // Without a key that lasts it would stop within the hour: not connected, rather than half connected.
+      if (!got.access_token || !got.refresh_token)
+        throw new Error("code exchange gave no lasting key");
+      return {
+        key: got.refresh_token,
+        account: await accountOf(got.access_token),
+      };
     },
 
-    async refresh(refreshToken: string) {
+    async refresh(refreshToken) {
       const response = await post(
         "once",
         "https://oauth2.googleapis.com/token",
@@ -421,25 +472,8 @@ export function google(client: GoogleClient, send?: Fetch) {
       return { ...body, access_token: body.access_token };
     },
 
-    /** Which Google account it is, as Drive's own id for it. No email address is asked for. */
-    async account(accessToken: string): Promise<string> {
-      const response = await apiFetch(
-        "once",
-        "https://www.googleapis.com/drive/v3/about?fields=user(permissionId)",
-        { headers: { Authorization: `Bearer ${accessToken}` } },
-        { fetch: send },
-      );
-      const body = (await response.json().catch(() => null)) as {
-        user?: { permissionId?: unknown };
-      } | null;
-      const id = body?.user?.permissionId;
-      if (!response.ok || typeof id !== "string" || !id)
-        throw new Error(`about ${response.status}`);
-      return id;
-    },
-
     /** Google cancels everything this project was given for that account, so never while another connection uses it. */
-    async revoke(refreshToken: string): Promise<boolean> {
+    async revoke(refreshToken) {
       const response = await post(
         "once",
         "https://oauth2.googleapis.com/revoke",
@@ -449,24 +483,52 @@ export function google(client: GoogleClient, send?: Fetch) {
       );
       return response.ok;
     },
+
+    endsAll: true,
   };
 }
 
-export interface CloudDeps {
+/** One service's settings. */
+export interface ServiceSettings {
+  /** The platforms that may connect and sync. */
+  platforms: readonly string[];
+  /** Until this is true only `staff` see it. */
+  everyone: boolean;
+  /** Null until the client id and its secret are set. */
+  client: CloudClient | null;
+}
+
+/** Google Drive's settings are these themselves: CLOUD_SYNC, CLOUD_SYNC_EVERYONE and its client. */
+export interface CloudDeps extends ServiceSettings {
   store: CloudConnections;
   verify: VerifyToken;
   /** APP_ORIGINS. */
   origins: readonly string[];
-  /** CLOUD_SYNC: the platforms that may connect and sync. */
-  platforms: readonly string[];
-  /** CLOUD_SYNC_EVERYONE is "true"; until then only `staff` see it. */
-  everyone: boolean;
+  /** CLOUD_SYNC_DROPBOX, CLOUD_SYNC_DROPBOX_EVERYONE and its client. Left out: no Dropbox. */
+  dropbox?: ServiceSettings;
   staff: readonly string[];
-  /** Null until the client id and its secret are set. */
-  client: GoogleClient | null;
   vault: () => Promise<Vault | null>;
   fetch?: Fetch;
   now?: () => number;
+}
+
+type KeyDeps = Pick<
+  CloudDeps,
+  "store" | "client" | "dropbox" | "vault" | "fetch"
+>;
+
+const SERVICES = [DRIVE, DROPBOX] as const;
+type Service = (typeof SERVICES)[number];
+const isService = (value: unknown): value is Service =>
+  SERVICES.includes(value as Service);
+
+function providerOf(
+  deps: Pick<KeyDeps, "client" | "dropbox" | "fetch">,
+  service: string,
+): CloudProvider | null {
+  if (service === DRIVE) return deps.client && google(deps.client, deps.fetch);
+  const client = service === DROPBOX ? deps.dropbox?.client : null;
+  return client ? dropbox(client, deps.fetch) : null;
 }
 
 /** Where a request comes from, by its origin: never by what it says of itself. */
@@ -475,9 +537,9 @@ export function platformOf(origin: string): Platform {
   return origin === "https://localhost" ? "android" : "web";
 }
 
-/** Deletes an account's connections and cancels each at Google, unless another account still uses that Drive. */
+/** Deletes an account's connections and cancels each at its service, unless another account still uses that Drive. */
 export async function disconnect(
-  deps: Pick<CloudDeps, "store" | "client" | "vault" | "fetch">,
+  deps: KeyDeps,
   uid: string,
   service?: string,
 ): Promise<{ removed: number; cancelled: boolean }> {
@@ -488,21 +550,30 @@ export async function disconnect(
   return { removed: rows.length, cancelled };
 }
 
-async function cancel(
-  deps: Pick<CloudDeps, "store" | "client" | "vault" | "fetch">,
-  row: ConnectionRow,
-): Promise<boolean> {
-  // Google ended it already.
+async function cancel(deps: KeyDeps, row: ConnectionRow): Promise<boolean> {
+  // The service ended it already.
   if (!row.token) return true;
   try {
-    if (await deps.store.shared(row.service, row.account_tag)) return false;
+    const provider = providerOf(deps, row.service);
+    if (!provider) return false;
+    if (
+      provider.endsAll &&
+      (await deps.store.shared(row.service, row.account_tag))
+    )
+      return false;
     const vault = await deps.vault();
     const key = await vault?.open(row.token, placeOf(row.uid, row.service));
-    if (!deps.client || !key) return false;
-    return await google(deps.client, deps.fetch).revoke(key);
+    return key ? await provider.revoke(key) : false;
   } catch {
     return false;
   }
+}
+
+/** The daily sweep: connections nobody used for six months. Dropbox's keys never run out, so they are cancelled there. */
+export async function sweepUnused(deps: KeyDeps, now: number): Promise<void> {
+  await deps.store.sweep(now);
+  for (const row of await deps.store.takeUnused(DROPBOX, now, SWEEP_CANCELS))
+    await cancel(deps, row);
 }
 
 const OFF = { status: "off" } as const;
@@ -538,18 +609,34 @@ export function createCloudApp(deps: CloudDeps) {
     await next();
   });
 
-  /** What starting, finishing and tokens need; null while this account and platform can't. */
+  /** What starting, finishing and tokens need; null while this account and platform can't use the service. */
   const open = async (
     c: Context<{ Variables: { user: VerifiedUser; platform: Platform } }>,
+    service: Service,
   ) => {
-    if (!deps.client || !deps.platforms.includes(c.get("platform")))
+    const settings = service === DRIVE ? deps : deps.dropbox;
+    if (!settings?.client || !settings.platforms.includes(c.get("platform")))
       return null;
-    if (!deps.everyone && !deps.staff.includes(c.get("user").uid)) return null;
+    if (!settings.everyone && !deps.staff.includes(c.get("user").uid))
+      return null;
     const vault = await deps.vault();
-    return vault && { vault, ask: google(deps.client, deps.fetch) };
+    const ask = providerOf(deps, service);
+    return vault && ask && { vault, ask, client: settings.client };
+  };
+  const openServices = async (c: Parameters<typeof open>[0]) => {
+    const found: Service[] = [];
+    for (const service of SERVICES)
+      if (await open(c, service)) found.push(service);
+    return found;
   };
   const bodyOf = async (c: Context) =>
     ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+
+  /** Google Drive when it isn't said: the website before Dropbox doesn't. Null for one we don't know. */
+  const serviceOf = async (c: Context): Promise<Service | null> => {
+    const { service = DRIVE } = await bodyOf(c);
+    return isService(service) ? service : null;
+  };
 
   app.get("/cloud/connections", async (c) => {
     const { uid, googleId } = c.get("user");
@@ -557,25 +644,27 @@ export function createCloudApp(deps: CloudDeps) {
     return c.json({
       // Google needs only its Allow screen then, so the website may offer it by itself.
       googleAccount: Boolean(googleId),
-      available: (await open(c)) ? [DRIVE] : [],
+      available: await openServices(c),
       connections: rows.map((row) => ({
         service: row.service,
         id: row.connection_id,
         connectedAt: row.created_at,
-        // Google ended the key: Connect again.
+        // The service ended the key: Connect again.
         ended: row.token === null,
       })),
     });
   });
 
   app.post("/cloud/start", async (c) => {
-    const on = await open(c);
+    const service = await serviceOf(c);
+    if (!service) return c.json({ status: "invalid" }, 400);
+    const on = await open(c, service);
     if (!on) return c.json(OFF, 503);
     // The website finishes on the redirect's own address, where the same sign-in is.
     const origin = c.req.header("origin")!;
     if (
       isSiteOrigin(origin) &&
-      origin !== new URL(deps.client!.redirectUri).origin
+      origin !== new URL(on.client.redirectUri).origin
     )
       return c.json({ status: "refused" }, 403);
     const { uid, googleId } = c.get("user");
@@ -584,53 +673,46 @@ export function createCloudApp(deps: CloudDeps) {
     const kept = await deps.store.start({
       stateHash: await hashCode(state),
       uid,
-      service: DRIVE,
+      service,
       platform: c.get("platform"),
       verifier,
       now: now(),
     });
     if (!kept) return c.json({ status: "limited" }, 429);
-    return c.json({ url: await on.ask.allowUrl(state, verifier, googleId) });
+    const platform = c.get("platform");
+    const marked = platform === "web" ? state : `${platform}.${state}`;
+    return c.json({ url: await on.ask.allowUrl(marked, verifier, googleId) });
   });
 
   app.post("/cloud/finish", async (c) => {
-    const on = await open(c);
-    if (!on) return c.json(OFF, 503);
+    if (!(await openServices(c)).length) return c.json(OFF, 503);
     const { state, code } = await bodyOf(c);
-    if (
-      typeof state !== "string" ||
-      !STATE_PATTERN.test(state) ||
-      typeof code !== "string" ||
-      !code ||
-      code.length > 2048
-    )
+    const secret =
+      typeof state === "string" ? STATE_PATTERN.exec(state)?.[1] : undefined;
+    if (!secret || typeof code !== "string" || !code || code.length > 2048)
       return c.json({ status: "invalid" }, 400);
     const { uid } = c.get("user");
     const at = now();
     // Unknown, used, too old and someone else's all get the same answer.
     const started = await deps.store.use(
-      await hashCode(state),
+      await hashCode(secret),
       uid,
       c.get("platform"),
       at,
     );
     if (!started) return c.json({ status: "invalid" }, 400);
-    let refreshToken: string;
-    let account: string;
+    const service = started.service as Service;
+    const on = await open(c, service);
+    if (!on) return c.json(OFF, 503);
+    let got: Awaited<ReturnType<CloudProvider["connect"]>>;
     try {
-      const got = await on.ask.exchange(code, started.verifier);
-      if (!(got.scope ?? "").split(" ").includes(DRIVE_SCOPE))
-        return c.json({ status: "not_allowed" }, 400);
-      // Without a key that lasts it would stop within the hour: not connected, rather than half connected.
-      if (!got.access_token || !got.refresh_token)
-        return c.json({ status: "failed" }, 502);
-      refreshToken = got.refresh_token;
-      account = await on.ask.account(got.access_token);
+      got = await on.ask.connect(code, started.verifier);
     } catch (error) {
       console.warn("cloud finish:", (error as Error).message);
       return c.json({ status: "failed" }, 502);
     }
-    const service = started.service;
+    if (got === "not_allowed") return c.json({ status: "not_allowed" }, 400);
+    const { key, account } = got;
     const before = (await deps.store.of(uid)).find(
       (row) => row.service === service,
     );
@@ -639,27 +721,29 @@ export function createCloudApp(deps: CloudDeps) {
       service,
       connection_id: await connectionId(uid, service, account),
       account_tag: await on.vault.tag(`${service}|${account}`),
-      token: await on.vault.seal(refreshToken, placeOf(uid, service)),
+      token: await on.vault.seal(key, placeOf(uid, service)),
     };
     await deps.store.put(row, at);
-    // Moved to another Google account: the first one's key is cancelled.
-    if (before && before.account_tag !== row.account_tag)
+    // The key it had is cancelled: always at Dropbox, but at Google that would end the new one of the same account too.
+    if (before && (!on.ask.endsAll || before.account_tag !== row.account_tag))
       await cancel(deps, before);
     return c.json({ connection: { service, id: row.connection_id } });
   });
 
   app.post("/cloud/token", async (c) => {
-    const on = await open(c);
+    const service = await serviceOf(c);
+    if (!service) return c.json({ status: "invalid" }, 400);
+    const on = await open(c, service);
     if (!on) return c.json(OFF, 503);
     const { uid } = c.get("user");
     const row = (await deps.store.of(uid)).find(
-      (item) => item.service === DRIVE,
+      (item) => item.service === service,
     );
     if (!row) return c.json({ status: "not_connected" }, 404);
-    const place = placeOf(uid, DRIVE);
+    const place = placeOf(uid, service);
     const key = row.token && (await on.vault.open(row.token, place));
     if (!key) return c.json({ status: "ended" }, 409);
-    if (!(await deps.store.count(uid, DRIVE, now())))
+    if (!(await deps.store.count(uid, service, now())))
       return c.json({ status: "limited" }, 429);
     try {
       const got = await on.ask.refresh(key);
@@ -671,7 +755,7 @@ export function createCloudApp(deps: CloudDeps) {
       return c.json({
         accessToken: got.access_token,
         expiresInMs: (got.expires_in ?? 3600) * 1000,
-        // A device whose folder belongs to another connection stops before it calls Drive.
+        // A device whose folder belongs to another connection stops before it calls the service.
         connection: row.connection_id,
       });
     } catch (error) {
@@ -684,9 +768,12 @@ export function createCloudApp(deps: CloudDeps) {
     }
   });
 
-  app.post("/cloud/disconnect", async (c) =>
-    c.json(await disconnect(deps, c.get("user").uid, DRIVE)),
-  );
+  app.post("/cloud/disconnect", async (c) => {
+    const { service } = await bodyOf(c);
+    if (service !== undefined && !isService(service))
+      return c.json({ status: "invalid" }, 400);
+    return c.json(await disconnect(deps, c.get("user").uid, service));
+  });
 
   app.all("/cloud/*", (c) => c.json({ error: "Not found." }, 404));
   return app;
@@ -698,7 +785,7 @@ export function createCloudApp(deps: CloudDeps) {
  */
 export async function forgetDeletedAccount(
   request: Request,
-  deps: Pick<CloudDeps, "store" | "client" | "vault" | "fetch" | "verify">,
+  deps: KeyDeps & Pick<CloudDeps, "verify">,
 ): Promise<void> {
   const text = await request.text();
   if (text.length > 4096 || !text.includes("account_deleted")) return;
@@ -724,20 +811,41 @@ export function cloudDeps(
   verify: VerifyToken,
 ): CloudDeps {
   const origins = listOf(env.APP_ORIGINS);
-  const id = String(env.GOOGLE_DRIVE_CLIENT_ID ?? "").trim();
-  const secret = String(env.GOOGLE_DRIVE_CLIENT_SECRET ?? "").trim();
   const site = origins.find(isSiteOrigin);
+  const settings = (
+    platforms: unknown,
+    everyone: unknown,
+    idValue: unknown,
+    secretValue: unknown,
+  ): ServiceSettings => {
+    const id = String(idValue ?? "").trim();
+    const secret = String(secretValue ?? "").trim();
+    return {
+      platforms: listOf(platforms),
+      everyone: everyone === "true",
+      client:
+        id && secret && site
+          ? { id, secret, redirectUri: `${site}/files/connect` }
+          : null,
+    };
+  };
   return {
     store: new CloudConnections(db),
     verify,
     origins,
-    platforms: listOf(env.CLOUD_SYNC),
-    everyone: env.CLOUD_SYNC_EVERYONE === "true",
     staff: listOf(env.STAFF_UIDS),
-    client:
-      id && secret && site
-        ? { id, secret, redirectUri: `${site}/files/connect` }
-        : null,
+    ...settings(
+      env.CLOUD_SYNC,
+      env.CLOUD_SYNC_EVERYONE,
+      env.GOOGLE_DRIVE_CLIENT_ID,
+      env.GOOGLE_DRIVE_CLIENT_SECRET,
+    ),
+    dropbox: settings(
+      env.CLOUD_SYNC_DROPBOX,
+      env.CLOUD_SYNC_DROPBOX_EVERYONE,
+      env.DROPBOX_APP_KEY,
+      env.DROPBOX_APP_SECRET,
+    ),
     vault: () => vaultFrom(String(env.CLOUD_TOKEN_KEY ?? "")),
   };
 }

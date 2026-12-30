@@ -143,6 +143,7 @@ describe("the Xcode project", () => {
       "ScreenAwakePlugin.swift",
       "HomeShortcutsPlugin.swift",
       "NativeSettingsPlugin.swift",
+      "CloudSyncPlugin.swift",
     ])
       expect(project, file).toContain(`/* ${file} in Sources */`);
   });
@@ -156,6 +157,7 @@ describe("the Xcode project", () => {
     expect(view).toContain("registerPluginInstance(ScreenAwakePlugin())");
     expect(view).toContain("registerPluginInstance(HomeShortcutsPlugin())");
     expect(view).toContain("registerPluginInstance(NativeSettingsPlugin())");
+    expect(view).toContain("registerPluginInstance(CloudSyncPlugin())");
     // Tools in frames never get the bridge or a device (4.7.2).
     expect(view).toContain("MainFrameGuard");
   });
