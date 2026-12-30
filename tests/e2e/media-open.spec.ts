@@ -259,7 +259,9 @@ for (const slug of ["video-loop-practice", "song-studio"])
         );
       });
     });
-    await page.goto(`/templates/${slug}`);
+    // Video Loop Practice opens on its videos: openRecording goes to its My recording side.
+    if (slug === "song-studio") await page.goto(`/templates/${slug}`);
+    else await openRecording(page);
     const frame = toolFrame(page);
     await frame.getByRole("button", { name: "Record yourself" }).press("Enter");
     await expect(frame.locator("#recording-now")).toBeVisible({
