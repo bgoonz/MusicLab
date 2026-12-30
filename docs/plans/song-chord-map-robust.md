@@ -160,7 +160,7 @@ weights) through `onnxruntime-web`, only after measuring it on our test set; tha
 download, so Bryan's OK first. BTC and crema need their authors' word on the weights.
 
 Accuracy goal for this round: beat today's Basic Pitch → `chordTimeline` on the test set
-(`tests/fixtures/chords/`), measured by `scripts/chord-accuracy.ts`; the numbers are in
+(`tests/fixtures/chords/`), measured by `scripts/bench/chord-accuracy.ts`; the numbers are in
 [Task 11](../archive/plans/template-reduction.md#task-11-transcribe-by-ear-gives-a-dependable-chord-chart).
 
 ## Research: licence and server cost (E10, 16 December 2026)

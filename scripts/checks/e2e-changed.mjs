@@ -9,7 +9,7 @@
 // a file's stem as written and in kebab-case). Files that reach everything (the SDK, the protocol,
 // configs, the lockfile, the shared helpers) are flagged as broad: run the full suite for those.
 // This is a fast guess for while you work; more than a few specs go through scripts/heavy.sh. Before a
-// deploy, `npm run checks -- release` uses the same map with stricter fallbacks (scripts/release-select.mjs).
+// deploy, `npm run checks -- release` uses the same map with stricter fallbacks (scripts/checks/release-select.mjs).
 import { spawnSync } from "node:child_process";
 import { basename, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";

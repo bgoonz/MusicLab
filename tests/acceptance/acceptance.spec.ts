@@ -42,7 +42,7 @@ interface Input {
   /** From a benchmark run: which arm built it and whether it needed a fix (kept apart in reports). */
   bench?: { run: string; promptId: string; setupId: string; step?: string };
 }
-/** A benchmark run's file, as scripts/benchmark.ts and scripts/acceptance-bench.ts write it. */
+/** A benchmark run's file, as scripts/bench/benchmark.ts and scripts/bench/acceptance-bench.ts write it. */
 interface BenchFile {
   id: string;
   prompts: { id: string; text: string }[];

@@ -186,7 +186,7 @@ Three benches, all silent, all with known answers:
   exact performances, 59 % on human-like ones; a single line's pitches are heard right 96 % of the time. The
   misses are half or double tempo and bar lines, which Fix timing is for. `learn.ts` fits the weights in
   `rhythm.ts` from written tunes.
-- **Chord names** (`scripts/chord-accuracy.ts --engine features`, 16 recordings with their charts in
+- **Chord names** (`scripts/bench/chord-accuracy.ts --engine features`, 16 recordings with their charts in
   `tests/fixtures/chords/`; four of them, 13 to 16, have sixths, added ninths, ninths and diminished sevenths,
   added 19 December after Bryan's Gm6 came out as Gm). On the first twelve: root and major/minor right 97.2 % of
   the time, sevenths 95.1 % (unchanged). On all sixteen: the whole name right 90.7 %. A plain chord given a

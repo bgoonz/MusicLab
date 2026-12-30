@@ -6,7 +6,7 @@
  * the chart's own chords. Writes apps/sandbox/public/sounds/ms-basic/comping/<name>.json and lists
  * them in the sound manifest.
  *
- *   npx tsx scripts/build-comping.ts [--report]
+ *   npx tsx scripts/sounds/build-comping.ts [--report]
  *
  * Needs the dataset's annotation.zip (39 MB) unpacked in
  * ~/.cache/practice-lab-band-sound/guitarset/jams/. Run it after build-grooves.ts.

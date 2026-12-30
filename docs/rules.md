@@ -93,7 +93,7 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
   `checks -- release` waits for it too. On 19–20 December two or three release suites at once pushed the load
   to 20–115: of 48 browser runs over 10 minutes, 9 passed, and 18 of their 22 hours went on runs that failed
   or were thrown away. One suite alone gets 5–6 workers and finishes sooner than three sharing the Mac.
-- **Browser suites size themselves** when they start (`scripts/e2e-workers.mjs`): about half the free
+- **Browser suites size themselves** when they start (`scripts/checks/e2e-workers.mjs`): about half the free
   capacity under the gate's ceiling, (1.5 × cores − load) ÷ 2, at most an equal share of 6 with the other held
   heavy slots, 2 to 6 workers. WebKit
   specs run in their own project capped at 2 (`PW_WEBKIT_WORKERS`). `--workers` or `PW_WORKERS` wins.
@@ -134,7 +134,7 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
   `npm run land`: the landing runs the release checks once, on the commit that goes live (Deploying). Don't
   run `checks -- release` or the full suite on your branch as well; it only queues behind the landings.
 - **A pushed `claude/...` branch gets its browser specs run on GitHub.** Read the answer with
-  `node scripts/github-browser.mjs answer` instead of queuing for the Mac. It's an early check: the release checks on the
+  `node scripts/checks/github-browser.mjs answer` instead of queuing for the Mac. It's an early check: the release checks on the
   Mac still decide what goes live.
 - **A new test goes where it is cheapest:** logic in a unit test, and in a browser spec only what needs the
   browser, added to the spec that owns the feature ([which kind, and where](code-architecture/10-testing.md#adding-a-test-which-kind-and-where)).
@@ -165,8 +165,8 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
      releases one after another took about 2.5 hours). For each branch it: merges it onto `main` (then onto
      the train) as one commit, "Merge branch '<branch>': <what>", with main as its first parent, and moves
      the holder's branch to it. A conflict only in `HANDOFF.md` or `docs/rollback.md` is resolved by keeping
-     both sides' lines (rollback rows newest first, the table checked; `scripts/land-merge.mjs`); any other
-     conflict drops that branch out (merge `main` into your branch, resolve, land again). It refuses parts that don't cover the change (`scripts/deploy-parts.mjs`: an SDK change ships the
+     both sides' lines (rollback rows newest first, the table checked; `scripts/release/land-merge.mjs`); any other
+     conflict drops that branch out (merge `main` into your branch, resolve, land again). It refuses parts that don't cover the change (`scripts/release/deploy-parts.mjs`: an SDK change ships the
      sandbox, a generator or protocol change the Worker, and so on); refuses a D1 migration or a `services/`
      change without `--bryan-ok "<his words>"`, each branch on its own; runs `npm run checks -- release` once on
      the train's commit (not again if it already passed there); fast-forwards `main` in the main checkout to
@@ -183,7 +183,7 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
 - **Docs-only branches don't wait for a release** (29 December). The command is the same, with `none`. A branch that
   changes only `HANDOFF.md` and Markdown under `docs/` is merged onto `main`, gets the quick checks
   (typecheck, lint, unit, Worker) and lands, in about a minute, while a release is still testing
-  (`scripts/land-docs.mjs`).
+  (`scripts/release/land-docs.mjs`).
   - Everything else stands in line: code, scripts, hooks, `.claude/`, `AGENTS.md`, `CLAUDE.md`, pictures and
     `packages/sdk/REFERENCE.md` (the AI builder's). So does a docs branch that conflicts with the release being tested
     outside `HANDOFF.md` and `docs/rollback.md`, or meets one started by an older `land.mjs`. `land` says why.
@@ -197,7 +197,7 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
   is what held every other change behind Song Studio on 20 December. You don't need to merge `main` into
   your branch to keep up either: `land` does it, once, on the commit it tests. A hand merge into `main` makes
   the landing in progress merge and check again.
-- **What the release checks run** (`scripts/checks.mjs`, `scripts/release-select.mjs`; Bryan, 20 December):
+- **What the release checks run** (`scripts/checks.mjs`, `scripts/checks/release-select.mjs`; Bryan, 20 December):
   typecheck, lint, unit and Worker tests always, and a first visit on the built site when the change reaches any page:
   what it downloads (`speed`, about a minute) and that a running tool is taken over whole (`first-visit`). Browser specs: only those the changes since the last
   passing release can reach (21 December: an affected release counts too, so each landing tests its own
@@ -216,7 +216,7 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
     check scripts;
   - a changed file reaches no spec, or `npm run checks -- release --full` asks for it.
   Either way the hosted Song Studio tests and the feedback form's, which skip in the suite as its app has no Worker address, then run by themselves
-  with a stand-in one, and a skip there fails the check (30 December, `scripts/e2e-hosted.mjs`).
+  with a stand-in one, and a skip there fails the check (30 December, `scripts/checks/e2e-hosted.mjs`).
   Unit tests and deleted specs reach no spec. The limits count from the last passing `browser-full`, so a
   map mistake is caught by the full run within a day or four releases.
   `scripts/deploy.mjs` doesn't read check results: a passing release check of either kind is the go-ahead.
@@ -234,7 +234,7 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
   app) with one golden-path check at the end. Never `wrangler … deploy` or `firebase deploy` directly. The
   script refuses uncommitted changes, a commit not on `main`, one that would drop live work, and two deploys
   of one part at once. `--rollback "<reason>"` is for real rollbacks only.
-- **What ships together** (`land` checks it, `scripts/deploy-parts.mjs`): a `packages/sdk` change goes to
+- **What ships together** (`land` checks it, `scripts/release/deploy-parts.mjs`): a `packages/sdk` change goes to
   the sandbox and, for `REFERENCE.md`, the Worker (the AI builder's copy); a `packages/protocol` or
   host↔sandbox message change goes to the sandbox, the app and the Worker together. Phone app 1.0 (29) can never be told to update, so messages, the Worker and the rules stay
   compatible with it.

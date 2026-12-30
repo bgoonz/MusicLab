@@ -93,7 +93,7 @@ is no rules change to deploy. **Copy ratings** on the page puts them on the clip
 ## Tests
 
 - `apps/web/src/admin/sound-review/sound-checks.test.ts`, `sound-review.test.ts`: the measures and the page's logic.
-- `scripts/sound-review.test.ts`: every sound has a clip and every clip a file.
+- `scripts/sounds/sound-review.test.ts`: every sound has a clip and every clip a file.
 - `apps/web/src/services/firestore-rules.test.ts` ("sound review ratings"), with `npm run test:rules`.
 - `npx playwright test -c playwright.live.config.ts sound-review --project=chromium`: a staff account on the
   emulators listens, rates and reloads; a visitor is turned away. Muted.

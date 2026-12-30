@@ -4,7 +4,7 @@
  * note, so a repeated note never sounds stamped out). The SDK picks the layer nearest a note's
  * velocity and alternates the takes (samples.ts).
  *
- *   npx tsx scripts/render-band-samples.ts [--probe] [--only electric-bass]
+ *   npx tsx scripts/sounds/render-band-samples.ts [--probe] [--only electric-bass]
  *
  * Sources (not committed; see docs/features/band-sound.md for where to get them), unpacked under
  * ~/.cache/practice-lab-band-sound/src/:

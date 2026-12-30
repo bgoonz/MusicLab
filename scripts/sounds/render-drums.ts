@@ -5,7 +5,7 @@
  * hit's velocity. Pieces the kit doesn't have (rim, pedal hat, clap, tambourine, cowbell, shaker,
  * claves, woodblocks) stay as rendered from MS Basic by render-sounds.ts.
  *
- *   npx tsx scripts/render-drums.ts     (expects .cache/soundfonts/MuldjordKit.sf2 and MuldjordKit_LICENSE.txt,
+ *   npx tsx scripts/sounds/render-drums.ts     (expects .cache/soundfonts/MuldjordKit.sf2 and MuldjordKit_LICENSE.txt,
  *                                        from https://freepats.zenvoid.org/Percussion/acoustic-drum-kit.html, SF2 build)
  *
  * Run it after render-sounds.ts: that script rewrites the manifest and the drums folder.

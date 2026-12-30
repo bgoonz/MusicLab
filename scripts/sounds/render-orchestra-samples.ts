@@ -5,7 +5,7 @@
  * One loudness layer, the notes the library recorded (the manifest lists them; the SDK picks the
  * nearest and changes its speed), each note shortened to the length of the other sustaining samples.
  *
- *   npx tsx scripts/render-orchestra-samples.ts [--probe]
+ *   npx tsx scripts/sounds/render-orchestra-samples.ts [--probe]
  *
  * Sources (not committed) under .cache/soundfonts/vsco2/, from https://github.com/sgossner/VSCO-2-CE:
  *   Strings/Cello Section/susvib/susvib_<note>_v3_1.wav

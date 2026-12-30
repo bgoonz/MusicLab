@@ -12,13 +12,13 @@ the basses and guitar are ordinary sampled instruments.
 | Drum kit                                                                                                                             | MuldjordKit, FreePats version (three velocity layers)                                                                                                                                                                                                                            | CC BY 4.0 | Yes (already there)                |
 | Grand piano                                                                                                                          | Salamander Grand Piano                                                                                                                                                                                                                                                           | CC BY 3.0 | Yes (already there)                |
 | Electric bass                                                                                                                        | [Fashionbass](https://github.com/sfzinstruments/karoryfer.fashionbass), Karoryfer Samples (Jazz-style bass, direct; since 12 December 2026)                                                                                                                                      | CC0       | No; given anyway                   |
-| Cello, bowed double bass, clarinet (also the drone's)                                                                                | [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE), Versilian Studios (cello section, solo double bass, clarinet; held notes); `scripts/render-orchestra-samples.ts`                                                                                                             | CC0       | No; given anyway                   |
-| Violin, viola, string ensemble, flute, piccolo, oboe, bassoon, French horn, trombone, tuba (since 21 Dec 2026)                       | [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE), Versilian Studios: held notes, a soft and a loud layer (piccolo: one); `scripts/render-vsco-samples.ts`. The ensemble is the cello, viola and violin sections by range. The few notes past the library's range stay MS Basic | CC0       | No; given anyway                   |
+| Cello, bowed double bass, clarinet (also the drone's)                                                                                | [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE), Versilian Studios (cello section, solo double bass, clarinet; held notes); `scripts/sounds/render-orchestra-samples.ts`                                                                                                             | CC0       | No; given anyway                   |
+| Violin, viola, string ensemble, flute, piccolo, oboe, bassoon, French horn, trombone, tuba (since 21 Dec 2026)                       | [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE), Versilian Studios: held notes, a soft and a loud layer (piccolo: one); `scripts/sounds/render-vsco-samples.ts`. The ensemble is the cello, viola and violin sections by range. The few notes past the library's range stay MS Basic | CC0       | No; given anyway                   |
 | Upright bass                                                                                                                         | [D. Smolken's Rubner double bass](https://github.com/sfzinstruments/dsmolken.double-bass), pizzicato                                                                                                                                                                             | CC0       | No; given anyway                   |
 | Clean electric guitar                                                                                                                | [Black And Green Guitars](https://github.com/sfzinstruments/karoryfer.black-and-green-guitars), Karoryfer Samples (the green Gretsch). By default only its soft takes play, at every velocity (Bryan, 21 Dec 2026)                                                               | CC0       | No; given anyway                   |
-| Nylon-string guitar                                                                                                                  | [Spanish classical guitar](https://freepats.zenvoid.org/Guitar/acoustic-guitar.html), FreePats; `scripts/render-new-samples.ts`                                                                                                                                                  | CC0       | No; given anyway                   |
-| Steel-string guitar                                                                                                                  | Martin HD28 by Jeff Learman, [Discord SFZ GM Bank](https://github.com/sfzinstruments/Discord-SFZ-GM-Bank); `scripts/render-new-samples.ts`                                                                                                                                       | CC0       | No; given anyway                   |
-| Trumpet                                                                                                                              | [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE), Versilian Studios (trumpet, sustained, loud); `scripts/render-new-samples.ts`                                                                                                                                                | CC0       | No; given anyway                   |
+| Nylon-string guitar                                                                                                                  | [Spanish classical guitar](https://freepats.zenvoid.org/Guitar/acoustic-guitar.html), FreePats; `scripts/sounds/render-new-samples.ts`                                                                                                                                                  | CC0       | No; given anyway                   |
+| Steel-string guitar                                                                                                                  | Martin HD28 by Jeff Learman, [Discord SFZ GM Bank](https://github.com/sfzinstruments/Discord-SFZ-GM-Bank); `scripts/sounds/render-new-samples.ts`                                                                                                                                       | CC0       | No; given anyway                   |
+| Trumpet                                                                                                                              | [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE), Versilian Studios (trumpet, sustained, loud); `scripts/sounds/render-new-samples.ts`                                                                                                                                                | CC0       | No; given anyway                   |
 | Everything else (electric piano, organ, vibraphone, marimba, saxes, choir, banjo)                                                    | MuseScore's MS Basic SoundFont (FluidR3)                                                                                                                                                                                                                                         | MIT       | Notice in `LICENSE.md`             |
 
 These are the defaults. Every sound an instrument has had is kept as a choice: see
@@ -66,7 +66,7 @@ musician picks one under **Settings › Instrument sounds**; the site's default 
 | Banjo                                                                                                                                   | MuseScore Basic                           | ganjo (6-string guitar-banjo)                                                                                                                               |
 
 The 16 sets added on 21 December (the electric piano to the banjo above, and the three new guitars) come
-from `scripts/render-alt-samples.ts` (below); the instruments that had only MS Basic keep it as their
+from `scripts/sounds/render-alt-samples.ts` (below); the instruments that had only MS Basic keep it as their
 default, now named (`set: "ms-basic"`, label "MuseScore Basic") so Settings lists them. Only the choir
 still has MS Basic alone and isn't listed. The drum kit (MS Basic until 9 Dec) isn't a choice yet.
 
@@ -94,7 +94,7 @@ still has MS Basic alone and isn't listed. The drum kit (MS Basic until 9 Dec) i
   in the console; the synth stand-in plays only when nothing can.
 - **Adding a set.** Put its files under `sets/<instrument>/<id>/`, add it to the instrument's `sets` with a
   label, credit it in `LICENSE.md` and on /about. `recorded.test.ts` checks every set's files exist.
-  `scripts/render-sounds.ts` rewrites the whole manifest and would drop the sets: re-add them after running it.
+  `scripts/sounds/render-sounds.ts` rewrites the whole manifest and would drop the sets: re-add them after running it.
 
 ## What the players play
 
@@ -136,7 +136,7 @@ or more, and is turned off by `players: "written"` (one written pattern per bar,
   loudness range. Swing evens out as the tempo rises (full to 110 bpm, 0.85 at 180, under half by 300),
   and a walking bass leans a few milliseconds ahead above 160.
 
-`npx tsx scripts/band-measure.ts` prints, for nine charts, written against live: root on chord changes,
+`npx tsx scripts/sounds/band-measure.ts` prints, for nine charts, written against live: root on chord changes,
 plain quarter-note bars, steps, bass notes that land with a kick, and how often a bar repeats.
 `--tab funk` prints eight bars as text.
 
@@ -148,33 +148,33 @@ Sources are not committed. Put them under `~/.cache/practice-lab-band-sound/`:
   [MIDI-only zip](https://storage.googleapis.com/magentadata/datasets/groove/groove-v1.0.0-midionly.zip)
   (3 MB), unpacked.
 - `src/fashionbass/`, `src/doublebass/`, `src/gretsch/`: the WAV files the three repositories above
-  name in `scripts/render-band-samples.ts` (Fashionbass's finger samples, `pizz/`, `Samples/green/ord/`),
+  name in `scripts/sounds/render-band-samples.ts` (Fashionbass's finger samples, `pizz/`, `Samples/green/ord/`),
   about 120 MB. `--only electric-bass` rebuilds one instrument.
 - `src/nylon/` (FreePats' SFZ+FLAC 7z, unpacked, 10 MB), `src/martin/` (the Discord bank's
   "026-Acoustic Guitar (steel)" WAVs, 3 MB), `src/trumpet/` (VSCO 2 CE `Brass/Trumpet/sus` loud takes,
-  13 MB): then `npx tsx scripts/render-new-samples.ts [--only trumpet]`. FreePats' steel-string guitar
+  13 MB): then `npx tsx scripts/sounds/render-new-samples.ts [--only trumpet]`. FreePats' steel-string guitar
   was not used: it is GPL, which does not fit the App Store.
 
-- `src/vsco/`: the VSCO 2 CE folders named in `scripts/render-vsco-samples.ts`, with the repository's own
-  paths (about 510 MB): then `npx tsx scripts/render-vsco-samples.ts [--probe] [--only violin]`. It
+- `src/vsco/`: the VSCO 2 CE folders named in `scripts/sounds/render-vsco-samples.ts`, with the repository's own
+  paths (about 510 MB): then `npx tsx scripts/sounds/render-vsco-samples.ts [--probe] [--only violin]`. It
   measures each file's pitch and leaves out any named an octave off (four on 21 Dec 2026).
   Why not a fuller MuseScore set: MuseScore_General-HQ differs from MS Basic only in its string
   ensembles, and every MS Basic preset has one loudness layer and 6–18 samples.
 
 - `jjazzlab/db/`: the three MIDI files from JJazzLab's
   `plugins/JJSwing/src/main/resources/org/jjazz/jjswing/bass/db/` (84 KB), and `jjazzlab/LICENSE`;
-  then `npx tsx scripts/build-bass-phrases.ts`.
+  then `npx tsx scripts/sounds/build-bass-phrases.ts`.
 - `guitarset/jams/`: GuitarSet's [annotation.zip](https://zenodo.org/records/3371780) (39 MB), unpacked.
 
 Then `npm run sounds:band`. Order matters when rendering everything: `render-sounds.ts` rewrites the
 manifest and folders, so run it first, then `npm run sounds:acoustic`, then `npm run sounds:band`, then
-`render-new-samples.ts`, then `render-vsco-samples.ts`, then `npx tsx scripts/shape-samples.ts` (alto sax starts, baritone sax
-fundamental, clean guitar sustain; it records what it wrote in `scripts/shape-samples.json`, so a second
-run changes nothing) and last `scripts/retune-samples.ts`.
+`render-new-samples.ts`, then `render-vsco-samples.ts`, then `npx tsx scripts/sounds/shape-samples.ts` (alto sax starts, baritone sax
+fundamental, clean guitar sustain; it records what it wrote in `scripts/sounds/shape-samples.json`, so a second
+run changes nothing) and last `scripts/sounds/retune-samples.ts`.
 
 ### Alternative sound sets (in the app since 21 December 2026)
 
-`scripts/render-alt-samples.ts` renders choices for the "Instrument sounds" setting: jRhodes3d and the
+`scripts/sounds/render-alt-samples.ts` renders choices for the "Instrument sounds" setting: jRhodes3d and the
 Wurlitzer EP200 (electric piano), Weresax, Bear Sax, VCSL tenor and saxello (saxes), FSBS jazz,
 Emilyguitar and Shinyguitar (clean guitar), FreePats drawbar, percussive and rock organs and the VCSL
 pipe organ, VCSL vibraphone and marimba, ganjo and the Kay 5-string (banjo). It writes only to
@@ -188,17 +188,17 @@ the script's `SETS`): the sfzinstruments repositories (`jlearman.jRhodes3d` at o
 `4508215`, `karoryfer.weresax`, `karoryfer.bear-sax`, `karoryfer.emilyguitar`, `karoryfer.shinyguitar`,
 `GregSullivan.E-Pianos`, `ganjo`, `FlameStudios.Kay5StringBanjo`), a sparse clone of VCSL (`vcsl/`), the
 FreePats archives unpacked into `freepats-*/x/`, and the GPL text in `gpl-3.0/gpl-3.0.txt`. Then
-`npx tsx scripts/render-alt-samples.ts [--probe] [--only <set-id>]`. The Kay banjo is GPL, like the
+`npx tsx scripts/sounds/render-alt-samples.ts [--probe] [--only <set-id>]`. The Kay banjo is GPL, like the
 FreePats steel-string guitar above, so it was left out (App Store); the other 16 are in the app.
 
 To bring a re-rendered set in: copy its folder's MP3s to `sets/<instrument>/<set-id>/`, put its
 fragment's `entry` (with `label`, `dir: "sets/<instrument>/<set-id>"` and every path prefixed `sets/`)
-under the instrument's `sets`, then `npx tsx scripts/retune-samples.ts --dry --only <path>` on each file.
+under the instrument's `sets`, then `npx tsx scripts/sounds/retune-samples.ts --dry --only <path>` on each file.
 On 21 December one file needed a second pass the render script doesn't make: the percussive organ's E3
 (`freepats-percussive/52.mp3`) kept a lower line at −20 dB after its one comb, and `retune-samples.ts`
 took it out.
 
-`scripts/build-grooves.ts` holds the take chosen for each groove (`PICKS`) and picks the bars itself:
+`scripts/sounds/build-grooves.ts` holds the take chosen for each groove (`PICKS`) and picks the bars itself:
 the eight plain bars in a row that best match the written groove and keep the steadiest time. Its
 `--report` flag prints them as drum tab. To add a groove, add a take to `PICKS` and check the tab.
 

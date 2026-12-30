@@ -6,7 +6,7 @@
 # AND the 1-minute load average is at most 1.5 x the core count (PRACTICE_LAB_HEAVY_MAX_LOAD, the factor;
 # 20 Dec: three suites at once are fine until the load passes that, and at load 400 everything times out).
 # A caller waits here (up to 2 hours, PRACTICE_LAB_HEAVY_MAX_WAIT seconds), then runs. The run sees its slot
-# in PRACTICE_LAB_HEAVY_SLOT, so a browser suite can size itself to the others (scripts/e2e-workers.mjs).
+# in PRACTICE_LAB_HEAVY_SLOT, so a browser suite can size itself to the others (scripts/checks/e2e-workers.mjs).
 #   scripts/heavy.sh pnpm exec playwright test
 #   scripts/heavy.sh node scripts/deploy.mjs app --who "..."
 # Slot 1 is the old single lock file, so a worktree still on the one-slot heavy.sh shares it with this one.

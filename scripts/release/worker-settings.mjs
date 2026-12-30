@@ -1,8 +1,8 @@
 // How many settings the live Worker has. Cloudflare allows 64 per Worker on our plan, plain ones and secrets
 // together, and refuses the deploy past that: on 29 December 2026 it refused 67, after the database changes had
-// already gone out. scripts/worker-settings.test.ts holds the count to MOST_SETTINGS in `npm run checks`, and
+// already gone out. scripts/release/worker-settings.test.ts holds the count to MOST_SETTINGS in `npm run checks`, and
 // scripts/deploy.mjs asks again before it touches the database.
-//   node scripts/worker-settings.mjs     prints the count
+//   node scripts/release/worker-settings.mjs     prints the count
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -17,7 +17,7 @@ export const DEPLOY_SETTINGS = ["DEPLOY_COMMIT"];
 
 /**
  * The Worker's secrets, by name only: their values are in Cloudflare and never here. A new secret goes in this list
- * before Bryan sets it (scripts/worker-settings.test.ts compares it with what the Worker's code reads).
+ * before Bryan sets it (scripts/release/worker-settings.test.ts compares it with what the Worker's code reads).
  */
 export const SECRETS = [
   "OPENROUTER_API_KEY",

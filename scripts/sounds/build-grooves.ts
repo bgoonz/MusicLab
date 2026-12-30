@@ -5,7 +5,7 @@
  * own fills, and writes them as a few KB of JSON the SDK plays through the kit's samples
  * (packages/sdk/src/music/recorded.ts). Only these bars are shipped, never the dataset.
  *
- *   npx tsx scripts/build-grooves.ts [--report]
+ *   npx tsx scripts/sounds/build-grooves.ts [--report]
  *
  * Expects the dataset's MIDI-only zip unpacked at ~/.cache/practice-lab-band-sound/gmd/groove
  * (https://storage.googleapis.com/magentadata/datasets/groove/groove-v1.0.0-midionly.zip, 3 MB).

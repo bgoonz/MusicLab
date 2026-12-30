@@ -1,6 +1,6 @@
 /**
  * Renders the strum bench's clips: guitar and piano comping made from the app's own samples
- * (apps/sandbox/public/sounds/ms-basic) with KNOWN attack times. Unlike scripts/render-chord-fixtures.ts,
+ * (apps/sandbox/public/sounds/ms-basic) with KNOWN attack times. Unlike scripts/sounds/render-chord-fixtures.ts,
  * every string keeps ringing until the same string is struck again, the chord changes (the fretting hand
  * damps the old strings), a muted stroke chokes everything, or the sample ends, so a re-strum happens on
  * top of strings still sounding, as on a real guitar. Upstrokes sound only the top strings and softer.

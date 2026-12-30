@@ -1,8 +1,8 @@
 // The savings benchmark in one step (docs/proposals/ai-call-savings.md): each step runs only if the one before
 // it worked, and each paid step has its own cap.
-//   npx tsx scripts/bench-savings-run.ts --size small            what it would do and cost; spends nothing
-//   npx tsx scripts/bench-savings-run.ts --size small --dry      the whole chain with stand-in answers
-//   npx tsx scripts/bench-savings-run.ts --size small --paid     the real run: only with Bryan's own yes
+//   npx tsx scripts/bench/bench-savings-run.ts --size small            what it would do and cost; spends nothing
+//   npx tsx scripts/bench/bench-savings-run.ts --size small --dry      the whole chain with stand-in answers
+//   npx tsx scripts/bench/bench-savings-run.ts --size small --paid     the real run: only with Bryan's own yes
 // small: does the shorter prompt, on today's Sonnet and on 5.6, still build working tools? No judge.
 // full: five setups, a calibrated blind judge and a few close calls.
 // The browser check runs muted through scripts/heavy.sh; --no-browser leaves it out.

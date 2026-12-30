@@ -336,7 +336,7 @@ const OPEN_FILE_ANSWER_MS = 5_000;
  * How long after the sandbox page loaded its "ready" may take. The page says ready as its scripts finish,
  * and its load event waits for them, so silence past this means a script didn't load: just after a sandbox
  * deploy, Cloudflare can answer the page from one deployment and a script from the other (a 404 for a
- * moment; scripts/carry-sandbox-assets.mjs). The page is then loaded once more, with a full start limit.
+ * moment; scripts/release/carry-sandbox-assets.mjs). The page is then loaded once more, with a full start limit.
  */
 export const READY_AFTER_LOAD_MS = 3_000;
 

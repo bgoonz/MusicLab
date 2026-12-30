@@ -15,7 +15,7 @@
  * encoded as the rest are (mono, 44.1 kHz, 80 kbps). A note already within 10 cents and without the
  * lower line is left alone, so a second run changes nothing.
  *
- *   npx tsx scripts/retune-samples.ts [--dry] [--only piano/108.mp3]
+ *   npx tsx scripts/sounds/retune-samples.ts [--dry] [--only piano/108.mp3]
  *
  * Needs macOS's afconvert to decode. --dry only lists what it would change; --only does one file.
  * The piano's top C8 took two runs (11 December): its lower line had pulled the first measurement

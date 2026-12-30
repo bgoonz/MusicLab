@@ -4,7 +4,7 @@
 The server side is measured ([results](#server-results-17-december-2026): 1 of 19 hosted runs never settled,
 a small sample). The browser side waits for traffic: the Google Ads campaign is paused for the foreseeable
 future, so the Admin → Growth grid and GA4 tables ([A25](../human-tasks.md#a25)) are deferred until ads restart
-or about 30 builds come from other people; `scripts/a25-compare.ts` turns them into the comparison. Musical usefulness:
+or about 30 builds come from other people; `scripts/bench/a25-compare.ts` turns them into the comparison. Musical usefulness:
 the dry half is done ([results](#dry-run-results-17-december-2026)); a capped paid run waits for Bryan
 ([A32](../human-tasks.md#a32), [proposal](#proposal-a-capped-paid-run)).
 
@@ -47,7 +47,7 @@ release) to the read, so the partial 17th is in. SELECT only, 0 rows changed, ag
   one, so a validation failure, a cancel, the deadline or a relay that didn't answer all look the same.
   Next fix: record a coarse reason on every failed hold, then repeat the comparison.
 - Browser denominators (counters, GA4) aren't in yet: A25, deferred while ads are paused (Bryan, 17 December). Paste them into a JSON file and run
-  `npx tsx scripts/a25-compare.ts --input <file>` (format at the top of the script).
+  `npx tsx scripts/bench/a25-compare.ts --input <file>` (format at the top of the script).
 
 Step 3, reproduced locally (Worker tests on Node's SQLite with every migration, the same SQL as D1; no
 `wrangler dev` needed): save failure, preview errors and timeout (`apps/web/src/workshop/delivery.test.ts`),
@@ -70,12 +70,12 @@ was found.
 
 Free: fake model, fixtures and the stubbed microphone only. Every result is corpus v2.
 
-**Probe validation** (27 fixtures, `npx tsx scripts/acceptance-report.ts`): 26 of 26 graded as expected
+**Probe validation** (27 fixtures, `npx tsx scripts/bench/acceptance-report.ts`): 26 of 26 graded as expected
 in desktop Chromium, 27 of 27 in WebKit at phone width (393 px). Before the fixes, v1 gave 15 of 17 in
 Chromium: Gap Click Ramp's default had become 70 BPM (the "known good" template failed `tempo`), and the
 key check skipped chords played as symbols, so `countin-none` no longer failed `key`. Both are fixed.
 
-**The benchmark set** (`scripts/acceptance-bench.ts --dry`): all 8 cases (the original six plus
+**The benchmark set** (`scripts/bench/acceptance-bench.ts --dry`): all 8 cases (the original six plus
 `pasted-image` and `mic-pitch`), 3 runs, 40 builds, graded in both browsers (80 results):
 
 | Step                                          | Arms                               | Builds | Graded (2 browsers) | Grader matched its case | Probes passed                 |
@@ -89,7 +89,7 @@ Every placeholder failed where it must (`start`; also `context`, `memory` or `pr
 plumbing, the case matching and the step split work. **The musical result is inconclusive by design:** a
 dry run has no real tool to judge. Cost per working tool: unknown until a paid run.
 
-**Musical review** (`scripts/acceptance-review.ts`): blind packets, scoring against each case's reviewer
+**Musical review** (`scripts/bench/acceptance-review.ts`): blind packets, scoring against each case's reviewer
 list, disputes left unjudged. The fixture answers score as expected, including `numerals-wrong.html`,
 which passes every probe but spells G major with F natural: only the review catches it.
 
@@ -100,7 +100,7 @@ a real device (only a stubbed tone here); the probes still can't judge clef plac
 ### Proposal: a capped paid run
 
 Not run. Needs Bryan's OK and a cap ([A32](../human-tasks.md#a32)), and a session to wire a paid mode into
-`scripts/acceptance-bench.ts` first (the paid key through `scripts/add-paid-key.sh`, `capChat` from
+`scripts/bench/acceptance-bench.ts` first (the paid key through `scripts/add-paid-key.sh`, `capChat` from
 `bench-plan.ts` so no call can pass the cap, live prices read before the first call).
 
 |                                                | Pilot (suggested first)                                        | Full                    |

@@ -6,7 +6,7 @@
 //    The changes are counted from the nearest passing release since then, full or affected (21 Dec): each
 //    passing run proves every spec on its commit, the ones it ran directly and the rest through the map, so
 //    a release tests only its own change, not everything merged since the last full pass.
-// 2. Changed files map to specs through scripts/e2e-changed.mjs (a spec's name or text names the file), and,
+// 2. Changed files map to specs through scripts/checks/e2e-changed.mjs (a spec's name or text names the file), and,
 //    for app and package code, through the files that import it (relative imports, `@practice-lab/*`
 //    package exports, `?raw` and `import.meta.glob` into packages/): a shared component or a package
 //    module reaches the pages that use it, and those pages' specs run.

@@ -1,11 +1,11 @@
 # 10. Testing
 
-What each command proves. `npm run checks` (`scripts/checks.mjs`) records a pass against the commit: typecheck, lint, the root unit tests and the Worker tests. `npm run checks -- release` adds the browser specs the changes since the last passing release can reach, or the whole suite when that can't be trusted (`scripts/release-select.mjs`, [rules](../rules.md#deploying)); `npm run land` runs it once, on the commit that goes to main and live. `npm run check` is typecheck, lint, the root Vitest run and the default Playwright project. It has no separate Worker run, but the root run includes the Worker's tests.
+What each command proves. `npm run checks` (`scripts/checks.mjs`) records a pass against the commit: typecheck, lint, the root unit tests and the Worker tests. `npm run checks -- release` adds the browser specs the changes since the last passing release can reach, or the whole suite when that can't be trusted (`scripts/checks/release-select.mjs`, [rules](../rules.md#deploying)); `npm run land` runs it once, on the commit that goes to main and live. `npm run check` is typecheck, lint, the root Vitest run and the default Playwright project. It has no separate Worker run, but the root run includes the Worker's tests.
 
 ```bash
 pnpm run typecheck
 scripts/heavy.sh pnpm exec vitest run --maxWorkers=4
-scripts/heavy.sh pnpm exec playwright test   # workers sized to the Mac (scripts/e2e-workers.mjs); PW_WORKERS=n to pin
+scripts/heavy.sh pnpm exec playwright test   # workers sized to the Mac (scripts/checks/e2e-workers.mjs); PW_WORKERS=n to pin
 ```
 
 First-time browser setup: `pnpm exec playwright install chromium --only-shell`.

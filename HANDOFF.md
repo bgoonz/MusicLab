@@ -52,8 +52,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - 30 Dec — My files: "Open in <its tool>" on a file: Song Studio, Tab Riff Trainer, Score Player, Play It as Written (`files/opening/open-in.ts`), and Drive's list comes sooner, on `claude/open-in-its-tool`. Next: land it.
 - 30 Dec — The template admin live test brought up to date (`claude/template-admin-live-test`, tests only, on `claude/live-tests-up-to-date`): a signed-out visitor's open page reads the hidden templates again every five minutes, so the test moves that page's clock on. Passed three times in Chromium. Next: land with `none`.
 - 30 Dec — Three live tests brought up to date (`claude/live-tests-up-to-date`, tests only): recording a lesson checks again a piece every 4 seconds and a video that plays with sound, unchecked since 18 December; the kept score ends on Score Player's opening page; signing in waits for the restart after signing out. Passed three times each on the Mac. Next: land with `none`.
-- 30 Dec — Releases also run the feedback form's 7 tests (with the hosted Song Studio tests, `scripts/e2e-hosted.mjs`) and three more first-visit tests, `claude/release-runs-feedback-tests`. Next: land it (`none`).
-- 30 Dec — Every release that runs `song-studio.spec.ts` also runs the hosted Song Studio tests it used to skip (`scripts/e2e-hosted.mjs`), `claude/release-runs-hosted-tests`. Next: land it (`none`).
+- 30 Dec — Releases also run the feedback form's 7 tests (with the hosted Song Studio tests, `scripts/checks/e2e-hosted.mjs`) and three more first-visit tests, `claude/release-runs-feedback-tests`. Next: land it (`none`).
+- 30 Dec — Every release that runs `song-studio.spec.ts` also runs the hosted Song Studio tests it used to skip (`scripts/checks/e2e-hosted.mjs`), `claude/release-runs-hosted-tests`. Next: land it (`none`).
 - 30 Dec — My files: "Open in <its tool>" on a file (`files/opening/open-in.ts`), Drive's list sooner, how far an upload is, and the offer to connect Drive after a download (`claude/offer-drive-on-save`). The last two stay off until [Bryan's try](docs/human-tasks.md#a34-new-try).
 - 29 Dec — The Worker keeps only plain values between requests, never a promise (Cloudflare error 1101, about 1 request in 15), `claude/worker-stuck-promise`. Next: once live, probe `/free/offer` again and count the 1101s.
 - **29 Dec, cloud first** (Bryan): new work that can safely run in the cloud goes there; the rule is in AGENTS.md and
@@ -70,7 +70,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - 29 Dec — Every push is [checked](docs/push-check.md) before it is public, on main (`a21a3a65`). Next: watch the first cloud push.
 - 29 Dec — The Worker's `app.ts` split by area, live (`84a4d518`): routes in `routes/`, the AI runs in `run-engine.ts`, tests in `app-<area>.test.ts`. Left: B4 of the [refactor plan](docs/plans/refactor-plan.md), the upload size and start-up time.
 - 29 Dec — A pushed `claude/` branch gets its [browser tests on GitHub](docs/proposals/branch-tests-on-github.md); Song Studio, the Looper and clapping stay on the Mac. On main (`68acee1a`, `efb6c2ba`). Nothing left.
-- 29 Dec — The site's security policy is enforced, live (`79789e13`). Next, if not done: `scripts/heavy.sh npx tsx scripts/csp-sweep.ts`, then Bryan signs out and in, and writes down a song.
+- 29 Dec — The site's security policy is enforced, live (`79789e13`). Next, if not done: `scripts/heavy.sh npx tsx scripts/checks/csp-sweep.ts`, then Bryan signs out and in, and writes down a song.
 - 29 Dec — Your tools shows the picture Community shows, live (`31988279`). Keep `scratch/community-redraw/` for Put back. Next: a look at Your tools signed in as Bryan.
 - 29 Dec — Keyboard Shapes: every chord can be built on the computer keys, live (`ae968cbd`). Nothing left.
 - 29 Dec — [One retry](docs/retries.md) for every service call, and a song is never sent to be separated twice, live (`ac4be74a`). Next: Bryan's [try-again](docs/test-later.md#try-again).
@@ -206,7 +206,7 @@ Branch `claude/ask-before-second-account`, part app, on top of `claude/offer-to-
   "Add them here"; only that copies them to the new Drive ([how](docs/plans/my-files-sync.md#steps)).
 - **A folder that can't be read:** an earlier account is forgotten only when its folder is surely empty, and never stops today's Drive from
   opening. Deleting the account waits instead, because files could be lost.
-- **The settings count:** `scripts/worker-settings.mjs` now has the 17 secrets that are live, by the names Bryan listed. The two for the live lessons'
+- **The settings count:** `scripts/release/worker-settings.mjs` now has the 17 secrets that are live, by the names Bryan listed. The two for the live lessons'
   relay aren't set ([D1](docs/human-tasks.md)); they are counted as still to come. The total stays 52.
 
 **Next step:** land it after the leftovers branch. The Dropbox branch merges both; `EarlierFilesNotice` takes the service's name.
@@ -324,7 +324,7 @@ allows 64, secrets included.
   still wins. 32 are left in `wrangler.toml`; with the deploy's commit, 17 secrets and 2 to come that is 52.
 - **Checked:** all 49 settings and what `readConfig` makes of them are equal before and after. Both builds gave the same answers in
   Cloudflare's local runtime.
-- **Can't happen halfway again:** `scripts/worker-settings.mjs` stops at more than 60, in `npm run checks` and in the Worker's preflight, before
+- **Can't happen halfway again:** `scripts/release/worker-settings.mjs` stops at more than 60, in `npm run checks` and in the Worker's preflight, before
   the database changes. A new secret goes in its list, by name.
 
 **Live** since `682fefc4`, and My files with Google Drive with it, switched off.
@@ -366,7 +366,7 @@ the "Open a song" fix.
 - **What changed:** a note played on an instrument nobody loaded beforehand is fetched first, then an octave either side, then
   the rest (`playedFirst` in `packages/sdk/src/sound/samples.ts`; `voice` in `sound.ts`). Keyboard and Scales does this, and AI-built
   tools that play without loading. A far-off key keeps the stand-in sound until its sample is in (`reaches`).
-- **Measured** (`scripts/measure-journeys.ts --only notes`, new): first key 8,963 to 779 ms on an imitated slow phone, 210 to 60 ms
+- **Measured** (`scripts/checks/measure-journeys.ts --only notes`, new): first key 8,963 to 779 ms on an imitated slow phone, 210 to 60 ms
   on desktop. The whole piano is in after 9.3 s instead of 9.0 s.
 - **With the shared retry** (`docs/retries.md`): a file that keeps failing is asked for twice in all, not twice for each step, and
   keeps none of the others back. The note asks for it again the next time it is played. The piano's warm-up a second after the

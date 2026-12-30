@@ -14,7 +14,7 @@ workers_dev = true
 command = "pnpm run build"
 
 # Only what somebody may want to change quickly: switches, spending caps, limits, models. Fixed names and numbers are
-# in src/settings.ts, because Cloudflare allows 64 settings here, secrets included (scripts/worker-settings.mjs counts
+# in src/settings.ts, because Cloudflare allows 64 settings here, secrets included (scripts/release/worker-settings.mjs counts
 # them). A line added here with one of those names wins over src/settings.ts.
 [vars]
 # Song Studio notes: MuScriptor on Modal (services/transcription/app.py). Its tickets are signed with a key made

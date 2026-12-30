@@ -507,7 +507,7 @@ test("what a tool saved is kept when the visitor leaves before the app came @rel
     .toEqual({ step: 12 });
 });
 
-// The built site sends the live site's enforced policy (scripts/layout-shift-site.mjs).
+// The built site sends the live site's enforced policy (scripts/checks/layout-shift-site.mjs).
 test.describe("with the security policy enforced", () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {

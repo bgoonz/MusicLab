@@ -23,7 +23,7 @@ const RETRY_MS = 2_000;
  * @returns {{ path: string, file: string }[]}
  */
 export function sandboxFiles(dist) {
-  // Files carried from earlier deployments (scripts/carry-sandbox-assets.mjs) are in the old one too, so
+  // Files carried from earlier deployments (scripts/release/carry-sandbox-assets.mjs) are in the old one too, so
   // only this build's own are worth waiting for: the newest entry of the list the deploy wrote.
   let own = null;
   try {

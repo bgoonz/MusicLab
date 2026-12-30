@@ -3,24 +3,24 @@
 //   npm run land -- <parts|none> "<what goes out>" [--bryan-ok "<his words>"]
 //     parts: comma-separated rules,sandbox,worker,app (the order doesn't matter), or none for docs, tests
 //     and tooling. Run it in your own worktree, on your branch, with everything committed.
-// A landing signs up in land-queue/ in the shared folder (scripts/land-queue.mjs) and waits for the land lock.
+// A landing signs up in land-queue/ in the shared folder (scripts/release/land-queue.mjs) and waits for the land lock.
 // Whoever takes the lock lands a merge train: its own branch and every landing signed up behind it.
 // 1. Merges each branch onto main in turn ("Merge branch '<branch>': <what>", main its first parent); the
 //    holder's branch moves to its own merge. A conflict only in HANDOFF.md or docs/rollback.md is resolved
-//    by keeping both sides (scripts/land-merge.mjs); any other conflict drops that branch out with `conflict`.
-// 2. Refuses, per branch, parts that don't cover its change (scripts/deploy-parts.mjs: an SDK change ships
+//    by keeping both sides (scripts/release/land-merge.mjs); any other conflict drops that branch out with `conflict`.
+// 2. Refuses, per branch, parts that don't cover its change (scripts/release/deploy-parts.mjs: an SDK change ships
 //    the sandbox, a generator change the Worker...) and, without --bryan-ok, a D1 migration or a Modal change.
 // 3. Runs `npm run checks -- release` once, on the train's commit (skipped when it already passed there). If
 //    it fails with more than one branch aboard, the holder lands alone and the others each land alone later.
 // 4. Fast-forwards main in the main checkout to that commit, so main gets exactly what was tested.
 // 5. Writes one rollback row and deploys the union of the parts once, through heavy.sh (deploy.mjs release).
 // Work that reached main but isn't live (a landing interrupted after step 4, a failed deploy) is kept in
-// land-pending.json (scripts/land-pending.mjs): the next landing deploys it too, even with nothing of its own.
+// land-pending.json (scripts/release/land-pending.mjs): the next landing deploys it too, even with nothing of its own.
 // Each waiting landing then exits with its own result. A failure before step 4 leaves main untouched. Each
 // landing is logged to land.jsonl in the shared folder. A landing started by an older land.mjs never signs
 // up, so no train takes it: it lands alone when it gets the lock. PL_LAND_TRAIN=0 lands alone.
 // A branch that changes only docs doesn't stand in line: it lands beside a running release after the quick
-// checks (scripts/land-docs.mjs). So main can gain docs while a release is being checked. The release then
+// checks (scripts/release/land-docs.mjs). So main can gain docs while a release is being checked. The release then
 // merges that main into the commit it tested, checks that nothing but docs differs, runs only the quick checks
 // on the result and moves main to it. Every move of main holds land-main.lock, from there until the release
 // folder is at the commit to deploy, so a release repeats those checks once at most and deploys an exact commit.
@@ -237,7 +237,7 @@ function main(argv, cwd) {
     return 1;
   }
 
-  // In line: sign up in land-queue/ (scripts/land-queue.mjs), then wait for the lock outside its own
+  // In line: sign up in land-queue/ (scripts/release/land-queue.mjs), then wait for the lock outside its own
   // process. The parts are checked first against today's main, so a missing part fails now, not after the wait.
   if (process.env.PL_LAND_HELD !== "1") {
     const early = landingNeeds(

@@ -17,7 +17,7 @@
  * no note is stretched further than before. A note measured more than half a semitone from its name is
  * left out; retune-samples.ts then brings the rest within 10 cents.
  *
- *   npx tsx scripts/render-vsco-samples.ts [--probe] [--only violin]
+ *   npx tsx scripts/sounds/render-vsco-samples.ts [--probe] [--only violin]
  *
  * Sources (not committed), unpacked under ~/.cache/practice-lab-band-sound/src/vsco/ with the
  * repository's own paths (https://github.com/sgossner/VSCO-2-CE): the folders in BUILDS below, about

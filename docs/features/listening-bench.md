@@ -330,7 +330,7 @@ Made-up tones, every semitone from A0 to C8, clean:
 ### Tuner after the fixes, 11 December 2026
 
 Branch `claude/lucid-gauss-a67699`: the detector fixes in `packages/sdk/src/input/pitch.ts` and the
-sample fixes from `scripts/retune-samples.ts` ([below](#what-was-fixed)). Full run, all 546 recorded notes
+sample fixes from `scripts/sounds/retune-samples.ts` ([below](#what-was-fixed)). Full run, all 546 recorded notes
 (the organ now counts like any other instrument); the baseline's all-546 figure in brackets.
 
 | Condition  |  Right note % | Octave slips % | Other wrong % |    Median ¢ | 95th ¢ |     Heard % | Shown right % |
@@ -742,7 +742,7 @@ is met for clicks, claves and the made clap, and for loud taps without a running
 
 ## What the bench found in the samples themselves
 
-Fixed on 11 December by `scripts/retune-samples.ts` (`npx tsx scripts/retune-samples.ts --dry` lists
+Fixed on 11 December by `scripts/sounds/retune-samples.ts` (`npx tsx scripts/sounds/retune-samples.ts --dry` lists
 anything left). Bryan has not listened to the changed notes yet.
 
 - **Every organ sample also sounded an octave lower: fixed.** Each organ note is a drawbar registration on

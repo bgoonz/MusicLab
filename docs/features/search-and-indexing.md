@@ -133,7 +133,7 @@ Everything else is kept out of results:
   a tool's template and its own entry in `library/practice-pages/seo.ts`, otherwise the page's own files (`PAGE_SOURCES`). Shared code
   and styles don't count. A guide also shows its day and says it is by Practice Lab Music; `guide-dates.test.ts` asks for
   a new day when its words change. Community tools carry the day of their last update.
-- **Pictures for Pricing and Accuracy** come from their own drawings: `npx tsx scripts/page-pictures.ts`, then
+- **Pictures for Pricing and Accuracy** come from their own drawings: `npx tsx scripts/pictures/page-pictures.ts`, then
   `npm run card-thumbs`.
 - **Links.** Each community tool page links up to three built-in practice pages for the same kind of
   practice ("Free tools for the same practice", `apps/web/src/library/practice-pages/RelatedPractice.tsx`), pre-rendered.
@@ -144,7 +144,7 @@ Everything else is kept out of results:
   actually read: [AI search discoverability](../archive/plans/ai-search-discoverability.md)).
 - **IndexNow after each app deploy.** `scripts/deploy.mjs` reads the live sitemap before building and,
   after `firebase deploy`, sends only the pages that were added, removed or re-dated
-  (`scripts/indexnow-changes.mjs`). It never fails a deploy; with an unreadable live sitemap it sends
+  (`scripts/release/indexnow-changes.mjs`). It never fails a deploy; with an unreadable live sitemap it sends
   nothing. Not on publish: until the next deploy a new tool is served from `shell.html` with the
   home page's head, so pinging then would invite Bing to index the wrong title.
 - **Reported tools leave search until reviewed** (Bryan, 7 December). The first report on a tool

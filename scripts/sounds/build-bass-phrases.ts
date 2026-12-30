@@ -5,7 +5,7 @@
  * (time, length, loudness) with the chords it was played over; music/walking-phrases.ts finds the ones
  * whose chords move the way the chart's do and moves them to the chart's key.
  *
- *   npx tsx scripts/build-bass-phrases.ts [--report]
+ *   npx tsx scripts/sounds/build-bass-phrases.ts [--report]
  *
  * Needs the three MIDI files from JJazzLab's
  * plugins/JJSwing/src/main/resources/org/jjazz/jjswing/bass/db/ (WalkingBassMidiDB.mid,

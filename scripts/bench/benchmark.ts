@@ -34,7 +34,7 @@
 //   npm run bench -- --suite savings --dry           the whole run through a fake model
 //   npm run bench -- --suite savings --cap-usd 25    the paid run: only with Bryan's OK for that cap
 //   options: --arms a,b  --fixtures id,id (default: the 13 "novel" requests)
-//   All of it in one step, stopping if a step fails: scripts/bench-savings-run.ts (--size small|full [--paid])
+//   All of it in one step, stopping if a step fails: scripts/bench/bench-savings-run.ts (--size small|full [--paid])
 //   npm run bench -- --suite score --run <id> [--results <dir>]
 //                                             checks, cost and time per arm (free; judge verdicts join in)
 //   npm run bench -- --suite judge --calibrate [--dry | --cap-usd 5]   can the model judge be trusted?

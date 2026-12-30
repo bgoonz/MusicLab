@@ -86,7 +86,7 @@ jobs:
           PW_WORKERS: "2" # two browsers beside the app's server, on 4 cores
 
   result:
-    # `node scripts/github-browser.mjs answer` looks for this name.
+    # `node scripts/checks/github-browser.mjs answer` looks for this name.
     name: "Browser tests: result"
     needs: [plan, run]
     if: ${{ !cancelled() }}

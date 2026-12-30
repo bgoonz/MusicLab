@@ -1,7 +1,7 @@
 // Which live parts a change must deploy (21 Dec): scripts/land.mjs refuses to put work on main that the
 // parts it names don't ship, so main never holds work that isn't live ("what ships together" in
 // docs/rules.md). Paths decide for apps/ and templates/; package code goes where the import graph
-// (scripts/release-select.mjs) says it's bundled: the app, the sandbox, or both. Pure, for the tests.
+// (scripts/checks/release-select.mjs) says it's bundled: the app, the sandbox, or both. Pure, for the tests.
 import { closure, ENTRY, importGraph, sandboxReach } from "../checks/release-select.mjs";
 
 export const PARTS = ["rules", "sandbox", "worker", "app"];

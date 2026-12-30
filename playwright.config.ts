@@ -45,13 +45,13 @@ function testMicrophoneFile() {
   return path;
 }
 
-// Sized to the Mac's free capacity when the suite starts (scripts/e2e-workers.mjs); --workers or PW_WORKERS wins.
+// Sized to the Mac's free capacity when the suite starts (scripts/checks/e2e-workers.mjs); --workers or PW_WORKERS wins.
 const { workers, note } = suiteWorkers();
 if (note) console.error(`Browser workers: ${workers} (${note})`);
 // Specs that open WebKit run in their own project with fewer workers: WebKit is the heaviest browser here and
 // stalls first on a busy Mac (docs/gotchas/testing.md).
 const webkitMatch = filePattern(webkitSpecFiles(fileURLToPath(new URL("./tests/e2e/", import.meta.url))));
-// Report what each test did, for checks.mjs's rerun of failures (scripts/e2e-rerun.mjs).
+// Report what each test did, for checks.mjs's rerun of failures (scripts/checks/e2e-rerun.mjs).
 const jsonReport = process.env.PL_E2E_JSON;
 
 const runId = process.env.PL_E2E_ID;
@@ -134,7 +134,7 @@ export default defineConfig({
       // Variables set here win over apps/web/.env.local. Without a Firebase config the app runs fully
       // local, in every browser (the host rule above is Chromium's only).
       env: {
-        // A V8 guard for the dev server under load (scripts/e2e-v8-guard.mjs).
+        // A V8 guard for the dev server under load (scripts/checks/e2e-v8-guard.mjs).
         NODE_OPTIONS: [
           process.env.NODE_OPTIONS,
           // A file URL: the repository's path has a space, which NODE_OPTIONS would split on.
@@ -149,7 +149,7 @@ export default defineConfig({
         // A stand-in Worker address the specs answer with page.route (song-studio.spec.ts, separating).
         // Opt-in: without it the app keeps .env.local's address, and specs that need one skip. The release
         // checks set it empty for the suite (no address), then to a stand-in for the ones that skipped
-        // (scripts/e2e-hosted.mjs).
+        // (scripts/checks/e2e-hosted.mjs).
         // The feedback form's id goes with it (feedback.spec.ts answers formspree.io).
         ...(process.env.E2E_FREE_API === undefined
           ? {}

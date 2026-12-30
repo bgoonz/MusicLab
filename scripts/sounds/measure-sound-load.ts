@@ -11,7 +11,7 @@
  * - **Tuner**: requests and bytes once the page has settled, before any press, and after "Play A4".
  * - **Console**: warnings and errors on tool pages before any press.
  *
- *   scripts/heavy.sh npx tsx scripts/measure-sound-load.ts [--runs 2] [--no-build] [--only play-along|tuner|console]
+ *   scripts/heavy.sh npx tsx scripts/sounds/measure-sound-load.ts [--runs 2] [--no-build] [--only play-along|tuner|console]
  */
 import {
   chromium,

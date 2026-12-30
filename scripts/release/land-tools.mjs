@@ -1,4 +1,4 @@
-// What both landing routes share: scripts/land.mjs (the line) and scripts/land-docs.mjs (docs only).
+// What both landing routes share: scripts/land.mjs (the line) and scripts/release/land-docs.mjs (docs only).
 import { spawnSync } from "node:child_process";
 import { git } from "../shared-dir.mjs";
 

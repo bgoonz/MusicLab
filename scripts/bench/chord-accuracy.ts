@@ -2,7 +2,7 @@
  * How often the chord chart is right on the test set (tests/fixtures/chords/): the share of time with
  * the right root and quality, Task 11 of docs/plans/template-reduction.md.
  *
- *   npx tsx scripts/chord-accuracy.ts [--engine basic-pitch|features|both] [--only <id>] [--verbose] [--realism clean|room|phone]
+ *   npx tsx scripts/bench/chord-accuracy.ts [--engine basic-pitch|features|both] [--only <id>] [--verbose] [--realism clean|room|phone]
  *
  * - majmin: root and major/minor right (C7 and Cmaj7 count as C, Am7 as Am; a sus, dim or no chord
  *   against a major or minor answer is wrong). The headline number.

@@ -113,7 +113,7 @@ function gitCommit() {
 if (which === "all" || which === "app") {
   requireFirebaseConfig();
   run("pnpm --filter @practice-lab/web run build", webEnv());
-  // The website carries none of the app's native code (scripts/website-bundle.mjs).
+  // The website carries none of the app's native code (scripts/release/website-bundle.mjs).
   const appOnly = appOnlyCodeIn(join(root, "apps/web/dist"));
   if (appOnly.length)
     throw new Error(

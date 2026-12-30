@@ -1,9 +1,9 @@
 // A branch's browser tests on GitHub's machines (.github/workflows/branch-browser.yml, a push of a claude/...
-// branch): picks the specs its changes reach (scripts/e2e-changed.mjs), deals their tests out to a few machines by
+// branch): picks the specs its changes reach (scripts/checks/e2e-changed.mjs), deals their tests out to a few machines by
 // how long each takes, runs one machine's share, and gives one answer. How a chat uses it:
 // docs/proposals/branch-tests-on-github.md.
-//   node scripts/github-browser.mjs answer [<commit>]   on any computer: waits for this commit's answer, prints it
-//   node scripts/github-browser.mjs sort                which spec goes where, and why
+//   node scripts/checks/github-browser.mjs answer [<commit>]   on any computer: waits for this commit's answer, prints it
+//   node scripts/checks/github-browser.mjs sort                which spec goes where, and why
 //   ... plan | run <share> <shares> | result            the workflow's own steps
 // WebKit specs, and the tests in github-browser-limits.json that GitHub's machines can't judge, are left for the
 // Mac and named in the answer. A share is judged the way checks.mjs judges the Mac's suite: its failures are

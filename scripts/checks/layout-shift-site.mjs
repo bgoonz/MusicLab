@@ -1,5 +1,5 @@
 // The website as the live site serves it, for the layout-shift test (playwright.layout-shift.config.ts):
-//   node scripts/layout-shift-site.mjs <app port> <sandbox origin>
+//   node scripts/checks/layout-shift-site.mjs <app port> <sandbox origin>
 //
 // Builds the app (into its own folder, so the dev server's dist is left alone), pre-renders the public
 // pages with apps/web/prerender-snapshots.ts, and serves the result the way the hosting does: a

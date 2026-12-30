@@ -181,7 +181,7 @@ one free build. Risk is high: money, quotas and staff-only routes.
 
 **C0.** Build with source maps through `scripts/heavy.sh`, attribute bytes to sources as
 [performance-next.md](../archive/plans/performance-next.md#measurements-zod-and-the-sandbox-bundle-nothing-changed) did,
-run `node scripts/measure-home-js.mjs`, and add the table to that file. Until this exists, nobody should
+run `node scripts/checks/measure-home-js.mjs`, and add the table to that file. Until this exists, nobody should
 choose what to cut.
 
 **C1.** Commit `82665112` marks the generator package side-effect free and preserves

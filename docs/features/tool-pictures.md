@@ -86,7 +86,7 @@ cards, and one without a picture gets the card's; another account's can't, and t
 
 ## Changing the style
 
-Change the engravings in `apps/web/src/art/engraved/`, then run `npx tsx scripts/picture-style-sheet.mjs` to make the
+Change the engravings in `apps/web/src/art/engraved/`, then run `npx tsx scripts/pictures/picture-style-sheet.mjs` to make the
 style pictures again, and deploy the Worker. To add an object, add it to `picture-subjects.ts` with its one marigold part.
 
 ## Releasing it

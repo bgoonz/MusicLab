@@ -4,7 +4,7 @@
  * slips (wrong notes, shapes no hand holds), so each shape is screened here: only the chord's own notes,
  * every note that makes the chord, no string doubled in unison, and a grip one hand can hold.
  *
- *   npx tsx scripts/build-chord-shapes.ts
+ *   npx tsx scripts/sounds/build-chord-shapes.ts
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -219,7 +219,7 @@ writeFileSync(
   file,
   await format(
     `/**
- * Chord shapes people play, with their fingers: built by scripts/build-chord-shapes.ts, don't edit.
+ * Chord shapes people play, with their fingers: built by scripts/sounds/build-chord-shapes.ts, don't edit.
  *
  * Chord type (semitones above the root, then "/" and the bass when it isn't a chord note) → the twelve
  * roots from C, split by "|" → shapes, the usual one first: frets lowest string first (base 36, x = not

@@ -12,7 +12,7 @@
  * with site isolation off, the way Chrome on a phone runs a cross-origin frame in the page's own process,
  * so the throttling covers the tool frame too.
  *
- *   scripts/heavy.sh npx tsx scripts/measure-ready.ts [--runs 3] [--page <path-part>] [--no-build] [--report-only]
+ *   scripts/heavy.sh npx tsx scripts/checks/measure-ready.ts [--runs 3] [--page <path-part>] [--no-build] [--report-only]
  *
  * --warm first opens the same page in a separate tab in the same context, then measures a
  * repeat visit with the HTTP cache intact. --trace lists local resources by completion time.

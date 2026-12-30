@@ -2,7 +2,7 @@
  * Renders the sampled instruments and drum kit from MuseScore's "MS Basic" SoundFont (MIT) into
  * small per-note MP3s served by the sandbox.
  *
- *   npx tsx scripts/render-sounds.ts            (expects .cache/soundfonts/MS Basic.sf3)
+ *   npx tsx scripts/sounds/render-sounds.ts            (expects .cache/soundfonts/MS Basic.sf3)
  *
  * Output: apps/sandbox/public/sounds/ms-basic/{<instrument>/<midi>.mp3, drums/<name>.mp3,
  * manifest.json, LICENSE.md}. Rendering is dry (no reverb/chorus) and mono, so tools can add

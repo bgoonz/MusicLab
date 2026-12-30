@@ -3,8 +3,8 @@
  * WebKit and Firefox, signed out. It must report none: the policy is enforced, so a violation is something
  * the site can't do.
  *
- *   scripts/heavy.sh npx tsx scripts/csp-sweep.ts                       # the live policy
- *   scripts/heavy.sh npx tsx scripts/csp-sweep.ts --policy firebase.json # this checkout's policy on live pages
+ *   scripts/heavy.sh npx tsx scripts/checks/csp-sweep.ts                       # the live policy
+ *   scripts/heavy.sh npx tsx scripts/checks/csp-sweep.ts --policy firebase.json # this checkout's policy on live pages
  *   … --browser webkit --page /pricing
  *
  * --policy swaps the policy header on each page the site serves for the one in that firebase.json, so a

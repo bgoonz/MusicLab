@@ -1,5 +1,5 @@
 // The speed budgets of the professional tool plan's bar ("Speed"), and the pure checks against them.
-// scripts/measure-home-js.mjs and scripts/measure-ready.ts measure; this decides pass or fail.
+// scripts/checks/measure-home-js.mjs and scripts/checks/measure-ready.ts measure; this decides pass or fail.
 
 /** 212 KiB on 29 December 2026; the goal was 300. Homepage JavaScript, Brotli, everything the page loads including idle loads (docs/plans/performance-next.md). */
 export const HOME_JS_BUDGET_KIB = 225;

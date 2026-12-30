@@ -46,7 +46,7 @@ From [AI search](../archive/plans/ai-search-discoverability.md), on our own page
 - Open each practice page with one sentence of the form "X is a free online Y that…".
 - One or two careful comparison guides, only where musicians really ask. Bryan's call.
 - Date Home, About, Pricing, Community and Templates by their own files in the sitemap. Any commit under
-  `apps/web/src` changes their `lastmod` today. Change `scripts/indexnow-changes.mjs` and the daily sitemap job with it.
+  `apps/web/src` changes their `lastmod` today. Change `scripts/release/indexnow-changes.mjs` and the daily sitemap job with it.
 
 ## Sound
 

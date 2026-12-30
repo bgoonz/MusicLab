@@ -261,7 +261,7 @@ The tool's main button is ready 0.5 to 0.9 s after the page opens on a fast conn
 
 ### E2 results (16 December; merged `5d5bfe07`, live)
 
-Measured with `scripts/measure-sound-load.ts`: production builds served locally with Brotli, headless muted
+Measured with `scripts/sounds/measure-sound-load.ts`: production builds served locally with Brotli, headless muted
 Chromium, a cold browser per run, two runs each. "Phone" is a Pixel 7 size on Lighthouse's Slow 4G with a 4x
 slower processor. "Ready to play right" means the piano, bass and drums the first pass of the chart plays are
 all sampled (`lab.sound.isLoaded`), counting the requests finished by then. Totals include the page itself,

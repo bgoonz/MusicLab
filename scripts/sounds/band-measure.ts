@@ -4,8 +4,8 @@
  * prints numbers to compare with what real players do (FiloBass, Riley and Dixon 2023: the root on
  * 68% of chord changes, 63% of walking bars four plain quarter notes, 47.5% of moves by step).
  *
- *   npx tsx scripts/band-measure.ts            the table
- *   npx tsx scripts/band-measure.ts --tab funk  also print 8 bars of that style's bass as text
+ *   npx tsx scripts/sounds/band-measure.ts            the table
+ *   npx tsx scripts/sounds/band-measure.ts --tab funk  also print 8 bars of that style's bass as text
  */
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";

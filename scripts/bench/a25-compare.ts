@@ -1,10 +1,10 @@
 // Build reliability, "Find where builds stop" (docs/plans/build-reliability.md; A25 in
 // docs/human-tasks.md): the before/after comparison from aggregate numbers only.
 //
-//   npx tsx scripts/a25-compare.ts --sql --since 2026-12-08 [--now <ISO time>]
+//   npx tsx scripts/bench/a25-compare.ts --sql --since 2026-12-08 [--now <ISO time>]
 //       prints the three read-only D1 queries with their window filled in (run each once, by hand or by
 //       a session Bryan allowed, with `wrangler d1 execute practice-lab-free --remote --json --command`)
-//   npx tsx scripts/a25-compare.ts --input <numbers.json> [--out <file.md>]
+//   npx tsx scripts/bench/a25-compare.ts --input <numbers.json> [--out <file.md>]
 //       prints the comparison: browser and server denominators kept apart, missing days and small
 //       samples flagged
 //

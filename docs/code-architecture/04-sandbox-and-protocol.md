@@ -167,7 +167,7 @@ A tool built with AI gets a picture of itself for its card. The host cannot see 
 
 `tool/useThumbnailCapture.ts` decides when: the saved tool's current version, built with AI, with no picture of that version yet. The picture is stored on the tool record and, for a published tool of that version, on the community entry. See [data model](07-data-model.md#tools).
 
-Template cards are different. They are painted files in `apps/web/public/social/` and WebP thumbnails, produced by `scripts/template-images.ts` and `npm run card-thumbs`. A new template's checklist is in [gotchas](../gotchas/app-sdk-tools.md).
+Template cards are different. They are painted files in `apps/web/public/social/` and WebP thumbnails, produced by `scripts/pictures/template-images.ts` and `npm run card-thumbs`. A new template's checklist is in [gotchas](../gotchas/app-sdk-tools.md).
 
 ## Height reporting
 

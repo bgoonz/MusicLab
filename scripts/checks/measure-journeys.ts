@@ -9,7 +9,7 @@
  * Firestore's. "phone" is measure-ready's profile (Pixel 7, Slow 4G, 4x slower processor); "desktop" has no
  * slowdown. Times run from the press (the click event's own time) to the first frame that shows the result.
  *
- *   npx tsx scripts/measure-journeys.ts [--only pages,tools,…] [--profile phone|desktop]
+ *   npx tsx scripts/checks/measure-journeys.ts [--only pages,tools,…] [--profile phone|desktop]
  *     [--runs 3] [--no-build] [--json <file>]
  *
  * Journeys: pages, tools, notes, score, song, looper, typing, workshop, nextday, bfcache, memory.

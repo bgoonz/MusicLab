@@ -1,5 +1,5 @@
 /** Capture the shipped tools as share images. Run the local app and sandbox, then
- * `npx tsx scripts/template-images.ts [template-file ...]` and `npm run card-thumbs`.
+ * `npx tsx scripts/pictures/template-images.ts [template-file ...]` and `npm run card-thumbs`.
  * Set TEMPLATE_ART_ORIGIN if the app is on a spare port, or TEMPLATE_ART_DIR for a proof run.
  */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";

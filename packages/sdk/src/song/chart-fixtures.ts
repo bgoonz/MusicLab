@@ -1,5 +1,5 @@
 /**
- * Songs to test and look at the printed chart with (chart.test.ts, scripts/chart-render.ts): three
+ * Songs to test and look at the printed chart with (chart.test.ts, scripts/sounds/chart-render.ts): three
  * public-domain tunes entered by hand from the traditional melodies, a made-up 32-bar AABA tune with
  * the awkward things in it, and long charts. Ticks: 12 a quarter.
  */

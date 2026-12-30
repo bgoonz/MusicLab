@@ -440,7 +440,7 @@ Record disagreements rather than forcing a single correct jazz spelling.
 ### Before each release
 
 - Use the existing [band report](../../tests/bench/roundtrip/band-report.ts),
-  [round-trip suite](../../tests/bench/roundtrip/report.ts) and [chord evaluation](../../scripts/chord-accuracy.ts).
+  [round-trip suite](../../tests/bench/roundtrip/report.ts) and [chord evaluation](../../scripts/bench/chord-accuracy.ts).
   Keep offline fixtures separate from paid service runs. Continue to honor [E30](../human-tasks.md#e30)
   and [E31](../human-tasks.md#e31). This plan authorizes neither remote benchmarks nor model distribution.
 - Extend [Song Studio browser tests](../../tests/e2e/tools/songs/song-studio.spec.ts) and worker tests with fake

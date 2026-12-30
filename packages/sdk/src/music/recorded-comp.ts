@@ -1,6 +1,6 @@
 /**
  * Recorded comping: a real guitarist's strums over twelve bars (from GuitarSet, CC BY 4.0; built by
- * scripts/build-comping.ts). Only the playing is kept: when each strum falls (the player's own time),
+ * scripts/sounds/build-comping.ts). Only the playing is kept: when each strum falls (the player's own time),
  * how long it rings, how many strings it takes, whether it goes down or up and how fast. The notes
  * always come from the band's own voicing of the chart's chord, so any chord, key and tempo works.
  * Pure data and maths; fetching is in samples.ts.

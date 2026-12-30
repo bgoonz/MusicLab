@@ -1,7 +1,7 @@
 // Keeps the hashed files (/assets/*) of the sandbox's last two deployments in the new one.
 //
 // Why (16 December): just after `node scripts/deploy.mjs sandbox`, Cloudflare Pages answers some requests
-// from the previous deployment and some from the new one for several seconds (scripts/warm-sandbox.mjs
+// from the previous deployment and some from the new one for several seconds (scripts/release/warm-sandbox.mjs
 // logged "/deploy-meta.json (an older deployment, ok after 6.4 s); /assets/loop-CfVy08eS.js (404, ok
 // after 8.7 s)"). A run page from the old deployment then asks the new one for a script it no longer has:
 // a 404, the tool never says ready, and the app shows "This tool couldn't start". A tool opened before the
@@ -14,7 +14,7 @@
 // newest first. The next deploy reads it from the live sandbox, downloads the files of the older entries
 // that its own build lacks into dist-prod/assets, and publishes the list again with itself on top, so the
 // oldest drops out and the set stays bounded. Before the first deploy with the list there is none: then the
-// live deployment's files are found by following its pages' references (scripts/carry-live-assets.mjs).
+// live deployment's files are found by following its pages' references (scripts/release/carry-live-assets.mjs).
 // Hashed names never collide with different content, and Wrangler uploads only files it doesn't have by
 // hash, so carried files cost a download here and no upload. A failure is reported and never fails the deploy.
 import { readdirSync, writeFileSync } from "node:fs";

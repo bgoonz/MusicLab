@@ -7,7 +7,7 @@
 // its own folder, so the apps/web/dist that deploys is never replaced). Without that build, make it:
 //   WEB_OUT_DIR=dist-e2e-speed VITE_FIREBASE_API_KEY=x VITE_FIREBASE_PROJECT_ID=x VITE_FIREBASE_APP_ID=x \
 //     scripts/heavy.sh npm run build -w @practice-lab/web
-//   node scripts/measure-home-js.mjs [--report-only] [--budget-kib 300] [--dist <folder>]
+//   node scripts/checks/measure-home-js.mjs [--report-only] [--budget-kib 300] [--dist <folder>]
 import { readFile, stat } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import { brotliCompressSync } from "node:zlib";

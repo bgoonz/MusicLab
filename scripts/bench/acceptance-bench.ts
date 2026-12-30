@@ -3,13 +3,13 @@
 // notes, pasted picture or the tool to repair, as the case gives them), saved with the case id as its
 // prompt id, and then graded by the acceptance probes:
 //
-//   npx tsx scripts/acceptance-bench.ts --dry [--setups opus-medium] [--dry-repair]
+//   npx tsx scripts/bench/acceptance-bench.ts --dry [--setups opus-medium] [--dry-repair]
 //   ACCEPTANCE_BENCH=bench/results/acceptance/<run>.json E2E_APP_PORT=5393 E2E_SANDBOX_PORT=5394 \
 //     scripts/heavy.sh pnpm exec playwright test -c playwright.acceptance.config.ts --workers=3
-//   npx tsx scripts/acceptance-bench.ts --dry --repair-from bench/results/acceptance/<run>.json \
+//   npx tsx scripts/bench/acceptance-bench.ts --dry --repair-from bench/results/acceptance/<run>.json \
 //     --graded <ACCEPTANCE_OUT dir>       a second, repaired pass for every tool the probes failed
-//   npx tsx scripts/acceptance-report.ts --run … --graded …   counts, first pass and repaired apart
-//   npx tsx scripts/acceptance-bench.ts --plan [--setups opus-medium,sonnet-medium] [--reps 3]
+//   npx tsx scripts/bench/acceptance-report.ts --run … --graded …   counts, first pass and repaired apart
+//   npx tsx scripts/bench/acceptance-bench.ts --plan [--setups opus-medium,sonnet-medium] [--reps 3]
 //                                       what a paid run would cost, from the real prompt sizes
 //
 // Only fake models run here: --dry answers with a placeholder tool, so a run is free and checks the

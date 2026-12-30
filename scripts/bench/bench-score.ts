@@ -1,6 +1,6 @@
 // Scores a saved savings run without a person or a model (docs/proposals/ai-call-savings.md): automatic
 // pass/fail checks on every tool, cost and time per arm, a "cheap model first" what-if from the same
-// results, and a verdict per arm against today's settings. Pure functions; scripts/benchmark.ts prints them.
+// results, and a verdict per arm against today's settings. Pure functions; scripts/bench/benchmark.ts prints them.
 import { Script } from "node:vm";
 import { codeOnly, unknownSdkNames } from "@practice-lab/generator";
 import type { PromptBenchResult } from "../../apps/web/src/admin/models/prompt-bench";

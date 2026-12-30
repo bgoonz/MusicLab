@@ -2,8 +2,8 @@
 // case, how many tools passed the probes and the musician's review, first pass and repaired apart, and
 // what wasn't covered. Reads files only; calls nothing.
 //
-//   npx tsx scripts/acceptance-report.ts --graded <ACCEPTANCE_OUT dir>              fixture validation
-//   npx tsx scripts/acceptance-report.ts --graded <dir> --run <run.json>[,<repair-run.json>] \
+//   npx tsx scripts/bench/acceptance-report.ts --graded <ACCEPTANCE_OUT dir>              fixture validation
+//   npx tsx scripts/bench/acceptance-report.ts --graded <dir> --run <run.json>[,<repair-run.json>] \
 //     [--reviews <answers.json>] [--out <file.md>]                                   a benchmark run
 import { readFileSync, writeFileSync } from "node:fs";
 import {

@@ -2,7 +2,7 @@
  * Draws the share pictures of pages that have a drawing but no painted picture: the page's own drawing
  * (art/), its title and the site's name, 1200 × 630, into apps/web/public/social. Run it again after
  * changing one of these titles or drawings:
- *   npx tsx scripts/page-pictures.ts
+ *   npx tsx scripts/pictures/page-pictures.ts
  * Only link previews and search ask for these files; no page shows them.
  */
 import { readFileSync } from "node:fs";

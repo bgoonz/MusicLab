@@ -5,7 +5,7 @@
  * would decode to ~160 MB in a phone's memory, so each note is mixed to mono, cut to at most
  * MAX_SECONDS with a fade, and normalized like render-sounds.ts (one gain for the whole instrument).
  *
- *   npx tsx scripts/render-piano.ts     (expects .cache/soundfonts/salamander/{A0,C1,Ds1,…,C8}.ogg,
+ *   npx tsx scripts/sounds/render-piano.ts     (expects .cache/soundfonts/salamander/{A0,C1,Ds1,…,C8}.ogg,
  *                                        from https://tonejs.github.io/audio/salamander/)
  *
  * Run it after render-sounds.ts: that script rewrites the piano folder, manifest and LICENSE.md.

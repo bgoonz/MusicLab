@@ -15,10 +15,10 @@
  *   left as it was.
  *
  * The alto and baritone changes are measured first and skipped when the note already passes. Every
- * file written is listed with its hash in scripts/shape-samples.json and left alone while it is
+ * file written is listed with its hash in scripts/sounds/shape-samples.json and left alone while it is
  * unchanged, so a second run changes nothing; a re-rendered note is shaped again. Run it after render-sounds.ts, sounds:acoustic, sounds:band and retune-samples.ts:
  *
- *   npx tsx scripts/shape-samples.ts [--dry] [--only alto-sax]
+ *   npx tsx scripts/sounds/shape-samples.ts [--dry] [--only alto-sax]
  *
  * Needs macOS's afconvert to decode.
  */

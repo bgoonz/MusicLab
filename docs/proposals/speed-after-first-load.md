@@ -42,7 +42,7 @@ stand-in sound until its own sample is in.
   already does this for an instrument that is partly in. Keyboard and Scales can also name its visible keys.
 - **Watch for:** until the rest arrives, a far-off note plays from a stretched sample. Ask for an octave either side of the
   first note. Follow [the audio rules](../../.claude/skills/web-audio/SKILL.md) and have somebody listen.
-- **Measure:** `npx tsx scripts/measure-journeys.ts --only notes --profile phone`, first key. Aim: under 1 second.
+- **Measure:** `npx tsx scripts/checks/measure-journeys.ts --only notes --profile phone`, first key. Aim: under 1 second.
 
 ### 2. Stop downloading every tool's code again
 
@@ -125,10 +125,10 @@ stand-in sound until its own sample is in.
 
 ## How it was measured
 
-`scripts/measure-journeys.ts`, beside `measure-ready.ts` and built on the same local copies of the finished site:
+`scripts/checks/measure-journeys.ts`, beside `measure-ready.ts` and built on the same local copies of the finished site:
 
 ```bash
-npx tsx scripts/measure-journeys.ts --only tools,notes --profile phone --runs 3
+npx tsx scripts/checks/measure-journeys.ts --only tools,notes --profile phone --runs 3
 ```
 
 - Three runs each unless said, medians, one at a time on a four-core cloud machine, Chrome 159 for testing.

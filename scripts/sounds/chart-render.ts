@@ -1,7 +1,7 @@
 /**
  * Renders the printed chart (packages/sdk/src/song/chart.ts) for the test songs to look at: each page's
  * SVG to a PNG through headless, muted Chromium, plus the PDF beside it, in .cache/chart/.
- *   npx tsx scripts/chart-render.ts [name...]
+ *   npx tsx scripts/sounds/chart-render.ts [name...]
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

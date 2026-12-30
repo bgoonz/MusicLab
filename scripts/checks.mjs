@@ -5,16 +5,16 @@
 //   node scripts/checks.mjs run <name> -- <command...>   one named check, recorded the same way
 //   npm run checks -- release    standard checks, then the browser specs the changes since the last full
 //                                browser pass can reach (`browser-affected`), or the whole suite
-//                                (`browser-full`) when that map can't be trusted (scripts/release-select.mjs),
+//                                (`browser-full`) when that map can't be trusted (scripts/checks/release-select.mjs),
 //                                after the first-visit checks (`speed`, `first-visit`)
 //   npm run checks -- release --full    standard checks then the whole browser suite, whatever the map says
 //   node scripts/checks.mjs plan [--base <rev>] [--full]   print the release's browser plan, run nothing
 //   node scripts/checks.mjs list [<rev>]   what passed or failed on a commit (default HEAD)
 //   --force                                run even if it already passed
-// A browser run that fails reruns only its failed tests, one worker at a time (scripts/e2e-rerun.mjs): it
+// A browser run that fails reruns only its failed tests, one worker at a time (scripts/checks/e2e-rerun.mjs): it
 // passes when each passes alone, and the result and the log list them as flaky under load.
 // Tests that skipped only because the test app has no Worker address (the hosted Song Studio and feedback tests) then run by
-// themselves with a stand-in one, and there a skip fails the check (scripts/e2e-hosted.mjs).
+// themselves with a stand-in one, and there a skip fails the check (scripts/checks/e2e-hosted.mjs).
 // A result is recorded only when the worktree is clean (no uncommitted or untracked files), since only
 // then does it belong to the commit. Browser suites are recorded the same way when run through `run`.
 import { spawn, spawnSync } from "node:child_process";
@@ -135,7 +135,7 @@ export const FIRST_VISIT = [
   { name: "speed", command: ["pnpm", "run", "speed:check"] },
   { name: "first-visit", command: ["pnpm", "run", "test:first-visit"] },
 ];
-/** Only the specs scripts/release-select.mjs picks; never counts as a full pass. */
+/** Only the specs scripts/checks/release-select.mjs picks; never counts as a full pass. */
 const AFFECTED = "browser-affected";
 /** The browser-affected stage's exit code when the plan now asks for the full suite. */
 const WANTS_FULL = 3;
@@ -207,7 +207,7 @@ const readJson = (file) => {
 };
 
 /**
- * A browser suite, then its failures alone (scripts/e2e-rerun.mjs). Playwright writes its JSON report and
+ * A browser suite, then its failures alone (scripts/checks/e2e-rerun.mjs). Playwright writes its JSON report and
  * last-run file to a folder of this run's own.
  * @returns {Promise<{ ok: boolean, flaky?: string[] }>}
  */

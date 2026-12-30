@@ -42,6 +42,6 @@ starts enforcing one with a clear failure message, delete its bullet. All areas:
 - **The app's CSP is enforced** (`firebase.json`): the browser blocks an outside origin (script, frame, fetch) that
   isn't listed there and in `apps/web/hosting-csp.test.ts`, and says so in the console. The dev server sends no
   CSP, so a new origin works there and fails live. To go back to report-only, rename the header to
-  `Content-Security-Policy-Report-Only` and deploy the app. `scripts/heavy.sh npx tsx scripts/csp-sweep.ts`
+  `Content-Security-Policy-Report-Only` and deploy the app. `scripts/heavy.sh npx tsx scripts/checks/csp-sweep.ts`
   sweeps the public pages in three browsers (`--policy firebase.json` tries this checkout's list on live
   pages first). GA4 sends each hit to three hosts besides `*.google-analytics.com` (17 December, I1).

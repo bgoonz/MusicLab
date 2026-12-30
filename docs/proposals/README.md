@@ -136,7 +136,7 @@ Everything here is on `main`. Most of it is live (see the handoff); "live" below
 | New ear and metronome templates: Pop/Chord Progression Ear Trainer, Offbeat Click Ladder, Metric Modulation, Tempo Switch | `3f380f8`, `6ace3a6`, `deb7e06` | [Templates](templates-and-tool-ideas.md#buildable-with-the-sdk-today) |
 | Seven duplicate templates merged (Silent-Bar Drift → Gap Click Ramp, Note Reading Race → Note Reader, Pitch Match → Sing-Back, Chart Play-Along → Chord Play-Along, Tuner Long Tones → Chromatic Tuner, Media Speed Trainer → Transcribe Helper, YouTube Practice → Video Loop Practice) | `6af1bef`, `46d2255` | [Templates](templates-and-tool-ideas.md#buildable-with-the-sdk-today) |
 | Full screen and Reset on every tool | `62adb7d` | [UX](ux-and-accessibility.md#larger-changes-a-bets) |
-| Deploy guard (`scripts/deploy-guard.mjs`) and the deploy rule | `ef5a197`, `d7c0917` | [Admin, operations](admin-and-operations.md#operations-h) |
+| Deploy guard (`scripts/release/deploy-guard.mjs`) and the deploy rule | `ef5a197`, `d7c0917` | [Admin, operations](admin-and-operations.md#operations-h) |
 | Capacitor app groundwork (`apps/mobile`): no-AI build target, iOS/Android projects, tab bar, haptics, app origins | `b93b7d2`, `a915798`, `7704868`, `5399de1`, `1f22431` | none (see `../plans/capacitor-app.md`) |
 
 Built 3 December and already marked built in the README table: markers `ec388cc`, lanes `815636c` and `b154e99`,

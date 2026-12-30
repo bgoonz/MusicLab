@@ -10,7 +10,7 @@ A `claude/...` branch that has the workflow gets the browser specs its changes r
 background, on the Mac or in the cloud:
 
 ```bash
-node scripts/github-browser.mjs answer
+node scripts/checks/github-browser.mjs answer
 ```
 
 It reads the answer for the commit you're on: exit 0 passed, 1 failed or not tested, 2 no answer, 3 nothing was run.
@@ -18,10 +18,10 @@ Only 0 is a pass: 3 means that nothing reaches a browser test, or only the Mac c
 same text under Annotations. Expect about 4 minutes for a small change and about 10 for everything.
 
 - **It names what it didn't run:** tests that skip themselves (Song Studio's separating tests do, unless
-  `E2E_FREE_API` is set), WebKit specs, and what GitHub's machines can't judge, each with why (`scripts/github-browser-limits.json`): Song Studio, the Looper and
+  `E2E_FREE_API` is set), WebKit specs, and what GitHub's machines can't judge, each with why (`scripts/checks/github-browser-limits.json`): Song Studio, the Looper and
   clapping into the microphone. A test goes on that list only when it fails there twice and passes on the Mac, for a reason in
   the machine and not in the app; a whole spec, when that reason holds for all it tests.
-- **Known faults of the site** (`scripts/github-browser-known-faults.json`) still run, and are named in the answer when they fail. Only
+- **Known faults of the site** (`scripts/checks/github-browser-known-faults.json`) still run, and are named in the answer when they fail. Only
   the exact failure on the list is let through; a different error in the same test fails the branch. The fix for a fault takes it off
   the list, which is empty today.
 - **It decides nothing about a release.** The release checks on the Mac still decide what goes live.
@@ -41,7 +41,7 @@ The queue itself is short. The larger cost is suites running side by side: each 
 
 ## What a push does
 
-`.github/workflows/branch-browser.yml`, on a push to `claude/**`, with `scripts/github-browser.mjs`:
+`.github/workflows/branch-browser.yml`, on a push to `claude/**`, with `scripts/checks/github-browser.mjs`:
 
 1. **Plan** (one machine, no browser): `e2e:changed`'s map against `origin/main` picks the specs. WebKit specs and the listed tests
    are left for the Mac. The rest are dealt out by how long they take on GitHub, about 10 minutes of test time to a machine

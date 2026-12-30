@@ -1,7 +1,7 @@
 // The step scripts/deploy.mjs takes once an app or sandbox deploy is live: run the golden-path check
 // (scripts/golden-path.ts) and say plainly how it went. The deploy already happened, so nothing here may
 // fail it or roll anything back. GOLDEN_PATH=0 skips it; GOLDEN_PATH_LATER=<part> defers it to that part's
-// deploy in the same release (scripts/deploy-release.mjs).
+// deploy in the same release (scripts/release/deploy-release.mjs).
 import { execFileSync } from "node:child_process";
 
 /** The parts a musician sees; the Worker and the rules have their own checks. */
@@ -24,7 +24,7 @@ export function checkAfterDeploy(
   { root, run = execFileSync, env = process.env, log = console },
 ) {
   if (!CHECKED_PARTS.includes(part)) return "not-checked";
-  // Part of a release (scripts/deploy-release.mjs): the check runs once, after its last checked part.
+  // Part of a release (scripts/release/deploy-release.mjs): the check runs once, after its last checked part.
   if (env.GOLDEN_PATH_LATER) {
     log.log(
       `\nGolden-path check: once, after the ${env.GOLDEN_PATH_LATER} deploy in this release.`,

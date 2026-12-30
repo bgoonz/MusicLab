@@ -13,7 +13,7 @@
  *   `appUrlOpen` and `getLaunchUrl()` send the path to React Router. No second way in.
  *
  * Only the app's shell loads this (IS_NATIVE), so the website never ships the plugin; vite.config.ts and
- * scripts/website-bundle.mjs keep it out.
+ * scripts/release/website-bundle.mjs keep it out.
  */
 import { registerPlugin } from "@capacitor/core";
 import { templatePath } from "../library/practice-pages/practice-routes";

@@ -1,4 +1,4 @@
-// Planning and guard code for the prompt benchmark (scripts/benchmark.ts --suite prompt): arm sizes,
+// Planning and guard code for the prompt benchmark (scripts/bench/benchmark.ts --suite prompt): arm sizes,
 // the projected call matrix, a worst-case cost ceiling, offline selection coverage and a chat wrapper
 // that stops before a call could break the approved cap. Pure functions apart from capChat; no network.
 import {
