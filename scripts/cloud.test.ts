@@ -199,20 +199,3 @@ describe("scripts/cloud/ready.sh", () => {
       expect(r.out).toContain(s);
   });
 });
-
-describe(".githooks/pre-push", () => {
-  const push = (ref: string, env: Record<string, string>) =>
-    spawnSync("sh", [join(root, ".githooks/pre-push")], {
-      input: `refs/heads/x abc ${ref} def\n`,
-      encoding: "utf8",
-      env: { PATH: "/usr/bin:/bin", ...env },
-    }).status;
-
-  it("lets a cloud session push only claude/ branches, and leaves other computers alone", () => {
-    const cloud = { CLAUDE_CODE_REMOTE: "true" };
-    expect(push("refs/heads/claude/tuner", cloud)).toBe(0);
-    for (const ref of ["refs/heads/main", "refs/heads/claude/", "refs/tags/v1"])
-      expect(push(ref, cloud), ref).toBe(1);
-    expect(push("refs/heads/main", {})).toBe(0);
-  });
-});

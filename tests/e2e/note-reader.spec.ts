@@ -153,7 +153,7 @@ test("a race takes keys on screen, can be stopped, and keeps a best", async ({
   await expect(frame.locator("#staff")).toHaveAttribute("clef", "bass");
   await frame.locator("#clef").selectOption("treble");
 
-  await race.click();
+  await race.press("Enter");
   await expect(frame.locator("#feedback")).toHaveText("Play each note.", {
     timeout: 4_000,
   });

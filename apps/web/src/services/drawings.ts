@@ -141,7 +141,8 @@ async function ownEntry({ community, user }: Deps, toolId: string) {
 
 /**
  * Draw one of your own tools, unless it has a drawing or you took it off: kept with the tool, and with its Community
- * entry if it is published. One drawing a tool: a later change keeps it, since it shows what the tool is for. Answers
+ * entry if it is published. One drawing a tool: a later change keeps it, since it shows what the tool is for, and one
+ * its Community entry already has (or had taken off) is used rather than drawing a second. Answers
  * with what the build cost in all, when credits paid for it.
  */
 export async function drawTool(
@@ -155,6 +156,11 @@ export async function drawTool(
   if (drawing === undefined) {
     if (asked.has(record.id)) return undefined;
     asked.add(record.id);
+    const theirs = (await ownEntry(deps, record.id).catch(() => null))?.drawing;
+    if (theirs !== undefined) {
+      await deps.tools.setDrawing(record.id, theirs);
+      return undefined;
+    }
     const answer = await ask(deps, record, run ? { run } : {});
     cost = answer.cost;
     if (!("image" in answer)) return cost;

@@ -116,32 +116,22 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **Kept on the device, not in the account:** the settings document is at the 20 fields `firestore.rules` allows. Syncing the choices needs that
   limit raised, which needs Bryan's yes.
 - **Claude Opus 5.6** can be chosen; it is no one's default. No real AI call was made, so nobody has timed an Opus or Fable plan.
-- Needs `claude/ai-call-savings-326e94` on `main` first (the shorter instructions); it is merged into this branch.
 
 **Next step:** the Handoff chat's review, then `npm run land -- worker,app "A quiet gear for how tools are built"`.
+
+### 29 December 2026 — A chosen file opens in automated Firefox again (Claude Opus, orchestrator)
+
+Branch `firefox-early-cancel`, part app. After the "Open a song" fix the live check failed in Firefox (Loop a Passage, my
+recording): automated Firefox says "cancel" about 4 ms after the chooser opens and hands the file over later, and
+`choose-now.ts` had stopped listening. It now keeps listening after a cancel nobody could have pressed. A person's own Firefox
+should say "cancel" only when they cancel; that is not tested. `media-open.spec.ts` covers it.
+
+**Next step:** none, if the golden path passes in Firefox after this lands.
 
 ### 29 December 2026 — The first key plays the real piano sooner; speed after the first load measured (Claude Opus, cloud session)
 
 Branch `claude/vibrant-cannon-1wjxs7`, parts sandbox and app (downloaded tool files carry the same sound code). Landed with
 the "Open a song" fix.
-
-### 29 December 2026 — Cheaper AI calls: no model pick before a change (Claude Opus, side session)
-
-Branch `claude/ai-call-savings-326e94`, parts `worker,app`. Reviewed, ready to land. Report: [ai-call-savings](docs/proposals/ai-call-savings.md).
-
-- **Goes live:** a paid change or fix on Auto no longer asks Opus to pick a model first (`pickForChange`): Sonnet 5.5, or Opus 5.5
-  with a picture or a long description. An answer with a draft and then a rewrite gives the rewrite, and a tool whose own script
-  holds ``` in a string is no longer cut short (`extract.ts`).
-- **Built, switched off:** `lean-v2`, a shorter prompt, about 10% cheaper a new tool by estimate. `DEFAULT_PROMPT_VARIANT` turns it on.
-- **The free browser trial is done:** 77 saved tools, three really broken. The checks (`tests/acceptance/first-run.spec.ts`) see a tool
-  that crashes, never starts or stays silent, not one that is merely poor: they caught one of the three Bryan called broken.
-- **Not run:** the small paid check of `lean-v2` ($4 at most, Bryan said yes). OpenRouter refused the key in the worktree's `.env`
-  (401); nothing was spent.
-
-**Next step:** land it, then Bryan's [quick-change](docs/test-later.md#quick-change). Once Bryan has put in a working
-`OPENROUTER_PAID_KEY`: `npx tsx scripts/bench-savings-run.ts --size small --paid`, which decides whether `lean-v2` becomes the default.
-
-### 29 December 2026 — The Worker's app.ts and its tests split by area (Claude Opus, cloud session)
 
 - **What changed:** a note played on an instrument nobody loaded beforehand is fetched first, then an octave either side, then
   the rest (`playedFirst` in `packages/sdk/src/samples.ts`; `voice` in `sound.ts`). Keyboard and Scales does this, and AI-built
@@ -159,6 +149,39 @@ Branch `claude/ai-call-savings-326e94`, parts `worker,app`. Reviewed, ready to l
   Song Studio hears a song again from the start each time.
 
 **Next step:** Bryan tries [first-key](docs/test-later.md#first-key).
+### 29 December 2026 — Cheaper AI calls: no model pick before a change (Claude Opus, side session)
+
+Branch `claude/ai-call-savings-326e94`, parts `worker,app`. Reviewed, ready to land. Report: [ai-call-savings](docs/proposals/ai-call-savings.md).
+
+- **Goes live:** a paid change or fix on Auto no longer asks Opus to pick a model first (`pickForChange`): Sonnet 5.5, or Opus 5.5
+  with a picture or a long description. An answer with a draft and then a rewrite gives the rewrite, and a tool whose own script
+  holds ``` in a string is no longer cut short (`extract.ts`).
+- **Built, switched off:** `lean-v2`, a shorter prompt, about 10% cheaper a new tool by estimate. `DEFAULT_PROMPT_VARIANT` turns it on.
+- **The free browser trial is done:** 77 saved tools, three really broken. The checks (`tests/acceptance/first-run.spec.ts`) see a tool
+  that crashes, never starts or stays silent, not one that is merely poor: they caught one of the three Bryan called broken.
+- **Not run:** the small paid check of `lean-v2` ($4 at most, Bryan said yes). OpenRouter refused the key in the worktree's `.env`
+  (401); nothing was spent.
+
+**Next step:** land it, then Bryan's [quick-change](docs/test-later.md#quick-change). Once Bryan has put in a working
+`OPENROUTER_PAID_KEY`: `npx tsx scripts/bench-savings-run.ts --size small --paid`, which decides whether `lean-v2` becomes the default.
+### 29 December 2026 — Every push is checked before it is public (Claude Opus, side session)
+
+Branch `claude/push-check`, part none. Built for Bryan ("Build the push check"), reviewed, ready to land.
+
+- **What:** `.githooks/pre-push` runs `scripts/push-check.mjs` for every tool and for Bryan's own terminal. One branch at a time may go: `main`
+  once it ends in a landing and everything on it is live, or a `claude/...` branch under its own name. It stops another address, tags,
+  deletes, forced pushes, private files, and text that looks like a key, in any commit GitHub doesn't have, even one undone later. A
+  check that can't run stops the push.
+- **Work that mustn't be public yet,** such as a security fix, goes on a branch called `private/<name>`; `Keep-Private:` in a commit message
+  is the backup. How, and what the check can't see: [docs/push-check.md](docs/push-check.md).
+- **Who may push has not changed:** still only Bryan, except a cloud session's own `claude/...` branch. New for cloud sessions: they can't
+  replace what they pushed, and their address must be this repository's. Watch the first cloud push after this lands.
+- **Work that has landed but isn't live yet** holds back `main` and any `claude/...` branch cut from it, until the release is done.
+- **Attacked three times in review.** Tested in throwaway repositories (`scripts/push-check*.test.ts`); nothing was pushed. The branch was built
+  again as one commit, because the check refused its own history; the old one is the tag `archive/claude/push-check`.
+
+**Next step:** `npm run land -- none "Every push is checked before it is public"`. The rule words and this Mac's settings
+change afterwards, together, by Bryan.
 
 ### 29 December 2026 — The Worker's app.ts and its tests split by area (Claude Opus, cloud session)
 ### 29 December 2026 — Files grouped into folders: the plan, and the Worker (Claude Opus, cloud session)
@@ -261,23 +284,20 @@ you want the security policy to go live on the website, after the song splitting
 - **If something breaks:** the console names the blocked address. Roll the app back, add the address, land again.
 
 **Next step:** right after the deploy, `scripts/heavy.sh npx tsx scripts/csp-sweep.ts`, then Bryan signs out and in, and writes down a song.
-### 29 December 2026 — Community pictures: replace them from a file, and put them back (Claude Opus, side session)
+### 29 December 2026 — One picture a tool: Your tools shows what Community shows (Claude Opus, side session)
 
-Bryan, by voice through the orchestrator: replace the Community tools' pictures with ones drawn through the Recraft connector's
-credits in the engraving style, not OpenRouter. Branch `community-picture-swap`, part app. **Not landed.** No rules or Worker change.
+Branch `community-picture-swap`, part `app`. **Not landed.** No rules or Worker change.
 
-- **The pictures:** all 16 published tools are drawn (176 credits, 406 left); [before and after](https://claude.ai/artifact/Hcy32pE3ZtgnwyVxjBhj6j),
-  private to Bryan. The pictures file, with every original, is `scratch/community-redraw/community-pictures.json` in the main
-  checkout, not in git; `originals.json` beside it is a second copy. **Keep both.** All 16 originals matched the live site on 29 December.
-- **The button:** Admin › Moderation › Published tools › Open a pictures file, then Replace or Put back for the ticked ones
-  ([how it works](docs/features/tool-pictures.md#swapping-pictures-for-ones-made-elsewhere), `admin/picture-swap.ts`). A card changes only if its
-  picture is still the one in the file. Another account's private copy
-  can't be changed; publishing such a tool again may bring its old picture back.
-- **Checked:** 7 unit tests, 4 emulator tests with the real rules, 1 browser test on `/dev/admin`. Not tried on the live site.
-- **Bryan's yes** (29 December, by voice, passed on by the orchestrator) to the button going live once the full checks and a review
-  pass: "Yeah, it can go live." Pressing Replace is Bryan's own step, and which numbers stay as they are is still to be said.
+- **Done, on Bryan's word in chat ("Replace all 16"):** 15 Community tools have their new engravings live, put in with the Admin
+  button ([how it works](docs/features/tool-pictures.md#swapping-pictures-for-ones-made-elsewhere)), checked against the file.
+  Fretboard Chord Finder keeps a newer drawing made that evening, Bryan's choice. **Keep** the main checkout's
+  `scratch/community-redraw/`: `community-pictures.json` has every original, for Put back.
+- **Bryan then saw** the stock art on Your tools: most private copies had no drawing of their own, and Replace left those alone.
+- **Fixed:** a published tool's card on Your tools shows its Community entry's drawing (read with the published list, no extra reads);
+  a tool without a drawing takes its entry's before a second is drawn; Replace fills an empty private copy.
+- **Checked:** the full checks; `tool-picture.spec.ts` and `community.spec.ts` in Chromium, with one new step for this case.
 
-**Next step:** the Handoff chat reviews and signs it up, part `app`. Then Bryan's [community-pictures](docs/test-later.md#community-pictures).
+**Next step:** land it, part `app`, then look at Your tools signed in as Bryan.
 ### 29 December 2026 — Keyboard Shapes: every chord can be built on the computer keys (Claude Opus, side session)
 
 Branch `keyboard-shapes-reach`, part app (template version 6). `computer-keys.spec.ts` failed about 1 run in 16, and the fault was real:

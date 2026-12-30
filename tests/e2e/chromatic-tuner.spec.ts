@@ -203,7 +203,7 @@ test.describe("the tuner", () => {
     await frame.getByLabel("Target note").selectOption("C4");
     await expect(frame.locator("#play")).toHaveText("Play C4");
     await frame.getByLabel("Target note").selectOption("A4");
-    await frame.getByRole("button", { name: "Start listening" }).click();
+    await frame.getByRole("button", { name: "Start listening" }).press("Enter");
     await expect(page.getByTestId("listening")).toBeVisible();
     await expect(frame.locator("lab-tuner .lab-tuner-note strong")).toHaveText(
       "A4",
@@ -502,7 +502,7 @@ test.describe("the drone", () => {
     await expect(frame.locator("#phase")).toHaveText(/Hold/);
     await frame.locator("#add").selectOption("fifth");
     await expect(frame.locator("#extra")).toHaveText("+ pure fifth");
-    await frame.getByLabel("Long-tone timer", { exact: true }).uncheck();
+    await frame.getByLabel("Long-tone timer", { exact: true }).press("Space");
     await expect(frame.locator("#phase")).toHaveText(/^Drone playing/);
     await playButton.click();
     await expect(frame.locator("#phase")).toHaveText(/Press play/);
