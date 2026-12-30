@@ -103,8 +103,8 @@ Branch `claude/eloquent-mayer-3zinw7`, parts **worker,app**. **Not landed: the m
 - **Switched on for staff, on the website only:** `CLOUD_SYNC_DROPBOX = "web"`, `CLOUD_SYNC_DROPBOX_EVERYONE = "false"`, and Dropbox's two hosts in
   `connect-src` in `firebase.json`. The iPhone app stays off.
 - **The privacy page** has Dropbox's paragraph and the three changed sentences, word for word from [the plan](docs/plans/my-files-sync.md#privacy-dropbox).
-  Everybody sees this. Each sentence was compared with the code and is true. An older one isn't: "Recordings you make stay on your device" under Live lessons,
-  with Drive too. Left as it was; the plan has a suggested wording for Bryan.
+  Everybody sees this. Each sentence was compared with the code and is true. An older one wasn't, with Drive either: "Recordings you make stay on your device" under Live lessons.
+  Bryan had it corrected on 30 December; it now ends "unless you connect Google Drive or Dropbox".
 - **Bryan's yes to the paragraph:** shown in full as on `85e9f690`, Bryan typed "Yes, publish it" in the main chat on 30 December (passed on by that chat). Any change to it needs
   a new yes. It covers Dropbox for staff only.
 - **Who sees Dropbox:** a test reads the real `wrangler.toml` and `settings.ts`: staff on the website are offered it, others and the iPhone app aren't, and without the key
