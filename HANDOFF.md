@@ -106,6 +106,8 @@ Firestore rules, no migration.
   app's own menu; routines replacing a tool's saved settings; right answers marked wrong; a blank site when storage is blocked.
 - **Checked:** the browser tests the changes reach, and a second reading of the whole change by three reviewers.
 - **Not tried:** a phone, by ear, a real call, real payments.
+- **Decided (Bryan, 30 December, "Yes, use credits"):** when free AI is paused or used up, somebody with credits who never chose a payer uses them, with the
+  line at the AI box and no extra question. Anyone who chose "free" is never charged (`ai-payer.ts`, `run-engine.ts`, the pricing page).
 - **Left:** the "Waiting for Bryan" list in the doc.
 
 **Next step:** land it, then round 2 of the hunt (it repeats until a full pass finds nothing new).

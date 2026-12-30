@@ -376,6 +376,7 @@ const catalog: Catalog = {
   "Credits never expire": "クレジットに有効期限なし",
   "Good to know": "知っておきたいこと",
   "**Prices include sales tax** where it applies.": "**価格には該当する税金が含まれます。**",
+  "**Credits take over from free AI.** When your free AI is used up or paused, AI requests use the credits you have. They don't if you chose the free allowance in Options, and your own OpenRouter key comes first.": "**無料 AI の次はクレジットを使います。** 無料 AI を使い切ったとき、または一時停止中は、AI へのリクエストに手持ちのクレジットが使われます。オプションで無料枠を選んでいる場合は使われません。自分の OpenRouter キーがあれば、そちらが優先されます。",
   "**A build that fails costs nothing.** Automatic fixes are part of the same build. If your credits run out part-way, you pay for the part that was done, and can add credits to carry on.": "**失敗した作成は無料です。** 自動修正も同じ作成に含まれます。途中でクレジットがなくなった場合は、そこまでの分が消費され、クレジットを追加すると続きから再開できます。",
   "**Unused credits are refundable.** Ask in Settings and the unused part goes back to your card straight away. Deleting your account refunds them too.": "**未使用のクレジットは返金できます。** 設定から申し込むと、未使用分がすぐにカードに戻ります。アカウントを削除した場合も返金されます。",
   "**Your own OpenRouter key is free and unlimited.** Add it in Settings and you pay OpenRouter directly; Practice Lab charges nothing.": "**自分の OpenRouter キーなら無料で無制限です。** 設定で追加すれば OpenRouter に直接支払い、Practice Lab からの請求はありません。",
