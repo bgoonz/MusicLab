@@ -63,6 +63,7 @@ updated stays updated after a rollback, and that's harmless.
 
 | When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
 |---|---|---|---|---|---|
+| 30 Dec 23:07 UTC | Dropbox in My files, for staff accounts only | worker, app | `88f22ed9` + this row | worker `5c20b46a`, app `5c20b46a` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
 | 30 Dec 18:08 UTC | Dropbox for My files is built in, switched off for everyone | worker, app | `22971268` + this row | worker `4e446d9a`, app `1c9eaeba` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
 | 30 Dec 17:31 UTC | The home page is lighter: Firebase loads only when something needs it (undo this if signing in fails) | app | `64c9531d` + this row | app `4364e1cc` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
 | 30 Dec 14:47 UTC | Play after Stop is heard again in Chrome (undo this if a Play is silent, or something sounds after Stop); Skip to the tool works by keyboard in Firefox | sandbox, app | `dc9fc2b4` + this row | sandbox `1dc9fbff`, app `1dc9fbff` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
