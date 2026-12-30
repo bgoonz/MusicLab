@@ -946,6 +946,8 @@ const catalog: Catalog = {
   "Your Google Drive is full. New files stay on this device until there is room.": "Votre Google Drive est plein. Les nouveaux fichiers restent sur cet appareil jusqu'à ce qu'il y ait de la place.",
   "Upload again": "Envoyer à nouveau",
   "{count} files went from your Google Drive and were kept here.": { one: "{count} fichier a disparu de votre Google Drive et a été gardé ici.", other: "{count} fichiers ont disparu de votre Google Drive et ont été gardés ici." },
+  "Add them here": "Les ajouter ici",
+  "{count} files in this browser are from another account you connected before. They stay apart. If you add them here, they go to your {service} too, whenever that is connected.": { one: "{count} fichier dans ce navigateur vient d'un autre compte connecté auparavant. Il reste à part. Si vous l'ajoutez ici, il ira aussi dans votre {service} dès qu'il est connecté.", other: "{count} fichiers dans ce navigateur viennent d'un autre compte connecté auparavant. Ils restent à part. Si vous les ajoutez ici, ils iront aussi dans votre {service} dès qu'il est connecté." },
   "Sync this folder too": "Synchroniser aussi ce dossier",
   "This folder was synced with another account before.": "Ce dossier a déjà été synchronisé avec un autre compte.",
   "{count} files in this folder go to your Google Drive.": { one: "{count} fichier de ce dossier ira dans votre Google Drive.", other: "{count} fichiers de ce dossier iront dans votre Google Drive." },
@@ -1044,6 +1046,11 @@ const catalog: Catalog = {
   "It was downloaded instead.": "Il a été téléchargé à la place.",
   "Keep what you save in your Google Drive?": "Garder ce que vous enregistrez dans votre Google Drive\u00a0?",
   "Your files are then on every device you sign in on. Google asks you once; Practice Lab sees only the files it saves there.": "Vos fichiers sont alors sur chaque appareil où vous vous connectez. Google vous le demande une fois\u00a0; Practice Lab ne voit que les fichiers qu'il y enregistre.",
+  "{count} files were removed from this browser.": { one: "{count} fichier a été supprimé de ce navigateur.", other: "{count} fichiers ont été supprimés de ce navigateur." },
+  "Nothing was removed.": "Rien n'a été supprimé.",
+  "The files couldn't all be removed.": "Les fichiers n'ont pas tous pu être supprimés.",
+  "Remove from this browser": "Supprimer de ce navigateur",
+  "Keep": "Conserver",
   "Downloaded {name}": "{name} téléchargé",
   "Keep everything you save in one organized folder on this computer.": "Gardez tout ce que vous enregistrez dans un dossier bien rangé sur cet ordinateur.",
 
@@ -1090,8 +1097,11 @@ const catalog: Catalog = {
   "“{name}” can't be used as a name.": "«\u00a0{name}\u00a0» ne peut pas servir de nom.",
 
   // files/sync/drive-files.ts
-  "Google Drive couldn't be reached, so {count} files stay in this browser. Sign in here again to bring them up to date.": { one: "Google Drive était injoignable, donc {count} fichier reste dans ce navigateur. Reconnectez-vous ici pour le mettre à jour.", other: "Google Drive était injoignable, donc {count} fichiers restent dans ce navigateur. Reconnectez-vous ici pour les mettre à jour." },
-  "{count} files haven't reached your Google Drive yet. They're kept in this browser and go up when you sign in here again.": { one: "{count} fichier n'est pas encore arrivé dans votre Google Drive. Il est gardé dans ce navigateur et sera envoyé quand vous vous reconnecterez ici.", other: "{count} fichiers ne sont pas encore arrivés dans votre Google Drive. Ils sont gardés dans ce navigateur et seront envoyés quand vous vous reconnecterez ici." },
+  "{count} files stay in this browser": { one: "{count} fichier reste dans ce navigateur", other: "{count} fichiers restent dans ce navigateur" },
+  "They aren't in your Google Drive yet, and go up when you sign in here again. Removing them can't be undone.": { one: "Il n'est pas encore dans votre Google Drive et sera envoyé quand vous vous reconnecterez ici. Sa suppression est définitive.", other: "Ils ne sont pas encore dans votre Google Drive et seront envoyés quand vous vous reconnecterez ici. Leur suppression est définitive." },
+  "Google Drive couldn't be reached, so some may not be there yet. Sign in here again to bring them up to date. Removing them can't be undone.": { one: "Google Drive était injoignable : il n'y est peut-être pas encore. Reconnectez-vous ici pour le mettre à jour. Sa suppression est définitive.", other: "Google Drive était injoignable : certains n'y sont peut-être pas encore. Reconnectez-vous ici pour les mettre à jour. Leur suppression est définitive." },
+  "They're from another Google Drive you connected before, so these may be the only copies. They're in My files when you sign in here again. Removing them can't be undone.": { one: "Il vient d'un autre Google Drive connecté auparavant : c'est peut-être la seule copie. Vous la retrouverez dans Mes fichiers en vous reconnectant ici. Sa suppression est définitive.", other: "Ils viennent d'un autre Google Drive connecté auparavant : ce sont peut-être les seules copies. Vous les retrouverez dans Mes fichiers en vous reconnectant ici. Leur suppression est définitive." },
+  "Google Drive isn't connected, so these may be the only copies. They're in My files when you sign in here again. Removing them can't be undone.": { one: "Google Drive n'est pas connecté : c'est peut-être la seule copie. Vous la retrouverez dans Mes fichiers en vous reconnectant ici. Sa suppression est définitive.", other: "Google Drive n'est pas connecté : ce sont peut-être les seules copies. Vous les retrouverez dans Mes fichiers en vous reconnectant ici. Leur suppression est définitive." },
   "{name} was changed in two places. Both are in My files; the one from here is now {kept}.": "{name} a été modifié à deux endroits. Les deux versions sont dans Mes fichiers\u00a0; celle d'ici s'appelle maintenant {kept}.",
   "{count} files went from your Google Drive at once. The copies here were kept.": { one: "{count} fichier a disparu d'un coup de votre Google Drive. La copie d'ici a été gardée.", other: "{count} fichiers ont disparu d'un coup de votre Google Drive. Les copies d'ici ont été gardées." },
 
@@ -1470,6 +1480,10 @@ const catalog: Catalog = {
   "Back to live lessons": "Retour aux cours en direct",
   "This live lesson doesn't exist. Check the link.": "Ce cours en direct n'existe pas. Vérifiez le lien.",
 
+  // practice/deliver-recap.ts
+  "Your practice is saved, but the recap didn't reach {teacher}.": "Votre séance est enregistrée, mais le bilan n'est pas parvenu à {teacher}.",
+  "Your recap hasn't reached {teacher} yet. It will be sent when this device is back online.": "Votre bilan n'est pas encore parvenu à {teacher}. Il sera envoyé quand cet appareil sera de nouveau en ligne.",
+
   // practice/PlayRoutinePage.tsx
   "This device's storage is full, so this practice can't be picked up again after a reload. Save it when you finish.": "Le stockage de cet appareil est plein : cette séance ne pourra pas être reprise après un rechargement. Enregistrez-la quand vous aurez fini.",
   "Back to the calendar": "Retour au calendrier",
@@ -1480,6 +1494,7 @@ const catalog: Catalog = {
   "Discard this session?": "Abandonner cette séance\u00a0?",
   "What you just practiced won't be saved, and it won't count toward your history or your streak.": "Ce que vous venez de travailler ne sera pas enregistré et ne comptera ni dans votre historique ni dans votre série.",
   "Discard": "Abandonner",
+  "Finish without sending": "Terminer sans envoyer",
 
   // practice/RoutinePage.tsx
   "Removed \"{title}\" from the routine.": "«\u00a0{title}\u00a0» a été retiré de la routine.",
@@ -1490,6 +1505,7 @@ const catalog: Catalog = {
   // practice/SharePanel.tsx
   "Couldn't share the routine.": "Impossible de partager la routine.",
   "Couldn't stop sharing.": "Impossible d'arrêter le partage.",
+  "Just “{title}” (has its own link)": "Seulement «\u00a0{title}\u00a0» (a son propre lien)",
 
   // practice/SharedRoutinePage.tsx
   "Couldn't load the recaps.": "Impossible de charger les bilans.",

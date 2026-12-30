@@ -49,24 +49,24 @@ first is one minute. The items about it below only point there. The Google Ads c
 
 <a id="a34"></a>
 
-- [ ] **A34. My files sync: let Practice Lab connect to Google Drive** (free; added 28 December). Drive on the website is live and
-  switched off for everyone. The setup (steps 1 to 8 at the end) is done. **Left: [your own try of the real Drive](#a34-try)**, about
-  20 minutes, when a session asks for it. [The plan](plans/my-files-sync.md).
+- [x] **A34. My files sync: let Practice Lab connect to Google Drive** (free; added 28 December). **Done 29 December: the setup, [your try of the
+  real Drive](#a34-try), and your yes to everyone on the website** ("I would actually like to turn on the Google Drive feature and have it go live for
+  everyone", on the call, passed on by the orchestrator). Branch `claude/drive-for-everyone`. [How to switch it off](rollback.md#how-to-roll-back),
+  [the plan](plans/my-files-sync.md).
   - **Done 29 December.** Steps 2 to 4 by a session in Bryan's Chrome, with their yes: Drive API on, In production,
     `drive.file` the only scope, branding verified, no further check needed. Steps 5 and 6 by Bryan: the client `Practice Lab My files`
     (its ID is in `apps/worker/src/settings.ts`) and both Worker secrets.
   - **Step 7, yes, 29 December.** By voice, relayed by the orchestrator: "I don't really care about the Google Drive wording. I
     trust that whatever you wrote is accurate." So it was checked against the code, and [corrected](plans/my-files-sync.md#privacy-and-store-rules)
-    where it said too much or too little. It is published only together with Drive; turning Drive on still needs Bryan's own yes.
+    where it said too much or too little. It is published together with Drive.
 
   <a id="a34-try"></a>**Your own try of the real Drive** (sessions: give Bryan one step at a time)
 
   **First, two choices**, one sentence each:
   - **Leftover files on a shared computer:** when Drive can't be reached as someone signs out, their files stay in that browser and the
-    page says so; should it also offer to remove them? _Recommended: no, keep it as it is, because one press could delete the only copy._
+    page says so; should it also offer to remove them? **Decided 29 December: yes, offer it.** Built on `claude/offer-to-remove-leftovers`.
   - **A second Google account:** connecting another one copies the files in this browser into that account's Drive too; should it ask first?
-    _Recommended: yes, ask, because someone's music could land in a Drive they didn't mean. A session builds that before anyone but staff gets
-    Drive. Until then, use one Google account in the try._
+    **Decided 29 December: yes, ask first.** Built on `claude/ask-before-second-account`. Until that is live, use one Google account in the try.
 
   **1. Check Google's side** (2 min). All of it was done on 29 December, so only look. In
   [Google's console](https://console.cloud.google.com), with the project `practice-lab-dev-9d0aa3` at the top:
@@ -104,13 +104,7 @@ first is one minute. The items about it below only point there. The Google Ads c
 
   **4. Try it** (15 min), once the session says it's live. Use Chrome on your Mac with a **new Chrome profile** (your picture at the top right ›
   Add Chrome profile), so your own My files folder isn't part of it.
-  1. Open [My files](https://practicelabmusic.com/files). Drive also has a switch in the browser: press Option + Command + J, paste this line, press
-     Enter, and reload the page. If Chrome refuses to paste, type `allow pasting` first.
-
-     ```js
-     localStorage.setItem("practice-lab:features", "filesSync")
-     ```
-
+  1. Open [My files](https://practicelabmusic.com/files). (During the try it also needed a switch in the browser; not any more.)
   2. Sign in with the account that opens the admin page, and go back to My files. It should offer **Connect Google Drive**.
   3. Press it, and allow it at Google. You should come back to My files, with "Google Drive › Practice Lab" and "Up to date".
   4. Press **Add files** and add one small file, then a song bigger than 5 MB. In [your Drive](https://drive.google.com) there should be a
@@ -119,7 +113,11 @@ first is one minute. The items about it below only point there. The Google Ads c
   6. Delete the small file in My files. It should be in your Drive's trash.
   7. Make a second new Chrome profile and do 1 and 2 there. The song should be there **without** a Google screen.
   8. In the first profile, sign out: the song should go from the page. Sign in again: it should come back.
-  9. Press **Disconnect**. The song should stay in both places. Press Connect again: it should be there once, not twice.
+  9. Do this last. Look in Drive that every file is there, and open the song once in My files: after step 8 a file over 5 MB is only in Drive until
+     it is opened. Press **Disconnect**. The song should stay in both places. Press Connect again: it should be there once, not twice.
+
+  **Done 29 December: everything worked.** After Disconnect and Connect each file was there once, in the same `Practice Lab` folder. Not tried: step 5
+  (a rename in Drive) and step 7 (a second browser profile).
 
   Tell the session what was different, and where. Leave your usual Chrome out of this try: if it has a My files folder, "Sync this folder too" sends
   everything in it to your Drive.

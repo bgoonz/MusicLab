@@ -10,7 +10,8 @@ bounces, a tool's MIDI, MusicXML, PDF or picture, tool files, backups and calend
 | --- | --- | --- |
 | **iPhone app** | The app's own Documents folder. The same files show in the Files app under On My iPhone › Practice Lab. | A row on Library (first screen), Settings › Your data, and the toast after every save. No tab of its own. |
 | **Website, Chrome or Edge on a computer** | A folder the musician picks once. Practice Lab makes a `Practice Lab` folder inside it. | My files in the sidebar, Settings › Your data, the toast. After three plain downloads, a one-time toast suggests picking a folder. |
-| **Website, Safari, Firefox, phones' browsers** | Nothing: saves are downloads, as before. My files says how to get the folder. | Same entry points. |
+| **Website, signed in, with Google Drive connected** | The musician's own Drive, in a folder `Practice Lab`. The browser keeps a copy, or the picked folder does. | My files offers Connect Google Drive. |
+| **Website, Safari, Firefox, phones' browsers, without Drive** | Nothing: saves are downloads, as before. My files says how to get the folder. | Same entry points. |
 | **Android app** | Local preview. Files stay in app-private storage and are removed on uninstall. | Library, Settings or Show after saving. Share sends a copy to another app. |
 
 The browser asks again for the folder after it restarts. The first save then asks for it, or Allow access on
@@ -70,7 +71,8 @@ The toast after a save says where the file went, with **Show** (opens My files a
   `files/eligible.ts`; matching is `acceptsFile` in `packages/protocol/src/file-pick.ts`. Pass the same
   `accept` constant to your `<input type="file">` and to `FromMyFiles`; never a separate list. Tools: the
   SDK's `lab.files` (`packages/sdk/src/files.ts`) and the `file.pick` request (`sandbox/controller.ts`).
-- Sync with the musician's Google Drive: `files/sync/`, switched off (flag `filesSync`, and the Worker's `CLOUD_SYNC`).
+- Sync with the musician's Google Drive: `files/sync/`, for every account on the website, not in the phone apps (`driveHere` in `files/flags.ts`).
+  The Worker's `CLOUD_SYNC` switches it off for everyone.
   `FilesSync.tsx` starts `sync/drive-files.ts`, which follows the signed-in account and hands `location.ts` a synced
   store. Without a picked folder that is the browser's private folder (state "cloud"). A copy there is only removed
   after Drive confirmed it during that sign-out.

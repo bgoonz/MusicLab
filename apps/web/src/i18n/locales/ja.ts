@@ -946,6 +946,8 @@ const catalog: Catalog = {
   "Your Google Drive is full. New files stay on this device until there is room.": "Google ドライブの容量がいっぱいです。空きができるまで、新しいファイルはこのデバイスに残ります。",
   "Upload again": "もう一度アップロード",
   "{count} files went from your Google Drive and were kept here.": "{count}個のファイルが Google ドライブからなくなり、ここに残されました。",
+  "Add them here": "ここに追加",
+  "{count} files in this browser are from another account you connected before. They stay apart. If you add them here, they go to your {service} too, whenever that is connected.": "このブラウザに、以前接続した別のアカウントのファイルが{count}件あります。別々に保管されています。ここに追加すると、接続中は{service}にもコピーされます。",
   "Sync this folder too": "このフォルダも同期する",
   "This folder was synced with another account before.": "このフォルダは以前、別のアカウントと同期されていました。",
   "{count} files in this folder go to your Google Drive.": "このフォルダの{count}個のファイルが Google ドライブに入ります。",
@@ -1044,6 +1046,11 @@ const catalog: Catalog = {
   "It was downloaded instead.": "代わりにダウンロードしました。",
   "Keep what you save in your Google Drive?": "保存したものを Google ドライブに残しますか？",
   "Your files are then on every device you sign in on. Google asks you once; Practice Lab sees only the files it saves there.": "サインインするどのデバイスでもファイルを使えます。Google の確認は一度だけで、Practice Lab に見えるのは自分がそこに保存したファイルだけです。",
+  "{count} files were removed from this browser.": "このブラウザから{count}件のファイルを削除しました。",
+  "Nothing was removed.": "何も削除されませんでした。",
+  "The files couldn't all be removed.": "一部のファイルを削除できませんでした。",
+  "Remove from this browser": "このブラウザから削除",
+  "Keep": "残す",
   "Downloaded {name}": "{name} をダウンロードしました",
   "Keep everything you save in one organized folder on this computer.": "保存したものをすべて、このコンピュータの1つのフォルダに整理できます。",
 
@@ -1090,8 +1097,11 @@ const catalog: Catalog = {
   "“{name}” can't be used as a name.": "「{name}」は名前に使えません。",
 
   // files/sync/drive-files.ts
-  "Google Drive couldn't be reached, so {count} files stay in this browser. Sign in here again to bring them up to date.": "Google ドライブに接続できなかったため、{count}個のファイルはこのブラウザに残ります。ここでもう一度サインインすると最新の状態になります。",
-  "{count} files haven't reached your Google Drive yet. They're kept in this browser and go up when you sign in here again.": "{count}個のファイルがまだ Google ドライブに届いていません。このブラウザに残り、ここでもう一度サインインするとアップロードされます。",
+  "{count} files stay in this browser": "{count}件のファイルがこのブラウザに残っています",
+  "They aren't in your Google Drive yet, and go up when you sign in here again. Removing them can't be undone.": "まだGoogleドライブに保存されていません。ここで再度ログインするとアップロードされます。削除すると元に戻せません。",
+  "Google Drive couldn't be reached, so some may not be there yet. Sign in here again to bring them up to date. Removing them can't be undone.": "Googleドライブに接続できなかったため、まだ保存されていないファイルがあるかもしれません。ここで再度ログインすると同期されます。削除すると元に戻せません。",
+  "They're from another Google Drive you connected before, so these may be the only copies. They're in My files when you sign in here again. Removing them can't be undone.": "以前接続した別のGoogleドライブのファイルなので、これが唯一のコピーかもしれません。ここで再度ログインすると「マイファイル」にあります。削除すると元に戻せません。",
+  "Google Drive isn't connected, so these may be the only copies. They're in My files when you sign in here again. Removing them can't be undone.": "Googleドライブに接続されていないため、これが唯一のコピーかもしれません。ここで再度ログインすると「マイファイル」にあります。削除すると元に戻せません。",
   "{name} was changed in two places. Both are in My files; the one from here is now {kept}.": "{name} は2か所で変更されました。どちらもマイファイルにあり、ここのものは {kept} という名前になりました。",
   "{count} files went from your Google Drive at once. The copies here were kept.": "{count}個のファイルが Google ドライブから一度になくなりました。ここのコピーは残されました。",
 
@@ -1470,6 +1480,10 @@ const catalog: Catalog = {
   "Back to live lessons": "ライブレッスンに戻る",
   "This live lesson doesn't exist. Check the link.": "このライブレッスンは存在しません。リンクを確認してください。",
 
+  // practice/deliver-recap.ts
+  "Your practice is saved, but the recap didn't reach {teacher}.": "練習は保存されましたが、振り返りは{teacher}さんに届きませんでした。",
+  "Your recap hasn't reached {teacher} yet. It will be sent when this device is back online.": "振り返りはまだ{teacher}さんに届いていません。この端末がオンラインに戻ると送信されます。",
+
   // practice/PlayRoutinePage.tsx
   "This device's storage is full, so this practice can't be picked up again after a reload. Save it when you finish.": "この端末の保存領域がいっぱいのため、再読み込みするとこの練習の続きから再開できません。終わったら保存してください。",
   "Back to the calendar": "カレンダーに戻る",
@@ -1480,6 +1494,7 @@ const catalog: Catalog = {
   "Discard this session?": "このセッションを破棄しますか？",
   "What you just practiced won't be saved, and it won't count toward your history or your streak.": "今練習した内容は保存されず、履歴や連続記録にも含まれません。",
   "Discard": "破棄",
+  "Finish without sending": "送信せずに終了",
 
   // practice/RoutinePage.tsx
   "Removed \"{title}\" from the routine.": "「{title}」をルーティンから削除しました。",
@@ -1490,6 +1505,7 @@ const catalog: Catalog = {
   // practice/SharePanel.tsx
   "Couldn't share the routine.": "ルーティンを共有できませんでした。",
   "Couldn't stop sharing.": "共有を停止できませんでした。",
+  "Just “{title}” (has its own link)": "「{title}」だけ（専用リンクあり）",
 
   // practice/SharedRoutinePage.tsx
   "Couldn't load the recaps.": "振り返りを読み込めませんでした。",

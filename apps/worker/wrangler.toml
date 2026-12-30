@@ -112,11 +112,11 @@ UPSTREAM_STOP_USD = "5"
 # Sign-in links from the app to the website (src/accounts/handoff.ts): "true" only once the SIGN_IN_HANDOFF_KEY secret is set.
 SIGN_IN_HANDOFF = "true"
 # My files sync (src/files/cloud.ts, docs/plans/my-files-sync.md): the platforms that may connect Google Drive, from
-# "web,ios,android". "" is off for everyone; disconnecting and account deletion still work. Until CLOUD_SYNC_EVERYONE
-# is "true", only the accounts in STAFF_UIDS see it. Needs the client id in src/settings.ts and two secrets Bryan sets (A34):
+# "web,ios,android". "" is off for everyone, whatever the next line says; disconnecting and account deletion still work, and no file goes. While
+# CLOUD_SYNC_EVERYONE isn't "true", only the accounts in STAFF_UIDS see it. Needs the client id in src/settings.ts and two secrets Bryan sets (A34):
 # GOOGLE_DRIVE_CLIENT_SECRET and CLOUD_TOKEN_KEY.
 CLOUD_SYNC = "web"
-CLOUD_SYNC_EVERYONE = "false"
+CLOUD_SYNC_EVERYONE = "true"
 
 # The daily admin alert check (alerts.ts): 13:00 UTC, about 8 am in New Jersey.
 [triggers]

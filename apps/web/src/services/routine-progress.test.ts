@@ -129,6 +129,27 @@ describe("routine progress (D-3: an interrupted routine picks up again)", () => 
     ).toBeUndefined();
   });
 
+  it("keeps a recap that didn't reach the teacher: the choice to send, when it ended, and the code", () => {
+    const store = new MemoryStorage();
+    const unsent = {
+      sendToTeacher: true,
+      unsentEndedAt: NOW - 1000,
+      proof: { code: "signed", seconds: 60, scores: 1 },
+    };
+    saveRoutineProgress("me", progress({ phase: "recap", ...unsent }), store);
+    expect(loadRoutineProgress("me", routine, NOW, store)).toMatchObject(
+      unsent,
+    );
+    saveRoutineProgress(
+      "me",
+      progress({ phase: "recap", proof: { code: 1 } as never }),
+      store,
+    );
+    const plain = loadRoutineProgress("me", routine, NOW, store);
+    expect(plain).not.toHaveProperty("proof");
+    expect(plain).not.toHaveProperty("sendToTeacher");
+  });
+
   it("the recap comes back even with no time counted, and Clear forgets it", () => {
     const store = new MemoryStorage();
     saveRoutineProgress(

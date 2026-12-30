@@ -70,9 +70,9 @@ goal in a separate text message. The student opens it with no account.
 
 | Break | Why (Checked) | Repair |
 | --- | --- | --- |
-| **A one-drill link gets lost.** | `shareOf` looks only for the whole routine's id. One-drill links use `<routine>--<drill>`, so after leaving the page no screen leads back to that link, its recaps or its Stop button | List every link made from this routine |
-| **A one-drill link can turn into the whole routine.** | After sharing one drill, the panel keeps that link as "the" link. Choosing the whole routine and pressing Update writes the routine over it | Keep the two kinds of link apart |
-| **A recap can fail silently.** | `sendRecap(...).catch(() => {})`, then the page moves on. The student believes it was sent | Say "Sent" or "Not sent, try again" |
+| **A one-drill link gets lost.** | `shareOf` looks only for the whole routine's id. One-drill links use `<routine>--<drill>`, so after leaving the page no screen leads back to that link, its recaps or its Stop button | List every link made from this routine. **Mostly built 30 December** on `claude/teacher-links`: the panel finds each current drill's link. Still lost: the link of a drill since taken out of the routine |
+| **A one-drill link can turn into the whole routine.** | After sharing one drill, the panel keeps that link as "the" link. Choosing the whole routine and pressing Update writes the routine over it | Keep the two kinds of link apart. **Built 30 December** on `claude/teacher-links` |
+| **A recap can fail silently.** | `sendRecap(...).catch(() => {})`, then the page moves on. The student believes it was sent | Say "Sent" or "Not sent, try again". **"Not sent" built 30 December** on `claude/teacher-links` |
 | **A guest hits a wall at the end.** | Both the recap and the code need an account | TE2: send the result as text |
 | **An updated assignment does not reach anyone who already added it.** | The student has a copy. The panel says only "Update the shared copy" | Say so in the panel; adding again makes a second copy |
 | **A drill can disappear.** | If a Community tool was unpublished, `importShared` skips that drill without a word | Name the missing drill |

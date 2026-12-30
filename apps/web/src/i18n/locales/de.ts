@@ -946,6 +946,8 @@ const catalog: Catalog = {
   "Your Google Drive is full. New files stay on this device until there is room.": "Dein Google Drive ist voll. Neue Dateien bleiben auf diesem Gerät, bis wieder Platz ist.",
   "Upload again": "Erneut hochladen",
   "{count} files went from your Google Drive and were kept here.": { one: "{count} Datei ist aus deinem Google Drive verschwunden und wurde hier behalten.", other: "{count} Dateien sind aus deinem Google Drive verschwunden und wurden hier behalten." },
+  "Add them here": "Hier hinzufügen",
+  "{count} files in this browser are from another account you connected before. They stay apart. If you add them here, they go to your {service} too, whenever that is connected.": { one: "{count} Datei in diesem Browser stammt von einem anderen Konto, das du früher verbunden hast. Sie bleibt getrennt. Wenn du sie hier hinzufügst, kommt sie auch in dein {service}, sobald es verbunden ist.", other: "{count} Dateien in diesem Browser stammen von einem anderen Konto, das du früher verbunden hast. Sie bleiben getrennt. Wenn du sie hier hinzufügst, kommen sie auch in dein {service}, sobald es verbunden ist." },
   "Sync this folder too": "Diesen Ordner auch synchronisieren",
   "This folder was synced with another account before.": "Dieser Ordner wurde schon einmal mit einem anderen Konto synchronisiert.",
   "{count} files in this folder go to your Google Drive.": { one: "{count} Datei in diesem Ordner kommt in dein Google Drive.", other: "{count} Dateien in diesem Ordner kommen in dein Google Drive." },
@@ -1044,6 +1046,11 @@ const catalog: Catalog = {
   "It was downloaded instead.": "Sie wurde stattdessen heruntergeladen.",
   "Keep what you save in your Google Drive?": "Was du speicherst, in deinem Google Drive aufbewahren?",
   "Your files are then on every device you sign in on. Google asks you once; Practice Lab sees only the files it saves there.": "Deine Dateien sind dann auf jedem Gerät, auf dem du dich anmeldest. Google fragt dich einmal; Practice Lab sieht nur die Dateien, die es dort speichert.",
+  "{count} files were removed from this browser.": { one: "{count} Datei wurde aus diesem Browser entfernt.", other: "{count} Dateien wurden aus diesem Browser entfernt." },
+  "Nothing was removed.": "Es wurde nichts entfernt.",
+  "The files couldn't all be removed.": "Nicht alle Dateien konnten entfernt werden.",
+  "Remove from this browser": "Aus diesem Browser entfernen",
+  "Keep": "Behalten",
   "Downloaded {name}": "{name} heruntergeladen",
   "Keep everything you save in one organized folder on this computer.": "Bewahre alles, was du speicherst, sortiert in einem Ordner auf diesem Computer auf.",
 
@@ -1090,8 +1097,11 @@ const catalog: Catalog = {
   "“{name}” can't be used as a name.": "„{name}“ kann nicht als Name verwendet werden.",
 
   // files/sync/drive-files.ts
-  "Google Drive couldn't be reached, so {count} files stay in this browser. Sign in here again to bring them up to date.": { one: "Google Drive war nicht erreichbar, deshalb bleibt {count} Datei in diesem Browser. Melde dich hier wieder an, um sie zu aktualisieren.", other: "Google Drive war nicht erreichbar, deshalb bleiben {count} Dateien in diesem Browser. Melde dich hier wieder an, um sie zu aktualisieren." },
-  "{count} files haven't reached your Google Drive yet. They're kept in this browser and go up when you sign in here again.": { one: "{count} Datei ist noch nicht in deinem Google Drive angekommen. Sie bleibt in diesem Browser und wird hochgeladen, wenn du dich hier wieder anmeldest.", other: "{count} Dateien sind noch nicht in deinem Google Drive angekommen. Sie bleiben in diesem Browser und werden hochgeladen, wenn du dich hier wieder anmeldest." },
+  "{count} files stay in this browser": { one: "{count} Datei bleibt in diesem Browser", other: "{count} Dateien bleiben in diesem Browser" },
+  "They aren't in your Google Drive yet, and go up when you sign in here again. Removing them can't be undone.": { one: "Sie ist noch nicht in deinem Google Drive und wird hochgeladen, wenn du dich hier wieder anmeldest. Das Entfernen lässt sich nicht rückgängig machen.", other: "Sie sind noch nicht in deinem Google Drive und werden hochgeladen, wenn du dich hier wieder anmeldest. Das Entfernen lässt sich nicht rückgängig machen." },
+  "Google Drive couldn't be reached, so some may not be there yet. Sign in here again to bring them up to date. Removing them can't be undone.": { one: "Google Drive war nicht erreichbar, daher ist sie vielleicht noch nicht dort. Melde dich hier wieder an, um sie abzugleichen. Das Entfernen lässt sich nicht rückgängig machen.", other: "Google Drive war nicht erreichbar, daher sind manche vielleicht noch nicht dort. Melde dich hier wieder an, um sie abzugleichen. Das Entfernen lässt sich nicht rückgängig machen." },
+  "They're from another Google Drive you connected before, so these may be the only copies. They're in My files when you sign in here again. Removing them can't be undone.": { one: "Sie stammt von einem anderen Google Drive, das du früher verbunden hast, daher ist das vielleicht die einzige Kopie. Du findest sie unter Meine Dateien, wenn du dich hier wieder anmeldest. Das Entfernen lässt sich nicht rückgängig machen.", other: "Sie stammen von einem anderen Google Drive, das du früher verbunden hast, daher sind das vielleicht die einzigen Kopien. Du findest sie unter Meine Dateien, wenn du dich hier wieder anmeldest. Das Entfernen lässt sich nicht rückgängig machen." },
+  "Google Drive isn't connected, so these may be the only copies. They're in My files when you sign in here again. Removing them can't be undone.": { one: "Google Drive ist nicht verbunden, daher ist das vielleicht die einzige Kopie. Du findest sie unter Meine Dateien, wenn du dich hier wieder anmeldest. Das Entfernen lässt sich nicht rückgängig machen.", other: "Google Drive ist nicht verbunden, daher sind das vielleicht die einzigen Kopien. Du findest sie unter Meine Dateien, wenn du dich hier wieder anmeldest. Das Entfernen lässt sich nicht rückgängig machen." },
   "{name} was changed in two places. Both are in My files; the one from here is now {kept}.": "{name} wurde an zwei Stellen geändert. Beide sind in Meine Dateien; die von hier heißt jetzt {kept}.",
   "{count} files went from your Google Drive at once. The copies here were kept.": { one: "{count} Datei ist auf einmal aus deinem Google Drive verschwunden. Die Kopie hier wurde behalten.", other: "{count} Dateien sind auf einmal aus deinem Google Drive verschwunden. Die Kopien hier wurden behalten." },
 
@@ -1470,6 +1480,10 @@ const catalog: Catalog = {
   "Back to live lessons": "Zurück zu den Live-Stunden",
   "This live lesson doesn't exist. Check the link.": "Diese Live-Stunde gibt es nicht. Prüfe den Link.",
 
+  // practice/deliver-recap.ts
+  "Your practice is saved, but the recap didn't reach {teacher}.": "Deine Übungseinheit ist gespeichert, aber der Rückblick ist nicht bei {teacher} angekommen.",
+  "Your recap hasn't reached {teacher} yet. It will be sent when this device is back online.": "Dein Rückblick ist noch nicht bei {teacher} angekommen. Er wird gesendet, sobald dieses Gerät wieder online ist.",
+
   // practice/PlayRoutinePage.tsx
   "This device's storage is full, so this practice can't be picked up again after a reload. Save it when you finish.": "Der Speicher dieses Geräts ist voll, deshalb lässt sich diese Übungseinheit nach einem Neuladen nicht fortsetzen. Speichere sie, wenn du fertig bist.",
   "Back to the calendar": "Zurück zum Kalender",
@@ -1480,6 +1494,7 @@ const catalog: Catalog = {
   "Discard this session?": "Diese Sitzung verwerfen?",
   "What you just practiced won't be saved, and it won't count toward your history or your streak.": "Was du gerade geübt hast, wird nicht gespeichert und zählt weder für deinen Verlauf noch für deine Serie.",
   "Discard": "Verwerfen",
+  "Finish without sending": "Ohne Senden beenden",
 
   // practice/RoutinePage.tsx
   "Removed \"{title}\" from the routine.": "„{title}“ wurde aus der Routine entfernt.",
@@ -1490,6 +1505,7 @@ const catalog: Catalog = {
   // practice/SharePanel.tsx
   "Couldn't share the routine.": "Die Routine konnte nicht geteilt werden.",
   "Couldn't stop sharing.": "Das Teilen konnte nicht beendet werden.",
+  "Just “{title}” (has its own link)": "Nur „{title}“ (hat einen eigenen Link)",
 
   // practice/SharedRoutinePage.tsx
   "Couldn't load the recaps.": "Die Rückblicke konnten nicht geladen werden.",

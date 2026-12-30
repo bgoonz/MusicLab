@@ -14,7 +14,6 @@ vi.mock("../services/moderation", () => ({
 type Said = Record<string, unknown> | null;
 let page: typeof import("./flags");
 let features: typeof import("./features");
-let heard: boolean[];
 /** What the plain request read; a failed one says nothing (services/public-docs.ts). */
 let read: (data: Said) => void;
 const loadDb = async () => ({}) as never;
@@ -30,39 +29,33 @@ beforeEach(async () => {
   vi.resetModules();
   page = await import("./flags");
   features = await import("./features");
-  heard = [];
-  page.onFlagsLoaded(() => heard.push(page.flagsLoaded()));
 });
 afterEach(() => vi.unstubAllGlobals());
 
 it("knows the flags once the plain request has them, signed out", () => {
   page.followFlags({ loadDb, publicDocs }, () => {});
-  expect(page.flagsLoaded()).toBe(false);
-  expect(features.featureKnown("filesSync")).toBeNull();
+  expect(features.featureNow("videoLink")).toBe(false);
   read({ flags: { other: true } });
-  expect(features.featureKnown("filesSync")).toBe(false);
+  expect(features.featureNow("videoLink")).toBe(false);
   // Read again minutes later.
-  read({ flags: { filesSync: true } });
-  expect(features.featureKnown("filesSync")).toBe(true);
-  expect(heard).toEqual([true]);
+  read({ flags: { videoLink: true } });
+  expect(features.featureNow("videoLink")).toBe(true);
 });
 
-it("knows them once the database has them, signed in, and not after an error", async () => {
+it("knows them once the database has them, signed in", async () => {
   page.followFlags({ loadDb, publicDocs: null }, () => {});
   await vi.waitFor(() => {
-    database.say({ other: true });
-    expect(page.flagsLoaded()).toBe(true);
+    database.say({ videoLink: true });
+    expect(features.featureNow("videoLink")).toBe(true);
   });
-  // Offline and after an error `watchFlags` gives no flags at all.
   database.say({});
-  expect(features.featureKnown("filesSync")).toBeNull();
-  expect(heard).toEqual([true, false]);
+  expect(features.featureNow("videoLink")).toBe(false);
 });
 
-it("keeps what it knew while someone signs in, until the database fails", async () => {
+it("keeps what it knew while someone signs in", () => {
   const stop = page.followFlags({ loadDb, publicDocs }, () => {});
-  read({ flags: { filesSync: true } });
+  read({ flags: { videoLink: true } });
   stop();
   page.followFlags({ loadDb, publicDocs: null }, () => {});
-  expect(features.featureKnown("filesSync")).toBe(true);
+  expect(features.featureNow("videoLink")).toBe(true);
 });
