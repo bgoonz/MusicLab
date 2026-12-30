@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useLocation } from "react-router";
-import { Icon } from "../app/icons";
-import { showNotice } from "../app/undo";
-import { t } from "../i18n";
-import { Button, type ButtonSize } from "../ui";
+import { Icon } from "../../app/icons";
+import { showNotice } from "../../app/undo";
+import { t } from "../../i18n";
+import { Button, type ButtonSize } from "../../ui";
 import { cloudName } from "./cloud-name";
-import type { Connect } from "./location";
-import { TabBlocked } from "./offer";
+import type { Connect } from "../storage/location";
+import { TabBlocked } from "../saving/offer";
 
 /** Opens the service's Allow screen, and comes back to this page. */
 export function ConnectDrive({

@@ -30,7 +30,7 @@ import { SearchField } from "./SearchField";
 import { LoadFailed, pageRead } from "../app/load";
 import styles from "./YourToolsPage.module.css";
 import { toolsScene } from "../art/pages";
-import { FromMyFiles } from "../files/pick";
+import { FromMyFiles } from "../files/opening/pick";
 
 /** What Import tool file opens: a tool saved as one page. */
 const TOOL_FILE_ACCEPT = ".html,text/html";

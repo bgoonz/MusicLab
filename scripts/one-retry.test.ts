@@ -20,7 +20,7 @@ const ALLOWED: Record<string, string> = {
   "packages/protocol/src/retry.ts": "the shared retry itself",
   "templates/catalog-status.ts":
     "2 seconds in all, and the last copy stands in for a failed read",
-  "apps/web/src/files/native-store.ts": "a file on the phone, not a request",
+  "apps/web/src/files/storage/native-store.ts": "a file on the phone, not a request",
   "apps/web/src/admin/models/bench-store.ts": "only on a developer's own computer",
   "apps/web/src/admin/docs/dev-docs.ts": "only on a developer's own computer",
   "apps/web/src/sandbox/local-parts.ts": "only on a developer's own computer",

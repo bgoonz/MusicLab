@@ -1,6 +1,6 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
-import { blobToBase64, CHUNK_BYTES, MAX_BYTES } from "../native/save-file";
-import { t } from "../i18n";
+import { blobToBase64, CHUNK_BYTES, MAX_BYTES } from "../../native/save-file";
+import { t } from "../../i18n";
 import {
   checkName,
   checkPath,
@@ -9,7 +9,7 @@ import {
   type FileEntry,
   type FileStore,
   type OpenedFile,
-} from "./store";
+} from "../store";
 
 /**
  * Android keeps My files in app-private storage. The iPhone app uses Documents, also shown

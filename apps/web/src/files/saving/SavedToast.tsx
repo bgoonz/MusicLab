@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
-import { classes } from "../app/classes";
-import { Icon } from "../app/icons";
-import { IS_NATIVE } from "../platform";
-import { Button } from "../ui";
-import { t, tn } from "../i18n";
-import { showNotice } from "../app/undo";
-import { toolBusy } from "../services/tools/tool-busy";
-import { ConnectDrive } from "./ConnectDrive";
+import { classes } from "../../app/classes";
+import { Icon } from "../../app/icons";
+import { IS_NATIVE } from "../../platform";
+import { Button } from "../../ui";
+import { t, tn } from "../../i18n";
+import { showNotice } from "../../app/undo";
+import { toolBusy } from "../../services/tools/tool-busy";
+import { ConnectDrive } from "../connect/ConnectDrive";
 import { filesHref, onAnnouncement, type Announcement } from "./announce";
-import { isKnownFolder } from "./layout";
+import { isKnownFolder } from "../layout";
 import styles from "./SavedToast.module.css";
 
 const c = classes(styles);
@@ -96,7 +96,7 @@ export function SavedToast() {
             size="sm"
             icon={<Icon name="share" size={16} />}
             onClick={() => {
-              void import("./location").then(async ({ filesState }) => {
+              void import("../storage/location").then(async ({ filesState }) => {
                 const state = filesState();
                 if (state.status === "app")
                   await state.store.share?.(note.file);

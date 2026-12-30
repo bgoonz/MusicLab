@@ -1,24 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { acceptParts, acceptWords } from "@practice-lab/protocol";
-import { Modal } from "../app/Modal";
-import { classes } from "../app/classes";
-import { Icon } from "../app/icons";
-import { t } from "../i18n";
-import { timeAgo } from "../library/export/files";
-import { IS_NATIVE } from "../platform";
-import { Button, EmptyState } from "../ui";
-import { sizeText } from "./FileList";
-import { isKnownFolder } from "./layout";
+import { Modal } from "../../app/Modal";
+import { classes } from "../../app/classes";
+import { Icon } from "../../app/icons";
+import { t } from "../../i18n";
+import { timeAgo } from "../../library/export/files";
+import { IS_NATIVE } from "../../platform";
+import { Button, EmptyState } from "../../ui";
+import { sizeText } from "../FileList";
+import { isKnownFolder } from "../layout";
 import {
   allowAccess,
   filesState,
   loadFiles,
   type FilesState,
-} from "./location";
+} from "../storage/location";
 import { eligibleFiles } from "./eligible";
 import { readEntry } from "./read-entry";
-import type { FileEntry, FileStore } from "./store";
-import { useAllFiles, useFilesState } from "./useFiles";
+import type { FileEntry, FileStore } from "../store";
+import { useAllFiles, useFilesState } from "../useFiles";
 import styles from "./pick.module.css";
 
 const c = classes(styles);

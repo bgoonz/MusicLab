@@ -1,5 +1,5 @@
-import type { Connect } from "./location";
-import type { FileEntry } from "./store";
+import type { Connect } from "../storage/location";
+import type { FileEntry } from "../store";
 
 /**
  * What a save tells the musician (SavedToast.tsx): where the file went, that a folder couldn't take it, or,

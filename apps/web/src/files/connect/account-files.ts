@@ -1,7 +1,7 @@
-import { t, tn } from "../i18n";
-import type { AccountCacheSteps } from "../services/account/account-cache";
-import { mayHoldDriveFiles } from "./flags";
-import type { DriveFiles } from "./sync/drive-files";
+import { t, tn } from "../../i18n";
+import type { AccountCacheSteps } from "../../services/account/account-cache";
+import { mayHoldDriveFiles } from "../flags";
+import type { DriveFiles } from "../sync/drive-files";
 
 /**
  * What signing out and deleting an account do with My files' copy in this browser (sync/drive-files.ts). Where
@@ -16,7 +16,7 @@ type Load = () => Promise<
 >;
 
 const loadDrive: Load = () =>
-  import("./sync/drive-files").then((module) => module.driveFiles);
+  import("../sync/drive-files").then((module) => module.driveFiles);
 
 /** Signing out doesn't wait longer than this for code that doesn't come. */
 export const LOAD_LIMIT_MS = 5_000;

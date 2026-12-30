@@ -20,7 +20,7 @@ export function MyFilesRow() {
   useEffect(() => {
     if (!here) return;
     let live = true;
-    void import("./location")
+    void import("./storage/location")
       .then(async ({ loadFiles, filesState }) => {
         await loadFiles();
         const state = filesState();

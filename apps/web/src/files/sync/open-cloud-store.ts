@@ -1,4 +1,4 @@
-import type { ServiceId } from "../cloud-name";
+import type { ServiceId } from "../connect/cloud-name";
 import { driveHere } from "../flags";
 import type { FileStore } from "../store";
 import { CloudStore } from "./cloud-store";

@@ -1,10 +1,10 @@
 import { IS_NATIVE } from "../../platform";
 import { showNotice } from "../../app/undo";
 import { t } from "../../i18n";
-import { announce } from "../../files/announce";
+import { announce } from "../../files/saving/announce";
 import { countDownloadForTip, savesToMyFiles } from "../../files/flags";
 import type { SaveHint } from "../../files/layout";
-import { offerAfterDownload } from "../../files/offer";
+import { offerAfterDownload } from "../../files/saving/offer";
 
 /**
  * Every save in Practice Lab goes through here (docs/plans/my-files.md). Where it goes:
@@ -49,7 +49,7 @@ export function downloadBlob(
   }
   void (async () => {
     try {
-      const { saveToMyFiles } = await import("../../files/save");
+      const { saveToMyFiles } = await import("../../files/saving/save");
       if (await saveToMyFiles(name, blob, hint, native)) return;
     } catch (error) {
       announce({

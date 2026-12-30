@@ -1,5 +1,5 @@
 import { acceptsFile } from "@practice-lab/protocol";
-import { byNewest, type FileEntry } from "./store";
+import { byNewest, type FileEntry } from "../store";
 
 /**
  * The files in My files an opener can take, newest first: its `accept` (as an `<input type="file">`

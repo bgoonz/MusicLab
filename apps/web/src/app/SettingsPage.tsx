@@ -35,7 +35,7 @@ import { deviceFiles } from "../services/files/device-files";
 import { zipBlobs } from "../library/export/zip";
 import { downloadBlob } from "../services/files/download";
 import { driveHere, savesToMyFiles as savesToFolder } from "../files/flags";
-import { endDriveKey, whyNotDelete } from "../files/account-files";
+import { endDriveKey, whyNotDelete } from "../files/connect/account-files";
 import { useMyFilesHere } from "../files/useMyFilesHere";
 import { useConfirm } from "./ConfirmDialog";
 import { useServices } from "./services";
@@ -69,7 +69,7 @@ import {
   LANGUAGE_TAGS,
 } from "../i18n";
 import { settingsScene } from "../art/pages";
-import { FromMyFiles } from "../files/pick";
+import { FromMyFiles } from "../files/opening/pick";
 
 /** What Import opens: a backup made with Export everything. */
 const BACKUP_ACCEPT = ".json,application/json";

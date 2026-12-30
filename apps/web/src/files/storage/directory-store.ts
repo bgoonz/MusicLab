@@ -1,5 +1,5 @@
-import { t } from "../i18n";
-import { uniqueName } from "./layout";
+import { t } from "../../i18n";
+import { uniqueName } from "../layout";
 import {
   checkName,
   checkPath,
@@ -8,7 +8,7 @@ import {
   type FileEntry,
   type FileStore,
   type OpenedFile,
-} from "./store";
+} from "../store";
 
 /**
  * My files in a folder on disk, through the browser's File System Access handles: the folder a musician

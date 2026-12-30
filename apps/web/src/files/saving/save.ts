@@ -1,7 +1,7 @@
 import { announce } from "./announce";
-import { placeFile, type SaveHint } from "./layout";
-import { storeForSave } from "./location";
-import type { FileEntry } from "./store";
+import { placeFile, type SaveHint } from "../layout";
+import { storeForSave } from "../storage/location";
+import type { FileEntry } from "../store";
 
 /**
  * A save into My files (docs/plans/my-files.md), for `services/files/download.ts`: the file goes in its folder

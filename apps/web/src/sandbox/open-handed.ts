@@ -1,7 +1,7 @@
 import { MediaOfferSchema, type MediaOffer } from "@practice-lab/protocol";
 import { showNotice } from "../app/undo";
 import { PickerNotReady } from "../excerpts/picker-not-ready";
-import type { DefaultTool } from "../files/open-in";
+import type { DefaultTool } from "../files/opening/open-in";
 import { t } from "../i18n";
 
 /** The passage picker loads with its page; how long to wait for it, and how often to look. */

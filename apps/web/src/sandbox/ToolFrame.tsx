@@ -1,6 +1,6 @@
 import { msg, t } from "../i18n";
-import { takeHanded } from "../files/open-in";
-import { canPickFromMyFiles, usePickFile } from "../files/pick";
+import { takeHanded } from "../files/opening/open-in";
+import { canPickFromMyFiles, usePickFile } from "../files/opening/pick";
 import { openHanded } from "./open-handed";
 import { useFilesState } from "../files/useFiles";
 import { dismissUndo, showUndo } from "../app/undo";

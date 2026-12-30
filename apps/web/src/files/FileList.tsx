@@ -1,5 +1,5 @@
 import { FILE_PICK_MAX_BYTES } from "@practice-lab/protocol";
-import { cloudName } from "./cloud-name";
+import { cloudName } from "./connect/cloud-name";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { currentPlatform } from "../sandbox/offline-sandbox";
 import { useNavigate } from "react-router";
@@ -25,10 +25,10 @@ import {
   kindOf,
   typeFor,
 } from "./layout";
-import { useStatus } from "./DriveBar";
-import { defaultToolFor, handToTool, type DefaultTool } from "./open-in";
-import { readEntry } from "./read-entry";
-import { placeText } from "./SavedToast";
+import { useStatus } from "./connect/DriveBar";
+import { defaultToolFor, handToTool, type DefaultTool } from "./opening/open-in";
+import { readEntry } from "./opening/read-entry";
+import { placeText } from "./saving/SavedToast";
 import {
   samePath,
   type FileEntry,

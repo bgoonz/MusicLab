@@ -1,6 +1,6 @@
 import { expect } from "vitest";
-import { DirectoryStore } from "../directory-store";
-import { FakeDirectory, type FakeFile } from "../fake-directory";
+import { DirectoryStore } from "../storage/directory-store";
+import { FakeDirectory, type FakeFile } from "../storage/fake-directory";
 import type { FileEntry } from "../store";
 import type { CloudReason, CloudService } from "./cloud-service";
 import { CloudStore } from "./cloud-store";

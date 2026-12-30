@@ -1,5 +1,5 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
-import type { DriveReturn } from "../files/drive-return";
+import type { DriveReturn } from "../files/connect/drive-return";
 import type { AppSide } from "../files/sync/drive-files";
 import { createScreenAwake } from "../sandbox/wake-lock";
 

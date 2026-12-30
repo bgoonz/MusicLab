@@ -10,7 +10,7 @@ import {
 import { ScoreFrame } from "./ScoreFrame";
 import { Button, Notice, Section } from "../ui";
 import styles from "./LessonPage.module.css";
-import { FromMyFiles } from "../files/pick";
+import { FromMyFiles } from "../files/opening/pick";
 
 /** The scores a lesson takes: MusicXML. */
 const LESSON_SCORE_ACCEPT =

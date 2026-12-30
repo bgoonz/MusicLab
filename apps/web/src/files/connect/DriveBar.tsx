@@ -1,18 +1,18 @@
 import { useEffect, useState } from "react";
-import { classes } from "../app/classes";
-import { Icon } from "../app/icons";
-import { showNotice } from "../app/undo";
-import { t, tn } from "../i18n";
-import { Button, Card, Notice } from "../ui";
+import { classes } from "../../app/classes";
+import { Icon } from "../../app/icons";
+import { showNotice } from "../../app/undo";
+import { t, tn } from "../../i18n";
+import { Button, Card, Notice } from "../../ui";
 import { cloudName } from "./cloud-name";
-import { useFolderButton } from "./ChooseFolder";
+import { useFolderButton } from "../storage/ChooseFolder";
 import { ConnectDrive } from "./ConnectDrive";
-import type { DriveSync, EarlierFiles, FilesState } from "./location";
-import type { FileStore } from "./store";
-import { IS_NATIVE } from "../platform";
-import { KEEP_OPEN_BYTES } from "./flags";
-import type { SyncStatus } from "./sync/sync-engine";
-import styles from "./MyFilesPage.module.css";
+import type { DriveSync, EarlierFiles, FilesState } from "../storage/location";
+import type { FileStore } from "../store";
+import { IS_NATIVE } from "../../platform";
+import { KEEP_OPEN_BYTES } from "../flags";
+import type { SyncStatus } from "../sync/sync-engine";
+import styles from "../MyFilesPage.module.css";
 
 const c = classes(styles);
 

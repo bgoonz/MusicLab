@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { t } from "../i18n";
+import { t } from "../../i18n";
 import { chooseFolder } from "./location";
 
 /** Picks a folder from a click; says why when it couldn't be used. */

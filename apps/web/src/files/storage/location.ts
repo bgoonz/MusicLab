@@ -1,11 +1,11 @@
-import type { Downloaded } from "./offer";
+import type { Downloaded } from "../saving/offer";
 import { openDB } from "idb";
-import { IS_NATIVE } from "../platform";
-import type { ServiceId } from "./cloud-name";
+import { IS_NATIVE } from "../../platform";
+import type { ServiceId } from "../connect/cloud-name";
 import { DirectoryStore, type DirHandle } from "./directory-store";
-import { canPickFolder, cloudFlag, setFolderFlag } from "./flags";
-import type { FileStore } from "./store";
-import type { SyncStatus } from "./sync/sync-engine";
+import { canPickFolder, cloudFlag, setFolderFlag } from "../flags";
+import type { FileStore } from "../store";
+import type { SyncStatus } from "../sync/sync-engine";
 
 /**
  * Where My files is on this device (docs/plans/my-files.md#where-the-files-live), as one state the page,

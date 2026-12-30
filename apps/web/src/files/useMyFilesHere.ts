@@ -15,7 +15,7 @@ export function useMyFilesHere(native = IS_NATIVE): boolean {
   useEffect(() => {
     if (!native) return;
     let live = true;
-    void import("./native-store")
+    void import("./storage/native-store")
       .then(({ hasFileLibrary }) => {
         if (live) setHere(hasFileLibrary());
       })

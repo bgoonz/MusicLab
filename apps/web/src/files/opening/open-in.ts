@@ -1,5 +1,5 @@
 import { MEDIA_ACCEPT, type MediaOffer } from "@practice-lab/protocol";
-import { extensionOf } from "./layout";
+import { extensionOf } from "../layout";
 
 /**
  * "Open in Song Studio" and the like in My files (Bryan, 29 December 2026): each kind of file has one of our own

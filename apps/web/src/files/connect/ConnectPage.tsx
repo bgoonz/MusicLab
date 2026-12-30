@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useNavigate } from "react-router";
-import { classes } from "../app/classes";
-import { usePageMeta } from "../app/page-meta";
-import { showNotice } from "../app/undo";
-import { t } from "../i18n";
-import { Notice, PageHeader } from "../ui";
-import { LoadingStatus } from "../ui/LoadingStatus";
+import { classes } from "../../app/classes";
+import { usePageMeta } from "../../app/page-meta";
+import { showNotice } from "../../app/undo";
+import { t } from "../../i18n";
+import { Notice, PageHeader } from "../../ui";
+import { LoadingStatus } from "../../ui/LoadingStatus";
 import { cloudName } from "./cloud-name";
 import {
   claimDriveReturn,
@@ -13,9 +13,9 @@ import {
   takeAside,
   type DriveReturn,
 } from "./drive-return";
-import { filesState } from "./location";
-import { answerText, driveFiles } from "./sync/drive-files";
-import styles from "./MyFilesPage.module.css";
+import { filesState } from "../storage/location";
+import { answerText, driveFiles } from "../sync/drive-files";
+import styles from "../MyFilesPage.module.css";
 
 const c = classes(styles);
 

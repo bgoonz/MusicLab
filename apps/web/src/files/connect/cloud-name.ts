@@ -1,4 +1,4 @@
-import { t } from "../i18n";
+import { t } from "../../i18n";
 
 /** The musician's own storage that My files can sync with, by the Worker's names (apps/worker/src/files/cloud.ts). */
 export const SERVICES = ["google-drive", "dropbox"] as const;

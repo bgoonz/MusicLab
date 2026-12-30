@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
-import { useServices } from "../app/services";
-import { afterStartup } from "../services/after-startup";
+import { useServices } from "../../app/services";
+import { afterStartup } from "../../services/after-startup";
 import { CONNECT_PATH } from "./drive-return";
-import { wantsDrive } from "./flags";
+import { wantsDrive } from "../flags";
 import { JustSignedIn } from "./just-signed-in";
-import type { DriveFiles } from "./sync/drive-files";
+import type { DriveFiles } from "../sync/drive-files";
 
 /**
  * Keeps My files' Google Drive or Dropbox (sync/drive-files.ts) in step with who is signed in. Its code loads for a
@@ -25,7 +25,7 @@ export function FilesSync() {
     if (!wanted || files) return;
     let live = true;
     const load = () =>
-      void import("./sync/drive-files")
+      void import("../sync/drive-files")
         .then(({ driveFiles }) => {
           if (live) setFiles(driveFiles);
         })

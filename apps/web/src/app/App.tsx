@@ -53,8 +53,8 @@ import { PageHeader } from "../ui";
 import styles from "./App.module.css";
 import { UpdateBanner } from "./UpdateBanner";
 import { PaidLimitNotice } from "./PaidLimitNotice";
-import { FilesSync } from "../files/FilesSync";
-import { SavedToast } from "../files/SavedToast";
+import { FilesSync } from "../files/connect/FilesSync";
+import { SavedToast } from "../files/saving/SavedToast";
 import { UndoMessage } from "./UndoMessage";
 import { AnnouncementBanner } from "./AnnouncementBanner";
 import { PromotionBanner } from "./PromotionBanner";
@@ -193,7 +193,7 @@ const ToolPage = lazyRoute(
   (m) => m.ToolPage,
 );
 const ConnectPage = lazyRoute(
-  () => import("../files/ConnectPage"),
+  () => import("../files/connect/ConnectPage"),
   (m) => m.ConnectPage,
 );
 const MyFilesPage = lazyRoute(

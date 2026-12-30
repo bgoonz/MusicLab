@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DirectoryStore } from "./directory-store";
 import { FakeDirectory } from "./fake-directory";
-import { NameError } from "./store";
+import { NameError } from "../store";
 
 const text = (value: string) => new Blob([value], { type: "text/plain" });
 

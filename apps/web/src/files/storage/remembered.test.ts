@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseUserSettings } from "@practice-lab/protocol";
-import type { FileStore } from "./store";
+import type { FileStore } from "../store";
 import { folderToOffer, folderToPick, folderToRemember } from "./remembered";
 
 const store = {} as FileStore;

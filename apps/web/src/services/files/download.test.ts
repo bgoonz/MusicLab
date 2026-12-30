@@ -7,7 +7,7 @@ vi.mock("../../native/save-file", () => ({ shareFile }));
 const saveToMyFiles = vi.fn(
   async (..._args: unknown[]): Promise<object | null> => null,
 );
-vi.mock("../../files/save", () => ({ saveToMyFiles }));
+vi.mock("../../files/saving/save", () => ({ saveToMyFiles }));
 const { flags, announce, offered } = vi.hoisted(() => ({
   offered: vi.fn((_file: unknown) => false),
   flags: { folder: false, tip: false },
@@ -17,10 +17,10 @@ vi.mock("../../files/flags", () => ({
   savesToMyFiles: () => flags.folder,
   countDownloadForTip: () => flags.tip,
 }));
-vi.mock("../../files/offer", () => ({
+vi.mock("../../files/saving/offer", () => ({
   offerAfterDownload: (file: unknown) => offered(file),
 }));
-vi.mock("../../files/announce", () => ({ announce }));
+vi.mock("../../files/saving/announce", () => ({ announce }));
 
 function fakeDocument() {
   const clicked: { href: string; download: string }[] = [];

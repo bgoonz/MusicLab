@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { useUserSettings } from "../app/settings";
-import { t } from "../i18n";
-import { Button, Notice } from "../ui";
-import { canPickFolder } from "./flags";
+import { useUserSettings } from "../../app/settings";
+import { t } from "../../i18n";
+import { Button, Notice } from "../../ui";
+import { canPickFolder } from "../flags";
 import type { FilesState } from "./location";
 import { folderToOffer, folderToPick } from "./remembered";
 import { usePick } from "./usePick";

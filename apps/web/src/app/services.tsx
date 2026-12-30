@@ -28,7 +28,7 @@ import {
 import type { CommunityRest } from "../services/firestore-rest";
 import { PublicDocs } from "../services/public-docs";
 import { NoProfiles, type ProfileRepository } from "../services/account/profiles";
-import { accountFiles } from "../files/account-files";
+import { accountFiles } from "../files/connect/account-files";
 import { AccountCacheAuth } from "../services/account/account-cache";
 import { forgetAccountProgress } from "../services/tools/offline-progress";
 import { afterStartup } from "../services/after-startup";

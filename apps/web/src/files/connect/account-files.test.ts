@@ -5,20 +5,20 @@ import {
   deleteAccountAndClear,
   signOutAndClear,
   type AccountCacheSteps,
-} from "../services/account/account-cache";
+} from "../../services/account/account-cache";
 import {
   accountFiles,
   LOAD_LIMIT_MS,
   endDriveKey,
   whyNotDelete,
 } from "./account-files";
-import { FakeDirectory } from "./fake-directory";
-import { CLOUD_FLAG } from "./flags";
-import { chooseFolder, resetFilesForTest } from "./location";
-import { DriveFiles } from "./sync/drive-files";
-import { FakeDrive } from "./sync/fake-drive";
-import { GoogleDrive } from "./sync/google-drive";
-import { memoryLocks } from "./sync/sync-locks";
+import { FakeDirectory } from "../storage/fake-directory";
+import { CLOUD_FLAG } from "../flags";
+import { chooseFolder, resetFilesForTest } from "../storage/location";
+import { DriveFiles } from "../sync/drive-files";
+import { FakeDrive } from "../sync/fake-drive";
+import { GoogleDrive } from "../sync/google-drive";
+import { memoryLocks } from "../sync/sync-locks";
 
 /**
  * Signing out and deleting an account, for someone who never had Google Drive on: the same files left in the
@@ -336,7 +336,7 @@ describe("the Settings page", () => {
   it("asks before anything of the account goes, and stops there", async () => {
     const { readFileSync } = await import("node:fs");
     const page = readFileSync(
-      new URL("../app/SettingsPage.tsx", import.meta.url),
+      new URL("../../app/SettingsPage.tsx", import.meta.url),
       "utf8",
     );
     const work = page.slice(page.indexOf("async function deleteAccount()"));
@@ -351,7 +351,7 @@ describe("the Settings page", () => {
   it("drops the Drive key as a step that keeps the account when it fails", async () => {
     const { readFileSync } = await import("node:fs");
     const page = readFileSync(
-      new URL("../app/SettingsPage.tsx", import.meta.url),
+      new URL("../../app/SettingsPage.tsx", import.meta.url),
       "utf8",
     );
     const steps = page.indexOf("deleteData: [");

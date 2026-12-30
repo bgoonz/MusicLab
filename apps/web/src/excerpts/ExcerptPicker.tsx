@@ -48,7 +48,7 @@ type Editing =
 const chosenKey = (toolKey: string) => `practice-lab:excerpt-for:${toolKey}`;
 
 /** Files the import button offers: MusicXML, Guitar Pro and text tab (read-score.ts tells them apart). */
-import { FromMyFiles } from "../files/pick";
+import { FromMyFiles } from "../files/opening/pick";
 
 const SCORE_ACCEPT = [
   ".musicxml",

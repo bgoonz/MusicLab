@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MEDIA_ACCEPT } from "@practice-lab/protocol";
 import { eligibleFiles } from "./eligible";
-import type { FileEntry } from "./store";
+import type { FileEntry } from "../store";
 
 const file = (path: string, modified: number): FileEntry => {
   const parts = path.split("/");

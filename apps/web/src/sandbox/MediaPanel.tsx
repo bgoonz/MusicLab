@@ -44,7 +44,7 @@ import { MarkerList, MarkerTicks } from "./MarkerList";
 import { LinkCapture } from "./LinkCapture";
 import { RecordingNow } from "./RecordingNow";
 import { SavedRecordingsDialog } from "./SavedRecordingsDialog";
-import { FromMyFiles } from "../files/pick";
+import { FromMyFiles } from "../files/opening/pick";
 import type { SavedSources } from "../services/recordings/saved-recordings";
 import {
   loadMarkers,

@@ -221,7 +221,7 @@ export async function deviceSources(): Promise<SavedSources> {
   const [{ deviceTakeStore }, { allTakes }, location] = await Promise.all([
     import("./tool-takes"),
     import("./takes"),
-    import("../../files/location"),
+    import("../../files/storage/location"),
   ]);
   return {
     toolTakes: () => deviceTakeStore.all(),

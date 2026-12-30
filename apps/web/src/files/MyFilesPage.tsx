@@ -12,10 +12,10 @@ import { timeAgo } from "../library/export/files";
 import { SearchField } from "../library/SearchField";
 import { Button, Card, EmptyState, Notice, PageHeader, Segmented } from "../ui";
 import { LoadingStatus } from "../ui/LoadingStatus";
-import { filesHref } from "./announce";
-import { cloudName } from "./cloud-name";
-import { ConnectDrive } from "./ConnectDrive";
-import { DriveBar, EarlierFilesNotice } from "./DriveBar";
+import { filesHref } from "./saving/announce";
+import { cloudName } from "./connect/cloud-name";
+import { ConnectDrive } from "./connect/ConnectDrive";
+import { DriveBar, EarlierFilesNotice } from "./connect/DriveBar";
 import { FileList, sizeText } from "./FileList";
 import { FOLDERS, TOP_FOLDERS, isKnownFolder, placeAdded } from "./layout";
 import {
@@ -26,7 +26,7 @@ import {
   type Connect,
   type FilesState,
   type FolderName,
-} from "./location";
+} from "./storage/location";
 import {
   NameError,
   checkName,
@@ -37,15 +37,15 @@ import {
 import { driveHere, noteTriesNew } from "./flags";
 import { useAllFiles, useAtMost, useFilesState } from "./useFiles";
 import { useUserSettings } from "../app/settings";
-import { useFolderButton, useOfferedFolder } from "./ChooseFolder";
-import { usePick } from "./usePick";
+import { useFolderButton, useOfferedFolder } from "./storage/ChooseFolder";
+import { usePick } from "./storage/usePick";
 import {
   folderText,
   folderToOffer,
   folderToPick,
   folderToRemember,
   type RememberedFolder,
-} from "./remembered";
+} from "./storage/remembered";
 import styles from "./MyFilesPage.module.css";
 import { filesScene } from "../art/pages";
 

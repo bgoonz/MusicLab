@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { MediaOfferSchema } from "@practice-lab/protocol";
 import { describe, expect, it } from "vitest";
-import { UNLISTED_TEMPLATES } from "../../../../templates/catalog-status";
-import { isTemplateAvailable } from "../../../../templates/feature-flags";
-import { TEMPLATES } from "../library/templates/templates";
+import { UNLISTED_TEMPLATES } from "../../../../../templates/catalog-status";
+import { isTemplateAvailable } from "../../../../../templates/feature-flags";
+import { TEMPLATES } from "../../library/templates/templates";
 import {
   DEFAULT_TOOLS,
   defaultToolFor,
@@ -13,7 +13,7 @@ import {
 
 const source = (file: string) =>
   readFileSync(
-    new URL(`../../../../templates/${file}.html`, import.meta.url),
+    new URL(`../../../../../templates/${file}.html`, import.meta.url),
     "utf8",
   );
 const manifest = (file: string) =>

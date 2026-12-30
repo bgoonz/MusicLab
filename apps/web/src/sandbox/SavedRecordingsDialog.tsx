@@ -237,6 +237,6 @@ export function SavedRecordingsDialog({
 }
 
 async function defaultAllow(): Promise<boolean> {
-  const { allowAccess } = await import("../files/location");
+  const { allowAccess } = await import("../files/storage/location");
   return allowAccess();
 }

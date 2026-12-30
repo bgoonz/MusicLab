@@ -1,4 +1,4 @@
-import type { SaveHint } from "./layout";
+import type { SaveHint } from "../layout";
 
 /** A file that was just downloaded, still in memory. */
 export interface Downloaded {

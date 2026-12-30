@@ -1,4 +1,4 @@
-import { IS_NATIVE } from "../platform";
+import { IS_NATIVE } from "../../platform";
 import { isService, type ServiceId } from "./cloud-name";
 
 /**

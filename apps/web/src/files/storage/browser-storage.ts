@@ -1,5 +1,5 @@
 import { DirectoryStore, type DirHandle } from "./directory-store";
-import { hasWebLocks } from "./sync/sync-locks";
+import { hasWebLocks } from "../sync/sync-locks";
 
 /** Whether this browser has every part My files needs to keep files itself (docs/features/my-files.md). */
 export const hasParts = (): boolean =>
