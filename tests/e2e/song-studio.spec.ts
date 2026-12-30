@@ -1013,6 +1013,8 @@ test("tapping along with the song gives its beats; a marked bar holds, and the t
   );
   expect(Math.abs((await tempo()) - heard)).toBeLessThanOrEqual(3);
 
+  const meter = await frame.locator("#meter").innerText();
+
   // The taps are seconds of the recording, a beat apart.
   const taps = (await frame.locator("body").evaluate("fix.taps")) as number[];
   expect(taps).toHaveLength(8);
@@ -1026,6 +1028,15 @@ test("tapping along with the song gives its beats; a marked bar holds, and the t
   const one = (await frame.locator("body").evaluate("fix.one")) as number;
   const bars = (await frame.locator("body").evaluate("barTimes")) as number[];
   expect(Math.min(...bars.map((t) => Math.abs(t - one)))).toBeLessThan(period / 2000 + 0.06);
+  // Only the bar lines move: the tapped tempo and the meter stay, whichever beat of the bar is marked.
+  expect(Math.abs((await tempo()) - heard)).toBeLessThanOrEqual(3);
+  await expect(frame.locator("#meter")).toHaveText(meter);
+  for (const tap of taps.slice(0, 4)) {
+    await frame.locator("body").evaluate(`refit({ one: ${tap} })`);
+    expect(Math.abs((await tempo()) - heard), `a bar marked at ${tap} s`).toBeLessThanOrEqual(3);
+    await expect(frame.locator("#meter")).toHaveText(meter);
+  }
+  await frame.locator("body").evaluate(`refit({ one: ${one} })`);
 
   // Double tempo doubles the tapped beats, and the taps are kept for the next time.
   await frame.getByRole("button", { name: "Double tempo" }).press("Enter");

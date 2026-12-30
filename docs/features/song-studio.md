@@ -109,7 +109,8 @@ stacked under anything else.
   and from six taps in a go `lab.notation.beatsFromTaps` reads the beats of each tapped stretch. The rest of the
   song follows from them (`songScore`'s `grid`, taps held to 45 ms); a later go replaces taps only where it
   overlaps the old ones, so stretches add up, and the taps are kept for the song. **A bar starts here** then
-  marks a bar on the beat nearest that second, and Half and Double tempo thin the tapped beats or add midpoints.
+  marks a bar on the beat nearest that second and moves only the bar lines: the tapped tempo and the meter stay.
+  Half and Double tempo thin the tapped beats or add midpoints.
   Not playing, four presses still set a tempo. As heard clears the taps too.
 - **Save** (a screen): full score, lead sheet and chord chart as PDF (`lab.notation.songChart`, the preview and
   the PDF from one drawing; the full score prints from its sheet, drawn out of sight), MusicXML, and MIDI two
