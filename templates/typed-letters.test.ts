@@ -136,6 +136,9 @@ describe.each([
       key("-");
       vi.runAllTimers();
       expect(checked).toEqual([]);
+      // Not stuck: Enter takes the letter that shows as picked.
+      key("Enter");
+      expect(checked).toEqual(["A"]);
     });
   },
 );

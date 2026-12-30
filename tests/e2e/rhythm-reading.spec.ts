@@ -233,6 +233,10 @@ test("rhythm reading: the latest take stays on screen, earlier ones fold into th
     await expect(frame.locator("#phase")).toHaveText(/Your turn: bar 1/, {
       timeout: 12_000,
     });
+    // A bar that opens with a rest has its first note a moment later.
+    await expect
+      .poll(() => sandbox.evaluate("expected.length"), { timeout: 4_000 })
+      .toBeGreaterThan(0);
     await sandbox.evaluate("tap(expected[0].time + 0.01)");
     expect(await height()).toBe(before);
     await expect(play).toHaveAttribute("data-playing", "false", {
@@ -270,9 +274,12 @@ test("rhythm reading scores claps from the microphone", async ({ page }) => {
     timeout: 8_000,
   });
   // No taps: the fake microphone's bursts are the "claps".
-  await expect(frame.locator("#last")).toHaveText(/ms|You got it|no note there/, {
-    timeout: 6_000,
-  });
+  await expect(frame.locator("#last")).toHaveText(
+    /ms|You got it|no note there/,
+    {
+      timeout: 6_000,
+    },
+  );
 });
 
 test.describe("rhythm reading on a touch screen", () => {

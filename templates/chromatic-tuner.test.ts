@@ -125,14 +125,19 @@ describe("Drone: Move through the keys", () => {
   it("doesn't take the place of the note the musician chose", () => {
     const saves: { root: string }[] = [];
     const change: (() => void)[] = [];
+    const steps: (() => void)[] = [];
     const root = {
       value: "A",
       selectedOptions: [{ textContent: "" }],
       addEventListener: (_: string, run: () => void) => change.push(run),
     };
+    const step = {
+      value: "up",
+      addEventListener: (_: string, run: () => void) => steps.push(run),
+    };
     const fields: Record<string, unknown> = {
       root,
-      step: { value: "up" },
+      step,
       stepEvery: { value: 30 },
     };
     const tool = runScript(
@@ -140,6 +145,7 @@ describe("Drone: Move through the keys", () => {
        ${cutScript("chromatic-tuner.html", '$("root").addEventListener("change", () => (ownRoot')}
        ${cutScript("chromatic-tuner.html", "function persist()", "let ownRoot =")}
        ${cutScript("chromatic-tuner.html", "function stepKeys(")}
+       ${cutScript("chromatic-tuner.html", '$("step").addEventListener("change"')}
        const retune = persist;
        return { stepKeys, persist };`,
       {
@@ -163,6 +169,13 @@ describe("Drone: Move through the keys", () => {
     for (const run of change) run();
     tool.persist();
     expect(saves.at(-1)!.root).toBe("B");
+    // "Stay on this note" keeps the note it has moved to.
+    tool.stepKeys(90_000);
+    expect(saves.at(-1)!.root).toBe("B");
+    step.value = "off";
+    for (const run of steps) run();
+    expect(root.value).not.toBe("B");
+    expect(saves.at(-1)!.root).toBe(root.value);
   });
 });
 

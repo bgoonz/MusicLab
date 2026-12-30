@@ -193,13 +193,13 @@ test("key signature reader: names the key, and explains a miss", async ({
   await noConsoleErrors(page);
 });
 
-// E♯ has no button: the letter is still checked, once its wait for a sign is over (bug hunt, 30 December).
+// E♯ has no button: the letter alone isn't what was typed, so it isn't graded, but Enter takes it (bug hunt, 30 December).
 for (const [entry, before] of [
   ["key-signature-reader", null],
   ["note-reader:scales", "#rowType button"],
   ["note-reader:chords", "#rowQuality button"],
 ] as const)
-  test(`${entry}: a typed letter is checked when the sign after it makes no name on the buttons`, async ({
+  test(`${entry}: after a sign that makes no name on the buttons, Enter checks the letter typed`, async ({
     page,
   }) => {
     const [id, read] = entry.split(":");
@@ -211,6 +211,10 @@ for (const [entry, before] of [
     await frame.locator("#staff").click();
     await page.keyboard.press("e");
     await page.keyboard.press("#");
+    // Longer than the wait for a sign.
+    await page.waitForTimeout(900);
+    await expect(frame.locator("#feedback")).not.toHaveText(/^(Right: |It's )/);
+    await page.keyboard.press("Enter");
     await expect(frame.locator("#feedback")).toHaveText(/^(Right: |It's )/);
   });
 

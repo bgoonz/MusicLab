@@ -729,7 +729,7 @@
       b.addEventListener("click", () => showRow(b.dataset.row));
     // A letter key waits a moment for a # or - before it's checked (Enter checks at once); a click doesn't.
     const TYPED_WAIT = 600;
-    let typing = 0;
+    let typing = 0; // the wait's timer; -1: held until Enter
     function stopTyping() {
       clearTimeout(typing);
       typing = 0;
@@ -785,7 +785,7 @@
         return check();
       }
       // Shift is on its way to a #.
-      if (typing && key === "Shift") return checkTyped();
+      if (typing > 0 && key === "Shift") return checkTyped();
       if (!answered && current && /^[a-g]$/i.test(key)) {
         event.preventDefault();
         const row =
@@ -800,7 +800,8 @@
         picks[lastRow]
       ) {
         event.preventDefault();
-        // A name with no button (E♯) leaves the letter to be checked when its wait ends.
+        const waiting = typing;
+        stopTyping();
         const letter = picks[lastRow][0],
           alt = picks[lastRow].slice(1);
         const next =
@@ -813,6 +814,8 @@
               : `${letter}b`;
         if (rowButtons(lastRow).some((b) => b.dataset.value === next))
           pick(lastRow, next);
+        // No such button (E♯): the letter alone isn't what was typed, so it waits for Enter or another key.
+        else if (waiting) typing = -1;
       } else if (/^[1-9]$/.test(key) && !answered) {
         // The answers are tonics, not a numbered list: number keys do nothing here.
         event.preventDefault();
