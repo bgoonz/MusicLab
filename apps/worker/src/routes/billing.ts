@@ -1,12 +1,12 @@
 import type { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { accountLock, checkoutPlacement } from "../payments";
+import { accountLock, checkoutPlacement } from "../credits/payments";
 import {
   RefundUnknownError,
   createCheckoutSession,
   createRefund,
   paymentCharge,
-} from "../stripe";
+} from "../credits/stripe";
 import {
   type Env,
   type AppContext,

@@ -14,6 +14,9 @@ The [17 December review](../log/2026-12-17-investigation-plans.md) records the h
 [Theory Calculator audit](theory-calculator-audit.md) (19 December): what the template got wrong, and which of its
 functions earn their place.
 
+[Open a song: why Safari showed a box](open-a-song-chooser.md) (29 December): the cause, the fix, and every other control that waits
+for a press in a tool.
+
 ## Archived research
 
 - [07 · Builder token spend](../archive/research/07-token-spend.md) informed [cheaper and faster builds](../plans/ai-build-cost-and-speed.md).

@@ -1,6 +1,6 @@
 import type { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { PACK_PRICE_IS_TOTAL, verifyStripeSignature } from "../stripe";
+import { PACK_PRICE_IS_TOTAL, verifyStripeSignature } from "../credits/stripe";
 import { type Env, type AppContext, WEBHOOK_BODY_BYTES } from "../app-context";
 import { refundCredit } from "./billing";
 

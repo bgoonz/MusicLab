@@ -1,36 +1,36 @@
-import { BuildCallStore } from "./build-calls";
-import { ModerationUses } from "./moderation-uses";
-import { NotesUses } from "./notes";
-import { StemsUses } from "./stems";
-import { drawPicture, PictureUses } from "./picture";
-import { AdminReports } from "./admin-reports";
+import { BuildCallStore } from "./ai/build-calls";
+import { ModerationUses } from "./community/moderation-uses";
+import { NotesUses } from "./song-studio/notes";
+import { StemsUses } from "./song-studio/stems";
+import { drawPicture, PictureUses } from "./pictures/picture";
+import { AdminReports } from "./admin/admin-reports";
 import { createOpenRouterModel } from "@practice-lab/generator";
 import { createFreeApp } from "./app";
-import { createFeedbackApp } from "./feedback";
-import { appCheckVerifier, firebaseVerifier } from "./auth";
-import { firestoreLessonRooms } from "./lesson-room";
-import { communityImage, isCommunityImagePath } from "./community-image";
+import { createFeedbackApp } from "./feedback/feedback";
+import { appCheckVerifier, firebaseVerifier } from "./accounts/auth";
+import { firestoreLessonRooms } from "./teaching/lesson-room";
+import { communityImage, isCommunityImagePath } from "./community/community-image";
 import { budgetPeriod, readConfig } from "./config";
-import { sources } from "./sources";
-import { listedSources } from "./template-status";
-import { FreeStore, type D1Database } from "./store";
-import { CreditLedger } from "./ledger";
-import { RewardFeedbackStore } from "./reward-feedback";
-import { PaymentRecords } from "./payments";
-import { upstreamCredit } from "./upstream";
-import { buildAdminContext, type AdminContext } from "./admin-context";
-import { adminDocs } from "./admin-docs";
-import { docsLibrary } from "./docs-library";
+import { sources } from "./ai/sources";
+import { listedSources } from "./ai/template-status";
+import { FreeStore, type D1Database } from "./ai/store";
+import { CreditLedger } from "./credits/ledger";
+import { RewardFeedbackStore } from "./feedback/reward-feedback";
+import { PaymentRecords } from "./credits/payments";
+import { upstreamCredit } from "./ai/upstream";
+import { buildAdminContext, type AdminContext } from "./admin/admin-context";
+import { adminDocs } from "./admin/admin-docs";
+import { docsLibrary } from "./admin/docs-library";
 import { deployMeta } from "./deploy-meta";
-import { runDailyAlert, sendAlert, type SendEmail } from "./alerts";
-import { WelcomeEmailStore, welcomeConfig } from "./welcome-email";
-import { HandoffStore, createHandoffApp, signerFrom } from "./handoff";
+import { runDailyAlert, sendAlert, type SendEmail } from "./admin/alerts";
+import { WelcomeEmailStore, welcomeConfig } from "./accounts/welcome-email";
+import { HandoffStore, createHandoffApp, signerFrom } from "./accounts/handoff";
 import {
   CloudConnections,
   cloudDeps,
   createCloudApp,
   forgetDeletedAccount,
-} from "./cloud";
+} from "./files/cloud";
 
 /** The admin chat's docs bundle, built once per Worker instance from the docs bundled at build time. */
 let adminContext: AdminContext | undefined;
@@ -63,7 +63,7 @@ interface Env {
   WELCOME_REPLY_TO?: string;
   /** A service-account JSON key, for sign-in links from the app (handoff.ts). Used only with SIGN_IN_HANDOFF "true". */
   SIGN_IN_HANDOFF_KEY?: string;
-  /** My files sync (cloud.ts): the Google client's secret, and the key that scrambles everyone's connection. */
+  /** My files sync (files/cloud.ts): the Google client's secret, and the key that scrambles everyone's connection. */
   GOOGLE_DRIVE_CLIENT_SECRET?: string;
   CLOUD_TOKEN_KEY?: string;
   [name: string]: unknown;
@@ -122,7 +122,7 @@ export default {
           .filter(Boolean),
       }).fetch(request);
     }
-    // My files sync (cloud.ts): off unless CLOUD_SYNC names the platform.
+    // My files sync (files/cloud.ts): off unless CLOUD_SYNC names the platform.
     const cloud = () =>
       cloudDeps(
         env,

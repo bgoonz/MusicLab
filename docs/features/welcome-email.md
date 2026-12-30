@@ -1,7 +1,7 @@
 # Welcome email
 
 Bryan's request of 9 December 2026: **a welcome email to people who create an account.** One short email,
-once per new account, sent through Resend's free plan. Code: `apps/worker/src/welcome-email.ts` (Worker),
+once per new account, sent through Resend's free plan. Code: `apps/worker/src/accounts/welcome-email.ts` (Worker),
 `apps/web/src/services/welcome-email.ts` (the app's request), migration `0016_welcome_email.sql`.
 
 ## How it works

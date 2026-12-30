@@ -112,7 +112,7 @@ The files travel straight between the device and Google or Dropbox. They never p
 | `FolderOwner` | `files/sync/folder-owner.ts` | The hidden file `.practice-lab-sync` in the folder: an opaque id of the connection it belongs to |
 | `CloudService` | `files/sync/cloud-service.ts` | What Drive and Dropbox each implement. `google-drive.ts` is the first |
 | `DriveFiles` | `files/sync/drive-files.ts` | Follows who is signed in, and gives My files the right store: connected, disconnected, switched off or signed out |
-| `/cloud/*` | `apps/worker/src/cloud.ts` | The connection and its key. [Below](#signing-in-and-the-key-we-keep) |
+| `/cloud/*` | `apps/worker/src/files/cloud.ts` | The connection and its key. [Below](#signing-in-and-the-key-we-keep) |
 
 **The queue is the folder.** A file on disk without a record is an upload waiting, so a crash between saving and queueing
 loses nothing. Work is repeated safely: a new file gets a token before its upload starts, and a repeat with the same
@@ -342,7 +342,7 @@ against the code and corrected on 29 December:
 > where they are. Deleting your account also deletes the key, and leaves the files in your Drive. A key nobody has used for
 > six months is deleted too.
 
-- **What the check found** (`apps/worker/src/cloud.ts`, migration `0026`):
+- **What the check found** (`apps/worker/src/files/cloud.ts`, migration `0026`):
   - True as drafted: files never pass through the Worker, no email address or file name reaches the tables, and the key is encrypted.
   - Too strong: "the key is cancelled". We always delete ours, but Google may not answer, and we don't ask it while
     another Practice Lab account uses the same Drive.

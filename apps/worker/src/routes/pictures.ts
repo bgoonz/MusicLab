@@ -4,13 +4,13 @@ import {
   pictureRequest,
   type PictureRequest,
   type PictureStep,
-} from "../picture";
+} from "../pictures/picture";
 import type { RunCost } from "@practice-lab/protocol";
 import type { Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { toMicro } from "../config";
 import type { FreeAppDeps, Env, AppContext } from "../app-context";
-import { isRunCost } from "../run-engine";
+import { isRunCost } from "../ai/run-engine";
 
 /** Drawn pictures of the tools people build. */
 

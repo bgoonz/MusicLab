@@ -3,7 +3,7 @@ import { CloudError } from "./cloud-service";
 import type { AccessTokens } from "./google-drive";
 
 /**
- * The Worker's side of the connection to Google Drive (apps/worker/src/cloud.ts), for the signed-in account. The
+ * The Worker's side of the connection to Google Drive (apps/worker/src/files/cloud.ts), for the signed-in account. The
  * key that lasts stays there; here is only the one-hour token, in memory.
  */
 

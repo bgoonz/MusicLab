@@ -1,3 +1,4 @@
+import { MEDIA_ACCEPT, acceptsFile } from "@practice-lab/protocol";
 import { describe, expect, it } from "vitest";
 import type { FileEntry, FileStore } from "../files/store";
 import {
@@ -114,6 +115,25 @@ describe("saved recordings", () => {
     expect(loop.type).toBe("audio/wav");
     const lesson = await recordings[0]!.file();
     expect(lesson.name).toBe("Lesson.m4a");
+  });
+
+  it("lists videos in My files too for a player that opens them", async () => {
+    const { recordings } = await listSavedRecordings(
+      {
+        toolTakes: async () => [],
+        practiceTakes: async () => [],
+        files: async () => ({
+          status: "ready",
+          store: store([
+            file("Lesson.mp4", 4_000),
+            file("Demo.mp3", 500),
+            file("Chart.pdf", 5_000),
+          ]),
+        }),
+      },
+      (name) => acceptsFile(MEDIA_ACCEPT.any, { name }),
+    );
+    expect(recordings.map((r) => r.name)).toEqual(["Lesson.mp4", "Demo.mp3"]);
   });
 
   it("starts a take where its music starts, at its make-up gain", async () => {

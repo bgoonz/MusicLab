@@ -1,21 +1,21 @@
-import { BuildCallStore } from "./build-calls";
-import { ModerationUses } from "./moderation-uses";
-import { NotesUses, type NotesLimits } from "./notes";
-import { StemsUses, type StemsLimits } from "./stems";
-import { PictureUses, type DrawOutcome } from "./picture";
+import { BuildCallStore } from "./ai/build-calls";
+import { ModerationUses } from "./community/moderation-uses";
+import { NotesUses, type NotesLimits } from "./song-studio/notes";
+import { StemsUses, type StemsLimits } from "./song-studio/stems";
+import { PictureUses, type DrawOutcome } from "./pictures/picture";
 import type { ChatModel, CompletionRequest } from "@practice-lab/generator";
 import type { FreeStatus, GenerateEvent } from "@practice-lab/protocol";
 import { createFreeApp } from "./app";
 import { readConfig, type FreeConfig } from "./config";
-import { FreeStore } from "./store";
-import { CreditLedger } from "./ledger";
-import type { ReadLessonRoom } from "./lesson-room";
-import { PaymentRecords } from "./payments";
-import { stripeSignature } from "./stripe";
+import { FreeStore } from "./ai/store";
+import { CreditLedger } from "./credits/ledger";
+import type { ReadLessonRoom } from "./teaching/lesson-room";
+import { PaymentRecords } from "./credits/payments";
+import { stripeSignature } from "./credits/stripe";
 import { d1 } from "./test-d1";
-import type { UpstreamCredit } from "./upstream";
-import { AdminReports } from "./admin-reports";
-import { createDocsLibrary } from "./docs-library";
+import type { UpstreamCredit } from "./ai/upstream";
+import { AdminReports } from "./admin/admin-reports";
+import { createDocsLibrary } from "./admin/docs-library";
 
 /** Shared by the Worker's app-*.test.ts files: a free app on a test database (`setup`), and what several areas use. */
 
