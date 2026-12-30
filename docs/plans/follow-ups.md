@@ -17,7 +17,7 @@ From [template quality](../archive/plans/template-quality.md) (which also has th
 - **SDK, the clock:** `lab.clock.pause()` within 0.05 s of `start()` doesn't pause: the beats go on while `running` says
   false (seen on the real Tone, 30 December). No built-in tool calls `pause()`, but a tool the AI builds can.
 - **Tone 15.5, once it is stable** (15.1.22 is the latest stable, 30 December): it rewrites the stop and start code that
-  `settleTicks` in `timing/clock.ts` works around. Run `clock-real-tone.test.ts` on it before upgrading.
+  `dropWaitingTicks` in `timing/clock.ts` works around. Run `clock-real-tone.test.ts` on it before upgrading.
 
 From the [competitor research](../archive/plans/template-competitor-research.md):
 

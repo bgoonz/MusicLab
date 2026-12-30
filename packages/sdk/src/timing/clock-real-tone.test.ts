@@ -79,7 +79,6 @@ class FakeContext {
 class FakeOfflineContext extends FakeContext {}
 
 // Tone looks for the browser's audio as it loads, so this comes before the import.
-const realQueueMicrotask = globalThis.queueMicrotask;
 let frames: (() => void)[] = [];
 for (const [name, value] of Object.entries({
   window: globalThis,
@@ -279,51 +278,70 @@ describe("lab.clock on the real Tone: a quick stop and start", () => {
     }
   });
 
-  it("Tone still has the private parts Stop relies on (if this fails, Tone was upgraded: see settleTicks)", () => {
-    setUp();
+  it("Tone still has the private part Stop relies on (if this fails, Tone was upgraded: see dropWaitingTicks)", () => {
+    const rig = setUp();
     const ticker = (
-      Tone.getTransport() as unknown as {
-        _clock: { _loop: unknown; _lastUpdate: unknown };
-      }
+      Tone.getTransport() as unknown as { _clock: { _lastUpdate: unknown } }
     )._clock;
-    expect(ticker._loop).toBeTypeOf("function");
-    expect(ticker._lastUpdate).toBeTypeOf("number");
+    const before = ticker._lastUpdate;
+    expect(before).toBeTypeOf("number");
+    rig.play(0.2);
+    expect(ticker._lastUpdate).toBeGreaterThan(before as number);
   });
 
-  it("Stop still stops when Tone lacks that function, or it throws", async () => {
-    // An error is thrown again just afterwards, for the console: caught here.
-    const later: (() => void)[] = [];
-    vi.stubGlobal("queueMicrotask", (task: () => void) => later.push(task));
-    for (const broken of [
-      undefined,
-      () => {
-        throw new Error("changed");
-      },
-    ]) {
-      const rig = setUp();
-      const { clock, clicks, play } = rig;
-      const heard = beatsOf(rig);
-      let stops = 0;
-      clock.on("stop", () => void stops++);
-      await clock.start({ countIn: 1 });
-      play(1);
-      const ticker = (
-        Tone.getTransport() as unknown as { _clock: { _loop: unknown } }
-      )._clock;
-      ticker._loop = broken; // hides the real one
-      clock.stop();
-      delete (ticker as { _loop?: unknown })._loop;
-      const counts = [heard.length, clicks.length];
-      expect(clock.running).toBe(false);
-      expect(stops).toBe(1);
-      expect(Tone.getTransport().state).toBe("stopped");
-      play(2);
-      expect([heard.length, clicks.length]).toEqual(counts);
-      if (broken)
-        expect(() => later.forEach((task) => task())).toThrow("changed");
-      else expect(later).toEqual([]);
-    }
-    vi.stubGlobal("queueMicrotask", realQueueMicrotask);
+  it("Stop still stops, without an error, when Tone lacks that part", async () => {
+    const rig = setUp();
+    const { clock, clicks, play } = rig;
+    const heard = beatsOf(rig);
+    let stops = 0;
+    clock.on("stop", () => void stops++);
+    await clock.start({ countIn: 1 });
+    play(1);
+    const transport = Tone.getTransport() as unknown as { _clock: object };
+    const real = transport._clock;
+    // The same clock, with that one part gone.
+    transport._clock = new Proxy(real, {
+      get: (target, key) =>
+        key === "_lastUpdate"
+          ? undefined
+          : (Reflect.get(target, key, target) as unknown),
+    });
+    clock.stop();
+    transport._clock = real;
+    const counts = [heard.length, clicks.length];
+    expect(clock.running).toBe(false);
+    expect(stops).toBe(1);
+    expect(Tone.getTransport().state).toBe("stopped");
+    play(2);
+    expect([heard.length, clicks.length]).toEqual(counts);
+  });
+
+  it("after ten minutes asleep, Stop works through none of the old beats, and the next take is whole", async () => {
+    const rig = setUp();
+    const { clock, clicks, pass, play } = rig;
+    clock.bpm = 240;
+    const heard = beatsOf(rig);
+    for (let i = 0; i < 5; i++)
+      clock.every("32n", () => {}, { duringCountIn: true });
+    await clock.start();
+    play(1);
+    const beats = heard.length;
+    const { _clock: ticker } = Tone.getTransport() as unknown as {
+      _clock: { callback(time: number, ticks: number): void };
+    };
+    const ticks = vi.spyOn(ticker, "callback");
+    pass(600);
+    clock.stop();
+    play(1);
+    expect(ticks).not.toHaveBeenCalled();
+    expect(heard).toHaveLength(beats);
+    expect(clicks).toHaveLength(0);
+    heard.length = 0;
+    await clock.start({ countIn: 1 });
+    play(3);
+    clock.stop();
+    expect(heard[0]).toMatchObject({ bar: -1, beat: 0 });
+    expect(gaps(heard, 240)).toEqual(ones(heard.length - 1));
   });
 
   it("a stop from inside a beat's own callback stops there, and the next take is whole", async () => {
