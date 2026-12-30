@@ -24,6 +24,8 @@ export interface AccountCacheSteps {
     send(): Promise<void>;
     /** What is safely in the musician's Drive goes from here; all of it when the account is gone. */
     leave(deleted: string | null): Promise<void>;
+    /** Says what stayed, where the page doesn't start again: then the start does it (files/FilesSync.tsx). */
+    say?(): Promise<void>;
   };
   /** Start the page again (at `to`, or where it is). */
   restart(to?: string): void;
@@ -44,7 +46,10 @@ export async function signOutAndClear(
   // What the account already has goes; a progress save still waiting to be sent stays.
   steps.forgetProgress(uid, false);
   // A write still waiting lives in Firestore's copy too: keep it, so it is sent at the next sign-in.
-  if (!settled) return "kept";
+  if (!settled) {
+    await steps.files?.say?.().catch(() => {});
+    return "kept";
+  }
   steps.markForClearing();
   steps.restart();
   return "cleared";

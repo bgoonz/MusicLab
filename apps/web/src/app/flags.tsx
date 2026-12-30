@@ -4,30 +4,10 @@ import type { Flags } from "../services/moderation";
 import { useServices, type Services } from "./services";
 
 let cache: Flags = {};
-let loaded = false;
-const arrivals = new Set<() => void>();
-
-/**
- * Whether the flags have come on this page. Until then a flag that is on looks off. A read that failed isn't an
- * answer: signed out, nothing is said then; signed in, `watchFlags` gives no flags at all, offline too.
- */
-export const flagsLoaded = () => loaded;
-export function onFlagsLoaded(listener: () => void): () => void {
-  arrivals.add(listener);
-  return () => arrivals.delete(listener);
-}
 
 /** A flag as last loaded on this page (outside React); `fallback` until flags have loaded. */
 export function cachedFlag(name: string, fallback = false): boolean {
   return name in cache ? cache[name]! : fallback;
-}
-
-function arrived(next: Flags) {
-  cache = next;
-  const known = Object.keys(next).length > 0;
-  if (known === loaded) return;
-  loaded = known;
-  for (const listener of arrivals) listener();
 }
 
 /** Follow the flags: by a plain request for someone not signed in, else through the database. Returns a stop. */
@@ -42,7 +22,7 @@ export function followFlags(
   onChange: (flags: Flags) => void,
 ): () => void {
   const follow = (next: Flags) => {
-    arrived(next);
+    cache = next;
     onChange(next);
   };
   if (publicDocs)

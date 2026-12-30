@@ -61,6 +61,8 @@ export interface SyncStatus {
   full: boolean;
   /** When a round last finished, in milliseconds. */
   syncedAt: number | null;
+  /** The cloud's list has arrived, or the first try for it has ended: what My files shows now is what there is. */
+  heard: boolean;
 }
 
 export type SyncEvent =
@@ -147,6 +149,7 @@ export class SyncEngine {
     kept: 0,
     full: false,
     syncedAt: null,
+    heard: false,
   };
 
   constructor(options: EngineOptions) {
@@ -190,7 +193,7 @@ export class SyncEngine {
         await this.#options.locks.hold(RUN, () => this.#round());
       } while (this.#again && !this.#stop.signal.aborted);
     })()
-      .catch(() => this.#set({ state: "error" }))
+      .catch(() => this.#set({ state: "error", heard: true }))
       .finally(() => {
         this.#running = null;
       });
@@ -245,7 +248,10 @@ export class SyncEngine {
     const last = await owner.read();
     if (last !== connection || !(await index.agreed())) {
       const others = last !== null && last !== connection;
-      this.#set({ state: others ? "other-connection" : "not-started" });
+      this.#set({
+        state: others ? "other-connection" : "not-started",
+        heard: true,
+      });
       return;
     }
     this.#set({ state: "syncing" });
@@ -254,6 +260,8 @@ export class SyncEngine {
     try {
       await this.#scan();
       await this.#pull();
+      // Shown now, not only once the small files have been downloaded too.
+      if (!this.#status.heard) this.#set({ heard: true });
       // Something there wasn't as we thought: hear what changed, and send the rest against that.
       if (await this.#push()) {
         await this.#pull();
@@ -275,6 +283,7 @@ export class SyncEngine {
       waiting: records.filter(isWaiting).length,
       kept: records.filter((record) => record.kept).length,
       full: this.#full,
+      heard: true,
     });
   }
 

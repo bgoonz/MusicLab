@@ -109,6 +109,58 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 29 December 2026 — Google Drive for everyone on the website (Claude Opus, side session)
+
+Branch `claude/drive-for-everyone`, parts **worker,app**, on top of `claude/folder-while-connected` (`aaeabd6f`). Bryan's word, on the call after the
+try worked.
+
+- **What changed:** `CLOUD_SYNC_EVERYONE` is `"true"`, and the browser switch `filesSync` is gone, from the admin page too. Every signed-in account on the
+  website can connect Drive, and is offered it once after signing in with Google. The phone apps load none of it, nor does a signed-out visitor.
+- **The privacy page** has the words Bryan accepted on 29 December, dated 30 December. Change the date if it lands on another day.
+- **Switching off:** empty `CLOUD_SYNC`, part worker alone. No file goes; [what people then see](docs/rollback.md#how-to-roll-back). A page that is
+  open notices too, instead of showing an error.
+- **Not tested yet:** `tests/e2e/my-files-drive.spec.ts` in a browser. Not tried with the real Drive: a rename there, and a second browser.
+
+**Next step:** run that spec on the Mac, then land. Then "Open in" a file's own tool, and the offer of Drive when a tool saves a file.
+
+### 29 December 2026 — A folder can be picked while Google Drive is connected (Claude Opus, side session)
+
+Branch `claude/folder-while-connected`, part app, on top of `claude/ask-before-second-account` (`407fb0fb`). Bryan asked for it in the try.
+
+- **What changed:** "Use a folder on this computer" is on the Drive bar, connected or not, and names the folder this account used before. The Drive card
+  names it too; before, that reminder was hidden there.
+- **One file stays one:** a file in the browser and in the picked folder became "name (2)" and went up twice. Now the folder's copy stays, and
+  Drive's file moves to where the folder keeps it.
+- **Waiting for Drive's list:** after signing in, the place of the files shows "Opening your files…" until the list is in, or the first try has
+  ended. The list now shows before the files are downloaded, not after.
+- **Not tested yet:** the new browser test in `tests/e2e/my-files-drive.spec.ts` hasn't run anywhere.
+
+**Next step:** it lands with `claude/drive-for-everyone`, above.
+
+### 29 December 2026 — A second Google account gets no files without a yes (Claude Opus, side session)
+
+Branch `claude/ask-before-second-account`, part app, on top of `claude/offer-to-remove-leftovers`. Bryan's choice ("Yes, ask first").
+
+- **What changed:** when someone connects another Google account, files of the first stay apart in the browser. My files says how many, with
+  "Add them here"; only that copies them to the new Drive ([how](docs/plans/my-files-sync.md#steps)).
+- **A folder that can't be read:** an earlier account is forgotten only when its folder is surely empty, and never stops today's Drive from
+  opening. Deleting the account waits instead, because files could be lost.
+- **The settings count:** `scripts/worker-settings.mjs` now has the 17 secrets that are live, by the names Bryan listed. The two for the live lessons'
+  relay aren't set ([D1](docs/human-tasks.md)); they are counted as still to come. The total stays 52.
+
+**Next step:** land it after the leftovers branch. The Dropbox branch merges both; `EarlierFilesNotice` takes the service's name.
+
+### 29 December 2026 — Signing out offers to remove the files that stay (Claude Opus, side session)
+
+Branch `claude/offer-to-remove-leftovers`, part app. Bryan's choice for My files with Google Drive on a shared computer; Drive is still off.
+
+- **What changed:** when signing out leaves files in the browser, a note says how many and why, that removing them can't be undone, and offers
+  Keep or Remove from this browser. Nothing goes by itself, and Drive is never touched ([how](docs/plans/my-files-sync.md#steps)).
+- **Two gaps closed with it:** the note came only after a reload when somebody signed out offline, and not at all after disconnecting Drive.
+- **Nothing changes for anyone who never connected Drive.**
+
+**Next step:** land it (part app). The Dropbox branch changes the same files and merges this one.
+
 ### 29 December 2026 — First visits: a practice tool plays in about 2 seconds, not 5.6 (Claude Opus, side session)
 
 Branch `claude/faster-first-visit-8bab11` (from T3's `faster-first-visit`), parts sandbox, Worker and app. Numbers, the designs
