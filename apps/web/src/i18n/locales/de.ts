@@ -922,6 +922,10 @@ const catalog: Catalog = {
   "Blocked {who}. You won't see their tools, posts, ratings, reviews or comments; they aren't told. Unblock them any time in Settings.": "{who} ist blockiert. Du siehst die Tools, Beiträge, Bewertungen, Rezensionen und Kommentare dieser Person nicht mehr; sie erfährt es nicht. Entsperren kannst du jederzeit in den Einstellungen.",
   "this person": "diese Person",
 
+  // files/ChooseFolder.tsx
+  "Choose {folder} again": "{folder} erneut wählen",
+  "Use a folder on this computer": "Einen Ordner auf diesem Computer verwenden",
+
   // files/ConnectDrive.tsx
   "Google Drive couldn't be opened. Try again.": "Google Drive ließ sich nicht öffnen. Versuch es noch einmal.",
   "Connect again": "Erneut verbinden",
@@ -987,18 +991,15 @@ const catalog: Catalog = {
   // files/MyFilesPage.tsx
   "My files | Practice Lab": "Meine Dateien | Practice Lab",
   "Everything you save from Practice Lab, sorted into folders.": "Alles, was du in Practice Lab speicherst, in Ordnern sortiert.",
-  "Everything you save from Practice Lab, sorted into folders. They're also in the Files app, under Practice Lab.": "Alles, was du in Practice Lab speicherst, in Ordnern sortiert. Sie sind auch in der Dateien-App unter Practice Lab.",
   "Opening your files…": "Deine Dateien werden geöffnet …",
+  "Everything you save from Practice Lab, sorted into folders. They're also in the Files app, under Practice Lab.": "Alles, was du in Practice Lab speicherst, in Ordnern sortiert. Sie sind auch in der Dateien-App unter Practice Lab.",
   "The folders Practice Lab makes": "Die Ordner, die Practice Lab anlegt",
   "Keep everything you save in your Google Drive": "Bewahre alles, was du speicherst, in deinem Google Drive auf",
   "Connect it once. Every take, tool file, MIDI file and backup you save is then sorted into folders here and in a Practice Lab folder in your Drive, on every device you sign in on.": "Verbinde es einmal. Jeder Take, jede Tool-Datei, MIDI-Datei und Sicherung, die du speicherst, wird dann hier und in einem Ordner „Practice Lab“ in deinem Drive sortiert abgelegt, auf jedem Gerät, auf dem du dich anmeldest.",
   "Google asks you to allow it. Practice Lab can only see the files it saves there, nothing else in your Drive.": "Google fragt dich nach deiner Erlaubnis. Practice Lab sieht nur die Dateien, die es dort speichert, sonst nichts in deinem Drive.",
-  "Use a folder on this computer": "Einen Ordner auf diesem Computer verwenden",
-  "That folder couldn't be used. Try another one.": "Dieser Ordner ließ sich nicht verwenden. Versuch einen anderen.",
   "You saved to {folder} before": "Du hast bisher in {folder} gespeichert",
   "This browser has forgotten the folder, for example after clearing browsing data or on another computer. Browsers don't let a website keep a folder for you, so choose it again: pick {folder} in the window that opens, and Practice Lab carries on saving into the same Practice Lab folder.": "Dieser Browser hat den Ordner vergessen, zum Beispiel nach dem Löschen der Browserdaten oder auf einem anderen Computer. Browser lassen eine Website keinen Ordner für dich behalten, also wähle ihn erneut: Wähle {folder} im Fenster, das sich öffnet, und Practice Lab speichert weiter in denselben Practice-Lab-Ordner.",
   "Until you choose it, saves go to your Downloads folder.": "Bis du ihn wählst, landet alles Gespeicherte in deinem Downloads-Ordner.",
-  "Choose {folder} again": "{folder} erneut wählen",
   "Use a different folder": "Anderen Ordner verwenden",
   "Keep everything you save in a folder on this computer": "Bewahre alles, was du speicherst, in einem Ordner auf diesem Computer auf",
   "Pick a folder once: Documents works well. Practice Lab makes a Practice Lab folder inside it and sorts every take, tool file, MIDI file and backup you save into folders you can open any time in Finder or File Explorer.": "Wähle einmal einen Ordner – Dokumente passt gut. Practice Lab legt darin einen Ordner „Practice Lab“ an und sortiert jeden Take, jede Tool-Datei, MIDI-Datei und Sicherung, die du speicherst, in Ordner, die du jederzeit im Finder oder Explorer öffnen kannst.",
@@ -1119,6 +1120,9 @@ const catalog: Catalog = {
   "Google Drive isn't connected, so these may be the only copies. They're in My files when you sign in here again. Removing them can't be undone.": { one: "Google Drive ist nicht verbunden, daher ist das vielleicht die einzige Kopie. Du findest sie unter Meine Dateien, wenn du dich hier wieder anmeldest. Das Entfernen lässt sich nicht rückgängig machen.", other: "Google Drive ist nicht verbunden, daher sind das vielleicht die einzigen Kopien. Du findest sie unter Meine Dateien, wenn du dich hier wieder anmeldest. Das Entfernen lässt sich nicht rückgängig machen." },
   "{name} was changed in two places. Both are in My files; the one from here is now {kept}.": "{name} wurde an zwei Stellen geändert. Beide sind in Meine Dateien; die von hier heißt jetzt {kept}.",
   "{count} files went from your Google Drive at once. The copies here were kept.": { one: "{count} Datei ist auf einmal aus deinem Google Drive verschwunden. Die Kopie hier wurde behalten.", other: "{count} Dateien sind auf einmal aus deinem Google Drive verschwunden. Die Kopien hier wurden behalten." },
+
+  // files/usePick.ts
+  "That folder couldn't be used. Try another one.": "Dieser Ordner ließ sich nicht verwenden. Versuch einen anderen.",
 
   // guides/GuidesPage.tsx
   "By {site}. Updated {date}.": "Von {site}. Aktualisiert am {date}.",
@@ -1241,6 +1245,10 @@ const catalog: Catalog = {
   "Without an account, your tools, versions, saved progress, lessons, routines and settings are stored in this browser (IndexedDB and local storage). Your OpenRouter key is always stored here only, encrypted, and is never sent to Practice Lab. Microphone timing (measured from the bar above tools that listen) is kept per device.": "Ohne Konto werden deine Tools, Versionen, dein Fortschritt, Unterrichtsstunden, Routinen und Einstellungen in diesem Browser gespeichert (IndexedDB und lokaler Speicher). Dein OpenRouter-Schlüssel wird immer nur hier gespeichert, verschlüsselt, und nie an Practice Lab geschickt. Das Mikrofon-Timing (gemessen über die Leiste über Tools, die zuhören) wird pro Gerät gespeichert.",
   "In your account": "In deinem Konto",
   "Signing in with Google moves that data into your account (Google Firestore) so it follows you to other devices. Only you can read it. Your account record holds your name and when you were last active, for the admin dashboard; no email.": "Die Anmeldung mit Google verschiebt diese Daten in dein Konto (Google Firestore), damit sie dir auf andere Geräte folgen. Nur du kannst sie lesen. Dein Kontoeintrag enthält deinen Namen und wann du zuletzt aktiv warst, für das Admin-Dashboard; keine E-Mail-Adresse.",
+  "In your Google Drive, if you connect it": "In deinem Google Drive, falls du es verbindest",
+  "[My files](/files) can keep a copy, in your own Google Drive, of what you save. The files go directly between your device and Google: we don't receive or store them, and Practice Lab can see only the files it puts there.": "[Meine Dateien](/files) kann von dem, was du speicherst, eine Kopie in deinem eigenen Google Drive ablegen. Die Dateien gehen direkt zwischen deinem Gerät und Google hin und her: Wir erhalten sie nicht und speichern sie nicht, und Practice Lab kann nur die Dateien sehen, die es selbst dort ablegt.",
+  "So you don't have to connect again each time, our server keeps an encrypted key for the connection. With it we keep your account ID, scrambled codes that stand for the connection and your Google account, when you connected, and when and how often it was last used, but not your Google email address or your files' names. A note of each time you press Connect is deleted within two days.": "Damit du Google Drive nicht jedes Mal neu verbinden musst, bewahrt unser Server einen verschlüsselten Schlüssel für die Verbindung auf. Zusammen damit speichern wir deine Konto-ID, unkenntlich gemachte Codes, die für die Verbindung und dein Google-Konto stehen, wann du die Verbindung hergestellt hast und wann und wie oft sie zuletzt genutzt wurde, aber weder deine Google-E-Mail-Adresse noch die Namen deiner Dateien. Ein Vermerk über jedes Tippen auf „Verbinden“ wird innerhalb von zwei Tagen gelöscht.",
+  "If you haven't picked a folder on your computer, your browser keeps a copy of the files too; signing out removes the ones that are safely in your Drive. You can disconnect at any time in My files: we delete the key and ask Google to cancel it, and your files stay where they are. Deleting your account also deletes the key and leaves the files in your Drive. A key nobody has used for six months is deleted too.": "Wenn du keinen Ordner auf deinem Computer ausgewählt hast, speichert auch dein Browser eine Kopie der Dateien; beim Abmelden werden die entfernt, die sicher in deinem Drive liegen. Du kannst die Verbindung jederzeit unter „Meine Dateien“ trennen: Wir löschen den Schlüssel und bitten Google, ihn ungültig zu machen, und deine Dateien bleiben, wo sie sind. Wenn du dein Konto löschst, wird auch der Schlüssel gelöscht, und die Dateien bleiben in deinem Drive. Ein Schlüssel, den sechs Monate lang niemand genutzt hat, wird ebenfalls gelöscht.",
   "Sent to an AI provider": "An einen KI-Anbieter gesendet",
   "When you build or change a tool, clean up a lesson, or use the planner, what you typed (and the tool or lesson involved) goes to OpenRouter and the model you chose. With your own key it goes straight from your browser; with free hosted AI it goes through Practice Lab's server, which keeps the cost, whether it worked, and the new tool's title, not what you typed.": "Wenn du ein Tool erstellst oder änderst, eine Unterrichtsstunde aufbereitest oder den Planer nutzt, geht, was du eingegeben hast (und das betroffene Tool oder die Stunde), an OpenRouter und das gewählte Modell. Mit eigenem Schlüssel geht es direkt aus deinem Browser; mit der kostenlosen KI läuft es über den Server von Practice Lab, der die Kosten, ob es geklappt hat, und den Titel des neuen Tools speichert, nicht deine Eingabe.",
   "Sent from Song Studio": "Aus Song Studio gesendet",
@@ -1506,10 +1514,6 @@ const catalog: Catalog = {
   "Your microphone didn't pick up the test sound, so the other person won't hear themselves back. If you didn't hear it either, turn your volume up.": "Dein Mikrofon hat den Testton nicht aufgenommen, die andere Person hört sich also nicht selbst. Falls du ihn auch nicht gehört hast, dreh lauter.",
   "Couldn't tell whether your microphone heard it. Play it again while nothing else is sounding.": "Es war nicht zu erkennen, ob dein Mikrofon ihn gehört hat. Spiel ihn noch einmal ab, wenn sonst nichts klingt.",
 
-  // practice/deliver-recap.ts
-  "Your practice is saved, but the recap didn't reach {teacher}.": "Deine Übungseinheit ist gespeichert, aber der Rückblick ist nicht bei {teacher} angekommen.",
-  "Your recap hasn't reached {teacher} yet. It will be sent when this device is back online.": "Dein Rückblick ist noch nicht bei {teacher} angekommen. Er wird gesendet, sobald dieses Gerät wieder online ist.",
-
   // practice/PlayRoutinePage.tsx
   "This device's storage is full, so this practice can't be picked up again after a reload. Save it when you finish.": "Der Speicher dieses Geräts ist voll, deshalb lässt sich diese Übungseinheit nach einem Neuladen nicht fortsetzen. Speichere sie, wenn du fertig bist.",
   "Back to the calendar": "Zurück zum Kalender",
@@ -1547,6 +1551,10 @@ const catalog: Catalog = {
   "No tool called “{query}”.": "Kein Tool namens „{query}“.",
   "{count} tools ticked": { one: "{count} Tool angehakt", other: "{count} Tools angehakt" },
   "Nothing ticked yet": "Noch nichts angehakt",
+
+  // practice/deliver-recap.ts
+  "Your practice is saved, but the recap didn't reach {teacher}.": "Deine Übungseinheit ist gespeichert, aber der Rückblick ist nicht bei {teacher} angekommen.",
+  "Your recap hasn't reached {teacher} yet. It will be sent when this device is back online.": "Dein Rückblick ist noch nicht bei {teacher} angekommen. Er wird gesendet, sobald dieses Gerät wieder online ist.",
 
   // profiles/PostPages.tsx
   "Discover musicians": "Musiker entdecken",
