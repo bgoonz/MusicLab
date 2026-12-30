@@ -106,7 +106,9 @@ the live site shows no such setting: only a server on this computer, with a deve
   167 Transkun. Which is best is for Bryan's ear; no written score of it exists. That track has no guitar, voice or tune, so those models were only shown to run.
 - **Known:** an electric piano or organ the splitter leaves out of the piano part may be written worse than today.
 
-**Next step:** Bryan listens. Yes: the licence questions, a timed Modal run with Bryan's OK to the amount, then the release. No: tag and drop the branch.
+- **Bryan's ear (neo-soul track):** best so far is Dettato for keys with Tsumugi for bass and drums. `AUTO` is unchanged: one song, and Tsumugi's drums upset bar lines in the bench.
+
+**Next step:** Bryan listens to a song with guitar, voice or a tune. Yes: the licence questions, a timed Modal run with Bryan's OK to the amount, then the release. No: tag and drop the branch.
 ### 30 December 2026 — Firebase's core loads only when something needs it (`claude/firebase-core-later`, Claude Opus, side session)
 
 The home page's JavaScript was about to pass its 225 KiB limit with the My files branches. A signed-out visitor now downloads none of
