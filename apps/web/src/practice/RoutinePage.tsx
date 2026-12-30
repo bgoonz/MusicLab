@@ -304,7 +304,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
         </p>
       )}
 
-      <SharePanel routine={routine} flush={flush} />
+      <SharePanel key={routine.id} routine={routine} flush={flush} />
       {routine.sharedFrom && (
         <p className={c("muted small")}>
           From {routine.sharedFrom.ownerName}'s shared routine.

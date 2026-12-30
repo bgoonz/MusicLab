@@ -1418,6 +1418,10 @@ const catalog: Catalog = {
   "Back to live lessons": "Retour aux cours en direct",
   "This live lesson doesn't exist. Check the link.": "Ce cours en direct n'existe pas. Vérifiez le lien.",
 
+  // practice/deliver-recap.ts
+  "Your practice is saved, but the recap didn't reach {teacher}.": "Votre séance est enregistrée, mais le bilan n'est pas parvenu à {teacher}.",
+  "Your recap hasn't reached {teacher} yet. It will be sent when this device is back online.": "Votre bilan n'est pas encore parvenu à {teacher}. Il sera envoyé quand cet appareil sera de nouveau en ligne.",
+
   // practice/PlayRoutinePage.tsx
   "This device's storage is full, so this practice can't be picked up again after a reload. Save it when you finish.": "Le stockage de cet appareil est plein : cette séance ne pourra pas être reprise après un rechargement. Enregistrez-la quand vous aurez fini.",
   "Back to the calendar": "Retour au calendrier",
@@ -1428,6 +1432,7 @@ const catalog: Catalog = {
   "Discard this session?": "Abandonner cette séance\u00a0?",
   "What you just practiced won't be saved, and it won't count toward your history or your streak.": "Ce que vous venez de travailler ne sera pas enregistré et ne comptera ni dans votre historique ni dans votre série.",
   "Discard": "Abandonner",
+  "Finish without sending": "Terminer sans envoyer",
 
   // practice/RoutinePage.tsx
   "Removed \"{title}\" from the routine.": "«\u00a0{title}\u00a0» a été retiré de la routine.",
@@ -1438,6 +1443,7 @@ const catalog: Catalog = {
   // practice/SharePanel.tsx
   "Couldn't share the routine.": "Impossible de partager la routine.",
   "Couldn't stop sharing.": "Impossible d'arrêter le partage.",
+  "Just “{title}” (has its own link)": "Seulement «\u00a0{title}\u00a0» (a son propre lien)",
 
   // practice/SharedRoutinePage.tsx
   "Couldn't load the recaps.": "Impossible de charger les bilans.",

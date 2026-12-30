@@ -7,7 +7,7 @@ import { MUTE_SCRIPT } from "../../tests/mute";
 import { readyAt, type DailyPage } from "../daily-five";
 import { drive, firstLine, type Outcome } from "./drive";
 import { LISTEN_SCRIPT, MIC_SCRIPT, SILENCE_SCRIPT } from "./init";
-import { allowRequest, type Targets } from "./policy";
+import { allowRequest, isToolFrame, type Targets } from "./policy";
 
 export type BrowserName = "chromium" | "webkit" | "firefox";
 
@@ -40,12 +40,11 @@ async function toolFrame(
   sandbox: string,
   timeout: number,
 ): Promise<Frame> {
-  const origin = new URL(sandbox).origin;
   const deadline = Date.now() + timeout;
   for (;;) {
     const frame = tab
       .frames()
-      .find((f) => f !== tab.mainFrame() && f.url().startsWith(`${origin}/`));
+      .find((f) => f !== tab.mainFrame() && isToolFrame(f, sandbox));
     if (frame) return frame;
     if (Date.now() > deadline) throw new Error("the tool frame never appeared");
     await tab.waitForTimeout(25);
@@ -198,9 +197,7 @@ async function describeShown(tab: Page, sandbox: string): Promise<string> {
     )
       .replace(/\s+/g, " ")
       .slice(0, 120);
-    const frame = tab
-      .frames()
-      .find((f) => f.url().startsWith(new URL(sandbox).origin));
+    const frame = tab.frames().find((f) => isToolFrame(f, sandbox));
     const buttons = frame
       ? await frame.evaluate(() =>
           [...document.querySelectorAll("button")]
