@@ -112,6 +112,13 @@ export class DriveAccount {
       if (response.status === 401 || response.status === 404)
         throw new CloudError("signed-out");
       if (response.status === 409) throw new CloudError("signed-out");
+      // Drive was switched off for everyone (CLOUD_SYNC): My files asks how things stand, and carries on without it.
+      if (response.status === 503) {
+        const answer = (await response.json().catch(() => ({}))) as {
+          status?: string;
+        };
+        throw new CloudError(answer.status === "off" ? "signed-out" : "failed");
+      }
       if (response.status === 429) throw new CloudError("busy");
       if (!response.ok) throw new CloudError("failed");
       const answer = (await response.json()) as {

@@ -35,7 +35,7 @@ import WebKit
 /// (the frame may, in the app, by its `allow="microphone *"`; sandbox/controller.ts). The lock screen and
 /// Control Center are WebKit's own: it shows what plays with the name the tool frame gives
 /// (`navigator.mediaSession`), and its Pause suspends the tool's audio, which the SDK takes as the tool's
-/// Stop (packages/sdk/src/lock-screen.ts). Nothing here draws them: measured in the Simulator, WebKit's
+/// Stop (packages/sdk/src/timing/lock-screen.ts). Nothing here draws them: measured in the Simulator, WebKit's
 /// player took the lock screen from one set here (docs/plans/iphone-lock-screen-check.md).
 ///
 /// No listening in the background: the background mode would also let WebKit keep a microphone open

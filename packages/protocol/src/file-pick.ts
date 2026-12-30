@@ -40,6 +40,33 @@ export const FilePickResultSchema = z
 export type FilePickResult = z.infer<typeof FilePickResultSchema>;
 
 /**
+ * "Open in Score Player" in My files: the musician pressed it on a file, and the app gives that one file to the
+ * named `<input type="file">` of one of its own templates, as if they had picked it there. Sent once, to a
+ * template on its own page only (apps/web/src/files/open-in.ts). The SDK answers with "file.opened"; a sandbox
+ * from before it drops the message, and the app then says how to open the file in the tool.
+ */
+export const OpenFileEventSchema = z.strictObject({
+  kind: z.literal("open-file"),
+  /** The answer names it. */
+  id: z.number().int().positive(),
+  /** The id of the tool's file input. */
+  input: z.string().min(1).max(100),
+  name: z.string().min(1).max(400),
+  type: z.string().max(200),
+  bytes: bytes.refine((value) => value.byteLength <= FILE_PICK_MAX_BYTES, {
+    message: "the file is too big to open in a tool",
+  }),
+  modified: z.number(),
+});
+export type OpenFileEvent = z.infer<typeof OpenFileEventSchema>;
+
+/** The tool's answer: whether its input took the file. */
+export const FileOpenedSchema = z.strictObject({
+  id: z.number().int().positive(),
+  ok: z.boolean(),
+});
+
+/**
  * The media types a file is known by, from its extension: a folder on disk keeps no type, so the app
  * matches `accept` against these. Some extensions have more than one (a .webm take is usually sound only).
  */

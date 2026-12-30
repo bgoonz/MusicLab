@@ -53,6 +53,19 @@ export function subscribeCloudFlag(listener: () => void): () => void {
   return () => flagListeners.delete(listener);
 }
 
+/**
+ * What still has to be tried with the real Google: uploads that say how far they are (sync/send-with-progress.ts) and the
+ * offer to connect after a download. On only in a browser that opened `/files?try-new` (`=off` ends it). Take this out
+ * then, for everyone.
+ */
+export const TRIES_NEW = "practice-lab:files-try-new";
+export const triesNew = (): boolean => read(TRIES_NEW) === "1";
+
+export function noteTriesNew(search: string) {
+  const asked = new URLSearchParams(search).get("try-new");
+  if (asked !== null) write(TRIES_NEW, asked === "off" ? null : "1");
+}
+
 /** What this browser remembers of each account's Google Drive (sync/drive-files.ts). It stays after signing out. */
 export const DRIVE_RECORDS = "practice-lab:files-drive";
 
@@ -63,6 +76,19 @@ export const DRIVE_RECORDS = "practice-lab:files-drive";
 export function mayHoldDriveFiles(): boolean {
   return cloudFlag() !== null || /"id":/.test(read(DRIVE_RECORDS) ?? "");
 }
+
+/**
+ * Whether My files can use Google Drive here: on the website, not in the phone apps yet, which load none of its code
+ * and ask our server nothing. Whether an account may connect is the Worker's to say (CLOUD_SYNC in wrangler.toml).
+ */
+export const driveHere = (native = IS_NATIVE): boolean => !native;
+
+/** Whether the page loads the Drive code: for an account, for files it may have left here, and for Google's answer. */
+export const wantsDrive = (
+  { guest, connecting }: { guest: boolean; connecting: boolean },
+  native = IS_NATIVE,
+): boolean =>
+  driveHere(native) && (!guest || connecting || mayHoldDriveFiles());
 
 /** Whether a save goes into My files on the website, rather than to Downloads. */
 export function savesToMyFiles(): boolean {

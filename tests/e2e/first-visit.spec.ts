@@ -212,6 +212,7 @@ test("the tool plays before the app is there, and plays on evenly as the app tak
 });
 
 // One tool for each kind of code the sandbox loads only for the tools that name it (packages/sdk/src/optional.ts).
+// The release checks run only the simplest: these measure time, and the Mac is busy then.
 const FIRST_PRESSES: [slug: string, what: string, button: RegExp][] = [
   ["online-metronome", "nothing extra", /^Play$/],
   ["chord-progression-play-along", "the band, chords and shapes", /^Play$/],
@@ -230,7 +231,7 @@ const FIRST_PRESSES: [slug: string, what: string, button: RegExp][] = [
   ],
 ];
 for (const [slug, what, button] of FIRST_PRESSES)
-  test(`the first press sounds on time: ${slug} (${what})`, async ({
+  test(`the first press sounds on time: ${slug} (${what})${slug === "online-metronome" ? " @release" : ""}`, async ({
     page,
     browserName,
   }) => {
@@ -276,7 +277,7 @@ for (const [slug, what, button] of FIRST_PRESSES)
     if (movesFrames(browserName)) expect(await sameFrame(page)).toBe(true);
   });
 
-test("a device that has opened the app gets the app at once", async ({
+test("a device that has opened the app gets the app at once @release", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -324,7 +325,7 @@ test("a tool the app would start another way is started again by the app, from w
   ).toBeEnabled();
 });
 
-test("a part of the SDK that doesn't download at first is asked for again", async ({
+test("a part of the SDK that doesn't download at first is asked for again @release", async ({
   page,
 }) => {
   let refused = 0;

@@ -1,6 +1,6 @@
 import { IDBFactory } from "fake-indexeddb";
 import "fake-indexeddb/auto";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   REC,
   device,
@@ -20,10 +20,12 @@ import { FakeService } from "./fake-service";
 import { OWNER_FILE } from "./folder-owner";
 import { openCloudStore } from "./open-cloud-store";
 
-const flags = vi.hoisted(() => ({ loaded: false }));
-vi.mock("../../app/flags", async (original) => ({
-  ...(await original<typeof import("../../app/flags")>()),
-  flagsLoaded: () => flags.loaded,
+const platform = vi.hoisted(() => ({ native: false }));
+vi.mock("../../platform", async (original) => ({
+  ...(await original<typeof import("../../platform")>()),
+  get IS_NATIVE() {
+    return platform.native;
+  },
 }));
 
 beforeEach(() => {
@@ -52,6 +54,41 @@ describe("My files sync, one device to the other", () => {
     expect((await pc.store.read(long)).size).toBe(big.length);
   });
 
+  it("says which file is going up and how far all of them are", async () => {
+    const { mac } = await fakePair();
+    // Straight into the folder, so that nothing goes up before both are there.
+    await mac.local.save(REC, "A.m4a", text("x".repeat(1_000)));
+    await mac.local.save(REC, "B.m4a", text("x".repeat(3_000)));
+    const seen: string[] = [];
+    mac.engine.onStatus(({ uploading }) => {
+      const line = uploading
+        ? `${uploading.file.name} ${uploading.percent} of ${uploading.files}: ${uploading.allPercent}`
+        : "none";
+      if (line !== seen.at(-1)) seen.push(line);
+    });
+    await mac.engine.sync();
+    // 50.1% isn't news after 50%.
+    expect(seen).toEqual([
+      "none",
+      "A.m4a 50 of 2: 12",
+      "A.m4a 99 of 2: 25",
+      "B.m4a 50 of 2: 62",
+      "B.m4a 99 of 2: 99",
+      "none",
+    ]);
+  });
+
+  it("isn't uploading any more when the connection goes", async () => {
+    const { service, mac } = await fakePair();
+    await mac.store.save(REC, "Take.m4a", text("one"));
+    service.offline = true;
+    await mac.engine.sync();
+    expect(mac.engine.status).toMatchObject({
+      state: "offline",
+      uploading: null,
+    });
+  });
+
   it("dates a downloaded file by when it was saved", async () => {
     const { mac, pc, both } = await fakePair();
     const saved = await mac.store.save(REC, "Take.m4a", text("one"));
@@ -72,6 +109,18 @@ describe("My files sync, one device to the other", () => {
     expect(await onDisk(mac)).toEqual(want);
     expect(await onDisk(pc)).toEqual(want);
     expect(await service.tree()).toEqual(want);
+  });
+
+  it("says that a file waits while it is going up, and not any more once it is there", async () => {
+    const { service, mac } = await fakePair();
+    const during: number[] = [];
+    service.meanwhile = (call) => {
+      if (call === "create") during.push(mac.engine.status.waiting);
+    };
+    await mac.local.save(REC, "Take.m4a", text("one"));
+    await mac.engine.sync();
+    expect(during).toEqual([1]);
+    expect(mac.engine.status).toMatchObject({ state: "idle", waiting: 0 });
   });
 
   it("renames and deletes a file that is only in the cloud", async () => {
@@ -627,25 +676,28 @@ describe("whose files they are", () => {
   });
 });
 
-describe("the switch", () => {
-  it("gives no syncing store while the flag is off", () => {
-    flags.loaded = true;
-    vi.stubGlobal("navigator", { locks: {} });
-    const local = new DirectoryStore(new FakeDirectory("Practice Lab"));
-    const who = { connection: "ana", device: "Mac", place: "folder" as const };
-    expect(openCloudStore(local, new FakeService(), who)).toBeNull();
-    vi.stubGlobal("localStorage", { getItem: () => "filesSync" });
-    expect(openCloudStore(local, new FakeService(), who)).not.toBeNull();
+describe("where it can sync", () => {
+  const open = () =>
+    openCloudStore(
+      new DirectoryStore(new FakeDirectory("Practice Lab")),
+      new FakeService(),
+      { connection: "ana", device: "Mac", place: "folder" },
+    );
+  afterEach(() => {
+    platform.native = false;
     vi.unstubAllGlobals();
   });
 
-  it("doesn't take flags that haven't come for off", () => {
+  it("is the website, not the phone apps", () => {
     vi.stubGlobal("navigator", { locks: {} });
-    const local = new DirectoryStore(new FakeDirectory("Practice Lab"));
-    const who = { connection: "ana", device: "Mac", place: "folder" as const };
-    flags.loaded = false;
-    expect(openCloudStore(local, new FakeService(), who)).not.toBeNull();
-    vi.unstubAllGlobals();
+    expect(open()).not.toBeNull();
+    platform.native = true;
+    expect(open()).toBeNull();
+  });
+
+  it("needs Web Locks", () => {
+    vi.stubGlobal("navigator", {});
+    expect(open()).toBeNull();
   });
 });
 

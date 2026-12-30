@@ -27,6 +27,10 @@ the SDK or the app, and they make no sound. First baseline: 11 December 2026, br
   no readings, no click was asked for or heard). Misses against the targets are marked in the reports. The
   latency bench checks the timing feature’s tolerance. The [tap bench](#tap-results-19-december-2026) also checks accuracy when recorded sounds can be decoded.
 
+Wide vibrato has its own test, `tests/bench/vibrato.test.ts`: made-up voices of known pitch
+(`tuner/sung.ts`) through the same listening path, about 4 s. Its table is in
+[better listening](../proposals/better-listening.md#the-vibrato-fault-li1).
+
 ## Tuner bench
 
 **What it feeds.** The real `detectPitch` (`packages/sdk/src/input/pitch.ts`), framed the way the app's

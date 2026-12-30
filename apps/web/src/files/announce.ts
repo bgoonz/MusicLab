@@ -10,7 +10,31 @@ export type Announcement =
   | { type: "failed"; name: string; reason: string }
   | { type: "tip"; name: string }
   /** Just signed in with Google: Google Drive can be connected in one press. */
-  | { type: "drive"; connect: (from: string) => Promise<void> };
+  | {
+      type: "drive";
+      connect: (from: string) => Promise<void>;
+      notNow: () => void;
+    }
+  /** Downloaded, by someone who can connect a cloud and never has: the file goes along when they do. */
+  | {
+      type: "offer";
+      name: string;
+      /** Each opens in a tab of its own, so the tool stays as it is. */
+      places: readonly ((from: string) => Promise<void>)[];
+      notNow: () => void;
+      /** It went from the screen, however. */
+      closed: () => void;
+    }
+  /** Signed out, and files stay in this browser: they may be the last copies, so removing them is only offered. */
+  | {
+      type: "left";
+      title: string;
+      detail: string;
+      /** How many went. */
+      remove: () => Promise<number>;
+      /** Calls `close` once somebody signs in. Returns how to stop listening. */
+      untilSignedIn: (close: () => void) => () => void;
+    };
 
 const listeners = new Set<(announcement: Announcement) => void>();
 

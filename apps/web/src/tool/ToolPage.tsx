@@ -404,7 +404,10 @@ export function ToolPage() {
             openPassage={passage.openFile}
             bar={bar}
             {...(loaded.kind === "template"
-              ? { openTool: templateOpener("template", loaded.file, navigate) }
+              ? {
+                  openTool: templateOpener("template", loaded.file, navigate),
+                  opensFilesOf: loaded.file,
+                }
               : {})}
           />
         )

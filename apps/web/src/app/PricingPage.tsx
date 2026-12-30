@@ -1,4 +1,5 @@
-import { usePageMeta } from "./page-meta";
+import { shareImage, usePageMeta } from "./page-meta";
+import { PAGE_ART } from "../library/site-meta";
 import { useFreeOffer } from "./ai";
 import { freeBuildsSummary, modelName } from "./free-ai";
 import { count, estimatedBuilds, money } from "./credit-math";
@@ -34,6 +35,7 @@ export function PricingPage() {
   usePageMeta(
     t("{page} · Practice Lab Music", { page: t(TITLE) }),
     t(DESCRIPTION),
+    { image: shareImage(PAGE_ART.pricing) },
   );
   const offer = useFreeOffer();
   const packs = offer?.packs ?? [];

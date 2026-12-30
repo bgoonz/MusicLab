@@ -72,7 +72,7 @@ A routine is an ordered list of drills: a tool (or a template), preset settings,
 
 Whether a day was practised is derived from sessions. It is not a flag on the calendar week. The calendar holds plans and the planner conversation for that ISO week.
 
-Shared routines are `sharedRoutines/{shareId}`, readable by id, writable by the owner. Recaps live under that document.
+Shared routines are `sharedRoutines/{shareId}`, readable by id, writable by the owner. Its `routineId` is the routine's id, or `<routineId>--<drillId>` for one drill shared on its own (`shareKey`), so each keeps its own link. Recaps live under that document.
 
 ## Lessons
 

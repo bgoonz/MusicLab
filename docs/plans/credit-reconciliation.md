@@ -142,4 +142,4 @@ no charges, refunds or ledger changes.
 When fulfillment agrees, compare checkout clicks, created sessions and settled purchases.
 Use the [checkout study](../investigations/06-credit-funnel.md#user-study-and-acceptance) only
 if drop-off remains unexplained and Bryan approves recruitment. Keep any real purchase test
-separate. Feed the aggregate result into the [growth scorecard](exposure-plan.md#phased-execution).
+separate. Feed the aggregate result into the [adoption plan's monthly numbers](adoption-plan.md#reading-the-numbers).

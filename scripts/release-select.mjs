@@ -49,7 +49,7 @@ export const FOUNDATIONS = [
   /^playwright\.config\.ts$/,
   /^tests\/(mute\.ts|package\.json|e2e\/(helpers|origins)\.ts)$/,
   /^tests\/fixtures\//,
-  /^scripts\/(e2e-run|e2e-workers|e2e-v8-guard|e2e-rerun|verify-servers|build-[\w-]+|checks|release-select|e2e-changed|spec-files|heavy|shared-dir)\.(mjs|ts|sh)$/,
+  /^scripts\/(e2e-run|e2e-workers|e2e-v8-guard|e2e-rerun|e2e-hosted|verify-servers|build-[\w-]+|checks|release-select|e2e-changed|spec-files|heavy|shared-dir)\.(mjs|ts|sh)$/,
 ];
 
 /** Changes no tests/e2e spec can reach, beyond e2e-changed's IGNORED list. */

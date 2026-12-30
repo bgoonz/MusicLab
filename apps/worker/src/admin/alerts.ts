@@ -118,22 +118,68 @@ export interface SendEmail {
   send(message: unknown): Promise<void>;
 }
 
-/** A plain-text email as raw MIME, for Cloudflare's EmailMessage. */
+/** A file sent with an email. Its name and type are the Worker's own words, never a sender's. */
+export interface EmailAttachment {
+  name: string;
+  type: string;
+  base64: string;
+}
+
+/** Base64 in lines of 76, as email requires. */
+const base64Lines = (base64: string) =>
+  (base64.match(/.{1,76}/g) ?? []).join("\r\n");
+
+function base64Text(text: string) {
+  let binary = "";
+  for (const byte of new TextEncoder().encode(text))
+    binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+/** A plain-text email, with any attachments, as raw MIME for Cloudflare's EmailMessage. */
 export function rawEmail(
   from: string,
   to: string,
   subject: string,
   text: string,
   now: Date,
+  attachments: EmailAttachment[] = [],
 ): string {
   const id = `<${now.getTime()}.${Math.random().toString(36).slice(2)}@${from.split("@")[1] ?? "practicelab"}>`;
-  return [
+  const head = [
     `From: Practice Lab <${from}>`,
     `To: ${to}`,
     `Subject: ${subject.replace(/[\r\n]+/g, " ")}`,
     `Date: ${now.toUTCString()}`,
     `Message-ID: ${id}`,
     "MIME-Version: 1.0",
+  ];
+  if (attachments.length) {
+    // Every part is base64, which has no "-", so nothing sent can end a part early.
+    const boundary = `--practice-lab-${crypto.randomUUID()}`;
+    return [
+      ...head,
+      `Content-Type: multipart/mixed; boundary="${boundary}"`,
+      "",
+      `--${boundary}`,
+      "Content-Type: text/plain; charset=utf-8",
+      "Content-Transfer-Encoding: base64",
+      "",
+      base64Lines(base64Text(text)),
+      ...attachments.flatMap((file) => [
+        `--${boundary}`,
+        `Content-Type: ${file.type}; name="${file.name}"`,
+        `Content-Disposition: attachment; filename="${file.name}"`,
+        "Content-Transfer-Encoding: base64",
+        "",
+        base64Lines(file.base64),
+      ]),
+      `--${boundary}--`,
+      "",
+    ].join("\r\n");
+  }
+  return [
+    ...head,
     "Content-Type: text/plain; charset=utf-8",
     "Content-Transfer-Encoding: 8bit",
     "",
@@ -148,6 +194,7 @@ export async function sendAlert(
   subject: string,
   text: string,
   now: Date,
+  attachments: EmailAttachment[] = [],
 ): Promise<void> {
   // The runtime's own module; only loaded when the binding exists (never in tests or the build).
   const name = "cloudflare:email";
@@ -155,7 +202,11 @@ export async function sendAlert(
     EmailMessage: new (from: string, to: string, raw: string) => unknown;
   };
   await binding.send(
-    new EmailMessage(from, to, rawEmail(from, to, subject, text, now)),
+    new EmailMessage(
+      from,
+      to,
+      rawEmail(from, to, subject, text, now, attachments),
+    ),
   );
 }
 

@@ -54,9 +54,7 @@ a plan no longer here means the file of the same name in [archive/plans](../arch
 - [A second, complete dev environment](dev-environment.md): not started
 - Bug hunts with findings still open: [25 December](bug-hunt-2026-12-25.md), [15 December](bug-hunt-2026-12-15.md) and [6 December](bug-hunt-2026-12-06.md)
 
-## Reaching musicians (paused until Bryan reopens it)
+## Reaching musicians
 
-- [First practice and retention](first-practice-and-retention.md): comes before any outreach
-- [Exposure plan](exposure-plan.md) and the [research behind it](exposure-research.md)
-- [Outreach checklist](tester-outreach.md), the [posting log](outreach-posting-log.md) and a [Reddit draft](reddit-post.md)
+- [Adoption plan](adoption-plan.md): the only one, with its [research](adoption-research.md). Ads are still paused.
 - [Competition and monetization](competition-and-monetization.md)

@@ -4,23 +4,62 @@ import { Icon } from "../app/icons";
 import { showNotice } from "../app/undo";
 import { t, tn } from "../i18n";
 import { Button, Card, Notice } from "../ui";
+import { useFolderButton } from "./ChooseFolder";
 import { ConnectDrive } from "./ConnectDrive";
-import type { DriveSync, FilesState } from "./location";
+import type { DriveSync, EarlierFiles, FilesState } from "./location";
 import type { FileStore } from "./store";
 import type { SyncStatus } from "./sync/sync-engine";
 import styles from "./MyFilesPage.module.css";
 
 const c = classes(styles);
 
-function useStatus(sync: DriveSync | null | undefined): SyncStatus | null {
+/** How syncing is going, kept up to date. */
+export function useStatus(
+  sync: DriveSync | null | undefined,
+): SyncStatus | null {
   const [, update] = useState(0);
   useEffect(() => sync?.onStatus(() => update((n) => n + 1)), [sync]);
   return sync?.status() ?? null;
 }
 
-function statusText({ state, waiting, syncedAt }: SyncStatus): string {
+/** How long files may wait before it is worth a word: most are up sooner, and nothing should flash by. */
+const WAITS_MS = 10_000;
+
+/**
+ * Files wait to go up, and the browser may clear them: it hasn't promised to keep this site's storage. After a while
+ * without a visit Safari does (docs/features/my-files.md).
+ */
+function useMayBeCleared(waits: boolean): boolean {
+  const [may, setMay] = useState(false);
+  useEffect(() => {
+    if (!waits) return setMay(false);
+    let gone = false;
+    const timer = window.setTimeout(() => {
+      const asked = navigator.storage?.persisted?.() ?? Promise.resolve(false);
+      void asked.catch(() => false).then((lasting) => gone || setMay(!lasting));
+    }, WAITS_MS);
+    return () => {
+      gone = true;
+      window.clearTimeout(timer);
+    };
+  }, [waits]);
+  return may;
+}
+
+function statusText({
+  state,
+  waiting,
+  syncedAt,
+  uploading,
+}: SyncStatus): string {
   switch (state) {
     case "syncing":
+      if (uploading)
+        return tn(
+          uploading.files,
+          "Uploading {count} file",
+          "Uploading {count} files",
+        );
       return t("Syncing…");
     case "offline":
       return waiting
@@ -57,24 +96,41 @@ export function DriveBar({
   const { sync, connect, store } = state;
   const status = useStatus(sync);
   const [busy, setBusy] = useState(false);
+  // In a picked folder the files are the musician's own; when Drive is full, that says it.
+  const mayBeCleared = useMayBeCleared(
+    state.status === "cloud" && Boolean(status?.waiting) && !status?.full,
+  );
+  const folder = useFolderButton(state, "sm");
+  // With a folder picked already, its own bar changes it.
+  const choose = state.status === "cloud" ? folder.button : null;
   if (!sync || !status) {
     const kept = state.status === "cloud";
     if (!kept && !connect) return null;
     return (
-      <Notice
-        tone={kept ? "warn" : "info"}
-        role="status"
-        data-testid="drive-off"
-        action={connect && <ConnectDrive connect={connect} size="sm" />}
-      >
-        {kept
-          ? t(
-              "These files are only in this browser. Download the ones you want to keep: clearing browsing data deletes them. New saves go to your Downloads folder.",
+      <>
+        <Notice
+          tone={kept ? "warn" : "info"}
+          role="status"
+          data-testid="drive-off"
+          action={
+            (connect || choose) && (
+              <span className={c("folder-bar-actions")}>
+                {connect && <ConnectDrive connect={connect} size="sm" />}
+                {choose}
+              </span>
             )
-          : t(
-              "Connect your Google Drive to have these files on every device you sign in on.",
-            )}
-      </Notice>
+          }
+        >
+          {kept
+            ? t(
+                "These files are only in this browser. Download the ones you want to keep: clearing browsing data deletes them. New saves go to your Downloads folder.",
+              )
+            : t(
+                "Connect your Google Drive to have these files on every device you sign in on.",
+              )}
+        </Notice>
+        {folder.problem}
+      </>
     );
   }
   const run = (work: () => Promise<void>) => {
@@ -97,13 +153,20 @@ export function DriveBar({
           <Icon name="folder" size={18} />
           <span>
             Google Drive › Practice Lab
-            <span className={c("muted", "drive-status")} role="status">
-              {statusText(status)}
+            <span className={c("muted", "drive-status")}>
+              <span role="status">{statusText(status)}</span>
+              {/* Apart, so a screen reader hears the words once and not each percent. */}
+              {status.state === "syncing" && status.uploading && (
+                <span aria-hidden="true">
+                  {`, ${status.uploading.allPercent}%`}
+                </span>
+              )}
             </span>
           </span>
         </span>
         <span className={c("folder-bar-actions")}>
           {connect && <ConnectDrive connect={connect} size="sm" again />}
+          {choose}
           <Button
             size="sm"
             variant="ghost"
@@ -129,7 +192,15 @@ export function DriveBar({
           </Button>
         </span>
       </Card>
+      {folder.problem}
       {asks && <SyncFolder sync={sync} store={store} status={status} />}
+      {mayBeCleared && (
+        <Notice tone="warn" role="status" data-testid="keep-page-open">
+          {t(
+            "Not everything is in your Google Drive yet. Keep this page open until it is.",
+          )}
+        </Notice>
+      )}
       {status.full && (
         <Notice tone="warn" role="status">
           {t(
@@ -159,6 +230,48 @@ export function DriveBar({
         </Notice>
       )}
     </>
+  );
+}
+
+/** Files of an account connected before: they go to this one only after a yes. */
+export function EarlierFilesNotice({
+  earlier,
+  service = "Google Drive",
+}: {
+  earlier: EarlierFiles;
+  /** The one connected now, or that can be. */
+  service?: string;
+}) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <Notice
+      tone="info"
+      role="status"
+      data-testid="earlier-files"
+      action={
+        <Button
+          size="sm"
+          data-testid="add-earlier-files"
+          disabled={busy}
+          onClick={() => {
+            setBusy(true);
+            earlier
+              .add()
+              .catch(() => showNotice(t("That didn't work. Try again.")))
+              .finally(() => setBusy(false));
+          }}
+        >
+          {t("Add them here")}
+        </Button>
+      }
+    >
+      {tn(
+        earlier.count,
+        "{count} file in this browser is from another account you connected before. It stays apart. If you add it here, it goes to your {service} too, whenever that is connected.",
+        "{count} files in this browser are from another account you connected before. They stay apart. If you add them here, they go to your {service} too, whenever that is connected.",
+        { service },
+      )}
+    </Notice>
   );
 }
 

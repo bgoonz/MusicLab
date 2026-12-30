@@ -7,6 +7,7 @@ import { useUserSettings } from "../app/settings";
 import { useTheme } from "../app/theme";
 import { VideoResources } from "../videos/VideoResources";
 import { hasVideoResources } from "../services/youtube-library";
+import { templateSource } from "../library/templates";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import {
   drillSettings,
@@ -38,6 +39,7 @@ import { classes } from "../app/classes";
 import { Badge, Button, Card, Field, Notice, PageHeader } from "../ui";
 import styles from "./PlayRoutinePage.module.css";
 import { recapFrom, sendRecap } from "../services/shared-routines";
+import { deliverRecap, recapMissed } from "./deliver-recap";
 import {
   finishPractice,
   scoresFrom,
@@ -64,7 +66,7 @@ import {
   saveRoutineProgress,
   type RoutineProgress,
 } from "../services/routine-progress";
-import { sentOrQueued } from "../services/queued-write";
+import { WRITE_WAIT_MS, sentOrQueued } from "../services/queued-write";
 import { routineScene } from "../art/pages";
 
 const c = classes(styles);
@@ -112,6 +114,11 @@ export function PlayRoutinePage() {
   } = useServices();
   // For a routine a teacher shared: whether to send them this recap (the student chooses; off by default).
   const [sendToTeacher, setSendToTeacher] = useState(false);
+  /** The session is saved but its recap didn't reach the teacher: when it ended, and what to say. */
+  const [unsent, setUnsent] = useState<{
+    endedAt: number;
+    message: string;
+  } | null>(null);
   const { theme } = useTheme();
   const { settings: preferences } = useUserSettings();
   const navigate = useNavigate();
@@ -200,6 +207,16 @@ export function PlayRoutinePage() {
             .catch(() => null);
         }
         setSeconds(found.drills.map(() => 0));
+        setSendToTeacher(kept?.sendToTeacher === true);
+        setProof(kept?.proof ?? null);
+        setUnsent(
+          kept?.unsentEndedAt && found.sharedFrom
+            ? {
+                endedAt: kept.unsentEndedAt,
+                message: recapMissed(found.sharedFrom.ownerName),
+              }
+            : null,
+        );
         if (kept) {
           setIndex(kept.index);
           setSeconds(kept.seconds);
@@ -350,6 +367,9 @@ export function PlayRoutinePage() {
       startedAt: startedAt.current,
       savedAt: Date.now(),
       sessionId: sessionId.current,
+      sendToTeacher,
+      ...(unsent ? { unsentEndedAt: unsent.endedAt } : {}),
+      ...(proof ? { proof } : {}),
     };
     // A full or blocked store: say so once, and practice goes on (it just won't survive a reload).
     if (!saveRoutineProgress(owner.current, progress) && !toldFull.current) {
@@ -364,7 +384,17 @@ export function PlayRoutinePage() {
   // At each step at once; the running time every few seconds and when the page is hidden or closed.
   useEffect(() => {
     keep.current();
-  }, [routine, index, results, skipped, phase, pickUp]);
+  }, [
+    routine,
+    index,
+    results,
+    skipped,
+    phase,
+    pickUp,
+    sendToTeacher,
+    unsent,
+    proof,
+  ]);
   useEffect(() => {
     const every = window.setInterval(() => keep.current(), 5000);
     const onHide = () => keep.current();
@@ -397,6 +427,9 @@ export function PlayRoutinePage() {
     setSkipped(new Set());
     setPhase("practice");
     setPickUp("");
+    setSendToTeacher(false);
+    setUnsent(null);
+    setProof(null);
     setTimer(READY_TIMER);
     startedAt.current = Date.now();
     sessionId.current = newSessionId();
@@ -466,8 +499,11 @@ export function PlayRoutinePage() {
   }
 
   function finish(skippedNow = skipped) {
-    setPickUp(suggestPickUp(outcomes(skippedNow)));
+    // A note written for a recap that didn't arrive stays.
+    if (!unsent) setPickUp(suggestPickUp(outcomes(skippedNow)));
     setPhase("recap");
+    // More practice after a recap that didn't arrive: the session ends now, not then.
+    setUnsent((now) => now && { ...now, endedAt: Date.now() });
     if (routine?.sharedFrom && proofStart.current && !proof) {
       const list = outcomes(skippedNow);
       const total = list.reduce((sum, o) => sum + o.seconds, 0);
@@ -488,38 +524,53 @@ export function PlayRoutinePage() {
     }
   }
 
-  async function save() {
+  /** Saves the session, then sends the recap when `send`. Safe to press again: both keep their ids. */
+  async function save(send = sendToTeacher) {
     if (!routine) return;
     await saving.run(async () => {
       const session = {
         ...newSession(user.id, routine),
         id: sessionId.current,
         startedAt: startedAt.current,
-        endedAt: Date.now(),
+        endedAt: unsent?.endedAt ?? Date.now(),
         drills: outcomes(),
         pickUp: pickUp.trim().slice(0, 2000),
       };
       const sent = await sentOrQueued(sessions.save(session));
       // The routine may have been deleted while it was played; the session is saved either way.
-      const rest: Promise<unknown>[] = [
-        routines
-          .patch(routine.id, { lastPracticedAt: session.endedAt })
-          .catch(() => {}),
-      ];
-      if (sendToTeacher && routine.sharedFrom && db && !user.isGuest)
-        rest.push(
-          sendRecap(db, routine.sharedFrom.id, {
-            ...recapFrom(session, user, user.name),
-            ...(proof ? { proof: proof.code } : {}),
-          }).catch(() => {}),
-        );
-      // While the session itself waits for the connection, these wait with it.
-      if (sent) await sentOrQueued(Promise.all(rest));
+      const dated = routines
+        .patch(routine.id, { lastPracticedAt: session.endedAt })
+        .catch(() => {});
+      if (!unsent) {
+        analytics.count("session_completed");
+        if (session.drills.reduce((sum, o) => sum + o.seconds, 0) >= 60)
+          analytics.practiced();
+        void profiles.practiced(user).catch(() => {});
+      }
+      const teacher = routine.sharedFrom;
+      if (send && teacher && db && !user.isGuest) {
+        const recap = {
+          ...recapFrom(session, user, user.name),
+          ...(proof ? { proof: proof.code } : {}),
+        };
+        try {
+          await deliverRecap(
+            () => sendRecap(db, teacher.id, recap),
+            teacher.ownerName,
+            // While the session itself waits for the connection, the recap waits with it.
+            sent ? WRITE_WAIT_MS : 0,
+          );
+        } catch (error) {
+          // Stay here, with the note and the results, and say so.
+          setUnsent({
+            endedAt: session.endedAt,
+            message: recapMissed(teacher.ownerName, error),
+          });
+          return;
+        }
+      }
+      if (sent) await sentOrQueued(dated);
       forget();
-      analytics.count("session_completed");
-      if (session.drills.reduce((sum, o) => sum + o.seconds, 0) >= 60)
-        analytics.practiced();
-      void profiles.practiced(user).catch(() => {});
       navigate("/calendar");
     }, t("Couldn't save this practice."));
   }
@@ -680,6 +731,8 @@ export function PlayRoutinePage() {
           </Button>
           <Button
             data-testid="discard-session"
+            // Already in the history: only the recap is left to send.
+            disabled={unsent !== null}
             onClick={() =>
               void confirm({
                 title: t("Discard this session?"),
@@ -701,6 +754,34 @@ export function PlayRoutinePage() {
             {t("Discard")}
           </Button>
         </div>
+        {unsent && (
+          <Notice
+            tone="bad"
+            role="alert"
+            data-testid="recap-unsent"
+            action={
+              <span className={c("row")}>
+                <Button
+                  size="sm"
+                  data-testid="resend-recap"
+                  disabled={saving.busy}
+                  onClick={() => void save(true)}
+                >
+                  {t("Try again")}
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={saving.busy}
+                  onClick={() => void save(false)}
+                >
+                  {t("Finish without sending")}
+                </Button>
+              </span>
+            }
+          >
+            {unsent.message}
+          </Notice>
+        )}
         <ActionError error={saving.error} />
       </main>
     );
@@ -827,6 +908,7 @@ export function PlayRoutinePage() {
             theme={theme}
             progress={progress}
             fromCommunity={communityCopies[index] === true}
+            ownTemplate={templateSource(tool) !== undefined}
             settings={drillSettings(drill!)}
             review={reviews[index]}
             onEvent={(event) => {

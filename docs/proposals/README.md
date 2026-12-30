@@ -51,7 +51,9 @@ land. It grew out of [the trial of the release's tests there](release-tests-on-g
 | [Translating the tools](translating-the-tools.md) (E29) | Read Analytics first, then test one tool; AI-built tools in the musician's language now | TR1–TR5 |
 | [Android launch](android-launch.md) (F6) | Not yet; look again 1 March 2027 | AN1–AN4 |
 
-Measured the same day, not decided yet: [Speed after the first load](speed-after-first-load.md). Fetch the pressed note first
+Measured 30 December, recommendation **no**: [cleaning the echo out of a lesson's recording](lesson-recording-cleanup.md).
+
+Measured 29 December, not decided yet: [Speed after the first load](speed-after-first-load.md). Fetch the pressed note first
 (live 29 December), stop downloading every tool's code again, keep what Song Studio heard.
 
 Also researched that day, a list to choose from with nothing decided: [the modern web in 2027](modern-web-2027.md). Best
@@ -185,7 +187,7 @@ Built 3 December and already marked built in the README table: markers `ec388cc`
 | [Admin and operations](admin-and-operations.md) | Admin page, metrics, outside services |
 | [Admin panel](admin-panel.md) | Ranked ideas for the admin page (6 Dec): six groups with a Home, Money page, audit log, AI key limits, alerts, phone fixes |
 | [Security and privacy](security-and-privacy.md) | Open audit items, and privacy rules for the new SDK capabilities |
-| [Growth and search](growth-and-search.md) | Search discoverability, links and content |
+| [Adoption plan](../plans/adoption-plan.md) | How musicians find us: search, links, teachers and communities |
 
 ### Outside projects
 

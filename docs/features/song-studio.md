@@ -109,7 +109,8 @@ stacked under anything else.
   and from six taps in a go `lab.notation.beatsFromTaps` reads the beats of each tapped stretch. The rest of the
   song follows from them (`songScore`'s `grid`, taps held to 45 ms); a later go replaces taps only where it
   overlaps the old ones, so stretches add up, and the taps are kept for the song. **A bar starts here** then
-  marks a bar on the beat nearest that second, and Half and Double tempo thin the tapped beats or add midpoints.
+  marks a bar on the beat nearest that second and moves only the bar lines: the tapped tempo and the meter stay.
+  Half and Double tempo thin the tapped beats or add midpoints.
   Not playing, four presses still set a tempo. As heard clears the taps too.
 - **Save** (a screen): full score, lead sheet and chord chart as PDF (`lab.notation.songChart`, the preview and
   the PDF from one drawing; the full score prints from its sheet, drawn out of sight), MusicXML, and MIDI two
@@ -273,7 +274,7 @@ UTC day at a time, nothing charged:
   the saved file's name), `packages/protocol/src/media.test.ts`, `packages/sdk/src/recordings/media.test.ts`,
   `services/stems/test_ticket.py` (which files the zip holds), and `tests/e2e/song-studio.spec.ts` (one press on the template's page, the
   player's button on `/edit`; they run only with `E2E_FREE_API=https://free.test`, since the test app has no
-  Worker address otherwise).
+  Worker address otherwise; the release checks run them that way by themselves).
 - The app asks the Worker whether it can separate songs when a tool first offers it. A song that opened before
   the answer came is looked at again when it does (`MediaPanel.tsx`), so the offer is never missing.
 - Playing: the parts at their levels are mixed into one WAV that the player's own element plays; all at full is
@@ -356,6 +357,9 @@ conditions (Bryan); the page credits "Notes by MuScriptor (Kyutai, Mirelo)" anyw
 off switch: [services/transcription/README.md](../../services/transcription/README.md). The separation is
 unchanged: it gives the sound of each part (Stems: Solo, Mute, Save, slowed down); MuScriptor gives only notes.
 
+- **Where it runs:** on Song Studio's own pages, and as a routine's step while it is the site's own template, unchanged
+  (`templateSource`, never its name). An edited copy, the `/edit` page and any other tool write the notes the usual way
+  (`ToolFrame.tsx`: `openTool` or `ownTemplate`).
 - **Who gets it:** everyone, signed in or not, free up to a monthly budget (`NOTES_MONTHLY_MAX` songs, the Worker's
   `notes.ts`), with brakes: songs a day for everyone together, per account or browser, and per network. When the
   Worker says no, the song is written the usual way and the status says why. A development build can use MuScriptor

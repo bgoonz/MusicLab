@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { useIsAdmin } from "../admin/access";
 import { AccountButton } from "./Account";
-import { FEEDBACK_FORM } from "./ContactForm";
+import { FEEDBACK_FORM } from "./feedback-form";
 import { classes } from "./classes";
 import { isHiddenPath, useHiddenPaths, WEB_ONLY_BETA } from "./features";
 import { Icon } from "./icons";

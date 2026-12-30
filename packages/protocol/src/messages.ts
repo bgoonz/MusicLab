@@ -2,6 +2,7 @@ import "./zod-config";
 import { z } from "zod";
 import { LIMITS, ToolSchema } from "./manifest";
 import { ExcerptSchema } from "./excerpt";
+import { OpenFileEventSchema } from "./file-pick";
 import { AudioStateSchema } from "./audio";
 import { MediaStateSchema } from "./media";
 import { VideoStateSchema } from "./video";
@@ -66,6 +67,8 @@ export const REQUEST_METHODS = [
   "excerpt.open",
   /** After 1.0: only asked of a host whose init says `myFiles` (lab.files.pick, file-pick.ts). */
   "file.pick",
+  /** After 1.0: only sent in answer to an "open-file" input event, which a 1.0 app never sends (file-pick.ts). */
+  "file.opened",
 ] as const;
 export type RequestMethod = (typeof REQUEST_METHODS)[number];
 
@@ -236,6 +239,7 @@ export const InputEventSchema = z.discriminatedUnion("kind", [
     kind: z.literal("transcribing"),
     fraction: z.number().min(0).max(1),
   }),
+  OpenFileEventSchema,
 ]);
 export type InputEvent = z.infer<typeof InputEventSchema>;
 

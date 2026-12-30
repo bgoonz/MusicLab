@@ -486,7 +486,10 @@ function BuildMore({ open, children }: { open: boolean; children: ReactNode }) {
   const [started] = useState(open);
   return (
     <details className={c("more")} open={started || undefined}>
-      <summary data-testid="ai-more">{t("More")}</summary>
+      <summary data-testid="ai-more">
+        {t("More")}
+        <Icon name="more" size={18} />
+      </summary>
       <div className={c("fields")}>{children}</div>
     </details>
   );

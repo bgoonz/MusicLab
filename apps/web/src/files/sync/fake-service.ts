@@ -127,6 +127,8 @@ export class FakeService implements CloudService {
       this.#room(upload.blob.size);
       this.#free(upload);
       await upload.onSession(`session-${token}`);
+      for (const share of [0.5, 0.501, 1])
+        upload.onProgress?.(share * upload.blob.size);
       const file = await this.#describe(token, upload);
       return {
         file: this.#put({ file, blob: upload.blob, trashed: false }),

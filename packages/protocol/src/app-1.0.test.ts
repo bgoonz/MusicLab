@@ -47,7 +47,13 @@ const ADDED_AFTER_1_0 = {
   // The passage picker's file (lab.reading.pickPassage): only asked of a host whose init says `pickPassage`.
   // lab.files.pick (My files, 20 December 2026): only asked of a host whose init says `myFiles`; elsewhere
   // the SDK opens the browser's own chooser in the tool, as before.
-  requestMethods: ["media.analyze", "excerpt.open", "file.pick"] as string[],
+  // "Open in" in My files (30 December 2026): only the answer to a message a 1.0 app never sends.
+  requestMethods: [
+    "media.analyze",
+    "excerpt.open",
+    "file.pick",
+    "file.opened",
+  ] as string[],
 };
 
 describe("the 1.0 phone app and today's sandbox", () => {
