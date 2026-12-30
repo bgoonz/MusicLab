@@ -6,8 +6,10 @@ import { FakeDrive } from "../../apps/web/src/files/sync/fake-drive";
  * pretend Drive. The browser tests have no accounts, so the page is told who is signed in.
  */
 class Cloud {
-  readonly drive = new FakeDrive();
+  drive = new FakeDrive();
   connected = false;
+  /** The connection: another Google account is another id. */
+  id = "ana-drive";
 
   async open(page: Page, path: string) {
     await page.goto(path);
@@ -36,7 +38,7 @@ class Cloud {
     );
     await page.route("**/cloud/*", async (route) => {
       const path = new URL(route.request().url()).pathname;
-      const id = "ana-drive";
+      const { id } = this;
       switch (path.split("/").pop()) {
         case "connections":
           return route.fulfill({
@@ -246,4 +248,38 @@ test("signing out names the files that stay, and removes them only when asked", 
   await cloud.signIn(page);
   await expect(page.getByTestId("file-row")).toHaveCount(2);
   expect(cloud.drive.tree()).toHaveLength(2);
+});
+
+test("a second Google account gets the files of the first only after a yes", async ({
+  page,
+}) => {
+  const cloud = new Cloud();
+  cloud.connected = true;
+  await cloud.serve(page);
+  await cloud.open(page, "/files");
+  await expect(page.getByTestId("drive-bar")).toContainText("Up to date");
+  await add(page, "Set list.txt", "Blue in Green");
+  await expect.poll(() => cloud.drive.tree().length).toBe(1);
+  await page.getByTestId("disconnect-drive").click();
+  await expect(page.getByTestId("drive-off")).toBeVisible();
+
+  cloud.id = "other-drive";
+  cloud.drive = new FakeDrive();
+  await page.getByTestId("connect-drive").click();
+  await page.getByRole("link", { name: "Allow" }).click();
+  await expect(page).toHaveURL(/\/files\/connect$/);
+  await cloud.signIn(page);
+  await expect(page).toHaveURL(/\/files$/);
+  const question = page.getByTestId("earlier-files");
+  await expect(question).toContainText("1 file in this browser");
+  await expect(page.getByTestId("drive-bar")).toContainText("Up to date");
+  await expect(page.getByTestId("file-row")).toHaveCount(0);
+  expect(cloud.drive.tree()).toEqual([]);
+
+  await question.getByTestId("add-earlier-files").click();
+  await expect(question).toBeHidden();
+  await expect(page.getByTestId("file-row")).toContainText("Set list.txt");
+  await expect
+    .poll(() => cloud.drive.tree())
+    .toEqual(["Notes & data/Set list.txt=Blue in Green"]);
 });

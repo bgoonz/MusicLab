@@ -396,8 +396,8 @@ that, and only when `cloud_connections` is empty, because each row is the only w
   `drive-files.ts`). Offline, after 5 seconds, or when a tab was closed halfway, everything stays, for that account only, and the page says
   so. On a shared computer that means copies can stay until that person signs in there again; nobody else sees them in Practice Lab.
 - **Only the account that signs out is tidied,** never another one by old records. Disconnecting and switching off both set `on` to false.
-- **Another Google account:** earlier connections are remembered (`before`) until their files are in the new folder. They then go up
-  to the new Drive, also those the old Drive has.
+- **Another Google account:** earlier connections are remembered (`before`) while the browser holds files of theirs, which go to the new Drive
+  only after a yes (below).
 - **Deleting the account** stops when Drive can't be asked, instead of guessing that nothing is only here.
 - **Switched off while signed out:** the code loads wherever this browser remembers a connection (`mayHoldDriveFiles` in `files/flags.ts`).
 - **Flags that haven't come are not "off"** (`featureKnown` in `app/features.ts`): things stay as this browser last saw them. No flags at
@@ -417,8 +417,10 @@ Bryan's ([asked with a recommendation](../human-tasks.md#a34-try)):
    signing out leaves files in the browser (Drive hasn't got them, couldn't be asked, or was disconnected), a note says how many and why, that removing
    them can't be undone, and offers **Keep** or **Remove from this browser** (`sayWhatStayed` in `drive-files.ts`). Nothing goes by itself. The note shows
    once, for a minute, and closes when somebody signs in. Remove takes exactly the files it counted, never one that has changed since, and never touches Drive.
-2. **A second Google account.** Connecting one moves the first one's files in this browser into it, and they go up to the second Drive.
-   The reviewer suggests asking first.
+2. **A second Google account: decided 29 December, ask first** ("Yes, ask first", typed to the orchestrator). Files of the account connected before stay
+   apart in the browser. My files says how many there are, with **Add them here** (`earlier` in `drive-files.ts`): only that puts them with the others, and
+   so in the Drive connected now. Not answering changes nothing, and connecting the first account again brings them back. They count as only
+   here when the account is deleted, and are named at sign-out.
 
 **Then staff accounts only:** Bryan tries the real Drive before anyone else gets it. `CLOUD_SYNC` isn't enough to see it: the app's flag
 `filesSync` is off too, and the try turns it on in one browser only (`practice-lab:features`), not on the admin page, where it is for everyone.

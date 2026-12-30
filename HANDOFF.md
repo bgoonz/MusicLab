@@ -109,6 +109,17 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 29 December 2026 — A second Google account gets no files without a yes (Claude Opus, side session)
+
+Branch `claude/ask-before-second-account`, part app, on top of `claude/offer-to-remove-leftovers`. Bryan's choice ("Yes, ask first").
+
+- **What changed:** when someone connects another Google account, files of the first stay apart in the browser. My files says how many, with
+  "Add them here"; only that copies them to the new Drive ([how](docs/plans/my-files-sync.md#steps)).
+- **The settings count:** `scripts/worker-settings.mjs` now has the 17 secrets that are live, by the names Bryan listed. The two for the live lessons'
+  relay aren't set ([D1](docs/human-tasks.md)); they are counted as still to come. The total stays 52.
+
+**Next step:** land it after the leftovers branch. The Dropbox branch merges both; `EarlierFilesNotice` takes the service's name.
+
 ### 29 December 2026 — Signing out offers to remove the files that stay (Claude Opus, side session)
 
 Branch `claude/offer-to-remove-leftovers`, part app. Bryan's choice for My files with Google Drive on a shared computer; Drive is still off.

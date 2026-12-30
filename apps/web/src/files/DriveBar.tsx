@@ -5,7 +5,7 @@ import { showNotice } from "../app/undo";
 import { t, tn } from "../i18n";
 import { Button, Card, Notice } from "../ui";
 import { ConnectDrive } from "./ConnectDrive";
-import type { DriveSync, FilesState } from "./location";
+import type { DriveSync, EarlierFiles, FilesState } from "./location";
 import type { FileStore } from "./store";
 import type { SyncStatus } from "./sync/sync-engine";
 import styles from "./MyFilesPage.module.css";
@@ -159,6 +159,48 @@ export function DriveBar({
         </Notice>
       )}
     </>
+  );
+}
+
+/** Files of an account connected before: they go to this one only after a yes. */
+export function EarlierFilesNotice({
+  earlier,
+  service = "Google Drive",
+}: {
+  earlier: EarlierFiles;
+  /** The one connected now, or that can be. */
+  service?: string;
+}) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <Notice
+      tone="info"
+      role="status"
+      data-testid="earlier-files"
+      action={
+        <Button
+          size="sm"
+          data-testid="add-earlier-files"
+          disabled={busy}
+          onClick={() => {
+            setBusy(true);
+            earlier
+              .add()
+              .catch(() => showNotice(t("That didn't work. Try again.")))
+              .finally(() => setBusy(false));
+          }}
+        >
+          {t("Add them here")}
+        </Button>
+      }
+    >
+      {tn(
+        earlier.count,
+        "{count} file in this browser is from another account you connected before. It stays apart. If you add it here, it goes to your {service} too, whenever that is connected.",
+        "{count} files in this browser are from another account you connected before. They stay apart. If you add them here, they go to your {service} too, whenever that is connected.",
+        { service },
+      )}
+    </Notice>
   );
 }
 

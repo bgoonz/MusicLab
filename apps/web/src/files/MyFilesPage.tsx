@@ -13,7 +13,7 @@ import { Button, Card, EmptyState, Notice, PageHeader, Segmented } from "../ui";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { filesHref } from "./announce";
 import { ConnectDrive } from "./ConnectDrive";
-import { DriveBar } from "./DriveBar";
+import { DriveBar, EarlierFilesNotice } from "./DriveBar";
 import { FileList, sizeText } from "./FileList";
 import { FOLDERS, TOP_FOLDERS, isKnownFolder, placeAdded } from "./layout";
 import {
@@ -74,6 +74,7 @@ export function MyFilesPage() {
   return (
     <main className={c("page files-page")} data-testid="my-files">
       <Header state={state} />
+      {state.earlier && <EarlierFilesNotice earlier={state.earlier} />}
       <Body state={state} />
     </main>
   );

@@ -66,8 +66,7 @@ When he finishes one, tick it here.
   - **Leftover files on a shared computer:** when Drive can't be reached as someone signs out, their files stay in that browser and the
     page says so; should it also offer to remove them? **Decided 29 December: yes, offer it.** Built on `claude/offer-to-remove-leftovers`.
   - **A second Google account:** connecting another one copies the files in this browser into that account's Drive too; should it ask first?
-    _Recommended: yes, ask, because someone's music could land in a Drive they didn't mean. A session builds that before anyone but staff gets
-    Drive. Until then, use one Google account in the try._
+    **Decided 29 December: yes, ask first.** Built on `claude/ask-before-second-account`. Until that is live, use one Google account in the try.
 
   **1. Check Google's side** (2 min). All of it was done on 29 December, so only look. In
   [Google's console](https://console.cloud.google.com), with the project `practice-lab-dev-9d0aa3` at the top:

@@ -480,45 +480,121 @@ describe("a connected account", () => {
     await expect(files.unsent()).rejects.toThrow();
   });
 
-  it("shows and sends what an earlier Google account hadn't got yet", async () => {
-    let files = newBrowser();
-    await files.follow(ana);
-    await settled();
-    drive.offline = true;
-    await save("Unsent.m4a");
-    await filesState().sync!.disconnect();
-    worker.drives.set("ana", { id: "connection-other", ended: false });
-    // Not there yet, as when the page closes at that moment: counted, and moved the next time.
-    files = reload();
-    await files.follow(ana);
-    expect(await shown()).toEqual(["Other/Unsent.m4a"]);
-    drive.offline = false;
-    files.look(true);
-    await settled();
-    expect(drive.tree()).toEqual(["Other/Unsent.m4a=Unsent.m4a"]);
-    expect(await inBrowser("ana")).toEqual([]);
-    expect(await inBrowser("other")).toEqual(["Other/Unsent.m4a"]);
-    expect(await files.unsent()).toBe(0);
-  });
+  describe("another Google account", () => {
+    /** One file in the first account's Drive and one that isn't; then the second account's own, empty Drive. */
+    const second = async () => {
+      const files = newBrowser();
+      await files.follow(ana);
+      await save("Sent.m4a");
+      await settled();
+      drive.offline = true;
+      await save("Unsent.m4a");
+      await filesState().sync!.disconnect();
+      worker.drives.set("ana", { id: "connection-other", ended: false });
+      drive = new FakeDrive();
+      await files.recheck();
+      await settled();
+      return files;
+    };
+    const both = ["Other/Sent.m4a", "Other/Unsent.m4a"];
 
-  it("leaves an earlier account's file where it is, and counts it, when it can't be moved", async () => {
-    const files = newBrowser();
-    await files.follow(ana);
-    await save("Take.m4a");
-    await settled();
-    await filesState().sync!.disconnect();
-    worker.drives.set("ana", { id: "connection-other", ended: false });
-    const full = vi
-      .spyOn(DirectoryStore.prototype, "save")
-      .mockRejectedValue(new DOMException("full", "QuotaExceededError"));
-    await files.recheck();
-    expect(await inBrowser("ana")).toEqual(["Other/Take.m4a"]);
-    expect(await files.unsent()).toBe(1);
-    full.mockRestore();
-    await reload().follow(ana);
-    // The pretend Drive is the same one, so the copy that came along is known there already.
-    await settled();
-    expect(await shown()).toEqual(["Other/Take.m4a"]);
+    it("gets nothing of the first one's until the musician says yes", async () => {
+      await second();
+      expect(filesState().earlier).toMatchObject({ count: 2 });
+      expect(await shown()).toEqual([]);
+      // Nor by starting again, looking again, or disconnecting and connecting.
+      let files = reload();
+      await files.follow(ana);
+      files.look(true);
+      await settled();
+      await filesState().sync!.disconnect();
+      expect(filesState().earlier).toMatchObject({ count: 2 });
+      expect(cloudFlag()).toBe("here");
+      worker.drives.set("ana", { id: "connection-other", ended: false });
+      files = reload();
+      await files.follow(ana);
+      await settled();
+      expect(drive.tree()).toEqual([]);
+      expect(await inBrowser("ana")).toEqual(both);
+
+      await filesState().earlier!.add();
+      await settled();
+      await vi.waitFor(() => expect(drive.tree()).toHaveLength(2));
+      expect(await shown()).toEqual(both);
+      expect(await inBrowser("ana")).toEqual([]);
+      expect(filesState().earlier).toBeNull();
+      expect(await files.unsent()).toBe(0);
+    });
+
+    it("isn't asked about when nothing of the first one is here", async () => {
+      const files = newBrowser();
+      await files.follow(ana);
+      await settled();
+      await filesState().sync!.disconnect();
+      worker.drives.set("ana", { id: "connection-other", ended: false });
+      await files.recheck();
+      expect(filesState().earlier).toBeNull();
+      expect(localStorage.getItem("practice-lab:files-drive")).toContain(
+        '"before":[]',
+      );
+    });
+
+    it("leaves them where they were when the first one is connected again", async () => {
+      const files = await second();
+      await save("New.m4a");
+      await settled();
+      await filesState().sync!.disconnect();
+      worker.drives.set("ana", { id: "connection-ana", ended: false });
+      await files.recheck();
+      expect(await shown()).toEqual(both);
+      // Now the other one's file is the one apart.
+      expect(filesState().earlier).toMatchObject({ count: 1 });
+      expect(await inBrowser("other")).toEqual(["Other/New.m4a"]);
+    });
+
+    it("can have them added while nothing is connected", async () => {
+      await second();
+      await filesState().sync!.disconnect();
+      await filesState().earlier!.add();
+      expect(filesState()).toMatchObject({
+        status: "cloud",
+        sync: null,
+        earlier: null,
+      });
+      expect(await shown()).toEqual(both);
+      expect(drive.tree()).toEqual([]);
+    });
+
+    it("counts them before the account is deleted, and names them when signing out", async () => {
+      const files = await second();
+      expect(await files.unsent()).toBe(2);
+      await files.send();
+      await files.follow(null);
+      expect(filesState().earlier ?? null).toBeNull();
+      const next = reload();
+      await next.follow(null);
+      next.sayWhatStayed();
+      const note = heard.at(-1) as Extract<Announcement, { type: "left" }>;
+      expect(note.title).toBe("2 files stay in this browser");
+      expect(note.detail).toContain("another Google Drive");
+      expect(await note.remove()).toBe(2);
+      expect(await inBrowser("ana")).toEqual([]);
+    });
+
+    it("keeps a file where it is, and still asks, when it can't be moved", async () => {
+      const files = await second();
+      const full = vi
+        .spyOn(DirectoryStore.prototype, "save")
+        .mockRejectedValue(new DOMException("full", "QuotaExceededError"));
+      await filesState().earlier!.add();
+      expect(await inBrowser("ana")).toEqual(both);
+      expect(filesState().earlier).toMatchObject({ count: 2 });
+      expect(await files.unsent()).toBe(2);
+      full.mockRestore();
+      await filesState().earlier!.add();
+      await settled();
+      expect(await shown()).toEqual(both);
+    });
   });
 
   it("stays connected while it isn't known yet whether the feature is on", async () => {
@@ -699,6 +775,32 @@ describe("a folder picked on this computer", () => {
     await vi.waitFor(() => expect(filesState().status).toBe("cloud"));
     await settled();
     expect(await shown()).toEqual(["Other/Old.m4a"]);
+    off();
+  });
+
+  it("doesn't take in another account's files without a yes", async () => {
+    worker.drives.set("ana", { id: "connection-ana", ended: false });
+    const files = newBrowser();
+    await files.follow(ana);
+    await save("Take.m4a");
+    await settled();
+    await filesState().sync!.disconnect();
+    worker.drives.set("ana", { id: "connection-other", ended: false });
+    await files.recheck();
+    pickable(await withFile());
+    const off = files.watch();
+    await chooseFolder();
+    await vi.waitFor(() =>
+      expect(filesState()).toMatchObject({
+        status: "ready",
+        earlier: { count: 1 },
+      }),
+    );
+    expect(await shown()).toEqual(["Other/Old.m4a"]);
+    await filesState().earlier!.add();
+    expect(await shown()).toEqual(["Other/Old.m4a", "Other/Take.m4a"]);
+    // The folder itself still waits for its own yes.
+    expect(filesState().sync!.status().state).toBe("not-started");
     off();
   });
 
