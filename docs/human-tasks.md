@@ -249,24 +249,14 @@ first is one minute. The items about it below only point there. The Google Ads c
 
 <a id="a36"></a>
 
-- [ ] **A36. Free builds for anyone, on your Claude plan's API credits** (~20 min; added 30 December). Built and switched off.
-  What Anthropic allows, the limits and the privacy words are in [the plan](plans/monthly-build-pool.md).
-  1. **Claim the credits.** claude.ai › Settings › Billing › API credits: link a Claude Console organization. The link can't be changed
-     without their support, and every key in that organization spends the same credits, so use one that nothing else uses.
-  2. **Make sure it can't cost money.** In that organization, at platform.claude.com › Billing: auto-reload **off**, and no bought credits.
-  3. **A workspace of its own**, "Practice Lab", with a monthly spend limit of $100. **Check that the key you stored (step 4) belongs to this
-     workspace:** Console › API keys names each key's workspace. A key from another one isn't held by this limit; make one here and store it again.
-  4. ~~**Store the key.**~~ Done 30 December: it is the Worker secret `CLAUDE_API_KEY`. Nothing uses it until `POOL_LIVE` is "true".
-     Only if step 3 calls for another key, store that one in your own terminal and paste it when asked, never in a chat or a file:
-
-     ```bash
-     cd "/Users/bryan/Developer/Music Tool/apps/worker" && npx wrangler secret put CLAUDE_API_KEY
-     ```
-
-  5. **Tell a session** that steps 1 to 3 are done. It then sets `POOL_LIVE` and it goes on. The renewal day is set to the 6th: the Console shows the credits expiring on 6 January. Bryan first gave the 17th, so look on 6 January that new credits came.
-
-  Decided 30 December: **yes** to migration 0027 on the live database when this lands; you want it on as soon as it can be; the
-  [privacy words](plans/monthly-build-pool.md#what-visitors-read) and the limits were left to the session, which kept them as proposed.
+- [ ] **A36. Free builds for anyone, on your Claude plan's API credits** (~5 min left; added 30 December). Built, and on
+  from the moment it lands. What Anthropic allows, the limits and the privacy words are in [the plan](plans/monthly-build-pool.md).
+  - Done 30 December: the credits are claimed, in an organization with no payment method, so it can't be charged; the key from that organization's API keys
+    page is stored as the Worker secret `CLAUDE_API_KEY`. Keep auto-reload off and buy no credits there.
+  - Decided 30 December: **yes** to migration 0027 on the live database when this lands, and to switching it on; the
+    [privacy words](plans/monthly-build-pool.md#what-visitors-read) and the limits were left to the session, which kept them as proposed.
+  1. **After it lands:** build one tool signed out on practicelabmusic.com. Admin › Money › "Free builds for anyone" and the Console's usage should show the same cost.
+  2. **On 6 January:** look in the Console that new credits came. If they come on another day, tell a session: it changes `POOL_RENEWS_DAY`.
 
 <a id="a31"></a>
 

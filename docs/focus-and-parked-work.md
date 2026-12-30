@@ -49,7 +49,7 @@ the branch's own `HANDOFF.md`. Start with `git log --oneline main..<branch>`.
 | Files grouped into folders              | `claude/group-admin`                    | The Worker is live; the staff pages are ready | Land: `worker,app`; then the next folder ([plan](plans/folder-grouping.md)) | –                 |
 | One retry for every service call        | `claude/api-retries-8ac4a4`             | Built and tested, not live                    | The browser specs, then land: `sandbox,worker,app` (Bryan said yes)          | –                 |
 | Reaching musicians                      | `claude/adoption-plan`                  | [Plan](plans/adoption-plan.md) written, Part A steps 1 to 10 live | Bryan's [Part B](plans/adoption-plan.md#part-b-steps-that-need-bryan) | – |
-| Free builds for anyone, a monthly pool | `claude/modest-brahmagupta-duldlf` | Built and tested, switched off; not landed | Merge main after the big bug-fix branch, then land: `sandbox,worker,app`; then [A36](human-tasks.md#a36) | – |
+| Free builds for anyone, a monthly pool | `claude/modest-brahmagupta-duldlf` | Built and tested; not landed, and on when it lands | Merge main after the big bug-fix branch, then land: `sandbox,worker,app`; then [A36](human-tasks.md#a36) | – |
 | Security audit                          | none yet                                | Planned                                       | Start after the security work is live                                  | Reports only      |
 
 **Live, rows still to remove** (29 December): sheet music's first wave and Your audio retired. The rows beside them are being

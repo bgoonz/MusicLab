@@ -1,7 +1,7 @@
 # A monthly pool of free builds for anyone
 
-**Built on 30 December 2026 on `claude/modest-brahmagupta-duldlf`, switched off, not landed.** Next: Bryan's steps in
-[A36](../human-tasks.md#a36).
+**Built on 30 December 2026 on `claude/modest-brahmagupta-duldlf`, not landed. It is on (`POOL_LIVE`) from the moment it lands.** Next:
+land it, then [the first real build](#switching-it-on).
 
 Bryan, 30 December: a Claude Max plan comes with $100 of API credits a month. Spend those first on the website's tool builder, for
 anyone, signed in or not. When they are gone, everything is as it was: two free builds for an account, then credits or your own key.
@@ -89,10 +89,12 @@ left these words to the session on 30 December; they go live with this landing a
 
 ## Switching it on
 
-1. Bryan's steps in [A36](../human-tasks.md#a36).
-2. Migration 0027 on the live database, when this lands (Bryan's yes, 30 December). Without it the pool quietly does nothing.
-3. In `apps/worker/wrangler.toml`: `POOL_LIVE = "true"`. `POOL_RENEWS_DAY` is set to the 6th: the Console shows the credits expiring on 6 January. Bryan first gave the 17th, so look on 6 January that new credits came. Deploy the Worker.
-4. One build signed out on the live site; look at Admin › Money and at the Console's usage: the two should agree to the cent.
+1. Done 30 December by Bryan: the credits are claimed, the organization has no payment method, and the key was stored again from its API keys page
+   ([A36](../human-tasks.md#a36)). `POOL_LIVE` is "true" in the branch.
+2. Landing `sandbox,worker,app` runs migration 0027 (Bryan's yes, 30 December) and switches the pool on. Without the tables it quietly does nothing.
+3. One build signed out on the live site; look at Admin › Money and at the Console's usage: the two should agree to the cent. This is the first
+   time the real Anthropic is asked.
+4. `POOL_RENEWS_DAY` is the 6th: the Console shows the credits expiring on 6 January. Bryan first gave the 17th, so look on 6 January that new credits came.
 
 The key is the Worker secret `CLAUDE_API_KEY`, which Bryan stored on 30 December. The Worker reads it only while `POOL_LIVE` is "true" and
 `POOL_RENEWS_DAY` is set.

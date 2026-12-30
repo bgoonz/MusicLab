@@ -85,7 +85,7 @@ The shared pool Practice Lab pays for is capped (`LAUNCH_CAP_USD`, then `MONTHLY
 
 ### The monthly pool
 
-Switched off until Bryan turns it on: a build is offered first to a monthly pool paid with Anthropic credits, for anyone with a valid App Check token
+While `POOL_LIVE` is "true", a build is offered first to a monthly pool paid with Anthropic credits, for anyone with a valid App Check token
 (`apps/worker/src/build-pool/`, tables `pool_runs` and `pool_stop`). When it can't pay, the same request goes on by the rules above.
 [How it works](../plans/monthly-build-pool.md).
 

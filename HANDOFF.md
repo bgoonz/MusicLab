@@ -96,7 +96,7 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ## Latest
 
-### 30 December 2026 — A monthly pool of free builds for anyone, switched off (Claude Opus, cloud session)
+### 30 December 2026 — A monthly pool of free builds for anyone, on when it lands (Claude Opus, cloud session)
 
 On `claude/modest-brahmagupta-duldlf`, parts **sandbox,worker,app**. **Not landed, nothing live.** [The plan](docs/plans/monthly-build-pool.md) has Anthropic's
 terms with links, the limits and why, and the switch-on steps. Bryan's Claude plan comes with $100 of API credits a month; the tool
@@ -114,8 +114,9 @@ builder spends those first, for anyone, and is as today once they are gone.
 
 **Next step:** main of 30 December (Dropbox for staff) is merged in. Merge main again after the bug fixes, run the checks and land `sandbox,worker,app`; Bryan
 said yes on 30 December to migration 0027 (two new, empty tables) running on the live database with it (`--bryan-ok "Yes, they may."`). It hasn't run.
-Bryan wants the pool on as soon as it can be: that waits only for steps 1 to 3 in [A36](docs/human-tasks.md#a36); the renewal day is set to the 6th: the Console shows the credits expiring on 6 January. Bryan first gave the 17th, so look on 6 January that new credits came. Then set
-`POOL_LIVE = "true"` in `apps/worker/wrangler.toml` and land `worker`.
+**Landing it switches the pool on:** Bryan wants it on now, has stored the key and has the credits in an organization that can't be charged, so `POOL_LIVE` is
+"true". Then one signed-out build on the live site, compared with the Console ([A36](docs/human-tasks.md#a36)): the first call to the real Anthropic.
+If it goes wrong, `POOL_LIVE = "false"` and land `worker`.
 
 ### 30 December 2026 — Dropbox in My files for staff accounts, prepared (Claude, cloud session)
 
