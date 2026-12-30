@@ -4105,10 +4105,10 @@
         : on.length
           ? `Playing only the ${on.map((name) => PARTS[name]).join(" and the ")}.`
           : out.length === names.length
-            ? "Every part is muted."
-            : out.length
-              ? `Playing everything but the ${out.map((name) => PARTS[name]).join(" and the ")}.`
-              : "Playing every part.";
+        ? "Every part is muted."
+        : out.length
+          ? `Playing everything but the ${out.map((name) => PARTS[name]).join(" and the ")}.`
+          : "Playing every part.";
     $("hear-all").disabled = !soloed.size && !out.length;
     $("to-score").hidden = !pitched();
   }
@@ -4233,7 +4233,8 @@
       recall();
       place();
       asking =
-        canName && (!askedSongs.has(current) || (!chosenOne() && namedBand()))
+        canName &&
+        (!askedSongs.has(current) || (!chosenOne() && namedBand()))
           ? askInstruments().finally(() => (asking = null))
           : null;
       listen();
