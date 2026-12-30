@@ -16,10 +16,10 @@ import {
 import type { ToolRecord } from "../../services/tools/tools";
 import { hasVideoResources } from "../../services/tools/youtube-library";
 import { Button, ButtonLink, Section } from "../../ui";
-import { timeAgo } from "../files";
-import { templatePath } from "../practice-routes";
-import { templateManifest } from "../templates";
-import { useListedTemplates } from "../useTemplateStatus";
+import { timeAgo } from "../export/files";
+import { templatePath } from "../practice-pages/practice-routes";
+import { templateManifest } from "../templates/templates";
+import { useListedTemplates } from "../templates/useTemplateStatus";
 import type { ContinueItem } from "./continue-list";
 import { DAILY_FIVE } from "./daily-five";
 import { Art } from "../../art/Art";

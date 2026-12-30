@@ -7,7 +7,7 @@ import { useUserSettings } from "../app/settings";
 import { useTheme } from "../app/theme";
 import { VideoResources } from "../videos/VideoResources";
 import { hasVideoResources } from "../services/tools/youtube-library";
-import { templateSource } from "../library/templates";
+import { templateSource } from "../library/templates/templates";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import {
   drillSettings,

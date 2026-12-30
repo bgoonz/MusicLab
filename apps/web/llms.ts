@@ -6,8 +6,8 @@ import {
   HOME_DESCRIPTION,
   SITE_NAME,
   type PracticePage,
-} from "./src/library/seo.ts";
-import { HOME_DETAIL, practiceDetail } from "./src/library/search-details.ts";
+} from "./src/library/practice-pages/seo.ts";
+import { HOME_DETAIL, practiceDetail } from "./src/library/practice-pages/search-details.ts";
 
 /**
  * What AI assistants and AI search read about the site, beyond the page HTML: the facts and question map

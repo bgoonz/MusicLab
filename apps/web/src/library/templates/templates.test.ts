@@ -1,7 +1,7 @@
 import { TEMPLATE_DETAILS } from "./template-details";
-import { ENABLE_TAB_RIFF_TRAINER } from "../../../../templates/feature-flags";
-import { practiceFile, practiceSlug } from "./practice-routes";
-import { pageBySlug } from "./seo";
+import { ENABLE_TAB_RIFF_TRAINER } from "../../../../../templates/feature-flags";
+import { practiceFile, practiceSlug } from "../practice-pages/practice-routes";
+import { pageBySlug } from "../practice-pages/seo";
 import { describe, expect, it } from "vitest";
 import {
   TEMPLATE_IDS,

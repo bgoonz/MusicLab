@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { templateManifest } from "../library/templates";
+import { templateManifest } from "../library/templates/templates";
 import {
   forgetToolMemory,
   type MemoryFileInfo,

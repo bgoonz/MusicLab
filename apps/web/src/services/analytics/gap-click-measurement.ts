@@ -1,4 +1,4 @@
-import { practiceRoute } from "../../library/practice-routes";
+import { practiceRoute } from "../../library/practice-pages/practice-routes";
 
 const { slug } = practiceRoute("gap-click-ramp");
 const path = `/practice/${slug}`;

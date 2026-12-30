@@ -2,7 +2,7 @@ import { LESSON_LIMITS } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
-import { templateManifest } from "../library/templates";
+import { templateManifest } from "../library/templates/templates";
 import {
   applyDigest,
   applyLessonEdit,

@@ -17,7 +17,7 @@ import { onToolRestored } from "../../tool/tool-events";
 import { ButtonLink, Section } from "../../ui";
 import { LoadingStatus } from "../../ui/LoadingStatus";
 import { byNewest, toolSource } from "../shelf";
-import { TEMPLATE_IDS } from "../templates";
+import { TEMPLATE_IDS } from "../templates/templates";
 import { ToolCard, ToolList } from "../ToolCard";
 import { useLastPracticed } from "../useLastPracticed";
 import { DailyFive, HomeContinue, HomeRoutines } from "./HomeSections";

@@ -6,7 +6,7 @@ import {
   type Page,
 } from "@playwright/test";
 import { runTool, toolFile, toolFrame } from "./helpers";
-import { practiceSlug } from "../../apps/web/src/library/practice-routes";
+import { practiceSlug } from "../../apps/web/src/library/practice-pages/practice-routes";
 import { COMMAND_ORDER } from "../../apps/web/src/tool/commands";
 
 test("template buttons follow the visible catalog, wrap and stay on the same kind of page", async ({

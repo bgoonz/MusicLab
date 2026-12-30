@@ -1,5 +1,5 @@
-import { UNLISTED_TEMPLATES } from "../../../../templates/catalog-status";
-import { isTemplateAvailable } from "../../../../templates/feature-flags";
+import { UNLISTED_TEMPLATES } from "../../../../../templates/catalog-status";
+import { isTemplateAvailable } from "../../../../../templates/feature-flags";
 import { practiceRoute } from "./practice-routes";
 
 /**

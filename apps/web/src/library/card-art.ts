@@ -1,4 +1,4 @@
-import { practiceSlug, templatePreviewSrc } from "./practice-routes";
+import { practiceSlug, templatePreviewSrc } from "./practice-pages/practice-routes";
 
 /**
  * The small WebP copy of a practice page's picture, for the templates list's cards (`npm run card-thumbs`).

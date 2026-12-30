@@ -14,7 +14,7 @@ import {
 import { savedByTool } from "../services/tools/memory";
 import { Button, Card } from "../ui";
 import { tagFor } from "./ToolCard";
-import { timeAgo } from "./files";
+import { timeAgo } from "./export/files";
 import { explainActionError } from "../app/load-state";
 import styles from "./RecentlyDeleted.module.css";
 

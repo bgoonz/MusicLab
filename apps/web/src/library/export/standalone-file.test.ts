@@ -4,7 +4,7 @@ import { BASE_CSS } from "@practice-lab/sdk/styles";
 import { describe, expect, it } from "vitest";
 import { standaloneToolDocument } from "./standalone-document";
 
-const pageCss = readFileSync(new URL("../global.css", import.meta.url), "utf8");
+const pageCss = readFileSync(new URL("../../global.css", import.meta.url), "utf8");
 
 const tool = parseToolFile(
   `<script type="application/lab-manifest">{"id":"demo-tool","version":1,"sdkVersion":"0","title":"Demo & Co","description":"A demo.","category":"Metronome"}</script><button id="go">Start</button>\n<script>document.querySelector("#go").textContent = lab.tool.title;</script>`,

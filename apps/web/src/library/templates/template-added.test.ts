@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readTemplateAdded } from "../../template-added-plugin.ts";
+import { readTemplateAdded } from "../../../template-added-plugin.ts";
 import { newestTemplate, parseTemplateAdded } from "./template-added.ts";
 
 const LOG = [

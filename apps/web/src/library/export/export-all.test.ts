@@ -6,7 +6,7 @@ import { buildToolsZip, exportFileName } from "./files";
 import { standaloneToolDocument } from "./standalone-document";
 import { crc32 } from "./zip";
 
-const pageCss = readFileSync(new URL("../global.css", import.meta.url), "utf8");
+const pageCss = readFileSync(new URL("../../global.css", import.meta.url), "utf8");
 
 function readZip(bytes: Uint8Array) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

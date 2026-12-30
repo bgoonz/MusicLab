@@ -1,6 +1,6 @@
 import { existsSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { cardImageSrc } from "./card-art";
+import { cardImageSrc } from "../card-art";
 import { templateImageSrc } from "./practice-routes";
 import { PRACTICE_PAGES, practiceImageSrc } from "./seo";
 import { PAGE_ART } from "./site-meta";

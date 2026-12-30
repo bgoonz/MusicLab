@@ -1,7 +1,7 @@
 import type { ICellRendererParams } from "ag-grid-community";
 import { useMemo, type ReactNode } from "react";
 import { Link } from "react-router";
-import { timeAgo } from "../library/files";
+import { timeAgo } from "../library/export/files";
 import { isFormerMember, type PublishedTool } from "../services/community/community";
 import type { ModerationRecord } from "../services/community/moderation";
 import type { Profile } from "../services/account/profiles";

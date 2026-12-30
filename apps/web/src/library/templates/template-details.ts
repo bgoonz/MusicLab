@@ -5,7 +5,7 @@ import { ToolManifestSchema, type ToolManifest } from "@practice-lab/protocol";
  * has. Only for code that loads when it's opened (services/ai/planner.ts): templates.ts has what every page needs.
  */
 const manifests = import.meta.glob<{ manifest: unknown } | { error: string }>(
-  "../../../../templates/*.html",
+  "../../../../../templates/*.html",
   { query: "?lab-manifest", import: "default", eager: true },
 );
 

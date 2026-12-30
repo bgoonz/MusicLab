@@ -17,8 +17,8 @@ import {
   practiceImageSrc,
   robotsContent,
   type PracticePage,
-} from "./src/library/seo.ts";
-import { HOME_DETAIL, practiceDetail } from "./src/library/search-details.ts";
+} from "./src/library/practice-pages/seo.ts";
+import { HOME_DETAIL, practiceDetail } from "./src/library/practice-pages/search-details.ts";
 import { PRIVACY, TERMS } from "./src/legal/messages.ts";
 import { appStoreUrl, keyFacts, questionLines } from "./llms.ts";
 
@@ -96,7 +96,7 @@ function entryChanged(file: string): string | undefined {
   }
 }
 
-const PRACTICE_COPY = "apps/web/src/library/seo.ts";
+const PRACTICE_COPY = "apps/web/src/library/practice-pages/seo.ts";
 
 /** The files that hold each other page's own words and layout. Every one must exist (prerender.test.ts). */
 export const PAGE_SOURCES: Record<string, string[]> = {
@@ -114,7 +114,7 @@ export const PAGE_SOURCES: Record<string, string[]> = {
   ],
   "/pricing": ["apps/web/src/app/PricingPage.tsx"],
   "/community": ["apps/web/src/community/CommunityPage.tsx"],
-  "/templates": ["apps/web/src/library/TemplatesPage.tsx", PRACTICE_COPY],
+  "/templates": ["apps/web/src/library/templates/TemplatesPage.tsx", PRACTICE_COPY],
   "/guides": ["apps/web/src/guides"],
 };
 

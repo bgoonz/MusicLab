@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { chromium } from "@playwright/test";
 import { accuracyScene } from "../apps/web/src/art/pages.ts";
 import { pricingScene } from "../apps/web/src/art/scenes.ts";
-import { PAGE_ART, SITE_NAME } from "../apps/web/src/library/site-meta.ts";
+import { PAGE_ART, SITE_NAME } from "../apps/web/src/library/practice-pages/site-meta.ts";
 
 const WEB = join(import.meta.dirname, "..", "apps", "web");
 const css = readFileSync(join(WEB, "src/art/art.css"), "utf8");

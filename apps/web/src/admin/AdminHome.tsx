@@ -14,7 +14,7 @@ import { Link } from "react-router";
 import { useServices } from "../app/services";
 import { classes } from "../app/classes";
 import { SANDBOX_ORIGIN } from "../config";
-import { timeAgo } from "../library/files";
+import { timeAgo } from "../library/export/files";
 import { dayKey, type Counter } from "../services/analytics/analytics";
 import { FREE_API } from "../services/ai/generation";
 import { workerFetch } from "../services/worker-request";

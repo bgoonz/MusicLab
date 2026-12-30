@@ -1,6 +1,6 @@
 import type { RecentTool } from "../../services/tools/recent";
 import type { SessionRecord } from "../../services/practice/routines";
-import { practiceFile, templatePath } from "../practice-routes";
+import { practiceFile, templatePath } from "../practice-pages/practice-routes";
 
 /**
  * The home page's Continue row (U4 of docs/plans/intuitive-app.md): the last few tools this person

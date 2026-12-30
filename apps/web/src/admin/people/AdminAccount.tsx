@@ -14,7 +14,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { classes } from "../../app/classes";
 import { useServices } from "../../app/services";
-import { timeAgo } from "../../library/files";
+import { timeAgo } from "../../library/export/files";
 import { FREE_API } from "../../services/ai/generation";
 import type { ModerationRecord } from "../../services/community/moderation";
 import type { Profile } from "../../services/account/profiles";

@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { useConfirm } from "../app/ConfirmDialog";
-import { useServices } from "../app/services";
-import { Badge, Button } from "../ui";
+import { useConfirm } from "../../app/ConfirmDialog";
+import { useServices } from "../../app/services";
+import { Badge, Button } from "../../ui";
 import {
   setTemplateState,
   templateState,
@@ -58,7 +58,7 @@ export function useTemplateAdmin() {
             : `"${title}" is deleted.`,
       );
       // Loaded on demand: the Firestore SDK stays out of the Templates page's first download.
-      void import("../admin/audit-log").then(({ logAdminAction }) =>
+      void import("../../admin/audit-log").then(({ logAdminAction }) =>
         logAdminAction(db, user.email, {
           action: ACTIONS[state],
           target: title,

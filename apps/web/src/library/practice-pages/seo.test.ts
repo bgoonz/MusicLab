@@ -1,7 +1,7 @@
-import { isTemplateAvailable } from "../../../../templates/feature-flags";
+import { isTemplateAvailable } from "../../../../../templates/feature-flags";
 import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { GUIDE_SLUGS } from "../guides/slugs";
+import { GUIDE_SLUGS } from "../../guides/slugs";
 import {
   ABOUT_DETAIL,
   COMMUNITY_DETAIL,
@@ -19,7 +19,7 @@ import {
   practicePageTitle,
   relatedPages,
 } from "./seo";
-import { homeJsonLd, practiceJsonLd } from "../../prerender.ts";
+import { homeJsonLd, practiceJsonLd } from "../../../prerender.ts";
 
 const templates = readdirSync("templates")
   .filter((f) => f.endsWith(".html"))
@@ -122,7 +122,7 @@ describe("public page search details", () => {
 
 describe("guides", () => {
   it("every guide is in the pre-render list", async () => {
-    const { missingFromSlugs } = await import("../guides/guides");
+    const { missingFromSlugs } = await import("../../guides/guides");
     expect(missingFromSlugs()).toEqual([]);
   });
 });

@@ -23,10 +23,10 @@ import {
   useNavigationType,
 } from "react-router";
 import { ToolRoute } from "../tool/ToolRoute";
-import { TemplateGate } from "../library/TemplateGate";
-import { practiceFile } from "../library/practice-routes";
+import { TemplateGate } from "../library/templates/TemplateGate";
+import { practiceFile } from "../library/practice-pages/practice-routes";
 import { LEGACY_LINKS, legacyLink } from "./legacy-links";
-import { loadTemplate } from "../library/templates";
+import { loadTemplate } from "../library/templates/templates";
 import type { Tool } from "@practice-lab/protocol";
 import { FEEDBACK_FORM } from "./feedback-form";
 import { lazyRoute, type LazyRoute } from "./lazy-route";
@@ -105,11 +105,11 @@ const LibraryPage = lazyRoute(
   (m) => m.LibraryPage,
 );
 const TemplatesPage = lazyRoute(
-  () => import("../library/TemplatesPage"),
+  () => import("../library/templates/TemplatesPage"),
   (m) => m.TemplatesPage,
 );
 const PracticePage = lazyRoute(
-  () => import("../library/PracticePage"),
+  () => import("../library/practice-pages/PracticePage"),
   (m) => m.PracticePage,
 );
 const WorkshopPage = IS_NATIVE

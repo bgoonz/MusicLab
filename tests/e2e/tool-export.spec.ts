@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { parseToolFile } from "../../packages/protocol/src/index";
 import { BASE_CSS } from "../../packages/sdk/src/ui/styles";
-import { standaloneToolDocument } from "../../apps/web/src/library/standalone-document";
+import { standaloneToolDocument } from "../../apps/web/src/library/export/standalone-document";
 
 const tool = parseToolFile(
   `<script type="application/lab-manifest">{"id":"demo-tool","version":1,"sdkVersion":"0","title":"Demo","description":"A demo.","category":"Metronome"}</script><button id="go">Start</button><script>document.querySelector("#go").textContent = lab.tool.title;</script>`,

@@ -1,5 +1,5 @@
 import type { Firestore } from "firebase/firestore";
-import type { PublicDocs } from "../services/public-docs";
+import type { PublicDocs } from "../../services/public-docs";
 import {
   EMPTY_TEMPLATE_STATUS,
   TEMPLATE_STATUS_COLLECTION,
@@ -12,7 +12,7 @@ import {
   type StoredTemplateState,
   type TemplateState,
   type TemplateStatus,
-} from "../../../../templates/catalog-status";
+} from "../../../../../templates/catalog-status";
 
 export {
   templateIsExample,

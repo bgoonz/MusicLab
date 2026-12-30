@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
-import { useIsAdmin } from "../admin/access";
-import { useServices } from "../app/services";
-import { afterFirstTool, afterStartup } from "../services/after-startup";
+import { useIsAdmin } from "../../admin/access";
+import { useServices } from "../../app/services";
+import { afterFirstTool, afterStartup } from "../../services/after-startup";
 import {
   currentTemplateStatus,
   followTemplateStatus,

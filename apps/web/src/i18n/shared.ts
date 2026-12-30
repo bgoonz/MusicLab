@@ -10,8 +10,8 @@ import {
   HOME_TITLE,
   TEMPLATES_DESCRIPTION,
   TEMPLATES_TITLE,
-} from "../library/site-meta";
-import { PRACTICE_PAGES, SKILL_NAMES, firstPracticeStep } from "../library/seo";
+} from "../library/practice-pages/site-meta";
+import { PRACTICE_PAGES, SKILL_NAMES, firstPracticeStep } from "../library/practice-pages/seo";
 
 /**
  * Text the app shows with `t(value)` that is written in modules it can't mark with msg(): the shared
@@ -29,7 +29,7 @@ export function sharedMessages(
   add: (file: string, ...texts: string[]) => void,
 ): void {
   add(
-    "library/site-meta.ts",
+    "library/practice-pages/site-meta.ts",
     HOME_TITLE,
     HOME_DESCRIPTION,
     APP_HOME_TITLE,
@@ -37,10 +37,10 @@ export function sharedMessages(
     TEMPLATES_TITLE,
     TEMPLATES_DESCRIPTION,
   );
-  add("library/seo.ts", ...CATEGORIES, ...Object.values(SKILL_NAMES));
+  add("library/practice-pages/seo.ts", ...CATEGORIES, ...Object.values(SKILL_NAMES));
   for (const page of PRACTICE_PAGES) {
     add(
-      "library/seo.ts",
+      "library/practice-pages/seo.ts",
       page.title,
       page.description,
       page.trains,
@@ -48,8 +48,8 @@ export function sharedMessages(
       firstPracticeStep(page, false),
       firstPracticeStep(page, true),
     );
-    if (page.searchTitle) add("library/seo.ts", page.searchTitle);
-    if (page.guide) add("library/seo.ts", page.guide.label);
+    if (page.searchTitle) add("library/practice-pages/seo.ts", page.searchTitle);
+    if (page.guide) add("library/practice-pages/seo.ts", page.guide.label);
   }
   for (const faq of Object.values(ABOUT_FAQ))
     add("app/public-faq.ts", faq.question, faq.answer);

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { timeAgo } from "../library/files";
+import { timeAgo } from "../library/export/files";
 import { FREE_API } from "../services/ai/generation";
 import {
   myRewardFeedback,

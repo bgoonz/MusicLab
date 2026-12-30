@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { readZip } from "@practice-lab/sdk/zip";
 import { describe, expect, it, vi } from "vitest";
-import { zipBlobs } from "../../library/zip";
+import { zipBlobs } from "../../library/export/zip";
 import { audioExtension, deviceFiles } from "./device-files";
 import { DeviceMemoryRepository, MemoryFileStore } from "../tools/memory";
 import { memoryTakeStore, type StoredTake } from "../recordings/tool-takes";

@@ -6,7 +6,7 @@ import { GoodToKnow, HowItFits } from "../app/StartPage";
 import { useAiOff, useUserSettings } from "../app/settings";
 import { IS_NATIVE } from "../platform";
 import { GUIDES_FAQ } from "../app/public-faq";
-import { PAGE_ART, SITE_NAME, guideArt } from "../library/site-meta";
+import { PAGE_ART, SITE_NAME, guideArt } from "../library/practice-pages/site-meta";
 import { GLOSSARY } from "./glossary";
 import { RichText } from "../app/RichText";
 import { GUIDES_PAGE } from "./messages";

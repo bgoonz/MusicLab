@@ -1,4 +1,4 @@
-import { isTemplateAvailable } from "../../../../templates/feature-flags";
+import { isTemplateAvailable } from "../../../../../templates/feature-flags";
 import {
   CATEGORIES,
   ToolManifestSchema,
@@ -27,10 +27,10 @@ type ManifestModule = { manifest: unknown } | { error: string };
 // Templates live at the repo root (templates/) because the AI server will read them too.
 // "?lab-manifest" gives just the manifest (template-manifests.ts); "?raw" the whole file, on demand.
 const manifests = import.meta.glob<ManifestModule>(
-  "../../../../templates/*.html",
+  "../../../../../templates/*.html",
   { query: "?lab-manifest-card", import: "default", eager: true },
 );
-const sources = import.meta.glob<string>("../../../../templates/*.html", {
+const sources = import.meta.glob<string>("../../../../../templates/*.html", {
   query: "?raw",
   import: "default",
 });

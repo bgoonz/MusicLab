@@ -32,7 +32,7 @@ import { OutputTimings } from "./OutputTimings";
 import { InstrumentSounds } from "./InstrumentSounds";
 import { ToolMemoryPanel } from "./ToolMemory";
 import { deviceFiles } from "../services/files/device-files";
-import { zipBlobs } from "../library/zip";
+import { zipBlobs } from "../library/export/zip";
 import { downloadBlob } from "../services/files/download";
 import { driveHere, savesToMyFiles as savesToFolder } from "../files/flags";
 import { endDriveKey, whyNotDelete } from "../files/account-files";

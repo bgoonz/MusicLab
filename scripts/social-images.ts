@@ -13,7 +13,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
-import { HOME_TITLE } from "../apps/web/src/library/seo.ts";
+import { HOME_TITLE } from "../apps/web/src/library/practice-pages/seo.ts";
 
 const PUBLIC = join(import.meta.dirname, "..", "apps", "web", "public");
 /** The marigold highlight from global.css (--highlight). */

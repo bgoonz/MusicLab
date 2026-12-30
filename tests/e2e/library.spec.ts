@@ -8,7 +8,7 @@ import {
   toolFrame,
   fromMenu,
 } from "./helpers";
-import { practiceSlug } from "../../apps/web/src/library/practice-routes";
+import { practiceSlug } from "../../apps/web/src/library/practice-pages/practice-routes";
 
 // The generation API is mocked; these tests are about what gets saved and where it shows up.
 async function mockGeneration(page: Page) {

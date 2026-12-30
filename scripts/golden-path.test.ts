@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { practiceFile } from "../apps/web/src/library/practice-routes";
+import { practiceFile } from "../apps/web/src/library/practice-pages/practice-routes";
 import { DAILY_FIVE } from "./daily-five";
 import { checkAfterDeploy } from "./golden-path/after-deploy.mjs";
 import { toneWav } from "./golden-path/drive";

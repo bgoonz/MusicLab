@@ -3,12 +3,12 @@ import {
   type PlannerAction,
   type UserSettings,
 } from "@practice-lab/protocol";
-import { TEMPLATES, templateManifest } from "../../library/templates";
-import { TEMPLATE_DETAILS } from "../../library/template-details";
+import { TEMPLATES, templateManifest } from "../../library/templates/templates";
+import { TEMPLATE_DETAILS } from "../../library/templates/template-details";
 import {
   currentTemplateStatus,
   templateListed,
-} from "../../library/template-status";
+} from "../../library/templates/template-status";
 import {
   addDays,
   emptyWeek,

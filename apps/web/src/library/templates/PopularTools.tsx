@@ -1,9 +1,9 @@
-import { t } from "../i18n";
+import { t } from "../../i18n";
 import { Link } from "react-router";
-import { pageBySlug, type PracticePage } from "./seo";
-import { classes } from "../app/classes";
-import { Art } from "../art/Art";
-import { TEMPLATE_ART } from "../art/templates";
+import { pageBySlug, type PracticePage } from "../practice-pages/seo";
+import { classes } from "../../app/classes";
+import { Art } from "../../art/Art";
+import { TEMPLATE_ART } from "../../art/templates";
 import styles from "./PopularTools.module.css";
 import { useListedTemplates } from "./useTemplateStatus";
 

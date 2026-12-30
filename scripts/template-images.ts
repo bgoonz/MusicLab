@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, expect, type Frame, type Page } from "@playwright/test";
-import { PRACTICE_PAGES } from "../apps/web/src/library/seo.ts";
+import { PRACTICE_PAGES } from "../apps/web/src/library/practice-pages/seo.ts";
 
 const origin = process.env.TEMPLATE_ART_ORIGIN ?? "http://localhost:5173";
 const output =

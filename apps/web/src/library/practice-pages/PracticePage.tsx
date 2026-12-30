@@ -1,33 +1,33 @@
 import { useEffect, useState } from "react";
 import type { Excerpt } from "@practice-lab/protocol";
-import { usePassageSlot } from "../excerpts/passage-slot";
-import { IS_NATIVE, siteUrl } from "../platform";
-import { useAiOff } from "../app/settings";
+import { usePassageSlot } from "../../excerpts/passage-slot";
+import { IS_NATIVE, siteUrl } from "../../platform";
+import { useAiOff } from "../../app/settings";
 import { Link, useNavigate, useParams } from "react-router";
-import { BuildingElsewhereNotice } from "../app/BuildingElsewhereNotice";
-import { rememberOpened } from "../services/tools/recent";
+import { BuildingElsewhereNotice } from "../../app/BuildingElsewhereNotice";
+import { rememberOpened } from "../../services/tools/recent";
 import {
   reportGapClickPractice,
   reportPracticeOpen,
   reportPracticeResult,
-} from "../services/firebase";
-import { useServices } from "../app/services";
-import { firstToolFinished } from "../services/after-startup";
-import { Ratings } from "../community/Ratings";
-import { templateKey } from "../services/community/community";
-import { useTheme } from "../app/theme";
-import { ToolFrame, ToolFrameWaiting } from "../sandbox/ToolFrame";
-import { ToolBar } from "../sandbox/tool-bar";
-import type { SandboxEvent } from "../sandbox/controller";
-import { ToolIntro } from "../tool/ToolIntro";
-import { PermissionBadges } from "../tool/PermissionBadges";
-import { useCountOpened } from "../tool/useCountOpened";
-import { useKeepScore } from "../tool/KeepScore";
-import { useFreePlay } from "../tool/use-free-play";
-import { useSettingsLink } from "../tool/SettingsLink";
-import { useToolSetup } from "../tool/SaveSetup";
-import { templateOpener } from "../tool/open-template";
-import { shareImage, usePageMeta } from "../app/page-meta";
+} from "../../services/firebase";
+import { useServices } from "../../app/services";
+import { firstToolFinished } from "../../services/after-startup";
+import { Ratings } from "../../community/Ratings";
+import { templateKey } from "../../services/community/community";
+import { useTheme } from "../../app/theme";
+import { ToolFrame, ToolFrameWaiting } from "../../sandbox/ToolFrame";
+import { ToolBar } from "../../sandbox/tool-bar";
+import type { SandboxEvent } from "../../sandbox/controller";
+import { ToolIntro } from "../../tool/ToolIntro";
+import { PermissionBadges } from "../../tool/PermissionBadges";
+import { useCountOpened } from "../../tool/useCountOpened";
+import { useKeepScore } from "../../tool/KeepScore";
+import { useFreePlay } from "../../tool/use-free-play";
+import { useSettingsLink } from "../../tool/SettingsLink";
+import { useToolSetup } from "../../tool/SaveSetup";
+import { templateOpener } from "../../tool/open-template";
+import { shareImage, usePageMeta } from "../../app/page-meta";
 import {
   firstPracticeStep,
   SKILL_NAMES,
@@ -35,20 +35,20 @@ import {
   practiceImageSrc,
   relatedPages,
 } from "./seo";
-import { TEMPLATES, templateSource } from "./templates";
-import { useTemplateLoad } from "./useTemplate";
-import { LoadFailed, NotFoundPage } from "../app/load";
-import { useListedTemplates } from "./useTemplateStatus";
-import { classes } from "../app/classes";
-import { ToolPageLayout } from "../tool/ToolPageLayout";
-import type { ToolCommand } from "../tool/commands";
-import { addTemplateToTools } from "../tool/add-template";
-import { downloadTool } from "./files";
-import { ActionError, useAction } from "../app/action";
-import { AccuracyLink } from "../accuracy/AccuracyLink";
+import { TEMPLATES, templateSource } from "../templates/templates";
+import { useTemplateLoad } from "../templates/useTemplate";
+import { LoadFailed, NotFoundPage } from "../../app/load";
+import { useListedTemplates } from "../templates/useTemplateStatus";
+import { classes } from "../../app/classes";
+import { ToolPageLayout } from "../../tool/ToolPageLayout";
+import type { ToolCommand } from "../../tool/commands";
+import { addTemplateToTools } from "../../tool/add-template";
+import { downloadTool } from "../export/files";
+import { ActionError, useAction } from "../../app/action";
+import { AccuracyLink } from "../../accuracy/AccuracyLink";
 import styles from "./PracticePage.module.css";
-import { t } from "../i18n";
-import { ButtonLink } from "../ui";
+import { t } from "../../i18n";
+import { ButtonLink } from "../../ui";
 
 const c = classes(styles);
 

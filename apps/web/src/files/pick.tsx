@@ -4,7 +4,7 @@ import { Modal } from "../app/Modal";
 import { classes } from "../app/classes";
 import { Icon } from "../app/icons";
 import { t } from "../i18n";
-import { timeAgo } from "../library/files";
+import { timeAgo } from "../library/export/files";
 import { IS_NATIVE } from "../platform";
 import { Button, EmptyState } from "../ui";
 import { sizeText } from "./FileList";

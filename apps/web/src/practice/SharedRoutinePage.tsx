@@ -8,7 +8,7 @@ import { NotFoundPage, loadScreen, useLoad } from "../app/load";
 import { explainActionError } from "../app/load-state";
 import { ActionError, useSignIn } from "../app/action";
 import { t } from "../i18n";
-import { TEMPLATES } from "../library/templates";
+import { TEMPLATES } from "../library/templates/templates";
 import {
   getShared,
   importShared,

@@ -8,11 +8,11 @@ import {
 } from "@practice-lab/generator";
 import reference from "../../../../../packages/sdk/REFERENCE.md?raw";
 import conventions from "../../../../../templates/README.md?raw";
-import { loadTemplateSources } from "../../library/templates";
+import { loadTemplateSources } from "../../library/templates/templates";
 import {
   currentTemplateStatus,
   templateIsExample,
-} from "../../library/template-status";
+} from "../../library/templates/template-status";
 import type { ToolGenerator } from "./generation";
 
 /**

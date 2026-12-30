@@ -1,4 +1,4 @@
-import { TEMPLATE_DETAILS } from "../../library/template-details";
+import { TEMPLATE_DETAILS } from "../../library/templates/template-details";
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
 import { resolveSettings } from "@practice-lab/protocol";
@@ -9,7 +9,7 @@ import {
   TEMPLATES,
   currentTemplate,
   templateManifest,
-} from "../../library/templates";
+} from "../../library/templates/templates";
 import { newLesson } from "../lessons/lessons";
 import { IndexedDbRecords, moveRecords } from "../records";
 import {

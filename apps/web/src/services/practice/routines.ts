@@ -9,7 +9,7 @@ import {
   REMOVED_TEMPLATES,
   TEMPLATES,
   loadTemplate,
-} from "../../library/templates";
+} from "../../library/templates/templates";
 
 const TEMPLATE_FILES = new Set(TEMPLATES.map((t) => t.file));
 import type { LessonRecord } from "../lessons/lessons";

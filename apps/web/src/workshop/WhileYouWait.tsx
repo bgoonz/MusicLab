@@ -1,10 +1,10 @@
 import type { BriefSummary } from "@practice-lab/protocol";
 import { useMemo } from "react";
 import { Link } from "react-router";
-import { templatePath } from "../library/practice-routes";
-import { closestTemplate } from "../library/template-match";
-import { TEMPLATES } from "../library/templates";
-import { useListedTemplates } from "../library/useTemplateStatus";
+import { templatePath } from "../library/practice-pages/practice-routes";
+import { closestTemplate } from "../library/templates/template-match";
+import { TEMPLATES } from "../library/templates/templates";
+import { useListedTemplates } from "../library/templates/useTemplateStatus";
 
 /** Router state for a template opened while a tool is being built (BuildingElsewhereNotice reads it). */
 export const BUILDING_ELSEWHERE = { buildingElsewhere: true } as const;

@@ -1,4 +1,4 @@
-import { practiceSlug } from "../../library/practice-routes";
+import { practiceSlug } from "../../library/practice-pages/practice-routes";
 
 /**
  * The admin page's change log: the commits in this build, read from git when the app is built
@@ -55,7 +55,7 @@ const PAGES: [RegExp, string][] = [
   [/^apps\/web\/src\/videos\//, "/videos"],
   [/^apps\/web\/src\/library\/YouTubeLibraryPage\b/, "/videos"],
   [/^apps\/web\/src\/library\/LibraryPage\b/, "/"],
-  [/^apps\/web\/src\/library\/TemplatesPage\b/, "/templates"],
+  [/^apps\/web\/src\/library\/(templates\/)?TemplatesPage\b/, "/templates"],
   [/^apps\/web\/src\/library\/YourToolsPage\b/, "/tools"],
   [/^apps\/web\/src\/workshop\//, "/new"],
 ];

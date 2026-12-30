@@ -1,6 +1,6 @@
 import type { Tool } from "@practice-lab/protocol";
 import { useEffect, useState } from "react";
-import { pageRead } from "../app/load-state";
+import { pageRead } from "../../app/load-state";
 import { loadTemplate, loadedTemplate } from "./templates";
 
 /**

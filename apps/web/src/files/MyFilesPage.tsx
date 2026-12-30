@@ -8,7 +8,7 @@ import { usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
 import { showNotice } from "../app/undo";
 import { t, tn } from "../i18n";
-import { timeAgo } from "../library/files";
+import { timeAgo } from "../library/export/files";
 import { SearchField } from "../library/SearchField";
 import { Button, Card, EmptyState, Notice, PageHeader, Segmented } from "../ui";
 import { LoadingStatus } from "../ui/LoadingStatus";

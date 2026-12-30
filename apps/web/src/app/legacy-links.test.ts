@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { practiceFile } from "../library/practice-routes";
-import { currentTemplate } from "../library/templates";
+import { practiceFile } from "../library/practice-pages/practice-routes";
+import { currentTemplate } from "../library/templates/templates";
 import { LEGACY_LINKS, legacyLink } from "./legacy-links";
 
 const hosting = JSON.parse(

@@ -59,7 +59,7 @@ import {
   PAGE_ART,
   PRACTICE_PAGES,
   guideArt,
-} from "./src/library/seo.ts";
+} from "./src/library/practice-pages/seo.ts";
 import {
   ABOUT_DETAIL,
   COMMUNITY_DETAIL,
@@ -68,7 +68,7 @@ import {
   TEMPLATES_DETAIL,
   TERMS_DETAIL,
   guideDetail,
-} from "./src/library/search-details.ts";
+} from "./src/library/practice-pages/search-details.ts";
 import {
   EMPTY_TEMPLATE_STATUS,
   fetchTemplateStatus,

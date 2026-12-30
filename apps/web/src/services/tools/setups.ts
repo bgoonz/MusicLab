@@ -1,5 +1,5 @@
 import type { SettingValues } from "@practice-lab/protocol";
-import { templatePath } from "../../library/practice-routes";
+import { templatePath } from "../../library/practice-pages/practice-routes";
 import type { ProgressRepository } from "./progress";
 import type { EditableRecords, OwnedRecord } from "../records";
 

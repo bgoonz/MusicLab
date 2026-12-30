@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { NATIVE_VIEWPORT, WEB_VIEWPORT } from "../web/prerender";
-import { templatePath } from "../web/src/library/practice-routes";
+import { templatePath } from "../web/src/library/practice-pages/practice-routes";
 import { FIELDS, SYNCED_KEY } from "../web/src/native/ios-settings";
 import { LPROJ, ROWS, settingsFiles } from "./scripts/ios-settings-bundle.mjs";
 

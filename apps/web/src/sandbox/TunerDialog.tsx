@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { t } from "../i18n";
 import { Modal } from "../app/Modal";
 import { classes } from "../app/classes";
-import { loadTemplate } from "../library/templates";
+import { loadTemplate } from "../library/templates/templates";
 import { ToolFrame } from "./ToolFrame";
 import { Button } from "../ui";
 import styles from "./ToolFrame.module.css";

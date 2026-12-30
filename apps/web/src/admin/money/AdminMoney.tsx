@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useConfirm } from "../../app/ConfirmDialog";
 import { useServices } from "../../app/services";
 import { classes } from "../../app/classes";
-import { timeAgo } from "../../library/files";
+import { timeAgo } from "../../library/export/files";
 import { FREE_API } from "../../services/ai/generation";
 import { workerFetch } from "../../services/worker-request";
 import { Badge, ButtonLink, Card } from "../../ui";

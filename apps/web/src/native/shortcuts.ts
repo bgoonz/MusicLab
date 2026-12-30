@@ -16,7 +16,7 @@
  * scripts/website-bundle.mjs keep it out.
  */
 import { registerPlugin } from "@capacitor/core";
-import { templatePath } from "../library/practice-routes";
+import { templatePath } from "../library/practice-pages/practice-routes";
 import type { OpenedListener } from "../services/tools/recent";
 
 export interface HomeShortcutsPlugin {

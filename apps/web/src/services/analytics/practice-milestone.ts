@@ -1,5 +1,5 @@
 import type { SessionResult } from "@practice-lab/protocol";
-import { practiceRoute } from "../../library/practice-routes";
+import { practiceRoute } from "../../library/practice-pages/practice-routes";
 
 /**
  * "Qualified first use" of a built-in practice page (investigations 01 and 05): one shared, bounded

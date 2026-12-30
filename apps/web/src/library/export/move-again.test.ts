@@ -1,17 +1,17 @@
 import { expect, it, vi } from "vitest";
-import { find, mount } from "../testing/mini-react";
+import { find, mount } from "../../testing/mini-react";
 
 vi.mock("react", async (original) => ({
   ...(await original<typeof import("react")>()),
-  ...(await import("../testing/mini-react")).hooks,
+  ...(await import("../../testing/mini-react")).hooks,
 }));
 vi.mock("react-router", async (original) => ({
   ...(await original<typeof import("react-router")>()),
   useNavigate: () => () => {},
 }));
 // Any language but English.
-vi.mock("../i18n", async (original) => ({
-  ...(await original<typeof import("../i18n")>()),
+vi.mock("../../i18n", async (original) => ({
+  ...(await original<typeof import("../../i18n")>()),
   t: (english: string) => `«${english}»`,
   tn: (count: number) => `«${count}»`,
 }));
@@ -36,39 +36,39 @@ const services = vi.hoisted(() => {
     },
   };
 });
-vi.mock("../app/services", async (original) => ({
-  ...(await original<typeof import("../app/services")>()),
+vi.mock("../../app/services", async (original) => ({
+  ...(await original<typeof import("../../app/services")>()),
   useServices: () => services,
 }));
-vi.mock("../app/ai", async (original) => ({
-  ...(await original<typeof import("../app/ai")>()),
+vi.mock("../../app/ai", async (original) => ({
+  ...(await original<typeof import("../../app/ai")>()),
   useAi: () => ({ canPay: { build: {} }, keySource: "none" }),
   useFreeOffer: () => null,
 }));
-vi.mock("../app/settings", async (original) => ({
-  ...(await original<typeof import("../app/settings")>()),
+vi.mock("../../app/settings", async (original) => ({
+  ...(await original<typeof import("../../app/settings")>()),
   useAiOff: () => true,
   useBetaShown: () => false,
   useUserSettings: () => ({ settings: { betaFeatures: [] } }),
 }));
-vi.mock("../app/page-meta", async (original) => ({
-  ...(await original<typeof import("../app/page-meta")>()),
+vi.mock("../../app/page-meta", async (original) => ({
+  ...(await original<typeof import("../../app/page-meta")>()),
   shareImage: () => "",
   usePageMeta: () => {},
 }));
 // It reads a list only the Vite build makes.
-vi.mock("./TemplatesPage", () => ({
+vi.mock("../templates/TemplatesPage", () => ({
   templatePath: () => "",
   matchesQuery: () => true,
 }));
 const moveDeviceTools = vi.hoisted(() => vi.fn());
-vi.mock("../services/account/move", async (original) => ({
-  ...(await original<typeof import("../services/account/move")>()),
+vi.mock("../../services/account/move", async (original) => ({
+  ...(await original<typeof import("../../services/account/move")>()),
   otherProgressCount: async () => 0,
   moveDeviceTools,
 }));
 
-import { LibraryPage } from "./LibraryPage";
+import { LibraryPage } from "../LibraryPage";
 
 it("offers Move to my account again after a move failed, in every language", async () => {
   vi.stubGlobal("localStorage", {

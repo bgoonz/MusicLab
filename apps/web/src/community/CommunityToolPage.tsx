@@ -29,7 +29,7 @@ import { asNewTool, showableImage } from "../services/tools/tools";
 import { ToolIntro } from "../tool/ToolIntro";
 import { ToolPageLayout } from "../tool/ToolPageLayout";
 import type { ToolCommand } from "../tool/commands";
-import { downloadTool } from "../library/files";
+import { downloadTool } from "../library/export/files";
 import { PermissionBadges } from "../tool/PermissionBadges";
 import { useCountOpened } from "../tool/useCountOpened";
 import { Ratings } from "./Ratings";
@@ -52,7 +52,7 @@ import styles from "./CommunityToolPage.module.css";
 const c = classes(styles);
 
 const RelatedPractice = lazyChunk(
-  () => import("../library/RelatedPractice"),
+  () => import("../library/practice-pages/RelatedPractice"),
   (m) => m.RelatedPractice,
 );
 

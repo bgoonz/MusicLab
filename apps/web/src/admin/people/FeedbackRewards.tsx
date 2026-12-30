@@ -5,7 +5,7 @@ import { useServices } from "../../app/services";
 import { classes } from "../../app/classes";
 import { Card } from "../../ui";
 import { useConfirm } from "../../app/ConfirmDialog";
-import { timeAgo } from "../../library/files";
+import { timeAgo } from "../../library/export/files";
 import {
   DEFAULT_PROMOTION,
   PROMOTION_LIMITS,

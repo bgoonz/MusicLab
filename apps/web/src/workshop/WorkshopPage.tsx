@@ -18,7 +18,7 @@ import { useAiOff } from "../app/settings";
 import { useServices } from "../app/services";
 import { useTheme } from "../app/theme";
 import type { LessonLink } from "../lessons/LessonPage";
-import { downloadTool } from "../library/files";
+import { downloadTool } from "../library/export/files";
 import type { LessonRecord } from "../services/lessons/lessons";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import { useThumbnailCapture } from "../tool/useThumbnailCapture";

@@ -1,12 +1,12 @@
-import { intlLocale, msg, t, tn } from "../i18n";
+import { intlLocale, msg, t, tn } from "../../i18n";
 import { apiFetch, parseToolFile, type Tool } from "@practice-lab/protocol";
-import { downloadBlob } from "../services/files/download";
-import { showNotice, showUndo } from "../app/undo";
+import { downloadBlob } from "../../services/files/download";
+import { showNotice, showUndo } from "../../app/undo";
 import {
   asNewTool,
   type ToolRecord,
   type ToolRepository,
-} from "../services/tools/tools";
+} from "../../services/tools/tools";
 import { zipStored } from "./zip";
 
 /** A plain tool file stays small. An exported player also carries the site styles, the SDK and its player. */

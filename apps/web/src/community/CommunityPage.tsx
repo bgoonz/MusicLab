@@ -6,7 +6,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { useServices } from "../app/services";
 import { shareImage, usePageMeta } from "../app/page-meta";
 import { Icon } from "../app/icons";
-import { timeAgo } from "../library/files";
+import { timeAgo } from "../library/export/files";
 import {
   sweepOrphansOnce,
   INSTRUMENTS,
@@ -31,7 +31,7 @@ import { PublishPanel } from "./PublishPanel";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import { useTheme } from "../app/theme";
 import { RatingBadge } from "./Ratings";
-import { PAGE_ART } from "../library/site-meta";
+import { PAGE_ART } from "../library/practice-pages/site-meta";
 import { useNoDrawings } from "../art/Art";
 import { ToolPicture } from "../art/ToolPicture";
 import { categoryArt } from "../art/categories";

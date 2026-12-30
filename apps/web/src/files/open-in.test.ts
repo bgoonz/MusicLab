@@ -3,7 +3,7 @@ import { MediaOfferSchema } from "@practice-lab/protocol";
 import { describe, expect, it } from "vitest";
 import { UNLISTED_TEMPLATES } from "../../../../templates/catalog-status";
 import { isTemplateAvailable } from "../../../../templates/feature-flags";
-import { TEMPLATES } from "../library/templates";
+import { TEMPLATES } from "../library/templates/templates";
 import {
   DEFAULT_TOOLS,
   defaultToolFor,

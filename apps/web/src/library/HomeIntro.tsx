@@ -1,7 +1,7 @@
 import { t } from "../i18n";
 import { Link } from "react-router";
-import { LISTED_PRACTICE_PAGES, SITE_NAME } from "./seo";
-import { PopularTools } from "./PopularTools";
+import { LISTED_PRACTICE_PAGES, SITE_NAME } from "./practice-pages/seo";
+import { PopularTools } from "./templates/PopularTools";
 import { Icon } from "../app/icons";
 import { classes } from "../app/classes";
 import styles from "./HomeIntro.module.css";

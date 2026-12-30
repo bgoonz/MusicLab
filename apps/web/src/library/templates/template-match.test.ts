@@ -3,7 +3,7 @@ import {
   EMPTY_TEMPLATE_STATUS,
   templateListed,
   UNLISTED_TEMPLATES,
-} from "../../../../templates/catalog-status";
+} from "../../../../../templates/catalog-status";
 import { TEMPLATES } from "./templates";
 import { closestTemplate, matchTemplate } from "./template-match";
 

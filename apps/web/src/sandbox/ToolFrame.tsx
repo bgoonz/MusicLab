@@ -101,7 +101,7 @@ import type { LooperHost } from "./looper";
 import { loadLatency } from "../services/sound/latency";
 import { watchTool } from "../services/tools/tool-busy";
 import { offersTuner } from "./tuner-offer";
-import { retiredInto, TEMPLATE_IDS } from "../library/templates";
+import { retiredInto, TEMPLATE_IDS } from "../library/templates/templates";
 import { TunerDialog } from "./TunerDialog";
 import { useFullPage } from "./full-page";
 import { ToolBar, useBackLeavesFullPage, type ToolBarParts } from "./tool-bar";

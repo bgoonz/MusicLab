@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { statSync } from "node:fs";
 import { join } from "node:path";
 import type { Plugin } from "vite";
-import { parseTemplateAdded } from "./src/library/template-added.ts";
+import { parseTemplateAdded } from "./src/library/templates/template-added.ts";
 
 const ID = "virtual:practice-lab-template-added";
 const RESOLVED = `\0${ID}`;

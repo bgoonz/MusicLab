@@ -37,11 +37,11 @@ import {
   HOME_TITLE,
   PAGE_ART,
   SITE_NAME,
-} from "./site-meta";
-import { TEMPLATES } from "./templates";
-import { templatePath } from "./TemplatesPage";
-import { matchTemplate } from "./template-match";
-import { useListedTemplates } from "./useTemplateStatus";
+} from "./practice-pages/site-meta";
+import { TEMPLATES } from "./templates/templates";
+import { templatePath } from "./templates/TemplatesPage";
+import { matchTemplate } from "./templates/template-match";
+import { useListedTemplates } from "./templates/useTemplateStatus";
 import { Button, ButtonLink, Card, MicButton, Notice, Section } from "../ui";
 import { Icon } from "../app/icons";
 import { classes } from "../app/classes";

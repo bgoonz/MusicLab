@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Navigate, useParams } from "react-router";
-import { useIsAdmin } from "../admin/access";
-import { practiceFile } from "./practice-routes";
+import { useIsAdmin } from "../../admin/access";
+import { practiceFile } from "../practice-pages/practice-routes";
 import { TemplateAdminControls } from "./TemplateAdminControls";
 import { currentTemplate, templateManifest } from "./templates";
 import { templateState } from "./template-status";

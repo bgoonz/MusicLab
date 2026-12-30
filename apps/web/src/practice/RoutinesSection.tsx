@@ -2,7 +2,7 @@ import { LoadingStatus } from "../ui/LoadingStatus";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useServices } from "../app/services";
-import { timeAgo } from "../library/files";
+import { timeAgo } from "../library/export/files";
 import {
   newRoutine,
   routineSessions,

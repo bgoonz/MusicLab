@@ -14,7 +14,7 @@ import {
 } from "../../services/tools/setups";
 import type { ToolRecord } from "../../services/tools/tools";
 import { Section } from "../../ui";
-import { timeAgo } from "../files";
+import { timeAgo } from "../export/files";
 import home from "./Home.module.css";
 import styles from "./YourSetups.module.css";
 

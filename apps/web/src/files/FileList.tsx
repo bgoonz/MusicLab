@@ -10,10 +10,10 @@ import { Icon, type IconName } from "../app/icons";
 import { Modal } from "../app/Modal";
 import { useServices } from "../app/services";
 import { t, tn } from "../i18n";
-import { askImport, importToolFile, timeAgo } from "../library/files";
-import { templatePath } from "../library/practice-routes";
-import { TEMPLATE_IDS } from "../library/templates";
-import { useListedTemplates } from "../library/useTemplateStatus";
+import { askImport, importToolFile, timeAgo } from "../library/export/files";
+import { templatePath } from "../library/practice-pages/practice-routes";
+import { TEMPLATE_IDS } from "../library/templates/templates";
+import { useListedTemplates } from "../library/templates/useTemplateStatus";
 import { downloadCopy } from "../services/files/download";
 import { Button, Notice } from "../ui";
 import {

@@ -1,5 +1,5 @@
 import { shareImage, usePageMeta } from "./page-meta";
-import { PAGE_ART } from "../library/site-meta";
+import { PAGE_ART } from "../library/practice-pages/site-meta";
 import { useFreeOffer } from "./ai";
 import { freeBuildsSummary, modelName } from "./free-ai";
 import { count, estimatedBuilds, money } from "./credit-math";

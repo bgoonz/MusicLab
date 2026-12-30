@@ -1,8 +1,8 @@
-import { t } from "../i18n";
+import { t } from "../../i18n";
 import type { Category } from "@practice-lab/protocol";
 import { LISTED_PRACTICE_PAGES, type PracticePage, type Skill } from "./seo";
-import { PopularTools } from "./PopularTools";
-import { Section } from "../ui";
+import { PopularTools } from "../templates/PopularTools";
+import { Section } from "../../ui";
 
 /** The skills each community category practices, best match first. */
 const CATEGORY_SKILLS: Record<Category, Skill[]> = {

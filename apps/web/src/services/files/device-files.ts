@@ -1,4 +1,4 @@
-import type { ZipBlobEntry } from "../../library/zip";
+import type { ZipBlobEntry } from "../../library/export/zip";
 import { toDateKey } from "../practice/calendar";
 import type { MemoryFileStore, MemoryRepository } from "../tools/memory";
 import { extensionFor, finishedRecordings, recordingBlob } from "../lessons/recordings";

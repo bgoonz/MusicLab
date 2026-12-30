@@ -1,4 +1,4 @@
-import { isTemplateAvailable } from "../../../../templates/feature-flags";
+import { isTemplateAvailable } from "../../../../../templates/feature-flags";
 
 /** Public practice URLs shared by the router, template cards and pre-rendered pages. */
 const slugs = {

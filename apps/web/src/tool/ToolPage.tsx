@@ -6,19 +6,19 @@ import { useLocation, useNavigate, useParams } from "react-router";
 import { BuildingElsewhereNotice } from "../app/BuildingElsewhereNotice";
 import { useServices } from "../app/services";
 import { useTheme } from "../app/theme";
-import { downloadTool, timeAgo } from "../library/files";
+import { downloadTool, timeAgo } from "../library/export/files";
 import {
   loadTemplate,
   loadedTemplate,
   templateSource,
-} from "../library/templates";
+} from "../library/templates/templates";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import { useThumbnailCapture } from "./useThumbnailCapture";
 import type { ToolRecord, ToolVersionRecord } from "../services/tools/tools";
 import { PublishPanel } from "../community/PublishPanel";
 import { Ratings } from "../community/Ratings";
 import { templateKey } from "../services/community/community";
-import { firstPracticeStep, PRACTICE_PAGES } from "../library/seo";
+import { firstPracticeStep, PRACTICE_PAGES } from "../library/practice-pages/seo";
 import { ToolIntro } from "./ToolIntro";
 import { PermissionBadges } from "./PermissionBadges";
 import { useCountOpened } from "./useCountOpened";
