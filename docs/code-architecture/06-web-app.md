@@ -108,6 +108,8 @@ Free-play time is recorded here (`tool/use-free-play.ts`), not inside the tool.
 
 `practice/RoutinePage.tsx` edits the drill list. `PlayRoutinePage.tsx` runs one drill at a time. The timer (`services/drill-timer.ts`) waits until the tool reports activity, and pauses while the sound is stopped. A shared routine is `SharedRoutinePage`, backed by `services/shared-routines.ts`.
 
+`SharePanel.tsx` keeps one link for the whole routine and one for each drill shared on its own. **Known gap:** it looks for links by the drills the routine has now. A drill taken out of the routine keeps its working link, but the panel no longer shows it, so it can't be stopped on its own there. Deleting the routine still stops it.
+
 ### Calendar, lessons, live, video, audio
 
 The calendar (`calendar/`) is week and month views plus the planner chat ([flow 5](03-runtime-architecture.md#flow-5-the-practice-planner)). Lessons (`lessons/`) store notes and can attach score files that stay on the device. Live (`live/`) is the call UI; the Firestore handshake is `services/live.ts`. The YouTube library (`videos/`) stores links and playlists. Your audio (`audio/`) practises against a file the musician opened, behind the `audio` flag.

@@ -109,6 +109,18 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 30 December 2026 — Teachers' links and unsent recaps (Claude Opus, cloud session)
+
+Branch `claude/teacher-links`, part app, not landed. Two repairs of TE1 ([plan](docs/proposals/teaching-assignments-and-reminders.md)).
+
+- **Links:** one drill and the whole routine each keep their own link; sharing one no longer writes over the other.
+- **Recaps:** one that doesn't reach the teacher says so, with Try again, and the note and results stay, also after a reload.
+- **Checked:** `npm run checks`, 79 browser tests here and on GitHub, and `tests/live/teacher-links.spec.ts` on the emulators.
+- **Known gap:** a drill taken out of the routine keeps its link, and the panel can't stop it
+  ([where](docs/code-architecture/06-web-app.md#routines)).
+
+**Next step:** on the Mac, `npm run test:e2e:live -- teacher-links --project chromium`, then land.
+
 ### 29 December 2026 — Room for the Worker's settings (Claude Opus, side session)
 
 Branch `claude/worker-settings-room`, part worker. Cloudflare refused the Worker deploy of the Drive round: 67 settings, and our plan
