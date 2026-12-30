@@ -174,7 +174,7 @@ async function shipsMore() {
   return (file) => partsFor([file], sources).parts.filter((part) => !ships.includes(part));
 }
 
-async function run(command, folder, all) {
+async function run(command, folder, extra) {
   const list = LISTS[folder];
   if (!list) throw new Error(`No list for ${folder}. There are: ${Object.keys(LISTS).join(", ")}`);
   const files = tracked();
@@ -188,7 +188,7 @@ async function run(command, folder, all) {
     // Without this, an empty list of names would match everywhere.
     if (!moves.size) throw new Error(`${folder} isn't grouped yet: run "moves" first`);
     const mention = mentions(folder, moves);
-    const more = all ? () => [] : await shipsMore();
+    const more = extra === "all" ? () => [] : await shipsMore();
     let changed = 0;
     for (const file of files) {
       if (KEEP.test(file) || !existsSync(file) || !(CODE.test(file) || /\.md$/.test(file))) continue;
@@ -214,7 +214,7 @@ async function run(command, folder, all) {
   }
   const { moves, problems: found } = placesFor(folder, list, files);
   // "old": this is an older main, which can lack files the list has a place for by now.
-  const problems = found.filter((p) => all !== "old" || !/no such file$/.test(p));
+  const problems = found.filter((p) => extra !== "old" || !/no such file$/.test(p));
   const counts = {};
   for (const to of moves.values()) counts[dirname(to).slice(folder.length + 1)] = (counts[dirname(to).slice(folder.length + 1)] ?? 0) + 1;
   console.log(folder, moves.size, "to move", JSON.stringify(counts));
@@ -232,7 +232,7 @@ async function run(command, folder, all) {
   }
   for (const [where, old, now] of list.edits ?? []) {
     const file = where.split("|").find((f) => existsSync(f));
-    if (!file && all === "old") continue;
+    if (!file && extra === "old") continue;
     const text = next.get(file) ?? readFileSync(file, "utf8");
     if (text.split(old).length !== 2) throw new Error(`${file}: expected once, found ${text.split(old).length - 1}: ${old}`);
     next.set(file, text.replace(old, () => now));
@@ -249,6 +249,6 @@ async function run(command, folder, all) {
   git("add", "--", ...new Set([...moves.values(), ...[...next.keys()].map((f) => moves.get(f) ?? f)]));
 }
 
-const [command, folder, all] = process.argv.slice(2);
-if (["check", "moves", "refs"].includes(command)) await run(command, folder, all === "all");
+const [command, folder, extra] = process.argv.slice(2);
+if (["check", "moves", "refs"].includes(command)) await run(command, folder, extra);
 else console.error("node scripts/group-folder.mjs check|moves|refs <folder>");
