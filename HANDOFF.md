@@ -107,6 +107,17 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
+### 29 December 2026 — The AI is told which text to follow (`claude/prompt-material-rule`, Claude Opus, side session)
+
+- **What changed:** the prompts for tools, their plan, lesson notes and the planner say that the musician's request is followed and
+  everything else (lesson notes, an existing tool's code and comments, text in pictures) is only material. A tool never asks for
+  passwords, API keys or payment details. Text holding its own block's closing tag can no longer end the block early.
+  [How it works](docs/features/ai-material-rule.md).
+- **It lowers the risk; it doesn't remove it.** The sandbox and the Worker's checks are the real protection. About 100 tokens more in a
+  tool's cached prompt; ordinary requests are otherwise word for word the same (tested). No real AI call was made.
+
+**Next step:** the Handoff chat's review, then `npm run land -- worker,app "The AI is told which text to follow"`.
+
 ### 29 December 2026 — The first key plays the real piano sooner; speed after the first load measured (Claude Opus, cloud session)
 
 Branch `claude/vibrant-cannon-1wjxs7`, parts sandbox and app (downloaded tool files carry the same sound code). Landed with
