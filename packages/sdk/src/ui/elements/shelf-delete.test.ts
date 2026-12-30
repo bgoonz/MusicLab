@@ -128,6 +128,18 @@ describe("<lab-shelf>: Delete pressed twice", () => {
     expect(names()).toEqual(["C"]);
   });
 
+  it("deletes again right after Undo", async () => {
+    const { press } = await make();
+    press("delete", "A");
+    await settle();
+    press("undo");
+    await settle();
+    expect(names()).toEqual(["A", "B", "C"]);
+    press("delete", "new-A");
+    await settle();
+    expect(names()).toEqual(["B", "C"]);
+  });
+
   it("offers no Undo for an item that was already gone", async () => {
     const { el, press } = await make();
     kept = kept.filter((item) => item.id !== "A"); // another tab

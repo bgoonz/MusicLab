@@ -289,6 +289,8 @@ export function shelf(deps: { memory: Memory }) {
       if (!undo) return;
       clearTimeout(undo.timer);
       this.#undo = null;
+      // The item is back in its place: the next Delete is meant.
+      this.#deleting = false;
       try {
         const added = await deps.memory(this.shelfName).add({
           name: undo.item.name,
