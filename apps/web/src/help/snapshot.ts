@@ -10,6 +10,8 @@ import type { ToolHelpInfo } from "./context";
  * is on the page right now — headings, buttons, links, fields, messages — so the help can name the
  * controls the musician sees. Read when a question is sent, never before.
  *
+ * A control or an area whose aria-label names something private has data-help-name, which is read in its place.
+ *
  * Never read: text typed in fields and their dates and times (only whether a field is empty and how long its
  * text is; a number, a slider or a menu's choice is read),
  * password fields, anything inside [data-help-private], the help panel and page tip themselves,
@@ -168,9 +170,8 @@ class Outline {
       return;
     if (HEADING.test(node.tagName)) {
       this.flush();
-      this.push(
-        `${"#".repeat(Number(node.tagName[1]))} ${line(node.textContent ?? "")}`,
-      );
+      const text = line(textWithoutPrivate(node));
+      if (text) this.push(`${"#".repeat(Number(node.tagName[1]))} ${text}`);
       return;
     }
     if (node.matches(CONTROL)) {
@@ -188,7 +189,7 @@ class Outline {
     }
     if (node.matches(MESSAGE)) {
       this.flush();
-      const text = line(node.textContent ?? "");
+      const text = line(textWithoutPrivate(node));
       if (text) this.push(`! ${text}`);
       return;
     }
@@ -297,8 +298,11 @@ function sitePath(link: HTMLAnchorElement): string | null {
 
 /** The accessible name, roughly: aria-label, aria-labelledby, a <label>, the text, then the placeholder or title. */
 function name(element: Element): string {
+  const given = element.getAttribute("data-help-name");
+  if (given) return given;
   const aria = element.getAttribute("aria-label");
-  if (aria) return aria;
+  // It repeats the words inside, so with private ones among them it isn't read either.
+  if (aria && !element.querySelector(PRIVATE)) return aria;
   const labelledBy = element.getAttribute("aria-labelledby");
   if (labelledBy) {
     // A label kept in a private area (a lesson's title, say) isn't read through the control it names.
