@@ -2,6 +2,7 @@ import { showNotice } from "../../app/undo";
 import { t, tn } from "../../i18n";
 import { announce } from "../announce";
 import { DirectoryStore, type DirHandle } from "../directory-store";
+import { browserRoot, keepsFiles } from "../browser-storage";
 import { DRIVE_RECORDS as KNOWN, driveHere, setCloudFlag } from "../flags";
 import {
   filesBase,
@@ -23,7 +24,7 @@ import {
 import { GoogleDrive, type AccessTokens } from "./google-drive";
 import { openCloudStore } from "./open-cloud-store";
 import { DeviceIndex } from "./sync-index";
-import { hasWebLocks, webLocks } from "./sync-locks";
+import { webLocks } from "./sync-locks";
 import {
   CHANGE,
   entryOf,
@@ -185,21 +186,6 @@ export function deviceName(agent = navigator.userAgent): string {
   return `${browser} on ${system}`;
 }
 
-async function browserRoot(): Promise<DirHandle | null> {
-  if (
-    !hasWebLocks() ||
-    typeof FileSystemFileHandle === "undefined" ||
-    !("createWritable" in FileSystemFileHandle.prototype)
-  )
-    return null;
-  try {
-    return (await navigator.storage.getDirectory()) as unknown as DirHandle;
-  } catch {
-    // Private windows in some browsers.
-    return null;
-  }
-}
-
 const usual: DriveDeps = {
   on: () => driveHere(),
   root: browserRoot,
@@ -335,7 +321,11 @@ export class DriveFiles {
     this.#unsure = false;
     const { drive, available, googleAccount } = answer;
     this.#googleAccount = googleAccount;
-    this.#canConnect = available && (!drive || drive.ended);
+    const canConnect =
+      available &&
+      (drive ? drive.ended : await keepsFiles(await this.deps.root()));
+    if (this.#account !== account) return;
+    this.#canConnect = canConnect;
     if (drive && available) {
       connected(uid, drive.id);
       return this.#show(drive.id);

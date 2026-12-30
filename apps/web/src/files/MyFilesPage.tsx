@@ -33,6 +33,7 @@ import {
   type FileEntry,
   type FileStore,
 } from "./store";
+import { refusesFiles } from "./browser-storage";
 import { driveHere } from "./flags";
 import { useAllFiles, useAtMost, useFilesState } from "./useFiles";
 import { useUserSettings } from "../app/settings";
@@ -72,12 +73,20 @@ export function MyFilesPage() {
   );
   const state = useFilesState();
   const soon = useDriveSoon(state);
+  const refused = useStorageRefused(state);
   useRememberFolder(state);
   return (
     <main className={c("page files-page")} data-testid="my-files">
       <Header state={state} />
       {state.earlier && <EarlierFilesNotice earlier={state.earlier} />}
       {soon ? <Opening /> : <Body state={state} />}
+      {refused && (
+        <p className={c("muted")} data-testid="storage-refused">
+          {t(
+            "This browser isn't letting Practice Lab keep files, so Google Drive doesn't work here. That is usual in a private window: open Practice Lab in an ordinary one.",
+          )}
+        </p>
+      )}
     </main>
   );
 }
@@ -95,6 +104,24 @@ function useDriveSoon(state: FilesState): boolean {
     driveHere() && !user.isGuest && !driveKnown(state),
     DRIVE_SOON_MS,
   );
+}
+
+/** Signed in, nothing to connect, and that is because this browser doesn't keep files here. */
+function useStorageRefused(state: FilesState): boolean {
+  const { user } = useServices();
+  const [refused, setRefused] = useState(false);
+  const ask =
+    driveHere() &&
+    !user.isGuest &&
+    (state.status === "none" || state.status === "unavailable") &&
+    state.connect === null;
+  useEffect(() => {
+    if (!ask) return setRefused(false);
+    let gone = false;
+    void refusesFiles().then((yes) => gone || setRefused(yes));
+    return () => void (gone = true);
+  }, [ask]);
+  return refused;
 }
 
 function Header({ state }: { state: FilesState }) {
