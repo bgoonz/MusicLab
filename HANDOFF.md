@@ -177,6 +177,17 @@ WebKit while the tools worked: it read Safari's hidden `/warm` frame. It now tak
 
 **Next step:** Bryan's [first-visit](docs/test-later.md#first-visit), the one check in real Safari. Then, if wanted, repeat visits in
 real Chrome, which downloads a tool's runtime every time.
+### 30 December 2026 — Every stop always works (Claude Opus, side session)
+
+Branch `claude/stops-always-work`, part app, cut from `claude/tuner-mic-stays-on` (the entry below). Not landed.
+
+- **What was left:** "Stop recording" in Song Studio and Video Loop Practice, and pausing or hiding a song or video, could still be refused in
+  a second with more than ten requests. All are now always answered (`STOPS` in `sandbox/controller.ts`). Play, open and seek are still refused.
+- **A stop that fails anyway** (no answer, an older app) is no longer silent: both tools go on showing the recording and say "Still recording.
+  Press Stop again." Their version numbers stay: saved copies get the app's fix without an update.
+- **Tested:** unit tests that fail on the old code; a browser test in `media-open.spec.ts` for the message.
+
+**Next step:** land it (part app), with or after the branch below.
 
 ### 30 December 2026 — The microphone goes off when you turn it off (Claude Opus, side session)
 
@@ -186,7 +197,7 @@ microphone on (`chromatic-tuner.spec.ts:389`, failing now and then since 20 Dece
 - **Cause:** the app answers a tool ten requests a second. Saves, starts and stops within one second used them up, the request to turn the
   microphone off was refused ("Too many requests"), and nothing asked again. The traces of two failed runs show it.
 - **Fix:** requests that end listening or recording (microphone, MIDI, a take, the Looper) are always answered and never counted
-  (`endsRecording` in `sandbox/controller.ts`). It was the same for every tool that listens, so they are all covered.
+  (`onlyStops` in `sandbox/controller.ts`). It was the same for every tool that listens, so they are all covered.
 - **Tested:** a unit test and a browser test that fail on the old code. `packages/sdk/src/input/pitch.ts` and `sandbox/input.ts` are untouched
   (`claude/tuner-vibrato` is changing the first).
 - **Left:** starting the microphone in such a busy second can still be refused; the tool then says so and the microphone stays off.

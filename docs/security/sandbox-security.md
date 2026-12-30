@@ -78,7 +78,7 @@ layers itself; a tool gets summaries, waveforms and notes, never the audio. A to
 permission prompt names the app, the app shows a "Listening" indicator with Stop buttons outside
 the sandbox, and input stops when the tool is closed. The app re-checks the manifest on every
 request, so a tool that skips the SDK and posts `input.start` itself is refused (tested).
-Turning listening or recording off is answered even when the tool has used up its ten requests a second (tested).
+Stopping, pausing or hiding something is answered even when the tool has used up its ten requests a second (tested).
 
 ## Recordings opened in the player
 
