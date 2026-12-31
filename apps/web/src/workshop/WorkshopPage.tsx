@@ -273,6 +273,7 @@ function Workshop() {
     show: showResult,
     watch: run.watch,
     linkCreated: linkToLesson,
+    loading: subject.kind === "loading",
     picturesUsed: pictures.clear,
   });
   const { state: gen, setState: setGen } = generation;

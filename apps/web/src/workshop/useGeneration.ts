@@ -109,6 +109,8 @@ interface GenerationDeps {
   watch: (onSettled: (outcome: RunOutcome) => void) => void;
   /** Link a newly built tool to the lesson it's for; true when it was. */
   linkCreated: (toolId: string) => Promise<boolean>;
+  /** This page's own tool is still loading: a build from before a reload waits for it. */
+  loading?: boolean;
   /** The AI has made something from these pictures: they aren't sent again with the next request. */
   picturesUsed?: (images: string[]) => void;
 }
@@ -131,6 +133,7 @@ export function useGeneration(deps: GenerationDeps) {
     runId: string;
     cancel?: (runId: string) => Promise<void>;
   } | null>(null);
+  const cancelledAt = useRef(-Infinity);
   // Whether the Workshop is still open: a build can finish after the musician has left it.
   const mounted = useRef(true);
   useEffect(() => {
@@ -277,25 +280,27 @@ export function useGeneration(deps: GenerationDeps) {
     try {
       const result = await withRecovery(
         (signal, alive) =>
-          generator.generate(
-            {
-              ...request,
-              ...(resume ? { resume } : {}),
-              ...modelFields(ai.model, DEFAULT_MODEL),
-              ...choices,
-              effort: ai.effort,
-              ...(ai.about ? { about: ai.about } : {}),
-            },
-            (event) => {
-              alive();
-              if (event.type === "model") pick = event.pick;
-              setState((s) => progressAfter(s, event, Date.now()));
-            },
-            signal,
-            {
-              ...(replace ? { replace: true } : {}),
-              ...(runId ? { runId } : {}),
-            },
+          afterCancel(signal, () =>
+            generator.generate(
+              {
+                ...request,
+                ...(resume ? { resume } : {}),
+                ...modelFields(ai.model, DEFAULT_MODEL),
+                ...choices,
+                effort: ai.effort,
+                ...(ai.about ? { about: ai.about } : {}),
+              },
+              (event) => {
+                alive();
+                if (event.type === "model") pick = event.pick;
+                setState((s) => progressAfter(s, event, Date.now()));
+              },
+              signal,
+              {
+                ...(replace ? { replace: true } : {}),
+                ...(runId ? { runId } : {}),
+              },
+            ),
           ),
         {
           runId,
@@ -390,6 +395,30 @@ export function useGeneration(deps: GenerationDeps) {
       // a newer request's, which replaced this one.
       if (runId && runningBuild(owner, runId)) forgetRunningBuild(owner);
       if (generator.kind === "free") ai.refreshFree();
+    }
+  }
+
+  /**
+   * Right after Cancel the Worker still holds the credits of the request it is stopping, and refuses the next
+   * one as "busy": asked again a few times, two seconds apart.
+   */
+  async function afterCancel<T>(
+    signal: AbortSignal,
+    ask: () => Promise<T>,
+  ): Promise<T> {
+    for (let again = 3; ; again--) {
+      try {
+        return await ask();
+      } catch (error) {
+        const stopping =
+          error instanceof ServerError &&
+          error.code === "busy" &&
+          !error.replaceable &&
+          Date.now() - cancelledAt.current < 30_000;
+        if (!stopping || again === 0) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 2_000));
+        if (signal.aborted) throw error;
+      }
     }
   }
 
@@ -671,6 +700,8 @@ export function useGeneration(deps: GenerationDeps) {
   const collected = useRef<string | null>(null);
   const canLookUp = ai.runLookup() !== null;
   useEffect(() => {
+    // The tool still loading would be drawn over the change collected for it.
+    if (deps.loading) return;
     if (collected.current === user.id || !ai.ready || !canLookUp) return;
     collected.current = user.id;
     // Not a build another tab of this browser is still waiting on (bug hunt O).
@@ -679,7 +710,7 @@ export function useGeneration(deps: GenerationDeps) {
       if (newest?.run)
         void latest.current.collect({ ...newest, run: newest.run });
     });
-  }, [ai.ready, canLookUp, user.id]);
+  }, [ai.ready, canLookUp, user.id, deps.loading]);
 
   function repair(
     errors: string[],
@@ -768,6 +799,7 @@ export function useGeneration(deps: GenerationDeps) {
       repair(errors, undefined, undefined, 1, editable, !editable.basedOn),
     cancel: () => {
       abort.current?.abort();
+      cancelledAt.current = Date.now();
       // After its stream broke the Worker keeps going: tell it to stop too.
       const run = running.current;
       if (run?.cancel) void run.cancel(run.runId);

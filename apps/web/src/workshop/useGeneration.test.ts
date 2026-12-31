@@ -171,6 +171,32 @@ it("a request that replaces a running one doesn't end as 'Cancelled.' or lose it
   expect(storage.has(runningKey)).toBe(false);
 });
 
+it("asks again when the request just cancelled still holds the credits, and only then", async () => {
+  vi.useFakeTimers();
+  try {
+    const { generation, generator } = setup();
+    const busy = () => new ServerError("Another is still running.", "busy");
+    generation.create("first");
+    await vi.advanceTimersByTimeAsync(0);
+    generation.cancel();
+    await vi.advanceTimersByTimeAsync(0);
+    generation.create("second");
+    await vi.advanceTimersByTimeAsync(0);
+    calls[1]!.reject(busy());
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(generator.generate).toHaveBeenCalledTimes(3);
+    expect(state()).toMatchObject({ busy: true });
+    // Long after a Cancel, it is another request that is in the way.
+    await vi.advanceTimersByTimeAsync(60_000);
+    calls[2]!.reject(busy());
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(generator.generate).toHaveBeenCalledTimes(3);
+    expect(state()).toMatchObject({ busy: false });
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("an automatic fix doesn't stop a request the musician started meanwhile", async () => {
   const { generation, watchers, generator } = setup();
   generation.create("first");

@@ -208,9 +208,18 @@ export function useRecorder({
       s.sources[which]?.disconnect();
       s.sources[which] = null;
       if (stream && stream.getAudioTracks().length) {
-        const source = s.audio.createMediaStreamSource(stream);
-        source.connect(s.destination);
-        s.sources[which] = source;
+        try {
+          const source = s.audio.createMediaStreamSource(stream);
+          source.connect(s.destination);
+          s.sources[which] = source;
+        } catch {
+          // Firefox may refuse a microphone at another sample rate: the lesson and the recording go on.
+          setError(
+            which === "local"
+              ? "This browser can't record this microphone. The recording goes on without your sound."
+              : "This browser can't record the other person's sound. The recording goes on without it.",
+          );
+        }
       }
     },
     [],
