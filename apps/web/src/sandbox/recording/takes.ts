@@ -1,3 +1,4 @@
+import { cutName } from "../../services/files/cut-name";
 import { t } from "../../i18n";
 import { keepDataOnDevice } from "../../services/account/keep-data";
 import {
@@ -778,7 +779,7 @@ export class TakeHost {
 
   async rename(id: string, name: string) {
     await this.#update(await this.#own(id), {
-      name: name.trim().slice(0, 60) || "Take",
+      name: cutName(name.trim(), 60) || "Take",
     });
   }
 
@@ -799,11 +800,13 @@ export class TakeHost {
 
   fileName(take: Pick<StoredTake, "name" | "mime">) {
     const base =
-      take.name
-        .replace(/[<>:"/\\|?*\u0000-\u001f]+/g, "-")
-        .replace(/^[.\s-]+/, "")
-        .trim()
-        .slice(0, 60) || "Take";
+      cutName(
+        take.name
+          .replace(/[<>:"/\\|?*\u0000-\u001f]+/g, "-")
+          .replace(/^[.\s-]+/, "")
+          .trim(),
+        60,
+      ) || "Take";
     return `${base}.${takeExtension(take.mime)}`;
   }
 

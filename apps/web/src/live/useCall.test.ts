@@ -276,3 +276,42 @@ it("a screen that couldn't be shared isn't mentioned once one is", async () => {
   expect(call.result.sharing).toBe(true);
   expect(call.result.mediaError).toBe("");
 });
+
+const ids = (call: ReturnType<typeof join>) =>
+  call.result.local!.getTracks().map((t) => t.getSettings().deviceId);
+
+it("uses the microphone and camera chosen last, whichever opens first", async () => {
+  const call = join();
+  asked[0]!.open(stream());
+  await call.settle();
+  call.result.setAudioInput("mic A");
+  call.result.setAudioInput("mic B");
+  call.result.setVideoInput("camera A");
+  call.result.setVideoInput("camera B");
+  asked[2]!.open(new FakeStream([track("audio", "mic B")]));
+  asked[4]!.open(new FakeStream([track("video", "camera B")]));
+  await call.settle();
+  const late = track("audio", "mic A");
+  late.stop = vi.fn();
+  asked[1]!.open(new FakeStream([late]));
+  // One that can't be opened doesn't bring the default camera instead.
+  asked[3]!.fail(new Error("no"));
+  await call.settle();
+  expect(ids(call)).toEqual(["mic B", "camera B"]);
+  expect(late.stop).toHaveBeenCalled();
+  expect(asked).toHaveLength(5);
+  expect(call.result.mediaError).toBe("");
+});
+
+it("opens what was chosen while the call was still opening its devices", async () => {
+  const call = join();
+  call.result.setAudioInput("interface");
+  call.result.setVideoInput("webcam");
+  asked[0]!.open(stream());
+  await call.settle();
+  expect(asked).toHaveLength(3);
+  asked[1]!.open(new FakeStream([track("audio", "interface")]));
+  asked[2]!.open(new FakeStream([track("video", "webcam")]));
+  await call.settle();
+  expect(ids(call)).toEqual(["interface", "webcam"]);
+});

@@ -34,6 +34,7 @@ import {
   clearSignals,
   displayName,
   endRoom,
+  fetchRoom,
   joinRoom,
   newSessionId,
   releaseSession,
@@ -92,6 +93,9 @@ import { RecordingPanel } from "./RecordingPanel";
 import { liveScene } from "../art/pages";
 
 const c = classes(styles);
+
+const refused = (error: unknown) =>
+  (error as { code?: string } | null)?.code === "permission-denied";
 
 export function LiveRoomPage() {
   usePageMeta("Live lesson | Practice Lab", "", { index: false });
@@ -341,22 +345,34 @@ function Room({
 
   useEffect(() => {
     if (!role) return;
+    // Deleted with its host's account while it was open here: over, as with End.
+    const gone = () => setRoom((now) => now && { ...now, status: "ended" });
     return watchRoom(
       db,
       roomId,
-      (next) => next && setRoom(next),
-      (e) =>
-        seatedNow.current
-          ? setProblem(
-              explainActionError(t("Lost the connection to the lesson."), e),
-            )
-          : turnedAway(),
+      (next) => (next ? setRoom(next) : gone()),
+      (e) => {
+        if (!seatedNow.current) return turnedAway();
+        const lost = () =>
+          setProblem(
+            explainActionError(t("Lost the connection to the lesson."), e),
+          );
+        // The two people in it may always read it: refused twice, it was deleted.
+        if (!refused(e)) return lost();
+        fetchRoom(db, roomId).then(lost, (again: unknown) =>
+          refused(again) ? gone() : lost(),
+        );
+      },
     );
   }, [db, roomId, role, turnedAway]);
 
   // Only the two people in the room may read it.
   useEffect(() => {
-    if (seated) return watchTranscript(db, roomId, setWritten, () => {});
+    if (!seated) return;
+    // Lines only ever come: none at all, after some, is the room being deleted. What was said is still saved here.
+    const keep = (next: TranscriptSegment[]) =>
+      setWritten((now) => (next.length ? next : now));
+    return watchTranscript(db, roomId, keep, () => {});
   }, [db, roomId, seated]);
 
   const mySession = role === "host" ? room?.hostSession : room?.guestSession;
@@ -469,7 +485,7 @@ function Room({
   // The lesson's shared audio context goes with the page.
   useEffect(() => () => closeLiveAudio(), []);
 
-  // M mutes, V turns the camera on and off (not while typing).
+  // M mutes, V turns the camera on and off (not while typing; a volume slider or a tick box isn't).
   const { toggleMic, toggleCamera } = call;
   useEffect(() => {
     if (!active || !onPage) return;
@@ -477,7 +493,6 @@ function Room({
       if (event.metaKey || event.ctrlKey || event.altKey || event.repeat)
         return;
       const target = event.target as HTMLElement | null;
-      // A tick box or a slider keeps the focus after a press and takes no letters.
       if (
         target?.closest(
           "input:not([type=range], [type=checkbox], [type=radio]), textarea, select, [contenteditable]",

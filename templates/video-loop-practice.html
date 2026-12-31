@@ -2571,7 +2571,7 @@
       $("guess-detail").textContent = "";
       $("keys").clear();
       try {
-        const { notes } = await lab.media.transcribe();
+        const { notes, truncated } = await lab.media.transcribe();
         if (openId !== heardIn) return; // another recording is open now
         // As they sound: the app hears the file itself, without the player's Transpose.
         const clear = notes
@@ -2600,7 +2600,7 @@
           const low = Math.min(...clear.map((n) => n.midi));
           const high = Math.max(...clear.map((n) => n.midi));
           $("guess-detail").textContent =
-            `${clear.length} ${clear.length === 1 ? `note, ${name(low)}` : `notes from ${name(low)} to ${name(high)}`}, lit on the keyboard. A guess from the recording: check each one by ear.`;
+            `${clear.length} ${clear.length === 1 ? `note, ${name(low)}` : `notes from ${name(low)} to ${name(high)}`}, lit on the keyboard. A guess from the recording: check each one by ear.${truncated ? " Only the start of the loop: a shorter one is heard whole." : ""}`;
           $("keys").highlight(
             [...new Set(clear.map((n) => name(n.midi)))],
             "hint",

@@ -88,12 +88,16 @@ function clefOf(element: XmlElement): Clef {
 }
 
 function meterOf(element: XmlElement): ExcerptMeter | null {
-  const beats = Number(
-    textOf(element, "beats")
-      ?.split("+")
-      .reduce((sum, n) => sum + Number(n), 0),
+  // 3/8 + 2/8 is written as two pairs: added up in the smaller unit.
+  const units = children(element, "beat-type").map((e) => Number(e.text));
+  const unit = Math.max(...units);
+  const beats = children(element, "beats").reduce(
+    (all, pair, i) =>
+      all +
+      pair.text.split("+").reduce((sum, n) => sum + Number(n), 0) *
+        (unit / (units[i] ?? NaN)),
+    0,
   );
-  const unit = Number(textOf(element, "beat-type"));
   if (
     !Number.isInteger(beats) ||
     beats < 1 ||

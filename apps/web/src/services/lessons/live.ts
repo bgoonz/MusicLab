@@ -247,8 +247,11 @@ export function watchRoom(
 ) {
   return onSnapshot(
     roomDoc(db, roomId),
-    (snapshot) =>
-      onRoom(snapshot.exists() ? toRoom(snapshot.id, snapshot.data()) : null),
+    (snapshot) => {
+      if (snapshot.exists()) onRoom(toRoom(snapshot.id, snapshot.data()));
+      // Offline, a room this device doesn't hold isn't a room that is gone.
+      else if (!snapshot.metadata.fromCache) onRoom(null);
+    },
     onError,
   );
 }
@@ -472,6 +475,9 @@ export async function deleteMyRooms(db: Firestore, userId: string) {
     const signals = collection(ref, "signals");
     const transcript = collection(ref, "transcript");
     const hosted = room.hostId === userId;
+    // The other person may still have it open: it ends for them as with End, and their page keeps its transcript.
+    if (hosted && room.status === "open")
+      await endRoom(db, room.id).catch(() => {});
     const found = await Promise.all(
       hosted
         ? [getDocs(signals), getDocs(transcript)]

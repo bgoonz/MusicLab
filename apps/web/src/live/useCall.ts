@@ -24,6 +24,7 @@ import {
   audioConstraints,
   micNeedsReopening,
   openMedia,
+  openNewest,
   videoConstraints,
 } from "./open-media";
 import { addMedia, senderFor, sendVideo, withTrack } from "./peer-media";
@@ -240,6 +241,9 @@ export function useCall({
   const cameraOffRef = useRef(false);
   const audioInputRef = useRef(audioInput);
   const videoInputRef = useRef(videoInput);
+  /** How often a microphone and a camera were asked for: an answer that isn't the newest is dropped (openNewest). */
+  const micAsksRef = useRef(0);
+  const cameraAsksRef = useRef(0);
   const detailRef = useRef(detail);
   detailRef.current = detail;
   const restartsRef = useRef(0);
@@ -353,18 +357,17 @@ export function useCall({
    * microphone couldn't be opened and another one is used.
    */
   const reopenMic = useCallback(async () => {
-    let another = false;
-    const fresh = await navigator.mediaDevices
-      .getUserMedia({
-        audio: audioConstraints(musicRef.current, audioInputRef.current),
-      })
-      // A saved device that's gone: fall back to the default.
-      .catch(() => {
-        another = Boolean(audioInputRef.current);
-        return navigator.mediaDevices.getUserMedia({
-          audio: audioConstraints(musicRef.current),
-        });
-      });
+    const chosen = audioInputRef.current;
+    // A saved device that's gone: fall back to the default.
+    const opened = await openNewest(
+      navigator.mediaDevices,
+      micAsksRef,
+      { audio: audioConstraints(musicRef.current, chosen) },
+      { audio: audioConstraints(musicRef.current) },
+    );
+    // Another one was asked for meanwhile, which opens by itself.
+    if (!opened) return false;
+    const fresh = opened.stream;
     const track = fresh.getAudioTracks()[0];
     if (!track || !localRef.current) {
       for (const t of fresh.getTracks()) t.stop();
@@ -375,7 +378,7 @@ export function useCall({
     watchEnded(track);
     await swapTrack(track);
     void refreshDevices();
-    return another;
+    return opened.another && Boolean(chosen);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- watchEnded is rebuilt each render and only reaches refs and reopen functions
   }, [swapTrack, refreshDevices]);
 
@@ -399,11 +402,14 @@ export function useCall({
   }, [reopenMic]);
 
   const reopenCamera = useCallback(async () => {
-    const fresh = await navigator.mediaDevices
-      .getUserMedia({ video: videoConstraints(videoInputRef.current) })
-      .catch(() =>
-        navigator.mediaDevices.getUserMedia({ video: videoConstraints() }),
-      );
+    const opened = await openNewest(
+      navigator.mediaDevices,
+      cameraAsksRef,
+      { video: videoConstraints(videoInputRef.current) },
+      { video: videoConstraints() },
+    );
+    if (!opened) return;
+    const fresh = opened.stream;
     const track = fresh.getVideoTracks()[0];
     if (!track || !localRef.current) {
       for (const t of fresh.getTracks()) t.stop();
@@ -446,6 +452,18 @@ export function useCall({
     );
   }, [reopenMic]);
 
+  /** The microphone, or the camera, chosen in the pickers now. */
+  const openChosenMic = useCallback(() => {
+    void reopenMic().catch((error: unknown) =>
+      setMediaError(`Couldn't open that microphone. ${mediaProblem(error)}`),
+    );
+  }, [reopenMic]);
+  const openChosenCamera = useCallback(() => {
+    void reopenCamera().catch((error: unknown) =>
+      setMediaError(cameraProblem(error)),
+    );
+  }, [reopenCamera]);
+
   // Camera and microphone, once per active call.
   useEffect(() => {
     if (!active) return;
@@ -453,12 +471,12 @@ export function useCall({
     setMediaError("");
     setMediaFailed(false);
     musicRef.current = music;
-    openMedia(
-      navigator.mediaDevices,
-      music,
-      audioInputRef.current,
-      videoInputRef.current,
-    )
+    const mic = audioInputRef.current;
+    const webcam = videoInputRef.current;
+    // One still opening for the call before this one is too late.
+    micAsksRef.current++;
+    cameraAsksRef.current++;
+    openMedia(navigator.mediaDevices, music, mic, webcam)
       .then((stream) => {
         if (!live) {
           for (const track of stream.getTracks()) track.stop();
@@ -479,6 +497,9 @@ export function useCall({
         void refreshDevices();
         // Music mode was switched while this was opening.
         if (wantMusicRef.current !== musicRef.current) switchMode();
+        // Or another microphone or camera was chosen: the pickers show that one.
+        else if (audioInputRef.current !== mic) openChosenMic();
+        if (videoInputRef.current !== webcam) openChosenCamera();
       })
       .catch((error: unknown) => {
         if (!live) return;
@@ -529,11 +550,9 @@ export function useCall({
       if (!localRef.current) return;
       // What went wrong with the last choice isn't true of this one.
       setMediaError("");
-      void reopenMic().catch((error: unknown) =>
-        setMediaError(`Couldn't open that microphone. ${mediaProblem(error)}`),
-      );
+      openChosenMic();
     },
-    [reopenMic, retryMedia],
+    [openChosenMic, retryMedia],
   );
 
   const setVideoInput = useCallback(
@@ -544,11 +563,9 @@ export function useCall({
       if (mediaFailedRef.current) retryMedia();
       if (!localRef.current) return;
       setMediaError("");
-      void reopenCamera().catch((error: unknown) =>
-        setMediaError(cameraProblem(error)),
-      );
+      openChosenCamera();
     },
-    [reopenCamera, retryMedia],
+    [openChosenCamera, retryMedia],
   );
 
   /** Set the video sender's encoding: its ceiling, priority below audio, and what gives way first. */
@@ -983,15 +1000,13 @@ export function useCall({
       (!camera || camera.readyState === "ended")
     ) {
       setMediaError("");
-      void reopenCamera().catch((error: unknown) =>
-        setMediaError(cameraProblem(error)),
-      );
+      openChosenCamera();
       return;
     }
     // The camera only: while sharing, the picture the other person sees is the screen.
     if (camera) camera.enabled = next;
     setCameraOn(next);
-  }, [reopenCamera]);
+  }, [openChosenCamera]);
 
   /** Share the screen (sheet music, a score, a DAW) in place of the camera, and back. */
   const toggleShare = useCallback(async () => {
@@ -1014,6 +1029,8 @@ export function useCall({
       });
       const track = screen.getVideoTracks()[0];
       if (!track) return;
+      // The call ended, or was left, while the screen was being chosen.
+      if (!localRef.current) return track.stop();
       if ("contentHint" in track) track.contentHint = "detail";
       // The browser's own "Stop sharing" button ends the track.
       track.addEventListener("ended", () => {

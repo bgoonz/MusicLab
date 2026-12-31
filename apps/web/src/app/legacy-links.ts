@@ -24,17 +24,32 @@ export const LEGACY_LINKS: ReadonlyMap<string, string> = new Map([
   ],
   ["/templates/silent-bar-drift", "/practice/metronome-with-silent-bars"],
   ["/templates/silent-bar-drift/edit", "/templates/gap-click-ramp/edit"],
-  ["/practice/note-reading-race", "/practice/note-reading-practice"],
-  ["/templates/note-reading-race", "/practice/note-reading-practice"],
+  [
+    "/practice/note-reading-race",
+    "/practice/note-reading-practice?settings=eyJtb2RlIjoicmFjZSJ9",
+  ],
+  [
+    "/templates/note-reading-race",
+    "/practice/note-reading-practice?settings=eyJtb2RlIjoicmFjZSJ9",
+  ],
   ["/templates/note-reading-race/edit", "/templates/note-reader/edit"],
   [
     "/practice/jazz-chord-chart-play-along",
-    "/practice/chord-progression-play-along",
+    "/practice/chord-progression-play-along?settings=eyJkcnVtcyI6InN3aW5nIiwiYmFzcyI6IndhbGtpbmcifQ",
   ],
-  ["/templates/chart-play-along", "/practice/chord-progression-play-along"],
+  [
+    "/templates/chart-play-along",
+    "/practice/chord-progression-play-along?settings=eyJkcnVtcyI6InN3aW5nIiwiYmFzcyI6IndhbGtpbmcifQ",
+  ],
   ["/templates/chart-play-along/edit", "/templates/chord-play-along/edit"],
-  ["/practice/online-tuner-long-tones", "/practice/chromatic-tuner"],
-  ["/templates/tuner-long-tones", "/practice/chromatic-tuner"],
+  [
+    "/practice/online-tuner-long-tones",
+    "/practice/chromatic-tuner?settings=eyJob2xkIjp0cnVlfQ",
+  ],
+  [
+    "/templates/tuner-long-tones",
+    "/practice/chromatic-tuner?settings=eyJob2xkIjp0cnVlfQ",
+  ],
   ["/templates/tuner-long-tones/edit", "/templates/chromatic-tuner/edit"],
   [
     "/practice/pitch-matching-practice",
@@ -113,27 +128,39 @@ export const LEGACY_LINKS: ReadonlyMap<string, string> = new Map([
   ["/templates/roman-numeral-decoder/edit", "/templates"],
   [
     "/practice/jam-tracks-all-12-keys",
-    "/practice/chord-progression-play-along",
+    "/practice/chord-progression-play-along?settings=eyJwcm9ncmVzc2lvbiI6IkRtNyBHNyBDbWFqNyBDbWFqNyIsImRydW1zIjoic3dpbmciLCJiYXNzIjoid2Fsa2luZyIsImtleXMiOiI1Iiwic2NhbGUiOiJrZXlib2FyZCJ9",
   ],
-  ["/templates/improv-jam-tracks", "/practice/chord-progression-play-along"],
+  [
+    "/templates/improv-jam-tracks",
+    "/practice/chord-progression-play-along?settings=eyJwcm9ncmVzc2lvbiI6IkRtNyBHNyBDbWFqNyBDbWFqNyIsImRydW1zIjoic3dpbmciLCJiYXNzIjoid2Fsa2luZyIsImtleXMiOiI1Iiwic2NhbGUiOiJrZXlib2FyZCJ9",
+  ],
   ["/templates/improv-jam-tracks/edit", "/templates/chord-play-along/edit"],
   [
     "/practice/interval-identification-practice",
-    "/practice/note-reading-practice",
+    "/practice/note-reading-practice?settings=eyJyZWFkIjoiaW50ZXJ2YWxzIn0",
   ],
-  ["/templates/interval-reader", "/practice/note-reading-practice"],
+  [
+    "/templates/interval-reader",
+    "/practice/note-reading-practice?settings=eyJyZWFkIjoiaW50ZXJ2YWxzIn0",
+  ],
   ["/templates/interval-reader/edit", "/templates/note-reader/edit"],
   [
     "/practice/chord-identification-practice",
-    "/practice/note-reading-practice",
+    "/practice/note-reading-practice?settings=eyJyZWFkIjoiY2hvcmRzIn0",
   ],
-  ["/templates/chord-reader", "/practice/note-reading-practice"],
+  [
+    "/templates/chord-reader",
+    "/practice/note-reading-practice?settings=eyJyZWFkIjoiY2hvcmRzIn0",
+  ],
   ["/templates/chord-reader/edit", "/templates/note-reader/edit"],
   [
     "/practice/key-signature-practice",
-    "/practice/key-signature-identification",
+    "/practice/key-signature-identification?settings=eyJ0YXNrIjoid3JpdGUifQ",
   ],
-  ["/templates/key-signature-writer", "/practice/key-signature-identification"],
+  [
+    "/templates/key-signature-writer",
+    "/practice/key-signature-identification?settings=eyJ0YXNrIjoid3JpdGUifQ",
+  ],
   [
     "/templates/key-signature-writer/edit",
     "/templates/key-signature-reader/edit",
@@ -149,11 +176,11 @@ export const LEGACY_LINKS: ReadonlyMap<string, string> = new Map([
   ["/templates/fretboard-finder/edit", "/templates/fretboard-shapes/edit"],
   [
     "/practice/scale-identification-practice",
-    "/practice/note-reading-practice?settings=eyJyZWFkIjoic2NhbGVzIiwicmFjZSI6IjYwcyJ9",
+    "/practice/note-reading-practice?settings=eyJyZWFkIjoic2NhbGVzIn0",
   ],
   [
     "/templates/scale-reader",
-    "/templates/note-reader?settings=eyJyZWFkIjoic2NhbGVzIiwicmFjZSI6IjYwcyJ9",
+    "/templates/note-reader?settings=eyJyZWFkIjoic2NhbGVzIn0",
   ],
   ["/templates/scale-reader/edit", "/templates/note-reader/edit"],
   [
