@@ -26,6 +26,8 @@ export interface PoolLimits {
   /** Builds from one network, signed in or not. */
   networkDaily: number;
   networkMonthly: number;
+  /** The most one network's builds and fixes may cost in a month, so no one place can spend most of it. */
+  networkUsd: number;
   /** Free fixes of each tool the pool built. */
   repairsPerBuild: number;
 }
@@ -79,9 +81,10 @@ const spent = (where: string) =>
 const builds = (where: string) =>
   `(SELECT COUNT(*) FROM pool_runs WHERE kind = 'build' AND ${COUNTS} > 0 AND ${where})`;
 
-/** ?1 now, ?2 period, ?3 day, ?4 reserve, ?5 cap */
+/** ?1 now, ?2 period, ?3 day, ?4 reserve, ?5 cap, ?8 network, ?13 what one network may cost */
 const ROOM = `NOT EXISTS (SELECT 1 FROM pool_stop WHERE until > ?1)
-  AND ${spent("period = ?2")} + ?4 <= ?5`;
+  AND ${spent("period = ?2")} + ?4 <= ?5
+  AND ${spent("network = ?8 AND period = ?2")} + ?4 <= ?13`;
 /** …?6 daily cap, ?7 person, ?8 network, ?9 to ?12 their limits */
 const BUILD_ROOM = `${ROOM}
   AND ${spent("period = ?2 AND day = ?3")} + ?4 <= ?6
@@ -107,6 +110,7 @@ export class PoolStore {
       l.personMonthly,
       l.networkDaily,
       l.networkMonthly,
+      micro(l.networkUsd),
     ];
   }
 
@@ -130,7 +134,7 @@ export class PoolStore {
         `SELECT (${BUILD_ROOM}) AS open, (${ROOM} AND EXISTS (
            SELECT 1 FROM pool_runs b WHERE b.person = ?7 AND b.kind = 'build' AND b.ok = 1
              AND (SELECT COUNT(*) FROM pool_runs r WHERE r.root = b.id AND r.kind = 'repair'
-               AND COALESCE(r.cost_micro, r.reserved_micro) > 0) < ?13)) AS fixes`,
+               AND COALESCE(r.cost_micro, r.reserved_micro) > 0) < ?14)) AS fixes`,
       )
       .bind(...this.room(who, period, now, limits), limits.repairsPerBuild)
       .first<{ open: number; fixes: number }>();
@@ -139,7 +143,8 @@ export class PoolStore {
 
   /**
    * Sets aside the most the run can cost, if every limit allows it, in one statement, so requests at the same moment
-   * can't pass one together. `fixOf`: the build this fix belongs to; it answers only to the month's cap and its own count.
+   * can't pass one together. `fixOf`: the build this fix belongs to; it answers only to the month's cap, its
+   * network's share and its own count.
    */
   async take(
     run: { id: string; period: string; now: number; fixOf?: string },
@@ -150,9 +155,9 @@ export class PoolStore {
     const took = await this.db
       .prepare(
         `INSERT INTO pool_runs (id, root, kind, period, day, person, network, signed_in, reserved_micro, started_at)
-         SELECT ?13, COALESCE(?14, ?13), CASE WHEN ?14 IS NULL THEN 'build' ELSE 'repair' END, ?2, ?3, ?7, ?8, ?15, ?4, ?1
-         WHERE CASE WHEN ?14 IS NULL THEN (${BUILD_ROOM}) ELSE (${ROOM}
-           AND (SELECT COUNT(*) FROM pool_runs WHERE root = ?14 AND kind = 'repair' AND ${COUNTS} > 0) < ?16) END`,
+         SELECT ?14, COALESCE(?15, ?14), CASE WHEN ?15 IS NULL THEN 'build' ELSE 'repair' END, ?2, ?3, ?7, ?8, ?16, ?4, ?1
+         WHERE CASE WHEN ?15 IS NULL THEN (${BUILD_ROOM}) ELSE (${ROOM}
+           AND (SELECT COUNT(*) FROM pool_runs WHERE root = ?15 AND kind = 'repair' AND ${COUNTS} > 0) < ?17) END`,
       )
       .bind(
         ...values,

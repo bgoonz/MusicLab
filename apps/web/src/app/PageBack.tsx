@@ -3,6 +3,7 @@ import { classes } from "./classes";
 import { Icon } from "./icons";
 import { IconButton } from "../ui";
 import { IS_NATIVE } from "../platform";
+import { leavePage } from "./leave-warning";
 import { TAB_PATHS } from "./TabBar";
 import styles from "./PageBack.module.css";
 import { t } from "../i18n";
@@ -27,7 +28,7 @@ export function PageBack() {
       size="sm"
       className={c("page-back")}
       data-testid="page-back"
-      onClick={() => void navigate(-1)}
+      onClick={() => leavePage(() => void navigate(-1))}
     >
       <Icon name="arrow" size={16} />
     </IconButton>

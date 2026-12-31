@@ -1,4 +1,4 @@
-import { useEffect, useState, type DragEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
 import {
   LONG_DAY_MINUTES,
   addSlot,
@@ -60,6 +60,11 @@ export function DayCard({
   const [note, setNote] = useState(day.note);
   const [editingNote, setEditingNote] = useState(false);
   useEffect(() => setNote(day.note), [day.note]);
+  // "Edit note" on a day that has one: its box is there already, so autoFocus wouldn't reach it.
+  const noteBox = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (editingNote) noteBox.current?.focus();
+  }, [editingNote]);
   const past = date < today;
   const weekday = label(date, { weekday: "long" });
   const minutes = day.slots.reduce(
@@ -324,6 +329,7 @@ export function DayCard({
 
         {(day.note || editingNote) && (
           <textarea
+            ref={noteBox}
             className={c("day-note")}
             data-testid="day-note"
             rows={2}
@@ -331,7 +337,6 @@ export function DayCard({
             placeholder="Note for this day"
             aria-label={`Note for ${weekday}`}
             value={note}
-            autoFocus={editingNote}
             onChange={(event) => setNote(event.target.value)}
             onBlur={saveNote}
           />

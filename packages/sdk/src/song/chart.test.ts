@@ -104,10 +104,25 @@ describe("accidentals", () => {
     a.bar();
     expect(a.note(s(66))).toBeNull();
   });
-  it("show none on a tied-over note, which still sets the bar's sign", () => {
+  it("show none on a note tied over the bar line, and again on a new note after it", () => {
     const a = accidentals(0);
-    expect(a.note({ letter: 3, alter: 1, octave: 4 }, true)).toBeNull();
-    expect(a.note({ letter: 3, alter: 1, octave: 4 })).toBeNull();
+    const sharp = { letter: 3, alter: 1, octave: 4 };
+    const natural = { letter: 3, alter: 0, octave: 4 };
+    expect(a.note(sharp, true)).toBeNull();
+    expect(a.note(sharp)).toBe(1); // the tied-over sign was the tied note's alone
+    expect(a.note(sharp)).toBeNull();
+    a.bar();
+    expect(a.note(sharp, true)).toBeNull();
+    expect(a.note(natural)).toBe(0); // a natural after it, to be sure
+    // Tied inside the bar, the sign printed before the tie holds.
+    a.bar();
+    expect(a.note(sharp)).toBe(1);
+    expect(a.note(sharp, true)).toBeNull();
+    expect(a.note(sharp)).toBeNull();
+    // The key's own sharp needs none.
+    const g = accidentals(1);
+    expect(g.note(sharp, true)).toBeNull();
+    expect(g.note(sharp)).toBeNull();
   });
 });
 
@@ -227,6 +242,25 @@ describe("repeats", () => {
     });
     expect(bars.some((b) => b.bar >= 8 && b.bar < 15)).toBe(false);
     expect(bars[bars.length - 1]!.end).toBe("final");
+  });
+  it("never fold two sections with different names, though their chords are the same", () => {
+    const score = synthetic();
+    const label = (first: string, second: string) => ({
+      ...score,
+      sections: score.sections.map((s, i) =>
+        i < 2 ? { ...s, label: [first, second][i]! } : s,
+      ),
+    });
+    const apart = writtenBars(label("Verse", "Chorus"), "chart");
+    expect(apart.map((b) => b.bar)).toEqual(
+      Array.from({ length: score.bars }, (_, i) => i),
+    );
+    expect(apart.find((b) => b.bar === 8)!.section).toMatchObject({
+      name: "Chorus",
+    });
+    const same = writtenBars(label("Verse 1", "Verse 2"), "chart");
+    expect(same[0]!.repeatStart).toBe(true);
+    expect(same.length).toBeLessThan(score.bars);
   });
   it("fold chord charts by their chords and write different strains out", () => {
     const chart = writtenBars(synthetic(), "chart");

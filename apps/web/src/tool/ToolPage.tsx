@@ -37,13 +37,8 @@ import { addTemplateToTools } from "./add-template";
 import { AccuracyLink } from "../accuracy/AccuracyLink";
 import { t } from "../i18n";
 import { Text } from "../app/RichText";
-import {
-  NotFoundPage,
-  PageLoadFailed,
-  PageLoading,
-  pageRead,
-  useSlow,
-} from "../app/load";
+import { PageLoadFailed, PageLoading, pageRead, useSlow } from "../app/load";
+import { MissingItem, deviceTool } from "../app/MissingItem";
 import { ActionError, useAction } from "../app/action";
 import { lostScene } from "../art/scenes";
 
@@ -269,7 +264,13 @@ export function ToolPage() {
     );
   }
   if (loaded.kind === "missing")
-    return <NotFoundPage detail={t("This tool may have been deleted.")} />;
+    return (
+      <MissingItem
+        id={id}
+        find={deviceTool}
+        detail={t("This tool may have been deleted.")}
+      />
+    );
 
   const { tool } = loaded;
   const editPath =

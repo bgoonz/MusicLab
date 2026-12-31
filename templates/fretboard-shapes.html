@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "fretboard-shapes",
-    "version": 5,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Fretboard Shapes",
     "description": "Learn the guitar, bass, ukulele or banjo neck: name the note, interval or chord the marked frets make, or find a named note string by string by tapping it or playing it on your instrument.",
@@ -702,7 +702,11 @@
     /** A spelled pitch class ("Eb") in the chosen system: "E♭", "Es", "Mi♭", "3". */
     const nameOf = (pc) =>
       lab.theory.noteLabel(pc, { names: names(), octave: "none" });
-    const an = (name) => `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`;
+    /** "a minor 3rd", "an octave", but "two octaves". */
+    const an = (name) =>
+      name.startsWith("two ")
+        ? name
+        : `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`;
 
     // ---------- Spelling ----------
     // A shape is spelled from whichever name of its root needs fewer accidentals (E♭ major, but G♯ minor;
@@ -811,8 +815,9 @@
     const bestKey = () =>
       `${mode}-${instrumentId}${twoOctaves() ? "-two" : ""}`;
 
+    let kept = null; // what the musician had saved
     function preferences() {
-      return {
+      const now = {
         mode,
         instrument: instrumentId,
         maxFret: maxFret(),
@@ -829,6 +834,10 @@
         bests,
         tally: tally.toJSON(),
       };
+      // A routine's own settings never replace the musician's: only what a routine can't set is saved then.
+      if (lab.settings.preset)
+        for (const key of Object.keys(lab.settings.values)) delete now[key];
+      return lab.settings.preset ? { ...kept, ...now } : now;
     }
     let saveTimer = 0;
     const persist = () => {
@@ -1256,6 +1265,7 @@
     // ---------- Asking ----------
     function play(q = current) {
       if (!q) return;
+      lab.sound.cancelScheduled(); // the last shape may still be sounding
       const instrumentName = instrument.sound;
       const midis = q.marks.map((p) => p.midi).sort((a, b) => a - b);
       if (q.item.kind === "notes") {
@@ -1381,6 +1391,7 @@
       if (answered) {
         // After the answer, any kind plays itself from the same low note, to hear the difference.
         const low = Math.min(...current.marks.map((p) => p.midi));
+        lab.sound.cancelScheduled();
         if (mode === "intervals")
           lab.sound.sequence([low, low + item.semis], {
             gap: 0.5,
@@ -1530,7 +1541,7 @@
       $("best").textContent = bests[bestKey()] ?? 0;
       $("feedback").textContent = record
         ? `New best: ${score} in 60 seconds!`
-        : `${score} in 60 seconds. Best: ${bests[bestKey()]}.`;
+        : `${score} in 60 seconds. Best: ${bests[bestKey()] ?? 0}.`;
       $("feedback").className = `lab-feedback ${record ? "lab-good" : ""}`;
       lab.announce($("feedback").textContent);
       lab.sound.sequence(record ? ["C5", "E5", "G5", "C6"] : ["G4", "C5"], {
@@ -1708,6 +1719,7 @@
     // A routine opens it with its own settings; otherwise the player's last ones.
     apply(lab.settings.values);
     lab.load().then((saved) => {
+      kept = saved;
       tally = lab.tally(saved?.tally);
       if (saved?.bests && typeof saved.bests === "object") bests = saved.bests;
       if (saved?.custom && typeof saved.custom === "object") {
@@ -1829,7 +1841,8 @@
     let attempts = 0,
       correct = 0,
       sessionBest = 0;
-    const missed = new Map();
+    const missed = new Map(),
+      rightItems = new Set();
 
     const stringName = (string) => `${instrument.strings[string]} string`;
     const tallyItem = (string) => `${instrumentId}: ${stringName(string)}`;
@@ -1858,22 +1871,31 @@
           .sort((a, b) => b[1] - a[1])
           .slice(0, 30)
           .map(([item]) => item),
+        // Right every time this session: these move up a review box (lab.review).
+        correctItems: [...rightItems]
+          .filter((item) => !missed.has(item))
+          .slice(-60),
       });
     }
     // Saved a moment after the last change, so quick answering (Show me, Next, Show me…) is one save, not many.
     let saveTimer = 0;
+    let kept = null; // what the musician had saved: a routine's settings never replace it
     const persist = () => {
       clearTimeout(saveTimer);
       saveTimer = setTimeout(
         () =>
           lab
             .save({
+              ...(lab.settings.preset
+                ? kept
+                : {
+                    mode,
+                    instrument: instrumentId,
+                    maxFret: $("maxFret").value,
+                    play: $("play").checked,
+                  }),
               best,
-              mode,
-              instrument: instrumentId,
               strings: chosen,
-              maxFret: $("maxFret").value,
-              play: $("play").checked,
               weighted: $("weighted").checked,
               tally: tally.toJSON(),
             })
@@ -2019,8 +2041,10 @@
       answered = true;
       streak = right ? streak + 1 : 0;
       attempts += 1;
-      if (right) correct += 1;
-      else missed.set(label(current), (missed.get(label(current)) ?? 0) + 1);
+      if (right) {
+        correct += 1;
+        rightItems.add(label(current));
+      } else missed.set(label(current), (missed.get(label(current)) ?? 0) + 1);
       tally.add(tallyItem(current.string), right);
       sessionBest = Math.max(sessionBest, streak);
       best = Math.max(best, streak);
@@ -2172,6 +2196,7 @@
 
     // A routine opens the finder with its own mode, instrument and fret range; otherwise use the player's last ones.
     lab.load().then((saved) => {
+      kept = saved;
       best = saved?.best ?? 0;
       $("best").textContent = best;
       tally = lab.tally(saved?.tally);

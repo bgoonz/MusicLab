@@ -15,6 +15,7 @@ import {
   type OutputKind,
 } from "../input/calibration";
 import { browserOutputLatency, reportedOutputLatency } from "./clock";
+import { clockShift } from "../input/output-time";
 import { wallClockToAudioTime } from "../input/time";
 import type { Sound } from "../sound/sound";
 
@@ -128,7 +129,7 @@ export function createTiming(
     const now = performance.now();
     if (now - accountedFor.at > 2000) {
       const context = Tone.getContext().rawContext as AudioContext;
-      const heard = wallClockToAudioTime(performance.timeOrigin + now);
+      const heard = wallClockToAudioTime(performance.timeOrigin + now + clockShift());
       const value = context.currentTime - heard;
       accountedFor = {
         value: Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0,

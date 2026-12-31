@@ -63,6 +63,34 @@ describe("lab.music voicings", () => {
     }
   });
 
+  it("alters the fourths voicing where the dominant is altered (bug hunt, 30 December)", () => {
+    const quartal = (symbol: string) =>
+      pcs(voiceFor(symbol, { style: "quartal" }));
+    expect(quartal("G7")).toEqual(["F", "B", "E", "A"]);
+    expect(quartal("G7sus4")).toEqual(["F", "C", "E", "A"]);
+    expect(quartal("G7b9")).toEqual(["F", "B", "D", "Ab"]);
+    expect(quartal("G7#9")).toEqual(["F", "B", "E", "Bb"]);
+    expect(quartal("G7#5")).toEqual(["F", "B", "Eb", "A"]);
+    expect(quartal("G7b13")).toEqual(["F", "B", "Eb", "A"]);
+    expect(quartal("G7alt")).toEqual(["F", "B", "Eb", "Bb"]);
+    expect(quartal("G13b9")).toEqual(["F", "B", "E", "Ab"]);
+    expect(quartal("G7b9sus4")).toEqual(["F", "C", "D", "Ab"]);
+  });
+
+  it("voices an 11th chord as the sus chord it is, not a power chord", () => {
+    for (const style of ["rootless", "shell", "quartal"] as const) {
+      const notes = pcs(voiceFor("C11", { style }));
+      expect(notes).toContain("F");
+      expect(notes).toContain("Bb");
+      expect(notes).not.toContain("E");
+    }
+    expect(new Set(pcs(voiceFor("C11", { style: "rootless" })))).toEqual(
+      new Set(["F", "G", "Bb", "D"]),
+    );
+    // A minor 11th keeps its third.
+    expect(pcs(voiceFor("Cm11", { style: "rootless" }))).toContain("Eb");
+  });
+
   it("answers a two-beat bass with a note of the chord", () => {
     const second = (symbol: string) =>
       pcs([bassLine("two-beat", symbol, symbol)[1]!.midi])[0];
@@ -188,6 +216,42 @@ describe("lab.music bass lines", () => {
 });
 
 describe("lab.music drums and feel", () => {
+  it("plays fills and ghost notes in triplets over a triplet groove", () => {
+    const third = (beat: number) =>
+      Math.abs(beat * 3 - Math.round(beat * 3)) < 1e-6;
+    for (const [groove, style] of [
+      ["afro 6/8", "afro 6/8"],
+      ["gospel", "gospel"],
+      ["12/8 blues", "slow blues"],
+      ["shuffle", "shuffle"],
+    ] as const)
+      for (let bar = 0; bar < 8; bar++)
+        for (const hit of drumBar(GROOVES[groove]!, {
+          beats: 4,
+          bar,
+          feel: FEELS[style]!,
+          next: () => 0,
+        }))
+          expect(third(hit.beat), `${groove} ${bar} ${hit.beat}`).toBe(true);
+    const toms = drumBar(GROOVES["afro 6/8"]!, {
+      beats: 4,
+      bar: 3,
+      feel: FEELS["afro 6/8"]!,
+      next: () => 0.99,
+    }).filter((hit) => hit.drum.startsWith("tom") && hit.beat >= 3);
+    expect(toms.map((hit) => Math.round((hit.beat - 3) * 3))).toEqual([
+      0, 1, 2,
+    ]);
+    // A straight groove keeps its sixteenths.
+    const rock = drumBar(GROOVES.rock!, {
+      beats: 4,
+      bar: 3,
+      feel: FEELS.rock!,
+      next: () => 0.99,
+    }).filter((hit) => hit.drum === "snare" && hit.beat >= 3);
+    expect(rock.map((hit) => hit.beat)).toEqual([3, 3.25, 3.5, 3.75]);
+  });
+
   it("swings the off-beat eighth by up to a triplet", () => {
     expect(swingBeat(0.5, 1, 0.5)).toBeCloseTo(2 / 3);
     expect(swingBeat(1, 1, 0.5)).toBe(1);
@@ -405,6 +469,33 @@ describe("phrase", () => {
         .filter((n) => n.beat >= from && n.beat < to)
         .map((n) => [n.beat - from, n.duration]);
     expect(rhythm(8, 16)).toEqual(rhythm(0, 8));
+  });
+  it("takes its passing notes from the first chord's own scale", () => {
+    const heard = (chord: string, scale?: string) => {
+      const classes = new Set<string>();
+      for (let seed = 0; seed < 60; seed++)
+        for (const note of music.phrase({
+          chords: [chord, chord],
+          density: "busy",
+          seed,
+          ...(scale ? { scale } : {}),
+        }).notes)
+          classes.add(Note.pitchClass(note.note));
+      return classes;
+    };
+    // Dominants have their b7, not the major seventh.
+    for (const chord of ["C9", "C13", "C7b9", "C7sus4"]) {
+      expect(heard(chord), chord).toContain("Bb");
+      expect(heard(chord), chord).not.toContain("B");
+    }
+    expect(heard("C7b9")).not.toContain("D");
+    // Half-diminished: B Locrian, F and not F#.
+    expect(heard("Bm7b5")).toContain("F");
+    expect(heard("Bm7b5")).not.toContain("Gb");
+    // Plain chords as before.
+    expect(heard("Dm7")).toEqual(heard("Dm7", "D dorian"));
+    expect(heard("G7")).toEqual(heard("G7", "G mixolydian"));
+    expect(heard("Cmaj7")).toEqual(heard("Cmaj7", "C major"));
   });
   it("works in 3/4 and returns nothing for unknown chords", () => {
     const p = music.phrase({ chords: ["C", "G7"], beatsPerBar: 3, seed: 1 });

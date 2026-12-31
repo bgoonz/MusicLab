@@ -43,7 +43,14 @@ export function LevelMeter({
     const copy = track.clone();
     copy.enabled = true;
     const { context } = liveAudio();
-    const source = context.createMediaStreamSource(new MediaStream([copy]));
+    let source: MediaStreamAudioSourceNode;
+    try {
+      source = context.createMediaStreamSource(new MediaStream([copy]));
+    } catch {
+      // Firefox may refuse a microphone at another sample rate: a lesson without the bar, not no lesson.
+      copy.stop();
+      return;
+    }
     const analyser = context.createAnalyser();
     analyser.fftSize = 512;
     source.connect(analyser);

@@ -15,7 +15,8 @@ import { useServices } from "../app/services";
 import { classes } from "../app/classes";
 import { SANDBOX_ORIGIN } from "../config";
 import { timeAgo } from "../library/files";
-import { dayKey, type Counter } from "../services/analytics";
+import { RetryNotice } from "../app/RetryNotice";
+import type { Counter } from "../services/analytics";
 import { FREE_API } from "../services/generation";
 import { workerFetch } from "../services/worker-request";
 import { Badge, Button, Card, Notice } from "../ui";
@@ -25,24 +26,29 @@ import { recentAdminLog, type AdminLogEntry } from "./audit-log";
 import {
   attentionItems,
   daysUntil,
+  unreadText,
   usd,
   type AdminOverview,
   type AttentionItem,
   type WelcomeEmailStats,
 } from "./home";
+import { firstDay } from "./since";
 import { Changelog } from "./system/Changelog";
 import styles from "./AdminPage.module.css";
 
 const c = classes(styles);
 const DAY = 86_400_000;
 
-/** GET /free/admin/overview: the overview, "staff" when this account isn't in STAFF_UIDS, "none" without a Worker. */
-export function useOverview(): AdminOverview | null | "staff" | "none" {
+/**
+ * GET /free/admin/overview: the overview, "staff" when this account isn't in STAFF_UIDS, "none" without a
+ * Worker, "failed" when it didn't answer. A new `attempt` reads it again.
+ */
+export type OverviewRead = AdminOverview | null | "staff" | "none" | "failed";
+export function useOverview(attempt = 0): OverviewRead {
   const { auth } = useServices();
-  const [overview, setOverview] = useState<
-    AdminOverview | null | "staff" | "none"
-  >(null);
+  const [overview, setOverview] = useState<OverviewRead>(null);
   useEffect(() => {
+    setOverview(null);
     if (!FREE_API) {
       setOverview("none");
       return;
@@ -60,28 +66,32 @@ export function useOverview(): AdminOverview | null | "staff" | "none" {
         if (signal.aborted) return;
         if (response.status === 403) return setOverview("staff");
         setOverview(
-          response.ok ? ((await response.json()) as AdminOverview) : "none",
+          response.ok ? ((await response.json()) as AdminOverview) : "failed",
         );
       })
-      .catch(() => !signal.aborted && setOverview("none"));
+      .catch(() => !signal.aborted && setOverview("failed"));
     return () => {
       leaving.abort();
     };
-  }, [auth]);
+  }, [auth, attempt]);
   return overview;
 }
 
+/** A count: null while it loads, "failed" when it couldn't be read. */
+type Count = number | null | "failed";
+
 export interface HomeNumbers {
-  active7: number | null;
-  practiced7: number | null;
-  new7: number | null;
-  builds7: number | null;
-  failed7: number | null;
+  active7: Count;
+  practiced7: Count;
+  new7: Count;
+  builds7: Count;
+  failed7: Count;
 }
 
 /** Home: what needs attention, the numbers that matter, the AI limits, and the last admin actions. */
 export function AdminHome({ db }: { db: Firestore }) {
-  const overview = useOverview();
+  const [attempt, setAttempt] = useState(0);
+  const overview = useOverview(attempt);
   const { auth, user } = useServices();
   const [welcomeEnabled, setWelcomeEnabled] = useState<boolean | null>(null);
   const [welcomeMessage, setWelcomeMessage] = useState<string | null>(null);
@@ -105,7 +115,7 @@ export function AdminHome({ db }: { db: Firestore }) {
       setWelcomeMessage("Couldn't change it. Try again.");
     }
   }
-  const [openReports, setOpenReports] = useState<number | null>(null);
+  const [openReports, setOpenReports] = useState<Count>(null);
   const [numbers, setNumbers] = useState<HomeNumbers>({
     active7: null,
     practiced7: null,
@@ -121,8 +131,9 @@ export function AdminHome({ db }: { db: Firestore }) {
     const since = Date.now() - 7 * DAY;
     const count = (q: ReturnType<typeof query>) =>
       getCountFromServer(q)
-        .then((s) => s.data().count)
-        .catch(() => null);
+        .then((s): Count => s.data().count)
+        .catch((): Count => "failed");
+    setOpenReports(null);
     void count(
       query(collection(db, "reports"), where("status", "==", "open")),
     ).then(setOpenReports);
@@ -133,18 +144,18 @@ export function AdminHome({ db }: { db: Firestore }) {
       getDocs(
         query(
           collection(db, "analytics"),
-          where(documentId(), ">=", dayKey(new Date(since))),
+          where(documentId(), ">=", firstDay(7)),
         ),
       ).catch(() => null),
     ]).then(([active7, practiced7, new7, days]) => {
-      const sum = (key: Counter) =>
+      const sum = (key: Counter): Count =>
         days
           ? days.docs.reduce(
               (n, d) =>
                 n + ((d.data() as Partial<Record<Counter, number>>)[key] ?? 0),
               0,
             )
-          : null;
+          : "failed";
       setNumbers({
         active7,
         practiced7,
@@ -161,12 +172,12 @@ export function AdminHome({ db }: { db: Firestore }) {
     recentAdminLog(db, 10)
       .then(setLog)
       .catch(() => setLog([]));
-  }, [db]);
+  }, [db, attempt]);
 
   const now = Date.now();
   const items = attentionItems({
     overview: typeof overview === "object" ? overview : null,
-    openReports,
+    openReports: openReports === "failed" ? null : openReports,
     sandboxOk,
     adsCheckedAt: Date.parse(ADS_REVIEW.checked) || null,
     now,
@@ -177,6 +188,11 @@ export function AdminHome({ db }: { db: Firestore }) {
     <HomeView
       items={items}
       loading={loading}
+      unread={unreadText({
+        overview: overview === "failed",
+        reports: openReports === "failed",
+      })}
+      onRetry={() => setAttempt((n) => n + 1)}
       overview={overview}
       numbers={numbers}
       log={log}
@@ -194,6 +210,8 @@ export function AdminHome({ db }: { db: Firestore }) {
 export function HomeView({
   items,
   loading,
+  unread = null,
+  onRetry,
   overview,
   numbers,
   log,
@@ -208,7 +226,10 @@ export function HomeView({
   };
   items: AttentionItem[];
   loading: boolean;
-  overview: AdminOverview | null | "staff" | "none";
+  /** What couldn't be read (unreadText), and the way to read it again. */
+  unread?: string | null;
+  onRetry?: () => void;
+  overview: OverviewRead;
   numbers: HomeNumbers;
   log: AdminLogEntry[] | null;
   now: number;
@@ -228,7 +249,7 @@ export function HomeView({
         <h2 id="attention-title">Needs attention</h2>
         {items.length === 0 ? (
           <p className={c("muted")}>
-            {loading ? "Checking…" : "Nothing waiting. All clear."}
+            {loading ? "Checking…" : (unread ?? "Nothing waiting. All clear.")}
           </p>
         ) : (
           <ul className={c("attention-list")}>
@@ -245,6 +266,13 @@ export function HomeView({
               </li>
             ))}
           </ul>
+        )}
+        {!loading && unread && onRetry && (
+          <RetryNotice
+            message={unread}
+            detail="Something may be waiting there."
+            onRetry={onRetry}
+          />
         )}
         {overview === "staff" && (
           <p className={c("muted small")}>
@@ -269,7 +297,11 @@ export function HomeView({
           <Tile
             label="AI builds"
             value={numbers.builds7}
-            note={numbers.failed7 ? `${numbers.failed7} failed` : undefined}
+            note={
+              typeof numbers.failed7 === "number" && numbers.failed7
+                ? `${numbers.failed7} failed`
+                : undefined
+            }
           />
           {reports && (
             <Tile
@@ -322,9 +354,11 @@ function Tile({
   note,
 }: {
   label: string;
+  /** A number that couldn't be read is "failed" (Count). */
   value: number | string | null;
   note?: string | undefined;
 }) {
+  const failed = value === "failed";
   return (
     <div className={c("ui-card tone-muted pad-sm stat")}>
       <span className={c("stat-value")}>
@@ -332,10 +366,16 @@ function Tile({
           ? "…"
           : typeof value === "number"
             ? value.toLocaleString()
-            : value}
+            : failed
+              ? "!"
+              : value}
       </span>
       <span className={c("stat-label")}>{label}</span>
-      {note && <span className={c("muted small")}>{note}</span>}
+      {(failed || note) && (
+        <span className={c("muted small")}>
+          {failed ? "Couldn't count" : note}
+        </span>
+      )}
     </div>
   );
 }

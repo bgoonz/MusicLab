@@ -1,4 +1,5 @@
 import {
+  BETA_FEATURES,
   GLOSSARY,
   SIDEBAR,
   allTips,
@@ -50,13 +51,13 @@ export function buildSiteGuide(
   lines.push(
     `Always shown: ${SIDEBAR.main.map(link).join(", ")}. Under **More**: ${SIDEBAR.more
       .filter((p) => !hiddenPath(p.to, options.hidden))
-      .map(link)
+      .map((p) => (isBetaPage(p.to) ? `${link(p)} (beta)` : link(p)))
       .join(
         ", ",
-      )}. At the bottom: the theme switch (light, dark or your system's), ${SIDEBAR.foot.map(link).join(", ")}, and Sign in (or your account once signed in).`,
+      )}. The pages marked (beta) are off, and so not in anyone's sidebar, until they're switched on in [Settings](/settings#beta) under **Beta features**: say that first when you send someone to one. At the bottom: the theme switch (light, dark or your system's), ${SIDEBAR.foot.map(link).join(", ")}, and Sign in (or your account once signed in).`,
   );
   lines.push(
-    "Every page has a **?** in its top-right corner with a short tip, and this help under it. The footer at the bottom of every page links to Guides, About, Terms of use, Privacy policy and Send feedback.",
+    "Most pages have a **?** in their top-right corner with a short tip, and this help under it. The footer at the bottom of every page links to Guides, About, Terms of use, Privacy policy and Send feedback.",
   );
 
   lines.push("", "## How the features fit together", "");
@@ -88,9 +89,9 @@ export function buildSiteGuide(
   return lines.join("\n");
 }
 
-const FACTS = `- **Without an account** everything works and is kept in this browser only. Signing in (Google) keeps tools, routines, lessons and history in the account, on every device; work done before signing in can be moved into the account.
+const FACTS = `- **Without an account** every ready-made tool works, and what you make is kept in this browser only. Publishing and live lessons need an account. Signing in (Google) keeps tools, routines, lessons and history in the account, on every device; work done before signing in can be moved into the account.
 - **Free AI comes with an account.** Without signing in, use your own OpenRouter key; when a tool build is free without an account, the Workshop says so. Signed-in musicians get a number of free tool builds, and separate free requests for lesson notes and the planner. Settings › Plan & billing shows what's left.
-- **Credits** pay for AI once the free allowance is used up, and for this page help. Buy them in [Settings › Plan & billing](/settings#billing). Each request charges what it actually used; a failed request costs nothing. Unused credits you paid for can be refunded to your card from the same page.
+- **Credits** pay for AI once the free allowance is used up, and for this page help. Buy them in [Settings › Plan & billing](/settings#billing). Each request charges what it actually used; a failed request costs nothing. If credits run out part-way through a build, the part that was done is charged, and adding credits lets it carry on. Unused credits you paid for can be refunded to your card from the same page.
 - **Your own OpenRouter key** is an alternative to credits for building tools, lesson notes and the planner: Settings › AI.
 - **No AI**: Settings › AI has a switch that turns off every AI feature; the rest of the site keeps working.
 - **Tool defaults**: Settings › Practice sets the default tempo, sound, clef and the routine timer (count down or up) for every tool.
@@ -105,6 +106,10 @@ const FACTS = `- **Without an account** everything works and is kept in this bro
 function link(p: { to: string; label: string }): string {
   return `[${p.label}](${p.to})`;
 }
+
+/** Beta features are named after their pages ("lessons" is /lessons). */
+const isBetaPage = (to: string) =>
+  BETA_FEATURES.some((name) => to === `/${name}`);
 
 function hiddenPath(to: string, hidden: readonly string[] = []): boolean {
   return hidden.some((prefix) => to === prefix || to.startsWith(`${prefix}/`));

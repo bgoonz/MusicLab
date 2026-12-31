@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { matchPerformance } from "../packages/sdk/src/input/match";
+import { cutScript, runScript, standIn } from "./cut-script";
 
 /**
  * Trade Fours' "Play the notes" scoring: the template's own matchPhrase (the block between
@@ -24,9 +26,10 @@ const matchPhrase = new Function(`${block}; return matchPhrase;`)() as (
   options: { beat: number },
 ) => { matched: boolean[]; score: number };
 
-const plan = /\/\* phrase-plan:start \*\/([\s\S]*?)\/\* phrase-plan:end \*\//.exec(
-  source,
-)![1]!;
+const plan =
+  /\/\* phrase-plan:start \*\/([\s\S]*?)\/\* phrase-plan:end \*\//.exec(
+    source,
+  )![1]!;
 const { cellsFor, melodyMotion } = new Function(
   `${plan}; return { cellsFor, melodyMotion };`,
 )() as {
@@ -144,9 +147,9 @@ describe("Trade Fours: difficulty", () => {
 
   it("adds syncopation at Medium, and still no sixteenths", () => {
     expect(has(2, "..x.")).toBe(true);
-    expect(cellsFor(2).every((cell) => cell !== "xxxx" && cell !== ".xxx")).toBe(
-      true,
-    );
+    expect(
+      cellsFor(2).every((cell) => cell !== "xxxx" && cell !== ".xxx"),
+    ).toBe(true);
   });
 
   it("brings in sixteenths at Hard, and busier ones at Advanced", () => {
@@ -161,5 +164,130 @@ describe("Trade Fours: difficulty", () => {
     expect(melodyMotion(2)).toBe("step");
     expect(melodyMotion(3)).toBe("mixed");
     expect(melodyMotion(4)).toBe("leap");
+  });
+});
+
+describe("Trade Fours: your own answer", () => {
+  const answers = /\/\* answers:start \*\/([\s\S]*?)\/\* answers:end \*\//.exec(
+    source,
+  )![1]!;
+  const beat = 60 / 70;
+  /** The verdict and score of an answer of notes at `at` (beats) over a band's groove. */
+  const answered = (at: number[], groove = "swing") => {
+    let entry = { score: 0 };
+    let words = "";
+    runScript(
+      `${answers} ${cutScript("trade-fours.html", "function scoreTrade(trade")}
+       expected = answerGrid(1, groove).map((at) => ({ time: 10 + at * beat, pass: 0 }));
+       scoreTrade(0);`,
+      {
+        ...{ beat, groove, expected: [], calls: {}, lastTake: null },
+        played: at.map((place) => 10 + place * beat),
+        rounds: { 0: { mode: "answer", bars: 1, bpm: 70, beat } },
+        lab: { score: { match: matchPerformance, windows: { goodMs: 35 } } },
+        addResult: (result: typeof entry, text: string) => {
+          entry = result;
+          words = text;
+        },
+      },
+    );
+    return [entry.score, words];
+  };
+
+  it("is on time in swung eighths, triplets and sixteenths over Swing", () => {
+    expect(answered([0, 2 / 3, 1, 5 / 3])).toEqual([100, "4 notes, on time"]);
+    expect(answered([0, 1 / 3, 2 / 3])[0]).toBe(100);
+    expect(answered([0, 0.25, 0.5, 0.75])[0]).toBe(100);
+  });
+  it("is still off between the places it could land", () => {
+    expect(answered([0.125, 0.86])[0]).toBeLessThan(50);
+  });
+  it("keeps to sixteenths over a straight band", () => {
+    expect(answered([0, 0.5, 0.75], "rock")[0]).toBe(100);
+    expect(answered([2 / 3], "rock")[0]).toBeLessThan(50);
+  });
+  it("counts a note doubled on one place once", () => {
+    expect(answered([0, 0.01])[0]).toBe(50);
+  });
+
+  const line = new Function(`${answers}; return tradesLine;`)() as (
+    trades: { mode: string; bars: number; bpm: number }[],
+  ) => string;
+  it("names the trades by what they had in common", () => {
+    const echo = { mode: "echo", bars: 1, bpm: 70 };
+    const melody = { mode: "notes", bars: 4, bpm: 80 };
+    expect(line([echo])).toBe("1 1-bar echo at 70 BPM");
+    expect(line([echo, echo])).toBe("2 1-bar echoes at 70 BPM");
+    expect(line([echo, { ...echo, bars: 2 }])).toBe("2 echoes at 70 BPM");
+    expect(line([echo, { ...echo, bpm: 90 }])).toBe("2 1-bar echoes");
+    expect(line([echo, melody])).toBe("2 trades");
+  });
+});
+
+describe("Trade Fours: a tempo changed while it plays", () => {
+  /** Two 1-bar trades of Echo the notes, from 60 BPM, with 120 asked for in the first call. */
+  function play() {
+    let onBeat: (event: Record<string, unknown>) => void = () => {};
+    let changed: (event: unknown) => void = () => {};
+    const clock = {
+      ...{ bpm: 60, speed: 1, running: true },
+      onBeat: (then: typeof onBeat) => (onBeat = then),
+      setBpm: (bpm: number) => (clock.bpm = bpm),
+    };
+    const details: string[] = [];
+    const detail = {
+      set textContent(text: string) {
+        details.push(text);
+      },
+    };
+    const live = { mode: "notes", bars: 1, startNote: "C" };
+    const scope: Record<string, any> = {
+      ...{ live, liveFrom: { bar: 0, trade: 0 }, settingsWaiting: false },
+      ...{ nextBpm: null, rounds: {}, melodies: {}, turnDetail: "" },
+      notesMode: () => true,
+      makeMelody: () => [{ note: "C4", midi: 60, beat: 1, duration: 1 }],
+      YOUR_TURN: { notes: () => "play it back" },
+      tempo: {
+        addEventListener: (_: string, then: typeof changed) => (changed = then),
+      },
+      scoreSoon: () => {},
+      $: (id: string) => (id === "detail" ? detail : standIn()),
+      lab: standIn({ clock }),
+    };
+    const cut = (head: string) => cutScript("trade-fours.html", head);
+    runScript(
+      [
+        cut("lab.clock.onBeat("),
+        cut("function setTurn("),
+        cut("function showDetail() {"),
+        cut('tempo.addEventListener("change"'),
+      ].join("\n"),
+      scope,
+    );
+    let time = 10;
+    for (let bar = 0; bar < 4; bar++)
+      for (let beat = 0; beat < 4; beat++) {
+        const { bpm } = clock;
+        onBeat({
+          ...{ time, bar, beat, bpm, countingIn: false },
+          ui: (draw: () => void) => draw(),
+        });
+        if (bar === 0 && beat === 0) changed({ detail: { bpm: 120 } });
+        time += 60 / clock.bpm;
+      }
+    return { scope, details };
+  }
+
+  it("waits for the next call, and says so", () => {
+    const { scope, details } = play();
+    expect(scope.rounds).toMatchObject({
+      0: { bpm: 60, beat: 1 },
+      1: { bpm: 120, beat: 0.5 },
+    });
+    // The first answer lands where it was laid out: a bar after the call, at 60 BPM.
+    expect(scope.melodies[0][0].time).toBe(15);
+    expect(scope.melodies[1][0].time).toBe(20.5);
+    expect(details).toContain("Bar 1 of 1 · 120 BPM next");
+    expect(details.at(-1)).toBe("Bar 1 of 1");
   });
 });

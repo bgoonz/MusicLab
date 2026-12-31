@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Flags } from "../services/moderation";
 
 const database = vi.hoisted(() => ({
@@ -24,11 +24,15 @@ const publicDocs = {
   },
 };
 
-beforeEach(async () => {
-  // A new page: the flags are kept outside React.
+async function openPage() {
   vi.resetModules();
   page = await import("./flags");
   features = await import("./features");
+}
+
+beforeEach(async () => {
+  // A new page: the flags are kept outside React.
+  await openPage();
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -58,4 +62,76 @@ it("keeps what it knew while someone signs in", () => {
   stop();
   page.followFlags({ loadDb, publicDocs: null }, () => {});
   expect(features.featureNow("videoLink")).toBe(true);
+});
+
+describe("the flags as last read on this device", () => {
+  let stored: Map<string, string>;
+  beforeEach(async () => {
+    stored = new Map();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => void stored.set(key, value),
+      removeItem: (key: string) => void stored.delete(key),
+    });
+    await openPage();
+    page.followFlags({ loadDb, publicDocs }, () => {});
+    read({ flags: { videoLink: true } });
+    await openPage();
+  });
+
+  it("are known as the next page starts, before anything is read", () => {
+    expect(features.featureNow("videoLink")).toBe(true);
+  });
+
+  it("give way to the real answer, there and on the page after", async () => {
+    page.followFlags({ loadDb, publicDocs }, () => {});
+    // Another flag on, this one no longer named.
+    read({ flags: { help: true } });
+    expect(features.featureNow("videoLink")).toBe(false);
+    await openPage();
+    expect(features.featureNow("videoLink")).toBe(false);
+    expect(features.featureNow("help")).toBe(true);
+    // No flags at all.
+    page.followFlags({ loadDb, publicDocs }, () => {});
+    read(null);
+    expect(features.featureNow("help")).toBe(false);
+    await openPage();
+    expect(features.featureNow("help")).toBe(false);
+  });
+
+  it("are forgotten when the real answer can't be kept", async () => {
+    vi.stubGlobal("localStorage", {
+      ...localStorage,
+      setItem: () => {
+        throw new Error("full");
+      },
+    });
+    page.followFlags({ loadDb, publicDocs }, () => {});
+    read({ flags: {} });
+    await openPage();
+    expect(features.featureNow("videoLink")).toBe(false);
+  });
+
+  it("count only when they are on or off", async () => {
+    for (const odd of ["not json", "[true]", '{"videoLink":"yes"}']) {
+      for (const key of stored.keys()) stored.set(key, odd);
+      await openPage();
+      expect(features.featureNow("videoLink"), odd).toBe(false);
+    }
+  });
+});
+
+it("doesn't call a flag off before the flags have ever been read here", async () => {
+  expect(page.flagsKnown()).toBe(false);
+  page.followFlags({ loadDb, publicDocs }, () => {});
+  expect(page.flagsKnown()).toBe(false);
+  read(null);
+  expect(page.flagsKnown()).toBe(true);
+
+  const stored = new Map([["practice-lab:last-flags", "{}"]]);
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => stored.get(key) ?? null,
+  });
+  await openPage();
+  expect(page.flagsKnown()).toBe(true);
 });

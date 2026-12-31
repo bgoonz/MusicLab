@@ -2,6 +2,7 @@ import { walkingBass } from "./bass";
 import {
   answerBelow,
   chordParts,
+  chordSteps,
   nearestInBass,
   type BassNote,
 } from "./bass-lines";
@@ -194,8 +195,7 @@ export function kickBass(
     const after = chordParts(segment.next) ?? chord;
     const changes = Boolean(segment.next) && segment.next !== segment.symbol;
     const target = nearestInBass(after.bass, root);
-    const fifth = chord.semis.has(7) ? 7 : chord.semis.has(6) ? 6 : 7;
-    const third = chord.semis.has(3) && !chord.semis.has(4) ? 3 : 4;
+    const { third, fifth } = chordSteps(chord);
     // A plain triad has no seventh to play: its sixth below the root, the fifth's neighbour.
     const seventh = chord.semis.has(11)
       ? 11
@@ -395,18 +395,23 @@ export function walkingLine(
     const root = line[0]!;
     const other = answerBelow(symbol, root);
     const changes = Boolean(nextSymbol) && nextSymbol !== symbol;
-    const notes: BassNote[] = [
-      { beat: 0, midi: root, duration: 1.85, velocity: 0.78 },
-    ];
-    if (changes && next() < 0.35) {
-      // Walk up into the change on beat 4.
-      notes.push(
-        { beat: 2, midi: other, duration: 0.93, velocity: 0.64 },
-        { beat: 3, midi: line.at(-1)!, duration: 0.93, velocity: 0.66 },
-      );
-    } else {
-      notes.push({ beat: 2, midi: other, duration: 1.85, velocity: 0.64 });
-    }
+    // Walk up into the change on the last beat (beat 4; later in a longer bar).
+    const lead = changes && next() < 0.35 ? beats - 1 : beats;
+    const notes: BassNote[] = [];
+    for (let beat = 0; beat < lead; beat += 2)
+      notes.push({
+        beat,
+        midi: beat % 4 ? other : root,
+        duration: lead - beat < 2 ? 0.93 : 1.85,
+        velocity: beat ? 0.64 : 0.78,
+      });
+    if (lead < beats)
+      notes.push({
+        beat: lead,
+        midi: line.at(-1)!,
+        duration: 0.93,
+        velocity: 0.66,
+      });
     return notes;
   }
 
@@ -415,7 +420,8 @@ export function walkingLine(
   if (options.held && beats >= 3 && next() < 0.3) {
     const chord = chordParts(symbol);
     if (chord) {
-      const tones = [chord.semis.has(3) && !chord.semis.has(4) ? 3 : 4, 7]
+      const { third, fifth } = chordSteps(chord);
+      const tones = [third, fifth]
         .map((t) => nearestInBass((chord.tonic + t) % 12, midis[0]!))
         .filter((m) => m !== midis[1] && m !== options.previous);
       if (tones.length) midis[0] = tones[Math.floor(next() * tones.length)]!;

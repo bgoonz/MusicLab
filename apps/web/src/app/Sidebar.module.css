@@ -234,7 +234,10 @@
     background: var(--side-bg);
     overflow-y: auto;
     transform: translateX(-102%);
-    transition: transform 0.2s ease;
+    /* Out of sight only once it has slid out; seen (and able to take the focus) at once when it opens. */
+    transition:
+      transform 0.2s ease,
+      visibility 0s 0.2s;
     visibility: hidden;
     box-shadow: var(--shadow-modal);
     padding: calc(var(--space-5) + env(safe-area-inset-top)) var(--space-3)
@@ -243,6 +246,7 @@
   }
   .menu-open .menu {
     transform: none;
+    transition: transform 0.2s ease;
     visibility: visible;
   }
   /* Above the page's Share and "?" (z-index 15), so the scrim covers them. */
@@ -263,6 +267,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .menu,
+  .menu-open .menu,
   .more-button svg {
     transition: none;
   }

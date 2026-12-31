@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
+import { Chord, Note } from "tonal";
 import { describe, expect, it } from "vitest";
+import { cutScript, runScript } from "./cut-script";
 
 /**
  * Chord-Change Minute keeps the 40 most recently practised pairs: its finish() (cut out of the template
@@ -78,22 +80,118 @@ const weakestPair = new Function(
   return weakestPair;`,
 )() as (
   records: Record<string, { best: number; last: number[] }>,
+  instrument: string,
 ) => { chords: string[]; seconds: string; best: number } | null;
 
 describe("Chord-Change Minute: the weakest pair", () => {
   it("waits for two pairs with a best", () => {
-    expect(weakestPair({})).toBeNull();
+    expect(weakestPair({}, "guitar")).toBeNull();
     expect(
-      weakestPair({ "C ↔ G · 60 s": { best: 20, last: [20] } }),
+      weakestPair(
+        { "C ↔ G · 60 s · guitar": { best: 20, last: [20] } },
+        "guitar",
+      ),
     ).toBeNull();
   });
   it("picks the lowest best, with its chords and time", () => {
     expect(
-      weakestPair({
-        "C ↔ G · 60 s": { best: 20, last: [20] },
-        "Am ↔ E · 30 s": { best: 7, last: [7] },
-        "Cadd9 ↔ G · 60 s": { best: 12, last: [12] },
-      }),
+      weakestPair(
+        {
+          "C ↔ G · 60 s · guitar": { best: 20, last: [20] },
+          "Am ↔ E · 30 s · guitar": { best: 7, last: [7] },
+          "Cadd9 ↔ G · 60 s · guitar": { best: 12, last: [12] },
+          // Another instrument's pair isn't offered on this one.
+          "D ↔ Em · 60 s · keyboard": { best: 2, last: [2] },
+        },
+        "guitar",
+      ),
     ).toEqual({ chords: ["Am", "E"], seconds: "30", best: 7 });
+  });
+});
+
+describe("Chord-Change Minute: a best for each instrument", () => {
+  const FILE = "chord-change-minute.html";
+  const key = (instrument: string) =>
+    runScript(
+      `const symbol = (input) => input; ${cutScript(FILE, "const pairKey = () =>")} return pairKey();`,
+      {
+        inputs: { chordA: "G", chordB: "C" },
+        select: { seconds: { value: "60" }, instrument: { value: instrument } },
+      },
+    );
+  const perInstrument = (records: unknown, instrument: string) =>
+    runScript(
+      `${cutScript(FILE, "function perInstrument(")} return perInstrument(records, instrument);`,
+      { records, instrument },
+    );
+
+  it("keeps the instruments apart", () => {
+    expect(key("guitar")).toBe("C ↔ G · 60 s · guitar");
+    expect(key("keyboard")).toBe("C ↔ G · 60 s · keyboard");
+  });
+  it("gives a best saved before to the instrument last used, in the same order", () => {
+    const old = {
+      "C ↔ G · 60 s": { best: 21, last: [18, 21] },
+      "Am ↔ E · 30 s": { best: 8, last: [8] },
+    };
+    const now = perInstrument(old, "ukulele");
+    expect(now).toEqual({
+      "C ↔ G · 60 s · ukulele": { best: 21, last: [18, 21] },
+      "Am ↔ E · 30 s · ukulele": { best: 8, last: [8] },
+    });
+    expect(Object.keys(now)[0]).toBe("C ↔ G · 60 s · ukulele");
+    // Opened again: nothing changes, whatever the instrument is by then.
+    expect(perInstrument(now, "keyboard")).toEqual(now);
+  });
+  it("keeps the higher best when an older version saved the pair again", () => {
+    expect(
+      perInstrument(
+        {
+          "C ↔ G · 60 s · guitar": { best: 21, last: [21] },
+          "C ↔ G · 60 s": { best: 9, last: [9] },
+        },
+        "guitar",
+      ),
+    ).toEqual({ "C ↔ G · 60 s · guitar": { best: 21, last: [21, 9] } });
+  });
+});
+
+describe("Chord-Change Minute: Check my chord", () => {
+  /** What it says once the notes have rung for two readings. */
+  const check = (target: string, notes: string[]) => {
+    let hear = (_midi: number[]) => {};
+    let said = "";
+    runScript(
+      cutScript("chord-change-minute.html", "lab.mic.onChordPitches("),
+      {
+        lab: {
+          mic: { onChordPitches: (fn: typeof hear) => (hear = fn) },
+          theory: {
+            Chord,
+            Note,
+            noteName: (midi: number) => Note.fromMidi(midi),
+          },
+        },
+        checking: "a",
+        recent: [],
+        shapes: { a: notes },
+        chordName: () => target,
+        feedback: (text: string) => (said = text),
+      },
+    );
+    const midi = notes.map((note) => Note.midi(note)!);
+    hear(midi);
+    hear(midi);
+    return said;
+  };
+
+  it("passes C6/9: its 9 is a note, not a bass", () => {
+    expect(check("C6/9", ["C3", "E3", "A3", "D4", "G4"])).toMatch(
+      /^That's C6\/9\./,
+    );
+  });
+  it("still asks for the bass a slash chord names", () => {
+    expect(check("C/E", ["E3", "G3", "C4"])).toMatch(/^That's C\/E\./);
+    expect(check("C/E", ["C3", "E3", "G3"])).toContain("Try E in the bass.");
   });
 });

@@ -51,6 +51,8 @@ function show(text: string, error = false) {
 // ---------- sound: a small piano-like synth; this page loads no samples ----------
 let audio: AudioContext | null = null;
 let out: GainNode | null = null;
+/** What sounds since the last silence(), which fades it out as one; a new one is made after that. */
+let bus: GainNode | null = null;
 const sounding = new Set<AudioScheduledSourceNode>();
 function context() {
   if (!audio) {
@@ -61,6 +63,9 @@ function context() {
   }
   return audio;
 }
+/** A note's rise, and how long silence() takes to fade what sounds. */
+const ATTACK = 0.008;
+const HUSH = 0.02;
 function tone(
   frequency: number,
   time: number,
@@ -69,23 +74,33 @@ function tone(
   type: OscillatorType,
 ) {
   const ctx = context();
+  if (!bus) {
+    bus = ctx.createGain();
+    bus.connect(out!);
+  }
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.type = type;
   osc.frequency.value = frequency;
-  const end = time + seconds;
+  const end = time + Math.max(seconds, ATTACK);
   gain.gain.setValueAtTime(0, time);
-  gain.gain.linearRampToValueAtTime(level, time + 0.008);
-  gain.gain.exponentialRampToValueAtTime(
-    Math.max(0.0005, level * 0.25),
-    time + Math.min(1.2, seconds + 0.05),
-  );
+  gain.gain.linearRampToValueAtTime(level, time + ATTACK);
+  // It must end by `end`: a ramp still running then replaces the release, and the note hangs on.
+  const fall = Math.min(1.2, seconds);
+  if (fall > ATTACK)
+    gain.gain.exponentialRampToValueAtTime(
+      Math.max(0.0005, level * 0.25),
+      time + fall,
+    );
   gain.gain.setTargetAtTime(0, end, 0.06);
-  osc.connect(gain).connect(out!);
+  osc.connect(gain).connect(bus);
   osc.start(time);
   osc.stop(end + 0.4);
   sounding.add(osc);
-  osc.onended = () => sounding.delete(osc);
+  osc.onended = () => {
+    sounding.delete(osc);
+    gain.disconnect();
+  };
 }
 const voice: SheetVoice = {
   now: () => context().currentTime,
@@ -98,9 +113,13 @@ const voice: SheetVoice = {
     tone(accent ? 1760 : 1320, time, 0.03, accent ? 0.3 : 0.2, "square");
   },
   silence() {
+    if (!audio || !bus) return;
+    const now = audio.currentTime;
+    bus.gain.setTargetAtTime(0, now, HUSH / 5);
+    bus = null;
     for (const node of sounding)
       try {
-        node.stop();
+        node.stop(now + HUSH);
       } catch {
         /* already stopped */
       }

@@ -1,6 +1,6 @@
 # A monthly pool of free builds for anyone
 
-**Built on 30 December 2026 on `claude/modest-brahmagupta-duldlf`, not landed. It is on (`POOL_LIVE`) from the moment it lands.** Next:
+**Built on 30 December 2026 on `claude/modest-brahmagupta-duldlf`, reviewed on `claude/free-builds-for-anyone`, not landed. It is on (`POOL_LIVE`) from the moment it lands.** Next:
 land it, then [the first real build](#switching-it-on).
 
 Bryan, 30 December: a Claude Max plan comes with $100 of API credits a month. Spend those first on the website's tool builder, for
@@ -42,8 +42,8 @@ supported countries apply.
 4. **Settle** to the real cost, from the usage Anthropic reports and the price list in `anthropic.ts`. A run that never reports back
    counts as the whole $2.
 5. **If the pool can't pay** (switched off, empty, over a limit, no key, the key or credit refused, Anthropic down, a database error),
-   the same request goes on by today's rules, in the same stream, with no error shown. A visitor is asked to sign in. `payWith: "free"`
-   never turns into credits. After Anthropic refuses the credit or limit the pool stays shut for 6 hours (1 hour for a refused key).
+   the same request goes on by today's rules, in the same stream, with no error shown. A visitor is asked to sign in; an account
+   goes on to its own free builds, then to its credits if it has them (Bryan, 30 December), even when it chose "free". After Anthropic refuses the credit or limit the pool stays shut for 6 hours (1 hour for a refused key).
 
 A build the model itself declines, or that comes back broken, is shown as it is today: it isn't paid for twice.
 
@@ -57,7 +57,8 @@ They are in `apps/worker/src/settings.ts`; changing one is a Worker deploy.
 | A day (`POOL_DAILY_USD`) | $8, about 11 builds | Draining a month takes at least 12 days, so there is time to notice |
 | One person (`POOL_PERSON`) | 2 a day, 6 a month | Enough to try it and come back; a heavier user has an account's builds or credits |
 | One network (`POOL_NETWORK`) | 4 a day, 15 a month | Clearing the browser or making accounts doesn't help; a family or classroom still gets a few |
-| Fixes | 2 for each tool, as today | They answer only to the month's cap, so nobody is left with a broken tool |
+| One network's money (`POOL_NETWORK_USD`) | $30 a month, fixes included | A build or fix can count up to $2, so 15 builds with their 30 fixes could otherwise take $90 of the $95 |
+| Fixes | 2 for each tool, as today | They answer only to the month's cap and the network's $30, so hardly anybody is left with a broken tool |
 | Set aside for each run (`POOL_RESERVE_USD`) | $2 | A build costs about $0.55 to $0.65, and a second try fits |
 
 **About 130 to 150 builds for $100**, at $0.65 to $0.75 each with fixes. That is an estimate from prices and today's prompt sizes; no

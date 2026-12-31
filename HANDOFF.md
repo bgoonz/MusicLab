@@ -18,7 +18,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 - **Focus and parked work (Bryan, 28 Dec): [docs/focus-and-parked-work.md](docs/focus-and-parked-work.md).** At most three
   things in focus at once; every unfinished branch, its state and next step. Change your branch's row when it changes.
-- **The batch being landed: [the pickup note](docs/plans/pickup-2026-12-28.md).** Ten tasks and their branches; what is left
+- **Changing accounts, 30 December, evening: start with [the pickup note](docs/plans/pickup-2026-12-30.md).** Every open piece of work, its branch, its folder and the order.
+- **The earlier batch: [the note of 28 December](docs/plans/pickup-2026-12-28.md).** Ten tasks and their branches; what is left
   of them is in the focus list above.
 - **Live:** the top rows of [rollback](docs/rollback.md); `land` writes one for each deploy.
 - **Who is on what**: run `npm run who`. A line here is only for work it can't see, such as on another computer. What
@@ -39,7 +40,9 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Recent
 
+- 30 Dec — The home page is lighter: Firebase's core loads only when something needs it (`claude/firebase-core-later`), live (`64c9531d`). 217.3 KiB of JavaScript, against 224.6. Known, on old code too: `tests/live` `template-admin` and `tool-memory` fail in Chromium. Next: Bryan signs in for real on a computer and an iPhone and reloads; undo this if signing in fails.
 - 30 Dec — My files: Dropbox, and the iPhone app's syncing, live switched off (`22971268`), tried with pretend services only. App Review has to be told ([plan](docs/plans/my-files-sync.md#privacy-and-store-rules)). Next: Dropbox for staff (Latest); for the iPhone a TestFlight build and [iphone-sync](docs/test-later.md#iphone-sync).
+- 30 Dec — A signed-out visitor downloads none of Firebase until the first tap, or until Analytics starts (`claude/firebase-core-later`, with `claude/feedback-link-apart`): the home page is 217.3 KiB with the My files branches, limit 225. Tried in Chromium and WebKit against the emulators. Next: land with `app`, then one real Google sign-in on the live site.
 - **29 Dec, first visits:** a practice tool plays in about 2 s on a slowed phone, not 5.6 (3.7–4.2 as in Safari). The page starts the tool, then the app
   takes the running frame over; [numbers and what is left](docs/plans/performance-next.md). Next: Bryan's [first-visit](docs/test-later.md#first-visit).
 - 30 Dec — **Play after Stop is heard in Chrome again** (`claude/score-player-first-sound`, parts **sandbox,app**). A Stop pressed while a click sounded, then a wait of more than 2.5 s, left the whole next Play silent: Chrome 159 drops a planned volume change when the sound ends before it is due. Fixed in the one place every sound but drones passes (`createStopGate`, `sound/sound.ts`). `play-after-stop.spec.ts` listens in real sound; its @release test runs in three browsers at every release. Also: Score Player's Stop test listens from the press, and three microphone specs say why they are Chromium only. Left, as before: Play within 0.3 s of Stop lets old notes ring on ([follow-ups](docs/plans/follow-ups.md#sound)). Undo by reverting this branch's merge.
@@ -98,7 +101,7 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ### 30 December 2026 — A monthly pool of free builds for anyone, on when it lands (Claude Opus, cloud session)
 
-On `claude/modest-brahmagupta-duldlf`, parts **sandbox,worker,app**. **Not landed, nothing live.** [The plan](docs/plans/monthly-build-pool.md) has Anthropic's
+On `claude/free-builds-for-anyone` (built on `claude/modest-brahmagupta-duldlf`, then reviewed), parts **sandbox,worker,app**. **Not landed, nothing live.** [The plan](docs/plans/monthly-build-pool.md) has Anthropic's
 terms with links, the limits and why, and the switch-on steps. Bryan's Claude plan comes with $100 of API credits a month; the tool
 builder spends those first, for anyone, and is as today once they are gone.
 
@@ -108,19 +111,77 @@ builder spends those first, for anyone, and is as today once they are gone.
   works" name the pool only while it is on. Admin › Money has "Free builds for anyone".
 - **Changed even while it is off:** the About FAQ, the build guide and the page-help facts no longer say every free build needs an account.
 - **Not tried:** the real Anthropic (no key, no paid call). The builds-per-$100 figure is an estimate.
-- **`run-engine.ts` has one small addition,** so the big bug-fix branch should merge easily. `routes/ai.ts` moved the build into a function, so look there.
-
+- **Reviewed with main's bug hunt merged in:** the pool is a row in `ai-payer.ts` `availability()`; credits follow the pool and the account's own free builds;
+  one network may cost at most $30 a month (`POOL_NETWORK_USD`), as builds with fixes could have taken $90; a visitor can collect a tool after a reload.
+- **Rolling the Worker back** is safe with migration 0027 in place (two tables the old one never reads), but the old one doesn't do the 35-day forgetting:
+  if it stays back for more than a few weeks, empty `person` and `network` in `pool_runs` by hand.
 - **Privacy page and About FAQ** now name Anthropic and the 35 days; the Worker's daily job does the forgetting, pool on or off.
 
-**Next step:** main of 30 December (Dropbox for staff) is merged in. Merge main again after the bug fixes, run the checks and land `sandbox,worker,app`; Bryan
+**Next step:** run the browser tests and the checks, then land `sandbox,worker,app`; Bryan
 said yes on 30 December to migration 0027 (two new, empty tables) running on the live database with it (`--bryan-ok "Yes, they may."`). It hasn't run.
 **Landing it switches the pool on:** Bryan wants it on now, has stored the key and has the credits in an organization that can't be charged, so `POOL_LIVE` is
 "true". Then one signed-out build on the live site, compared with the Console ([A36](docs/human-tasks.md#a36)): the first call to the real Anthropic.
 If it goes wrong, `POOL_LIVE = "false"` and land `worker`.
 
+### 30 December 2026 — My files in the navigation on phones (Claude Opus, cloud session)
+
+Branch `claude/my-files-on-phones` (from the cloud chat's `claude/funny-mccarthy-1ctrcm`), part `app`. Bryan, 30 December: he didn't see My files in the navigation, and it should be there in both
+mobile versions too, above all because of Google Drive and Dropbox. **Not landed.**
+
+- **The app:** My files is a tab between Templates and Settings, lit on `/files`, on iPhone and Android, in builds that have the file library. The five
+  names always stay whole on one line: the bar measures them and shrinks them alike when a language or the phone's text size needs it.
+- **The website:** always in the menu, in every browser and on computers too, signed in or not. One rule, `myFilesHere()`, known at once, so nothing
+  moves when it comes.
+- **The page says what is possible:** a visitor gets "Sign in to connect Google Drive"; an old browser is told which version it takes; a private
+  window that cloud storage doesn't work there. On a computer with Chrome or Edge a visitor now sees signing in first and the folder second.
+- **When Dropbox goes to everyone,** add it to `FOR_EVERY_ACCOUNT` (`files/cloud-name.ts`); a test fails until it matches `wrangler.toml`.
+- **Not switched on:** cloud storage in the iPhone app. [What is missing, step by step](docs/plans/my-files-sync.md#switch-on-iphone).
+- **Known, and the same on `main`:** the app test "turning the iPad" often fails in Chromium: it measures the page before it has drawn.
+- **On a phone** the page no longer says "or drop files here": nothing can be dropped there. iPads and computers still say it.
+- **Checked on the Mac:** `npm run test:app` in WebKit (47 of 47). The Drive tests in WebKit, from a temporary copy with a normal profile
+  ([why](docs/gotchas/testing.md)): all pass but the one about picking a folder, which WebKit can't do. The five tabs in the iPhone 18 Pro Simulator at
+  normal, largest and largest accessibility text: every name whole, on one line, the lit tab right.
+- **Not tested:** a real iPhone or Android phone, a real Google sign-in from the new button. Nobody has read the five translations.
+
+**Next step:** land with part `app`, then a new TestFlight build for the tab.
+### 30 December 2026 — Bug hunt, round 1 (`claude/bug-hunt-2026-12-30-2ad61c`, Claude Opus, two sessions)
+### 30 December 2026 — The best note model for each instrument, researched (Claude Opus, cloud session)
+
+[The report](docs/investigations/instrument-transcription-models.md) extends the [bench](tests/bench/specialists/README.md): one table (best to use, best to try
+privately, today's, for each instrument), then scores, sizes and licences with links. Branch `claude/awesome-goldberg-lc10sw`, docs only, nothing to deploy.
+No model was downloaded or run.
+
+- **Keyboards:** Dettato stays the choice. The split looks like the limit, not the note model: five models tie on real keys. DeFormer (December, non-commercial) splits electric
+  piano, organ and synth into a part of their own. No specialist for electric piano or organ exists that could be found.
+- **Also new:** Harmonica has downloadable weights, rebuilt by a third party with no licence; SheetSage2 leads for the voice (non-commercial).
+- **Corrects two beliefs:** Dettato's non-commercial training music is in the stage that names instruments and one drum model, not in the one that finds notes; and the
+  Transkun the bench ran is already the hardened version.
+- **Bryan listened to the localhost version** (`claude/dettato-notes`, on his Mac only) on 30 December: Dettato sounds better than today's notes. What is left before a release is in
+  that branch's own entry: the licence question, then a timed Modal run with his OK to the amount.
+- **Not confirmed:** listed at the end of the report (URMP's terms, GAME's weights, MIREX).
+
+**Next step:** on the Mac, item 1 of [what to measure](docs/investigations/instrument-transcription-models.md#what-the-mac-should-measure-next): DeFormer-M's piano and keys parts, then Dettato.
+### 30 December 2026 — My files: Dropbox, and the iPhone app, switched off (Claude Opus, side session)
+
+Every area of the website, its tools, the Worker and the iPhone app's web code read afresh, the beta features most deeply. 409 findings listed, 20 of
+them High; 382 fixed with tests ([the list, and what waits for Bryan](docs/plans/bug-hunt-2026-12-30.md)). Parts **sandbox,worker,app**; no
+Firestore rules, no migration.
+
+- **What hurt most:** a lesson, a post or a practice lost on the way to signing in; credits refused though bought; no camera in Live lessons from the
+  app's own menu; routines replacing a tool's saved settings; right answers marked wrong; a blank site when storage is blocked.
+- **Checked:** the browser tests the changes reach, and a second reading of the whole change by three reviewers.
+- **Late fixes:** the last quick change in a tool is kept when the page is reloaded at once; signing in from your own tool, routine or lesson says it is
+  still on this device, not that it may have been deleted; the Song Studio tapping test, which failed at random, taps on the beat.
+- **Not tried:** a phone, by ear, a real call, real payments.
+- **Decided (Bryan, 30 December):** when free AI is used up, paused or over budget, anyone with credits goes on with them, also someone who picked "free"
+  ("it should automatically switch to paid credits"). The line at the AI box says so; an own key still comes first (`ai-payer.ts`, `run-engine.ts`).
+- **Left:** the "Waiting for Bryan" list in the doc.
+
+**Next step:** land it, then round 2 of the hunt (it repeats until a full pass finds nothing new).
+
 ### 30 December 2026 — Dropbox in My files for staff accounts, prepared (Claude, cloud session)
 
-Branch `claude/eloquent-mayer-3zinw7`, parts **worker,app**. **Not landed: the main chat does that.**
+Branch `claude/eloquent-mayer-3zinw7`, parts **worker,app**. **Live** (`5869e739`).
 
 - **Switched on for staff, on the website only:** `CLOUD_SYNC_DROPBOX = "web"`, `CLOUD_SYNC_DROPBOX_EVERYONE = "false"`, and Dropbox's two hosts in
   `connect-src` in `firebase.json`. The iPhone app stays off.
@@ -142,22 +203,15 @@ Branch `claude/eloquent-mayer-3zinw7`, parts **worker,app**. **Not landed: the m
 
 - **Rollback row** when it lands: "To undo, set `CLOUD_SYNC_DROPBOX = ""` and take Dropbox's two hosts out of `connect-src`, then land worker and app. Keep the secret `DROPBOX_APP_SECRET`, and
   don't go back to a Worker from before `22971268` ([why](docs/rollback.md#dropbox-off))."
+### 30 December 2026 — Song Studio: the bar playing stays on the screen (`claude/song-studio-follow-bar`, Claude Opus, Bryan's ask)
 
-### 30 December 2026 — Firebase's core loads only when something needs it (`claude/firebase-core-later`, Claude Opus, side session)
+The app makes the tool as tall as its content, so in a short window the chords' lower lines sat under the window's edge and the playing bar
+went out of sight (100 to 124 px in the test). The page now follows it to the part of itself that shows, in the tool alone, as Safari lets
+no tool scroll the app's page. The full score, played as written, now follows too and can be read ahead. Parts **sandbox,app** (`lab-sheet` has a
+new `lineBox(bar)`). Tests in `song-studio.spec.ts`, "stays on the screen in a short window"; the score one passes in WebKit too.
 
-The home page's JavaScript was about to pass its 225 KiB limit with the My files branches. A signed-out visitor now downloads none of
-Firebase until the first tap, or until Analytics starts on the live site. `connectFirebase` (`services/firebase.ts`) gives out
-`loadApp()`; Auth, Firestore, App Check and Analytics ask for it together with their own code, never before it. Nothing else about them changed.
-The first half, the feedback form's id in its own file, is `claude/feedback-link-apart` (`7895b367`). Both with
-the three My files branches: 217.3 KiB, against 224.6 without this one.
+**Next step:** Bryan tries it with a song of his. Not built: a marker on the lead sheet and the score while the recording plays.
 
-- **Tried in Chromium and WebKit** against the emulators, production builds of `main` and this in turn: the sign-in window opens about
-  0.78 s after a first tap on both (every file 150 ms away, Google's script imitated), with the tap still counting. Signed in, the core comes beside the
-  sign-in code (Chromium). Analytics starts after the page, only away from localhost. App Check sends a new token with each request (Chromium).
-- **Only a real Google sign-in can show:** the real window from Google and its answer, on a computer and an iPhone, and staying signed in after a reload.
-- **Known, and the same on `main`:** `tests/live` `template-admin` and `tool-memory` fail in Chromium.
-
-**Next step:** land with part `app`, then one real sign-in on the live site.
 ### 30 December 2026 — Live lessons notice speakers that leak (Claude Opus, cloud session)
 
 Branch `claude/lesson-echo`, part `app`. Not landed; accepted in review, and its tests passed on the Mac at `1bd64ecc`.

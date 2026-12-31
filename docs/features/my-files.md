@@ -6,13 +6,18 @@ bounces, a tool's MIDI, MusicXML, PDF or picture, tool files, backups and calend
 
 ## Where it is
 
-| Where                                                         | What backs it                                                                                              | How to get there                                                                                                                   |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| **iPhone app**                                                | The app's own Documents folder. The same files show in the Files app under On My iPhone › Practice Lab.    | A row on Library (first screen), Settings › Your data, and the toast after every save. No tab of its own.                          |
-| **Website, Chrome or Edge on a computer**                     | A folder the musician picks once. Practice Lab makes a `Practice Lab` folder inside it.                    | My files in the sidebar, Settings › Your data, the toast. After three plain downloads, a one-time toast suggests picking a folder. |
-| **Website, signed in, with Google Drive connected**           | The musician's own Drive, in a folder `Practice Lab`. The browser keeps a copy, or the picked folder does. | My files offers Connect Google Drive.                                                                                              |
-| **Website, Safari, Firefox, phones' browsers, without Drive** | Nothing: saves are downloads, as before. My files says how to get the folder.                              | Same entry points.                                                                                                                 |
-| **Android app**                                               | Local preview. Files stay in app-private storage and are removed on uninstall.                             | Library, Settings or Show after saving. Share sends a copy to another app.                                                         |
+| Where                                                         | What backs it                                                                                              | How to get there                                                                                                                       |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| **iPhone app**                                                | The app's own Documents folder. The same files show in the Files app under On My iPhone › Practice Lab.    | Its own tab in the bottom bar (from the first build after 44), a row on Library, Settings › Your data, and the toast after every save. |
+| **Website, Chrome or Edge on a computer**                     | A folder the musician picks once. Practice Lab makes a `Practice Lab` folder inside it.                    | My files in the sidebar, Settings › Your data, the toast. After three plain downloads, a one-time toast suggests picking a folder.     |
+| **Website, signed in, with Google Drive connected**           | The musician's own Drive, in a folder `Practice Lab`. The browser keeps a copy, or the picked folder does. | My files offers Connect Google Drive; to a visitor, signing in for it.                                                                 |
+| **Website, Safari, Firefox, phones' browsers, without Drive** | Nothing: saves are downloads, as before. My files says what is possible and offers the next step.          | My files in the sidebar, on a phone in the menu. Settings › Your data.                                                                 |
+| **Android app**                                               | Local preview. Files stay in app-private storage and are removed on uninstall.                             | The same tab and rows as on the iPhone, or Show after saving. Share sends a copy to another app.                                       |
+
+**One rule** (Bryan, 30 December): the website always shows My files, in every browser, signed in or not, and an app shows it
+in every build with the file library. The page says what is possible there. A visitor is offered signing in to connect Google
+Drive, once the browser has shown that it can keep files; a private window or an old browser gets the reason instead. In the
+app a guest hears nothing of cloud storage, which is still off there.
 
 The browser asks again for the folder after it restarts. The first save then asks for it, or Allow access on
 My files does. Stop using puts saves back to Downloads. The files stay on disk.
@@ -70,6 +75,11 @@ The toast after a save says where the file went, with **Show** (opens My files a
   folder comes from the file's extension.
 - With no folder picked on the website, `downloadBlob` still clicks the download link inside the click, as
   before. A localStorage flag (`files/flags.ts`) tells it a folder is picked without loading My files.
+- `myFilesHere()` (`files/flags.ts`) decides whether the entries show. It answers at once, from the plugins the native side lists
+  before the page's code runs, so no entry comes late and moves the others.
+- `FOR_EVERY_ACCOUNT` (`files/cloud-name.ts`) is what a visitor is told an account can connect. `cloud-name.test.ts` fails when it
+  differs from the `..._EVERYONE` settings in `apps/worker/wrangler.toml`: when Dropbox goes to everyone, add it there too.
+- The tab bar measures its labels and shrinks them all alike when a language or text size needs it (`useLabelFit`, `app/TabBar.tsx`).
 - `files/store.ts` is the interface. It has two backings: `directory-store.ts` (a File System Access handle)
   and `native-store.ts` (`FileLibraryPlugin.swift`). Both check every name, so a path can't leave My files.
 - Opening: `files/pick.tsx` (`PickFileDialog`, `usePickFile` for tools, `FromMyFiles` for pages) and

@@ -44,9 +44,7 @@ const FORMAT_LABEL: Record<LibraryFormat, string> = {
 let cached: Promise<LibraryEntry[]> | null = null;
 
 /** Every library file, or [] when the library can't be reached. */
-export function loadLibrary(
-  fetcher?: typeof fetch
-): Promise<LibraryEntry[]> {
+export function loadLibrary(fetcher?: typeof fetch): Promise<LibraryEntry[]> {
   cached ??= apiFetch("read", `${LIBRARY_BASE}manifest.json`, undefined, {
     fetch: fetcher,
   })
@@ -61,9 +59,9 @@ export function loadLibrary(
               e &&
               typeof e.file === "string" &&
               typeof e.title === "string" &&
-              !e.file.includes("..")
+              !e.file.includes(".."),
           )
-        : []
+        : [],
     )
     .catch(() => {
       cached = null; // try again next time
@@ -86,7 +84,7 @@ export function libraryLabel(e: LibraryEntry): string {
 /** One library file as something readScoreFile reads. */
 export async function fetchLibraryFile(
   e: LibraryEntry,
-  fetcher?: typeof fetch
+  fetcher?: typeof fetch,
 ) {
   const response = await apiFetch("read", LIBRARY_BASE + e.file, undefined, {
     fetch: fetcher,
@@ -103,7 +101,7 @@ export async function fetchLibraryFile(
 
 /** Group entries for a <select>: by instrument, easiest first, then by title. */
 export function groupLibrary(
-  entries: LibraryEntry[]
+  entries: LibraryEntry[],
 ): [string, LibraryEntry[]][] {
   const LEVEL = { easy: 0, medium: 1, hard: 2 } as Record<string, number>;
   const NAMES: Record<string, string> = {
@@ -127,10 +125,10 @@ export function groupLibrary(
     list.sort(
       (a, b) =>
         (LEVEL[a.level] ?? 1) - (LEVEL[b.level] ?? 1) ||
-        a.title.localeCompare(b.title)
+        a.title.localeCompare(b.title),
     );
   const order = Object.values(NAMES);
   return [...groups.entries()].sort(
-    (a, b) => order.indexOf(a[0]) - order.indexOf(b[0])
+    (a, b) => order.indexOf(a[0]) - order.indexOf(b[0]),
   );
 }

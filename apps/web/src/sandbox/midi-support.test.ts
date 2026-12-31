@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAppleMobile, midiUnsupportedText } from "./midi-support";
+import { isAndroid, isAppleMobile, midiUnsupportedText } from "./midi-support";
 
 const IPHONE =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0 Mobile/15E148 Safari/604.1";
@@ -22,6 +22,17 @@ describe("MIDI where the browser has none (E-13)", () => {
       expect(text).toMatch(/on a computer/);
       expect(text).not.toMatch(/Try Chrome/);
     }
+  });
+
+  it("tells the Android app's musician about Chrome, not about iPhones", () => {
+    const ANDROID =
+      "Mozilla/5.0 (Linux; Android 15; Pixel 9; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36";
+    expect(isAndroid({ userAgent: ANDROID })).toBe(true);
+    expect(isAndroid({ userAgent: IPHONE })).toBe(false);
+    const text = midiUnsupportedText(true, false, true);
+    expect(text).toMatch(/Android/);
+    expect(text).toMatch(/in Chrome/);
+    expect(text).not.toMatch(/iPhone/);
   });
 
   it("tells a desktop browser without MIDI where it works", () => {

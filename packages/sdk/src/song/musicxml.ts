@@ -1,4 +1,5 @@
 import type { ChordKey } from "../recordings/chord-beats";
+import { speller } from "./chart-music";
 import { scoreInstrument } from "./instruments";
 import { pieces, type Piece } from "./notation-pieces";
 import {
@@ -12,47 +13,12 @@ import {
 
 /** MusicXML and MIDI from a written song (types.ts). */
 
-const SHARP_NAMES: [string, number][] = [
-  ["C", 0],
-  ["C", 1],
-  ["D", 0],
-  ["D", 1],
-  ["E", 0],
-  ["F", 0],
-  ["F", 1],
-  ["G", 0],
-  ["G", 1],
-  ["A", 0],
-  ["A", 1],
-  ["B", 0],
-];
-const FLAT_NAMES: [string, number][] = [
-  ["C", 0],
-  ["D", -1],
-  ["D", 0],
-  ["E", -1],
-  ["E", 0],
-  ["F", 0],
-  ["G", -1],
-  ["G", 0],
-  ["A", -1],
-  ["A", 0],
-  ["B", -1],
-  ["B", 0],
-];
-
 /** The key signature in fifths (−7…7): G major 1, F major −1, A minor 0. */
 export function keyFifths(key: ChordKey | null): number {
   if (!key) return 0;
   const major = key.mode === "major" ? key.tonic : (key.tonic + 3) % 12;
   const fifths = (major * 7) % 12; // C0 G1 D2 A3 E4 B5 F#6 Db7(=−5)…
   return fifths > 6 ? fifths - 12 : fifths === 6 ? -6 : fifths;
-}
-
-function spell(midi: number, flats: boolean) {
-  const [step, alter] = (flats ? FLAT_NAMES : SHARP_NAMES)[midi % 12]!;
-  // Cb/B# never appear with these tables, so the octave is midi's.
-  return { step, alter, octave: Math.floor(midi / 12) - 1 };
 }
 
 const esc = (s: string) =>
@@ -355,7 +321,11 @@ function scorePart(part: SongScore["parts"][number], index: number): string {
 /** The score as a MusicXML 4.0 partwise document, ready for <lab-sheet>.load() or lab.export. */
 export function toMusicXML(score: SongScore): string {
   const fifths = keyFifths(score.key);
-  const flats = fifths < 0;
+  // The lead sheet's names (chart-music.ts): the leading note is C sharp in D minor, not D flat.
+  const spell = speller(
+    fifths,
+    score.key?.mode === "minor" ? score.key.tonic : null,
+  );
   const mode = score.key?.mode ?? "major";
   const perBar = barTicks(score.meter);
   const compound = score.meter.beatType === 8 && score.meter.beats % 3 === 0;
@@ -465,9 +435,9 @@ export function toMusicXML(score: SongScore): string {
                   const tied =
                     (tieStop ? '<tied type="stop"/>' : "") +
                     (tieStart ? '<tied type="start"/>' : "");
-                  const { step, alter, octave } = spell(midi, flats);
+                  const { letter, alter, octave } = spell(midi);
                   const marks = tied + (d ? "" : bracket);
-                  return `<note>${d ? "<chord/>" : ""}<pitch><step>${step}</step>${alter ? `<alter>${alter}</alter>` : ""}<octave>${octave}</octave></pitch><duration>${p.length}</duration>${ties}${head}${where}${d ? "" : beams}${marks ? `<notations>${marks}</notations>` : ""}</note>`;
+                  return `<note>${d ? "<chord/>" : ""}<pitch><step>${"CDEFGAB"[letter]}</step>${alter ? `<alter>${alter}</alter>` : ""}<octave>${octave}</octave></pitch><duration>${p.length}</duration>${ties}${head}${where}${d ? "" : beams}${marks ? `<notations>${marks}</notations>` : ""}</note>`;
                 })
                 .join("");
             };

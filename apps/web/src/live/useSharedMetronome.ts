@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Role } from "../services/live";
-import { liveAudio, outputDelay, resumeLiveAudio } from "./audio";
+import { liveAudio, resumeLiveAudio } from "./audio";
+import { ClickTrack } from "./click-track";
 
 /**
  * A metronome both people hear at the same moment, played locally on each side, so the network
@@ -78,60 +79,34 @@ export function useSharedMetronome(
   /** The running pattern in this side's clock, so a tempo change can land on its next beat. */
   const pattern = useRef<{ start: number; beatMs: number } | null>(null);
 
+  const clicks = useRef<ClickTrack | null>(null);
+
   const stopLocal = useCallback(() => {
     clearInterval(timer.current);
     timer.current = undefined;
+    clicks.current?.takeBack();
+    clicks.current = null;
     pattern.current = null;
     setState((s) => ({ ...s, running: false, startedAt: null }));
   }, []);
 
-  /**
-   * Click from `hostStart` (host clock, ms) at `bpm`. The start is turned into a time on the audio
-   * clock once and every beat is counted from there, so the clicks never drift or jitter with the
-   * main thread; they are played early by the output delay (Bluetooth headphones add 150 ms or more),
-   * so both people hear the beat at the agreed moment rather than when their speakers get round to it.
-   */
+  /** Click from `hostStart` (host clock, ms) at `bpm` (ClickTrack). */
   const startLocal = useCallback(
     (bpm: number, beats: number, hostStart: number) => {
       clearInterval(timer.current);
       const { context, clickBus } = liveAudio();
       resumeLiveAudio();
       const localStart = hostStart - offset.current;
-      const beatMs = 60_000 / bpm;
-      const beatSec = beatMs / 1000;
-      const anchor =
-        context.currentTime +
-        (localStart - Date.now()) / 1000 -
-        outputDelay(context);
-      let next = Math.max(
-        0,
-        Math.ceil((context.currentTime - anchor) / beatSec),
-      );
-      const schedule = () => {
-        // A wider window while the tab is hidden, where timers run late.
-        const horizon =
-          context.currentTime +
-          (document.visibilityState === "hidden" ? 1.2 : 0.25);
-        for (
-          let when = anchor + next * beatSec;
-          when < horizon;
-          when = anchor + ++next * beatSec
-        ) {
-          if (when < context.currentTime) continue;
-          const osc = context.createOscillator();
-          const gain = context.createGain();
-          osc.frequency.value = next % beats === 0 ? 1600 : 1000;
-          gain.gain.setValueAtTime(0.0001, when);
-          gain.gain.exponentialRampToValueAtTime(0.8, when + 0.002);
-          gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.06);
-          osc.connect(gain).connect(clickBus);
-          osc.start(when);
-          osc.stop(when + 0.08);
-        }
-      };
+      const track = new ClickTrack(context, clickBus, localStart, bpm, beats);
+      // The old tempo's clicks give way where the new one starts (the same beat isn't heard twice).
+      clicks.current?.takeBack(track.startsAt - 0.02);
+      clicks.current = track;
+      // A wider window while the tab is hidden, where timers run late.
+      const schedule = () =>
+        track.schedule(document.visibilityState === "hidden" ? 1.2 : 0.25);
       schedule();
       timer.current = setInterval(schedule, 50);
-      pattern.current = { start: localStart, beatMs };
+      pattern.current = { start: localStart, beatMs: 60_000 / bpm };
       setState((s) => ({
         ...s,
         running: true,

@@ -97,14 +97,21 @@ function TunerSection() {
       <Meanings
         items={[
           [
+            "Heard",
+            "How much of the time the note was sounding the tuner gave a reading. The other columns count only the readings it gave.",
+          ],
+          [
             "Median cents",
-            "Half the readings were this close to the note's true pitch, or closer. 100 cents is one semitone.",
+            "Half the steady readings were this close to the note's true pitch, or closer. A steady reading names the right note, on the steady part of a note that holds its pitch. 100 cents is one semitone.",
           ],
           [
             "95th cents",
-            "95 in 100 readings were this close to the true pitch, or closer.",
+            "95 in 100 steady readings were this close to the true pitch, or closer.",
           ],
-          ["Worst cents", "The largest error in any reading."],
+          [
+            "Worst cents",
+            "The largest error in a steady reading. Readings that named the wrong note count as octave slips or other wrong, not here.",
+          ],
           [
             "Right note",
             "The share of readings that named the correct note, in the correct octave.",
@@ -125,6 +132,7 @@ function TunerSection() {
           <tr>
             <th scope="col">Condition</th>
             <th scope="col">Notes</th>
+            <th scope="col">Heard %</th>
             <th scope="col">Median cents</th>
             <th scope="col">95th cents</th>
             <th scope="col">Worst cents</th>
@@ -139,6 +147,7 @@ function TunerSection() {
             <tr key={row.condition}>
               <th scope="row">{capital(row.condition)}</th>
               <td>{row.notes}</td>
+              <td>{figure(row.heardPct)}</td>
               <td>{figure(row.medianCents)}</td>
               <td>{figure(row.p95Cents)}</td>
               <td>{figure(row.worstCents)}</td>

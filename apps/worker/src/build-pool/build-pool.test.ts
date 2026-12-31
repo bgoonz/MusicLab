@@ -326,6 +326,36 @@ describe("the pool's money", () => {
     expect(await isOpen({ user: "u2" })).toBe(false);
     expect(await isOpen({ user: "u2", ip: "203.0.113.2" })).toBe(true);
   });
+
+  it("limits what one network costs, fixes too, and leaves the rest to others", async () => {
+    const { build, ask, rows } = pooled({ limits: { networkUsd: 2.9 } });
+    const tool = toolOf(await build());
+    const mine = {};
+    expect(await ask(mine)).toEqual({ open: true, fixes: true });
+    await build(mine, fix(tool)); // $1.00 spent: another $2 doesn't fit
+    expect(await ask(mine)).toEqual({ open: false, fixes: false });
+    expect((await build(mine, fix(tool))).status).toBe(401);
+    expect(await rows()).toHaveLength(2);
+    expect((await ask({ ip: "203.0.113.2" })).open).toBe(true);
+  });
+
+  it("never passes the month's cap with fifty requests at the same moment", async () => {
+    const { build, rows } = pooled({ limits: { capUsd: 9, dailyUsd: 100 } });
+    await Promise.all(
+      Array.from({ length: 50 }, (_, n) =>
+        build({
+          device: `browser-00000001${String(n).padStart(2, "0")}`,
+          ip: `203.0.113.${n}`,
+        }),
+      ),
+    );
+    const all = await rows();
+    const cost = all.reduce((sum, r) => sum + Number(r.cost_micro), 0);
+    expect(all.length).toBeGreaterThan(0);
+    expect(cost).toBeLessThanOrEqual(9_000_000);
+    // What was set aside when each one started never passed the cap either.
+    expect(all.length).toBeLessThanOrEqual(15);
+  });
 });
 
 describe("when the pool can't pay, today's rules", () => {
@@ -478,14 +508,22 @@ describe("the pool and paid credits", () => {
     expect(await left()).toBeLessThan(5_000_000);
   });
 
-  it("never charges somebody who asked for free AI, when Anthropic is down", async () => {
+  it("goes on to an account's own free builds, then its credits, when Anthropic is down", async () => {
     const { build, left, status } = await paying({
       answers: [refuses(529, "overloaded_error", "Overloaded")],
     });
-    for (let n = 0; n < 14; n++)
-      await build({ user: "u1" }, { ...NEW_TOOL, payWith: "free" });
-    expect(await status("u1")).toMatchObject({ remaining: 0 });
-    expect(await left()).toBe(5_000_000);
+    const free = { ...NEW_TOOL, payWith: "free" };
+    while ((await status("u1")).remaining > 0) {
+      expect(last(await build({ user: "u1" }, free))).toMatchObject({
+        cost: { paid: false },
+      });
+      expect(await left()).toBe(5_000_000);
+    }
+    // Bryan, 30 December: "it should automatically switch to paid credits if they have credits."
+    expect(last(await build({ user: "u1" }, free))).toMatchObject({
+      cost: { paid: true },
+    });
+    expect(await left()).toBeLessThan(5_000_000);
   });
 });
 

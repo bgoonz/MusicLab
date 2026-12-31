@@ -121,7 +121,7 @@ export function codeOnly(source: string): string {
       continue;
     }
     if (c === "/") {
-      const before = source.slice(Math.max(0, i - 12), i);
+      const before = source.slice(Math.max(0, i - 24), i).trimEnd();
       if (
         REGEX_AFTER.has(last) ||
         last === "" ||
@@ -156,7 +156,9 @@ export function codeOnly(source: string): string {
         continue;
       }
     }
-    if (!/\s/.test(c)) last = /[\w$]/.test(c) ? "x" : c;
+    // `i++ / 4`: ++ and -- end a value, so the slash divides.
+    if ((c === "+" || c === "-") && source[i - 1] === c) last = "x";
+    else if (!/\s/.test(c)) last = /[\w$]/.test(c) ? "x" : c;
     i++;
   }
   return out.join("");
@@ -169,6 +171,44 @@ function scriptsOf(html: string): string[] {
     if (JS_TYPE.test(scriptType(block.attrs))) found.push(block.body);
   }
   return found;
+}
+
+/** Script types that are data, never run. */
+const DATA_TYPE =
+  /^(?:application\/lab-manifest|(?:application|text)\/(?:[\w.-]+\+)?json)$/i;
+
+/** An inline handler (onclick="…"), in the page or in markup a script writes, or a javascript: address. */
+const HANDLERS =
+  /\bon[a-z]+\s*=\s*\\?(["'`])([\s\S]*?)\\?\1|\bon[a-z]+\s*=\s*([^\s"'`>\\]+)|\bjavascript:([^"'`>]*)/gi;
+
+/**
+ * Everything a tool runs, for the lint: its scripts and inline handlers, with comments and the text in
+ * strings blanked out. A name looked up as a string (`window["localStorage"]`) is written as `.name`.
+ */
+export function toolCode(html: string): string {
+  const pieces = [
+    ...scriptBlocks(html)
+      .filter((block) => !DATA_TYPE.test(scriptType(block.attrs)))
+      .map((block) => block.body),
+    ...[...stripComments(html).matchAll(HANDLERS)].map((m) =>
+      (m[2] ?? m[3] ?? m[4] ?? "")
+        .replace(/&quot;|&#34;/g, '"')
+        .replace(/&apos;|&#39;/g, "'"),
+    ),
+  ];
+  return pieces
+    .map((source) => {
+      const code = codeOnly(source).split("");
+      for (const m of source.matchAll(/\[\s*(["'`])([\w$]+)\1\s*\]/g)) {
+        const at = m.index;
+        // In a comment or a string itself: blanked out already.
+        if (code[at] !== "[" || code[at + m[0].length - 1] !== "]") continue;
+        const name = `.${m[2]!}`.padEnd(m[0].length);
+        for (let k = 0; k < name.length; k++) code[at + k] = name[k]!;
+      }
+      return code.join("");
+    })
+    .join("\n;\n");
 }
 
 /**
@@ -193,7 +233,7 @@ const DECLARES_LAB =
   /\b(?:const|let|var|function)\s+lab\b|\bfunction\b[^(]*\([^)]*\blab\b[^)]*\)|\blab\s*=>|\(\s*(?:[\w$]+\s*,\s*)*lab\s*(?:,[^)]*)?\)\s*=>/;
 
 const API =
-  /(?<![\w$.])lab\??\.([A-Za-z_$][\w$]*)(?:\??\.([A-Za-z_$][\w$]*))?/g;
+  /(?:^|[^\w$.])lab\??\.([A-Za-z_$][\w$]*)(?:\??\.([A-Za-z_$][\w$]*))?/g;
 
 /** Edit distance, for suggesting the name a typo meant. */
 function distance(a: string, b: string): number {

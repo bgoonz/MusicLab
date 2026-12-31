@@ -24,22 +24,27 @@ record. The name under the icon is `CFBundleDisplayName`, also "Practice Lab Mus
 
 **Subtitle (30 max):** `Metronome, ear & rhythm drills` (30). Shorter option: `Free music practice drills` (26).
 
+The promotional text and description below were corrected on 30 December 2026. They said over 50 tools; 19 are on the
+templates list now (26 files, 7 of them [off the list](../../templates/catalog-status.ts)), so they no longer give a
+number. The App Store keeps the old words until Bryan enters these in App Store Connect: the promotional text at any
+time, the description with the next version.
+
 **Promotional text (170 max; can change without a new review):**
 
-> Over 50 free practice tools: metronomes that drop out, ear trainers, a tuner, a looper and rhythm
-> drills. Open one and press Start. No account needed.
+> Free practice tools: a metronome that drops out, an ear trainer, a tuner, a looper and rhythm drills.
+> Open one and start practicing. No account needed.
 
 **Description (4,000 max):**
 
 > Practice Lab Music is a set of focused practice tools for musicians. Each one does one job well: open it,
 > press Start, and practice. No account and no setup.
 >
-> TEMPLATES: OVER 50 READY-MADE TOOLS
-> • Metronomes that drop out for a few bars, so you learn to keep time on your own
-> • Metric modulation, offbeat clicks and tempo switches
-> • Ear training: intervals, chord qualities, scale degrees and functional ear
-> • A tuner, a looper and a takes recorder that keeps your recordings on your phone
-> • Rhythm drills, a 16-step drum machine and play-along tracks in every key
+> READY-MADE TOOLS
+> • A metronome that drops out for a few bars, so you learn to keep time on your own
+> • A speed trainer that raises the tempo as you play, and grooves to use as the click
+> • Ear training: intervals, chord qualities, scales and modes, and chord progressions
+> • A tuner with a drone, and a looper that saves your mix as a WAV
+> • Rhythm drills, a drum machine and a band that plays your chords in any key
 > • Sight-reading, fretboard and theory drills
 >
 > COMMUNITY
@@ -73,14 +78,14 @@ indexed anyway, so they're left out):**
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | Support URL              | `https://practicelabmusic.com/about#contact` (the About page's contact form; it's also reachable in the app from Settings → About)              |
 | Marketing URL (optional) | `https://practicelabmusic.com`                                                                                                                  |
-| Privacy policy URL       | `https://practicelabmusic.com/privacy` (update it first: [legal draft](../archive/plans/app-store-legal-draft.md))                                               |
+| Privacy policy URL       | `https://practicelabmusic.com/privacy` (update it first: [legal draft](../archive/plans/app-store-legal-draft.md))                              |
 | Licence agreement        | Apple's standard EULA, unless Bryan prefers our Terms; the draft has the Apple section either way                                               |
 | Primary category         | Music                                                                                                                                           |
 | Secondary category       | Education                                                                                                                                       |
 | Price                    | Free; no in-app purchases                                                                                                                       |
 | Availability             | All countries, or start with a few. EU: the trader declaration (individual account, decided 6 December) needs a contact address that isn't home |
 | Copyright                | `2026 <Bryan's legal name or business name>`: Bryan fills it in                                                                                 |
-| Version / build          | 1.0, from `MARKETING_VERSION`; each upload takes a higher `CURRENT_PROJECT_VERSION`                                                              |
+| Version / build          | 1.0, from `MARKETING_VERSION`; each upload takes a higher `CURRENT_PROJECT_VERSION`                                                             |
 | Devices                  | iPhone and iPad (`TARGETED_DEVICE_FAMILY = 1,2`). Untick "Make this app available on Mac" (Apple silicon) and Vision Pro for v1                 |
 | Sign-in required?        | No: every template and the Community work as a guest                                                                                            |
 
@@ -154,9 +159,10 @@ manifest and the policy.
 - **Sign in with Apple:** offered next to Google (4.8). Account deletion is in the app (Settings → Delete
   your account), asks the person to sign in again, and revokes the Apple sign-in (5.1.1(v)). **Revoking needs
   Bryan's A17** (the Apple key in Firebase) before submission.
-- **Privacy manifest:** the app's own declares no required-reason APIs: none of the app's Swift or the
-  Capacitor plugins it uses call them (checked: no `UserDefaults`, file timestamps, disk space, system boot
-  time or keyboard list). Capacitor's own framework ships its own manifest.
+- **Privacy manifest:** the app's own declares the two required-reason APIs its Swift uses (checked 30 December
+  2026): `UserDefaults` for the app's own settings (CA92.1) and the modification dates of the files in My files,
+  inside the app's container (C617.1). No disk space, system boot time or keyboard list. Capacitor's own
+  framework ships its own manifest. `ios-project.test.ts` compares it with the Swift.
 
 ## Screenshots
 
@@ -173,7 +179,7 @@ set to 9:41 with full signal and battery. Saved as JPEG (App Store Connect takes
 Order: 1 Library, 2 Templates, 3 a tool (Gap Click Ramp, the two-minute timing drill; the Timing Trainer since
 11 December 2026, so screen 3 shows the old name until it is re-taken), 4 Community. They
 are plain screens: no captions or device frames yet. Captions are optional; if Bryan wants them, put short
-lines above each screen ("Over 50 ready-made tools", "Keep time when the click drops out", …).
+lines above each screen ("Ready-made practice tools", "Keep time when the click drops out", …).
 
 Two layout bugs turned up while taking them and are fixed on this branch: template rows were squeezed
 two-up on Pro Max-width phones, and on iPad the Share and ? buttons sat on the status bar.

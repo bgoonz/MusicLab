@@ -43,6 +43,8 @@ export const FIXED_SETTINGS = {
   POOL_DAILY_USD: "8",
   POOL_PERSON: "2:6",
   POOL_NETWORK: "4:15",
+  // Dollars a month for one network, fixes included: a build and its fixes can count up to $2 each.
+  POOL_NETWORK_USD: "30",
   // The most one build can cost, set aside while it runs: a cold Opus build is about $0.65, and a second try fits.
   POOL_RESERVE_USD: "2",
   POOL_MODEL: "anthropic/claude-opus-5.5:medium",

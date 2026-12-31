@@ -1,4 +1,4 @@
-import { checkApiKey } from "@practice-lab/generator";
+import { OpenRouterError, checkApiKey } from "@practice-lab/generator";
 import type {
   FreeOffer,
   FreeStatus,
@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { maskKey } from "../services/secrets";
 import { FreeAiNote } from "./free-ai";
 import { classes } from "./classes";
+import { explainActionError, explainError } from "./load-state";
 import { Modal } from "./Modal";
 import { Button, IconButton } from "../ui";
 import styles from "./KeySettings.module.css";
@@ -67,7 +68,13 @@ export function KeySettings({
       setMessage({ tone: "good", text: await checkApiKey(key) });
       return true;
     } catch (error) {
-      setMessage({ tone: "bad", text: (error as Error).message });
+      setMessage({
+        tone: "bad",
+        text:
+          error instanceof OpenRouterError
+            ? error.message
+            : explainError(error),
+      });
       return false;
     } finally {
       setBusy(false);
@@ -87,12 +94,32 @@ export function KeySettings({
       return;
     }
     if (!(await test(key))) return;
-    await onSave(key);
+    try {
+      await onSave(key);
+    } catch (error) {
+      setMessage({
+        tone: "bad",
+        text: explainActionError(t("Couldn't save the key."), error),
+      });
+      return;
+    }
     setDraft("");
     setMessage({
       tone: "good",
       text: t("Saved. Tools are now generated with your key."),
     });
+  }
+
+  async function remove() {
+    try {
+      await onRemove();
+      setMessage({ tone: "info", text: t("Key removed from this browser.") });
+    } catch (error) {
+      setMessage({
+        tone: "bad",
+        text: explainActionError(t("Couldn't remove the key."), error),
+      });
+    }
   }
 
   const content = (
@@ -107,16 +134,7 @@ export function KeySettings({
             <Button disabled={busy} onClick={() => void test(savedKey)}>
               {t("Test")}
             </Button>
-            <Button
-              disabled={busy}
-              onClick={() => {
-                void onRemove();
-                setMessage({
-                  tone: "info",
-                  text: t("Key removed from this browser."),
-                });
-              }}
-            >
+            <Button disabled={busy} onClick={() => void remove()}>
               {t("Remove")}
             </Button>
           </div>

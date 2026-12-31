@@ -109,6 +109,11 @@ export function parseAbc(source: string): AbcMelody {
   const dropped = new Set<string>();
   let voice: string | null = null;
   let firstVoice: string | null = null;
+  const setVoice = (value: string) => {
+    voice = value.trim().split(/\s+/)[0] ?? "";
+    firstVoice ??= voice;
+    if (voice !== firstVoice) dropped.add("other voices (only the first is read)");
+  };
 
   for (const raw of tune) {
     const line = raw.replace(/(^|[^\\])%.*$/, "$1");
@@ -122,7 +127,8 @@ export function parseAbc(source: string): AbcMelody {
         if (m && !inBody) {
           meter = m;
           meterSet = true;
-        }
+        } else if (m && (voice === null || voice === firstVoice) && (m.beats !== meter.beats || m.unit !== meter.unit))
+          dropped.add("meter changes (the first meter is kept)");
       } else if (name === "L") {
         // A new note length partway through applies from there on, like an inline [L:…], not to the notes before it.
         if (!inBody) unit = parseFraction(value) ?? unit;
@@ -134,20 +140,21 @@ export function parseAbc(source: string): AbcMelody {
       } else if (name === "K" && !inBody) {
         keyInfo = parseAbcKey(value);
         inBody = true;
+        // The header's V: lines only list the voices: none of them is being written yet.
+        voice = null;
       } else if (name === "K" && inBody) {
         dropped.add("key changes after the start (the first key is kept)");
       } else if (name === "V") {
-        const id = value.trim().split(/\s+/)[0] ?? "";
-        if (firstVoice === null) firstVoice = id;
-        voice = id;
-        if (id !== firstVoice) dropped.add("other voices (only the first is read)");
+        setVoice(value);
       } else if (name === "w" || name === "W") dropped.add("lyrics");
       continue;
     }
     if (!inBody) continue;
-    if (voice !== null && voice !== firstVoice) continue;
-    // Inline voice switches ([V:2]) inside a line.
-    body.push(line);
+    // Inline voice switches ([V:2]) inside a line: what follows each belongs to that voice.
+    line.split(/\[V:([^\]]*)\]/).forEach((piece, i) => {
+      if (i % 2) setVoice(piece);
+      else if (piece && (voice === null || voice === firstVoice)) body.push(piece);
+    });
   }
   if (!inBody) throw new Error("This isn't an ABC tune: it needs a K: (key) line before the notes.");
   if (unit === null) unit = !meterSet || meter.beats / meter.unit >= 0.75 ? 1 / 8 : 1 / 16;
@@ -301,6 +308,7 @@ export function parseAbc(source: string): AbcMelody {
       const inner = all.slice(i + 1, close < 0 ? all.length : close);
       let top: number | null = null;
       let length: number | null = null;
+      let tied = false; // a tie written on the top note, inside the chord
       i += 1;
       while (i < (close < 0 ? all.length : close)) {
         const p = pitchAt();
@@ -310,13 +318,18 @@ export function parseAbc(source: string): AbcMelody {
         }
         const l = readLength();
         if (length === null) length = l;
-        top = top === null ? p : Math.max(top, p);
-        if (all[i] === "-") i++;
+        const tie = all[i] === "-";
+        if (tie) i++;
+        if (top === null || p > top) {
+          top = p;
+          tied = tie;
+        }
       }
       if (inner.trim()) dropped.add("chords (the top note is kept)");
       i = close < 0 ? all.length : close + 1;
       const outer = /^\d|^\//.test(all.slice(i)) ? readLength() : 1;
       if (top !== null) addNote(top, (length ?? 1) * outer);
+      if (tied) tieNext = true;
       if (all[i] === "-") {
         tieNext = true;
         i++;

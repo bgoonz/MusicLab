@@ -274,6 +274,7 @@ function poolConfig(
       personMonthly,
       networkDaily,
       networkMonthly,
+      networkUsd: number("POOL_NETWORK_USD", 30),
       repairsPerBuild,
     },
     tier: parseTiers(

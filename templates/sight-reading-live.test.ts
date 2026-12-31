@@ -6,7 +6,10 @@ import {
   matchReading,
   type HeardNote,
 } from "../packages/sdk/src/reading/match";
-import { melodyPassage } from "../packages/sdk/src/reading/passage";
+import {
+  barQuarters,
+  melodyPassage,
+} from "../packages/sdk/src/reading/passage";
 import { NoteTracker } from "../packages/sdk/src/reading/tracker";
 
 // Play It as Written (sight-reading-listen.html): the marks shown while you play, and the metronome
@@ -331,6 +334,25 @@ describe("marks while you play", () => {
     ).toEqual({ marks: [], next: 0 });
   });
 
+  it("at your own pace: nothing is left once the last note is played, right or wrong", () => {
+    const next = (heard: HeardNote[]) =>
+      live.liveMarks(odeWritten, heard, {
+        match: matchReading,
+        options: {},
+        elapsed: null,
+      }).next;
+    expect(next(played(30))).toBe(-1);
+    expect(
+      next(played(30, (n, i) => (i === 29 ? { ...n, pitch: n.pitch + 1 } : n))),
+    ).toBe(-1);
+    // As many notes as are written, two of them played twice.
+    const twice = played(28).flatMap((n, i) =>
+      i < 2 ? [n, { ...n, time: n.time + 0.2 }] : [n],
+    );
+    expect(twice).toHaveLength(30);
+    expect(next(twice)).toBeGreaterThan(0);
+  });
+
   for (const seed of [1, 2, 3])
     it(`played through: a green note stays green, and the marks at the end are the final score's (seed ${seed})`, () => {
       const random = seeded(seed);
@@ -401,7 +423,11 @@ describe("a tune that starts with a pickup", () => {
     );
     const said: string[] = [];
     // 60 BPM: a quarter note is a second.
-    for (let n = 0; n < (to - from + 1) * beats && !stopped; n++) {
+    // As start() sets it: a bar of the first meter for each bar, or more when a later bar is longer.
+    const quarters = passage.measures
+      .slice(from, to + 1)
+      .reduce((sum, m) => sum + Math.max(m.length, barQuarters(m.meter)), 0);
+    for (let n = 0; n < (quarters * unit) / 4 && !stopped; n++) {
       onBeat({
         time: 10 + (n * 4) / unit,
         bar: Math.floor(n / beats),
@@ -438,6 +464,16 @@ describe("a tune that starts with a pickup", () => {
     const { scope } = play("X:1\nM:3/4\nL:1/8\nK:C\nG | c2d2e2 | f2e2d2 |]");
     expect(scope.firstBeat).toBeCloseTo(10.5);
     expect(accents(scope)).toEqual([1, 4]);
+  });
+  it("follows a change of time signature, bar by bar", () => {
+    const { scope, said, stopped } = play(
+      "X:1\nM:3/4\nL:1/4\nK:C\ncde | [M:4/4] cdef | gfed |]",
+    );
+    expect(accents(scope)).toEqual([0, 3, 7]);
+    expect(said[3]).toBe("Bar 2 of 3");
+    expect(said[7]).toBe("Bar 3 of 3");
+    expect(scope.clicks).toHaveLength(11);
+    expect([scope.reachedEnd, stopped]).toEqual([true, false]);
   });
   it("leaves a tune without one as it was", () => {
     for (const { scope, said, stopped } of [

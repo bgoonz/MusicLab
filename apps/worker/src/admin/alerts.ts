@@ -46,7 +46,8 @@ export function alertLines({
   const lines: string[] = [];
   if (reports.refunds.open)
     lines.push(
-      `${plural(reports.refunds.open, "refund request")} to refund by hand in Stripe (${usd(reports.refunds.openMicro)} of credit).`,
+      // No amount: credit is counted in AI spend, which isn't what the card gets back. Admin shows that.
+      `${plural(reports.refunds.open, "refund request")} to refund by hand in Stripe. Admin > Money shows how much.`,
     );
   if (reports.shortfalls.open)
     lines.push(

@@ -139,7 +139,7 @@ const MINOR_STEPS = new Set([0, 2, 3, 5, 7, 8, 10]);
 
 /**
  * A pitch class as the key writes it: its letter from its place in the key, so E major has C#m and G#m
- * (not Dbm and Abm) and G minor has F# and Eb. `leading`: the root of a diminished chord, which leads up
+ * (not Dbm and Abm) and G minor has F# and Eb. `leading`: the root of a (half-)diminished chord, which leads up
  * to the next note of the key and is written below it (C#dim to Dm in C, G#dim to Am). A spelling that
  * would need E#, Cb or a double sign falls back to the plain name. With no key: ROOT_NAMES.
  */
@@ -169,6 +169,41 @@ export function spellPitch(
   return ["E#", "B#", "Cb", "Fb"].includes(name) ? plain : name;
 }
 
+/** A chord tone's letter, counted from the root's: the third two letters up, the fifth four, the seventh six. */
+const TONE_LETTERS: Record<number, number> = {
+  2: 1,
+  3: 2,
+  4: 2,
+  5: 3,
+  6: 4,
+  7: 4,
+  8: 4,
+  9: 5,
+  10: 6,
+  11: 6,
+};
+
+/**
+ * A slash chord's bass: a note of the chord is spelled from the root, whatever the key (D7/F# in F, E7/G# in
+ * C), any other bass as the key writes it. Null when it isn't in the chord or would need a double sign.
+ */
+function spellChordTone(
+  root: string,
+  quality: string,
+  step: number,
+): string | null {
+  if (!BY_SUFFIX.get(quality)?.tones.includes(step)) return null;
+  const up = quality === "dim7" && step === 9 ? 6 : TONE_LETTERS[step];
+  if (up === undefined) return null;
+  const sign = root.endsWith("#") ? 1 : root.endsWith("b") ? -1 : 0;
+  const from = LETTERS.indexOf(root[0]!);
+  const letter = (from + up) % 7;
+  const alter =
+    ((NATURALS[from]! + sign + step - NATURALS[letter]! + 18) % 12) - 6;
+  if (Math.abs(alter) > 1) return null;
+  return LETTERS[letter]! + (alter > 0 ? "#" : alter < 0 ? "b" : "");
+}
+
 export interface SymbolOptions {
   /** The key to spell in (lab.theory.chordKey, or a chart's `key`); none: plain names. */
   key?: ChordKey | null;
@@ -190,11 +225,16 @@ export function chordSymbol(
   const key = options.key ?? null;
   const shift = Math.round(options.transpose ?? 0);
   const bass = options.bass ?? null;
-  return (
-    spellPitch(root + shift, key, quality.startsWith("dim")) +
-    quality +
-    (bass === null ? "" : "/" + spellPitch(bass + shift, key))
+  const name = spellPitch(
+    root + shift,
+    key,
+    quality.startsWith("dim") || quality === "m7b5",
   );
+  if (bass === null) return name + quality;
+  const step = (((Math.round(bass) - Math.round(root)) % 12) + 12) % 12;
+  const low =
+    spellChordTone(name, quality, step) ?? spellPitch(bass + shift, key);
+  return `${name}${quality}/${low}`;
 }
 
 export interface NamedChord {

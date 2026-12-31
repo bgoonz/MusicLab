@@ -94,7 +94,11 @@ export function MarkerList({
                   onBlur={() => finish(m)}
                   onKeyDown={(event) => {
                     if (event.key === "Enter") finish(m);
-                    if (event.key === "Escape") setEditing(null);
+                    if (event.key === "Escape") {
+                      // The dialog a saved video plays in stays open.
+                      event.preventDefault();
+                      setEditing(null);
+                    }
                   }}
                 />
               ) : (

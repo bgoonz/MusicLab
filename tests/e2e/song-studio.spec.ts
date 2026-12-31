@@ -21,6 +21,11 @@ test.beforeEach(({ page }) => {
   page.on("filechooser", () => {});
 });
 
+/** The tool's own, read inside its frame. */
+declare const score: { timeOf(tick: number): number };
+declare const perBeat: () => number;
+declare const heardAt: (at: number) => number;
+
 const song = (name = "01-strum-pop-c.mp3") => ({
   name,
   mimeType: "audio/mpeg",
@@ -482,18 +487,18 @@ test("MuScriptor on this computer (a development build): the instruments named, 
  * MuScriptor on this computer, stood in for: a bass, a piano and drums, whatever is sent. Returns each request's
  * address and how many channels its WAV had (a separated song's parts are a channel each).
  */
-async function standInModel(page: import("@playwright/test").Page) {
+async function standInModel(page: import("@playwright/test").Page, count = 16) {
   await page.addInitScript(() => localStorage.setItem("practice-lab:local-parts", "1"));
   const asked: { url: string; channels: number }[] = [];
   const at = (i: number) => 0.5 + i * 0.5;
   const answer = {
     notes: [
-      ...Array.from({ length: 16 }, (_, i) => ({ midi: 36 + (i % 3) * 7, time: at(i), duration: 0.45, instrument: "electric_bass" })),
-      ...Array.from({ length: 16 }, (_, i) => [60, 64, 67].map((midi) => ({ midi, time: at(i), duration: 0.45, instrument: "acoustic_piano" }))).flat(),
+      ...Array.from({ length: count }, (_, i) => ({ midi: 36 + (i % 3) * 7, time: at(i), duration: 0.45, instrument: "electric_bass" })),
+      ...Array.from({ length: count }, (_, i) => [60, 64, 67].map((midi) => ({ midi, time: at(i), duration: 0.45, instrument: "acoustic_piano" }))).flat(),
     ],
-    drums: Array.from({ length: 16 }, (_, i) => ({ drum: i % 2 ? "snare" : "kick", time: at(i), strength: 1 })),
-    beats: Array.from({ length: 16 }, (_, i) => at(i)),
-    downbeats: Array.from({ length: 4 }, (_, i) => at(i * 4)),
+    drums: Array.from({ length: count }, (_, i) => ({ drum: i % 2 ? "snare" : "kick", time: at(i), strength: 1 })),
+    beats: Array.from({ length: count }, (_, i) => at(i)),
+    downbeats: Array.from({ length: count / 4 }, (_, i) => at(i * 4)),
     meter: 4,
   };
   const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Allow-Headers": "content-type" };
@@ -996,14 +1001,18 @@ test("tapping along with the song gives its beats; a marked bar holds, and the t
   await frame.getByRole("button", { name: "Tap the beat" }).press("Enter");
   await expect(frame.locator("#fix-status")).toContainText("Press Play and tap along");
 
-  // Play, then eight taps at the song's own tempo, by the page's clock.
+  // Play, then eight taps at the song's own tempo, by the page's clock, from a beat of the song on: a person taps on
+  // the beat, and taps begun two thirds of the way through one can be read as 6/8.
   await frame.locator("#play button").click();
   await expect(frame.locator("#time-now")).not.toHaveText("0:00", { timeout: 20_000 });
   const period = 60_000 / heard;
   await frame.locator("#tap").evaluate(
     (button, ms) =>
       new Promise<void>((done) => {
-        const start = performance.now() + 200;
+        const soon = performance.now() + 200;
+        let beat = 0;
+        while (score.timeOf(beat * perBeat()) < heardAt(soon)) beat++;
+        const start = soon + (score.timeOf(beat * perBeat()) - heardAt(soon)) * 1000;
         for (let i = 0; i < 8; i++)
           setTimeout(() => {
             button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, button: 0 }));
@@ -1107,6 +1116,87 @@ test.describe("on a phone", () => {
       ).toBeVisible();
     await expect(frame.getByLabel("Speed")).toBeVisible();
     await expect(frame.getByLabel("Loop")).toBeVisible();
+  });
+});
+
+// Bryan, 30 December 2026: "when the active bar goes below what is visible on your screen it should scroll". The app makes
+// the tool as tall as its content, so a short window ends partway down the page: the bar must be in what shows of it.
+test.describe("the bar playing stays on the screen in a short window", () => {
+  test.use({ viewport: { width: 1000, height: 520 } });
+  /** How far something in the tool is past the window's edges (0: all of it on the screen). */
+  const past = async (page: import("@playwright/test").Page, box: { top: number; bottom: number }) => {
+    const from = (await page.locator("iframe").first().boundingBox())!.y;
+    return Math.max(0, from + box.bottom - 520, -(from + box.top));
+  };
+
+  test("the chords, with the recording", async ({ page }) => {
+    test.setTimeout(240_000);
+    await page.goto("/templates/song-studio");
+    const frame = toolFrame(page);
+    await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+    await page.getByTestId("media-panel-file").setInputFiles(song());
+    const bars = frame.locator("#grid .bar");
+    await expect(bars.first()).toBeVisible({ timeout: 120_000 });
+    const box = (bar: Locator) =>
+      bar.evaluate((el) => {
+        const { top, bottom } = el.getBoundingClientRect();
+        return { top, bottom };
+      });
+    expect(await past(page, await box(bars.last()))).toBeGreaterThan(20); // under the window's edge
+    // Bar 14, and on to 16: the last lines.
+    await bars.nth(13).press("Enter");
+    await frame.locator("#play button").press("Enter");
+    const y = await page.evaluate(() => scrollY);
+    const now = frame.locator("#grid .bar[aria-current]");
+    await expect(now).toHaveCount(1);
+    await expect.poll(async () => past(page, await box(now)), { timeout: 5_000 }).toBe(0);
+    await expect(bars.nth(15)).toHaveAttribute("aria-current", "true", { timeout: 20_000 });
+    await expect.poll(async () => past(page, await box(bars.nth(15))), { timeout: 5_000 }).toBe(0);
+    // The music moved in its own box; the page around the tool stayed.
+    expect(await page.evaluate(() => scrollY)).toBe(y);
+  });
+
+  test("the full score, played as written; scrolled by hand it stays until Back to playing", async ({ page }) => {
+    test.setTimeout(300_000);
+    await standInModel(page, 64);
+    await page.goto("/templates/song-studio");
+    const frame = toolFrame(page);
+    await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+    await page.getByTestId("media-panel-file").setInputFiles(song());
+    const dialog = frame.getByRole("dialog", { name: "What's playing in this song?" });
+    for (const name of ["Piano", "Bass guitar", "Drums"]) await setTick(dialog.getByRole("checkbox", { name, exact: true }), true);
+    await dialog.getByRole("button", { name: "Write it down" }).press("Enter");
+    await expect(frame.locator("#status")).toContainText("Written down by MuScriptor", { timeout: 120_000 });
+    await frame.getByRole("button", { name: "Full score" }).press("Enter");
+    await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 60_000 });
+    await frame.locator('#source [data-source="written"]').press("Enter");
+    const line = () =>
+      frame.locator("#sheet").evaluate((el) => {
+        const sheet = el as HTMLElement & { lineBox(bar: number): { top: number; bottom: number } | null };
+        const [first, now] = [1, Number(sheet.dataset.bar || 1)].map((bar) => sheet.lineBox(bar)!);
+        return { ...now!, below: now!.top - first!.top };
+      });
+    await frame.locator("#play button").press("Enter");
+    // On to a line further down the score, whose top is then on the screen.
+    const pane = frame.locator("#pane");
+    const scrolled = () => pane.evaluate((el) => el.scrollTop);
+    await expect.poll(async () => (await line()).below, { timeout: 60_000 }).toBeGreaterThan(40);
+    await page.waitForTimeout(800);
+    const later = await line();
+    const there = await scrolled();
+    expect(there).toBeGreaterThan(40);
+    const from = (await page.locator("iframe").first().boundingBox())!.y;
+    expect(from + later.top).toBeGreaterThanOrEqual(0);
+    expect(from + later.top).toBeLessThan(520 - 80);
+    // Scrolled by hand, it stays there and offers the way back, on the screen too.
+    await pane.hover({ position: { x: 200, y: 60 } });
+    await page.mouse.wheel(0, -2000);
+    const back = frame.getByRole("button", { name: "Back to playing" });
+    await expect(back).toBeVisible();
+    await expect.poll(async () => { const b = (await back.boundingBox())!; return b.y + b.height; }).toBeLessThanOrEqual(520);
+    await back.press("Enter");
+    await expect(back).toBeHidden();
+    await expect.poll(scrolled).toBeGreaterThanOrEqual(there - 1);
   });
 });
 

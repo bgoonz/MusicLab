@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { RetryNotice } from "../../app/RetryNotice";
 import { useServices } from "../../app/services";
 import { classes } from "../../app/classes";
 import { FREE_API } from "../../services/generation";
@@ -68,13 +69,16 @@ export function BuildUsage() {
   const { auth } = useServices();
   const [days, setDays] = useState(7);
   const [data, setData] = useState<
-    BuildUsageSummary | "loading" | "staff" | "none"
+    BuildUsageSummary | "loading" | "staff" | "none" | "failed"
   >("loading");
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!FREE_API) {
       setData("none");
       return;
     }
+    // Not the last period's numbers under the new one's name.
+    setData("loading");
     const leaving = new AbortController();
     const { signal } = leaving;
     void auth
@@ -86,18 +90,17 @@ export function BuildUsage() {
         );
         if (signal.aborted) return;
         if (response.status === 403) return setData("staff");
-        const json = response.ok
-          ? ((await response.json()) as BuildUsageSummary & {
-              enabled: boolean;
-            })
-          : null;
-        setData(json?.enabled ? json : "none");
+        if (!response.ok) return setData("failed");
+        const json = (await response.json()) as BuildUsageSummary & {
+          enabled: boolean;
+        };
+        setData(json.enabled ? json : "none");
       })
-      .catch(() => !signal.aborted && setData("none"));
+      .catch(() => !signal.aborted && setData("failed"));
     return () => {
       leaving.abort();
     };
-  }, [auth, days]);
+  }, [auth, days, attempt]);
 
   return (
     <Card
@@ -128,6 +131,15 @@ export function BuildUsage() {
       {data === "loading" && <p className={c("muted small")}>Loading…</p>}
       {data === "staff" && (
         <p className={c("muted small")}>Only staff accounts can see this.</p>
+      )}
+      {data === "failed" && (
+        <>
+          <p className={c("muted small")}>Build usage couldn't be read.</p>
+          <RetryNotice
+            message="Couldn't read the build usage."
+            onRetry={() => setAttempt((n) => n + 1)}
+          />
+        </>
       )}
       {data === "none" && (
         <p className={c("muted small")}>

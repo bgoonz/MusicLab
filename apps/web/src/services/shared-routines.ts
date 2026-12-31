@@ -14,6 +14,7 @@ import {
 import type { AppUser } from "./auth";
 import { deleteInBatches } from "./batch-writes";
 import { publishedId, type CommunityRepository } from "./community";
+import { sentOrQueued } from "./queued-write";
 import {
   newDrill,
   newRoutine,
@@ -155,7 +156,9 @@ export async function shareRoutine(
     community,
   );
   const now = Date.now();
-  const [previous] = await sharesOfKeys(db, user.id, [key]);
+  const [previous] = (await sharesOfRoutine(db, user.id, routine)).filter(
+    (share) => share.routineId === key,
+  );
   const shared: SharedRoutine = {
     id: previous?.id ?? newShareId(),
     ownerId: user.id,
@@ -179,44 +182,26 @@ export async function getShared(
   return snapshot.exists() ? (snapshot.data() as SharedRoutine) : null;
 }
 
-/** Firestore takes at most this many values in one "in" query. */
-const IN_LIMIT = 30;
+/** Whether a share's key (shareKey) is this routine, or one drill of it. */
+const madeFrom = (key: string, routineId: string) =>
+  key === routineId || key.startsWith(`${routineId}--`);
 
-/** This teacher's shares under these keys, the last updated first. */
-async function sharesOfKeys(
+/**
+ * Every link this teacher made from a routine, the last updated first: the whole of it, and each drill
+ * shared on its own, also one since taken out of the routine (its link still opens, so it must be findable).
+ */
+export async function sharesOfRoutine(
   db: Firestore,
   ownerId: string,
-  keys: string[],
+  routine: Pick<RoutineRecord, "id">,
 ): Promise<SharedRoutine[]> {
-  const chunks: string[][] = [];
-  for (let i = 0; i < keys.length; i += IN_LIMIT)
-    chunks.push(keys.slice(i, i + IN_LIMIT));
-  const found = await Promise.all(
-    chunks.map((chunk) =>
-      getDocs(
-        query(
-          shares(db),
-          where("ownerId", "==", ownerId),
-          where("routineId", "in", chunk),
-        ),
-      ),
-    ),
+  const snapshot = await getDocs(
+    query(shares(db), where("ownerId", "==", ownerId)),
   );
-  return found
-    .flatMap((snapshot) => snapshot.docs.map((d) => d.data() as SharedRoutine))
+  return snapshot.docs
+    .map((d) => d.data() as SharedRoutine)
+    .filter((share) => madeFrom(String(share.routineId ?? ""), routine.id))
     .sort((a, b) => b.updatedAt - a.updatedAt);
-}
-
-/** Every link this teacher made from a routine: the whole of it, and each drill shared on its own. */
-export function sharesOfRoutine(
-  db: Firestore,
-  ownerId: string,
-  routine: Pick<RoutineRecord, "id" | "drills">,
-): Promise<SharedRoutine[]> {
-  return sharesOfKeys(db, ownerId, [
-    routine.id,
-    ...routine.drills.map((d) => shareKey(routine.id, d.id)),
-  ]);
 }
 
 /**
@@ -230,9 +215,13 @@ export async function importShared(
     tools: ToolRepository;
     community: CommunityRepository;
     routines: { save(r: RoutineRecord): Promise<RoutineRecord> };
+    /** Told each drill left out because its tool isn't published any more. */
+    leftOut?: (title: string) => void;
   },
 ): Promise<RoutineRecord> {
   const drills: Drill[] = [];
+  /** One copy of a tool, however many drills use it. */
+  const copies = new Map<string, string>();
   for (const item of shared.drills) {
     let drill: Drill;
     if (item.source.kind === "template")
@@ -244,17 +233,27 @@ export async function importShared(
         item.goal,
       );
     else {
-      const entry = await deps.community.get(item.source.publishedId);
-      if (!entry) continue; // Unpublished since it was shared; the rest of the routine still works.
-      const { record } = await deps.tools.addVersion({
-        tool: asNewTool(entry.tool),
-        label: `From ${shared.ownerName}'s shared routine "${shared.title}"`,
-        kind: "copied",
-        basedOn: entry.id,
-        fromCommunity: true,
-      });
+      const { publishedId } = item.source;
+      let copy = copies.get(publishedId);
+      if (!copy) {
+        const entry = await deps.community.get(publishedId);
+        if (!entry) {
+          // Unpublished since it was shared; the rest of the routine still works.
+          deps.leftOut?.(item.title);
+          continue;
+        }
+        const { record } = await deps.tools.addVersion({
+          tool: asNewTool(entry.tool),
+          label: `From ${shared.ownerName}'s shared routine "${shared.title}"`,
+          kind: "copied",
+          basedOn: entry.id,
+          fromCommunity: true,
+        });
+        copy = record.id;
+        copies.set(publishedId, copy);
+      }
       drill = newDrill(
-        { kind: "tool", id: record.id },
+        { kind: "tool", id: copy },
         item.title,
         item.minutes,
         item.settings,
@@ -268,7 +267,9 @@ export async function importShared(
     ...newRoutine(deps.userId, shared.title, drills),
     sharedFrom: { id: shared.id, ownerName: shared.ownerName },
   };
-  return deps.routines.save(routine);
+  // Offline the account's copy waits on this device; the page goes on.
+  await sentOrQueued(deps.routines.save(routine));
+  return routine;
 }
 
 /** What a student sends back: titles, time and each drill's summary, never saved progress. */
@@ -384,10 +385,7 @@ export async function unshareRoutine(
 ): Promise<void> {
   const store = storeOf(db);
   for (const share of await store.sharesOf(ownerId)) {
-    if (
-      share.routineId === routineId ||
-      share.routineId.startsWith(`${routineId}--`)
-    )
+    if (madeFrom(share.routineId, routineId))
       await stopSharing(store, share.id);
   }
 }

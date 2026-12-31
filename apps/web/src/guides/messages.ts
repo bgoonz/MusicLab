@@ -333,13 +333,13 @@ export const GUIDES: readonly Guide[] = [
             "**Saved automatically.** Every tool is saved in this browser, or in your account when you're signed in, so it's on every device.",
           ),
           msg(
-            "**Export** a tool as one `.html` file to keep or send it. Importing a file for a tool you already have replaces that tool with the file's version.",
+            "**Export** a tool as one `.html` file to keep or send it. If you import a different version of a tool you already have, you choose: keep both, or replace yours.",
           ),
           msg(
             "**Publish** a tool to the [community](/community) under a name you choose. Anyone can use it, rate it out of 10, or add a copy to their own library to change. Your saved progress stays private. After you change the tool you can publish it again, or unpublish at any time.",
           ),
           msg(
-            "**Everything at once:** Settings → Your data exports every tool, lesson, routine and setting as one file you can import later.",
+            "**Everything at once:** Settings → Your data exports every tool, lesson, routine and setting as one file you can import later. Importing brings back everything in it except the settings.",
           ),
         ],
       },
@@ -374,7 +374,7 @@ export const GUIDES: readonly Guide[] = [
         ],
       },
       msg(
-        "The original transcript stays with the lesson, so you can redo the notes later. **Redo with AI** keeps plan items you checked off or built tools for.",
+        "The original transcript stays with the lesson, so you can redo the notes later. **Redo with AI** keeps plan items you checked off or built tools for, and replaces the notes and the rest of the plan.",
       ),
     ],
   },
@@ -392,7 +392,7 @@ export const GUIDES: readonly Guide[] = [
       ),
       { h2: msg("In your account") },
       msg(
-        "Signing in with Google moves that data into your account (Google Firestore) so it follows you to other devices. Only you can read it. Your account record holds your name and when you were last active, for the admin dashboard; no email.",
+        "Signing in with Google moves that data into your account (Google Firestore) so it follows you to other devices. Other musicians can't read it unless you share it. The person who runs Practice Lab can, to run the service. Your account record holds your name and when you were last active, for the admin dashboard; no email.",
       ),
       { h2: msg("In your Google Drive, if you connect it") },
       msg(
