@@ -306,3 +306,49 @@ describe("the saved settings come after the page is drawn", () => {
     expect(added).toEqual([["major triad", true]]);
   });
 });
+
+it("Build it shows every key the shape needs on a phone, wherever it starts", () => {
+  const WIDTH = 33;
+  const [low, high] = [60, 83]; // C4 to B5
+  const isWhite = (midi: number) => ![1, 3, 6, 8, 10].includes(midi % 12);
+  const whites = Array.from({ length: 24 }, (_, i) => low + i).filter(isWhite);
+  /** The left edge of the keys after asking for `midis`, on a phone where 300 px of them show. */
+  const scrolled = (mode: string, midis: number[]) => {
+    const host = {
+      clientWidth: 300,
+      scrollWidth: whites.length * WIDTH,
+      left: 0,
+      scrollTo({ left }: { left: number }) {
+        host.left = Math.min(left, host.scrollWidth - host.clientWidth);
+      },
+    };
+    runScript(
+      `${cutScript(FILE, "function reveal(")} ${cutScript(FILE, "function next(")} next();`,
+      {
+        mode,
+        direction: "build",
+        low,
+        high,
+        matchMedia: () => ({ matches: false }),
+        window: standIn(),
+        makeQuestion: () => ({ item: {}, midis, start: midis[0], names: [] }),
+        $: (id: string) => (id === "keys-host" ? host : standIn()),
+      },
+    );
+    return host;
+  };
+  for (const [mode, shape] of [
+    ["intervals", [0, 8]],
+    ["intervals", [0, 12]],
+    ["chords", [0, 4, 7, 11]],
+  ] as const)
+    for (let start = low; start + shape.at(-1)! <= high; start++) {
+      const midis = shape.map((step) => start + step);
+      const { left, clientWidth } = scrolled(mode, midis);
+      for (const midi of midis.filter(isWhite)) {
+        const at = whites.indexOf(midi) * WIDTH;
+        expect(at, `${mode} ${midis}`).toBeGreaterThanOrEqual(left);
+        expect(at + WIDTH).toBeLessThanOrEqual(left + clientWidth);
+      }
+    }
+});
