@@ -44,7 +44,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **What changes:** `CLOUD_SYNC_DROPBOX_EVERYONE = "true"`, and a visitor's card offers "Google Drive or Dropbox" (`FOR_EVERY_ACCOUNT`). The "Your data" guide says it for both, in every
   language. The privacy text was live already and is untouched. The iPhone app stays off.
 - **Admin › Home** shows how many Dropbox accounts are connected, only the number, and warns from 35 people on and at 50.
-- **Before landing:** Bryan presses **Enable additional users** at Dropbox ([A35](docs/human-tasks.md#a35-everyone)); until then only the Dropbox app's owner can connect.
+- **Enable additional users** is on at Dropbox since 31 December ([A35](docs/human-tasks.md#a35-everyone)): 1 of 500 users then. Before that only the app's owner could connect.
 
 Parts **worker, app**, no migration. Back to staff only: [rollback](docs/rollback.md#dropbox-off). An empty folder from before the empty-folder fix, such as Bryan's "Gigs", still can't be removed in My files.
 

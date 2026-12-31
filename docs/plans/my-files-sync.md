@@ -3,7 +3,7 @@
 **Status, 30 December 2026:** Google Drive works on the website for every account, live since 30 December, tried by Bryan with the real one.
 [How to switch it off](../rollback.md#how-to-roll-back). Step 3 (iPhone) is live switched off since 30 December.
 **Dropbox, 31 December:** tried by Bryan with the real one ("It works") and approved for everyone on the website ("Have it go live for everyone", both by voice, passed on by
-the main chat). The switch is on `claude/dropbox-for-everyone`; it waits for **Enable additional users** ([A35](../human-tasks.md#a35-everyone)). In the iPhone app it stays off.
+the main chat). The switch is on `claude/dropbox-for-everyone`, and **Enable additional users** is on at Dropbox ([A35](../human-tasks.md#a35-everyone)). In the iPhone app it stays off.
 
 **Moving everything from one to the other, and using both at once:** [planned](move-between-clouds.md) on 30 December, not built.
 
@@ -477,7 +477,7 @@ Not done. In this order (checked against the code on 30 December):
    a staff-only stage, the Worker first needs a setting of its own for `ios`.
 3. **Bryan tries it on his iPhone:** [iphone-sync](../test-later.md#iphone-sync). It also answers what no test here can: whether Google lets
    `capacitor://localhost` read a resumable upload's answers, and the memory a 200 MB take needs.
-4. **Dropbox** (a session, then Bryan): after the staff try on the website, Enable additional users and the icon ([A35](../human-tasks.md#a35)). The iPhone
+4. **Dropbox** (a session, then Bryan): after the website, the icon ([A35](../human-tasks.md#a35)). The iPhone
    needs `ios` in `CLOUD_SYNC_DROPBOX` too, and everyone needs `CLOUD_SYNC_DROPBOX_EVERYONE`.
 5. **Guests in the app** (a session): offer them signing in, as on the website (`NotConnected` in `MyFilesPage.tsx` leaves the app out). That
    needs another build, so best before the release build.

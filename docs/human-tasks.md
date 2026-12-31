@@ -194,8 +194,8 @@ first is one minute. The items about it below only point there. The Google Ads c
      ```
 
   6. Tell the session: "A35 is done", and the **App key** (it isn't secret). It then tries it with your account only.
-  - <a id="a35-everyone"></a>**Now, before it goes live for everyone** (2 min): open [your Dropbox apps](https://www.dropbox.com/developers/apps) › `Practice Lab` › Settings, and press
-    **Enable additional users**. Without it Dropbox turns everybody but you away. The icon on the Branding tab can wait.
+  - <a id="a35-everyone"></a>**Enable additional users: done 31 December,** by a session with Bryan signed in ([your Dropbox apps](https://www.dropbox.com/developers/apps) › `Practice Lab` ›
+    Settings). It showed 1 of 500 users then. Still open, and it can wait: the icon on the Branding tab.
   - **At 50 people:** press **Apply for production** the same day. Admin › Home shows how many are connected and warns from 35 on; the app's page at Dropbox has the exact number. From then there are two weeks to be approved, or nobody new
     can connect. Asking before 50 isn't possible without a special reason.
 
