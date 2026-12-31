@@ -347,7 +347,7 @@ const PRACTICE_PAGE_SOURCES: PracticePage[] = [
     firstStep:
       "Select “Open a song”, choose a file from your device, and wait a few seconds while it listens.",
     example:
-      "Open a song you are learning. Press Chorus to loop it and slow the player to 75%. Play the chords along with the loop, then press Lead sheet and compare the melody with what you hear.",
+      "Open a song you are learning. Under Loop choose This section, then press Chorus, and slow the player to 75%. Play the chords along with the loop, then press Lead sheet and compare the melody with what you hear.",
     guide: {
       slug: "slow-down-and-loop-a-song",
       label: "How to slow down and loop part of a song",

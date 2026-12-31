@@ -126,3 +126,36 @@ it("finds nothing in any template", () => {
   for (const file of files)
     expect(rules(readFileSync(folder + file, "utf8")), file).toEqual([]);
 });
+
+describe("a tool with a sound engine of its own (31 December 2026)", () => {
+  const rules = (code: string) => {
+    const html = `<script type="module">${code}</script>`;
+    return lintToolHtml(html, toolCode(html)).map(({ rule }) => rule);
+  };
+
+  it.each([
+    "const ctx = new AudioContext();",
+    "const ctx = new webkitAudioContext();",
+    "const ctx = new window.AudioContext({ latencyHint: 0 });",
+    "const ctx = new (window.AudioContext || window.webkitAudioContext)();",
+    "const ctx = new(AudioContext||webkitAudioContext);",
+    "ctx = new globalThis.OfflineAudioContext(1, 44100, 44100);",
+    "const Ctx = window.AudioContext || window.webkitAudioContext;\nlet ctx;\nstart.onclick = () => { ctx ??= new Ctx(); };",
+    "const AC = (window.AudioContext || window.webkitAudioContext); if (AC) ctx = new AC;",
+    "class Player { constructor() { this.Ctx = AudioContext; this.ctx = new this.Ctx(); } }",
+  ])("is sent back: %s", (code) => {
+    expect(rules(code)).toEqual(["audio-context"]);
+  });
+
+  it.each([
+    "if (!window.AudioContext) note.textContent = 'No sound here';",
+    "const canPlay = Boolean(window.AudioContext); const map = new Map();",
+    "const has = window.AudioContext || window.webkitAudioContext; if (has) show(new Date());",
+    "// new AudioContext() isn't needed: lab.sound has one\nlab.sound.click();",
+    "help.textContent = 'You could write new AudioContext()';",
+    "class MyAudioContextInfo {} const info = new MyAudioContextInfo();",
+    "const hasAudioContext = true; const row = new Row(hasAudioContext);",
+  ])("is fine: %s", (code) => {
+    expect(rules(code)).toEqual([]);
+  });
+});

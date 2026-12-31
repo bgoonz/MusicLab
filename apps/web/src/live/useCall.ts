@@ -913,6 +913,9 @@ export function useCall({
     if (!active) {
       closePeer();
       setStatus("ended");
+    } else {
+      // Joining, or back in after Leave: nothing else says so until the microphone is open.
+      setStatus((s) => (s === "ended" ? "starting" : s));
     }
   }, [active, closePeer]);
 

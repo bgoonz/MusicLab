@@ -1,5 +1,5 @@
 import { isTemplateAvailable } from "../../../../../templates/feature-flags";
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { GLOSSARY } from "@practice-lab/protocol";
 import { GUIDE_SLUGS } from "../../guides/slugs";
@@ -118,6 +118,18 @@ describe("public page search details", () => {
       expect(detail.length).toBeLessThanOrEqual(1200);
     }
     expect(new Set(pages).size).toBe(pages.length);
+  });
+});
+
+describe("Song Studio's example", () => {
+  it("says to turn Loop on before pressing a section, which on its own only goes there", () => {
+    const { example } = PRACTICE_PAGES.find((p) => p.file === "song-studio")!;
+    expect(example).toContain(
+      "Under Loop choose This section, then press Chorus",
+    );
+    const tool = readFileSync("templates/song-studio.html", "utf8");
+    expect(tool).toMatch(/>Loop\s*<select id="loop">/);
+    expect(tool).toContain('<option value="section">This section</option>');
   });
 });
 

@@ -116,10 +116,20 @@ export function openTimingDialog(
         <div class="lab-timing-actions">${button("Stop", "stop")}</div>`;
       const tap = body.querySelector<HTMLButtonElement>(".lab-timing-tap")!;
       // On press, not release: the tap is when the finger lands. (A click fires when it lifts.)
+      let pressedAt = -Infinity;
       tap.addEventListener("pointerdown", (event) => {
         if (event.button !== 0) return;
         event.preventDefault();
+        pressedAt = performance.now();
         hit();
+      });
+      // A screen reader's press is a click alone (detail 0); some send a pointerdown with it, counted above.
+      tap.addEventListener("click", (event) => {
+        if (event.detail === 0 && performance.now() - pressedAt > 100) hit();
+      });
+      // Space has tapped already, as any key (onKey): letting go of it doesn't click as well.
+      tap.addEventListener("keyup", (event) => {
+        if (event.key === " ") event.preventDefault();
       });
       tap.focus();
     }
@@ -222,14 +232,22 @@ export function openTimingDialog(
       resolve(last);
     }
 
-    // While the clicks play, every key is a tap, and the tool's own shortcuts (Space = Play) don't
-    // see it. Capturing on the window runs before any listener the tool added.
+    // While the clicks play, every key is a tap (but Enter and Space on Stop), and the tool's own
+    // shortcuts (Space = Play) don't see it. Capturing on the window runs before any listener the tool added.
     function onKey(event: KeyboardEvent) {
       if (!measurement) return;
       if (event.key === "Tab" || event.key === "Escape") return;
       if (MODIFIERS.has(event.key)) return;
-      event.preventDefault();
       event.stopImmediatePropagation();
+      // On Stop, Enter and Space press it.
+      if (
+        [" ", "Enter"].includes(event.key) &&
+        (event.target as Partial<Element> | null)?.closest?.(
+          '[data-action="stop"]',
+        )
+      )
+        return;
+      event.preventDefault();
       if (!event.repeat) hit();
     }
     win.addEventListener("keydown", onKey, true);
