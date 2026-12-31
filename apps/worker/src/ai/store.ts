@@ -83,6 +83,10 @@ const WAITING = `uid = ?1 AND keep IS NOT NULL AND seen_at IS NULL
   AND started_at > ?2 - (CASE WHEN status = 'failed' THEN ${RUN_RESULT_KEEP_MS} ELSE ${WAITING_BUILD_KEEP_MS} END)
   AND COALESCE(error_code, '') NOT IN ('cancelled', 'replaced')`;
 
+/** Results nobody needs: a day old, or WAITING_BUILD_KEEP_MS for a tool no app has yet. Binds: uid, a day ago, that long ago. */
+const OVER =
+  "started_at < ?2 AND (keep IS NULL OR seen_at IS NOT NULL OR status = 'failed' OR started_at < ?3)";
+
 export interface RunResultRow {
   /** When an app saved it (builds with `keep`). */
   seenAt?: number | null;
@@ -280,9 +284,7 @@ export class FreeStore {
   ) {
     await this.db.batch([
       this.db
-        .prepare(
-          "DELETE FROM run_results WHERE uid = ?1 AND started_at < ?2 AND (keep IS NULL OR seen_at IS NOT NULL OR status = 'failed' OR started_at < ?3)",
-        )
+        .prepare(`DELETE FROM run_results WHERE uid = ?1 AND ${OVER}`)
         .bind(uid, now - RUN_RESULT_KEEP_MS, now - WAITING_BUILD_KEEP_MS),
       this.db
         .prepare(
@@ -342,11 +344,11 @@ export class FreeStore {
       .run();
   }
 
-  /** Every account's results nobody collected in time (daily). */
+  /** Every account's results that are over (daily): an account that builds no more leaves none here. */
   async sweepRunResults(now: number) {
     await this.db
-      .prepare("DELETE FROM run_results WHERE started_at < ?")
-      .bind(now - WAITING_BUILD_KEEP_MS)
+      .prepare(`DELETE FROM run_results WHERE uid <> ?1 AND ${OVER}`)
+      .bind("", now - RUN_RESULT_KEEP_MS, now - WAITING_BUILD_KEEP_MS)
       .run();
   }
 

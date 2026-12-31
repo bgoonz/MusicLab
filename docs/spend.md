@@ -71,6 +71,7 @@ These are on free plans. A quota hit currently **stops the feature**. Moving to 
 | Firebase / Google Cloud (`practice-lab-dev-9d0aa3`) | Spark: Firestore 50,000 reads, 20,000 writes, 20,000 deletes a day. Hosting and Auth on the same free plan. Health check treats **any** Google Cloud charge as a Look. | Blaze pay-as-you-go ([D6](human-tasks.md): Admin has shown Firestore "Quota exceeded"). Budget alerts if that happens. |
 | Firebase App Check (reCAPTCHA Enterprise) | Used on checkout, paid AI and stems tickets. | Assessments past Google's free quota, once the Cloud project can bill. |
 | Cloudflare Workers, Pages, D1, Web Analytics, Email Routing | Workers free plan: health check looks at 70,000–90,000 requests/day against 100,000. D1 storage watched at 70 %. Email Routing to a verified address is free. | Workers Paid, or Email Sending to arbitrary recipients (**$5/month** minimum). Welcome mail uses Resend so this stays off. |
+| Cloudflare Durable Objects (builds that outlive their page, `BACKGROUND_BUILDS`, off) | Workers free plan: 13,000 GB-seconds and 100,000 requests a day, about 430 builds of 4 minutes. Over it, builds run the old way until midnight UTC. | Workers Paid (**$5/month**), which includes about 13,000 such builds a month. |
 | Resend welcome email | **100/day**, 3,000/month, hard stop, no overage. Worker sends at most **90/day** (`WELCOME_DAILY_MAX`). Do not add a card. | A paid Resend plan. |
 | Formspree contact and reward-feedback mail | Plan's monthly submission limit; over it the form disables. | A paid Formspree plan. |
 | GitHub (public repo `bgoonz/MusicLab`) | Actions on the public repo cost nothing. Feedback issues use a token, not a paid API. | Making the repo private, or a paid GitHub plan. |
@@ -126,5 +127,6 @@ Admin › Services lists the same outside systems with dashboard links (`apps/we
 
 | Date | What |
 |---|---|
+| 31 December 2026 | Added Durable Objects for builds that outlive their page: free plan, switched off. |
 | 29 December 2026 | Added the MuScriptor notes service. Removed the build pilot and the stems benchmark: Bryan said no to both on 20 December. |
 | 19 December 2026 | First inventory. |

@@ -130,7 +130,8 @@ The Worker database `practice-lab-free`. Schema history is `apps/worker/migratio
 | `turn_requests` | The paid relay for live lessons |
 | `reward_feedback` | Feedback that can earn credits |
 | `welcome_emails`, `worker_settings` | The one welcome email, and staff switches |
-| `build_calls`, `run_results` | Per-call usage and a build's outcome, kept briefly, without the tool's source |
+| `build_calls` | Per-call usage of a build, kept briefly, without the tool's source |
+| `run_results` | A hosted request's outcome with its result (the built tool), for the app to collect: a day, or up to 30 days for a finished build no app has saved yet (`keep`, `seen_at`). Deleted with the account |
 | `feedback_sends` | Rate limit for GitHub issue reports |
 | `moderation_uses` | Checks per account a day for `POST /free/moderate`; rows go after a day |
 | `sign_in_handoffs` | One-time app → website sign-in codes |

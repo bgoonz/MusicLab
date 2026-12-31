@@ -395,6 +395,20 @@ describe("the setting and what is left behind", () => {
     await t.store.sweepRunResults(at + WAITING_BUILD_KEEP_MS + 1);
     expect(await t.run("run-a-0123456789")).toEqual({ status: "unknown" });
 
+    // One an app has goes after a day.
+    await t.store.startRunResult("ann", "run-c-0123456789", false, at, keep);
+    await t.store.finishRunResult(
+      "ann",
+      "run-c-0123456789",
+      { ok: true, result: "{}" },
+      at,
+    );
+    await t.store.seenRunResult("ann", "run-c-0123456789", at);
+    await t.store.sweepRunResults(at + RUN_RESULT_KEEP_MS);
+    expect(await t.run("run-c-0123456789")).toMatchObject({ saved: true });
+    await t.store.sweepRunResults(at + RUN_RESULT_KEEP_MS + 1);
+    expect(await t.run("run-c-0123456789")).toEqual({ status: "unknown" });
+
     await t.store.startRunResult("ann", "run-b-0123456789", false, at, keep);
     await t.store.interruptRunResult("ann", "run-b-0123456789", "x", at);
     expect(await t.store.countWaitingBuilds("ann", at)).toBe(1);
