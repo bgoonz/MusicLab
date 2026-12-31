@@ -99,6 +99,23 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ## Latest
 
+### 30 December 2026 — My files: what vanishes from Dropbox stays (`claude/dropbox-vanished-files`, Claude Opus)
+
+The first part of round 2 of the bug hunt; round 1 is live (`68edb964`). Part **app** only; no Worker, rules or migration.
+
+- **Files that went from Dropbox are kept.** Dropbox calls a file moved out of our folder deleted, so nothing deleted or moved there deletes here any
+  more. A delete in My files still reaches every device: it renames the file to `Name (deleted in My files)` just before deleting it, and the others look
+  for that name. A kept file is deleted in one press, with Undo. Google Drive's trash works as before.
+- **Connect again** shows as soon as Dropbox or Google refuses the connection, also after a reload (deleting our folder in Dropbox ends it).
+- **A folder emptied or renamed in the cloud** goes here too, unless anything else is in it.
+- **Each picked folder has its own sync records.** With one set for all, an older copy in another folder went over the newer file in the cloud.
+- **Also fixed:** "Stop using this folder" and picking it again made a second copy of files changed in between.
+- **Checked:** the 608 unit tests of My files. Not yet: `npm run checks`, the browser tests, the real Dropbox ([Bryan's try](docs/human-tasks.md#a35-try),
+  steps 10, 11, 15 and 16 are new).
+- A page still open from before this deletes without the mark, so the other devices keep that file. Reloading ends it.
+
+**Next step:** land with part `app`; then Bryan's try, and the rest of round 2 (`claude/bug-hunt-round-2`).
+
 ### 30 December 2026 — My files in the navigation on phones (Claude Opus, cloud session)
 
 Branch `claude/my-files-on-phones` (from the cloud chat's `claude/funny-mccarthy-1ctrcm`), part `app`. Bryan, 30 December: he didn't see My files in the navigation, and it should be there in both

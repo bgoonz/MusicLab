@@ -121,6 +121,21 @@ export class DeviceIndex implements SyncIndex {
     return this.#database;
   }
 
+  /** The places on this device with records of this connection: `open-cloud-store.ts` names them. */
+  static async placesOf(connection: string): Promise<string[]> {
+    const db = await new DeviceIndex(connection).#db();
+    const from = `${connection}:`;
+    const places = new Set<string>();
+    const add = (name: string) => {
+      if (name.startsWith(from)) places.add(name.slice(from.length));
+    };
+    const inside = IDBKeyRange.bound([from], [`${from}\uffff`]);
+    for (const [name] of await db.getAllKeys("records", inside)) add(name);
+    for (const key of await db.getAllKeys("meta"))
+      add(key.replace(/^(cursor|agreed):/, ""));
+    return [...places];
+  }
+
   get #cursorKey() {
     return `cursor:${this.connection}`;
   }

@@ -153,9 +153,10 @@ online, and every few minutes while My files is open. One tab at a time does it 
 | Delete in My files | Deleted | To the service's trash ([30 days on Drive](https://developers.google.com/workspace/drive/api/guides/delete); [30 or more on Dropbox](https://help.dropbox.com/delete-restore/deleted-files)). If this device had only an older version, the newer one goes there too |
 | Delete pressed on a row that another device's file has just replaced | Refused; the list refreshes | Untouched |
 | Removed from the folder in Finder, or the folder is missing | Listed as "in your Drive"; downloads when opened | Untouched |
-| Put in the trash in Drive or Dropbox | The copy here goes, if it hasn't changed since | In the trash |
+| Put in the trash in Drive | The copy here goes, if it hasn't changed since | In the trash |
+| Deleted in Dropbox, or moved out of the Practice Lab folder there | **Stays**, and isn't uploaded again unless asked. Dropbox doesn't say which of the two it was | As they left it |
 | Deleted for good, or access lost | **Stays**, and isn't uploaded again unless asked | Gone |
-| 3 or more at once, and over half of all synced files (the whole Practice Lab folder put in the trash is one of these) | **All stay**, and the page says so, with **Upload again** and **Delete here** | In the trash |
+| 3 or more at once, and over half of all synced files (the whole Practice Lab folder put in the trash is one of these) | **All stay**, and the page says so, with **Upload again** | In the trash |
 | Changed on one side, deleted on the other | The change wins | The change wins |
 
 ### When something goes wrong
@@ -326,8 +327,13 @@ a pretend Dropbox (`fake-dropbox.ts`), `files/dropbox.ts` in the Worker, and the
 - **Uploads:** one request up to 8 MB, [sessions](https://docs.dropboxapi.com/dropbox-api/api-reference/user-endpoints/files/upload-session-start)
   above that. Dropbox takes 150 MB at once, but a request cut off would start again. "Only if unchanged" is built in (`update` with the revision).
 - **Only the case of a name:** Dropbox can't, so it goes by way of `Name (renaming)`.
-- **Deleted, or moved out of the folder?** `list_revisions` says when it was deleted (`server_deleted`); without that the copy here stays.
-- **The whole app folder deleted:** every copy here is kept, and the next save makes the folder again.
+- **Deleted, or moved out of the folder?** Dropbox doesn't say: a file moved out has `server_deleted` too (Bryan's try, 30 December). So only a delete in
+  My files deletes on the other devices. It renames the file to `Name (deleted in My files)` first, which Dropbox remembers and the other devices look for
+  (`list_revisions`); that is also the name under Dropbox's deleted files. Whatever went without that name is kept. A page from before this
+  doesn't rename, so what it deletes is kept on the others.
+- **The whole app folder deleted:** every copy here is kept. Dropbox also ends the connection then, which our Worker isn't told: My files offers **Connect
+  again** as soon as the service refuses it, and the next save after that makes the folder again.
+- **A folder emptied or renamed there** goes here too, when nothing else is in it. The app's own top folders stay.
 - **Approval, corrected 29 December:** asking early isn't possible. A new app connects only its owner until **Enable additional users**
   is pressed, then up to 500 people. Dropbox [reviews an app](https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/developer-guide)
   only once 50 have connected, unless there is a reason for an early review. From 50 there are two weeks to ask **and be approved**, or
@@ -347,9 +353,6 @@ Steps 1 to 3 are done on `claude/eloquent-mayer-3zinw7` (30 December), not lande
 
 **To switch it off** once people use it: only `CLOUD_SYNC_DROPBOX = ""`. Keep `DROPBOX_APP_SECRET` and never go back to a Worker from before Dropbox
 ([why](../rollback.md#dropbox-off)).
-
-**A place taken again:** when a file went and another has its name, Dropbox no longer tells whether the first was deleted or moved out. The copy on other devices
-is then kept, with "Upload again" and "Delete here", never deleted.
 
 **To try with the real Dropbox, because the docs don't say:** what a deleted app folder answers; whether deletes carry `server_deleted` and files
 moved out don't; whether a deleted or moved folder names its files; whether a file keeps its id; whether a move makes the
@@ -517,6 +520,8 @@ that, and only when `cloud_connections` is empty, because each row is the only w
 - **A folder picked while Drive is connected** (Bryan asked in the try, 29 December): "Use a folder on this computer" is on the Drive bar too, or
   "Choose … again" with the folder this account used before. The browser's files go into the folder. One the folder has already, with the same name
   and bytes, isn't put there twice: Drive's file takes the folder's place for it (`handOver`), after "Sync this folder too".
+- **Another folder picked later:** each picked folder has records of its own (`place` in `location.ts`), and one picked again is known. Until 30 December they
+  shared one set, and an older copy in the new folder went over the newer file in the cloud. One that has files asks first, and keeps both versions.
 - **Waiting for the first list** (Bryan asked in the try, 29 December): after signing in or connecting, the place of the files shows the standard loading
   status, not an empty My files, until Drive's list is in or the first try has ended (`heard` in `sync-engine.ts`); at most 30 seconds. The list
   shows before the small files have been downloaded; until this it came only after the last of them.
