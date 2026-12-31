@@ -39,6 +39,8 @@ export interface AdminOverview {
     /** Whether the account's balance could be read (it needs OPENROUTER_MANAGEMENT_KEY). */
     account?: "known" | "unknown";
     accountProblem?: "no_management_key" | "read_failed";
+    /** Why the paid key itself couldn't be read; absent on an older Worker. */
+    keyProblem?: "refused" | "read_failed";
     lowUsd: number;
     stopUsd: number;
   };
@@ -316,6 +318,13 @@ export function attentionItems({
         "upstream",
         "warning",
         "OpenRouter credit is running low. Check auto top-up.",
+        "/admin/money#limits",
+      );
+    if (overview.upstream.keyProblem === "refused")
+      add(
+        "upstreamKey",
+        "danger",
+        "OpenRouter refuses the paid key (deleted, disabled or mistyped): paid AI fails. Check the key on OpenRouter.",
         "/admin/money#limits",
       );
     // 8 December 2026: without the management key only the paid key's own limit was visible, and

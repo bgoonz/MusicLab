@@ -20,7 +20,7 @@ import { FreeStore, type D1Database } from "./ai/store";
 import { CreditLedger } from "./credits/ledger";
 import { RewardFeedbackStore } from "./feedback/reward-feedback";
 import { PaymentRecords } from "./credits/payments";
-import { upstreamCredit } from "./ai/upstream";
+import { keyRefused, upstreamCredit } from "./ai/upstream";
 import { buildAdminContext, type AdminContext } from "./admin/admin-context";
 import { adminDocs } from "./admin/admin-docs";
 import { docsLibrary } from "./admin/docs-library";
@@ -361,6 +361,10 @@ export default {
                     now: Date.now(),
                   }),
               }
+            : {}),
+          // Checked apart when the paid key is the one checked above.
+          ...(env.OPENROUTER_PAID_KEY && env.OPENROUTER_API_KEY
+            ? { freeKeyRefused: () => keyRefused(env.OPENROUTER_API_KEY!) }
             : {}),
           adminUrl: `${config.appOrigins[0] ?? "https://practicelabmusic.com"}/admin`,
           ...(env.ALERT_EMAIL && to && from
