@@ -714,7 +714,9 @@ function land(ctx, members) {
       if (!alone) backToBranch();
       if (code === 0) {
         tip = withDocs;
-        if (alone) holder.commit = withDocs;
+        // The log must name the commit main ends in: the last branch aboard was at `tip` before, so it takes this one.
+        const last = included.at(-1);
+        if (last) last.commit = withDocs;
         if (moveMain(tip)) break;
         return wouldNotMove();
       }
