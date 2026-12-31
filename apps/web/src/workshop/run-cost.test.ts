@@ -36,7 +36,7 @@ describe("describeCost", () => {
       finishedFree: true,
     } as const;
     const said =
-      "Cost 35 credits · 25 credits left. Your credits ran out part-way, so our free budget finished it: the rest cost you nothing.";
+      "Cost 35 credits · 25 credits left. Your credits couldn't cover the rest, so our free budget finished it, at no cost to you.";
     expect(describeCost(cost)).toBe(said);
     const fixed = {
       earlierCosts: [{ cost }],

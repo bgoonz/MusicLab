@@ -1,7 +1,6 @@
 # A monthly pool of free builds for anyone
 
-**Built on 30 December 2026 on `claude/modest-brahmagupta-duldlf`, reviewed, now on `claude/free-builds-grouped`, not landed. It is on (`POOL_LIVE`) from the moment it lands.** Next:
-land it, then [the first real build](#switching-it-on).
+**Live since 31 December 2026, 14:33.**
 
 Bryan, 30 December: a Claude Max plan comes with $100 of API credits a month. Spend those first on the website's tool builder, for
 anyone, signed in or not. When they are gone, everything is as it was: two free builds for an account, then credits or your own key.

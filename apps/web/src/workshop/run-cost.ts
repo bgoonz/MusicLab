@@ -24,7 +24,7 @@ export function describeCost(cost: RunCost | undefined): string | null {
       cost.credits < 1 ? "under 1 credit" : plural(cost.credits, "credit");
     const line = `Cost ${spent}${left}`;
     return cost.finishedFree
-      ? `${line}. ${t("Your credits ran out part-way, so our free budget finished it: the rest cost you nothing.")}`
+      ? `${line}. ${t("Your credits couldn't cover the rest, so our free budget finished it, at no cost to you.")}`
       : line;
   }
   if (cost.kind === "build")

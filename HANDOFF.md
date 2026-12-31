@@ -101,6 +101,7 @@ Shown against the Firestore emulator (`npm run test:rules`), where it failed bef
 
 ## Recent
 
+- 31 Dec — Free tool builds for anyone, signed in or not, from a monthly pool on Claude's API credits (`claude/free-builds-grouped`), live since 14:33, migration `0027`; Bryan made one signed out and it works. $95 a month, $10 from one network. If it goes wrong: `POOL_LIVE = "false"`, land `worker`. Still open: Admin › Money against the Claude Console ([A36](docs/human-tasks.md#a36)). [Plan](docs/plans/monthly-build-pool.md).
 - 30 Dec — Dropbox in My files for staff on the website, live (`5869e739`), then for everyone (below). [How to undo](docs/rollback.md#dropbox-off): keep its secret, and no Worker from before `22971268`.
 - 29 Dec — Google Drive in My files, built and first landed switched off, migration `0026` (`claude/drive-key-at-google`); live for everyone since. [Plan](docs/plans/my-files-sync.md#automatic-and-no-folder-to-pick).
 - 31 Dec — Practice pages start lighter, and a payment refunded during a bank's inquiry no longer comes back as credit too (`claude/practice-page-lighter`), live. The My files chooser is in `files/opening/pick-dialog.tsx`, loaded once the page is quiet; no limit was raised.
@@ -218,40 +219,6 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 [20 and 21 December](docs/archive/records/handoff-entries-2026-12-21.md).
 
 ## Latest
-
-### 30 December 2026 — A monthly pool of free builds for anyone, on when it lands (Claude Opus, cloud session)
-
-On `claude/free-builds-grouped` (it replaces `claude/free-builds-for-anyone` and `claude/modest-brahmagupta-duldlf`), parts **sandbox,worker,app**. **Not landed, nothing live.** [The plan](docs/plans/monthly-build-pool.md) has Anthropic's
-terms with links, the limits and why, and the switch-on steps. Bryan's Claude plan comes with $100 of API credits a month; the tool
-builder spends those first, for anyone, and is as today once they are gone.
-
-- **Worker:** `src/build-pool/` calls Anthropic itself (new dependency `@anthropic-ai/sdk`), sets $2 aside for each run and settles to the real cost;
-  `/free/generate` asks it first. Off, or in any trouble, the same request goes on by today's rules (tested for each kind of trouble).
-- **App:** a visitor can build while there is room, keeps the tool in the browser and takes it into an account; Pricing and "How free AI
-  works" name the pool only while it is on. Admin › Money has "Free builds for anyone".
-- **Changed even while it is off:** the About FAQ, the build guide and the page-help facts no longer say every free build needs an account.
-- **Not tried:** the real Anthropic (no key, no paid call). The builds-per-$100 figure is an estimate.
-- **Reviewed with main's bug hunt merged in:** the pool is a row in `ai-payer.ts` `availability()`; credits follow the pool and the account's own free builds;
-  one network may cost at most $10 a month (`POOL_NETWORK_USD`; Bryan, 31 December), about 12 builds, and a free fix it can't pay for gets a plain word in the Workshop, not an error; a visitor can collect a tool after a reload.
-- **Rolling the Worker back** is safe with migration 0027 in place (two tables the old one never reads), but the old one doesn't do the 35-day forgetting:
-  if it stays back for more than a few weeks, empty `person` and `network` in `pool_runs` by hand.
-- **Privacy page and About FAQ** now name Anthropic and the 35 days; the Worker's daily job does the forgetting, pool on or off.
-
-- **Later on 30 December:** the cloud branch's newer merge and today's main are in. A fix that names no purse is free when the pool made the tool, and otherwise goes to
-  the person's credits on the model they chose. Prices checked again on Anthropic's page.
-
-- **31 December:** brought into the grouped folders on top of bug hunt rounds 2 to 4. Someone with a key of their own goes on to it, never to credits, when neither the
-  pool nor their free builds can pay; a signed-out visitor's key works the same way (`free-then-key.ts`).
-- **Migration number:** `claude/brave-hypatia-pncnoy` (background builds) has a 0027 too. Whichever lands second takes the next free number:
-  [how](docs/plans/monthly-build-pool.md#if-0027-is-taken).
-- **Later on 31 December:** bug hunt rounds 5 to 9 merged in; only round 5's translation files overlapped.
-  The pool's own requests load when first needed (`services/ai/build-pool.ts`). Then the lighter practice pages and Song Studio's models for each part.
-
-**Next step:** the main chat merges what lands before it, then lands `sandbox,worker,app` with Bryan's words of 31 December in `--bryan-ok` (by voice, passed on
-by the main chat): "Yes, it should, but it shouldn't be 30 from any one network. It should be like 10 from any one network." The migration hasn't run.
-**Landing it switches the pool on:** the notes say Bryan stored the key and has the credits in an organization that can't be charged, so `POOL_LIVE` is
-"true". Then one signed-out build on the live site, compared with the Console ([A36](docs/human-tasks.md#a36)): the first call to the real Anthropic.
-If it goes wrong, `POOL_LIVE = "false"` and land `worker`.
 
 ### 30 December 2026 — Song Studio: a model for each part, on Bryan's Mac (`claude/dettato-notes`, Claude Opus)
 
@@ -587,20 +554,6 @@ try worked.
 
 **Next step:** run that spec on the Mac, then land. Then "Open in" a file's own tool, and the offer of Drive when a tool saves a file.
 
-### 29 December 2026 — A folder can be picked while Google Drive is connected (Claude Opus, side session)
-
-Branch `claude/folder-while-connected`, part app, on top of `claude/ask-before-second-account` (`407fb0fb`). Bryan asked for it in the try.
-
-- **What changed:** "Use a folder on this computer" is on the Drive bar, connected or not, and names the folder this account used before. The Drive card
-  names it too; before, that reminder was hidden there.
-- **One file stays one:** a file in the browser and in the picked folder became "name (2)" and went up twice. Now the folder's copy stays, and
-  Drive's file moves to where the folder keeps it.
-- **Waiting for Drive's list:** after signing in, the place of the files shows "Opening your files…" until the list is in, or the first try has
-  ended. The list now shows before the files are downloaded, not after.
-- **Not tested yet:** the new browser test in `tests/e2e/library/my-files-drive.spec.ts` hasn't run anywhere.
-
-**Next step:** it lands with `claude/drive-for-everyone`, above.
-
 ### 29 December 2026 — A second Google account gets no files without a yes (Claude Opus, side session)
 
 Branch `claude/ask-before-second-account`, part app, on top of `claude/offer-to-remove-leftovers`. Bryan's choice ("Yes, ask first").
@@ -624,74 +577,6 @@ Branch `claude/offer-to-remove-leftovers`, part app. Bryan's choice for My files
 - **Nothing changes for anyone who never connected Drive.**
 
 **Next step:** land it (part app). The Dropbox branch changes the same files and merges this one.
-
-### 30 December 2026 — Offline, a page says it needs a connection instead of going blank (`claude/offline-no-reload`, Claude Opus, side session)
-
-**What was wrong:** with no network, opening a page whose code wasn't loaded yet made the app reload itself, as it does
-after a deploy. The browser then showed its own blank offline page, and a running tool was gone.
-**Now** (`app/chunk-recovery.ts`): nothing reloads while the browser says it is offline. The page shows "This page needs a
-connection. It opens by itself when you're back online." and reloads its address once the site answers, never during a live lesson. Page
-help and the dialogs say so in the banner, with Reload once online. After a deploy everything works as before.
-**Tested:** `offline-page.spec.ts` and `offline-page-webkit.spec.ts` (both failed on the old code), unit tests, and the offline, stale-chunk
-and help specs. **Not covered:** a network that is on but gets nothing through (`navigator.onLine` says yes): that still reloads, as before.
-**Next:** review, then land with part `app`. No Worker, sandbox or data change.
-
-### 30 December 2026 — Every stop always works (Claude Opus, side session)
-
-Branch `claude/stops-always-work`, part app, cut from `claude/tuner-mic-stays-on` (the entry below). Not landed.
-
-- **What was left:** "Stop recording" in Song Studio and Video Loop Practice, and pausing or hiding a song or video, could still be refused in
-  a second with more than ten requests. All are now always answered (`STOPS` in `sandbox/controller.ts`). Play, open and seek are still refused.
-- **A stop that fails anyway** (no answer, an older app) is no longer silent: both tools go on showing the recording and say "Still recording.
-  Press Stop again." Their version numbers stay: saved copies get the app's fix without an update.
-- **Tested:** unit tests that fail on the old code; a browser test in `media-open.spec.ts` for the message.
-
-**Next step:** land it (part app), with or after the branch below.
-
-### 30 December 2026 — The microphone goes off when you turn it off (Claude Opus, side session)
-
-Branch `claude/tuner-mic-stays-on`, part app. Not landed. In the tuner's Drone, turning "Measure my notes" off sometimes left the
-microphone on (`chromatic-tuner.spec.ts:389`, failing now and then since 20 December).
-
-- **Cause:** the app answers a tool ten requests a second. Saves, starts and stops within one second used them up, the request to turn the
-  microphone off was refused ("Too many requests"), and nothing asked again. The traces of two failed runs show it.
-- **Fix:** requests that end listening or recording (microphone, MIDI, a take, the Looper) are always answered and never counted
-  (`onlyStops` in `sandbox/controller.ts`). It was the same for every tool that listens, so they are all covered.
-- **Tested:** a unit test and a browser test that fail on the old code. `packages/sdk/src/input/pitch.ts` and `sandbox/input.ts` are untouched
-  (`claude/tuner-vibrato` is changing the first).
-- **Left:** starting the microphone in such a busy second can still be refused; the tool then says so and the microphone stays off.
-
-**Next step:** land it (part app).
-
-### 30 December 2026 — Staff Reader's Scales always fits a phone (`claude/note-reader-fits-phone`, Claude Opus, side session)
-
-- **Why:** `phone-fit.spec.ts` "note-reader in scales" failed now and then. The page was at fault: it picks a scale at random, and one on ledger
-  lines drew a taller staff. Of 30 openings, 25 had 4 to 5 px to spare and 5 ran 1 to 4 px past the screen (C♯ minor was the tallest).
-- **What changed:** on phones the staff keeps one height in Scales and a taller scale is drawn a little smaller, so the answers don't move
-  between scales either (template version 14). The grand staff is as before.
-- **Test:** "note-reader in scales keeps its height and fits, whatever scale is drawn" draws the lowest and highest on purpose.
-
-- **Run on the Mac (muted):** 30 openings all end 3 px above the bottom of the screen; the two scales tests passed 20 times each in a row; the 48
-  tests of `note-reader` and `phone-fit` that name a reader passed; the new test fails on the old page. Not measured: the grand staff.
-
-**Next step:** `npm run checks` hasn't run on this branch (the Mac was kept quiet for a landing). Then review and `npm run land -- worker,app "Staff Reader's Scales always fits a phone"` (`land` checks the parts).
-
-### 29 December 2026 — The tempo fits beside Start on a phone (`claude/tempo-row-fits-phone`, Claude Opus, side session)
-
-- **What changed:** on a phone, `<lab-tempo>` beside the wide Start button or a menu gives up its spare space, so an AI-built tool no longer
-  runs up to 22 px past the screen or squashes the − and +. CSS only (`packages/sdk/src/ui/styles.ts`).
-- **On the smallest phones** (375 px and under) a wide Start button beside a tempo is 24 px narrower, so three digits fit. Groove Pads and
-  Trade Fours already had the narrower one: they don't change.
-- **The slider** under the tempo takes its own line where the tap button leaves it no room.
-- **The gear's More has its arrow back**, the same one as "What is Practice Lab?" on home, turning when open (`AiOptions`). `ai-auto-model.spec.ts`
-  checks it and its 44 px.
-- **Tests in `phone-fit.spec.ts`:** Start and a menu beside the tempo, at 393, 375 and 360 px. They use WebKit, so GitHub skips them.
-
-- **Run on the Mac (muted, 272e67fb):** nothing sticks out sideways at 430, 412, 393, 390, 375 and 360 px at 500 BPM; both row tests pass; nine
-  templates, before and after in Chromium and WebKit, move by 1.1 px at most (Chord Play-Along at 360 and 375 px); the phone, component, metronome,
-  build and gear specs pass (95).
-
-**Next step:** `npm run checks` hasn't run on this branch. Then review and `npm run land -- sandbox,app "The tempo fits beside Start on a phone"`.
 
 ### 30 December 2026 — Teachers' links and unsent recaps (Claude Opus, cloud session)
 
@@ -759,8 +644,6 @@ the "Open a song" fix.
 
 **Next step:** Bryan tries [first-key](docs/test-later.md#first-key).
 
-### 29 December 2026 — The Worker's app.ts and its tests split by area (Claude Opus, cloud session)
-
 ### 30 December 2026 — Files grouped into folders: the staff pages (Claude Opus, cloud session)
 
 Bryan asked for every crowded folder to be grouped into subfolders. The Worker is live; this is the second, on `claude/group-admin`, parts
@@ -775,18 +658,3 @@ Bryan asked for every crowded folder to be grouped into subfolders. The Worker i
 - **A branch that changes the staff pages:** git follows the renames; new files and import lines are fixed by hand.
 
 **Next step:** on the Mac, review, then `npm run land -- worker,app "The staff pages' files grouped into folders"`.
-
-### 29 December 2026 — Pages don't jump when the site's font arrives (Claude Opus, side session)
-
-Branch `claude/font-stand-in`, part `app`. Not landed: it waits for its review and for Bryan's OK, as text looks slightly
-different for the moment before the font loads.
-
-- **Why:** on GitHub's Linux machine `/about` moved by 0.240 (limit 0.1): the buttons under the intro took two rows in the wider
-  system font, then one. Whether Windows does the same hasn't been checked.
-- **What:** `global.css` has a stand-in for Inter and one for Space Grotesk: Arial, or Liberation Sans on Linux, sized to match. Tool
-  frames are unchanged.
-- **Measured** (`layout-shift.spec.ts`, 23 pages): on Linux `/about` went from 0.2395 to 0.0071, `/guides/build-a-tool` from 0.083 to 0.001,
-  `/community` from 0.028 to 0.0005. On the Mac `/about` went from 0.009 to 0.0004. No page got worse by more than 0.0005.
-- `/about` comes off the known faults list with this.
-
-**Next step:** the review, then Bryan's yes, then `npm run land -- app "Pages don't jump when the site's font arrives"`.

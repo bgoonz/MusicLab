@@ -2286,7 +2286,7 @@ const catalog: Catalog = {
 
   // workshop/run-cost.ts
   "Our free budget built your tool: no credits were used.": "Notre budget gratuit a créé votre outil\u00a0: aucun crédit n'a été utilisé.",
-  "Your credits ran out part-way, so our free budget finished it: the rest cost you nothing.": "Vos crédits se sont épuisés en cours de route, alors notre budget gratuit l'a terminé\u00a0: le reste ne vous a rien coûté.",
+  "Your credits couldn't cover the rest, so our free budget finished it, at no cost to you.": "Vos crédits ne couvraient pas la suite, alors notre budget gratuit l'a terminé, sans frais pour vous.",
 
   // workshop/useGeneration.ts
   "“{title}” is ready. It's in Your tools.": "« {title} » est prêt. Vous le trouverez dans Vos outils.",

@@ -136,7 +136,7 @@ describe("legal wording matches the app", () => {
     expect(legalIntro(PRIVACY.updated)).toContain(
       "Last updated 31 December 2026",
     );
-    expect(TERMS.updated).toBe("28 December 2026");
+    expect(TERMS.updated).toBe("31 December 2026");
     expect(legalIntro()).toContain("Last updated 11 December 2026");
   });
 

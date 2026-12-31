@@ -52,12 +52,15 @@ up each time, an account gets its 2 finishes ever and the pool's 2 a day, then t
 
 The Terms' new sentences (AI features › Credits; the Terms are in English only, and say so in the other languages):
 
-> If your credits run out while a tool is being built, you pay for the part that was done, and we finish the tool from our free AI budget at
-> no charge to you, while that budget and its limits have room; this counts as one of your free builds. If there is no room, the build stops
-> there and you can add credits to carry on.
+> If your credits can't cover the rest of a tool that is being built, you pay for the part that was done, and we finish the tool from our free
+> AI budget at no charge to you, while that budget and its limits have room; this counts as one of your free builds. If there is no room, the
+> build stops there and you can add credits to carry on.
 
 Pricing, Settings › Plan & billing and "How free AI works" say the same in all six languages, and the page help knows it. While it happens the build
-bar says "Your credits don't cover the rest, so our free budget is finishing your tool…", and afterwards the cost line says the rest cost nothing.
+bar says "Your credits don't cover the rest, so our free budget is finishing your tool…", and afterwards the cost line says our free budget finished it, at no cost to them.
+
+A build stops asking the credits for more once half of what it set aside is used, because the next call could pass the rest. So a person can keep some
+credits after a finish; the words say the credits "couldn't cover the rest", not that none are left.
 
 ## In the code
 
