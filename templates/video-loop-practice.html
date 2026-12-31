@@ -1188,6 +1188,10 @@
       if (info && read.ok && !offered(read)) {
         $("start").value = 0;
         $("end").value = "";
+        // And from the speed chosen, not the one the last video had climbed to.
+        rung = 0;
+        repsAtRung = 0;
+        beforeRep = null;
       }
       return show(true, true);
     }

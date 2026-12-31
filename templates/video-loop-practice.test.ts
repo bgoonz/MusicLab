@@ -187,19 +187,28 @@ describe("Loop a Passage: a link pasted or typed", () => {
   const OLD = { provider: "youtube", source: { id: "M7lc1UVf-VE" } };
   /** Start and End after `link` is pasted with 1:23 to 1:40 set, and what show() was asked. */
   const paste = (link: string, info: unknown) => {
+    return at(link, info).passage;
+  };
+  const at = (link: string, info: unknown, file = FILE) => {
     const { $, elements } = page({ link, start: 83, end: 100 });
     const show = vi.fn();
+    const scope = {
+      $,
+      info,
+      show,
+      rung: 2,
+      repsAtRung: 1,
+      lab: { video: { read: readVideoLinkAsLab } },
+    };
     runScript(
-      `${cutScript(FILE, "function offered(")} ${cutScript(FILE, "function showLinked(")} showLinked();`,
-      {
-        $,
-        info,
-        show,
-        lab: { video: { read: readVideoLinkAsLab } },
-      },
+      `${cutScript(file, "function offered(")} ${cutScript(file, "function showLinked(")} showLinked();`,
+      scope,
     );
     expect(show).toHaveBeenCalledWith(true, true);
-    return [elements.start?.value ?? 83, elements.end?.value ?? 100];
+    return {
+      passage: [elements.start?.value ?? 83, elements.end?.value ?? 100],
+      ladder: [scope.rung, scope.repsAtRung],
+    };
   };
   const readVideoLinkAsLab = (link: string) => {
     const read = readVideoLink(link);
@@ -209,6 +218,17 @@ describe("Loop a Passage: a link pasted or typed", () => {
   it("starts another video whole, without the last one's passage", () => {
     expect(paste("https://youtu.be/dQw4w9WgXcQ", OLD)).toEqual([0, ""]);
   });
+  it.each([FILE, "../packages/generator/examples/video-loop-practice.html"])(
+    "starts another video at the first speed of the ladder, and the same one where it was (%s)",
+    (file) => {
+      expect(at("https://youtu.be/dQw4w9WgXcQ", OLD, file).ladder).toEqual([
+        0, 0,
+      ]);
+      expect(at("https://youtu.be/M7lc1UVf-VE", OLD, file).ladder).toEqual([
+        2, 1,
+      ]);
+    },
+  );
   it("keeps the passage for the same video, however its link is written", () => {
     expect(paste("https://www.youtube.com/watch?v=M7lc1UVf-VE", OLD)).toEqual([
       83, 100,
