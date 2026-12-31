@@ -28,7 +28,11 @@ export interface AdminOverview {
     spentMicro: number;
     reservedMicro: number;
     resetsAt: string;
+    /** What a build sets aside: with less than this left, builds are refused. Absent on an older Worker. */
+    buildMicro?: number;
   };
+  /** OpenRouter turns the free AI's key away. Absent when it isn't checked. */
+  freeKeyRefused?: boolean;
   adminChat: { spentMicro: number; capUsd: number };
   /** remainingUsd is the smaller of the account's credit (accountUsd) and what's left of the paid key's limit (keyUsd). */
   upstream: {
@@ -275,13 +279,21 @@ export function attentionItems({
         "/admin/money#shortfalls",
       );
 
-    const { spentMicro, reservedMicro, capMicro } = overview.freeBudget;
+    const { spentMicro, reservedMicro, capMicro, buildMicro } =
+      overview.freeBudget;
     const used = capMicro ? (spentMicro + reservedMicro) / capMicro : 0;
     if (used >= 1)
       add(
         "free",
         "danger",
         `Free AI is used up for ${overview.freeBudget.period}: new people are refused until it resets.`,
+        "/admin/money#limits",
+      );
+    else if (buildMicro && spentMicro + reservedMicro + buildMicro > capMicro)
+      add(
+        "free",
+        "danger",
+        `Free AI has too little left for a build (${usd(spentMicro + reservedMicro)} of ${usd(capMicro)} used): new builds are refused until it resets.`,
         "/admin/money#limits",
       );
     else if (used >= 0.8)
@@ -327,6 +339,13 @@ export function attentionItems({
         "upstreamKey",
         "danger",
         "OpenRouter refuses the paid key (deleted, disabled or mistyped): paid AI fails. Check the key on OpenRouter.",
+        "/admin/money#limits",
+      );
+    if (overview.freeKeyRefused)
+      add(
+        "freeKey",
+        "danger",
+        "OpenRouter refuses the free AI's key (deleted, disabled or mistyped): free AI fails. Check the key on OpenRouter.",
         "/admin/money#limits",
       );
     // 8 December 2026: without the management key only the paid key's own limit was visible, and

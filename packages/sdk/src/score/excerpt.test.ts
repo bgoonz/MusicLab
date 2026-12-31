@@ -53,6 +53,34 @@ describe("lab.excerpt", () => {
     );
   });
 
+  it("cuts a note held over a bar line where another voice's next note starts, so the bar adds up", () => {
+    const bars = (...notes: [start: number, length: number, pitch: number][]) =>
+      excerptToAbc({
+        ...excerpt,
+        tempoMarks: [],
+        measures: [0, 4, 8].map((start) => ({
+          ...excerpt.measures[0]!,
+          start,
+          key: "C",
+        })),
+        notes: notes.map(([start, length, pitch]) => ({
+          start,
+          length,
+          measure: Math.floor(start / 4),
+          pitches: [pitch],
+        })),
+      }).split("\n")[4];
+    // The next note is on the bar line: nothing is left to tie.
+    expect(bars([0, 3, 72], [3, 3, 60], [4, 4, 72], [8, 4, 74])).toBe(
+      "c12 C4 | c16 | d16 |]",
+    );
+    // It comes a beat into the next bar, or two bars on.
+    expect(bars([0, 6, 60], [5, 3, 72], [8, 4, 74])).toBe(
+      "C16- | C4 c12 | d16 |]",
+    );
+    expect(bars([0, 12, 60], [9, 3, 72])).toBe("C16- | C16- | C4 c12 |]");
+  });
+
   it("cuts a note held into a triplet at the beat, and brackets quintuplets", () => {
     const abc = (lengths: number[]) => {
       let start = 0;
@@ -312,6 +340,17 @@ describe("lab.excerpt", () => {
     expect(excerptToTab(lick, { from: 1 })!.notes).toBe(
       "0@6+F#4:2 2@1bs:1/2 z:1/2",
     );
+    // A guitar's notes are written an octave up: one without a fret is placed where it sounds.
+    expect(
+      excerptToTab({
+        ...lick,
+        transpose: -12,
+        notes: lick.notes.map((n) => ({
+          ...n,
+          pitches: n.pitches.map((p) => p + 12),
+        })),
+      })!.notes,
+    ).toBe(tab.notes);
     // <lab-tab> reads it back, techniques and all.
     const tokens = parseTab(tab.notes, { tuning: tab.tuning, capo: tab.capo });
     expect(tokens.filter((t) => t.kind !== "bar")).toHaveLength(7);

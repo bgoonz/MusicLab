@@ -169,10 +169,15 @@ export class AdminReports {
     return { purchases, refunds: withPayments, shortfalls, grants, disputes };
   }
 
+  /** The account's card payments with something left to refund, newest first (what went back: ledger.refundedFor). */
   private async paymentIntents(uid: string): Promise<string[]> {
     const rows = await this.db
       .prepare(
-        "SELECT ref FROM credit_entries WHERE uid = ? AND kind = 'purchase' AND ref LIKE 'pi\\_%' ESCAPE '\\' ORDER BY created_at DESC LIMIT 10",
+        `SELECT ref FROM credit_entries AS bought WHERE uid = ? AND kind = 'purchase' AND ref LIKE 'pi\\_%' ESCAPE '\\'
+         AND amount_micro > (SELECT COALESCE(SUM(-back.amount_micro), 0) FROM credit_entries AS back
+           WHERE back.uid = bought.uid AND substr(back.ref, 1, length(bought.ref) + 1) = bought.ref || ':'
+           AND (back.kind = 'refund' OR (back.kind = 'adjustment' AND back.ref = bought.ref || ':dispute-won')))
+         ORDER BY created_at DESC LIMIT 10`,
       )
       .bind(uid)
       .all<{ ref: string }>();

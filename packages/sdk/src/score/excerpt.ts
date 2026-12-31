@@ -298,10 +298,11 @@ export function excerptToAbc(
         next ? next.start : Infinity,
       );
       const inside = Math.min(until, end) - note.start;
-      const beyond =
-        !next && note.start + note.length > end + 1e-6
-          ? note.start + note.length - end
-          : 0;
+      // Held over the bar line only up to the next note, in whichever bar that is (another voice may move under it).
+      const following = notes[notes.indexOf(note) + 1];
+      const held =
+        Math.min(note.start + note.length, following?.start ?? Infinity) - end;
+      const beyond = !next && held > GAP ? held : 0;
       write(note.pitches, inside * 4, beyond > 0, false);
       carry = beyond > 0 ? { pitches: note.pitches, length: beyond } : null;
       cursor = Math.max(cursor, note.start + inside);
@@ -465,7 +466,9 @@ export function excerptToTab(
       );
       const positions = note.pitches.map((midi, p) => {
         const fret = note.frets?.[p];
-        return fret ? fretText(fret) : Note.fromMidiSharps(midi);
+        return fret
+          ? fretText(fret)
+          : Note.fromMidiSharps(midi + (excerpt.transpose ?? 0));
       });
       words.push(
         positions.join("+") + length(Math.max(until - note.start, 1 / 64)),

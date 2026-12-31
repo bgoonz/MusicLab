@@ -89,6 +89,19 @@ export function namePrefixes(text: string): string[] {
   return [...new Set([typed, capital])];
 }
 
+/**
+ * The account to open straight away: the one with the id that was typed, or an id no profile answers to
+ * (a deleted account still has its credit, purchases and refunds). Null shows what was found instead.
+ */
+export function accountToOpen(
+  text: string,
+  found: Pick<Profile, "uid">[],
+): string | null {
+  const typed = text.trim();
+  if (!UID.test(typed)) return null;
+  return !found.length || found.some((p) => p.uid === typed) ? typed : null;
+}
+
 async function searchProfiles(db: Firestore, text: string): Promise<Profile[]> {
   const users = collection(db, "users");
   const typed = text.trim();
@@ -122,8 +135,8 @@ export function AccountSearch({ db }: { db: Firestore }) {
     setError("");
     try {
       const found = await searchProfiles(db, text);
-      if (found.length === 1 && UID.test(text.trim()))
-        return navigate(`/admin/people/${found[0]!.uid}`);
+      const open = accountToOpen(text, found);
+      if (open) return navigate(`/admin/people/${open}`);
       setResults(found);
     } catch (e) {
       setError((e as Error).message);

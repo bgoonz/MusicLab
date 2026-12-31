@@ -55,7 +55,14 @@ export function adminRoutes(app: Hono<Env>, ctx: AppContext) {
         : Promise.resolve(null),
     ]);
     return c.json({
-      freeBudget: { period, capMicro, resetsAt, ...budget },
+      freeBudget: {
+        period,
+        capMicro,
+        resetsAt,
+        ...budget,
+        // What a build sets aside: with less than this left, builds are refused.
+        buildMicro: toMicro(config.reserveUsd),
+      },
       adminChat: {
         spentMicro: chatBudget.spentMicro,
         capUsd: config.adminChat.monthlyCapUsd,

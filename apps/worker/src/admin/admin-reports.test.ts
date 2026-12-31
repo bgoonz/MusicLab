@@ -130,6 +130,52 @@ describe("AdminReports", () => {
     });
   });
 
+  it("offers only the payments with something left to refund, newest first", async () => {
+    const db = d1();
+    await db
+      .prepare(
+        "INSERT INTO refund_requests (id, uid, amount_micro, reason, status, created_at) VALUES ('r1', 'u1', 2000000, 'requested', 'open', 1)",
+      )
+      .run();
+    const entry = (
+      ref: string,
+      amount: number,
+      at: number,
+      kind = "refund",
+      uid = "u1",
+    ) =>
+      db
+        .prepare(
+          "INSERT INTO credit_entries (id, uid, kind, amount_micro, balance_after_micro, ref, created_at) VALUES (?, ?, ?, ?, 0, ?, ?)",
+        )
+        .bind(`${uid}:${ref}`, uid, kind, amount, ref, at)
+        .run();
+    for (const [i, pi] of [
+      "pi_1",
+      "pi_2",
+      "pi_3",
+      "pi_4",
+      "pi_5",
+      "pi_10",
+    ].entries())
+      await entry(pi, 5_000_000, i + 1, "purchase");
+    // Partly back; sent and put back again; a dispute won, as one was written before 7 December.
+    await entry("pi_1:200:auto-a", -2_000_000, 10);
+    await entry("pi_2:500:auto-b", -5_000_000, 11);
+    await entry("pi_2:500:auto-b:undo", 5_000_000, 12);
+    await entry("pi_3:dispute", -5_000_000, 13);
+    await entry("pi_3:dispute-won", 5_000_000, 14, "adjustment");
+    // Back in full, in one go and in two.
+    await entry("pi_4:500:auto-c", -5_000_000, 15);
+    await entry("pi_5:200:auto-d", -2_000_000, 16);
+    await entry("pi_5:500", -3_000_000, 17);
+    // pi_1's name starts pi_10's, which is a payment of its own.
+    await entry("pi_10:500:auto-e", -5_000_000, 18);
+    expect(
+      (await new AdminReports(db).money()).refunds[0]!.paymentIntents,
+    ).toEqual(["pi_3", "pi_2", "pi_1"]);
+  });
+
   it("marks a refund done once, and reads one account", async () => {
     const db = d1();
     const run = (sql: string, ...values: unknown[]) =>

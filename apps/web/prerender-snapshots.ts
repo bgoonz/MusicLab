@@ -50,7 +50,13 @@ import {
   type CommunityFacts,
   type HeadStartFacts,
 } from "./prerender.ts";
-import { communityRead, liveRead } from "./live-read.ts";
+import {
+  communityRead,
+  communityToolGone,
+  communityToolUnread,
+  liveRead,
+  UnreadError,
+} from "./live-read.ts";
 import { llmsFullTxt } from "./llms.ts";
 import { sandboxAddress } from "@practice-lab/sdk/source";
 import { ABOUT_FAQ, GUIDES_FAQ } from "./src/app/credits/public-faq.ts";
@@ -398,7 +404,9 @@ async function snapshot(
         // The Community list shows 24 cards at a time: open them all, so every tool's page is pre-rendered.
         const more = document.querySelector('[data-testid="community-more"]');
         if (more && Date.now() - started < 15000) { more.click(); last = Date.now(); }
-        const loading = [...document.querySelectorAll("#root main p")].some((p) => p.textContent.trim() === "Loading…");
+        // A Community tool's page has a loading state of its own, which also holds a failed read's Retry.
+        const loading = [...document.querySelectorAll("#root main p")].some((p) => p.textContent.trim() === "Loading…")
+          || (document.querySelector('[data-testid="community-tool-loading"]') && !document.querySelector('[data-testid="community-load-failed"]'));
         if ((!loading && Date.now() - last > 1000) || Date.now() - started > 15000) {
           observer.disconnect();
           done();
@@ -538,8 +546,25 @@ try {
   }
 
   for (const path of community) {
-    const snap = await snapshot(browser, `${origin}${path}`);
-    if (snap.title === "Practice Lab community") continue; // not found any more
+    // One tool that can't be read doesn't hold up a deploy (an unread list does): said, and left out until the next.
+    const snap = await liveRead(
+      path,
+      () => snapshot(browser, `${origin}${path}`),
+      (s) => communityToolUnread(s.html),
+    ).catch((error: unknown) => {
+      if (error instanceof UnreadError) return null;
+      throw error;
+    });
+    if (!snap) {
+      console.warn(
+        `WARNING: couldn't read ${path} from the live site, so it has no page of its own and isn't in the sitemap until the next deploy.`,
+      );
+      continue;
+    }
+    if (communityToolGone(snap.html)) {
+      console.log(`Skipped ${path}: it isn't published any more.`);
+      continue;
+    }
     // A tool built with AI has a picture of itself (served by the Worker); others keep the site's.
     const picture = /\/community-image\/[\w-]+\.jpg$/.test(snap.image)
       ? snap.image

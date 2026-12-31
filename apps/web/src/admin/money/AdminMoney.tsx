@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router";
 import { useConfirm } from "../../app/interaction/ConfirmDialog";
 import { RetryNotice } from "../../app/interaction/RetryNotice";
 import { useServices } from "../../app/services";
@@ -69,9 +70,14 @@ const ago = (p: { value?: unknown }) =>
   typeof p.value === "number" && p.value ? timeAgo(p.value) : "–";
 const micro = (p: { value?: unknown }) =>
   typeof p.value === "number" ? usd(p.value) : "";
-const id = (p: { value?: unknown }) => (
-  <code>{String(p.value ?? "").slice(0, 8)}</code>
-);
+export const id = (p: { value?: unknown }) =>
+  p.value ? (
+    <Link to={`/admin/people/${String(p.value)}`}>
+      <code>{String(p.value).slice(0, 8)}</code>
+    </Link>
+  ) : (
+    <span className="muted">–</span>
+  );
 const stripeLink = (p: { value?: unknown }) =>
   typeof p.value === "string" && p.value.startsWith("pi_") ? (
     <a href={`${STRIPE}${p.value}`} target="_blank" rel="noreferrer">
@@ -207,7 +213,7 @@ export function AdminMoneySection() {
 }
 
 /** An open request's two steps: refund the card in Stripe, then mark it done here. */
-function RefundActions({
+export function RefundActions({
   refund,
   amount,
   onMarkDone,
@@ -219,23 +225,26 @@ function RefundActions({
   if (refund.status !== "open") return <span className="muted">–</span>;
   // A check names its own payment ("check:pi_…:…"), and must be looked at before anything is sent back.
   const check = /^check:(pi_[^:]+):/.exec(refund.id)?.[1];
-  const pi = check ?? refund.paymentIntents?.[0];
-  const more =
-    !check && (refund.paymentIntents?.length ?? 0) > 1
-      ? `Newest of ${refund.paymentIntents!.length} payments`
-      : undefined;
+  const payments = check ? [check] : (refund.paymentIntents ?? []);
   return (
     <div className="grid-actions">
       {check && <span className="muted small">{refund.reason}</span>}
-      <ButtonLink
-        size="sm"
-        href={pi ? `${STRIPE}${pi}` : "https://dashboard.stripe.com/payments"}
-        target="_blank"
-        rel="noreferrer"
-        title={more}
-      >
-        {check ? "Check in Stripe" : pi ? "Refund in Stripe" : "Find in Stripe"}
-      </ButtonLink>
+      {/* Newest first. The refund may be of any of them, or some of each. */}
+      {(payments.length ? payments : [null]).map((pi, i) => (
+        <ButtonLink
+          key={pi}
+          size="sm"
+          href={pi ? `${STRIPE}${pi}` : "https://dashboard.stripe.com/payments"}
+          target="_blank"
+          rel="noreferrer"
+        >
+          {check
+            ? "Check in Stripe"
+            : pi
+              ? `Refund in Stripe${payments.length > 1 ? ` (${i + 1} of ${payments.length})` : ""}`
+              : "Find in Stripe"}
+        </ButtonLink>
+      ))}
       {onMarkDone && (
         <button
           type="button"

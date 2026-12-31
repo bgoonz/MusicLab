@@ -51,6 +51,54 @@ describe("MusicXML", () => {
     expect(score.parts[0]!.transpose).toBe(-12);
   });
 
+  it("writes a guitar's tab staff where its notation is, and leaves other strings' where they sound", () => {
+    const whole = (staff: number) =>
+      `<note><pitch><step>E</step><octave>3</octave></pitch><duration>4</duration><voice>${staff}</voice><staff>${staff}</staff></note>`;
+    const partsWith = (strings: [step: string, octave: number][], extra = "") =>
+      parseMusicXml(`<score-partwise><part-list>
+      <score-part id="P1"><part-name>Guitar</part-name></score-part></part-list><part id="P1">
+      <measure number="1"><attributes><divisions>1</divisions><staves>2</staves>
+      <clef number="1"><sign>G</sign><line>2</line>${extra ? "" : "<clef-octave-change>-1</clef-octave-change>"}</clef><clef number="2"><sign>TAB</sign><line>5</line></clef>
+      <staff-details number="2"><staff-lines>${strings.length}</staff-lines>${strings
+        .map(
+          ([step, octave], i) =>
+            `<staff-tuning line="${i + 1}"><tuning-step>${step}</tuning-step><tuning-octave>${octave}</tuning-octave></staff-tuning>`,
+        )
+        .join("")}</staff-details>${extra}</attributes>
+      ${whole(1)}<backup><duration>4</duration></backup>${whole(2)}</measure></part></score-partwise>`).parts.map(
+        (p) => [p.notes[0]!.pitches[0], p.transpose],
+      );
+    const guitar: [string, number][] = [
+      ["E", 2],
+      ["A", 2],
+      ["D", 3],
+      ["G", 3],
+      ["B", 3],
+      ["E", 4],
+    ];
+    expect(partsWith(guitar)).toEqual([
+      [64, -12],
+      [64, -12],
+    ]);
+    // A file that writes both an octave up says so for both.
+    expect(
+      partsWith(
+        guitar,
+        "<transpose><chromatic>0</chromatic><octave-change>-1</octave-change></transpose>",
+      ),
+    ).toEqual([
+      [52, -12],
+      [52, -12],
+    ]);
+    const ukulele: [string, number][] = [
+      ["G", 4],
+      ["C", 4],
+      ["E", 4],
+      ["A", 4],
+    ];
+    expect(partsWith(ukulele)[1]).toEqual([52, undefined]);
+  });
+
   it("names a guitar's tab staff, and says what the passage leaves out", () => {
     const note = (staff: number, extra = "") =>
       `<note>${extra}<pitch><step>E</step><octave>4</octave></pitch>${extra ? "" : "<duration>4</duration>"}<staff>${staff}</staff></note>`;
@@ -195,13 +243,14 @@ describe("MusicXML", () => {
     expect(guitar!.tuning).toEqual([40, 45, 50, 55, 59, 64]); // E2 A2 D3 G3 B3 E4, lowest first
     expect(guitar!.capo).toBeUndefined();
     expect(guitar!.notes.map((n) => [n.pitches, n.frets, n.fingers])).toEqual([
-      [[57], [{ string: 3, fret: 2, hammer: true }], [1]],
-      [[59], [{ string: 3, fret: 4, pull: true }], [3]],
-      [[57], [{ string: 3, fret: 2 }], [1]],
-      [[62], [{ string: 2, fret: 3, bend: 2 }], [3]],
+      // An octave above how they sound, as a guitar is written.
+      [[69], [{ string: 3, fret: 2, hammer: true }], [1]],
+      [[71], [{ string: 3, fret: 4, pull: true }], [3]],
+      [[69], [{ string: 3, fret: 2 }], [1]],
+      [[74], [{ string: 2, fret: 3, bend: 2 }], [3]],
       // A chord: one entry per pitch, lowest pitch first like `pitches`.
       [
-        [40, 47, 52],
+        [52, 59, 64],
         [
           { string: 6, fret: 0 },
           { string: 5, fret: 2 },
@@ -209,13 +258,16 @@ describe("MusicXML", () => {
         ],
         [null, 2, 3],
       ],
-      [[61], [{ string: 2, fret: 2, slide: true }], undefined],
-      [[62], [{ string: 2, fret: 3 }], undefined],
-      [[67], undefined, undefined], // no tab data or fingering: neither field
+      [[73], [{ string: 2, fret: 2, slide: true }], undefined],
+      [[74], [{ string: 2, fret: 3 }], undefined],
+      [[79], undefined, undefined], // no tab data or fingering: neither field
     ]);
     const excerpt = excerptFrom(guitar!, "Lick", 0, 1);
     expect(ExcerptSchema.parse(excerpt)).toEqual(excerpt);
-    expect(excerpt).toMatchObject({ tuning: [40, 45, 50, 55, 59, 64] });
+    expect(excerpt).toMatchObject({
+      tuning: [40, 45, 50, 55, 59, 64],
+      transpose: -12,
+    });
     expect(excerpt.notes[4]).toMatchObject({
       frets: { length: 3 },
       fingers: [null, 2, 3],

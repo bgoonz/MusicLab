@@ -172,6 +172,38 @@ describe("admin Home", () => {
     expect(items[2]!.text).toContain("83%");
   });
 
+  it("says free AI is refusing people, in the daily email's words", () => {
+    const items = (change: Partial<AdminOverview>) =>
+      attentionItems({
+        overview: overview(change),
+        openReports: 0,
+        sandboxOk: true,
+        adsCheckedAt: NOW,
+        now: NOW,
+      });
+    const { freeBudget } = overview();
+    const spent = (spentMicro: number) =>
+      items({
+        freeBudget: { ...freeBudget, spentMicro, buildMicro: 1_000_000 },
+      })[0];
+    // Exactly one build still fits.
+    expect(spent(14_000_000)?.text).toContain("93% used");
+    expect(spent(14_000_001)).toMatchObject({
+      id: "free",
+      tone: "danger",
+      text: "Free AI has too little left for a build ($14.00 of $15.00 used): new builds are refused until it resets.",
+    });
+    expect(spent(15_000_000)?.text).toContain("used up");
+    expect(items({ freeKeyRefused: true })).toEqual([
+      expect.objectContaining({
+        id: "freeKey",
+        tone: "danger",
+        text: "OpenRouter refuses the free AI's key (deleted, disabled or mistyped): free AI fails. Check the key on OpenRouter.",
+      }),
+    ]);
+    expect(items({ freeKeyRefused: false })).toEqual([]);
+  });
+
   it("warns as the paid key's expiry nears, and when it has passed", () => {
     const near = (now: number) =>
       attentionItems({
