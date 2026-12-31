@@ -316,7 +316,8 @@ range is sliced. Selecting 20 seconds alone does not bound the decode cost.
 ## Release: a model for each part
 
 **31 December 2026.** Bryan first prepared this without Tsumugi, then decided on the full Auto mix, Tsumugi included (typed to another chat, about 00:56): built on
-`claude/dettato-notes`, switched off for everyone until he has tried it. **He is asked before the Modal service is deployed and before it is turned on.** Run on Modal once, as a test, on 31 December.
+`claude/dettato-notes`, switched off for everyone until he has tried it. On the cost, asked "Go on with the Auto mix at about 7 cents for a full song?", he answered "Go on"
+(31 December, about 03:48), with 200 songs a month and 20 a day. That is no yes to deploying, to more Modal runs or to turning it on. **He is asked before the Modal service is deployed and before it is turned on.** Run on Modal once, as a test, on 31 December.
 
 ### Which models, and why each may be used
 
@@ -357,7 +358,7 @@ when a singer is heard. Billed for the three: 7.2, 2.2 and 0.9 cents, starts inc
 ### Cost and wait
 
 - **A 5-minute song with every part: 7.2 cents, billed. A 2-minute one with keys, bass and drums: 2.2 cents**, against 0.9 with MuScriptor alone. Live, about 0.5 comes on top: MuScriptor's machine
-  waits 30 s for the next song. Bryan approved 3 to 4 cents, which was Dettato's and Tsumugi's work alone: **he is asked whether to go on at this cost.**
+  waits 30 s for the next song. Bryan first approved 3 to 4 cents, which was Dettato's and Tsumugi's work alone, then this (31 December).
 - The 5-minute song had no singer that MuScriptor heard, so Dettato's voice ran to its end: the dear case. With one it is stopped early, up to about 1.2 cents less.
 - All machines start together, so the wait is the longest of them, about 2 minutes instead of 5. Bryan asked for Dettato's voice to run beside its guitar; it is stopped as soon as MuScriptor hears a
   singer, which saves up to a cent. Starting it only when no singer is heard would save it always and make those songs about 90 s slower.
@@ -371,9 +372,9 @@ when a singer is heard. Billed for the three: 7.2, 2.2 and 0.9 cents, starts inc
 ### Steps
 
 1. ~~Build.~~ Done, with a stand-in for Modal (`test_door.py`). The two models' public weights are fetched into their images at a fixed version; Tsumugi's are checked by their sums.
-2. ~~The timed run and the budget count.~~ Done. Bryan: whether to go on at 7.2 cents, then whose drums.
+2. ~~The timed run and the budget count.~~ Done, and Bryan goes on at that cost. Still open: whose drums.
 3. ~~`npm run checks`~~ and ~~the Song Studio browser tests~~ (31 December, with main merged in); a rollback row.
-4. Bryan's yes, then the service, the app, and last the Worker with `NOTES_PARTS = "1"` in `apps/worker/wrangler.toml`. Taking that line out again turns it off.
+4. Bryan's yes, then the service, the sandbox and the app, and last the Worker with `NOTES_PARTS = "1"` in `apps/worker/wrangler.toml`. Taking that line out again turns it off.
 
 ## Money and privacy
 

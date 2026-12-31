@@ -2271,7 +2271,7 @@
     progress(
       at(0),
       key.includes("|parts")
-        ? `Writing down each instrument from its separated part${MODELS.length ? "" : " (MuScriptor)"}…`
+        ? `Writing down each instrument from its separated part${lab.media.notesBy ? "" : " (MuScriptor)"}…`
         : "Writing down each instrument (MuScriptor)…",
     );
     // Written already, from the whole song or by other models: if this fails, those notes stay and it isn't asked again.
@@ -2317,10 +2317,17 @@
     }
     single = false;
     stemLines = parted;
-    fellBack = (heard.fellBack || [])
+    // One sentence a model, whatever it couldn't write.
+    const failed = new Map();
+    for (const { part, wanted } of heard.fellBack || [])
+      failed.set(wanted, [
+        ...(failed.get(wanted) || []),
+        MODEL_PARTS[part].toLowerCase(),
+      ]);
+    fellBack = [...failed]
       .map(
-        ({ part, wanted }) =>
-          `${wanted} couldn't write this part, so another model did: ${MODEL_PARTS[part].toLowerCase()}.`,
+        ([wanted, parts]) =>
+          `${wanted} couldn't write ${parts.length > 1 ? "these parts" : "this part"}, so another model did: ${parts.join(", ")}.`,
       )
       .join(" ");
     namedHeard = key;
@@ -2467,7 +2474,7 @@
           : single
             ? "Written down as one instrument (no drums and no voice were heard): check it by ear."
             : namedHeard && stemLines && !chosenOne()
-              ? `Written down${MODELS.length && namedHeard.includes("|parts") ? "" : " by MuScriptor"}, each instrument named on its own staff: check it by ear.`
+              ? `Written down${lab.media.notesBy && namedHeard.includes("|parts") ? "" : " by MuScriptor"}, each instrument named on its own staff: check it by ear.`
               : stemLines && !chosenOne()
                 ? "Written down, each instrument from its own part: check it by ear."
                 : "Written down from listening: check it by ear.",

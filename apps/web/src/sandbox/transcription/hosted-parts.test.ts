@@ -127,6 +127,20 @@ describe("createHostedParts", () => {
     expect(heard.parts[0]!.notes).toHaveLength(1);
   });
 
+  it("passes on the parts whose model failed, and leaves out a list it can't read", async () => {
+    const fellBack = [{ part: "keys", wanted: "Tsumugi" }];
+    const told = setup({ replies: [json({ ...answer, fellBack })] });
+    expect((await told.hear(samples, 22_050, range)).fellBack).toEqual(
+      fellBack,
+    );
+    for (const odd of [[], "keys", [{ part: "kazoo", wanted: "Tsumugi" }]]) {
+      const t = setup({ replies: [json({ ...answer, fellBack: odd })] });
+      expect(await t.hear(samples, 22_050, range)).not.toHaveProperty(
+        "fellBack",
+      );
+    }
+  });
+
   it("says why when the Worker gives no ticket (the month's budget spent), and sends nothing", async () => {
     const t = setup({
       ticket: json(

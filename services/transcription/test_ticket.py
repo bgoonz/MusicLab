@@ -58,7 +58,7 @@ print("takes ok")
 # The six parts: the app sends them in the order part_models.py reads them, and app.py has only these models.
 spec = importlib.util.spec_from_file_location("part_models", here / "part_models.py")
 part_models = importlib.util.module_from_spec(spec); spec.loader.exec_module(part_models)
-sent = (here / "../../apps/web/src/sandbox/local-parts.ts").read_text().split("export const STEMS_SENT = [")[1].split("]")[0]
+sent = (here / "../../apps/web/src/sandbox/transcription/local-parts.ts").read_text().split("export const STEMS_SENT = [")[1].split("]")[0]
 assert tuple(re.findall(r'"(\w+)"', sent)) == part_models.STEMS, sent
 assert {*part_models.AUTO.values(), *part_models.SILENT.values()} <= {"dettato", "tsumugi", part_models.MUSCRIPTOR, part_models.WHOLE}
 print("parts ok")

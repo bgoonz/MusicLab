@@ -66,7 +66,7 @@ Every ticket counts, failed songs too (the GPU's time costs the same).
 
 When the musician has separated the song and named a band with a bass and something else, the app sends the song
 as **takes**: one WAV with a channel per part, and `takes=electric_bass|acoustic_piano,organ|drums` saying which
-instruments each holds (`apps/web/src/sandbox/media-transcribe.ts`, `separatedTakes`):
+instruments each holds (`apps/web/src/sandbox/transcription/media-transcribe.ts`, `separatedTakes`):
 
 | Channel | Separated parts | Instruments |
 |---|---|---|
@@ -107,7 +107,7 @@ Tests: `test_door.py`, `test_part_models.py` (both in MuScriptor's environment) 
   deploy the Worker: its offer no longer has `notes`, the app no longer asks which instruments play, and songs are
   written the usual way. `~/.local/bin/modal app stop practice-lab-notes` stops the service itself.
 - **Removing it entirely**: the above, then `modal volume delete practice-lab-notes-weights`, and in the code
-  `services/transcription/`, `apps/worker/src/notes.ts` and its routes, `apps/web/src/sandbox/hosted-parts.ts`.
+  `services/transcription/`, `apps/worker/src/notes.ts` and its routes, `apps/web/src/sandbox/transcription/hosted-parts.ts`.
   The `parts` / `instruments` / `mediaParts` wire fields are all optional; a tool or app without them behaves as
   before.
 

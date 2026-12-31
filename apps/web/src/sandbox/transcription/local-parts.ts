@@ -236,6 +236,7 @@ export function readHeard(
   }
   const times = (x: unknown) =>
     Array.isArray(x) ? x.filter(isTime).map(at) : [];
+  const fell = TranscriptionSchema.shape.fellBack.safeParse(answer.fellBack);
   // The parts in the order the musician named them; anything else after.
   const order = (name: string) => {
     const i = named.indexOf(name as MediaPartInstrument);
@@ -255,6 +256,7 @@ export function readHeard(
         ? (answer.meter as number)
         : null,
     seconds: Math.max(0, range.to - range.from),
+    ...(fell.data?.length ? { fellBack: fell.data } : {}),
   };
 }
 
@@ -297,10 +299,6 @@ export function createLocalParts(
           ? `MuScriptor: ${answer.error}`
           : "MuScriptor couldn't write this recording.",
       );
-    const fell = TranscriptionSchema.shape.fellBack.safeParse(answer.fellBack);
-    return {
-      ...readHeard(answer, named, range),
-      ...(fell.data?.length ? { fellBack: fell.data } : {}),
-    };
+    return readHeard(answer, named, range);
   };
 }

@@ -909,6 +909,112 @@ test("MuScriptor on the app's service: free, a ticket from the Worker, the song 
   expect(sent.filter((s) => s.method === "POST")).toHaveLength(1);
 });
 
+// Bryan, 31 December 2026: the full Auto mix, a model for each separated part (NOTES_PARTS, off until he has tried it). From
+// the song to its finished score, with the service as it answers (services/transcription/test_door.py has its own side).
+test("A model for each part on the app's service: six parts sent, all on the score; one that fails is written by MuScriptor, and said", async ({
+  page,
+}) => {
+  skipWithoutWorker();
+  test.setTimeout(300_000);
+  const cors = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, POST",
+    "Access-Control-Allow-Headers": "authorization, content-type, x-firebase-appcheck",
+  };
+  const answer = (route: import("@playwright/test").Route, json: unknown, status = 200) =>
+    route.fulfill(route.request().method() === "OPTIONS" ? { status: 204, headers: cors } : { status, json, headers: cors });
+  const offered = page.waitForRequest("**/free/offer*", { timeout: 30_000 }).catch(() => null);
+  await page.route("**/free/offer*", (route) =>
+    answer(route, { limit: 2, tiers: [], assists: { model: "x", effort: "medium", builds: 0 }, packs: [], notes: { perDay: 15, parts: true } }),
+  );
+  await page.route("**/free/notes/ticket", (route) => answer(route, { url: "https://notes.test/transcribe", token: "t.k", expires: 0 }));
+
+  // Each part's pitch says who wrote it: MuScriptor's are a semitone under.
+  const CHANNELS = ["bass", "vocals", "guitar", "piano", "rest", "drums"];
+  const WRITES = [
+    ["keys", "piano", "acoustic_piano", 64],
+    ["bass", "bass", "electric_bass", 40],
+    ["guitar", "guitar", "clean_electric_guitar", 57],
+    ["voice", "vocals", "voice", 72],
+  ] as const;
+  let failing: { part: string; wanted: string }[] = [];
+  const sent: { query: URLSearchParams; heard: string[] }[] = [];
+  await page.route("https://notes.test/**", (route) => {
+    const request = route.request();
+    if (request.method() === "GET") {
+      const { query, heard } = sent.at(-1)!;
+      const named = query.get("instruments")!.split(",");
+      const at = Array.from({ length: 16 }, (_, i) => 0.5 + i * 0.5);
+      return answer(route, {
+        notes: WRITES.filter(([, channel, name]) => heard.includes(channel) && named.includes(name)).flatMap(([part, , instrument, midi]) =>
+          at.map((time) => ({ midi: midi - (failing.some((f) => f.part === part) ? 1 : 0), time, duration: 0.45, instrument })),
+        ),
+        drums: heard.includes("drums") ? at.map((time, i) => ({ drum: i % 2 ? "snare" : "kick", time, strength: 1 })) : [],
+        beats: at,
+        downbeats: at.filter((_, i) => i % 4 === 0),
+        meter: 4,
+        models: { keys: "Tsumugi", bass: "Tsumugi", guitar: "Dettato", voice: "MuScriptor, whole song", drums: "Tsumugi" },
+        fellBack: failing,
+      });
+    }
+    if (request.method() === "POST") {
+      const body = request.postDataBuffer()!;
+      const count = body.readUInt16LE(22);
+      const loudest = Array<number>(count).fill(0);
+      for (let i = 44, c = 0; i + 1 < body.length; i += 2, c = (c + 1) % count) loudest[c] = Math.max(loudest[c]!, Math.abs(body.readInt16LE(i)));
+      sent.push({ query: new URL(request.url()).searchParams, heard: CHANNELS.filter((_, c) => count === 6 && loudest[c]! > 1000) });
+    }
+    return answer(route, { job: "job-0123456789abcdefghij" }, 202);
+  });
+
+  const recording = song();
+  const set = sevenStems(43);
+  await page.goto("/templates/song-studio");
+  test.skip(!(await offered), NO_WORKER);
+  await keepStems(page, recording, [42, 43, 44], Object.fromEntries(
+    (["vocals", "drums", "bass", "other", "guitar", "piano", "rest"] as const).map((name) => [name, wav(set[name], set.rate)]),
+  ));
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(recording);
+  const ask = frame.getByRole("dialog", { name: "What's playing in this song?" });
+  await expect(ask).toContainText("Notes by MuScriptor (Kyutai, Mirelo), Dettato (kobimusic) and Tsumugi (anime-song).");
+  for (const name of ["Voice", "Piano", "Electric guitar, clean", "Bass guitar", "Drums"])
+    await setTick(ask.getByRole("checkbox", { name, exact: true }), true);
+  await ask.getByRole("button", { name: "Write it down" }).press("Enter");
+
+  // The score: a staff each, every note its part's own model wrote, and no word that MuScriptor wrote it all.
+  await expect(frame.locator("#status")).toContainText("Written down, each instrument named on its own staff", { timeout: 200_000 });
+  await expect(frame.locator("#status")).not.toContainText("couldn't");
+  await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 60_000 });
+  const staves = frame.locator("#staves");
+  for (const name of ["Voice", "Piano", "Electric Guitar", "Bass Guitar", "Drums"]) await expect(staves).toContainText(name);
+  const written = () =>
+    frame.locator("body").evaluate(() =>
+      Object.fromEntries(
+        (score as unknown as { parts: { instrument?: string; notes: { midi: number }[]; hits?: unknown[] }[] }).parts.map((p) => [
+          p.instrument ?? "drums",
+          p.hits ? p.hits.length : [...new Set(p.notes.map((n) => n.midi))],
+        ]),
+      ),
+    );
+  expect(await written()).toEqual({ voice: [72], acoustic_piano: [64], clean_electric_guitar: [57], electric_bass: [40], drums: 16 });
+  // One song, sent once: the six parts in their order, each where the service looks for it. Nothing was in the rest.
+  expect(sent).toHaveLength(1);
+  expect(sent[0]!.query.get("parts")).toBe("bass|vocals|guitar|piano|rest|drums");
+  expect(sent[0]!.query.get("takes")).toBeNull();
+  expect(sent[0]!.heard).toEqual(["bass", "vocals", "guitar", "piano", "drums"]);
+
+  // Written again without the guitar, and Tsumugi fails on two parts: MuScriptor's are on the score, and the page says so once.
+  failing = [{ part: "keys", wanted: "Tsumugi" }, { part: "bass", wanted: "Tsumugi" }];
+  await frame.locator("#advanced summary").press("Enter");
+  const heardSet = frame.getByRole("region", { name: "Instruments in the song" });
+  await setTick(heardSet.getByRole("checkbox", { name: "Electric guitar, clean", exact: true }), false);
+  await expect(frame.locator("#status")).toContainText("Tsumugi couldn't write these parts, so another model did: piano and keys, bass.", { timeout: 60_000 });
+  expect(await written()).toEqual({ voice: [72], acoustic_piano: [63], electric_bass: [39], drums: 16 });
+  expect(sent).toHaveLength(2);
+});
+
 /** The service offered, and every ticket asked for or song sent to it. */
 async function watchService(page: import("@playwright/test").Page) {
   skipWithoutWorker();

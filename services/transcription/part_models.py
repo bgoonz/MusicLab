@@ -17,7 +17,7 @@ import io
 import itertools
 import time
 
-# The channels the app sends for a separated song, in this order (apps/web/src/sandbox/local-parts.ts).
+# The channels the app sends for a separated song, in this order (apps/web/src/sandbox/transcription/local-parts.ts).
 STEMS = ("bass", "vocals", "guitar", "piano", "rest", "drums")
 SHORTEST = 0.03
 MUSCRIPTOR = "muscriptor"
