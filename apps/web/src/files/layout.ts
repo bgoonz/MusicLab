@@ -1,5 +1,6 @@
 import type { IconName } from "../app/icons";
-import { msg } from "../i18n";
+import { msg, t } from "../i18n";
+import { NameError } from "./store";
 
 /**
  * Where a saved file goes in My files (docs/plans/my-files.md#the-layout). The same folders in the app's
@@ -186,6 +187,19 @@ export function typedName(was: string, typed: string): string {
   // As long as the box allows: a long name is only cut where a program needs it shorter.
   const name = safeName(typed, base, 120);
   return ext ? `${name}${was.slice(-(ext.length + 1))}` : name;
+}
+
+/**
+ * The name for a new folder the musician types, safe on every disk: a browser makes none with a "?" in it, and one that
+ * begins with a dot would never show. Throws a NameError when nothing is left of it.
+ */
+export function folderName(typed: string): string {
+  const name = safeName(typed, "");
+  if (!name)
+    throw new NameError(
+      t("“{name}” can't be used as a name.", { name: typed.trim() }),
+    );
+  return name;
 }
 
 /** Where a file goes: its folder path from the top of My files, and its safe name. */

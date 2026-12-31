@@ -123,7 +123,8 @@ export function createLooper(
    */
   let heard: { at: number; pos: number; key: string } | null = null;
   const listeners = new Set<(state: LooperState) => void>();
-  const peaks = new Map<string, Promise<number[]>>();
+  /** Each layer's waveform, with what the clean-up had done to it by then. */
+  const peaks = new Map<string, { heard: string; list: Promise<number[]> }>();
   if (allowed) {
     onInput((event) => {
       if (event.kind !== "looper") return;
@@ -402,17 +403,24 @@ export function createLooper(
     },
     peaks(layer: LayerRef): Promise<number[]> {
       const id = idOf(layer);
-      let cached = peaks.get(id);
-      if (!cached) {
-        cached = send({ action: "peaks", id }).then(
-          (value) => value as number[],
-        );
-        cached.catch(() => peaks.delete(id));
-        peaks.set(id, cached);
-        // A layer's audio never changes, so its waveform is kept (undo and redo bring it back); the oldest go first.
-        while (peaks.size > 32) peaks.delete(peaks.keys().next().value!);
-      }
-      return cached;
+      const cached = peaks.get(id);
+      const now = state.layers.find((each) => each.id === id);
+      // A layer's audio changes only in the clean-up after its take, so its waveform is kept until then (undo and
+      // redo bring it back); the oldest go first.
+      const heard = now
+        ? JSON.stringify([now.trimmed, now.bleedDb, now.bleed])
+        : (cached?.heard ?? "");
+      if (cached?.heard === heard) return cached.list;
+      const list = send({ action: "peaks", id }).then(
+        (value) => value as number[],
+      );
+      const asked = { heard, list };
+      list.catch(() => {
+        if (peaks.get(id) === asked) peaks.delete(id);
+      });
+      peaks.set(id, asked);
+      while (peaks.size > 32) peaks.delete(peaks.keys().next().value!);
+      return list;
     },
     /**
      * Save the mixed loop (as heard: mutes, volumes, speed, direction) as a WAV; the app asks first.

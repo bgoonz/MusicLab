@@ -280,10 +280,26 @@ export async function separate(file: Blob, env: SeparateEnv): Promise<StemSet> {
 
 // --- Kept on the device (the browser's private file system), one folder a song. ---
 
+/**
+ * A song's folder. The key ends in the song's size and length: where it is too long to be a name whole, a hash of all of
+ * it takes the place of its end, or two long names that begin alike would share a folder.
+ */
+export async function stemsFolderName(key: string): Promise<string> {
+  const name = key.replace(/[^\w.-]+/g, "_");
+  if (name.length <= 120) return name;
+  const hash = new Uint8Array(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key)),
+  );
+  const mark = [...hash.slice(0, 10)]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+  return `${name.slice(0, 99)}-${mark}`;
+}
+
 async function folder(key: string, create: boolean) {
   const root = await navigator.storage.getDirectory();
   const all = await root.getDirectoryHandle("stems", { create });
-  const name = key.replace(/[^\w.-]+/g, "_").slice(0, 120);
+  const name = await stemsFolderName(key);
   return all.getDirectoryHandle(name, { create });
 }
 

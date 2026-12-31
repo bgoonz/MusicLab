@@ -5,7 +5,8 @@ import type {
   MadeWith,
   Tool,
 } from "@practice-lab/protocol";
-import { openDB, type DBSchema, type IDBPDatabase } from "idb";
+import type { DBSchema, IDBPDatabase } from "idb";
+import { keptDatabase } from "./kept-database";
 
 /**
  * Saved tools and their full version history. The app depends on this interface only: today
@@ -280,13 +281,13 @@ interface Schema extends DBSchema {
 const newId = () => crypto.randomUUID();
 
 export class IndexedDbToolRepository implements ToolRepository {
-  #db: Promise<IDBPDatabase<Schema>>;
+  readonly #open: () => Promise<IDBPDatabase<Schema>>;
 
   constructor(
     private readonly ownerId: string,
     name = "practice-lab",
   ) {
-    this.#db = openDB<Schema>(name, 1, {
+    this.#open = keptDatabase<Schema>(name, 1, {
       upgrade(db) {
         db.createObjectStore("tools", { keyPath: "id" }).createIndex(
           "byOwner",
@@ -298,6 +299,10 @@ export class IndexedDbToolRepository implements ToolRepository {
         );
       },
     });
+  }
+
+  get #db() {
+    return this.#open();
   }
 
   async #all() {

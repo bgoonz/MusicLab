@@ -2611,7 +2611,10 @@
 
   function layerRow(layer) {
     let row = rows.get(layer.id);
-    if (row) return row;
+    if (row) {
+      drawLayer(row, layer);
+      return row;
+    }
     const li = document.createElement("li");
     li.innerHTML = `<strong></strong><canvas width="480" height="72" role="img"></canvas><button class="mute" aria-pressed="false">Mute</button>
       <div class="layer-tools"><label>Volume <input type="range" min="0" max="1" step="0.05" /></label><button class="delete">Delete</button></div>`;
@@ -2630,13 +2633,21 @@
     li.querySelector(".delete").addEventListener("click", () =>
       press(() => lab.looper.remove(layer.id)),
     );
+    drawLayer(li, layer);
+    row = li;
+    rows.set(layer.id, row);
+    return row;
+  }
+
+  /** The layer's waveform, again once the clean-up after its take has changed its sound. */
+  function drawLayer(li, layer) {
+    const heard = JSON.stringify([layer.trimmed, layer.bleedDb, layer.bleed]);
+    if (li.dataset.heard === heard) return;
+    li.dataset.heard = heard;
     lab.looper.peaks(layer.id).then(
       (peaks) => draw(li.querySelector("canvas"), peaks),
       () => {},
     );
-    row = li;
-    rows.set(layer.id, row);
-    return row;
   }
 
   function draw(canvas, peaks) {

@@ -1,4 +1,5 @@
-import { openDB, type DBSchema, type IDBPDatabase } from "idb";
+import type { DBSchema } from "idb";
+import { keptDatabase } from "./kept-database";
 
 /**
  * Lesson recordings kept in the browser, for browsers that can't write into a folder on the
@@ -32,21 +33,16 @@ interface Schema extends DBSchema {
   };
 }
 
-let database: Promise<IDBPDatabase<Schema>> | null = null;
-
-function db() {
-  database ??= openDB<Schema>("practice-lab-recordings", 1, {
-    upgrade(store) {
-      store
-        .createObjectStore("recordings", { keyPath: "id" })
-        .createIndex("byRoom", "roomId");
-      store
-        .createObjectStore("chunks", { autoIncrement: true })
-        .createIndex("byRecording", "recordingId");
-    },
-  });
-  return database;
-}
+const db = keptDatabase<Schema>("practice-lab-recordings", 1, {
+  upgrade(store) {
+    store
+      .createObjectStore("recordings", { keyPath: "id" })
+      .createIndex("byRoom", "roomId");
+    store
+      .createObjectStore("chunks", { autoIncrement: true })
+      .createIndex("byRecording", "recordingId");
+  },
+});
 
 export async function startRecording(
   info: Omit<RecordingInfo, "finishedAt" | "bytes">,
@@ -74,8 +70,11 @@ export async function finishRecording(recordingId: string) {
   if (info) await store.put("recordings", { ...info, finishedAt: Date.now() });
 }
 
-/** The recording as one file, its pieces in order. */
-export async function recordingBlob(recordingId: string): Promise<Blob | null> {
+/** The recording as one file, its pieces in order, with any `held` that couldn't be stored. */
+export async function recordingBlob(
+  recordingId: string,
+  held: ReadonlyMap<number, Blob> = new Map(),
+): Promise<Blob | null> {
   const store = await db();
   const info = await store.get("recordings", recordingId);
   if (!info) return null;
@@ -84,9 +83,12 @@ export async function recordingBlob(recordingId: string): Promise<Blob | null> {
     "byRecording",
     recordingId,
   );
-  chunks.sort((a, b) => a.index - b.index);
+  const pieces = new Map([
+    ...held,
+    ...chunks.map((c) => [c.index, c.blob] as const),
+  ]);
   return new Blob(
-    chunks.map((c) => c.blob),
+    [...pieces].sort(([a], [b]) => a - b).map(([, blob]) => blob),
     { type: info.mimeType },
   );
 }

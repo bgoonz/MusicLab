@@ -279,6 +279,8 @@ interface Recording {
     bars: number | null;
     bpm: number | null;
     beatsPerBar: number | null;
+    speed: 0.5 | 1;
+    reverse: boolean;
   };
   /** Heard-aligned frames: the first frame recorded, and the end (exclusive; null until "finish" for a free loop). */
   startFrame: number;
@@ -649,6 +651,8 @@ export class LooperHost {
     bars: number | null;
     bpm: number | null;
     beatsPerBar: number | null;
+    speed: 0.5 | 1;
+    reverse: boolean;
     playing: boolean;
   } | null = null;
   /** Loop length in frames (0: no loop yet). */
@@ -947,6 +951,8 @@ export class LooperHost {
             bars: this.#bars,
             bpm: this.#bpm,
             beatsPerBar: this.#beatsPerBar,
+            speed: this.#speed,
+            reverse: this.#reverse,
           }
         : undefined;
     // An undone layer brought back while the context was waking: this would no longer be the first.
@@ -2012,6 +2018,8 @@ export class LooperHost {
     this.#reset();
     if (!undone) return;
     this.#setLength(undone.frames, undone.bars, undone.bpm, undone.beatsPerBar);
+    this.#speed = undone.speed;
+    this.#reverse = undone.reverse;
   }
 
   // ---------- playing ----------
@@ -2289,6 +2297,8 @@ export class LooperHost {
       bars: this.#bars,
       bpm: this.#bpm,
       beatsPerBar: this.#beatsPerBar,
+      speed: this.#speed,
+      reverse: this.#reverse,
       playing: this.#play !== null,
     };
   }
@@ -2320,8 +2330,11 @@ export class LooperHost {
       return false;
     this.#aside = null;
     const alone = !this.#layers.length;
-    if (alone)
+    if (alone) {
       this.#setLength(aside.frames, aside.bars, aside.bpm, aside.beatsPerBar);
+      this.#speed = aside.speed;
+      this.#reverse = aside.reverse;
+    }
     this.#layers.splice(aside.at, 0, ...aside.layers);
     this.#renumber();
     const ctx = this.#ctx;
@@ -2451,7 +2464,10 @@ export class LooperHost {
     this.#emit();
   }
 
+  /** No loop: the next one has its own length, and plays as it was played. */
   #reset() {
+    this.#speed = 1;
+    this.#reverse = false;
     this.#frames = 0;
     this.#bars = null;
     this.#bpm = null;
@@ -2641,7 +2657,8 @@ export class LooperHost {
           items.push({
             name: `${base} · layer ${layer.number}`.slice(0, 60),
             samples: layer.data,
-            sampleRate: ctx.sampleRate,
+            // As the mix, so that they play together at half speed too.
+            sampleRate: mix.sampleRate,
             layer: layer.number,
           });
       const kept: StoredTake[] = [...existing];
@@ -2676,7 +2693,11 @@ export class LooperHost {
             },
           },
         };
-        await this.#o.takes.put(take);
+        await this.#o.takes.put(take).catch(() => {
+          throw new Error(
+            "This browser couldn't keep the loop (storage is full or blocked). Save it to your device instead.",
+          );
+        });
         kept.push(take);
         ids.push(take.id);
       }

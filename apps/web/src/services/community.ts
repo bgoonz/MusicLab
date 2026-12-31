@@ -9,7 +9,8 @@ import {
   type Tool,
 } from "@practice-lab/protocol";
 import type { Firestore } from "firebase/firestore";
-import { openDB, type IDBPDatabase } from "idb";
+import type { IDBPDatabase } from "idb";
+import { keptDatabase } from "./kept-database";
 import type { AppUser } from "./auth";
 import { z } from "zod";
 import { sendNow, sentOrQueued } from "./queued-write";
@@ -786,10 +787,10 @@ export class FirestoreCommunity implements CommunityRepository {
 
 export class DeviceCommunity implements CommunityRepository {
   readonly scope = "device" as const;
-  #db: Promise<IDBPDatabase>;
+  readonly #open: () => Promise<IDBPDatabase>;
 
   constructor(name = "practice-lab-community") {
-    this.#db = openDB(name, 1, {
+    this.#open = keptDatabase(name, 1, {
       upgrade(db) {
         db.createObjectStore("community", { keyPath: "id" });
         db.createObjectStore("reviews", { keyPath: "id" }).createIndex(
@@ -799,6 +800,10 @@ export class DeviceCommunity implements CommunityRepository {
         db.createObjectStore("reports", { autoIncrement: true });
       },
     });
+  }
+
+  get #db() {
+    return this.#open();
   }
 
   canWrite() {

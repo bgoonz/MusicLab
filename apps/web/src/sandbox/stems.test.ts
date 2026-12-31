@@ -13,6 +13,7 @@ import {
   stemParts,
   stemPictures,
   stemsAtFull,
+  stemsFolderName,
   StemsRefusal,
   stemsDevice,
   stemSamples,
@@ -33,6 +34,19 @@ const zip = () =>
     "other.m4a": bytes(4, 5, 6),
     "vocals.m4a": bytes(7),
   });
+
+it("keeps the parts of two songs apart whose long names begin alike", async () => {
+  const name = `file:${"Concerto, second movement (Remastered) ".repeat(4)}.mp3`;
+  const one = await stemsFolderName(`${name}:1000:240`);
+  const other = await stemsFolderName(`${name}:1001:240`);
+  expect(one).not.toBe(other);
+  expect(one.length).toBeLessThanOrEqual(120);
+  expect(await stemsFolderName(`${name}:1000:240`)).toBe(one);
+  // A short name is found where it always was.
+  expect(await stemsFolderName("file:My song.mp3:1000:240")).toBe(
+    "file_My_song.mp3_1000_240",
+  );
+});
 
 describe("stems", () => {
   it("reads the files of a stored zip", () => {

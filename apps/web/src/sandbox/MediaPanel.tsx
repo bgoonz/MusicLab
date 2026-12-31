@@ -29,7 +29,7 @@ import {
   type DragEvent,
 } from "react";
 import { clampLoop, formatTime, waveformPeaks } from "../services/takes";
-import { decodeAudio } from "../services/decode-audio";
+import { decodeAudio, roomToDecode } from "../services/decode-audio";
 import { classes } from "../app/classes";
 import { createMediaGraph, type MediaGraph } from "./mediaGraph";
 import { CHOOSER_SHOWN_MS } from "./choose-now";
@@ -91,7 +91,7 @@ const STEM_NAMES: Record<Stem, string> = {
 };
 
 const VIDEO_EXTENSIONS = /\.(mp4|m4v|mov|webm|ogv)$/i;
-/** Files bigger than this play, but aren't decoded for a waveform (it would take too much memory). */
+/** Files bigger than this, or too long (roomToDecode), play but aren't decoded for a waveform: too much memory. */
 const PEAKS_MAX_BYTES = 150 * 1024 * 1024;
 
 const clampRate = (rate: number) =>
@@ -264,7 +264,12 @@ export function MediaPanel({
   const stemsChanged = useRef(onStems);
   stemsChanged.current = onStems;
   const applied = useRef(0);
-  const sentPeaks = useRef(false);
+  /** The waveform the tool has: an empty one, as a song opens, takes the last song's away. */
+  const sentPeaks = useRef<readonly number[] | null>(null);
+  /** The file whose waveform has been asked for. */
+  const waved = useRef<Blob | null>(null);
+  /** Where a press moved the song to, until it is played from somewhere else: past a passage's end is no pass. */
+  const soughtTo = useRef<number | null>(null);
   const passGap = useRef(createPassGap());
   const latest = useRef({
     file,
@@ -369,6 +374,12 @@ export function MediaPanel({
           }
         : {}),
     };
+    const newPeaks = l.file !== null && sentPeaks.current !== l.peaks;
+    if (newPeaks) {
+      sentPeaks.current = l.peaks;
+      // With a song's waveform the tool lets go of its parts': they go again.
+      sentPictures.current = null;
+    }
     // Each part's waveform goes once, as the song's does: the tool keeps it.
     const pictured =
       mode === "media" &&
@@ -380,11 +391,8 @@ export function MediaPanel({
     if (pictured) sentPictures.current = pictured;
     const extra = {
       ...(pictured ? { stemPeaks: pictured.peaks } : {}),
+      ...(newPeaks ? { peaks: l.peaks } : {}),
     };
-    if (!sentPeaks.current && l.peaks.length) {
-      sentPeaks.current = true;
-      return { ...base, ...extra, peaks: l.peaks };
-    }
     return { ...base, ...extra };
   };
   const report = () => onState(state());
@@ -522,8 +530,17 @@ export function MediaPanel({
     setPeaks([]);
     setPasses(0);
     setRange(null);
-    sentPeaks.current = false;
-    if (chosen.size > PEAKS_MAX_BYTES) return;
+    soughtTo.current = null;
+    // The same file opened again needs its waveform again.
+    waved.current = null;
+  }
+
+  /** The open song's waveform, once its length is known. Too big or too long to decode, it plays without one. */
+  async function drawWave(seconds: number) {
+    const chosen = opened.current;
+    if (!chosen || !seconds || waved.current === chosen) return;
+    waved.current = chosen;
+    if (chosen.size > PEAKS_MAX_BYTES || !roomToDecode(seconds)) return;
     try {
       // Its context is closed even when the sound can't be decoded.
       const buffer = await decodeAudio(chosen.arrayBuffer());
@@ -582,22 +599,25 @@ export function MediaPanel({
     }
     const d = Number.isFinite(el.duration) ? el.duration : 0;
     setDuration(d);
-    void findStems(d);
-    const f = latest.current.file;
+    void drawWave(d);
+    const was = latest.current.file;
+    // A video file with no picture is a recording.
+    const f: typeof was =
+      was?.kind === "video" && el.videoWidth === 0
+        ? { ...was, kind: "audio" }
+        : was;
+    if (f !== was) setFile(f);
+    void findStems(d, f);
     if (f && d) {
       markerKey.current = mediaMarkerKey(f, d);
       setMarkers(tidyMarkers(loadMarkers(markerKey.current), d));
     }
-    // An .mp4 with no picture is a recording.
-    if (latest.current.file?.kind === "video" && el.videoWidth === 0)
-      setFile((f) => (f ? { ...f, kind: "audio" } : f));
     if (offer.start !== undefined || offer.end !== undefined)
       setRange(clampLoop(offer.start ?? 0, offer.end ?? d, d));
   }
 
   /** Once the song's length is known: its stems from an earlier visit, or whether it can be separated. */
-  async function findStems(d: number) {
-    const f = latest.current.file;
+  async function findStems(d: number, f = latest.current.file) {
     const blob = opened.current;
     // A video link's sound is held in memory only: never kept, never sent to be separated.
     if (!offersStems || !f || !blob || !d || f.source === "link") return;
@@ -849,6 +869,7 @@ export function MediaPanel({
     if (!el) return;
     passGap.current.cancel();
     wanted.current = true;
+    soughtTo.current = null;
     el.currentTime = start;
     void graph.current?.resume();
     void el.play().catch((error: unknown) => {
@@ -858,6 +879,14 @@ export function MediaPanel({
       // A tool with its own Play (compact) gets this player's Play back until one works.
       setBlocked(true);
     });
+  }
+
+  /** Move to where the musician, or the tool, pressed. */
+  function seekTo(to: number) {
+    const el = media.current;
+    if (!el) return;
+    soughtTo.current = to;
+    el.currentTime = to;
   }
 
   /** Pause for a reason of the panel's own (onOwnPause). */
@@ -896,18 +925,28 @@ export function MediaPanel({
     const el = media.current;
     const l = latest.current;
     if (!el || passGap.current.waiting) return;
+    // A press past the end isn't a pass that was played: back to the start, uncounted.
+    if (
+      soughtTo.current !== null &&
+      soughtTo.current >= (l.range?.end ?? l.duration)
+    ) {
+      if (l.loop) playFrom(l.range?.start ?? 0);
+      else pauseSong();
+      return;
+    }
     setPasses((n) => n + 1);
     if (l.trainer)
       setRate((r) => clampRate(Math.min(l.trainer!.to, r + l.trainer!.step)));
-    const start = l.range?.start ?? 0;
+    // Read when it plays: the passage can be moved in the gap.
+    const again = () => playFrom(latest.current.range?.start ?? 0);
     if (!l.loop) {
       pauseSong();
       return;
     }
     if (l.gap > 0) {
       pauseSong();
-      passGap.current.wait(() => playFrom(start), l.gap);
-    } else playFrom(start);
+      passGap.current.wait(again, l.gap);
+    } else again();
   }
 
   // While recording, the tool hears the time about once a second.
@@ -989,7 +1028,7 @@ export function MediaPanel({
           pauseSong();
           break;
         case "seek":
-          el.currentTime = Math.min(d, command.time);
+          seekTo(Math.min(d, command.time));
           setTime(el.currentTime);
           report();
           break;
@@ -1195,9 +1234,13 @@ export function MediaPanel({
     setRange(clampLoop(next.start, next.end, duration));
   }
 
+  /** A recording under way keeps the player: a file dropped then would throw it away, or be replaced by it. */
+  const capturing = recordingSince !== null || linkSeconds !== null;
+
   function drop(event: DragEvent) {
     event.preventDefault();
     setDragging(false);
+    if (capturing) return;
     void open(event.dataTransfer.files?.[0]);
   }
 
@@ -1238,7 +1281,7 @@ export function MediaPanel({
       data-testid="media-panel"
       onDragOver={(event) => {
         event.preventDefault();
-        setDragging(true);
+        setDragging(!capturing);
       }}
       onDragLeave={() => setDragging(false)}
       onDrop={drop}
@@ -1495,10 +1538,7 @@ export function MediaPanel({
               })}
               onClick={(event) => {
                 const box = event.currentTarget.getBoundingClientRect();
-                const el = media.current;
-                if (el)
-                  el.currentTime =
-                    ((event.clientX - box.left) / box.width) * duration;
+                seekTo(((event.clientX - box.left) / box.width) * duration);
               }}
               onKeyDown={(event) => {
                 const el = media.current;
@@ -1515,7 +1555,7 @@ export function MediaPanel({
                 }[event.key];
                 if (to === undefined) return;
                 event.preventDefault();
-                el.currentTime = Math.max(0, Math.min(duration, to));
+                seekTo(Math.max(0, Math.min(duration, to)));
               }}
             >
               <svg
@@ -1806,9 +1846,7 @@ export function MediaPanel({
                 );
               }}
               onJump={(m) => {
-                const el = media.current;
-                if (!el) return;
-                el.currentTime = m.time;
+                seekTo(m.time);
                 setTime(m.time);
               }}
               onLoop={(m) => loopBetween(m.id, null, markers, true)}

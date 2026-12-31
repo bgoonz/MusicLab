@@ -31,6 +31,7 @@ import { useStatus } from "./DriveBar";
 import { defaultToolFor, handToTool, type DefaultTool } from "./open-in";
 import { cloudProblem, readEntry } from "./read-entry";
 import { placeText } from "./SavedToast";
+import { showInTab } from "./show-in-tab";
 import {
   samePath,
   type FileEntry,
@@ -394,14 +395,12 @@ function FileDetails({
   };
 
   const openInTab = () =>
-    run(async () => {
-      const blob = await store.read(file);
-      const type =
-        ext === "pdf" ? "application/pdf" : "text/plain;charset=utf-8";
-      const url = URL.createObjectURL(new Blob([blob], { type }));
-      window.open(url, "_blank", "noopener");
-      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    });
+    run(() =>
+      showInTab(
+        () => store.read(file),
+        ext === "pdf" ? "application/pdf" : "text/plain;charset=utf-8",
+      ),
+    );
 
   const remove = () => {
     // The question whether it should go everywhere is behind us, and Undo brings it back.

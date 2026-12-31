@@ -9,7 +9,7 @@ import {
 import { downloadBlob } from "../services/download";
 import { LESSONS } from "../files/layout";
 import { liveAudio, resumeLiveAudio } from "./audio";
-import { recordingFolder, recordingName } from "./recording";
+import { pieceWriter, recordingFolder, recordingName } from "./recording";
 
 /**
  * Records the lesson as it happens: both people's video side by side in one frame (the other
@@ -84,7 +84,7 @@ interface Session {
   };
   videos: { local: HTMLVideoElement; remote: HTMLVideoElement };
   timer: { stop(): void };
-  writes: Promise<void>;
+  writer: ReturnType<typeof pieceWriter>;
   pieces: number;
   mimeType: string;
   target: RecordingTarget;
@@ -92,6 +92,19 @@ interface Session {
   recordingId: string;
   baseName: string;
 }
+
+const pieceName = (index: number, mimeType: string) =>
+  `part-${String(index).padStart(5, "0")}.${extensionFor(mimeType)}`;
+
+const NOT_YET = "The last seconds couldn't be saved yet";
+/** Takes that message away, and leaves any other. */
+const saidNotYet = (error: string) => (error.startsWith(NOT_YET) ? "" : error);
+
+/** "Saved …", or how much of it is gone. */
+const savedText = (where: string, missing: number) =>
+  missing
+    ? `${where}, but about ${(missing * PIECE_MS) / 1000} seconds of it couldn't be saved.`
+    : `${where}.`;
 
 /**
  * A steady frame clock. A Worker's timer keeps its pace while the tab is in the background, where
@@ -351,7 +364,28 @@ export function useRecorder({
         sources: { local: null, remote: null },
         videos,
         timer,
-        writes: Promise.resolve(),
+        // One write at a time, in order.
+        writer: pieceWriter(
+          async (index, blob) => {
+            if (!folder) return addChunk(recordingId, index, blob);
+            const file = await folder.getFileHandle(
+              pieceName(index, mimeType),
+              { create: true },
+            );
+            const writable = await file.createWritable();
+            await writable.write(blob);
+            await writable.close();
+          },
+          {
+            saved: setBytes,
+            trouble: (e) =>
+              setError(
+                e
+                  ? `${NOT_YET}: ${e.message}. They are kept here and tried again.`
+                  : saidNotYet,
+              ),
+          },
+        ),
         pieces: 0,
         mimeType,
         target,
@@ -359,31 +393,9 @@ export function useRecorder({
         recordingId,
         baseName,
       };
-      let total = 0;
       recorder.ondataavailable = (event) => {
         if (!event.data.size) return;
-        const index = s.pieces++;
-        const blob = event.data;
-        // One write at a time, in order.
-        s.writes = s.writes
-          .then(async () => {
-            if (s.folder) {
-              const file = await s.folder.getFileHandle(
-                `part-${String(index).padStart(5, "0")}.${extensionFor(mimeType)}`,
-                { create: true },
-              );
-              const writable = await file.createWritable();
-              await writable.write(blob);
-              await writable.close();
-            } else await addChunk(recordingId, index, blob);
-            total += blob.size;
-            setBytes(total);
-          })
-          .catch((e: unknown) =>
-            setError(
-              `A piece of the recording couldn't be saved: ${(e as Error).message}`,
-            ),
-          );
+        s.writer.add(s.pieces++, event.data);
       };
       try {
         const now = streams.current;
@@ -448,38 +460,51 @@ export function useRecorder({
       s.destination.disconnect();
       s.videos.local.srcObject = null;
       s.videos.remote.srcObject = null;
-      await s.writes;
+      const { held, lost } = await s.writer.finish();
 
       const fileName = `${s.baseName}.${extensionFor(s.mimeType)}`;
       if (s.folder) {
         // Join the pieces into one video, then tidy them away.
-        const parts = Array.from(
-          { length: s.pieces },
-          (_, i) =>
-            `part-${String(i).padStart(5, "0")}.${extensionFor(s.mimeType)}`,
-        );
+        const joined: string[] = [];
+        let missing = 0;
         const whole = await (
           await s.folder.getFileHandle(fileName, { create: true })
         ).createWritable();
-        for (const part of parts)
-          await whole.write(
-            await (await s.folder.getFileHandle(part)).getFile(),
-          );
+        for (let i = 0; i < s.pieces; i++) {
+          const part = pieceName(i, s.mimeType);
+          const file =
+            held.get(i) ??
+            (await s.folder
+              .getFileHandle(part)
+              .then((handle) => handle.getFile())
+              .catch(() => null));
+          // One that is gone leaves its gap, not a lesson in pieces.
+          if (!file) {
+            missing++;
+            continue;
+          }
+          await whole.write(file);
+          joined.push(part);
+        }
         await whole.close();
-        for (const part of parts)
+        for (const part of joined)
           await s.folder.removeEntry(part).catch(() => {});
-        setSaved(`Saved to ${s.folder.name}/${fileName}`);
+        setSaved(savedText(`Saved to ${s.folder.name}/${fileName}`, missing));
       } else {
-        await finishRecording(s.recordingId);
-        const blob = await recordingBlob(s.recordingId);
+        // With no room for even this, the recording still downloads.
+        await finishRecording(s.recordingId).catch(() => {});
+        const blob = await recordingBlob(s.recordingId, held);
         if (blob)
           downloadBlob(fileName, blob, {
             hint: { folder: "recordings", sub: LESSONS },
           });
         setSaved(
-          `Saved ${fileName}. A copy stays in this browser until you delete it.`,
+          held.size || lost
+            ? `${savedText(`Saved ${fileName}`, lost)} The copy in this browser isn't complete, so keep the file.`
+            : `Saved ${fileName}. A copy stays in this browser until you delete it.`,
         );
       }
+      setError(saidNotYet);
     } catch (e) {
       setError(
         `Couldn't finish the recording: ${(e as Error).message}. The pieces saved so far are still there.`,
