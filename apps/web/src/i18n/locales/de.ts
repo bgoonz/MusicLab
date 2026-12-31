@@ -30,7 +30,7 @@ const catalog: Catalog = {
   "Reload": "Neu laden",
   "Practice Lab was just updated": "Practice Lab wurde gerade aktualisiert",
   "Loading the new version…": "Neue Version wird geladen…",
-  "This page needs the new version. {reload} to get it; anything you were building carries on.": "Diese Seite braucht die neue Version. {reload}, um sie zu bekommen; was du gerade erstellst, läuft weiter.",
+  "This page needs the new version. {reload} to get it. If a tool is being built, wait for it to finish first.": "Diese Seite braucht die neue Version. {reload}, um sie zu bekommen. Wird gerade ein Tool erstellt, warte zuerst, bis es fertig ist.",
 
   // app/account/Account.tsx
   "Sign in": "Anmelden",
@@ -250,7 +250,7 @@ const catalog: Catalog = {
   "Less": "Weniger",
 
   // app/banners/BuildingElsewhereNotice.tsx
-  "Your tool is still being built. A note will show here when it's ready, and it will be in [Your tools](/tools).": "Dein Tool wird noch erstellt. Hier erscheint ein Hinweis, sobald es fertig ist, und du findest es unter [Deine Tools](/tools).",
+  "Your tool is still being built. Keep Practice Lab open: a note will show here when it's ready, and it will be in [Your tools](/tools).": "Dein Tool wird noch erstellt. Lass Practice Lab geöffnet: Hier erscheint ein Hinweis, sobald es fertig ist, und du findest es unter [Deine Tools](/tools).",
 
   // app/banners/GetAppBanner.tsx
   "Practice Lab for {device}": "Practice Lab für {device}",
@@ -274,14 +274,16 @@ const catalog: Catalog = {
 
   // app/banners/UpdateBanner.tsx
   "Your account changed in another tab. Reload this page to carry on here.": "Dein Konto hat sich in einem anderen Tab geändert. Lade diese Seite neu, um hier weiterzumachen.",
-  "Practice Lab was just updated. Reload to get the new version; anything you were building carries on.": "Practice Lab wurde gerade aktualisiert. Lade neu, um die neue Version zu bekommen; was du gerade erstellst, läuft weiter.",
+  "Practice Lab was just updated. Reload to get the new version. If a tool is being built, wait for it to finish first.": "Practice Lab wurde gerade aktualisiert. Lade neu, um die neue Version zu bekommen. Wird gerade ein Tool erstellt, warte zuerst, bis es fertig ist.",
   "A new version of Practice Lab is available.": "Eine neue Version von Practice Lab ist verfügbar.",
 
   // app/banners/offline.ts
   "Community": "Community",
   "Live lessons": "Live-Unterricht",
   "Offline. Templates and your saved tools still work.": "Offline. Vorlagen und deine gespeicherten Tools funktionieren weiterhin.",
+  "Offline. An open tool still works; opening another needs a connection.": "Offline. Ein geöffnetes Tool funktioniert weiter; um ein anderes zu öffnen, brauchst du eine Verbindung.",
   "{feature} needs a connection. Templates and your saved tools still work offline.": "{feature} braucht eine Verbindung. Vorlagen und deine gespeicherten Tools funktionieren auch offline.",
+  "{feature} needs a connection.": "{feature} braucht eine Verbindung.",
   "This page needs a connection. It opens by itself when you're back online.": "Diese Seite braucht eine Verbindung. Sie öffnet sich von selbst, sobald du wieder online bist.",
   "This part needs a connection. Reload when you're back online to open it.": "Dieser Teil braucht eine Verbindung. Lade neu, sobald du wieder online bist, um ihn zu öffnen.",
   "Signing in needs a connection. You can keep practising without an account.": "Zum Anmelden brauchst du eine Verbindung. Du kannst ohne Konto weiterüben.",
@@ -309,6 +311,7 @@ const catalog: Catalog = {
   "About {builds} tool builds on Claude Opus 5.5 at medium effort. Credits never expire.": "Etwa {builds} Tool-Erstellungen mit Claude Opus 5.5 bei mittlerem Aufwand. Credits verfallen nie.",
   "About 1 tool build on Claude Opus 5.5 at medium effort. Credits never expire.": "Etwa 1 Tool-Erstellung mit Claude Opus 5.5 bei mittlerem Aufwand. Credits verfallen nie.",
   "Too few to start a request: {needed} are set aside while one runs. They pay for page help, and never expire.": "Zu wenige für eine Anfrage: {needed} werden reserviert, solange eine läuft. Für die Seitenhilfe reichen sie, und sie verfallen nie.",
+  "Too few to start a request: {needed} are set aside while one runs. Credits never expire.": "Zu wenige für eine Anfrage: {needed} werden reserviert, solange eine läuft. Credits verfallen nie.",
   "Credits pay for AI once your free allowance is used. They never expire.": "Credits bezahlen die KI, sobald dein kostenloses Kontingent aufgebraucht ist. Sie verfallen nie.",
   "You're out of credits.": "Du hast keine Credits mehr.",
   "Buy": "Kaufen",
@@ -1454,6 +1457,7 @@ const catalog: Catalog = {
   "Drawing a picture…": "Bild wird gezeichnet…",
   "The picture was removed.": "Das Bild wurde entfernt.",
   "Couldn't remove the picture. Try again.": "Das Bild konnte nicht entfernt werden. Versuch es noch einmal.",
+  "“{title}” couldn't be exported.": "„{title}“ konnte nicht exportiert werden.",
   "The export didn't finish.": "Der Export wurde nicht abgeschlossen.",
   "Made {date} · changed {when}": "Erstellt am {date} · geändert {when}",
   "Made {date}": "Erstellt am {date}",
@@ -1730,6 +1734,7 @@ const catalog: Catalog = {
   "Reset {title}?": "{title} zurücksetzen?",
   "The tool starts over and forgets everything it saved: scores and streaks, the settings you chose, and what was due for review. Signed in, that clears it on all your devices, not just this one. Recorded takes, loops and what it keeps for you (like saved riffs or scores) stay; delete those in Settings.": "Das Tool beginnt von vorn und vergisst alles, was es gespeichert hat: Punktestände und Serien, die gewählten Einstellungen und was zur Wiederholung anstand. Wenn du angemeldet bist, wird das auf allen deinen Geräten gelöscht, nicht nur auf diesem. Aufgenommene Takes, Loops und was es für dich aufbewahrt (etwa gespeicherte Riffs oder Noten) bleiben erhalten; lösche sie in den Einstellungen.",
   "Reset": "Zurücksetzen",
+  "The tool couldn't be reset.": "Das Tool konnte nicht zurückgesetzt werden.",
   "Listening to the microphone and MIDI": "Hört Mikrofon und MIDI",
   "Listening to the microphone": "Hört das Mikrofon",
   "Listening to MIDI": "Hört MIDI",

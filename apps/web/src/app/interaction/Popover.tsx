@@ -82,6 +82,9 @@ export type PopoverProps = HTMLAttributes<HTMLElement> & {
   ref?: Ref<HTMLElement>;
 };
 
+/** An open one (Android's Back closes it, native/shell.ts). */
+export const OPEN_POPOVER = "[data-popover-open]";
+
 /**
  * A menu or panel that opens from a button and closes on a click anywhere else or Escape. Wrap the
  * button and the pop-up in it:
@@ -114,6 +117,7 @@ export function Popover({
   return (
     <Tag
       ref={setRef}
+      data-popover-open={open || undefined}
       {...rest}
       onClick={(event: MouseEvent<HTMLElement>) => {
         // A menu goes away on a choice. With a key (detail 0) the focus was on it; what the choice opens next, a

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { useServices } from "../app/services";
 import {
   FREE_PLAY_SAVE_EVERY_MS,
+  FREE_PLAY_TICK_MS,
   createFreePlayTracker,
   freePlayRecord,
   type FreePlayTracker,
@@ -48,6 +49,7 @@ export function useFreePlay(tool: { key: string; title: string } | null) {
     const onHide = () => made.flush();
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", onHide);
+    const ticks = window.setInterval(() => made.tick(), FREE_PLAY_TICK_MS);
     const timer = window.setInterval(
       () => made.flush(),
       FREE_PLAY_SAVE_EVERY_MS,
@@ -55,6 +57,7 @@ export function useFreePlay(tool: { key: string; title: string } | null) {
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pagehide", onHide);
+      window.clearInterval(ticks);
       window.clearInterval(timer);
       made.flush();
       if (tracker.current === made) tracker.current = null;

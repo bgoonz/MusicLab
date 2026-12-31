@@ -75,6 +75,20 @@ export async function practiceOverASecond(page: Page) {
     .toBeLessThanOrEqual(first - 2);
 }
 
+/**
+ * Moves a page's clock (Date.now() with window.__skewMs added) on by `minutes`, one at a time as they would pass:
+ * free play counts nothing for a jump, which is a device that slept. The event has it look at the clock.
+ */
+export async function passMinutes(page: Page, minutes: number) {
+  await page.evaluate((count) => {
+    const skewed = window as unknown as { __skewMs: number };
+    for (let i = 0; i < count; i += 1) {
+      skewed.__skewMs += 60_000;
+      document.dispatchEvent(new Event("visibilitychange"));
+    }
+  }, minutes);
+}
+
 /** The sidebar's beta pages and their Settings → Beta features names. */
 const BETA_PAGES: Record<string, string> = {
   Calendar: "calendar",

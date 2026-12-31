@@ -1,10 +1,11 @@
 /**
- * What the app says with no network (docs/plans/mobile-offline.md). Templates, saved tools, their sounds
- * and practice progress work offline; the pages below need the internet, so offline they say so plainly
+ * What the app says with no network (docs/plans/mobile-offline.md). In the phone apps templates, saved tools, their
+ * sounds and practice progress work offline; the pages below need the internet, so offline they say so plainly
  * instead of failing with an error.
  */
 import { useEffect, useState } from "react";
 import { msg, t } from "../../i18n";
+import { OFFLINE_SANDBOX_ORIGIN } from "../../sandbox/offline-sandbox";
 
 const ONLINE_ONLY: { test: RegExp; what: string }[] = [
   { test: /^\/(community|discover)(\/|$)/, what: msg("Community") },
@@ -31,16 +32,25 @@ export function pageToShow(
     : null;
 }
 
-/** English: show it with t(). */
-export const OFFLINE_NOTE = msg(
-  "Offline. Templates and your saved tools still work.",
-);
+/** Only the phone apps carry a copy of what runs a tool: on the website one that isn't open yet can't start. */
+const HAS_COPY = OFFLINE_SANDBOX_ORIGIN !== null;
 
-export function needsConnection(what: string): string {
-  return t(
-    "{feature} needs a connection. Templates and your saved tools still work offline.",
-    { feature: t(what) },
-  );
+/** The line while there's no network. */
+export const offlineNote = (hasCopy = HAS_COPY): string =>
+  hasCopy
+    ? t("Offline. Templates and your saved tools still work.")
+    : t(
+        "Offline. An open tool still works; opening another needs a connection.",
+      );
+
+export function needsConnection(what: string, hasCopy = HAS_COPY): string {
+  const feature = t(what);
+  return hasCopy
+    ? t(
+        "{feature} needs a connection. Templates and your saved tools still work offline.",
+        { feature },
+      )
+    : t("{feature} needs a connection.", { feature });
 }
 
 /** English: show it with t(). A page whose code isn't on this device yet (chunk-recovery.ts). */

@@ -29,7 +29,7 @@ vi.mock("./prompt-images", async (importOriginal) => ({
     }),
 }));
 
-import { usePromptImages } from "./PromptPictures";
+import { afterRemoving, usePromptImages } from "./PromptPictures";
 
 const jpeg = (name: string) => `data:image/jpeg;base64,${name}`;
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -50,4 +50,24 @@ it("a picture removed or sent while another is read stays gone (10-17, 10-8)", a
   expect(images()).toEqual([c]);
   pictures.clear();
   expect(images()).toEqual([]);
+});
+
+it("moves the keyboard to the next picture, or to Add a picture after the last one", () => {
+  const add = { name: "add" };
+  const list = {
+    isConnected: true,
+    buttons: ["b", "c"] as unknown[],
+    querySelectorAll: () => list.buttons,
+    parentElement: {
+      querySelector: () => null,
+      parentElement: { querySelector: () => add },
+    },
+  };
+  const pressed = { closest: () => list as never };
+  expect(afterRemoving(pressed, 0)()).toBe("b");
+  expect(afterRemoving(pressed, 2)()).toBe("c");
+  list.buttons = [];
+  expect(afterRemoving(pressed, 0)()).toBe(add);
+  list.isConnected = false;
+  expect(afterRemoving(pressed, 0)()).toBe(add);
 });

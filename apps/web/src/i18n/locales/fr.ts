@@ -30,7 +30,7 @@ const catalog: Catalog = {
   "Reload": "Recharger",
   "Practice Lab was just updated": "Practice Lab vient d'être mis à jour",
   "Loading the new version…": "Chargement de la nouvelle version…",
-  "This page needs the new version. {reload} to get it; anything you were building carries on.": "Cette page a besoin de la nouvelle version. {reload} pour l'obtenir\u00a0; ce que vous étiez en train de créer continue.",
+  "This page needs the new version. {reload} to get it. If a tool is being built, wait for it to finish first.": "Cette page a besoin de la nouvelle version. {reload} pour l'obtenir. Si un outil est en cours de création, attendez d'abord qu'il soit terminé.",
 
   // app/account/Account.tsx
   "Sign in": "Se connecter",
@@ -250,7 +250,7 @@ const catalog: Catalog = {
   "Less": "Moins",
 
   // app/banners/BuildingElsewhereNotice.tsx
-  "Your tool is still being built. A note will show here when it's ready, and it will be in [Your tools](/tools).": "Votre outil est encore en cours de création. Un message s'affichera ici quand il sera prêt, et vous le trouverez dans [Vos outils](/tools).",
+  "Your tool is still being built. Keep Practice Lab open: a note will show here when it's ready, and it will be in [Your tools](/tools).": "Votre outil est encore en cours de création. Laissez Practice Lab ouvert\u00a0: un message s'affichera ici quand il sera prêt, et vous le trouverez dans [Vos outils](/tools).",
 
   // app/banners/GetAppBanner.tsx
   "Practice Lab for {device}": "Practice Lab pour {device}",
@@ -274,14 +274,16 @@ const catalog: Catalog = {
 
   // app/banners/UpdateBanner.tsx
   "Your account changed in another tab. Reload this page to carry on here.": "Votre compte a changé dans un autre onglet. Rechargez cette page pour continuer ici.",
-  "Practice Lab was just updated. Reload to get the new version; anything you were building carries on.": "Practice Lab vient d'être mis à jour. Rechargez pour obtenir la nouvelle version\u00a0; ce que vous étiez en train de créer continue.",
+  "Practice Lab was just updated. Reload to get the new version. If a tool is being built, wait for it to finish first.": "Practice Lab vient d'être mis à jour. Rechargez pour obtenir la nouvelle version. Si un outil est en cours de création, attendez d'abord qu'il soit terminé.",
   "A new version of Practice Lab is available.": "Une nouvelle version de Practice Lab est disponible.",
 
   // app/banners/offline.ts
   "Community": "Communauté",
   "Live lessons": "Cours en direct",
   "Offline. Templates and your saved tools still work.": "Hors ligne. Les modèles et vos outils enregistrés fonctionnent toujours.",
+  "Offline. An open tool still works; opening another needs a connection.": "Hors ligne. Un outil déjà ouvert fonctionne toujours\u00a0; pour en ouvrir un autre, il faut une connexion.",
   "{feature} needs a connection. Templates and your saved tools still work offline.": "{feature} nécessite une connexion. Les modèles et vos outils enregistrés fonctionnent hors ligne.",
+  "{feature} needs a connection.": "{feature} nécessite une connexion.",
   "This page needs a connection. It opens by itself when you're back online.": "Cette page nécessite une connexion. Elle s’ouvre toute seule dès que vous êtes de nouveau en ligne.",
   "This part needs a connection. Reload when you're back online to open it.": "Cette partie nécessite une connexion. Rechargez quand vous êtes de nouveau en ligne pour l’ouvrir.",
   "Signing in needs a connection. You can keep practising without an account.": "La connexion au compte nécessite Internet. Vous pouvez continuer à vous exercer sans compte.",
@@ -309,6 +311,7 @@ const catalog: Catalog = {
   "About {builds} tool builds on Claude Opus 5.5 at medium effort. Credits never expire.": "Environ {builds} créations d'outils avec Claude Opus 5.5 en effort moyen. Les crédits n'expirent jamais.",
   "About 1 tool build on Claude Opus 5.5 at medium effort. Credits never expire.": "Environ 1 création d'outil avec Claude Opus 5.5 en effort moyen. Les crédits n'expirent jamais.",
   "Too few to start a request: {needed} are set aside while one runs. They pay for page help, and never expire.": "Trop peu pour lancer une requête\u00a0: {needed} sont mis de côté pendant qu'elle s'exécute. Ils servent à l'aide sur la page et n'expirent jamais.",
+  "Too few to start a request: {needed} are set aside while one runs. Credits never expire.": "Trop peu pour lancer une requête\u00a0: {needed} sont mis de côté pendant qu'elle s'exécute. Les crédits n'expirent jamais.",
   "Credits pay for AI once your free allowance is used. They never expire.": "Les crédits paient l'IA une fois votre quota gratuit utilisé. Ils n'expirent jamais.",
   "You're out of credits.": "Vous n'avez plus de crédits.",
   "Buy": "Acheter",
@@ -1454,6 +1457,7 @@ const catalog: Catalog = {
   "Drawing a picture…": "Dessin de l'image en cours…",
   "The picture was removed.": "L'image a été retirée.",
   "Couldn't remove the picture. Try again.": "L'image n'a pas pu être retirée. Réessayez.",
+  "“{title}” couldn't be exported.": "Impossible d'exporter « {title} ».",
   "The export didn't finish.": "L'export n'a pas abouti.",
   "Made {date} · changed {when}": "Créé le {date} · modifié {when}",
   "Made {date}": "Créé le {date}",
@@ -1730,6 +1734,7 @@ const catalog: Catalog = {
   "Reset {title}?": "Réinitialiser {title}\u00a0?",
   "The tool starts over and forgets everything it saved: scores and streaks, the settings you chose, and what was due for review. Signed in, that clears it on all your devices, not just this one. Recorded takes, loops and what it keeps for you (like saved riffs or scores) stay; delete those in Settings.": "L'outil repart de zéro et oublie tout ce qu'il a enregistré\u00a0: scores et séries, les réglages que vous avez choisis et ce qui était à réviser. Si vous êtes connecté, cela s'efface sur tous vos appareils, pas seulement celui-ci. Les prises enregistrées, les boucles et ce qu'il garde pour vous (comme les riffs ou partitions enregistrés) sont conservés\u00a0; supprimez-les dans les Réglages.",
   "Reset": "Réinitialiser",
+  "The tool couldn't be reset.": "Impossible de réinitialiser l'outil.",
   "Listening to the microphone and MIDI": "Écoute du micro et du MIDI",
   "Listening to the microphone": "Écoute du micro",
   "Listening to MIDI": "Écoute du MIDI",

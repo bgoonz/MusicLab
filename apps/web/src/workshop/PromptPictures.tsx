@@ -10,6 +10,7 @@ import {
 import { Icon } from "../app/frame/icons";
 import { t } from "../i18n";
 import { classes } from "../app/interaction/classes";
+import { focusIfLost } from "../app/interaction/motion";
 import {
   addPromptImages,
   imageFilesFromTransfer,
@@ -146,6 +147,25 @@ function PictureInput({
   );
 }
 
+/** Where the keyboard goes once picture `index` is gone: the picture now in its place, else the button that adds one. */
+export function afterRemoving(
+  pressed: Pick<Element, "closest">,
+  index: number,
+): () => HTMLElement | null {
+  const list = pressed.closest("ul");
+  const add = '[data-testid="add-picture"]';
+  let near = list?.parentElement;
+  while (near && !near.querySelector(add)) near = near.parentElement;
+  return () => {
+    const left = list?.isConnected ? [...list.querySelectorAll("button")] : [];
+    return (
+      left[Math.min(index, left.length - 1)] ??
+      near?.querySelector<HTMLElement>(add) ??
+      null
+    );
+  };
+}
+
 /** Thumbnails for the pictures the build will send, and why a picture was refused. */
 function PictureList(
   props: Pick<PromptImageControls, "images" | "error" | "remove"> & {
@@ -167,7 +187,11 @@ function PictureList(
                 type="button"
                 className="icon-button icon-sm"
                 aria-label={t("Remove picture {number}", { number: index + 1 })}
-                onClick={() => props.remove(index)}
+                onClick={(event) => {
+                  const next = afterRemoving(event.currentTarget, index);
+                  props.remove(index);
+                  focusIfLost(next);
+                }}
               >
                 <Icon name="close" size={14} />
               </button>

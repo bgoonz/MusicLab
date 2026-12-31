@@ -19,6 +19,8 @@ vi.mock("../services", () => ({
 
 import { AiUsage } from "./free-ai";
 
+vi.stubGlobal("location", { pathname: "/" });
+
 /** The home page's line, with its sentences' words. */
 function line(ai: Record<string, unknown>) {
   fake.ai = ai;

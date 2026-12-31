@@ -30,7 +30,7 @@ const catalog: Catalog = {
   "Reload": "Recarregar",
   "Practice Lab was just updated": "O Practice Lab acabou de ser atualizado",
   "Loading the new version…": "Carregando a nova versão…",
-  "This page needs the new version. {reload} to get it; anything you were building carries on.": "Esta página precisa da nova versão. {reload} para obtê-la; o que você estava criando continua.",
+  "This page needs the new version. {reload} to get it. If a tool is being built, wait for it to finish first.": "Esta página precisa da nova versão. {reload} para obtê-la. Se uma ferramenta estiver sendo criada, espere ela terminar primeiro.",
 
   // app/account/Account.tsx
   "Sign in": "Entrar",
@@ -250,7 +250,7 @@ const catalog: Catalog = {
   "Less": "Menos",
 
   // app/banners/BuildingElsewhereNotice.tsx
-  "Your tool is still being built. A note will show here when it's ready, and it will be in [Your tools](/tools).": "Sua ferramenta ainda está sendo criada. Um aviso vai aparecer aqui quando ela estiver pronta, e ela vai estar em [Suas ferramentas](/tools).",
+  "Your tool is still being built. Keep Practice Lab open: a note will show here when it's ready, and it will be in [Your tools](/tools).": "Sua ferramenta ainda está sendo criada. Deixe o Practice Lab aberto: um aviso vai aparecer aqui quando ela estiver pronta, e ela vai estar em [Suas ferramentas](/tools).",
 
   // app/banners/GetAppBanner.tsx
   "Practice Lab for {device}": "Practice Lab para {device}",
@@ -274,14 +274,16 @@ const catalog: Catalog = {
 
   // app/banners/UpdateBanner.tsx
   "Your account changed in another tab. Reload this page to carry on here.": "Sua conta mudou em outra aba. Recarregue esta página para continuar aqui.",
-  "Practice Lab was just updated. Reload to get the new version; anything you were building carries on.": "O Practice Lab acabou de ser atualizado. Recarregue para obter a nova versão; o que você estava criando continua.",
+  "Practice Lab was just updated. Reload to get the new version. If a tool is being built, wait for it to finish first.": "O Practice Lab acabou de ser atualizado. Recarregue para obter a nova versão. Se uma ferramenta estiver sendo criada, espere ela terminar primeiro.",
   "A new version of Practice Lab is available.": "Há uma nova versão do Practice Lab disponível.",
 
   // app/banners/offline.ts
   "Community": "Comunidade",
   "Live lessons": "Aulas ao vivo",
   "Offline. Templates and your saved tools still work.": "Sem conexão. Os modelos e suas ferramentas salvas continuam funcionando.",
+  "Offline. An open tool still works; opening another needs a connection.": "Sem conexão. Uma ferramenta já aberta continua funcionando; para abrir outra, é preciso ter conexão.",
   "{feature} needs a connection. Templates and your saved tools still work offline.": "{feature} precisa de conexão. Os modelos e suas ferramentas salvas funcionam sem internet.",
+  "{feature} needs a connection.": "{feature} precisa de conexão.",
   "This page needs a connection. It opens by itself when you're back online.": "Esta página precisa de conexão. Ela abre sozinha quando a internet voltar.",
   "This part needs a connection. Reload when you're back online to open it.": "Esta parte precisa de conexão. Recarregue quando a internet voltar para abri-la.",
   "Signing in needs a connection. You can keep practising without an account.": "Para entrar é preciso conexão. Você pode continuar praticando sem conta.",
@@ -309,6 +311,7 @@ const catalog: Catalog = {
   "About {builds} tool builds on Claude Opus 5.5 at medium effort. Credits never expire.": "Cerca de {builds} criações de ferramentas no Claude Opus 5.5 com esforço médio. Os créditos não expiram.",
   "About 1 tool build on Claude Opus 5.5 at medium effort. Credits never expire.": "Cerca de 1 criação de ferramenta no Claude Opus 5.5 com esforço médio. Os créditos não expiram.",
   "Too few to start a request: {needed} are set aside while one runs. They pay for page help, and never expire.": "Poucos para começar um pedido: {needed} ficam reservados enquanto ele roda. Servem para a ajuda da página e não expiram.",
+  "Too few to start a request: {needed} are set aside while one runs. Credits never expire.": "Poucos para começar um pedido: {needed} ficam reservados enquanto ele roda. Os créditos não expiram.",
   "Credits pay for AI once your free allowance is used. They never expire.": "Os créditos pagam a IA depois que sua cota grátis acaba. Eles não expiram.",
   "You're out of credits.": "Seus créditos acabaram.",
   "Buy": "Comprar",
@@ -1454,6 +1457,7 @@ const catalog: Catalog = {
   "Drawing a picture…": "Desenhando uma imagem…",
   "The picture was removed.": "A imagem foi removida.",
   "Couldn't remove the picture. Try again.": "Não foi possível remover a imagem. Tente de novo.",
+  "“{title}” couldn't be exported.": "Não foi possível exportar “{title}”.",
   "The export didn't finish.": "A exportação não terminou.",
   "Made {date} · changed {when}": "Criada em {date} · alterada {when}",
   "Made {date}": "Criada em {date}",
@@ -1730,6 +1734,7 @@ const catalog: Catalog = {
   "Reset {title}?": "Redefinir {title}?",
   "The tool starts over and forgets everything it saved: scores and streaks, the settings you chose, and what was due for review. Signed in, that clears it on all your devices, not just this one. Recorded takes, loops and what it keeps for you (like saved riffs or scores) stay; delete those in Settings.": "A ferramenta recomeça do zero e esquece tudo o que salvou: pontuações e sequências, as configurações que você escolheu e o que estava para revisar. Com a conta conectada, isso é apagado em todos os seus dispositivos, não só neste. Os takes gravados, os loops e o que ela guarda para você (como riffs ou partituras salvos) permanecem; apague-os em Configurações.",
   "Reset": "Redefinir",
+  "The tool couldn't be reset.": "Não foi possível redefinir a ferramenta.",
   "Listening to the microphone and MIDI": "Ouvindo o microfone e o MIDI",
   "Listening to the microphone": "Ouvindo o microfone",
   "Listening to MIDI": "Ouvindo o MIDI",

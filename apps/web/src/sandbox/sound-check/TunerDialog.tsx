@@ -6,7 +6,8 @@ import { Modal } from "../../app/interaction/Modal";
 import { classes } from "../../app/interaction/classes";
 import { loadTemplate } from "../../library/templates/templates";
 import { ToolFrame } from "../ToolFrame";
-import { Button } from "../../ui";
+import { explainError } from "../../app/load-state";
+import { Button, TryAgain } from "../../ui";
 import styles from "../ToolFrame.module.css";
 
 const c = classes(styles);
@@ -22,19 +23,24 @@ export function TunerDialog({
   onClose: () => void;
 }) {
   const [tool, setTool] = useState<Tool | null>(null);
-  const [missing, setMissing] = useState(false);
+  /** Why it isn't here: its code couldn't be downloaded (an Error), or there is none. */
+  const [failed, setFailed] = useState<unknown>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let live = true;
-    void loadTemplate("chromatic-tuner").then((loaded) => {
-      if (!live) return;
-      if (loaded) setTool(loaded);
-      else setMissing(true);
-    });
+    void loadTemplate("chromatic-tuner").then(
+      (loaded) => {
+        if (!live) return;
+        setTool(loaded);
+        setFailed(loaded ? null : "missing");
+      },
+      (error: unknown) => live && setFailed(error ?? "missing"),
+    );
     return () => {
       live = false;
     };
-  }, []);
+  }, [attempt]);
 
   return (
     <Modal
@@ -49,7 +55,18 @@ export function TunerDialog({
           {t("Close")}
         </Button>
       </div>
-      {missing && <p>{t("The tuner couldn't be opened.")}</p>}
+      {/* In the dialog: the page's own notice would lie behind it. */}
+      {failed !== null && (
+        <p role="alert">
+          {t("The tuner couldn't be opened.")}{" "}
+          {failed !== "missing" && (
+            <>
+              {explainError(failed)}{" "}
+              <TryAgain size="sm" onRetry={() => setAttempt((n) => n + 1)} />
+            </>
+          )}
+        </p>
+      )}
       {tool && (
         <ToolFrame
           tool={tool}

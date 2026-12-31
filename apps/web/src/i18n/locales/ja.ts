@@ -30,7 +30,7 @@ const catalog: Catalog = {
   "Reload": "再読み込み",
   "Practice Lab was just updated": "Practice Lab が更新されました",
   "Loading the new version…": "新しいバージョンを読み込んでいます…",
-  "This page needs the new version. {reload} to get it; anything you were building carries on.": "このページには新しいバージョンが必要です。{reload}して取得してください。作成中のものはそのまま続きます。",
+  "This page needs the new version. {reload} to get it. If a tool is being built, wait for it to finish first.": "このページには新しいバージョンが必要です。{reload}して取得してください。ツールを作成中の場合は、完成してからにしてください。",
 
   // app/account/Account.tsx
   "Sign in": "ログイン",
@@ -250,7 +250,7 @@ const catalog: Catalog = {
   "Less": "閉じる",
 
   // app/banners/BuildingElsewhereNotice.tsx
-  "Your tool is still being built. A note will show here when it's ready, and it will be in [Your tools](/tools).": "ツールはまだ作成中です。完成するとここにお知らせが表示され、[マイツール](/tools)に追加されます。",
+  "Your tool is still being built. Keep Practice Lab open: a note will show here when it's ready, and it will be in [Your tools](/tools).": "ツールはまだ作成中です。Practice Lab を開いたままにしてください。完成するとここにお知らせが表示され、[マイツール](/tools)に追加されます。",
 
   // app/banners/GetAppBanner.tsx
   "Practice Lab for {device}": "{device} 版 Practice Lab",
@@ -274,14 +274,16 @@ const catalog: Catalog = {
 
   // app/banners/UpdateBanner.tsx
   "Your account changed in another tab. Reload this page to carry on here.": "別のタブでアカウントが変わりました。ここで続けるには、このページを再読み込みしてください。",
-  "Practice Lab was just updated. Reload to get the new version; anything you were building carries on.": "Practice Lab が更新されました。再読み込みすると新しいバージョンになります。作成中のものはそのまま続きます。",
+  "Practice Lab was just updated. Reload to get the new version. If a tool is being built, wait for it to finish first.": "Practice Lab が更新されました。再読み込みすると新しいバージョンになります。ツールを作成中の場合は、完成してから再読み込みしてください。",
   "A new version of Practice Lab is available.": "Practice Lab の新しいバージョンがあります。",
 
   // app/banners/offline.ts
   "Community": "コミュニティ",
   "Live lessons": "ライブレッスン",
   "Offline. Templates and your saved tools still work.": "オフラインです。テンプレートと保存したツールは引き続き使えます。",
+  "Offline. An open tool still works; opening another needs a connection.": "オフラインです。開いているツールはそのまま使えます。ほかのツールを開くにはインターネット接続が必要です。",
   "{feature} needs a connection. Templates and your saved tools still work offline.": "{feature}を使うにはインターネット接続が必要です。テンプレートと保存したツールはオフラインでも使えます。",
+  "{feature} needs a connection.": "{feature}を使うにはインターネット接続が必要です。",
   "This page needs a connection. It opens by itself when you're back online.": "このページを開くにはインターネット接続が必要です。接続が戻ると自動で開きます。",
   "This part needs a connection. Reload when you're back online to open it.": "この部分を開くにはインターネット接続が必要です。接続が戻ったら再読み込みしてください。",
   "Signing in needs a connection. You can keep practising without an account.": "ログインにはインターネット接続が必要です。アカウントなしでも練習を続けられます。",
@@ -309,6 +311,7 @@ const catalog: Catalog = {
   "About {builds} tool builds on Claude Opus 5.5 at medium effort. Credits never expire.": "Claude Opus 5.5（推論レベル：中）で約 {builds} 回のツール作成分です。クレジットに有効期限はありません。",
   "About 1 tool build on Claude Opus 5.5 at medium effort. Credits never expire.": "Claude Opus 5.5（推論レベル：中）で約 1 回のツール作成分です。クレジットに有効期限はありません。",
   "Too few to start a request: {needed} are set aside while one runs. They pay for page help, and never expire.": "リクエストを始めるには足りません。実行中は {needed} クレジットが確保されます。ページヘルプには使えます。有効期限はありません。",
+  "Too few to start a request: {needed} are set aside while one runs. Credits never expire.": "リクエストを始めるには足りません。実行中は {needed} クレジットが確保されます。クレジットに有効期限はありません。",
   "Credits pay for AI once your free allowance is used. They never expire.": "無料枠を使い切った後は、クレジットで AI の費用を支払います。有効期限はありません。",
   "You're out of credits.": "クレジットがなくなりました。",
   "Buy": "購入",
@@ -1454,6 +1457,7 @@ const catalog: Catalog = {
   "Drawing a picture…": "画像を描いています…",
   "The picture was removed.": "画像を削除しました。",
   "Couldn't remove the picture. Try again.": "画像を削除できませんでした。もう一度お試しください。",
+  "“{title}” couldn't be exported.": "「{title}」をエクスポートできませんでした。",
   "The export didn't finish.": "エクスポートが完了しませんでした。",
   "Made {date} · changed {when}": "{date} に作成 · {when}に変更",
   "Made {date}": "{date} に作成",
@@ -1730,6 +1734,7 @@ const catalog: Catalog = {
   "Reset {title}?": "{title}をリセットしますか？",
   "The tool starts over and forgets everything it saved: scores and streaks, the settings you chose, and what was due for review. Signed in, that clears it on all your devices, not just this one. Recorded takes, loops and what it keeps for you (like saved riffs or scores) stay; delete those in Settings.": "ツールは最初からやり直し、保存したすべてを忘れます。スコアや連続記録、選んだ設定、復習の予定も消えます。ログインしている場合は、このデバイスだけでなくすべてのデバイスで消えます。録音したテイク、ループ、ツールがあなたのために保管しているもの（保存したリフや楽譜など）は残ります。それらは設定から削除できます。",
   "Reset": "リセット",
+  "The tool couldn't be reset.": "ツールをリセットできませんでした。",
   "Listening to the microphone and MIDI": "マイクとMIDIを聞いています",
   "Listening to the microphone": "マイクを聞いています",
   "Listening to MIDI": "MIDIを聞いています",

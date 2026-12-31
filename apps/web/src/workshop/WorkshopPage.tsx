@@ -35,6 +35,12 @@ import { useGeneration } from "./useGeneration";
 import { useLessonLink } from "./useLessonLink";
 import { useToolRun } from "./useToolRun";
 import { hasTypedCode, useToolVersions } from "./useToolVersions";
+import {
+  keepTyped,
+  stillWaiting,
+  typedBeforePaying,
+  typedOn,
+} from "./typed-request";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/interaction/classes";
 import { Badge, Button, Card, Notice, PageHeader, type Crumb } from "../ui";
@@ -101,6 +107,7 @@ export function WorkshopPage() {
       handoff?.lessonLink ||
       params.has("code") ||
       params.has("credits") ||
+      typedBeforePaying("/new") ||
       loadPausedBuild(user.id, "/new") ||
       loadUnsavedBuilds(user.id, "/new").length ||
       collectableBuilds(user.id).length
@@ -174,8 +181,19 @@ function Workshop() {
   };
 
   const handoff = location.state as Handoff | null;
-  const pendingPrompt = useRef<string | null>(handoff?.prompt ?? null);
-  const pendingLesson = useRef<string | null>(handoff?.lesson ?? null);
+  // Read once: the box notes what it says from then on.
+  const [before] = useState(() => ({
+    edited: typedOn(location.key),
+    paid: typedBeforePaying(location.pathname),
+  }));
+  const pendingPrompt = useRef<string | null>(
+    handoff?.prompt
+      ? stillWaiting(handoff.prompt, before.edited?.prompt ?? handoff.prompt)
+      : null,
+  );
+  const pendingLesson = useRef<string | null>(
+    (handoff && before.edited?.lesson) ?? handoff?.lesson ?? null,
+  );
   const pictures = usePromptImages(handoff?.images);
   const imagesNow = useRef(pictures.images);
   imagesNow.current = pictures.images;
@@ -184,14 +202,19 @@ function Workshop() {
   const keyAsked = useRef(false);
   // Signing in swaps this page for a moment (the tool may have to move into the account first): what was
   // typed comes back with it, on the same address.
-  const typed = useRef({ at: "", prompt: "", lesson: "" });
-  const at = useRef(location.pathname);
-  at.current = location.pathname;
+  const typed = useRef(before.paid);
+  const at = useRef(location);
+  at.current = location;
   const onTyped = useCallback((prompt: string, lesson: string) => {
-    typed.current = { at: at.current, prompt, lesson };
+    const { key: entry, pathname: path } = at.current;
+    typed.current = { entry, path, prompt, lesson };
+    keepTyped(typed.current);
+    // A request still waiting for AI is the one in the box now.
+    pendingPrompt.current = stillWaiting(pendingPrompt.current, prompt);
+    pendingLesson.current = lesson || null;
   }, []);
   const typedHere =
-    typed.current.at === location.pathname ? typed.current : null;
+    typed.current?.path === location.pathname ? typed.current : null;
   const [savedLessons, setSavedLessons] = useState<LessonRecord[]>([]);
 
   useEffect(() => {
