@@ -6,7 +6,7 @@
     "title": "Chord Play-Along",
     "description": "Type a chord progression or a full chord chart with sections, repeats and endings, and a band plays it with you: loop the hard bars, take it through the keys, or drop out the bass or chords to play that part yourself. Show the scale to improvise over, through all twelve keys.",
     "category": "Play-along",
-    "instructions": "Press Play and change on the downbeat as the next chord comes up. Type your own chords (C G Am F) or a chart with bars (| Dm7 | G7 | Cmaj7 |), or pick one from Examples. Click the first and last bar of a hard spot to loop it; Advanced has the groove, practice speed, through the keys and turning off the part you play. To improvise, pick a vamp from Examples, show the scale on a keyboard or fretboard under Advanced, and take it through all twelve keys or a random key each time.",
+    "instructions": "Press Play and change on the downbeat as the next chord comes up. Type your own chords (C G Am F) or a chart with bars (| Dm7 | G7 | Cmaj7 |), or pick one from Examples. Click the first and last bar of a hard spot to loop it; Settings has the groove, practice speed, through the keys and turning off the part you play. To improvise, pick a vamp from Examples, show the scale on a keyboard or fretboard under Settings, and take it through all twelve keys or a random key each time.",
     "settings": [
       { "key": "progression", "label": "Chords or chart", "type": "text", "default": "C G Am F", "maxLength": 200, "help": "Chord symbols separated by spaces, or a chart: bars between |, [A] sections, |: repeats :|, 3/4" },
       { "key": "bpm", "label": "Tempo", "type": "number", "default": 70, "min": 40, "max": 280, "unit": "BPM" },
@@ -474,7 +474,7 @@ C G Am F</textarea>
   </div>
 
   <details class="lab-card" id="advanced">
-    <summary>Advanced</summary>
+    <summary>Settings</summary>
     <div class="advanced">
       <div class="group" id="loop-card" data-on="false">
         <h3>Loop the hard part</h3>
@@ -785,13 +785,18 @@ C G Am F</textarea>
 
   function useTempoMap() {
     if (chart?.meterMap.length) {
-      // The chart's own time signatures; before the first, the groove's meter.
-      const start =
-        playingBeats !== lab.clock.meter.beats &&
-        !chart.meterMap.some((mark) => mark.bar === 0)
-          ? [{ bar: 0, meter: [playingBeats, 4] }]
-          : [];
-      lab.clock.setTempoMap([...start, ...chart.meterMap]);
+      // The chart's own time signatures, every time through: the clock counts its bars on (for about
+      // 2,000 of them, over an hour).
+      const length = chart.bars.length;
+      const times = Math.ceil(2000 / length);
+      lab.clock.setTempoMap(
+        Array.from({ length: times }, (_, time) =>
+          chart.meterMap.map((mark) => ({
+            ...mark,
+            bar: mark.bar + time * length,
+          })),
+        ).flat(),
+      );
     } else lab.clock.setTempoMap(grooveMarks.length ? grooveMarks : null);
   }
 
@@ -858,7 +863,8 @@ C G Am F</textarea>
   // The scale to improvise with over a chord, from its third, fifth and seventh. The simpler
   // (pentatonic) scale keeps the major or minor sound; diminished and whole-tone chords keep their own.
   function scaleFor(symbol) {
-    const chord = lab.theory.Chord.get(symbol);
+    // Without a slash chord's bass: tonal counts the intervals from it, so Am7/G would have no third.
+    const chord = lab.theory.Chord.get(symbol.replace(/\/[A-G][#b]*$/, ""));
     if (chord.empty || !chord.tonic) return null;
     const has = (interval) => chord.intervals.includes(interval);
     let name;
@@ -1152,9 +1158,46 @@ C G Am F</textarea>
     topBpm = 0,
     passesPlayed = 0,
     choruses = 0,
+    lastPassDone = false, // the last pass of a loop that ends, played to its last beat
     shownShift = 0;
+
+  /** What was played, told at every bar: Next in a routine takes the tool away with no Stop. */
+  function report() {
+    if (!barsPlayed) return;
+    const { from, to } = loopBars();
+    const looped =
+      $("loop").checked && passesPlayed
+        ? `, looping bars ${from}–${to} ${passesPlayed === 1 ? "once" : `${passesPlayed} times`}`
+        : "";
+    const part =
+      $("bass").value === "off"
+        ? " playing bass"
+        : !$("chords").checked
+          ? " comping"
+          : "";
+    const what = isChart
+      ? "the chart"
+      : $("progression")
+          .value.split(/[\s,]+/)
+          .filter(Boolean)
+          .join(" ");
+    lab.result({
+      summary:
+        `${barsPlayed} ${barsPlayed === 1 ? "bar" : "bars"} of ${what}${part} up to ${topBpm} BPM${looped}`.slice(
+          0,
+          200,
+        ),
+      reps: passesPlayed || choruses || barsPlayed,
+      measurements: {
+        "top BPM": topBpm,
+        "bars played": barsPlayed,
+        ...(passesPlayed ? { "loop passes": passesPlayed } : {}),
+        ...(isChart && choruses ? { choruses } : {}),
+      },
+    });
+  }
   lab.clock.on("start", () => {
-    topBpm = Math.max(topBpm, Math.round(lab.clock.bpm * lab.clock.speed));
+    lastPassDone = false;
     // A random key order is new every time play starts; it begins in the written key.
     randomShifts = [0];
   });
@@ -1183,9 +1226,11 @@ C G Am F</textarea>
       if (beat === 0) {
         barsPlayed += 1;
         topBpm = Math.max(topBpm, Math.round(bpm));
+        // Times through are counted once finished.
         if (!looping && index === 0 && bar > 0) choruses += 1;
+        if (looping && passStart && pass > 0) passesPlayed += 1;
+        report();
       }
-      if (looping && passStart) passesPlayed += 1;
       const here = keyShift(bar, pass);
       const shown = chartFor(here);
       const now = shown.chordAt(bar, beat);
@@ -1195,6 +1240,11 @@ C G Am F</textarea>
           : (range.from?.bar ?? 0)
         : 0;
       const end = looping ? start + range.bars - 1 : Infinity;
+      lastPassDone =
+        looping &&
+        pass + 1 === range.repeat &&
+        bar === end &&
+        beat === meter.beats - 1;
       // The next different chord, looking ahead up to two bars (bars can change meter, so step each bar's own beats).
       let upcoming = "",
         upcomingBar = -1;
@@ -1264,42 +1314,14 @@ C G Am F</textarea>
     $("bar").textContent = "Ready";
     restingScale();
     persist();
-    if (!barsPlayed) return;
-    const { from, to } = loopBars();
-    const looped =
-      $("loop").checked && passesPlayed
-        ? `, looping bars ${from}–${to} ${passesPlayed} times`
-        : "";
-    const part =
-      $("bass").value === "off"
-        ? " playing bass"
-        : !$("chords").checked
-          ? " comping"
-          : "";
-    const what = isChart
-      ? "the chart"
-      : $("progression")
-          .value.split(/[\s,]+/)
-          .filter(Boolean)
-          .join(" ");
-    lab.result({
-      summary:
-        `${barsPlayed} bars of ${what}${part} up to ${topBpm} BPM${looped}`.slice(
-          0,
-          200,
-        ),
-      reps: passesPlayed || choruses || barsPlayed,
-      measurements: {
-        "top BPM": topBpm,
-        "bars played": barsPlayed,
-        ...(passesPlayed ? { "loop passes": passesPlayed } : {}),
-        ...(isChart && choruses ? { choruses } : {}),
-      },
-    });
+    if (lastPassDone) passesPlayed += 1;
+    lastPassDone = false;
+    report();
   });
 
+  let kept = null; // what the musician had saved
   function persist() {
-    lab.save({
+    const now = {
       progression: $("progression").value,
       barsPerChord: Number($("barsPerChord").value),
       style: $("style").value,
@@ -1322,7 +1344,11 @@ C G Am F</textarea>
       keys: $("keys").value,
       scale: $("scale").value,
       pentatonic: $("pentatonic").checked,
-    });
+    };
+    // A routine's own settings never replace the musician's: only what a routine can't set is saved then.
+    if (lab.settings.preset)
+      for (const key of Object.keys(lab.settings.values)) delete now[key];
+    lab.save(lab.settings.preset ? { ...kept, ...now } : now);
   }
 
   $("progression").addEventListener("input", () => {
@@ -1401,6 +1427,7 @@ C G Am F</textarea>
 
   // A routine opens the play-along with its own chords, tempo and groove; otherwise the last ones.
   lab.load().then((saved) => {
+    kept = saved;
     const start = lab.settings.preset
       ? { ...saved, ...lab.settings.values }
       : { ...lab.settings.values, ...saved };
