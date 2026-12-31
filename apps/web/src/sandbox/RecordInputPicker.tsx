@@ -24,6 +24,16 @@ const c = classes(styles);
 export const recordsTakes = (html: string) =>
   /\blab\.takes\.record\b/.test(html);
 
+/** The inputs to choose from: a chosen one that is unplugged stays in the list, so another can be chosen instead. */
+export function inputOptions(
+  devices: readonly { id: string; label: string }[],
+  input: Pick<RecordInput, "deviceId" | "label">,
+): { id: string; label: string }[] {
+  const { deviceId: id, label: name } = input;
+  if (!id || devices.some((device) => device.id === id)) return [...devices];
+  return [...devices, { id, label: t("{name} (not connected)", { name }) }];
+}
+
 const CHECK_MS = 60_000;
 const CHANNELS = [1, 2, 3, 4, 5, 6, 7, 8];
 
@@ -90,6 +100,7 @@ export function RecordInputPicker({
 
   const choose = (next: RecordInput) => {
     stopCheck();
+    setError("");
     setInput(next);
     saveRecordInput(next);
     setChannels(0);
@@ -155,11 +166,7 @@ export function RecordInputPicker({
         {devices ? (
           <Field label={t("Input device")}>
             <select
-              value={
-                devices.some((d) => d.id === input.deviceId)
-                  ? input.deviceId
-                  : ""
-              }
+              value={input.deviceId}
               disabled={busy}
               onChange={(event) => {
                 const device = devices.find((d) => d.id === event.target.value);
@@ -171,7 +178,7 @@ export function RecordInputPicker({
               }}
             >
               <option value="">{t("Default microphone")}</option>
-              {devices.map((d) => (
+              {inputOptions(devices, input).map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.label}
                 </option>

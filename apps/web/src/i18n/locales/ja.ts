@@ -2475,6 +2475,11 @@ const catalog: Catalog = {
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "歌う人のために：サイレン、5音のスケール、リップロールを、自分の楽な音域で、半音ずつ上がって頂点まで行き、また下りてきます。",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "声の種類を選ぶか、「Find my range」を押して、楽に出る低い音、次に楽に出る高い音を歌います。練習を選んで「Start」を押すと、キーとパターンが流れます。そのあとに歌うか、ピアノと一緒に歌います。キーは毎回半音ずつ上がり、音域の一番上まで行くと下がっていきます。キーの横の矢印で低いキーや高いキーに移れます。無理は禁物です。きつく感じたら、キーを下げるか休みましょう。",
+  "Recording couldn't be loaded. Check your connection and try again.": "録音機能を読み込めませんでした。接続を確認して、もう一度お試しください。",
+  "The sound couldn't start. Press the button again.": "音を開始できませんでした。もう一度ボタンを押してください。",
+  "{name} (not connected)": "{name}（未接続）",
+  "Your saved recordings couldn't be read.": "保存した録音を読み込めませんでした。",
+  "Some of your recordings couldn't be read, so they aren't listed.": "一部の録音を読み込めなかったため、一覧に表示されていません。",
 };
 
 export default catalog;

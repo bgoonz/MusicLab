@@ -3179,7 +3179,7 @@ export function browserLooperEnv(
       ]);
       if (context.state === "suspended") {
         void context.close().catch(() => {});
-        throw new Error("The sound couldn't start. Press the button again.");
+        throw new Error(t("The sound couldn't start. Press the button again."));
       }
       return context as unknown as LooperContext;
     },
