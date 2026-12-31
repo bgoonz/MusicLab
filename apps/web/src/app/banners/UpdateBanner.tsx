@@ -122,7 +122,7 @@ export function UpdateBanner() {
       >
         <span>
           {t(
-            "Practice Lab was just updated. Reload to get the new version; anything you were building carries on.",
+            "Practice Lab was just updated. Reload to get the new version. If a tool is being built, wait for it to finish first.",
           )}
         </span>
         <Button variant="primary" size="sm" onClick={() => location.reload()}>

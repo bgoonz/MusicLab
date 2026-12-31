@@ -144,7 +144,6 @@ const catalog: Catalog = {
   "Less": "Menos",
 
   // app/banners/BuildingElsewhereNotice.tsx
-  "Your tool is still being built. A note will show here when it's ready, and it will be in [Your tools](/tools).": "Sua ferramenta ainda está sendo criada. Um aviso vai aparecer aqui quando ela estiver pronta, e ela vai estar em [Suas ferramentas](/tools).",
 
   // app/credits/BuyCredits.tsx
   "Buy credits": "Comprar créditos",
@@ -331,7 +330,6 @@ const catalog: Catalog = {
   "Reload": "Recarregar",
   "Practice Lab was just updated": "O Practice Lab acabou de ser atualizado",
   "Loading the new version…": "Carregando a nova versão…",
-  "This page needs the new version. {reload} to get it; anything you were building carries on.": "Esta página precisa da nova versão. {reload} para obtê-la; o que você estava criando continua.",
 
   // app/frame/PagePlaceholder.tsx
   "Loading page…": "Carregando página…",
@@ -684,7 +682,6 @@ const catalog: Catalog = {
 
   // app/banners/UpdateBanner.tsx
   "Your account changed in another tab. Reload this page to carry on here.": "Sua conta mudou em outra aba. Recarregue esta página para continuar aqui.",
-  "Practice Lab was just updated. Reload to get the new version; anything you were building carries on.": "O Practice Lab acabou de ser atualizado. Recarregue para obter a nova versão; o que você estava criando continua.",
   "A new version of Practice Lab is available.": "Há uma nova versão do Practice Lab disponível.",
 
   // app/interaction/action.tsx
@@ -2540,6 +2537,11 @@ const catalog: Catalog = {
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "Para cantores: sirenes, escalas de cinco notas e vibração de lábios na sua própria extensão confortável, subindo meio tom de cada vez até o topo e descendo de volta.",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "Escolha sua voz, ou toque em “Find my range” e cante uma nota grave confortável, depois uma aguda confortável. Escolha um exercício e toque em “Start”: você ouve o tom e o padrão e canta em seguida, ou canta junto com o piano. O tom sobe meio tom a cada vez até o topo da sua extensão e depois desce de novo. As setas ao lado do tom levam você mais para baixo ou para cima. Nunca force: se um tom parecer cansativo, desça ou pare.",
+  "Offline. An open tool still works; opening another needs a connection.": "Sem conexão. Uma ferramenta já aberta continua funcionando; para abrir outra, é preciso ter conexão.",
+  "{feature} needs a connection.": "{feature} precisa de conexão.",
+  "Practice Lab was just updated. Reload to get the new version. If a tool is being built, wait for it to finish first.": "O Practice Lab acabou de ser atualizado. Recarregue para obter a nova versão. Se uma ferramenta estiver sendo criada, espere ela terminar primeiro.",
+  "This page needs the new version. {reload} to get it. If a tool is being built, wait for it to finish first.": "Esta página precisa da nova versão. {reload} para obtê-la. Se uma ferramenta estiver sendo criada, espere ela terminar primeiro.",
+  "Your tool is still being built. Keep Practice Lab open: a note will show here when it's ready, and it will be in [Your tools](/tools).": "Sua ferramenta ainda está sendo criada. Deixe o Practice Lab aberto: um aviso vai aparecer aqui quando ela estiver pronta, e ela vai estar em [Suas ferramentas](/tools).",
 };
 
 export default catalog;

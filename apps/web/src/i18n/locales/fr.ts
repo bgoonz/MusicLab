@@ -144,7 +144,6 @@ const catalog: Catalog = {
   "Less": "Moins",
 
   // app/banners/BuildingElsewhereNotice.tsx
-  "Your tool is still being built. A note will show here when it's ready, and it will be in [Your tools](/tools).": "Votre outil est encore en cours de création. Un message s'affichera ici quand il sera prêt, et vous le trouverez dans [Vos outils](/tools).",
 
   // app/credits/BuyCredits.tsx
   "Buy credits": "Acheter des crédits",
@@ -331,7 +330,6 @@ const catalog: Catalog = {
   "Reload": "Recharger",
   "Practice Lab was just updated": "Practice Lab vient d'être mis à jour",
   "Loading the new version…": "Chargement de la nouvelle version…",
-  "This page needs the new version. {reload} to get it; anything you were building carries on.": "Cette page a besoin de la nouvelle version. {reload} pour l'obtenir\u00a0; ce que vous étiez en train de créer continue.",
 
   // app/frame/PagePlaceholder.tsx
   "Loading page…": "Chargement de la page…",
@@ -684,7 +682,6 @@ const catalog: Catalog = {
 
   // app/banners/UpdateBanner.tsx
   "Your account changed in another tab. Reload this page to carry on here.": "Votre compte a changé dans un autre onglet. Rechargez cette page pour continuer ici.",
-  "Practice Lab was just updated. Reload to get the new version; anything you were building carries on.": "Practice Lab vient d'être mis à jour. Rechargez pour obtenir la nouvelle version\u00a0; ce que vous étiez en train de créer continue.",
   "A new version of Practice Lab is available.": "Une nouvelle version de Practice Lab est disponible.",
 
   // app/interaction/action.tsx
@@ -2540,6 +2537,11 @@ const catalog: Catalog = {
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "Pour les chanteurs\u00a0: sirènes, gammes de cinq notes et trilles des lèvres dans votre propre tessiture confortable, en montant d'un demi-ton à la fois jusqu'en haut, puis en redescendant.",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "Choisissez votre voix, ou appuyez sur «\u00a0Find my range\u00a0» et chantez une note grave facile, puis une aiguë facile. Choisissez un exercice et appuyez sur «\u00a0Start\u00a0»\u00a0: vous entendez la tonalité et le motif, puis vous le chantez à votre tour, ou vous chantez avec le piano. La tonalité monte d'un demi-ton à chaque fois jusqu'en haut de votre tessiture, puis redescend. Les flèches à côté de la tonalité vous mènent plus bas ou plus haut. Ne forcez jamais\u00a0: si une tonalité vous fatigue, descendez ou arrêtez.",
+  "Offline. An open tool still works; opening another needs a connection.": "Hors ligne. Un outil déjà ouvert fonctionne toujours\u00a0; pour en ouvrir un autre, il faut une connexion.",
+  "{feature} needs a connection.": "{feature} nécessite une connexion.",
+  "Practice Lab was just updated. Reload to get the new version. If a tool is being built, wait for it to finish first.": "Practice Lab vient d'être mis à jour. Rechargez pour obtenir la nouvelle version. Si un outil est en cours de création, attendez d'abord qu'il soit terminé.",
+  "This page needs the new version. {reload} to get it. If a tool is being built, wait for it to finish first.": "Cette page a besoin de la nouvelle version. {reload} pour l'obtenir. Si un outil est en cours de création, attendez d'abord qu'il soit terminé.",
+  "Your tool is still being built. Keep Practice Lab open: a note will show here when it's ready, and it will be in [Your tools](/tools).": "Votre outil est encore en cours de création. Laissez Practice Lab ouvert\u00a0: un message s'affichera ici quand il sera prêt, et vous le trouverez dans [Vos outils](/tools).",
 };
 
 export default catalog;

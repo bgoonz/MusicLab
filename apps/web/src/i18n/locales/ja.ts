@@ -144,7 +144,6 @@ const catalog: Catalog = {
   "Less": "閉じる",
 
   // app/banners/BuildingElsewhereNotice.tsx
-  "Your tool is still being built. A note will show here when it's ready, and it will be in [Your tools](/tools).": "ツールはまだ作成中です。完成するとここにお知らせが表示され、[マイツール](/tools)に追加されます。",
 
   // app/credits/BuyCredits.tsx
   "Buy credits": "クレジットを購入",
@@ -331,7 +330,6 @@ const catalog: Catalog = {
   "Reload": "再読み込み",
   "Practice Lab was just updated": "Practice Lab が更新されました",
   "Loading the new version…": "新しいバージョンを読み込んでいます…",
-  "This page needs the new version. {reload} to get it; anything you were building carries on.": "このページには新しいバージョンが必要です。{reload}して取得してください。作成中のものはそのまま続きます。",
 
   // app/frame/PagePlaceholder.tsx
   "Loading page…": "ページを読み込んでいます…",
@@ -684,7 +682,6 @@ const catalog: Catalog = {
 
   // app/banners/UpdateBanner.tsx
   "Your account changed in another tab. Reload this page to carry on here.": "別のタブでアカウントが変わりました。ここで続けるには、このページを再読み込みしてください。",
-  "Practice Lab was just updated. Reload to get the new version; anything you were building carries on.": "Practice Lab が更新されました。再読み込みすると新しいバージョンになります。作成中のものはそのまま続きます。",
   "A new version of Practice Lab is available.": "Practice Lab の新しいバージョンがあります。",
 
   // app/interaction/action.tsx
@@ -2540,6 +2537,11 @@ const catalog: Catalog = {
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "歌う人のために：サイレン、5音のスケール、リップロールを、自分の楽な音域で、半音ずつ上がって頂点まで行き、また下りてきます。",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "声の種類を選ぶか、「Find my range」を押して、楽に出る低い音、次に楽に出る高い音を歌います。練習を選んで「Start」を押すと、キーとパターンが流れます。そのあとに歌うか、ピアノと一緒に歌います。キーは毎回半音ずつ上がり、音域の一番上まで行くと下がっていきます。キーの横の矢印で低いキーや高いキーに移れます。無理は禁物です。きつく感じたら、キーを下げるか休みましょう。",
+  "Offline. An open tool still works; opening another needs a connection.": "オフラインです。開いているツールはそのまま使えます。ほかのツールを開くにはインターネット接続が必要です。",
+  "{feature} needs a connection.": "{feature}を使うにはインターネット接続が必要です。",
+  "Practice Lab was just updated. Reload to get the new version. If a tool is being built, wait for it to finish first.": "Practice Lab が更新されました。再読み込みすると新しいバージョンになります。ツールを作成中の場合は、完成してから再読み込みしてください。",
+  "This page needs the new version. {reload} to get it. If a tool is being built, wait for it to finish first.": "このページには新しいバージョンが必要です。{reload}して取得してください。ツールを作成中の場合は、完成してからにしてください。",
+  "Your tool is still being built. Keep Practice Lab open: a note will show here when it's ready, and it will be in [Your tools](/tools).": "ツールはまだ作成中です。Practice Lab を開いたままにしてください。完成するとここにお知らせが表示され、[マイツール](/tools)に追加されます。",
 };
 
 export default catalog;
