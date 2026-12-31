@@ -356,7 +356,7 @@ export interface FitOptions {
    */
   top?: number;
   /** How many passes were recorded at each sample of the loop (default 1): the loop is in the take as often. */
-  passes?: Uint8Array;
+  passes?: Uint16Array;
   /** The loop was silent until the take began (a count-in), so nothing of its end rings on into the start. */
   silentBefore?: boolean;
   /**
@@ -517,7 +517,7 @@ export function fitEcho(
       out.set(x);
       return out;
     };
-    const passes = new Uint8Array(n + unheard).fill(1);
+    const passes = new Uint16Array(n + unheard).fill(1);
     if (o.passes) passes.set(o.passes);
     // Past the take's end the loop's ending is still arriving, then the loop plays on: the seam holds that.
     const seam = o.seam ?? 0;

@@ -573,7 +573,7 @@ const FAINT_DB = -35;
 function passesOf(n: number, heard: CleanJob["heard"], delay: number) {
   const late = heard?.silentBefore ? Math.max(0, Math.round(delay)) : 0;
   if (!heard || (heard.length === n && !late)) return undefined;
-  const passes = new Uint8Array(n).fill(Math.floor(heard.length / n));
+  const passes = new Uint16Array(n).fill(Math.floor(heard.length / n));
   for (let i = 0; i < heard.length % n; i++) {
     const at = (heard.start + i) % n;
     passes[at] = passes[at]! + 1;
