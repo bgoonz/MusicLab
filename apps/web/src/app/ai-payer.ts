@@ -32,7 +32,10 @@ export function availability(account: {
   const open = Boolean(free && free.budgetOpen && !free.paused);
   const builds = open ? free!.remaining : 0;
   const fixes = open ? (free!.repairsRemaining ?? 0) : 0;
-  const assists = open ? free!.assists.remaining : 0;
+  const assists =
+    free && !free.paused && (free.assistsOpen ?? free.budgetOpen)
+      ? free.assists.remaining
+      : 0;
   // Credits are the musician's own money: a paused or used-up free allowance doesn't touch them.
   const pay = (left: number): PayerAvailability => ({
     key: account.key,

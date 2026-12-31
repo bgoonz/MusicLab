@@ -275,6 +275,8 @@ export class CreditLedger {
     uid: string;
     paymentIntent: string;
     cents: number;
+    /** Set-aside credit this very refund was matched to, 0 when it wasn't. */
+    matched?: number;
     leeway: number;
     now: number;
   }) {
@@ -299,9 +301,14 @@ export class CreditLedger {
     const waiting = await this.setAsideMicro(refund.uid, refund.now);
     const refunded =
       setAside.reduce((sum, r) => sum + r.amountMicro, 0) - waiting;
-    const match = setAside.find(
-      (r) => Math.abs(r.amountMicro - refunded) <= refund.leeway,
-    );
+    // An earlier request closed by hand and paid back outside Stripe still counts in `waiting`, so what this
+    // refund was matched to is looked at as well.
+    const amounts = [refunded, refund.matched ?? 0].filter((n) => n > 0);
+    const match = amounts
+      .map((amount) =>
+        setAside.find((r) => Math.abs(r.amountMicro - amount) <= refund.leeway),
+      )
+      .find(Boolean);
     if (waiting <= refund.leeway) settled.push(...setAside.map((r) => r.id));
     else if (match) settled.push(match.id);
     for (const id of settled)

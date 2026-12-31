@@ -161,9 +161,12 @@ export function HelpPanel() {
         .map((m) => ({
           role: m.role,
           // Its "show" marks count the controls of the page as it was then.
-          text: m.text
-            .replace(/\[\[show:\d+\]\]/g, "")
-            .slice(0, HELP_MAX_MESSAGE),
+          // One that was only a mark still needs words: an empty turn is refused.
+          text:
+            m.text
+              .replace(/\[\[show:\d+\]\]/g, "")
+              .trim()
+              .slice(0, HELP_MAX_MESSAGE) || "(Pointed at it on the page.)",
         }));
       // The history must start with a question.
       while (turns[0]?.role === "assistant") turns.shift();

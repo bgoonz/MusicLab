@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { refundableMicro, type CreditMove } from "./credit-math";
+import {
+  estimatedBuilds,
+  refundableMicro,
+  type CreditMove,
+} from "./credit-math";
+
+it("promises no build for credits that can't start one", () => {
+  expect(estimatedBuilds(990_000)).toBe(0);
+  expect(estimatedBuilds(1_000_000)).toBe(1);
+  expect(estimatedBuilds(3_571_429)).toBe(4);
+});
 
 /** The history as the Worker sends it: newest first, each entry with the balance after it. */
 function history(

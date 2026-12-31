@@ -58,6 +58,7 @@ import {
   count,
   estimatedBuilds as builds,
   money,
+  REQUEST_HOLD_MICRO,
   refundableMicro,
 } from "./credit-math";
 
@@ -419,7 +420,11 @@ export function BillingPanel() {
           {loaded && (
             <p className={c("muted small")}>
               {balance > 0
-                ? T.credits.balance(builds(balance))
+                ? balance < REQUEST_HOLD_MICRO
+                  ? T.credits.tooFew(count(inCredits(REQUEST_HOLD_MICRO)))
+                  : builds(balance) === 1
+                    ? T.credits.one
+                    : T.credits.balance(builds(balance))
                 : T.credits.none}
             </p>
           )}

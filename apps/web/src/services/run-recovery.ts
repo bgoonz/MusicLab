@@ -3,7 +3,7 @@ import {
   CREDITS_SHORT_CODE,
   type RunStatus,
 } from "@practice-lab/protocol";
-import { ServerError } from "./paid-limit";
+import { ServerError, serverError } from "./paid-limit";
 
 /**
  * When the stream of an AI request breaks (9 December: iOS drops it while Safari is in the
@@ -85,9 +85,13 @@ function failedRun(status: RunStatus): Error {
     return new ServerError(
       friendlyError(status.error ?? "The request failed."),
       status.code,
+      false,
+      status.resumable !== false,
     );
-  return new Error(
+  // With its code: a paid spending limit also offers the refund, as when its stream hadn't broken.
+  return serverError(
     `${friendlyError(status.error ?? "The request failed.")}${chargeNote(status)}`,
+    status.code,
   );
 }
 

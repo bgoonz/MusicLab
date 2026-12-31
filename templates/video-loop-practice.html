@@ -1604,13 +1604,14 @@
       current ? (files[openId] ??= { notes: "", looped: 0 }) : null;
     /** Notes saved under the name alone go to the first recording of that name opened. */
     function takeOldEntry() {
-      if (files[openId]) return;
+      // Just recorded: it has no notes yet, whatever another take of that name has.
+      if (files[openId] || state.recorded) return;
       // Browsers can read the length of one recording a little differently.
       const [, seconds] = openId.split(/\|(?=\d+$)/);
       const near = Object.keys(files).find(
         (key) =>
           key.startsWith(`${current}|`) &&
-          Math.abs(Number(key.slice(current.length + 1)) - seconds) <= 2,
+          Math.abs(Number(key.slice(current.length + 1)) - seconds) <= 1,
       );
       if (near) files[openId] = { ...files[near] };
       if (near || !files[current]) return;

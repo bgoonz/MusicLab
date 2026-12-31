@@ -165,8 +165,9 @@ function paying(
       base.generate(
         {
           ...request,
-          // Carrying on from a build that ran short of credits: that was a credits build.
-          payWith: payWith ?? (request.resume ? "credits" : undefined),
+          // Carrying on from a build that ran short of credits: that was a credits build. A key of the
+          // musician's own still comes first (services/free-then-key.ts).
+          payWith: request.resume && !request.ownKey ? "credits" : payWith,
         },
         onEvent,
         signal,
@@ -370,7 +371,11 @@ export function AiProvider({ children }: { children: ReactNode }) {
         reason: explainError(freeFailed),
       });
     if (!free) return null;
-    if (!free.budgetOpen)
+    if (
+      !(kind === "assist"
+        ? (free.assistsOpen ?? free.budgetOpen)
+        : free.budgetOpen)
+    )
       return t(
         "Other people have used up this month's shared free-AI budget. It comes back on {date}. Your own free allowance does not reset. Until then, use your key or paid credits.",
         { date: budgetBack },

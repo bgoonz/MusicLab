@@ -347,6 +347,8 @@ export class FreeStore {
       outputHash?: string;
       now: number;
       releaseUser?: boolean;
+      /** False when the failure was ours (our key, the model service): it doesn't count towards the pause. */
+      countFailure?: boolean;
     },
     reclaiming = false,
   ) {
@@ -393,7 +395,7 @@ export class FreeStore {
           run.releaseUser === false ? 0 : 1,
           run.id,
           run.ok ? 1 : 0,
-          run.ok ? 0 : 1,
+          run.ok || run.countFailure === false ? 0 : 1,
           run.uid,
           run.id,
           token,

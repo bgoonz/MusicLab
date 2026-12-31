@@ -11,8 +11,17 @@ import { ServerError } from "../services/paid-limit";
 import {
   RECONNECTING,
   friendlyError,
+  waitForRun,
   withRecovery,
 } from "../services/run-recovery";
+import { heldRuns, holdRun } from "../services/build-history";
+import type { ToolGenerator } from "../services/generation";
+import {
+  forgetRequest,
+  openRequest,
+  rememberRequest,
+  textFingerprint,
+} from "../services/open-request";
 import { DEFAULT_MODEL } from "@practice-lab/generator";
 import { AiProgress, PickedModel } from "../app/AiProgress";
 import {
@@ -30,15 +39,25 @@ export interface CleanupState extends AiProgressState {
   replaceable?: boolean;
 }
 
+type Cleaned = { digest: LessonDigest; usage?: GenerateUsage };
+
+/** The notes in a finished run's last event. */
+const notesOf = (event: unknown): Cleaned | undefined => {
+  const e = event as ({ type?: string } & Partial<Cleaned>) | undefined;
+  return e?.type === "lesson" && e.digest
+    ? { digest: e.digest, ...(e.usage ? { usage: e.usage } : {}) }
+    : undefined;
+};
+
 /** Runs the AI lesson cleanup with the current key and model, with progress and cancel. */
 export function useLessonCleanup() {
   const ai = useAi();
-  const { analytics } = useServices();
+  const { analytics, user } = useServices();
   const [state, setState] = useState<CleanupState>({ busy: false });
   const abort = useRef<AbortController | null>(null);
   const running = useRef<{
     runId: string;
-    cancel?: (runId: string) => Promise<void>;
+    cancel?: ToolGenerator["cancelRun"];
   } | null>(null);
 
   /** Stops it at the Worker too: cut off here only, it would finish there and use up a request. */
@@ -54,7 +73,7 @@ export function useLessonCleanup() {
   async function run(
     transcript: string,
     replace = false,
-  ): Promise<{ digest: LessonDigest; usage?: GenerateUsage } | null> {
+  ): Promise<Cleaned | null> {
     const generator = ai.assistGenerator();
     if (!generator) {
       ai.askForAi();
@@ -72,13 +91,32 @@ export function useLessonCleanup() {
     abort.current = controller;
     setState({ busy: true, ...startProgress(Date.now()) });
     const runId = generator.runStatus ? crypto.randomUUID() : undefined;
-    running.current = runId
-      ? {
-          runId,
-          ...(generator.cancelRun ? { cancel: generator.cancelRun } : {}),
-        }
-      : null;
+    let release = () => {};
+    const waitOn = (id: string, from: ToolGenerator) => {
+      release();
+      release = holdRun(id);
+      running.current = { runId: id, cancel: from.cancelRun };
+    };
     try {
+      const about = await textFingerprint(transcript);
+      // Asked for these very notes before the page was reloaded: the Worker went on, so they are collected.
+      const earlier = replace
+        ? undefined
+        : await notesAskedBefore(about, controller.signal, waitOn);
+      if (earlier) {
+        setState({ busy: false });
+        analytics.count("lesson_cleaned");
+        return earlier;
+      }
+      if (runId) {
+        waitOn(runId, generator);
+        rememberRequest(user.id, {
+          runId,
+          kind: "lesson",
+          about,
+          at: Date.now(),
+        });
+      }
       const result = await withRecovery(
         (signal) =>
           generator.digestLesson(
@@ -93,6 +131,9 @@ export function useLessonCleanup() {
             {
               ...(replace ? { replace: true } : {}),
               ...(runId ? { runId } : {}),
+              onOwnKey: () => {
+                if (runId) forgetRequest(user.id, runId);
+              },
             },
           ),
         {
@@ -100,14 +141,7 @@ export function useLessonCleanup() {
           ...(generator.runStatus
             ? { lookup: { status: generator.runStatus } }
             : {}),
-          result: (event) => {
-            const e = event as
-              | { type?: string; digest?: LessonDigest; usage?: GenerateUsage }
-              | undefined;
-            return e?.type === "lesson" && e.digest
-              ? { digest: e.digest, ...(e.usage ? { usage: e.usage } : {}) }
-              : undefined;
-          },
+          result: notesOf,
           signal: controller.signal,
           onReconnecting: () =>
             setState((s) => ({ ...s, message: RECONNECTING })),
@@ -129,9 +163,41 @@ export function useLessonCleanup() {
       });
       return null;
     } finally {
-      if (abort.current === controller) abort.current = null;
-      if (running.current?.runId === runId) running.current = null;
+      if (abort.current === controller) {
+        abort.current = null;
+        running.current = null;
+      }
+      if (runId) forgetRequest(user.id, runId);
+      release();
       if (generator.kind === "free") ai.refreshFree();
+    }
+  }
+
+  /** The notes a request from before a reload made of this text, waited for if it is still running. */
+  async function notesAskedBefore(
+    about: string,
+    signal: AbortSignal,
+    waitOn: (runId: string, from: ToolGenerator) => void,
+  ): Promise<Cleaned | undefined> {
+    const from = ai.runLookup();
+    const open = openRequest(user.id, "lesson", about);
+    if (!open || !from?.runStatus) return undefined;
+    if ((await heldRuns()).has(open.runId)) return undefined;
+    waitOn(open.runId, from);
+    setState((s) => ({ ...s, message: RECONNECTING }));
+    try {
+      return await waitForRun({
+        runId: open.runId,
+        lookup: { status: from.runStatus },
+        result: notesOf,
+        signal,
+      });
+    } catch (error) {
+      // It came to nothing (or never arrived): they are asked for now.
+      if (signal.aborted) throw error;
+      return undefined;
+    } finally {
+      forgetRequest(user.id, open.runId);
     }
   }
 

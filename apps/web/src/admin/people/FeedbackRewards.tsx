@@ -248,8 +248,9 @@ function RewardList({ db }: { db: Firestore }) {
       replace(await run(token));
       void logAdminAction(db, user.email, done);
     } catch (e) {
+      // The list is read again first: that clears the line this is told in.
+      await load();
       setError((e as Error).message);
-      void load();
     } finally {
       setBusy(null);
     }

@@ -32,6 +32,8 @@ const fake = vi.hoisted(() => ({
   ai: {} as Record<string, unknown>,
   collectable: [] as unknown[],
   finished: [] as unknown[],
+  reopened: [] as string[],
+  started: 0,
 }));
 vi.mock("../app/ai", () => ({ useAi: () => fake.ai }));
 vi.mock("../app/services", () => ({
@@ -47,7 +49,11 @@ vi.mock("../services/build-history", () => ({
     fake.finished.push(result),
   heldRuns: async () => new Set(),
   holdRun: () => () => {},
-  startBuild: () => ({ id: "h1" }),
+  startBuild: () => ({ id: `h${++fake.started}` }),
+  reopenBuild: (_owner: string, id: string) => {
+    fake.reopened.push(id);
+    return { id, mode: "create", startedAt: 0, run: { id: "r", attempt: 0 } };
+  },
 }));
 vi.mock("../services/funnel", () => ({
   reportFunnel: () => {},
@@ -71,7 +77,7 @@ vi.mock("../services/unsaved-build", async (importOriginal) => ({
   saveWithRetry: (save: () => Promise<unknown>) => save(),
 }));
 
-import { loadUnsavedBuild } from "../services/unsaved-build";
+import { loadUnsavedBuilds } from "../services/unsaved-build";
 import { savePausedBuild, loadPausedBuild } from "../services/paused-build";
 import { ServerError } from "../services/paid-limit";
 import type { RunOutcome } from "./delivery";
@@ -141,6 +147,8 @@ beforeEach(() => {
   storage.clear();
   fake.collectable = [];
   fake.finished = [];
+  fake.reopened = [];
+  fake.started = 0;
   vi.stubGlobal("localStorage", {
     getItem: (k: string) => storage.get(k) ?? null,
     setItem: (k: string, v: string) => storage.set(k, v),
@@ -316,11 +324,86 @@ it("keeps a build whose save failed for the page it was started on (10-10)", asy
   deps.save.mockRejectedValueOnce(new Error("offline"));
   calls[0]!.resolve({ tool, summary: "Done." });
   await flush();
-  expect(loadUnsavedBuild("u1", "/calendar")).toBeNull();
-  expect(loadUnsavedBuild("u1", "/new")).not.toBeNull();
+  expect(loadUnsavedBuilds("u1", "/calendar")).toHaveLength(0);
+  expect(loadUnsavedBuilds("u1", "/new")).toHaveLength(1);
   expect(fake.finished).toEqual([
     expect.objectContaining({ status: "failed", page: "/new" }),
   ]);
+});
+
+it("a build that waits to be saved outlives the ones after it, until it is saved itself", async () => {
+  const { generation, deps } = setup();
+  const waiting = () =>
+    loadUnsavedBuilds("u1", "/new").map((kept) => kept.run.label);
+  generation.create("first");
+  deps.save.mockRejectedValueOnce(new Error("offline"));
+  calls[0]!.resolve({ tool, summary: "Done." });
+  await flush();
+  generation.create("second");
+  calls[1]!.resolve({ tool, summary: "Done." });
+  await flush();
+  expect(waiting()).toEqual(["Built: first"]);
+  generation.create("third");
+  deps.save.mockRejectedValueOnce(new Error("offline"));
+  calls[2]!.resolve({ tool, summary: "Done." });
+  await flush();
+  expect(waiting()).toEqual(["Built: first", "Built: third"]);
+  // Save again is about the newest, then the one before it.
+  generation.saveAgain();
+  await flush();
+  expect(waiting()).toEqual(["Built: first"]);
+  generation.saveAgain();
+  await flush();
+  expect(waiting()).toEqual([]);
+});
+
+it("a build that had nothing to carry on from starts again, and isn't said to carry on", async () => {
+  const { generation, generator } = setup();
+  generation.create("a drone");
+  calls[0]!.reject(
+    new ServerError("Not enough credits.", "credits_short", false, false),
+  );
+  await flush();
+  expect(state()).toMatchObject({ paused: true });
+  expect(loadPausedBuild("u1", "/new")).not.toHaveProperty("resumeRunId");
+  generation.continuePaused();
+  expect(generator.generate.mock.calls[1]![0]).not.toHaveProperty("resume");
+});
+
+it("collects a build that had already finished when it was cancelled", async () => {
+  const { generation, generator, deps } = setup();
+  const done = {
+    status: "done",
+    event: { type: "tool", tool, summary: "Done." },
+  };
+  Object.assign(generator, {
+    cancelRun: async () => false,
+    runStatus: async () => done,
+  });
+  fake.ai.runLookup = () => generator;
+  generation.create("first");
+  generation.cancel();
+  await flush();
+  await flush();
+  expect(fake.reopened).toEqual(["h1"]);
+  expect(deps.save).toHaveBeenCalledTimes(1);
+  expect(state()).toMatchObject({ busy: false, summary: "Done." });
+});
+
+it("keeps a build cancelled offline to be asked about, instead of losing it", async () => {
+  vi.stubGlobal("navigator", { onLine: false });
+  vi.stubGlobal("window", { addEventListener: () => {} });
+  try {
+    const { generation, generator } = setup();
+    Object.assign(generator, { cancelRun: async () => null });
+    generation.create("first");
+    generation.cancel();
+    await flush();
+    expect(fake.reopened).toEqual(["h1"]);
+    expect(state().error).toBe("Cancelled.");
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 
 const picture = "data:image/jpeg;base64,QUJD";

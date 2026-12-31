@@ -343,6 +343,20 @@ describe("a refund set aside and marked refunded by hand", () => {
     await w.refundedInStripe("pi_2", 500);
     expect(await w.balance()).toBe(0);
   });
+
+  it("paid back outside Stripe, doesn't keep a later request open once that one is refunded", async () => {
+    const w = await setAside();
+    w.later(30 * 24 * 3_600_000);
+    await w.buy();
+    w.stripe.answers.push("refused", "refused");
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    await w.refund();
+    quiet.mockRestore();
+    expect((await w.requests()).at(-1)?.status).toBe("open");
+    await w.refundedInStripe("pi_2", 500);
+    expect((await w.requests()).at(-1)?.status).toBe("done");
+    expect(await w.balance()).toBe(0);
+  });
 });
 
 describe("two refunds set aside by hand", () => {

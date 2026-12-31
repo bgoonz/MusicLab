@@ -44,7 +44,7 @@ import {
   useWorkshopPresence,
 } from "../services/build-history";
 import { loadPausedBuild } from "../services/paused-build";
-import { loadUnsavedBuild } from "../services/unsaved-build";
+import { loadUnsavedBuilds } from "../services/unsaved-build";
 import { SignInNudge } from "../app/SignInNudge";
 import { useDeleteTool } from "../tool/useDeleteTool";
 import { useLeaveWarning } from "../app/leave-warning";
@@ -101,7 +101,7 @@ export function WorkshopPage() {
       params.has("code") ||
       params.has("credits") ||
       loadPausedBuild(user.id, "/new") ||
-      loadUnsavedBuild(user.id, "/new") ||
+      loadUnsavedBuilds(user.id, "/new").length ||
       collectableBuilds(user.id).length
     );
   };

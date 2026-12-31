@@ -403,6 +403,7 @@ describe("Loop a Passage: what is kept for each recording", () => {
       files: { Take: { notes: "old", looped: 3 } },
       current: "Take",
       openId: "Take|10",
+      state: {},
     };
     const entry = runScript(
       `${cutScript(FILE, "const entry = () =>")} ${cutScript(FILE, "function takeOldEntry(")}
@@ -415,5 +416,11 @@ describe("Loop a Passage: what is kept for each recording", () => {
     scope.openId = "Take|10";
     expect(entry().notes).toBe("old");
     expect(Object.keys(scope.files)).toEqual(["Take|10", "Take|25"]);
+    // Read a second longer by another browser, it is the same one; just recorded, it is a new one.
+    scope.openId = "Take|11";
+    expect(entry().notes).toBe("old");
+    scope.openId = "Take|9";
+    scope.state = { recorded: true };
+    expect(entry().notes).toBe("");
   });
 });

@@ -98,6 +98,11 @@ export function accountRoutes(app: Hono<Env>, ctx: AppContext) {
       budgetOpen:
         budget.spentMicro + budget.reservedMicro + toMicro(config.reserveUsd) <=
         capMicro,
+      assistsOpen:
+        budget.spentMicro +
+          budget.reservedMicro +
+          toMicro(config.assistReserveUsd) <=
+        capMicro,
       paused: usage.failures >= config.limits.failures,
       repairsPerBuild: config.limits.repairsPerBuild,
       repairsRemaining: Math.max(

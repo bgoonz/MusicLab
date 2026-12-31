@@ -139,11 +139,17 @@ const TIMED_OUT_MESSAGE =
 export class CostLimitError extends Error {
   override name = "CostLimitError";
   draft?: BuildDraft;
+  /** It stopped over calls that dropped, not over what it cost: more credit wouldn't help. */
+  dropped = false;
 }
 
 /** Said when a paid build stopped because the credit it could hold ran out partway. */
 export const CREDITS_SHORT =
   "You don't have enough credits left to finish this. Add credits, then Continue: it carries on from where it stopped. This part was charged what it cost so far.";
+
+/** Said when it stopped before there was anything to carry on from. */
+export const CREDITS_SHORT_AFRESH =
+  "You don't have enough credits left to finish this. No credits were used. Add credits, then Continue: it starts again from the beginning.";
 
 interface RunLimits {
   stopAtUsd: number;
@@ -172,10 +178,13 @@ function metered(chat: ChatModel, limits?: RunLimits) {
   const model: ChatModel = {
     async complete(request) {
       if (limits && totals.costUsd + totals.unknownUsd >= limits.stopAtUsd) {
-        if (unknownBecause)
-          throw new CostLimitError(
+        if (unknownBecause) {
+          const stopped = new CostLimitError(
             `${unknownBecause} This paid request stopped there, so it can't cost more than it holds. Try again.`,
           );
+          stopped.dropped = totals.costUsd < limits.stopAtUsd;
+          throw stopped;
+        }
         throw new CostLimitError(
           "This request reached its cost limit. Try a smaller change, or a lower effort.",
         );
@@ -211,6 +220,12 @@ function metered(chat: ChatModel, limits?: RunLimits) {
   };
   return { model, totals };
 }
+
+/** The model service turned our request away before it ran: our key, its limits, or an outage. */
+const serviceFailed = (error: unknown) =>
+  error instanceof OpenRouterError &&
+  error.status !== undefined &&
+  (error.status === 401 || error.status === 429 || error.status >= 500);
 
 export function createRunEngine({
   deps,
@@ -350,7 +365,7 @@ export function createRunEngine({
       work,
       failure,
       reserveMicro,
-      async ({ reason, model, ...outcome }, costMicro) => {
+      async ({ reason, model, ours, ...outcome }, costMicro) => {
         await store.finish({
           id,
           uid,
@@ -359,6 +374,7 @@ export function createRunEngine({
           reserveMicro,
           costMicro,
           ...outcome,
+          countFailure: !ours,
           ...(reason && outcome.error
             ? { error: `${outcome.error} [${reason}]` }
             : {}),
@@ -508,7 +524,7 @@ export function createRunEngine({
         {
           error:
             options.noCredits ??
-            "You've used your free AI and don't have enough credits for this request. Buy credits in Settings, or add your own OpenRouter key.",
+            `You don't have enough credits for this request: ${Math.round(config.billing.holdUsd * config.billing.creditsPerUsd)} are set aside while it runs. Buy credits in Settings, or add your own OpenRouter key.`,
           code: "no_credits",
         },
         402,
@@ -602,6 +618,7 @@ export function createRunEngine({
         outputHash?: string;
         reason?: string;
         model?: string;
+        ours?: boolean;
       },
       costMicro: number,
       upstreamMicro: number,
@@ -674,6 +691,8 @@ export function createRunEngine({
         outputHash?: string;
         reason?: string;
         model?: string;
+        /** Our key or the model service refused it: not one of the failures that pause someone's free AI. */
+        ours?: boolean;
       } = { ok: false, error: "Cancelled" };
       let replaced = false;
       // The work's last event, held back until the run has settled so it can say what it cost.
@@ -772,21 +791,24 @@ export function createRunEngine({
           paid &&
           limits?.balanceLimited &&
           error instanceof CostLimitError &&
+          !error.dropped &&
           !controller.signal.aborted
         ) {
-          // Ran short of the credit it could hold: stop here, keep the draft, say how to carry on.
+          // Ran short of the credit it could hold: stop here, keep the draft, say how to carry on. With
+          // nothing to carry on from (its answer was cut off), it isn't charged: it starts again.
           errorCode = CREDITS_SHORT_CODE;
-          paused = error.draft;
+          paused = runId ? error.draft : undefined;
+          const message = paused ? CREDITS_SHORT : CREDITS_SHORT_AFRESH;
           outcome = {
             ok: false,
-            error: CREDITS_SHORT,
-            reason: "credits_short",
+            error: message,
+            reason: paused ? "credits_short" : "credits_short_no_draft",
           };
           await send({
             type: "error",
-            message: CREDITS_SHORT,
+            message,
             code: CREDITS_SHORT_CODE,
-            resumable: Boolean(paused && runId),
+            resumable: Boolean(paused),
           } as unknown as E).catch(() => {});
         } else if (timedOut) {
           errorCode = "timed_out";
@@ -827,7 +849,12 @@ export function createRunEngine({
                     (error instanceof OpenRouterError && error.status === 401)
                   ? OUR_PROBLEM
                   : failureMessage(error, failure);
-          outcome = { ok: false, error: message, reason };
+          outcome = {
+            ok: false,
+            error: message,
+            reason,
+            ours: refusal === "spending_limit" || serviceFailed(error),
+          };
           errorCode = code;
           if (!controller.signal.aborted)
             await send({

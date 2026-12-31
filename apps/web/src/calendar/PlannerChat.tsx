@@ -2,8 +2,16 @@ import { AiProgress, PickedModel } from "../app/AiProgress";
 import {
   RECONNECTING,
   friendlyError,
+  waitForRun,
   withRecovery,
 } from "../services/run-recovery";
+import { heldRuns, holdRun } from "../services/build-history";
+import type { ToolGenerator } from "../services/generation";
+import {
+  forgetRequest,
+  openRequest,
+  rememberRequest,
+} from "../services/open-request";
 import {
   AUTO_MODEL,
   isAuto,
@@ -64,8 +72,17 @@ interface PlannerChatProps {
   routines: RoutineRecord[];
 }
 
-/** The questions being answered now, by whose week they're in: they go on when the page is left. */
-const answering = new Map<string, Promise<void>>();
+/**
+ * The questions being answered now, by whose week they're in: they go on when the page is left. Each ends with
+ * what went wrong, or "" when it was answered.
+ */
+const answering = new Map<string, Promise<string>>();
+
+/** The planner's answer in a finished run's last event. */
+const planOf = (event: unknown): { plan: PlannerReply } | undefined => {
+  const e = event as { type?: string; plan?: PlannerReply } | undefined;
+  return e?.type === "plan" && e.plan ? { plan: e.plan } : undefined;
+};
 
 /**
  * Chat with the AI practice planner. It reads a summary of your routines, sessions, lessons and
@@ -93,7 +110,7 @@ export function PlannerChat({
   // The Worker request that's running, so Stop also stops it there after its stream broke.
   const running = useRef<{
     runId: string;
-    cancel?: (runId: string) => Promise<void>;
+    cancel?: ToolGenerator["cancelRun"];
   } | null>(null);
   const lastHistory = useRef<PlannerChatMessage[] | null>(null);
   const list = useRef<HTMLOListElement>(null);
@@ -136,9 +153,10 @@ export function PlannerChat({
     if (!going || abort.current) return;
     let live = true;
     setBusy(RECONNECTING);
-    void going.then(async () => {
+    void going.then(async (failed) => {
       if (!live) return;
       setBusy(null);
+      if (failed) setError(failed);
       const [, id = ""] = conversation.split(":");
       const found = await calendar.get(id).catch(() => null);
       if (live && found) latest.current(found);
@@ -148,6 +166,93 @@ export function PlannerChat({
       setBusy(null);
     };
   }, [conversation, calendar]);
+
+  // Asked before the page was reloaded (a phone can drop one in the background): the Worker went on with it, and it
+  // counts or costs the same, so its answer is collected. Not one another tab still waits for.
+  const canLookUp = ai.ready && ai.runLookup() !== null;
+  const collectLatest = useRef(collectAnswer);
+  collectLatest.current = collectAnswer;
+  useEffect(() => {
+    if (!conversation || !canLookUp) return;
+    const open = openRequest(user.id, "plan", conversation);
+    if (!open) return;
+    let live = true;
+    void heldRuns().then((elsewhere) => {
+      if (live && !elsewhere.has(open.runId) && !answering.has(conversation))
+        void collectLatest.current(open.runId);
+    });
+    return () => {
+      live = false;
+    };
+  }, [conversation, canLookUp, user.id]);
+
+  async function collectAnswer(runId: string) {
+    const generator = ai.runLookup();
+    if (!generator?.runStatus || abort.current) return;
+    setBusy(RECONNECTING);
+    const controller = new AbortController();
+    abort.current = controller;
+    running.current = { runId, cancel: generator.cancelRun };
+    await answer(controller, runId, () =>
+      waitForRun({
+        runId,
+        lookup: { status: generator.runStatus! },
+        result: planOf,
+        signal: controller.signal,
+      }),
+    );
+    if (generator.kind === "free") ai.refreshFree();
+  }
+
+  /** Wait for the planner's answer and put it in the conversation, or say what went wrong. */
+  async function answer(
+    controller: AbortController,
+    runId: string | undefined,
+    ask: () => Promise<{ plan: PlannerReply }>,
+  ) {
+    let answered = (_failed: string) => {};
+    let failed = "";
+    answering.set(
+      conversation,
+      new Promise<string>((done) => (answered = done)),
+    );
+    const release = runId ? holdRun(runId) : () => {};
+    try {
+      const { plan } = await ask();
+      await saveChat((current) => [
+        ...current,
+        {
+          role: "assistant",
+          text: plan.reply,
+          at: Date.now(),
+          ...(plan.actions.length
+            ? {
+                actions: plan.actions.map((action) => ({
+                  action,
+                  status: "proposed" as const,
+                })),
+              }
+            : {}),
+        },
+      ]);
+    } catch (e) {
+      setReplaceable(
+        !controller.signal.aborted && e instanceof ServerError && e.replaceable,
+      );
+      failed = controller.signal.aborted
+        ? "Cancelled."
+        : friendlyError((e as Error).message);
+      setError(failed);
+    } finally {
+      setBusy(null);
+      abort.current = null;
+      running.current = null;
+      if (runId) forgetRequest(user.id, runId);
+      release();
+      answering.delete(conversation);
+      answered(failed);
+    }
+  }
 
   /** Save a change to this week's conversation on top of the freshest copy of the week. */
   async function saveChat(
@@ -182,9 +287,8 @@ export function PlannerChat({
     setProgress(startProgress(Date.now(), "Reading your practice…"));
     const controller = new AbortController();
     abort.current = controller;
-    let answered = () => {};
-    answering.set(conversation, new Promise<void>((done) => (answered = done)));
-    try {
+    const runId = generator.runStatus ? crypto.randomUUID() : undefined;
+    await answer(controller, runId, async () => {
       // What the planner reads: routines, recent sessions, lessons, the next four weeks, your tools.
       const weekIds = [0, 7, 14, 21, 27].map((days) =>
         weekId(addDays(today, days)),
@@ -206,14 +310,16 @@ export function PlannerChat({
         tools,
         weeks: weeks.filter((w): w is CalendarWeek => w !== null),
       });
-      const runId = generator.runStatus ? crypto.randomUUID() : undefined;
-      running.current = runId
-        ? {
-            runId,
-            ...(generator.cancelRun ? { cancel: generator.cancelRun } : {}),
-          }
-        : null;
-      const { plan } = await withRecovery(
+      if (runId) {
+        running.current = { runId, cancel: generator.cancelRun };
+        rememberRequest(user.id, {
+          runId,
+          kind: "plan",
+          about: conversation,
+          at: Date.now(),
+        });
+      }
+      return withRecovery(
         (signal) =>
           generator.plan(
             {
@@ -232,6 +338,9 @@ export function PlannerChat({
             {
               ...(replace ? { replace: true } : {}),
               ...(runId ? { runId } : {}),
+              onOwnKey: () => {
+                if (runId) forgetRequest(user.id, runId);
+              },
             },
           ),
         {
@@ -239,49 +348,13 @@ export function PlannerChat({
           ...(generator.runStatus
             ? { lookup: { status: generator.runStatus } }
             : {}),
-          result: (event) => {
-            const e = event as
-              | { type?: string; plan?: PlannerReply }
-              | undefined;
-            return e?.type === "plan" && e.plan ? { plan: e.plan } : undefined;
-          },
+          result: planOf,
           signal: controller.signal,
           onReconnecting: () => setBusy(RECONNECTING),
         },
       );
-      await saveChat((current) => [
-        ...current,
-        {
-          role: "assistant",
-          text: plan.reply,
-          at: Date.now(),
-          ...(plan.actions.length
-            ? {
-                actions: plan.actions.map((action) => ({
-                  action,
-                  status: "proposed" as const,
-                })),
-              }
-            : {}),
-        },
-      ]);
-    } catch (e) {
-      setReplaceable(
-        !controller.signal.aborted && e instanceof ServerError && e.replaceable,
-      );
-      setError(
-        controller.signal.aborted
-          ? "Cancelled."
-          : friendlyError((e as Error).message),
-      );
-    } finally {
-      setBusy(null);
-      abort.current = null;
-      running.current = null;
-      answering.delete(conversation);
-      answered();
-      if (generator.kind === "free") ai.refreshFree();
-    }
+    });
+    if (generator.kind === "free") ai.refreshFree();
   }
 
   async function send(message = text) {
