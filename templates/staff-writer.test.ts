@@ -199,3 +199,48 @@ it("Staff Writer: the staff takes letters in the note names chosen", () => {
   change();
   expect(set).toEqual(["names=german"]);
 });
+
+it("Staff Writer: a scale can start on every letter on every clef", () => {
+  for (const clef of ["treble", "bass", "alto", "tenor", "treble-8", "grand"]) {
+    const tops: Record<string, string> = {
+      bass: "A3",
+      alto: "G4",
+      tenor: "E4",
+    };
+    const { placed, stack, stepOf } = runScript(
+      `${[
+        "const LETTERS =",
+        "const stepOf =",
+        "function stack(",
+        "function range(",
+        "const fits =",
+        "function placed(",
+      ]
+        .map((head) => cutScript(FILE, head))
+        .join("\n")} return { placed, stack, stepOf };`,
+      {
+        Note,
+        $: () => ({ value: clef }),
+        lab: {
+          notation: { clefTopLine: () => tops[clef] ?? "F5" },
+          random: { pick: (list: unknown[]) => list[0] },
+        },
+      },
+    );
+    for (const tonic of ["C", "D", "E", "F", "G", "A", "B", "Bb"]) {
+      const { notes } = theory.Scale.get(`${tonic} major`);
+      const scale = placed((oct: number) => [
+        ...stack(notes, oct),
+        tonic + (oct + 1),
+      ]);
+      expect(scale, `${tonic} on ${clef}`).not.toBeNull();
+      // A second ledger line only when one isn't enough.
+      if (clef === "treble")
+        expect(
+          stepOf(scale[0]) < stepOf("C4") ||
+            stepOf(scale.at(-1)) > stepOf("A5"),
+          tonic,
+        ).toBe(tonic[0] === "B");
+    }
+  }
+});

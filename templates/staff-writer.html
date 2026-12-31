@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "staff-writer",
-    "version": 9,
+    "version": 10,
     "sdkVersion": "0",
     "title": "Staff Writer",
     "description": "Write notes, intervals, scales and chords on the staff, spelled the way they're written: D♯ is not E♭. A wrong answer shows the right one beside yours, and you can hear both.",
@@ -622,25 +622,31 @@
       return pc + oct;
     });
   }
-  /** The staff's lowest and highest step for the clef, with a ledger line each way. */
-  function range() {
+  /** The staff's lowest and highest step for the clef, with one ledger line each way, or two. */
+  function range(ledgers) {
     const clef = $("clef").value;
     if (clef === "grand") return [stepOf("G2") - 2, stepOf("F5") + 2];
     const top = stepOf(lab.notation.clefTopLine(clef));
-    return [top - 10, top + 2];
+    return [top - 8 - 2 * ledgers, top + 2 * ledgers];
   }
-  const fits = (notes) => {
-    const [lo, hi] = range();
+  const fits = (notes, ledgers) => {
+    const [lo, hi] = range(ledgers);
     return notes.every((n) => stepOf(n) >= lo && stepOf(n) <= hi);
   };
-  /** An octave for notes built from `build(octave)` that fits the staff, chosen at random, or null. */
+  /**
+   * An octave for notes built from `build(octave)` that fits the staff, chosen at random, or null. With a second
+   * ledger line only where one isn't enough: a scale from B or B♭ on the treble clef.
+   */
   function placed(build) {
-    const options = [];
-    for (let octave = 1; octave <= 6; octave++) {
-      const notes = build(octave);
-      if (notes && fits(notes)) options.push(notes);
+    for (const ledgers of [1, 2]) {
+      const options = [];
+      for (let octave = 1; octave <= 6; octave++) {
+        const notes = build(octave);
+        if (notes && fits(notes, ledgers)) options.push(notes);
+      }
+      if (options.length) return lab.random.pick(options);
     }
-    return options.length ? lab.random.pick(options) : null;
+    return null;
   }
 
   // ---- questions ----------------------------------------------------------------------------

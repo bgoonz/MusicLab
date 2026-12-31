@@ -1261,7 +1261,7 @@ describe("what is typed, and what is reported", () => {
         stack: (names: string[]) => names.map((name) => ({ name })),
       };
       const tool = runScript(
-        `${cutScript(FILE, "const pretty =")} ${cutScript(FILE, "function readTyped(")} return { pretty, readTyped };`,
+        `${cutScript(FILE, "const pretty =")} ${cutScript(FILE, "function lettered(")} ${cutScript(FILE, "function readTyped(")} return { pretty, readTyped };`,
         scope,
       );
       return { ...tool, scope };
@@ -1287,4 +1287,48 @@ describe("what is typed, and what is reported", () => {
     );
     expect(sent).toEqual({ summary: "Looked up 1 chord" });
   });
+});
+
+it("Theory Calculator reads typed notes in the note names chosen, and its own box back", () => {
+  const FILE = "theory-calculator.html";
+  const theory = fullTheory();
+  const names = { value: "letter" };
+  const scope: Record<string, any> = {
+    unread: [],
+    Note: theory.Note,
+    lab: { theory },
+    $: () => names,
+    instrument: "keyboard",
+    INSTRUMENTS: { keyboard: { lowest: 48 } },
+    stack: (list: string[]) => list.map((name) => ({ name })),
+  };
+  const { readTyped, say } = runScript(
+    `${["const pc =", "const pretty =", "function say(", "function lettered(", "function readTyped("].map((head) => cutScript(FILE, head)).join("\n")} return { readTyped, say };`,
+    scope,
+  );
+  const read = (system: string, text: string) =>
+    readTyped(text, system)
+      .map((n: Given) => n.name)
+      .join(" ");
+  expect(read("german", "G B D")).toBe("G Bb D");
+  expect(read("german", "h D fis")).toBe("B D F#");
+  expect(read("german", "Es4 As4 H4 Cis5")).toBe("Eb4 Ab4 B4 C#5");
+  expect(read("german", "F# Eb Bb B# H#")).toBe("F# Eb Bb B B#");
+  expect(read("solfege", "Do Mi♭ sol")).toBe("C Eb G");
+  expect(read("solfege", "Fa#3 La3 Si3")).toBe("F#3 A3 B3");
+  expect(read("solfege-ti", "Ti Re C")).toBe("B D C");
+  expect(read("letter", "G B D")).toBe("G B D");
+  expect(scope.unread).toEqual([]);
+  expect(read("german", "C Bis Cs X")).toBe("C");
+  expect(scope.unread).toEqual(["Bis", "Cs", "X"]);
+  // Every note it can write in its box reads back as itself.
+  const all = [..."CDEFGAB"].flatMap((l) =>
+    ["", "#", "b", "##", "bb"].map((sign) => l + sign),
+  );
+  for (const system of ["letter", "german", "solfege", "solfege-ti"]) {
+    names.value = system;
+    expect(read(system, all.map((n) => say(n)).join(" "))).toBe(all.join(" "));
+  }
+  // What was saved or a routine gives is in letters, whatever the names.
+  expect(readTyped("B3")[0].name).toBe("B3");
 });
