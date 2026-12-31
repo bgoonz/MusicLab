@@ -38,6 +38,11 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — The launch settings are gone (`claude/remove-launch-settings`, 31 December), not landed
+
+`LAUNCH_CAP_USD` and `LAUNCH_ENDS` do nothing from 1 January UTC, so they are out of the Worker, its tests and the docs: two of its settings are free again. Free AI stays $30 each UTC month
+(`MONTHLY_CAP_USD`); the pool's limits never read them. Part **worker**, no migration. **Land it only after 19:00 on 31 December (midnight UTC):** any earlier, December would start a second $30.
+
 ## Latest — Our free budget finishes a build whose credits run out (`claude/finish-build-from-free-budget`, 31 December), not landed
 
 Bryan by voice, 31 December. A build paid with credits that runs short goes on by itself, on the account's own free build or else the month's pool; the person pays only for the part their credits did, and

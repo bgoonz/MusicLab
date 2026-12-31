@@ -77,7 +77,7 @@ Own-key requests go to OpenRouter from the browser. They do not appear in D1. Th
 
 Signed-in accounts get a lifetime free allowance: a small number of tool builds, a few repairs on each, and a separate pool of cheaper assists for lessons and the planner. The numbers are Worker vars (`FREE_TIERS`, `FREE_REPAIRS_PER_BUILD`, `FREE_ASSISTS`), not constants in the React app. After the allowance, a build needs credits or the musician's key.
 
-The shared pool Practice Lab pays for is capped (`LAUNCH_CAP_USD`, then `MONTHLY_CAP_USD`). That cap is not per person. When it is exhausted, new people cannot start a free build until it refills. The paid key is a different OpenRouter key, with its own balance.
+The shared pool Practice Lab pays for is capped each UTC month (`MONTHLY_CAP_USD`). That cap is not per person. When it is exhausted, new people cannot start a free build until it refills. The paid key is a different OpenRouter key, with its own balance.
 
 `store.ts` takes a slot with a conditional update: the row must show remaining builds, remaining repairs, and no other busy run. A second request sees zero rows changed and is refused. Budget is reserved the same way (`spent + reserved + this ≤ cap`). Runs that never finish are reclaimed after a timeout and charged their reservation.
 

@@ -130,7 +130,6 @@ describe("report alert: Worker route", () => {
       config: readConfig({
         FIREBASE_PROJECT_ID: "p",
         APP_ORIGINS: SITE,
-        LAUNCH_ENDS: "2026-12-31",
       }),
       store: new FreeStore(db),
       verify: async (token) =>

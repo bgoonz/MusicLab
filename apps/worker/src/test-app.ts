@@ -122,7 +122,6 @@ export function setup(
     ...readConfig({
       FIREBASE_PROJECT_ID: "p",
       APP_ORIGINS: APP,
-      LAUNCH_ENDS: "2026-12-31",
     }),
     ...options.config,
   };
