@@ -39,6 +39,12 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
 ## Latest — Room on the practice pages, and a refund during a bank's inquiry (`claude/practice-page-lighter`, 31 December)
+## Latest — Community rules (`private/community-rules`, 31 December)
+
+`firestore.rules` for posts and comments, with their tests (`npm run test:rules`, 62 pass). Part **rules** only: the app already says why a write was refused (`services/community/public-write.ts`).
+Going back is the rules alone, to the version before it. **Next:** land it.
+
+## Latest — Bug hunt, round 9 (`claude/bug-hunt-round-9`, 31 December)
 
 - **Practice pages are lighter to start.** Every tool's page fetched the My files list, its styles and the export code before its tool could play. The chooser's dialog
   (`files/opening/pick-dialog.tsx`) now comes once the page is quiet, only where My files is set up; export on its press. No limit was raised.
