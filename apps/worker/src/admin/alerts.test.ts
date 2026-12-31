@@ -52,6 +52,8 @@ describe("daily alert", () => {
       now,
     });
     expect(lines[0]).toContain("1 refund request to refund");
+    // $5.00 of AI spend is more than that on the card, so the email names no figure to refund.
+    expect(lines[0]).not.toContain("$");
     expect(lines.join("\n")).toContain("2 card disputes");
     expect(lines.join("\n")).toContain("Free AI is 83% used");
     expect(lines.join("\n")).toContain("$4.50 left");
@@ -190,6 +192,46 @@ describe("daily alert", () => {
         new Date(now),
       ),
     ).toEqual([]);
+  });
+
+  it("says which check failed, keeps the rest, and tries the email twice", async () => {
+    const sent: string[] = [];
+    let tries = 0;
+    const lines = await runDailyAlert(
+      {
+        overview: async () => {
+          throw new Error("D1 is down");
+        },
+        budget: async () => ({ ...budget, spentMicro: 15_000_000 }),
+        freeKeyRefused: async () => true,
+        adminUrl: "https://example.test/admin",
+        send: async (_subject, text) => {
+          if (++tries === 1) throw new Error("not now");
+          sent.push(text);
+        },
+        log: () => {},
+      },
+      new Date(now),
+    );
+    expect(lines[0]).toContain("couldn't read payments");
+    expect(lines[1]).toContain("Free AI is used up");
+    expect(lines[2]).toContain("free AI's key");
+    expect(sent).toHaveLength(1);
+  });
+
+  it("warns when OpenRouter refuses the paid key, though the account has money", () => {
+    const upstream = {
+      level: "ok" as const,
+      remainingUsd: 120,
+      accountUsd: 120,
+      keyUsd: null,
+      account: "known" as const,
+      keyProblem: "refused" as const,
+      checkedAt: now,
+    };
+    expect(alertLines({ reports: quiet, budget, upstream, now })[0]).toContain(
+      "refuses the paid key",
+    );
   });
 
   it("builds a plain-text email", () => {

@@ -40,11 +40,10 @@ import { landDocs, mainLock, notDocs } from "./land-docs.mjs";
 import { mergeOnto } from "./land-merge.mjs";
 import { readPending, writePending } from "./land-pending.mjs";
 import {
-  isSolo,
   markSolo,
   readWaiters,
   register,
-  takeOutcome,
+  takeTurn,
   unregister,
   writeOutcome,
 } from "./land-queue.mjs";
@@ -115,11 +114,13 @@ export function parseArgs(argv) {
 export function passedRelease(results, key) {
   const ok = (/** @type {{ name: string, command: string[] }} */ c) =>
     results[c.name]?.ok === true && results[c.name]?.key === key(c);
-  const browser =
-    ok(BROWSER) ||
-    (results["browser-affected"]?.ok === true &&
-      results["browser-affected"]?.key === key(BROWSER));
-  return STANDARD.every(ok) && browser;
+  // The newer of the two browser runs: an older pass doesn't outweigh a later failure.
+  const browser = [results[BROWSER.name], results["browser-affected"]]
+    .filter(Boolean)
+    .sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0))[0];
+  return (
+    STANDARD.every(ok) && browser?.ok === true && browser.key === key(BROWSER)
+  );
 }
 
 /** The main checkout: the worktree with `main` checked out. @param {string} root */
@@ -300,21 +301,18 @@ function main(argv, cwd) {
 
   // Holding the lock. A train before this one may already have landed this branch: then report its result.
   const pid = Number(process.env.PL_LAND_PID) || 0;
-  if (pid) {
-    const done = takeOutcome(shared, branch, pid);
-    unregister(shared, branch, pid);
-    if (done) {
-      if (GOOD.includes(done.result)) say(done.message.replace(/^land: /, ""));
-      else console.error(done.message);
-      if (
-        done.branchTo &&
-        run(root, ["git", "merge", "--ff-only", "--quiet", done.branchTo]) !== 0
-      )
-        console.error(
-          `land: couldn't fast-forward ${branch} to ${done.branchTo.slice(0, 8)} (it changed meanwhile); merge it yourself.`,
-        );
-      return GOOD.includes(done.result) ? 0 : 1;
-    }
+  const { solo, done } = takeTurn(shared, branch, pid);
+  if (done) {
+    if (GOOD.includes(done.result)) say(done.message.replace(/^land: /, ""));
+    else console.error(done.message);
+    if (
+      done.branchTo &&
+      run(root, ["git", "merge", "--ff-only", "--quiet", done.branchTo]) !== 0
+    )
+      console.error(
+        `land: couldn't fast-forward ${branch} to ${done.branchTo.slice(0, 8)} (it changed meanwhile); merge it yourself.`,
+      );
+    return GOOD.includes(done.result) ? 0 : 1;
   }
   if (git(root, ["status", "--porcelain", "--untracked-files=normal"]) !== "") {
     console.error(
@@ -334,7 +332,7 @@ function main(argv, cwd) {
     holder: true,
   };
   const others =
-    process.env.PL_LAND_TRAIN === "0" || isSolo(shared, branch)
+    process.env.PL_LAND_TRAIN === "0" || solo
       ? []
       : readWaiters(shared, branch);
   return land({ cwd, root, shared, mainRoot, holderFile }, [holder, ...others]);
@@ -407,6 +405,10 @@ function land(ctx, members) {
     for (const m of members) {
       const r = results.get(m);
       if (!r) continue;
+      // Finishing an earlier landing merges nothing: the log names that landing's commit, which goes live now.
+      const commit =
+        r.commit ??
+        (onlyWaiting && included.includes(m) ? waiting?.commit : undefined);
       appendFileSync(
         join(shared, "land.jsonl"),
         JSON.stringify({
@@ -418,7 +420,7 @@ function land(ctx, members) {
             ...seconds,
             total: Math.round((Date.now() - started) / 1000),
           },
-          ...(r.commit && { commit: r.commit }),
+          ...(commit && { commit }),
           ...train(),
         }) + "\n",
       );
@@ -716,7 +718,9 @@ function land(ctx, members) {
       if (!alone) backToBranch();
       if (code === 0) {
         tip = withDocs;
-        if (alone) holder.commit = withDocs;
+        // The log must name the commit main ends in: the last branch aboard was at `tip` before, so it takes this one.
+        const last = included.at(-1);
+        if (last) last.commit = withDocs;
         if (moveMain(tip)) break;
         return wouldNotMove();
       }
@@ -758,8 +762,11 @@ function land(ctx, members) {
         `Land again to finish it, or write the row in the main checkout and deploy ${parts.join(",")} from main (docs/rules.md, Deploying).`,
     );
   writePending(shared, { ...pending, row: true });
+  // A branch whose work is on main under other commits can't follow main, and has nothing of its own to deploy.
+  const follows = !onlyWaiting || isAncestor(root, "HEAD", "main");
   if (
     included.includes(holder) &&
+    follows &&
     run(root, ["git", "merge", "--ff-only", "--quiet", "main"]) !== 0
   )
     return allIncluded(

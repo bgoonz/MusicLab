@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "sing-back",
-    "version": 5,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Sing-Back Intervals and Melodies",
     "description": "Hear one note, an interval or a short melody, then sing or play it back. The microphone checks every note within the tolerance you choose, shows how many cents off each one was, and the level moves up or down with you.",
@@ -399,8 +399,11 @@
     tolerance: $("tolerance"),
     level: $("level"),
   };
-  const pretty = (midi) =>
-    lab.theory.noteName(Math.round(midi)).replace("#", "♯");
+  // The usual tonic of each key, by pitch class: D♭ major, but C♯ minor.
+  const TONICS = {
+    major: "C Db D Eb E F F# G Ab A Bb B".split(" "),
+    minor: "C C# D Eb E F F# G G# A Bb B".split(" "),
+  };
   const intervalLabel = (semis, dir) =>
     `${lab.theory.intervalName(semis)} ${dir > 0 ? "up" : "down"}`;
   const verb = () => ($("instrument").checked ? "play" : "sing");
@@ -425,7 +428,7 @@
 
   let levels = { interval: 1, melody: 1 },
     bests = { interval: 0, melody: 0, note: 0 };
-  let current = null; // { notes: [midi], label, mode }
+  let current = null; // { notes: [midi], names (as spelled; one note has none), label, mode, level }
   let asked = 0; // bumps on every play, so a stale "start listening" timer does nothing
   let listening = false,
     sung = [],
@@ -466,8 +469,10 @@
 
   // ---- Takes: the app records each answer, so the singer can hear themselves -----------------------
   let lastTake = null,
-    recordingTake = false;
+    recordingTake = false,
+    starting = 0; // the take being started: Stop or the next question can come while the microphone opens
   async function endTake(results) {
+    starting += 1;
     if (!recordingTake) return;
     recordingTake = false;
     try {
@@ -483,18 +488,28 @@
     }
     $("hear-me").hidden = $("compare").hidden = !lastTake;
   }
+  let opening = Promise.resolve(); // the last start, until the microphone has answered
   async function startTake(at) {
     if (!$("record").checked) return;
     await endTake(null);
+    const mine = ++starting;
+    await opening;
+    if (mine !== starting) return;
+    opening = openTake(at, mine);
+    await opening;
+  }
+  async function openTake(at, mine) {
     try {
       await lab.takes.record({
         at,
         name: current.label.replace(/^./, (c) => c.toUpperCase()).slice(0, 60),
         maxSeconds: 30,
       });
-      recordingTake = true;
+      if (mine === starting) recordingTake = true;
+      else await lab.takes.stop();
     } catch (error) {
-      $("verdict").textContent = `Not recording: ${error.message}`;
+      if (mine === starting)
+        $("verdict").textContent = `Not recording: ${error.message}`;
     }
   }
   $("record").addEventListener("change", () => lab.save(preferences()));
@@ -506,6 +521,7 @@
   );
   $("compare").addEventListener("click", () => {
     if (!lastTake || !current) return;
+    lab.sound.cancelScheduled(); // pressed again: from the start, not on top
     const gap = gapFor(current.mode);
     const start = lab.clock.now() + 0.1;
     const end =
@@ -558,6 +574,11 @@
     element.addEventListener("change", () => {
       if (key === "level")
         levels[select.mode.value] = Number(select.level.value);
+      // Rights and misses in a row are of one mode at one level.
+      if (key === "mode" || key === "level") {
+        streak = misses = 0;
+        render();
+      }
       showLevel();
       lab.save(preferences());
     });
@@ -607,6 +628,44 @@
     return { mode: "note", notes: [note], label: lab.theory.noteName(note) };
   }
 
+  /** Lower is plainer: naturals, then sharps and flats, then E♯, B♯, C♭ and F♭, then double ones. */
+  const plainness = (name) =>
+    /##|bb/.test(name)
+      ? 3
+      : /^(E#|B#|Cb|Fb)/.test(name)
+        ? 2
+        : /[#b]/.test(name)
+          ? 1
+          : 0;
+
+  /**
+   * The name of the note `semis` from the one called `from`, as that interval is written: a minor 3rd up from
+   * C is E♭, not D♯.
+   */
+  function nameFrom(from, semis) {
+    const size = Math.abs(semis);
+    const kinds =
+      size === 6
+        ? ["4A", "5d"]
+        : ["1P 2m 2M 3m 3M 4P 4A 5P 6m 6M 7m 7M 8P".split(" ")[size]];
+    return kinds
+      .map((kind) =>
+        lab.theory.Note.transpose(from, `${semis < 0 ? "-" : ""}${kind}`),
+      )
+      .sort((a, b) => plainness(a) - plainness(b))[0];
+  }
+
+  /** An interval's two names. A black key to start on is the sharp or the flat that leaves both plainest. */
+  function nameInterval(first, semis) {
+    const usual = `${TONICS.major[first % 12]}${Math.floor(first / 12) - 1}`;
+    return [usual, lab.theory.Note.enharmonic(usual)]
+      .map((name) => [name, nameFrom(name, semis)])
+      .sort(
+        (a, b) =>
+          plainness(a[0]) + plainness(a[1]) - plainness(b[0]) - plainness(b[1]),
+      )[0];
+  }
+
   function makeInterval() {
     const [low, high] = bounds();
     const spec = INTERVAL_LEVELS[level() - 1];
@@ -625,7 +684,9 @@
         : lab.random.int(low + asked.semis, top);
     return {
       mode: "interval",
+      level: level(),
       notes: [first, first + asked.dir * asked.semis],
+      names: nameInterval(first, asked.dir * asked.semis),
       label: intervalLabel(asked.semis, asked.dir),
     };
   }
@@ -634,35 +695,60 @@
     const [low, high] = bounds();
     const spec = MELODY_LEVELS[level() - 1];
     const scale = SCALES[spec.scale];
-    // Scale degrees from the tonic (0), wandering by the allowed moves, then fitted into the range.
-    const degrees = [lab.random.pick([0, 2, 4])];
-    while (degrees.length < spec.length) {
-      const move = lab.random.pick(spec.moves) * lab.random.pick([1, -1]);
-      const next = degrees.at(-1) + move;
-      degrees.push(next < -3 || next > 9 ? degrees.at(-1) - move : next);
-    }
+    const top = Math.max(high, low + 12);
     const toMidi = (tonic, d) =>
       tonic + 12 * Math.floor(d / 7) + scale[((d % 7) + 7) % 7];
-    const fits = [];
-    for (let tonic = low - 12; tonic <= high; tonic++) {
-      const notes = degrees.map((d) => toMidi(tonic, d));
-      if (
-        Math.min(...notes) >= low &&
-        Math.max(...notes) <= Math.max(high, low + 12)
-      )
-        fits.push(notes);
+    // Scale degrees from the tonic (0), wandering by the allowed moves, then fitted into the range. A tune
+    // too wide for the range is drawn again.
+    let degrees,
+      fits = [];
+    for (let tries = 0; tries < 500 && !fits.length; tries++) {
+      degrees = [lab.random.pick([0, 2, 4])];
+      while (degrees.length < spec.length) {
+        const move = lab.random.pick(spec.moves) * lab.random.pick([1, -1]);
+        const next = degrees.at(-1) + move;
+        degrees.push(next < -3 || next > 9 ? degrees.at(-1) - move : next);
+      }
+      for (let tonic = low - 12; tonic <= high; tonic++) {
+        const notes = degrees.map((d) => toMidi(tonic, d));
+        if (Math.min(...notes) >= low && Math.max(...notes) <= top)
+          fits.push({ tonic, notes });
+      }
     }
-    const notes = fits.length
+    const { tonic, notes } = fits.length
       ? lab.random.pick(fits)
-      : degrees.map((d) => toMidi(low, d));
-    // One note raised or lowered a semitone (a chromatic neighbour) at the top level.
+      : { tonic: low, notes: degrees.map((d) => toMidi(low, d)) };
+    // Spelled in the key. The octave is the pitch's: B♯3 and C4 sound the same.
+    const key = lab.theory.Scale.get(
+      `${TONICS[spec.scale][tonic % 12]} ${spec.scale}`,
+    ).notes;
+    const names = notes.map((midi, i) => {
+      const letter = key[((degrees[i] % 7) + 7) % 7];
+      const octave = Math.floor(midi / 12) - 1;
+      return [octave, octave - 1, octave + 1]
+        .map((o) => `${letter}${o}`)
+        .find((name) => lab.theory.Note.midi(name) === midi);
+    });
+    // One note raised or lowered a semitone (a chromatic neighbour) at the top level, never onto the notes
+    // beside it or out of the range.
     if (spec.chromatic && lab.random.chance(spec.chromatic)) {
       const i = lab.random.int(1, notes.length - 2);
-      if (notes[i - 1] === notes[i + 1]) notes[i] += lab.random.pick([1, -1]);
+      const changes = [notes[i] + 1, notes[i] - 1].filter(
+        (note) => note !== notes[i - 1] && note >= low && note <= top,
+      );
+      if (notes[i - 1] === notes[i + 1] && changes.length) {
+        notes[i] = lab.random.pick(changes);
+        const name = nameFrom(names[i - 1], notes[i] - notes[i - 1]);
+        // A double sharp or flat gives way to the plain name.
+        names[i] =
+          plainness(name) === 3 ? lab.theory.Note.simplify(name) : name;
+      }
     }
     return {
       mode: "melody",
+      level: level(),
       notes,
+      names,
       label: `${spec.scale} melody, ${notes.length} notes`,
     };
   }
@@ -671,6 +757,19 @@
     mode === "note" ? 1.2 : mode === "interval" ? 0.9 : 0.6;
 
   // ---- Asking ------------------------------------------------------------------------------------
+
+  /** The names of the notes asked: "Eb4". */
+  const askedNames = () =>
+    current.names ?? current.notes.map((midi) => lab.theory.noteName(midi));
+  const pretty = (name) => name.replace(/#/g, "♯").replace(/b/g, "♭");
+  const nameOf = (i) => pretty(askedNames()[i]);
+  /** What was sung for note `i`, in flats where the question has them. */
+  const sungName = (pitch, i) => {
+    const midi = Math.round(pitch);
+    if (midi === current.notes[i]) return nameOf(i);
+    const flats = askedNames().some((name) => name.includes("b"));
+    return pretty(lab.theory.noteName(midi, { flats }));
+  };
 
   /** Show which buttons can do something now: Next (or Done while listening), Hear it again, Skip. */
   function buttons(phase) {
@@ -710,10 +809,7 @@
         : mode === "interval"
           ? makeInterval()
           : makeMelody();
-    $("trace").setAttribute(
-      "targets",
-      current.notes.map((m) => lab.theory.noteName(m)).join(" "),
-    );
+    $("trace").setAttribute("targets", askedNames().join(" "));
     $("staff").hidden = true;
     $("trace").classList.remove("waiting");
     $("verdict").textContent = skippedText;
@@ -731,18 +827,16 @@
 
   function drawNotes(results = null, reveal = false) {
     $("notes").replaceChildren(
-      ...current.notes.map((target, i) => {
+      ...current.notes.map((_, i) => {
         const item = document.createElement("li");
         const result = results?.[i];
         const label = current.notes.length === 1 ? "Note" : `Note ${i + 1}`;
         if (result) {
           item.className = result.ok ? "good" : "bad";
           item.innerHTML = `<span class="lab-label"></span><strong></strong><small></small>`;
-          item
-            .querySelector("span")
-            .append(long(`${label} · `), pretty(target));
+          item.querySelector("span").append(long(`${label} · `), nameOf(i));
           item.querySelector("strong").textContent =
-            result.sung === null ? "–" : pretty(result.sung);
+            result.sung === null ? "–" : sungName(result.sung, i);
           item.querySelector("small").textContent =
             result.sung === null
               ? "not heard"
@@ -754,7 +848,7 @@
             item.querySelector("span").textContent = label;
           else item.querySelector("span").append(long("Note "), String(i + 1));
           item.querySelector("strong").textContent = reveal
-            ? pretty(target)
+            ? nameOf(i)
             : i < sung.length
               ? "✓"
               : "?";
@@ -766,6 +860,8 @@
 
   function play() {
     const question = ++asked;
+    // The last one may still be sounding (Skip, Hear it again): one tune at a time.
+    lab.sound.cancelScheduled();
     listening = false;
     sung = [];
     brief = 0;
@@ -820,8 +916,8 @@
     asked += 1;
     listening = false;
     segment = [];
-    if (recordingTake) await endTake(null);
-    skippedText = `Skipped: it was ${current.notes.map(pretty).join(" ")}.`;
+    await endTake(null);
+    skippedText = `Skipped: it was ${askedNames().map(pretty).join(" ")}.`;
     lab.announce(skippedText);
     next();
   }
@@ -923,30 +1019,33 @@
       "clef",
       Math.min(...current.notes) < 55 ? "bass" : "treble",
     );
-    $("staff").setAttribute(
-      "notes",
-      current.notes.map((m) => lab.theory.noteName(m)).join(" "),
-    );
+    $("staff").setAttribute("notes", askedNames().join(" "));
     $("staff").hidden = false;
 
     let change = "";
-    const adapt = mode !== "note" && $("adapt").checked;
+    // The mode or the level may have been changed while this one was being answered: then it says nothing
+    // about the new one.
+    const askedLevel = current.level ?? levels[mode];
+    const counts =
+      mode === select.mode.value &&
+      (mode === "note" || askedLevel === levels[mode]);
+    const adapt = counts && mode !== "note" && $("adapt").checked;
     if (allRight) {
       right += 1;
-      streak += 1;
+      if (counts) streak += 1;
       misses = 0;
       if (mode === "note") bests.note = Math.max(bests.note, streak);
-      if (adapt && streak >= 3 && level() < 5) {
+      if (adapt && streak >= 3 && askedLevel < 5) {
         levels[mode] += 1;
         streak = 0;
         change = ` Up to level ${level()}.`;
       }
     } else {
       streak = 0;
-      misses += 1;
+      if (counts) misses += 1;
       if (mode !== "melody")
         missed.set(current.label, (missed.get(current.label) ?? 0) + 1);
-      if (adapt && misses >= 2 && level() > 1) {
+      if (adapt && misses >= 2 && askedLevel > 1) {
         levels[mode] -= 1;
         misses = 0;
         change = ` Back to level ${level()} for a while.`;
@@ -954,22 +1053,23 @@
     }
     // The best level is the highest one sung right (before any move up it earned).
     if (allRight && mode !== "note")
-      bests[mode] = Math.max(bests[mode], change ? level() - 1 : level());
+      bests[mode] = Math.max(bests[mode], askedLevel);
 
     const what =
       mode === "note"
-        ? pretty(current.notes[0])
+        ? nameOf(0)
         : mode === "interval"
           ? `${/^[aeiou]/i.test(current.label) ? "an" : "a"} ${current.label}`
           : `that melody`;
     const detail = results
-      .filter((r) => !r.ok)
-      .map((r) =>
-        r.sung === null
-          ? `${pretty(r.target)} wasn't heard`
-          : Math.abs(r.cents) >= 50
-            ? `${pretty(r.target)} came out as ${pretty(r.sung)}`
-            : `${pretty(r.target)} was ${Math.abs(r.cents)} cents ${r.cents > 0 ? "sharp" : "flat"}`,
+      .flatMap((r, i) =>
+        r.ok
+          ? []
+          : r.sung === null
+            ? `${nameOf(i)} wasn't heard`
+            : Math.abs(r.cents) >= 50
+              ? `${nameOf(i)} came out as ${sungName(r.sung, i)}`
+              : `${nameOf(i)} was ${Math.abs(r.cents)} cents ${r.cents > 0 ? "sharp" : "flat"}`,
       )
       .join("; ");
     // A note too short to measure counts as not heard: say how to fix that, not just that it happened.
@@ -1035,7 +1135,7 @@
     asked += 1;
     listening = false;
     segment = [];
-    if (recordingTake) await endTake(null);
+    await endTake(null);
     current = null;
     buttons("idle");
     $("prompt").textContent = "Press Start to hear the next one.";

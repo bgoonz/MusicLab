@@ -34,3 +34,15 @@ describe("suggestPublished", () => {
     expect(suggestPublished(tools, "swing").map((t) => t.id)).toEqual(["b"]);
   });
 });
+
+it("keeps a request's accented and non-Latin words whole", () => {
+  const tools = [
+    tool("fr", "Métronome à pédale", "", "Metronome"),
+    tool("ja", "音階 練習", "", "Technique"),
+    tool("en", "Tronome", "", "Metronome"),
+  ];
+  const ids = (request: string) =>
+    suggestPublished(tools, request).map((t) => t.id);
+  expect(ids("métronome")).toEqual(["fr"]);
+  expect(ids("音階")).toEqual(["ja"]);
+});

@@ -43,7 +43,12 @@ export function SavedToast() {
   const navigate = useNavigate();
 
   useEffect(
-    () => onAnnouncement((note) => setShown({ note, id: ++count.current })),
+    () =>
+      onAnnouncement((note) => {
+        setShown({ note, id: ++count.current });
+        // The last note may have closed under the pointer, which then never leaves it.
+        setHeld(false);
+      }),
     [],
   );
   useEffect(() => {
@@ -246,7 +251,7 @@ export function SavedToast() {
       <span className={c("mark")} aria-hidden="true">
         <Icon name={note.type === "failed" ? "warning" : "folder"} size={20} />
       </span>
-      <div className={c("text")}>
+      <div className={c("text")} data-help-private>
         <strong>{title}</strong>
         <span className={c("detail")}>{detail}</span>
       </div>

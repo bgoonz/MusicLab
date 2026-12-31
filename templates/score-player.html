@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "score-player",
-    "version": 12,
+    "version": 13,
     "sdkVersion": "0",
     "title": "Score Player",
     "description": "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: the notes light up as they sound, and you can slow it down, loop the bars you tap, and silence a part or a hand to play it yourself.",
@@ -544,6 +544,7 @@
   let running = false;
   let onePass = false; // Play once: the bars of the loop, without going round again
   let saved = { last: null, samples: {} };
+  let ownPractice = {}; // the open score's practice as it was kept: a routine's settings never replace it
 
   // ---- The three views ----
   function show(view) {
@@ -581,6 +582,8 @@
     }
     if (mine !== opening) return false;
     open = what;
+    passes = bestSpeed = 0; // the results are this score's
+    played = false;
     $("title").textContent = title || sheet.info.title || fileName;
     setPractice(data ?? {});
     showCredit();
@@ -649,14 +652,18 @@
   /** Keep the score that's open under Your scores: a new item, or in place of `same`. */
   async function keep(same) {
     const mine = open;
+    // Before iOS 16.4 the browser can't zip: kept as it is there.
+    const zips = typeof CompressionStream === "function";
     const item = {
       name: $("title").textContent,
       data: practice(),
-      file: await gzip(sheet.xml),
-      fileName: `${sheet.fileName}.gz`,
-      fileType: "application/gzip",
+      fileName: zips ? `${sheet.fileName}.gz` : sheet.fileName,
+      fileType: zips ? "application/gzip" : "application/xml",
     };
     try {
+      item.file = zips
+        ? await gzip(sheet.xml)
+        : new TextEncoder().encode(sheet.xml);
       const kept = await (same ? shelf.update(same, item) : shelf.add(item));
       mine.id = kept.id;
       delete mine.sample;
@@ -678,10 +685,13 @@
       .pipeThrough(new CompressionStream("gzip"));
     return new Uint8Array(await new Response(stream).arrayBuffer());
   }
-  const gunzip = (blob) =>
-    new Response(
+  async function gunzip(blob) {
+    const [a, b] = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+    if (a !== 0x1f || b !== 0x8b) return blob.text();
+    return new Response(
       blob.stream().pipeThrough(new DecompressionStream("gzip")),
     ).text();
+  }
 
   // ---- Samples: the free scores that come with Practice Lab, and one short two-part tune ----
   const KINDS = { piano: "piano", voice: "songs" }; // the rest are strings
@@ -788,19 +798,19 @@
     ramp: $("ramp").checked ? 0.05 : 0,
     rampTo: Number($("rampTo").value) / 100,
   });
-  /** A score's own practice, kept with it. */
+  /** A score's own practice, kept with it. On a routine, only what the routine doesn't set. */
   const practice = () => ({
+    ...(preset
+      ? ownPractice
+      : { rate, loop: !!loop, ...loop, ...speedTrainer() }),
     kept: true,
-    rate,
-    loop: !!loop,
-    ...loop,
-    ...speedTrainer(),
     isolate: sheet.isolated,
     silent,
     ...(open?.credit ? { credit: open.credit } : {}),
   });
   /** Set it for the score just drawn. A routine's or link's own settings win. */
   function setPractice(data) {
+    ownPractice = data;
     const range = (from, to) => ({
       from: toEnd(from ?? 1),
       to: toEnd(to || sheet.info.bars),
@@ -1360,7 +1370,7 @@
     saved.settings = {
       countIn: Number($("countIn").value),
       click: $("click").checked,
-      keyboard: $("keyboard").checked,
+      keyboard: preset ? !!saved.settings?.keyboard : $("keyboard").checked,
       size: $("size").value,
     };
     lab.save(saved).catch(() => {});

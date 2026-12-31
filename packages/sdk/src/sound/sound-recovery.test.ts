@@ -216,6 +216,22 @@ describe("lab.sound after the phone paused it", () => {
     expect(w.contexts).toHaveLength(1);
   });
 
+  it("sets the effects after the clock has its tempo back, which a delay in beats is worked out from", async () => {
+    const w = world();
+    await w.sound.unlock();
+    w.sound.effects("lead", { delay: { time: "8n", wet: 0.3 } } as never);
+    let set: unknown;
+    onSoundRenew(w.sound, () => () => {
+      set = w.engines[1]!.effectsSet.get("lead");
+    });
+    w.pause();
+    const started = w.sound.unlock();
+    await vi.advanceTimersByTimeAsync(RESUME_WAIT_MS);
+    await started;
+    expect(set).toBeUndefined();
+    expect(w.engines[1]!.effectsSet.has("lead")).toBe(true);
+  });
+
   it("a context that played before and won't resume is replaced, carrying volume, effects, samples and drones", async () => {
     const w = world();
     await w.sound.unlock();

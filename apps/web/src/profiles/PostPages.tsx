@@ -8,7 +8,9 @@ import { FORMER_OWNER_ID, postKey } from "../services/community";
 import { usePageMeta } from "../app/page-meta";
 import type { PublishedTool } from "../services/community";
 import {
+  NoProfileError,
   POST_LIMITS,
+  ProfileProblem,
   addComment,
   deleteComment,
   deletePost,
@@ -30,6 +32,7 @@ import { useConfirm } from "../app/ConfirmDialog";
 import { Button, ButtonLink, Field, PageHeader } from "../ui";
 import styles from "./Profiles.module.css";
 import {
+  LoadFailed,
   NotFoundPage,
   PageLoadFailed,
   PageLoading,
@@ -38,7 +41,8 @@ import {
 } from "../app/load";
 import { ActionError, useAction, useSignIn } from "../app/action";
 import { explainActionError } from "../app/load-state";
-import { t } from "../i18n";
+import { useLeaveWarning } from "../app/leave-warning";
+import { t, intlLocale } from "../i18n";
 import { writeScene } from "../art/pages";
 
 const c = classes(styles);
@@ -54,6 +58,8 @@ export function PostPage() {
   const [comments, setComments] = useState<PostComment[]>([]);
   // A failed read says why and offers Retry, never "not found" (pass 3, B1).
   const [loadError, setLoadError] = useState<unknown>(null);
+  // The post is here but its comments or tools aren't: said, never shown as none.
+  const [partError, setPartError] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
   const retry = () => setAttempt((n) => n + 1);
   const slow = useSlow(post === undefined && !loadError, attempt);
@@ -63,6 +69,7 @@ export function PostPage() {
   // Whether you have a public profile: a comment carries its name (undefined while it's being read).
   const [hasProfile, setHasProfile] = useState<boolean | undefined>(undefined);
   const commenting = useAction();
+  const uncommenting = useAction();
   const [replyTo, setReplyTo] = useState<string | null>(null);
   // People you blocked: their post, and their comments, are hidden from you (blocking.tsx).
   const { isBlocked, unblock } = useBlocking();
@@ -100,21 +107,26 @@ export function PostPage() {
     }
     shownPost.current = postId;
     setLoadError(null);
+    setPartError(null);
     // Without accounts on this copy of the app there are no posts: the read answers "none".
     void pageRead(() => (db ? getPost(db, postId) : Promise.resolve(null)))
       .then(async (found) => {
         if (!live) return;
         setPost(found);
         if (!found || !db) return;
-        const [list, entries] = await Promise.all([
-          listComments(db, postId).catch(() => []),
-          Promise.all(
-            found.toolIds.map((id) => community.get(id).catch(() => null)),
-          ),
+        const [list, ...entries] = await Promise.allSettled([
+          listComments(db, postId),
+          ...found.toolIds.map((id) => community.get(id)),
         ]);
         if (!live) return;
-        setComments(list);
-        setTools(entries.filter((e): e is PublishedTool => Boolean(e)));
+        if (list.status === "fulfilled") setComments(list.value);
+        setTools(
+          entries.flatMap((e) =>
+            e.status === "fulfilled" && e.value ? [e.value] : [],
+          ),
+        );
+        const failed = [list, ...entries].find((e) => e.status === "rejected");
+        if (failed) setPartError(failed.reason ?? new Error("No answer"));
       })
       .catch((e: unknown) => live && setLoadError(e ?? new Error("No answer")));
     return () => {
@@ -166,12 +178,32 @@ export function PostPage() {
       uid: user.id,
       text: draft,
       parentId: replyTo,
+    }).catch((error: unknown) => {
+      if (!(error instanceof NoProfileError)) throw error;
+      // The page then says to make a profile, in place of the form.
+      setHasProfile(false);
+      return null;
     });
+    if (!added) return;
     setComments((list) => [...list, added]);
     setDraft("");
     setReplyTo(null);
   }
 
+  function removeComment(id: string) {
+    if (!db) return;
+    void uncommenting.run(async () => {
+      await deleteComment(db, postId, id);
+      setComments((list) =>
+        list.filter((x) => x.id !== id && x.parentId !== id),
+      );
+      // A reply being written to it has nothing to answer any more.
+      setReplyTo((to) => (to === id ? null : to));
+    }, t("Couldn't delete the comment."));
+  }
+
+  // A draft takes no comments (firestore.rules), not even its writer's.
+  const open = post.status === "published";
   const canRemove = (comment: PostComment) => comment.uid === user.id || mine;
 
   return (
@@ -183,7 +215,7 @@ export function PostPage() {
         title={post.title}
       >
         <p className={c("muted small")}>
-          {new Date(post.createdAt).toLocaleDateString(undefined, {
+          {new Date(post.createdAt).toLocaleDateString(intlLocale(), {
             dateStyle: "medium",
           })}
           {post.status === "draft" && " · Draft (only you can see it)"}
@@ -230,6 +262,13 @@ export function PostPage() {
           </a>
         </p>
       )}
+      {Boolean(partError) && (
+        <LoadFailed
+          error={partError}
+          onRetry={retry}
+          what={t("Some of this page didn't load.")}
+        />
+      )}
       {tools.length > 0 && <CommunityToolCards tools={tools} />}
       {post.status === "published" && (
         <Ratings toolKey={postKey(post.id)} ownerId={post.uid} subject="post" />
@@ -245,17 +284,11 @@ export function PostPage() {
                 canRemove={canRemove(comment)}
                 onBlock={blockFor(comment)}
                 onReply={
-                  user.isGuest ? undefined : () => setReplyTo(comment.id)
+                  user.isGuest || !open
+                    ? undefined
+                    : () => setReplyTo(comment.id)
                 }
-                onRemove={() =>
-                  void deleteComment(db, postId, comment.id).then(() =>
-                    setComments((list) =>
-                      list.filter(
-                        (x) => x.id !== comment.id && x.parentId !== comment.id,
-                      ),
-                    ),
-                  )
-                }
+                onRemove={() => removeComment(comment.id)}
               />
               {replies.length > 0 && (
                 <ul>
@@ -265,13 +298,7 @@ export function PostPage() {
                         comment={reply}
                         canRemove={canRemove(reply)}
                         onBlock={blockFor(reply)}
-                        onRemove={() =>
-                          void deleteComment(db, postId, reply.id).then(() =>
-                            setComments((list) =>
-                              list.filter((x) => x.id !== reply.id),
-                            ),
-                          )
-                        }
+                        onRemove={() => removeComment(reply.id)}
                       />
                     </li>
                   ))}
@@ -280,7 +307,8 @@ export function PostPage() {
             </li>
           ))}
         </ul>
-        {!user.isGuest && hasProfile === false ? (
+        <ActionError error={uncommenting.error} />
+        {!open ? null : !user.isGuest && hasProfile === false ? (
           <p data-testid="comment-needs-profile">
             <Text>
               {t(
@@ -356,7 +384,7 @@ function CommentLine({
         {comment.uid === FORMER_OWNER_ID ? t("Deleted user") : comment.name}
       </strong>{" "}
       <span className={c("muted small")}>
-        {new Date(comment.createdAt).toLocaleDateString()}
+        {new Date(comment.createdAt).toLocaleDateString(intlLocale())}
       </span>
       <div className={c("pre-line")}>{comment.text}</div>
       <span className={c("row small")}>
@@ -384,6 +412,10 @@ function CommentLine({
   );
 }
 
+/** What someone writes in the editor, to tell whether it changed. */
+const written = (post: Post | null) =>
+  post && JSON.stringify([post.title, post.body, post.youtube, post.toolIds]);
+
 /** /posts/new and /posts/:postId/edit: write or change a post. */
 export function PostEditorPage() {
   const { postId } = useParams();
@@ -393,6 +425,9 @@ export function PostEditorPage() {
     undefined,
   );
   const [post, setPost] = useState<Post | null>(null);
+  // The post as it was loaded: leaving with it changed asks first.
+  const [loadedPost, setLoadedPost] = useState<Post | null>(null);
+  const [missing, setMissing] = useState(false);
   const [myTools, setMyTools] = useState<PublishedTool[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -400,8 +435,13 @@ export function PostEditorPage() {
   const [attempt, setAttempt] = useState(0);
   const retry = () => setAttempt((n) => n + 1);
   const slow = useSlow(
-    (profile === undefined || (profile !== null && !post)) && !loadError,
+    (profile === undefined || (profile !== null && !post)) &&
+      !loadError &&
+      !missing,
     attempt,
+  );
+  const { dialog: leaveDialog } = useLeaveWarning(
+    !busy && post !== null && written(post) !== written(loadedPost),
   );
   usePageMeta(
     postId ? "Edit post | Practice Lab" : "New post | Practice Lab",
@@ -416,32 +456,44 @@ export function PostEditorPage() {
     }
     let live = true;
     setLoadError(null);
+    setMissing(false);
     void pageRead(async () => {
       const found = await getProfileByUid(db, user.id);
       if (!live) return;
       setProfile(found);
       if (!found) return;
-      setMyTools(await publishedBy(db, user.id));
+      const published = await publishedBy(db, user.id);
+      setMyTools(published);
       const existing = postId ? await getPost(db, postId) : null;
       if (!live) return;
+      // Deleted, or someone else's: never a blank that would be published as a new post.
+      if (postId && existing?.uid !== user.id) {
+        setMissing(true);
+        return;
+      }
       const now = Date.now();
-      setPost(
-        existing && existing.uid === user.id
-          ? existing
-          : {
-              id: newPostId(),
-              uid: user.id,
-              username: found.username,
-              displayName: found.displayName,
-              title: "",
-              body: "",
-              toolIds: [],
-              youtube: "",
-              status: "draft",
-              createdAt: now,
-              updatedAt: now,
-            },
-      );
+      const opened: Post = existing ?? {
+        id: newPostId(),
+        uid: user.id,
+        username: found.username,
+        displayName: found.displayName,
+        title: "",
+        body: "",
+        toolIds: [],
+        youtube: "",
+        status: "draft",
+        createdAt: now,
+        updatedAt: now,
+      };
+      // One taken out of the community since can't be seen or unticked here, but would count towards the limit.
+      const shown = {
+        ...opened,
+        toolIds: opened.toolIds.filter((id) =>
+          published.some((tool) => tool.id === id),
+        ),
+      };
+      setPost(shown);
+      setLoadedPost(shown);
     }).catch((e: unknown) => live && setLoadError(e ?? new Error("No answer")));
     return () => {
       live = false;
@@ -466,6 +518,13 @@ export function PostEditorPage() {
         />
       </main>
     );
+  if (missing)
+    return (
+      <NotFoundPage
+        detail={t("This post may have been deleted, or it isn't public.")}
+        back={{ to: "/discover", label: t("Discover musicians") }}
+      />
+    );
   if (!post) return <PageLoading slow={slow} onRetry={retry} />;
 
   async function save(status: Post["status"]) {
@@ -479,7 +538,11 @@ export function PostEditorPage() {
       });
       navigate(`/posts/${saved.id}`);
     } catch (e) {
-      setError(explainActionError(t("Couldn't save the post."), e));
+      setError(
+        e instanceof ProfileProblem
+          ? e.message
+          : explainActionError(t("Couldn't save the post."), e),
+      );
       setBusy(false);
     }
   }
@@ -489,6 +552,7 @@ export function PostEditorPage() {
 
   return (
     <main className={c("page narrow")}>
+      {leaveDialog}
       <PageHeader
         art={writeScene}
         size="small"

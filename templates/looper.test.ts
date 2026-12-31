@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cutScript, runScript } from "./cut-script";
+import { cutScript, runScript, standIn } from "./cut-script";
 
 /** A pause is a place in the loop on screen: the next loop starts at its top. */
 describe("Looper: a loop recorded after a pause starts at its top", () => {
@@ -192,5 +192,143 @@ describe("Looper: an overdub's count-in has one time for its click, number and l
     // Then the lights are the click's again.
     expect(after[0]!.beat).toBe(0);
     expect(after[0]!.at).toBeCloseTo(top + DELAY, 1);
+  });
+});
+
+describe("Looper: Half speed and Reverse with the click on", () => {
+  /** Presses Half speed or Reverse; the loop is then as `state` says. */
+  function press(state: Record<string, unknown>, running = true) {
+    const scope: Record<string, any> = {
+      ...{ said: "", overdub: null, clickMode: "on", values: { click: true } },
+      message: (text: string) => (scope.said = text),
+      stopClock: () => {
+        scope.lab.clock.running = false;
+        scope.clickMode = "off";
+      },
+      lab: {
+        clock: { running },
+        looper: {
+          state: { status: "playing", bars: 2, bpm: 90, speed: 1, ...state },
+        },
+      },
+    };
+    const cut = (head: string) => cutScript("looper.html", head);
+    runScript(
+      [
+        cut("const tempoOf ="),
+        cut("const CLICK_LATER ="),
+        cut("function syncClick() {"),
+        cut("function speedChanged() {"),
+        "speedChanged();",
+      ].join("\n"),
+      scope,
+    );
+    const { clickMode, said, lab } = scope;
+    return { clickMode, running: lab.clock.running, said };
+  }
+
+  it("stops the clock, as the loop no longer shares its beats", () => {
+    const off = { clickMode: "off", running: false, said: "" };
+    expect(press({ speed: 0.5 })).toEqual(off);
+    expect(press({ reverse: true })).toEqual(off);
+  });
+  it("keeps the click off back at normal speed, and says when it comes", () => {
+    expect(press({}, false)).toMatchObject({
+      clickMode: "off",
+      said: expect.stringContaining("the next time the loop starts"),
+    });
+    expect(press({ bars: null }, false).said).toBe(""); // a free loop has no click
+  });
+});
+
+describe("Looper: what the hints say", () => {
+  const hint = (
+    state: Record<string, unknown>,
+    options: Record<string, unknown> = {},
+    pausedAt: number | null = null,
+  ) =>
+    runScript(
+      `${cutScript("looper.html", "const tempoOf =")} ${cutScript("looper.html", "function hint(state, o) {")} return hint(state, o);`,
+      {
+        state: { speed: 1, bars: 2, bpm: 90, ...state },
+        o: { countIn: true, passes: 1, ...options },
+        pausedAt,
+        overdub: null,
+        listening: () => false,
+      },
+    ) as string;
+
+  it.each(["playing", "stopped"])(
+    "%s: how much an overdub records",
+    (status) => {
+      expect(hint({ status })).toContain("one pass");
+      expect(hint({ status }, { passes: 4 })).toContain("4 passes");
+      expect(hint({ status }, { passes: 4 })).not.toContain("one pass");
+      expect(hint({ status }, { passes: 8 })).toContain(
+        "until you press again",
+      );
+    },
+  );
+  it("paused: where Play carries on from", () => {
+    const paused = (state = {}) => hint({ status: "stopped", ...state }, {}, 3);
+    expect(paused()).toContain("from the start of the bar");
+    expect(paused({ bars: null })).toContain("where it stopped");
+    expect(paused({ speed: 0.5 })).toContain("again from the top");
+  });
+});
+
+describe("Looper: I'm wearing headphones", () => {
+  const chosen = (saved: Record<string, unknown>, choice = true) => {
+    const values = { headphones: null };
+    runScript(
+      `${cutScript("looper.html", "function apply(saved")} apply(saved, choice);`,
+      { values, saved, choice, CHOICES: [], show: () => {} },
+    );
+    return values.headphones;
+  };
+  it("is a routine's choice only when it says yes: every setting comes with a routine", () => {
+    expect(chosen({ headphones: false })).toBeNull();
+    expect(chosen({ headphones: true })).toBe(true);
+  });
+  it("is the musician's own choice either way", () => {
+    const saved = { headphones: false, headphonesChosen: true };
+    expect(chosen(saved)).toBe(false);
+    expect(chosen({ ...saved, headphones: true })).toBe(true);
+    expect(chosen({ headphones: false, headphonesChosen: false })).toBeNull();
+  });
+});
+
+describe("Looper: when the layers change", () => {
+  /** Tells the tool the loop changed; the notes on screen were heard in layer "a". */
+  const change = (state: Record<string, unknown>) => {
+    const heard = { hidden: false };
+    const said: string[] = [];
+    let changed: (state: unknown) => void = () => {};
+    runScript(cutScript("looper.html", "lab.looper.onChange("), {
+      ...{ layersHeard: "a", overdub: null, unbled: new Set(), values: {} },
+      ...{ recorded: 0, best: 0, cancelledAt: 0, wasListening: false },
+      listening: () => false,
+      finishedLine: () => null,
+      $: () => heard,
+      lab: standIn({
+        announce: (text: string) => said.push(text),
+        looper: { onChange: (then: typeof changed) => (changed = then) },
+      }),
+    });
+    changed({ layers: [{ id: "a" }], status: "stopped", ...state });
+    return { hidden: heard.hidden, said };
+  };
+  it("the notes heard in the old ones go", () => {
+    expect(change({}).hidden).toBe(false);
+    expect(change({ layers: [] }).hidden).toBe(true);
+    expect(change({ layers: [{ id: "a" }, { id: "b" }] }).hidden).toBe(true);
+    expect(change({ layers: [{ id: "c" }] }).hidden).toBe(true);
+  });
+  it("the first layer isn't said to be playing: the loop has stopped", () => {
+    const finished = { number: 1 };
+    expect(change({ finished }).said).toEqual(["Layer 1 recorded. 1 layer."]);
+    expect(change({ finished, status: "playing" }).said).toEqual([
+      "Layer 1 recorded. 1 layer playing.",
+    ]);
   });
 });

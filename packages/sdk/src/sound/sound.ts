@@ -5,6 +5,7 @@ import {
   type ContextLike,
 } from "./audio-session";
 import { Chord, Note } from "tonal";
+import { plainSymbol } from "../chords/chord-symbol";
 import { createCancelable } from "../timing/cancelable";
 import { spellMidi } from "../theory/spelling";
 import {
@@ -13,7 +14,7 @@ import {
   type EffectsInput,
   type FxFactory,
 } from "./effects";
-import { loopPlan, sampleFor } from "./drone-loop";
+import { fadeCopy, loopPlan, sampleFor } from "./drone-loop";
 import { createSampleLibrary, type SampleCarry } from "./samples";
 import {
   DRUM_KIT,
@@ -232,9 +233,9 @@ export function toFrequency(pitch: Pitch): number {
   return frequency;
 }
 
-/** Notes of a chord symbol, voiced upward from the root, e.g. ("Cmaj7", 3) → ["C3","E3","G3","B3"]. */
+/** Notes of a chord symbol ("B♭", "CΔ7" too), voiced upward from the root, e.g. ("Cmaj7", 3) → ["C3","E3","G3","B3"]. */
 export function voiceChord(symbol: string, octave = 3): string[] {
-  const chord = Chord.get(symbol);
+  const chord = Chord.get(plainSymbol(symbol));
   if (chord.empty || chord.notes.length === 0)
     throw new RangeError(`Unknown chord "${symbol}"`);
   const voiced: string[] = [];
@@ -307,6 +308,8 @@ interface GateGain {
 
 /** How long Stop fades the music (seconds), and how long it keeps it silent with nothing new to play. */
 const STOP_FADE = 0.03;
+/** A drone's old copies fade out over this long (s) when new ones take over for another pitch. */
+const DRONE_HANDOVER_S = 0.3;
 const STOP_SILENCE = 2.5;
 
 /**
@@ -636,17 +639,20 @@ export function createSound(
       }).connect(output);
       source.playbackRate.setValueAtTime(frequency / base, from);
       source.playbackRate.exponentialRampToValueAtTime(target / base, until);
+      // The release comes after this, as a plain note's does.
+      const held = Math.min(seconds, buffer.duration);
+      // Already fading: stopping it again would bring it back to full first (see LayeredSampler).
+      const note = {
+        stop: () => {
+          if (at + held > Tone.now()) source.stop();
+        },
+      };
       source.onended = () => {
-        gliding.delete(source);
+        gliding.delete(note);
         disposeLive(source);
       };
-      gliding.add(source);
-      source.start(
-        at,
-        0,
-        Math.min(seconds + sampler.release, buffer.duration),
-        velocity,
-      );
+      gliding.add(note);
+      source.start(at, 0, held, velocity);
       return;
     }
     const Voice = (
@@ -1253,9 +1259,11 @@ export function createSound(
       // Each copy, with its sample's own frequency and when it starts.
       const playing = new Map<
         Tone.ToneBufferSource,
-        { base: number; at: number }
+        { base: number; at: number; level: Tone.Gain }
       >();
       let loopTimer: number | null = null;
+      /** Start fresh copies from now, for a pitch too far from the ones queued. */
+      let startAgain: (() => void) | null = null;
       const startLoop = (id: SampledInstrumentId) => {
         const samples = library.samples(id);
         if (!samples || stopped) return;
@@ -1266,22 +1274,31 @@ export function createSound(
             const { note, rate } = sampleFor(samples.notes, frequency);
             const buffer = samples.buffer(note);
             const plan = loopPlan(buffer.duration);
-            // Offsets are sample seconds; start, length and fades are heard seconds.
+            // Its level is its own gain's: Tone's fade-out would come after the length, not within it.
+            const copy = new Tone.Gain(0).connect(gain);
+            fadeCopy(copy.gain, plan, next, rate);
+            // Offsets are sample seconds; start and length are heard seconds.
             const source = new Tone.ToneBufferSource({
               url: buffer,
               playbackRate: rate,
-              fadeIn: plan.overlap / rate,
-              fadeOut: plan.overlap / rate,
-              curve: "linear",
-            }).connect(gain);
+            }).connect(copy);
             source.onended = () => {
               playing.delete(source);
               disposeLive(source);
+              disposeLive(copy);
             };
-            playing.set(source, { base: frequency / rate, at: next });
+            playing.set(source, {
+              base: frequency / rate,
+              at: next,
+              level: copy,
+            });
             source.start(next, plan.from, plan.length / rate);
             next += plan.every / rate;
           }
+        };
+        startAgain = () => {
+          next = Tone.now() + 0.01;
+          schedule();
         };
         schedule();
         loopTimer = context.setInterval(schedule, 0.4);
@@ -1297,10 +1314,21 @@ export function createSound(
       const handle: Drone = {
         setPitch(next, glide = 0.05) {
           if (stopped) return;
+          const jump = Math.abs(Math.log2(toFrequency(next) / frequency));
           frequency = toFrequency(next);
           if (oscillatorOn) oscillator.frequency.rampTo(frequency, glide);
           for (const [source, { base }] of playing)
             source.playbackRate.rampTo(frequency / base, glide);
+          // The queued copies' fades are timed for the pitch they were made for: played much faster they run
+          // out before the next one starts. New ones take over, for a jump of more than a tone.
+          if (!startAgain || jump <= 2.5 / 12) return;
+          const now = Tone.now();
+          for (const [source, { at, level: copyLevel }] of playing) {
+            copyLevel.gain.cancelAndHoldAtTime(now);
+            copyLevel.gain.linearRampToValueAtTime(0, now + DRONE_HANDOVER_S);
+            source.stop(Math.max(now + DRONE_HANDOVER_S, at) + 0.02);
+          }
+          startAgain();
         },
         setVolume(volume) {
           if (!stopped) gain.gain.rampTo(level(volume), 0.05);

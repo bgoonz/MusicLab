@@ -1,3 +1,4 @@
+import { SessionResultSchema } from "@practice-lab/protocol";
 import { TEMPLATE_DETAILS } from "../library/template-details";
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
@@ -13,13 +14,16 @@ import {
 import { newLesson } from "./lessons";
 import { IndexedDbRecords, moveRecords } from "./records";
 import {
+  applyRoutineEdit,
   drillSettings,
   missingDrillMessage,
   newDrill,
   routineFromLesson,
   starterRoutine,
+  joinResults,
   suggestPickUp,
   totalMinutes,
+  withDrillSettings,
   type RoutineRecord,
 } from "./routines";
 
@@ -426,6 +430,96 @@ describe("routines", () => {
   });
 });
 
+describe("an edit laid over the routine as it is stored now", () => {
+  const drill = (id: string, goal = "") => ({
+    ...newDrill({ kind: "template", file: "interval-ear" }, id),
+    id,
+    goal,
+  });
+  const opened = { title: "Morning", drills: [drill("a"), drill("b")] };
+
+  it("keeps a step added, and a goal changed, on another device", () => {
+    const current = {
+      title: "Morning",
+      drills: [drill("a", "slowly"), drill("new"), drill("b")],
+    };
+    const edited = { title: "Evening", drills: [drill("a"), drill("b", "x")] };
+    const next = applyRoutineEdit(current, opened, edited);
+    expect(next.title).toBe("Evening");
+    expect(next.drills.map((d) => [d.id, d.goal])).toEqual([
+      ["a", "slowly"],
+      ["new", ""],
+      ["b", "x"],
+    ]);
+  });
+
+  it("keeps this page's order, removals and additions", () => {
+    const edited = { title: "Morning", drills: [drill("c"), drill("b")] };
+    expect(
+      applyRoutineEdit(opened, opened, edited).drills.map((d) => d.id),
+    ).toEqual(["c", "b"]);
+    const turned = { title: "Morning", drills: [drill("b"), drill("a")] };
+    expect(
+      applyRoutineEdit(opened, opened, turned).drills.map((d) => d.id),
+    ).toEqual(["b", "a"]);
+  });
+
+  it("doesn't bring back a step deleted elsewhere, unless it was changed here", () => {
+    const current = { title: "Morning", drills: [drill("a")] };
+    expect(applyRoutineEdit(current, opened, opened).drills).toHaveLength(1);
+    const edited = { title: "Morning", drills: [drill("a"), drill("b", "x")] };
+    expect(applyRoutineEdit(current, opened, edited).drills).toHaveLength(2);
+  });
+});
+
+it("a merged template's drill still opens the same tool after its settings are changed", () => {
+  const drill = newDrill(
+    { kind: "template", file: "fretboard-finder" },
+    "Fretboard Finder",
+  );
+  const shown = drillSettings(drill)!;
+  expect(shown.tool).toBe("finder");
+  const changed = {
+    ...drill,
+    ...withDrillSettings(drill.source, { ...shown, finderFrets: 7 }),
+  };
+  expect(changed.source).toEqual({
+    kind: "template",
+    file: currentTemplate("fretboard-finder"),
+  });
+  expect(drillSettings(changed)).toMatchObject({
+    tool: "finder",
+    finderFrets: 7,
+  });
+});
+
+it("a lesson's plan item whose tool was deleted opens its template instead", () => {
+  const lesson = newLesson({
+    ownerId: "me",
+    transcript: "Thirds.",
+    lessonDate: "2026-12-30",
+  });
+  const item = {
+    id: "i",
+    title: "Thirds",
+    details: "",
+    minutes: 5,
+    toolIdea: null,
+    done: false,
+    toolId: "gone",
+    template: "interval-ear",
+  } as unknown as (typeof lesson.plan)[number];
+  const plan = { ...lesson, plan: [item] };
+  expect(routineFromLesson("me", plan).drills[0]!.source).toEqual({
+    kind: "tool",
+    id: "gone",
+  });
+  expect(routineFromLesson("me", plan, () => false).drills[0]!.source).toEqual({
+    kind: "template",
+    file: "interval-ear",
+  });
+});
+
 describe("a drill whose template was removed", () => {
   it("says the tool was removed, and still opens nothing", async () => {
     const source = { kind: "template", file: "practice-timer" } as const;
@@ -440,6 +534,43 @@ describe("a drill whose template was removed", () => {
     ).toBe("This drill's tool couldn't be found. Skip it, or fix the routine.");
     expect(missingDrillMessage({ kind: "tool", id: "gone" })).toBe(
       "This drill's tool couldn't be found. Skip it, or fix the routine.",
+    );
+  });
+});
+
+describe("a drill whose tool started again", () => {
+  it("adds what it says now to what was there", () => {
+    const before = {
+      summary: "30 of 40",
+      attempts: 40,
+      correct: 30,
+      measurements: { "top BPM": 100, streak: 9 },
+      missed: ["minor 6th"],
+      correctItems: ["octave"],
+    };
+    expect(
+      joinResults(before, {
+        summary: "1 of 1",
+        attempts: 1,
+        correct: 1,
+        measurements: { "top BPM": 112 },
+        correctItems: ["octave", "fifth"],
+      }),
+    ).toEqual({
+      summary: "30 of 40; 1 of 1",
+      attempts: 41,
+      correct: 31,
+      measurements: { "top BPM": 112, streak: 9 },
+      missed: ["minor 6th"],
+      correctItems: ["octave", "fifth"],
+    });
+  });
+
+  it("is the tool's own result the first time, and stays a result that can be saved", () => {
+    const now = { summary: "x".repeat(150), reps: 3 };
+    expect(joinResults(undefined, now)).toBe(now);
+    expect(SessionResultSchema.safeParse(joinResults(now, now)).success).toBe(
+      true,
     );
   });
 });

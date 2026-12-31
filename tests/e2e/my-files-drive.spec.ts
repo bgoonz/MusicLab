@@ -717,3 +717,172 @@ test("a window that refuses to keep files says why Google Drive isn't offered", 
   );
   await expect(page.getByTestId("connect-drive")).toHaveCount(0);
 });
+
+/** The browser tests have no accounts: with this the page could sign somebody in, though trying fails. */
+const withAccounts = (page: Page) =>
+  page.route(/\/src\/services\/auth\.ts/, async (route) => {
+    const answer = await route.fetch();
+    const code = await answer.text();
+    expect(code).toContain("canSignIn = false");
+    await route.fulfill({
+      response: answer,
+      body: code.replace("canSignIn = false", "canSignIn = true"),
+    });
+  });
+
+/**
+ * A phone, whose browser has no folder picker. Its menu has My files for everyone, and the page says what works there
+ * (Bryan, 30 December 2026).
+ */
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 360, height: 740 }, hasTouch: true });
+
+  async function phone(page: Page, { accounts = false } = {}) {
+    await page.addInitScript(() => {
+      delete (window as { showDirectoryPicker?: unknown }).showDirectoryPicker;
+    });
+    if (accounts) await withAccounts(page);
+  }
+  const openFromMenu = async (page: Page) => {
+    await page.getByTestId("menu-button").tap();
+    await page.getByTestId("nav-my-files").tap();
+    await expect(page).toHaveURL(/\/files$/);
+  };
+  const fits = async (page: Page) =>
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+
+  test("a visitor finds My files in the menu, there from the start, and can sign in for Google Drive", async ({
+    page,
+  }) => {
+    await phone(page, { accounts: true });
+    // Every list of entries the menu ever has: My files must not come later and move the others.
+    await page.addInitScript(() => {
+      const seen = new Set<string>();
+      Object.assign(window, { menusSeen: seen });
+      new MutationObserver(() => {
+        const links = document.querySelectorAll("#main-menu nav > a");
+        if (links.length)
+          seen.add([...links].map((link) => link.textContent).join(", "));
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await page.goto("/");
+    await openFromMenu(page);
+    const card = page.getByTestId("sign-in-for-cloud");
+    await expect(card).toContainText("Google Drive");
+    await expect(card).toContainText("each file you save is a download");
+    // Not on for everyone, so nothing is promised.
+    await expect(card).not.toContainText("Dropbox");
+    await expect(page.getByTestId("choose-folder")).toHaveCount(0);
+    await fits(page);
+    expect(
+      await page.evaluate(() => [
+        ...(window as unknown as { menusSeen: Set<string> }).menusSeen,
+      ]),
+    ).toEqual(["Library, Community, Templates, My files"]);
+    // The pretend sign-in fails, and the card says so.
+    await page.getByTestId("files-sign-in").tap();
+    await expect(card.getByRole("alert")).toBeVisible();
+  });
+
+  test("signed in, the menu leads to Connect", async ({ page }) => {
+    const cloud = new Cloud();
+    await cloud.serve(page);
+    await phone(page, { accounts: true });
+    await cloud.open(page, "/");
+    await openFromMenu(page);
+    await expect(page.getByTestId("connect-drive-card")).toBeVisible();
+    await expect(page.getByTestId("connect-drive")).toBeVisible();
+    await expect(page.getByTestId("files-sign-in")).toHaveCount(0);
+    await fits(page);
+  });
+
+  test("a browser too old for Google Drive says which version it takes, and offers no sign-in", async ({
+    page,
+  }) => {
+    await phone(page, { accounts: true });
+    await page.addInitScript(() => {
+      delete (FileSystemFileHandle.prototype as { createWritable?: unknown })
+        .createWritable;
+    });
+    await page.goto("/");
+    await openFromMenu(page);
+    await expect(page.getByTestId("browser-too-old")).toContainText("iOS 26");
+    await expect(page.getByTestId("files-sign-in")).toHaveCount(0);
+    await expect(page.getByTestId("storage-refused")).toHaveCount(0);
+    await fits(page);
+  });
+
+  test("a visitor's private window says why Google Drive isn't offered", async ({
+    page,
+  }) => {
+    await phone(page, { accounts: true });
+    await page.addInitScript(() => {
+      StorageManager.prototype.getDirectory = async () => {
+        throw new DOMException("Unknown transient reason", "UnknownError");
+      };
+    });
+    await page.goto("/files");
+    await expect(page.getByTestId("storage-refused")).toContainText(
+      "private window",
+    );
+    await expect(page.getByTestId("files-sign-in")).toHaveCount(0);
+    await expect(page.getByTestId("browser-too-old")).toHaveCount(0);
+  });
+
+  test("Settings leads to My files too, without promising a folder", async ({
+    page,
+  }) => {
+    await phone(page);
+    await page.goto("/settings");
+    const row = page.getByTestId("settings-my-files");
+    await expect(row.locator("..")).toContainText(
+      "Connect your own cloud storage, such as Google Drive",
+    );
+    await row.tap();
+    await expect(page.getByTestId("files-unavailable")).toBeVisible();
+  });
+});
+
+test("only where files can be dropped does the page say so", async ({
+  browser,
+}) => {
+  for (const [size, isMobile, shown] of [
+    [{ width: 390, height: 844 }, true, false],
+    [{ width: 844, height: 390 }, true, false],
+    [{ width: 820, height: 1180 }, true, true],
+    [{ width: 1280, height: 800 }, false, true],
+  ] as const) {
+    const context = await browser.newContext({
+      viewport: size,
+      isMobile,
+      hasTouch: isMobile,
+    });
+    const page = await context.newPage();
+    const cloud = new Cloud();
+    cloud.connected = true;
+    await cloud.serve(page);
+    await cloud.open(page, "/files");
+    await expect(page.getByTestId("add-files")).toBeVisible();
+    await expect(page.getByText("or drop files here")).toBeVisible({
+      visible: shown,
+    });
+    await context.close();
+  }
+});
+
+test("a visitor whose browser can keep a folder is offered both", async ({
+  page,
+}) => {
+  await withAccounts(page);
+  await page.goto("/files");
+  await expect(page.getByTestId("files-sign-in")).toBeVisible();
+  await expect(page.getByTestId("choose-folder")).toHaveText(
+    "Use a folder on this device",
+  );
+});

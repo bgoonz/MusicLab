@@ -4,12 +4,12 @@ import {
   extensionFor,
   finishRecording,
   recordingBlob,
-  safeFileName,
   startRecording,
 } from "../services/recordings";
 import { downloadBlob } from "../services/download";
 import { LESSONS } from "../files/layout";
 import { liveAudio, resumeLiveAudio } from "./audio";
+import { recordingFolder, recordingName } from "./recording";
 
 /**
  * Records the lesson as it happens: both people's video side by side in one frame (the other
@@ -38,7 +38,7 @@ const MIME_TYPES = [
 
 export type RecordingTarget = "folder" | "browser";
 
-interface DirectoryHandle {
+export interface DirectoryHandle {
   name: string;
   getDirectoryHandle(
     name: string,
@@ -195,6 +195,12 @@ export function useRecorder({
   const [saved, setSaved] = useState("");
   const [busy, setBusy] = useState(false);
   const session = useRef<Session | null>(null);
+  /** A recording is being set up (the folder picker is open, say), or the page has gone meanwhile. */
+  const starting = useRef(false);
+  const gone = useRef(false);
+  /** The call as it is now: the other person can join, or a device change, while the folder picker is open. */
+  const streams = useRef({ local, remote });
+  streams.current = { local, remote };
 
   // Follow the call: a reconnect brings a new stream from the other person.
   const connectAudio = useCallback(
@@ -202,9 +208,18 @@ export function useRecorder({
       s.sources[which]?.disconnect();
       s.sources[which] = null;
       if (stream && stream.getAudioTracks().length) {
-        const source = s.audio.createMediaStreamSource(stream);
-        source.connect(s.destination);
-        s.sources[which] = source;
+        try {
+          const source = s.audio.createMediaStreamSource(stream);
+          source.connect(s.destination);
+          s.sources[which] = source;
+        } catch {
+          // Firefox may refuse a microphone at another sample rate: the lesson and the recording go on.
+          setError(
+            which === "local"
+              ? "This browser can't record this microphone. The recording goes on without your sound."
+              : "This browser can't record the other person's sound. The recording goes on without it.",
+          );
+        }
       }
     },
     [],
@@ -224,9 +239,8 @@ export function useRecorder({
     connectAudio(s, "remote", remote);
   }, [remote, connectAudio]);
 
-  const start = useCallback(
-    async (target: RecordingTarget) => {
-      if (session.current) return;
+  const begin = useCallback(
+    async (target: RecordingTarget): Promise<boolean> => {
       setError("");
       setSaved("");
       const mimeType = MIME_TYPES.find((type) =>
@@ -234,10 +248,9 @@ export function useRecorder({
       );
       if (!mimeType) {
         setError("This browser can't record video.");
-        return;
+        return false;
       }
-      const day = new Date().toISOString().slice(0, 10);
-      const baseName = safeFileName(`${day} ${title}`);
+      const baseName = recordingName(title);
 
       let folder: DirectoryHandle | null = null;
       if (target === "folder") {
@@ -246,17 +259,13 @@ export function useRecorder({
             mode: "readwrite",
             id: "practice-lab-recordings",
           });
-          folder = await parent.getDirectoryHandle(
-            safeFileName(
-              `${baseName} ${new Date().toTimeString().slice(0, 5).replace(":", "-")}`,
-            ),
-            { create: true },
-          );
+          folder = await recordingFolder(parent, title);
         } catch (e) {
           if ((e as Error).name !== "AbortError")
             setError(`Couldn't open that folder: ${(e as Error).message}`);
-          return;
+          return false;
         }
+        if (gone.current) return false;
       }
 
       const canvas = document.createElement("canvas");
@@ -266,7 +275,7 @@ export function useRecorder({
       const ctx = canvas.getContext("2d", { alpha: false });
       if (!ctx) {
         setError("This browser can't draw the recording.");
-        return;
+        return false;
       }
       const videos = { local: offscreenVideo(), remote: offscreenVideo() };
       const changed = newFrames([videos.local, videos.remote]);
@@ -294,25 +303,44 @@ export function useRecorder({
       destination.channelCount = 2;
       const click = audio.createGain();
       clickBus.connect(click).connect(destination);
+      const giveUp = () => {
+        timer.stop();
+        clickBus.disconnect(click);
+        click.disconnect();
+        destination.disconnect();
+      };
 
-      const mixed = new MediaStream([
-        ...canvas.captureStream(30).getVideoTracks(),
-        ...destination.stream.getAudioTracks(),
-      ]);
-      const recorder = new MediaRecorder(mixed, {
-        mimeType,
-        videoBitsPerSecond: 2_500_000,
-        audioBitsPerSecond: 192_000,
-      });
       const recordingId = `rec-${crypto.randomUUID().slice(0, 12)}`;
-      if (target === "browser")
-        await startRecording({
-          id: recordingId,
-          roomId,
-          title,
-          mimeType,
-          startedAt: Date.now(),
-        });
+      let recorder: MediaRecorder;
+      try {
+        recorder = new MediaRecorder(
+          new MediaStream([
+            ...canvas.captureStream(30).getVideoTracks(),
+            ...destination.stream.getAudioTracks(),
+          ]),
+          {
+            mimeType,
+            videoBitsPerSecond: 2_500_000,
+            audioBitsPerSecond: 192_000,
+          },
+        );
+        if (target === "browser")
+          await startRecording({
+            id: recordingId,
+            roomId,
+            title,
+            mimeType,
+            startedAt: Date.now(),
+          });
+      } catch (e) {
+        giveUp();
+        setError(`Couldn't start the recording: ${(e as Error).message}`);
+        return false;
+      }
+      if (gone.current) {
+        giveUp();
+        return false;
+      }
 
       const s: Session = {
         recorder,
@@ -331,12 +359,6 @@ export function useRecorder({
         recordingId,
         baseName,
       };
-      session.current = s;
-      setSource(videos.local, local);
-      setSource(videos.remote, remote);
-      connectAudio(s, "local", local);
-      connectAudio(s, "remote", remote);
-
       let total = 0;
       recorder.ondataavailable = (event) => {
         if (!event.data.size) return;
@@ -363,12 +385,41 @@ export function useRecorder({
             ),
           );
       };
-      recorder.start(PIECE_MS);
+      try {
+        const now = streams.current;
+        setSource(videos.local, now.local);
+        setSource(videos.remote, now.remote);
+        connectAudio(s, "local", now.local);
+        connectAudio(s, "remote", now.remote);
+        recorder.start(PIECE_MS);
+      } catch (e) {
+        s.sources.local?.disconnect();
+        s.sources.remote?.disconnect();
+        giveUp();
+        setError(`Couldn't start the recording: ${(e as Error).message}`);
+        return false;
+      }
+      session.current = s;
       setBytes(0);
       setStartedAt(Date.now());
       setRecording(true);
+      return true;
     },
-    [connectAudio, local, remote, roomId, title],
+    [connectAudio, roomId, title],
+  );
+
+  /** Gives whether a recording started: not when the folder picker was closed or something failed. */
+  const start = useCallback(
+    async (target: RecordingTarget): Promise<boolean> => {
+      if (session.current || starting.current) return false;
+      starting.current = true;
+      try {
+        return await begin(target);
+      } finally {
+        starting.current = false;
+      }
+    },
+    [begin],
   );
 
   const stop = useCallback(async () => {
@@ -426,7 +477,7 @@ export function useRecorder({
             hint: { folder: "recordings", sub: LESSONS },
           });
         setSaved(
-          `Downloaded ${fileName}. A copy stays in this browser until you delete it.`,
+          `Saved ${fileName}. A copy stays in this browser until you delete it.`,
         );
       }
     } catch (e) {
@@ -440,12 +491,13 @@ export function useRecorder({
   }, []);
 
   // Leaving the page stops cleanly where possible; whatever was saved so far stays saved.
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
       void stop();
-    },
-    [stop],
-  );
+    };
+  }, [stop]);
 
   return { recording, bytes, startedAt, error, saved, busy, start, stop };
 }

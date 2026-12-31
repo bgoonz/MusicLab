@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  displayName,
+  toRoom,
   transcriptText,
   transcriptVtt,
   tuneOpus,
@@ -19,6 +21,66 @@ const segment = (
   at,
 });
 
+describe("toRoom", () => {
+  const stored = {
+    id: "r",
+    title: "Lesson",
+    hostId: "h",
+    hostName: "Ana",
+    guestId: "g",
+    guestName: "Ben",
+    hostSession: "s1",
+    guestSession: null,
+    offer: { key: "s1:s2", sdp: "v=0" },
+    answer: null,
+    status: "open",
+    createdAt: 5,
+    endedAt: null,
+    recordingBy: null,
+  };
+
+  it("reads a room the app wrote as it is, without its expiry", () => {
+    expect(toRoom("r", { ...stored, expiresAt: {} })).toEqual(stored);
+  });
+
+  it("leaves out what a page couldn't draw", () => {
+    const odd = { a: 1 };
+    const room = toRoom("r", {
+      ...stored,
+      title: odd,
+      hostName: odd,
+      guestName: odd,
+      hostSession: odd,
+      guestSession: odd,
+      offer: "x",
+      answer: odd,
+      status: odd,
+      createdAt: odd,
+      endedAt: odd,
+      recordingBy: odd,
+    });
+    expect(room).toEqual({
+      ...stored,
+      title: "Live lesson",
+      hostName: "Musician",
+      guestName: null,
+      hostSession: null,
+      offer: null,
+      status: "ended",
+      createdAt: 0,
+    });
+  });
+
+  it("reads a name back as this account writes it", () => {
+    const name = `${"x".repeat(79)}  Ana\n`;
+    const written = displayName({ name });
+    expect(toRoom("r", { ...stored, hostName: written }).hostName).toBe(
+      written,
+    );
+    expect(displayName({ name: "Ana  B\n" })).toBe("Ana B");
+  });
+});
+
 describe("transcriptText", () => {
   it("orders phrases by time and joins a speaker's consecutive phrases", () => {
     const text = transcriptText([
@@ -29,6 +91,17 @@ describe("transcriptText", () => {
     ]);
     expect(text).toBe(
       "Ana: let's look at B flat major two octaves\nSam: from the low B flat?\nAna: yes",
+    );
+  });
+
+  it("keeps two people with the same name apart, the first without a number", () => {
+    const ana = segment("a", "Musician", "play it slower", 1000);
+    const sam = {
+      ...segment("b", "Musician", "like this?", 2000),
+      speakerId: "s",
+    };
+    expect(transcriptText([ana, sam])).toBe(
+      "Musician: play it slower\nMusician 2: like this?",
     );
   });
 

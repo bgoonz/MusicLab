@@ -528,13 +528,11 @@ export function findMentions(
 ): { start: number; end: number; text: string }[] {
   const out: { start: number; end: number; text: string }[] = [];
   for (const match of text.matchAll(
-    /(?<![\w/.@:-])(?:\.{1,2}\/)*[\w@][\w.+-]*(?:\/[\w.+-]+)*\.[A-Za-z]\w{0,7}(?:#[\w-]+)?(?![\w/@-])/g,
-  ))
-    out.push({
-      start: match.index,
-      end: match.index + match[0].length,
-      text: match[0],
-    });
+    /(^|[^\w/.@:-])((?:\.{1,2}\/)*[\w@][\w.+-]*(?:\/[\w.+-]+)*\.[A-Za-z]\w{0,7}(?:#[\w-]+)?)(?![\w/@-])/g,
+  )) {
+    const start = match.index + match[1]!.length;
+    out.push({ start, end: start + match[2]!.length, text: match[2]! });
+  }
   return out;
 }
 

@@ -2,7 +2,7 @@
 // state is kept here, effects are collected so a test can mount and unmount), and the app's
 // services by small fakes. The generator answers only when a test says so.
 import { beforeEach, expect, it, vi } from "vitest";
-import type { Tool } from "@practice-lab/protocol";
+import { GenerateRequestSchema, type Tool } from "@practice-lab/protocol";
 
 const react = vi.hoisted(() => ({
   state: undefined as unknown,
@@ -28,7 +28,11 @@ vi.mock("react", () => ({
   },
 }));
 
-const fake = vi.hoisted(() => ({ ai: {} as Record<string, unknown> }));
+const fake = vi.hoisted(() => ({
+  ai: {} as Record<string, unknown>,
+  collectable: [] as unknown[],
+  finished: [] as unknown[],
+}));
 vi.mock("../app/ai", () => ({ useAi: () => fake.ai }));
 vi.mock("../app/services", () => ({
   useServices: () => ({
@@ -38,8 +42,9 @@ vi.mock("../app/services", () => ({
   }),
 }));
 vi.mock("../services/build-history", () => ({
-  collectableBuilds: () => [],
-  finishBuild: () => {},
+  collectableBuilds: () => fake.collectable,
+  finishBuild: (_owner: string, _id: string, result: unknown) =>
+    fake.finished.push(result),
   heldRuns: async () => new Set(),
   holdRun: () => () => {},
   startBuild: () => ({ id: "h1" }),
@@ -60,9 +65,17 @@ vi.mock("../app/checkout-measurement-deps", () => ({
 vi.mock("../services/billing", () => ({ lookUpOrder: async () => null }));
 vi.mock("../services/generation", () => ({ FREE_API: "" }));
 
+// A failed save is told at once here (the real one waits between its tries).
+vi.mock("../services/unsaved-build", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../services/unsaved-build")>()),
+  saveWithRetry: (save: () => Promise<unknown>) => save(),
+}));
+
+import { loadUnsavedBuild } from "../services/unsaved-build";
 import { savePausedBuild, loadPausedBuild } from "../services/paused-build";
 import { ServerError } from "../services/paid-limit";
 import type { RunOutcome } from "./delivery";
+import { totalCost } from "./run-cost";
 import { useGeneration } from "./useGeneration";
 
 const tool = {
@@ -86,6 +99,7 @@ function setup() {
       watchers.push(onSettled);
     }),
     linkCreated: vi.fn(async () => false),
+    picturesUsed: vi.fn(),
   };
   const generator = {
     kind: "key",
@@ -106,6 +120,8 @@ function setup() {
     model: "auto",
     effort: "medium",
     payer: "free",
+    payers: { build: "free", fix: "free", assist: "free" },
+    runLookup: () => null,
     refreshFree: () => {},
     ready: false,
     toolSource: "none",
@@ -123,6 +139,8 @@ const runningKey = "practice-lab:running-build:u1";
 
 beforeEach(() => {
   storage.clear();
+  fake.collectable = [];
+  fake.finished = [];
   vi.stubGlobal("localStorage", {
     getItem: (k: string) => storage.get(k) ?? null,
     setItem: (k: string, v: string) => storage.set(k, v),
@@ -151,6 +169,32 @@ it("a request that replaces a running one doesn't end as 'Cancelled.' or lose it
   await flush();
   expect(state()).toMatchObject({ busy: false, error: "Cancelled." });
   expect(storage.has(runningKey)).toBe(false);
+});
+
+it("asks again when the request just cancelled still holds the credits, and only then", async () => {
+  vi.useFakeTimers();
+  try {
+    const { generation, generator } = setup();
+    const busy = () => new ServerError("Another is still running.", "busy");
+    generation.create("first");
+    await vi.advanceTimersByTimeAsync(0);
+    generation.cancel();
+    await vi.advanceTimersByTimeAsync(0);
+    generation.create("second");
+    await vi.advanceTimersByTimeAsync(0);
+    calls[1]!.reject(busy());
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(generator.generate).toHaveBeenCalledTimes(3);
+    expect(state()).toMatchObject({ busy: true });
+    // Long after a Cancel, it is another request that is in the way.
+    await vi.advanceTimersByTimeAsync(60_000);
+    calls[2]!.reject(busy());
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(generator.generate).toHaveBeenCalledTimes(3);
+    expect(state()).toMatchObject({ busy: false });
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("an automatic fix doesn't stop a request the musician started meanwhile", async () => {
@@ -264,3 +308,146 @@ it("a build that finishes after the Workshop closed is saved but not shown or wa
   expect(deps.show).not.toHaveBeenCalled();
   expect(deps.watch).not.toHaveBeenCalled();
 });
+
+it("keeps a build whose save failed for the page it was started on (10-10)", async () => {
+  const { generation, deps } = setup();
+  generation.create("first");
+  vi.stubGlobal("location", { pathname: "/calendar", search: "", hash: "" });
+  deps.save.mockRejectedValueOnce(new Error("offline"));
+  calls[0]!.resolve({ tool, summary: "Done." });
+  await flush();
+  expect(loadUnsavedBuild("u1", "/calendar")).toBeNull();
+  expect(loadUnsavedBuild("u1", "/new")).not.toBeNull();
+  expect(fake.finished).toEqual([
+    expect.objectContaining({ status: "failed", page: "/new" }),
+  ]);
+});
+
+const picture = "data:image/jpeg;base64,QUJD";
+
+it("lets go of the pictures once a build made something from them, and not when it failed (10-8)", async () => {
+  const { generation, deps } = setup();
+  generation.create("like this", undefined, [picture]);
+  calls[0]!.reject(new ServerError("Practice Lab is restarting. Try again."));
+  await flush();
+  expect(deps.picturesUsed).not.toHaveBeenCalled();
+  generation.create("like this", undefined, [picture]);
+  calls[1]!.resolve({ tool, summary: "Done." });
+  await flush();
+  expect(deps.picturesUsed).toHaveBeenCalledExactlyOnceWith([picture]);
+});
+
+it("says plainly that a request or its lesson notes are too long, and sends nothing (10-19)", () => {
+  const { generation, generator } = setup();
+  generation.create("x".repeat(4_001));
+  expect(state().error).toBe(
+    "Your request can have up to 4,000 characters. This has 4,001: shorten it and try again.",
+  );
+  generation.create("a drone", "x".repeat(30_001));
+  expect(state().error).toMatch(/^Lesson notes can have up to 30,000/);
+  expect(generator.generate).not.toHaveBeenCalled();
+  // The Worker says the same, and spaces around a request don't count.
+  const parse = (prompt: string) =>
+    GenerateRequestSchema.safeParse({ mode: "create", prompt });
+  expect(parse(`${"x".repeat(4_000)} \n`).success).toBe(true);
+  expect(parse("x".repeat(4_001)).error?.issues[0]?.message).toBe(
+    "Your request can have up to 4,000 characters.",
+  );
+});
+
+it("adds an automatic fix's cost to its build's, and starts again for the next request (10-4)", async () => {
+  const { generation, watchers } = setup();
+  const paid = (credits: number) => ({
+    paid: true,
+    credits,
+    chargedMicro: credits * 1000,
+    balanceCredits: 500 - credits,
+  });
+  const costs = () => react.state as Parameters<typeof totalCost>[0];
+  generation.create("first");
+  calls[0]!.resolve({ tool, summary: "Done.", cost: paid(30) });
+  await flush();
+  watchers[0]!({ status: "errors", errors: ["Boom"] });
+  calls[1]!.resolve({ tool, summary: "Fixed.", cost: paid(12) });
+  await flush();
+  expect(totalCost(costs())).toMatchObject({
+    credits: 42,
+    chargedMicro: 42_000,
+    balanceCredits: 488,
+  });
+  generation.create("second");
+  calls[2]!.resolve({ tool, summary: "Done.", cost: paid(7) });
+  await flush();
+  expect(totalCost(costs())).toMatchObject({ credits: 7 });
+});
+
+it("sends a fix on the fix's own purse", () => {
+  const { generation } = setup();
+  const toolGenerator = vi.fn(() => null);
+  Object.assign(fake.ai, { toolGenerator });
+  generation.fix(["Boom"], { base: tool });
+  generation.create("a drone");
+  expect(toolGenerator.mock.calls).toEqual([["fix"], ["build"]]);
+});
+
+it.each([
+  ["", "/new", 1],
+  [", and stays on another tool's page if that is open", "/t/b/edit", 0],
+])(
+  "collects a build from before a reload when nothing can pay right now%s (10-5)",
+  async (_, here, shown) => {
+    const { deps } = setup();
+    vi.stubGlobal("location", { pathname: here, search: "", hash: "" });
+    const runLookup = vi.fn(() => ({
+      kind: "free",
+      runStatus: async () => ({
+        status: "done",
+        event: {
+          type: "tool",
+          tool,
+          summary: "Done.",
+          cost: { paid: true, credits: 30, chargedMicro: 1 },
+        },
+      }),
+    }));
+    // Its own hold took the balance below what a new request needs.
+    Object.assign(fake.ai, {
+      ready: true,
+      toolSource: "none",
+      toolGenerator: () => null,
+      runLookup,
+    });
+    fake.collectable = [
+      {
+        id: "h1",
+        mode: "create",
+        prompt: "a drone",
+        startedAt: 5,
+        run: {
+          id: "run-1",
+          label: "Built: a drone",
+          attempt: 0,
+          review: false,
+          sentTo: "free",
+          startedOn: "/new",
+        },
+      },
+    ];
+    react.effects = [];
+
+    useGeneration(deps);
+    for (const effect of react.effects) effect();
+    await flush();
+    expect(runLookup).toHaveBeenLastCalledWith("free");
+    expect(deps.save).toHaveBeenCalledWith(
+      tool,
+      "Built: a drone",
+      "created",
+      expect.objectContaining({ startedAt: 5 }),
+    );
+    expect(fake.finished).toEqual([
+      expect.objectContaining({ status: "done" }),
+    ]);
+    expect(deps.show).toHaveBeenCalledTimes(shown);
+  },
+);

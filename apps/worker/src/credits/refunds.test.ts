@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { AdminReports } from "../admin/admin-reports";
 import { createFreeApp } from "../app";
 import { readConfig } from "../config";
 import { CreditLedger, HOLD_TIMEOUT_MS } from "./ledger";
@@ -6,6 +7,7 @@ import { PaymentRecords } from "./payments";
 import { FreeStore } from "../ai/store";
 import { stripeSignature } from "./stripe";
 import { d1 } from "../test-d1";
+import type { ChatModel } from "@practice-lab/generator";
 
 /** Refunds, disputes and their webhooks against a stand-in Stripe, on the real SQL. */
 
@@ -75,12 +77,14 @@ function fakeStripe() {
   };
 }
 
-function world() {
+function world(options: { paidChat?: ChatModel } = {}) {
   const db = d1();
   const ledger = new CreditLedger(db);
   const payments = new PaymentRecords(db);
   const stripe = fakeStripe();
   const base = readConfig({ FIREBASE_PROJECT_ID: "p", APP_ORIGINS: APP });
+  let clock = NOW;
+  const running: Promise<unknown>[] = [];
   const app = createFreeApp({
     config: {
       ...base,
@@ -107,7 +111,9 @@ function world() {
       webhookSecret: "whsec_test",
       fetch: stripe.fetcher,
     },
-    now: () => NOW,
+    ...options,
+    waitUntil: (work) => void running.push(work),
+    now: () => clock,
   });
   const request = (path: string, body?: unknown) =>
     app.request(path, {
@@ -126,7 +132,7 @@ function world() {
       type,
       data: { object },
     });
-    const t = Math.floor(NOW.getTime() / 1000);
+    const t = Math.floor(clock.getTime() / 1000);
     const response = await app.request("/stripe/webhook", {
       method: "POST",
       headers: {
@@ -141,8 +147,19 @@ function world() {
   return {
     ledger,
     payments,
+    /** What the admin page's Mark refunded does. */
+    markRefunded: (id: string) =>
+      new AdminReports(db).markRefundDone(id, clock.getTime()),
     stripe,
     webhook,
+    request,
+    later: (ms: number) => {
+      clock = new Date(clock.getTime() + ms);
+    },
+    /** Everything the Worker carries on with after its answer. */
+    settled: () => Promise.all(running),
+    hold: (id: string, amountMicro: number) =>
+      ledger.hold({ id, uid: "a", amountMicro, now: clock.getTime() }),
     buy: async () => {
       const n = ++bought;
       await request("/free/checkout", { pack: "small" });
@@ -172,10 +189,8 @@ function world() {
       });
       await ledger.settle({ id, costMicro: amountMicro, ok: true, now });
     },
-    refund: async () => {
-      const response = await request("/free/credits/refund", {
-        reason: "requested",
-      });
+    refund: async (reason = "requested") => {
+      const response = await request("/free/credits/refund", { reason });
       return {
         status: response.status,
         ...((await response.json()) as {
@@ -298,6 +313,35 @@ describe("a refund whose answer never came", () => {
     expect((await w.requests()).map((r) => r.status)).toEqual(["done"]);
     expect(await w.balance()).toBe(0);
     quiet.mockRestore();
+  });
+});
+
+describe("a refund set aside and marked refunded by hand", () => {
+  const setAside = async () => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    const w = world();
+    await w.buy();
+    w.stripe.answers.push("refused");
+    await w.refund();
+    quiet.mockRestore();
+    expect(await w.markRefunded((await w.requests())[0]!.id)).toBe(true);
+    return w;
+  };
+
+  it("is taken once when Stripe tells of it a day late", async () => {
+    const w = await setAside();
+    w.later(24 * 3_600_000);
+    await w.buy();
+    await w.refundedInStripe("pi_1", 500);
+    expect(await w.balance()).toBe(PACK);
+  });
+
+  it("paid back outside Stripe, doesn't cover a later payment's refund", async () => {
+    const w = await setAside();
+    w.later(30 * 24 * 3_600_000);
+    await w.buy();
+    await w.refundedInStripe("pi_2", 500);
+    expect(await w.balance()).toBe(0);
   });
 });
 
@@ -470,6 +514,37 @@ describe("what Stripe says later", () => {
     quiet.mockRestore();
   });
 
+  it.each(["won", "warning_closed"])(
+    "takes nothing when the notice that it closed (%s) came first",
+    async (status) => {
+      const w = world();
+      await w.buy();
+      await w.webhook("charge.dispute.closed", {
+        payment_intent: "pi_1",
+        status,
+      });
+      await w.webhook("charge.dispute.created", {
+        payment_intent: "pi_1",
+        amount: 500,
+      });
+      expect(await w.balance()).toBe(PACK);
+    },
+  );
+
+  it("still takes the credit when the notice that came first says it was lost", async () => {
+    const w = world();
+    await w.buy();
+    await w.webhook("charge.dispute.closed", {
+      payment_intent: "pi_1",
+      status: "lost",
+    });
+    await w.webhook("charge.dispute.created", {
+      payment_intent: "pi_1",
+      amount: 500,
+    });
+    expect(await w.balance()).toBe(0);
+  });
+
   it("a won dispute clears what it couldn't take back", async () => {
     const w = world();
     await w.buy();
@@ -485,6 +560,175 @@ describe("what Stripe says later", () => {
     });
     expect(await w.payments.openShortfalls()).toEqual([]);
     expect(await w.balance()).toBe(1_500_000);
+  });
+});
+
+describe("spent credit refunded in parts from the Stripe dashboard", () => {
+  const missing = async (w: ReturnType<typeof world>) =>
+    (await w.payments.openShortfalls())
+      .map((s) => s.amountMicro)
+      .sort((a, b) => a - b);
+
+  it("writes up each part once, though Stripe reports the running total", async () => {
+    const w = world();
+    await w.buy();
+    await w.spend(PACK);
+    await w.refundedInStripe("pi_1", 100);
+    expect(await missing(w)).toEqual([500_000]);
+    await w.refundedInStripe("pi_1", 200);
+    expect(await missing(w)).toEqual([500_000, 500_000]);
+    await w.refundedInStripe("pi_1", 500);
+    expect(await missing(w)).toEqual([500_000, 500_000, 1_500_000]);
+    expect(await w.balance()).toBe(0);
+  });
+
+  it("writes up only what the credit left didn't cover", async () => {
+    const w = world();
+    await w.buy();
+    await w.spend(PACK - 600_000);
+    await w.refundedInStripe("pi_1", 100);
+    expect(await missing(w)).toEqual([]);
+    await w.refundedInStripe("pi_1", 200);
+    await w.refundedInStripe("pi_1", 300);
+    expect(await missing(w)).toEqual([400_000, 500_000]);
+    expect(await w.balance()).toBe(0);
+  });
+
+  it("adds up with rows from before, counted twice or not", async () => {
+    const w = world();
+    await w.buy();
+    await w.buy();
+    await w.spend(2 * PACK);
+    const before = (paymentIntent: string, cents: number) =>
+      w.payments.recordShortfall(
+        {
+          uid: "a",
+          paymentIntent,
+          amountMicro: cents * 5_000,
+          reason: `Refund of ${(cents / 100).toFixed(2)}: credit already spent`,
+        },
+        NOW.getTime(),
+      );
+    // $1 back, then $2 in all: written up as 100 and 200 cents, 100 too many.
+    await before("pi_1", 100);
+    await before("pi_1", 200);
+    await w.refundedInStripe("pi_1", 300);
+    expect(await missing(w)).toEqual([500_000, 1_000_000]);
+    await w.refundedInStripe("pi_1", 500);
+    expect(await missing(w)).toEqual([500_000, 1_000_000, 1_000_000]);
+    // Another payment's rows are its own; one already dealt with isn't owed again.
+    await before("pi_2", 100);
+    await w.refundedInStripe("pi_2", 200);
+    expect(await missing(w)).toEqual([
+      ...[500_000, 500_000, 500_000],
+      ...[1_000_000, 1_000_000],
+    ]);
+  });
+
+  it("is written up once when Stripe repeats an event that failed halfway", async () => {
+    const w = world();
+    await w.buy();
+    await w.spend(1_000_000);
+    const broken = vi
+      .spyOn(w.payments, "markProcessed")
+      .mockRejectedValueOnce(new Error("D1 is down"));
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(w.refundedInStripe("pi_1", 500)).rejects.toThrow();
+    await w.refundedInStripe("pi_1", 500);
+    expect(await missing(w)).toEqual([1_000_000]);
+    expect(await w.balance()).toBe(0);
+    broken.mockRestore();
+    quiet.mockRestore();
+  });
+
+  it("leaves what a dispute adds on top alone", async () => {
+    const w = world();
+    await w.buy();
+    await w.spend(PACK);
+    await w.refundedInStripe("pi_1", 100);
+    await w.webhook("charge.dispute.created", {
+      payment_intent: "pi_1",
+      amount: 400,
+    });
+    expect(await missing(w)).toEqual([500_000, 2_000_000]);
+  });
+});
+
+describe("deleting an account while a paid request is running", () => {
+  const remove = (w: ReturnType<typeof world>) => w.refund("account_deleted");
+
+  it("keeps the account, stops the request, and refunds everything when asked again", async () => {
+    const w = world({
+      paidChat: {
+        // Never answers: it only ends when it is told to stop.
+        complete: (request) =>
+          new Promise((_resolve, reject) => {
+            request.signal?.addEventListener("abort", () =>
+              reject(new DOMException("Aborted", "AbortError")),
+            );
+          }),
+      },
+    });
+    await w.buy();
+    const build = await w.request("/free/generate", {
+      mode: "create",
+      prompt: "a drone",
+      payWith: "credits",
+      runId: "run-0123456789abcdef",
+    });
+    expect(build.status).toBe(200);
+    await build.body!.cancel();
+    const { reservedMicro } = await w.credits();
+    expect(reservedMicro).toBeGreaterThan(0);
+    // What isn't held goes back at once: older apps delete the account whatever the answer.
+    expect(await remove(w)).toMatchObject({ status: 409, code: "busy" });
+    expect(await w.balance()).toBe(reservedMicro);
+    await w.settled();
+    expect(await remove(w)).toMatchObject({ status: 200 });
+    expect(w.stripe.total()).toBe(500);
+    expect(await w.balance()).toBe(0);
+    expect(await w.requests()).toEqual([]);
+    expect((await remove(w)).code).toBe("nothing");
+  });
+
+  it("waits when all the credit is held, and for at most 15 minutes", async () => {
+    const w = world();
+    await w.buy();
+    await w.hold("stuck", PACK);
+    expect(await remove(w)).toMatchObject({ status: 409, code: "busy" });
+    w.later(HOLD_TIMEOUT_MS);
+    expect((await remove(w)).status).toBe(409);
+    expect(w.stripe.total()).toBe(0);
+    w.later(1);
+    expect(await remove(w)).toMatchObject({ status: 200, refundedCents: 500 });
+    expect(await w.balance()).toBe(0);
+  });
+
+  it("doesn't wait for credit that was a gift", async () => {
+    const w = world();
+    await w.grant(PACK);
+    await w.hold("running", 1_000_000);
+    expect(await remove(w)).toMatchObject({ status: 400, code: "nothing" });
+  });
+
+  it("is refunded at once with nothing running, and has nothing to refund without credit", async () => {
+    const w = world();
+    expect(await remove(w)).toMatchObject({ status: 400, code: "nothing" });
+    await w.buy();
+    await w.spend(1_000_000);
+    expect(await remove(w)).toMatchObject({ status: 200, refundedCents: 300 });
+    expect(await w.balance()).toBe(0);
+  });
+
+  it("changes nothing for a refund someone asks for: the request goes on, and the rest is refunded", async () => {
+    const w = world();
+    const stop = vi.spyOn(w.ledger, "stopPaidRuns");
+    await w.buy();
+    await w.hold("running", 1_000_000);
+    expect(await w.refund()).toMatchObject({ status: 200, refundedCents: 300 });
+    expect(await w.refund()).toMatchObject({ status: 400, code: "nothing" });
+    expect(await w.balance()).toBe(1_000_000);
+    expect(stop).not.toHaveBeenCalled();
   });
 });
 

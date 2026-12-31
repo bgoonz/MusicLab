@@ -285,7 +285,9 @@ export function requestCapabilities(text: string): Set<string> {
   const plain = text.toLowerCase().replace(NOT_WHAT_THEY_SAY, " ");
   for (const token of plain.match(/[a-z][a-z0-9]*/g) ?? [])
     for (const form of forms(token))
-      for (const cap of WORD_CAPABILITIES[form] ?? []) caps.add(cap);
+      // Only its own words: every object has a "constructor", which is Spanish for builder.
+      if (Object.hasOwn(WORD_CAPABILITIES, form))
+        for (const cap of WORD_CAPABILITIES[form]!) caps.add(cap);
   return caps;
 }
 

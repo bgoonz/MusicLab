@@ -56,6 +56,13 @@ public class PracticeFilesTest {
         assertFalse(Files.exists(root));
     }
 
+    @Test public void opensAFileWhoseNameBeginsWithASpace() throws IOException {
+        Path there = root.resolve("Other").resolve(" Etude.pdf");
+        Files.createDirectories(there.getParent());
+        Files.write(there, new byte[] {1});
+        assertEquals(there, PracticeFiles.child(library.folder(List.of("Other")), " Etude.pdf"));
+    }
+
     @Test public void rejectsPathsAndLinksOutsideTheLibrary() throws IOException {
         for (String name : List.of("", "..", ".hidden", "a/b", "a\\b", "a:b", "\n", "é".repeat(128))) {
             assertThrows(IllegalArgumentException.class, () -> library.begin(folder, name));

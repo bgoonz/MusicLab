@@ -2,7 +2,7 @@ import { Notice } from "../ui/Notice";
 import { AiProgress, PickedModel } from "../app/AiProgress";
 import type { AiProgressState } from "../app/ai-progress";
 import type { GenerateUsage, ModelInfo, RunCost } from "@practice-lab/protocol";
-import { describeCost } from "./run-cost";
+import { describeCost, totalCost, type RunSpend } from "./run-cost";
 import { useEffect, useState } from "react";
 
 import { Link } from "react-router";
@@ -42,6 +42,8 @@ export interface GenerationState extends AiProgressState {
   costRun?: string;
   /** Its tool's picture is part of the cost and still being drawn: the line waits for the total. */
   costPending?: boolean;
+  /** What the build and automatic fixes before it cost: the line adds them up. */
+  earlierCosts?: RunSpend[];
   /** Stopped for credits and kept: the bar offers Add credits and Continue. */
   paused?: boolean;
   /** Built, but the save failed and the build is kept (E-2): the bar offers Save again. */
@@ -64,6 +66,8 @@ interface AiBarProps {
   keySource: ToolSource;
   /** Build or Change pressed while nothing can run AI: ask for it (the sign-in card or Options). The prompt stays. */
   onNeedAi?: () => void;
+  /** What is typed so far, so the page can give it back after signing in replaced this bar. */
+  onTyped?: (prompt: string, lesson: string) => void;
   /** Pictures pasted or added for this build. */
   pictures: PromptImageControls;
   onCreate: (prompt: string, lesson: string, images: string[]) => void;
@@ -106,6 +110,8 @@ export function AiBar(props: AiBarProps) {
   const [prompt, setPrompt] = useState(props.initialPrompt ?? "");
   const [lesson, setLesson] = useState(props.initialLesson ?? "");
   const [showLesson, setShowLesson] = useState(Boolean(props.initialLesson));
+  const { onTyped } = props;
+  useEffect(() => onTyped?.(prompt, lesson), [onTyped, prompt, lesson]);
   const saved = props.savedLessons ?? [];
   const selected = props.models.find((m) => m.id === props.model);
   const { pictures } = props;
@@ -303,7 +309,10 @@ export function AiBar(props: AiBarProps) {
         )}
         {!state.busy && state.paused && (
           <PausedForCredits
-            message={state.error ?? "This build ran out of credits."}
+            message={
+              state.error ??
+              "There weren't enough credits left to finish this build."
+            }
             onContinue={props.onContinue}
             onDiscard={props.onDiscardPaused}
           />
@@ -314,9 +323,9 @@ export function AiBar(props: AiBarProps) {
         {!state.busy &&
           !state.error &&
           !state.costPending &&
-          describeCost(state.cost) && (
+          describeCost(totalCost(state)) && (
             <span className={c("muted usage")} data-testid="ai-cost">
-              {describeCost(state.cost)}
+              {describeCost(totalCost(state))}
             </span>
           )}
 

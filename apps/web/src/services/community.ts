@@ -12,6 +12,7 @@ import type { Firestore } from "firebase/firestore";
 import { openDB, type IDBPDatabase } from "idb";
 import type { AppUser } from "./auth";
 import { z } from "zod";
+import { sendNow, sentOrQueued } from "./queued-write";
 import { afterStartup } from "./after-startup";
 import { msg, t } from "../i18n";
 import {
@@ -466,9 +467,13 @@ export interface CommunityRepository {
   ): Promise<PublishedTool>;
   /** Put a drawing on an entry: your own, or any as an admin. Nothing else about it changes. */
   setDrawing(id: string, drawing: string): Promise<void>;
+  /** The card picture alone: the entry keeps its place in Newest, and whatever another device published since. */
+  setImage(id: string, image: string): Promise<void>;
   unpublish(id: string): Promise<void>;
   summary(toolKey: string): Promise<RatingSummary>;
   reviews(toolKey: string, limit?: number): Promise<Review[]>;
+  /** One person's review, which can be older than any `reviews` lists. */
+  review(toolKey: string, uid: string): Promise<Review | null>;
   saveReview(
     review: Omit<Review, "id" | "createdAt" | "updatedAt">,
   ): Promise<Review>;
@@ -627,7 +632,7 @@ export class FirestoreCommunity implements CommunityRepository {
       publishedAt: existing?.publishedAt ?? now,
       updatedAt: now,
     });
-    await setDoc(doc(db, "community", entry.id), saved);
+    await sendNow(() => setDoc(doc(db, "community", entry.id), saved));
     return saved;
   }
 
@@ -636,7 +641,7 @@ export class FirestoreCommunity implements CommunityRepository {
       this.loadDb(),
       import("firebase/firestore"),
     ]);
-    await deleteDoc(doc(db, "community", id));
+    await sendNow(() => deleteDoc(doc(db, "community", id)));
   }
 
   async setDrawing(id: string, drawing: string) {
@@ -645,6 +650,14 @@ export class FirestoreCommunity implements CommunityRepository {
       import("firebase/firestore"),
     ]);
     await updateDoc(doc(db, "community", id), { drawing });
+  }
+
+  async setImage(id: string, image: string) {
+    const [db, { updateDoc, doc }] = await Promise.all([
+      this.loadDb(),
+      import("firebase/firestore"),
+    ]);
+    await updateDoc(doc(db, "community", id), { image });
   }
 
   async summary(toolKey: string) {
@@ -677,6 +690,15 @@ export class FirestoreCommunity implements CommunityRepository {
     return snapshot.docs.map((d) => d.data() as Review);
   }
 
+  async review(toolKey: string, uid: string) {
+    const [db, { getDoc, doc }] = await Promise.all([
+      this.loadDb(),
+      import("firebase/firestore"),
+    ]);
+    const found = await getDoc(doc(db, "reviews", reviewId(toolKey, uid)));
+    return found.exists() ? (found.data() as Review) : null;
+  }
+
   async saveReview(input: Omit<Review, "id" | "createdAt" | "updatedAt">) {
     const [db, { getDoc, doc, setDoc }] = await Promise.all([
       this.loadDb(),
@@ -695,7 +717,7 @@ export class FirestoreCommunity implements CommunityRepository {
         : now,
       updatedAt: now,
     };
-    await setDoc(doc(db, "reviews", id), review);
+    await sendNow(() => setDoc(doc(db, "reviews", id), review));
     return review;
   }
 
@@ -704,7 +726,7 @@ export class FirestoreCommunity implements CommunityRepository {
       this.loadDb(),
       import("firebase/firestore"),
     ]);
-    await deleteDoc(doc(db, "reviews", reviewId(toolKey, uid)));
+    await sendNow(() => deleteDoc(doc(db, "reviews", reviewId(toolKey, uid))));
   }
 
   async report(input: {
@@ -716,17 +738,21 @@ export class FirestoreCommunity implements CommunityRepository {
       this.loadDb(),
       import("firebase/firestore"),
     ]);
-    await setDoc(doc(collection(db, "reports")), {
-      ...input,
-      reason: input.reason.slice(0, 500),
-      createdAt: Date.now(),
-      status: "open",
-    });
+    await sendNow(() =>
+      setDoc(doc(collection(db, "reports")), {
+        ...input,
+        reason: input.reason.slice(0, 500),
+        createdAt: Date.now(),
+        status: "open",
+      }),
+    );
     // The first report marks the tool; for later ones the mark is already there and the rules refuse the write.
-    await setDoc(doc(db, "underReview", input.publishedId), {
-      publishedId: input.publishedId,
-      since: Date.now(),
-    }).catch(() => {});
+    await sentOrQueued(
+      setDoc(doc(db, "underReview", input.publishedId), {
+        publishedId: input.publishedId,
+        since: Date.now(),
+      }),
+    ).catch(() => {});
   }
 
   async underReview(id: string) {
@@ -837,6 +863,11 @@ export class DeviceCommunity implements CommunityRepository {
     if (entry) await (await this.#db).put("community", { ...entry, drawing });
   }
 
+  async setImage(id: string, image: string) {
+    const entry = await this.get(id);
+    if (entry) await (await this.#db).put("community", { ...entry, image });
+  }
+
   async #all(toolKey: string) {
     return (await (
       await this.#db
@@ -851,6 +882,11 @@ export class DeviceCommunity implements CommunityRepository {
     return (await this.#all(toolKey))
       .sort((a, b) => b.updatedAt - a.updatedAt)
       .slice(0, limit);
+  }
+
+  async review(toolKey: string, uid: string) {
+    const found = await (await this.#db).get("reviews", reviewId(toolKey, uid));
+    return (found as Review | undefined) ?? null;
   }
 
   async saveReview(input: Omit<Review, "id" | "createdAt" | "updatedAt">) {
@@ -941,7 +977,7 @@ export function suggestPublished(
     ...new Set(
       request
         .toLowerCase()
-        .split(/[^a-z0-9#♭♯]+/)
+        .split(/[^\p{L}\p{M}\p{N}#♭♯]+/u)
         .filter((w) => w.length > 1 && !STOP.has(w)),
     ),
   ];
@@ -1017,8 +1053,7 @@ export async function addPublishedImage(
     entry.image
   )
     return;
-  const { publishedAt: _publishedAt, updatedAt: _updatedAt, ...rest } = entry;
-  await community.publish({ ...rest, image });
+  await community.setImage(entry.id, image);
 }
 
 /**

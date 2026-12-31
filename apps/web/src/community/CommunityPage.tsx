@@ -1,3 +1,4 @@
+import { forgetPublishedIds } from "../library/published-ids";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { CATEGORIES } from "@practice-lab/protocol";
 import { IS_NATIVE, siteUrl } from "../platform";
@@ -40,6 +41,7 @@ import { classes } from "../app/classes";
 import { LoadFailed, pageRead } from "../app/load";
 import { explainActionError } from "../app/load-state";
 import { ActionError, useAction, useSignIn } from "../app/action";
+import { showNotice } from "../app/undo";
 import { t, tn } from "../i18n";
 import { Text } from "../app/RichText";
 import styles from "./CommunityPage.module.css";
@@ -47,6 +49,7 @@ import { useConfirm } from "../app/ConfirmDialog";
 import { useDeleteTool } from "../tool/useDeleteTool";
 import { SearchField } from "../library/SearchField";
 import { useBlocking } from "./blocking";
+import { keepPagesShown, pagesShown } from "./pages-shown";
 import {
   Badge,
   Button,
@@ -75,6 +78,22 @@ const fitOf = (tool: CardData) =>
     .map((s, i) => (i === 0 ? s.charAt(0).toUpperCase() + s.slice(1) : s))
     .join(" · ");
 
+/** What a search looks through: the card's words, and its category and tags in English too. */
+export const searchText = (tool: CardData) =>
+  [
+    tool.title,
+    tool.description,
+    tool.ownerName,
+    tool.category,
+    t(tool.category),
+    tool.instrument,
+    tool.level,
+    fitOf(tool),
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+
 /** Tools other musicians published: search, filter, sort; add one to your library; publish your own. */
 export function CommunityPage() {
   const { confirm, dialog } = useConfirm();
@@ -100,7 +119,7 @@ export function CommunityPage() {
   const noPictures = useNoDrawings();
   const skipPictures = useRef(noPictures);
   skipPictures.current = noPictures;
-  const [pageCount, setPageCount] = useState(1);
+  const [pageCount, setPageCount] = useState(pagesShown);
   const [reload, setReload] = useState(0);
   const [retry, setRetry] = useState(0);
   // Ids of the tools in your library, so a card of yours can offer Delete when its original is there.
@@ -155,6 +174,10 @@ export function CommunityPage() {
       },
       { replace: true },
     );
+  // Folds only when pressed: setting the last filter back to Any used to shut it under the finger.
+  const [moreOpen, setMoreOpen] = useState(
+    Boolean(instrument || level || sort !== "new"),
+  );
   const setSearch = (value: string) => setParam("q", value);
   const setCategory = (value: string) => setParam("category", value);
   const setSort = (value: Sort) =>
@@ -223,8 +246,7 @@ export function CommunityPage() {
         if (instrument && tool.instrument && tool.instrument !== instrument)
           return false;
         if (level && tool.level && tool.level !== level) return false;
-        const haystack =
-          `${tool.title} ${tool.description} ${tool.ownerName} ${tool.category} ${tool.instrument ?? ""} ${tool.level ?? ""}`.toLowerCase();
+        const haystack = searchText(tool);
         return words.every((word) => haystack.includes(word));
       })
       .filter(latestPublication);
@@ -239,9 +261,9 @@ export function CommunityPage() {
     return matches;
   }, [tools, search, category, instrument, level, sort, ratings, isBlocked]);
 
-  // A new search or filter starts again at the first page.
+  // A new search or filter starts again at the first page; back from a tool, at the page you had.
   const filterKey = `${search}\n${category}\n${instrument}\n${level}\n${sort}`;
-  useEffect(() => setPageCount(1), [filterKey]);
+  useEffect(() => setPageCount(pagesShown()), [filterKey]);
   const visible = shown.slice(0, pageCount * PAGE_SIZE);
   // Ratings: of the cards on screen, or of every card when sorting by them.
   const rateIds = (sort === "top" ? (tools ?? []) : visible)
@@ -289,6 +311,8 @@ export function CommunityPage() {
 
   /** The next page of cards, with its pictures, so the page doesn't jump as they arrive. */
   async function showMore() {
+    // Before the pictures: the page may be left while they come.
+    keepPagesShown(pageCount + 1);
     const next = (noPictures ? [] : shown)
       .slice(pageCount * PAGE_SIZE, (pageCount + 1) * PAGE_SIZE)
       .map((tool) => tool.id)
@@ -319,6 +343,7 @@ export function CommunityPage() {
     setUnpublishError("");
     try {
       await community.unpublish(tool.id);
+      forgetPublishedIds(community, user.id);
       setTools((list) => list?.filter((t) => t.id !== tool.id) ?? null);
     } catch (e) {
       setUnpublishError(
@@ -429,7 +454,8 @@ export function CommunityPage() {
         {/* Category and search cover most visits; the rest fold away until wanted (open when one is set). */}
         <details
           className={c("more-filters")}
-          open={Boolean(instrument || level || sort !== "new") || undefined}
+          open={moreOpen}
+          onToggle={(event) => setMoreOpen(event.currentTarget.open)}
         >
           <summary>{t("More filters")}</summary>
           <div className={c("finder-filters")}>
@@ -509,7 +535,7 @@ export function CommunityPage() {
           ) : (
             <Text>
               {t(
-                "Nobody has published a tool yet. Open one of [your tools](/) and choose **Publish to community** to be the first.",
+                "Nobody has published a tool yet. Open one of [your tools](/tools) and choose **Publish to community** to be the first.",
               )}
             </Text>
           )}
@@ -770,6 +796,9 @@ function YourPublished({
   const { community, user, auth, tools, progress } = useServices();
   const { theme } = useTheme();
   const [records, setRecords] = useState<ToolRecord[] | null>(null);
+  /** The list, or the tool picked from it, couldn't be read. */
+  const [unread, setUnread] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [picked, setPicked] = useState("");
   const [version, setVersion] = useState<ToolVersionRecord | null>(null);
   const [copied, setCopied] = useState("");
@@ -778,14 +807,15 @@ function YourPublished({
 
   useEffect(() => {
     let live = true;
+    setUnread(false);
     void tools
       .list()
       .then((list) => live && setRecords(list))
-      .catch(() => live && setRecords([]));
+      .catch(() => live && setUnread(true));
     return () => {
       live = false;
     };
-  }, [tools]);
+  }, [tools, attempt]);
 
   const publishedIds = new Set(mine.map((tool) => tool.toolId));
   const unpublished = (records ?? []).filter(
@@ -798,11 +828,14 @@ function YourPublished({
     setVersion(null);
     if (!picked) return;
     let live = true;
-    void tools.current(picked).then((v) => live && setVersion(v ?? null));
+    void tools
+      .current(picked)
+      .then((v) => live && setVersion(v ?? null))
+      .catch(() => live && setUnread(true));
     return () => {
       live = false;
     };
-  }, [tools, picked]);
+  }, [tools, picked, attempt]);
 
   async function copyLink(tool: CardData) {
     try {
@@ -810,6 +843,11 @@ function YourPublished({
       setCopied(tool.id);
     } catch {
       setCopied("");
+      showNotice(
+        t(
+          "Couldn't copy the link. Open the tool and copy its address instead.",
+        ),
+      );
     }
   }
 
@@ -910,7 +948,14 @@ function YourPublished({
 
           <div className={c("publish-new")}>
             <h3>{t("Publish a tool")}</h3>
-            {records === null ? (
+            {unread ? (
+              <p className={c("small error")} role="alert">
+                {t("Your tools couldn't be read.")}{" "}
+                <Button variant="link" onClick={() => setAttempt((n) => n + 1)}>
+                  {t("Try again")}
+                </Button>
+              </p>
+            ) : records === null ? (
               <LoadingStatus>{t("Loading your tools…")}</LoadingStatus>
             ) : unpublished.length === 0 ? (
               <p className={c("muted small")}>

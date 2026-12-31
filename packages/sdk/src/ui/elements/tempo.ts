@@ -39,6 +39,8 @@ export function tempo({ clock }: Pick<Deps, "clock">) {
       for (const input of [this.#range, this.#label]) {
         input.min = String(this.#min);
         input.max = String(this.#max);
+        // The field's own event stays in here: listeners on the control get only its "change", with the BPM.
+        input.addEventListener("change", (event) => event.stopPropagation());
       }
       // Type a tempo: it takes effect on Enter or leaving the field; Escape puts the old one back.
       this.#label.addEventListener("change", () => {
@@ -98,6 +100,7 @@ export function tempo({ clock }: Pick<Deps, "clock">) {
       );
     }
     #set(bpm: number, fromUser: boolean) {
+      if (!Number.isFinite(bpm)) return;
       const next = Math.round(Math.min(this.#max, Math.max(this.#min, bpm)));
       this.#value = next;
       if (this.#label) {

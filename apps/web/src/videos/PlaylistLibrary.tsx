@@ -13,7 +13,9 @@ import {
   type VideoPlaylist,
   type VideoReference,
 } from "../services/youtube-library";
+import { sentOrQueued } from "../services/queued-write";
 import { SavedVideoPicker, VideoLinkForm } from "./VideoForms";
+import { explainVideoError } from "./video-rules";
 import { VideoThumbnail } from "./VideoThumbnail";
 import { PlaylistTracks } from "./VideoResources";
 import type { VideoQueue } from "./YouTubePlayer";
@@ -74,10 +76,7 @@ export function PlaylistLibrary({
       await action();
       return true;
     } catch (cause) {
-      setError(
-        (cause as Error).message ||
-          t("Couldn't update the playlist. Try again."),
-      );
+      setError(explainVideoError(t("Couldn't update the playlist."), cause));
       return false;
     } finally {
       setBusy(false);
@@ -110,7 +109,7 @@ export function PlaylistLibrary({
     )
       return;
     await run(async () => {
-      await playlists.remove(playlist.id);
+      await sentOrQueued(playlists.remove(playlist.id));
       setItems((list) => list?.filter(({ id }) => id !== playlist.id) ?? []);
       setEditing((id) => (id === playlist.id ? null : id));
     });
@@ -150,9 +149,8 @@ export function PlaylistLibrary({
               busy={busy}
               onSave={(title) =>
                 run(async () => {
-                  const saved = await playlists.save(
-                    newVideoPlaylist(user.id, title),
-                  );
+                  const saved = newVideoPlaylist(user.id, title);
+                  await sentOrQueued(playlists.save(saved));
                   show(saved);
                   setShowCreate(false);
                   setEditing(saved.id);
@@ -361,6 +359,7 @@ function PlaylistEditor({
                     <button
                       type="button"
                       aria-label={t("Move {title} up", { title: entry.title })}
+                      data-help-name="Move up"
                       disabled={busy || index === 0}
                       onClick={() => void move(entry.videoId, -1)}
                     >
@@ -371,6 +370,7 @@ function PlaylistEditor({
                       aria-label={t("Move {title} down", {
                         title: entry.title,
                       })}
+                      data-help-name="Move down"
                       disabled={busy || index === playlist.videos.length - 1}
                       onClick={() => void move(entry.videoId, 1)}
                     >
@@ -381,6 +381,7 @@ function PlaylistEditor({
                       aria-label={t("Remove {title} from playlist", {
                         title: entry.title,
                       })}
+                      data-help-name={t("Remove")}
                       disabled={busy}
                       onClick={() =>
                         void onChange((current) => ({

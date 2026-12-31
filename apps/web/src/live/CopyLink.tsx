@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
+import { CopyButton } from "../app/CopyButton";
 import { ShareMenu, messageLinks } from "../app/PageShare";
-import { Button } from "../ui";
 
 /**
  * Copy the invite link, or send it from here: the same Share menu as every page, with message targets
@@ -8,12 +7,6 @@ import { Button } from "../ui";
  * host never has to leave the lesson to invite someone.
  */
 export function CopyLink({ link, title }: { link: string; title: string }) {
-  const [done, setDone] = useState(false);
-  useEffect(() => {
-    if (!done) return;
-    const timer = setTimeout(() => setDone(false), 2000);
-    return () => clearTimeout(timer);
-  }, [done]);
   const invite = {
     title,
     url: link,
@@ -21,16 +14,7 @@ export function CopyLink({ link, title }: { link: string; title: string }) {
   };
   return (
     <>
-      <Button
-        onClick={() =>
-          void navigator.clipboard
-            .writeText(link)
-            .then(() => setDone(true))
-            .catch(() => {})
-        }
-      >
-        {done ? "Copied" : "Copy"}
-      </Button>
+      <CopyButton text={link} />
       <ShareMenu
         page={invite}
         targets={messageLinks(invite)}

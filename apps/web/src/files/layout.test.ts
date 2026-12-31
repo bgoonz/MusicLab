@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   folderFor,
   kindOf,
+  markedName,
   placeAdded,
   placeFile,
   safeFileName,
   safeName,
+  typedName,
   uniqueName,
 } from "./layout";
 
@@ -76,6 +78,9 @@ describe("safe names", () => {
     expect(safeFileName(".m4a")).toBe("m4a");
     expect(safeFileName("...")).toBe("Practice Lab file");
     expect(safeFileName("no extension")).toBe("no extension");
+    expect(safeFileName("Take 3. My favourite solo")).toBe(
+      "Take 3. My favourite solo",
+    );
   });
 });
 
@@ -87,6 +92,40 @@ describe("uniqueName", () => {
       "Take (3).m4a",
     );
     expect(uniqueName("Notes", ["Notes"])).toBe("Notes (2)");
+  });
+
+  it("takes every way of writing a name that a disk takes for the same one", () => {
+    const [one, two] = ["Caf\u00e9.gp5", "Cafe\u0301.gp5"];
+    expect(uniqueName(one, [two])).toBe("Caf\u00e9 (2).gp5");
+    expect(uniqueName(two, [one])).toBe("Cafe\u0301 (2).gp5");
+    expect(uniqueName(one, [two, "CAFE\u0301 (2).gp5"])).toBe(
+      "Caf\u00e9 (3).gp5",
+    );
+    expect(uniqueName("STRASSE.mid", ["Stra\u00dfe.mid"])).toBe(
+      "STRASSE (2).mid",
+    );
+    expect(uniqueName("Cafe.gp5", [two])).toBe("Cafe.gp5");
+  });
+});
+
+describe("typedName", () => {
+  it("makes what was typed safe for every disk, and keeps the extension", () => {
+    expect(typedName("Take 1.m4a", "What's next?")).toBe("What's next.m4a");
+    expect(typedName("Take 1.m4a", " .hidden ")).toBe("hidden.m4a");
+    expect(typedName("Take 1.M4A", "Solo")).toBe("Solo.M4A");
+    expect(typedName("Notes", "a  b")).toBe("a b");
+  });
+
+  it("leaves a file alone when nothing was typed, whatever it is called", () => {
+    const own = "Two  spaces?.mov";
+    expect(typedName(own, "Two  spaces?")).toBe(own);
+    expect(typedName(own, "  ")).toBe("Two  spaces?.mov");
+  });
+
+  it("doesn't cut what the box allows", () => {
+    expect(typedName("Take.m4a", "x".repeat(120))).toBe(
+      `${"x".repeat(120)}.m4a`,
+    );
   });
 });
 
@@ -125,5 +164,27 @@ describe("where a file added on My files goes", () => {
       folder: ["Gigs", "Spring"],
       name: "a b c.wav",
     });
+  });
+});
+
+describe("names a disk takes", () => {
+  const bytes = (name: string) => new TextEncoder().encode(name).length;
+  it("keeps long Japanese and emoji names within 255 bytes, in whole characters", () => {
+    expect(bytes(safeFileName(`${"🎸".repeat(80)}.musicxml`))).toBeLessThan(
+      256,
+    );
+    const typed = typedName("take.m4a", "練".repeat(120));
+    expect(typed).toBe(`${"練".repeat(80)}.m4a`);
+    // The same name again, and a copy kept beside the cloud's.
+    expect(uniqueName(typed, [typed])).toMatch(/^練+ \(2\)\.m4a$/);
+    expect(bytes(uniqueName(typed, [typed]))).toBeLessThan(256);
+    const kept = markedName("練".repeat(80), " (from iPhone)", "m4a");
+    expect(kept).toMatch(/練 \(from iPhone\)\.m4a$/);
+    expect(bytes(kept)).toBeLessThan(256);
+  });
+  it("leaves shorter names alone", () => {
+    expect(typedName("take.m4a", "Étude ".repeat(15).trim())).toBe(
+      `${"Étude ".repeat(15).trim()}.m4a`,
+    );
   });
 });

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { attentionItems, daysUntil, groupOf, type AdminOverview } from "./home";
+import {
+  attentionItems,
+  cardUsd,
+  daysUntil,
+  groupOf,
+  unreadText,
+  type AdminOverview,
+} from "./home";
+import { firstDay } from "./since";
 
 const NOW = Date.parse("2026-12-07T12:00:00Z");
 
@@ -40,9 +48,41 @@ describe("admin Home", () => {
   });
 
   it("counts days to the paid key's expiry", () => {
-    expect(daysUntil("2027-05-31", NOW)).toBe(176);
-    expect(daysUntil("2026-12-07", NOW)).toBe(1);
+    expect(daysUntil("2027-05-31", NOW)).toBe(175);
+    expect(daysUntil("2026-12-07", NOW)).toBe(0);
     expect(daysUntil("2026-12-01", NOW)).toBeLessThan(0);
+  });
+
+  it("shows refund requests in card dollars, not in dollars of AI spend", () => {
+    // The $5 pack: 3,571,429 micro of credit, at 140 credits per dollar.
+    expect(cardUsd(3_571_429, 140)).toBe("$5.00");
+    const text = (change: Partial<AdminOverview>) =>
+      attentionItems({
+        overview: overview(change, {
+          refunds: { open: 1, openMicro: 3_571_429 },
+        }),
+        openReports: 0,
+        sandboxOk: true,
+        adsCheckedAt: NOW,
+        now: NOW,
+      })[0]?.text;
+    expect(text({ creditsPerUsd: 140 })).toContain("$5.00 to cards");
+    expect(text({})).toContain("$3.57 of credit");
+  });
+
+  it("says what it couldn't read", () => {
+    expect(unreadText({ overview: false, reports: false })).toBeNull();
+    expect(unreadText({ overview: true, reports: false })).toBe(
+      "Couldn't read money and Worker items.",
+    );
+    expect(unreadText({ overview: true, reports: true })).toBe(
+      "Couldn't read money and Worker items or open reports.",
+    );
+  });
+
+  it("counts today among the last days", () => {
+    expect(firstDay(7, NOW)).toBe("2026-12-01");
+    expect(firstDay(30, NOW)).toBe("2026-11-08");
   });
 
   it("is empty when nothing is waiting", () => {

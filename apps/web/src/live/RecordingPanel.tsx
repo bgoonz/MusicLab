@@ -1,3 +1,4 @@
+import { intlLocale } from "../i18n";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { useCallback, useEffect, useState } from "react";
 import { classes } from "../app/classes";
@@ -6,7 +7,6 @@ import {
   extensionFor,
   recordingBlob,
   recordingsForRoom,
-  safeFileName,
   type RecordingInfo,
 } from "../services/recordings";
 import { downloadBlob } from "../services/download";
@@ -15,6 +15,7 @@ import { canRecord, canSaveToFolder, useRecorder } from "./useRecorder";
 import { Button, Card } from "../ui";
 import styles from "./Live.module.css";
 import { useNow } from "./useNow";
+import { formatElapsed, recordingName } from "./recording";
 
 const c = classes(styles);
 
@@ -22,10 +23,6 @@ const formatBytes = (bytes: number) =>
   bytes > 1e9
     ? `${(bytes / 1e9).toFixed(2)} GB`
     : `${Math.round(bytes / 1e6)} MB`;
-const formatElapsed = (ms: number) => {
-  const s = Math.floor(ms / 1000);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-};
 
 export function RecordingPanel({
   recorder,
@@ -47,7 +44,7 @@ export function RecordingPanel({
       void recordingsForRoom(roomId)
         .then(setStored)
         .catch(() => {}),
-    [roomId]
+    [roomId],
   );
   useEffect(refresh, [refresh, recorder.recording, recorder.saved]);
 
@@ -57,9 +54,7 @@ export function RecordingPanel({
     const blob = await recordingBlob(info.id);
     if (blob)
       downloadBlob(
-        `${safeFileName(
-          `${new Date(info.startedAt).toISOString().slice(0, 10)} ${info.title}`
-        )}.${extensionFor(info.mimeType)}`,
+        `${recordingName(info.title, info.startedAt)}.${extensionFor(info.mimeType)}`,
         blob,
         { hint: { folder: "recordings", sub: LESSONS } },
       );
@@ -143,7 +138,7 @@ export function RecordingPanel({
           {stored.map((info) => (
             <li key={info.id}>
               <span className={c("small")}>
-                {new Date(info.startedAt).toLocaleTimeString(undefined, {
+                {new Date(info.startedAt).toLocaleTimeString(intlLocale(), {
                   timeStyle: "short",
                 })}{" "}
                 · {formatBytes(info.bytes)}

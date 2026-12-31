@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-play-along",
-    "version": 16,
+    "version": 17,
     "sdkVersion": "0",
     "title": "Chord Play-Along",
     "description": "Build a chord progression by pressing notes: root, kind and extension. A band plays it with you. Loop the hard bars, take it through the keys, see each chord's shape on guitar, ukulele or keyboard, or see the scale to improvise with.",
@@ -1296,12 +1296,10 @@ C G Am F</textarea
     let problem = "";
     if (!chartLike) {
       const tokens = text.split(/[\s,]+/).filter(Boolean);
-      const known = tokens.filter(
-        (symbol) => !lab.theory.Chord.get(symbol).empty,
-      );
-      const unknown = tokens.filter(
-        (symbol) => lab.theory.Chord.get(symbol).empty,
-      );
+      // As the picker reads them (chordTokens), so each bar's chord is the one a press there changes.
+      const reads = (symbol) => !lab.theory.Chord.get(plain(symbol)).empty;
+      const known = tokens.filter(reads).map(plain);
+      const unknown = tokens.filter((symbol) => !reads(symbol));
       if (unknown.length) problem = `Not recognized: ${unknown.join(", ")}`;
       const per = Number($("barsPerChord").value);
       written =
@@ -1326,10 +1324,11 @@ C G Am F</textarea
     }
     $("error").textContent = problem;
     isChart = chartLike;
+    // Another groove or meter plays the same progressions: only another text starts them again.
+    if (written !== baseText) runProgressions = [];
     baseText = written;
     chart = parsed;
     charts = new Map([["0:0", parsed]]);
-    runProgressions = [];
     // Time signatures in the chart (| 3/4 Dm7 |) go to the clock, so bars and the band follow them.
     useTempoMap();
     band.set({ chart: chartFor(shift) });
@@ -1357,7 +1356,9 @@ C G Am F</textarea
     else if (has("9A") || (has("9m") && has("13M")))
       name = "half-whole diminished";
     else if (has("9m")) name = "phrygian dominant";
-    else if (has("11A")) name = has("7m") ? "lydian dominant" : "lydian";
+    else if (has("11A") || has("5d"))
+      name = has("7m") ? "lydian dominant" : "lydian";
+    else if (has("13m")) name = "mixolydian b6";
     else name = has("7m") ? "mixolydian" : "major";
     if ($("pentatonic").checked) {
       if (["major", "mixolydian", "lydian", "lydian dominant"].includes(name))
@@ -1365,8 +1366,9 @@ C G Am F</textarea
       else if (["dorian", "aeolian", "melodic minor"].includes(name))
         name = "minor pentatonic";
     }
+    // The scale's own names, E♯ and C♭ too; only a double sharp or flat gives way to the plain note.
     const notes = lab.theory.Scale.get(`${chord.tonic} ${name}`).notes.map(
-      (n) => lab.theory.Note.simplify(n),
+      (n) => (/##|bb/.test(n) ? lab.theory.Note.simplify(n) : n),
     );
     return notes.length ? { root: chord.tonic, name, notes } : null;
   }
@@ -1402,7 +1404,8 @@ C G Am F</textarea
   function showScale(symbol) {
     followShape(symbol);
     if (scaleKind() === "none") return;
-    const scale = symbol ? scaleFor(symbol) : null;
+    // Named, and marked, as the chart is: a transposing instrument's written notes.
+    const scale = symbol ? scaleFor(asWritten(symbol)) : null;
     const id = scale ? `${scale.root} ${scale.name}` : "";
     if (id === shownScale) return;
     shownScale = id;
@@ -1429,6 +1432,10 @@ C G Am F</textarea
     if (chart)
       showScale((chose && chosenChord()) || firstChord(chartFor(shift)));
   };
+  let sounding = null; // the chord the band is on, at concert pitch ("" for N.C.); null when stopped or counting in
+  /** The scale again after a setting changed: over the chord playing, or the resting one. */
+  const showScaleAgain = () =>
+    sounding === null ? restingScale() : showScale(sounding);
 
   // ---------- The chord shapes (Chord Voicing Lab until 12 December 2026) ----------
   // Each chord of the chart, in the key being played, voiced on guitar, ukulele or keyboard. Smooth voice
@@ -1534,7 +1541,7 @@ C G Am F</textarea
     });
     const missing = shapeChords.filter((_, i) => !shapeOptions[i].length);
     $("shape-missing").textContent = missing.length
-      ? `No ${kind} shape found for ${missing.join(", ")}`
+      ? `No ${kind} shape found for ${missing.map(asWritten).join(", ")}`
       : "";
     // The chord being picked is the one to see; while the band plays, the shape follows the band.
     const want = (!lab.clock.running && chose && chosenChord()) || previous;
@@ -1604,11 +1611,14 @@ C G Am F</textarea
     "13M": "13th",
   };
   const prettyNote = (note) =>
-    note.replace(/#/g, "♯").replace(/(?<=[A-G])b/g, "♭");
+    note.replace(/#/g, "♯").replace(/([A-G])b/g, "$1♭");
 
-  // The chord tones and the shape in words, so they can be read as well as seen.
+  // The chord tones and the shape in words, so they can be read as well as seen. The chord is named as the
+  // chart names it; the keys and strings are the ones pictured, so for a transposing instrument they say so.
   function spellShape(symbol, voicing) {
-    const chord = lab.theory.Chord.get(symbol.split("/")[0]);
+    const name = asWritten(symbol);
+    const pitch = name === symbol ? "" : ", at concert pitch";
+    const chord = lab.theory.Chord.get(name.replace(/\/[A-G][#b]*$/, ""));
     const tones = chord.notes
       .map(
         (note, i) =>
@@ -1617,10 +1627,10 @@ C G Am F</textarea
       .join(", ");
     let shape = "";
     if (Array.isArray(voicing))
-      shape = `Keys, low to high: ${voicing.map(prettyNote).join(", ")}.`;
+      shape = `Keys, low to high${pitch}: ${voicing.map(prettyNote).join(", ")}.`;
     else if (voicing) {
       const tuning = SHAPE_TUNINGS[shapeKind()];
-      shape = `Strings, low to high: ${voicing.frets
+      shape = `Strings, low to high${pitch}: ${voicing.frets
         .map((fret, s) => {
           const string = `${tuning.length - s}`;
           if (fret === null) return `${string} muted`;
@@ -1634,7 +1644,7 @@ C G Am F</textarea
         })
         .join(", ")}.`;
     }
-    return `${symbol}: ${tones}. ${shape}`;
+    return `${name}: ${tones}. ${shape}`;
   }
 
   function showShapeDetail() {
@@ -1740,8 +1750,7 @@ C G Am F</textarea
     if (shapeKind() !== "none") lab.sound.load(SHAPE_SOUNDS[shapeKind()]);
     buildShapes(shapeShown);
     drawScaleView();
-    if (lab.clock.running) showScale($("current").textContent);
-    else restingScale();
+    showScaleAgain();
     persist();
   });
 
@@ -2042,7 +2051,9 @@ C G Am F</textarea
 
   /** A chord symbol's root, kind, extension and bass note; kind is -1 for one the picker doesn't make. */
   function chordParts(symbol) {
-    const [, upper, bass = ""] = /^(.*?)(?:\/([A-G](?:#|b)?))?$/.exec(symbol);
+    const [, upper, bass = ""] = /^(.*?)(?:\/([A-G](?:#|b)?))?$/.exec(
+      plain(symbol),
+    );
     const root = /^[A-G](?:#{1,2}|b{1,2})?/.exec(upper)?.[0] ?? "";
     const shape = (name) => {
       const chord = lab.theory.Chord.get(name);
@@ -2067,12 +2078,22 @@ C G Am F</textarea
   const chordSymbol = ({ root, kind, end, bass }) =>
     `${root}${KINDS[kind].ends[end][1]}${bass ? `/${bass}` : ""}`;
 
+  /** A symbol in the plain letters the chart reads it as: "B♭" → "Bb", "CΔ7" → "Cmaj7", "Cø7" → "Cm7b5". */
+  const plain = (symbol) =>
+    symbol
+      .replace(/♯/g, "#")
+      .replace(/♭/g, "b")
+      .replace(/−/g, "-")
+      .replace(/[∆△]/g, "Δ")
+      .replace(/Δ(?=\d)/, "maj")
+      .replace(/ø7/, "m7b5");
+
   /** The chord symbols in what's typed, and where each one is (not sections, %, bars or beats). */
   const chordTokens = (text) =>
     [...text.matchAll(/\[[^\]]*\]|[^\s|:[\],]+/g)]
       .filter(
         ([token]) =>
-          !token.startsWith("[") && !lab.theory.Chord.get(token).empty,
+          !token.startsWith("[") && !lab.theory.Chord.get(plain(token)).empty,
       )
       .map((match) => ({ at: match.index, text: match[0] }));
 
@@ -2107,7 +2128,7 @@ C G Am F</textarea
     chosen >= 0 && chosen < tokens.length ? chosen : tokens.length - 1;
   function chosenChord() {
     const tokens = typedChords();
-    return tokens[chosenIndex(tokens)]?.text;
+    return plain(tokens[chosenIndex(tokens)]?.text ?? "");
   }
   function remember() {
     undoTexts.push($("progression").value);
@@ -2196,6 +2217,8 @@ C G Am F</textarea
 
   /** A chord pressed in the chart: the picker changes it, until Done or the same chord again. */
   function pickChord(place) {
+    // A new one of the Random progressions is showing: its chords aren't in what's written, to be changed.
+    if (!shownShift.startsWith("0:")) return;
     const tokens = typedChords();
     const bars = chart.bars.flatMap((bar) =>
       bar.chords.map((chord) => chord.symbol).filter(Boolean),
@@ -2203,7 +2226,10 @@ C G Am F</textarea
     const per = isChart ? 1 : Number($("barsPerChord").value);
     const index = Math.floor(place / per);
     // A repeat or % plays one written chord in several bars: those are changed where they're written.
-    if (isChart && bars.join(" ") !== tokens.map((t) => t.text).join(" ")) {
+    if (
+      isChart &&
+      bars.join(" ") !== tokens.map((t) => plain(t.text)).join(" ")
+    ) {
       showTyped(true);
       $("progression").focus();
       return;
@@ -2428,6 +2454,7 @@ C G Am F</textarea
       if (countingIn) {
         // The count-in is big where the chord will be, so you see it coming as well as hear it.
         ui(() => {
+          sounding = null;
           restingScale();
           $("bar").textContent = "Count-in";
           $("current").textContent = String(beat + 1);
@@ -2499,7 +2526,8 @@ C G Am F</textarea
         keepInView($("grid").children[index], true);
         $("current").classList.remove("count");
         $("current").textContent = asWritten(now) || "N.C.";
-        showScale(now);
+        sounding = now || "";
+        showScale(sounding);
         $("next").textContent = upcoming ? `Next: ${asWritten(upcoming)}` : " ";
         $("bar").textContent =
           `${section ? `${section.name} · ` : ""}Bar ${index + 1} of ${length} · beat ${beat + 1}${passText}${keyText}`;
@@ -2530,6 +2558,7 @@ C G Am F</textarea
     $("current").textContent = "–";
     $("next").textContent = " ";
     $("bar").textContent = "Ready";
+    sounding = null;
     restingScale();
     persist();
     if (!barsPlayed) return;
@@ -2651,11 +2680,7 @@ C G Am F</textarea
   $("switchEvery").addEventListener("change", persist);
   $("pentatonic").addEventListener("change", () => {
     shownScale = "";
-    showScale(
-      lab.clock.running
-        ? $("current").textContent
-        : firstChord(chartFor(shift)),
-    );
+    showScaleAgain();
     persist();
   });
   for (const id of ["loop", "loopRepeat", "rampStep", "rampTo"]) {
@@ -2682,6 +2707,7 @@ C G Am F</textarea
   for (const id of ["writtenFor", "numbers"])
     $(id).addEventListener("change", () => {
       renderGrid(chartFor(lab.clock.running ? shownShift : shift));
+      showScaleAgain();
       persist();
     });
 
@@ -2691,6 +2717,7 @@ C G Am F</textarea
   let playingBar = 0;
   document.addEventListener("keydown", (event) => {
     if (
+      event.defaultPrevented || // the shape's keyboard or neck moved with it
       !["ArrowLeft", "ArrowRight"].includes(event.key) ||
       event.altKey ||
       event.ctrlKey ||

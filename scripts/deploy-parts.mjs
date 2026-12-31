@@ -1,7 +1,8 @@
 // Which live parts a change must deploy (21 Dec): scripts/land.mjs refuses to put work on main that the
 // parts it names don't ship, so main never holds work that isn't live ("what ships together" in
 // docs/rules.md). Paths decide for apps/ and templates/; package code goes where the import graph
-// (scripts/release-select.mjs) says it's bundled: the app, the sandbox, or both. Pure, for the tests.
+// (scripts/release-select.mjs) says it's bundled: the app, the sandbox, or both. Most of the SDK is in both:
+// the app also carries the player that downloaded tools inline. Pure, for the tests.
 import { closure, ENTRY, importGraph, sandboxReach } from "./release-select.mjs";
 
 export const PARTS = ["rules", "sandbox", "worker", "app"];
@@ -14,6 +15,8 @@ const WORKER_READS = [
   /^packages\/(generator|protocol)\/package\.json$/,
   /^packages\/sdk\/REFERENCE\.md$/,
   /^templates\/(README\.md|catalog-status\.[a-z]+|feature-flags\.[a-z]+)$/,
+  // Ask AI's list of services (apps/worker/src/admin/admin-docs.ts).
+  /^apps\/web\/src\/admin\/system\/services\.ts$/,
 ];
 
 /**
@@ -21,6 +24,15 @@ const WORKER_READS = [
  * the README, which the app gives the model when someone builds with their own key.
  */
 const APP_READS = /^templates\/(README\.md|[\w-]+\.ts)$/;
+
+/**
+ * The player a downloaded tool inlines (scripts/build-standalone.mjs), which the app build puts on the site:
+ * its entry, and the file that stands in for the score engine there (apps/web/standalone.config.ts).
+ */
+const PLAYER = [
+  "packages/sdk/src/standalone.ts",
+  "packages/sdk/src/score/sheet-standalone-stub.ts",
+];
 
 /**
  * Changes only Bryan can let go live (docs/rules.md, Secrets, money and live data): a D1 migration changes
@@ -37,7 +49,9 @@ export const NEEDS_BRYAN = [/^apps\/worker\/migrations\//, /^services\//];
 export function partsFor(changed, sources) {
   const graph = importGraph(sources);
   const sandbox = sandboxReach(graph, sources);
-  const app = closure(graph.all, ENTRY);
+  const app = new Set(
+    [ENTRY, ...PLAYER].flatMap((entry) => [...closure(graph.all, entry)]),
+  );
   /** @type {Map<string, string[]>} */
   const why = new Map();
   const need = (/** @type {string} */ part, /** @type {string} */ file) => {
@@ -51,8 +65,10 @@ export function partsFor(changed, sources) {
     if (UNIT_TEST.test(file)) continue;
     if (/^firestore\.(rules|indexes\.json)$/.test(file)) need("rules", file);
     if (/^apps\/sandbox\//.test(file) && !/\.md$/.test(file)) need("sandbox", file);
-    if (/^apps\/worker\//.test(file) && !/\.md$/.test(file) && !NEEDS_BRYAN[0].test(file))
-      need("worker", file);
+    // The addresses that may open tools are built into the sandbox (scripts/build-prod.mjs).
+    if (file === "deploy.json") need("sandbox", file);
+    // Migrations too: the Worker's deploy is what applies them.
+    if (/^apps\/worker\//.test(file) && !/\.md$/.test(file)) need("worker", file);
     if (WORKER_READS.some((re) => re.test(file))) need("worker", file);
     if (/^(apps\/web\/|templates\/[^/]+\.html$|deploy\.json$|firebase\.json$)/.test(file) && !/\.md$/.test(file))
       need("app", file);

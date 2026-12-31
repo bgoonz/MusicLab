@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { runScript } from "./cut-script";
+import { cutScript, runScript } from "./cut-script";
+import { transposeChord } from "../packages/sdk/src/music/patterns";
 import { fullTheory } from "../packages/sdk/src/theory/theory-full";
 import { parseChart } from "../packages/sdk/src/chords/charts";
 import { guitar, keyboardVoicings } from "../packages/sdk/src/chords/voicings";
@@ -31,18 +32,23 @@ const tunings = {
   guitar: ["E2", "A2", "D3", "G3", "B3", "E4"],
   ukulele: ["G4", "C4", "E4", "A4"],
 };
+const writtenFor = { value: "0" }; // Show chords for: concert pitch
 const spellShape = new Function(
   "lab",
   "SHAPE_TUNINGS",
   "shapeKind",
-  `${cut("const SHAPE_DEGREES = {")};
+  "$",
+  `${cutScript("chord-play-along.html", "const asWritten =")}
+  ${cut("const SHAPE_DEGREES = {")};
   ${/const prettyNote = [^;]*;/.exec(source)![0]}
   ${cut("function spellShape(")}
   return spellShape;`,
-)({ theory: fullTheory() }, tunings, () => "guitar") as (
-  symbol: string,
-  voicing: unknown,
-) => string;
+)(
+  { theory: fullTheory(), patterns: { transposeChord } },
+  tunings,
+  () => "guitar",
+  () => writtenFor,
+) as (symbol: string, voicing: unknown) => string;
 
 describe("Chord Voicing Lab: spellShape", () => {
   it("names an open E chord's G♯ as G♯, not A♭", () => {
@@ -55,6 +61,122 @@ describe("Chord Voicing Lab: spellShape", () => {
     expect(words).toMatch(/fret \d+ B♭/);
     expect(words).not.toContain("♯");
   });
+
+  it("names every note of C6/9, whose 9 is not a bass note", () => {
+    expect(spellShape("C6/9", null)).toMatch(/^C6\/9: .*A .*D /);
+    expect(spellShape("C/E", null)).toBe(
+      "C/E: C (root), E (major 3rd), G (5th). ",
+    );
+  });
+
+  it("names the chord for a transposing instrument, and says the strings are at concert pitch", () => {
+    writtenFor.value = "2";
+    const words = spellShape("C7", guitar("C7")[0]);
+    writtenFor.value = "0";
+    expect(words).toMatch(
+      /^D7: D \(root\), F♯ \(major 3rd\), A \(5th\), C \(minor 7th\)\. Strings, low to high, at concert pitch: /,
+    );
+  });
+});
+
+describe("Chord Play-Along: the scale for a transposing instrument", () => {
+  /** The scale line for a chord sounding at concert pitch, and the notes marked on the keyboard. */
+  const line = (up: string, symbol: string) => {
+    const text = { textContent: "" };
+    const marked: string[][] = [];
+    const fields: Record<string, unknown> = {
+      writtenFor: { value: up },
+      pentatonic: { checked: false },
+      "scale-line": text,
+    };
+    runScript(
+      `${[
+        "const asWritten =",
+        "function scaleFor(symbol) {",
+        "const SHOW =",
+        "function showScale(symbol) {",
+      ]
+        .map((head) => cutScript("chord-play-along.html", head))
+        .join("\n")} showScale(symbol);`,
+      {
+        symbol,
+        $: (id: string) => fields[id],
+        lab: { theory: fullTheory(), patterns: { transposeChord } },
+        followShape: () => {},
+        scaleKind: () => "keyboard",
+        shownScale: "",
+        scaleView: {
+          tagName: "LAB-KEYBOARD",
+          clear() {},
+          highlight: (notes: string[]) => marked.push(notes),
+        },
+        requestAnimationFrame: (draw: () => void) => draw(),
+      },
+    );
+    expect(marked[0]!.join(" ")).toBe(
+      text.textContent.split(": ")[1]!.replace(/♯/g, "#").replace(/♭/g, "b"),
+    );
+    return text.textContent;
+  };
+
+  it.each([
+    ["0", "C7", "C mixolydian: C D E F G A B♭"],
+    ["0", "C7b5", "C lydian dominant: C D E F♯ G A B♭"],
+    ["0", "Cmaj7b5", "C lydian: C D E F♯ G A B"],
+    ["0", "C7b13", "C mixolydian b6: C D E F G A♭ B♭"],
+    ["2", "C7", "D mixolydian: D E F♯ G A B C"],
+    ["9", "C7", "A mixolydian: A B C♯ D E F♯ G"],
+    ["7", "C7", "G mixolydian: G A B C D E F"],
+    ["2", "Ebmaj7", "F major: F G A B♭ C D E"],
+    ["9", "Ebmaj7", "C major: C D E F G A B"],
+    ["7", "Ebmaj7", "B♭ major: B♭ C D E♭ F G A"],
+    ["2", "Bm7", "C♯ dorian: C♯ D♯ E F♯ G♯ A♯ B"],
+    ["9", "Bm7", "G♯ dorian: G♯ A♯ B C♯ D♯ E♯ F♯"],
+    ["7", "Bm7", "F♯ dorian: F♯ G♯ A B C♯ D♯ E"],
+  ])("%s up from %s: %s", (up, symbol, words) => {
+    expect(line(up, symbol)).toBe(words);
+  });
+
+  it("a setting changed while the band plays keeps the scale of the chord playing", () => {
+    const shown: unknown[] = [];
+    const again = (sounding: string | null) => {
+      shown.length = 0;
+      runScript(
+        `${cutScript("chord-play-along.html", "const showScaleAgain =")} showScaleAgain();`,
+        {
+          sounding,
+          showScale: (symbol: string) => shown.push(symbol),
+          restingScale: () => shown.push("resting"),
+        },
+      );
+      return shown[0];
+    };
+    expect(again("C7")).toBe("C7");
+    expect(again("")).toBe(""); // N.C.: no scale
+    expect(again(null)).toBe("resting"); // stopped, or counting in
+  });
+});
+
+it("Chord Play-Along: a chord of a random progression isn't taken for a written one", () => {
+  const press = (shownShift: string) => {
+    let opened = false;
+    runScript(
+      `${cutScript("chord-play-along.html", "function pickChord(")} pickChord(1);`,
+      {
+        shownShift,
+        plain: (symbol: string) => symbol,
+        isChart: true,
+        chart: { bars: [{ chords: [{ symbol: "C" }, { symbol: "G" }] }] },
+        typedChords: () => [{ text: "C" }, { text: "G" }],
+        changing: false,
+        markPicked: () => (opened = true),
+      },
+    );
+    return opened;
+  };
+  expect(press("0:0")).toBe(true);
+  expect(press("0:5")).toBe(true); // the written one, in another key
+  expect(press("1:0")).toBe(false);
 });
 
 /** The number view's key and numerals (pass 3): chartKey and numeralsFor, cut out and run with the SDK's theory. */
@@ -183,6 +305,14 @@ describe("Chord Play-Along: the chord picker", () => {
       "C",
       "F",
     ]);
+    // Written with signs, they are the same chords.
+    const signs = "B♭ F♯m7♭5 | CΔ7 | E♭/G";
+    expect(picker.chordTokens(signs)).toHaveLength(4);
+    expect(picker.chordParts("B♭")).toEqual(picker.chordParts("Bb"));
+    expect(picker.chordParts("CΔ7")).toEqual(picker.chordParts("Cmaj7"));
+    expect(picker.withChange(signs, at(signs, 1), "F#m")).toBe(
+      "B♭ F#m | CΔ7 | E♭/G",
+    );
     expect(picker.withChange("C G Am F", at("C G Am F", 2), "A7")).toBe(
       "C G A7 F",
     );

@@ -1,3 +1,4 @@
+import { sizeText } from "../files/FileList";
 import { t } from "../i18n";
 import { showNotice } from "./undo";
 import {
@@ -34,9 +35,14 @@ import { ToolMemoryPanel } from "./ToolMemory";
 import { deviceFiles } from "../services/device-files";
 import { zipBlobs } from "../library/zip";
 import { downloadBlob } from "../services/download";
-import { driveHere, savesToMyFiles as savesToFolder } from "../files/flags";
+import { cloudName, FOR_EVERY_ACCOUNT } from "../files/cloud-name";
+import {
+  canPickFolder,
+  driveHere,
+  myFilesHere,
+  savesToMyFiles as savesToFolder,
+} from "../files/flags";
 import { endDriveKey, whyNotDelete } from "../files/account-files";
-import { useMyFilesHere } from "../files/useMyFilesHere";
 import { useConfirm } from "./ConfirmDialog";
 import { useServices } from "./services";
 import {
@@ -44,6 +50,9 @@ import {
   deletePublicProfile,
 } from "../services/public-profiles";
 import { deleteAccountInOrder } from "../services/delete-account";
+import { noteAccountDeleted } from "./account-deleted";
+import { toDateKey } from "../services/calendar";
+import { explainError, plainMessage } from "./load-state";
 import { useUserSettings } from "./settings";
 import { ModelPicker } from "../workshop/ModelPicker";
 import { AUTO_MODEL, effortLevel, isAuto } from "./ai-progress";
@@ -82,6 +91,14 @@ type Status =
   | { kind: "done"; message: string }
   | { kind: "error"; message: string };
 
+let languageChosenAt = 0;
+/** A new language draws the page again, with a new list in place of the one in use: the keyboard stays on it. */
+const languageSelect = (select: HTMLSelectElement | null) => {
+  if (!select || Date.now() - languageChosenAt > 10_000) return;
+  languageChosenAt = 0;
+  select.focus({ preventScroll: true });
+};
+
 /** The musician's preferences and data: account, practice defaults, AI, appearance, export and delete. */
 export function SettingsPage() {
   const T = localize(SETTINGS);
@@ -93,8 +110,8 @@ export function SettingsPage() {
   const { settings, update } = useUserSettings();
   // The app only: "Practice Lab Music <version> (<build>)" in About.
   const appVersion = useAppVersion();
-  // My files' row and wording only where it can work (the app with FileLibraryPlugin, Chrome and Edge).
-  const filesHere = useMyFilesHere();
+  // Everywhere but an app build without the file library.
+  const filesHere = myFilesHere();
   /** Whether a save goes into My files (the app's folder, or a folder picked on the website), for the wording. */
   const savesToMyFiles = () => filesHere && (IS_NATIVE || savesToFolder());
   // The app's phone layout has no sidebar, so the beta pages that are on open from here. Not Live lessons,
@@ -169,7 +186,17 @@ export function SettingsPage() {
     try {
       setStatus({ kind: "done", message: await task() });
     } catch (error) {
-      setStatus({ kind: "error", message: (error as Error).message });
+      setStatus({ kind: "error", message: plainMessage(error) });
+    }
+  }
+
+  /** What a question is asked about: when it can't be read the press says so, and nothing is asked. */
+  async function orSay<T>(read: () => Promise<T>): Promise<T | null> {
+    try {
+      return await read();
+    } catch (error) {
+      setStatus({ kind: "error", message: explainError(error) });
+      return null;
     }
   }
 
@@ -205,13 +232,15 @@ export function SettingsPage() {
     // Deleting needs a fresh Google sign-in; set its popup up now so it opens on the confirming click.
     auth.preparePopup();
     // Files that are only in this browser, when Google Drive is or was connected.
-    const stop = await whyNotDelete();
-    if (stop) {
-      showNotice(stop.message);
-      if (stop.openFiles) navigate("/files");
+    const files = await orSay(async () => ({ stop: await whyNotDelete() }));
+    if (!files) return;
+    if (files.stop) {
+      showNotice(files.stop.message);
+      if (files.stop.openFiles) navigate("/files");
       return;
     }
-    const counts = await countAll(stores);
+    const counts = await orSay(() => countAll(stores));
+    if (!counts) return;
     const text = T.danger.accountConfirm;
     const ok = await confirm({
       title: text.title,
@@ -268,6 +297,7 @@ export function SettingsPage() {
         },
         deleteUser: () => auth.deleteAccount(),
       });
+      noteAccountDeleted();
       navigate("/");
       return T.danger.accountDeleted;
     });
@@ -275,7 +305,10 @@ export function SettingsPage() {
 
   async function clearDevice() {
     const { device } = services;
-    const counts = await countAll({ ...device, settings: device.settings });
+    const counts = await orSay(() =>
+      countAll({ ...device, settings: device.settings }),
+    );
+    if (!counts) return;
     const ok = await confirm({
       title: T.data.clearConfirm.title,
       body: <p>{T.data.clearConfirm.body(counts)}</p>,
@@ -549,10 +582,12 @@ export function SettingsPage() {
                   <Field label={T.appearance.language}>
                     <select
                       value={settings.language}
+                      ref={languageSelect}
                       data-testid="pref-language"
-                      onChange={(event) =>
-                        set("language")(event.target.value as LanguageChoice)
-                      }
+                      onChange={(event) => {
+                        languageChosenAt = Date.now();
+                        set("language")(event.target.value as LanguageChoice);
+                      }}
                     >
                       <option value="auto">
                         {T.appearance.languageAuto(
@@ -725,6 +760,7 @@ export function SettingsPage() {
                             savedKey={ai.key.saved}
                             server={ai.key.server}
                             onSave={ai.key.save}
+                            payer={settings.aiPayer ?? null}
                             onRemove={ai.key.remove}
                           />
                           <div className="field">
@@ -802,7 +838,14 @@ export function SettingsPage() {
                     <div>
                       <strong>{T.data.myFilesTitle}</strong>
                       <p className={c("muted small")}>
-                        {IS_NATIVE ? T.data.myFilesBodyApp : T.data.myFilesBody}
+                        {IS_NATIVE
+                          ? T.data.myFilesBodyApp
+                          : canPickFolder()
+                            ? T.data.myFilesBody
+                            : t(
+                                "Connect your own cloud storage, such as {cloud}, and everything you save goes there, sorted into folders.",
+                                { cloud: cloudName(FOR_EVERY_ACCOUNT[0]!) },
+                              )}
                       </p>
                       <ButtonLink to="/files" data-testid="settings-my-files">
                         {T.data.myFilesButton}
@@ -830,12 +873,7 @@ export function SettingsPage() {
                     <div>
                       <strong>{T.data.filesTitle}</strong>
                       <p className={c("muted small")}>
-                        {T.data.filesBody(
-                          files.count,
-                          files.bytes < 1_000_000
-                            ? `${Math.max(1, Math.round(files.bytes / 1_000))} KB`
-                            : `${Math.round(files.bytes / 100_000) / 10} MB`,
-                        )}
+                        {T.data.filesBody(files.count, sizeText(files.bytes))}
                       </p>
                       <Button
                         data-testid="download-files"
@@ -845,7 +883,7 @@ export function SettingsPage() {
                               await deviceFiles(services),
                             );
                             downloadBlob(
-                              `Practice Lab files ${new Date().toISOString().slice(0, 10)}.zip`,
+                              `Practice Lab files ${toDateKey(new Date())}.zip`,
                               zip,
                             );
                             return savesToMyFiles()

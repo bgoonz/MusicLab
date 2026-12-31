@@ -7,6 +7,12 @@ export type ServiceId = (typeof SERVICES)[number];
 export const isService = (value: unknown): value is ServiceId =>
   SERVICES.includes(value as ServiceId);
 
+/**
+ * What an account can connect on the website, for a visitor, whom the Worker can't tell: only what is on for everyone
+ * (the ..._EVERYONE settings in apps/worker/wrangler.toml; cloud-name.test.ts compares them).
+ */
+export const FOR_EVERY_ACCOUNT: readonly ServiceId[] = ["google-drive"];
+
 /** Its name on the page. */
 export function cloudName(service: ServiceId): string {
   return service === "dropbox" ? "Dropbox" : t("Google Drive");

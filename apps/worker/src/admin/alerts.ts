@@ -14,15 +14,18 @@ import type { UpstreamCredit } from "../ai/upstream";
 const DAY = 86_400_000;
 const REMINDER_DAYS = [60, 30, 14, 7];
 
+/** `null` where the check itself failed: said in the email, since silence means all is well. */
 export interface AlertInput {
-  reports: AdminOverview;
+  reports: AdminOverview | null;
   budget: {
     period: string;
     spentMicro: number;
     reservedMicro: number;
     capMicro: number;
-  };
+  } | null;
   upstream: UpstreamCredit | null;
+  /** OpenRouter turns the free AI's key away. */
+  freeKeyRefused?: boolean;
   now: number;
 }
 
@@ -41,29 +44,39 @@ export function alertLines({
   reports,
   budget,
   upstream,
+  freeKeyRefused,
   now,
 }: AlertInput): string[] {
   const lines: string[] = [];
-  if (reports.refunds.open)
+  if (!reports)
     lines.push(
-      `${plural(reports.refunds.open, "refund request")} to refund by hand in Stripe (${usd(reports.refunds.openMicro)} of credit).`,
+      "The daily check couldn't read payments, refunds and disputes. Look at Admin > Money.",
     );
-  if (reports.shortfalls.open)
+  if (!budget)
+    lines.push(
+      "The daily check couldn't read how much free AI is used. Look at Admin > Money.",
+    );
+  if (reports?.refunds.open)
+    lines.push(
+      // No amount: credit is counted in AI spend, which isn't what the card gets back. Admin shows that.
+      `${plural(reports.refunds.open, "refund request")} to refund by hand in Stripe. Admin > Money shows how much.`,
+    );
+  if (reports?.shortfalls.open)
     lines.push(
       `${plural(reports.shortfalls.open, "credit shortfall")} to resolve (${usd(reports.shortfalls.openMicro)}).`,
     );
-  if (reports.disputes.open)
+  if (reports?.disputes.open)
     lines.push(
       `${plural(reports.disputes.open, "card dispute")} open in Stripe: answer before the deadline Stripe shows.`,
     );
-  const used = budget.capMicro
+  const used = budget?.capMicro
     ? (budget.spentMicro + budget.reservedMicro) / budget.capMicro
     : 0;
-  if (used >= 1)
+  if (budget && used >= 1)
     lines.push(
       `Free AI is used up for ${budget.period}: new people are refused until it resets.`,
     );
-  else if (used >= 0.8)
+  else if (budget && used >= 0.8)
     lines.push(
       `Free AI is ${Math.round(used * 100)}% used (${usd(budget.spentMicro + budget.reservedMicro)} of ${usd(budget.capMicro)}).`,
     );
@@ -74,6 +87,16 @@ export function alertLines({
   else if (upstream?.level === "low")
     lines.push(
       `OpenRouter credit is low: ${upstream.remainingUsd === null ? "unknown" : `$${upstream.remainingUsd.toFixed(2)}`} left. Check auto top-up and the paid key's $${PAID_KEY.limitUsd} limit.`,
+    );
+  if (upstream?.keyProblem === "refused")
+    lines.push(
+      "OpenRouter refuses the paid key (deleted, disabled or mistyped): paid AI fails. Check the key on OpenRouter.",
+    );
+  else if (upstream?.keyProblem)
+    lines.push("The paid OpenRouter key couldn't be checked today.");
+  if (freeKeyRefused)
+    lines.push(
+      "OpenRouter refuses the free AI's key (deleted, disabled or mistyped): free AI fails. Check the key on OpenRouter.",
     );
   // 8 December 2026: the account ran dry while only the paid key's own limit was visible.
   if (upstream?.account === "unknown") {
@@ -96,7 +119,7 @@ export function alertLines({
     lines.push(
       `Reminder: the paid OpenRouter key expires in ${days} days (${PAID_KEY.expiresOn}). Renew or raise it.`,
     );
-  if (reports.rewardFeedback.new && lines.length)
+  if (reports?.rewardFeedback.new && lines.length)
     lines.push(
       `Also: ${plural(reports.rewardFeedback.new, "feedback message")} waiting for an award decision.`,
     );
@@ -212,8 +235,9 @@ export async function sendAlert(
 
 export interface DailyAlertDeps {
   overview(now: number): Promise<AdminOverview>;
-  budget(now: Date): Promise<AlertInput["budget"]>;
+  budget(now: Date): Promise<NonNullable<AlertInput["budget"]>>;
   upstream?: () => Promise<UpstreamCredit>;
+  freeKeyRefused?: () => Promise<boolean>;
   adminUrl: string;
   /** Sends the email; without it the alert is only logged. */
   send?: (subject: string, text: string) => Promise<void>;
@@ -226,12 +250,23 @@ export async function runDailyAlert(
   now: Date,
 ): Promise<string[]> {
   const log = deps.log ?? ((line: string) => console.log(line));
-  const [reports, budget, upstream] = await Promise.all([
-    deps.overview(now.getTime()),
-    deps.budget(now),
-    deps.upstream ? deps.upstream().catch(() => null) : Promise.resolve(null),
+  const failed = (what: string) => (error: unknown) => {
+    log(`daily alert: couldn't read ${what}: ${String(error)}`);
+    return null;
+  };
+  const [reports, budget, upstream, freeKeyRefused] = await Promise.all([
+    deps.overview(now.getTime()).catch(failed("payments")),
+    deps.budget(now).catch(failed("the free AI budget")),
+    deps.upstream ? deps.upstream().catch(() => null) : null,
+    deps.freeKeyRefused ? deps.freeKeyRefused().catch(() => false) : false,
   ]);
-  const lines = alertLines({ reports, budget, upstream, now: now.getTime() });
+  const lines = alertLines({
+    reports,
+    budget,
+    upstream,
+    freeKeyRefused,
+    now: now.getTime(),
+  });
   if (!lines.length) {
     log("daily alert: nothing needs attention");
     return lines;
@@ -241,7 +276,8 @@ export async function runDailyAlert(
     log(`daily alert (no ALERT_EMAIL binding, not sent): ${subject}\n${text}`);
     return lines;
   }
-  await deps.send(subject, text);
+  // Once more if it fails: a missed email looks like a quiet day.
+  await deps.send(subject, text).catch(() => deps.send!(subject, text));
   log(`daily alert sent: ${subject}`);
   return lines;
 }

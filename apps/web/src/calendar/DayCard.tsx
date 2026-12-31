@@ -1,10 +1,11 @@
-import { useEffect, useState, type DragEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
 import {
   LONG_DAY_MINUTES,
   addSlot,
   replaceSlot,
   routineMinutes,
   type CalendarDay,
+  sessionsForSlots,
 } from "../services/calendar";
 import { type RoutineRecord, type SessionRecord } from "../services/routines";
 import { ROUTINE_TYPE, SLOT_TYPE } from "./drag";
@@ -60,13 +61,18 @@ export function DayCard({
   const [note, setNote] = useState(day.note);
   const [editingNote, setEditingNote] = useState(false);
   useEffect(() => setNote(day.note), [day.note]);
+  // "Edit note" on a day that has one: its box is there already, so autoFocus wouldn't reach it.
+  const noteBox = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (editingNote) noteBox.current?.focus();
+  }, [editingNote]);
   const past = date < today;
   const weekday = label(date, { weekday: "long" });
   const minutes = day.slots.reduce(
     (sum, slot) => sum + routineMinutes(routineById.get(slot.routineId)),
     0,
   );
-  const doneRoutines = new Set(sessions.map((s) => s.routineId));
+  const doneBy = sessionsForSlots(day.slots, sessions);
   const unplanned = sessions.filter(
     (s) => !day.slots.some((slot) => slot.routineId === s.routineId),
   );
@@ -146,7 +152,7 @@ export function DayCard({
           <ul className={c("slots")}>
             {day.slots.map((slot, index) => {
               const routine = routineById.get(slot.routineId);
-              if (!routine && !doneRoutines.has(slot.routineId)) {
+              if (!routine && !doneBy[index]) {
                 // The routine was deleted after it was planned: say so, and offer a replacement.
                 const replacements = routines.filter(
                   (r) => !day.slots.some((s) => s.routineId === r.id),
@@ -209,10 +215,8 @@ export function DayCard({
                 );
               }
               const title = routine?.title ?? "Deleted routine";
-              const done = doneRoutines.has(slot.routineId);
-              const session = sessions.find(
-                (s) => s.routineId === slot.routineId,
-              );
+              const session = doneBy[index];
+              const done = Boolean(session);
               return (
                 <li
                   key={`${slot.routineId}-${index}`}
@@ -324,6 +328,7 @@ export function DayCard({
 
         {(day.note || editingNote) && (
           <textarea
+            ref={noteBox}
             className={c("day-note")}
             data-testid="day-note"
             rows={2}
@@ -331,7 +336,6 @@ export function DayCard({
             placeholder="Note for this day"
             aria-label={`Note for ${weekday}`}
             value={note}
-            autoFocus={editingNote}
             onChange={(event) => setNote(event.target.value)}
             onBlur={saveNote}
           />

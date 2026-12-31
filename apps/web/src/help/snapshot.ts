@@ -10,7 +10,10 @@ import type { ToolHelpInfo } from "./context";
  * is on the page right now — headings, buttons, links, fields, messages — so the help can name the
  * controls the musician sees. Read when a question is sent, never before.
  *
- * Never read: what's typed in fields (only whether a field is empty and how long its text is),
+ * A control or an area whose aria-label names something private has data-help-name, which is read in its place.
+ *
+ * Never read: text typed in fields and their dates and times (only whether a field is empty and how long its
+ * text is; a number, a slider or a menu's choice is read),
  * password fields, anything inside [data-help-private], the help panel and page tip themselves,
  * and hidden elements. Keys, email addresses and long numbers are masked in whatever is left.
  */
@@ -80,7 +83,9 @@ export function describeTool(tool: ToolHelpInfo): string[] {
   if (manifest.permissions.length)
     lines.push(`It uses: ${manifest.permissions.join(", ")}.`);
   if (manifest.settings?.length) {
-    lines.push("Its settings (shown in the tool's own panel):");
+    lines.push(
+      "Its settings (shown in the tool's own panel), as they were when it opened; what they are now isn't known:",
+    );
     for (const field of manifest.settings)
       lines.push(`- ${describeSetting(field, tool.presets?.[field.key])}`);
   }
@@ -101,7 +106,7 @@ function describeSetting(field: SettingField, preset: unknown): string {
       ? ` (options: ${field.options.slice(0, 12).map(optionLabel).join(", ")})`
       : "";
   const unit = field.type === "number" && field.unit ? ` ${field.unit}` : "";
-  return `${line(field.label)}: ${String(value)}${unit}${preset !== undefined ? " (preset by the routine)" : ""}${options}`;
+  return `${line(field.label)}: starts at ${String(value)}${unit}${preset !== undefined ? " (set when it was opened)" : ""}${options}`;
 }
 
 /** Reads the page into an outline. */
@@ -167,9 +172,8 @@ class Outline {
       return;
     if (HEADING.test(node.tagName)) {
       this.flush();
-      this.push(
-        `${"#".repeat(Number(node.tagName[1]))} ${line(node.textContent ?? "")}`,
-      );
+      const text = line(textWithoutPrivate(node));
+      if (text) this.push(`${"#".repeat(Number(node.tagName[1]))} ${text}`);
       return;
     }
     if (node.matches(CONTROL)) {
@@ -187,7 +191,7 @@ class Outline {
     }
     if (node.matches(MESSAGE)) {
       this.flush();
-      const text = line(node.textContent ?? "");
+      const text = line(textWithoutPrivate(node));
       if (text) this.push(`! ${text}`);
       return;
     }
@@ -226,7 +230,10 @@ class Outline {
         return `${this.ref(element)} password field "${label}" (not read)`;
       if (element.type === "checkbox" || element.type === "radio")
         return `${this.ref(element)} ${element.type} "${label}": ${element.checked ? "on" : "off"}${disabled}`;
-      if (["number", "range", "date", "time", "color"].includes(element.type))
+      // A setting of the page (a tempo, a volume). A date or a time is the musician's own, like typed text.
+      if (["date", "time"].includes(element.type))
+        return `${this.ref(element)} ${element.type} "${label}": ${element.value ? "filled in" : "empty"}${disabled}`;
+      if (["number", "range", "color"].includes(element.type))
         return `${this.ref(element)} ${element.type} "${label}": ${element.value || "empty"}${disabled}`;
       if (["button", "submit", "reset"].includes(element.type))
         return `${this.ref(element)} button "${line(element.value || label)}"${disabled}`;
@@ -293,8 +300,13 @@ function sitePath(link: HTMLAnchorElement): string | null {
 
 /** The accessible name, roughly: aria-label, aria-labelledby, a <label>, the text, then the placeholder or title. */
 function name(element: Element): string {
+  const given = element.getAttribute("data-help-name");
+  if (given) return given;
   const aria = element.getAttribute("aria-label");
-  if (aria) return aria;
+  // A control's repeats the words inside, so with private ones among them it isn't read either. A menu's or a
+  // dialog's is its own title.
+  if (aria && !(element.matches(CONTROL) && element.querySelector(PRIVATE)))
+    return aria;
   const labelledBy = element.getAttribute("aria-labelledby");
   if (labelledBy) {
     // A label kept in a private area (a lesson's title, say) isn't read through the control it names.

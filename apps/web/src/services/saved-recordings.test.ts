@@ -1,7 +1,8 @@
 import { MEDIA_ACCEPT, acceptsFile } from "@practice-lab/protocol";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { FileEntry, FileStore } from "../files/store";
 import {
+  deviceSources,
   extensionFor,
   listSavedRecordings,
   searchRecordings,
@@ -10,6 +11,12 @@ import {
 } from "./saved-recordings";
 import type { Take } from "./takes";
 import type { StoredTake } from "./tool-takes";
+
+const here = vi.hoisted(() => ({ state: {} as object }));
+vi.mock("../files/location", () => ({
+  loadFiles: async () => {},
+  filesState: () => here.state,
+}));
 
 const toolTake = (over: Partial<StoredTake>): StoredTake => ({
   id: "t1",
@@ -72,6 +79,19 @@ const file = (
 });
 
 describe("saved recordings", () => {
+  it.each([
+    ["ready", "ready"],
+    ["app", "ready"],
+    ["cloud", "ready"],
+    ["locked", "locked"],
+    ["none", "none"],
+    ["unavailable", "none"],
+  ])("looks in My files where it is here (%s)", async (status, listed) => {
+    here.state = { status, store: store([]) };
+    const files = await (await deviceSources()).files();
+    expect(files.status).toBe(listed);
+  });
+
   it("lists loops, takes and audio files newest first, with where each came from", async () => {
     const sources: SavedSources = {
       toolTakes: async () => [

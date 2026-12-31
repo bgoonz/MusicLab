@@ -97,8 +97,9 @@ const { createClock } = await import("./clock");
 
 /** A clock on a fresh Tone, its audio time in blocks of 128 samples, as a browser's moves. */
 function setUp(sampleRate = 48_000) {
+  const audio = new FakeOfflineContext(sampleRate);
   const context = new Tone.OfflineContext(
-    new FakeOfflineContext(sampleRate) as unknown as OfflineAudioContext,
+    audio as unknown as OfflineAudioContext,
   );
   Tone.setContext(context);
   const block = 128 / sampleRate;
@@ -108,6 +109,8 @@ function setUp(sampleRate = 48_000) {
     get: () => blocks * block + LOOK_AHEAD,
     set: () => {},
   });
+  // What is playing now, without the look-ahead: Tone.immediate().
+  Object.defineProperty(audio, "currentTime", { get: () => blocks * block });
   const clicks: number[] = [];
   const clock = createClock(
     {
@@ -275,6 +278,53 @@ describe("lab.clock on the real Tone: a quick stop and start", () => {
       expect(JSON.stringify([calls, clicks.length])).toBe(before);
       play(1);
       expect(JSON.stringify([calls, clicks.length])).toBe(before);
+    }
+  });
+
+  it("a range played a set number of times stops while the tab is hidden, where the screen never updates", async () => {
+    const rig = setUp();
+    const { clock, play } = rig;
+    const heard = beatsOf(rig);
+    let stops = 0;
+    clock.on("stop", () => void stops++);
+    clock.bpm = 120;
+    vi.stubGlobal("requestAnimationFrame", () => 0);
+    try {
+      clock.setRange({ from: 2, bars: 1, repeat: 2 });
+      await clock.start();
+      play(3.9);
+      expect(clock.running).toBe(true);
+      play(0.4);
+      expect(clock.running).toBe(false);
+      expect(stops).toBe(1);
+      expect(heard).toHaveLength(8);
+      // Stop just before the end calls the end off, so it can't stop the next take.
+      await clock.start();
+      play(4);
+      clock.stop();
+      await clock.start();
+      play(1);
+      expect(clock.running).toBe(true);
+    } finally {
+      vi.stubGlobal("requestAnimationFrame", (frame: () => void) =>
+        frames.push(frame),
+      );
+    }
+  });
+
+  it("a range still ends when it is paused and resumed in its last moments", async () => {
+    // The bar ends at 2.05 s, and that is handed over up to 0.1 s before.
+    for (let at = 1.88; at < 2.05; at += 0.02) {
+      const { clock, play } = setUp();
+      clock.bpm = 120;
+      clock.setRange({ from: 0, bars: 1, repeat: 1 });
+      await clock.start();
+      play(at);
+      clock.pause();
+      play(0.5);
+      await clock.start();
+      play(3);
+      expect(clock.running, `paused at ${at.toFixed(2)}`).toBe(false);
     }
   });
 

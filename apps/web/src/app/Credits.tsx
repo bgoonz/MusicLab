@@ -36,6 +36,7 @@ interface HistoryEntry {
   id: string;
   kind: string;
   amountMicro: number;
+  balanceAfterMicro?: number;
   ref?: string | null;
   note: string | null;
   createdAt: number;
@@ -53,7 +54,12 @@ interface CreditsState {
   history: HistoryEntry[];
 }
 
-import { count, estimatedBuilds as builds, money } from "./credit-math";
+import {
+  count,
+  estimatedBuilds as builds,
+  money,
+  refundableMicro,
+} from "./credit-math";
 
 /**
  * Credits as people see them. The ledger keeps model cost in millionths of a dollar; on screen that
@@ -141,7 +147,9 @@ export function BillingPanel() {
     credits.retry();
   });
   const [error, setError] = useState("");
-  const [refund, setRefund] = useState<"idle" | "busy" | RefundResult>("idle");
+  const [refund, setRefund] = useState<
+    "idle" | "busy" | "nothing" | RefundResult
+  >("idle");
   const { confirm, dialog } = useConfirm();
   const { signIn, error: signInError } = useSignIn();
   const returned = new URLSearchParams(location.search).get("credits");
@@ -214,14 +222,26 @@ export function BillingPanel() {
   );
 
   async function confirmRefund() {
-    const unused = inCredits(balance);
+    const unused = refundable === null ? null : inCredits(refundable);
+    const [removed, notRefunded] = T.refunds.confirm.body(
+      count(unused ?? 0),
+      money(unused ?? 0),
+    );
     const ok = await confirm({
-      title: T.refunds.confirm.title(count(unused)),
+      title:
+        unused === null
+          ? `${T.refunds.button}?`
+          : T.refunds.confirm.title(count(unused)),
       body: (
         <>
-          {T.refunds.confirm.body(count(unused), money(unused)).map((line) => (
-            <p key={line}>{line}</p>
-          ))}
+          <p>
+            {unused === null
+              ? t(
+                  "The credits you bought and haven't used are removed from your balance, and what you paid for them goes back to the card you paid with, including any sales tax.",
+                )
+              : removed}
+          </p>
+          <p>{notRefunded}</p>
         </>
       ),
       action: T.refunds.confirm.action,
@@ -231,13 +251,21 @@ export function BillingPanel() {
 
   async function askRefund() {
     setRefund("busy");
-    const result = await requestCreditRefund(
-      await auth.idToken().catch(() => null),
-      "requested",
-    ).catch(() => null);
-    if (result === null) {
+    setError("");
+    const token = await auth.idToken().catch(() => null);
+    const result = token
+      ? await requestCreditRefund(token, "requested").catch(
+          () => "failed" as const,
+        )
+      : "failed";
+    if (result === "failed") {
       setRefund("idle");
       setError(T.refunds.failed);
+      return;
+    }
+    // The Worker looked and there is no bought credit left: an answer, not a failure to try again.
+    if (result === null) {
+      setRefund("nothing");
       return;
     }
     setRefund(result);
@@ -295,8 +323,9 @@ export function BillingPanel() {
   }
 
   const free = ai.free;
-  const ownKey = ai.keySource !== "none";
   const balance = state?.availableMicro ?? 0;
+  // Only what was bought is offered back; null: the history shown doesn't say how much that is.
+  const refundable = refundableMicro(state?.history ?? [], balance);
 
   return (
     <div className={c("billing")} data-testid="billing">
@@ -325,9 +354,10 @@ export function BillingPanel() {
             {T.plan.label}
           </span>
           <strong className={c("billing-value")}>{T.plan.name}</strong>
-          {ownKey ? (
+          {ai.keySource !== "none" && ai.payer === "key" && (
             <p className={c("muted small")}>{T.plan.ownKey}</p>
-          ) : free ? (
+          )}
+          {free ? (
             <ul className={c("billing-meters")}>
               <Meter
                 label={T.plan.builds}
@@ -502,7 +532,11 @@ export function BillingPanel() {
             </li>
           ))}
         </ul>
-        {typeof refund === "object" ? (
+        {refund === "nothing" ? (
+          <Notice role="status" data-testid="refund-nothing">
+            {t("You don't have any unused purchased credits to refund.")}
+          </Notice>
+        ) : typeof refund === "object" ? (
           <Notice role="status" data-testid="refund-done" data-help-private>
             {refund.refundedCents > 0 &&
               T.refunds.refunded(money(refund.refundedCents))}
@@ -510,12 +544,17 @@ export function BillingPanel() {
               T.refunds.pending(count(inCredits(refund.pendingMicro)))}
           </Notice>
         ) : (
-          balance > 0 && (
+          balance > 0 &&
+          (refundable === null || inCredits(refundable) > 0) && (
             <div className={c("billing-option")}>
               <div data-help-private>
-                <strong>{T.refunds.unused(count(inCredits(balance)))}</strong>
+                <strong>
+                  {T.refunds.unused(count(inCredits(refundable ?? balance)))}
+                </strong>
                 <span className={c("muted small")}>
-                  {T.refunds.unusedValue(money(inCredits(balance)))}
+                  {refundable === null
+                    ? t("Only the credits you bought are refunded.")
+                    : T.refunds.unusedValue(money(inCredits(refundable)))}
                 </span>
               </div>
               <span />

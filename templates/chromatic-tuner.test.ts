@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { cutScript, runScript, standIn } from "./cut-script";
 import { stability } from "../packages/sdk/src/input/trace";
 import {
   centsFromNote,
   exactPitch,
+  noteName,
   type TuningOptions,
 } from "../packages/sdk/src/theory/tuning";
 
@@ -90,4 +92,120 @@ describe("Drone: Measure my notes", () => {
     )![1]!;
     expect(stop).toContain("trace.stop()");
   });
+});
+
+describe("Drone: the names of your notes", () => {
+  /** A note over a drone, as the map names it. */
+  const name = (midi: number, root: string, transpose = "C") => {
+    const fields: Record<string, string> = {
+      reference: "440",
+      tuning: "just",
+      root,
+      transpose,
+      names: "letter",
+    };
+    const tuning = runScript(
+      `${cutScript("chromatic-tuner.html", "const KEY_NAME =")}
+       ${cutScript("chromatic-tuner.html", "const tuning = () =>")} return tuning();`,
+      { $: (id: string) => ({ value: fields[id] }) },
+    ) as TuningOptions;
+    return noteName(midi, tuning);
+  };
+  it("spells them the way the drone's key does", () => {
+    expect(name(63, "Eb")).toBe("E♭4");
+    expect(name(70, "F")).toBe("B♭4");
+    expect(name(68, "C#")).toBe("A♭4"); // the C♯/D♭ drone counts as D♭ major
+    expect(name(66, "D")).toBe("F♯4");
+    // A trumpet over concert E♭ reads F major: concert A♭ is its B♭.
+    expect(name(68, "Eb", "Bb")).toBe("B♭4");
+  });
+});
+
+describe("Drone: Move through the keys", () => {
+  it("doesn't take the place of the note the musician chose", () => {
+    const saves: { root: string }[] = [];
+    const change: (() => void)[] = [];
+    const steps: (() => void)[] = [];
+    const root = {
+      value: "A",
+      selectedOptions: [{ textContent: "" }],
+      addEventListener: (_: string, run: () => void) => change.push(run),
+    };
+    const step = {
+      value: "up",
+      addEventListener: (_: string, run: () => void) => steps.push(run),
+    };
+    const fields: Record<string, unknown> = {
+      root,
+      step,
+      stepEvery: { value: 30 },
+    };
+    const tool = runScript(
+      `${cutScript("chromatic-tuner.html", "let ownRoot =")}
+       ${cutScript("chromatic-tuner.html", '$("root").addEventListener("change", () => (ownRoot')}
+       ${cutScript("chromatic-tuner.html", "function persist()", "let ownRoot =")}
+       ${cutScript("chromatic-tuner.html", "function stepKeys(")}
+       ${cutScript("chromatic-tuner.html", '$("step").addEventListener("change"')}
+       const retune = persist;
+       return { stepKeys, persist };`,
+      {
+        $: (id: string) => fields[id] ?? { value: "", checked: false },
+        NAMES: ["A", "Bb", "B"],
+        STEP: { up: 1 },
+        lastStep: 0,
+        lab: {
+          settings: { preset: false },
+          save: (saved: { root: string }) => saves.push(saved),
+          announce: () => {},
+        },
+      },
+    ) as { stepKeys: (now: number) => void; persist: () => void };
+    tool.stepKeys(30_000);
+    tool.stepKeys(60_000);
+    expect(root.value).not.toBe("A");
+    expect(saves.at(-1)!.root).toBe("A");
+    // Chosen by hand, it is the musician's own again.
+    root.value = "B";
+    for (const run of change) run();
+    tool.persist();
+    expect(saves.at(-1)!.root).toBe("B");
+    // "Stay on this note" keeps the note it has moved to.
+    tool.stepKeys(90_000);
+    expect(saves.at(-1)!.root).toBe("B");
+    step.value = "off";
+    for (const run of steps) run();
+    expect(root.value).not.toBe("B");
+    expect(saves.at(-1)!.root).toBe(root.value);
+  });
+});
+
+it("Tuner: Play pressed twice starts over instead of overlapping", async () => {
+  let press = async () => {};
+  const heard: string[] = [];
+  runScript(
+    cutScript("chromatic-tuner.html", '$("play").addEventListener("click"'),
+    {
+      $: () =>
+        standIn({
+          addEventListener: (_: string, fn: typeof press) => (press = fn),
+        }),
+      referenceLoading: false,
+      reference: () => ({ notes: [40, 45], label: "Play open strings" }),
+      options: () => ({}),
+      setTimeout: () => 0,
+      clearTimeout: () => {},
+      lab: {
+        tuning: { set() {}, frequency: (midi: number) => midi },
+        clock: { now: () => 0 },
+        sound: {
+          loadNotes: async () => {},
+          cancelScheduled: () => heard.push("quiet"),
+          note: (pitch: string) => heard.push(pitch),
+        },
+      },
+    },
+  );
+  await press();
+  await press();
+  expect(heard).toEqual(["quiet", "40Hz", "45Hz", "quiet", "40Hz", "45Hz"]);
 });

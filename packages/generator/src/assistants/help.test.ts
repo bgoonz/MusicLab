@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  BETA_FEATURES,
   HelpRequestSchema,
+  SIDEBAR,
   TIP_PATTERNS,
   tipFor,
 } from "@practice-lab/protocol";
@@ -38,6 +40,18 @@ describe("buildSiteGuide", () => {
     expect(guide).toContain("**Gap Click Ramp**");
     expect(guide).toContain("Under **More**");
     expect(guide).toContain("Settings › Plan & billing");
+  });
+
+  it("says which pages start switched off, and what needs an account", () => {
+    const more = guide.split("\n").find((l) => l.includes("Under **More**"));
+    const beta = SIDEBAR.more.filter((page) =>
+      (BETA_FEATURES as readonly string[]).includes(page.to.slice(1)),
+    );
+    expect(beta).toHaveLength(BETA_FEATURES.length);
+    for (const { label, to } of beta)
+      expect(more).toContain(`[${label}](${to}) (beta)`);
+    expect(more).toContain("(/settings#beta)");
+    expect(guide).not.toContain("everything works");
   });
 
   it("leaves out hidden, unfinished pages", () => {

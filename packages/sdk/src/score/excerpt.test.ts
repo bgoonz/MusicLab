@@ -53,6 +53,30 @@ describe("lab.excerpt", () => {
     );
   });
 
+  it("cuts a note held into a triplet at the beat, and brackets quintuplets", () => {
+    const abc = (lengths: number[]) => {
+      let start = 0;
+      return excerptToAbc({
+        ...excerpt,
+        tempoMarks: [],
+        measures: [{ ...excerpt.measures[0]!, key: "C" }],
+        notes: lengths.map((length) => {
+          const note = { start, length, measure: 0, pitches: [60] };
+          start += length;
+          return note;
+        }),
+      }).split("\n")[4];
+    };
+    const third = 1 / 3;
+    expect(abc([2 + third, third, third, 1])).toBe("C8- (3:2:3 C2 C2 C2 C4 |]");
+    expect(abc([third, third, 1 + third, 2])).toBe("(3:2:3 C2 C2 C8 C8 |]");
+    expect(abc([0.2, 0.2, 0.2, 0.2, 0.2, 3])).toBe("(5:4:5 C C C C C C12 |]");
+    // The app's readers round to millionths.
+    expect(abc([2.333333, 0.333333, 0.333334, 1])).toBe(
+      "C8- (3:2:3 C2 C2 C2 C4 |]",
+    );
+  });
+
   it("writes triplets as tuplets, so the bar adds up (bug hunt S)", () => {
     const third = 1 / 3;
     const triplets: Excerpt = {
@@ -163,6 +187,65 @@ describe("lab.excerpt", () => {
     expect(
       excerptTempoMap(steady).every((mark) => mark.meter === undefined),
     ).toBe(true);
+  });
+
+  it("spells each note as its key does", () => {
+    const abc = (key: string, ...pitches: number[]) =>
+      excerptToAbc({
+        ...excerpt,
+        tempoMarks: [],
+        measures: [{ ...excerpt.measures[0]!, key }],
+        notes: pitches.map((pitch, start) => ({
+          start,
+          length: 1,
+          measure: 0,
+          pitches: [pitch],
+        })),
+      }).split("\n")[4];
+    // A minor key's leading note is a sharp, in flat keys too.
+    expect(abc("Dm", 61, 62, 70, 69)).toBe("^C4 D4 B4 A4 |]");
+    expect(abc("Gm", 66, 67, 70, 63)).toBe("^F4 G4 B4 E4 |]");
+    expect(abc("G#m", 67, 68, 71, 66)).toBe("^^F4 G4 B4 ^F4 |]");
+    // Notes the signature itself writes with a C flat, an E sharp or a B sharp, in the octave they're read in.
+    expect(abc("Gb", 71, 70, 66, 65)).toBe("c4 B4 G4 F4 |]");
+    expect(abc("F#", 65, 66, 70, 71)).toBe("E4 F4 A4 B4 |]");
+    expect(abc("C#", 60, 61, 65, 72)).toBe("B,4 C4 E4 B4 |]");
+  });
+
+  /** A whole note, then two beats of triplet eighths and a half note, with times as a file gives them. */
+  const swung: Excerpt = {
+    ...excerpt,
+    tuning: [40, 45, 50, 55, 59, 64],
+    tempoMarks: [],
+    measures: [0, 4].map((start) => ({
+      ...excerpt.measures[0]!,
+      start,
+      key: "C",
+    })),
+    notes: [
+      { start: 0, length: 4 },
+      ...[4, 4.333333, 4.666667, 5, 5.333333, 5.666667].map((start) => ({
+        start,
+        length: 0.333333,
+      })),
+      { start: 6, length: 2 },
+    ].map((note) => ({
+      ...note,
+      measure: note.start < 4 ? 0 : 1,
+      pitches: [64],
+      frets: [{ string: 1, fret: 0 }],
+    })),
+  };
+  it("writes no rests for the rounding in a file's triplets", () => {
+    expect(excerptToAbc(swung).split("\n")[4]).not.toMatch(/z/);
+    expect(excerptToTab(swung)!.notes).not.toMatch(/z/);
+  });
+  it("gives a tab's triplets their own length, so its bars add up", () => {
+    const lengths = parseTab(excerptToTab(swung)!.notes, {
+      tuning: "E2 A2 D3 G3 B3 E4",
+    }).map((token) => ("beats" in token ? token.beats : 0));
+    expect(lengths[2]).toBeCloseTo(1 / 3, 4); // after the whole note and the bar line
+    expect(lengths.reduce((a, b) => a + b, 0)).toBeCloseTo(8, 3);
   });
 
   it("is null without an excerpt, and describes one with it", () => {

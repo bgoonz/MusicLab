@@ -194,7 +194,7 @@ export function score({ clock, notation }: Pick<Deps, "clock" | "notation">) {
       pass?: number;
       measures?: { from: number; to: number };
     }) {
-      const perBeat = scoreBeatSeconds(bpm, this.#meter, this.#beatsPerMeasure);
+      const perBeat = this.beatSeconds(bpm);
       const offset = measures ? measures.from * this.#beatsPerMeasure : 0;
       return this.#notes
         .filter(
@@ -209,6 +209,11 @@ export function score({ clock, notation }: Pick<Deps, "clock" | "notation">) {
           id: n.index,
           ...(pass !== undefined ? { pass } : {}),
         }));
+    }
+
+    /** Seconds one of this score's beats (as in a note's `beat` and `beats`) lasts at `bpm`, lab.clock.bpm's quarter notes: in 6/8 a beat is a dotted quarter. */
+    beatSeconds(bpm: number) {
+      return scoreBeatSeconds(bpm, this.#meter, this.#beatsPerMeasure);
     }
 
     /** Mark notes by index: "active", "good", "ok", "bad" or "hint". `title` shows on hover. */

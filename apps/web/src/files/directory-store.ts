@@ -1,8 +1,9 @@
 import { t } from "../i18n";
-import { uniqueName } from "./layout";
+import { isKnownFolder, nameKey, uniqueName } from "./layout";
 import {
   checkName,
   checkPath,
+  ownName,
   samePath,
   type Entry,
   type FileEntry,
@@ -48,6 +49,10 @@ export interface FileHandle {
 /** Hidden files (".DS_Store") and Chrome's half-written ".crswap" copies aren't the musician's files. */
 const hidden = (name: string) =>
   name.startsWith(".") || name.endsWith(".crswap");
+
+/** What a Mac's Finder leaves in every folder it shows. */
+const DESK = ".DS_Store";
+const litter = (name: string) => name === DESK || name.endsWith(".crswap");
 
 const isMissing = (error: unknown) =>
   (error as { name?: string } | null)?.name === "NotFoundError";
@@ -113,7 +118,15 @@ export class DirectoryStore implements FileStore {
       if (handle.kind === "directory") {
         entries.push({ kind: "folder", name: handle.name, path: [...path] });
       } else {
-        const file = await handle.getFile();
+        let file: File;
+        try {
+          file = await handle.getFile();
+        } catch (error) {
+          if (!isMissing(error)) throw error;
+          // Deleted or replaced since the listing started. With the whole folder gone, this throws instead.
+          await namesIn(this.root);
+          continue;
+        }
         entries.push({
           kind: "file",
           name: handle.name,
@@ -159,13 +172,17 @@ export class DirectoryStore implements FileStore {
     blob: Blob,
   ): Promise<FileEntry> {
     const handle = await dir.getFileHandle(name, { create: true });
-    const writable = await handle.createWritable();
+    let writable: Awaited<ReturnType<FileHandle["createWritable"]>> | null =
+      null;
     try {
+      writable = await handle.createWritable();
       await writable.write(blob);
       await writable.close();
     } catch (error) {
-      await writable.abort?.().catch(() => {});
-      await dir.removeEntry(name).catch(() => {});
+      await writable?.abort?.().catch(() => {});
+      // Only the empty file made above: nothing is in it until close(), so one with bytes isn't ours.
+      const left = await handle.getFile().catch(() => null);
+      if (left?.size === 0) await dir.removeEntry(name).catch(() => {});
       throw error;
     }
     const file = await handle.getFile();
@@ -178,9 +195,30 @@ export class DirectoryStore implements FileStore {
     };
   }
 
+  replace(file: FileEntry, blob: Blob): Promise<FileEntry> {
+    return this.#serial(async () => {
+      const dir = await this.#mustDir(file.path);
+      const handle = await dir.getFileHandle(ownName(file.name));
+      const writable = await handle.createWritable();
+      try {
+        // Written beside it; close() puts it in its place.
+        await writable.write(blob);
+        const now = await handle.getFile();
+        if (now.size !== file.size || now.lastModified !== file.modified)
+          throw new Error(`${file.name} has changed`);
+        await writable.close();
+      } catch (error) {
+        await writable.abort?.().catch(() => {});
+        throw error;
+      }
+      const { size, lastModified } = await handle.getFile();
+      return { ...file, size, modified: lastModified };
+    });
+  }
+
   async read(file: FileEntry): Promise<Blob> {
     const dir = await this.#mustDir(file.path);
-    return (await dir.getFileHandle(checkName(file.name))).getFile();
+    return (await dir.getFileHandle(ownName(file.name))).getFile();
   }
 
   async open(file: FileEntry): Promise<OpenedFile> {
@@ -191,9 +229,12 @@ export class DirectoryStore implements FileStore {
   rename(file: FileEntry, name: string): Promise<FileEntry> {
     return this.#serial(async () => {
       const dir = await this.#mustDir(file.path);
-      const others = (await namesIn(dir)).filter(
-        (other) => other.toLowerCase() !== file.name.toLowerCase(),
-      );
+      const names = await namesIn(dir);
+      // Only its own: a disk that tells "Take" from "take" may have both.
+      const own = names.includes(file.name)
+        ? file.name
+        : names.find((other) => nameKey(other) === nameKey(file.name));
+      const others = names.filter((other) => other !== own);
       const final = uniqueName(checkName(name), others);
       if (final === file.name) return file;
       return this.#relocate(file, dir, file.path, dir, final);
@@ -220,7 +261,7 @@ export class DirectoryStore implements FileStore {
     to: DirHandle,
     name: string,
   ): Promise<FileEntry> {
-    const handle = await from.getFileHandle(checkName(file.name));
+    const handle = await from.getFileHandle(ownName(file.name));
     if (typeof handle.move === "function") {
       try {
         await handle.move(to, name);
@@ -238,14 +279,23 @@ export class DirectoryStore implements FileStore {
       }
     }
     const blob = await handle.getFile();
-    // Only the case changes, on a disk that ignores case: writing the new name would write the same file.
-    if (from === to && name.toLowerCase() === file.name.toLowerCase()) {
+    // Only the case changes, or how é is written, on a disk that ignores it: writing the new name would write the
+    // same file.
+    if (from === to && nameKey(name) === nameKey(file.name)) {
       const spare = `.rename-${Date.now()}`;
       await this.#write(to, toPath, spare, blob);
       await from.removeEntry(file.name);
       // From the spare: `blob` read the file just deleted, and Chrome won't read it now.
       const copy = await (await to.getFileHandle(spare)).getFile();
-      const done = await this.#write(to, toPath, name, copy);
+      let done: FileEntry;
+      try {
+        done = await this.#write(to, toPath, name, copy);
+      } catch (error) {
+        // Back under its old name: the spare is hidden, and it is the only copy.
+        await this.#write(from, file.path, file.name, copy);
+        await to.removeEntry(spare);
+        throw error;
+      }
       await to.removeEntry(spare);
       return done;
     }
@@ -259,7 +309,7 @@ export class DirectoryStore implements FileStore {
       const dir = await this.#dir(entry.path);
       if (!dir) return;
       try {
-        await dir.removeEntry(checkName(entry.name), { recursive: true });
+        await dir.removeEntry(ownName(entry.name), { recursive: true });
       } catch (error) {
         if (!isMissing(error)) throw error;
       }
@@ -267,11 +317,29 @@ export class DirectoryStore implements FileStore {
     });
   }
 
+  dropIfEmpty(path: readonly string[]): Promise<void> {
+    return this.#serial(async () => {
+      for (let at = [...path]; at.length; at = at.slice(0, -1)) {
+        if (at.length === 1 && isKnownFolder(at[0]!)) return;
+        const dir = await this.#dir(at);
+        if (dir) {
+          const names = await namesIn(dir);
+          if (names.some((name) => name !== DESK)) return;
+          if (names.length) await dir.removeEntry(DESK);
+          // Not "recursive": the disk itself refuses when something was put there meanwhile.
+          const parent = await this.#dir(at.slice(0, -1));
+          await parent?.removeEntry(at.at(-1)!);
+        }
+      }
+    });
+  }
+
   /** A tool's folder left empty goes too; the top folders stay. */
   async #prune(path: readonly string[]) {
     if (path.length < 2) return;
     const dir = await this.#dir(path);
-    if (!dir || (await namesIn(dir)).some((name) => !hidden(name))) return;
+    // Only what the computer itself leaves there may go with it: other hidden files are somebody's.
+    if (!dir || (await namesIn(dir)).some((name) => !litter(name))) return;
     const parent = await this.#dir(path.slice(0, -1));
     await parent
       ?.removeEntry(path[path.length - 1]!, { recursive: true })

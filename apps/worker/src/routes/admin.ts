@@ -21,6 +21,9 @@ function isSpendingLimit(error: unknown) {
   return classifyRefusal(error) === "spending_limit";
 }
 
+/** Counted for an admin chat question whose cost OpenRouter didn't say. */
+const ROUGH_USD = 0.05;
+
 export function adminRoutes(app: Hono<Env>, ctx: AppContext) {
   const {
     deps,
@@ -66,11 +69,14 @@ export function adminRoutes(app: Hono<Env>, ctx: AppContext) {
         ...(credit?.accountProblem
           ? { accountProblem: credit.accountProblem }
           : {}),
+        ...(credit?.keyProblem ? { keyProblem: credit.keyProblem } : {}),
         lowUsd: config.billing.upstreamLowUsd,
         stopUsd: config.billing.upstreamStopUsd,
       },
       paidKey: PAID_KEY,
       billingLive: config.billing.live,
+      // What credit cost on the card: Home's refund requests are in card dollars.
+      creditsPerUsd: config.billing.creditsPerUsd,
       setup: deps.setup ?? {},
       // The Worker's staff list (STAFF_UIDS), shown read-only on the Admins card (Bryan, 7 December).
       staff: deps.staff ?? [],
@@ -293,6 +299,14 @@ export function adminRoutes(app: Hono<Env>, ctx: AppContext) {
         const send = (event: AdminChatEvent) =>
           out.write(`${JSON.stringify(event)}\n`);
         let shown = 0;
+        let charged = false;
+        // Kept going if the browser leaves, which is how an answer is stopped.
+        const charge = (usd: number) => {
+          charged = true;
+          const done = store.charge(period, toMicro(usd));
+          deps.waitUntil?.(done.catch(() => {}));
+          return done;
+        };
         try {
           const result = await completeUnlessRefused(admin.chat, {
             model,
@@ -307,7 +321,7 @@ export function adminRoutes(app: Hono<Env>, ctx: AppContext) {
             },
           });
           // What OpenRouter says it cost; a rough figure for a question when it doesn't say.
-          await store.charge(period, toMicro(result.usage?.cost ?? 0.05));
+          await charge(result.usage?.cost ?? ROUGH_USD);
           const { spentMicro } = await store.budget(period);
           await send({
             type: "answer",
@@ -328,6 +342,10 @@ export function adminRoutes(app: Hono<Env>, ctx: AppContext) {
             monthSpentUsd: spentMicro / 1_000_000,
           });
         } catch (error) {
+          // Stopped or broken off, the question and the docs with it had been sent all the same. Only one
+          // OpenRouter turned away (it answers with a status) cost nothing.
+          if (!charged && (error as { status?: number }).status === undefined)
+            await charge(ROUGH_USD).catch(() => {});
           if (controller.signal.aborted) return;
           const message = isSpendingLimit(error)
             ? "The paid OpenRouter key (OPENROUTER_PAID_KEY) is out of credit or at its limit. Top up OpenRouter, or raise the key's limit."

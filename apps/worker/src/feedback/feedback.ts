@@ -16,6 +16,8 @@ export interface FeedbackDeps {
   repo: string;
   /** A GitHub token that can create issues there (the GITHUB_TOKEN secret). Unset: feedback is refused. */
   token?: string;
+  /** A Worker secret that senders' addresses are hashed with (senderKey). */
+  hashSecret?: string;
   db: D1Database;
   /** Emails the owner a message's pictures. Without it (no ALERT_EMAIL binding) pictures are refused. */
   sendPictures?: (
@@ -91,15 +93,39 @@ export function issueBody(
   return `${quoted}${added}\n\n---\n${where} on ${date.toISOString().slice(0, 10)}. Filed automatically from Practice Lab's feedback form.`;
 }
 
-async function senderKey(ip: string) {
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(`practice-lab-feedback:${ip}`),
+/** Stands in for a missing secret, for as long as this Worker instance runs. Made on first use, inside a request. */
+let instanceSecret: string | undefined;
+
+/**
+ * Who sent it, only to count their messages. Keyed with a secret: there are few enough addresses to try them all
+ * against a plain hash.
+ */
+async function senderKey(ip: string, secret: string | undefined) {
+  const text = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    text.encode(secret || (instanceSecret ??= crypto.randomUUID())),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
   );
-  return [...new Uint8Array(digest)]
+  const mac = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    text.encode(`practice-lab-feedback:${ip}`),
+  );
+  return [...new Uint8Array(mac)]
     .slice(0, 12)
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
+}
+
+/** Rows are only needed for a day. Also run daily (index.ts), so they go when no more feedback comes. */
+export async function forgetOldSends(db: D1Database, at: Date) {
+  await db
+    .prepare("DELETE FROM feedback_sends WHERE sent_at < ?")
+    .bind(new Date(at.getTime() - 2 * 86_400_000).toISOString())
+    .run();
 }
 
 /** Who counts toward each daily limit for everyone. Report alerts ("report:<uid>") have their own (report-alert.ts). */
@@ -136,11 +162,7 @@ async function takeSlot(
     )
     .run();
   if (recorded.meta.changes !== 1) return false;
-  // Old rows are only needed for a day.
-  await db
-    .prepare("DELETE FROM feedback_sends WHERE sent_at < ?")
-    .bind(since(2 * 86_400_000))
-    .run();
+  await forgetOldSends(db, at);
   return true;
 }
 
@@ -201,12 +223,13 @@ export function createFeedbackApp(deps: FeedbackDeps) {
     const at = now();
     const sender = await senderKey(
       c.req.header("CF-Connecting-IP") ?? "unknown",
+      deps.hashSecret,
     );
     if (!(await takeSlot(deps.db, sender, at, "messages"))) {
       return c.json(
         {
           error:
-            "Lots of feedback has come in just now. Your message was still emailed; it'll be filed later.",
+            "Lots of feedback has come in just now, so it wasn't posted publicly.",
         },
         429,
       );
@@ -268,6 +291,7 @@ export function createFeedbackApp(deps: FeedbackDeps) {
       const at = now();
       const sender = await senderKey(
         c.req.header("CF-Connecting-IP") ?? "unknown",
+        deps.hashSecret,
       );
       if (!(await takeSlot(deps.db, `pictures:${sender}`, at, "pictures")))
         return c.json({ error: "Too many pictures just now." }, 429);

@@ -40,6 +40,12 @@ export interface ModerationRecord {
 export const MODERATION_LIMITS = { note: 500, announcement: 300 } as const;
 
 export async function setModeration(db: Firestore, record: ModerationRecord) {
+  // One record per publisher, so a warning would quietly lift their ban.
+  if (
+    record.status === "warned" &&
+    (await myModeration(db, record.uid))?.status === "banned"
+  )
+    throw new Error(`${record.name} is banned. Lift the ban first.`);
   await setDoc(doc(db, "moderation", record.uid), {
     ...record,
     note: record.note.slice(0, MODERATION_LIMITS.note),
@@ -107,11 +113,12 @@ export async function setAnnouncement(
 export function watchAnnouncement(
   db: Firestore,
   onChange: (announcement: Announcement | null) => void,
+  onUnread: () => void = () => {},
 ) {
   return onSnapshot(
     doc(db, "announcements", "current"),
     (snapshot) => bannerSnapshot<Announcement>(snapshot, onChange),
-    () => {},
+    onUnread,
   );
 }
 
@@ -139,14 +146,16 @@ export function watchPromotion(
 
 /** On/off switches admins flip without a deploy (flags/public). Unknown flags read as their default. */
 export type Flags = Record<string, boolean>;
-export const FLAG_NAME = /^[a-z][a-z0-9-]{1,39}$/;
+export const FLAG_NAME = /^[a-z][a-zA-Z0-9-]{1,39}$/;
 
 export async function setFlags(db: Firestore, flags: Flags) {
+  // Refused aloud: left out quietly, a flag looked switched on and wasn't.
+  const refused = Object.keys(flags).find((name) => !FLAG_NAME.test(name));
+  if (refused !== undefined)
+    throw new Error(`"${refused}" can't be a flag's name.`);
   const clean = Object.fromEntries(
     Object.entries(flags)
-      .filter(
-        ([name, value]) => FLAG_NAME.test(name) && typeof value === "boolean",
-      )
+      .filter(([, value]) => typeof value === "boolean")
       .slice(0, 50),
   );
   await setDoc(doc(db, "flags", "public"), {
@@ -155,11 +164,22 @@ export async function setFlags(db: Firestore, flags: Flags) {
   });
 }
 
-export function watchFlags(db: Firestore, onChange: (flags: Flags) => void) {
+/**
+ * Follow the flags. Not being able to read them isn't "everything is off": `onChange` hears only what was
+ * read (bannerSnapshot), and `onError` that the listening has stopped, so the caller keeps what it had.
+ */
+export function watchFlags(
+  db: Firestore,
+  onChange: (flags: Flags) => void,
+  onError: (error: unknown) => void = () => {},
+) {
   return onSnapshot(
     doc(db, "flags", "public"),
-    (snapshot) => onChange((snapshot.data()?.flags as Flags | undefined) ?? {}),
-    () => onChange({}),
+    (snapshot) =>
+      bannerSnapshot<{ flags?: Flags }>(snapshot, (data) =>
+        onChange(data?.flags ?? {}),
+      ),
+    onError,
   );
 }
 

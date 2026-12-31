@@ -5,10 +5,6 @@ vi.mock("react", async (original) => ({
   ...(await original<typeof import("react")>()),
   ...(await import("../testing/mini-react")).hooks,
 }));
-vi.mock("react-router", async (original) => ({
-  ...(await original<typeof import("react-router")>()),
-  useNavigate: () => () => {},
-}));
 // Any language but English.
 vi.mock("../i18n", async (original) => ({
   ...(await original<typeof import("../i18n")>()),
@@ -21,7 +17,6 @@ const services = vi.hoisted(() => {
   return {
     user: { id: "u1", isGuest: false },
     tools: {},
-    community: { canWrite: () => false },
     device: {
       tools: { list: async () => [{ id: "t1" }] },
       lessons: none,
@@ -36,31 +31,7 @@ const services = vi.hoisted(() => {
     },
   };
 });
-vi.mock("../app/services", async (original) => ({
-  ...(await original<typeof import("../app/services")>()),
-  useServices: () => services,
-}));
-vi.mock("../app/ai", async (original) => ({
-  ...(await original<typeof import("../app/ai")>()),
-  useAi: () => ({ canPay: { build: {} }, keySource: "none" }),
-  useFreeOffer: () => null,
-}));
-vi.mock("../app/settings", async (original) => ({
-  ...(await original<typeof import("../app/settings")>()),
-  useAiOff: () => true,
-  useBetaShown: () => false,
-  useUserSettings: () => ({ settings: { betaFeatures: [] } }),
-}));
-vi.mock("../app/page-meta", async (original) => ({
-  ...(await original<typeof import("../app/page-meta")>()),
-  shareImage: () => "",
-  usePageMeta: () => {},
-}));
-// It reads a list only the Vite build makes.
-vi.mock("./TemplatesPage", () => ({
-  templatePath: () => "",
-  matchesQuery: () => true,
-}));
+vi.mock("./services", () => ({ useServices: () => services }));
 const moveDeviceTools = vi.hoisted(() => vi.fn());
 vi.mock("../services/move", async (original) => ({
   ...(await original<typeof import("../services/move")>()),
@@ -68,7 +39,7 @@ vi.mock("../services/move", async (original) => ({
   moveDeviceTools,
 }));
 
-import { LibraryPage } from "./LibraryPage";
+import { MoveBanner, MoveButton } from "./move-to-account";
 
 it("offers Move to my account again after a move failed, in every language", async () => {
   vi.stubGlobal("localStorage", {
@@ -80,7 +51,7 @@ it("offers Move to my account again after a move failed, in every language", asy
   moveDeviceTools.mockImplementation(
     () => new Promise((_, reject) => (fail = reject)),
   );
-  const page = mount(() => LibraryPage());
+  const page = mount(() => MoveButton({ onMoved: () => {} }));
   await page.settle();
   const button = () =>
     find(page.result, (e) => e.props.children === "«Move to my account»")!
@@ -91,4 +62,17 @@ it("offers Move to my account again after a move failed, in every language", asy
   fail(new Error("offline"));
   await page.settle();
   expect(button().disabled).toBe(false);
+});
+
+it("offers the move to someone signed in with things on this device, and to nobody else", async () => {
+  const banner = mount(() => MoveBanner({ onMoved: () => {} }));
+  await banner.settle();
+  expect(
+    (banner.result?.props as { "data-testid"?: string })["data-testid"],
+  ).toBe("move-banner");
+  services.user.isGuest = true;
+  const guest = mount(() => MoveBanner({ onMoved: () => {} }));
+  await guest.settle();
+  expect(guest.result).toBeNull();
+  services.user.isGuest = false;
 });

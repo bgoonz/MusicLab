@@ -41,8 +41,8 @@ export function tidyTranscript(text: string): string {
     return text.trim();
   const out: string[] = [];
   let skippingNote = false;
-  for (const raw of text.split(/\r?\n/)) {
-    const line = raw.trim();
+  const all = text.split(/\r?\n/).map((raw) => raw.trim());
+  for (const [i, line] of all.entries()) {
     if (!line) {
       skippingNote = false;
       continue;
@@ -53,6 +53,8 @@ export function tidyTranscript(text: string): string {
       continue;
     }
     if (TIMESTAMP.test(line) || /^\d+$/.test(line)) continue;
+    // A cue's own name (Teams numbers its cues with long ids): the line between a blank one and the time.
+    if (!all[i - 1] && TIMESTAMP.test(all[i + 1] ?? "")) continue;
     // <v Speaker>text</v> → "Speaker: text"; drop other cue tags.
     const voiced = cueText(line);
     // Consecutive lines from the same speaker read better joined.

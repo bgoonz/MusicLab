@@ -15,10 +15,18 @@
     var(--tab-bar-height) + env(safe-area-inset-bottom) + var(--space-3)
   );
 }
-@media (min-width: 721px) {
+/* No tab bar there (TabBar.module.css). */
+@media (min-width: 961px) and (min-height: 501px) {
   :global(html.native-app) .undo-region {
     bottom: calc(env(safe-area-inset-bottom) + var(--space-6));
   }
+}
+/* Inside what covers the window (cover.ts): over a video in full page (10001), and no tab bar to clear. */
+.undo-region.over-cover {
+  z-index: 10002;
+}
+:global(html.native-app) .undo-region.over-cover {
+  bottom: calc(env(safe-area-inset-bottom) + var(--space-6));
 }
 .undo-message {
   pointer-events: auto;

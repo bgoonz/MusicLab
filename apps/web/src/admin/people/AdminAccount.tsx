@@ -13,13 +13,14 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { classes } from "../../app/classes";
+import { RetryNotice } from "../../app/RetryNotice";
 import { useServices } from "../../app/services";
 import { timeAgo } from "../../library/files";
 import { FREE_API } from "../../services/generation";
 import type { ModerationRecord } from "../../services/moderation";
 import type { Profile } from "../../services/profiles";
 import { workerFetch } from "../../services/worker-request";
-import { Badge, ButtonLink, Card } from "../../ui";
+import { Badge, Button, ButtonLink, Card } from "../../ui";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
 import { usd } from "../home";
 import styles from "../AdminPage.module.css";
@@ -76,6 +77,8 @@ export interface AccountFirestore {
   counts: Record<string, number>;
   tools: string[];
   moderation: ModerationRecord | null;
+  /** What couldn't be read, so it isn't shown as "none". */
+  unread?: string[];
 }
 
 /** Names start with a capital as often as not, so try what was typed and its capitalised form. */
@@ -193,13 +196,14 @@ export function AccountResults({ results }: { results: Profile[] }) {
   );
 }
 
+type WorkerRead = AdminAccountRecord | null | "staff" | "none" | "failed";
+
 /** /admin/people/:uid: loads both halves, then shows AccountView. */
 export function AccountPage({ db, uid }: { db: Firestore; uid: string }) {
   const { auth } = useServices();
   const [store, setStore] = useState<AccountFirestore | null>(null);
-  const [worker, setWorker] = useState<
-    AdminAccountRecord | null | "staff" | "none"
-  >(null);
+  const [worker, setWorker] = useState<WorkerRead>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -224,7 +228,7 @@ export function AccountPage({ db, uid }: { db: Firestore; uid: string }) {
         .catch(() => []),
       getDoc(doc(db, "moderation", uid))
         .then((s) => (s.exists() ? (s.data() as ModerationRecord) : null))
-        .catch(() => null),
+        .catch(() => "failed" as const),
     ])
       .then(([profile, counts, tools, moderation]) => {
         if (live)
@@ -232,24 +236,32 @@ export function AccountPage({ db, uid }: { db: Firestore; uid: string }) {
             profile,
             counts: Object.fromEntries(counts),
             tools,
-            moderation,
+            moderation: moderation === "failed" ? null : moderation,
+            unread: moderation === "failed" ? ["warnings and bans"] : [],
           });
       })
       .catch(
         () =>
           live &&
-          setStore({ profile: null, counts: {}, tools: [], moderation: null }),
+          setStore({
+            profile: null,
+            counts: {},
+            tools: [],
+            moderation: null,
+            unread: ["profile", "warnings and bans"],
+          }),
       );
     return () => {
       live = false;
     };
-  }, [db, uid]);
+  }, [db, uid, attempt]);
 
   useEffect(() => {
     if (!FREE_API) {
       setWorker("none");
       return;
     }
+    setWorker(null);
     const leaving = new AbortController();
     const { signal } = leaving;
     void auth
@@ -261,26 +273,37 @@ export function AccountPage({ db, uid }: { db: Firestore; uid: string }) {
         );
         if (signal.aborted) return;
         if (response.status === 403) return setWorker("staff");
-        const json = response.ok
-          ? ((await response.json()) as AdminAccountRecord & {
-              enabled: boolean;
-            })
-          : null;
-        setWorker(json?.enabled ? json : "none");
+        if (!response.ok) return setWorker("failed");
+        const json = (await response.json()) as AdminAccountRecord & {
+          enabled: boolean;
+        };
+        setWorker(json.enabled ? json : "none");
       })
-      .catch(() => !signal.aborted && setWorker("none"));
+      .catch(() => !signal.aborted && setWorker("failed"));
     return () => {
       leaving.abort();
     };
-  }, [auth, uid]);
+  }, [auth, uid, attempt]);
 
-  return <AccountView uid={uid} store={store} worker={worker} />;
+  return (
+    <AccountView
+      uid={uid}
+      store={store}
+      worker={worker}
+      onRetry={() => setAttempt((n) => n + 1)}
+    />
+  );
 }
 
 const ago = (p: { value?: unknown }) =>
   typeof p.value === "number" && p.value ? timeAgo(p.value) : "–";
 const micro = (p: { value?: unknown }) =>
   typeof p.value === "number" ? usd(p.value) : "–";
+const RUN_KIND: Record<string, string> = {
+  build: "Build",
+  repair: "Fix",
+  assist: "Notes or planner",
+};
 const ENTRY_KIND: Record<string, string> = {
   grant: "Given",
   purchase: "Bought",
@@ -293,12 +316,20 @@ export function AccountView({
   uid,
   store,
   worker,
+  onRetry,
 }: {
   uid: string;
   store: AccountFirestore | null;
-  worker: AdminAccountRecord | null | "staff" | "none";
+  worker: WorkerRead;
+  onRetry?: () => void;
 }) {
-  const name = store?.profile?.name || (store ? "(no profile)" : "…");
+  const name =
+    store?.profile?.name ||
+    (!store
+      ? "…"
+      : store.unread?.includes("profile")
+        ? "(profile not read)"
+        : "(no profile)");
   const w = typeof worker === "object" ? worker : null;
   const entryColumns = useMemo<
     GridColumn<AdminAccountRecord["entries"][number]>[]
@@ -361,6 +392,12 @@ export function AccountView({
         valueFormatter: (p) => String(p.value ?? "–"),
       },
       {
+        field: "kind",
+        headerName: "Kind",
+        minWidth: 80,
+        valueFormatter: (p) => RUN_KIND[String(p.value)] ?? String(p.value),
+      },
+      {
         field: "ok",
         headerName: "Result",
         minWidth: 90,
@@ -369,7 +406,7 @@ export function AccountView({
             <span className="muted">Running</span>
           ) : (
             <Badge tone={p.value ? "good" : "bad"}>
-              {p.value ? "Built" : "Failed"}
+              {p.value ? "Done" : "Failed"}
             </Badge>
           ),
       },
@@ -451,6 +488,20 @@ export function AccountView({
           </>
         )}
       </p>
+      {store?.unread?.length ? (
+        <p
+          className={c("error small")}
+          role="alert"
+          data-testid="account-unread"
+        >
+          Couldn't read this account's {store.unread.join(" or ")}.{" "}
+          {onRetry && (
+            <Button variant="link" onClick={onRetry}>
+              Try again
+            </Button>
+          )}
+        </p>
+      ) : null}
       {store?.moderation && (
         <p data-testid="account-moderation">
           <Badge tone="bad">
@@ -511,6 +562,19 @@ export function AccountView({
           Credit and payments need a staff account (STAFF_UIDS on the Worker).
         </p>
       )}
+      {worker === "failed" && (
+        <>
+          <p className={c("muted small")}>
+            Credit and payments couldn't be read.
+          </p>
+          {onRetry && (
+            <RetryNotice
+              message="Couldn't read credit and payments."
+              onRetry={onRetry}
+            />
+          )}
+        </>
+      )}
       {worker === "none" && (
         <p className={c("muted small")}>
           Credit and payments aren't available (no Worker configured here).
@@ -518,7 +582,7 @@ export function AccountView({
       )}
       {(worker === null || w) && (
         <>
-          <h3>Credit history</h3>
+          <h3>Credit history, newest 50</h3>
           <DataGrid
             rows={w?.entries ?? null}
             columns={entryColumns}
@@ -528,17 +592,17 @@ export function AccountView({
             empty="No credit yet."
             pageSize={10}
           />
-          <h3>AI builds</h3>
+          <h3>Free AI requests, newest 20</h3>
           <DataGrid
             rows={w?.runs ?? null}
             columns={runColumns}
             rowId={(r) => `${r.startedAt}-${r.kind}`}
-            label="AI builds"
+            label="Free AI requests"
             testId="account-runs"
-            empty="No AI builds."
+            empty="No free AI requests."
             pageSize={10}
           />
-          <h3>Purchases</h3>
+          <h3>Purchases, newest 20</h3>
           <DataGrid
             rows={w?.purchases ?? null}
             columns={purchaseColumns}
@@ -553,7 +617,7 @@ export function AccountView({
               <ul className={c("admin-list")}>
                 {w.refunds.map((r) => (
                   <li key={`r${r.createdAt}`}>
-                    <span>Refund request, {usd(r.amountMicro)}</span>
+                    <span>Refund request, {usd(r.amountMicro)} of credit</span>
                     <span>
                       <Badge tone={r.status === "open" ? "bad" : "good"}>
                         {r.status === "open" ? "Open" : "Done"}

@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useServices } from "../app/services";
 import { FREE_API } from "../services/generation";
+import { ServerError } from "../services/paid-limit";
 import { workerFetch } from "../services/worker-request";
 import { STUN } from "./useCall";
 
@@ -82,9 +83,10 @@ export async function buyRelayHour(
     iceServers?: RTCIceServer | RTCIceServer[];
     expiresAt?: number;
     error?: string;
+    code?: string;
   };
   if (!response.ok || !json.iceServers || !json.expiresAt)
-    throw new Error(json.error ?? "Couldn't get the relay.");
+    throw new ServerError(json.error ?? "Couldn't get the relay.", json.code);
   return {
     iceServers: Array.isArray(json.iceServers)
       ? json.iceServers
@@ -93,7 +95,13 @@ export async function buyRelayHour(
   };
 }
 
-export function useIceServers(roomId: string) {
+/** `beforeReload` finishes what a reload would cut off (a recording). */
+export function useIceServers(
+  roomId: string,
+  beforeReload: () => Promise<void>,
+) {
+  const finish = useRef(beforeReload);
+  finish.current = beforeReload;
   const { auth } = useServices();
   const [relay] = useState(() => bought(roomId));
   const [offer, setOffer] = useState<RelayOffer | null>(null);
@@ -135,14 +143,22 @@ export function useIceServers(roomId: string) {
         JSON.stringify(hour satisfies Bought),
       );
       sessionStorage.removeItem(requestKey(roomId));
+      // It's paid for: a recording that can't be finished doesn't stop the call from using it.
+      await finish.current().catch(() => {});
       location.reload();
     } catch (error) {
+      // That purchase went through and its hour is over: the next press buys a new one.
+      if (error instanceof ServerError && error.code === "turn_ended")
+        sessionStorage.removeItem(requestKey(roomId));
       setState({ kind: "error", message: (error as Error).message });
     }
   }, [auth, roomId]);
 
   return {
-    iceServers: relay ? [...STUN, ...relay.iceServers] : STUN,
+    iceServers:
+      relay && relay.expiresAt > Date.now()
+        ? [...STUN, ...relay.iceServers]
+        : STUN,
     /** When the bought relay hour ends, if this tab is using one. */
     relayUntil: relay?.expiresAt ?? null,
     offer,

@@ -156,3 +156,41 @@ describe("free runs are counted once", () => {
     expect((await store.usage("u")).failures).toBe(1);
   });
 });
+
+describe("cancelling a request by its run id", () => {
+  it("keeps a cancel that arrives before the run has started", async () => {
+    const store = new FreeStore(d1());
+    expect(await store.cancelRunResult("u", "run-1", 1)).toBe(true);
+    await store.startRunResult("u", "run-1", true, 2);
+    expect(await store.runResult("u", "run-1")).toMatchObject({
+      status: "running",
+      startedAt: 2,
+      paid: 1,
+      cancel: 1,
+    });
+  });
+
+  it("changes nothing on a run that has ended, and a new start of it isn't cancelled", async () => {
+    const store = new FreeStore(d1());
+    await store.startRunResult("u", "run-1", false, 1);
+    await store.finishRunResult("u", "run-1", { ok: true, result: "{}" }, 2);
+    expect(await store.cancelRunResult("u", "run-1", 3)).toBe(false);
+    await store.startRunResult("u", "run-1", false, 4);
+    expect(await store.runResult("u", "run-1")).toMatchObject({
+      status: "running",
+      result: null,
+      cancel: 0,
+    });
+  });
+
+  it("keeps only so many cancels for runs that never start, and still cancels a running one", async () => {
+    const store = new FreeStore(d1());
+    await store.startRunResult("u", "real", false, 1);
+    let kept = 0;
+    for (let i = 0; i < 60; i++)
+      if (await store.cancelRunResult("u", `early-${i}`, 2)) kept++;
+    expect(kept).toBe(50);
+    expect(await store.cancelRunResult("u", "real", 3)).toBe(true);
+    expect(await store.cancelRunResult("someone-else", "x", 3)).toBe(true);
+  });
+});

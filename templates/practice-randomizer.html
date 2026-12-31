@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "practice-randomizer",
-    "version": 8,
+    "version": 9,
     "sdkVersion": "0",
     "title": "Random Chord Progression and Rhythm",
     "description": "Roll a chord progression that moves like a song, a one-bar rhythm to play it with, and a short lick in the key. Lock any chord and roll the rest.",
@@ -225,7 +225,7 @@
     <button id="roll" type="button">Roll</button>
     <div class="where">
       <h2 id="heading">Roll a progression</h2>
-      <span class="status lab-muted" id="status" role="status"></span>
+      <span class="status lab-muted" id="status"></span>
     </div>
   </div>
 
@@ -327,6 +327,7 @@
       ["D", "D"],
       ["A", "A"],
       ["E", "E"],
+      ["B", "B"],
       ["F", "F"],
       ["Bb", "B♭"],
       ["Eb", "E♭"],
@@ -340,6 +341,7 @@
       ["C", "C"],
       ["F", "F"],
       ["Bb", "B♭"],
+      ["Eb", "E♭"],
     ],
   };
   const LEVELS = {
@@ -397,6 +399,8 @@
   let passage = 1;
   let locks = [];
   let current = null;
+  // Whether the roll number alone gives what's on screen: nothing locked, both halves from the same roll.
+  let whole = true;
   let reps = 0;
   let rolls = 0;
   let stopGrid = () => {};
@@ -485,6 +489,8 @@
     return rng.prompt(shared);
   }
 
+  const rollName = () => (whole ? `Roll ${passage}` : "Your own mix");
+
   function render() {
     const { progression, rhythm, melody } = current;
     $("heading").textContent = `${pretty(progression.key)} ${progression.mode}`;
@@ -545,7 +551,7 @@
     $("lick").textContent = melody.notes
       .map((note) => (note.note ? pretty(note.note.replace(/\d/, "")) : "–"))
       .join("  ");
-    $("status").textContent = `Roll ${passage}`;
+    $("status").textContent = rollName();
     const keys = $("keys");
     keys.clear();
     try {
@@ -597,27 +603,56 @@
         ),
       attempts: rolls,
       reps,
-      measurements: { roll: passage },
+      ...(whole && { measurements: { roll: passage } }),
     });
   }
 
   function persist() {
-    lab.save({ ...options, passage, locks, mute: $("mute").checked });
+    // A routine's settings, and what they rolled, never replace the musician's own.
+    if (lab.settings.preset) return;
+    lab.save({
+      ...options,
+      passage,
+      locks,
+      mute: $("mute").checked,
+      current,
+      whole,
+    });
+  }
+
+  /** The roll left on screen last time, or null (saved before version 9, or not complete). */
+  function savedRoll(roll) {
+    const { progression, rhythm, melody } = roll ?? {};
+    return progression?.chords?.length === options.bars &&
+      LEVELS[progression.level] &&
+      Array.isArray(rhythm?.cells) &&
+      typeof rhythm.grid === "string" &&
+      Array.isArray(melody?.notes)
+      ? { progression, rhythm, melody }
+      : null;
   }
 
   function roll(kind) {
     if (lab.clock.running) lab.clock.stop();
     locks = activeLocks();
+    const before = current?.progression;
+    whole = kind === "all" && !locks.some(Boolean);
     try {
       current = generate(kind);
     } catch {
       locks = [];
+      whole = true;
       current = generate("all");
     }
+    // The count belongs to these chords: other chords start from none.
+    if (current.progression !== before) reps = 0;
+    show();
+    persist();
+  }
+
+  function show() {
     rolls++;
     render();
-    report();
-    persist();
     const names = current.progression.chords
       .map((chord) => `${pretty(chord.numeral)} ${pretty(chord.symbol)}`)
       .join(", ");
@@ -682,7 +717,7 @@
 
   lab.clock.on("stop", () => {
     $("play").textContent = "Play";
-    $("status").textContent = current ? `Roll ${passage}` : "";
+    $("status").textContent = current ? rollName() : "";
     for (const card of $("chords").children) card.classList.remove("now");
     for (const cell of $("grid").children) cell.classList.remove("now");
   });
@@ -734,6 +769,8 @@
       Math.max(1, Math.trunc(Number($("passage").value) || 1)),
     );
     $("passage").value = String(passage);
+    // The number asks for that exact roll, so nothing stays locked.
+    locks = [];
     roll("all");
   });
 
@@ -784,7 +821,10 @@
     $("bpm").value = String(options.bpm);
     $("passage").value = String(passage);
     $("mute").checked = start.mute === true;
-    roll("all");
+    current = savedRoll(start.current);
+    if (!current) return roll("all");
+    whole = start.whole !== false;
+    show();
   }
 
   lab.load().then((saved) => {

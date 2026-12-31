@@ -3,23 +3,38 @@ import { describe, expect, it } from "vitest";
 import { cutScript, runScript } from "./cut-script";
 import { parseToolFile } from "../packages/protocol/src/index";
 import { parseAbc } from "../packages/sdk/src/reading/abc";
-import { barQuarters, melodyPassage } from "../packages/sdk/src/reading/passage";
+import {
+  barQuarters,
+  melodyPassage,
+} from "../packages/sdk/src/reading/passage";
 
 // The built-in tunes of Play It as Written: each must read as whole bars of its meter (a pickup and the
 // last bar may be short and together make one bar), with a credit, so the score draws and scores right.
-const source = readFileSync(new URL("./sight-reading-listen.html", import.meta.url), "utf8");
+const source = readFileSync(
+  new URL("./sight-reading-listen.html", import.meta.url),
+  "utf8",
+);
 // One tune to a line, or (in the merged file, since 11 December 2026) each field on its own line.
 const tunes = [
-  ...source.matchAll(/\{\s*id: "([a-z-]+)",\s*level: "(\w+)",\s*by: "([^"]+)",\s*abc: "((?:[^"\\]|\\.)*)",?\s*\}/g),
-].map(
-  ([, id, level, by, abc]) => ({ id: id!, level: level!, by: by!, abc: JSON.parse(`"${abc}"`) as string }),
-);
+  ...source.matchAll(
+    /\{\s*id: "([a-z-]+)",\s*level: "(\w+)",\s*by: "([^"]+)",\s*abc: "((?:[^"\\]|\\.)*)",?\s*\}/g,
+  ),
+].map(([, id, level, by, abc]) => ({
+  id: id!,
+  level: level!,
+  by: by!,
+  abc: JSON.parse(`"${abc}"`) as string,
+}));
 
 describe("Play It as Written tunes", () => {
   it("has twenty, each listed in the manifest's tune setting", () => {
     expect(tunes).toHaveLength(20);
-    const setting = parseToolFile(source).manifest.settings!.find((s) => s.key === "tune")!;
-    const listed = (setting as { options: { value: string }[] }).options.map((o) => o.value);
+    const setting = parseToolFile(source).manifest.settings!.find(
+      (s) => s.key === "tune",
+    )!;
+    const listed = (setting as { options: { value: string }[] }).options.map(
+      (o) => o.value,
+    );
     expect(listed).toEqual(tunes.map((tune) => tune.id));
   });
 
@@ -30,12 +45,16 @@ describe("Play It as Written tunes", () => {
       const passage = melodyPassage(melody);
       const bar = barQuarters(passage.meter);
       const lengths = passage.measures.map((m) => m.length);
-      for (const length of lengths.slice(1, -1)) expect(length).toBeCloseTo(bar);
-      const ends = lengths.length > 1 ? lengths[0]! + lengths.at(-1)! : lengths[0]!;
+      for (const length of lengths.slice(1, -1))
+        expect(length).toBeCloseTo(bar);
+      const ends =
+        lengths.length > 1 ? lengths[0]! + lengths.at(-1)! : lengths[0]!;
       if (lengths[0]! < bar - 1e-6) expect(ends).toBeCloseTo(bar);
       else expect(lengths.at(-1)!).toBeCloseTo(bar);
       // Every note fits in its measure's range and the ABC for the score has one bar per measure.
-      expect(passage.toAbc().split("|").length - 1).toBeGreaterThanOrEqual(passage.bars);
+      expect(passage.toAbc().split("|").length - 1).toBeGreaterThanOrEqual(
+        passage.bars,
+      );
       expect(passage.notes.length).toBeGreaterThan(10);
       const clef = /clef=(\w+)/.exec(tune.abc)?.[1] ?? "treble";
       expect(passage.clef).toBe(clef);
@@ -44,14 +63,16 @@ describe("Play It as Written tunes", () => {
 
 // A routine or link can give Tunes a speed or pass mark between the page's choices (the manifest allows
 // any multiple of 5): the nearest choice is taken, not an empty one (speed 0, pass mark 0).
-const optionBlock = /\/\* option-math:start \*\/([\s\S]*?)\/\* option-math:end \*\//.exec(source)?.[1];
+const optionBlock =
+  /\/\* option-math:start \*\/([\s\S]*?)\/\* option-math:end \*\//.exec(
+    source,
+  )?.[1];
 describe("Play It as Written: settings between the choices", () => {
   it("takes the nearest choice", () => {
     expect(optionBlock).toBeDefined();
-    const nearestOption = new Function(`${optionBlock}; return nearestOption;`)() as (
-      values: string[],
-      wanted: unknown,
-    ) => string;
+    const nearestOption = new Function(
+      `${optionBlock}; return nearestOption;`,
+    )() as (values: string[], wanted: unknown) => string;
     const speeds = ["50", "70", "85", "100", "120"];
     expect(nearestOption(speeds, 75)).toBe("70");
     expect(nearestOption(speeds, "40")).toBe("50");
@@ -64,7 +85,10 @@ describe("Play It as Written: settings between the choices", () => {
 });
 
 // Why a note failed, said in the feedback: another octave, a half step off, or the right note out of time.
-const slipBlock = /\/\* slip-math:start \*\/([\s\S]*?)\/\* slip-math:end \*\//.exec(source)?.[1];
+const slipBlock =
+  /\/\* slip-math:start \*\/([\s\S]*?)\/\* slip-math:end \*\//.exec(
+    source,
+  )?.[1];
 describe("Play It as Written: why a note failed", () => {
   const slipReason = new Function(`${slipBlock}; return slipReason;`)() as (
     verdict: string,
@@ -75,8 +99,12 @@ describe("Play It as Written: why a note failed", () => {
     expect(slipBlock).toBeDefined();
     expect(slipReason("octave", 48.1, 60)).toBe("right note, an octave low");
     expect(slipReason("octave", 84, 60)).toBe("right note, 2 octaves high");
-    expect(slipReason("wrong", 64.2, 65)).toBe("a half step flat: check the key signature");
-    expect(slipReason("wrong", 66, 65)).toBe("a half step sharp: check the key signature");
+    expect(slipReason("wrong", 64.2, 65)).toBe(
+      "a half step flat: check the key signature",
+    );
+    expect(slipReason("wrong", 66, 65)).toBe(
+      "a half step sharp: check the key signature",
+    );
     expect(slipReason("late", 65, 65)).toBe("right note, played late");
     // A note further off has no reason to give beyond what was played.
     expect(slipReason("wrong", 67, 65)).toBe("");
@@ -87,13 +115,20 @@ describe("Play It as Written: first run", () => {
   const settings = parseToolFile(source).manifest.settings!;
   it("starts Wait for me at 70 BPM, built-in passages at 70 or less", () => {
     expect(settings.find((s) => s.key === "bpm")!.default).toBe(70);
-    expect(source).toMatch(/<lab-tempo\s+clock\s+min="40"\s+max="160"\s+value="70"/);
-    const passages = [...source.matchAll(/\n\s+bpm: (\d+),\n\s+right:/g)].map((m) => Number(m[1]));
+    expect(source).toMatch(
+      /<lab-tempo\s+clock\s+min="40"\s+max="160"\s+value="70"/,
+    );
+    const passages = [...source.matchAll(/\n\s+bpm: (\d+),\n\s+right:/g)].map(
+      (m) => Number(m[1]),
+    );
     expect(passages).toEqual([66, 70, 60]);
     expect(source).toMatch(/\n {4}bpm: 70,\n {4}accompany: true,/);
   });
   it("reads concert pitch unless a B♭, E♭ or F instrument is chosen", () => {
-    const reads = settings.find((s) => s.key === "reads") as { default: string; options: { value: string }[] };
+    const reads = settings.find((s) => s.key === "reads") as {
+      default: string;
+      options: { value: string }[];
+    };
     expect(reads.default).toBe("C");
     expect(reads.options.map((o) => o.value)).toEqual(["C", "Bb", "Eb", "F"]);
     expect(source).toMatch(/\n {4}reads: "C",\n/);
@@ -102,9 +137,18 @@ describe("Play It as Written: first run", () => {
 
 // Adaptive practice: after a take with the beat the weakest bars loop slower, speed up after clean
 // repeats and hand back to the whole piece (plan rank 2, 19 December 2026).
-const drillBlock = /\/\* drill-math:start \*\/([\s\S]*?)\/\* drill-math:end \*\//.exec(source)?.[1];
+const drillBlock =
+  /\/\* drill-math:start \*\/([\s\S]*?)\/\* drill-math:end \*\//.exec(
+    source,
+  )?.[1];
 type Bars = { from: number; to: number };
-type Drill = Bars & { target: number; speed: number; clean: number; misses: number; takes: number };
+type Drill = Bars & {
+  target: number;
+  speed: number;
+  clean: number;
+  misses: number;
+  takes: number;
+};
 describe("Play It as Written: looping the weakest bars", () => {
   const { weakestBars, drillStart, drillNext } = new Function(
     `${drillBlock}; return { weakestBars, drillStart, drillNext };`,
@@ -120,26 +164,46 @@ describe("Play It as Written: looping the weakest bars", () => {
   };
   // Eight bars of four notes: note i is in bar floor(i / 4).
   const take = (slips: Record<number, string>) =>
-    Array.from({ length: 32 }, (_, index) => ({ index, verdict: slips[index] ?? "right" }));
+    Array.from({ length: 32 }, (_, index) => ({
+      index,
+      verdict: slips[index] ?? "right",
+    }));
   const bar = (index: number) => Math.floor(index / 4);
 
   it("finds the bar with the most trouble, with its worse neighbour", () => {
     expect(drillBlock).toBeDefined();
     expect(weakestBars(take({}), bar, 0, 7)).toBeNull();
-    expect(weakestBars(take({ 9: "wrong" }), bar, 0, 7)).toEqual({ from: 2, to: 2 });
+    expect(weakestBars(take({ 9: "wrong" }), bar, 0, 7)).toEqual({
+      from: 2,
+      to: 2,
+    });
     // Bar 3 is worst (two misses); bar 2 (a late note) beats bar 4 (nothing).
-    expect(weakestBars(take({ 9: "late", 12: "missed", 13: "missed" }), bar, 0, 7)).toEqual({ from: 2, to: 3 });
+    expect(
+      weakestBars(take({ 9: "late", 12: "missed", 13: "missed" }), bar, 0, 7),
+    ).toEqual({ from: 2, to: 3 });
     // A tie between neighbours takes the bar after.
-    expect(weakestBars(take({ 8: "octave", 12: "wrong", 16: "early" }), bar, 0, 7)).toEqual({ from: 3, to: 4 });
+    expect(
+      weakestBars(take({ 8: "octave", 12: "wrong", 16: "early" }), bar, 0, 7),
+    ).toEqual({ from: 3, to: 4 });
     // Only the bars that were played: a slip outside them doesn't count.
-    expect(weakestBars(take({ 1: "wrong", 20: "wrong", 21: "wrong" }), bar, 4, 7)).toEqual({ from: 5, to: 5 });
+    expect(
+      weakestBars(take({ 1: "wrong", 20: "wrong", 21: "wrong" }), bar, 4, 7),
+    ).toEqual({ from: 5, to: 5 });
     // Never the whole of what was played, and nothing to loop in a single bar.
-    expect(weakestBars(take({ 0: "wrong", 4: "wrong" }), bar, 0, 1)).toEqual({ from: 0, to: 0 });
+    expect(weakestBars(take({ 0: "wrong", 4: "wrong" }), bar, 0, 1)).toEqual({
+      from: 0,
+      to: 0,
+    });
     expect(weakestBars(take({ 0: "wrong" }), bar, 0, 0)).toBeNull();
   });
 
   it("starts at 70% of the musician's speed, in steps of 5, never under 40%", () => {
-    expect(drillStart({ from: 2, to: 3 }, 100)).toMatchObject({ from: 2, to: 3, target: 100, speed: 70 });
+    expect(drillStart({ from: 2, to: 3 }, 100)).toMatchObject({
+      from: 2,
+      to: 3,
+      target: 100,
+      speed: 70,
+    });
     expect(drillStart({ from: 0, to: 0 }, 85).speed).toBe(60);
     expect(drillStart({ from: 0, to: 0 }, 50).speed).toBe(40);
     expect(drillStart({ from: 0, to: 0 }, 40).speed).toBe(40);
@@ -150,7 +214,21 @@ describe("Play It as Written: looping the weakest bars", () => {
     const steps: string[] = [];
     const speeds: number[] = [];
     // miss, miss (slows), clean, clean (faster), miss, clean (the retry), clean (faster) ...
-    const script = [false, false, true, true, false, true, true, true, true, true, true, true, true];
+    const script = [
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ];
     for (const clean of script) {
       const next = drillNext(drill, clean);
       drill = next.drill;
@@ -159,14 +237,23 @@ describe("Play It as Written: looping the weakest bars", () => {
       if (next.step === "done") break;
     }
     expect(steps).toEqual([
-      "again", "slower", // two misses at 70%: down to 60%
-      "again", "faster", // two clean at 60%: 70%
-      "again", "again", "faster", // a miss, then the retry and one more clean: 80%
-      "again", "faster", // 90%
-      "again", "faster", // 100%, the musician's own speed
-      "again", "done", // clean twice there: back to the whole piece
+      "again",
+      "slower", // two misses at 70%: down to 60%
+      "again",
+      "faster", // two clean at 60%: 70%
+      "again",
+      "again",
+      "faster", // a miss, then the retry and one more clean: 80%
+      "again",
+      "faster", // 90%
+      "again",
+      "faster", // 100%, the musician's own speed
+      "again",
+      "done", // clean twice there: back to the whole piece
     ]);
-    expect(speeds).toEqual([70, 60, 60, 70, 70, 70, 80, 80, 90, 90, 100, 100, 100]);
+    expect(speeds).toEqual([
+      70, 60, 60, 70, 70, 70, 80, 80, 90, 90, 100, 100, 100,
+    ]);
     expect(drill.takes).toBe(13);
   });
 
@@ -195,5 +282,107 @@ describe("Play It as Written: leaving it", () => {
     );
     scope.__mode.stop();
     expect(lab.clock.speed).toBe(1);
+  });
+});
+
+describe("Play It as Written: a passage from a file", () => {
+  const cut = (heads: string[]) =>
+    heads
+      .map((head) =>
+        cutScript("sight-reading-listen.html", head, "function tunesMode("),
+      )
+      .join("\n");
+  // lab.score.pitch: what an instrument that reads in B flat, E flat or F writes for a concert pitch.
+  const up: Record<string, number> = { C: 0, Bb: 2, Eb: 9, F: 7 };
+  const pitch = (_: number, { transpose }: { transpose: string }) => ({
+    midi: 69,
+    written: 69 + up[transpose]!,
+  });
+
+  it.each([
+    ["guitar and bass", -12],
+    ["B flat clarinet", -2],
+    ["alto sax", -9],
+    ["tenor sax", -14],
+    ["baritone sax", -21],
+    ["horn", -7],
+    ["E flat clarinet", 3],
+    ["piccolo", 12],
+    ["clarinet in A", -3],
+    ["trumpet in D", 2],
+  ])("the microphone hears a %s where its part is written", (_, transpose) => {
+    const setting = { input: { value: "mic" }, reads: { value: "C" } };
+    const shift = runScript(
+      `${cut(["function choose(", "function ready(", "function setReads(", "function readsShift(", "function shiftOf("])} choose(); return readsShift();`,
+      {
+        lab: { excerpt: { transpose }, score: { pitch } },
+        setting,
+        octaveShift: 0,
+        $: () => ({ value: "excerpt" }),
+      },
+    );
+    expect(shift).toBe(-transpose);
+  });
+  it("hears a piece from the library where its part is written too", async () => {
+    const scope: Record<string, any> = {
+      lab: {
+        library: { open: async () => ({}) },
+        reading: { open: async () => ({ transpose: -12 }) },
+        score: { pitch },
+      },
+      library: [{ id: "low", title: "Low" }],
+      setting: { input: { value: "mic" }, reads: { value: "C" } },
+      $: () => ({ value: "lib:low" }),
+    };
+    const heads = [
+      "async function chooseLibrary(",
+      "function ready(",
+      "function setReads(",
+      "function readsShift(",
+      "function shiftOf(",
+    ];
+    const shift = await runScript(
+      `${cut(heads)} return chooseLibrary("lib:low").then(readsShift);`,
+      scope,
+    );
+    expect(shift).toBe(12);
+  });
+  it("leaves the musician's own choice alone for concert-pitch music", () => {
+    const setting = { input: { value: "mic" }, reads: { value: "Bb" } };
+    runScript(
+      `${cut(["function choose(", "function ready(", "function setReads("])} choose();`,
+      {
+        lab: { excerpt: { transpose: 0 }, score: { pitch } },
+        setting,
+        $: () => ({ value: "excerpt" }),
+      },
+    );
+    expect(setting.reads.value).toBe("Bb");
+  });
+  it("stops what it was playing when other bars are chosen", () => {
+    let stopped = 0;
+    runScript(`${cut(["function setBars("])} setBars();`, {
+      stopReplay: () => stopped++,
+      passage: { bars: 8 },
+      $: () => ({ value: "1" }),
+    });
+    expect(stopped).toBe(1);
+  });
+  it("in your own time, waits for the last note even when others are played twice", () => {
+    const run = (next: number) => {
+      let finished = false;
+      const notes = [1, 2, 3].map((time) => ({ time, duration: 0.2 }));
+      runScript(`${cut(["function checkFreeEnd("])} checkFreeEnd();`, {
+        lab: { clock: { inputTime: () => 20 }, reading: {} },
+        written: [{}, {}, {}],
+        currentNotes: () => notes,
+        lastHeardAt: 3,
+        liveMarks: () => ({ marks: [], next }),
+        finish: () => (finished = true),
+      });
+      return finished;
+    };
+    expect(run(2)).toBe(false);
+    expect(run(-1)).toBe(true);
   });
 });

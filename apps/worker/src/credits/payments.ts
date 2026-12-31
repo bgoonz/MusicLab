@@ -237,6 +237,29 @@ export class PaymentRecords {
       .run();
   }
 
+  /** What a payment's refunds couldn't take back, as written up so far (resolved ones too: they were counted once). */
+  async refundShortfallMicro(paymentIntent: string): Promise<number> {
+    const row = await this.db
+      .prepare(
+        "SELECT COALESCE(SUM(amount_micro), 0) AS total FROM credit_shortfalls WHERE payment_intent = ? AND reason LIKE 'Refund of %'",
+      )
+      .bind(paymentIntent)
+      .first<{ total: number }>();
+    return row?.total ?? 0;
+  }
+
+  /** Whether a dispute on this payment has closed for us (one lost is processed with a note, "Not handled."). */
+  async disputeEndedForUs(paymentIntent: string): Promise<boolean> {
+    return Boolean(
+      await this.db
+        .prepare(
+          "SELECT 1 FROM stripe_events WHERE payment_intent = ? AND type = 'charge.dispute.closed' AND note IS NULL",
+        )
+        .bind(paymentIntent)
+        .first(),
+    );
+  }
+
   /** A dispute decided for us: what it couldn't take back is no longer owed. */
   async clearDisputeShortfall(paymentIntent: string, now: number) {
     await this.db

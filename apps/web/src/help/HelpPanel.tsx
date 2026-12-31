@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useReducer,
   useRef,
   useState,
   type FormEvent,
@@ -9,6 +10,7 @@ import { useLocation } from "react-router";
 import {
   HELP_MAX_MESSAGE,
   HELP_MAX_TURNS,
+  HELP_NEEDS_CREDITS,
   type HelpRequest,
 } from "@practice-lab/protocol";
 import { useServices } from "../app/services";
@@ -37,6 +39,9 @@ import styles from "./HelpPanel.module.css";
 
 const c = classes(styles);
 
+/** Why a request is let go when its conversation is gone: its answer belongs to nobody on screen. */
+const FORGET = "forget";
+
 export { useHelpOffered } from "./offered";
 
 /**
@@ -46,7 +51,7 @@ export { useHelpOffered } from "./offered";
  */
 export function HelpPanel() {
   const offered = useHelpOffered();
-  const { open, messages } = useHelp();
+  const { open, messages, pending } = useHelp();
   const { pathname } = useLocation();
   const { auth, user } = useServices();
   // Page help is paid with credits, so each question needs an App Check token.
@@ -55,18 +60,17 @@ export function HelpPanel() {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const { signIn, error: signInError } = useSignIn();
-  const [credits, setCredits] = useState<{
-    available: number;
-    perUsd: number;
-  } | null>(null);
+  /** Credits left, or null while unknown. */
+  const [credits, setCredits] = useState<number | null>(null);
   const [shared, setShared] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
   const refs = useRef<Map<number, Element>>(new Map());
+  const [, redraw] = useReducer((n: number) => n + 1, 0);
   const list = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   // Before anything is sent: another account signed in on this tab starts a fresh conversation.
   useEffect(() => {
-    helpForUser(user.id);
+    if (helpForUser(user.id)) abort.current?.abort(FORGET);
   }, [user.id]);
 
   const refreshCredits = useCallback(async () => {
@@ -134,22 +138,20 @@ export function HelpPanel() {
           card: "unavailable",
           text: "Page help isn't available on this copy of Practice Lab.",
         });
-      if (user.isGuest)
+      const token = user.isGuest
+        ? null
+        : await auth.idToken().catch(() => null);
+      if (!token) {
+        // The question goes back in the box, to send once signed in.
+        setDraft((typed) => typed || text);
         return addMessage({
           role: "card",
           card: "sign-in",
           text: "Page help uses credits. Sign in, then add credits in Settings.",
         });
-      const token = await auth.idToken().catch(() => null);
-      if (!token)
-        return addMessage({
-          role: "card",
-          card: "sign-in",
-          text: "Page help uses credits. Sign in, then add credits in Settings.",
-        });
+      }
 
       const page = outline();
-      refs.current = page.refs;
       const turns = before
         .filter(
           (m): m is HelpMessage & { role: "user" | "assistant" } =>
@@ -158,7 +160,10 @@ export function HelpPanel() {
         .slice(-(HELP_MAX_TURNS - 1))
         .map((m) => ({
           role: m.role,
-          text: m.text.slice(0, HELP_MAX_MESSAGE),
+          // Its "show" marks count the controls of the page as it was then.
+          text: m.text
+            .replace(/\[\[show:\d+\]\]/g, "")
+            .slice(0, HELP_MAX_MESSAGE),
         }));
       // The history must start with a question.
       while (turns[0]?.role === "assistant") turns.shift();
@@ -181,33 +186,25 @@ export function HelpPanel() {
             if (event.type === "status") setBusy(event.message);
           },
         );
-        const used =
-          answer.costUsd !== undefined && credits
-            ? Math.max(1, Math.ceil(answer.costUsd * credits.perUsd))
-            : undefined;
+        if (controller.signal.reason === FORGET) return;
+        refs.current = page.refs;
         addMessage({
           role: "assistant",
           text: answer.text,
-          ...(used !== undefined ? { credits: used } : {}),
+          path: pathname,
+          ...(answer.credits !== undefined ? { credits: answer.credits } : {}),
         });
       } catch (error) {
-        addMessage(failureCard(error, controller.signal.aborted));
+        // Cleared, or another person's conversation by now: nothing to say in it.
+        if (controller.signal.reason !== FORGET)
+          addMessage(failureCard(error, controller.signal.aborted));
       } finally {
         abort.current = null;
         setBusy(null);
         void refreshCredits();
       }
     },
-    [
-      auth,
-      busy,
-      credits,
-      outline,
-      pathname,
-      refreshCredits,
-      settings.aiOff,
-      user,
-    ],
+    [auth, busy, outline, pathname, refreshCredits, settings.aiOff, user],
   );
 
   // A question typed into the "?" box.
@@ -215,7 +212,7 @@ export function HelpPanel() {
     if (!open || busy) return;
     const question = takePending();
     if (question) void send(question);
-  }, [open, busy, send]);
+  }, [open, busy, send, pending]);
 
   if (!offered || !open) return null;
 
@@ -224,9 +221,22 @@ export function HelpPanel() {
     void send(draft);
   }
 
-  function show(ref: number) {
+  /** Closed from inside: the keyboard goes back to the "?" it came from. */
+  function leave() {
+    closeHelp();
+    document.querySelector<HTMLElement>(".page-tip-mark")?.focus();
+  }
+
+  /** The control an answer points at, while it's still on the page. */
+  function pointedAt(ref: number): Element | null {
     const element = refs.current.get(ref);
-    if (!element?.isConnected) return;
+    return element?.isConnected ? element : null;
+  }
+
+  function show(ref: number) {
+    const element = pointedAt(ref);
+    // Gone since the button was drawn: drawn again, the answer has no button for it.
+    if (!element) return redraw();
     const reduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
@@ -248,20 +258,27 @@ export function HelpPanel() {
       data-help-panel
       data-testid="help-panel"
       onKeyDown={(event) => {
-        if (event.key === "Escape") closeHelp();
+        if (event.key === "Escape") leave();
       }}
     >
       <header className={c("head")}>
         <strong>Page help</strong>
         <span className={c("head-actions")}>
           {messages.length > 0 && (
-            <Button variant="link" onClick={clearHelp} data-testid="help-clear">
+            <Button
+              variant="link"
+              onClick={() => {
+                abort.current?.abort(FORGET);
+                clearHelp();
+              }}
+              data-testid="help-clear"
+            >
               Clear
             </Button>
           )}
           <IconButton
             label="Close page help"
-            onClick={closeHelp}
+            onClick={leave}
             data-testid="help-close"
           >
             ✕
@@ -285,7 +302,12 @@ export function HelpPanel() {
           <Message
             key={i}
             message={message}
-            onShow={i === lastAnswer(messages) ? show : undefined}
+            onShow={
+              i === lastAnswer(messages) && message.path === pathname
+                ? show
+                : undefined
+            }
+            canShow={(ref) => pointedAt(ref) !== null}
             signIn={() => void signIn()}
           />
         ))}
@@ -319,7 +341,12 @@ export function HelpPanel() {
             data-testid="help-input"
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey) {
+              // Enter while composing (Japanese, Chinese…) chooses the characters.
+              if (
+                event.key === "Enter" &&
+                !event.shiftKey &&
+                !event.nativeEvent.isComposing
+              ) {
                 event.preventDefault();
                 void send(draft);
               }
@@ -337,9 +364,9 @@ export function HelpPanel() {
       </form>
       <p className={c("foot")}>
         <span data-testid="help-credits">
-          {credits
-            ? `Each question uses a few credits · ${credits.available.toLocaleString("en-US")} left`
-            : "Page help uses credits."}
+          {credits === null
+            ? "Page help uses credits."
+            : `${credits < HELP_NEEDS_CREDITS ? `A question needs ${HELP_NEEDS_CREDITS} credits` : "Each question uses a few credits"} · ${credits.toLocaleString("en-US")} left`}
         </span>
         <Button
           variant="link"
@@ -353,7 +380,7 @@ export function HelpPanel() {
         <div className={c("shared")} data-testid="help-shared">
           <p className="small">
             Your question and this outline of the page go to the AI to answer
-            it. What you've typed in fields is never included.
+            it. Text you've typed in fields is never included.
           </p>
           <pre>{shared}</pre>
         </div>
@@ -365,10 +392,12 @@ export function HelpPanel() {
 function Message({
   message,
   onShow,
+  canShow,
   signIn,
 }: {
   message: HelpMessage;
   onShow?: (ref: number) => void;
+  canShow: (ref: number) => boolean;
   signIn: () => void;
 }) {
   if (message.role === "divider")
@@ -407,7 +436,7 @@ function Message({
   }
   return (
     <div className={c("answer")} data-testid="help-answer">
-      <Answer text={message.text} {...(onShow ? { onShow } : {})} />
+      <Answer text={message.text} {...(onShow ? { onShow, canShow } : {})} />
       {message.credits !== undefined && (
         <p className={c("used")}>
           {message.credits === 1 ? "1 credit" : `${message.credits} credits`}

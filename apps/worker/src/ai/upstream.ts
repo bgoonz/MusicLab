@@ -31,6 +31,8 @@ export interface UpstreamCredit {
   /** `unknown` when accountUsd couldn't be read; `accountProblem` says why. */
   account: AccountVisibility;
   accountProblem?: "no_management_key" | "read_failed";
+  /** Why the key itself couldn't be read: "refused" is a deleted, disabled or mistyped key. */
+  keyProblem?: "refused" | "read_failed";
   checkedAt: number;
 }
 
@@ -48,12 +50,12 @@ export function levelFor(
   return remainingUsd <= lowUsd ? "low" : "ok";
 }
 
-/** One OpenRouter read; null when it fails or answers something that isn't JSON (bug-hunt N). */
+/** One OpenRouter read; why not when it fails or answers something that isn't JSON (bug-hunt N). */
 async function readJson<T>(
   doFetch: typeof fetch | undefined,
   url: string,
   key: string,
-): Promise<T | null> {
+): Promise<T | "refused" | "read_failed"> {
   try {
     const response = await apiFetch(
       "once",
@@ -61,11 +63,23 @@ async function readJson<T>(
       { headers: { Authorization: `Bearer ${key}` } },
       { fetch: doFetch, timeoutMs: 8_000 },
     );
-    if (!response.ok) return null;
+    if (response.status === 401 || response.status === 403) return "refused";
+    if (!response.ok) return "read_failed";
     return (await response.json()) as T;
   } catch {
-    return null;
+    return "read_failed";
   }
+}
+
+const answer = <T>(read: T | "refused" | "read_failed" | null): T | null =>
+  read === "refused" || read === "read_failed" ? null : read;
+
+/** Whether OpenRouter turns this key away. False when it can't be asked. */
+export async function keyRefused(
+  apiKey: string,
+  doFetch?: typeof fetch,
+): Promise<boolean> {
+  return (await readJson(doFetch, `${API}/key`, apiKey)) === "refused";
 }
 
 /**
@@ -83,7 +97,7 @@ export async function upstreamCredit(options: {
 }): Promise<UpstreamCredit> {
   if (cache && options.now - cache.checkedAt < CACHE_MS) return cache;
   const doFetch = options.fetch;
-  const [credits, key] = await Promise.all([
+  const [creditsRead, keyRead] = await Promise.all([
     options.managementKey
       ? readJson<{ data?: { total_credits?: number; total_usage?: number } }>(
           doFetch,
@@ -97,6 +111,8 @@ export async function upstreamCredit(options: {
       options.apiKey,
     ),
   ]);
+  const credits = answer(creditsRead);
+  const key = answer(keyRead);
   const accountUsd =
     typeof credits?.data?.total_credits === "number" &&
     typeof credits.data.total_usage === "number"
@@ -120,6 +136,9 @@ export async function upstreamCredit(options: {
             ? ("read_failed" as const)
             : ("no_management_key" as const),
         }
+      : {}),
+    ...(keyRead === "refused" || keyRead === "read_failed"
+      ? { keyProblem: keyRead }
       : {}),
     checkedAt: options.now,
   };

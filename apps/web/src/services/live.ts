@@ -87,12 +87,45 @@ const roomDoc = (db: Firestore, roomId: string) => doc(db, ROOMS, roomId);
 export const LIVE_KEEP_DAYS = 30;
 export const liveExpiry = (from = Date.now()) =>
   from + LIVE_KEEP_DAYS * 24 * 60 * 60 * 1000;
-const displayName = (user: AppUser) =>
-  (user.name || "Musician").slice(0, LIVE_LIMITS.name);
+/** Text the other person wrote, on one line and no longer than the app writes it; null when it isn't text. */
+const textOf = (value: unknown, max: number) =>
+  typeof value === "string"
+    ? value.replace(/\s+/g, " ").trim().slice(0, max).trim() || null
+    : null;
+/** The name the other person sees, wherever this account is named in a lesson: as toRoom reads it back. */
+export const displayName = (user: Pick<AppUser, "name">) =>
+  textOf(user.name, LIVE_LIMITS.name) ?? "Musician";
+const sessionOf = (value: unknown) =>
+  typeof value === "string" ? value : null;
+const descriptionOf = (value: unknown): SessionDescription | null => {
+  const { key, sdp } = (value ?? {}) as Partial<SessionDescription>;
+  return typeof key === "string" && typeof sdp === "string"
+    ? { key, sdp }
+    : null;
+};
 
-function toRoom(id: string, data: Record<string, unknown>): LiveRoom {
-  const { expiresAt: _expires, ...rest } = data;
-  return { ...(rest as Omit<LiveRoom, "id">), id };
+/**
+ * A stored room. The other person writes part of it, and the page draws it: whatever isn't what the app writes
+ * is left out, so it can't stop the page or the list of lessons from opening (firestore.rules refuses it too,
+ * but not in rooms from before 30 December 2026).
+ */
+export function toRoom(id: string, data: Record<string, unknown>): LiveRoom {
+  return {
+    id,
+    title: textOf(data.title, LIVE_LIMITS.title) ?? "Live lesson",
+    hostId: String(data.hostId),
+    hostName: textOf(data.hostName, LIVE_LIMITS.name) ?? "Musician",
+    guestId: typeof data.guestId === "string" ? data.guestId : null,
+    guestName: textOf(data.guestName, LIVE_LIMITS.name),
+    hostSession: sessionOf(data.hostSession),
+    guestSession: sessionOf(data.guestSession),
+    offer: descriptionOf(data.offer),
+    answer: descriptionOf(data.answer),
+    status: data.status === "open" ? "open" : "ended",
+    createdAt: typeof data.createdAt === "number" ? data.createdAt : 0,
+    endedAt: typeof data.endedAt === "number" ? data.endedAt : null,
+    recordingBy: textOf(data.recordingBy, LIVE_LIMITS.name),
+  };
 }
 
 export async function createRoom(
@@ -216,6 +249,18 @@ export async function claimSession(
   await updateDoc(
     roomDoc(db, roomId),
     role === "host" ? { hostSession: session } : { guestSession: session },
+  );
+}
+
+/** Give this side's seat back on leaving, so nobody is told this account is still here. */
+export async function releaseSession(
+  db: Firestore,
+  roomId: string,
+  role: Role,
+) {
+  await updateDoc(
+    roomDoc(db, roomId),
+    role === "host" ? { hostSession: null } : { guestSession: null },
   );
 }
 
@@ -418,13 +463,22 @@ export function transcriptText(
   limit: number = LESSON_LIMITS.transcript,
 ): string {
   const lines: { speaker: string; text: string }[] = [];
+  // Two people with one name stay two: the second to speak is "Musician 2".
+  const people = new Map<string, string[]>();
+  const nameOf = ({ speakerId, speakerName }: TranscriptSegment) => {
+    const ids = people.get(speakerName) ?? [];
+    if (!ids.includes(speakerId)) ids.push(speakerId);
+    people.set(speakerName, ids);
+    const n = ids.indexOf(speakerId);
+    return n ? `${speakerName} ${n + 1}` : speakerName;
+  };
   for (const segment of sortSegments(segments)) {
     const text = segment.text.trim();
     if (!text) continue;
+    const speaker = nameOf(segment);
     const last = lines.at(-1);
-    if (last && last.speaker === segment.speakerName)
-      last.text = `${last.text} ${text}`;
-    else lines.push({ speaker: segment.speakerName, text });
+    if (last && last.speaker === speaker) last.text = `${last.text} ${text}`;
+    else lines.push({ speaker, text });
   }
   const full = lines.map((line) => `${line.speaker}: ${line.text}`).join("\n");
   if (full.length <= limit) return full;

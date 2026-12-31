@@ -61,13 +61,22 @@ test("rhythm reading first screen: Play, tempo, New rhythm and every choice; F a
   expect(await sandbox.evaluate("lab.clock.countInClick")).toEqual({
     volume: 0.45,
   });
-  for (const key of ["f", "j", "Space"]) {
-    await sandbox.evaluate(() => {
+  const forget = () =>
+    sandbox.evaluate(() => {
       document.getElementById("last")!.textContent = "";
     });
-    await frame.locator("#new").press(key); // a key with focus on a button still taps
+  for (const key of ["f", "j"]) {
+    await forget();
+    await frame.locator("#new").press(key); // a letter with focus on a button still taps
     await expect(frame.locator("#last")).toHaveText("Press Play first.");
   }
+  // Space presses the button it is on until something plays, as everywhere; on none, it taps.
+  await forget();
+  await frame.locator("#new").press("Space");
+  await expect(frame.locator("#last")).toHaveText("");
+  await sandbox.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await page.keyboard.press("Space");
+  await expect(frame.locator("#last")).toHaveText("Press Play first.");
   // In a field the keys type, and nothing taps.
   await sandbox.evaluate(() => {
     document.getElementById("last")!.textContent = "";
@@ -233,6 +242,10 @@ test("rhythm reading: the latest take stays on screen, earlier ones fold into th
     await expect(frame.locator("#phase")).toHaveText(/Your turn: bar 1/, {
       timeout: 12_000,
     });
+    // A bar that opens with a rest has its first note a moment later.
+    await expect
+      .poll(() => sandbox.evaluate("expected.length"), { timeout: 4_000 })
+      .toBeGreaterThan(0);
     await sandbox.evaluate("tap(expected[0].time + 0.01)");
     expect(await height()).toBe(before);
     await expect(play).toHaveAttribute("data-playing", "false", {
@@ -270,9 +283,12 @@ test("rhythm reading scores claps from the microphone", async ({ page }) => {
     timeout: 8_000,
   });
   // No taps: the fake microphone's bursts are the "claps".
-  await expect(frame.locator("#last")).toHaveText(/ms|You got it|no note there/, {
-    timeout: 6_000,
-  });
+  await expect(frame.locator("#last")).toHaveText(
+    /ms|You got it|no note there/,
+    {
+      timeout: 6_000,
+    },
+  );
 });
 
 test.describe("rhythm reading on a touch screen", () => {

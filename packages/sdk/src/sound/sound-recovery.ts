@@ -199,9 +199,6 @@ export function createRecoverableSound(
     safely(() => {
       engine.volume = volume;
     }, undefined);
-    for (const [bus, settings] of effects)
-      if (settings)
-        safely(() => engine.effects(bus, settings as EffectsInput), null);
     // What was loaded, or only asked for, loads again on the new engine (from the shared cache).
     const carried = safely(
       () =>
@@ -223,6 +220,10 @@ export function createRecoverableSound(
       );
     void oldContext.close().catch(() => undefined);
     for (const after of afters) safely(after, undefined);
+    // After the clock has put its tempo back: a delay of "8n" is worked out from it.
+    for (const [bus, settings] of effects)
+      if (settings)
+        safely(() => engine.effects(bus, settings as EffectsInput), null);
   }
 
   /** Ends a first start that is still waiting, once a later press got the context running. */

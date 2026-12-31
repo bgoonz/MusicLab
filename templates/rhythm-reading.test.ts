@@ -1,0 +1,191 @@
+import { describe, expect, it } from "vitest";
+import { cutScript, runScript, standIn } from "./cut-script";
+
+/** Rhythm Reading: runs cut short, the reading time before a take, and an excerpt's notes at a new tempo. */
+const FILE = "rhythm-reading.html";
+const cut = (head: string, after = "") => cutScript(FILE, head, after);
+
+describe("Rhythm Reading: a run stopped early", () => {
+  /** Two notes of eight played on time; the run went through or was stopped. */
+  function run(completed: boolean) {
+    const on: Record<string, () => void> = {};
+    const phase = {
+      textContent: "",
+      replaceChildren: (counts: { textContent: string }, words: string) =>
+        (phase.textContent = counts.textContent + words),
+    };
+    const scope: Record<string, any> = {
+      ...{ completed, best: null, takes: 0, finished: null, lastRun: null },
+      session: { runs: 0, clean: 0, notes: 0, hits: 0, offsets: [] },
+      expected: [{ time: 1 }, { time: 2 }],
+      played: [1, 2],
+      TAP_BARS: [1, 2, 3, 4],
+      bar: [{ onsets: [0, 0.5] }],
+      oneTake: () => false,
+      windows: () => ({ goodMs: 30 }),
+      match: () => ({
+        ...{ matched: 2, missed: 0, extra: 0, notes: 2, score: 100 },
+        ...{ meanAbsOffsetMs: 5, meanOffsetMs: 5, tendency: "centered" },
+        results: [{ offsetMs: 5 }, { offsetMs: 5 }],
+        bars: [{ bar: 1, notes: 2, score: 100 }],
+      }),
+      document: { createElement: () => ({ textContent: "" }) },
+      $: (id: string) => (id === "phase" ? phase : standIn({ children: [] })),
+      persist: () => {},
+      lab: standIn({
+        clock: {
+          bpm: 70,
+          on: (type: string, then: () => void) => (on[type] = then),
+        },
+      }),
+    };
+    runScript(
+      `${cut("const runNotes = () =>")} ${cut('lab.clock.on("stop"', "While a run's summary shows")}`,
+      scope,
+    );
+    on.stop!();
+    return {
+      words: phase.textContent,
+      best: scope.best,
+      clean: scope.session.clean,
+    };
+  }
+
+  it("is neither clean nor the best", () => {
+    expect(run(false)).toEqual({
+      words: "2 hits, 0 missed or extra. Stopped early: 2 of 8 notes.",
+      best: null,
+      clean: 0,
+    });
+  });
+  it("is both when it went through", () => {
+    expect(run(true)).toEqual({
+      words: "Clean run: right on time. Score 100.",
+      best: 5,
+      clean: 1,
+    });
+  });
+});
+
+describe("Rhythm Reading: the reading time before a take", () => {
+  /** Starts it, does `then`, and lets the time run out: how often the clock started. */
+  function read(then: string) {
+    let started = 0;
+    let tick = () => {};
+    const handlers: Record<string, () => void> = {};
+    const scope: Record<string, any> = {
+      countdown: null,
+      setInterval: (each: () => void) => ((tick = each), 1),
+      clearInterval: () => (tick = () => {}),
+      oneTake: () => true,
+      persist: () => {},
+      $: (id: string) =>
+        standIn({
+          value: "2",
+          addEventListener: (type: string, handler: () => void) =>
+            (handlers[`${id} ${type}`] = handler),
+        }),
+      lab: standIn({
+        clock: standIn({ running: false, start: async () => started++ }),
+        settings: { preset: false },
+      }),
+    };
+    runScript(
+      [
+        cut("function cancelCountdown() {"),
+        cut("function setMode() {"),
+        cut('$("take").addEventListener("click"'),
+        cut('$("new").addEventListener("click"'),
+        cut('$("mode").addEventListener("change"'),
+        cut('$("level").addEventListener("change"'),
+      ].join("\n"),
+      scope,
+    );
+    handlers["take click"]!();
+    if (then) handlers[then]!();
+    for (let i = 0; i < 5; i++) tick();
+    return started;
+  }
+  it("starts the take when it runs out", () => {
+    expect(read("")).toBe(1);
+  });
+  it.each(["take click", "mode change", "new click", "level change"])(
+    "starts nothing after %s",
+    (then) => {
+      expect(read(then)).toBe(0);
+    },
+  );
+});
+
+describe("Rhythm Reading: an excerpt's notes", () => {
+  it("stay with the click from the beat where the tempo changes", () => {
+    const notes = [0, 1, 1.5, 2, 3.5].map((at) => ({ time: 10 + at }));
+    runScript(
+      `${cut("function timeNotes(")} timeNotes(notes, [0, 1, 1.5, 2, 3.5], 1, 11, 120);`,
+      { notes },
+    );
+    expect(notes.map((note) => note.time)).toEqual([
+      10, 11, 11.25, 11.5, 12.25,
+    ]);
+  });
+});
+
+describe("Rhythm Reading: an excerpt's own bars", () => {
+  it("come after its pickup, not on the clock's bars", () => {
+    const measures = [
+      { start: 0, length: 1 },
+      { start: 1, length: 4 },
+      { start: 5, length: 4 },
+    ];
+    const excerptBar = runScript(
+      `${cut("function excerptBar(")} return excerptBar;`,
+      { lab: { excerpt: { measures, meter: { beats: 4, unit: 4 } } } },
+    );
+    expect(excerptBar(0, 0)).toEqual({ bar: 0, first: true, pickup: true });
+    expect(excerptBar(0, 1)).toEqual({ bar: 1, first: true, pickup: false });
+    expect(excerptBar(1, 0)).toMatchObject({ bar: 1, first: false });
+    expect(excerptBar(1, 1)).toMatchObject({ bar: 2, first: true });
+  });
+
+  it("begin on the beat after a pickup of an eighth note", () => {
+    const measures = [
+      { start: 0, length: 0.5 },
+      { start: 0.5, length: 4 },
+      { start: 4.5, length: 4 },
+    ];
+    const excerptBar = runScript(
+      `${cut("function excerptBar(")} return excerptBar;`,
+      { lab: { excerpt: { measures, meter: { beats: 4, unit: 4 } } } },
+    );
+    expect(excerptBar(0, 0)).toMatchObject({ bar: 0, pickup: true });
+    expect(excerptBar(0, 1)).toMatchObject({ bar: 1, first: true });
+    expect(excerptBar(0, 2)).toMatchObject({ bar: 1, first: false });
+    expect(excerptBar(1, 1)).toMatchObject({ bar: 2, first: true });
+  });
+});
+
+it("Rhythm Reading: an excerpt's tempo and one take aren't saved as the musician's own", () => {
+  const save = (excerpt: object | null, kept: object | null) => {
+    let saved: Record<string, unknown> = {};
+    runScript(
+      `${cutScript("rhythm-reading.html", "function persist() {")} persist();`,
+      {
+        lab: {
+          excerpt,
+          settings: { preset: false },
+          clock: { bpm: 132 },
+          save: (what: Record<string, unknown>) => (saved = what),
+        },
+        kept,
+        best: 9,
+        passageNumber: 1,
+        $: (id: string) => ({ value: id === "mode" ? "one-take" : "3" }),
+      },
+    );
+    return saved;
+  };
+  const kept = { bpm: 70, mode: "practice" };
+  expect(save({}, kept)).toMatchObject({ bpm: 70, mode: "practice", best: 9 });
+  expect(save({}, null)).not.toHaveProperty("bpm");
+  expect(save(null, kept)).toMatchObject({ bpm: 132, mode: "one-take" });
+});

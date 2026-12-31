@@ -10,6 +10,7 @@ import {
   type TakesState,
   type Transcription,
 } from "@practice-lab/protocol";
+import { clockShift } from "@practice-lab/sdk/output-time";
 import { makeupGain } from "../services/makeup-gain";
 import { bucketPeaks, roundPeak } from "../services/peaks";
 import {
@@ -26,6 +27,7 @@ import {
   type StoredTake,
   type TakeStore,
 } from "../services/tool-takes";
+import { recordingTypes } from "./media-recorder";
 import { transcribeBlob } from "./transcribe";
 
 /**
@@ -143,6 +145,8 @@ interface Recording {
   startBar: number | null;
   bpm: number | null;
   reference: { time: number; rate: number } | null;
+  /** The reference is playing (or about to) for this take, so its end stops it. */
+  referenceOn: boolean;
   done: Promise<TakeSummary | null>;
   finish: (summary: TakeSummary | null) => void;
   reason?: string;
@@ -167,6 +171,27 @@ interface Playing {
   reference: boolean;
 }
 
+/** A recorder the browser won't make or start mustn't leave the microphone open behind it. */
+function recorderFor(
+  env: TakeEnv,
+  input: { stream: MediaStream; stop(): void },
+): MediaRecorderLike {
+  try {
+    return env.createRecorder(input.stream);
+  } catch (error) {
+    input.stop();
+    throw error;
+  }
+}
+function startOrRelease(recorder: MediaRecorderLike, input: { stop(): void }) {
+  try {
+    recorder.start(1_000);
+  } catch (error) {
+    input.stop();
+    throw error;
+  }
+}
+
 const newTakeId = () =>
   `take-${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
 
@@ -182,6 +207,7 @@ export class TakeHost {
   /** Stop was pressed while #starting: the microphone is let go once the browser's prompt is answered. */
   #stopAsked = false;
   #lastStart = -Infinity;
+  #updating: Promise<void> = Promise.resolve();
   #refusedAt = -Infinity;
   #asking = false;
   #declinedAt = -Infinity;
@@ -205,14 +231,21 @@ export class TakeHost {
     );
   }
 
+  /** A request's `startAt`, from the tool's frame, by this page's own clock. */
+  #ownTime<T extends { startAt?: number }>(request: T): T {
+    return request.startAt === undefined
+      ? request
+      : { ...request, startAt: request.startAt - clockShift() };
+  }
+
   /** Handle a validated request from the tool. `activated`: the musician pressed something just now. */
   async handle(request: TakesRequest, activated: boolean): Promise<unknown> {
     switch (request.action) {
       case "record": {
         if (!activated)
           throw new Error("Start a take from a button the musician presses.");
-        const { id, startAt } = await this.record(request);
-        return { id, startAt };
+        const { id, startAt } = await this.record(this.#ownTime(request));
+        return { id, startAt: startAt + clockShift() };
       }
       case "listen":
         if (!activated)
@@ -221,7 +254,10 @@ export class TakeHost {
       case "stop":
         return this.stop();
       case "play":
-        await this.play(await this.#visible(request.id), request);
+        await this.play(
+          await this.#visible(request.id),
+          this.#ownTime(request),
+        );
         return null;
       case "list":
         return this.list(request.all === true);
@@ -349,7 +385,7 @@ export class TakeHost {
       throw new Error(micProblem(error).text);
     }
     this.#refuseLate(input);
-    const recorder = env.createRecorder(input.stream);
+    const recorder = recorderFor(env, input);
     let finish: (summary: TakeSummary | null) => void = () => {};
     const done = new Promise<TakeSummary | null>((resolve) => {
       finish = resolve;
@@ -372,6 +408,7 @@ export class TakeHost {
       startBar: options.startBar ?? null,
       bpm: options.bpm ?? null,
       reference: null,
+      referenceOn: false,
       done,
       finish,
     };
@@ -386,10 +423,11 @@ export class TakeHost {
         void this.stop("The take got too large and stopped.");
     };
     recorder.onstop = () => void this.#save(recording);
-    recorder.start(1_000);
+    startOrRelease(recorder, input);
     this.#recording = recording;
     if (options.withReference && this.#o.reference)
       recording.reference = this.#o.reference.start(recording.startAt);
+    recording.referenceOn = recording.reference !== null;
     this.#tick();
     return { id: recording.id, startAt: recording.startAt };
   }
@@ -436,7 +474,7 @@ export class TakeHost {
       throw new Error(micProblem(error).text);
     }
     this.#refuseLate(input);
-    const recorder = env.createRecorder(input.stream);
+    const recorder = recorderFor(env, input);
     let resolve: (
       value: Transcription | PromiseLike<Transcription>,
     ) => void = () => {};
@@ -474,7 +512,7 @@ export class TakeHost {
       const offset = Math.max(0, env.latencyMs() / 1000);
       resolve(env.transcribe(blob, { from: offset, offset: -offset }));
     };
-    recorder.start(1_000);
+    startOrRelease(recorder, input);
     this.#listening = listening;
     listening.timer = env.setTimeout(() => {
       listening.timer = null;
@@ -496,7 +534,7 @@ export class TakeHost {
     if (recording) {
       if (reason) recording.reason = reason;
       if (recording.recorder.state !== "inactive") recording.recorder.stop();
-      if (recording.reference) this.#o.reference?.stop();
+      this.#stopReference(recording);
       return recording.done;
     }
     if (this.#starting) this.#stopAsked = true;
@@ -505,8 +543,17 @@ export class TakeHost {
     return null;
   }
 
+  /** The backing recording stops with its take, whichever ends it. */
+  #stopReference(recording: Recording) {
+    if (!recording.referenceOn) return;
+    recording.referenceOn = false;
+    this.#o.reference?.stop();
+  }
+
   async #save(recording: Recording) {
     const { env } = this.#o;
+    // It may have ended by itself (the microphone was unplugged).
+    this.#stopReference(recording);
     recording.input.stop();
     const stoppedAt = env.now();
     this.#recording = null;
@@ -529,13 +576,7 @@ export class TakeHost {
       (recording.startAt - recording.recordedFrom) / 1000 +
         env.latencyMs() / 1000,
     );
-    let peaks: number[] = [];
-    try {
-      peaks = await env.peaks(blob);
-    } catch {
-      peaks = [];
-    }
-    const take: StoredTake = {
+    const unread: StoredTake = {
       id: recording.id,
       owner: this.#o.owner,
       tool: this.#o.toolTitle,
@@ -551,13 +592,13 @@ export class TakeHost {
       mime,
       bytes: blob.size,
       blob,
-      peaks: trimPeaks(peaks, offset, duration),
-      // Stored peaks are rounded to 0.001, so allow half of that.
-      gain: makeupGain(peaks.length ? Math.max(...peaks) : 0, 0.0005),
+      peaks: [],
+      gain: makeupGain(0, 0.0005),
       data: null,
     };
+    // Kept before its waveform is read: that decodes all of it, and a page closed meanwhile lost the take.
     try {
-      await this.#o.store.put(take);
+      await this.#o.store.put(unread);
     } catch {
       recording.finish(null);
       this.#emit({
@@ -566,13 +607,26 @@ export class TakeHost {
       });
       return;
     }
+    try {
+      const peaks = await env.peaks(blob);
+      await this.#update(unread, {
+        peaks: trimPeaks(peaks, offset, duration),
+        // Stored peaks are rounded to 0.001, so allow half of that.
+        gain: makeupGain(peaks.length ? Math.max(...peaks) : 0, 0.0005),
+      });
+    } catch {
+      // It is kept, and plays, without a waveform.
+    }
+    // As it is now: it may have been renamed, noted or deleted while its waveform was read.
+    await this.#updating;
+    const take = await this.#o.store.get(unread.id).catch(() => unread);
     // Ask the browser to keep takes (D-5): Safari clears them after seven days without a visit.
     void keepDataOnDevice();
     await this.#refreshCount();
-    const summary = summarizeTake(take, this.#o.owner);
+    const summary = take ? summarizeTake(take, this.#o.owner) : null;
     recording.finish(summary);
     this.#emit({
-      finished: summary,
+      ...(summary && { finished: summary }),
       ...(recording.reason ? { stopped: recording.reason } : {}),
     });
     this.#o.onChange?.();
@@ -671,7 +725,13 @@ export class TakeHost {
 
   async remove(id: string) {
     if (this.#playing?.take.id === id) this.#stopPlaying();
-    await this.#o.store.delete(id);
+    // In line with the changes: one under way would bring it back.
+    const work = this.#updating.then(() => this.#o.store.delete(id));
+    this.#updating = work.then(
+      () => {},
+      () => {},
+    );
+    await work;
     await this.#refreshCount();
     this.#emit();
     this.#o.onChange?.();
@@ -708,7 +768,7 @@ export class TakeHost {
     // A take in progress is kept: it's the musician's playing.
     if (this.#recording?.recorder.state === "recording")
       this.#recording.recorder.stop();
-    if (this.#recording?.reference) this.#o.reference?.stop();
+    if (this.#recording) this.#stopReference(this.#recording);
     if (this.#listening?.recorder.state === "recording")
       this.#listening.recorder.stop();
     this.#stopPlaying();
@@ -732,12 +792,21 @@ export class TakeHost {
     return take;
   }
 
-  async #update(
-    take: StoredTake,
-    change: Partial<Pick<StoredTake, "name" | "note" | "data">>,
-  ) {
-    await this.#o.store.put({ ...take, ...change });
-    this.#o.onChange?.();
+  /** One change at a time, each on the take as it is by then: a new name and new data at once are both kept. */
+  #update(
+    { id }: StoredTake,
+    change: Partial<
+      Pick<StoredTake, "name" | "note" | "data" | "peaks" | "gain">
+    >,
+  ): Promise<void> {
+    const work = this.#updating.then(async () => {
+      const take = await this.#o.store.get(id);
+      if (!take) throw new Error("There's no take with that id.");
+      await this.#o.store.put({ ...take, ...change });
+      this.#o.onChange?.();
+    });
+    this.#updating = work.catch(() => {});
+    return work;
   }
 
   /** One question at a time, and a pause after each Cancel so a tool can't nag. */
@@ -869,8 +938,7 @@ export function browserTakeEnv(
     now: () => performance.timeOrigin + performance.now(),
     openInput: () => openRecordInput(loadRecordInput(), { onMicError }),
     createRecorder(stream) {
-      const types = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"];
-      const mimeType = types.find(
+      const mimeType = recordingTypes().find(
         (type) =>
           typeof MediaRecorder.isTypeSupported === "function" &&
           MediaRecorder.isTypeSupported(type),

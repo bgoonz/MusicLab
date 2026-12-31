@@ -1,7 +1,6 @@
 import { RetryNotice } from "../app/RetryNotice";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { useLeaveWarning } from "../app/leave-warning";
-import { youtubeVideoId } from "@practice-lab/protocol";
 import { useEffect, useId, useState } from "react";
 import { classes } from "../app/classes";
 import { useConfirm } from "../app/ConfirmDialog";
@@ -17,7 +16,13 @@ import {
   type SavedVideo,
   type VideoResources,
 } from "../services/youtube-library";
+import { sentOrQueued } from "../services/queued-write";
 import { PlaylistLibrary } from "../videos/PlaylistLibrary";
+import {
+  explainVideoError,
+  pastedVideoId,
+  sharedCategory,
+} from "../videos/video-rules";
 import { VideoThumbnail } from "../videos/VideoThumbnail";
 import { YouTubePlayer, type VideoQueue } from "../videos/YouTubePlayer";
 import { Button, Card, EmptyState, Field, PageHeader } from "../ui";
@@ -99,18 +104,16 @@ function YouTubeLibrary() {
     ) {
       throw new Error(t("This video is already in your library."));
     }
-    const label =
-      categories.find(
-        (name) => name.toLowerCase() === category.toLowerCase(),
-      ) ?? category;
-    const next = await videos.save({
+    const label = sharedCategory(items ?? [], id, category);
+    const next: SavedVideo = {
       id,
       videoId,
       title,
       category: label,
       ownerId: user.id,
-      updatedAt: 0,
-    });
+      updatedAt: Date.now(),
+    };
+    await sentOrQueued(videos.save(next));
     setItems((list) =>
       [...(list ?? []).filter((video) => video.id !== id), next].sort(byTitle),
     );
@@ -145,7 +148,7 @@ function YouTubeLibrary() {
     setDeleting(video.id);
     setRemoveError("");
     try {
-      await videos.remove(video.id);
+      await sentOrQueued(videos.remove(video.id));
       setItems((list) => list?.filter((item) => item.id !== video.id) ?? []);
       if (
         !items?.some(
@@ -271,6 +274,7 @@ function YouTubeLibrary() {
                             type="button"
                             className={c("video-open")}
                             aria-label={video.title}
+                            data-help-name={t("Play")}
                             onClick={() =>
                               setQueue({ videos: [video], index: 0 })
                             }
@@ -335,6 +339,8 @@ function VideoDestination({ video }: { video: SavedVideo }) {
   const [choices, setChoices] = useState<
     { id: string; title: string }[] | null
   >(null);
+  const [loadError, setLoadError] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const [id, setId] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -342,13 +348,14 @@ function VideoDestination({ video }: { video: SavedVideo }) {
 
   useEffect(() => {
     let active = true;
+    setLoadError("");
     void (kind === "lesson" ? lessons.list() : routines.list()).then(
       (records) => {
         if (active) setChoices(records.map(({ id, title }) => ({ id, title })));
       },
       () => {
         if (active)
-          setError(
+          setLoadError(
             kind === "lesson"
               ? t("Couldn't load your lessons.")
               : t("Couldn't load your routines."),
@@ -358,7 +365,7 @@ function VideoDestination({ video }: { video: SavedVideo }) {
     return () => {
       active = false;
     };
-  }, [kind, lessons, routines]);
+  }, [kind, lessons, routines, attempt]);
 
   async function add() {
     if (!id || busy) return;
@@ -383,11 +390,7 @@ function VideoDestination({ video }: { video: SavedVideo }) {
       }
       setAdded(true);
     } catch (reason) {
-      setError(
-        reason instanceof Error
-          ? reason.message
-          : t("Couldn't attach the video."),
-      );
+      setError(explainVideoError(t("Couldn't attach the video."), reason));
     } finally {
       setBusy(false);
     }
@@ -436,9 +439,9 @@ function VideoDestination({ video }: { video: SavedVideo }) {
           data-help-private
         >
           <option value="">
-            {!choices
+            {!choices && !loadError
               ? t("Loading…")
-              : choices.length
+              : !choices || choices.length
                 ? t("Choose…")
                 : kind === "lesson"
                   ? t("No saved lessons")
@@ -454,6 +457,12 @@ function VideoDestination({ video }: { video: SavedVideo }) {
       <Button type="submit" disabled={busy || !id || added}>
         {t("Add video")}
       </Button>
+      {loadError && (
+        <RetryNotice
+          message={loadError}
+          onRetry={() => setAttempt((value) => value + 1)}
+        />
+      )}
       {error && <p role="alert">{error}</p>}
       {added && (
         <p role="status">
@@ -487,7 +496,7 @@ function VideoForm({
   const [category, setCategory] = useState(video?.category ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const previewId = video?.videoId ?? youtubeVideoId(url);
+  const previewId = video?.videoId ?? pastedVideoId(url);
   // Typed but not saved yet: leaving the page asks first.
   const { dialog: leaveDialog } = useLeaveWarning(
     !saving &&
@@ -498,7 +507,7 @@ function VideoForm({
 
   async function submit() {
     setError("");
-    const videoId = video?.videoId ?? youtubeVideoId(url);
+    const videoId = video?.videoId ?? pastedVideoId(url);
     if (!videoId) {
       setError(t("Paste a valid YouTube video link."));
       return;
@@ -514,9 +523,7 @@ function VideoForm({
       setTitle("");
       setCategory("");
     } catch (cause) {
-      setError(
-        (cause as Error).message || t("Couldn't save the video. Try again."),
-      );
+      setError(explainVideoError(t("Couldn't save the video."), cause));
     } finally {
       setSaving(false);
     }

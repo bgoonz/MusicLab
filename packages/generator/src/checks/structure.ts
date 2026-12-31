@@ -50,11 +50,18 @@ export interface ScriptScan {
 
 /** Scan one script's source for bracket balance. */
 export function scanScript(source: string): ScriptScan {
-  const stack: { char: string; line: number; template?: boolean }[] = [];
+  const stack: {
+    char: string;
+    line: number;
+    template?: boolean;
+    /** The brackets of an `if (…)`: what follows starts a statement. */
+    condition?: boolean;
+  }[] = [];
   let line = 1;
   let i = 0;
   let last = ""; // the last significant character outside strings and comments
   let word = ""; // the identifier just read, for `return /re/`
+  let gap = false; // whitespace or a comment since the last character: a new word starts
   const n = source.length;
 
   const readString = (quote: string): boolean => {
@@ -83,10 +90,12 @@ export function scanScript(source: string): ScriptScan {
     if (c === "\n") {
       line++;
       i++;
+      gap = true;
       continue;
     }
     if (c === " " || c === "\t" || c === "\r") {
       i++;
+      gap = true;
       continue;
     }
     if (c === "/" && source[i + 1] === "/") {
@@ -98,6 +107,7 @@ export function scanScript(source: string): ScriptScan {
       if (end < 0) return { open: stack, unterminated: "comment" };
       for (let k = i; k < end; k++) if (source[k] === "\n") line++;
       i = end + 2;
+      gap = true;
       continue;
     }
     if (c === '"' || c === "'") {
@@ -164,20 +174,29 @@ export function scanScript(source: string): ScriptScan {
       word = "";
       continue;
     }
+    let condition = false;
     if (PAIRS[c]) {
-      stack.push({ char: c, line });
+      stack.push({
+        char: c,
+        line,
+        condition: c === "(" && /^(?:if|while|for|with)$/.test(word),
+      });
     } else if (CLOSERS[c]) {
       const top = stack.at(-1);
       if (!top || top.char !== CLOSERS[c])
         return { open: stack, stray: { char: c, line } };
+      condition = Boolean(top.condition);
       stack.pop();
     }
     if (/[\w$]/.test(c)) {
-      word = /[\w$]/.test(last) ? word + c : c;
+      word = !gap && /[\w$]/.test(last) ? word + c : c;
     } else {
       word = "";
     }
-    last = c;
+    gap = false;
+    // `i++ / 4`: ++ and -- end a value, so a slash after them divides.
+    if ((c === "+" || c === "-") && source[i - 1] === c) last = '"';
+    else last = condition ? ";" : c;
     i++;
   }
   return { open: stack };

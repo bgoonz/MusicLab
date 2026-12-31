@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { clockShift } from "@practice-lab/sdk/output-time";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { keepDataOnDevice } from "../services/keep-data";
 
 vi.mock("../services/keep-data", () => ({
@@ -257,6 +258,65 @@ describe("the app's take recorder", () => {
     expect(vi.mocked(keepDataOnDevice)).toHaveBeenCalled();
   });
 
+  it("keeps a take before reading its waveform, so closing the page meanwhile doesn't lose it", async () => {
+    const { host, env, advance, recorders, store } = setup();
+    let read: (peaks: number[]) => void = () => {};
+    env.peaks = () => new Promise((resolve) => (read = resolve));
+    const { id } = (await host.handle({ action: "record" }, true)) as {
+      id: string;
+    };
+    recorders[0]!.chunk(500);
+    advance(3_000);
+    const stopped = host.stop();
+    await vi.waitFor(async () => expect(await store.get(id)).toBeTruthy());
+    expect((await store.get(id))!.peaks).toEqual([]);
+    read([0.5, 0.5]);
+    await stopped;
+    expect((await store.get(id))!.peaks.length).toBeGreaterThan(0);
+  });
+
+  describe("a take changed while its waveform is read", () => {
+    const midway = async () => {
+      const all = setup();
+      let read: (peaks: number[]) => void = () => {};
+      all.env.peaks = () => new Promise((resolve) => (read = resolve));
+      const { id } = (await all.host.handle({ action: "record" }, true)) as {
+        id: string;
+      };
+      all.recorders[0]!.chunk(500);
+      all.advance(3_000);
+      const stopped = all.host.stop();
+      await vi.waitFor(async () =>
+        expect(await all.store.get(id)).toBeTruthy(),
+      );
+      return { ...all, id, stopped, read: () => read([0.5, 0.5]) };
+    };
+
+    it("keeps its new name and note", async () => {
+      const { host, id, stopped, read, store } = await midway();
+      await host.rename(id, "Verse");
+      await host.handle({ action: "note", id, note: "Rushed" }, true);
+      read();
+      expect(await stopped).toMatchObject({
+        id,
+        name: "Verse",
+        note: "Rushed",
+      });
+      const kept = (await store.get(id))!;
+      expect(kept).toMatchObject({ name: "Verse", note: "Rushed" });
+      expect(kept.peaks.length).toBeGreaterThan(0);
+    });
+
+    it("stays deleted, and isn't told of as finished", async () => {
+      const { host, id, stopped, read, store, states } = await midway();
+      await host.remove(id);
+      read();
+      expect(await stopped).toBeNull();
+      expect(await store.get(id)).toBeFalsy();
+      expect(states.some((state) => state.finished)).toBe(false);
+    });
+  });
+
   it("plays a quiet take louder, as one gain to -6 dBFS, and keeps its file as recorded", async () => {
     const { host, env, advance, recorders, audios, store } = setup();
     // A faint microphone: the loudest moment is -28 dBFS.
@@ -323,6 +383,37 @@ describe("the app's take recorder", () => {
       refStart: 12,
       rate: 0.75,
     });
+  });
+
+  it("lets the microphone go when the browser can't record from it", async () => {
+    for (const broken of ["made", "started"]) {
+      const { host, env, tracks } = setup();
+      const create = env.createRecorder;
+      env.createRecorder = (...args) => {
+        const fail = (): never => {
+          throw new Error("not supported");
+        };
+        if (broken === "made") return fail();
+        return Object.assign(create(...args), { start: fail });
+      };
+      await expect(host.handle({ action: "record" }, true)).rejects.toThrow();
+      expect(tracks.map((track) => track.stopped)).toEqual([true]);
+    }
+  });
+
+  it("stops the reference once, also when the browser ends the recording itself", async () => {
+    const own = setup();
+    await own.host.handle({ action: "record", withReference: true }, true);
+    own.advance(1_000);
+    await own.host.stop();
+    expect(own.reference.stopped).toBe(1);
+
+    const ended = setup();
+    await ended.host.handle({ action: "record", withReference: true }, true);
+    ended.advance(1_000);
+    ended.recorders[0]!.stop();
+    await flush();
+    expect(ended.reference.stopped).toBe(1);
   });
 
   /** The browser's microphone prompt stays open until `allow` is called. */
@@ -491,6 +582,21 @@ describe("the app's take recorder", () => {
     await expect(host.handle({ action: "record" }, true)).rejects.toThrow(
       /Delete some/,
     );
+  });
+
+  it("keeps a new name and new notes that arrive at once", async () => {
+    const { host } = setup({ takes: [stored("take-mine0001", "sing-back")] });
+    await Promise.all([
+      host.handle(
+        { action: "rename", id: "take-mine0001", name: "Best" },
+        false,
+      ),
+      host.handle({ action: "note", id: "take-mine0001", note: "Slow" }, false),
+    ]);
+    expect((await host.list())[0]).toMatchObject({
+      name: "Best",
+      note: "Slow",
+    });
   });
 
   it("lists this tool's takes, and others' only for tools that aren't from the community", async () => {
@@ -699,5 +805,34 @@ describe("trimPeaks", () => {
       ),
     ).toHaveLength(TAKES_LIMITS.peaks);
     expect(trimPeaks([], 1, 1)).toEqual([]);
+  });
+});
+
+describe("after this page slept, its own clock behind the tool's", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    clockShift();
+  });
+  /** The page's performance.now() stood still for a minute. Returns what clockShift() makes of it. */
+  function asleep() {
+    const behind = () => performance.timeOrigin + performance.now() + 60_000;
+    vi.spyOn(Date, "now").mockImplementation(behind);
+    const shift = clockShift();
+    expect(Math.round(shift / 100)).toBe(600);
+    return shift;
+  }
+
+  it("a take asked for by the tool's time begins then, and is answered in the tool's time", async () => {
+    const shift = asleep();
+    const { host, advance } = setup();
+    const { startAt } = (await host.handle(
+      { action: "record", startAt: 1_002_000 + shift },
+      true,
+    )) as { startAt: number };
+    expect(startAt).toBeCloseTo(1_002_000 + shift, 3);
+    expect(host.state.status).toBe("waiting");
+    advance(2_500);
+    expect(host.state.status).toBe("recording");
+    expect(host.state.time).toBeCloseTo(0.5);
   });
 });

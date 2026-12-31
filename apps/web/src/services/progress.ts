@@ -10,6 +10,8 @@ export interface ProgressRepository {
   /** Everything saved, by tool id. */
   list(): Promise<{ toolId: string; data: unknown }[]>;
   clearAll(): Promise<void>;
+  /** From the server only: what it has and when that was saved (ms), or null when it has nothing. */
+  loadDated?(toolId: string): Promise<{ data: unknown; at: number } | null>;
 }
 
 const PREFIX = "practice-lab:progress:";

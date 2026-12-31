@@ -328,6 +328,8 @@ export interface SandboxOptions {
 }
 
 const MAX_EVENTS = 1_000;
+/** The fewest taps lab.timing.begin measures from (its analyzeTapCalibration: 60% of eight clicks). */
+const MIN_MEASURED_TAPS = 5;
 /** An error this soon after the tool loaded counts as one while starting: it may have left the tool half drawn. */
 export const START_ERROR_WINDOW_MS = 2_000;
 /** How long a tool may take to say it took the file it was given; reading it comes after. */
@@ -1216,8 +1218,11 @@ export class SandboxController {
         return;
       case "output-offset": {
         // The musician tapped along in the tool: keep it for this output, for every tool. Saving tells
-        // the output watchers, this one included, so the tool hears the stored value back.
+        // the output watchers, this one included, so the tool hears the stored value back. Every tool then
+        // goes by it, so not from one that nobody just tapped in, nor with fewer taps than measuring takes.
         const { type: _type, ...measurement } = message;
+        if (measurement.taps < MIN_MEASURED_TAPS || !this.#pressedInTool())
+          return;
         saveOutputOffset(measurement);
         return;
       }

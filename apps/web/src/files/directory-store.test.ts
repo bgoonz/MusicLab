@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DirectoryStore } from "./directory-store";
-import { FakeDirectory } from "./fake-directory";
+import { FakeDirectory, type FakeFile } from "./fake-directory";
 import { NameError } from "./store";
 
 const text = (value: string) => new Blob([value], { type: "text/plain" });
@@ -98,6 +98,97 @@ describe.each([
     expect(await (await store.read(cased)).text()).toBe("1");
   });
 
+  it("keeps a folder with somebody's hidden files when its last visible file goes", async () => {
+    const { root, store } = setUp();
+    const score = await store.save(["Sheet music", "Bach"], "A.xml", text("1"));
+    const bach = await (
+      await root.getDirectoryHandle("Sheet music")
+    ).getDirectoryHandle("Bach");
+    await bach.getFileHandle(".backup", { create: true });
+    await store.remove(score);
+    expect(root.tree()).toEqual(["Sheet music/Bach/.backup"]);
+    // What the Finder leaves goes with the folder.
+    const other = await store.save(
+      ["Sheet music", "Satie"],
+      "B.xml",
+      text("2"),
+    );
+    const satie = await (
+      await root.getDirectoryHandle("Sheet music")
+    ).getDirectoryHandle("Satie");
+    await satie.getFileHandle(".DS_Store", { create: true });
+    await store.remove(other);
+    expect(root.tree()).toEqual(["Sheet music/Bach/.backup"]);
+  });
+
+  it("never overwrites a file whose accents are written the other way", async () => {
+    const { root, store } = setUp();
+    // As a Mac program writes it: e and an accent.
+    const theirs = "Cafe\u0301.gp5";
+    const gigs = await root.getDirectoryHandle("Gigs", { create: true });
+    const file = await gigs.getFileHandle(theirs, { create: true });
+    const writable = await file.createWritable();
+    await writable.write(text("the first"));
+    await writable.close();
+    const saved = await store.save(["Gigs"], "Caf\u00e9.gp5", text("second"));
+    expect(saved.name).toBe("Caf\u00e9 (2).gp5");
+    const other = await store.save(["Other"], "Caf\u00e9.gp5", text("third"));
+    const moved = await store.move(other, ["Gigs"]);
+    expect(moved.name).toBe("Caf\u00e9 (3).gp5");
+    const own = (await store.all()).find((entry) => entry.name === theirs)!;
+    // Typed again the other way: the same file, still there.
+    const again = await store.rename(own, "Caf\u00e9.gp5");
+    expect(await (await store.read(again)).text()).toBe("the first");
+    expect((await store.all()).map((entry) => entry.name)).toHaveLength(3);
+    // Its own folder, written the other way.
+    const cafe = await store.save(["Caf\u00e9"], "Set.txt", text("x"));
+    expect(await store.move(cafe, ["Cafe\u0301"])).toBe(cafe);
+  });
+
+  it("lists the rest when a file goes while it lists, and fails when the folder does", async () => {
+    const { root, store } = setUp();
+    await store.save(["Tools"], "A.html", text("a"));
+    await store.save(["Tools"], "B.html", text("b"));
+    const tools = root.entries.get("Tools") as FakeDirectory;
+    const gone = Object.assign(new Error("Missing"), { name: "NotFoundError" });
+    const a = tools.entries.get("A.html") as FakeFile;
+    a.getFile = () => Promise.reject(gone);
+    expect((await store.all()).map((entry) => entry.name)).toEqual(["B.html"]);
+    // The disk was unplugged halfway: an error, not a folder with fewer files.
+    a.getFile = () => {
+      root.values = () => {
+        throw gone;
+      };
+      return Promise.reject(gone);
+    };
+    await expect(store.list(["Tools"])).rejects.toBe(gone);
+    // Any other error is one.
+    const refused = new Error("Not allowed");
+    a.getFile = () => Promise.reject(refused);
+    await expect(store.list(["Tools"])).rejects.toBe(refused);
+  });
+
+  it("a save that fails leaves no empty file, and deletes nobody else's", async () => {
+    const { root, store } = setUp();
+    await store.makeFolder(["Tools"]);
+    const tools = root.entries.get("Tools") as FakeDirectory;
+    const make = tools.getFileHandle.bind(tools);
+    const full = new Error("The disk is full");
+    let bytes = "";
+    tools.getFileHandle = async (name, options) => {
+      const file = (await make(name, options)) as FakeFile;
+      file.bytes = text(bytes);
+      file.createWritable = () => Promise.reject(full);
+      return file;
+    };
+    await expect(store.save(["Tools"], "A.html", text("a"))).rejects.toBe(full);
+    expect(root.tree()).toEqual(["Tools/"]);
+    // Another program put a file there at that very moment.
+    bytes = "theirs";
+    await expect(store.save(["Tools"], "A.html", text("a"))).rejects.toBe(full);
+    expect(root.tree()).toEqual(["Tools/A.html"]);
+  });
+
   it("moves a file and tidies the tool folder it leaves empty", async () => {
     const { root, store } = setUp();
     const take = await store.save(
@@ -123,6 +214,20 @@ describe.each([
     expect(root.tree()).toEqual(["Recordings/"]);
     // Deleting what's already gone is fine.
     await store.remove(take);
+  });
+
+  it("deletes and reads the file it was given, not one whose name differs by a space", async () => {
+    const { root, store } = setUp();
+    const mine = await store.save(["Recordings"], "Take.m4a", text("mine"));
+    const dir = await root.getDirectoryHandle("Recordings");
+    const other = await dir.getFileHandle(" Take.m4a", { create: true });
+    const writable = await other.createWritable();
+    await writable.write(text("other"));
+    await writable.close();
+    const spaced = { ...mine, name: " Take.m4a" };
+    expect(await (await store.read(spaced)).text()).toBe("other");
+    await store.remove(spaced);
+    expect((await store.all()).map((file) => file.name)).toEqual(["Take.m4a"]);
   });
 
   it("refuses a name that would leave My files", async () => {

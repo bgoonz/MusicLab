@@ -43,6 +43,9 @@ const c = classes(styles);
 
 // ---------- moderation ----------
 
+/** How many the lists read, newest first; at the limit the headings say so. */
+const NEWEST = { reports: 50, published: 200 };
+
 interface Report {
   id: string;
   publishedId: string;
@@ -62,24 +65,27 @@ export function Moderation({ db }: { db: Firestore }) {
   );
   const [message, setMessage] = useState("");
   const [records, setRecords] = useState<ModerationRecord[]>([]);
+  const [recordsUnread, setRecordsUnread] = useState(false);
   const { tools, user } = useServices();
 
   async function refresh() {
-    setRecords(await listModeration(db).catch(() => []));
+    const known = await listModeration(db).catch(() => null);
+    setRecordsUnread(known === null);
+    if (known) setRecords(known);
     const [open, all] = await Promise.all([
       getDocs(
         query(
           collection(db, "reports"),
           where("status", "==", "open"),
           orderBy("createdAt", "desc"),
-          limit(50),
+          limit(NEWEST.reports),
         ),
       ),
       getDocs(
         query(
           collection(db, "community"),
           orderBy("updatedAt", "desc"),
-          limit(200),
+          limit(NEWEST.published),
         ),
       ),
     ]);
@@ -133,11 +139,16 @@ export function Moderation({ db }: { db: Firestore }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh is rebuilt each render; load only when db changes
   }, [db]);
 
-  async function unpublish(
-    publishedId: string,
-    title: string,
-    reportId?: string,
-  ) {
+  const openReportsOn = (publishedId: string) =>
+    getDocs(
+      query(
+        collection(db, "reports"),
+        where("publishedId", "==", publishedId),
+        where("status", "==", "open"),
+      ),
+    );
+
+  async function unpublish(publishedId: string, title: string) {
     if (
       !(await confirm({
         title: `Unpublish "${title}"?`,
@@ -155,24 +166,45 @@ export function Moderation({ db }: { db: Firestore }) {
       await freshSignIn();
       await deleteDoc(doc(db, "community", publishedId));
       await deleteDoc(doc(db, "underReview", publishedId)).catch(() => {});
-      if (reportId)
-        await updateDoc(doc(db, "reports", reportId), {
-          status: "removed",
-          resolvedAt: Date.now(),
-        });
-      setMessage(`Unpublished "${title}".`);
-      void logAdminAction(db, user.email, {
-        action: "Unpublished a tool",
-        target: title,
-      });
-      await refresh();
     } catch (e) {
-      setMessage(`Couldn't unpublish: ${(e as Error).message}`);
+      return setMessage(`Couldn't unpublish: ${(e as Error).message}`);
     }
+    setMessage(`Unpublished "${title}".`);
+    void logAdminAction(db, user.email, {
+      action: "Unpublished a tool",
+      target: title,
+    });
+    // Every report on it is answered by this, whichever list it was unpublished from.
+    try {
+      await Promise.all(
+        (await openReportsOn(publishedId)).docs.map((report) =>
+          updateDoc(report.ref, { status: "removed", resolvedAt: Date.now() }),
+        ),
+      );
+    } catch (e) {
+      setMessage(
+        `Unpublished "${title}", but couldn't close its reports: ${(e as Error).message}`,
+      );
+    }
+    await reread();
   }
+
+  /** After a change: the change stands even when the lists can't be read again. */
+  const reread = () =>
+    refresh().catch((e: unknown) =>
+      setMessage(
+        (said) =>
+          `${said} Couldn't read the lists again: ${(e as Error).message}`,
+      ),
+    );
 
   /** Warn or ban a publisher. A ban also stops new publishing and reviews (firestore.rules). */
   async function moderate(entry: PublishedTool, status: ModerationStatus) {
+    if (
+      status === "warned" &&
+      records.some((r) => r.uid === entry.ownerId && r.status === "banned")
+    )
+      return setMessage(`${entry.ownerName} is banned. Lift the ban first.`);
     const note = await ask({
       title:
         status === "banned"
@@ -217,7 +249,7 @@ export function Moderation({ db }: { db: Firestore }) {
         target: entry.ownerName,
         detail: note.trim(),
       });
-      await refresh();
+      await reread();
     } catch (e) {
       setMessage(`Couldn't save: ${(e as Error).message}`);
     }
@@ -250,32 +282,33 @@ export function Moderation({ db }: { db: Firestore }) {
       action: record.status === "banned" ? "Lifted a ban" : "Lifted a warning",
       target: record.name,
     });
-    await refresh();
+    await reread();
   }
 
   async function dismiss(report: Pick<Report, "id" | "publishedId">) {
-    await updateDoc(doc(db, "reports", report.id), {
-      status: "dismissed",
-      resolvedAt: Date.now(),
-    });
-    // Back into search once no report on the tool is still open.
-    const others = await getDocs(
-      query(
-        collection(db, "reports"),
-        where("publishedId", "==", report.publishedId),
-        where("status", "==", "open"),
-        limit(1),
-      ),
-    );
-    if (others.empty)
-      await deleteDoc(doc(db, "underReview", report.publishedId)).catch(
-        () => {},
-      );
+    try {
+      await updateDoc(doc(db, "reports", report.id), {
+        status: "dismissed",
+        resolvedAt: Date.now(),
+      });
+    } catch (e) {
+      return setMessage(`Couldn't dismiss it: ${(e as Error).message}`);
+    }
+    setMessage("Dismissed the report.");
     void logAdminAction(db, user.email, {
       action: "Dismissed a report",
       target: report.id,
     });
-    await refresh();
+    // Back into search once no report on the tool is still open.
+    try {
+      if ((await openReportsOn(report.publishedId)).empty)
+        await deleteDoc(doc(db, "underReview", report.publishedId));
+    } catch (e) {
+      setMessage(
+        `Dismissed the report, but the tool may still be hidden from search: ${(e as Error).message}`,
+      );
+    }
+    await reread();
   }
 
   // Stable callbacks, so the grids keep their sort while the page re-renders.
@@ -286,8 +319,7 @@ export function Moderation({ db }: { db: Firestore }) {
     [],
   );
   const onUnpublishReport = useCallback((row: ReportRow) => {
-    if (row.entry)
-      void act.current.unpublish(row.entry.id, row.entry.title, row.id);
+    if (row.entry) void act.current.unpublish(row.entry.id, row.entry.title);
   }, []);
   const onWarn = useCallback(
     (entry: PublishedTool) => void act.current.moderate(entry, "warned"),
@@ -327,13 +359,19 @@ export function Moderation({ db }: { db: Firestore }) {
           {message}
         </p>
       )}
-      <h3>Open reports</h3>
+      <h3>
+        Open reports
+        {reports?.length === NEWEST.reports && ` (newest ${NEWEST.reports})`}
+      </h3>
       <ReportsGrid
         rows={reportRows}
         onDismiss={onDismiss}
         onUnpublish={onUnpublishReport}
       />
-      <h3>Published tools ({published.length})</h3>
+      <h3>
+        Published tools ({published.length === NEWEST.published && "newest "}
+        {published.length})
+      </h3>
       <CommunityPictures
         db={db}
         published={published}
@@ -359,7 +397,15 @@ export function Moderation({ db }: { db: Firestore }) {
         onBan={onBan}
         onUnpublish={onUnpublishTool}
       />
-      <h3>Warned and banned publishers ({records.length})</h3>
+      <h3>
+        Warned and banned publishers
+        {recordsUnread ? "" : ` (${records.length})`}
+      </h3>
+      {recordsUnread && (
+        <p className={c("error small")} role="alert">
+          Couldn't read who is warned or banned. Reload the page to try again.
+        </p>
+      )}
       <RecordsGrid rows={records} onLift={onLift} />
     </Card>
   );

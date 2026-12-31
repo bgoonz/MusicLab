@@ -11,6 +11,7 @@ import {
 } from "./score";
 import { swingOf } from "../score/sheet-timing";
 import { joinNotes } from "./lines";
+import { pieces } from "./notation-pieces";
 import { reduceChords } from "./reduce";
 import { findRhythm } from "./rhythm";
 import {
@@ -134,6 +135,18 @@ describe("romanNumeral", () => {
       "V7",
       "III",
     ]);
+  });
+
+  it("keeps the whole of a major ninth's name", () => {
+    const c = {
+      tonic: 0,
+      mode: "major" as const,
+      name: "C major",
+      confidence: 1,
+    };
+    expect(
+      ["Cmaj9", "Dm9", "Cmaj7", "Am6"].map((s) => romanNumeral(s, c)),
+    ).toEqual(["Imaj9", "ii9", "Imaj7", "vi6"]);
   });
 });
 
@@ -419,6 +432,171 @@ describe("songScore", () => {
     expect(
       keyFifths({ tonic: 3, mode: "major", name: "", confidence: 1 }),
     ).toBe(-3);
+  });
+});
+
+describe("MusicXML spelling and lengths", () => {
+  const scoreOf = (over: Partial<SongScore>): SongScore => ({
+    title: "",
+    key: null,
+    tempo: 100,
+    meter: { beats: 4, beatType: 4 },
+    pickup: 0,
+    bars: 1,
+    parts: [],
+    chords: [],
+    sections: [],
+    ...over,
+  });
+  const SIGNS: Record<string, string> = { "1": "#", "-1": "b", "2": "x" };
+  const pitches = (tonic: number, mode: "major" | "minor", midis: number[]) => {
+    const xml = toMusicXML(
+      scoreOf({
+        key: { tonic, mode, name: "", confidence: 1 },
+        parts: [
+          {
+            name: "Melody",
+            clef: "treble",
+            notes: midis.map((midi, i) => ({
+              start: i * 12,
+              length: 12,
+              midi,
+            })),
+          },
+        ],
+      }),
+    );
+    return [
+      ...xml.matchAll(
+        /<step>(.)<\/step>(?:<alter>(-?\d)<\/alter>)?<octave>(\d)</g,
+      ),
+    ].map((m) => m[1]! + (SIGNS[m[2] ?? ""] ?? "") + m[3]);
+  };
+
+  it("writes the leading note as the raised seventh, and C flat in its own octave", () => {
+    expect(pitches(2, "minor", [61, 62, 70])).toEqual(["C#4", "D4", "Bb4"]);
+    expect(pitches(7, "minor", [66, 67, 63])).toEqual(["F#4", "G4", "Eb4"]);
+    // G flat major: B4's sound is C flat 5.
+    expect(pitches(6, "major", [71, 70, 66])).toEqual(["Cb5", "Bb4", "Gb4"]);
+    expect(pitches(8, "minor", [67, 68])).toEqual(["Fx4", "G#4"]);
+    expect(pitches(0, "major", [60, 71])).toEqual(["C4", "B4"]);
+  });
+
+  it("ties a note that ends in a triplet as a quarter and a triplet quarter, its bracket whole", () => {
+    const four = { beats: 4, beatType: 4 } as const;
+    const plain = (at: number, length: number) =>
+      pieces(at, length, four).map((p) => [p.length, p.type, p.triplet]);
+    expect(plain(0, 20)).toEqual([
+      [12, "quarter", false],
+      [8, "quarter", true],
+    ]);
+    expect(plain(6, 10)).toEqual([
+      [6, "eighth", false],
+      [4, "eighth", true],
+    ]);
+    // Lengths off the triplets are as they were.
+    expect(plain(0, 18)).toEqual([[18, "quarter", false]]);
+    expect(plain(12, 9)).toEqual([[9, "eighth", false]]);
+    const xml = toMusicXML(
+      scoreOf({
+        parts: [
+          {
+            name: "Melody",
+            clef: "treble",
+            notes: [
+              { start: 0, length: 20, midi: 72 },
+              { start: 20, length: 4, midi: 74 },
+            ],
+          },
+        ],
+      }),
+    );
+    expect(xml.match(/<tuplet type="(start|stop)"/g)).toEqual([
+      '<tuplet type="start"',
+      '<tuplet type="stop"',
+    ]);
+  });
+});
+
+describe("songScore when an instrument plays before and after the tune", () => {
+  const beat = 0.6;
+  // A tune of eight bars whose first bar line is at 10 s, and a guitar that starts alone, four bars before it,
+  // and plays on two bars after it. The tune sets the beat: nothing was heard in the audio.
+  const tune = Array.from({ length: 8 }, () => [1, 0.5, 0.5, 1, 1]).flat();
+  let at = 0;
+  const melody = tune.map((length, i) => {
+    const note = {
+      midi: [72, 74, 76, 77, 79][i % 5]!,
+      time: 10 + at * beat,
+      duration: length * beat * 0.9,
+      velocity: i % 5 ? 0.6 : 0.9,
+    };
+    at += length;
+    return note;
+  });
+  const guitar = Array.from({ length: 28 }, (_, i) =>
+    [52, 55, 60].map((midi) => ({
+      midi,
+      time: 10 + (i * 2 - 16) * beat,
+      duration: beat * 1.8,
+      velocity: 0.6,
+    })),
+  ).flat();
+  const band = (otherNotes: typeof guitar) =>
+    songScore([], null, null, {
+      layout: "band",
+      melodyNotes: melody,
+      bass: false,
+      otherNotes,
+      meter: { beats: 4, beatType: 4 },
+      tempo: 100,
+    });
+
+  it("writes the intro and the outro, in bars of their own", () => {
+    const score = band(guitar);
+    const [line, other] = score.parts;
+    // Every strum is there, half a bar apart, from the first bar to the last.
+    expect(other!.notes).toHaveLength(guitar.length);
+    expect([...new Set(other!.notes.map((n) => n.start))]).toEqual(
+      Array.from({ length: 28 }, (_, i) => i * 24),
+    );
+    expect(score.pickup).toBe(0);
+    expect(score.bars).toBe(14);
+    expect(line!.notes[0]!.start).toBe(4 * 48);
+    expect(line!.notes).toHaveLength(melody.length);
+    expect(score.timeOf!(0)).toBeCloseTo(10 - 16 * beat, 1);
+    expect(score.tempo).toBe(100);
+  });
+
+  it("follows an intro played a little slower than the tune", () => {
+    // Two percent slower: at the tune's own tempo the first strum would be a third of a beat out.
+    const slow = guitar.map((n) =>
+      n.time < 10 ? { ...n, time: 10 - (10 - n.time) * 1.02 } : n,
+    );
+    const starts = band(slow).parts[1]!.notes.map((n) => n.start);
+    expect([...new Set(starts)]).toEqual(
+      Array.from({ length: 28 }, (_, i) => i * 24),
+    );
+  });
+
+  it("writes a guitar that comes in a beat before the tune as a pickup", () => {
+    const score = band(
+      guitar
+        .filter((n) => n.time > 9.9)
+        .concat([{ midi: 52, time: 10 - beat, duration: 0.5, velocity: 0.6 }]),
+    );
+    expect(score.pickup).toBe(12);
+    expect(score.parts[1]!.notes[0]).toMatchObject({ start: -12, midi: 52 });
+    expect(score.parts[0]!.notes[0]!.start).toBe(0);
+  });
+
+  it("changes nothing for the lines that set the beat", () => {
+    const alone = band([]);
+    const score = band(guitar);
+    expect(
+      score.parts[0]!.notes.map((n) => [n.start - 4 * 48, n.length]),
+    ).toEqual(alone.parts[0]!.notes.map((n) => [n.start, n.length]));
+    expect(score.tempo).toBe(alone.tempo);
   });
 });
 
@@ -713,6 +891,49 @@ describe("songScore with the instruments named", () => {
     });
     expect(alone.parts.map((p) => p.name)).toEqual(["Electric Piano"]);
     expect(alone.parts[0]!.notes.length).toBeGreaterThan(0);
+  });
+});
+
+describe("a swung song's pickup", () => {
+  const beat = 0.5;
+  // Eighths swung two to one, in 4/4 at 120, after a pickup of `lead` written ticks.
+  const swung = (lead: number[]) => {
+    const second = (tick: number) => {
+      const b = Math.floor(tick / 12);
+      return (
+        2 + (b + (tick - b * 12 === 6 ? 2 / 3 : (tick - b * 12) / 12)) * beat
+      );
+    };
+    const ticks = [
+      ...lead,
+      ...Array.from({ length: 8 }, (_, bar) =>
+        [0, 6, 12, 18, 24, 30, 36].map((t) => bar * 48 + t),
+      ).flat(),
+    ];
+    return ticks.map((t, i) => ({
+      midi: 60 + (i % 7),
+      time: second(t),
+      duration: ((second(ticks[i + 1] ?? t + 12) - second(t)) * 9) / 10,
+      velocity: ((t % 48) + 48) % 48 === 0 ? 0.9 : 0.6,
+    }));
+  };
+  const grid = {
+    beats: Array.from({ length: 40 }, (_, i) => i * beat),
+    downbeats: Array.from({ length: 9 }, (_, i) => 2 + i * 4 * beat),
+  };
+
+  it("is written, from the and of four and from the and of three", () => {
+    for (const lead of [[-6], [-18, -12, -6]]) {
+      const notes = swung(lead);
+      const score = songScore(notes, null, null, { layout: "line", grid });
+      expect(score.swing).toBe(true);
+      expect(score.pickup).toBe(-lead[0]!);
+      expect(score.parts[0]!.notes).toHaveLength(notes.length);
+      expect(score.parts[0]!.notes[0]).toMatchObject({
+        start: lead[0]!,
+        midi: 60,
+      });
+    }
   });
 });
 

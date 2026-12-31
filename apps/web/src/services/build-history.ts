@@ -28,6 +28,8 @@ export interface BuildEntry {
   error: string | null;
   /** For a change or fix: the tool it was made to, so a failed change can be tried again there. */
   baseToolId?: string | null;
+  /** The Workshop page that offers it (a build whose save failed is kept for that page). */
+  page?: string;
   /**
    * A Worker request's run id and how to save its result, so a build whose stream broke (iOS, Safari in
    * the background) can be collected when the Workshop opens again, even after a reload.
@@ -45,12 +47,21 @@ export interface RunInfo {
   madeWith?: MadeWith;
   /** How the request began (workshop/delivery.ts), for the delivered stage after a reconnect. */
   step?: "first_pass" | "auto_repair" | "manual_fix";
+  /** Who has the result: the hosted service ("free", credits too) or this computer's server. */
+  sentTo?: "free" | "server" | "browser";
+  /** The Workshop page it was started on. */
+  startedOn?: string;
 }
 
 export const MAX_ENTRIES = 50;
 export const PROMPT_CHARS = 500;
 /** A "running" entry older than this was cut off (the tab closed); show it as failed. */
 export const STALE_MS = 15 * 60_000;
+/**
+ * One with a run id is asked about for as long as the Worker keeps its result (RUN_RESULT_KEEP_MS): the
+ * Worker's answer says whether it finished, and it may have been counted or charged.
+ */
+export const COLLECT_MS = 24 * 60 * 60_000;
 
 const key = (owner: string) => `practice-lab:build-history:${owner}`;
 
@@ -77,7 +88,8 @@ function write(owner: string, entries: BuildEntry[]) {
 export function normalize(entries: BuildEntry[], now: number): BuildEntry[] {
   return [...entries]
     .map((entry) =>
-      entry.status === "running" && now - entry.startedAt > STALE_MS
+      entry.status === "running" &&
+      now - entry.startedAt > (entry.run ? COLLECT_MS : STALE_MS)
         ? {
             ...entry,
             status: "failed" as const,
@@ -194,6 +206,11 @@ export function collectableBuilds(
   );
 }
 
+/** The Worker never has this one after all (the musician's own key makes it): nothing to collect there. */
+export function forgetBuildRun(owner: string, id: string) {
+  write(owner, update(read(owner), id, { run: undefined }));
+}
+
 export function finishBuild(
   owner: string,
   id: string,
@@ -202,6 +219,7 @@ export function finishBuild(
     toolId?: string;
     title?: string;
     error?: string;
+    page?: string;
   },
   now = Date.now(),
 ) {
@@ -211,6 +229,7 @@ export function finishBuild(
     toolId: result.toolId ?? null,
     title: result.title ?? null,
     error: result.error?.slice(0, 300) ?? null,
+    ...(result.page ? { page: result.page } : {}),
   });
   write(owner, normalize(entries, now));
   if (workshopsOpen === 0) {

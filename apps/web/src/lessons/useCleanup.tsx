@@ -40,15 +40,21 @@ export function useLessonCleanup() {
     runId: string;
     cancel?: (runId: string) => Promise<void>;
   } | null>(null);
-  const last = useRef<string | null>(null);
 
-  useEffect(() => () => abort.current?.abort(), []);
+  /** Stops it at the Worker too: cut off here only, it would finish there and use up a request. */
+  const cancel = () => {
+    abort.current?.abort();
+    const run = running.current;
+    if (run?.cancel) void run.cancel(run.runId);
+  };
+  // Leaving the page: nobody would get the notes.
+  useEffect(() => () => cancel(), []);
 
+  /** `replace` stops the free run that's already going and cleans up this transcript instead. */
   async function run(
     transcript: string,
     replace = false,
   ): Promise<{ digest: LessonDigest; usage?: GenerateUsage } | null> {
-    last.current = transcript;
     const generator = ai.assistGenerator();
     if (!generator) {
       ai.askForAi();
@@ -132,15 +138,7 @@ export function useLessonCleanup() {
   return {
     state,
     run,
-    cancel: () => {
-      abort.current?.abort();
-      const run = running.current;
-      if (run?.cancel) void run.cancel(run.runId);
-    },
-    /** Stop the free run that's already going and clean up this transcript instead. */
-    replaceRunning: () => {
-      if (last.current) void run(last.current, true);
-    },
+    cancel,
     hasKey: ai.assistSource !== "none",
     ready: ai.ready,
     openKeySettings: ai.openKeySettings,

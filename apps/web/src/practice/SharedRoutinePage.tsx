@@ -7,7 +7,8 @@ import { usePageMeta } from "../app/page-meta";
 import { NotFoundPage, loadScreen, useLoad } from "../app/load";
 import { explainActionError } from "../app/load-state";
 import { ActionError, useSignIn } from "../app/action";
-import { t } from "../i18n";
+import { showNotice } from "../app/undo";
+import { t, intlLocale } from "../i18n";
 import { TEMPLATES } from "../library/templates";
 import {
   getShared,
@@ -129,13 +130,21 @@ export function SharedRoutinePage() {
     if (!shared) return;
     setBusy(true);
     setError("");
+    const leftOut: string[] = [];
     try {
       const routine = await importShared(shared, {
         userId: user.id,
         tools,
         community,
         routines,
+        leftOut: (title) => leftOut.push(title),
       });
+      if (leftOut.length)
+        showNotice(
+          t("Left out, because its tool isn't published any more: {titles}", {
+            titles: leftOut.join(", "),
+          }),
+        );
       navigate(`/routines/${routine.id}`);
     } catch (e) {
       setError(explainActionError(t("Couldn't add it."), e));
@@ -207,7 +216,7 @@ export function SharedRoutinePage() {
                   <strong>{recap.name}</strong>{" "}
                   <span className={c("muted small")}>
                     ·{" "}
-                    {new Date(recap.endedAt).toLocaleString(undefined, {
+                    {new Date(recap.endedAt).toLocaleString(intlLocale(), {
                       dateStyle: "medium",
                       timeStyle: "short",
                     })}{" "}
