@@ -572,46 +572,52 @@ describe("paid requests stay within bounds", () => {
       expect(t.calls).toHaveLength(1);
     });
 
-    it("keeps room for a correction when a chosen plan model is too slow, within the same hold", async () => {
-      let builds = 0;
-      const slowPlan: ChatModel = {
-        complete: async (request) => {
-          if (isPlan(request)) throw new Error("stopped at the time limit");
-          builds++;
-          return {
-            text: builds === 1 ? "not a tool" : TOOL_REPLY,
-            finishReason: "stop",
-            usage: {
-              model: request.model,
-              promptTokens: 1,
-              completionTokens: 1,
-              cachedTokens: 0,
-              cost: 0.8,
-            },
-          };
-        },
-      };
-      const t = paidSetup(0.1, undefined, slowPlan, {
-        billing: autoModels,
-        brief: true,
-      });
-      await t.ledger.credit({
-        uid: "a",
-        kind: "grant",
-        amountMicro: 5_000_000,
-        now: 1,
-      });
-      await t.build("a", {
-        mode: "create",
-        prompt: "a drone",
-        model: "anthropic/claude-opus-5.5",
-        planModel: "anthropic/claude-haiku-5.5",
-        payWith: "credits",
-      });
-      expect(builds).toBe(2);
-      // Charged what is known, never more than the $2 it held.
-      expect((await t.ledger.balance("a")).balanceMicro).toBe(3_400_000);
-    });
+    it.each([
+      ["a chosen plan model", { planModel: "anthropic/claude-haiku-5.5" }],
+      ["the usual plan", {}],
+    ])(
+      "keeps room for a correction when %s is too slow, within the same hold",
+      async (_, choice) => {
+        let builds = 0;
+        const slowPlan: ChatModel = {
+          complete: async (request) => {
+            if (isPlan(request)) throw new Error("stopped at the time limit");
+            builds++;
+            return {
+              text: builds === 1 ? "not a tool" : TOOL_REPLY,
+              finishReason: "stop",
+              usage: {
+                model: request.model,
+                promptTokens: 1,
+                completionTokens: 1,
+                cachedTokens: 0,
+                cost: 0.8,
+              },
+            };
+          },
+        };
+        const t = paidSetup(0.1, undefined, slowPlan, {
+          billing: autoModels,
+          brief: true,
+        });
+        await t.ledger.credit({
+          uid: "a",
+          kind: "grant",
+          amountMicro: 5_000_000,
+          now: 1,
+        });
+        await t.build("a", {
+          mode: "create",
+          prompt: "a drone",
+          model: "anthropic/claude-opus-5.5",
+          ...choice,
+          payWith: "credits",
+        });
+        expect(builds).toBe(2);
+        // Charged what is known, never more than the $2 it held.
+        expect((await t.ledger.balance("a")).balanceMicro).toBe(3_400_000);
+      },
+    );
 
     it("ignores a choice sent with a free build", async () => {
       const t = setup({ reply, brief: true });
