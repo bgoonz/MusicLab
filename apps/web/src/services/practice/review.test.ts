@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SessionResult } from "@practice-lab/protocol";
 import { spacedReview } from "@practice-lab/sdk/spaced";
-import { dueReview, reviewSchedule } from "./review";
+import { dueReview, reviewSchedule, reviewedOutcome } from "./review";
 import { recentMissed, type DrillSource, type SessionRecord } from "./routines";
 
 const QUIZ: DrillSource = { kind: "template", file: "interval-ear" };
@@ -138,5 +138,55 @@ describe("dueReview", () => {
 
   it("returns nothing for a tool with no history", () => {
     expect(dueReview([], QUIZ)).toEqual([]);
+  });
+});
+
+describe("two drills of one tool in different modes", () => {
+  const of = (drillId: string, at: number, result: SessionResult) => {
+    const made = session(at, result);
+    made.drills[0]!.drillId = drillId;
+    return made;
+  };
+  const chords = Array.from({ length: 14 }, (_, i) => `chord ${i}`);
+
+  it("brings back this drill's own first, however old the other's are", () => {
+    const history = [
+      of("chords", start, { missed: chords, correctItems: [] }),
+      of("intervals", start + DAY, { missed: ["m6"], correctItems: ["P5"] }),
+    ];
+    const due = (drillId?: string) =>
+      dueReview(history, QUIZ, start + 2 * DAY, 12, drillId).map((d) => d.item);
+    expect(due("intervals")[0]).toBe("m6");
+    expect(due("intervals")).toHaveLength(12);
+    expect(due("chords")).not.toContain("m6");
+  });
+
+  it("also for a tool that only names misses", () => {
+    const history = [
+      of("intervals", start, { missed: ["m6"] }),
+      ...[1, 2, 3, 4, 5].map((n) =>
+        of("chords", start + n * DAY, { missed: chords }),
+      ),
+    ];
+    const due = dueReview(history, QUIZ, start + 9 * DAY, 12, "intervals");
+    expect(due[0]!.item).toBe("m6");
+    expect(due).toHaveLength(12);
+  });
+});
+
+describe("how the items brought back went", () => {
+  it("says only what the tool reported", () => {
+    expect(
+      reviewedOutcome(["a", "b", "c"], {
+        missed: ["a"],
+        correctItems: ["a", "b"],
+      }),
+    ).toEqual({ still: ["a"], known: ["b"], unasked: ["c"] });
+  });
+
+  it("claims nothing about the rest when the tool names no right items, or there is no result", () => {
+    const nothing = { still: [], known: [], unasked: [] };
+    expect(reviewedOutcome(["a"], { attempts: 4 })).toEqual(nothing);
+    expect(reviewedOutcome(["a"], null)).toEqual(nothing);
   });
 });

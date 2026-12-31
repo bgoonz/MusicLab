@@ -84,6 +84,11 @@ describe("drill time guards (C-5)", () => {
     expect(drillQuiet(OPEN_GUARD, 10_000 * s)).toBe(false);
   });
 
+  it("counts nothing for a sleep: ticks that far apart while the page shows", () => {
+    expect(guardedSeconds(OPEN_GUARD, 0, 3_600 * s)).toBe(0);
+    expect(guardedSeconds(OPEN_GUARD, 0, 60 * s)).toBe(60);
+  });
+
   it("applies both limits together", () => {
     expect(
       guardedSeconds({ hiddenAt: 0, soundAt: 590 * s }, 600 * s, 700 * s),

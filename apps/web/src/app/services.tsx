@@ -58,9 +58,11 @@ import {
   type RecordRepository,
 } from "../services/records";
 import type {
+  RoutineEdits,
   RoutineRecord,
   SessionRecord,
 } from "../services/practice/routines";
+import { forgetRoutineEdits } from "../services/practice/routine-edits-key";
 import type { CalendarWeek } from "../services/practice/calendar";
 import type { ExcerptRecord } from "../services/lessons/excerpts";
 import type { SetupRecord, SetupRepository } from "../services/tools/setups";
@@ -105,7 +107,7 @@ export interface Services {
   /** Files tools keep with lab.memory, on this device (owned by the account when signed in). */
   memoryFiles: MemoryFileStore;
   lessons: LessonRepository;
-  routines: EditableRecords<RoutineRecord>;
+  routines: EditableRecords<RoutineRecord> & Partial<RoutineEdits>;
   sessions: RecordRepository<SessionRecord>;
   /** The practice calendar, one record per week. */
   calendar: EditableRecords<CalendarWeek>;
@@ -217,7 +219,11 @@ export function createPlatform(): Platform {
         () => firebase.loadAuth().then((started) => started.service),
         {
           settled: () => accountWritesSettled(),
-          forgetProgress: (uid, all) => void forgetAccountProgress(uid, all),
+          forgetProgress: (uid, all) => {
+            forgetAccountProgress(uid, all);
+            // An edit still to be sent stays at sign-out, as progress does; all goes with the account.
+            if (all) forgetRoutineEdits(uid);
+          },
           markForClearing: () => markAccountCacheForClearing(),
           files: accountFiles(),
           restart: (to) => (to ? location.replace(to) : location.reload()),
@@ -248,9 +254,10 @@ export function createPlatform(): Platform {
         (loadingAccount ??= Promise.all([
           loadDb(),
           import("../services/firestore"),
+          import("../services/practice/routine-edits"),
         ])
-          .then(([db, { createAccountStorage }]) => {
-            accountStorage = createAccountStorage(db);
+          .then(([db, { createAccountStorage }, { keepingEdits }]) => {
+            accountStorage = keepingEdits(createAccountStorage(db));
             return accountStorage;
           })
           .catch((error: unknown) => {
@@ -359,11 +366,10 @@ export function ServicesProvider({
     };
   }, []);
 
-  const services = useMemo<Services>(() => {
+  const stored = useMemo(() => {
     const cloud = pageUser.isGuest ? null : account;
     return {
       auth: platform.auth,
-      user: pageUser,
       secrets: platform.secrets,
       community: platform.community,
       profiles: cloud?.profiles ?? noProfiles,
@@ -387,6 +393,13 @@ export function ServicesProvider({
     // Rebuild repositories when the account or its storage changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a new user object for the same account must not rebuild every repository
   }, [pageUser.id, platform, device, account]);
+  // Apart from the repositories: the same account's name or picture can come later.
+  const { id, name, email, photoUrl } = pageUser;
+  const services = useMemo<Services>(
+    () => ({ ...stored, user: pageUser }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a new object for the same person changes nothing on the page
+    [stored, id, name, email, photoUrl],
+  );
 
   useEffect(() => platform.analytics.visit(), [platform]);
   useEffect(() => {

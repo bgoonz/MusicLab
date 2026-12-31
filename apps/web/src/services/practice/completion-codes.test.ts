@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { describeCode, describeScore, scoresFrom } from "./completion-codes";
+import {
+  describeCode,
+  describeScore,
+  scoresFrom,
+  signedTime,
+} from "./completion-codes";
 
 describe("describeCode", () => {
   const good = {
@@ -105,4 +110,17 @@ describe("scores in completion codes", () => {
     ]);
     expect(scoresFrom([])).toEqual([]);
   });
+});
+
+it("a code for seconds doesn't say 0 min, and an undone only pass is no score", () => {
+  expect(signedTime(25)).toBe("under 1 min");
+  expect(signedTime(130)).toBe("at least 2 min");
+  const report = describeCode({ valid: true, shareId: "s", seconds: 25 }, "s");
+  expect(report.text).toContain("report: under 1 min with");
+  expect(
+    scoresFrom([
+      { title: "Clean reps", result: { attempts: 0, correct: 0 } },
+      { title: "Quiz", result: { attempts: 3, correct: 0 } },
+    ]),
+  ).toEqual([{ title: "Quiz", attempts: 3, correct: 0 }]);
 });
