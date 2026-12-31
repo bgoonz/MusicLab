@@ -85,7 +85,7 @@ parts once the song is separated; if that fails, the notes it wrote from the who
 
 The numbers were measured with BS-RoFormer's parts (services/stems), not Demucs's.
 
-### Its six parts, a model for each (built 31 December 2026, switched off)
+### Its six parts, a model for each (31 December 2026, only with `NOTES_PARTS`)
 
 `POST /transcribe?instruments=…&parts=bass|vocals|guitar|piano|rest|drums` with a WAV of six channels, for `AUTO` in `part_models.py`: `Notes` starts `Tsumugi` (keys, tune,
 bass) and `Dettato` (the guitar; the voice, on a second machine) at once, each on a T4 of its own, writes the voice, the drums and the beat itself meanwhile, and joins the parts. Dettato's voice is stopped
@@ -99,6 +99,7 @@ Tests: `test_door.py`, `test_part_models.py` (both in MuScriptor's environment) 
 - **Deploy the service**: `~/.local/bin/modal deploy services/transcription/app.py` (from the repo root). Its
   address, `https://bryan-guner--practice-lab-notes-notes-web.us-east.modal.run`, is `NOTES_URL` (plus
   `/transcribe`) in `apps/worker/wrangler.toml` and in the app's Content Security Policy (`firebase.json`).
+- **The models for each part off, or the version before them back**: [rollback](../../docs/rollback.md#notes-models).
 - **Measure on Modal**: `cd services/transcription && ~/.local/bin/modal run app.py::bench --path song.wav
   --instruments electric_bass,drums --gpu T4 --dtype float16` (no ticket, no front door).
 - **A test copy with its own secret**: `NOTES_SECRET_NAME=<a Modal secret with STEMS_SECRET, STEMS_ORIGINS and
