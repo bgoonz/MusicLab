@@ -100,14 +100,16 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ### 30 December 2026 — Bug hunt, round 2 (`claude/bug-hunt-round-2`, Claude Opus)
 
-Cut from `claude/dropbox-vanished-files`, which is itself cut from round 1: they land in that order. About 180 findings, nearly all fixed, in some 20 commits;
-what was wrong, why round 1 missed it and what is left on purpose: [the hunt's Round 2](docs/plans/bug-hunt-2026-12-30.md#round-2).
+Round 1 is live (`68edb964`). This branch has main and `claude/dropbox-vanished-files` merged in, so it lands after that one. About 180 findings, nearly all fixed; what was
+wrong, why round 1 missed it and what is left on purpose: [the hunt's Round 2](docs/plans/bug-hunt-2026-12-30.md#round-2).
 
 - **To know:** "free" with an own key uses free AI, then the key, never credits (the app sends `ownKey`; either part can go first). Offline, a tool's saves go on
   after 4 seconds and public ones are refused. Guitar and bass from Guitar Pro and text tab are written an octave up, as they are read. A migration on its own now needs part worker.
-- **Checked:** unit tests only. Not run: `npm run checks`, the browser tests, anything by ear or on a phone. The iPhone and Android file changes aren't compiled; they go out with the next app build.
-- **Next:** once round 1 is live, land the Dropbox branch; then merge main here, `npm run checks`, `npm run e2e:changed`, land parts **sandbox,worker,app**. `today`, `recovery` and
-  `calendar` specs may need new expectations: a session with nothing practiced no longer ticks a day. Then round 3, a full broad pass.
+  Progress saved on two devices is told apart by what each device last read or sent (`seen` in `offline-progress.ts`), not by the time.
+- **Reviewed** by three fresh readers of the whole diff: 15 faults in the fixes, all fixed.
+- **Checked:** unit tests only. Not run: `npm run checks`, the browser tests, anything by ear or on a phone. By reading, no browser test expects wording that went. The iPhone
+  and Android file changes aren't compiled; they go out with the next app build.
+- **Next:** once the Dropbox branch is live, merge main, `npm run checks`, `npm run e2e:changed`, land parts **sandbox,worker,app**. Then round 3, a full broad pass.
 
 ### 30 December 2026 — My files: what vanishes from Dropbox stays (`claude/dropbox-vanished-files`, Claude Opus)
 
