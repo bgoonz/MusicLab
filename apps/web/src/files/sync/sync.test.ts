@@ -593,18 +593,21 @@ describe("when something goes wrong", () => {
     expect(await session()).toBeNull();
   });
 
-  it("doesn't bring back a file deleted while it was uploading", async () => {
-    const { service, mac, both } = await fakePair();
-    service.meanwhile = async (call) => {
-      if (call !== "create") return;
-      service.meanwhile = null;
-      await mac.store.remove(await find(mac, "Take.m4a"));
-    };
-    await mac.store.save(REC, "Take.m4a", text("one"));
-    await both();
-    expect(service.live()).toEqual([]);
-    expect(await listed(mac)).toEqual([]);
-  });
+  it.each(["create", "reserve"])(
+    "doesn't bring back a file deleted while it was uploading (%s)",
+    async (during) => {
+      const { service, mac, both } = await fakePair();
+      service.meanwhile = async (call) => {
+        if (call !== during) return;
+        service.meanwhile = null;
+        await mac.store.remove(await find(mac, "Take.m4a"));
+      };
+      await mac.store.save(REC, "Take.m4a", text("one"));
+      await both();
+      expect(service.live()).toEqual([]);
+      expect(await listed(mac)).toEqual([]);
+    },
+  );
 
   it("sends the new name of a file renamed while it was uploading", async () => {
     const { service, mac, both } = await fakePair();
