@@ -240,6 +240,28 @@ describe("lab.looper", () => {
     }
   });
 
+  it.each(["stop", "undo", "clear", "finish"] as const)(
+    "doesn't ask again for a recording once %s was pressed",
+    async (end) => {
+      let refusals = 1;
+      const { looper, requests } = setup({
+        answer: ({ action }) => {
+          if (action === "record" && refusals-- > 0)
+            throw new Error("Too many requests. Try again in a moment.");
+          return { id: "layer-abcd1234", startAt: 1_012_000 };
+        },
+      });
+      // Turned away, and waiting to go again: its microphone must not open after this.
+      const recording = looper.record({ at: "sound" });
+      await looper[end]();
+      await expect(recording).rejects.toThrow("Recording was stopped.");
+      expect(requests.map(([, { action }]) => action)).toEqual(["record", end]);
+      // The next press records as always.
+      await looper.record({ at: "sound" });
+      expect(requests).toHaveLength(3);
+    },
+  );
+
   it("sends pedal presses as requests", async () => {
     const { looper, requests } = setup();
     await looper.mute("layer-abcd1234");

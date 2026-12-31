@@ -341,6 +341,21 @@ E|-0-----------------------|`);
     ).toEqual([50, 55]);
   });
 
+  it("writes guitar and bass an octave up, and a cello where it sounds", () => {
+    const first = (labels: string[]) => {
+      const [part] = readTextTab(
+        labels
+          .map((label, i) => `${label}|-${i === 3 ? 0 : "-"}---|`)
+          .join("\n"),
+      ).parts;
+      return [part!.tuning![0], part!.notes[0]!.pitches[0], part!.transpose];
+    };
+    expect(first(["G", "D", "A", "E"])).toEqual([28, 40, -12]);
+    expect(first(["A3", "D3", "G2", "C2"])).toEqual([36, 36, undefined]);
+    // A bass in fifths is still a bass.
+    expect(first(["A2", "D2", "G1", "C1"])).toEqual([24, 36, -12]);
+  });
+
   it("reads bass tab, drop D, 7-string and unlabeled tab", () => {
     const bass = only(`G|-----------------|
 D|-----------------|

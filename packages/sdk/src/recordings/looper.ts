@@ -107,6 +107,13 @@ const SOON: RetryPolicy = {
   jitter: 0,
   evenOffline: true,
 };
+/** What ends a recording: none begins after them, also one that is going again. */
+const ENDS = new Set<LooperRequest["action"]>([
+  "stop",
+  "finish",
+  "undo",
+  "clear",
+]);
 /** Only while its start is this far ahead (s): the wait, and time for the app to begin. */
 const RECORD_AGAIN_S = 0.5;
 
@@ -125,6 +132,8 @@ export function createLooper(
   const listeners = new Set<(state: LooperState) => void>();
   /** Each layer's waveform, with what the clean-up had done to it by then. */
   const peaks = new Map<string, { heard: string; list: Promise<number[]> }>();
+  /** Counts what ends a recording, and each new one asked for: an older one no longer goes again. */
+  let ends = 0;
   if (allowed) {
     onInput((event) => {
       if (event.kind !== "looper") return;
@@ -161,10 +170,17 @@ export function createLooper(
     const ask = () => request("looper", parsed.data);
     // Turned away because the tool asked a lot this second: these can wait a moment and go again, so a quick
     // press of the pedal isn't lost. The others are commands in order, or have their time in them.
-    if (inTime)
-      return withRetry(SOON, ask, {
+    if (ENDS.has(params.action) || inTime) ends += 1;
+    if (inTime) {
+      const mine = ends;
+      const askStill = async () => {
+        if (mine !== ends) throw new Error("Recording was stopped.");
+        return ask();
+      };
+      return withRetry(SOON, askStill, {
         temporary: (error) => isBusy(error) && inTime(),
       });
+    }
     return AGAIN.has(params.action) ? askWithRetry(ask) : ask();
   }
 
