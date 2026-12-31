@@ -347,6 +347,8 @@ interface Recording {
   seam: number;
   /** Fade the take's first frames in: not when it began on the first note (its attack stays whole). */
   fadeIn: boolean;
+  /** The frames kept from before the first note, where it began there (SOUND_PREROLL_S, FREE_PREROLL_S). */
+  lead: number;
   /**
    * A first layer with no start given (no clock, no count-in): it may begin when the microphone
    * first delivers, instead of at the press (#capture).
@@ -365,6 +367,8 @@ const REFUSED_PAUSE_MS = 10_000;
 const PREVIEW_AHEAD = 0.35;
 /** Changes land this far (s) after now, so every source starts together. */
 const LEAD = 0.04;
+/** A Play asked for longer ago than this (s) starts where it says, not further in. */
+const LATE_MOST_S = 2;
 /**
  * The seam: a take fades in over this long, and what is heard for this long after its end is faded
  * out and added at its place in the loop. For a take that fills the loop that is an equal-power
@@ -509,10 +513,19 @@ export function resampleMono(
   return out;
 }
 
-/** The start of `samples`, padded with silence out to one loop. */
-export function fitToLoop(samples: Float32Array, frames: number): Float32Array {
+/** The start of `samples`, padded with silence out to one loop. Longer ones fade out over the last `fade` frames, or the cut ticks. */
+export function fitToLoop(
+  samples: Float32Array,
+  frames: number,
+  fade = 0,
+): Float32Array {
   const out = new Float32Array(frames);
   out.set(samples.subarray(0, frames));
+  const over = Math.min(fade, frames);
+  if (samples.length > frames)
+    for (let i = 0; i < over; i++)
+      out[frames - 1 - i] =
+        out[frames - 1 - i]! * Math.sin((i / over) * QUARTER);
   return out;
 }
 
@@ -976,6 +989,7 @@ export class LooperHost {
       systemCancel: !first && options.systemCancel === true,
       seam: Math.max(1, Math.round(SEAM_S * rate)),
       fadeIn: options.startOn !== "sound",
+      lead: 0,
       movable:
         first && options.startAt === undefined && options.startOn !== "sound",
       firstHeard: null,
@@ -1319,7 +1333,11 @@ export class LooperHost {
   }
 
   /** Add an audio file as a layer. Null when the musician cancels the picker. */
-  async loadFile(): Promise<{ id: string; trimmed: boolean } | null> {
+  async loadFile(): Promise<{
+    id: string;
+    trimmed: boolean;
+    cut: boolean;
+  } | null> {
     const check = () => {
       if (this.#recording)
         throw new Error("Finish the recording before adding a file.");
@@ -1360,7 +1378,10 @@ export class LooperHost {
     this.#dropAside();
     // With every layer undone, the file sets a new loop's length.
     if (!this.#layers.length) this.#reset();
-    const data = this.#frames ? fitToLoop(samples, this.#frames) : samples;
+    const cut = this.#frames > 0 && samples.length > this.#frames;
+    const data = this.#frames
+      ? fitToLoop(samples, this.#frames, Math.round(SEAM_S * ctx.sampleRate))
+      : samples;
     const layer = this.#newLayer(0);
     layer.data = data;
     layer.peak = data.reduce(
@@ -1375,7 +1396,7 @@ export class LooperHost {
     if (!this.#play) this.#startPlaying(ctx.currentTime + LEAD, 0);
     else this.#startSource(layer, ctx.currentTime + LEAD);
     this.#emit({ finished: this.#summary(layer) });
-    return { id: layer.id, trimmed };
+    return { id: layer.id, trimmed, cut };
   }
 
   /**
@@ -1410,10 +1431,16 @@ export class LooperHost {
       return;
     }
     if (recording.free) {
-      this.#closeFree(
-        recording,
-        this.#playedFrames(recording, heard - recording.startFrame),
-      );
+      const pressedAt = heard;
+      let frames = this.#playedFrames(recording, heard - recording.startFrame);
+      // Pressed on the next downbeat: the loop is as long as from the first note to the press, so the moment
+      // kept from before that note plays at the loop's end instead of making it longer.
+      if (recording.startFrame + frames === pressedAt)
+        frames = Math.max(
+          Math.min(frames, Math.ceil(LOOPER_LIMITS.minSeconds * rate)),
+          frames - recording.lead,
+        );
+      this.#closeFree(recording, frames);
       return;
     }
     if (recording.endFrame === null || heard < recording.endFrame)
@@ -1474,6 +1501,7 @@ export class LooperHost {
       free.copyWithin(0, start, Math.max(captured, end));
       recording.startFrame += start;
       recording.anchorFrame += start;
+      recording.lead = Math.round(FREE_PREROLL_S * rate);
     }
     recording.layer.trimmed = true;
     return end - start;
@@ -1566,6 +1594,7 @@ export class LooperHost {
         }
         recording.sound = null;
         recording.startFrame = start;
+        recording.lead = frame - start;
         recording.anchorFrame = start;
         const target = recording.free ?? recording.layer.data;
         if (!recording.free)
@@ -1990,11 +2019,20 @@ export class LooperHost {
       now + LOOPER_LIMITS.maxLeadMs,
       Math.max(now, startAt ?? now),
     );
-    const offset = mod(Math.round(from * ctx.sampleRate), this.#frames);
-    this.#startPlaying(
-      Math.max(ctx.currentTime + LEAD, this.#o.env.contextTime(ctx, at)),
-      this.#reverse ? this.#frames - offset : offset,
+    // Asked to start with a click that has begun already (a slow message, or sound that had to wake): the
+    // loop starts as far in as the click is.
+    const asked = this.#o.env.contextTime(ctx, startAt ?? at);
+    const time = Math.max(
+      ctx.currentTime + LEAD,
+      this.#o.env.contextTime(ctx, at),
     );
+    const late = startAt === undefined ? 0 : time - asked;
+    const missed = late < LATE_MOST_S ? late * this.#speed : 0;
+    const offset = mod(
+      Math.round((from + missed) * ctx.sampleRate),
+      this.#frames,
+    );
+    this.#startPlaying(time, this.#reverse ? this.#frames - offset : offset);
     this.#tick();
   }
 

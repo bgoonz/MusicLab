@@ -1530,7 +1530,9 @@
       added
         ? added.trimmed
           ? "Added the first minute of the file as a layer."
-          : "Added the audio file as a layer."
+          : added.cut
+            ? "Added the audio file as a layer, up to the loop's length."
+            : "Added the audio file as a layer."
         : "No file chosen.",
     );
   }
@@ -1841,7 +1843,7 @@
 
   /** An event's own time on the audio clock: when the finger landed or the key went down. */
   const pressTime = (event) =>
-    lab.clock.now() -
+    lab.clock.inputTime() -
     Math.max(0, performance.now() - (event.timeStamp || performance.now())) /
       1000;
 

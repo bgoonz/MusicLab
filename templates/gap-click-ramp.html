@@ -1461,19 +1461,10 @@
           return ui(() => {
             phase.textContent = `Count-in: ${beat + 1} · ${take.bpm} BPM`;
           });
-        if (!take || countingIn || bar > take.bars) return;
-        if (bar === take.bars) {
-          if (beat === 0)
-            ui(() => {
-              awaitingRating = true;
-              lab.clock.stop();
-              phase.textContent = `How was ${take.bpm} BPM?`;
-              cue.textContent = "Rate the take for timing and accuracy.";
-              render();
-              if (document.hasFocus()) $("clean").focus();
-            });
-          return;
-        }
+        if (!take || countingIn) return;
+        // Asked again on every beat after the last bar: a hidden tab draws nothing, and the take ends once
+        // it is back.
+        if (bar >= take.bars) return ui(endTake);
         if (take.click === "throughout")
           lab.sound.click(time, { accent: beat === 0 });
         if (bar === 0 && beat === 0)
@@ -1495,6 +1486,16 @@
       cue.textContent = "Start again when you’re ready.";
       render();
     });
+
+    function endTake() {
+      if (!take || awaitingRating) return;
+      awaitingRating = true;
+      lab.clock.stop();
+      phase.textContent = `How was ${take.bpm} BPM?`;
+      cue.textContent = "Rate the take for timing and accuracy.";
+      render();
+      if (document.hasFocus()) $("clean").focus();
+    }
 
     function rate(clean) {
       if (!awaitingRating || !take) return;

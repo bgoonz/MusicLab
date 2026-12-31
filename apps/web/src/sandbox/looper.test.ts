@@ -637,7 +637,8 @@ describe("the app's looper", () => {
       bars: null,
       layers: [{ number: 1 }],
     });
-    expect(host.state.length).toBeCloseTo(2.53, 2);
+    // As long as from the first loud sample to the press: the 30 ms before it aren't added to every pass.
+    expect(host.state.length).toBeCloseTo(2.5, 2);
   });
 
   it("records again after the app was in the background and iOS stopped the sound (1.0 (4))", async () => {
@@ -1088,9 +1089,8 @@ describe("the app's looper", () => {
       frame >= 1_500 ? loud(frame) : room(frame);
     const { host } = await freeLoop(signal);
     const loop = host.mix().samples;
-    // From 30 ms before the first note to the press.
-    expect(host.state.length).toBeGreaterThan(1.9);
-    expect(host.state.length).toBeLessThan(1.96);
+    // From the first note to the press: the 30 ms kept before it come at the loop's end.
+    expect(host.state.length).toBeCloseTo(1.9, 2);
     const first = loop.findIndex((value) => Math.abs(value) > 0.1);
     expect(first).toBeGreaterThanOrEqual(0);
     expect(first).toBeLessThanOrEqual(40);
@@ -1470,6 +1470,21 @@ describe("the app's looper", () => {
     advance(100);
     expect(host.state.position).toBeGreaterThan(1);
     expect(host.state.position).toBeLessThan(1.2);
+  });
+
+  it("asked late to start with a click, it starts as far in as the click is", async () => {
+    const { host, advance, sources, now } = setup({ signal: () => 0.6 });
+    await host.handle(
+      { action: "record", bars: 1, bpm: 120, beatsPerBar: 4, playAfter: false },
+      true,
+    );
+    advance(2_600);
+    // The message took 160 ms longer than the click waited; the loop itself starts 40 ms from now.
+    await host.handle({ action: "play", startAt: now() - 160, from: 1 }, true);
+    expect(playing(sources)[0]!.started!.offset).toBeCloseTo(1.2, 3);
+    await host.handle({ action: "stop" }, true);
+    await host.handle({ action: "play", startAt: now() + 100 }, true);
+    expect(playing(sources)[0]!.started!.offset).toBe(0);
   });
 
   it("tells the tool the place being heard, after the output's delay, so the ring comes round with the loop (1.0.2 (42))", async () => {
@@ -2380,6 +2395,11 @@ describe("looper helpers", () => {
     applyMidi(voices, "note-off", 69, 0);
     renderMidiVoices(voices, 1_000, 5_000);
     expect(voices).toHaveLength(0);
+    // Longer than the loop: faded out to the cut, or it ticks on every pass.
+    const cut = fitToLoop(new Float32Array(20).fill(1), 10, 4);
+    expect(cut[5]).toBe(1);
+    expect(cut[9]).toBe(0);
+    expect(cut[8]).toBeLessThan(cut[7]!);
   });
 
   it("draws peaks and writes 16-bit WAV", () => {

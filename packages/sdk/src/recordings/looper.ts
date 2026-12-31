@@ -472,12 +472,17 @@ export function createLooper(
     },
     /**
      * Add an audio file the musician picks as a layer (the loop, if there isn't one yet).
-     * Call it from a press. Resolves to null if they cancel, or `{ id, trimmed }` (`trimmed` when only the first minute was kept).
+     * Call it from a press. Resolves to null if they cancel, or `{ id, trimmed, cut }` (`trimmed` when only the first minute was kept, `cut` when it was longer than the loop).
      */
-    async loadFile(): Promise<{ id: string; trimmed: boolean } | null> {
+    async loadFile(): Promise<{
+      id: string;
+      trimmed: boolean;
+      cut?: boolean;
+    } | null> {
       return (await send({ action: "file" })) as {
         id: string;
         trimmed: boolean;
+        cut?: boolean;
       } | null;
     },
     /**

@@ -1324,10 +1324,11 @@ C G Am F</textarea
     }
     $("error").textContent = problem;
     isChart = chartLike;
+    // Another groove or meter plays the same progressions: only another text starts them again.
+    if (written !== baseText) runProgressions = [];
     baseText = written;
     chart = parsed;
     charts = new Map([["0:0", parsed]]);
-    runProgressions = [];
     // Time signatures in the chart (| 3/4 Dm7 |) go to the clock, so bars and the band follow them.
     useTempoMap();
     band.set({ chart: chartFor(shift) });
