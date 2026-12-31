@@ -55,7 +55,7 @@ import { matchPerformance, timingWords, DEFAULT_WINDOWS } from "./input/match";
 import { createMic } from "./input/mic";
 import { createMidi } from "./input/midi";
 import { random } from "./theory/random";
-import { sessionResult } from "./saving/result";
+import { createReport } from "./saving/result";
 import { createTally, type TallyOptions } from "./saving/tally";
 import { createRecoverableSound } from "./sound/sound-recovery";
 import { onSampleFailure, setSoundChoices } from "./sound/samples";
@@ -737,10 +737,9 @@ function createLab(host: LabHost, loaded: LoadedModules) {
      * { summary, attempts, correct, reps, measurements: { name: number }, missed: [ "item" ],
      * correctItems: [ "item" ] }. Missed items go back to review box 1; correct ones move up a box.
      * Only the first 30 missed items and the last 60 correct ones are kept.
+     * `part`: a tool of several modes names the one reporting (see REFERENCE.md).
      */
-    result(result: SessionResult): void {
-      host.report?.(sessionResult(result));
-    },
+    result: createReport((result) => host.report?.(result)),
 
     /**
      * Tell screen readers about a scored attempt, an error, or a finished session through a polite

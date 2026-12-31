@@ -1764,6 +1764,9 @@ lab.result({
 });
 ```
 
+A tool with several modes that each count from nothing passes `lab.result(result, { part })`, with a new value (an object
+or a number) each time a mode is opened: what the modes before it reported stays in the report.
+
 Keep results separate from `lab.save`: results describe this session, saved data is what the
 tool restores next time.
 

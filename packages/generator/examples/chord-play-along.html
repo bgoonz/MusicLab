@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-play-along",
-    "version": 5,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Chord Play-Along",
     "description": "Type a chord progression or a full chord chart with sections, repeats and endings, and a band plays it with you: loop the hard bars, take it through the keys, or drop out the bass or chords to play that part yourself. Show the scale to improvise over, through all twelve keys.",
@@ -760,6 +760,7 @@ C G Am F</textarea>
       : Math.floor(Math.max(0, bar) / chart.bars.length);
   // Changed while the band plays, this time around keeps its key; the new way begins with the next one.
   let round = 0; // the time around being played
+  let beatAt = { bar: 0, pass: 0 }; // the beat last given to the band
   let keysFrom = { round: 0, at: 0 };
   function keysChanged() {
     if (!lab.clock.running) return;
@@ -771,6 +772,7 @@ C G Am F</textarea>
   let shift = 0;
   lab.clock.onBeat(({ bar, pass }) => {
     if (!chart) return;
+    beatAt = { bar, pass };
     round = roundAt(bar, pass);
     const next = keyShift(bar, pass);
     if (next !== shift) {
@@ -875,8 +877,14 @@ C G Am F</textarea>
     $("error").textContent = problem;
     isChart = chartLike;
     baseText = written;
+    const bars = chart?.bars.length;
     chart = parsed;
     charts = new Map([[0, parsed]]);
+    // Another length while the band plays: the times around are counted in it from here.
+    if (chart.bars.length !== bars) {
+      round = roundAt(beatAt.bar, beatAt.pass);
+      keysChanged();
+    }
     // Time signatures in the chart (| 3/4 Dm7 |) go to the clock, so bars and the band follow them.
     useTempoMap();
     band.set({ chart: chartFor(shift) });

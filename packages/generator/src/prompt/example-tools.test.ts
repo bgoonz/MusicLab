@@ -113,6 +113,7 @@ describe("chord-play-along", () => {
         "function keyShift(",
         "const roundAt =",
         "let round =",
+        "let beatAt =",
         "let keysFrom =",
         "function keysChanged(",
         "let shift =",

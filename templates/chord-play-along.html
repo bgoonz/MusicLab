@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-play-along",
-    "version": 22,
+    "version": 23,
     "sdkVersion": "0",
     "title": "Chord Play-Along",
     "description": "Build a chord progression by pressing notes: root, kind and extension. A band plays it with you. Loop the hard bars, take it through the keys, see each chord's shape on guitar, ukulele or keyboard, or see the scale to improvise with.",
@@ -1242,6 +1242,7 @@ C G Am F</textarea
   // Where the keys and the progressions count from. Changed while the band plays, the time around being
   // played stays as it is (at), and the new way begins with the next one.
   let round = 0; // the time around being played
+  let beatAt = { bar: 0, pass: 0 }; // the beat last given to the band
   let keysFrom = { round: 0, at: 0 };
   let runsFrom = { round: 0, at: 0 };
   function countAfresh() {
@@ -1262,6 +1263,16 @@ C G Am F</textarea
     for (const key of charts.keys())
       if (parseInt(key) > runsFrom.at) charts.delete(key);
     told = "";
+  }
+
+  /** Another chart (it had `bars` bars) while the band plays: the times around are counted in its length from
+   * here, in the key being played. `other`: another text too, which is played before any random one. */
+  function chartChanged(bars, other) {
+    if (!lab.clock.running || (!other && chart.bars.length === bars)) return;
+    if (other) shift = `0:${shift.split(":")[1]}`;
+    round = roundAt(beatAt.bar, beatAt.pass);
+    keysChanged();
+    runsChanged();
   }
 
   // A random key each time around: drawn when first needed, never the key just played, and kept
@@ -1297,6 +1308,7 @@ C G Am F</textarea
   }
   lab.clock.onBeat(({ bar, beat, pass }) => {
     if (!chart) return;
+    beatAt = { bar, pass };
     round = roundAt(bar, pass);
     const next = versionAt(bar, pass);
     if (next !== shift) {
@@ -1420,10 +1432,13 @@ C G Am F</textarea
     $("error").textContent = problem;
     isChart = chartLike;
     // Another groove or meter plays the same progressions: only another text starts them again.
-    if (written !== baseText) runProgressions = [];
+    const other = written !== baseText;
+    if (other) runProgressions = [];
     baseText = written;
+    const bars = chart?.bars.length;
     chart = parsed;
     charts = new Map([["0:0", parsed]]);
+    chartChanged(bars, other);
     // Time signatures in the chart (| 3/4 Dm7 |) go to the clock, so bars and the band follow them.
     useTempoMap();
     told = null;

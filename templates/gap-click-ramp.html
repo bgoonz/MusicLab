@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "gap-click-ramp",
-    "version": 16,
+    "version": 17,
     "sdkVersion": "0",
     "title": "Timing Trainer",
     "description": "Three timing drills: a click that drops out for a few bars, a click that moves to the offbeats, and one phrase at three shuffled tempos. Tap or play along and see whether you rushed or dragged.",
@@ -1851,7 +1851,8 @@
       carried: { value: async () => ({}) },
       result: {
         value: (result) => {
-          if (mode.alive) realLab.result(result);
+          // With what the modes before it reported.
+          if (mode.alive) realLab.result(result, { part: mode });
         },
       },
     });

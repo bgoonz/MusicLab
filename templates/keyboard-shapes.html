@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "keyboard-shapes",
-    "version": 11,
+    "version": 12,
     "sdkVersion": "0",
     "title": "Keyboard Shapes",
     "description": "Keys light up on the piano and you name what they make: an interval, a scale or a chord. Or turn it round and build the interval or chord on the keys yourself, by tapping or on a MIDI keyboard.",
@@ -1084,7 +1084,8 @@
       if (midi === current.start) return;
       const right = midi === current.midis[1];
       keys.clear();
-      light(current.start, "hint");
+      // Not brought into view: the octave up from it is, with the key pressed and the right one.
+      keys.highlight(current.start, "hint");
       keys.highlight(midi, right ? "good" : "bad");
       if (!right) keys.highlight(current.midis[1], "good");
       const playedName = Note.fromMidi(midi);

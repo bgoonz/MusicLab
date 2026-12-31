@@ -82,7 +82,7 @@ export function SharedRoutinePage() {
     { index: false },
   );
   const { shareId = "" } = useParams();
-  const { db, user, auth, tools, community, routines } = useServices();
+  const { db, user, auth, tools, community, routines, device } = useServices();
   const navigate = useNavigate();
   // A failed read says why and offers Retry; it used to leave an empty page for ever (pass 3, B1).
   // The student's own copy comes with it, so the buttons don't change under a finger; not knowing it isn't a failure.
@@ -91,12 +91,17 @@ export function SharedRoutinePage() {
     copy?: RoutineRecord;
   }>(async () => {
     if (!db) return { shared: null };
-    const [found, own] = await Promise.all([
+    const [found, own, here] = await Promise.all([
       getShared(db, shareId),
       readInTime(routines.list(), 2_000).answer,
+      // Added before signing in and not moved yet: its page opens it from here, and offers to move it.
+      user.isGuest ? null : device.routines.list().catch(() => null),
     ]);
-    return { shared: found, copy: copyOf(shareId, own ?? []) };
-  }, [db, shareId, routines]);
+    return {
+      shared: found,
+      copy: copyOf(shareId, own ?? []) ?? copyOf(shareId, here ?? []),
+    };
+  }, [db, shareId, routines, user.isGuest, device]);
   const shared = sharedLoad.value?.shared;
   const copy = sharedLoad.value?.copy;
   const { signIn, error: signInError } = useSignIn();

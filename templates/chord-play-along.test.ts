@@ -810,7 +810,7 @@ describe("Chord Play-Along: keys and progressions changed while the band plays",
         },
       },
     };
-    runScript(
+    const { chartChanged } = runScript(
       [
         "let randomShifts =",
         "function randomShift(",
@@ -818,11 +818,13 @@ describe("Chord Play-Along: keys and progressions changed while the band plays",
         "const versionAt =",
         "const roundAt =",
         "let round =",
+        "let beatAt =",
         "let keysFrom =",
         "let runsFrom =",
         "function countAfresh(",
         "function keysChanged(",
         "function runsChanged(",
+        "function chartChanged(",
         "function keyShift(",
         "let shift =",
         "let told =",
@@ -833,7 +835,7 @@ describe("Chord Play-Along: keys and progressions changed while the band plays",
         '$("switchEvery").addEventListener("change"',
       ]
         .map((head) => cutScript("chord-play-along.html", head))
-        .join("\n"),
+        .join("\n") + " return { chartChanged };",
       scope,
     );
     let bar = 0;
@@ -846,7 +848,7 @@ describe("Chord Play-Along: keys and progressions changed while the band plays",
       values[id] = next;
       change[id]!();
     };
-    return { play, set, scope };
+    return { play, set, scope, chartChanged };
   };
 
   it("moves one step at the next time around, and home again when turned off", () => {
@@ -862,6 +864,29 @@ describe("Chord Play-Along: keys and progressions changed while the band plays",
     set("keys", { value: "off" });
     expect(play(2)).toEqual([]);
     expect(play(5)).toEqual(["0:0"]);
+  });
+  it("counts in the new length when another chart is picked", () => {
+    const { play, set, scope, chartChanged } = run();
+    play(33); // into the ninth time around
+    set("keys", { value: "5" });
+    expect(play(4)).toEqual(["0:5"]);
+    // Twelve bars: bar 37 is in the fourth time around them, and bar 48 begins the next.
+    scope.chart = { bars: Array(12).fill({}) };
+    chartChanged(4, true);
+    expect(play(11)).toEqual([]);
+    expect(play(12)).toEqual(["0:10"]);
+    // And shorter: one step, not several.
+    scope.chart = { bars: Array(4).fill({}) };
+    chartChanged(12, true);
+    expect(play(4)).toEqual(["0:3"]);
+  });
+  it("plays another text at once, not a random one made from it", () => {
+    const { play, set, chartChanged } = run();
+    set("switch", { checked: true });
+    expect(play(9)).toEqual(["1:0"]);
+    chartChanged(4, true);
+    expect(play(7)).toEqual([]); // back at the text itself, for its two times around
+    expect(play(1)).toEqual(["1:0"]);
   });
   it("plays the progression on before a new one", () => {
     const { play, set, scope } = run();

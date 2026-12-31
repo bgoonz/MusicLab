@@ -1,4 +1,8 @@
-import type { SessionResult, Tool } from "@practice-lab/protocol";
+import {
+  joinResults,
+  type SessionResult,
+  type Tool,
+} from "@practice-lab/protocol";
 import { SignInNudge } from "../app/account/SignInNudge";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -13,7 +17,6 @@ import {
   countedTime,
   drillSettings,
   formatSeconds,
-  joinResults,
   loadDrillTool,
   missingDrillMessage,
   newSession,
