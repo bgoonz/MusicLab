@@ -78,6 +78,27 @@ it("publishing a newer version keeps the name, category and tags chosen before",
   );
 });
 
+it("publishes under the name of whoever signed in on the page, not the guest's", async () => {
+  community.get.mockResolvedValue(null);
+  const ana = services.user;
+  services.user = { id: "guest", name: "Guest", isGuest: true };
+  const panel = mount(() =>
+    PublishPanel({
+      record: { id: "t1" } as never,
+      version: { id: "v1", number: 1, tool: { manifest } } as never,
+      openRequest: 1,
+    }),
+  );
+  await panel.settle();
+  services.user = ana;
+  panel.render();
+  await panel.settle();
+  expect(
+    find(panel.result, (e) => e.props["data-testid"] === "publish-name")!.props
+      .value,
+  ).toBe("Ana");
+});
+
 it("doesn't offer Publish while it can't tell whether the tool is published, and looks again", async () => {
   community.get.mockRejectedValueOnce(new Error("unavailable"));
   const panel = mount(() =>

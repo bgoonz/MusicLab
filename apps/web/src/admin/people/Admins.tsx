@@ -1,5 +1,12 @@
 import { LoadingStatus } from "../../ui/LoadingStatus";
-import { doc, getDoc, setDoc, type Firestore } from "firebase/firestore";
+import {
+  arrayRemove,
+  arrayUnion,
+  doc,
+  getDoc,
+  setDoc,
+  type Firestore,
+} from "firebase/firestore";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../../app/services";
@@ -29,41 +36,44 @@ export function Admins({ db }: { db: Firestore }) {
   const [message, setMessage] = useState("");
   const config = doc(db, "admin", "config");
 
+  const read = async () => {
+    const snapshot = await getDoc(config);
+    setEmails(
+      ((snapshot.data()?.adminEmails as string[] | undefined) ?? []).filter(
+        (e) => typeof e === "string",
+      ),
+    );
+  };
   useEffect(() => {
-    getDoc(config)
-      .then((snapshot) =>
-        setEmails(
-          ((snapshot.data()?.adminEmails as string[] | undefined) ?? []).filter(
-            (e) => typeof e === "string",
-          ),
-        ),
-      )
-      .catch((e: unknown) => setMessage((e as Error).message));
+    read().catch((e: unknown) => setMessage((e as Error).message));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- config is rebuilt each render but names the same document; reload only when db changes
   }, [db]);
 
-  async function save(next: string[], done: string) {
+  /** Adds or removes this one address, whatever another admin changed since the list was read. True once saved. */
+  async function save(email: string, admin: boolean, done: string) {
     try {
       await freshSignIn();
-      const before = emails ?? [];
-      await setDoc(config, { adminEmails: next }, { merge: true });
-      setEmails(next);
-      setMessage(done);
-      const added = next.filter((e) => !before.includes(e));
-      const removed = before.filter((e) => !next.includes(e));
-      for (const email of added)
-        void logAdminAction(db, user.email, {
-          action: "Added an admin",
-          target: email,
-        });
-      for (const email of removed)
-        void logAdminAction(db, user.email, {
-          action: "Removed an admin",
-          target: email,
-        });
+      await setDoc(
+        config,
+        { adminEmails: admin ? arrayUnion(email) : arrayRemove(email) },
+        { merge: true },
+      );
     } catch (e) {
       setMessage(`Couldn't save: ${(e as Error).message}`);
+      return false;
     }
+    setEmails((list) => [
+      ...(list ?? []).filter((e) => e !== email),
+      ...(admin ? [email] : []),
+    ]);
+    setMessage(done);
+    void logAdminAction(db, user.email, {
+      action: admin ? "Added an admin" : "Removed an admin",
+      target: email,
+    });
+    // As it is now, with what another admin changed. Saved, even if it can't be read again.
+    await read().catch(() => {});
+    return true;
   }
 
   const you = user.email?.toLowerCase();
@@ -84,11 +94,7 @@ export function Admins({ db }: { db: Firestore }) {
       body: <p>They won't be able to open this page.</p>,
       action: "Remove admin",
     }).then((ok) => {
-      if (ok)
-        void save(
-          (emails ?? []).filter((e) => e !== email),
-          `${email} is no longer an admin.`,
-        );
+      if (ok) void save(email, false, `${email} is no longer an admin.`);
     });
   };
 
@@ -98,11 +104,12 @@ export function Admins({ db }: { db: Firestore }) {
       return setMessage("That doesn't look like an email address.");
     if (email === OWNER_EMAIL || emails?.includes(email))
       return setMessage(`${email} is already an admin.`);
-    await save(
-      [...(emails ?? []), email],
+    const saved = await save(
+      email,
+      true,
       `${email} is now an admin. They see the Admin link after signing in with that Google account.`,
     );
-    setDraft("");
+    if (saved) setDraft("");
   }
 
   return (

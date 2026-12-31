@@ -1574,6 +1574,7 @@ const catalog: Catalog = {
   "Couldn't tell whether your microphone heard it. Play it again while nothing else is sounding.": "Es war nicht zu erkennen, ob dein Mikrofon ihn gehört hat. Spiel ihn noch einmal ab, wenn sonst nichts klingt.",
 
   // practice/PlayRoutinePage.tsx
+  "{teacher} isn't sharing this routine any more, so the recap can't be sent. Your practice is saved.": "{teacher} teilt diese Routine nicht mehr, deshalb kann der Rückblick nicht gesendet werden. Deine Übungseinheit ist gespeichert.",
   "This device's storage is full, so this practice can't be picked up again after a reload. Save it when you finish.": "Der Speicher dieses Geräts ist voll, deshalb lässt sich diese Übungseinheit nach einem Neuladen nicht fortsetzen. Speichere sie, wenn du fertig bist.",
   "Back to the calendar": "Zurück zum Kalender",
   "This routine may have been deleted.": "Diese Routine wurde vielleicht gelöscht.",

@@ -64,22 +64,29 @@ export function FeedbackRewards({ db }: { db: Firestore }) {
   );
 }
 
-function PromotionEditor({ db }: { db: Firestore }) {
+export function PromotionEditor({ db }: { db: Firestore }) {
   const { user } = useServices();
   const [current, setCurrent] = useState<Promotion | null>(null);
   const [text, setText] = useState(DEFAULT_PROMOTION.text);
   const [linkText, setLinkText] = useState(DEFAULT_PROMOTION.linkText);
   const [message, setMessage] = useState("");
+  /** Until it is read, a banner everyone sees must not look absent, and the default text isn't what is saved. */
+  const [read, setRead] = useState<"reading" | "read" | "failed">("reading");
 
   useEffect(
     () =>
-      watchPromotion(db, (next) => {
-        setCurrent(next);
-        if (next) {
-          setText(next.text);
-          setLinkText(next.linkText);
-        }
-      }),
+      watchPromotion(
+        db,
+        (next) => {
+          setRead("read");
+          setCurrent(next);
+          if (next) {
+            setText(next.text);
+            setLinkText(next.linkText);
+          }
+        },
+        () => setRead("failed"),
+      ),
     [db],
   );
 
@@ -108,10 +115,18 @@ function PromotionEditor({ db }: { db: Firestore }) {
     <div className={c("admin-subsection")}>
       <h3>Banner</h3>
       <p className={c("muted small")}>
-        {live ? "Showing now" : "Not showing"}
-        {current ? "" : " (the default text: nothing saved yet)"}. It shows to
-        everyone, signed in or not, and sits at the top of every page and links
-        to the feedback form (
+        {read === "failed"
+          ? "Couldn't read whether it is showing. Reload the page to try again"
+          : read === "reading"
+            ? "Checking whether it is showing…"
+            : live
+              ? "Showing now"
+              : "Not showing"}
+        {read !== "read" || current
+          ? ""
+          : " (the default text: nothing saved yet)"}
+        {read === "reading" ? " " : ". "}It shows to everyone, signed in or not,
+        and sits at the top of every page and links to the feedback form (
         <a href={PROMOTION_LINK} target="_blank" rel="noreferrer">
           {PROMOTION_LINK}
         </a>
@@ -142,7 +157,7 @@ function PromotionEditor({ db }: { db: Firestore }) {
         <button
           type="button"
           className={c("primary")}
-          disabled={!text.trim()}
+          disabled={!text.trim() || read !== "read"}
           data-testid="promotion-publish"
           onClick={() => void save(true)}
         >
