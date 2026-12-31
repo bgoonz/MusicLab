@@ -2,6 +2,7 @@ import { showUndo } from "../../app/interaction/undo";
 import { t } from "../../i18n";
 import { keepDataOnDevice } from "../../services/account/keep-data";
 import { downloadBlob } from "../../services/files/download";
+import { PLAYER_TAKE } from "../../services/recordings/saved-recordings";
 import {
   deviceTakeStore,
   type StoredTake,
@@ -37,7 +38,8 @@ export async function keepRecording(
     bytes: file.size,
     blob: file,
     peaks: [],
-    data: null,
+    // No tool lists it as its own take: Saved recordings has its Delete.
+    data: PLAYER_TAKE,
   };
   try {
     await store.put(take);

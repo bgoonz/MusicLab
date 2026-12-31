@@ -1,6 +1,9 @@
 import { intlLocale, t } from "../../i18n";
 import { acceptsFile } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
+import { leaveRow } from "../../app/interaction/keep-place";
+import { explainActionError } from "../../app/load-state";
+import { showUndo } from "../../app/interaction/undo";
 import { Modal } from "../../app/interaction/Modal";
 import { classes } from "../../app/interaction/classes";
 import { Button, EmptyState } from "../../ui";
@@ -145,6 +148,31 @@ export function SavedRecordingsDialog({
     }
   }
 
+  /** Deleted at once, with Undo: here for a recording no tool lists as its own. */
+  async function remove(item: SavedRecording, button: HTMLElement) {
+    if (!item.remove) return;
+    const leave = leaveRow(button);
+    if (playing === item.id) stopPreview();
+    setError("");
+    setBusy(item.id);
+    try {
+      const restore = await item.remove();
+      setList((now) => now && now.filter(({ id }) => id !== item.id));
+      showUndo({
+        message: t("Deleted the recording."),
+        onUndo: async () => {
+          await restore();
+          setReload((n) => n + 1);
+        },
+      });
+    } catch (e) {
+      setError(explainActionError(t("Couldn't delete the recording."), e));
+    } finally {
+      setBusy(null);
+      leave();
+    }
+  }
+
   const shown = list ? searchRecordings(list, query) : [];
   return (
     <Modal
@@ -250,6 +278,18 @@ export function SavedRecordingsDialog({
                   {playing === item.id ? "■" : "▶"}
                 </span>
               </Button>
+              {item.remove && (
+                <Button
+                  size="sm"
+                  variant="danger"
+                  data-testid="saved-delete"
+                  aria-label={t("Delete {name}", { name: item.name })}
+                  disabled={busy !== null}
+                  onClick={(event) => void remove(item, event.currentTarget)}
+                >
+                  {t("Delete")}
+                </Button>
+              )}
             </li>
           ))}
         </ul>
