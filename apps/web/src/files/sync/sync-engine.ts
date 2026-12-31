@@ -720,14 +720,22 @@ export class SyncEngine {
     // Edited since the folder was looked at: moving it now would hide that from the next look.
     if (!(await this.#unchanged(copy))) return copy;
     try {
-      if (!samePath(at.path, to.path))
+      if (!samePath(at.path, to.path)) {
         at = copyOf(await local.move(entryOf(at), to.path));
+        await this.#emptied(copy.path);
+      }
       if (at.name !== to.name)
         at = copyOf(await local.rename(entryOf(at), to.name));
     } catch {
       // Another name here than in the cloud does no harm: they are matched by id.
     }
     return at;
+  }
+
+  /** The last file went from a folder because it did in the cloud: the folder is gone there too. */
+  async #emptied(path: readonly string[]) {
+    // One that stays does no harm.
+    await this.#options.local.dropIfEmpty?.(path).catch(() => {});
   }
 
   /** The same file under another id, only in the cloud, when two browsers uploaded one copy. */
@@ -762,6 +770,7 @@ export class SyncEngine {
       try {
         if (!(await this.#unchanged(record.local))) return alone;
         await this.#options.local.remove(entryOf(record.local));
+        await this.#emptied(record.local.path);
         return null;
       } catch {
         // Couldn't be deleted: kept.

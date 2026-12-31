@@ -359,6 +359,7 @@ function PlaylistEditor({
                     <button
                       type="button"
                       aria-label={t("Move {title} up", { title: entry.title })}
+                      data-help-name="Move up"
                       disabled={busy || index === 0}
                       onClick={() => void move(entry.videoId, -1)}
                     >
@@ -369,6 +370,7 @@ function PlaylistEditor({
                       aria-label={t("Move {title} down", {
                         title: entry.title,
                       })}
+                      data-help-name="Move down"
                       disabled={busy || index === playlist.videos.length - 1}
                       onClick={() => void move(entry.videoId, 1)}
                     >
@@ -379,6 +381,7 @@ function PlaylistEditor({
                       aria-label={t("Remove {title} from playlist", {
                         title: entry.title,
                       })}
+                      data-help-name={t("Remove")}
                       disabled={busy}
                       onClick={() =>
                         void onChange((current) => ({

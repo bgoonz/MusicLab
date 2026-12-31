@@ -114,12 +114,14 @@ export function createFreeApp(deps: FreeAppDeps) {
       : c.json({ error: "Staff only.", code: "staff_only" }, 403);
 
   // What touches money also needs a sign-in from the last few minutes (E2, Bryan 20 December 2026), so a
-  // browser left signed in isn't enough. The admin page asks for it first (admin/fresh-sign-in.ts).
+  // browser left signed in isn't enough. The admin page asks for it first (admin/fresh-sign-in.ts). A session
+  // from a sign-in link (accounts/handoff.ts) never counts: its sign-in time is new although nobody signed in.
   const freshStaffOnly = (c: Context<Env>) => {
     const refused = staffOnly(c);
     if (refused) return refused;
-    const age = now().getTime() - (c.get("user").authTimeMs ?? 0);
-    return age <= FRESH_SIGN_IN_MS
+    const { authTimeMs = 0, signInProvider } = c.get("user");
+    const signedIn = Boolean(signInProvider) && signInProvider !== "custom";
+    return signedIn && now().getTime() - authTimeMs <= FRESH_SIGN_IN_MS
       ? null
       : c.json(
           { error: "Sign in again to do this.", code: "sign_in_again" },

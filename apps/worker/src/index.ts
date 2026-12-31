@@ -8,7 +8,7 @@ import { drawPicture, PictureUses } from "./pictures/picture";
 import { AdminReports } from "./admin/admin-reports";
 import { createOpenRouterModel } from "@practice-lab/generator";
 import { createFreeApp } from "./app";
-import { createFeedbackApp } from "./feedback/feedback";
+import { createFeedbackApp, forgetOldSends } from "./feedback/feedback";
 import { appCheckVerifier, firebaseVerifier } from "./accounts/auth";
 import { firestoreLessonRooms } from "./teaching/lesson-room";
 import {
@@ -115,6 +115,7 @@ export default {
           .filter(Boolean),
         repo: String(env.FEEDBACK_REPO ?? ""),
         token: env.GITHUB_TOKEN,
+        hashSecret: env.STEMS_SECRET || env.GITHUB_TOKEN,
         db: env.DB,
         ...(env.ALERT_EMAIL && env.ALERT_TO && env.ALERT_FROM
           ? {
@@ -345,6 +346,11 @@ export default {
       new PoolStore(env.DB)
         .forget(Date.now())
         .catch((error: unknown) => console.error("pool forget failed", error)),
+    );
+    context.waitUntil(
+      forgetOldSends(env.DB, new Date()).catch((error: unknown) =>
+        console.error("feedback sweep failed", error),
+      ),
     );
     context.waitUntil(
       sweepUnused(

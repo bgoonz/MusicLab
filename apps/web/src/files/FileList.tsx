@@ -8,6 +8,7 @@ import { classes } from "../app/classes";
 import { useConfirm } from "../app/ConfirmDialog";
 import { Icon, type IconName } from "../app/icons";
 import { Modal } from "../app/Modal";
+import { showUndo } from "../app/undo";
 import { useServices } from "../app/services";
 import { t, tn } from "../i18n";
 import { askImport, importToolFile, timeAgo } from "../library/files";
@@ -40,6 +41,9 @@ import { useFilesState } from "./useFiles";
 import styles from "./MyFilesPage.module.css";
 
 const c = classes(styles);
+
+/** How big a deleted file may be to wait in memory for Undo. */
+const UNDO_BYTES = 50 * 1024 * 1024;
 
 const keyOf = (file: FileEntry) => [...file.path, file.name].join("/");
 
@@ -188,9 +192,13 @@ function FileRow({
           <Icon name={iconFor(file)} size={20} />
         </span>
         <span className={c("file-text")}>
-          <strong className={c("file-name")}>{file.name}</strong>
+          <strong className={c("file-name")} data-help-private>
+            {file.name}
+          </strong>
           <span className={c("muted")}>
-            {showPlace && file.path.length > 0 && `${placeText(file.path)} · `}
+            {showPlace && file.path.length > 0 && (
+              <span data-help-private>{placeText(file.path)} · </span>
+            )}
             {sizeText(file.size)} ·{" "}
             {/* In place of its age, so the line stays one line. */}
             {uploading === null
@@ -266,7 +274,11 @@ function Preview({ file, store }: { file: FileEntry; store: FileStore }) {
   }, [same, store, kind, tries]);
   if (!opened)
     return failed || (comes && kind !== "tool" && kind !== "other") ? (
-      <p className={c("preview-wait", "muted")} role="status">
+      <p
+        className={c("preview-wait", "muted")}
+        role="status"
+        data-help-private={failed ? true : undefined}
+      >
         {failed ? failed.why : t("Opening…")}
       </p>
     ) : null;
@@ -394,9 +406,20 @@ function FileDetails({
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     });
 
-  const remove = () =>
+  const remove = () => {
+    // The question whether it should go everywhere is behind us, and Undo brings it back.
+    if (file.kept && file.size <= UNDO_BYTES && store.removeKept)
+      return void run(async () => {
+        const putBack = await store.removeKept!(file);
+        onChange();
+        showUndo({
+          message: t("Deleted {what}.", { what: file.name }),
+          onUndo: () => putBack().then(() => onChange()),
+        });
+      });
     void confirm({
       title: t("Delete {name}?", { name: file.name }),
+      privateTitle: true,
       body:
         store.synced && store.cloud
           ? t(
@@ -424,6 +447,7 @@ function FileDetails({
           onChange();
         });
     });
+  };
 
   return (
     <div id={id} className={c("file-details")}>
@@ -546,7 +570,7 @@ function FileDetails({
         </div>
       )}
       {problem && (
-        <Notice tone="bad" role="alert">
+        <Notice tone="bad" role="alert" data-help-private>
           {problem}
         </Notice>
       )}
@@ -662,7 +686,9 @@ function MoveDialog({
       aria-labelledby="move-title"
       onClose={onClose}
     >
-      <h2 id="move-title">{t("Move {name}", { name: file.name })}</h2>
+      <h2 id="move-title" data-help-private>
+        {t("Move {name}", { name: file.name })}
+      </h2>
       <ul className={c("move-list")}>
         {places.map((path) => (
           <li key={path.join("/")}>
@@ -672,7 +698,11 @@ function MoveDialog({
               onClick={() => onMove(path)}
             >
               <Icon name="folder" size={18} />
-              <span>
+              <span
+                data-help-private={
+                  path.length > 1 || !isKnownFolder(path[0]!) || undefined
+                }
+              >
                 {path.length > 1
                   ? path[path.length - 1]
                   : isKnownFolder(path[0]!)

@@ -54,9 +54,17 @@ export class FakeDirectory implements DirHandle {
     return made;
   }
 
-  async removeEntry(name: string): Promise<void> {
+  async isSameEntry(other: DirHandle): Promise<boolean> {
+    return other === this;
+  }
+
+  async removeEntry(name: string, { recursive = false } = {}): Promise<void> {
     for (const [key, value] of this.entries)
       if (same(key, name)) {
+        if (value instanceof FakeDirectory && value.entries.size && !recursive)
+          throw Object.assign(new Error("Not empty"), {
+            name: "InvalidModificationError",
+          });
         this.entries.delete(key);
         if (value instanceof FakeFile && !value.moving) value.removed = true;
         return;
