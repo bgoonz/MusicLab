@@ -126,9 +126,9 @@ CLOUD_SYNC = "web"
 CLOUD_SYNC_EVERYONE = "true"
 # The same for Dropbox, by itself. Needs the app key (not secret, in src/settings.ts) and the secret DROPBOX_APP_SECRET,
 # both from A35 (30 December), and CLOUD_TOKEN_KEY: without them nobody is offered it, staff included. Its two hosts in connect-src in
-# firebase.json go with it. Everyone: only after Bryan's try and a separate yes.
+# firebase.json go with it. Everyone since Bryan's yes of 31 December 2026, on the website only.
 CLOUD_SYNC_DROPBOX = "web"
-CLOUD_SYNC_DROPBOX_EVERYONE = "false"
+CLOUD_SYNC_DROPBOX_EVERYONE = "true"
 
 # The daily admin alert check (alerts.ts): 13:00 UTC, about 8 am in New Jersey.
 [triggers]

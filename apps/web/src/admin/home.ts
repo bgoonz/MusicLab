@@ -61,6 +61,8 @@ export interface AdminOverview {
     relay7d: { holds: number; chargedMicro: number };
     /** Card disputes Stripe opened that haven't closed. */
     disputes?: { open: number };
+    /** Dropbox accounts connected to My files; absent on an older Worker. */
+    dropbox?: { connected: number };
   } | null;
   /** The welcome email for new accounts (apps/worker/src/accounts/welcome-email.ts); absent on an older Worker. */
   welcomeEmail?: WelcomeEmailStats;
@@ -179,6 +181,12 @@ export const MANUAL_CHECKS = [
     how: "Due quarterly even with no sales",
   },
 ] as const;
+
+/**
+ * From `limit` people on, Dropbox gives two weeks to get the app approved, and then lets nobody new connect
+ * (docs/human-tasks.md#a35). Once it is approved, take this and its line in attentionItems out.
+ */
+export const DROPBOX_PEOPLE = { warnFrom: 35, limit: 50 } as const;
 
 export type Tone = "danger" | "warning" | "info";
 export interface AttentionItem {
@@ -339,6 +347,22 @@ export function attentionItems({
           ? "OpenRouter account balance couldn't be read just now: paid AI can't pause before the account runs out."
           : "OpenRouter account balance not visible: add OPENROUTER_MANAGEMENT_KEY, or paid AI can't pause before the account runs out.",
         "/admin/money#limits",
+      );
+
+    const dropbox = r?.dropbox?.connected ?? 0;
+    if (dropbox >= DROPBOX_PEOPLE.limit)
+      add(
+        "dropbox",
+        "danger",
+        `${dropbox} people have connected Dropbox: press Apply for production in the Dropbox app console today. Two weeks after the ${DROPBOX_PEOPLE.limit}th, nobody new can connect without its approval.`,
+        "/admin#numbers",
+      );
+    else if (dropbox >= DROPBOX_PEOPLE.warnFrom)
+      add(
+        "dropbox",
+        "warning",
+        `${dropbox} people have connected Dropbox. At ${DROPBOX_PEOPLE.limit}, apply for its approval the same day (A35 in human tasks).`,
+        "/admin#numbers",
       );
 
     if (r?.rewardFeedback.new)

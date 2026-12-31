@@ -172,6 +172,22 @@ describe("admin Home", () => {
     expect(items[2]!.text).toContain("83%");
   });
 
+  it("warns well before the 50th person connects Dropbox, and says to apply at 50", () => {
+    const dropbox = (connected: number) =>
+      attentionItems({
+        overview: overview({}, { dropbox: { connected } }),
+        openReports: 0,
+        sandboxOk: true,
+        adsCheckedAt: NOW,
+        now: NOW,
+      }).find((item) => item.id === "dropbox");
+    expect(dropbox(34)).toBeUndefined();
+    expect(dropbox(35)?.tone).toBe("warning");
+    expect(dropbox(49)?.text).toContain("49 people have connected Dropbox");
+    expect(dropbox(50)?.tone).toBe("danger");
+    expect(dropbox(50)?.text).toContain("Apply for production");
+  });
+
   it("warns as the paid key's expiry nears, and when it has passed", () => {
     const near = (now: number) =>
       attentionItems({
