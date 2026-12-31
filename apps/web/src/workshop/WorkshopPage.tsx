@@ -49,6 +49,7 @@ import { SignInNudge } from "../app/SignInNudge";
 import { useDeleteTool } from "../tool/useDeleteTool";
 import { useLeaveWarning } from "../app/leave-warning";
 import { PageLoadFailed, PageLoading, useSlow } from "../app/load";
+import { plainMessage } from "../app/load-state";
 import { MissingItem, deviceTool } from "../app/MissingItem";
 import { t } from "../i18n";
 
@@ -258,10 +259,11 @@ function Workshop() {
   const [deciding, setDeciding] = useState(false);
   async function decide(action: () => Promise<void>) {
     setDeciding(true);
+    setGen((g) => ({ ...g, error: undefined }));
     try {
       await action();
     } catch (error) {
-      setGen((g) => ({ ...g, error: (error as Error).message }));
+      setGen((g) => ({ ...g, error: plainMessage(error) }));
     } finally {
       setDeciding(false);
     }

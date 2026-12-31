@@ -6,7 +6,7 @@ import {
   type Tool,
 } from "@practice-lab/protocol";
 import { currentUndo, dismissUndo } from "../app/undo";
-import { IndexedDbToolRepository } from "../services/tools";
+import { IndexedDbToolRepository, reviewBase } from "../services/tools";
 import {
   askImport,
   importToolFile,
@@ -138,6 +138,33 @@ describe("importing a tool file (D-1: never replace one of your tools unasked)",
     dismissUndo();
     expect((await tools.current("groove-abc123"))?.tool.html).toContain("mine");
     expect(await tools.list()).toHaveLength(1);
+  });
+
+  it("Undo of a Replace brings an AI change back still waiting for Keep or Undo", async () => {
+    const tools = repo();
+    const add = (body: string, replaces?: string) =>
+      tools.addVersion({
+        tool: tool("groove-abc123", "Groove", body),
+        label: body,
+        kind: "changed",
+        ...(replaces ? { replaces } : {}),
+      });
+    const first = await add("mine");
+    await add("AI", first.version.id);
+    await importToolFile(
+      plainFile(tool("groove-abc123", "Groove", "file")),
+      tools,
+      NO_TEMPLATES,
+      answering("replace").choose,
+    );
+    expect(await tools.versions("groove-abc123")).toHaveLength(1);
+    await currentUndo()?.onUndo?.();
+    dismissUndo();
+    const now = await tools.current("groove-abc123");
+    const all = await tools.versions("groove-abc123");
+    expect(all.map((v) => v.label)).toEqual(["mine", "AI"]);
+    expect(now?.label).toBe("AI");
+    expect(reviewBase(all, now)?.label).toBe("mine");
   });
 
   it("an AI change finishing after a Replace survives its Undo: yours comes back beside it", async () => {

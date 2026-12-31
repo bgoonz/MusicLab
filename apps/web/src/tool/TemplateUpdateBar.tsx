@@ -1,7 +1,7 @@
 import { Sentence } from "../app/RichText";
 import { t } from "../i18n";
 import type { Tool } from "@practice-lab/protocol";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
 import { loadTemplate } from "../library/templates";
@@ -42,6 +42,9 @@ export function TemplateUpdateBar({
     null,
   );
 
+  /** The old copy a failed update had already made: pressing again uses it. */
+  const made = useRef<{ oldCopy?: ToolRecord }>({});
+
   if (kept)
     return (
       <Notice tone="good" role="status" data-testid="template-updated">
@@ -66,6 +69,7 @@ export function TemplateUpdateBar({
         tools,
         progress,
         keepOld,
+        made: made.current,
       });
       // The copy is now on this version: nothing more to offer.
       dismiss(record.id, offer.latest);

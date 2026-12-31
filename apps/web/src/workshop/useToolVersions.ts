@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { useServices } from "../app/services";
 import { pageRead } from "../app/load-state";
+import { msg, t } from "../i18n";
 import { templateVersionOf } from "../library/template-update";
 import {
   TEMPLATES,
@@ -42,6 +43,10 @@ const toItem = (version: ToolVersionRecord): VersionItem => ({
   label: version.label,
   tool: version.tool,
 });
+
+const CHANGED_ELSEWHERE = msg(
+  "This tool was changed in another tab or on another device. The newest version is here now: try it, then choose again.",
+);
 
 /** Whether the editor holds typed code that isn't run or saved yet. An emptied editor holds none. */
 export const hasTypedCode = (source: string, cleanSource: string) =>
@@ -85,7 +90,12 @@ export async function saveApart(
     ...(basedOnVersion !== undefined ? { basedOnVersion } : {}),
     ...(replaces ? { replaces } : {}),
   });
-  if (stored && !replaces) await tools.keepOnly(record.id, version.id);
+  if (stored && !replaces)
+    await tools.keepOnly(
+      record.id,
+      version.id,
+      versions.map((v) => v.id),
+    );
   return version.tool;
 }
 
@@ -98,6 +108,8 @@ export async function saveApart(
  * A tool keeps one version. An AI change to it (`review`) is saved beside the version it would
  * replace until the musician picks Keep (the earlier one goes) or Undo (the change goes); further
  * fixes and edits made meanwhile join that change. Anything else saved replaces the version outright.
+ * Another tab or device can save the same tool meanwhile, so what is stored is read again before each of
+ * these: a version this page hasn't shown is never replaced or deleted, it waits for the same choice.
  */
 export function useToolVersions({
   id,
@@ -204,11 +216,53 @@ export function useToolVersions({
   const versionIdRef = useRef<string | null>(versionId);
   versionIdRef.current = versionId;
 
-  function keepOnlyLocally(record: ToolRecord, version: ToolVersionRecord) {
+  function showStored(record: ToolRecord, list: ToolVersionRecord[]) {
     setSubject({ kind: "saved", record });
-    setVersionId(version.id);
-    setVersions([toItem(version)]);
-    setVersionRecords([version]);
+    setVersionId(record.currentVersionId);
+    setVersions(list.map(toItem));
+    setVersionRecords(list);
+  }
+
+  /** The tool as it is stored now, or null when it isn't there any more. */
+  async function readStored(toolId: string) {
+    const [record, list] = await Promise.all([
+      tools.get(toolId),
+      tools.versions(toolId),
+    ]);
+    return record && { record, list };
+  }
+
+  /**
+   * Make `chosen` the tool's version; the others this page has shown go, except `waitingBeside`. When the
+   * tool was changed elsewhere since, nothing is deleted: the page shows it as it is now and says so.
+   */
+  async function choose(
+    toolId: string,
+    chosen: ToolVersionRecord,
+    waitingBeside?: string,
+  ) {
+    const stored = await readStored(toolId);
+    if (
+      stored &&
+      (stored.record.currentVersionId !== versionIdRef.current ||
+        !stored.list.some((v) => v.id === chosen.id))
+    ) {
+      showStored(stored.record, stored.list);
+      const now = stored.list.find(
+        (v) => v.id === stored.record.currentVersionId,
+      );
+      if (now) showResult(now.tool);
+      throw new Error(t(CHANGED_ELSEWHERE));
+    }
+    const replaced = recordsRef.current
+      .map((v) => v.id)
+      .filter((other) => other !== chosen.id && other !== waitingBeside);
+    const kept = await tools.keepOnly(toolId, chosen.id, replaced);
+    showStored(
+      kept.record,
+      (stored?.list ?? [kept.version]).filter((v) => !replaced.includes(v.id)),
+    );
+    return kept.version;
   }
 
   /** Save a version of the tool; returns the tool as saved. */
@@ -242,12 +296,18 @@ export function useToolVersions({
         review,
         startedAt,
       );
-    const shown = sameTool
-      ? (recordsRef.current.find((v) => v.id === versionIdRef.current) ?? null)
-      : null;
+    const seen = sameTool ? recordsRef.current : [];
+    const stored = sameTool ? await readStored(next.manifest.id) : null;
+    const list = stored?.list ?? seen;
+    const now = stored?.record.currentVersionId ?? versionIdRef.current;
+    const shown = sameTool ? (list.find((v) => v.id === now) ?? null) : null;
     // An AI change already waiting for Keep or Undo: anything saved now joins it.
-    const waiting = sameTool ? reviewBase(recordsRef.current, shown) : null;
-    const replaces = versionToReview({ shown, waiting, review, startedAt });
+    const waiting = reviewBase(list, shown);
+    // Saved in another tab or on another device since this page read the tool: it waits beside that.
+    const replaces =
+      shown && !seen.some((v) => v.id === shown.id)
+        ? shown.id
+        : versionToReview({ shown, waiting, review, startedAt });
     // A new copy of a template remembers which version of it it was made from.
     const basedOnVersion = sameTool
       ? undefined
@@ -263,12 +323,15 @@ export function useToolVersions({
     setSubject({ kind: "saved", record });
     setVersionId(version.id);
     if (sameTool && replaces) {
-      setVersions((list) => [...list, toItem(version)]);
-      setVersionRecords((list) => [...list, version]);
+      showStored(record, [...list, version]);
     } else if (sameTool) {
       // Nothing to choose between: this version replaces the one before.
-      const kept = await tools.keepOnly(record.id, version.id);
-      keepOnlyLocally(kept.record, kept.version);
+      const kept = await tools.keepOnly(
+        record.id,
+        version.id,
+        seen.map((v) => v.id),
+      );
+      showStored(kept.record, [kept.version]);
     } else {
       const saved = await tools.versions(record.id);
       setVersions(saved.map(toItem));
@@ -311,17 +374,18 @@ export function useToolVersions({
   async function keep() {
     const current = subjectRef.current;
     if (current.kind !== "saved" || !version) return;
-    const kept = await tools.keepOnly(current.record.id, version.id);
-    keepOnlyLocally(kept.record, kept.version);
+    await choose(current.record.id, version);
   }
 
-  /** Undo the change: back to the version it would have replaced, which becomes the only one. */
+  /**
+   * Undo the change: back to the version it would have replaced, which becomes the only one. When that one
+   * is itself an AI change nobody has kept yet, it goes on waiting beside what it would replace.
+   */
   async function undo() {
     const current = subjectRef.current;
     if (current.kind !== "saved" || !base) return;
-    const kept = await tools.keepOnly(current.record.id, base.id);
-    keepOnlyLocally(kept.record, kept.version);
-    showResult(kept.version.tool);
+    const back = await choose(current.record.id, base, base.replaces);
+    showResult(back.tool);
   }
 
   /** The tool to change: yours as it is, or a fresh copy of a template. */
