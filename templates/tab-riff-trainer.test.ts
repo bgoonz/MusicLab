@@ -215,3 +215,39 @@ describe("Tab & Riff Trainer: the click's accent", () => {
     expect(accents("score", [3, 3, 3], 6, 8)).toEqual([0, 3, 6]);
   });
 });
+
+describe("Tab & Riff Trainer: a tempo changed while the sound loads", () => {
+  it("is the one it plays at", async () => {
+    const tempo = { value: 60 };
+    const clock = {
+      ...{ running: false, bpm: 0 },
+      setMeter: () => {},
+      setRange: () => {},
+      start: vi.fn(async () => {}),
+    };
+    const start = runScript(
+      `${cutScript(FILE, "async function start() {")} return start;`,
+      {
+        starts: 0,
+        playable: () => true,
+        wanted: () => true,
+        audible: () => true,
+        span: () => ({ from: 0, to: 4 }),
+        perBar: () => 4,
+        voice: { instrument: "guitar" },
+        cancelAnimationFrame: () => {},
+        $: (id: string) => (id === "tempo" ? tempo : {}),
+        lab: {
+          clock,
+          sound: {
+            isLoaded: () => false,
+            load: async () => void (tempo.value = 64),
+          },
+        },
+      },
+    ) as () => Promise<void>;
+    await start();
+    expect(clock.start).toHaveBeenCalledOnce();
+    expect(clock.bpm).toBe(64);
+  });
+});

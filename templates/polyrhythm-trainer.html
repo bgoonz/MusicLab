@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "polyrhythm-trainer",
-    "version": 14,
+    "version": 15,
     "sdkVersion": "0",
     "title": "Polyrhythm Trainer",
     "description": "Two voices play a polyrhythm such as 3 against 2 or 4 against 3. Mute one and play it yourself, or play both with two hands, tapping or clapping into the microphone, and every note is scored early or late.",
@@ -900,7 +900,14 @@
       opening = true;
       calledOff = false;
       $("state").textContent = "Opening the microphone…";
-      await lab.sound.unlock();
+      try {
+        await lab.sound.unlock();
+      } catch {
+        opening = false;
+        $("state").textContent = READY;
+        $("error").textContent = "The sound couldn't start. Press Play again.";
+        return;
+      }
       await useInput();
       if (!opening) return lab.mic.stop(); // called off while the browser was asking
       opening = false;

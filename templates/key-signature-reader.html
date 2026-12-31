@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "key-signature-reader",
-    "version": 9,
+    "version": 10,
     "sdkVersion": "0",
     "title": "Key Signatures: Read and Write",
     "description": "Name the key a signature on the staff stands for, or write the signature for a key with sharps and flats in the right order and place. Major, minor or both, any clef, untimed or as a challenge.",
@@ -1030,6 +1030,7 @@
         `${tonic} ${minor ? "minor" : "major"}`,
         4,
       );
+      lab.sound.cancelScheduled(); // pressed again: from the start, not on top
       lab.sound.sequence(notes, { gap: 0.28, duration: 0.35 });
     }
 
@@ -1170,6 +1171,18 @@
       $("cRight").textContent = challenge.right;
       pending = setTimeout(next, isRight ? 500 : 2000);
     }
+    /** When a challenge last ran out of time. The Enter meant for its last answer doesn't press Practice and clear the result. */
+    let endedAt = -Infinity;
+    const LATE_KEY_MS = 1500;
+    function ignoreLate(event) {
+      if (
+        ["Enter", " "].includes(event.key) &&
+        performance.now() - endedAt < LATE_KEY_MS
+      )
+        event.preventDefault();
+    }
+    mode.on(document, "keydown", ignoreLate, true);
+    mode.on(document, "keyup", ignoreLate, true);
     function endChallenge(finished) {
       if (!challenge) return;
       clearInterval(challenge.timer);
@@ -1188,6 +1201,7 @@
           : "Challenge stopped. Back to practice.";
         return;
       }
+      endedAt = performance.now();
       const better = asked > 0 && right > (bests[key]?.right ?? -1);
       if (better) bests[key] = { right };
       challengeBest = Math.max(challengeBest ?? 0, right);
@@ -1666,7 +1680,8 @@
       for (const part of old.parts)
         if (!stage.contains(part))
           (part.closest(".lab-panel-field") ?? part).remove();
-      if (realLab.mic.active) realLab.mic.stop();
+      // Even when it isn't on yet: the browser may still be asking (lab.mic.stop calls that off).
+      realLab.mic.stop();
     }
     stage.before(bar);
     stage.replaceChildren(

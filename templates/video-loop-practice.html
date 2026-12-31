@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "video-loop-practice",
-    "version": 13,
+    "version": 14,
     "sdkVersion": "0",
     "title": "Loop a Passage",
     "description": "Play it, get the chords: record yourself or open a song and get a chord chart with the key and tempo. Or loop a passage of a YouTube, TikTok or Facebook video or your own recording, count clean reps, speed up each pass and mark the phrases.",
@@ -1886,7 +1886,20 @@
       for (const id of ["work", "chords", "find", "advanced"])
         $(id).hidden = !next.loaded;
       $("guess").disabled = !next.loaded || guessing;
-      if (!next.loaded) return;
+      // A guess belongs to the recording it was heard in.
+      if (opened || !next.loaded) {
+        guessText = "";
+        $("guessed").hidden = $("keep").hidden = true;
+      }
+      if (!next.loaded) {
+        // The player was closed: nothing is left to stop.
+        running = false;
+        clearTimeout(idleTimer);
+        idleTimer = 0;
+        $("status").textContent = "";
+        showPlaying();
+        return;
+      }
       $("file").textContent = next.name;
       if (opened) {
         current = next.name;
@@ -2445,6 +2458,7 @@
     $("guess").addEventListener("click", async () => {
       if (guessing) return;
       guessing = true;
+      const heardIn = openId;
       $("guess").disabled = true;
       $("keep").hidden = true;
       $("guessed").hidden = false;
@@ -2454,6 +2468,7 @@
       $("keys").clear();
       try {
         const { notes } = await lab.media.transcribe();
+        if (openId !== heardIn) return; // another recording is open now
         // As they sound: the app hears the file itself, without the player's Transpose.
         const clear = notes
           .filter((n) => n.velocity >= 0.25)
@@ -2737,7 +2752,8 @@
       realLab.sound?.stopAll?.();
     } catch {}
     try {
-      if (realLab.mic?.active) realLab.mic.stop();
+      // Even when it isn't on yet: the browser may still be asking (lab.mic.stop calls that off).
+      realLab.mic?.stop?.();
     } catch {}
   }
 

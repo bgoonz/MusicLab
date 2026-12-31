@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { cutScript, runScript, standIn } from "./cut-script";
 import { parseToolFile } from "../packages/protocol/src/index";
 import { OnsetDetector } from "../packages/sdk/src/input/analysis";
@@ -223,7 +223,7 @@ function simulate(run: Run) {
 describe("Polyrhythm Trainer manifest", () => {
   it("offers the microphone for clapping, with its permission", () => {
     const { manifest } = parseToolFile(source);
-    expect(manifest.version).toBe(14);
+    expect(manifest.version).toBe(15);
     expect(manifest.permissions).toContain("microphone");
     const input = manifest.settings!.find((s) => s.key === "input")!;
     expect(
@@ -672,5 +672,36 @@ describe("Polyrhythm Trainer: a cycle keeps the tempo and the taps it was laid o
     expect(scope.played.a).toEqual([18, 20]);
     scope.forget(-1); // the first cycles have nothing before them
     expect(scope.expected.a).toHaveLength(6);
+  });
+});
+
+describe("Polyrhythm Trainer: the sound can't start", () => {
+  it("the next press of Play tries again", async () => {
+    let press = async (_: object) => {};
+    const unlock = vi.fn().mockRejectedValueOnce(new Error("not allowed"));
+    const start = vi.fn(async () => {});
+    const scope: Record<string, any> = {
+      opening: false,
+      inputSelect: { value: "mic" },
+      yours: () => [0],
+      useInput: async () => {},
+      playButton: {
+        addEventListener: (_: string, then: typeof press) => (press = then),
+      },
+      lab: {
+        clock: { running: false, start },
+        mic: { active: false, stop: () => {} },
+        sound: { unlock },
+      },
+    };
+    runScript(
+      cutScript("polyrhythm-trainer.html", "playButton.addEventListener("),
+      scope,
+    );
+    const event = { stopPropagation: () => {} };
+    await press(event);
+    expect(start).not.toHaveBeenCalled();
+    await press(event);
+    expect(start).toHaveBeenCalledOnce();
   });
 });

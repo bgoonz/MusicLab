@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "song-studio",
-    "version": 7,
+    "version": 8,
     "sdkVersion": "0",
     "title": "Song Studio",
     "description": "Open a song you have, or record one, and get it written down: its chords bar by bar, a lead sheet and a full score, with its key, tempo and sections. Separate the instruments to hear any part alone. Slow it down, loop any bars, change the key, and save as PDF, MusicXML or MIDI.",
@@ -4306,6 +4306,8 @@
       current = "";
       choosing = false;
       place();
+      // The player closed under a written page playing: its stage is gone too.
+      stopScore();
       return;
     }
     const id = `${next.name}|${Math.round(next.duration)}`;

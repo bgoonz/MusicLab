@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-change-minute",
-    "version": 12,
+    "version": 13,
     "sdkVersion": "0",
     "title": "Chord-Change Minute",
     "permissions": ["microphone"],
@@ -856,9 +856,22 @@
     lab.sound.click(time, { ...CLICK, accent: beat === 0 }),
   );
 
+  /** When a minute last ran out. The Space meant for its last change doesn't press Start and clear the count. */
+  let endedAt = -Infinity;
+  const LATE_KEY_MS = 1500;
+  function ignoreLate(event) {
+    if (
+      ["Enter", " "].includes(event.key) &&
+      performance.now() - endedAt < LATE_KEY_MS
+    )
+      event.preventDefault();
+  }
+  document.addEventListener("keydown", ignoreLate, true);
+  document.addEventListener("keyup", ignoreLate, true);
   function finish() {
     if (!running) return;
     running = false;
+    endedAt = performance.now();
     run++;
     clearInterval(timer);
     lab.clock.stop();

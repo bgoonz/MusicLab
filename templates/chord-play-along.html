@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-play-along",
-    "version": 17,
+    "version": 18,
     "sdkVersion": "0",
     "title": "Chord Play-Along",
     "description": "Build a chord progression by pressing notes: root, kind and extension. A band plays it with you. Loop the hard bars, take it through the keys, see each chord's shape on guitar, ukulele or keyboard, or see the scale to improvise with.",
@@ -2539,6 +2539,7 @@ C G Am F</textarea
   lab.clock.on("stop", () => {
     // A jump (an arrow key, or looping turned off) lasts until Stop; Play starts from the top again.
     if (!$("loop").checked && lab.clock.range) lab.clock.setRange(null);
+    playingBar = 0; // an arrow key in the next count-in counts from there
     // A groove picked while it played starts the next run from its first bar.
     if (grooveMarks.length || grooveWaiting) {
       grooveMarks = [];

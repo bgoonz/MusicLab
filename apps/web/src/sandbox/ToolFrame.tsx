@@ -59,6 +59,7 @@ import {
 import { classes } from "../app/classes";
 import styles from "./ToolFrame.module.css";
 import { chooseNow } from "./choose-now";
+import { closedMediaState } from "./media-closed";
 import { tabAudioSupport } from "./tab-audio";
 import { featureNow } from "../app/features";
 import { SoundCheckBar, SoundCheckCover } from "./SoundCheck";
@@ -1579,6 +1580,9 @@ function RunningFrame({
             controller.current?.sendMediaState(state);
           }}
           onClose={() => {
+            // The panel is gone before it could say so itself: the tool would go on as if the song played.
+            const closed = closedMediaState(mediaState.current);
+            if (closed) controller.current?.sendMediaState(closed);
             mediaState.current = null;
             mediaFile.current = null;
             setMediaOffer(null);

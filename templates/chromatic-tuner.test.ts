@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { cutScript, runScript, standIn } from "./cut-script";
 import { stability } from "../packages/sdk/src/input/trace";
 import {
@@ -208,4 +208,32 @@ it("Tuner: Play pressed twice starts over instead of overlapping", async () => {
   await press();
   await press();
   expect(heard).toEqual(["quiet", "40Hz", "45Hz", "quiet", "40Hz", "45Hz"]);
+});
+
+it("Drone: Stop while the browser asks for the microphone keeps it silent", async () => {
+  let change = async () => {};
+  let allow = (_: boolean) => {};
+  const droneOn = vi.fn();
+  const scope: Record<string, any> = {
+    playing: true,
+    droneOn,
+    measuring: () => true,
+    micOn: () => new Promise<boolean>((done) => (allow = done)),
+    $: () =>
+      standIn({
+        addEventListener: (_: string, then: typeof change) => (change = then),
+      }),
+  };
+  runScript(
+    cutScript(
+      "chromatic-tuner.html",
+      '$("measure").addEventListener("change", async',
+    ),
+    scope,
+  );
+  const ticked = change();
+  scope.playing = false; // Stop
+  allow(true);
+  await ticked;
+  expect(droneOn).not.toHaveBeenCalled();
 });

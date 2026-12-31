@@ -2242,7 +2242,8 @@ endings play in order. Bars count from 1.
 - One hand: `.mute(part, true, staff)` silences one stave of a part (a piano's left hand is staff 1), and
   `.wait({ staves: [{ part, staff }] })` waits for it.
 - `.textOf(file)` reads the MusicXML text of a file (`.mxl` too) without drawing it.
-- `.stop()` ends the playing and the count-in, also while the sounds still load. Notes already ringing die
+- `.stop()` ends the playing and the count-in, also while the sounds still load (`.playing` is true from the
+  press on). Notes already ringing die
   away by themselves; for silence at once call `lab.sound.cancelScheduled()` with it (`<lab-play-button>`'s
   Stop does that itself).
 - Wait mode (MIDI keyboard; needs `"permissions": ["midi"]`): `wait` adds a Wait for me box to the
