@@ -91,12 +91,11 @@ The first signed-out build on the live site, from an automated browser, was refu
 Now `POST /free/pool` answers `unchecked` instead of open to such a browser, and `/free/generate` refuses with `app_check` (403). The page and the sign-in card say to reload, try another browser or sign in, in every language.
 An account's own free builds don't need the check, as before. Parts **worker,app**; no stored data, limit or protection changes. **Next:** land it. A real person's signed-out build is still to be seen.
 
-## Latest — Bug hunt, round 11 (`claude/bug-hunt-round-11`, 31 December)
+## Latest — Bug hunt, round 12 (`claude/bug-hunt-round-12`, 31 December), not landed
 
-What round 10 left, and two readers on our own fixes. Missed progressions and written key signatures come back like the rest; after a click on a pad or a beat dot, Space plays and stops again, and a Metronome dot changed with the keyboard keeps its place (`letGo` in the SDK's `ui/elements/shared.ts`);
-a lesson or routine changed on Wi-Fi that lets nothing through is sent again on a timer (`services/keeping-edits.ts`); the pricing page says what automatic fixes cost. Browsers no longer download a part of zod that nothing uses
-(`packages/protocol/lean-zod.ts`): Chord Play-Along's start in Safari is about 609 KiB of 620. A filter for the click coming back through the microphone was taken out again, as it could drop a good clap: [why](docs/plans/bug-hunt-2026-12-30.md#round-11-what-round-10-left-and-a-check-of-our-own-fixes).
-Parts **sandbox, app**; no migration, rule, limit or stored data changes. **Next:** land it, then the next full pass with twelve readers.
+A full pass by twelve readers on the AI release: 2 serious, 13 medium, about 20 small ([what, and why it was missed](docs/plans/bug-hunt-2026-12-30.md)). Fixed here: all but Song Studio's, which its own chat has, and ten small ones on the list there.
+The serious one here: a tool first opened while the connection hung could save its starting values over the account's progress. Parts **sandbox, worker, app** (the lint and the AI builder's examples are the Worker's too); no migration, rule or limit.
+**Next:** merge main once round 11 is live, the checks and browser tests, then land; then measure Chord Play-Along's start on a calm Mac.
 
 ## Latest — Notes lost on the way are fetched again, the app's side (`claude/song-studio-notes-again`, 31 December)
 
@@ -164,6 +163,7 @@ Shown against the Firestore emulator (`npm run test:rules`), where it failed bef
 
 ## Recent
 
+- **Bug hunt, round 11** (31 December, `claude/bug-hunt-round-11`): what round 10 left, and a check of our own fixes; parts sandbox, app.
 - 31 Dec — Bug hunt, round 10, live: about 28 faults, and the three privacy corrections (deleting an account takes the sender off feedback sent for credits; if the Worker goes back, so must the app). [The plan](docs/plans/bug-hunt-2026-12-30.md#round-10-the-full-broad-pass).
 - 31 Dec — A routine made offline keeps its steps (`services/kept-edits.ts` since round 10), part app; and the Community rules for posts and comments, part rules. Both live.
 - 30 Dec — Dropbox in My files for staff on the website, live (`5869e739`), then for everyone (below). [How to undo](docs/rollback.md#dropbox-off): keep its secret, and no Worker from before `22971268`.
