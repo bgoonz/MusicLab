@@ -1,4 +1,5 @@
-import { openDB, type IDBPDatabase } from "idb";
+import type { IDBPDatabase } from "idb";
+import { keptDatabase } from "./kept-database";
 
 /**
  * Simple owner-scoped document storage for routines and practice sessions: IndexedDB for the
@@ -29,14 +30,14 @@ export interface EditableRecords<
 export class IndexedDbRecords<
   T extends OwnedRecord,
 > implements EditableRecords<T> {
-  #db: Promise<IDBPDatabase>;
+  readonly #open: () => Promise<IDBPDatabase>;
 
   constructor(
     private readonly ownerId: string,
     private readonly store: string,
     name = `practice-lab-${store}`,
   ) {
-    this.#db = openDB(name, 1, {
+    this.#open = keptDatabase(name, 1, {
       upgrade(db) {
         db.createObjectStore(store, { keyPath: "id" }).createIndex(
           "byOwner",
@@ -44,6 +45,10 @@ export class IndexedDbRecords<
         );
       },
     });
+  }
+
+  get #db() {
+    return this.#open();
   }
 
   async list() {
@@ -54,7 +59,8 @@ export class IndexedDbRecords<
 
   async get(id: string) {
     const record = (await (await this.#db).get(this.store, id)) as
-      T | undefined;
+      | T
+      | undefined;
     return record && record.ownerId === this.ownerId ? record : null;
   }
 

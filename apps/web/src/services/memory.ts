@@ -1,4 +1,5 @@
-import { openDB, type DBSchema, type IDBPDatabase } from "idb";
+import type { DBSchema } from "idb";
+import { keptDatabase } from "./kept-database";
 import { sentOrQueued } from "./queued-write";
 import type { MemoryBackend, MemoryRecord } from "@practice-lab/protocol";
 
@@ -54,22 +55,21 @@ interface Schema extends DBSchema {
   files: { key: string; value: FileBytes };
 }
 
-let database: Promise<IDBPDatabase<Schema>> | null = null;
+const open = keptDatabase<Schema>("practice-lab-memory", 1, {
+  upgrade(store) {
+    const items = store.createObjectStore("items", { keyPath: "id" });
+    items.createIndex("byOwner", "ownerId");
+    items.createIndex("byOwnerTool", ["ownerId", "tool"]);
+    store
+      .createObjectStore("fileInfo", { keyPath: "id" })
+      .createIndex("byOwner", "ownerId");
+    store.createObjectStore("files", { keyPath: "id" });
+  },
+});
 function db() {
-  database ??= openDB<Schema>("practice-lab-memory", 1, {
-    upgrade(store) {
-      const items = store.createObjectStore("items", { keyPath: "id" });
-      items.createIndex("byOwner", "ownerId");
-      items.createIndex("byOwnerTool", ["ownerId", "tool"]);
-      store
-        .createObjectStore("fileInfo", { keyPath: "id" })
-        .createIndex("byOwner", "ownerId");
-      store.createObjectStore("files", { keyPath: "id" });
-    },
-  });
   // Ask once that the browser keep this site's storage when space runs low (no prompt in most browsers).
   void navigator.storage?.persist?.().catch(() => false);
-  return database;
+  return open();
 }
 
 /** A guest's items, on this device. */

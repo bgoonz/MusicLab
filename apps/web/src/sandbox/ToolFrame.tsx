@@ -812,6 +812,12 @@ function RunningFrame({
           }),
         reference,
         onePress,
+        onNotKept: (message, save) =>
+          void showUndo({
+            message,
+            undoLabel: t("Save"),
+            onUndo: save,
+          }),
         onState: (state) => {
           setTakesState(state);
           controller.current?.sendTakesState(state);

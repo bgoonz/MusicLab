@@ -27,7 +27,13 @@ import { cloudName, FOR_EVERY_ACCOUNT, type ServiceId } from "./cloud-name";
 import { ConnectDrive } from "./ConnectDrive";
 import { DriveBar, EarlierFilesNotice } from "./DriveBar";
 import { FileList, sizeText } from "./FileList";
-import { FOLDERS, TOP_FOLDERS, isKnownFolder, placeAdded } from "./layout";
+import {
+  FOLDERS,
+  TOP_FOLDERS,
+  folderName,
+  isKnownFolder,
+  placeAdded,
+} from "./layout";
 import {
   allowAccess,
   driveKnown,
@@ -36,13 +42,7 @@ import {
   type FilesState,
   type FolderName,
 } from "./location";
-import {
-  NameError,
-  checkName,
-  samePath,
-  type FileEntry,
-  type FileStore,
-} from "./store";
+import { NameError, samePath, type FileEntry, type FileStore } from "./store";
 import { driveHere, noteTriesNew } from "./flags";
 import { useAllFiles, useAtMost, useFilesState } from "./useFiles";
 import { useUserSettings } from "../app/settings";
@@ -753,8 +753,7 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
 
   async function newFolder(name: string) {
     try {
-      // A name that begins with a dot is a hidden folder: it would never show.
-      const folder = checkName(name.trim().replace(/^[.\s]+/, ""));
+      const folder = folderName(name);
       await store.makeFolder?.([...path, folder]);
       setMade((all) => new Set(all).add(folderKey([...path, folder])));
       setNaming(false);
@@ -763,7 +762,9 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
       showNotice(
         error instanceof NameError
           ? error.message
-          : t("That folder couldn't be made. Try again."),
+          : (error as Error).name === "TypeMismatchError"
+            ? t("There's a file here with that name already.")
+            : t("That folder couldn't be made. Try again."),
       );
     }
   }

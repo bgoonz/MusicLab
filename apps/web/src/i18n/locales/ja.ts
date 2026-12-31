@@ -518,7 +518,6 @@ const catalog: Catalog = {
   "My files": "マイファイル",
   "Everything you save, sorted into folders: takes, tool files, MIDI and score files, and backups. They're also in the Files app.": "保存したものはすべてフォルダに整理されます：テイク、ツールファイル、MIDI と楽譜のファイル、バックアップ。「ファイル」App にもあります。",
   "Choose a folder on this device, and everything you save goes into it, sorted into folders: takes, tool files, MIDI and score files, and backups.": "このデバイスのフォルダを選ぶと、保存したものはすべてそこにフォルダ別に整理されます：テイク、ツールファイル、MIDI と楽譜のファイル、バックアップ。",
-  "Connect your own cloud storage, such as {cloud}, and everything you save goes there, sorted into folders.": "{cloud}などの自分のクラウドストレージを接続すると、保存したものがすべてフォルダに整理されてそこに入ります。",
   "Open My files": "マイファイルを開く",
   "Export everything": "すべてエクスポート",
   "One JSON file with every tool and version, saved progress, lessons and their scores, YouTube videos and playlists, routines, practice history and settings.": "すべてのツールとバージョン、保存した進み具合、レッスンとその楽譜、YouTube 動画と再生リスト、ルーティン、練習履歴、設定をまとめた1つの JSON ファイルです。",
@@ -588,6 +587,7 @@ const catalog: Catalog = {
 
   // app/SettingsPage.tsx
   "Someone": "名前なし",
+  "Connect your own cloud storage, such as {cloud}, and everything you save goes there, sorted into folders.": "{cloud}などの自分のクラウドストレージを接続すると、保存したものがすべてフォルダに整理されてそこに入ります。",
 
   // app/Sidebar.tsx
   "Close menu": "メニューを閉じる",
@@ -647,6 +647,7 @@ const catalog: Catalog = {
   "The **?** in the top-right corner of each page says what it's for and what it works with. You can turn these off in Settings.": "各ページ右上の **?** で、そのページの目的と連携するページを確認できます。設定でオフにできます。",
 
   // app/TabBar.tsx
+  "tab\u0004My files": "ファイル",
   "Tabs": "タブ",
 
   // app/ToolMemory.tsx
@@ -778,7 +779,6 @@ const catalog: Catalog = {
   "{count} items are saved only on this device from before you signed in.": "ログイン前に保存した {count} 件が、このデバイスにだけ残っています。",
 
   // app/nav.ts
-  "tab\u0004My files": "ファイル",
   "Library": "ライブラリ",
   "Community": "コミュニティ",
   "Your tools": "マイツール",
@@ -1043,6 +1043,8 @@ const catalog: Catalog = {
   "Opening your files…": "ファイルを開いています…",
   "Everything you save from Practice Lab, sorted into folders. They're also in the Files app, under Practice Lab.": "Practice Lab で保存したものすべてを、フォルダ別に整理しています。「ファイル」App の「Practice Lab」にもあります。",
   "The folders Practice Lab makes": "Practice Lab が作るフォルダ",
+  "Until then, each file you save is a download.": "それまでは、保存したファイルはそのつどダウンロードされます。",
+  "Sign in to connect {cloud}": "ログインして{cloud}を接続",
   "Keep everything you save in Google Drive or Dropbox": "保存したものをすべて Google ドライブか Dropbox に残す",
   "Keep everything you save in {cloud}": "保存したものをすべて {cloud} に残す",
   "Connect it once. Every take, tool file, MIDI file and backup you save is then sorted into folders here and in a Practice Lab folder there, on every device you sign in on.": "接続は一度だけです。保存したテイク、ツールファイル、MIDI ファイル、バックアップは、ここと、接続先の Practice Lab フォルダに整理され、サインインするどのデバイスでも使えます。",
@@ -1061,8 +1063,6 @@ const catalog: Catalog = {
   "Choose another folder": "別のフォルダを選ぶ",
   "The browser didn't allow it. Try again, or choose another folder.": "ブラウザに許可されませんでした。もう一度お試しいただくか、別のフォルダを選んでください。",
   "This browser saves each file to Downloads": "このブラウザではファイルは「ダウンロード」に保存されます",
-  "Sign in to connect {cloud}": "ログインして{cloud}を接続",
-  "Until then, each file you save is a download.": "それまでは、保存したファイルはそのつどダウンロードされます。",
   "To connect {cloud}, update your browser. It takes Safari 26 (on an iPhone or iPad, iOS 26), Chrome or Edge 109, Firefox 111, or a later version.": "{cloud}を接続するには、ブラウザを更新してください。Safari 26（iPhoneとiPadではiOS 26）、ChromeまたはEdge 109、Firefox 111、またはそれ以降のバージョンが必要です。",
   "To keep everything you save organized in a folder you choose, open Practice Lab in Chrome or Edge on a computer. Everything else works the same here.": "保存したものを選んだフォルダに整理するには、コンピュータの Chrome か Edge で Practice Lab を開いてください。ほかの機能はここでも同じように使えます。",
   "My files is coming to this app": "マイファイルはこのアプリにまもなく対応します",
@@ -1074,6 +1074,7 @@ const catalog: Catalog = {
   "Stop using": "使用をやめる",
   "Practice Lab can't open {folder} any more. It may have been moved or deleted.": "Practice Lab は {folder} を開けなくなりました。移動または削除された可能性があります。",
   "Your files couldn't be listed.": "ファイルの一覧を表示できませんでした。",
+  "There's a file here with that name already.": "同じ名前のファイルがすでにここにあります。",
   "That folder couldn't be made. Try again.": "フォルダを作成できませんでした。もう一度お試しください。",
   "Adding…": "追加中…",
   "Add files": "ファイルを追加",
@@ -1140,6 +1141,7 @@ const catalog: Catalog = {
   "Backups": "バックアップ",
   "Other": "その他",
   "Your audio": "マイオーディオ",
+  "“{name}” can't be used as a name.": "「{name}」は名前に使えません。",
 
   // files/native-store.ts
   "That file is too big to save from the app (over 512 MB).": "このファイルは大きすぎてアプリから保存できません（512 MB 超）。",
@@ -1164,8 +1166,8 @@ const catalog: Catalog = {
   "My files is empty. Add files on the My files page.": "マイファイルは空です。マイファイルのページでファイルを追加してください。",
   "Files you can open": "開けるファイル",
 
-  // files/store.ts
-  "“{name}” can't be used as a name.": "「{name}」は名前に使えません。",
+  // files/show-in-tab.ts
+  "Your browser blocked the new tab. Allow pop-ups for Practice Lab and try again.": "ブラウザが新しいタブをブロックしました。Practice Labのポップアップを許可して、もう一度お試しください。",
 
   // files/sync/drive-files.ts
   "{cloud} is connected. What you save now goes there too, on every device you sign in on.": "{cloud} を接続しました。これから保存するものは、サインインするどのデバイスでもそこに保存されます。",
@@ -1861,6 +1863,9 @@ const catalog: Catalog = {
 
   // sandbox/stems.ts
   "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "現在、分離サービスが混み合っているため、曲を分離できませんでした。今日の曲数には数えられていません。数分後にもう一度お試しください。",
+
+  // sandbox/takes.ts
+  "“{name}” isn't kept: this browser's storage is full or blocked. Save it before you close this page.": "「{name}」は保存されていません。このブラウザの保存領域がいっぱいか、ブロックされています。このページを閉じる前に保存してください。",
 
   // sandbox/tool-bar.tsx
   "Full screen": "全画面",

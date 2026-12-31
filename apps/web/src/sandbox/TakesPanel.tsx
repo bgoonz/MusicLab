@@ -3,7 +3,7 @@ import type { TakeSummary, TakesState } from "@practice-lab/protocol";
 import { useEffect, useState } from "react";
 import { classes } from "../app/classes";
 import { formatTime } from "../services/takes";
-import type { TakeHost } from "./takes";
+import { notKeptText, type TakeHost } from "./takes";
 import { t, intlLocale } from "../i18n";
 import { Button } from "../ui";
 import { StatusPill, StatusPillButton, StatusPillLabel } from "./StatusPill";
@@ -106,6 +106,11 @@ export function TakesPanel({
               </span>
               {take.note && (
                 <span className={c("muted take-note")}>{take.note}</span>
+              )}
+              {host.isHeld(take.id) && (
+                <span className={c("muted take-note")}>
+                  {notKeptText(take.name)}
+                </span>
               )}
               <span className={c("take-actions")}>
                 {playing ? (

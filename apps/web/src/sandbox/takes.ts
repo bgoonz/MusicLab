@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { keepDataOnDevice } from "../services/keep-data";
 import {
   TAKES_IDLE,
@@ -113,10 +114,21 @@ export interface TakeHostOptions {
   onePress?(): boolean;
   reference?: TakeReference;
   onChange?(): void;
+  /** The browser couldn't store a take, so it is only in the page: what to say, and `save` puts it on the device. */
+  onNotKept?(message: string, save: () => void): void;
   /** Send the state to the tool. */
   onState?(state: TakesState): void;
 }
 
+/** Beside a take the browser couldn't store, and in the message when that happens. */
+export const notKeptText = (name: string) =>
+  t(
+    "“{name}” isn't kept: this browser's storage is full or blocked. Save it before you close this page.",
+    { name },
+  );
+/** For the tool, with a take the browser couldn't store. */
+const NOT_KEPT =
+  "This browser couldn't keep the take (storage is full or blocked). Save it before you close this page.";
 /** Minimum time between two recordings starting, and after the microphone was refused. */
 const START_GAP_MS = 1_000;
 const REFUSED_PAUSE_MS = 10_000;
@@ -600,12 +612,8 @@ export class TakeHost {
     try {
       await this.#o.store.put(unread);
     } catch {
-      recording.finish(null);
-      this.#emit({
-        stopped:
-          "This browser couldn't keep the take (storage is full or blocked).",
-      });
-      return;
+      // It is the musician's playing: still here to hear and save until the page closes.
+      this.#o.store.hold(unread);
     }
     let take = unread;
     try {
@@ -626,10 +634,13 @@ export class TakeHost {
     await this.#refreshCount();
     const summary = summarizeTake(take, this.#o.owner);
     recording.finish(summary);
-    this.#emit({
-      finished: summary,
-      ...(recording.reason ? { stopped: recording.reason } : {}),
-    });
+    const notKept = this.isHeld(take.id);
+    const stopped = notKept ? NOT_KEPT : recording.reason;
+    this.#emit({ finished: summary, ...(stopped ? { stopped } : {}) });
+    if (notKept)
+      this.#o.onNotKept?.(notKeptText(take.name), () =>
+        this.#o.download(this.fileName(take), take.blob),
+      );
     this.#o.onChange?.();
   }
 
@@ -744,6 +755,11 @@ export class TakeHost {
   async download(id: string) {
     const take = await this.#own(id);
     this.#o.download(this.fileName(take), take.blob);
+  }
+
+  /** A take that is only in this page, because the browser couldn't store it. */
+  isHeld(id: string) {
+    return this.#o.store.held(id);
   }
 
   async playFromApp(id: string) {

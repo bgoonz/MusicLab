@@ -518,7 +518,6 @@ const catalog: Catalog = {
   "My files": "Mis archivos",
   "Everything you save, sorted into folders: takes, tool files, MIDI and score files, and backups. They're also in the Files app.": "Todo lo que guardas, ordenado en carpetas: tomas, archivos de herramientas, archivos MIDI y de partituras, y copias de seguridad. También están en la app Archivos.",
   "Choose a folder on this device, and everything you save goes into it, sorted into folders: takes, tool files, MIDI and score files, and backups.": "Elige una carpeta en este dispositivo y todo lo que guardes irá ahí, ordenado en carpetas: tomas, archivos de herramientas, archivos MIDI y de partituras, y copias de seguridad.",
-  "Connect your own cloud storage, such as {cloud}, and everything you save goes there, sorted into folders.": "Conecta tu propio almacenamiento en la nube, como {cloud}, y todo lo que guardes irá allí, ordenado en carpetas.",
   "Open My files": "Abrir Mis archivos",
   "Export everything": "Exportar todo",
   "One JSON file with every tool and version, saved progress, lessons and their scores, YouTube videos and playlists, routines, practice history and settings.": "Un archivo JSON con cada herramienta y versión, el progreso guardado, las clases y sus partituras, los videos y listas de YouTube, las rutinas, el historial de práctica y los ajustes.",
@@ -588,6 +587,7 @@ const catalog: Catalog = {
 
   // app/SettingsPage.tsx
   "Someone": "Alguien",
+  "Connect your own cloud storage, such as {cloud}, and everything you save goes there, sorted into folders.": "Conecta tu propio almacenamiento en la nube, como {cloud}, y todo lo que guardes irá allí, ordenado en carpetas.",
 
   // app/Sidebar.tsx
   "Close menu": "Cerrar menú",
@@ -647,6 +647,7 @@ const catalog: Catalog = {
   "The **?** in the top-right corner of each page says what it's for and what it works with. You can turn these off in Settings.": "El **?** en la esquina superior derecha de cada página explica para qué sirve y con qué funciona. Puedes desactivarlos en Ajustes.",
 
   // app/TabBar.tsx
+  "tab\u0004My files": "Archivos",
   "Tabs": "Pestañas",
 
   // app/ToolMemory.tsx
@@ -778,7 +779,6 @@ const catalog: Catalog = {
   "{count} items are saved only on this device from before you signed in.": { one: "{count} elemento está guardado solo en este dispositivo, de antes de que iniciaras sesión.", other: "{count} elementos están guardados solo en este dispositivo, de antes de que iniciaras sesión." },
 
   // app/nav.ts
-  "tab\u0004My files": "Archivos",
   "Library": "Biblioteca",
   "Community": "Comunidad",
   "Your tools": "Tus herramientas",
@@ -1043,6 +1043,8 @@ const catalog: Catalog = {
   "Opening your files…": "Abriendo tus archivos…",
   "Everything you save from Practice Lab, sorted into folders. They're also in the Files app, under Practice Lab.": "Todo lo que guardas desde Practice Lab, ordenado en carpetas. También están en la app Archivos, en Practice Lab.",
   "The folders Practice Lab makes": "Las carpetas que crea Practice Lab",
+  "Until then, each file you save is a download.": "Hasta entonces, cada archivo que guardes se descarga.",
+  "Sign in to connect {cloud}": "Iniciar sesión para conectar {cloud}",
   "Keep everything you save in Google Drive or Dropbox": "Conserva todo lo que guardas en Google Drive o Dropbox",
   "Keep everything you save in {cloud}": "Conserva todo lo que guardas en {cloud}",
   "Connect it once. Every take, tool file, MIDI file and backup you save is then sorted into folders here and in a Practice Lab folder there, on every device you sign in on.": "Conéctalo una vez. Cada toma, archivo de herramienta, archivo MIDI y copia de seguridad que guardes se ordena en carpetas aquí y en una carpeta Practice Lab allí, en todos los dispositivos donde inicies sesión.",
@@ -1061,8 +1063,6 @@ const catalog: Catalog = {
   "Choose another folder": "Elegir otra carpeta",
   "The browser didn't allow it. Try again, or choose another folder.": "El navegador no lo permitió. Inténtalo de nuevo o elige otra carpeta.",
   "This browser saves each file to Downloads": "Este navegador guarda cada archivo en Descargas",
-  "Sign in to connect {cloud}": "Iniciar sesión para conectar {cloud}",
-  "Until then, each file you save is a download.": "Hasta entonces, cada archivo que guardes se descarga.",
   "To connect {cloud}, update your browser. It takes Safari 26 (on an iPhone or iPad, iOS 26), Chrome or Edge 109, Firefox 111, or a later version.": "Para conectar {cloud}, actualiza tu navegador. Hace falta Safari 26 (en un iPhone o iPad, iOS 26), Chrome o Edge 109, Firefox 111 o una versión posterior.",
   "To keep everything you save organized in a folder you choose, open Practice Lab in Chrome or Edge on a computer. Everything else works the same here.": "Para guardar todo ordenado en una carpeta que elijas, abre Practice Lab en Chrome o Edge en una computadora. Todo lo demás funciona igual aquí.",
   "My files is coming to this app": "Mis archivos llegará pronto a esta app",
@@ -1074,6 +1074,7 @@ const catalog: Catalog = {
   "Stop using": "Dejar de usar",
   "Practice Lab can't open {folder} any more. It may have been moved or deleted.": "Practice Lab ya no puede abrir {folder}. Puede que se haya movido o borrado.",
   "Your files couldn't be listed.": "No se pudo mostrar la lista de tus archivos.",
+  "There's a file here with that name already.": "Aquí ya hay un archivo con ese nombre.",
   "That folder couldn't be made. Try again.": "No se pudo crear esa carpeta. Inténtalo de nuevo.",
   "Adding…": "Añadiendo…",
   "Add files": "Añadir archivos",
@@ -1140,6 +1141,7 @@ const catalog: Catalog = {
   "Backups": "Copias de seguridad",
   "Other": "Otros",
   "Your audio": "Tu audio",
+  "“{name}” can't be used as a name.": "«{name}» no se puede usar como nombre.",
 
   // files/native-store.ts
   "That file is too big to save from the app (over 512 MB).": "Ese archivo es demasiado grande para guardarlo desde la app (más de 512 MB).",
@@ -1164,8 +1166,8 @@ const catalog: Catalog = {
   "My files is empty. Add files on the My files page.": "Mis archivos está vacío. Añade archivos en la página Mis archivos.",
   "Files you can open": "Archivos que puedes abrir",
 
-  // files/store.ts
-  "“{name}” can't be used as a name.": "«{name}» no se puede usar como nombre.",
+  // files/show-in-tab.ts
+  "Your browser blocked the new tab. Allow pop-ups for Practice Lab and try again.": "Tu navegador bloqueó la pestaña nueva. Permite las ventanas emergentes de Practice Lab e inténtalo de nuevo.",
 
   // files/sync/drive-files.ts
   "{cloud} is connected. What you save now goes there too, on every device you sign in on.": "{cloud} está conectado. Lo que guardes ahora también va allí, en todos los dispositivos donde inicies sesión.",
@@ -1861,6 +1863,9 @@ const catalog: Catalog = {
 
   // sandbox/stems.ts
   "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "El servicio de separación está muy ocupado ahora, así que tu canción no se separó. No cuenta como una de las canciones de hoy. Vuelve a intentarlo en unos minutos.",
+
+  // sandbox/takes.ts
+  "“{name}” isn't kept: this browser's storage is full or blocked. Save it before you close this page.": "«{name}» no se ha conservado: el almacenamiento de este navegador está lleno o bloqueado. Guárdala antes de cerrar esta página.",
 
   // sandbox/tool-bar.tsx
   "Full screen": "Pantalla completa",
