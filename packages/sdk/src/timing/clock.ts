@@ -186,6 +186,13 @@ export function createClock(
     );
   }
 
+  /** Whether this run changes the tempo itself (a map of time signatures alone doesn't). */
+  const changesTempo = () =>
+    Boolean(
+      tempoMap?.some((mark) => mark.bpm !== undefined) ||
+      (range?.length && rangeOptions?.tempo),
+    );
+
   /** Work out the meter spans again; beat callbacks follow a change in the finest beat. */
   function updateSpans() {
     spans = meterSpans(tempoMap, meter, transport.PPQ);
@@ -277,7 +284,7 @@ export function createClock(
         range,
         spans,
       });
-    if (tempoMap?.length || (range?.length && rangeOptions?.tempo)) {
+    if (changesTempo()) {
       tempoBeforeRange = base;
       transport.bpm.value = clampBpm(tempoFor(at(offset))) * speed; // the count-in is at the first beat's tempo
       emit("tempo");
@@ -287,8 +294,7 @@ export function createClock(
     const perBeat = beatStep();
     followerId = transport.scheduleRepeat(
       (time) => {
-        if (!tempoMap?.length && !(range?.length && rangeOptions?.tempo))
-          return;
+        if (!tempoMap?.length && !changesTempo()) return;
         const ticks = Math.round(transport.getTicksAtTime(time)) + 1;
         if (ticks <= offset) return;
         const next = at(ticks);
@@ -304,6 +310,7 @@ export function createClock(
             time + 60 / transport.bpm.getValueAtTime(time) / transport.PPQ,
           );
         }
+        if (!changesTempo()) return;
         const written = tempoFor(next);
         if (ticks - perBeat >= offset && written === tempoFor(previous)) return;
         const boundary =
@@ -472,6 +479,9 @@ export function createClock(
     setTempoMap(marks: readonly TempoMark[] | null) {
       tempoMap = marks && marks.length ? normalizeTempoMap(marks) : null;
       const before = JSON.stringify(spans);
+      // Set while playing, it changes the tempo from here: Stop puts back the one before it.
+      if (running && tempoBeforeRange === null && changesTempo())
+        tempoBeforeRange = clock.bpm;
       updateSpans();
       emit("tempo");
       if (JSON.stringify(spans) !== before) emit("meter");

@@ -97,7 +97,14 @@ function fitRhythm(cells: number[], beats: number): number[] {
 }
 
 export function phrase(options: PhraseOptions): Phrase {
-  const chords = options.chords.filter((c) => pitchClasses(c).length > 0);
+  // A bar whose chord can't be read ("", "N.C.") keeps its place and goes on over the chord before it.
+  const readable = options.chords.filter((c) => pitchClasses(c).length > 0);
+  let over = readable[0]!;
+  const chords = readable.length
+    ? options.chords.map((c) =>
+        pitchClasses(c).length > 0 ? (over = c) : over,
+      )
+    : [];
   if (chords.length === 0)
     return {
       notes: [],

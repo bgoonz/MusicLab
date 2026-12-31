@@ -213,4 +213,38 @@ describe("arrangeBar with recorded walking phrases", () => {
     );
     expect(pc(bass[0]!.notes![0]!)).toBe(5);
   });
+  it("plans a phrase round a loop, and leads nowhere after its last bar", () => {
+    const input = (bar: number, after: number[]) => ({
+      bar,
+      beats: 4,
+      feel: feelFor("medium swing", "swing"),
+      segments: [{ symbol: chords[bar % 4]!, beat: 0, beats: 4 }],
+      next: chords[after[0]! % 4] ?? "",
+      groove: GROOVES.swing!,
+      comping: null,
+      bass: "walking" as const,
+      bpm: 132,
+      bassPhrases: { walking, twoFeel },
+      upcoming: after.map((b) => [
+        { symbol: chords[b % 4]!, beat: 0, beats: 4 },
+      ]),
+      upcomingBars: after,
+      form: { index: bar, length: 16, pass: 1 },
+    });
+    // Bars 4 to 7 loop: from bar 7 a phrase of several bars goes on at bar 4.
+    let planned = 0;
+    for (let i = 0; i < 40 && !planned; i++) {
+      const { state } = arrangeBar(
+        { ...input(7, [4, 5, 6, 7]), seed: `loop ${i}` },
+        initialArrangeState(),
+      );
+      const plan = state.walkPlan ?? [];
+      expect(plan.map((p) => p.bar)).toEqual([4, 5, 6].slice(0, plan.length));
+      if (!plan.length) continue;
+      planned++;
+      const next = arrangeBar(input(4, [5, 6, 7, 4]), state);
+      expect(next.state.walkPlan).toHaveLength(plan.length - 1);
+    }
+    expect(planned).toBe(1);
+  });
 });
