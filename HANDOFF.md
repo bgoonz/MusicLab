@@ -38,16 +38,18 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
-## Latest — Bug hunt, round 7 (`claude/bug-hunt-round-7`, 31 December)
+## Latest — Bug hunt, round 8 (`claude/bug-hunt-round-8`, 31 December)
 
-About 25 fixes, two of them High: a Looper layer cut off by a phone call is kept, and the Calendar's last day can be given a routine by pressing. Parts **sandbox, worker, app** (the Worker only for three of the examples the AI learns from);
-tested on the branch, not live until `land` writes its rollback row. What was found, why it was missed and what behaves differently:
-[the plan](docs/plans/bug-hunt-2026-12-30.md#round-7). No Worker code, migration, rule, limit or stored data changes.
-**The change to undo if** the layout is wrong on a sideways phone or tablet: the `(max-width: 1020px) and (max-height: 500px)` queries.
-**Next:** an eighth full pass; the hunt ends with the first one that finds nothing. For Bryan: [hunt-round-7](docs/test-later.md#hunt-round-7).
+29 findings, one High: a "Record yourself" recording in Song Studio or Loop a Passage is never thrown away. Left for another page, it is kept in Saved recordings, where it can be deleted.
+A new song opens at its own speed and in its own key. With it, the home page's first load is about 217.6 KiB of 225 (`claude/home-lighter`): the six cards' texts are in
+`library/templates/popular-pages.ts`, and a test keeps them equal to `seo.ts`. Parts **sandbox, worker, app** (the Worker only for the examples the AI learns from);
+not live until `land` writes its rollback row. Go back all together, the app first, to `68553726`. No Worker code, migration, rule, limit or stored data changes.
+What was found, why it was missed and what behaves differently: [the plan](docs/plans/bug-hunt-2026-12-30.md#round-8).
+**Next:** a ninth, lighter pass (four readers); after a clean one, a full broad pass decides whether the hunt is over. For Bryan: [hunt-round-8](docs/test-later.md#hunt-round-8).
 
 ## Recent
 
+- 31 Dec — Bug hunt, round 7, about 25 fixes, live (`68553726`). If the layout is wrong on a sideways phone or tablet, look at the `(max-width: 1020px) and (max-height: 500px)` queries. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-7).
 - 31 Dec — Bug hunt, round 6, 56 fixes, live (`95c8159a`). If a tool's saved settings seem not to stick, look at `load` in `packages/sdk/src/saving/save.ts`. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-6).
 - 31 Dec — Live lessons (`claude/live-lesson-camera-stays-off`): a reload keeps the microphone and camera off when they were (not known: both off), and after Leave the lesson opens at the sound check. `apps/web/src/live/this-tab.ts`. App only; live when its rollback row says so.
 - 31 Dec — Bug hunt, round 5, about 180 fixes, live (`2a3448c4`); go back all together, the app first. If the page tips' "?" stays away, look at `app/frame/PageTip.tsx`. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-5).
