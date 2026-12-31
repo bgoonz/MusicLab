@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "sing-back",
-    "version": 6,
+    "version": 7,
     "sdkVersion": "0",
     "title": "Sing-Back Intervals and Melodies",
     "description": "Hear one note, an interval or a short melody, then sing or play it back. The microphone checks every note within the tolerance you choose, shows how many cents off each one was, and the level moves up or down with you.",
@@ -468,21 +468,21 @@
   });
 
   // ---- Takes: the app records each answer, so the singer can hear themselves -----------------------
-  let lastTake = null,
-    recordingTake = false,
+  let lastTake = null, // { take, question }: Next may have asked another question since
+    recordingTake = null, // the question being recorded
     starting = 0; // the take being started: Stop or the next question can come while the microphone opens
   async function endTake(results) {
     starting += 1;
     if (!recordingTake) return;
-    recordingTake = false;
+    const question = recordingTake;
+    const verdict = $("verdict").textContent.slice(0, 300);
+    recordingTake = null;
     try {
-      lastTake = await lab.takes.stop();
-      if (lastTake && results)
-        await lab.takes.setData(lastTake, { targets: current.notes, results });
-      if (lastTake)
-        lab.takes
-          .note(lastTake, $("verdict").textContent.slice(0, 300))
-          .catch(() => {});
+      const take = await lab.takes.stop();
+      lastTake = take && { take, question };
+      if (take && results)
+        await lab.takes.setData(take, { targets: question.notes, results });
+      if (take) lab.takes.note(take, verdict).catch(() => {});
     } catch (error) {
       lastTake = null;
     }
@@ -491,7 +491,9 @@
   let opening = Promise.resolve(); // the last start, until the microphone has answered
   async function startTake(at) {
     if (!$("record").checked) return;
+    const turn = asked;
     await endTake(null);
+    if (turn !== asked) return;
     const mine = ++starting;
     await opening;
     if (mine !== starting) return;
@@ -499,13 +501,14 @@
     await opening;
   }
   async function openTake(at, mine) {
+    const question = current;
     try {
       await lab.takes.record({
         at,
-        name: current.label.replace(/^./, (c) => c.toUpperCase()).slice(0, 60),
+        name: question.label.replace(/^./, (c) => c.toUpperCase()).slice(0, 60),
         maxSeconds: 30,
       });
-      if (mine === starting) recordingTake = true;
+      if (mine === starting) recordingTake = question;
       else await lab.takes.stop();
     } catch (error) {
       if (mine === starting)
@@ -517,22 +520,25 @@
     "click",
     () =>
       lastTake &&
-      lab.takes.play(lastTake).catch((error) => lab.announce(error.message)),
+      lab.takes
+        .play(lastTake.take)
+        .catch((error) => lab.announce(error.message)),
   );
   $("compare").addEventListener("click", () => {
-    if (!lastTake || !current) return;
+    if (!lastTake) return;
+    const { notes, mode } = lastTake.question;
     lab.sound.cancelScheduled(); // pressed again: from the start, not on top
-    const gap = gapFor(current.mode);
+    const gap = gapFor(mode);
     const start = lab.clock.now() + 0.1;
     const end =
-      lab.sound.sequence(current.notes, {
+      lab.sound.sequence(notes, {
         gap,
         duration: gap * 0.9,
         time: start,
         instrument: "piano",
-      }) ?? start + gap * current.notes.length;
+      }) ?? start + gap * notes.length;
     lab.takes
-      .play(lastTake, { at: end + 0.4 })
+      .play(lastTake.take, { at: end + 0.4 })
       .catch((error) => lab.announce(error.message));
   });
 
@@ -913,10 +919,11 @@
   /** Can't sing this one: move on without counting it. */
   async function skip() {
     if (!current) return;
-    asked += 1;
+    const turn = ++asked;
     listening = false;
     segment = [];
     await endTake(null);
+    if (turn !== asked) return; // Stop, while the take was being saved
     skippedText = `Skipped: it was ${askedNames().map(pretty).join(" ")}.`;
     lab.announce(skippedText);
     next();
@@ -1132,14 +1139,15 @@
 
   // Start asks the first one and becomes Stop, which ends the session: the microphone goes off.
   async function stop() {
-    asked += 1;
+    const turn = ++asked;
     listening = false;
     segment = [];
-    await endTake(null);
     current = null;
     buttons("idle");
     $("prompt").textContent = "Press Start to hear the next one.";
-    if (lab.mic.active) lab.mic.stop();
+    await endTake(null);
+    // Start pressed again while the take was being saved: the microphone is that run's.
+    if (turn === asked) lab.mic.stop();
   }
   $("start").addEventListener("toggle", (event) =>
     event.detail.playing ? next() : stop(),

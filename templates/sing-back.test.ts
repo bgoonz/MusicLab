@@ -300,7 +300,7 @@ describe("Sing-Back: a take asked for while the microphone still opens", () => {
     opened[0]!();
     await started;
     expect(stop).toHaveBeenCalledOnce();
-    expect(scope.recordingTake).toBe(false);
+    expect(scope.recordingTake).toBeFalsy();
   });
   it("gives way to the next question's take", async () => {
     const { opened, stop, scope, startTake } = setup();
@@ -314,6 +314,89 @@ describe("Sing-Back: a take asked for while the microphone still opens", () => {
     opened[1]!();
     await second;
     expect(stop).toHaveBeenCalledOnce();
-    expect(scope.recordingTake).toBe(true);
+    expect(scope.recordingTake).toBe(scope.current);
+  });
+});
+
+describe("Sing-Back: pressed again while the take is being saved", () => {
+  /** A question being answered and recorded; `saved` lets the app finish saving the take. */
+  function recording() {
+    let saved = (_: string) => {};
+    const first = { mode: "interval", notes: [60, 63], label: "minor 3rd up" };
+    const scope: Record<string, any> = {
+      $: page(),
+      asked: 1,
+      starting: 1,
+      listening: true,
+      segment: [],
+      current: first,
+      recordingTake: first,
+      lastTake: null,
+      skippedText: "",
+      askedNames: () => ["C4", "Eb4"],
+      pretty: (name: string) => name,
+      buttons: vi.fn(),
+      next: vi.fn(),
+      lab: {
+        announce: () => {},
+        mic: { stop: vi.fn() },
+        takes: {
+          stop: () => new Promise<string>((done) => (saved = done)),
+          setData: vi.fn(async () => {}),
+          note: async () => {},
+        },
+      },
+    };
+    const run = runScript(
+      `${cut("async function endTake(")} ${cut("async function stop(")} ${cut("async function skip(")}
+       return { endTake, stop, skip };`,
+      scope,
+    ) as Record<"stop" | "skip", () => Promise<void>> & {
+      endTake(results: unknown): Promise<void>;
+    };
+    return { scope, first, saved: () => saved("take-1"), ...run };
+  }
+
+  it("Stop then Start: the new run keeps its question and its microphone", async () => {
+    const { scope, stop, saved } = recording();
+    const stopping = stop();
+    const second = { notes: [67] };
+    scope.asked += 1; // Start
+    scope.current = second;
+    saved();
+    await stopping;
+    expect(scope.current).toBe(second);
+    expect(scope.lab.mic.stop).not.toHaveBeenCalled();
+  });
+
+  it("Stop alone closes the microphone once the take is saved", async () => {
+    const { scope, stop, saved } = recording();
+    const stopping = stop();
+    expect(scope.current).toBeNull();
+    saved();
+    await stopping;
+    expect(scope.lab.mic.stop).toHaveBeenCalledOnce();
+  });
+
+  it("Skip then Stop: no new question", async () => {
+    const { scope, skip, stop, saved } = recording();
+    const skipping = skip();
+    const stopping = stop();
+    saved();
+    await Promise.all([skipping, stopping]);
+    expect(scope.next).not.toHaveBeenCalled();
+  });
+
+  it("a take keeps the question it answers, though Next asked another", async () => {
+    const { scope, first, endTake, saved } = recording();
+    const ending = endTake([]);
+    scope.current = { notes: [67] };
+    saved();
+    await ending;
+    expect(scope.lab.takes.setData).toHaveBeenCalledWith("take-1", {
+      targets: first.notes,
+      results: [],
+    });
+    expect(scope.lastTake).toEqual({ take: "take-1", question: first });
   });
 });

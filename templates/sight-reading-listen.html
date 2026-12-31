@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "sight-reading-listen",
-    "version": 16,
+    "version": 17,
     "sdkVersion": "0",
     "title": "Play It as Written",
     "description": "Play from the music on your instrument or voice. Tunes: a short tune with a metronome, each note turning green as you play it right. Wait for me: the music waits until you play the right note, one hand or both.",
@@ -1862,8 +1862,12 @@
 
     // ---- The passage ---------------------------------------------------------------------------
 
+    /** The scores given new music and not yet drawn. */
+    const undrawn = new Set();
+
     function load(bpm) {
       stopAll();
+      undrawn.add(rh).add(lh);
       const excerpt = select.passage.value === "excerpt" ? lab.excerpt : null;
       $("hand-row").hidden = $("accompany-row").hidden = !!excerpt;
       if (excerpt) {
@@ -1890,13 +1894,12 @@
       reset();
     }
 
-    // The scores tell us where every note falls once they're drawn.
-    rh.addEventListener("render", () => {
-      if (!paused) reset();
-    });
-    lh.addEventListener("render", () => {
-      if (!paused) reset();
-    });
+    // The scores tell us where every note falls once they're drawn. Drawn again at another width (the phone
+    // turned, full page) they are the same music, and how the run went stays.
+    for (const score of [rh, lh])
+      score.addEventListener("render", () => {
+        if (undrawn.delete(score) && !paused) reset();
+      });
 
     /** How long the passage is, in the clock's beats. An imported one can change its time signature. */
     function passageBeats() {
@@ -1971,6 +1974,7 @@
 
     function reset() {
       if (running || lab.clock.running) return;
+      clearTimeout(scoring); // a run stopped by another choice isn't scored as that one
       paused = false;
       playedMs = 0;
       build();
@@ -2338,8 +2342,9 @@
 
     // ---- Play in time -----------------------------------------------------------------------------
 
+    let runBpm = 0; // the tempo the run is played and scored at
     const missMs = () => {
-      const perBeat = rh.beatSeconds(lab.clock.bpm * lab.clock.speed);
+      const perBeat = rh.beatSeconds(runBpm);
       const gaps = steps.slice(1).map((s, i) => s.beat - steps[i].beat);
       return Math.min(150, (Math.min(1, ...gaps) * perBeat * 1000) / 2);
     };
@@ -2356,6 +2361,7 @@
           return;
         }
         if (bar === 0 && beat === 0) {
+          runBpm = bpm;
           // The score counts a 6/8 bar in dotted quarters, the tempo in quarters.
           const perBeat = rh.beatSeconds(bpm);
           expected = [];
@@ -2415,6 +2421,15 @@
     );
 
     let scoring = 0; // the run's score, due once its last note has rung
+    // The notes are timed and the other hand is on its way from the first beat, so a run can't change its
+    // tempo part-way and still be marked right. In the count-in it still can.
+    lab.clock.on("tempo", () => {
+      if (!listening || !lab.clock.running || reachedEnd) return;
+      if (Math.abs(lab.clock.bpm * lab.clock.speed - runBpm) < 0.01) return;
+      stopAll();
+      $("phase").textContent = "New tempo, so this run isn't scored.";
+    });
+
     lab.clock.on("stop", () => {
       transport(false);
       if (select.mode.value !== "time") return;
@@ -2518,7 +2533,7 @@
               },
             }
           : {
-              summary: `${what}, in time at ${Math.round(lab.clock.bpm * lab.clock.speed)} BPM: score ${lastRun.score}`,
+              summary: `${what}, in time at ${Math.round(runBpm)} BPM: score ${lastRun.score}`,
               attempts: runs,
               reps: runs,
               measurements: {
@@ -2527,7 +2542,7 @@
                 "wrong notes": lastRun.wrong,
                 "average ms off": lastRun.offset,
                 "timing spread ms": lastRun.spread,
-                BPM: Math.round(lab.clock.bpm * lab.clock.speed),
+                BPM: Math.round(runBpm),
               },
             },
       );
