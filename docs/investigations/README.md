@@ -21,6 +21,12 @@ for a press in a tool.
 [Speakers that leak in a live lesson](lesson-echo.md) (30 December): how others handle echo, how surely the app notices it, and why it
 isn't removed live.
 
+[The best model for each instrument](instrument-transcription-models.md) (30 December): what turns a recording of one instrument into notes, which
+licences allow it here, and what the Mac should measure next.
+
+[Lesson notes from a picture](lesson-notes-from-a-picture.md) (30 December): turning a photo or screenshot of lesson notes into a clean lesson.
+Which AI model to try, which diagrams can be drawn safely, Bryan's answers, the build plan and its risks. Building waits for Bryan's word.
+
 ## Archived research
 
 - [07 · Builder token spend](../archive/research/07-token-spend.md) informed [cheaper and faster builds](../plans/ai-build-cost-and-speed.md).

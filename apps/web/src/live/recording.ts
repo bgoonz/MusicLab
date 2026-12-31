@@ -2,6 +2,7 @@ import type { LiveRoom, Role } from "../services/live";
 import { toDateKey } from "../services/calendar";
 import type { DirectoryHandle } from "./useRecorder";
 import { safeFileName } from "../services/recordings";
+import { sideNames } from "./side-names";
 
 /** A recording's name, without the ending: the musician's own day, as the transcript's files have it. */
 export const recordingName = (title: string, at = Date.now()) =>
@@ -46,4 +47,15 @@ type NoticeRoom = Pick<LiveRoom, "recordingBy" | "hostName" | "guestName">;
 export function noticeIsMine(room: NoticeRoom, role: Role, name: string) {
   const other = role === "host" ? room.guestName : room.hostName;
   return room.recordingBy === name && other !== name;
+}
+
+/**
+ * Who the page says is recording, when it isn't this person: the other one, by the room's name for them. The line
+ * itself holds whatever name its writer sent, this person's own included.
+ */
+export function whoRecords(room: NoticeRoom, role: Role): string | null {
+  if (!room.recordingBy) return null;
+  return (
+    sideNames(room)[role === "host" ? "guest" : "host"] ?? room.recordingBy
+  );
 }

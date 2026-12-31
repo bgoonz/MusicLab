@@ -4,6 +4,7 @@ import {
   noticeIsMine,
   recordingFolder,
   recordingName,
+  whoRecords,
 } from "./recording";
 
 it("names a recording by the musician's own day, late in the evening too", () => {
@@ -50,4 +51,14 @@ it("gives every recording a folder of its own, also with a long title in the sam
   expect(first.name.length).toBeLessThanOrEqual(80);
   expect(second.name).toBe(`${first.name} (2)`);
   expect(later.name).toMatch(/ 17-06$/);
+});
+
+it("says the other person is recording, whatever name the line holds", () => {
+  const room = { recordingBy: "Ana", hostName: "Ana", guestName: "Ben" };
+  expect(whoRecords(room, "guest")).toBe("Ana");
+  // Ben wrote Ana's name in it.
+  expect(whoRecords(room, "host")).toBe("Ben");
+  expect(whoRecords({ ...room, recordingBy: null }, "host")).toBeNull();
+  // The guest's place is empty again: the line is all there is.
+  expect(whoRecords({ ...room, guestName: null }, "host")).toBe("Ana");
 });

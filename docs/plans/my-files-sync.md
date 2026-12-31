@@ -4,6 +4,8 @@
 [How to switch it off](../rollback.md#how-to-roll-back). Steps 3 (iPhone) and 4 (Dropbox, on the website and the iPhone) are live switched off since
 30 December. Dropbox for staff on the website is prepared on `claude/eloquent-mayer-3zinw7`, approved for staff and not landed yet.
 
+**Moving everything from one to the other, and using both at once:** [planned](move-between-clouds.md) on 30 December, not built.
+
 Bryan's decisions (21 December): My files syncs through the musician's own cloud storage, on the website and in the
 apps. Google Drive first, then Dropbox. Practice Lab stores none of the files. The copy on the device stays: sync adds
 to the folder on disk and doesn't replace it. **29 December:** connecting should be automatic for people who sign in with

@@ -835,6 +835,7 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
           >
             <input
               name="name"
+              data-help-name={t("Folder name")}
               aria-label={
                 atTop
                   ? t("Folder name")
@@ -857,7 +858,10 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
             </Button>
           </form>
         )}
-        <span className={c("muted", "add-hint")}>
+        <span
+          className={c("muted", "add-hint")}
+          data-help-private={!atTop || undefined}
+        >
           {atTop
             ? t("or drop files here: each goes in the folder for its kind.")
             : t("or drop files here, into {folder}.", {
@@ -956,7 +960,13 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
                         <Icon name={item.icon} size={atTop ? 22 : 18} />
                       </span>
                       <span className={c("folder-text")}>
-                        <strong>{shownName(item.name)}</strong>
+                        <strong
+                          data-help-private={
+                            !isKnownFolder(item.name) || undefined
+                          }
+                        >
+                          {shownName(item.name)}
+                        </strong>
                         <span className={c("muted")}>
                           {item.count === 0
                             ? t("Empty")
@@ -1029,7 +1039,11 @@ function Crumbs({ path }: { path: string[] }) {
     >
       <Link to="/files">{t("My files")}</Link>
       {path.map((part, i) => (
-        <span key={i} className={c("crumb")}>
+        <span
+          key={i}
+          className={c("crumb")}
+          data-help-private={!isKnownFolder(part) || undefined}
+        >
           <span aria-hidden="true">›</span>
           {i === path.length - 1 ? (
             <span aria-current="page">{shownName(part)}</span>
