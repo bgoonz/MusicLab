@@ -3102,6 +3102,13 @@ function cleanInWorker(job: CleanJob): Promise<CleanAnswer | null> {
   });
 }
 
+/** `headphoneDelay` after a fresh look at the route, but never more than 0.15 s: then the output as last seen. */
+export const headphoneDelayNow = (reported: number, micLatency: number) =>
+  Promise.race([
+    refreshOutput().catch(() => undefined),
+    new Promise((resolve) => setTimeout(resolve, 150)),
+  ]).then(() => headphoneDelay(reported, micLatency));
+
 export function browserLooperEnv(
   latencyMs: () => number,
   onMicError?: MicFailureReport,
@@ -3109,15 +3116,10 @@ export function browserLooperEnv(
    * With headphones, the output delay (s) the microphone's latency and the browser's figure leave out
    * (output-device.ts): a layer is heard that much later, so it moves back by as much.
    */
-  outputExtra: (reported: number, micLatency: number) => Promise<number> = (
-    reported,
-    micLatency,
-  ) =>
-    // A fresh look at the route, but never more than 0.15 s: then the output as last seen.
-    Promise.race([
-      refreshOutput().catch(() => undefined),
-      new Promise((resolve) => setTimeout(resolve, 150)),
-    ]).then(() => headphoneDelay(reported, micLatency)),
+  outputExtra: (
+    reported: number,
+    micLatency: number,
+  ) => Promise<number> = headphoneDelayNow,
 ): LooperEnv {
   const loaded = new WeakSet<object>();
   const stampOf = (context: AudioContext) => {

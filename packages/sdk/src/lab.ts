@@ -72,7 +72,12 @@ import { createFiles, type Files } from "./saving/files";
 import { createLooper } from "./recordings/looper";
 import { createView } from "./view";
 import { clockShift } from "./input/output-time";
-import { audioTimeToWallClock, wallClockToAudioTime } from "./input/time";
+import {
+  audioTimeToWallClock,
+  clockTimeToWallClock,
+  wallClockToAudioTime,
+  wallClockToClockTime,
+} from "./input/time";
 import { announce } from "./ui/announce";
 import { createSaver } from "./saving/save";
 import { defineElements, optionalParts, type LoadedModules } from "./optional";
@@ -527,8 +532,10 @@ function createLab(host: LabHost, loaded: LoadedModules) {
       host.onInput,
       {
         now: () => clock.now(),
-        toWall: audioTimeToWallClock,
-        fromWall: wallClockToAudioTime,
+        // The app plays a take, and the recording it was made to, through an output delay of its own, and
+        // moves a take back by it (apps/web sandbox/takes.ts, `heardDelay`).
+        toWall: clockTimeToWallClock,
+        fromWall: wallClockToClockTime,
         bpm: () => clock.bpm,
         // Count-in clicks in the meter's own beats, as played (same as lab.looper below).
         countInBpm: () => clock.bpm * clock.speed * (clock.meter.unit / 4),
