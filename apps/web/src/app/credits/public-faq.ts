@@ -7,7 +7,7 @@ export const ABOUT_FAQ = {
   data: {
     question: "Where is my practice data kept?",
     answer:
-      "As a guest, your saved tools, lessons and routines stay in this browser. Sign in with Google to sync your practice data across devices. Prompts and lesson text you choose to send to AI go to OpenRouter and the selected model. If you ask Song Studio to separate the instruments or write each one apart, that recording is sent to our processing service for that one job and deleted when it's done.",
+      "As a guest, your saved tools, lessons and routines stay in this browser. Sign in with Google to sync your practice data across devices. Prompts and lesson text you choose to send to AI go to OpenRouter and the selected model. If you ask Song Studio to separate the instruments or write each one apart, that recording is sent to our processing service for that one job. The service deletes it when the job is done. Modal, the company whose computers it runs on, can hold a copy of the song and the result for up to 7 days.",
   },
 };
 

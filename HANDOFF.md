@@ -42,7 +42,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 Bryan's yes of 31 December: name, date, size and Delete (with Undo) for each, the total, and a warning from 500 MB, there and in Song Studio before another song is separated.
 Nothing is deleted by itself. [How it works, and why 500 MB](docs/features/song-studio.md). Built on `claude/song-studio-score-staves`. Parts **sandbox,app** (and **worker** for the list of SDK names).
-Fast runs on guitar and keys are written as runs, no longer as pairs struck together (`ring.ts`). Clear this device deletes them too (not one whose result waits); Delete account leaves them, and its question says so. **Next:** the browser tests, then land.
+Fast runs on guitar and keys are written as runs, no longer as pairs struck together (`ring.ts`). Clear this device deletes them too (not one whose result waits); Delete account leaves them, and its question says so. The iPhone and Android apps offer neither separating nor notes (`SENDS_SONGS` in `sandbox/media/stems.ts`): the Worker would refuse them there. **Next:** the browser tests, then land.
 
 ## Latest — Scores: every instrument its own staff with its name; a clef shows one staff, a press on a bar goes there (`claude/song-studio-score-staves`, 31 December)
 
@@ -60,6 +60,13 @@ Built on `claude/dettato-notes` (the Auto mix, behind a switch of its own), so i
 (and **worker** only for the list of SDK names the AI builder is checked against). No new server storage, limit or charge.
 **If** a song is written twice or Song Studio opens an old song, look at `apps/web/src/sandbox/media/song-work/song-work.ts`. A separation is lost if Practice Lab is closed
 meanwhile (the notice says so); keeping it would need the service to hold results, which is Bryan's decision. **Next:** land it, then Bryan tries it with a real song.
+
+## Latest — What the site says about a song sent to our service is true again (`claude/song-studio-privacy-wording`, 31 December)
+
+The privacy page, the guide on your data, the FAQ, the search text and Song Studio's own offers said that a song sent to be separated or written down is deleted straight after. Our copy is; Modal, whose
+computers the service runs on, can hold what went in and came back for up to 7 days ([its security page](https://modal.com/docs/guide/security)). Bryan approved the privacy page's sentence word for word (31 December); the short
+texts say no more than it does. Its "written notes about 10 minutes after they are finished" becomes exact with the service of `song-studio-notes-kept`. Parts **sandbox,app**.
+**Next:** land it before the other Song Studio branches; then that service. App Store: audio stays "not collected" only while the app sends no song ([listing](docs/plans/app-store-listing.md)).
 
 ## Latest — Room on the practice pages, and a refund during a bank's inquiry (`claude/practice-page-lighter`, 31 December)
 
