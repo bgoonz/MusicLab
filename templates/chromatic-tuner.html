@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chromatic-tuner",
-    "version": 15,
+    "version": 16,
     "sdkVersion": "0",
     "title": "Tuner and Drone",
     "description": "Tune any instrument, from guitar to horn in F, and read each note in cents, or play long tones against a steady drone with a fifth, third or chord tuned pure. Time a long tone in tune, or map how sharp or flat and how steady you hold each note.",
@@ -697,32 +697,10 @@
         : (WRITTEN_ABOVE[transpose] ?? 0);
     };
 
-    // The low saxes get entries of their own, after the ones that share their key.
-    const wind = (id, label, transpose) => ({
-      id,
-      label,
-      group: "Winds",
-      courses: [],
-      transpose,
-    });
-    const INSTRUMENTS = lab.tuning.instruments.flatMap((instrument) => {
-      if (instrument.id === "bb-wind")
-        return [
-          { ...instrument, label: "B♭ trumpet, clarinet, soprano sax" },
-          wind("bb-tenor", "B♭ tenor sax", TENOR_SAX),
-        ];
-      if (instrument.id === "eb-wind")
-        return [
-          { ...instrument, label: "E♭ alto sax" },
-          wind("eb-baritone", "E♭ baritone sax", BARITONE_SAX),
-        ];
-      return [instrument];
-    });
-
     // Instruments, grouped as lab.tuning.instruments groups them.
     let group = "";
     let parent = $("instrument");
-    for (const instrument of INSTRUMENTS) {
+    for (const instrument of lab.tuning.instruments) {
       if (instrument.group !== group) {
         group = instrument.group;
         parent = document.createElement("optgroup");
@@ -765,8 +743,7 @@
     const holds = []; // this session's holds of at least two seconds: { seconds, target }
     const heardOn = new Set(); // the instruments and references played on, for the summary
 
-    const chosen = () =>
-      INSTRUMENTS.find(({ id }) => id === $("instrument").value);
+    const chosen = () => lab.tuning.instrument($("instrument").value);
     const holding = () => $("hold").checked;
     const target = () => (holding() ? $("target").value : "");
 

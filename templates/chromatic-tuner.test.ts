@@ -8,7 +8,7 @@ import {
   noteName,
   type TuningOptions,
 } from "../packages/sdk/src/theory/tuning";
-import { TUNER_INSTRUMENTS } from "../packages/sdk/src/theory/tuner-instruments";
+import { tunerInstrument } from "../packages/sdk/src/theory/tuner-instruments";
 
 /**
  * The Drone's Measure my notes: its finish() (cut out of the template and run with stand-ins for the
@@ -349,9 +349,9 @@ describe("Tuner: what it listens for and what it says", () => {
     const set: Record<string, string | undefined> = {};
     const tool = runScript(
       `const TENOR_SAX = 14, BARITONE_SAX = 21;
-       ${cutTuner("const WRITTEN_ABOVE =", "const writtenAbove =", "const wind =", "const INSTRUMENTS =", "const spell =", "const accidentals =", "const chosen =", "const holding =", "const target =", "function options(", "function describe(", "function showTuning(", "function apply(")}
+       ${cutTuner("const WRITTEN_ABOVE =", "const writtenAbove =", "const spell =", "const accidentals =", "const chosen =", "const holding =", "const target =", "function options(", "function describe(", "function showTuning(", "function apply(")}
        const nameTargets = () => {}, relabel = () => {}, reference = () => ({});
-       apply(); return { options, writtenAbove, INSTRUMENTS };`,
+       apply(); return { options, writtenAbove };`,
       {
         $: (id: string) => (fields[id] ??= {}),
         targetName: () => "",
@@ -361,7 +361,7 @@ describe("Tuner: what it listens for and what it says", () => {
           removeAttribute: (name: string) => (set[name] = undefined),
         },
         lab: {
-          tuning: { instruments: TUNER_INSTRUMENTS, name: noteName, set() {} },
+          tuning: { instrument: tunerInstrument, name: noteName, set() {} },
         },
       },
     );
