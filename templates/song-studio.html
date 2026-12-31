@@ -1052,8 +1052,8 @@
           <p class="lab-muted wait" id="wait">
             <span class="lab-busy"
               ><span class="lab-spinner" aria-hidden="true"></span> Listening…
-              The chords come first, then the notes.</span
-            >
+              The chords come first, then the notes.<span id="wait-leave"></span
+            ></span>
           </p>
           <p class="progression" id="progression"></p>
           <div id="grid"></div>
@@ -1672,6 +1672,8 @@
         $("ask-write").onclick = $("ask-skip").onclick = dialog.oncancel = null;
         if (dialog.open) dialog.close();
         resolve();
+        // Once the question is no longer open.
+        setTimeout(tellPlan);
       };
       $("ask-write").onclick = () => done(true);
       $("ask-skip").onclick = () => done(false);
@@ -1717,7 +1719,7 @@
       screen ||
       settings.open ||
       document.activeElement?.matches("input, select, textarea");
-    if (!working || asking || busyElsewhere || !mustAsk()) return;
+    if (takeKept() || !working || asking || busyElsewhere || !mustAsk()) return;
     asking = askInstruments().finally(() => (asking = null));
     if (hearingNotes)
       asking.then(() => {
@@ -1982,6 +1984,7 @@
     });
   function keep() {
     // Before last time's answer is here a save would write over it: it waits.
+    tellPlan(); // the page they chose is the one the app writes
     if (!arrived) {
       owed = true;
       return;
@@ -2237,6 +2240,63 @@
     if ($("status").textContent !== text) say(text);
     $("percent").textContent = `${Math.round(fraction * 100)}%`;
   }
+  /**
+   * The app goes on with the song when the musician leaves this page (lab.media.carryOn, Bryan, 31 December 2026): told
+   * here what is still to come as the work starts and as it changes, and null once it is done. The app then asks for
+   * the same things as listen() does (sandbox/media/song-work/hear-song.ts): change both together.
+   */
+  let planTold = "null";
+  function carryPlan() {
+    const separating = lab.media.stems.status === "working";
+    if (!current || state.source === "link" || !(working || separating))
+      return null;
+    const band = chosenOne() ? null : namedBand();
+    return {
+      title: title().slice(0, 200),
+      // Not while the question is open: only an answer may send the song to be written.
+      write: !asking && !askOpen && !(band && !maySend),
+      written: pitched(),
+      ...(band && maySend ? { instruments: band } : {}),
+      ...(MODELS.length ? { models: chosenModels() } : {}),
+      whole: chosenOne(),
+      layout: $("layout").value,
+      strums: $("strums").value !== "held",
+    };
+  }
+  function tellPlan() {
+    if (!lab.media.canCarryOn) return;
+    const plan = carryPlan();
+    // Done, or only between two steps: said once this step is over.
+    if (!plan) return void setTimeout(() => carryPlan() || sendPlan(null));
+    sendPlan(plan);
+  }
+  function sendPlan(plan) {
+    const now = plan ? JSON.stringify([current, plan]) : "null";
+    if (now === planTold) return;
+    planTold = now;
+    lab.media.carryOn(plan);
+  }
+  /** What a wait says where the app does (a recording from a link stops with the page). */
+  const mayLeave = () =>
+    lab.media.canCarryOn && state.source !== "link"
+      ? " You can go to another page meanwhile: Practice Lab tells you when it's ready. Keep Practice Lab open."
+      : "";
+  if (mayLeave())
+    $("start-help").append(
+      " You can go to another page while it works: Practice Lab tells you when your song is ready.",
+    );
+  /**
+   * The app went on with this song after they left, and has its notes or is still writing them: ticked as they were, and
+   * not asked again.
+   */
+  function takeKept() {
+    if (!canName || !state.kept) return false;
+    for (const [id] of INSTRUMENTS)
+      $(`heard-${id}`).checked = state.kept.instruments.includes(id);
+    askedSongs.add(current);
+    maySend = true;
+    return true;
+  }
   function busy(on) {
     working = on;
     // The website's spinner beside what is happening, while it happens.
@@ -2245,6 +2305,7 @@
     $("progress").hidden = !on;
     $("again").disabled = on;
     if (!on) $("percent").textContent = "";
+    tellPlan();
   }
   function stopListening() {
     listening++;
@@ -2967,7 +3028,7 @@
   }
   function pendingText() {
     if (working)
-      return "Writing down the notes… This page fills in as soon as they are heard.";
+      return `Writing down the notes… This page fills in as soon as they are heard.${mayLeave()}`;
     if (stopped)
       return "Stopped before the notes were written down. Listen again, in Settings, writes them.";
     // The app's own sentence for what went wrong, never a page that only looks empty.
@@ -4380,10 +4441,11 @@
     $("parts-help").hidden = status === "off" && !inStems;
     $("parts-help").textContent =
       status === "working"
-        ? "Separating the song… about a minute, up to two for a long song. Then each part is written down by itself."
+        ? "Separating the song… about a minute, up to two for a long song. Then each part is written down by itself." +
+          mayLeave()
         : inStems
-          ? `Split the recording into its instruments: vocals, drums, bass, guitar, piano and the rest. Each gets its own track to hear alone, mute or save.${status === "off" ? "" : " The song is sent to Practice Lab's separation service for this and deleted there straight after."}`
-          : "Vocals, drums, bass and the other instruments each get a staff of their own in the score, and you can hear any part alone. The song is sent to Practice Lab's separation service for this and deleted there straight after.";
+          ? `Split the recording into its instruments: vocals, drums, bass, guitar, piano and the rest. Each gets its own track to hear alone, mute or save.${status === "off" ? "" : " The song is sent to Practice Lab's separation service for this and deleted there straight after." + mayLeave()}`
+          : `Vocals, drums, bass and the other instruments each get a staff of their own in the score, and you can hear any part alone. The song is sent to Practice Lab's separation service for this and deleted there straight after.${mayLeave()}`;
     $("parts-status").textContent =
       stems.message ||
       (status === "asking"
@@ -4710,9 +4772,11 @@
       namedOff.clear();
       recall();
       place();
-      asking = mustAsk()
-        ? askInstruments().finally(() => (asking = null))
-        : null;
+      $("wait-leave").textContent = mayLeave();
+      asking =
+        !takeKept() && mustAsk()
+          ? askInstruments().finally(() => (asking = null))
+          : null;
       listen();
       drawParts();
     } else {
@@ -4750,6 +4814,7 @@
       if (before.rate !== next.rate)
         $("sheet").adjust({ rate: next.rate || 1 });
     }
+    tellPlan();
     if (next.playing && !before.playing) stopScore();
     $("play").playing = next.playing || playingWritten();
     follow();

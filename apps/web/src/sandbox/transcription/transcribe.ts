@@ -18,6 +18,8 @@ import type {
 
 /** Basic Pitch's sample rate. */
 export const SAMPLE_RATE = 22_050;
+/** Why a song's request failed when another took its place. */
+export const STOPPED_MESSAGE = "Stopped listening.";
 const MODEL_URL = "/models/basic-pitch/model.json";
 
 /** The worker running the model (transcribe-worker.ts), started the first time a tool asks. */
@@ -81,7 +83,7 @@ export function cancelSongTranscription() {
     worker?.terminate();
     worker = null;
   }
-  job.reject(new Error("Stopped listening."));
+  job.reject(new Error(STOPPED_MESSAGE));
 }
 
 /** The notes in mono samples at SAMPLE_RATE, heard in the worker, in seconds from the samples' start. */

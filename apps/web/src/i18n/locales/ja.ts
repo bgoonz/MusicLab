@@ -42,6 +42,7 @@ const catalog: Catalog = {
   "Sign out": "ログアウト",
 
   // app/account/MissingItem.tsx
+  "This isn't on this device. If you saved it in your account, sign in to open it.": "このデバイスにはありません。アカウントに保存した場合は、ログインすると開けます。",
   "Still on this device": "まだこの端末にあります",
   "You saved this before you signed in, so it isn't in your account yet. Nothing is lost: press Move to my account.": "サインインする前に保存したため、まだアカウントに入っていません。失われたものはありません。「アカウントに移す」を押してください。",
 
@@ -546,6 +547,7 @@ const catalog: Catalog = {
   "It wasn't accepted. Check that this device's date and time are right, then try again.": "受け付けられませんでした。この端末の日付と時刻が正しいか確認して、もう一度お試しください。",
   "Practice Lab is busy right now. Wait a minute, then try again.": "Practice Lab は現在混み合っています。1 分ほど待ってから、もう一度お試しください。",
   "This device's storage didn't answer. Try again; if it keeps happening, reload the page.": "この端末のストレージが応答しませんでした。もう一度お試しください。繰り返し起きる場合は、ページを再読み込みしてください。",
+  "This device is out of space for Practice Lab. Free some space, then try again.": "このデバイスには Practice Lab 用の空き容量がありません。空き容量を増やしてから、もう一度お試しください。",
   "Something went wrong on our side. Try again; if it keeps happening, reload the page.": "こちら側で問題が起きました。もう一度お試しください。繰り返し起きる場合は、ページを再読み込みしてください。",
 
   // app/load.tsx
@@ -845,6 +847,7 @@ const catalog: Catalog = {
   "Routine no longer available": "ルーティンは利用できなくなりました",
 
   // calendar/PlannerChat.tsx
+  "This answer couldn't be saved.": "この回答を保存できませんでした。",
   "Couldn't send your message.": "メッセージを送信できませんでした。",
   "Couldn't save the conversation.": "会話を保存できませんでした。",
 
@@ -1685,6 +1688,7 @@ const catalog: Catalog = {
   "Your student gets version {published} of {title}; yours is version {current}. [Publish it again](/t/{id}) to send yours.": "生徒に届くのは {title} のバージョン {published} で、あなたのものはバージョン {current} です。自分のものを送るには、[もう一度公開](/t/{id})してください。",
 
   // practice/SharedRoutinePage.tsx
+  "This routine isn't shared any more. Your own copy stays in your routines.": "このルーティンの共有は終了しました。あなたのコピーはルーティンに残っています。",
   "This link doesn't lead to a shared routine. Ask whoever sent it for a new one.": "このリンクは共有ルーティンにつながっていません。送ってくれた人に新しいリンクを頼んでください。",
   "Left out, because its tool isn't published any more: {titles}": "ツールが公開されていないため除外しました：{titles}",
   "Couldn't add it.": "追加できませんでした。",
@@ -1875,6 +1879,10 @@ const catalog: Catalog = {
   "Full page": "全画面",
   "Dismiss video": "動画を閉じる",
 
+  // sandbox/media/keep-recording.ts
+  "“{name}” isn't kept: this browser's storage is full or blocked. Save it before you close this page.": "「{name}」は保存されていません。このブラウザの保存領域がいっぱいか、ブロックされています。このページを閉じる前に保存してください。",
+  "Your recording is kept on this device. It's in Saved recordings.": "録音はこの端末に保存されました。「保存した録音」にあります。",
+
   // sandbox/media/media-recorder.ts
   "The microphone is blocked here. Allow it in the browser's (or phone's) settings, or open a recording instead.": "ここではマイクがブロックされています。ブラウザ（またはスマートフォン）の設定で許可するか、代わりに録音を開いてください。",
   "No microphone found. Plug one in, or open a recording instead.": "マイクが見つかりません。マイクを接続するか、代わりに録音を開いてください。",
@@ -1882,6 +1890,17 @@ const catalog: Catalog = {
 
   // sandbox/media/open-handed.ts
   "{tool} didn't open {name}. Press “{button}” there and choose it.": "{tool}で{name}を開けませんでした。ツールの「{button}」を押してファイルを選んでください。",
+
+  // sandbox/media/song-work/song-notice.tsx
+  "{name} couldn't be saved.": "{name} を保存できませんでした。",
+  "Your song is ready": "曲の準備ができました",
+  "Your song couldn't be finished": "曲を完成できませんでした",
+  "Save to My files": "マイファイルに保存",
+  "Download": "ダウンロード",
+
+  // sandbox/media/song-work/song-work.ts
+  "No clear notes or chords were heard.": "はっきりした音やコードが聞き取れませんでした。",
+  "Practice Lab was closed before it was finished.": "完了する前に Practice Lab が閉じられました。",
 
   // sandbox/media/stems.ts
   "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "現在、分離サービスが混み合っているため、曲を分離できませんでした。今日の曲数には数えられていません。数分後にもう一度お試しください。",
@@ -1908,6 +1927,7 @@ const catalog: Catalog = {
   // sandbox/recording/SavedRecordingsDialog.tsx
   "Some of your recordings couldn't be read, so they aren't listed.": "一部の録音を読み込めなかったため、一覧に表示されていません。",
   "Your saved recordings couldn't be read.": "保存した録音を読み込めませんでした。",
+  "Delete {name}": "{name}を削除",
 
   // sandbox/recording/TakesPanel.tsx
   "That didn't work.": "うまくいきませんでした。",
@@ -1917,13 +1937,9 @@ const catalog: Catalog = {
   "{bpm} BPM": "{bpm} BPM",
   "Play {name}": "{name}を再生",
   "Save {name}": "{name}を保存",
-  "Delete {name}": "{name}を削除",
   "Recording starts in a moment": "まもなく録音を開始します",
   "Listening (not kept)": "聞き取り中（保存しません）",
   "Recording a take": "テイクを録音中",
-
-  // sandbox/recording/takes.ts
-  "“{name}” isn't kept: this browser's storage is full or blocked. Save it before you close this page.": "「{name}」は保存されていません。このブラウザの保存領域がいっぱいか、ブロックされています。このページを閉じる前に保存してください。",
 
   // sandbox/sound-check/MicBlocked.tsx
   "Open Settings": "設定を開く",
@@ -1992,9 +2008,6 @@ const catalog: Catalog = {
   "Your profile was deleted in another tab or on another device, so nothing was saved. Reload the page to make a new one.": "プロフィールが別のタブまたは別の端末で削除されたため、何も保存されませんでした。新しく作るには、ページを再読み込みしてください。",
   "This post was deleted, so nothing was saved.": "この投稿は削除されたため、何も保存されませんでした。",
   "This post was changed in another tab or on another device since you opened it. Copy what you wrote here, then reload the page.": "この投稿は、開いた後に別のタブまたは別の端末で変更されました。ここに書いた内容をコピーしてから、ページを再読み込みしてください。",
-
-  // services/files/download.ts
-  "{name} couldn't be saved.": "{name} を保存できませんでした。",
 
   // services/sign-in/sign-in-handoff.ts
   "You're signed in here as {name}. Switch to the account you use in the Practice Lab app?": "ここでは {name} としてログインしています。Practice Lab アプリで使っているアカウントに切り替えますか？",
@@ -2561,11 +2574,6 @@ const catalog: Catalog = {
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "歌う人のために：サイレン、5音のスケール、リップロールを、自分の楽な音域で、半音ずつ上がって頂点まで行き、また下りてきます。",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "声の種類を選ぶか、「Find my range」を押して、楽に出る低い音、次に楽に出る高い音を歌います。練習を選んで「Start」を押すと、キーとパターンが流れます。そのあとに歌うか、ピアノと一緒に歌います。キーは毎回半音ずつ上がり、音域の一番上まで行くと下がっていきます。キーの横の矢印で低いキーや高いキーに移れます。無理は禁物です。きつく感じたら、キーを下げるか休みましょう。",
-  "This routine isn't shared any more. Your own copy stays in your routines.": "このルーティンの共有は終了しました。あなたのコピーはルーティンに残っています。",
-  "Your recording is kept on this device. It's in Saved recordings.": "録音はこの端末に保存されました。「保存した録音」にあります。",
-  "This device is out of space for Practice Lab. Free some space, then try again.": "このデバイスには Practice Lab 用の空き容量がありません。空き容量を増やしてから、もう一度お試しください。",
-  "This isn't on this device. If you saved it in your account, sign in to open it.": "このデバイスにはありません。アカウントに保存した場合は、ログインすると開けます。",
-  "This answer couldn't be saved.": "この回答を保存できませんでした。",
 };
 
 export default catalog;

@@ -57,6 +57,10 @@ const UNDOCUMENTED: Record<string, string> = {
   "lab.sound.unlock": "the SDK resumes audio on every press itself",
   "lab.media.canHearParts":
     "MuScriptor on a developer's computer only, while its licence is asked about (services/transcription); false on the live site",
+  "lab.media.canCarryOn":
+    "Song Studio on its own page only: the app finishes its song after the page is left; false for an AI-built tool",
+  "lab.media.carryOn":
+    "Song Studio on its own page only: the app finishes its song after the page is left; does nothing for an AI-built tool",
   "lab.media.partModels":
     "the note models a developer's computer offers for each part (services/transcription --trial); empty on the live site",
   "lab.media.notesBy":

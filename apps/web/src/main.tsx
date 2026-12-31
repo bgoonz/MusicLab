@@ -13,6 +13,7 @@ import { createRoot } from "react-dom/client";
 import { App, preloadPage } from "./app/App";
 import { createPlatform } from "./app/services";
 import { afterStartup, holdForFirstTool } from "./services/after-startup";
+import { songsKept } from "./services/recordings/songs-kept";
 import { IS_NATIVE } from "./platform";
 import { keepHeadStart } from "./sandbox/head-start";
 import {
@@ -94,6 +95,16 @@ void Promise.race([ready, waited]).then(() => {
     </StrictMode>,
   );
   void native?.then((shell) => requestAnimationFrame(() => shell.hideSplash()));
+  // A song Song Studio was still working on, or that is ready and wasn't opened.
+  if (songsKept())
+    afterStartup(
+      () =>
+        void warmChunk(() =>
+          import("./sandbox/media/song-work/song-notice").then((songs) =>
+            songs.showSongs(),
+          ),
+        ),
+    );
   // Home and Templates (which it holds) open at once, and still open if the connection goes. The app has every page.
   if (!IS_NATIVE)
     afterStartup(

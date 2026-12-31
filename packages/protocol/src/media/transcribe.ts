@@ -209,6 +209,26 @@ export const TranscribeRangeSchema = z
   );
 
 /**
+ * lab.media.carryOn: what the app is to finish with the open song when the musician goes to another page before it is
+ * done (31 December 2026). Told as the work starts and null once it is over, so the app knows it when the tool is gone.
+ */
+export const CarryOnSchema = z.object({
+  title: z.string().max(200),
+  /** The notes too. False: only what the app separates (a question about them is still open). */
+  write: z.boolean(),
+  /** There is a page already: a separation that fails then has nothing else to finish. */
+  written: z.boolean(),
+  /** The instruments named, when their notes may be sent to be written apart. */
+  instruments: z.array(z.enum(MEDIA_PART_INSTRUMENTS)).max(16).optional(),
+  models: MediaModelChoiceSchema.optional(),
+  /** One instrument's page: the whole recording, separated or not. */
+  whole: z.boolean(),
+  layout: z.enum(["auto", "line", "chords", "piano", "band"]),
+  strums: z.boolean(),
+});
+export type CarryOn = z.infer<typeof CarryOnSchema>;
+
+/**
  * lab.media.analyze: what a chord chart needs from the open recording (Task 11 of
  * docs/plans/template-reduction.md). The app finds the tuning and the beats and, for each beat, how
  * strongly each pitch class sounds above and in the bass; lab.theory.chordTimeline names the chords.

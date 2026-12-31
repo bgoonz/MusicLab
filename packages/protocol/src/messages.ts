@@ -68,6 +68,8 @@ export const REQUEST_METHODS = [
   "excerpt.open",
   /** After 1.0: only asked of a host whose init says `myFiles` (lab.files.pick, file-pick.ts). */
   "file.pick",
+  /** After 1.0: only asked of a host whose init says `mediaCarryOn` (lab.media.carryOn, transcribe.ts). */
+  "media.carry-on",
   /** After 1.0: only sent in answer to an "open-file" input event, which a 1.0 app never sends (file-pick.ts). */
   "file.opened",
 ] as const;
@@ -320,6 +322,11 @@ export const InitMessage = z.object({
   mediaModels: MediaModelsSchema.optional(),
   /** With mediaParts: who writes the notes, to credit beside them. Left out: MuScriptor alone. */
   mediaNotesBy: z.string().max(200).optional(),
+  /**
+   * The app takes `media.carry-on`: a song still being separated or written down is finished after the musician has
+   * gone to another page, and they are told there. Song Studio on its own page only; other hosts leave it out.
+   */
+  mediaCarryOn: z.boolean().optional(),
   /**
    * The page has a passage picker that takes a file from the tool (lab.reading.pickPassage). Hosts from before
    * it, and pages without a picker, leave it out.

@@ -148,6 +148,26 @@ stacked under anything else.
 
 Any failure leaves the player working: the tool shows the app's sentence and nothing else stops.
 
+## The work goes on after the page is left (31 December 2026)
+
+Bryan asked for it: send a song to be separated and written down, go to another page, and be told there when it is done.
+
+- **What the musician sees.** The opening page, the waits and the offer to separate say that they can go to another page
+  and that Practice Lab must stay open. Elsewhere in the app a notice says "Your song is ready", with **Save to My files**
+  (one press; **Download**, one zip, when no folder or cloud is chosen) and **Open in Song Studio**, or why it couldn't be
+  finished. It never comes over somebody who plays or records or over a full page: it waits for three quiet seconds. Closed
+  or missed, nothing is lost: Song Studio opens the song by itself on the next visit.
+- **What is saved.** Each separated part (recordings/Song Studio) and the full score as MusicXML (sheet-music/Song Studio).
+- **How.** The tool tells the app what is still to come (`lab.media.carryOn`; null when done). `sandbox/media/song-work/`:
+  `song-work.ts` keeps every answer by what was asked for, finishes a song whose page was left, and gives the same answers
+  to the tool when the song is opened again, so nothing is sent, paid for or counted twice; `hear-song.ts` asks for the same
+  things as the tool's own `listen()` (**change both together**); `kept-songs.ts` keeps up to three songs with their sound on
+  the device, 30 days; `song-notice.tsx` is the app's one floating notice. Nothing new is stored on a server.
+- **Closing or reloading Practice Lab.** Notes the service was already writing are asked after again, with no new ticket.
+  A separation can't be: its answer comes on the connection that was closed. The notice then says that it wasn't finished.
+  While a song is being finished, the app doesn't load a newer version of itself on a page change (`holdPage`).
+- **Only on Song Studio's own page**, signed out too. Not as a routine's step, in a changed copy, or for a link's sound.
+
 ## How chords are named
 
 `lab.media.analyze` gives, per beat, the pitch classes above, in the bass and (since 19 December 2026) in the
@@ -222,7 +242,8 @@ press on a track's waveform), four tracks from a kept four-part set and from a f
 on `/edit`), six tracks on a phone, a recorded take's offer, the sentence where separating isn't available, a song of a length the note
 model couldn't take and one over three minutes, and the page as chosen: each strum or held, kept for the next
 visit, no staff from the separated parts on one instrument's page, both MIDI files' meter, and nothing sent); `apps/web/src/sandbox/transcription/model-pieces.test.ts` (the same rows in
-stretches as in one go). Playing is checked in Chromium only: the test
+stretches as in one go). Leaving the page: `song-studio-leave.spec.ts` (the notice, My files, a reload, opened again),
+one test in `song-studio.spec.ts` (a separation), and the unit tests in `sandbox/media/song-work/`. Playing is checked in Chromium only: the test
 browser's WebKit ends an MP3 in a hidden `<video>` at once ([C26](../human-tasks.md#c26) for a real iPhone).
 
 ## Stems (live 17 December 2026)

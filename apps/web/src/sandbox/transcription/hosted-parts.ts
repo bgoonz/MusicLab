@@ -58,6 +58,14 @@ export interface NotesEnv {
   ticket?: typeof workerFetch;
   /** Where this browser's id is kept (stemsDevice); localStorage by default. */
   storage?: Pick<Storage, "getItem" | "setItem"> | null;
+  /**
+   * Songs the service is still writing, by what was asked for: kept from when one is taken until its notes are here (or
+   * it failed), so a page that was closed meanwhile asks after the same job. Nothing is sent or counted again.
+   */
+  jobs?: {
+    get(asked: string): string | null;
+    set(asked: string, job: string | null): void;
+  };
   /** Waits between asking after the job (tests pass no wait). */
   wait?(ms: number): Promise<void>;
   now?(): number;
@@ -75,12 +83,13 @@ export function createHostedParts(env: NotesEnv) {
     apiFetch("never", url, init, { fetch: env.fetch });
   const wait = env.wait ?? pause;
   const now = env.now ?? (() => Date.now());
-  return async function hear(
+  /** Sends the song with a ticket and gives the address to ask after it. */
+  async function start(
     samples: Float32Array,
     rate: number,
     range: PartsRange,
-  ): Promise<HeardParts> {
-    const named = namedOf(range.instruments);
+    query: string,
+  ): Promise<string> {
     const idToken = await env.idToken().catch(() => null);
     const ask = env.ticket ?? workerFetch;
     const answer = await ask("/free/notes/ticket", {
@@ -102,7 +111,7 @@ export function createHostedParts(env: NotesEnv) {
         typeof ticket?.error === "string" ? ticket.error : UNAVAILABLE,
       );
     const url = ticket.url;
-    const started = await send(`${url}${partsQuery(named, range)}`, {
+    const started = await send(`${url}${query}`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${ticket.token}`,
@@ -120,11 +129,14 @@ export function createHostedParts(env: NotesEnv) {
           ? job.detail
           : "MuScriptor couldn't take the song. Try again in a minute.",
       );
-    const at = `${url}/${encodeURIComponent(job.job)}`;
+    return `${url}/${encodeURIComponent(job.job)}`;
+  }
+  /** Asks after a song until its notes are written. */
+  async function answerOf(at: string): Promise<unknown> {
     const deadline = now() + NOTES_WAIT_MS;
     let dropped = false;
-    for (let asked = 0; ; asked++) {
-      await wait(asked < 15 ? 2000 : 4000);
+    for (let times = 0; ; times++) {
+      await wait(times < 15 ? 2000 : 4000);
       // A dropped connection on one ask, or a passing refusal, is tried again: the job goes on without it.
       const reply = await send(at, { method: "GET" }).catch(() => null);
       const body = (await reply?.json().catch(() => null)) as {
@@ -154,7 +166,26 @@ export function createHostedParts(env: NotesEnv) {
             ? body.detail
             : "MuScriptor couldn't write this recording.",
         );
-      return readHeard(body, named, range);
+      return body;
+    }
+  }
+  return async function hear(
+    samples: Float32Array,
+    rate: number,
+    range: PartsRange,
+  ): Promise<HeardParts> {
+    const named = namedOf(range.instruments);
+    const query = partsQuery(named, range);
+    const asked = `${query}|${Math.round(range.from)}|${Math.round(range.to)}`;
+    let at = env.jobs?.get(asked) ?? null;
+    if (!at) {
+      at = await start(samples, rate, range, query);
+      env.jobs?.set(asked, at);
+    }
+    try {
+      return readHeard(await answerOf(at), named, range);
+    } finally {
+      env.jobs?.set(asked, null);
     }
   };
 }

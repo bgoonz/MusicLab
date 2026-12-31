@@ -7,30 +7,22 @@ import { askLocalModels, localPartsOrigin } from "../transcription/local-parts";
 
 export { MediaPanel } from "./MediaPanel";
 export { VideoPanel } from "./VideoPanel";
-export { analyseSamples, cancelChordAnalysis } from "../chord-chart/chord-analysis";
-export {
-  createMediaAnalyser,
-  createMediaTranscriber,
-  decodeOnce,
-} from "../transcription/media-transcribe";
-export { SAMPLE_RATE, monoSamples, transcribeSamples } from "../transcription/transcribe";
+export { createEars, sixParts } from "./song-work/ears";
+export { createSongFrame, onOpenSong, songToShow } from "./song-work/song-work";
+export { monoSamples } from "../transcription/transcribe";
 export {
   askLocalModels,
-  createLocalParts,
   localModels,
   localPartsOrigin,
 } from "../transcription/local-parts";
 export { createLocalSeparator, localStemsOrigin } from "./local-stems";
 export {
   NOTES_BY,
-  createHostedParts,
   notesAreOffered,
   notesOfferedNow,
-  notesTakeSix,
 } from "../transcription/hosted-parts";
 export { separate, stemSamples, stemsAreOffered, stemsQuote } from "./stems";
 export { keepRecording } from "./keep-recording";
-export { drumHits } from "../chord-chart/drum-hits";
 
 // Whether the app's MuScriptor service is offered, asked as soon as such a tool can open: the tool learns it
 // when its page has loaded (partsMedia in ToolFrame), and by then the answer is in.

@@ -13,11 +13,19 @@ export async function saveToMyFiles(
   blob: Blob,
   hint: SaveHint | undefined,
   native: boolean,
+  /** One of several saved together: only the last of them says where they went. */
+  quiet = false,
 ): Promise<FileEntry | null> {
   const store = await storeForSave(native);
   if (!store) return null;
   const { folder, name: placed } = placeFile(name, blob.type, hint);
   const file = await store.save(folder, placed, blob);
-  announce({ type: "saved", file, backing: store.backing, label: store.label });
+  if (!quiet)
+    announce({
+      type: "saved",
+      file,
+      backing: store.backing,
+      label: store.label,
+    });
   return file;
 }

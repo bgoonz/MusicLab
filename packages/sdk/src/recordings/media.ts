@@ -17,6 +17,7 @@ import {
   type StemPart,
   type StemSource,
   type MediaTrainer,
+  type CarryOn,
   type ChordAnalysis,
   type RequestMethod,
   type Transcription,
@@ -82,6 +83,8 @@ export function createMedia(
   partModels: readonly MediaPartModels[] = [],
   /** Who writes the notes (its init's mediaNotesBy). */
   notesBy = "MuScriptor (Kyutai, Mirelo)",
+  /** The host finishes a song after the musician has left (its init's mediaCarryOn). */
+  carriesOn = false,
 ) {
   let state: MediaState = EMPTY;
   /** The progress listener of the analysis running now. */
@@ -366,6 +369,21 @@ export function createMedia(
     /** Who writes each instrument's notes, to show as their credit; empty where canHearParts is false. */
     get notesBy(): string {
       return allowed && hearsParts ? notesBy : "";
+    },
+    /**
+     * Whether this app goes on with a song when the musician goes to another page (carryOn), and tells them there.
+     * Only Song Studio on its own page; never for a recording made from a link, which isn't kept.
+     */
+    get canCarryOn(): boolean {
+      return allowed && carriesOn;
+    },
+    /**
+     * What the app is to finish with the open song if the musician leaves before it is done; null once it is.
+     * Never rejects: without it the work just stops with the page, as before.
+     */
+    async carryOn(plan: CarryOn | null): Promise<void> {
+      if (!allowed || !carriesOn) return;
+      await request("media.carry-on", plan).catch(() => {});
     },
     /**
      * What a chord chart needs from the open file, heard by the app: `{ beats, tempo, tuning, chroma,

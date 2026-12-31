@@ -42,6 +42,7 @@ const catalog: Catalog = {
   "Sign out": "Abmelden",
 
   // app/account/MissingItem.tsx
+  "This isn't on this device. If you saved it in your account, sign in to open it.": "Das ist nicht auf diesem Gerät. Wenn du es in deinem Konto gespeichert hast, melde dich an, um es zu öffnen.",
   "Still on this device": "Noch auf diesem Gerät",
   "You saved this before you signed in, so it isn't in your account yet. Nothing is lost: press Move to my account.": "Du hast das gespeichert, bevor du dich angemeldet hast, daher ist es noch nicht in deinem Konto. Nichts ist verloren: Tippe auf „In mein Konto verschieben“.",
 
@@ -546,6 +547,7 @@ const catalog: Catalog = {
   "It wasn't accepted. Check that this device's date and time are right, then try again.": "Das wurde nicht angenommen. Prüfe, ob Datum und Uhrzeit dieses Geräts stimmen, und versuche es noch einmal.",
   "Practice Lab is busy right now. Wait a minute, then try again.": "Practice Lab ist gerade ausgelastet. Warte eine Minute und versuch es dann erneut.",
   "This device's storage didn't answer. Try again; if it keeps happening, reload the page.": "Der Speicher dieses Geräts hat nicht geantwortet. Versuch es erneut; wenn es weiter passiert, lade die Seite neu.",
+  "This device is out of space for Practice Lab. Free some space, then try again.": "Auf diesem Gerät ist kein Platz mehr für Practice Lab. Schaffe etwas Speicherplatz und versuche es dann erneut.",
   "Something went wrong on our side. Try again; if it keeps happening, reload the page.": "Bei uns ist etwas schiefgelaufen. Versuch es erneut; wenn es weiter passiert, lade die Seite neu.",
 
   // app/load.tsx
@@ -845,6 +847,7 @@ const catalog: Catalog = {
   "Routine no longer available": "Routine nicht mehr verfügbar",
 
   // calendar/PlannerChat.tsx
+  "This answer couldn't be saved.": "Diese Antwort konnte nicht gespeichert werden.",
   "Couldn't send your message.": "Deine Nachricht konnte nicht gesendet werden.",
   "Couldn't save the conversation.": "Die Unterhaltung konnte nicht gespeichert werden.",
 
@@ -1685,6 +1688,7 @@ const catalog: Catalog = {
   "Your student gets version {published} of {title}; yours is version {current}. [Publish it again](/t/{id}) to send yours.": "Dein Schüler bekommt Version {published} von {title}; deine ist Version {current}. [Veröffentliche es noch einmal](/t/{id}), um deine zu schicken.",
 
   // practice/SharedRoutinePage.tsx
+  "This routine isn't shared any more. Your own copy stays in your routines.": "Diese Routine wird nicht mehr geteilt. Deine eigene Kopie bleibt in deinen Routinen.",
   "This link doesn't lead to a shared routine. Ask whoever sent it for a new one.": "Dieser Link führt zu keiner geteilten Routine. Bitte die Person, die ihn geschickt hat, um einen neuen.",
   "Left out, because its tool isn't published any more: {titles}": "Weggelassen, weil das Tool nicht mehr veröffentlicht ist: {titles}",
   "Couldn't add it.": "Hinzufügen fehlgeschlagen.",
@@ -1875,6 +1879,10 @@ const catalog: Catalog = {
   "Full page": "Ganze Seite",
   "Dismiss video": "Video schließen",
 
+  // sandbox/media/keep-recording.ts
+  "“{name}” isn't kept: this browser's storage is full or blocked. Save it before you close this page.": "„{name}“ wird nicht aufbewahrt: Der Speicher dieses Browsers ist voll oder blockiert. Speichere die Aufnahme, bevor du diese Seite schließt.",
+  "Your recording is kept on this device. It's in Saved recordings.": "Deine Aufnahme ist auf diesem Gerät gespeichert. Du findest sie unter „Gespeicherte Aufnahmen“.",
+
   // sandbox/media/media-recorder.ts
   "The microphone is blocked here. Allow it in the browser's (or phone's) settings, or open a recording instead.": "Das Mikrofon ist hier blockiert. Erlaube es in den Einstellungen des Browsers (oder des Handys), oder öffne stattdessen eine Aufnahme.",
   "No microphone found. Plug one in, or open a recording instead.": "Kein Mikrofon gefunden. Schließ eins an oder öffne stattdessen eine Aufnahme.",
@@ -1882,6 +1890,17 @@ const catalog: Catalog = {
 
   // sandbox/media/open-handed.ts
   "{tool} didn't open {name}. Press “{button}” there and choose it.": "{tool} hat {name} nicht geöffnet. Drücke dort auf „{button}“ und wähle die Datei aus.",
+
+  // sandbox/media/song-work/song-notice.tsx
+  "{name} couldn't be saved.": "{name} konnte nicht gespeichert werden.",
+  "Your song is ready": "Dein Song ist fertig",
+  "Your song couldn't be finished": "Dein Song konnte nicht fertiggestellt werden",
+  "Save to My files": "In Meine Dateien speichern",
+  "Download": "Herunterladen",
+
+  // sandbox/media/song-work/song-work.ts
+  "No clear notes or chords were heard.": "Es waren keine klaren Töne oder Akkorde zu hören.",
+  "Practice Lab was closed before it was finished.": "Practice Lab wurde geschlossen, bevor er fertig war.",
 
   // sandbox/media/stems.ts
   "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "Der Trenndienst ist gerade ausgelastet, daher wurde dein Song nicht getrennt. Dieser Versuch zählt nicht zu den Songs von heute. Versuche es in ein paar Minuten noch einmal.",
@@ -1908,6 +1927,7 @@ const catalog: Catalog = {
   // sandbox/recording/SavedRecordingsDialog.tsx
   "Some of your recordings couldn't be read, so they aren't listed.": "Einige deiner Aufnahmen konnten nicht gelesen werden und fehlen deshalb in der Liste.",
   "Your saved recordings couldn't be read.": "Deine gespeicherten Aufnahmen konnten nicht gelesen werden.",
+  "Delete {name}": "{name} löschen",
 
   // sandbox/recording/TakesPanel.tsx
   "That didn't work.": "Das hat nicht geklappt.",
@@ -1917,13 +1937,9 @@ const catalog: Catalog = {
   "{bpm} BPM": "{bpm} BPM",
   "Play {name}": "{name} abspielen",
   "Save {name}": "{name} speichern",
-  "Delete {name}": "{name} löschen",
   "Recording starts in a moment": "Aufnahme beginnt gleich",
   "Listening (not kept)": "Hört zu (wird nicht gespeichert)",
   "Recording a take": "Take wird aufgenommen",
-
-  // sandbox/recording/takes.ts
-  "“{name}” isn't kept: this browser's storage is full or blocked. Save it before you close this page.": "„{name}“ wird nicht aufbewahrt: Der Speicher dieses Browsers ist voll oder blockiert. Speichere die Aufnahme, bevor du diese Seite schließt.",
 
   // sandbox/sound-check/MicBlocked.tsx
   "Open Settings": "Einstellungen öffnen",
@@ -1992,9 +2008,6 @@ const catalog: Catalog = {
   "Your profile was deleted in another tab or on another device, so nothing was saved. Reload the page to make a new one.": "Dein Profil wurde in einem anderen Tab oder auf einem anderen Gerät gelöscht, deshalb wurde nichts gespeichert. Lade die Seite neu, um ein neues anzulegen.",
   "This post was deleted, so nothing was saved.": "Dieser Beitrag wurde gelöscht, deshalb wurde nichts gespeichert.",
   "This post was changed in another tab or on another device since you opened it. Copy what you wrote here, then reload the page.": "Dieser Beitrag wurde in einem anderen Tab oder auf einem anderen Gerät geändert, seit du ihn geöffnet hast. Kopiere, was du hier geschrieben hast, und lade die Seite neu.",
-
-  // services/files/download.ts
-  "{name} couldn't be saved.": "{name} konnte nicht gespeichert werden.",
 
   // services/sign-in/sign-in-handoff.ts
   "You're signed in here as {name}. Switch to the account you use in the Practice Lab app?": "Du bist hier als {name} angemeldet. Zu dem Konto wechseln, das du in der Practice-Lab-App benutzt?",
@@ -2561,11 +2574,6 @@ const catalog: Catalog = {
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "Für Sängerinnen und Sänger: Sirenen, Fünftonleitern und Lippenflattern in deinem eigenen bequemen Umfang, die in Halbtonschritten bis nach oben steigen und wieder herunter.",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "Wähl deine Stimmlage, oder tippe auf „Find my range“ und sing einen bequemen tiefen Ton, dann einen bequemen hohen. Wähl eine Übung und tippe auf „Start“: Du hörst die Tonart und das Muster und singst es nach, oder du singst mit dem Klavier mit. Die Tonart steigt jedes Mal um einen Halbton bis zum oberen Ende deines Umfangs und geht dann wieder hinunter. Mit den Pfeilen neben der Tonart kommst du tiefer oder höher. Drücke nie: Wenn sich eine Tonart anstrengend anfühlt, geh tiefer oder hör auf.",
-  "This routine isn't shared any more. Your own copy stays in your routines.": "Diese Routine wird nicht mehr geteilt. Deine eigene Kopie bleibt in deinen Routinen.",
-  "Your recording is kept on this device. It's in Saved recordings.": "Deine Aufnahme ist auf diesem Gerät gespeichert. Du findest sie unter „Gespeicherte Aufnahmen“.",
-  "This device is out of space for Practice Lab. Free some space, then try again.": "Auf diesem Gerät ist kein Platz mehr für Practice Lab. Schaffe etwas Speicherplatz und versuche es dann erneut.",
-  "This isn't on this device. If you saved it in your account, sign in to open it.": "Das ist nicht auf diesem Gerät. Wenn du es in deinem Konto gespeichert hast, melde dich an, um es zu öffnen.",
-  "This answer couldn't be saved.": "Diese Antwort konnte nicht gespeichert werden.",
 };
 
 export default catalog;

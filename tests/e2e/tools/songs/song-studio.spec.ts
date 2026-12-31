@@ -2244,6 +2244,46 @@ const NO_WORKER =
 /** Set empty (the release suite's way), the app has no address: skip at once, not after 30 s without a request. */
 const skipWithoutWorker = () => test.skip(process.env.E2E_FREE_API === "", NO_WORKER);
 
+// Bryan, 31 December 2026: the work goes on when they go to another page, and they are told there.
+test("a song being separated is finished after its page is left, and downloaded or opened from the notice", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const { offered, sent } = await standInStems(page);
+  let arrive = () => {};
+  sent.held = new Promise<void>((resolve) => (arrive = resolve));
+  await page.goto("/templates/song-studio");
+  const frame = toolFrame(page);
+  await expect(frame.locator("#start-help")).toContainText("You can go to another page while it works");
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  test.skip(!(await offered), NO_WORKER);
+  await expect(frame.locator("#status")).toContainText("Written down", { timeout: 200_000 });
+  await frame.getByRole("button", { name: "Separate the instruments" }).press("Enter");
+  await expect(frame.locator("#parts-help")).toContainText("You can go to another page meanwhile");
+  await expect.poll(() => sent.uploads).toBe(1);
+
+  await page.getByRole("link", { name: "Community" }).first().click();
+  await expect(page).toHaveURL(/community/);
+  const notice = page.getByTestId("song-notice");
+  await page.waitForTimeout(1000);
+  await expect(notice).toHaveCount(0);
+  arrive();
+  await expect(notice).toContainText("Your song is ready", { timeout: 200_000 });
+  await expect(notice).toContainText("01-strum-pop-c.mp3");
+  // No folder picked for My files: the parts and the score come down as one zip.
+  const download = page.waitForEvent("download");
+  await notice.getByRole("button", { name: "Download" }).click();
+  expect((await download).suggestedFilename()).toBe("01-strum-pop-c.zip");
+  await expect(notice).toHaveCount(0);
+
+  // Song Studio shows it by itself on the next visit, separated and written, with nothing sent again.
+  await page.goto("/templates/song-studio");
+  await expect(frame.locator("#status")).toContainText("Written down, each instrument", { timeout: 60_000 });
+  expect(sent.uploads).toBe(1);
+  expect(sent.tickets).toHaveLength(1);
+});
+
 // One press does it (Bryan, 17 December 2026): the template's own button sends the song, with no second
 // button in the player.
 test("one press on Separate the instruments separates the song, signed out, with the free count shown", async ({

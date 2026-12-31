@@ -40,4 +40,17 @@ describe("the retry notice", () => {
     expect(shown()).toEqual(["Separate the song"]);
     stops.forEach((stop) => stop());
   });
+
+  it("shows good news only when nothing has failed", () => {
+    const news = raiseRetry({
+      ...note("Your song is ready", false),
+      label: "Save to My files",
+    });
+    expect(shown()).toEqual(["Your song is ready"]);
+    const failed = raiseRetry(note("Tools"));
+    expect(shown()).toEqual(["Tools"]);
+    failed();
+    expect(shown()).toEqual(["Your song is ready"]);
+    news();
+  });
 });

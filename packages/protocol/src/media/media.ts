@@ -5,6 +5,7 @@ import {
   STEM_PEAKS,
   StemLevelsSchema,
 } from "./stems";
+import { MEDIA_PART_INSTRUMENTS } from "./transcribe";
 import { z } from "zod";
 import {
   AudioControlSchema,
@@ -328,6 +329,13 @@ export const MediaStateSchema = AudioStateSchema.extend({
    * sharing for it. Missing in apps from before it.
    */
   source: z.enum(["file", "recorded", "saved", "link"]).optional(),
+  /**
+   * The app went on with this song after the musician left (lab.media.carryOn) and has its notes, or is still
+   * writing them, for these instruments: they said so then, so the tool needn't ask again. Added 31 December 2026.
+   */
+  kept: z
+    .object({ instruments: z.array(z.enum(MEDIA_PART_INSTRUMENTS)).max(16) })
+    .optional(),
   /**
    * A recording running in the player now (open "record": the microphone; "link": a video's sound),
    * and for how long; null when none. Missing in apps from before it.

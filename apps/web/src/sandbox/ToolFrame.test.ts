@@ -66,13 +66,8 @@ vi.mock("./media/media-kit", () => ({
   localStemsOrigin: () => null,
   localPartsOrigin: () => null,
   notesAreOffered: async () => false,
-  createHostedParts: () => null,
-  createMediaTranscriber: () => null,
-  createMediaAnalyser: () => null,
-  decodeOnce: () => null,
-  SAMPLE_RATE: 22050,
-  analyseSamples: null,
-  cancelChordAnalysis: null,
+  createEars: () => ({ transcribe: null, analyze: null, cancel() {} }),
+  sixParts: () => false,
 }));
 vi.mock("./tool-view/full-page", () => ({
   useFullPage: () => ({ on: false, leave() {}, request: () => false }),

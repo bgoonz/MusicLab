@@ -66,6 +66,7 @@ import { PageShare } from "./frame/PageShare";
 import { PageShimmer } from "./frame/PageShimmer";
 import { useHelp } from "../help/store";
 import { IS_NATIVE } from "../platform";
+import { pageHeld } from "../services/tools/tool-busy";
 import { t } from "../i18n";
 import { Text } from "./text/RichText";
 import { buildScene } from "../art/scenes";
@@ -440,7 +441,9 @@ function ReloadOnNavigate() {
     if (
       pathname !== first.current &&
       isNewerBuildLive() &&
-      !liveCallInProgress()
+      !liveCallInProgress() &&
+      // Nor while a song is being finished behind the page (sandbox/media/song-work): it would be lost.
+      !pageHeld()
     )
       recoverFromStaleChunk();
   }, [pathname]);

@@ -42,6 +42,7 @@ const catalog: Catalog = {
   "Sign out": "Cerrar sesión",
 
   // app/account/MissingItem.tsx
+  "This isn't on this device. If you saved it in your account, sign in to open it.": "Esto no está en este dispositivo. Si lo guardaste en tu cuenta, inicia sesión para abrirlo.",
   "Still on this device": "Sigue en este dispositivo",
   "You saved this before you signed in, so it isn't in your account yet. Nothing is lost: press Move to my account.": "Lo guardaste antes de iniciar sesión, así que todavía no está en tu cuenta. No se ha perdido nada: pulsa Mover a mi cuenta.",
 
@@ -546,6 +547,7 @@ const catalog: Catalog = {
   "It wasn't accepted. Check that this device's date and time are right, then try again.": "No se aceptó. Comprueba que la fecha y la hora de este dispositivo sean correctas y vuelve a intentarlo.",
   "Practice Lab is busy right now. Wait a minute, then try again.": "Practice Lab está muy ocupado ahora. Espera un minuto y vuelve a intentarlo.",
   "This device's storage didn't answer. Try again; if it keeps happening, reload the page.": "El almacenamiento de este dispositivo no respondió. Vuelve a intentarlo; si sigue pasando, recarga la página.",
+  "This device is out of space for Practice Lab. Free some space, then try again.": "En este dispositivo ya no queda espacio para Practice Lab. Libera algo de espacio y vuelve a intentarlo.",
   "Something went wrong on our side. Try again; if it keeps happening, reload the page.": "Algo falló de nuestro lado. Vuelve a intentarlo; si sigue pasando, recarga la página.",
 
   // app/load.tsx
@@ -845,6 +847,7 @@ const catalog: Catalog = {
   "Routine no longer available": "Rutina ya no disponible",
 
   // calendar/PlannerChat.tsx
+  "This answer couldn't be saved.": "No se pudo guardar esta respuesta.",
   "Couldn't send your message.": "No se pudo enviar tu mensaje.",
   "Couldn't save the conversation.": "No se pudo guardar la conversación.",
 
@@ -1685,6 +1688,7 @@ const catalog: Catalog = {
   "Your student gets version {published} of {title}; yours is version {current}. [Publish it again](/t/{id}) to send yours.": "Tu alumno recibe la versión {published} de {title}; la tuya es la versión {current}. [Publícala de nuevo](/t/{id}) para enviar la tuya.",
 
   // practice/SharedRoutinePage.tsx
+  "This routine isn't shared any more. Your own copy stays in your routines.": "Esta rutina ya no se comparte. Tu propia copia sigue en tus rutinas.",
   "This link doesn't lead to a shared routine. Ask whoever sent it for a new one.": "Este enlace no lleva a una rutina compartida. Pide uno nuevo a quien te lo envió.",
   "Left out, because its tool isn't published any more: {titles}": "Omitido porque su herramienta ya no está publicada: {titles}",
   "Couldn't add it.": "No se pudo añadir.",
@@ -1875,6 +1879,10 @@ const catalog: Catalog = {
   "Full page": "Pantalla completa",
   "Dismiss video": "Cerrar video",
 
+  // sandbox/media/keep-recording.ts
+  "“{name}” isn't kept: this browser's storage is full or blocked. Save it before you close this page.": "«{name}» no se ha conservado: el almacenamiento de este navegador está lleno o bloqueado. Guárdala antes de cerrar esta página.",
+  "Your recording is kept on this device. It's in Saved recordings.": "Tu grabación se ha guardado en este dispositivo. Está en «Grabaciones guardadas».",
+
   // sandbox/media/media-recorder.ts
   "The microphone is blocked here. Allow it in the browser's (or phone's) settings, or open a recording instead.": "El micrófono está bloqueado aquí. Permítelo en los ajustes del navegador (o del teléfono), o abre una grabación.",
   "No microphone found. Plug one in, or open a recording instead.": "No se encontró ningún micrófono. Conecta uno o abre una grabación.",
@@ -1882,6 +1890,17 @@ const catalog: Catalog = {
 
   // sandbox/media/open-handed.ts
   "{tool} didn't open {name}. Press “{button}” there and choose it.": "{tool} no abrió {name}. Pulsa “{button}” allí y elígelo.",
+
+  // sandbox/media/song-work/song-notice.tsx
+  "{name} couldn't be saved.": "No se pudo guardar {name}.",
+  "Your song is ready": "Tu canción está lista",
+  "Your song couldn't be finished": "No se pudo terminar tu canción",
+  "Save to My files": "Guardar en Mis archivos",
+  "Download": "Descargar",
+
+  // sandbox/media/song-work/song-work.ts
+  "No clear notes or chords were heard.": "No se oyeron notas ni acordes claros.",
+  "Practice Lab was closed before it was finished.": "Practice Lab se cerró antes de terminar.",
 
   // sandbox/media/stems.ts
   "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "El servicio de separación está muy ocupado ahora, así que tu canción no se separó. No cuenta como una de las canciones de hoy. Vuelve a intentarlo en unos minutos.",
@@ -1908,6 +1927,7 @@ const catalog: Catalog = {
   // sandbox/recording/SavedRecordingsDialog.tsx
   "Some of your recordings couldn't be read, so they aren't listed.": "Algunas de tus grabaciones no se pudieron leer, así que no aparecen en la lista.",
   "Your saved recordings couldn't be read.": "No se pudieron leer tus grabaciones guardadas.",
+  "Delete {name}": "Eliminar {name}",
 
   // sandbox/recording/TakesPanel.tsx
   "That didn't work.": "No funcionó.",
@@ -1917,13 +1937,9 @@ const catalog: Catalog = {
   "{bpm} BPM": "{bpm} BPM",
   "Play {name}": "Reproducir {name}",
   "Save {name}": "Guardar {name}",
-  "Delete {name}": "Eliminar {name}",
   "Recording starts in a moment": "La grabación empieza en un momento",
   "Listening (not kept)": "Escuchando (no se guarda)",
   "Recording a take": "Grabando una toma",
-
-  // sandbox/recording/takes.ts
-  "“{name}” isn't kept: this browser's storage is full or blocked. Save it before you close this page.": "«{name}» no se ha conservado: el almacenamiento de este navegador está lleno o bloqueado. Guárdala antes de cerrar esta página.",
 
   // sandbox/sound-check/MicBlocked.tsx
   "Open Settings": "Abrir Ajustes",
@@ -1992,9 +2008,6 @@ const catalog: Catalog = {
   "Your profile was deleted in another tab or on another device, so nothing was saved. Reload the page to make a new one.": "Tu perfil se borró en otra pestaña o en otro dispositivo, así que no se guardó nada. Recarga la página para crear uno nuevo.",
   "This post was deleted, so nothing was saved.": "Esta publicación se borró, así que no se guardó nada.",
   "This post was changed in another tab or on another device since you opened it. Copy what you wrote here, then reload the page.": "Esta publicación se cambió en otra pestaña o en otro dispositivo desde que la abriste. Copia lo que escribiste aquí y recarga la página.",
-
-  // services/files/download.ts
-  "{name} couldn't be saved.": "No se pudo guardar {name}.",
 
   // services/sign-in/sign-in-handoff.ts
   "You're signed in here as {name}. Switch to the account you use in the Practice Lab app?": "Aquí tienes la sesión iniciada como {name}. ¿Cambiar a la cuenta que usas en la app de Practice Lab?",
@@ -2561,11 +2574,6 @@ const catalog: Catalog = {
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "Para cantantes: sirenas, escalas de cinco notas y trinos de labios en tu propio registro cómodo, subiendo de semitono en semitono hasta arriba y volviendo a bajar.",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "Elige tu voz, o pulsa «Find my range» y canta una nota grave cómoda y luego una aguda cómoda. Elige un ejercicio y pulsa «Start»: oyes la tonalidad y el patrón, y lo cantas después, o cantas junto con el piano. La tonalidad sube un semitono cada vez hasta lo alto de tu rango y luego vuelve a bajar. Las flechas junto a la tonalidad te llevan más grave o más agudo. Nunca fuerces: si una tonalidad te resulta tensa, baja o para.",
-  "This routine isn't shared any more. Your own copy stays in your routines.": "Esta rutina ya no se comparte. Tu propia copia sigue en tus rutinas.",
-  "Your recording is kept on this device. It's in Saved recordings.": "Tu grabación se ha guardado en este dispositivo. Está en «Grabaciones guardadas».",
-  "This device is out of space for Practice Lab. Free some space, then try again.": "En este dispositivo ya no queda espacio para Practice Lab. Libera algo de espacio y vuelve a intentarlo.",
-  "This isn't on this device. If you saved it in your account, sign in to open it.": "Esto no está en este dispositivo. Si lo guardaste en tu cuenta, inicia sesión para abrirlo.",
-  "This answer couldn't be saved.": "No se pudo guardar esta respuesta.",
 };
 
 export default catalog;

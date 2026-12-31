@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 
 export interface RetryNote {
   id: number;
-  /** What didn't work, as a sentence. */
+  /** What didn't work, as a sentence (or, with `label`, what is ready). */
   message: string;
   /** Why, and what may help. */
   detail?: string;
@@ -15,6 +15,9 @@ export interface RetryNote {
   /** Only reads something: several of these are mended with one press. */
   reads: boolean;
   retry: () => void;
+  /** Good news instead of a failure, with its own button (Song Studio's "Your song is ready"): it waits behind failures.
+   * An empty one: a failure with nothing to try again here, only its `extra`. */
+  label?: string;
   close: () => void;
   testId: string;
 }
@@ -44,9 +47,11 @@ export function subscribeRetries(listener: () => void): () => void {
 
 /**
  * The failures the one notice speaks for now: one that does more than read is shown alone, the newest
- * first; otherwise all the reads together, as a lost connection usually fails several at once.
+ * first; otherwise all the reads together, as a lost connection usually fails several at once. News waits for them.
  */
-export function notesToShow(all: readonly RetryNote[]): readonly RetryNote[] {
+export function notesToShow(every: readonly RetryNote[]): readonly RetryNote[] {
+  const all = every.filter((note) => !note.label);
+  if (!all.length) return every.slice(-1);
   const alone = all.filter((note) => !note.reads).at(-1);
   return alone ? [alone] : all;
 }

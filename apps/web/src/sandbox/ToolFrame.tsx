@@ -1,5 +1,5 @@
 import { msg, t } from "../i18n";
-import { takeHanded } from "../files/opening/open-in";
+import { DEFAULT_TOOLS, takeHanded } from "../files/opening/open-in";
 import { canPickFromMyFiles, usePickFile } from "../files/opening/pick";
 import { openHanded } from "./media/open-handed";
 import { useFilesState } from "../files/useFiles";
@@ -122,6 +122,9 @@ import { Button } from "../ui";
 // Loaded only for tools with the "record" permission, as the frame starts.
 const loadRecordKit = () => import("./recording/record-kit");
 type RecordKit = Awaited<ReturnType<typeof loadRecordKit>>;
+
+/** The one tool whose songs the app finishes after its page is left (media/song-work). */
+const finishesSongs = (file: string | undefined) => file === "song-studio";
 
 // The media and video panels, for tools with a permission that shows one. Loaded before the frame is made, not
 // as it starts: mounting them late let a tool drive its player before the panel was there.
@@ -649,6 +652,13 @@ function RunningFrame({
   // this device and are there by then.
   const preferencesCome = useRef(createLateSettings()).current;
   preferencesCome.set(preferencesLoaded || !services || services.user.isGuest);
+  /** Song Studio's songs, which the app finishes after its page is left (media/song-work); null for other tools. */
+  const songFrame = useRef<ReturnType<MediaKit["createSongFrame"]> | null>(
+    null,
+  );
+  // Before the effect that runs the tool, so that it leaves with its song still open. Reset and a changed setting end
+  // the work instead (there).
+  useEffect(() => () => songFrame.current?.leave(), [tool.manifest.id]);
   /** The open song's stems as samples for lab.media.analyze and transcribe; null until separated. */
   const mediaStems = useRef<ReturnType<MediaKit["stemSamples"]> | null>(null);
   // Whether the app's separation service is set up (the Worker's public offer says so).
@@ -795,6 +805,8 @@ function RunningFrame({
     let takes: TakeHost | null = null;
     let loop: LooperHost | null = null;
     let disposed = false;
+    /** Stops taking songs opened from the notice (song-notice.tsx) while this tool is on the page. */
+    let stopOpening = () => {};
     let shrinkTimer: number | undefined;
     // One press does it (rule 9) only in the app's own templates, on their own pages (the ones given
     // openTool): their Save button already said what it saves. The press check says a press happened in
@@ -929,10 +941,6 @@ function RunningFrame({
       ...(tool.manifest.permissions.includes("media") && mediaKit
         ? (() => {
             const kit = mediaKit;
-            // One decoded copy of the open file for both: the notes and the chord analysis.
-            const decode = kit.decodeOnce(async (file) =>
-              kit.monoSamples(await file.arrayBuffer()),
-            );
             // MuScriptor writing each instrument named: on this computer in a development build told where it
             // runs, else on the app's service when the Worker offers it (asked as the tool starts, and the tool is
             // told when the answer comes later than that).
@@ -942,50 +950,34 @@ function RunningFrame({
                 .notesAreOffered()
                 .then(() => controller.current?.sendMediaParts());
             else void kit.askLocalModels(local);
-            const hearParts = local
-              ? kit.createLocalParts(local)
-              : kit.createHostedParts({
-                  idToken: () =>
-                    services?.auth.idToken() ?? Promise.resolve(null),
-                });
             // Only the app's own templates, on their own pages or as a routine's step, may send a song to the
             // service. Any other tool is told there are no parts, and its notes are written on the device.
             const mayHearParts = () =>
               local !== null || onePress() || latest.current.ownTemplate;
-            // Only where a model writes each part: a local server's --trial, or the service once it is offered.
-            const sixParts = () =>
-              local ? kit.localModels().length > 0 : kit.notesTakeSix();
+            const open = {
+              file: () => mediaFile.current,
+              state: () => mediaState.current,
+              stems: () => mediaStems.current,
+            };
+            const env = {
+              idToken: () => services?.auth.idToken() ?? Promise.resolve(null),
+              mayHearParts,
+            };
+            // Song Studio on its own page: the app goes on with a song after the page is left (song-work.ts).
+            const songs = finishesSongs(latest.current.opensFilesOf)
+              ? kit.createSongFrame(open, env)
+              : null;
+            songFrame.current = songs;
+            const ears = songs ?? kit.createEars(open, env);
             return {
-              transcribeMedia: kit.createMediaTranscriber(
-                () => mediaFile.current,
-                () => mediaState.current,
-                {
-                  decode,
-                  transcribe: (samples, range) =>
-                    kit.transcribeSamples(samples, range),
-                  parts: hearParts,
-                  mayHearParts,
-                  sixParts,
-                  rate: kit.SAMPLE_RATE,
-                },
-                () => mediaStems.current,
-              ),
+              transcribeMedia: ears.transcribe,
               mediaModels: () => (local ? kit.localModels() : []),
-              mediaNotesBy: () => (sixParts() ? kit.NOTES_BY : null),
+              mediaNotesBy: () => (kit.sixParts() ? kit.NOTES_BY : null),
               partsMedia: () =>
                 mayHearParts() &&
                 (local !== null || kit.notesOfferedNow() === true),
-              analyzeMedia: kit.createMediaAnalyser(
-                () => mediaFile.current,
-                () => mediaState.current,
-                {
-                  decode,
-                  analyse: kit.analyseSamples,
-                  cancel: kit.cancelChordAnalysis,
-                  drums: (samples) => kit.drumHits(samples, kit.SAMPLE_RATE),
-                },
-                () => mediaStems.current,
-              ),
+              analyzeMedia: ears,
+              ...(songs ? { carryOn: songs.carryOn } : {}),
             };
           })()
         : {}),
@@ -1073,8 +1065,7 @@ function RunningFrame({
           event.status === "running" &&
           latest.current.opensFilesOf
         ) {
-          const handed = takeHanded(latest.current.opensFilesOf);
-          if (handed)
+          const open = (handed: Parameters<typeof openHanded>[0]) =>
             openHanded(handed, {
               alive: () => controller.current === instance,
               play: (offer, file) =>
@@ -1086,6 +1077,26 @@ function RunningFrame({
               passage: (file) => latest.current.openPassage?.(file),
               input: (file, input) => instance.openFile(file, input),
             });
+          const handed = takeHanded(latest.current.opensFilesOf);
+          if (handed) open(handed);
+          const songStudio = DEFAULT_TOOLS.find((one) =>
+            finishesSongs(one.file),
+          );
+          if (mediaKit && songFrame.current && songStudio) {
+            const kit = mediaKit;
+            const openSong = async (pressed: boolean) => {
+              const file = await kit.songToShow(
+                // By itself only while nothing else is open: they may have chosen another song by now.
+                () =>
+                  controller.current === instance &&
+                  (pressed || !mediaFile.current),
+              );
+              if (file) open({ tool: songStudio, file });
+            };
+            stopOpening();
+            stopOpening = kit.onOpenSong(() => void openSong(true));
+            if (!handed) void openSong(false);
+          }
         }
         if (event.kind === "status" && FAILURE_TITLES[event.status])
           setFailure({ status: event.status, reason: event.reason });
@@ -1284,6 +1295,9 @@ function RunningFrame({
       takes?.dispose();
       window.clearTimeout(referenceTimer);
       loop?.dispose();
+      stopOpening();
+      songFrame.current?.end();
+      songFrame.current = null;
       instance.dispose();
       controller.current = null;
       setPanel(null);
@@ -1642,7 +1656,10 @@ function RunningFrame({
                 sendMedia({ action: "play" });
             }
             setPlaying("media", state.playing);
-            controller.current?.sendMediaState(state);
+            const kept = songFrame.current?.kept();
+            controller.current?.sendMediaState(
+              kept ? { ...state, kept } : state,
+            );
           }}
           onClose={() => {
             // The panel is gone before it could say so itself: the tool would go on as if the song played.

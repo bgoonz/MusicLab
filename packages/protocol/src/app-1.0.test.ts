@@ -48,10 +48,12 @@ const ADDED_AFTER_1_0 = {
   // lab.files.pick (My files, 20 December 2026): only asked of a host whose init says `myFiles`; elsewhere
   // the SDK opens the browser's own chooser in the tool, as before.
   // "Open in" in My files (30 December 2026): only the answer to a message a 1.0 app never sends.
+  // Song Studio going on after its page is left (31 December 2026): only asked of a host whose init says `mediaCarryOn`.
   requestMethods: [
     "media.analyze",
     "excerpt.open",
     "file.pick",
+    "media.carry-on",
     "file.opened",
   ] as string[],
 };

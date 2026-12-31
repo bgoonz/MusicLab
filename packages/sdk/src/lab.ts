@@ -278,6 +278,8 @@ export interface LabHost {
   mediaModels?: readonly MediaPartModels[] | null;
   /** Who writes the notes, to credit (lab.media.notesBy). */
   mediaNotesBy?: string | null;
+  /** The app finishes a song after the musician has left the page (lab.media.carryOn). */
+  mediaCarryOn?: boolean | null;
   /** The page's passage picker takes a file from the tool (lab.reading.pickPassage). */
   pickPassage?: boolean | null;
   /** The app answers lab.files.pick, with My files to choose from now (later changes come as input). */
@@ -564,6 +566,7 @@ function createLab(host: LabHost, loaded: LoadedModules) {
       !!host.mediaParts,
       host.mediaModels ?? [],
       host.mediaNotesBy ?? undefined,
+      !!host.mediaCarryOn,
     ),
     /**
      * Takes: the app records the musician and plays takes back, lined up with the clock or the

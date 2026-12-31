@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createHostedParts, NOTES_WAIT_MS } from "./hosted-parts";
 
 /** MuScriptor on the app's service (20 December 2026): a ticket, the song as a job, and the job asked after. */
@@ -29,6 +29,7 @@ describe("createHostedParts", () => {
       ticket?: Response;
       start?: Response;
       replies?: Response[];
+      jobs?: Map<string, string>;
     } = {},
   ) {
     const asked: { path: string; body: unknown }[] = [];
@@ -58,6 +59,17 @@ describe("createHostedParts", () => {
         if (reply.type === "error") throw new TypeError("Failed to fetch");
         return reply;
       }) as never,
+      ...(options.jobs
+        ? {
+            jobs: {
+              get: (asked: string) => options.jobs!.get(asked) ?? null,
+              set: (asked: string, job: string | null) =>
+                void (job
+                  ? options.jobs!.set(asked, job)
+                  : options.jobs!.delete(asked)),
+            },
+          }
+        : {}),
       wait: async (ms) => {
         clock += ms;
       },
@@ -65,6 +77,20 @@ describe("createHostedParts", () => {
     });
     return { hear, asked, sent };
   }
+
+  it("asks after a job kept from before a reload, with no new ticket and nothing sent", async () => {
+    const jobs = new Map<string, string>();
+    const never = new Promise<Response>(() => {});
+    const before = setup({ jobs, replies: [never as never] });
+    void before.hear(samples, 22_050, range);
+    await vi.waitFor(() => expect(jobs.size).toBe(1));
+    const after = setup({ jobs, replies: [json(answer)] });
+    const heard = await after.hear(samples, 22_050, range);
+    expect(heard.parts[0]!.instrument).toBe("electric_bass");
+    expect(after.asked).toEqual([]);
+    expect(after.sent.map((one) => one.init.method)).toEqual(["GET"]);
+    expect(jobs.size).toBe(0);
+  });
 
   it("asks the Worker for a ticket, sends the passage with the instruments named, and waits for the job", async () => {
     const t = setup();

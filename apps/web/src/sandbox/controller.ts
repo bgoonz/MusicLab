@@ -26,6 +26,8 @@ import {
   type MemoryBackend,
   TranscribeRangeSchema,
   AnalyzeRequestSchema,
+  CarryOnSchema,
+  type CarryOn,
   type ChordAnalysis,
   audioStateOf,
   type StemSource,
@@ -84,7 +86,6 @@ import {
   type SoundCheckState,
 } from "./sound-check/sound-check";
 import { InputBroker } from "./input";
-import { cancelSongTranscription } from "./transcription/transcribe";
 import { sandboxAddress } from "@practice-lab/sdk/source";
 import { takeHeadStart } from "./head-start";
 import { sandboxPage } from "./offline-sandbox";
@@ -305,6 +306,8 @@ export interface SandboxOptions {
   mediaModels?: () => readonly MediaPartModels[];
   /** With partsMedia: who writes the notes, when it isn't MuScriptor alone (hosted-parts.ts, NOTES_BY). */
   mediaNotesBy?: () => string | null;
+  /** lab.media.carryOn: what the app finishes with the open song once the page is left (media/song-work). */
+  carryOn?: (plan: CarryOn | null) => void;
   /**
    * The beat analysis of the file open in the media player (lab.media.analyze): the loop when neither
    * end is given, with progress; `cancel` stops it. Without it, tools are told this app can't.
@@ -608,6 +611,7 @@ export class SandboxController {
               : {}),
           }
         : {}),
+      ...(this.#options.carryOn ? { mediaCarryOn: true } : {}),
       ...(this.#options.openPassage ? { pickPassage: true } : {}),
       ...(this.#options.pickFile?.available() ? { myFiles: true } : {}),
       // Headset and lock-screen Play and Stop through the browser (pass 3 H2); the phone app has its own.
@@ -1631,6 +1635,17 @@ export class SandboxController {
         );
         return respond(true, heard);
       }
+      if (method === "media.carry-on") {
+        const plan = CarryOnSchema.nullable().safeParse(params ?? null);
+        if (!this.#options.carryOn || !plan.success)
+          return respond(
+            false,
+            undefined,
+            "Invalid lab.media.carryOn request.",
+          );
+        this.#options.carryOn(plan.data);
+        return respond(true, true);
+      }
       if (method === "media.analyze") {
         if (!this.#options.tool.manifest.permissions.includes("media")) {
           return respond(
@@ -1655,8 +1670,6 @@ export class SandboxController {
           );
         if (parsed.data.cancel) {
           analyzer.cancel();
-          // The tool stopped listening: the notes of a whole song too.
-          cancelSongTranscription();
           return respond(true, true);
         }
         const { from, to, stem } = parsed.data;
