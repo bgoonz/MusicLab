@@ -2,6 +2,12 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { GUIDE_DATES } from "./src/guides/dates.ts";
 import { GUIDE_SLUGS } from "./src/guides/slugs.ts";
+import {
+  TOOL_GUIDES,
+  toolGuideAt,
+  toolGuidePath,
+  type ToolGuideEntry,
+} from "./src/guides/tools/tool-guides.ts";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
@@ -132,7 +138,11 @@ export function pageChanged(path: string): string | undefined {
 
 function findChanged(path: string): string | undefined {
   const slug = /^\/guides\/([\w-]+)$/.exec(path)?.[1];
-  if (slug) return GUIDE_DATES[slug as keyof typeof GUIDE_DATES]?.updated;
+  if (slug)
+    return (
+      toolGuideAt(slug)?.updated ??
+      GUIDE_DATES[slug as keyof typeof GUIDE_DATES]?.updated
+    );
   const legal = { "/terms": TERMS, "/privacy": PRIVACY }[path];
   if (legal) return isoDay(legal.updated);
   const tool = PRACTICE_PAGES.find((p) => path === `/practice/${p.slug}`);
@@ -190,7 +200,11 @@ export function pageImagePath(path: string): string | undefined {
   };
   if (art[path]) return art[path];
   const guide = /^\/guides\/([\w-]+)$/.exec(path);
-  if (guide) return guideArt(guide[1]!);
+  if (guide) {
+    // A tool's guide shows that tool, so it has the tool's own picture.
+    const tool = practiceOf(toolGuideAt(guide[1]!));
+    return tool ? practiceImageSrc(tool) : guideArt(guide[1]!);
+  }
   const practice = /^\/practice\/([\w-]+)$/.exec(path);
   const page = practice && PRACTICE_PAGES.find((p) => p.slug === practice[1]);
   return page ? practiceImageSrc(page) : undefined;
@@ -428,6 +442,55 @@ export function practiceJsonLd(page: PracticePage, site: string) {
           },
           { "@type": "ListItem", position: 2, name: page.title, item: url },
         ],
+      },
+    ],
+  };
+}
+
+/** The practice page of the tool a guide is about. */
+const practiceOf = (guide: ToolGuideEntry | undefined) =>
+  guide && PRACTICE_PAGES.find((page) => page.file === guide.file);
+
+/**
+ * Structured data for a tool's guide: an article about the tool on its practice page (`about`, the same @id), not a
+ * second description of the tool, and where it sits on the site.
+ */
+export function toolGuideJsonLd(guide: ToolGuideEntry, site: string) {
+  const path = toolGuidePath(guide);
+  const url = `${site}${path}`;
+  const practice = practiceOf(guide)!;
+  const image = `${site}${practiceImageSrc(practice)}`;
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "@id": `${url}#article`,
+        headline: guide.title,
+        description: guide.summary,
+        url,
+        mainEntityOfPage: url,
+        image,
+        inLanguage: "en",
+        isAccessibleForFree: true,
+        datePublished: guide.published,
+        dateModified: guide.updated,
+        author: siteOrganization(site),
+        publisher: siteOrganization(site),
+        isPartOf: { "@id": `${site}/#website` },
+        about: { "@id": `${site}/practice/${practice.slug}#app` },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { name: SITE_NAME, item: `${site}/` },
+          { name: "Guides", item: `${site}/guides` },
+          { name: guide.title, item: url },
+        ].map((crumb, i) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          ...crumb,
+        })),
       },
     ],
   };
@@ -819,6 +882,7 @@ export function publicPages(options: {
           ...PRACTICE_PAGES.map((page) => `/practice/${page.slug}`),
           "/guides",
           ...GUIDE_SLUGS.map((slug) => `/guides/${slug}`),
+          ...TOOL_GUIDES.map(toolGuidePath),
           "/terms",
           "/privacy",
         ].map((path) => ownPageEntry(site, path));

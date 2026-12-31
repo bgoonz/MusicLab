@@ -98,6 +98,7 @@ description, canonical link, share image, structured data and text before any Ja
   by `apps/web/prerender-snapshots.ts`, which `scripts/build-prod.mjs` runs after the build, so the
   HTML always matches the app's scoped CSS-module class names. The community tools are read from
   Firestore at build time, so a deploy picks up newly published ones.
+  Each listed tool also has a guide, `/guides/{practice slug}-guide` ([below](#a-tools-page-and-its-guide)).
 - `sitemap.xml` lists all of these (thin community tools excepted), with each page's picture as an `<image:image>` entry; `robots.txt` points to it; `llms.txt` maps them for AI search.
 - The home page describes Practice Lab Music in `WebSite`, `Organization` and `WebApplication` data.
   About and Guides use visible answers from a shared content source for their `FAQPage` data.
@@ -113,6 +114,26 @@ Everything else is kept out of results:
   Every guide is built as its own page, so `/guides/**` has no rewrite and a made-up guide is a real 404.
 - Community tools published after the last deploy are served from `shell.html` (indexable); the app
   sets their title and canonical link.
+
+### A tool's page and its guide
+
+Bryan asked for a guide to every tool on 31 December, partly so that more searches find the site. Two pages about one tool could compete
+for the same search, so they were settled like this:
+
+| | Practice page, `/practice/{slug}` | Guide, `/guides/{slug}-guide` |
+|---|---|---|
+| Answers | "online metronome": I want the tool | "how to use a metronome", "what does this setting do", "how does it work" |
+| Title | names the tool | starts with "How to" where it fits |
+| Text | what it is for, short steps, short questions | every setting, two exercises, longer questions, the technology |
+| Structured data | `WebApplication` | `TechArticle` whose `about` is the practice page's `#app`: an article about it, not a second app |
+
+- **They link both ways**: a small link at the bottom of the practice page (and of `/templates/{file}`), and a link under the tool on the guide.
+- **Neither repeats the other's text.** Put a new fact where its reader looks for it. Both have a canonical link to themselves: they are different pages, so neither points to the other.
+- **A walkthrough guide** (`guides/messages.ts`: silent bars, three against two and so on) teaches one exercise. A tool's guide links to it instead of telling it again.
+- **Unlisted tools have no guide** (`UNLISTED_TEMPLATES`): their pages are out of search too. A tool that an admin hides or deletes takes its guide out of the sitemap and `llms.txt` at the next deploy, and out of the Guides page at once.
+- **Where things are:** titles, summaries and dates in `apps/web/src/guides/tools/tool-guides.ts`; the words in `words/{file}.ts`, which only the guide's own page loads; the page in `ToolGuidePage.tsx`.
+- **Changed a tool's controls?** Change its guide in the same commit. `tool-guides.test.ts` fails for a listed tool with no guide, a setting nobody explains, and a name in **bold** that the tool no longer shows. It can't tell whether a sentence about a control is still true: read it.
+- **English only so far.** In another language the page says so, and the text is marked `lang="en"`.
 
 ### Community tools in web and AI search (7 December)
 

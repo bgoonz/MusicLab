@@ -35,6 +35,7 @@ import {
   practiceImageSrc,
   relatedPages,
 } from "./seo";
+import { toolGuideSlug } from "./practice-routes";
 import { TEMPLATES, templateSource } from "../templates/templates";
 import { useTemplateLoad } from "../templates/useTemplate";
 import { LoadFailed, NotFoundPage } from "../../app/load";
@@ -324,6 +325,16 @@ export function PracticePage() {
           </p>
           {copy}
           <Ratings toolKey={templateKey(page.file)} />
+          {toolGuideSlug(page.file) && (
+            <p className={c("muted small")}>
+              <Link
+                to={`/guides/${toolGuideSlug(page.file)}`}
+                data-testid="tool-guide-link"
+              >
+                {t("Guide: every setting, and how it works")}
+              </Link>
+            </p>
+          )}
         </>
       }
     />
