@@ -1,21 +1,15 @@
 # Grouping files into folders
 
-**Status, 30 December 2026: all done, the last eight not landed.** The Worker, the staff pages, the SDK and the generator are on `main`. The rest are on
-`claude/group-services`, two commits a folder (`services`, `library`, `files`, `app`, `sandbox`, `tests/e2e`, `packages/protocol`, `scripts`, in that
-order), because Bryan asked for every folder at once. [What was proved](#the-last-eight-done).
-
-**When `main` moves before they land:** `sh scripts/group-folder-redo.sh main` on the branch merges this Mac's `main` in and groups what is new, in about a
-minute (without `main`: GitHub's). If it says a file "has no place", add its name to `scripts/group-folder.lists.mjs`, commit, and run it again. A listed
-file that isn't there only gets a "look:" line: leave its name, because the script also groups the older `main`, and names of files on branches still to
-come are in the lists too. "A pattern with an old path" is a regular expression nothing rewrites: give it a line in the list's `edits`. The script stages
-in bulk, which a cloud session's permission check refuses: there, run `moves` and `refs` for each folder in a worktree and stage the files by name.
+**Status, 31 December 2026: all done.** The last eight (`services`, `library`, `files`, `app`, `sandbox`, `tests/e2e`, `packages/protocol`, `scripts`) landed
+together from `claude/group-services`, because Bryan asked for every folder at once. [What was proved](#the-last-eight-done).
 
 <a id="a-branch-from-before"></a>
-**After they land, a branch whose files are still in the old places** comes over in one step. Don't merge `main` into it: finish it as it is, then
+**A branch whose files are still in the old places** comes over in one step. Don't merge `main` into it: finish it as it is, then
 
 1. make a new branch and worktree from `main`, and `pnpm install`;
 2. there, `sh scripts/group-folder-redo.sh branch <the old branch>`. It groups the old branch and the `main` it was cut from, and merges the two onto
-   the grouped `main`. "Has no place" is as above. What both sides really changed is left as open conflicts to fix and commit;
+   the grouped `main`. If it says a file "has no place", add its name to
+   `scripts/group-folder.lists.mjs`, commit, and run it again; a "look:" line about a listed file that isn't there needs nothing. What both sides really changed is left as open conflicts to fix and commit;
 3. `pnpm install`, `npm run checks`, and land the new branch. Carry on there: the old one is done with.
 
 A branch with branches of its own (a bug hunt's round and its parts) merges those first, in the old places, and comes over once.
