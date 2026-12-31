@@ -9,7 +9,7 @@ import {
   type HeardParts,
   type PartsRange,
 } from "./local-parts";
-import { stemsDevice } from "../media/stems";
+import { SENDS_SONGS, stemsDevice } from "../media/stems";
 
 /**
  * Song Studio's notes, written by MuScriptor on the app's GPU service (services/transcription/app.py; Kyutai's
@@ -26,6 +26,7 @@ let six = false;
 
 /** Whether the service is set up and has budget this month (the Worker's public offer), asked until it answers. */
 export function notesAreOffered(): Promise<boolean> {
+  if (!SENDS_SONGS) return Promise.resolve((known = false));
   offered ??= fetchFreeOffer()
     .catch(() => null)
     .then((offer) => {

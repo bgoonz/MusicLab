@@ -18,6 +18,7 @@ import { waveformPeaks } from "../../services/recordings/takes";
 import { fetchFreeOffer } from "../../services/ai/generation";
 import { msg, t } from "../../i18n";
 import { workerFetch } from "../../services/worker-request";
+import { IS_NATIVE } from "../../platform";
 
 /**
  * Stems for the media player (docs/plans/song-studio.md). The musician's song goes to the separation
@@ -105,9 +106,17 @@ export function stemsFromZip(bytes: ArrayBuffer): StemSet {
   return set;
 }
 
+/**
+ * Whether this build may send a song to the separation and notes services. Not the iPhone and Android apps: they carry
+ * no App Check key, and the Worker gives no ticket without one, so a press there could only be refused (31 December 2026).
+ * Making them work in the app also changes its App Store answer about audio (docs/plans/app-store-listing.md).
+ */
+export const SENDS_SONGS = !IS_NATIVE;
+
 let offered: Promise<boolean> | null = null;
 /** Whether the separation service is set up (the Worker's public offer), asked until it answers. */
 export function stemsAreOffered(): Promise<boolean> {
+  if (!SENDS_SONGS) return Promise.resolve(false);
   offered ??= fetchFreeOffer()
     .catch(() => null)
     .then((offer) => {
