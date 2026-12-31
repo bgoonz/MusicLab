@@ -64,6 +64,15 @@ export async function poolWho(
   };
 }
 
+/** Anonymous money: only from the real app, whether or not App Check is on for purchases. */
+export async function poolChecked(
+  c: Context<Env>,
+  ctx: AppContext,
+): Promise<boolean> {
+  const token = c.req.header("x-firebase-appcheck");
+  return Boolean(token && (await ctx.deps.verifyAppCheck?.(token)));
+}
+
 /** The pool's build, streaming; null when the pool doesn't take it. `today` runs the request without the pool. */
 export async function poolBuild(
   c: Context<Env>,
@@ -80,9 +89,7 @@ export async function poolBuild(
   const { deps, config, store, now, newId } = ctx;
   const pool = deps.pool!;
   const { limits, tier, renewsDay } = config.pool;
-  // Anonymous money: only from the real app, whether or not App Check is on for purchases.
-  const token = c.req.header("x-firebase-appcheck");
-  if (!token || !(await deps.verifyAppCheck?.(token))) return null;
+  if (!(await poolChecked(c, ctx))) return null;
   const id = newId();
   const taken = await pool.store
     .take(

@@ -138,7 +138,7 @@ Page help is `help/`, loaded on first open, behind the `help` flag ([flow 9](03-
 
 ### Guides and legal
 
-`guides/` is the public how-to and the glossary. `legal/` is Terms and Privacy. Their body copy stays in English. A short note that the legal text is English may be translated.
+`guides/` is the public how-to and the glossary. `guides/tools/` is the guide to each listed tool: one running tool that shows at the top of the page and, once that is out of view, in the place kept for it below the guide. It must never leave the document (moving an iframe in the DOM restarts it), so it is a child of the page's grid and only its row changes (`use-two-places.ts`; the rule for when is `two-places.ts`). `legal/` is Terms and Privacy. Their body copy stays in English. A short note that the legal text is English may be translated.
 
 ## Signing in
 

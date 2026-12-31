@@ -324,7 +324,7 @@ function scorePart(part: SongScore["parts"][number], index: number): string {
     instrument || drums
       ? `<midi-instrument id="${id}-I1"><midi-channel>${Math.min(16, channel)}</midi-channel>${instrument ? `<midi-program>${instrument.program}</midi-program>` : ""}</midi-instrument>`
       : "";
-  return `<score-part id="${id}"><part-name>${esc(part.name)}</part-name>${head}${midi}</score-part>`;
+  return `<score-part id="${id}"><part-name>${esc(part.name)}</part-name>${part.short ? `<part-abbreviation>${esc(part.short)}</part-abbreviation>` : ""}${head}${midi}</score-part>`;
 }
 
 /** The score as a MusicXML 4.0 partwise document, ready for <lab-sheet>.load() or lab.export. */

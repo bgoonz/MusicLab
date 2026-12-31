@@ -1,7 +1,7 @@
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, expect, it, vi } from "vitest";
 
 const read = vi.hoisted(() => ({
   now: {} as Record<string, unknown>,
@@ -52,6 +52,15 @@ const FAILED = {
   retry: () => {},
 };
 
+// The missing setup's notice is downloaded only once one is missing.
+beforeAll(async () => {
+  read.now = { status: "loaded", value: null, retry: () => {} };
+  expect(show(SETUP)).toBe("<div></div>");
+  await vi.waitFor(() => {
+    read.asked = [];
+    expect(show(SETUP)).toContain("setup-missing");
+  });
+});
 beforeEach(() => {
   read.asked = [];
   read.onDevice = { status: "loaded", value: false };

@@ -491,7 +491,12 @@ lab-sheet[layout="pages"] .lab-sheet-view { display: grid; gap: 16px; padding: 1
 lab-sheet[layout="pages"] .lab-sheet-view svg { box-shadow: 0 1px 3px rgb(0 0 0 / 0.18), 0 6px 18px rgb(0 0 0 / 0.08); }
 /* scrolls: the score scrolls in its own box, so the tool's Play stays beside it (--lab-sheet-height sets the box). */
 lab-sheet[scrolls] .lab-sheet-view { max-height: var(--lab-sheet-height, 440px); overflow: auto; -webkit-overflow-scrolling: touch; }
-lab-sheet[tap="bars"] .lab-sheet-view { cursor: pointer; }
+lab-sheet .lab-sheet-view svg { cursor: pointer; }
+/* The clefs: each a button over its clef and name (sheet.ts, drawClefs), placed and sized by the drawing. */
+lab-sheet .lab-sheet-clefs { position: absolute; inset: 0 auto auto 0; }
+lab-sheet .lab-sheet-clefs button { position: absolute; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 1px solid color-mix(in srgb, var(--lab-accent) 26%, transparent); border-radius: var(--lab-radius-xs); background: color-mix(in srgb, var(--lab-accent) 6%, transparent); box-shadow: none; cursor: pointer; }
+lab-sheet .lab-sheet-clefs button:hover, lab-sheet .lab-sheet-clefs button[aria-pressed="true"] { border-color: var(--lab-accent); background: color-mix(in srgb, var(--lab-accent) 16%, transparent); }
+lab-sheet .lab-sheet-clefs button:focus-visible { outline: 2px solid var(--lab-accent); outline-offset: 0; }
 /* markBars(): the bars shaded. */
 lab-sheet .lab-sheet-marks { position: absolute; inset: 0 auto auto 0; pointer-events: none; }
 lab-sheet .lab-sheet-marks > div { position: absolute; border-radius: var(--lab-radius-xs); background: color-mix(in srgb, var(--lab-key-lit) 16%, transparent); }

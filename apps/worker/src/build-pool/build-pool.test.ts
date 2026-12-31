@@ -91,12 +91,17 @@ function pooled(
         .bind()
         .all<Record<string, unknown>>()
     ).results;
-  const ask = async (who: { user?: string; device?: string; ip?: string }) =>
+  const ask = async (who: {
+    user?: string;
+    device?: string;
+    ip?: string;
+    appCheck?: string | null;
+  }) =>
     (await (
       await send("/free/pool", who, {
         ...(who.user ? {} : { device: who.device ?? "browser-0000000001" }),
       })
-    ).json()) as { open: boolean; fixes: boolean };
+    ).json()) as { open: boolean; fixes: boolean; unchecked?: boolean };
   const isOpen = async (who: Parameters<typeof ask>[0]) =>
     (await ask(who)).open;
   return { ...app, anthropic, send, build, rows, ask, isOpen };
@@ -147,14 +152,30 @@ describe("a build from the pool", () => {
     expect((await rows())[0]).toMatchObject({ person: null, network: null });
   });
 
-  it("is only for the real app", async () => {
-    const { build, anthropic } = pooled();
-    for (const appCheck of [null, "forged"])
-      expect(await build({ appCheck })).toMatchObject({
-        status: 401,
-        json: { code: "signed_out" },
+  it("is only for the real app: a browser Google's check turns away isn't offered one, and hears why", async () => {
+    const { build, ask, anthropic, rows } = pooled();
+    for (const appCheck of [null, "forged"]) {
+      expect(await ask({ appCheck })).toEqual({
+        open: false,
+        fixes: false,
+        unchecked: true,
       });
+      expect(await build({ appCheck })).toMatchObject({
+        status: 403,
+        json: { code: "app_check" },
+      });
+    }
     expect(anthropic.asked).toHaveLength(0);
+    expect(await rows()).toHaveLength(0);
+    expect(await ask({})).toEqual({ open: true, fixes: false });
+    // An account's own free builds don't need the check.
+    expect(madeATool(await build({ user: "u1", appCheck: null }))).toBe(true);
+    // With no room left, trying another browser wouldn't help, so it isn't suggested.
+    const empty = pooled({ limits: { capUsd: 1 } });
+    expect(await empty.ask({ appCheck: null })).toEqual({
+      open: false,
+      fixes: false,
+    });
   });
 
   it("needs the browser's id when nobody is signed in", async () => {

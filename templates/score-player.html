@@ -1,13 +1,13 @@
 <script type="application/lab-manifest">
   {
     "id": "score-player",
-    "version": 17,
+    "version": 18,
     "sdkVersion": "0",
     "title": "Score Player",
     "description": "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: the notes light up as they sound, and you can slow it down, loop the bars you tap, and silence a part or a hand to play it yourself.",
     "category": "Play-along",
     "permissions": ["midi"],
-    "instructions": "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML), or press Try a sample and pick one. Play, Stop and the speed are under the music; drag the slider to start from another bar, or press Pick start bar and tap that bar on the music. Press Loop bars, then tap the first and the last bar of the passage; Play once plays it a single time. Scroll the music to look ahead while it plays, and press Back to playing to follow it again. Under Hear, switch off the part or hand you want to play yourself. Tap a stave to see it on its own while everything still plays. Settings has the count-in, a click, a little faster each loop, the note size, and Wait for me, which holds the music until you play each note on a MIDI keyboard; after a run with wrong notes it offers to loop the bars you slipped on. Every score you open is kept under Your scores with its own speed and loop.",
+    "instructions": "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML), or press Try a sample and pick one. Play, Stop and the speed are under the music; drag the slider to start from another bar, or press that bar on the music, also while it plays. Press Loop bars, then tap the first and the last bar of the passage; Play once plays it a single time. Scroll the music to look ahead while it plays, and press Back to playing to follow it again. Under Hear, switch off the part or hand you want to play yourself. Press a stave's clef to see it on its own while everything still plays, and press it again to see them all. Settings has the count-in, a click, a little faster each loop, the note size, and Wait for me, which holds the music until you play each note on a MIDI keyboard; after a run with wrong notes it offers to loop the bars you slipped on. Every score you open is kept under Your scores with its own speed and loop.",
     "settings": [
       { "key": "speed", "label": "Speed", "type": "number", "default": 100, "min": 25, "max": 200, "unit": "%" },
       { "key": "loop", "label": "Loop", "type": "select", "default": "off",
@@ -130,7 +130,7 @@
     border: 1px solid var(--lab-line);
     border-radius: var(--lab-radius);
   }
-  /* What a tap on the music does, and the button that changes it. */
+  /* What a press on the music does, and Play once beside it while Loop bars is on. */
   #touch {
     grid-column: 1 / -1;
     display: flex;
@@ -146,11 +146,6 @@
   }
   #touch button {
     flex: none;
-  }
-  /* Choosing the bar to start from: the music itself is the button. */
-  #reader.picking #sheet .lab-sheet-view {
-    outline: 3px solid var(--lab-accent);
-    outline-offset: -1px;
   }
   #transport {
     display: grid;
@@ -416,7 +411,7 @@
       Keep<span class="wide"> in your scores</span>
     </button>
   </div>
-  <lab-sheet id="sheet" scrolls look-ahead no-title></lab-sheet>
+  <lab-sheet id="sheet" tap="bars" scrolls look-ahead no-title></lab-sheet>
   <!-- After a Wait for me run with wrong notes: loop the weakest bars until clean, then in time. -->
   <div class="lines" id="drill" hidden>
     <span id="drillNote" role="status"></span>
@@ -457,7 +452,6 @@
     <button type="button" id="loop" aria-pressed="false">Loop bars</button>
     <div id="touch">
       <p class="lab-muted" id="hint" role="status"></p>
-      <button type="button" id="pick">Pick start bar</button>
       <button type="button" id="playOnce" hidden>Play once</button>
     </div>
     <div id="parts" hidden>
@@ -537,7 +531,6 @@
   let open = null; // { id (kept) or sample (its id), credit }
   let rate = 1;
   let start = 1; // the bar Play starts from
-  let picking = false; // the next tap on the music chooses the bar to start from
   let once = null; // { from, to }: bars a routine asks to play without looping
   let loop = null; // { from, to }
   let firstTap = null; // the first bar of a new loop, waiting for the last
@@ -867,7 +860,6 @@
       $("rampTo").value = 100;
     }
     firstTap = null;
-    picking = false;
     listParts(data.silent ?? []);
     if (data.isolate) sheet.isolate(data.isolate);
     $("position").max = $("from").max = $("to").max = sheet.info.bars;
@@ -972,13 +964,8 @@
       once ??
       (start > 1 && !running ? { from: start, to: start } : null);
     sheet.markBars(firstTap ? { from: firstTap, to: firstTap } : marked);
-    $("reader").classList.toggle("picking", picking);
-    $("pick").textContent = picking ? "Cancel" : "Pick start bar";
-    $("pick").hidden = !!loop;
     $("playOnce").hidden = !loop;
-    $("pick").disabled = $("playOnce").disabled = !!drill;
-    if (loop || picking) sheet.setAttribute("tap", "bars");
-    else sheet.removeAttribute("tap");
+    $("playOnce").disabled = !!drill;
     $("show").value = sheet.isolated
       ? `${sheet.isolated.part}.${sheet.isolated.staff ?? 0}`
       : "";
@@ -989,17 +976,15 @@
           ? running && onePass
             ? `Plays ${barLabel(loop)} once.`
             : "Tap the first and the last bar to loop."
-          : picking
-            ? "Tap the bar you want to start from."
-            : once
-              ? `Plays bars ${once.from} to ${once.to}, once.`
-              : start > 1 && !running
-                ? `Play starts from bar ${start}.`
-                : sheet.isolated
-                  ? "Every part still plays. Tap the stave again to see them all."
-                  : staves.length > 1
-                    ? "Tap a stave to see it on its own."
-                    : "",
+          : once
+            ? `Plays bars ${once.from} to ${once.to}, once.`
+            : start > 1 && !running
+              ? `Play starts from bar ${start}.`
+              : sheet.isolated
+                ? "Every part still plays. Press the clef again to see them all."
+                : staves.length > 1
+                  ? "Press a bar to go there, or a clef to see its stave alone."
+                  : "Press a bar to go there.",
     );
   }
   /** The tempo written where a bar starts (an older reader knows only the opening one). */
@@ -1032,7 +1017,6 @@
     onePass = single && !!loop;
     hideDrill();
     firstTap = null;
-    picking = false;
     running = true;
     render();
     const range = loop
@@ -1082,7 +1066,6 @@
   let dragging = false;
   $("position").addEventListener("input", () => {
     dragging = true;
-    picking = false;
     start = Number($("position").value);
     sheet.showBar(start);
     if (!running) render();
@@ -1096,36 +1079,24 @@
     });
   });
 
-  // Or touch it on the music: the button makes the next tap choose the bar, then taps are as they were.
-  function pick(on) {
-    picking = on;
-    render();
-  }
-  $("pick").addEventListener("click", () => pick(!picking));
-  document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || !picking) return;
-    event.preventDefault(); // used here: it doesn't leave full page too
-    pick(false);
-  });
-
   // Looping: the button loops four bars from where you are, then two taps on the music choose others.
   $("loop").addEventListener("click", () => {
     change(() => {
       firstTap = once = null;
-      picking = false;
       if (loop) start = loop.from;
       loop = loop ? null : { from: start, to: toEnd(start + 3) };
     });
   });
   sheet.addEventListener("bar", (event) => {
     const { bar, to } = event.detail;
-    if (picking)
+    // Without a loop to choose, a press goes to the bar: at once while it plays, else for the next Play.
+    if (!loop) {
+      if ((running && sheet.seek(bar)) || drill) return;
       return change(() => {
-        picking = false;
         start = bar;
         once = null;
       });
-    if (!loop) return;
+    }
     if (!firstTap) {
       firstTap = bar;
       return render();

@@ -112,6 +112,7 @@ const voice: SheetVoice = {
   click(time, accent) {
     tone(accent ? 1760 : 1320, time, 0.03, accent ? 0.3 : 0.2, "square");
   },
+  jump: () => voice.silence?.(),
   silence() {
     if (!audio || !bus) return;
     const now = audio.currentTime;
@@ -130,6 +131,7 @@ const voice: SheetVoice = {
 // ---------- the sheet and its controls ----------
 const sheet = createSheet(container, {
   voice,
+  onClef: (target) => isolate(target),
   ink: dark ? "#e9eaee" : "#1b1d22",
   cursor: dark ? "#5b8cff" : "#2f6bff",
   onMove(position, box) {
@@ -168,9 +170,13 @@ function playOptions() {
   };
 }
 
-async function start() {
+async function start(countIn?: number) {
   await context().resume();
-  await sheet.play(playOptions());
+  sheet.markBars(null);
+  await sheet.play({
+    ...playOptions(),
+    ...(countIn === undefined ? {} : { countIn }),
+  });
   if (sheet.playing) {
     $("play").textContent = "Stop";
     document.body.dataset.playing = "true";
@@ -226,7 +232,7 @@ function showParts(names: string[]) {
   );
 }
 
-// ---------- one stave on its own: tap it (or its name); every part still plays ----------
+// ---------- one stave on its own: press its clef (or its name); every part still plays ----------
 const showList = $<HTMLSelectElement>("show");
 const showAll = $<HTMLButtonElement>("show-all");
 
@@ -265,18 +271,15 @@ showList.addEventListener("change", () =>
   isolate(isolationFromKey(showList.value)),
 );
 showAll.addEventListener("click", () => isolate(null));
+// Pressing the music anywhere else: the playing goes to that bar, or Play starts from it.
 container.addEventListener("click", (event) => {
-  if (!sheet.info || sheet.info.staves.length < 2) return;
-  const hit = sheet.staveAt(event.clientX, event.clientY);
-  if (!hit) return;
-  const shown = sheet.isolated;
-  isolate(
-    shown &&
-      shown.part === hit.part &&
-      (shown.staff === undefined || shown.staff === hit.staff)
-      ? null
-      : hit,
-  );
+  const bar = sheet.barAt(event.clientX, event.clientY)?.from;
+  if (!bar) return;
+  if (sheet.seek(bar)) return;
+  from.value = String(bar);
+  if (Number(to.value) < bar) to.value = to.max;
+  if (sheet.playing) void start(0);
+  else sheet.markBars(bar > 1 ? { from: bar, to: bar } : null);
 });
 
 async function render(xml: string) {

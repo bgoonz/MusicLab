@@ -242,6 +242,29 @@
   color: var(--ink);
 }
 
+/* The guide to each tool: a plain list, its title the link, two columns where there's room. */
+.tool-guides {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: var(--space-4) var(--space-8);
+}
+.tool-guides li {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+}
+.tool-guides a {
+  font-weight: 600;
+}
+.tool-guides span {
+  font-size: var(--text-md);
+  line-height: 1.5;
+  color: var(--muted);
+}
+
 /* Good to know. */
 .notes ul {
   list-style: none;

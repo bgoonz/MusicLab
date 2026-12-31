@@ -42,6 +42,7 @@ const catalog: Catalog = {
   "Sign out": "Sair",
 
   // app/account/MissingItem.tsx
+  "This isn't on this device. If you saved it in your account, sign in to open it.": "Isto não está neste dispositivo. Se você salvou na sua conta, entre para abrir.",
   "Still on this device": "Ainda neste dispositivo",
   "You saved this before you signed in, so it isn't in your account yet. Nothing is lost: press Move to my account.": "Você salvou isto antes de entrar, então ainda não está na sua conta. Nada foi perdido: pressione Mover para minha conta.",
 
@@ -187,6 +188,9 @@ const catalog: Catalog = {
   "Nothing new from the AI for {time}. Long requests can go quiet while the model thinks. You can keep waiting, or cancel and try again.": "Nada novo da IA há {time}. Pedidos longos podem ficar em silêncio enquanto o modelo pensa. Você pode continuar esperando, ou cancelar e tentar de novo.",
   "Auto couldn't choose this time, so {model} is used.": "O Auto não conseguiu escolher desta vez, então {model} será usado.",
   "Auto chose {model}: {reason}": "O Auto escolheu {model}: {reason}",
+
+  // app/ai/build-pool.ts
+  "Your browser couldn't be checked, so it can't get a free build without an account. Reload the page, try another browser, or sign in for free builds of your own.": "Não foi possível verificar seu navegador, então ele não pode ter uma criação grátis sem conta. Recarregue a página, tente outro navegador ou entre para ter suas próprias criações grátis.",
 
   // app/ai/ai.tsx
   "Your free AI allowance couldn't be checked. {reason}": "Não foi possível verificar sua IA gratuita. {reason}",
@@ -557,6 +561,7 @@ const catalog: Catalog = {
   "It wasn't accepted. Check that this device's date and time are right, then try again.": "Não foi aceito. Confira se a data e a hora deste dispositivo estão certas e tente de novo.",
   "Practice Lab is busy right now. Wait a minute, then try again.": "O Practice Lab está ocupado agora. Espere um minuto e tente de novo.",
   "This device's storage didn't answer. Try again; if it keeps happening, reload the page.": "O armazenamento deste aparelho não respondeu. Tente de novo; se continuar, recarregue a página.",
+  "This device is out of space for Practice Lab. Free some space, then try again.": "Não há mais espaço para o Practice Lab neste dispositivo. Libere espaço e tente de novo.",
   "Something went wrong on our side. Try again; if it keeps happening, reload the page.": "Algo deu errado do nosso lado. Tente de novo; se continuar, recarregue a página.",
 
   // app/load.tsx
@@ -774,12 +779,14 @@ const catalog: Catalog = {
   "Imported {list} ({skipped} already here, skipped).": "Importado: {list} ({skipped} já existiam e foram ignorados).",
   "Imported {list}.": "Importado: {list}.",
   "Clear this device": "Limpar este dispositivo",
-  "Removes what this browser kept from before you signed in (after moving it into your account, you won't need it).": "Remove o que este navegador guardou de antes de você entrar (depois de mover para a sua conta, você não vai precisar).",
+  "Removes what this browser kept from before you signed in (after moving it into your account, you won't need it), and the songs you separated in Song Studio.": "Remove o que este navegador guardou antes de você entrar (depois de passar para a sua conta, você não vai precisar disso) e as músicas que você separou no Song Studio.",
   "Clear device data": "Limpar dados do dispositivo",
-  "Clear this device's guest data?": "Limpar os dados de visitante deste dispositivo?",
+  "Clear this device?": "Limpar este dispositivo?",
   "This removes {list}, kept by this browser from before you signed in. The practice history, calendar, saved scores, and your tools' setups and progress from then go too. It can't be undone.": "Isso remove o que este navegador guardou antes de você entrar: {list}. O histórico de prática, o calendário, as partituras salvas e as configurações e o progresso das suas ferramentas dessa época também são apagados. Não é possível desfazer.",
+  "{count} separated songs ({size}) go too, whenever you separated them. To hear their parts again, they have to be separated again.": { one: "{count} música separada ({size}) também é apagada, não importa quando você a separou. Para ouvir as partes de novo, será preciso separá-la outra vez.", other: "{count} músicas separadas ({size}) também são apagadas, não importa quando você as separou. Para ouvir as partes de novo, será preciso separá-las outra vez." },
+  "{count} separated songs stay: their results are waiting for you.": { one: "{count} música separada fica: o resultado está esperando por você.", other: "{count} músicas separadas ficam: os resultados estão esperando por você." },
   "Clearing…": "Limpando…",
-  "Cleared this device's guest data.": "Os dados de visitante deste dispositivo foram limpos.",
+  "Cleared this device.": "Este dispositivo foi limpo.",
   "These can't be undone. Each one asks first and says exactly what goes.": "Não é possível desfazer. Cada opção pergunta antes e diz exatamente o que será apagado.",
   "Delete in bulk": "Apagar em massa",
   "Clear one area and keep the rest.": "Limpe uma área e mantenha o resto.",
@@ -813,6 +820,7 @@ const catalog: Catalog = {
   "Any unused credits you bought are refunded to the card you paid with.": "Os créditos comprados e não usados são reembolsados no cartão usado no pagamento.",
   "You'll be asked to sign in again first. Nothing is deleted until you do.": "Primeiro você vai precisar entrar de novo. Nada é apagado até você fazer isso.",
   "It can't be undone.": "Não é possível desfazer.",
+  "The songs you separated in Song Studio stay on this device. To delete them, use Separated songs in Settings, before or after.": "As músicas que você separou no Song Studio ficam neste dispositivo. Para apagá-las, use “Músicas separadas” nas Configurações, antes ou depois.",
   "Delete my account": "Apagar minha conta",
   "DELETE": "APAGAR",
   "Deleting your account…": "Apagando sua conta…",
@@ -826,18 +834,28 @@ const catalog: Catalog = {
   "Someone": "Alguém",
   "Connect your own cloud storage, such as {cloud}, and everything you save goes there, sorted into folders.": "Conecte seu próprio armazenamento na nuvem, como o {cloud}, e tudo o que você salvar vai para lá, organizado em pastas.",
 
+  // app/settings/StoredSongs.tsx
+  "Deleted \"{title}\" from this device.": "“{title}” foi apagada deste dispositivo.",
+  "\"{title}\" was kept: its result is waiting for you.": "“{title}” foi mantida: o resultado está esperando por você.",
+  "Couldn't delete \"{title}\".": "Não foi possível excluir “{title}”.",
+  "Separated songs": "Músicas separadas",
+  "Songs you separated into instruments in Song Studio, kept on this device so they open at once. Deleted, a song has to be separated again to hear its parts.": "Músicas que você separou em instrumentos no Song Studio, guardadas neste dispositivo para abrir na hora. Se apagar uma, será preciso separá-la de novo para ouvir as partes.",
+  "Nothing yet.": "Nada ainda.",
+  "{count} songs, {size}": { one: "{count} música, {size}", other: "{count} músicas, {size}" },
+  "These songs take a lot of room on this device. Delete the ones you are done with.": "Estas músicas ocupam muito espaço neste dispositivo. Apague as que você já não usa.",
+  "Its result is waiting for you: open or save it first.": "O resultado está esperando por você: abra ou salve primeiro.",
+  "Delete \"{title}\"": "Apagar “{title}”",
+
   // app/settings/ToolMemory.tsx
   "{count} items": { one: "{count} item", other: "{count} itens" },
   "{size} of files on this device": "{size} de arquivos neste dispositivo",
   "A community tool": "Uma ferramenta da comunidade",
   "Delete what {name} keeps?": "Apagar o que {name} guarda?",
   "{summary}. This can't be undone.": "{summary}. Não é possível desfazer.",
-  "Couldn't delete \"{title}\".": "Não foi possível excluir “{title}”.",
   "Kept by tools": "Guardado pelas ferramentas",
   "Things tools keep for you between visits, like saved riffs and scores you opened.": "O que as ferramentas guardam para você entre as visitas, como riffs salvos e partituras que você abriu.",
   "They're on this device; sign in to keep the names and notes with your account.": "Fica neste dispositivo; entre para manter os nomes e as notas na sua conta.",
   "Names and notes follow your account; files stay on the device you added them on.": "Nomes e notas acompanham sua conta; os arquivos ficam no dispositivo em que você os adicionou.",
-  "Nothing yet.": "Nada ainda.",
   "Delete what {name} keeps": "Apagar o que {name} guarda",
 
   // calendar/AddToCalendar.tsx
@@ -856,6 +874,7 @@ const catalog: Catalog = {
   "Routine no longer available": "Rotina não disponível",
 
   // calendar/PlannerChat.tsx
+  "This answer couldn't be saved.": "Não foi possível salvar esta resposta.",
   "Couldn't send your message.": "Não foi possível enviar sua mensagem.",
   "Couldn't save the conversation.": "Não foi possível salvar a conversa.",
 
@@ -1170,7 +1189,7 @@ const catalog: Catalog = {
   "Your audio": "Seu áudio",
   "“{name}” can't be used as a name.": "“{name}” não pode ser usado como nome.",
 
-  // files/opening/pick.tsx
+  // files/opening/pick-dialog.tsx
   "audio files": "arquivos de áudio",
   "video files": "arquivos de vídeo",
   "image files": "arquivos de imagem",
@@ -1257,6 +1276,7 @@ const catalog: Catalog = {
   "How Practice Lab fits together": "Como o Practice Lab se encaixa",
   "Tools, then routines, then practice.": "Ferramentas, depois rotinas, depois prática.",
   "How do I use the practice tools?": "Como uso as ferramentas de prática?",
+  "Every tool, explained": "Cada ferramenta, explicada",
   "Words we use": "Palavras que usamos",
   "For developers": "Para desenvolvedores",
   "More guides": "Mais guias",
@@ -1386,6 +1406,17 @@ const catalog: Catalog = {
   "[Settings → Your data](/settings) exports everything, deletes tools, lessons or routines in bulk, clears what this browser kept from before you signed in, and deletes your account with everything in it; tools you published to the Community, and comments on other people's posts, stay up without your name. The [privacy policy](/privacy) has the details.": "[Configurações → Seus dados](/settings) exporta tudo, apaga ferramentas, aulas ou rotinas em massa, limpa o que este navegador guardou de antes de você entrar e exclui sua conta com tudo o que há nela; as ferramentas que você publicou na comunidade e os comentários em publicações de outras pessoas continuam no ar, sem o seu nome. A [política de privacidade](/privacy) traz os detalhes.",
   "Developer guide": "Guia para desenvolvedores",
   "How the app, the sandbox, the SDK, storage, Firebase and OpenRouter fit together.": "Como o app, o sandbox, o SDK, o armazenamento, o Firebase e a OpenRouter se encaixam.",
+
+  // guides/tools/ToolGuidePage.tsx
+  "That guide doesn't exist.": "Esse guia não existe.",
+  "The tool didn't load.": "A ferramenta não carregou.",
+  "Open {tool} on its own page": "Abrir {tool} em sua própria página",
+  "This guide is in English.": "Este guia está em inglês.",
+  "The guide didn't load.": "O guia não carregou.",
+  "Try it again": "Experimente de novo",
+  "The tool is at the top of the page.": "A ferramenta está no início da página.",
+  "Go to the tool": "Ir para a ferramenta",
+  "How {tool} works": "Como funciona: {tool}",
 
   // history/BuildHistory.tsx
   "Your tool {title} is ready.": "Sua ferramenta {title} está pronta.",
@@ -1609,7 +1640,7 @@ const catalog: Catalog = {
   "Customize on the website": "Personalizar no site",
   "What it trains": "O que treina",
   "Related practice": "Prática relacionada",
-  "The tool didn't load.": "A ferramenta não carregou.",
+  "Guide: every setting, and how it works": "Guia: todas as configurações e como funciona",
 
   // library/practice-pages/RelatedPractice.tsx
   "Free tools for the same practice": "Ferramentas grátis para a mesma prática",
@@ -1696,6 +1727,7 @@ const catalog: Catalog = {
   "Your student gets version {published} of {title}; yours is version {current}. [Publish it again](/t/{id}) to send yours.": "Seu aluno recebe a versão {published} de {title}; a sua é a versão {current}. [Publique de novo](/t/{id}) para enviar a sua.",
 
   // practice/SharedRoutinePage.tsx
+  "This routine isn't shared any more. Your own copy stays in your routines.": "Esta rotina já não é compartilhada. Sua cópia continua nas suas rotinas.",
   "This link doesn't lead to a shared routine. Ask whoever sent it for a new one.": "Este link não leva a uma rotina compartilhada. Peça um novo a quem o enviou.",
   "Left out, because its tool isn't published any more: {titles}": "Deixado de fora porque a ferramenta não está mais publicada: {titles}",
   "Couldn't add it.": "Não foi possível adicionar.",
@@ -1866,6 +1898,7 @@ const catalog: Catalog = {
   "All at full": "Tudo no máximo",
   "Separating the song. This takes about a minute, up to two for a long song; keep this page open.": "Separando a música. Leva cerca de um minuto, até dois para uma música longa; mantenha esta página aberta.",
   "Separate this song into vocals, drums, bass and the other instruments, to hear or silence each one. For this the song is sent to Practice Lab's separation service, which deletes it when the job is done. Modal, the company whose computers it runs on, can hold a copy of the song and the result for up to 7 days. The parts are kept on this device.": "Separe esta música em voz, bateria, baixo e os outros instrumentos para ouvir ou silenciar cada um. Para isso, a música é enviada ao serviço de separação do Practice Lab, que a apaga quando a tarefa termina. A Modal, empresa em cujos computadores ele roda, pode manter uma cópia da música e do resultado por até 7 dias. As partes ficam guardadas neste dispositivo.",
+  "See them in Settings": "Ver nas Configurações",
   "Separate the instruments": "Separar os instrumentos",
   "Marker {number}": "Marcador {number}",
   "Removed the marker \"{name}\".": "O marcador \"{name}\" foi removido.",
@@ -1886,6 +1919,10 @@ const catalog: Catalog = {
   "Full page": "Página inteira",
   "Dismiss video": "Fechar vídeo",
 
+  // sandbox/media/keep-recording.ts
+  "“{name}” isn't kept: this browser's storage is full or blocked. Save it before you close this page.": "“{name}” não ficou guardado: o armazenamento deste navegador está cheio ou bloqueado. Salve antes de fechar esta página.",
+  "Your recording is kept on this device. It's in Saved recordings.": "Sua gravação ficou guardada neste dispositivo. Ela está em “Gravações salvas”.",
+
   // sandbox/media/media-recorder.ts
   "The microphone is blocked here. Allow it in the browser's (or phone's) settings, or open a recording instead.": "O microfone está bloqueado aqui. Permita-o nas configurações do navegador (ou do celular), ou abra uma gravação.",
   "No microphone found. Plug one in, or open a recording instead.": "Nenhum microfone encontrado. Conecte um ou abra uma gravação.",
@@ -1894,8 +1931,22 @@ const catalog: Catalog = {
   // sandbox/media/open-handed.ts
   "{tool} didn't open {name}. Press “{button}” there and choose it.": "O {tool} não abriu {name}. Toque em “{button}” lá e escolha o arquivo.",
 
+  // sandbox/media/song-work/song-notice.tsx
+  "{name} couldn't be saved.": "Não foi possível salvar {name}.",
+  "Your song is ready": "Sua música está pronta",
+  "Your song couldn't be finished": "Não foi possível terminar sua música",
+  "Save to My files": "Salvar em Meus arquivos",
+  "Download": "Baixar",
+
+  // sandbox/media/song-work/song-work.ts
+  "No clear notes or chords were heard.": "Não foram ouvidas notas nem acordes claros.",
+  "Practice Lab was closed before it was finished.": "O Practice Lab foi fechado antes de terminar.",
+
   // sandbox/media/stems.ts
   "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "O serviço de separação está muito ocupado agora, então sua música não foi separada. Isso não contou como uma das músicas de hoje. Tente de novo em alguns minutos.",
+
+  // sandbox/media/stored-songs.ts
+  "{count} separated songs take {size} on this device.": { one: "{count} música separada ocupa {size} neste dispositivo.", other: "{count} músicas separadas ocupam {size} neste dispositivo." },
 
   // sandbox/recording/RecordInputPicker.tsx
   "{name} (not connected)": "{name} (não conectado)",
@@ -1919,6 +1970,7 @@ const catalog: Catalog = {
   // sandbox/recording/SavedRecordingsDialog.tsx
   "Some of your recordings couldn't be read, so they aren't listed.": "Algumas das suas gravações não puderam ser lidas e por isso não estão na lista.",
   "Your saved recordings couldn't be read.": "Não foi possível ler suas gravações salvas.",
+  "Delete {name}": "Excluir {name}",
 
   // sandbox/recording/TakesPanel.tsx
   "That didn't work.": "Não funcionou.",
@@ -1928,13 +1980,9 @@ const catalog: Catalog = {
   "{bpm} BPM": "{bpm} BPM",
   "Play {name}": "Tocar {name}",
   "Save {name}": "Salvar {name}",
-  "Delete {name}": "Excluir {name}",
   "Recording starts in a moment": "A gravação começa em instantes",
   "Listening (not kept)": "Ouvindo (não é guardado)",
   "Recording a take": "Gravando um take",
-
-  // sandbox/recording/takes.ts
-  "“{name}” isn't kept: this browser's storage is full or blocked. Save it before you close this page.": "“{name}” não ficou guardado: o armazenamento deste navegador está cheio ou bloqueado. Salve antes de fechar esta página.",
 
   // sandbox/sound-check/MicBlocked.tsx
   "Open Settings": "Abrir Ajustes",
@@ -2003,9 +2051,6 @@ const catalog: Catalog = {
   "Your profile was deleted in another tab or on another device, so nothing was saved. Reload the page to make a new one.": "Seu perfil foi apagado em outra aba ou em outro dispositivo, então nada foi salvo. Recarregue a página para criar um novo.",
   "This post was deleted, so nothing was saved.": "Esta publicação foi apagada, então nada foi salvo.",
   "This post was changed in another tab or on another device since you opened it. Copy what you wrote here, then reload the page.": "Esta publicação foi alterada em outra aba ou em outro dispositivo desde que você a abriu. Copie o que escreveu aqui e recarregue a página.",
-
-  // services/files/download.ts
-  "{name} couldn't be saved.": "Não foi possível salvar {name}.",
 
   // services/sign-in/sign-in-handoff.ts
   "You're signed in here as {name}. Switch to the account you use in the Practice Lab app?": "Você entrou aqui como {name}. Mudar para a conta que você usa no app Practice Lab?",
@@ -2529,7 +2574,7 @@ const catalog: Catalog = {
 
   // templates/score-player.html
   "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: the notes light up as they sound, and you can slow it down, loop the bars you tap, and silence a part or a hand to play it yourself.": "Abra uma partitura MusicXML do MuseScore, Sibelius, Finale ou Dorico e toque junto: as notas acendem quando soam, e você pode desacelerar, repetir os compassos em que tocar na tela e silenciar uma parte ou uma mão para tocá-la você mesmo.",
-  "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML), or press Try a sample and pick one. Play, Stop and the speed are under the music; drag the slider to start from another bar, or press Pick start bar and tap that bar on the music. Press Loop bars, then tap the first and the last bar of the passage; Play once plays it a single time. Scroll the music to look ahead while it plays, and press Back to playing to follow it again. Under Hear, switch off the part or hand you want to play yourself. Tap a stave to see it on its own while everything still plays. Settings has the count-in, a click, a little faster each loop, the note size, and Wait for me, which holds the music until you play each note on a MIDI keyboard; after a run with wrong notes it offers to loop the bars you slipped on. Every score you open is kept under Your scores with its own speed and loop.": "Pressione “Open a score” e escolha um arquivo .musicxml ou .mxl (no MuseScore: File, Export, MusicXML), ou pressione “Try a sample” e escolha uma peça. “Play”, “Stop” e a velocidade ficam abaixo da música; arraste o controle para começar em outro compasso, ou pressione “Pick start bar” e toque nesse compasso na partitura. Pressione “Loop bars” e toque no primeiro e no último compasso do trecho; “Play once” toca o trecho uma única vez. Role a partitura para olhar adiante enquanto ela toca e pressione “Back to playing” para voltar a acompanhá-la. Em “Hear”, desligue a parte ou a mão que você quer tocar. Toque em uma pauta para vê-la sozinha enquanto tudo continua soando. “Settings” tem a contagem inicial, o clique, um pouco mais rápido a cada volta, o tamanho das notas e “Wait for me”, que espera você tocar cada nota em um teclado MIDI; depois de uma passagem com notas erradas, oferece repetir os compassos em que você errou. Cada partitura aberta fica em “Your scores” com sua própria velocidade e seu loop.",
+  "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML), or press Try a sample and pick one. Play, Stop and the speed are under the music; drag the slider to start from another bar, or press that bar on the music, also while it plays. Press Loop bars, then tap the first and the last bar of the passage; Play once plays it a single time. Scroll the music to look ahead while it plays, and press Back to playing to follow it again. Under Hear, switch off the part or hand you want to play yourself. Press a stave's clef to see it on its own while everything still plays, and press it again to see them all. Settings has the count-in, a click, a little faster each loop, the note size, and Wait for me, which holds the music until you play each note on a MIDI keyboard; after a run with wrong notes it offers to loop the bars you slipped on. Every score you open is kept under Your scores with its own speed and loop.": "Pressione “Open a score” e escolha um arquivo .musicxml ou .mxl (no MuseScore: File, Export, MusicXML), ou pressione “Try a sample” e escolha uma peça. “Play”, “Stop” e a velocidade ficam abaixo da música; arraste o controle para começar em outro compasso, ou toque nesse compasso na partitura, mesmo enquanto ela toca. Pressione “Loop bars” e toque no primeiro e no último compasso do trecho; “Play once” toca o trecho uma única vez. Role a partitura para olhar adiante enquanto ela toca e pressione “Back to playing” para voltar a acompanhá-la. Em “Hear”, desligue a parte ou a mão que você quer tocar. Toque na clave de uma pauta para vê-la sozinha enquanto tudo continua soando, e de novo para ver todas. “Settings” tem a contagem inicial, o clique, um pouco mais rápido a cada volta, o tamanho das notas e “Wait for me”, que espera você tocar cada nota em um teclado MIDI; depois de uma passagem com notas erradas, oferece repetir os compassos em que você errou. Cada partitura aberta fica em “Your scores” com sua própria velocidade e seu loop.",
 
   // templates/sight-reading-listen.html
   "Play from the music on your instrument or voice. Tunes: a short tune with a metronome, each note turning green as you play it right. Wait for me: the music waits until you play the right note, one hand or both.": "Toque a partitura no seu instrumento ou com a voz. Tunes: uma melodia curta com metrônomo, e cada nota fica verde quando você a toca certo. Wait for me: a música espera até você tocar a nota certa, com uma mão ou as duas.",
@@ -2541,7 +2586,7 @@ const catalog: Catalog = {
 
   // templates/song-studio.html
   "Open a song you have, or record one, and get it written down: its chords bar by bar, a lead sheet and a full score, with its key, tempo and sections. Separate the instruments to hear any part alone. Slow it down, loop any bars, change the key, and save as PDF, MusicXML or MIDI.": "Abra uma música que você tem, ou grave uma, e receba a música escrita: os acordes compasso a compasso, uma partitura de melodia e cifra e uma partitura completa, com a tonalidade, o andamento e as seções. Separe os instrumentos para ouvir qualquer parte sozinha. Deixe mais lenta, repita em loop os compassos que quiser, mude a tonalidade e salve como PDF, MusicXML ou MIDI.",
-  "Press Open a song and choose a file, press Record yourself, or pick a saved recording. Song Studio listens and writes the song down: the chords first, then the notes, and the full score opens when it is ready. Chords follows the song bar by bar: press a bar to jump there or scroll to read ahead. Lead sheet is the melody with the chords above. For a full score with every instrument on its own staff, drums too, press Separate the instruments; in Stems each instrument has its own track to Solo, Mute or Save. Speed slows the song without changing its pitch, Key moves it to another key, and Loop repeats the bars from the one you press. A computer can't always tell 60 beats a minute from 120, or where a bar starts: Fix timing corrects that in one press, and the fix is kept for that song. Save gives a PDF, MusicXML or MIDI. Settings has the title, simpler chord names, a capo, the paper size and every player control. Chords and notes are estimates: check them by ear.": "Aperte “Open a song” e escolha um arquivo, aperte “Record yourself” ou escolha uma gravação salva. O Song Studio escuta e escreve a música: primeiro os acordes, depois as notas, e a partitura completa abre quando fica pronta. “Chords” acompanha a música compasso a compasso: toque num compasso para ir até ele, ou role para ler adiante. “Lead sheet” é a melodia com os acordes em cima. Para uma partitura completa com cada instrumento na sua própria pauta, a bateria também, aperte “Separate the instruments”; em “Stems” cada instrumento tem a sua própria faixa para “Solo”, “Mute” ou “Save”. “Speed” deixa a música mais lenta sem mudar a altura, “Key” passa para outra tonalidade e “Loop” repete os compassos a partir do que você tocar. Um computador nem sempre distingue 60 batidas por minuto de 120, ou onde começa um compasso: “Fix timing” corrige isso num toque, e a correção fica guardada para essa música. “Save” gera um PDF, MusicXML ou MIDI. “Settings” tem o título, nomes de acordes mais simples, um capotraste, o tamanho do papel e todos os controles do player. Acordes e notas são estimativas: confira de ouvido.",
+  "Press Open a song and choose a file, press Record yourself, or pick a saved recording. Song Studio listens and writes the song down: the chords first, then the notes, and the full score opens when it is ready. Chords follows the song bar by bar: press a bar to jump there or scroll to read ahead. Lead sheet is the melody with the chords above. For a full score with every instrument on its own staff, drums too, press Separate the instruments; on the score, press a clef to see and hear its staff alone, or a bar to go there. In Stems each instrument has its own track to Solo, Mute or Save. Speed slows the song without changing its pitch, Key moves it to another key, and Loop repeats the bars from the one you press. If the beat or a bar line is wrong, Fix timing corrects it in one press, for that song. Save gives a PDF, MusicXML or MIDI. Settings has the title, simpler chord names, a capo, the paper size and every player control. Chords and notes are estimates: check them by ear.": "Aperte “Open a song” e escolha um arquivo, aperte “Record yourself” ou escolha uma gravação salva. O Song Studio escuta e escreve a música: primeiro os acordes, depois as notas, e a partitura completa abre quando fica pronta. “Chords” acompanha a música compasso a compasso: toque num compasso para ir até ele, ou role para ler adiante. “Lead sheet” é a melodia com os acordes em cima. Para uma partitura completa com cada instrumento na sua própria pauta, a bateria também, aperte “Separate the instruments”; na partitura, toque numa clave para ver e ouvir só a pauta dela, ou num compasso para ir até ele. Em “Stems” cada instrumento tem a sua própria faixa para “Solo”, “Mute” ou “Save”. “Speed” deixa a música mais lenta sem mudar a altura, “Key” passa para outra tonalidade e “Loop” repete os compassos a partir do que você tocar. Se a batida ou uma barra de compasso estiver errada, “Fix timing” corrige num toque e guarda para essa música. “Save” gera um PDF, MusicXML ou MIDI. “Settings” tem o título, nomes de acordes mais simples, um capotraste, o tamanho do papel e todos os controles do player. Acordes e notas são estimativas: confira de ouvido.",
 
   // templates/staff-paper.html
   "Make printable manuscript paper and save it as a PDF: plain staves or staves with a clef, piano grand staves, guitar staff with tab, tab alone, or drum and percussion staves, in the page size, staff size and spacing you want.": "Crie papel pautado para imprimir e salve como PDF: pautas simples ou com clave, sistemas de piano, pauta de violão com tablatura, só tablatura, ou pautas de bateria e percussão, no tamanho de página, tamanho de pauta e espaçamento que você quiser.",
@@ -2574,11 +2619,6 @@ const catalog: Catalog = {
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "Para cantores: sirenes, escalas de cinco notas e vibração de lábios na sua própria extensão confortável, subindo meio tom de cada vez até o topo e descendo de volta.",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "Escolha sua voz, ou toque em “Find my range” e cante uma nota grave confortável, depois uma aguda confortável. Escolha um exercício e toque em “Start”: você ouve o tom e o padrão e canta em seguida, ou canta junto com o piano. O tom sobe meio tom a cada vez até o topo da sua extensão e depois desce de novo. As setas ao lado do tom levam você mais para baixo ou para cima. Nunca force: se um tom parecer cansativo, desça ou pare.",
-  "This routine isn't shared any more. Your own copy stays in your routines.": "Esta rotina já não é compartilhada. Sua cópia continua nas suas rotinas.",
-  "Your recording is kept on this device. It's in Saved recordings.": "Sua gravação ficou guardada neste dispositivo. Ela está em “Gravações salvas”.",
-  "This device is out of space for Practice Lab. Free some space, then try again.": "Não há mais espaço para o Practice Lab neste dispositivo. Libere espaço e tente de novo.",
-  "This isn't on this device. If you saved it in your account, sign in to open it.": "Isto não está neste dispositivo. Se você salvou na sua conta, entre para abrir.",
-  "This answer couldn't be saved.": "Não foi possível salvar esta resposta.",
 };
 
 export default catalog;
