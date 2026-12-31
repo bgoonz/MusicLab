@@ -37,6 +37,8 @@ export const SECRETS = [
   "SIGN_IN_HANDOFF_KEY",
   "GOOGLE_DRIVE_CLIENT_SECRET",
   "CLOUD_TOKEN_KEY",
+  // Set on 30 December 2026; read only with POOL_LIVE "true" (docs/plans/monthly-build-pool.md).
+  "CLAUDE_API_KEY",
   "DROPBOX_APP_SECRET",
 ];
 /**

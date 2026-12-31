@@ -47,6 +47,8 @@ To go back to staff only, set `CLOUD_SYNC_EVERYONE = "false"` instead: the same 
 
 <a id="dropbox-off"></a>**Dropbox, off for everyone, once it has users.** Set `CLOUD_SYNC_DROPBOX = ""` in `apps/worker/wrangler.toml`, take Dropbox's two addresses out of
 `connect-src` in `firebase.json` (a test asks for both together) and land parts worker and app. In a hurry the dashboard variable alone is enough. People see what is said above for Drive.
+Take `"dropbox"` out of `FOR_EVERY_ACCOUNT` (`apps/web/src/files/connect/cloud-name.ts`) in the same landing: it is what a visitor is told, and a test compares them.
+Back to staff only: `CLOUD_SYNC_DROPBOX_EVERYONE = "false"` and that same line; leave `firebase.json` as it is.
 **Keep the secret `DROPBOX_APP_SECRET`, and don't roll the Worker back to a version from before Dropbox:** that one knows only Google, so on disconnecting
 or deleting an account it would send a Dropbox key to Google's cancel address, and its six-month clean-up cancels nothing. Either way the key would stay valid at Dropbox.
 
@@ -80,6 +82,7 @@ updated stays updated after a rollback, and that's harmless.
 
 | When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
 |---|---|---|---|---|---|
+| 31 Dec 19:28 UTC | Free tool builds for anyone, signed in or not, from a monthly pool; Dropbox in My files for everyone on the website | sandbox, worker, app | `5abf9195` + this row | sandbox `97d99260`, worker `992f83a2`, app `992f83a2` | Bryan (claude/free-builds-grouped): Yes, it should, but it shouldn't be 30 from any one network. It should be like 10 from any one network. |
 | 31 Dec 18:55 UTC | Song Studio, a model for each part: switched on, 181 songs a month and 18 a day; Community rules: posts and comments follow the same account standing as the rest; A routine made offline keeps the steps added to it before the connection came back | rules, worker, app | `ce727f9f` + this row | rules: the previous release (no marker; Firebase console › Firestore › Rules history), worker `97d99260`, app `97d99260` | Bryan (claude/dettato-notes-on): I give my go ahead (31 December, about noon, by voice, told that it includes the paid service); Bryan (private/community-rules): Yes. (31 December, by voice, asked whether it should go live once tested) |
 | 31 Dec 18:15 UTC | Practice pages start lighter, and a payment refunded during a bank's inquiry no longer comes back as credit too; Song Studio, a model for each part (switched off until NOTES_PARTS is set) | sandbox, worker, app | `66fdd663` + this row | sandbox `d21a0785`, worker `d21a0785`, app `d21a0785` | Bryan (claude/dettato-notes): I give my go ahead (31 December, about noon, by voice, told that it includes the paid service) |
 | 31 Dec 16:51 UTC | Bug hunt, round 9 (seven small faults): a routine keeps every mode's score, and practice from before signing in is still found after it. Go back all together, the app first, to 17071b4e | sandbox, worker, app | `ebdd64c6` + this row | sandbox `0add30ba`, worker `0add30ba`, app `0add30ba` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |

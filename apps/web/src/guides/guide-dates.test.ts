@@ -5,7 +5,7 @@ import { GUIDES } from "./guides";
 
 /** The words each guide had on its `updated` day. */
 const WORDS: Record<string, string> = {
-  "build-a-tool": "e6944af1",
+  "build-a-tool": "6725ebda",
   "practice-routines": "c7049bf4",
   "practice-with-a-gap-click": "f233d6f3",
   "send-a-student-an-exercise": "dc5934bd",
@@ -14,7 +14,7 @@ const WORDS: Record<string, string> = {
   "slow-down-and-loop-a-song": "9e60fe24",
   "save-and-share": "14fa937e",
   "lessons-to-routines": "84828f27",
-  "your-data": "26812620",
+  "your-data": "321f5c61",
   developers: "16308263",
 };
 

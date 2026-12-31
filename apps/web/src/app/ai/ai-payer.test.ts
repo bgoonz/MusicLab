@@ -5,6 +5,7 @@ import {
   blockedBy,
   canRun,
   defaultPayer,
+  lookupAt,
   payWithFor,
   payerFor,
   type Payer,
@@ -21,6 +22,8 @@ interface Account {
   credits?: boolean;
   paused?: boolean;
   budgetOpen?: boolean;
+  /** What the month's shared pool would pay for. */
+  pool?: "open" | "fixes";
 }
 
 const status = (a: Account): FreeStatus =>
@@ -38,6 +41,7 @@ const canOf = (a: Account) =>
     key: a.key ?? false,
     guest: a.guest ?? false,
     free: status(a),
+    pool: a.pool ? { open: a.pool === "open", fixes: true } : null,
   });
 
 /** What a request does: "key", the purse it names, "either" (free fix, then credits), or "no" (refused here). */
@@ -140,6 +144,40 @@ describe("who pays, row by row", () => {
       { guest: true, left: [2, 4, 10], credits: true },
       null,
       "no no no",
+    ],
+    // The month's shared pool builds for anyone, never lesson notes or the planner.
+    ["signed out, pool", { guest: true, pool: "open" }, null, "free free no"],
+    [
+      "signed out, free chosen, pool",
+      { guest: true, pool: "open" },
+      "free",
+      "free free no",
+    ],
+    [
+      "signed out, only the pool's fixes",
+      { guest: true, pool: "fixes" },
+      null,
+      "free free no",
+    ],
+    [
+      "signed out, pool, key",
+      { guest: true, pool: "open", key: true },
+      null,
+      "key key key",
+    ],
+    ["everything used, pool", { pool: "open" }, null, "free free no"],
+    // Their model and effort stay theirs; the Worker still asks the pool first and charges nothing if it pays.
+    [
+      "everything used, pool, credits",
+      { pool: "open", credits: true },
+      null,
+      "credits credits credits",
+    ],
+    [
+      "free chosen, everything used, pool, credits",
+      { pool: "open", credits: true },
+      "free",
+      "credits credits credits",
     ],
     // Saved credits: always credits, or nothing.
     [
@@ -362,5 +400,26 @@ describe("blockedBy", () => {
   it("says nothing while the allowance is still loading", () => {
     const loading = { payer: "free", free: null, failed: false } as const;
     expect(blockedBy("build", { saved: "free", ...loading })).toBeNull();
+  });
+});
+
+describe("where a build left behind by a reload is collected", () => {
+  const at = (
+    sentTo: Parameters<typeof lookupAt>[0]["sentTo"],
+    guest: boolean,
+    server = false,
+  ) => lookupAt({ sentTo, guest, hosted: true, server });
+
+  it("asks the Worker for an account's, and for a visitor's from the month's pool", () => {
+    expect(at("free", false)).toBe("hosted");
+    expect(at("free", true)).toBe("hosted");
+    expect(at("free", true, true)).toBe("hosted");
+    // Before anything is known to be left: enough to go and look.
+    expect(at(undefined, true)).toBe("hosted");
+  });
+  it("asks the computer's own server for what went there", () => {
+    expect(at("server", false, true)).toBe("server");
+    expect(at(undefined, true, true)).toBe("server");
+    expect(at("server", true)).toBeNull();
   });
 });

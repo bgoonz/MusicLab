@@ -32,7 +32,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **Waiting on Bryan:** his ranked list, [docs/human-tasks.md](docs/human-tasks.md). E30, E31, A32 and most of section E
   were decided on 20 Dec (see Latest). Still open: E33, E35 (Apple's questions by 12 January), and
   the checks by hand C22, C25, C26, C28 and C29.
-- **My files sync** (Bryan, 21 Dec): through the musician's own Google Drive or Dropbox, website and apps. Google Drive on the website is live for every account. Dropbox and the iPhone app are live switched off; Dropbox for staff is prepared, see Latest. [Plan](docs/plans/my-files-sync.md).
+- **My files sync** (Bryan, 21 Dec): through the musician's own Google Drive or Dropbox, website and apps. Google Drive on the website is live for every account, Dropbox for staff; Dropbox for everyone is on `claude/dropbox-for-everyone`, see Latest. The iPhone app is still off. [Plan](docs/plans/my-files-sync.md).
 - **Archived branches:** tags `archive/<branch>`; bring one back with `git branch <branch> archive/<branch>`.
 
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
@@ -55,6 +55,18 @@ Shown against the Firestore emulator (`npm run test:rules`), where it failed bef
 ## Recent
 
 - 31 Dec — Practice pages start lighter, and a payment refunded during a bank's inquiry no longer comes back as credit too (`claude/practice-page-lighter`), live. The My files chooser is in `files/opening/pick-dialog.tsx`, loaded once the page is quiet; no limit was raised.
+## Latest — Dropbox in My files for everyone on the website (`claude/dropbox-for-everyone`, 31 December)
+
+- **Bryan's yes:** "Have it go live for everyone", by voice, passed on by the main chat, after trying the real Dropbox ("It works").
+- **What changes:** `CLOUD_SYNC_DROPBOX_EVERYONE = "true"`, and a visitor's card offers "Google Drive or Dropbox" (`FOR_EVERY_ACCOUNT`). The "Your data" guide says it for both, in every
+  language. The privacy text was live already and is untouched. The iPhone app stays off.
+- **Admin › Home** shows how many Dropbox accounts are connected, only the number, and warns from 35 people on and at 50.
+- **Enable additional users** is on at Dropbox since 31 December ([A35](docs/human-tasks.md#a35-everyone)): 1 of 500 users then. Before that only the app's owner could connect.
+
+Parts **worker, app**, no migration. Back to staff only: [rollback](docs/rollback.md#dropbox-off). An empty folder from before the empty-folder fix, such as Bryan's "Gigs", still can't be removed in My files.
+
+
+- 31 Dec — Practice pages start lighter (the My files chooser and export code load later), and a payment refunded during a bank's inquiry no longer comes back as credit too. Parts sandbox, worker, app, live (`97d99260`). `claude/practice-page-lighter`.
 - 31 Dec — Bug hunt, round 9, seven small faults, live (`ebdd64c6`); go back all together, the app first, to `17071b4e`. A routine's recap keeps every mode's score; practice from before signing in is found after it. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-9-the-light-pass).
 ## Latest — Song Studio: a model for each part (`claude/dettato-notes`, 31 December)
 
@@ -137,6 +149,40 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 [20 and 21 December](docs/archive/records/handoff-entries-2026-12-21.md).
 
 ## Latest
+
+### 30 December 2026 — A monthly pool of free builds for anyone, on when it lands (Claude Opus, cloud session)
+
+On `claude/free-builds-grouped` (it replaces `claude/free-builds-for-anyone` and `claude/modest-brahmagupta-duldlf`), parts **sandbox,worker,app**. **Not landed, nothing live.** [The plan](docs/plans/monthly-build-pool.md) has Anthropic's
+terms with links, the limits and why, and the switch-on steps. Bryan's Claude plan comes with $100 of API credits a month; the tool
+builder spends those first, for anyone, and is as today once they are gone.
+
+- **Worker:** `src/build-pool/` calls Anthropic itself (new dependency `@anthropic-ai/sdk`), sets $2 aside for each run and settles to the real cost;
+  `/free/generate` asks it first. Off, or in any trouble, the same request goes on by today's rules (tested for each kind of trouble).
+- **App:** a visitor can build while there is room, keeps the tool in the browser and takes it into an account; Pricing and "How free AI
+  works" name the pool only while it is on. Admin › Money has "Free builds for anyone".
+- **Changed even while it is off:** the About FAQ, the build guide and the page-help facts no longer say every free build needs an account.
+- **Not tried:** the real Anthropic (no key, no paid call). The builds-per-$100 figure is an estimate.
+- **Reviewed with main's bug hunt merged in:** the pool is a row in `ai-payer.ts` `availability()`; credits follow the pool and the account's own free builds;
+  one network may cost at most $10 a month (`POOL_NETWORK_USD`; Bryan, 31 December), about 12 builds, and a free fix it can't pay for gets a plain word in the Workshop, not an error; a visitor can collect a tool after a reload.
+- **Rolling the Worker back** is safe with migration 0027 in place (two tables the old one never reads), but the old one doesn't do the 35-day forgetting:
+  if it stays back for more than a few weeks, empty `person` and `network` in `pool_runs` by hand.
+- **Privacy page and About FAQ** now name Anthropic and the 35 days; the Worker's daily job does the forgetting, pool on or off.
+
+- **Later on 30 December:** the cloud branch's newer merge and today's main are in. A fix that names no purse is free when the pool made the tool, and otherwise goes to
+  the person's credits on the model they chose. Prices checked again on Anthropic's page.
+
+- **31 December:** brought into the grouped folders on top of bug hunt rounds 2 to 4. Someone with a key of their own goes on to it, never to credits, when neither the
+  pool nor their free builds can pay; a signed-out visitor's key works the same way (`free-then-key.ts`).
+- **Migration number:** `claude/brave-hypatia-pncnoy` (background builds) has a 0027 too. Whichever lands second takes the next free number:
+  [how](docs/plans/monthly-build-pool.md#if-0027-is-taken).
+- **Later on 31 December:** bug hunt rounds 5 to 9 merged in; only round 5's translation files overlapped.
+  The pool's own requests load when first needed (`services/ai/build-pool.ts`). Then the lighter practice pages and Song Studio's models for each part.
+
+**Next step:** the main chat merges what lands before it, then lands `sandbox,worker,app` with Bryan's words of 31 December in `--bryan-ok` (by voice, passed on
+by the main chat): "Yes, it should, but it shouldn't be 30 from any one network. It should be like 10 from any one network." The migration hasn't run.
+**Landing it switches the pool on:** the notes say Bryan stored the key and has the credits in an organization that can't be charged, so `POOL_LIVE` is
+"true". Then one signed-out build on the live site, compared with the Console ([A36](docs/human-tasks.md#a36)): the first call to the real Anthropic.
+If it goes wrong, `POOL_LIVE = "false"` and land `worker`.
 
 ### 30 December 2026 — Song Studio: a model for each part, on Bryan's Mac (`claude/dettato-notes`, Claude Opus)
 
