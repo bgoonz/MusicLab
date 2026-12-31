@@ -619,3 +619,44 @@ describe("Looper: a change made before the saved settings came", () => {
     expect(saves[0]).toMatchObject({ bpm: 112, click: false });
   });
 });
+
+/** At half speed the loop sounds at half its tempo: the saved file and the numbers say so. */
+describe("Looper: a loop's tempo is the one it sounds at", () => {
+  const code = [
+    cutScript("looper.html", "const tempoOf ="),
+    cutScript("looper.html", "const heardBpm ="),
+  ].join("\n");
+  const bpm = (state: object) =>
+    runScript(`${code}\nreturn heardBpm(state);`, { state });
+
+  it("halves at half speed, and is nothing for a free loop", async () => {
+    expect(await bpm({ bars: 2, bpm: 100, speed: 1 })).toBe(100);
+    expect(await bpm({ bars: 2, bpm: 100, speed: 0.5 })).toBe(50);
+    expect(await bpm({ bars: null, bpm: null, speed: 0.5 })).toBe(0);
+  });
+
+  it("names the saved file by it", async () => {
+    const names: string[] = [];
+    let pressed: () => unknown = () => {};
+    const save = cutScript("looper.html", '$("save").addEventListener("click"');
+    await runScript(`${code}\n${save}`, {
+      lab: {
+        looper: {
+          state: { bars: 2, bpm: 100, speed: 0.5 },
+          save: async ({ name }: { name: string }) => {
+            names.push(name);
+            return { saved: true, name };
+          },
+        },
+      },
+      message: () => {},
+      press: (action: () => unknown) => action(),
+      $: () => ({
+        addEventListener: (_: string, handler: () => unknown) =>
+          (pressed = handler),
+      }),
+    });
+    await pressed();
+    expect(names).toEqual(["Loop at 50 BPM"]);
+  });
+});
