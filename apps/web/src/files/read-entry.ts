@@ -1,4 +1,6 @@
 import { t } from "../i18n";
+import { cloudName } from "./cloud-name";
+import { filesState } from "./location";
 import type { FileEntry, FileStore } from "./store";
 import { CloudError } from "./sync/cloud-service";
 
@@ -20,6 +22,14 @@ export function cloudProblem(error: unknown, name: string): string | null {
   switch (error.reason) {
     case "offline":
       return t("You're offline. Connect to the internet, then try again.");
+    case "signed-out": {
+      const { sync, connect } = filesState();
+      const service = sync?.service ?? connect?.[0]?.service;
+      return t(
+        "{cloud} isn't connected any more. Connect it again in My files.",
+        { cloud: service ? cloudName(service) : t("Cloud storage") },
+      );
+    }
     case "missing":
       return t("“{name}” couldn't be opened. It may have been moved.", {
         name,

@@ -579,6 +579,24 @@ describe("when something goes wrong", () => {
     expect(service.live()).toHaveLength(2);
   });
 
+  it("names a file the cloud wouldn't take, and sends it at once when asked", async () => {
+    const { service, mac } = await fakePair();
+    service.faults = [{ call: "create", reason: "failed" }];
+    await mac.store.save(REC, "A.m4a", text("a"));
+    await mac.engine.sync();
+    expect(mac.engine.status).toMatchObject({
+      state: "idle",
+      waiting: 1,
+      failed: ["A.m4a"],
+    });
+    // Another round leaves it until its wait is over, and it is still named.
+    await mac.engine.sync();
+    expect(mac.engine.status.failed).toEqual(["A.m4a"]);
+    await mac.engine.retryFailed();
+    expect(service.live()).toHaveLength(1);
+    expect(mac.engine.status).toMatchObject({ waiting: 0, failed: [] });
+  });
+
   it("opens a file from memory when this device has no room for it", async () => {
     const { service, mac, both } = await fakePair();
     await service.putThere(["Other"], "a.txt", "a");

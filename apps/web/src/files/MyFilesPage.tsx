@@ -93,6 +93,12 @@ export function MyFilesPage() {
       {state.earlier && (
         <EarlierFilesNotice earlier={state.earlier} cloud={goesTo(state)} />
       )}
+      {state.unsure && driveHere() && (
+        <RetryNotice
+          message={t("Couldn't check whether you have files in cloud storage.")}
+          onRetry={state.unsure}
+        />
+      )}
       {soon ? <Opening /> : <Body state={state} />}
       {state.refused && <StorageRefused />}
     </main>

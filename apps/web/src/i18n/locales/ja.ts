@@ -1173,7 +1173,6 @@ const catalog: Catalog = {
   "Your browser wants your OK again before Practice Lab opens {folder}.": "Practice Lab が {folder} を開く前に、ブラウザが再度許可を求めています。",
   "The browser didn't allow it. Try again.": "ブラウザが許可しませんでした。もう一度お試しください。",
   "My files isn't set up in this browser.": "このブラウザではマイファイルが設定されていません。",
-  "Your files couldn't be listed. Try again.": "ファイルを一覧表示できませんでした。もう一度お試しください。",
   "No files this can open yet": "まだ開けるファイルがありません",
   "Nothing in My files is a kind this opens ({types}). Add one on the My files page, or open one from this device.": "マイファイルに、ここで開ける形式 ({types}) のファイルがありません。マイファイルのページで追加するか、このデバイスから開いてください。",
   "Nothing in My files is a kind this opens. Add one on the My files page, or open one from this device.": "マイファイルに、ここで開ける形式のファイルがありません。マイファイルのページで追加するか、このデバイスから開いてください。",
@@ -2482,6 +2481,10 @@ const catalog: Catalog = {
   "Delete comment": "コメントを削除",
   "No match among the {count} newest tools.": "新しい順の{count}件のツールには一致するものがありません。",
   "The export is saved, but Import wouldn't take it back, so don't delete anything because of it. {why}": "エクスポートは保存されましたが、インポートでは受け付けられません。これを頼りに何かを削除しないでください。{why}",
+  "Couldn't check whether you have files in cloud storage.": "クラウドストレージにファイルがあるか確認できませんでした。",
+  "{cloud} isn't connected any more. Connect it again in My files.": "{cloud}との接続が切れています。マイファイルで接続し直してください。",
+  "Cloud storage": "クラウドストレージ",
+  "{count} files couldn't be sent to {cloud}, such as “{name}”. They are still here.": "「{name}」など{count}個のファイルを{cloud}に送れませんでした。この端末には残っています。",
 };
 
 export default catalog;

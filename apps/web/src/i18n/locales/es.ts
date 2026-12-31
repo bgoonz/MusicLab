@@ -1173,7 +1173,6 @@ const catalog: Catalog = {
   "Your browser wants your OK again before Practice Lab opens {folder}.": "Tu navegador vuelve a pedir tu permiso antes de que Practice Lab abra {folder}.",
   "The browser didn't allow it. Try again.": "El navegador no lo permitió. Inténtalo de nuevo.",
   "My files isn't set up in this browser.": "Mis archivos no está configurado en este navegador.",
-  "Your files couldn't be listed. Try again.": "No se pudieron mostrar tus archivos. Inténtalo de nuevo.",
   "No files this can open yet": "Todavía no hay archivos que pueda abrir",
   "Nothing in My files is a kind this opens ({types}). Add one on the My files page, or open one from this device.": "Nada en Mis archivos es de un tipo que esto abra ({types}). Añade uno en la página Mis archivos o abre uno desde este dispositivo.",
   "Nothing in My files is a kind this opens. Add one on the My files page, or open one from this device.": "Nada en Mis archivos es de un tipo que esto abra. Añade uno en la página Mis archivos o abre uno desde este dispositivo.",
@@ -2482,6 +2481,10 @@ const catalog: Catalog = {
   "Delete comment": "Eliminar comentario",
   "No match among the {count} newest tools.": "Ninguna coincidencia entre las {count} herramientas más recientes.",
   "The export is saved, but Import wouldn't take it back, so don't delete anything because of it. {why}": "La exportación está guardada, pero no se podría volver a importar, así que no elimines nada confiando en ella. {why}",
+  "Couldn't check whether you have files in cloud storage.": "No se pudo comprobar si tienes archivos en el almacenamiento en la nube.",
+  "{cloud} isn't connected any more. Connect it again in My files.": "{cloud} ya no está conectado. Vuelve a conectarlo en Mis archivos.",
+  "Cloud storage": "El almacenamiento en la nube",
+  "{count} files couldn't be sent to {cloud}, such as “{name}”. They are still here.": {"one": "No se pudo enviar «{name}» a {cloud}. Sigue aquí.", "other": "No se pudieron enviar {count} archivos a {cloud}, entre ellos «{name}». Siguen aquí."},
 };
 
 export default catalog;

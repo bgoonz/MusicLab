@@ -14,6 +14,8 @@ import type { DriveFiles } from "./sync/drive-files";
 export function FilesSync() {
   const { auth, user } = useServices();
   const [files, setFiles] = useState<DriveFiles | null>(null);
+  /** Counts the tries to load the code. */
+  const [tries, setTries] = useState(0);
   const { pathname } = useLocation();
   const wanted = wantsDrive({
     guest: user.isGuest,
@@ -24,18 +26,36 @@ export function FilesSync() {
   useEffect(() => {
     if (!wanted || files) return;
     let live = true;
+    const again = () => setTries((n) => n + 1);
     const load = () =>
       void import("./sync/drive-files")
         .then(({ driveFiles }) => {
           if (live) setFiles(driveFiles);
         })
+        .catch(async () => {
+          if (!live) return;
+          window.addEventListener("online", again);
+          // My files says that it couldn't look, and asks again from there.
+          const { setCloudFiles } = await import("./location");
+          if (live)
+            setCloudFiles({
+              connect: [],
+              refused: false,
+              unsure: again,
+              sync: null,
+              inBrowser: null,
+              over: null,
+              earlier: null,
+            });
+        })
         .catch(() => {});
     const cancel = atOnce ? load() : afterStartup(load);
     return () => {
       live = false;
+      window.removeEventListener("online", again);
       cancel?.();
     };
-  }, [wanted, atOnce, files]);
+  }, [wanted, atOnce, files, tries]);
   useEffect(() => (wanted ? files?.watch() : undefined), [wanted, files]);
 
   const [signIns] = useState(() => new JustSignedIn());

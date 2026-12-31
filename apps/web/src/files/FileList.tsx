@@ -11,6 +11,7 @@ import {
 import { classes } from "../app/classes";
 import { useConfirm } from "../app/ConfirmDialog";
 import { Icon, type IconName } from "../app/icons";
+import { plainMessage } from "../app/load-state";
 import { Modal } from "../app/Modal";
 import { showUndo } from "../app/undo";
 import { useServices } from "../app/services";
@@ -388,10 +389,7 @@ function FileDetails({
       setProblem(
         error instanceof ToolFileError
           ? t("That isn't a valid tool file. {error}", { error: error.message })
-          : (cloudProblem(error, file.name) ??
-              (error instanceof Error && error.message
-                ? error.message
-                : t("That didn't work. Try again."))),
+          : (cloudProblem(error, file.name) ?? plainMessage(error)),
       );
     } finally {
       setBusy(false);

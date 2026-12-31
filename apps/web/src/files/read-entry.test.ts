@@ -13,5 +13,8 @@ it("says in words why a file in the cloud couldn't be opened, never the bare rea
   expect(why(new CloudError("failed", "Drive 500"))).toBe(
     "That didn't work. Try again.",
   );
+  expect(why(new CloudError("signed-out"))).toBe(
+    "Cloud storage isn't connected any more. Connect it again in My files.",
+  );
   expect(why(new Error("Another reason"))).toBeNull();
 });

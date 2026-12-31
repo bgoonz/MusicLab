@@ -1173,7 +1173,6 @@ const catalog: Catalog = {
   "Your browser wants your OK again before Practice Lab opens {folder}.": "Seu navegador pede sua permissão de novo antes de o Practice Lab abrir {folder}.",
   "The browser didn't allow it. Try again.": "O navegador não permitiu. Tente de novo.",
   "My files isn't set up in this browser.": "Meus arquivos não está configurado neste navegador.",
-  "Your files couldn't be listed. Try again.": "Não foi possível listar seus arquivos. Tente de novo.",
   "No files this can open yet": "Ainda não há arquivos que isto possa abrir",
   "Nothing in My files is a kind this opens ({types}). Add one on the My files page, or open one from this device.": "Nada em Meus arquivos é de um tipo que isto abre ({types}). Adicione um na página Meus arquivos ou abra um deste dispositivo.",
   "Nothing in My files is a kind this opens. Add one on the My files page, or open one from this device.": "Nada em Meus arquivos é de um tipo que isto abre. Adicione um na página Meus arquivos ou abra um deste dispositivo.",
@@ -2482,6 +2481,10 @@ const catalog: Catalog = {
   "Delete comment": "Apagar comentário",
   "No match among the {count} newest tools.": "Nenhum resultado entre as {count} ferramentas mais recentes.",
   "The export is saved, but Import wouldn't take it back, so don't delete anything because of it. {why}": "A exportação foi salva, mas a importação não a aceitaria de volta. Não apague nada contando com ela. {why}",
+  "Couldn't check whether you have files in cloud storage.": "Não foi possível verificar se você tem arquivos no armazenamento em nuvem.",
+  "{cloud} isn't connected any more. Connect it again in My files.": "{cloud} não está mais conectado. Conecte de novo em Meus arquivos.",
+  "Cloud storage": "O armazenamento em nuvem",
+  "{count} files couldn't be sent to {cloud}, such as “{name}”. They are still here.": {"one": "Não foi possível enviar “{name}” para {cloud}. Ele continua aqui.", "other": "Não foi possível enviar {count} arquivos para {cloud}, como “{name}”. Eles continuam aqui."},
 };
 
 export default catalog;

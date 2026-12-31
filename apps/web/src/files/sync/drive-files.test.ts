@@ -1191,6 +1191,19 @@ describe("coming back to the page", () => {
     expect(drive.calls).toHaveLength(asked);
   });
 
+  it("says when it couldn't be asked what is connected, and asks again", async () => {
+    worker.drives.set("ana", { id: "connection-ana", ended: false });
+    worker.offline = true;
+    const files = newBrowser();
+    await files.follow(ana);
+    const { unsure } = filesState();
+    expect(unsure).toBeTypeOf("function");
+    worker.offline = false;
+    unsure!();
+    await settled();
+    expect(filesState().unsure ?? null).toBeNull();
+  });
+
   it("looks at once when the last round found no connection", async () => {
     worker.drives.set("ana", { id: "connection-ana", ended: false });
     const files = newBrowser();
