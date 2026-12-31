@@ -146,6 +146,17 @@ for (const [name, size] of [
   }
 }
 
+test("Money shows the free builds paid with Anthropic credit apart from the OpenRouter budgets", async ({
+  page,
+}) => {
+  await page.goto("/dev/admin");
+  await page.getByRole("link", { name: "Money", exact: true }).click();
+  const pool = page.getByTestId("admin-pool");
+  await expect(pool).toContainText("$40.40 of $95.00");
+  await expect(pool).toContainText("$54.60 left. Renews January 12.");
+  await expect(pool).toContainText("41 without an account");
+});
+
 test("System opens with searchable dashboards and jumps directly to Setup", async ({
   page,
 }) => {

@@ -18,7 +18,6 @@ import {
   StemsRefusal,
   loadStems,
   saveStems,
-  stemsDevice,
   stemSamples,
   stemsFromZip,
   stemsQuote,
@@ -27,6 +26,7 @@ import {
   wavBlob,
   type StemSet,
 } from "./stems";
+import { stemsDevice } from "../../services/device-id";
 import { storedZip } from "./stored-zip.test-helper";
 
 const bytes = (...values: number[]) => new Uint8Array(values);

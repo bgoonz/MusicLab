@@ -108,11 +108,15 @@ describe("legal wording matches the app", () => {
     );
   });
 
-  it("says a song Song Studio separates or writes down goes to Modal, and is not kept", () => {
+  it("says a song Song Studio separates or writes down goes to Modal, and how long a copy can stay", () => {
     // 28 December 2026: MuScriptor live on Modal beside the separation service (live since 17 December).
     const stores = section(PRIVACY, "What Practice Lab stores");
     expect(stores).toContain("sent to our processing service (Modal)");
-    expect(stores).toContain("The service keeps no copy");
+    expect(stores).toContain(
+      "Our service deletes the recording when the job is done",
+    );
+    expect(stores).toContain("for up to 7 days, and then deletes it");
+    expect(stores).not.toContain("keeps no copy");
     expect(section(PRIVACY, "Who else sees it")).toContain("**Modal:**");
     expect(section(PRIVACY, "Where data is processed")).toContain("Modal");
   });
@@ -140,6 +144,13 @@ describe("legal wording matches the app", () => {
     );
     expect(TERMS.updated).toBe("28 December 2026");
     expect(legalIntro()).toContain("Last updated 11 December 2026");
+  });
+
+  it("says where the month's free builds go and what is kept to share them (A36)", () => {
+    const ai = section(PRIVACY, "AI requests");
+    expect(ai).toContain("straight to Anthropic");
+    expect(ai).toContain("for up to 35 days");
+    expect(section(PRIVACY, "Who else sees it")).toContain("**Anthropic:**");
   });
 
   it("says what connecting Google Drive keeps, as Bryan accepted it on 29 December (A34)", () => {

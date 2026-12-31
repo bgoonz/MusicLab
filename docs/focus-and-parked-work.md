@@ -39,7 +39,7 @@ the branch's own `HANDOFF.md`. Start with `git log --oneline main..<branch>`.
 | Enforced content policy                 | `claude/csp-enforce-419cf4`             | Ready, with Bryan's yes of 29 December        | Lands alone (`app`), after the retries                                 | –                 |
 | Owner email out of the code             | `claude/owner-email-419cf4`             | On hold                                       | Only after Bryan is in `admin/config.adminEmails`, and a yes           | –                 |
 | My files sync (Drive)                   | `claude/drive-for-everyone`             | Live for everyone on the website, 30 December | "Open in", then upload progress and the offer when saving              | In focus          |
-| My files sync: Dropbox, iPhone app      | `claude/eloquent-mayer-3zinw7`          | Both live, switched off; Dropbox for staff on the website prepared | The main chat lands it: `worker,app`; then [the try](human-tasks.md#a35-try) | In focus |
+| My files sync: Dropbox, iPhone app      | `claude/dropbox-for-everyone`           | Dropbox live for staff on the website, approved for everyone 31 December; iPhone app off | My files browser tests, then the main chat lands it: `worker,app` | In focus |
 | My files in the phones' navigation      | `claude/funny-mccarthy-1ctrcm`          | Ready, not live                               | Land: `app`; the tab needs a new app build                             | –                 |
 | List of things to test later            | `claude/test-later-list*`               | Live 29 December, with the Looper             | None                                                                   | –                 |
 | Faster first visit                      | `claude/faster-first-visit-8bab11`      | Review fixes made, browser tests on GitHub next | The Handoff chat's review, then lands alone: `sandbox,worker,app` | – |
@@ -49,6 +49,7 @@ the branch's own `HANDOFF.md`. Start with `git log --oneline main..<branch>`.
 | Chord Play-Along chart, an earlier fix  | `claude/chord-chart-overflow`           | Uncommitted; another fix went live instead    | Bryan's OK to delete it and worktree `agent-a42b47b5449dbe75d`         | –                 |
 | One retry for every service call        | `claude/api-retries-8ac4a4`             | Built and tested, not live                    | The browser specs, then land: `sandbox,worker,app` (Bryan said yes)          | –                 |
 | Reaching musicians                      | `claude/adoption-plan`                  | [Plan](plans/adoption-plan.md) written, Part A steps 1 to 10 live | Bryan's [Part B](plans/adoption-plan.md#part-b-steps-that-need-bryan) | – |
+| Free builds for anyone, a monthly pool | `claude/free-builds-grouped` | Built and tested; not landed, and on when it lands | Bryan said yes on 31 December; land: `sandbox,worker,app`; then [A36](human-tasks.md#a36) | – |
 | Security audit                          | none yet                                | Planned                                       | Start after the security work is live                                  | Reports only      |
 
 **Live, rows still to remove** (29 December): sheet music's first wave and Your audio retired. The rows beside them are being

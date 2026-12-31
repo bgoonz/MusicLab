@@ -757,7 +757,7 @@ test.describe("on a phone", () => {
       ),
     ).toBeLessThanOrEqual(0);
 
-  test("a visitor finds My files in the menu, there from the start, and can sign in for Google Drive", async ({
+  test("a visitor finds My files in the menu, there from the start, and can sign in for Google Drive or Dropbox", async ({
     page,
   }) => {
     await phone(page, { accounts: true });
@@ -774,10 +774,8 @@ test.describe("on a phone", () => {
     await page.goto("/");
     await openFromMenu(page);
     const card = page.getByTestId("sign-in-for-cloud");
-    await expect(card).toContainText("Google Drive");
+    await expect(card).toContainText("Google Drive or Dropbox");
     await expect(card).toContainText("each file you save is a download");
-    // Not on for everyone, so nothing is promised.
-    await expect(card).not.toContainText("Dropbox");
     await expect(page.getByTestId("choose-folder")).toHaveCount(0);
     await fits(page);
     expect(
@@ -790,14 +788,17 @@ test.describe("on a phone", () => {
     await expect(card.getByRole("alert")).toBeVisible();
   });
 
-  test("signed in, the menu leads to Connect", async ({ page }) => {
-    const cloud = new Cloud();
+  test("signed in, the menu leads to Connect, with both services", async ({
+    page,
+  }) => {
+    const cloud = new Cloud("dropbox", ["google-drive", "dropbox"]);
     await cloud.serve(page);
     await phone(page, { accounts: true });
     await cloud.open(page, "/");
     await openFromMenu(page);
     await expect(page.getByTestId("connect-drive-card")).toBeVisible();
     await expect(page.getByTestId("connect-drive")).toBeVisible();
+    await expect(page.getByTestId("connect-dropbox")).toBeVisible();
     await expect(page.getByTestId("files-sign-in")).toHaveCount(0);
     await fits(page);
   });

@@ -6,7 +6,11 @@ vi.mock("react", async (original) => ({
   ...(await import("../../testing/mini-react")).hooks,
 }));
 const fake = vi.hoisted(() => ({ ai: {} as Record<string, unknown> }));
-vi.mock("./ai", () => ({ useAi: () => fake.ai, useFreeOffer: () => null }));
+vi.mock("./ai", () => ({
+  useAi: () => fake.ai,
+  useFreeOffer: () => null,
+  useBuildPoolStatus: () => null,
+}));
 vi.mock("../settings/settings", () => ({ useAiOff: () => false }));
 vi.mock("../account/useWarmAppCheck", () => ({ useWarmAppCheck: () => {} }));
 vi.mock("../../services/analytics/funnel", () => ({

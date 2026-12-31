@@ -50,6 +50,18 @@ describe("free AI first, then the musician's own key", () => {
     },
   );
 
+  it("goes on to a visitor's key when the month's shared pool can't pay, but not for a sign-in that failed", async () => {
+    const ask = (visitor: boolean) =>
+      freeThenKey(
+        generator("free", refuses("signed_out")),
+        generator("browser", async () => "key"),
+        undefined,
+        visitor,
+      ).generate(request, () => {}, going());
+    expect(await ask(true)).toBe("key");
+    await expect(ask(false)).rejects.toMatchObject({ code: "signed_out" });
+  });
+
   it("says when the key takes over, so nothing is looked for at the Worker", async () => {
     const onOwnKey = vi.fn();
     const ask = (code: string | null) =>

@@ -13,6 +13,8 @@ export interface AdminOverview {
   refunds: { open: number; openMicro: number };
   shortfalls: { open: number; openMicro: number };
   rewardFeedback: { new: number };
+  /** Dropbox accounts connected to My files now. A number only: who they are is never read. */
+  dropbox: { connected: number };
   purchases30d: { count: number; cents: number };
   /** Credit people hold (bought or granted, not spent yet). */
   outstandingMicro: number;
@@ -93,6 +95,7 @@ export class AdminReports {
       stripe,
       relay,
       disputes,
+      dropbox,
     ] = await Promise.all([
       one<{ n: number; micro: number | null }>(
         "SELECT COUNT(*) AS n, SUM(amount_micro) AS micro FROM refund_requests WHERE status = 'open'",
@@ -119,6 +122,9 @@ export class AdminReports {
         now - 7 * DAY,
       ),
       one<{ n: number }>(OPEN_DISPUTES_COUNT),
+      one<{ n: number }>(
+        "SELECT COUNT(DISTINCT account_tag) AS n FROM cloud_connections WHERE service = 'dropbox'",
+      ),
     ]);
     return {
       refunds: { open: refunds?.n ?? 0, openMicro: refunds?.micro ?? 0 },
@@ -132,6 +138,7 @@ export class AdminReports {
       lastStripeEventAt: stripe?.at ?? null,
       relay7d: { holds: relay?.n ?? 0, chargedMicro: relay?.micro ?? 0 },
       disputes: { open: disputes?.n ?? 0 },
+      dropbox: { connected: dropbox?.n ?? 0 },
     };
   }
 
