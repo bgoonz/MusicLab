@@ -2501,7 +2501,9 @@ test("a press on Separate that didn't count is followed by one that does", async
   await button.evaluate((el: HTMLElement) => el.click());
   await expect(frame.locator("#parts-status")).toContainText("in the player's Instruments");
   expect(sent.uploads).toBe(0);
-  await button.press("Enter");
+  // A real mouse press counts by itself: Chrome remembers an earlier one for 5 s, so wait until it can't help.
+  await page.waitForTimeout(6_000);
+  await button.click();
   await expect(frame.locator("#hear")).toBeVisible({ timeout: 60_000 });
   expect(sent.uploads).toBe(1);
 });
