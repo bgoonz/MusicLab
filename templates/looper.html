@@ -2341,21 +2341,53 @@
         : Promise.resolve();
   }
 
-  // Tap tempo: the average of the last few taps; a pause of 2 seconds starts again.
+  /**
+   * One tap of a tempo: the taps so far and the BPM they give (null for the first). As the SDK's tap tempo
+   * (packages/sdk/src/ui/tap-tempo.ts): one stumbled tap is left out, two gaps at a new speed start again.
+   */
+  function tapTempo(earlier, now) {
+    const last = earlier.at(-1);
+    let taps =
+      last !== undefined && now - last <= 3300 && now > last
+        ? [...earlier, now].slice(-8)
+        : [now];
+    if (taps.length < 2) return { taps, bpm: null };
+    const gapsOf = (times) => times.slice(1).map((t, i) => t - times[i]);
+    const middle = (values) => {
+      const sorted = [...values].sort((a, b) => a - b);
+      const half = sorted.length >> 1;
+      return sorted.length % 2
+        ? sorted[half]
+        : (sorted[half - 1] + sorted[half]) / 2;
+    };
+    const near = (gap, target) => Math.abs(gap - target) <= target * 0.25;
+    let gaps = gapsOf(taps);
+    if (gaps.length >= 4) {
+      const [a, b] = gaps.slice(-2);
+      const before = middle(gaps.slice(0, -2));
+      if (near(a, b) && !near(a, before) && !near(b, before)) {
+        taps = taps.slice(-3);
+        gaps = gapsOf(taps);
+      }
+    }
+    const mid = middle(gaps);
+    let kept = gaps.filter((gap) => near(gap, mid));
+    if (!kept.length) kept = gaps.slice(-1);
+    return {
+      taps,
+      bpm: 60_000 / (kept.reduce((a, b) => a + b, 0) / kept.length),
+    };
+  }
   let taps = [];
   function tap() {
     if (lab.looper.state.length || values.mode !== "click") return;
-    const now = performance.now();
-    taps = taps
-      .filter((t) => now - t < 2000)
-      .concat(now)
-      .slice(-6);
-    if (taps.length < 2) {
+    const tapped = tapTempo(taps, performance.now());
+    taps = tapped.taps;
+    if (tapped.bpm === null) {
       message("Keep tapping…");
       return;
     }
-    const gap = (taps[taps.length - 1] - taps[0]) / (taps.length - 1);
-    values.bpm = Math.min(240, Math.max(40, Math.round(60000 / gap)));
+    values.bpm = Math.min(240, Math.max(40, Math.round(tapped.bpm)));
     $("bpm").value = values.bpm;
     message(`Tempo ${values.bpm} BPM.`);
     changed();
@@ -2449,7 +2481,13 @@
 
   $("play").addEventListener("click", () => press(playOrPause));
   $("stop").addEventListener("click", () => press(stop));
-  $("tap").addEventListener("click", tap);
+  // On the press, when the finger lands. A click from the keyboard (detail 0) has no press before it.
+  $("tap").addEventListener("pointerdown", (event) => {
+    if (event.button === 0) tap();
+  });
+  $("tap").addEventListener("click", (event) => {
+    if (event.detail === 0) tap();
+  });
   $("click").addEventListener("click", toggleClick);
   /** Undo: during an overdub's count-in it cancels that overdub, never a layer already recorded. */
   async function undo() {

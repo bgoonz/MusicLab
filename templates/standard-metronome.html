@@ -940,6 +940,7 @@
     swing.value = ["0", "0.5", "1"].includes(String(start.swing))
       ? String(start.swing)
       : "0";
+    const swung = swing.value;
     sound.value = ["beep", "wood", "woodblock", "claves", "rim"].includes(
       start.sound,
     )
@@ -967,6 +968,11 @@
     const id = String(start.pattern ?? "standard");
     if (id === "custom" ? custom : PRESETS.some((p) => p.id === id)) {
       usePattern(id);
+      // The swing last chosen for it, not the pattern's own.
+      if (!lab.settings.preset && saved?.swing !== undefined) {
+        swing.value = swung;
+        swingSteps();
+      }
       // A pattern changed by tapping since it was loaded comes back as it was left.
       if (Array.isArray(mine) && mine.length === steps.length) {
         levels = [...mine];
@@ -996,12 +1002,15 @@
 
   // ---------- Controls ----------
   // Swing only moves the off-steps within their beat: it applies from the next beat, playing on.
-  swing.addEventListener("change", () => {
+  function swingSteps() {
     steps = barSteps(
       plan,
       subdivision.value,
       swing.disabled ? 0 : Number(swing.value),
     );
+  }
+  swing.addEventListener("change", () => {
+    swingSteps();
     save();
   });
   // While it plays, a new bar or pattern starts on the next downbeat (rebuild holds the old one).
@@ -1174,7 +1183,6 @@
         if (held.plan.signature !== plan.signature) sessionBars = 0;
         takeWaitingBar(bar);
       }
-      if (beat === 0) sessionBars += 1;
       // Practice timer: it ends at an audio time, so the last beat is exact even in a hidden tab.
       if (timerEnd === null && timerSeconds() > 0)
         timerEnd = time + (timerLeft || timerSeconds());
@@ -1185,6 +1193,7 @@
         }
         return;
       }
+      if (beat === 0) sessionBars += 1; // after the timer: the bar it ends on isn't played
       const heard = held ?? { steps, levels, byBeat };
       // Speed trainer: the new tempo lands exactly on the downbeat it starts.
       if (beat === 0 && trainer.checked) {

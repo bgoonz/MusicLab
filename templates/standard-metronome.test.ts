@@ -476,3 +476,60 @@ it("Standard Metronome: a tempo chosen while it plays is saved, though Stop is n
   );
   expect(save).toHaveBeenCalledOnce();
 });
+
+it("Standard Metronome: the bar the practice timer ends on isn't counted", () => {
+  const FILE = "standard-metronome.html";
+  let beat = (_: object) => {};
+  const scope: Record<string, any> = {
+    ...{ held: null, sessionBars: 0, timerEnd: null, timerLeft: 0 },
+    ...{ timeUp: false, startBpm: 60, reached: 60 },
+    timerSeconds: () => 60,
+    byBeat: [],
+    levels: [],
+    steps: [],
+    trainer: { checked: false },
+    silentBar: () => false,
+    silentBeat: () => false,
+    setTimeout: () => 0,
+    lab: { clock: { onBeat: (then: typeof beat) => (beat = then), speed: 1 } },
+  };
+  runScript(cutScript(FILE, "lab.clock.onBeat("), scope);
+  for (let i = 0; i <= 60; i++)
+    beat({
+      ...{ time: i, bar: Math.floor(i / 4), beat: i % 4 },
+      ...{ bpm: 60, writtenBpm: 60, countingIn: false, ui: () => {} },
+    });
+  expect(scope.timeUp).toBe(true);
+  expect(scope.sessionBars).toBe(15);
+});
+
+it("Standard Metronome: a pattern comes back with the swing chosen for it", async () => {
+  const opened = async (saved: object, preset = false) => {
+    const swing = { value: "0" };
+    const scope: Record<string, any> = {
+      swing,
+      silent: { options: [] },
+      SIGNATURES: { "4/4": {} },
+      PRESETS: [{ id: "eight" }, { id: "swing" }],
+      asked: {},
+      usePattern: (id: string) => (swing.value = id === "swing" ? "1" : "0"),
+      swingSteps: vi.fn(),
+      idle: vi.fn(),
+      lab: {
+        clock: {},
+        load: async () => (preset ? null : saved),
+        settings: {
+          preset,
+          values: { signature: "4/4", swing: 0, ...(preset && saved) },
+        },
+      },
+    };
+    runScript(cutScript("standard-metronome.html", "lab.load().then("), scope);
+    await vi.waitFor(() => expect(scope.idle).toHaveBeenCalled());
+    return [swing.value, scope.swingSteps.mock.calls.length];
+  };
+  expect(await opened({ pattern: "eight", swing: 0.5 })).toEqual(["0.5", 1]);
+  expect(await opened({ pattern: "swing", swing: 0 })).toEqual(["0", 1]);
+  // A routine that names a pattern gets the pattern's own.
+  expect(await opened({ pattern: "swing" }, true)).toEqual(["1", 0]);
+});

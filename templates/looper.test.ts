@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { tapTempo } from "../packages/sdk/src/ui/tap-tempo";
 import { cutScript, runScript, standIn } from "./cut-script";
 
 /** A pause is a place in the loop on screen: the next loop starts at its top. */
@@ -373,5 +374,54 @@ describe("Looper: a volume slider dragged quickly", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("Looper: tap tempo", () => {
+  const FILE = "looper.html";
+  type Tap = (
+    earlier: number[],
+    now: number,
+  ) => { taps: number[]; bpm: number };
+  const own = runScript(
+    `${cutScript(FILE, "function tapTempo(")} return tapTempo;`,
+    {},
+  ) as Tap;
+  const bpm = (gaps: number[], tap = own) => {
+    let at = 1000;
+    let last = tap([], at);
+    for (const gap of gaps) last = tap(last.taps, (at += gap));
+    return Math.round(last.bpm);
+  };
+
+  it("leaves a stumble out and starts again at a new speed, as every other tool's", () => {
+    expect(bpm([750, 750, 750, 1125, 750])).toBe(80);
+    expect(bpm([750, 750, 750, 500, 500])).toBe(120);
+    for (const gaps of [
+      [750],
+      [750, 400],
+      [750, 750, 1125],
+      [600, 610, 4000, 500],
+      [750, 750, 750, 500, 500, 500, 510, 490, 500],
+    ])
+      expect(bpm(gaps)).toBe(bpm(gaps, tapTempo as Tap));
+  });
+
+  it("counts the press, and a key's click", () => {
+    const heard: Record<string, (event: object) => void> = {};
+    const tap = vi.fn();
+    const button = {
+      addEventListener: (type: string, then: (event: object) => void) =>
+        (heard[type] = then),
+    };
+    runScript(
+      `${cutScript(FILE, '$("tap").addEventListener("pointerdown"')} ${cutScript(FILE, '$("tap").addEventListener("click"')}`,
+      { $: () => button, tap },
+    );
+    heard.pointerdown!({ button: 0 });
+    heard.click!({ detail: 1 });
+    expect(tap).toHaveBeenCalledTimes(1);
+    heard.click!({ detail: 0 });
+    expect(tap).toHaveBeenCalledTimes(2);
   });
 });
