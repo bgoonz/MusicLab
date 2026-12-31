@@ -37,6 +37,13 @@
   gap: 0;
   overflow: hidden;
 }
+/* A day's menus hang out of the week, below its last day too; the last day keeps the round corners itself. */
+.calendar-layout .week-panel {
+  overflow: visible;
+}
+.week-grid > .day-card:last-child {
+  border-radius: 0 0 calc(var(--radius-xl) - 1px) calc(var(--radius-xl) - 1px);
+}
 .panel-head {
   display: flex;
   justify-content: space-between;
