@@ -5,7 +5,7 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-/** sandbox/wake-lock.ts shares one switch across all sounding and listening tools.
+/** sandbox/tool-view/wake-lock.ts shares one switch across all sounding and listening tools.
  * Android only honors a visible view's keepScreenOn flag. No power permission needed. */
 @CapacitorPlugin(name = "ScreenAwake")
 public class ScreenAwakePlugin extends Plugin {

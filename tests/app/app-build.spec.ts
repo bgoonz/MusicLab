@@ -997,7 +997,7 @@ test("held sideways, the top bar runs to the edges past the Dynamic Island", asy
   expect(main.x + main.width).toBeLessThanOrEqual(844 - 59);
 });
 
-/** Taps you can feel (M9, services/haptics.ts): a switch and a failed action each give one, nothing else. */
+/** Taps you can feel (M9, services/sound/haptics.ts): a switch and a failed action each give one, nothing else. */
 test.describe("taps you can feel", () => {
   const haptics = async (page: Page) =>
     (await nativeCalls(page))

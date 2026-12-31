@@ -2,7 +2,7 @@ import type { DrumHit } from "./drummer";
 
 /**
  * Recorded drum grooves: a real drummer's bars (from the Groove MIDI Dataset, CC BY 4.0; built by
- * scripts/build-grooves.ts) played through the kit instead of a programmed pattern. Each hit keeps the
+ * scripts/sounds/build-grooves.ts) played through the kit instead of a programmed pattern. Each hit keeps the
  * drummer's own timing and loudness, so the band gets a human groove, ghost notes and fills for free.
  * The chords, key and tempo are untouched: drums carry no pitch and the bars are stored in beats.
  * Pure data and maths; fetching is in samples.ts.

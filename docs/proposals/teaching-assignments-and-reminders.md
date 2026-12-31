@@ -38,16 +38,16 @@ All **Checked** in code.
 | Part | Where | State |
 | --- | --- | --- |
 | A tool link with settings | [SettingsLink.tsx](../../apps/web/src/tool/SettingsLink.tsx), [settings-link.ts](../../apps/web/src/tool/settings-link.ts) | Built. No account at either end. Carries settings only: no goal, minutes or note |
-| A shared routine or one drill at `/shared/:id` | [SharePanel.tsx](../../apps/web/src/practice/SharePanel.tsx), [shared-routines.ts](../../apps/web/src/services/shared-routines.ts) | Built. Teacher signs in; a guest student can add and play a copy |
+| A shared routine or one drill at `/shared/:id` | [SharePanel.tsx](../../apps/web/src/practice/SharePanel.tsx), [shared-routines.ts](../../apps/web/src/services/practice/shared-routines.ts) | Built. Teacher signs in; a guest student can add and play a copy |
 | Recap sent back | [PlayRoutinePage.tsx](../../apps/web/src/practice/PlayRoutinePage.tsx), [firestore.rules](../../firestore.rules) | Built. Student must sign in and tick a box, off by default |
-| Signed completion code | [codes.ts](../../apps/worker/src/teaching/codes.ts), [completion-codes.ts](../../apps/web/src/services/completion-codes.ts) | Built; needs sign-in. The secret was set on [16 December](../archive/completed-owner-tasks-2026-12-16.md#a9) |
-| Named setups | [setups.ts](../../apps/web/src/services/setups.ts), [feature note](../features/setups.md) | Built and private. Sharing one is not built |
-| Takes | [tool-takes.ts](../../apps/web/src/services/tool-takes.ts) | On the student's device only: 10 minutes, 25 MB and 60 takes at most. Four of 26 templates ask to record |
+| Signed completion code | [codes.ts](../../apps/worker/src/teaching/codes.ts), [completion-codes.ts](../../apps/web/src/services/practice/completion-codes.ts) | Built; needs sign-in. The secret was set on [16 December](../archive/completed-owner-tasks-2026-12-16.md#a9) |
+| Named setups | [setups.ts](../../apps/web/src/services/tools/setups.ts), [feature note](../features/setups.md) | Built and private. Sharing one is not built |
+| Takes | [tool-takes.ts](../../apps/web/src/services/recordings/tool-takes.ts) | On the student's device only: 10 minutes, 25 MB and 60 takes at most. Four of 26 templates ask to record |
 | Routines on the Library home | [HomeSections.tsx](../../apps/web/src/library/home/HomeSections.tsx) | Built for everyone since 17 December. Calendar and Lessons are still Beta |
-| Calendar file | [calendar-ics.ts](../../apps/web/src/services/calendar-ics.ts), [AddToCalendar.tsx](../../apps/web/src/calendar/AddToCalendar.tsx) | Built; four weeks, no alert inside, only on the Beta Calendar |
+| Calendar file | [calendar-ics.ts](../../apps/web/src/services/practice/calendar-ics.ts), [AddToCalendar.tsx](../../apps/web/src/calendar/AddToCalendar.tsx) | Built; four weeks, no alert inside, only on the Beta Calendar |
 | Due dates, rosters, grades, notifications, web push | None | Not in code |
 
-Browser tests cover one missing `/shared/` link ([b1-load-fail](../../tests/e2e/b1-load-fail.spec.ts)). I found none that
+Browser tests cover one missing `/shared/` link ([b1-load-fail](../../tests/e2e/tool-page/b1-load-fail.spec.ts)). I found none that
 shares a routine, plays it as a student and reads the recap. The parts have unit tests.
 
 ## 1. What a teacher does today, and where it breaks
@@ -165,7 +165,7 @@ started**. A drill does not know its lesson item, and the player shows only a go
 
 | The plan says | The code today | Change to the plan |
 | --- | --- | --- |
-| Store `lessonItemId`; keep a copy for deleted lessons | "Redo with AI" gives unfinished items **new ids** (`applyDigest` in [lessons.ts](../../apps/web/src/services/lessons.ts)) | Always show the copy kept on the drill. Use the id only for a link back |
+| Store `lessonItemId`; keep a copy for deleted lessons | "Redo with AI" gives unfinished items **new ids** (`applyDigest` in [lessons.ts](../../apps/web/src/services/lessons/lessons.ts)) | Always show the copy kept on the drill. Use the id only for a link back |
 | Shared copies leave lesson context out unless ticked | `goal` already holds the item's title and first details, and **is shared**. New fields would stay out, because `toSharedDrills` copies named fields only | Show the teacher exactly what goes out. Do not promise that no lesson text is shared |
 | Ask the AI for a 400-character passage per item | Not in the protocol, prompt or `PlanItem` | Leave out of version one. Details can already be 1,000 characters. If added later, drop any passage that is not found word for word in the notes |
 | Link to the closest heading in the notes | [Notes.tsx](../../apps/web/src/lessons/Notes.tsx) gives headings no address | Link to the lesson page |
@@ -243,7 +243,7 @@ One order, a cheap test before each larger step. The teacher tests use the circl
 | **1. Honest settings link** | `tool/SettingsLink.tsx`: rename the switch "Choose settings for the link" and say they start from the defaults. Filling in the teacher's current values needs a message from the tool; do not guess it from saved data | Unit test; `page-share.spec.ts` | S | None; it is a fault |
 | **2. Repair sharing** | `SharePanel.tsx`, `shared-routines.ts`, `PlayRoutinePage.tsx`, `SharedRoutinePage.tsx`: the table in section 1. A new browser test shares, imports, plays and reads the recap on the emulators | Unit and new browser test | M | Land the two branches named above first |
 | **3. Goal in the link, result by text** | New `tool/assignment-link.ts`; the three tool pages; a **Send to my teacher** button in the tool page and recap | Hostile text, long text, no share sheet, 375 px | S to M | **By hand first:** one or two teachers send today's link with the goal typed in a text. Go if at least one student replies and the teacher would do it again |
-| **4. Attach a take** | A host-side recorder on the assignment page, since most templates cannot record; `services/record-input.ts`, `download.ts`, `native/save-file.ts` | Unit test; two real phones | S to M | **By hand first:** a student sends a Voice Memo. Go if the teacher says hearing it changed the next task |
+| **4. Attach a take** | A host-side recorder on the assignment page, since most templates cannot record; `services/sound/record-input.ts`, `download.ts`, `native/save-file.ts` | Unit test; two real phones | S to M | **By hand first:** a student sends a Voice Memo. Go if the teacher says hearing it changed the next task |
 | **5. Lesson beside the drill** | `routines.ts`, `PlayRoutinePage.tsx`, `PlayRoutinePage.module.css`, `tool-bar.tsx` | The plan's tests, plus Redo with AI, a deleted lesson and two drills on one tool | S to M | **Paper test:** show one tester the goal alone, then goal and details. Go if they use the details |
 | **6. Hosted takes** | New Worker module, D1 migration, R2 bucket, upload and listening pages, privacy text, staff controls | Worker tests for size, expiry, wrong teacher, replay, deletion | M to L | Go only if **three teachers** use step 4 for two weeks and say finding files in messages is the problem |
 | **7. Phone reminder** | `apps/mobile` plugin, a `native/` module, Settings | Refuse, allow, time-zone change, restart, turn off | S to M | TE4, after 1.0.2 is public. **By hand first:** testers set a phone alarm for two weeks. Stop if fewer than two keep it on |

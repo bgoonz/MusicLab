@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { routineMinutes } from "../services/calendar";
-import { type RoutineRecord } from "../services/routines";
+import { routineMinutes } from "../services/practice/calendar";
+import { type RoutineRecord } from "../services/practice/routines";
 import { MenuItem } from "./Menu";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import styles from "./CalendarPage.module.css";
 
 const c = classes(styles);

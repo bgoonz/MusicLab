@@ -1,7 +1,7 @@
 // Before anything else runs: a sign-in code from the app leaves the address at once (handoff-fragment.ts).
 import { claimHandoffCode } from "./handoff-fragment";
 // And so does the one Google sends back when Google Drive is connected.
-import "./files/drive-return";
+import "./files/connect/drive-return";
 // First, so component modules (imported by App) come after it and can override it.
 import "@fontsource-variable/inter/wght.css";
 import "@fontsource/space-grotesk/latin-500.css";
@@ -20,7 +20,7 @@ import {
   warmChunk,
   watchForLeaving,
 } from "./app/chunk-recovery";
-import { installCaptureTracking } from "./services/audio-session";
+import { installCaptureTracking } from "./services/sound/audio-session";
 import { setLanguage, startingLanguage } from "./i18n";
 
 /** The longest the pre-rendered page waits for the app before the app draws anyway. */
@@ -35,7 +35,7 @@ window.addEventListener("vite:preloadError", onPreloadError);
 watchForLeaving(window);
 
 // Count every microphone this page opens, so the iPhone's shared audio session can follow it
-// (services/audio-session.ts). Before anything can ask for one. It also takes the page out of "auto",
+// (services/sound/audio-session.ts). Before anything can ask for one. It also takes the page out of "auto",
 // which the iPhone's silent switch mutes, before anything plays.
 installCaptureTracking();
 
@@ -52,7 +52,7 @@ if (
 // The iOS and Android app only (a build-time constant, so the website's bundle has none of this).
 const native = IS_NATIVE
   ? import("./native/shell").then((shell) => {
-      // Links to the website carry a one-time sign-in code for the account (services/sign-in-handoff.ts).
+      // Links to the website carry a one-time sign-in code for the account (services/sign-in/sign-in-handoff.ts).
       shell.startNativeShell({
         idToken: async () =>
           platform.auth.currentUser().isGuest ? null : platform.auth.idToken(),
@@ -65,7 +65,7 @@ const native = IS_NATIVE
 // another account is signed in here (docs/plans/app-to-web-sign-in.md).
 const handoffCode = IS_NATIVE ? null : claimHandoffCode();
 if (handoffCode)
-  void import("./services/sign-in-handoff").then(
+  void import("./services/sign-in/sign-in-handoff").then(
     ({ completeHandoff, switchQuestion }) =>
       completeHandoff(handoffCode, platform.auth, (current) =>
         window.confirm(switchQuestion(current)),

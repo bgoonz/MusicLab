@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import { DirectoryStore } from "./directory-store";
-import { FakeDirectory } from "./fake-directory";
+import { DirectoryStore } from "./storage/directory-store";
+import { FakeDirectory } from "./storage/fake-directory";
 import { emptyFolders } from "./FileList";
 
 it("finds the musician's own empty folders, for Move", async () => {

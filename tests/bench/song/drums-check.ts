@@ -3,7 +3,7 @@
  * `npx tsx tests/bench/song/drums-check.ts` (about a minute; no model, no sound).
  *
  * The song bench's eight songs, each with its true tune and bass (so only the rhythm reading is tested),
- * its real chord analysis, and the drum hits heard in its drum stem (apps/web/src/sandbox/drum-hits.ts).
+ * its real chord analysis, and the drum hits heard in its drum stem (apps/web/src/sandbox/chord-chart/drum-hits.ts).
  * Each is written twice: with the kit's evidence (rhythm.ts: kick, snare, backbeat) and without it.
  * 18 December 2026: 7 of the 7 songs with drums right with it, 6 of 7 without (pop-c-92 at double tempo);
  * later that day 7 of 7 both ways, so on these songs the kit no longer decides it (the band scores still need it).
@@ -13,9 +13,9 @@
  * true one; a crash counts as a hat). Its thresholds were set on the four band scores, so this is their
  * held-out check too. 18 December: kick 92, snare 96, hat 96 (90 before a hat counted by its climb).
  */
-import { analyseChords } from "../../../apps/web/src/sandbox/chord-features";
-import { drumHits } from "../../../apps/web/src/sandbox/drum-hits";
-import { SAMPLE_RATE } from "../../../apps/web/src/sandbox/transcribe";
+import { analyseChords } from "../../../apps/web/src/sandbox/chord-chart/chord-features";
+import { drumHits } from "../../../apps/web/src/sandbox/chord-chart/drum-hits";
+import { SAMPLE_RATE } from "../../../apps/web/src/sandbox/transcription/transcribe";
 import { songMap } from "../../../packages/sdk/src/song/form";
 import { WEIGHTS } from "../../../packages/sdk/src/song/rhythm";
 import { songScore } from "../../../packages/sdk/src/song/score";

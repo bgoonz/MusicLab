@@ -3,13 +3,13 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { useServices } from "../app/services";
 import { pageRead } from "../app/load-state";
-import { templateVersionOf } from "../library/template-update";
+import { templateVersionOf } from "../library/templates/template-update";
 import {
   TEMPLATES,
   currentTemplate,
   loadTemplate,
   type Template,
-} from "../library/templates";
+} from "../library/templates/templates";
 import {
   asNewTool,
   reviewBase,
@@ -17,7 +17,7 @@ import {
   type ToolRepository,
   type ToolVersionRecord,
   type VersionKind,
-} from "../services/tools";
+} from "../services/tools/tools";
 
 export interface VersionItem {
   id: string;

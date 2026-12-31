@@ -12,7 +12,7 @@ import { SoundReview } from "./sound-review/SoundReview";
 import { AdminChat } from "./docs/AdminChat";
 import { Advertising } from "./money/AdvertisingPanel";
 import { FeedbackRewards } from "./people/FeedbackRewards";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { Card, PageHeader } from "../ui";
 import { AdminHome, AdminLogList, LimitsCard, useOverview } from "./AdminHome";
 import { AdminMoneySection } from "./money/AdminMoney";

@@ -6,7 +6,7 @@ vi.mock("react", async (original) => ({
   ...(await import("../testing/mini-react")).hooks,
 }));
 const { setOffer } = vi.hoisted(() => ({ setOffer: vi.fn(async () => {}) }));
-vi.mock("../services/live", () => ({
+vi.mock("../services/lessons/live", () => ({
   addSignal: async () => {},
   clearSignals: async () => {},
   setAnswer: async () => {},

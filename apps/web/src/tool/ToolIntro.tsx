@@ -1,6 +1,6 @@
 import type { Permission } from "@practice-lab/protocol";
-import { Icon } from "../app/icons";
-import { classes } from "../app/classes";
+import { Icon } from "../app/frame/icons";
+import { classes } from "../app/interaction/classes";
 import styles from "./PermissionBadges.module.css";
 import { msg, t } from "../i18n";
 

@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { onAnnouncement } from "./announce";
-import { filesState, subscribeFiles, type FilesState } from "./location";
+import { onAnnouncement } from "./saving/announce";
+import { filesState, subscribeFiles, type FilesState } from "./storage/location";
 import { byNewest, type FileEntry, type FileStore } from "./store";
 
 /** Where My files is on this device (location.ts), kept current. */

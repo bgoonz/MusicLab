@@ -34,11 +34,11 @@ describe("Sign in with Apple (M-5)", () => {
   it("turns a second call away while the first sheet is up, without touching the first", () => {
     const busy = apple.indexOf("if self.appleCall != nil");
     expect(busy).toBeGreaterThan(-1);
-    // Rejected with a code the web side says nothing about (app/sign-in-error.ts), then nothing else.
+    // Rejected with a code the web side says nothing about (app/account/sign-in-error.ts), then nothing else.
     expect(apple.slice(busy, apple.indexOf("return", busy))).toContain(
       'call.reject("Apple sign-in is already open.", "auth/cancelled-popup-request")',
     );
-    expect(read("../web/src/app/sign-in-error.ts")).toContain(
+    expect(read("../web/src/app/account/sign-in-error.ts")).toContain(
       'code === "auth/cancelled-popup-request"',
     );
     // The first call is never rejected or replaced by the second.

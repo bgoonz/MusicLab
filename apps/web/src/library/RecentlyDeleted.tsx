@@ -1,20 +1,20 @@
-import { Sentence } from "../app/RichText";
+import { Sentence } from "../app/text/RichText";
 import { t, tn } from "../i18n";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
-import { useConfirm } from "../app/ConfirmDialog";
+import { useConfirm } from "../app/interaction/ConfirmDialog";
 import { useServices } from "../app/services";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import {
   DELETED_KEEP_DAYS,
   daysLeft,
   remainingDeleted,
   type ToolRecord,
-} from "../services/tools";
-import { savedByTool } from "../services/memory";
+} from "../services/tools/tools";
+import { savedByTool } from "../services/tools/memory";
 import { Button, Card } from "../ui";
 import { tagFor } from "./ToolCard";
-import { timeAgo } from "./files";
+import { timeAgo } from "./export/files";
 import { explainActionError } from "../app/load-state";
 import { LoadFailed } from "../app/load";
 import styles from "./RecentlyDeleted.module.css";

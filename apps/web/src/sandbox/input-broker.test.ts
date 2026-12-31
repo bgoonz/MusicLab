@@ -1,7 +1,7 @@
 import { clockShift } from "@practice-lab/sdk/output-time";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { InputBroker, explain, keepRunning } from "./input";
-import { APP_MIC_SETTING } from "../services/mic-access";
+import { APP_MIC_SETTING } from "../services/sound/mic-access";
 
 /**
  * The microphone paths of the app's InputBroker, with a fake getUserMedia and Web Audio (vitest runs in

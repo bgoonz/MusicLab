@@ -2,7 +2,7 @@ import { LESSON_LIMITS } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
-import { templateManifest } from "../library/templates";
+import { templateManifest } from "../library/templates/templates";
 import {
   applyDigest,
   applyLessonEdit,
@@ -11,22 +11,22 @@ import {
   replacesOwnWork,
   type LessonRecord,
   type PlanItem,
-} from "../services/lessons";
-import { planItemSource, routineFromLesson } from "../services/routines";
+} from "../services/lessons/lessons";
+import { planItemSource, routineFromLesson } from "../services/practice/routines";
 import { sentOrQueued } from "../services/queued-write";
-import { useLeaveWarning } from "../app/leave-warning";
-import { ActionError, useAction } from "../app/action";
+import { useLeaveWarning } from "../app/frame/leave-warning";
+import { ActionError, useAction } from "../app/interaction/action";
 import { formatLessonDate } from "./LessonsPage";
 import { Notes } from "./Notes";
 import { VideoResources } from "../videos/VideoResources";
 import { LessonScores } from "./LessonScores";
-import { lessonScores } from "../services/scores";
+import { lessonScores } from "../services/lessons/scores";
 import { CleanupStatus, useLessonCleanup } from "./useCleanup";
 import { usePageMeta } from "../app/page-meta";
-import { AiOptions } from "../app/AiOptions";
-import { AiUsage } from "../app/free-ai";
-import { useAiOff } from "../app/settings";
-import { classes } from "../app/classes";
+import { AiOptions } from "../app/ai/AiOptions";
+import { AiUsage } from "../app/ai/free-ai";
+import { useAiOff } from "../app/settings/settings";
+import { classes } from "../app/interaction/classes";
 import {
   Badge,
   Button,
@@ -38,9 +38,9 @@ import {
   Section,
 } from "../ui";
 import styles from "./LessonPage.module.css";
-import { useConfirm } from "../app/ConfirmDialog";
+import { useConfirm } from "../app/interaction/ConfirmDialog";
 import { PageLoadFailed, PageLoading, pageRead, useSlow } from "../app/load";
-import { MissingItem, deviceLesson } from "../app/MissingItem";
+import { MissingItem, deviceLesson } from "../app/account/MissingItem";
 import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
 

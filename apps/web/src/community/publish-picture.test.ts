@@ -25,19 +25,19 @@ const services = {
   user: { id: "u1", name: "Ana", isGuest: false },
 };
 vi.mock("../app/services", () => ({ useServices: () => services }));
-vi.mock("../app/settings", () => ({ useAiOff: () => false }));
-vi.mock("../app/useWarmAppCheck", () => ({ useWarmAppCheck: () => {} }));
-vi.mock("../app/ConfirmDialog", () => ({
+vi.mock("../app/settings/settings", () => ({ useAiOff: () => false }));
+vi.mock("../app/account/useWarmAppCheck", () => ({ useWarmAppCheck: () => {} }));
+vi.mock("../app/interaction/ConfirmDialog", () => ({
   useConfirm: () => ({ confirm: async () => true, dialog: null }),
 }));
-vi.mock("../app/action", () => ({
+vi.mock("../app/interaction/action", () => ({
   ActionError: () => null,
   useSignIn: () => ({ signIn: () => {}, error: null }),
 }));
-vi.mock("../services/publish-check", () => ({
+vi.mock("../services/community/publish-check", () => ({
   checkBeforePublish: mocks.check,
 }));
-vi.mock("../services/drawings", () => ({ drawTool: mocks.drawTool }));
+vi.mock("../services/tools/drawings", () => ({ drawTool: mocks.drawTool }));
 
 import { PublishPanel } from "./PublishPanel";
 

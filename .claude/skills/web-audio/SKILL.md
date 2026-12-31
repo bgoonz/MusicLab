@@ -17,7 +17,7 @@ re-tuning a sound (what it should sound like): also read [references/sound-desig
 |---|---|---|
 | Tool or template (sandbox) | `lab.sound`, `lab.clock`, `lab.render.wav`, `lab.mic`, `lab.timing` | `new AudioContext`/`OfflineAudioContext` (lint rule `audio-context`, `packages/protocol/src/lint.ts`), importing Tone |
 | SDK (`packages/sdk/src`) | Tone.js, on the one shared context | A second live context; Tone's old `Transport`/`Destination` exports (bound to `tone-stand-in.ts`) |
-| App pages (`apps/web/src`) | Raw Web Audio: mic (`sandbox/input.ts`), looper, takes, media transpose (`sandbox/mediaGraph.ts`), live lessons (`live/audio.ts`), routine chime | A new context where an existing one fits: each is an audio thread (three in a live lesson crackled) |
+| App pages (`apps/web/src`) | Raw Web Audio: mic (`sandbox/input.ts`), looper, takes, media transpose (`sandbox/media/mediaGraph.ts`), live lessons (`live/audio.ts`), routine chime | A new context where an existing one fits: each is an audio thread (three in a live lesson crackled) |
 
 In a tool, schedule every sound at the `time` the clock hands you, and move visuals inside `ui()` so they
 land when the sound is heard (it allows for `lab.timing`'s output delay). `setTimeout` is for UI only
@@ -29,10 +29,10 @@ land when the sound is heard (it allows for `lab.timing`'s output delay). `setTi
   microphone prompt or from a timer stays suspended (it silenced the count-in on the retired `/audio` page).
 - `tone-stand-in.ts` stays the SDK index's first import: no context exists until the first press.
 - App-page sound calls `preferPlayback()` first (else the silent switch mutes it), and anything that
-  opens a mic sets play-and-record before `getUserMedia` (`services/audio-session.ts`, [phones
+  opens a mic sets play-and-record before `getUserMedia` (`services/sound/audio-session.ts`, [phones
   gotchas](../../../docs/gotchas/phones.md)).
 - Close what you open on unmount (`if (ctx.state !== "closed") void ctx.close().catch(() => {})`).
-- Microphones open through `rawAudio()` (`services/raw-mic.ts`): no echo cancellation, noise
+- Microphones open through `rawAudio()` (`services/sound/raw-mic.ts`): no echo cancellation, noise
   suppression or auto gain, which remove or pump the notes a tool listens for. `stopTracks` on the way out.
 
 ## 3. Envelope and graph rules (rule ids for reviews)
@@ -69,7 +69,7 @@ land when the sound is heard (it allows for `lab.timing`'s output delay). `setTi
 
 ## 5. AudioWorklets
 
-Load from a source string with `addWorklet` (`services/raw-mic.ts`); keep detection logic a plain
+Load from a source string with `addWorklet` (`services/sound/raw-mic.ts`); keep detection logic a plain
 class with Vitest tests and embed it (`input.ts` embeds `OnsetDetector`). In `process()`: guard a
 missing input (`inputs[0]?.[0]`), return `true` while needed, and allocate nothing per 128-frame block.
 Posting a copied frame every few blocks is fine; transfer the buffer when you can.

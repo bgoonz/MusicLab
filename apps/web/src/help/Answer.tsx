@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { markdownBlocks } from "../app/markdown";
-import { Text } from "../app/RichText";
-import { sitePathOnly } from "../app/rich-text";
+import { markdownBlocks } from "../app/text/markdown";
+import { Text } from "../app/text/RichText";
+import { sitePathOnly } from "../app/text/rich-text";
 
 /**
  * An answer from page help, as light Markdown (the shared splitter, one paragraph per line), plus

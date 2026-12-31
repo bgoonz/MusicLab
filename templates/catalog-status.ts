@@ -11,7 +11,7 @@
  * - deleted: left out everywhere, admins included (except the admin panel's list, where it can be
  *   restored); its own pages send visitors to /templates.
  * Either way the HTML file stays: routines, saved copies and links that use it keep working. Removing a
- * file for good is still a code change (REMOVED_TEMPLATES in apps/web/src/library/templates.ts).
+ * file for good is still a code change (REMOVED_TEMPLATES in apps/web/src/library/templates/templates.ts).
  *
  * A third state is in the code, not the document: UNLISTED_TEMPLATES below ("unlisted").
  */

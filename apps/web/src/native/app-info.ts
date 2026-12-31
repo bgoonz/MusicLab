@@ -1,12 +1,12 @@
 /**
  * The installed app's own version and build (MARKETING_VERSION and CURRENT_PROJECT_VERSION in Xcode),
- * for the version check (app/NativeVersionGate.tsx). Only the app's build loads this (IS_NATIVE), so the
+ * for the version check (app/banners/NativeVersionGate.tsx). Only the app's build loads this (IS_NATIVE), so the
  * website never ships the plugin. Resolves null when the app can't say, which the callers treat as
  * "no news".
  */
 import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
-import type { AppPlatform } from "../app/app-versions";
+import type { AppPlatform } from "../app/banners/app-versions";
 
 export interface AppInfo {
   name: string;

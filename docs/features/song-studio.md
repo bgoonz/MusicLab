@@ -22,7 +22,7 @@ stacked under anything else.
   written down. …"), on the status line and on the empty page.
 - **Songs of any length get their notes** (fixed 18 December). The note model's library couldn't cut a recording
   whose length left one of its windows over after sixteens: about one song in sixteen, of any length, got chords
-  and no notes, with Lead sheet and Full score shut. `apps/web/src/sandbox/model-pieces.ts` puts a window of
+  and no notes, with Lead sheet and Full score shut. `apps/web/src/sandbox/transcription/model-pieces.ts` puts a window of
   silence after such a recording and hears a long one a stretch at a time; the model's answer is the same rows
   ([gotcha](../gotchas/app-sdk-tools.md)).
 - **Audio in, full score out.** The chords show while it listens; when the notes are written the **Full score
@@ -191,7 +191,7 @@ Three benches, all silent, all with known answers:
   exact performances, 59 % on human-like ones; a single line's pitches are heard right 96 % of the time. The
   misses are half or double tempo and bar lines, which Fix timing is for. `learn.ts` fits the weights in
   `rhythm.ts` from written tunes.
-- **Chord names** (`scripts/chord-accuracy.ts --engine features`, 16 recordings with their charts in
+- **Chord names** (`scripts/bench/chord-accuracy.ts --engine features`, 16 recordings with their charts in
   `tests/fixtures/chords/`; four of them, 13 to 16, have sixths, added ninths, ninths and diminished sevenths,
   added 19 December after Bryan's Gm6 came out as Gm). On the first twelve: root and major/minor right 97.2 % of
   the time, sevenths 95.1 % (unchanged). On all sixteen: the whole name right 90.7 %. A plain chord given a
@@ -213,14 +213,14 @@ beat is (`rhythm.ts`: kick, snare, backbeat), and the bass is heard alone.
 ## Tests
 
 `packages/sdk/src/song/*.test.ts`, `tests/bench/roundtrip.test.ts`, `tests/bench/band.test.ts`,
-`tests/bench/song.test.ts`, `tests/e2e/song-studio.spec.ts` (the score opening by itself, the screens, follow and
+`tests/bench/song.test.ts`, `tests/e2e/tools/songs/song-studio.spec.ts` (the score opening by itself, the screens, follow and
 jump, loop, key, fix timing kept for the next visit, save with the full score's PDF, a phone's and a tall screen's
 fit, Solo and Mute, the four staves, staying in Stems through a separation, Stems' six tracks (offer, one
 press, a waveform each, Solo and Mute on Guitar, All parts, Save downloading "Song - Guitar", Nothing heard, a
 press on a track's waveform), four tracks from a kept four-part set and from a four-file service (Save asking first
 on `/edit`), six tracks on a phone, a recorded take's offer, the sentence where separating isn't available, a song of a length the note
 model couldn't take and one over three minutes, and the page as chosen: each strum or held, kept for the next
-visit, no staff from the separated parts on one instrument's page, both MIDI files' meter, and nothing sent); `apps/web/src/sandbox/model-pieces.test.ts` (the same rows in
+visit, no staff from the separated parts on one instrument's page, both MIDI files' meter, and nothing sent); `apps/web/src/sandbox/transcription/model-pieces.test.ts` (the same rows in
 stretches as in one go). Playing is checked in Chromium only: the test
 browser's WebKit ends an MP3 in a hidden `<video>` at once ([C26](../human-tasks.md#c26) for a real iPhone).
 
@@ -274,12 +274,12 @@ UTC day at a time, nothing charged:
 - The limits are Worker settings (`STEMS_VISITOR_PER_DAY`, `STEMS_ACCOUNT_PER_DAY`, `STEMS_ALL_DAILY`;
   `apps/worker/src/config.ts`).
 
-- Code: `apps/web/src/sandbox/stems.ts` (ticket, upload, zip, keeping, mixing), `MediaPanel.tsx` (Instruments),
+- Code: `apps/web/src/sandbox/media/stems.ts` (ticket, upload, zip, keeping, mixing), `MediaPanel.tsx` (Instruments),
   `media-transcribe.ts` (one stem for `analyze` and `transcribe`), `apps/worker/src/song-studio/stems.ts` (the daily limits),
   `services/stems/app.py`. Tests: `apps/worker/src/song-studio/app-song-studio.test.ts` ("Song Studio stems"), `stems.test.ts` (seven
   files, four, a missing one of the four; a piece of other left out is the whole less it; waveforms and levels;
-  the saved file's name), `packages/protocol/src/media.test.ts`, `packages/sdk/src/recordings/media.test.ts`,
-  `services/stems/test_ticket.py` (which files the zip holds), and `tests/e2e/song-studio.spec.ts` (one press on the template's page, the
+  the saved file's name), `packages/protocol/src/media/media.test.ts`, `packages/sdk/src/recordings/media.test.ts`,
+  `services/stems/test_ticket.py` (which files the zip holds), and `tests/e2e/tools/songs/song-studio.spec.ts` (one press on the template's page, the
   player's button on `/edit`; they run only with `E2E_FREE_API=https://free.test`, since the test app has no
   Worker address otherwise; the release checks run them that way by themselves).
 - The app asks the Worker whether it can separate songs when a tool first offers it. A song that opened before
@@ -321,7 +321,7 @@ has 4 CPUs for it).
   under the front door's 140 s; the zip 41 MB. A 2-minute song 43 s from cold on the live app. `Stems.run` logs
   both times (`modal app logs practice-lab-stems`).
 - A development build can separate on the Mac instead of the service: `localStorage["practice-lab:local-stems"] =
-  "1"` with `services/stems/local_server.py` running (`apps/web/src/sandbox/local-stems.ts`).
+  "1"` with `services/stems/local_server.py` running (`apps/web/src/sandbox/media/local-stems.ts`).
 - Roll back: [docs/rollback.md](../rollback.md) (the 21 December stems row).
 
 **The service** ([E27](../human-tasks.md#e27), [log](../log/2026-12-17-e27-stems.md)). BS-RoFormer-SW (above; Demucs
@@ -403,8 +403,8 @@ unchanged: it gives the sound of each part (Stems: Solo, Mute, Save, slowed down
   job every few seconds.
 - **Not done yet:** its own beat grid for the bars, a tab from its guitar part, staccato marks, and real-recording
   benchmarks.
-- Tests: `apps/web/src/sandbox/hosted-parts.test.ts`, `local-parts.test.ts`, `media-transcribe.test.ts`,
+- Tests: `apps/web/src/sandbox/transcription/hosted-parts.test.ts`, `local-parts.test.ts`, `media-transcribe.test.ts`,
   `packages/sdk/src/song/song.test.ts` (the named parts, beams, voices, octaves, swung sixteenths),
   `packages/sdk/src/score/sheet-sounds.test.ts`, `sheet-loudness.test.ts`, `part-loudness.test.ts`, the Worker's `app-song-studio.test.ts` ("Song Studio notes"), and four in
-  `tests/e2e/song-studio.spec.ts` (the service with a stand-in Worker, run with `E2E_FREE_API`; the developer's
+  `tests/e2e/tools/songs/song-studio.spec.ts` (the service with a stand-in Worker, run with `E2E_FREE_API`; the developer's
   switch; the dialog, staves and a staff tapped; and no trace of it when off).

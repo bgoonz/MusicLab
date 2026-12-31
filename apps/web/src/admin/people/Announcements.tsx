@@ -5,13 +5,13 @@ import {
   ANNOUNCEMENT_LINK,
   announcementLive,
   type Announcement,
-} from "../../services/announcement";
+} from "../../services/community/announcement";
 import {
   MODERATION_LIMITS,
   setAnnouncement,
   watchAnnouncement,
-} from "../../services/moderation";
-import { classes } from "../../app/classes";
+} from "../../services/community/moderation";
+import { classes } from "../../app/interaction/classes";
 import { Card } from "../../ui";
 import { logAdminAction } from "../audit-log";
 import styles from "../AdminPage.module.css";

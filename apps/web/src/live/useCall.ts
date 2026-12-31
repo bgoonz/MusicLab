@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { IS_NATIVE } from "../platform";
 import type { Firestore } from "firebase/firestore";
-import { micProblem, micProblemKind } from "../services/mic-access";
+import { micProblem, micProblemKind } from "../services/sound/mic-access";
 import {
   addSignal,
   clearSignals,
@@ -11,7 +11,7 @@ import {
   watchSignals,
   type LiveRoom,
   type Role,
-} from "../services/live";
+} from "../services/lessons/live";
 import {
   callQuality,
   readStats,

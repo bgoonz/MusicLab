@@ -1,4 +1,4 @@
-import type { ServiceId } from "../cloud-name";
+import type { ServiceId } from "../connect/cloud-name";
 import { typeFor, uniqueName } from "../layout";
 import {
   checkName,

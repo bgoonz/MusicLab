@@ -43,7 +43,7 @@ built for this plan.
 | `app.ts` is closures inside `createFreeApp`                   | **Agree**                  | 40 routes, three middleware and 14 helper closures in one function. `run`, `paidRun` and `respond` are 650 lines together.                                                                                                                |
 | The test file is big because the module has no seams          | **Half**                   | `app.test.ts` is 140 tests in 20 top-level `describe` blocks that share one `setup()`. It can be split by block today, before any code moves.                                                                                             |
 | Live has 16 `useState`, Admin 15                              | **Low**                    | Per file: Admin 35, Live 23, Calendar 20, ToolFrame 21, YouTube library 21, MediaPanel 18, Audio practice 18. The sharper fact: `Room` in `LiveRoomPage.tsx` is one component of 1,041 lines with 14 `useState` and 14 `useEffect`.       |
-| Admin talks to Firestore directly; the rest uses repositories | **Mostly**                 | 48 direct Firestore calls in nine files under `admin/`, 19 of them in `AdminPage.tsx`. `live/` (three files) and `library/template-status.ts` do the same.                                                                                |
+| Admin talks to Firestore directly; the rest uses repositories | **Mostly**                 | 48 direct Firestore calls in nine files under `admin/`, 19 of them in `AdminPage.tsx`. `live/` (three files) and `library/templates/template-status.ts` do the same.                                                                                |
 | Calendar's pieces are already functions in the file           | **Agree**                  | `DayCard` 339 lines, `MonthView` 318, plus `AgendaView`, `RoutinePicker`, `RoutineTray`, `TodayStart`. Admin's sections are separate functions too. Both splits are pure moves.                                                           |
 | Templates became novels; round 2 is in flight                 | **Agree**                  | Eight templates over 1,400 lines. Round 2 has 17 templates, `controller.ts` and `ToolFrame.tsx`.                                                                                                                                          |
 | Zod is in the startup path twice                              | **Agree, not re-measured** | 25 files import `zod`, 21 of them in `packages/protocol`. The sandbox's preloaded `src-*.js` is 34.8 KiB Brotli today.                                                                                                                    |
@@ -66,7 +66,7 @@ A split conflicts with any unmerged work in the same file, so these wait.
 
 | Area                                                                                                                           | Held by                                                                   | Free when                                                      |
 | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Worker `app.ts`, `config.ts`, `build-calls.ts`; `packages/generator/src/`; `packages/protocol/src/generate.ts`                 | Cheaper AI builds (T3's line; the test runs continue in `ai-build-tests`) | Steps 2 to 4 are switched on and the In flight line is removed |
+| Worker `app.ts`, `config.ts`, `build-calls.ts`; `packages/generator/src/`; `packages/protocol/src/ai/generate.ts`                 | Cheaper AI builds (T3's line; the test runs continue in `ai-build-tests`) | Steps 2 to 4 are switched on and the In flight line is removed |
 | 17 templates, `controller.ts`, `ToolFrame.tsx`, `apps/web/src/library/`, `packages/protocol/src/settings.ts` and `messages.ts` | Template reduction round 2                                                | `claude/template-reduction-2` is merged                        |
 | Host `looper.ts` (53 changed lines)                                                                                            | `claude/looper-echo-cancel-experiment`, unmerged, waiting for Bryan       | Bryan keeps or drops the experiment                            |
 
@@ -181,7 +181,7 @@ one free build. Risk is high: money, quotas and staff-only routes.
 
 **C0.** Build with source maps through `scripts/heavy.sh`, attribute bytes to sources as
 [performance-next.md](../archive/plans/performance-next.md#measurements-zod-and-the-sandbox-bundle-nothing-changed) did,
-run `node scripts/measure-home-js.mjs`, and add the table to that file. Until this exists, nobody should
+run `node scripts/checks/measure-home-js.mjs`, and add the table to that file. Until this exists, nobody should
 choose what to cut.
 
 **C1.** Commit `82665112` marks the generator package side-effect free and preserves

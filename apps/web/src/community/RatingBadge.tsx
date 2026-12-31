@@ -2,8 +2,8 @@ import {
   RATING_MAX,
   formatRating,
   type RatingSummary,
-} from "../services/community";
-import { classes } from "../app/classes";
+} from "../services/community/community";
+import { classes } from "../app/interaction/classes";
 import { tn } from "../i18n";
 import styles from "./Ratings.module.css";
 

@@ -8,9 +8,9 @@ import {
   type ReactNode,
 } from "react";
 import { useSearchParams } from "react-router";
-import { classes } from "../../app/classes";
+import { classes } from "../../app/interaction/classes";
 import { useServices } from "../../app/services";
-import { FREE_API } from "../../services/generation";
+import { FREE_API } from "../../services/ai/generation";
 import { workerFetch } from "../../services/worker-request";
 import { Button, Card, Notice } from "../../ui";
 import { LoadingStatus } from "../../ui/LoadingStatus";

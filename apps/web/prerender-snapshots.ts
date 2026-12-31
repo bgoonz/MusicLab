@@ -53,14 +53,14 @@ import {
 import { communityRead, liveRead } from "./live-read.ts";
 import { llmsFullTxt } from "./llms.ts";
 import { sandboxAddress } from "@practice-lab/sdk/source";
-import { ABOUT_FAQ, GUIDES_FAQ } from "./src/app/public-faq.ts";
+import { ABOUT_FAQ, GUIDES_FAQ } from "./src/app/credits/public-faq.ts";
 import {
   HOME_DESCRIPTION,
   HOME_TITLE,
   PAGE_ART,
   PRACTICE_PAGES,
   guideArt,
-} from "./src/library/seo.ts";
+} from "./src/library/practice-pages/seo.ts";
 import {
   ABOUT_DETAIL,
   COMMUNITY_DETAIL,
@@ -69,7 +69,7 @@ import {
   TEMPLATES_DETAIL,
   TERMS_DETAIL,
   guideDetail,
-} from "./src/library/search-details.ts";
+} from "./src/library/practice-pages/search-details.ts";
 import {
   EMPTY_TEMPLATE_STATUS,
   fetchTemplateStatus,
@@ -554,7 +554,7 @@ try {
       path,
       title: snap.title.replace(/ \| Practice Lab community$/, ""),
       description: snap.description,
-      // Thin pages stay up for people but are kept out of search (searchIndexable in services/community.ts).
+      // Thin pages stay up for people but are kept out of search (searchIndexable in services/community/community.ts).
       indexable: data.indexable === "true",
       category: data.category ?? "",
       instrument: data.instrument ?? "",
@@ -589,7 +589,7 @@ try {
     const gone = PRACTICE_PAGES.filter((p) => !listedPractice.includes(p)).map(
       (p) => `<loc>${sitemapUrl(site, `/practice/${p.slug}`)}</loc>`,
     );
-    // A build with no site address has no sitemap (scripts/layout-shift-site.mjs).
+    // A build with no site address has no sitemap (scripts/checks/layout-shift-site.mjs).
     if (gone.length && existsSync(sitemap))
       writeFileSync(
         sitemap,

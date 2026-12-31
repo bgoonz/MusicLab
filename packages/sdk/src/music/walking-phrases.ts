@@ -5,7 +5,7 @@ import type { BassNote } from "./bass-lines";
 
 /**
  * Walking bass from real phrases: bass lines a player recorded over chord progressions (JJazzLab's
- * jjSwing phrase database, LGPL 2.1; built by scripts/build-bass-phrases.ts), cut into every 1 to 4
+ * jjSwing phrase database, LGPL 2.1; built by scripts/sounds/build-bass-phrases.ts), cut into every 1 to 4
  * bar window, then matched to the chart: a window fits when its chords change on the same beats and
  * its roots move by the same intervals, the chord kinds agree and every note on a strong beat belongs
  * to the chart's chord. The best fit (longest first, leading into the chord after it, not used lately)

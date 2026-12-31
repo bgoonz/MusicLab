@@ -1,5 +1,5 @@
 import { t } from "../i18n";
-import type { ServiceId } from "./cloud-name";
+import type { ServiceId } from "./connect/cloud-name";
 
 /**
  * My files' storage, whatever backs it (docs/plans/my-files.md#where-the-files-live): the app's Documents

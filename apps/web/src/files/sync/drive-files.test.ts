@@ -1,12 +1,12 @@
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { currentUndo } from "../../app/undo";
-import { onAnnouncement, type Announcement } from "../announce";
-import { DirectoryStore } from "../directory-store";
-import { FakeDirectory } from "../fake-directory";
-import { FakeLibrary } from "../fake-library";
-import { NativeStore } from "../native-store";
+import { currentUndo } from "../../app/interaction/undo";
+import { onAnnouncement, type Announcement } from "../saving/announce";
+import { DirectoryStore } from "../storage/directory-store";
+import { FakeDirectory } from "../storage/fake-directory";
+import { FakeLibrary } from "../storage/fake-library";
+import { NativeStore } from "../storage/native-store";
 import {
   CLOUD_FLAG,
   FOLDER_FLAG,
@@ -23,13 +23,13 @@ import {
   loadFiles,
   resetFilesForTest,
   storeForSave,
-} from "../location";
+} from "../storage/location";
 import type { FileStore } from "../store";
-import { cloudName, type ServiceId } from "../cloud-name";
-import { watchTool } from "../../services/tool-busy";
-import { takeAside } from "../drive-return";
+import { cloudName, type ServiceId } from "../connect/cloud-name";
+import { watchTool } from "../../services/tools/tool-busy";
+import { takeAside } from "../connect/drive-return";
 import { TRIES_NEW } from "../flags";
-import { offerAfterDownload, TabBlocked } from "../offer";
+import { offerAfterDownload, TabBlocked } from "../saving/offer";
 import { deviceName, DriveFiles, type DriveDeps } from "./drive-files";
 import { FakeDrive } from "./fake-drive";
 import { Dropbox } from "./dropbox";
@@ -41,8 +41,8 @@ import { memoryLocks } from "./sync-locks";
 
 /** The app's My files, over the pretend folder. */
 const phone = vi.hoisted(() => ({ store: null as unknown }));
-vi.mock("../native-store", async (original) => {
-  const real = await original<typeof import("../native-store")>();
+vi.mock("../storage/native-store", async (original) => {
+  const real = await original<typeof import("../storage/native-store")>();
   return {
     ...real,
     hasFileLibrary: () => true,

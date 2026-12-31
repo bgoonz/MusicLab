@@ -4,7 +4,7 @@ import {
   jsonByteLength,
   type HostToSandbox,
 } from "@practice-lab/protocol";
-import { LocalProgressRepository } from "../services/progress";
+import { LocalProgressRepository } from "../services/tools/progress";
 
 /**
  * A tool the page's own HTML started before the app loaded (apps/web/head-start.js), on a first visit. The app
@@ -100,7 +100,7 @@ function dropHeadStart() {
   shelf = null;
 }
 
-/** Where the app reads it as the tool starts again (services/progress.ts). */
+/** Where the app reads it as the tool starts again (services/tools/progress.ts). */
 function keep(toolId: string, data: unknown) {
   if (jsonByteLength(data) > LIMITS.stateBytes) return;
   void new LocalProgressRepository().save(toolId, data).catch(() => {

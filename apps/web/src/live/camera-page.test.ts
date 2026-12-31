@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { setLiveCallInProgress } from "../app/live-dock";
+import { setLiveCallInProgress } from "../app/frame/live-dock";
 import { loadPageAgain, needsPageLoad, pageLoadSettled } from "./camera-page";
 
 let allowed: boolean;

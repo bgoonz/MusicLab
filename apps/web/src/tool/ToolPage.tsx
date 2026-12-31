@@ -3,28 +3,28 @@ import { IS_NATIVE, siteUrl } from "../platform";
 import { usePassageSlot } from "../excerpts/passage-slot";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
-import { BuildingElsewhereNotice } from "../app/BuildingElsewhereNotice";
+import { BuildingElsewhereNotice } from "../app/banners/BuildingElsewhereNotice";
 import { useServices } from "../app/services";
-import { useTheme } from "../app/theme";
-import { downloadTool, timeAgo } from "../library/files";
+import { useTheme } from "../app/settings/theme";
+import { downloadTool, timeAgo } from "../library/export/files";
 import {
   loadTemplate,
   loadedTemplate,
   templateSource,
-} from "../library/templates";
+} from "../library/templates/templates";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import { useThumbnailCapture } from "./useThumbnailCapture";
-import type { ToolRecord, ToolVersionRecord } from "../services/tools";
+import type { ToolRecord, ToolVersionRecord } from "../services/tools/tools";
 import { PublishPanel } from "../community/PublishPanel";
 import { Ratings } from "../community/Ratings";
-import { templateKey } from "../services/community";
-import { firstPracticeStep, PRACTICE_PAGES } from "../library/seo";
+import { templateKey } from "../services/community/community";
+import { firstPracticeStep, PRACTICE_PAGES } from "../library/practice-pages/seo";
 import { ToolIntro } from "./ToolIntro";
 import { PermissionBadges } from "./PermissionBadges";
 import { useCountOpened } from "./useCountOpened";
 import { useFreePlay } from "./use-free-play";
 import { usePageMeta } from "../app/page-meta";
-import { rememberOpened } from "../services/recent";
+import { rememberOpened } from "../services/tools/recent";
 import { useDeleteTool } from "./useDeleteTool";
 import { Button, PageHeader } from "../ui";
 import { useSettingsLink } from "./SettingsLink";
@@ -36,10 +36,10 @@ import type { ToolCommand } from "./commands";
 import { addTemplateToTools } from "./add-template";
 import { AccuracyLink } from "../accuracy/AccuracyLink";
 import { t } from "../i18n";
-import { Text } from "../app/RichText";
+import { Text } from "../app/text/RichText";
 import { PageLoadFailed, PageLoading, pageRead, useSlow } from "../app/load";
-import { MissingItem, deviceTool } from "../app/MissingItem";
-import { ActionError, useAction } from "../app/action";
+import { MissingItem, deviceTool } from "../app/account/MissingItem";
+import { ActionError, useAction } from "../app/interaction/action";
 import { lostScene } from "../art/scenes";
 
 type Loaded =

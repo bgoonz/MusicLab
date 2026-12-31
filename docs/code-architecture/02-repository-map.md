@@ -38,8 +38,8 @@ Music Tool/
 | The sidebar and beta pages | `apps/web/src/app/nav.ts`, `packages/protocol/src/user-settings.ts` (`BETA_FEATURES`) |
 | Unfinished feature flags | `apps/web/src/app/features.ts` |
 | The tool iframe and its requests | `apps/web/src/sandbox/ToolFrame.tsx`, `controller.ts` |
-| Microphone and MIDI | `apps/web/src/sandbox/input.ts`, `apps/web/src/services/raw-mic.ts` |
-| The looper | `apps/web/src/sandbox/looper.ts` (host) and `packages/sdk/src/recordings/looper.ts` (what the tool calls) |
+| Microphone and MIDI | `apps/web/src/sandbox/input.ts`, `apps/web/src/services/sound/raw-mic.ts` |
+| The looper | `apps/web/src/sandbox/looper/looper.ts` (host) and `packages/sdk/src/recordings/looper.ts` (what the tool calls) |
 | How a tool is executed | `apps/sandbox/src/run.ts` |
 | Sandbox security headers | `apps/sandbox/headers.mjs` |
 | A `lab.*` method | `packages/sdk/src/lab.ts`, then [REFERENCE.md](../../packages/sdk/REFERENCE.md) |
@@ -93,9 +93,9 @@ apps/web/
     └── services/           repository interfaces and their implementations
 ```
 
-`services/` is the data layer. A file there is an interface with a guest and an account implementation, a pure module with a test beside it, or a thin client of one Worker route. Nothing in `services/` imports a component. The choice between implementations is `app/services.tsx`, described in [Data model](07-data-model.md).
+`services/` is the data layer, in folders by subject: `sign-in/`, `account/`, `ai/`, `credits/`, `community/`, `tools/`, `practice/`, `lessons/`, `sound/`, `recordings/`, `files/` and `analytics/`. What they all stand on (`firebase.ts`, `firestore.ts`, `records.ts`, `worker-request.ts`) stays at the top; `app/`, `library/`, `files/`, `sandbox/`, `packages/protocol/src`, `scripts` and `tests/e2e` are laid out the same way. A file in `services/` is an interface with a guest and an account implementation, a pure module with a test beside it, or a thin client of one Worker route. Nothing in `services/` imports a component. The choice between implementations is `app/services.tsx`, described in [Data model](07-data-model.md).
 
-The largest host files, when you need to know where the weight is: `sandbox/looper.ts`, `sandbox/controller.ts`, `sandbox/ToolFrame.tsx`, `live/LiveRoomPage.tsx`.
+The largest host files, when you need to know where the weight is: `sandbox/looper/looper.ts`, `sandbox/controller.ts`, `sandbox/ToolFrame.tsx`, `live/LiveRoomPage.tsx`.
 
 ## `apps/sandbox` — the tool runtime
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { ToolRecord } from "../../services/tools";
+import type { ToolRecord } from "../../services/tools/tools";
 import {
   readPictureFile,
   swapPictures,

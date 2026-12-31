@@ -19,8 +19,8 @@ files and store files from any tool that uses files… not show ineligible optio
   folder** (inline name field) where the store can hold an empty folder (`FileStore.makeFolder`: the website's
   folder; not the phone apps' plugin). Folders the musician made show while empty; the app's own top folders
   show only while they hold files.
-- **One chooser for opening** (`files/pick.tsx`): `PickFileDialog` lists only the files an opener's `accept`
-  takes (`acceptsFile` in `packages/protocol/src/file-pick.ts`, by extension and media type; "audio/\*" never
+- **One chooser for opening** (`files/opening/pick.tsx`): `PickFileDialog` lists only the files an opener's `accept`
+  takes (`acceptsFile` in `packages/protocol/src/storage/file-pick.ts`, by extension and media type; "audio/\*" never
   takes MIDI), newest first, with search past eight. Tools get it through `lab.files.pick({ accept })` and their
   own `<input type="file">` (the SDK answers it while the app says My files is there), with From this device
   beside it; the tool gets only the file picked. App pages get a **From My files** button beside their own Open
@@ -40,17 +40,17 @@ files and store files from any tool that uses files… not show ineligible optio
 
 ## What gets saved today
 
-Every save goes through `downloadBlob` (`services/download.ts`): a `blob:` link on the website, the share
+Every save goes through `downloadBlob` (`services/files/download.ts`): a `blob:` link on the website, the share
 sheet in the iOS app (`native/save-file.ts` → `SaveFilePlugin.swift`). The callers:
 
 | What                                                                                 | Where it's saved from                     | File                                                                                        |
 | ------------------------------------------------------------------------------------ | ----------------------------------------- | ------------------------------------------------------------------------------------------- |
-| A tool file (`.html`), every tool (`practice-lab-tools.zip`)                         | Tool page, Your tools                     | `library/files.ts`                                                                          |
+| A tool file (`.html`), every tool (`practice-lab-tools.zip`)                         | Tool page, Your tools                     | `library/export/files.ts`                                                                          |
 | A tool's own file (`lab.export`: MIDI, MusicXML, ABC, SVG, PNG, CSV, text, WAV, PDF) | Inside a tool, after "Save Groove 3.mid?" | `sandbox/save-file.ts`, `sandbox/ToolFrame.tsx`                                             |
 | A take recorded in a tool, a looper bounce                                           | The tool's takes panel                    | `sandbox/ToolFrame.tsx` (`TakeHost`, `LooperHost`)                                          |
 | A take on the Your audio page (retired 28 December)                                  | `/audio`                                  | `audio/AudioPracticePage.tsx` (its own `<a download>` today, which does nothing in the app) |
 | A lesson recording, a live lesson's transcript                                       | Live lessons                              | `live/useRecorder.ts`, `live/RecordingPanel.tsx`, `live/LiveRoomPage.tsx`                   |
-| Export my data (`practice-lab-YYYY-MM-DD.json`), Download your files (zip)           | Settings → Your data                      | `services/data.ts`, `app/SettingsPage.tsx`                                                  |
+| Export my data (`practice-lab-YYYY-MM-DD.json`), Download your files (zip)           | Settings → Your data                      | `services/data.ts`, `app/settings/SettingsPage.tsx`                                                  |
 | A calendar file (`.ics`)                                                             | Calendar                                  | `calendar/AddToCalendar.tsx`                                                                |
 
 Live lessons' "record to a folder" (`useRecorder.ts`, Chrome and Edge) writes pieces into a folder it asks
@@ -126,7 +126,7 @@ suggests picking a folder.
    row and the sidebar entry. Unit tests for the layout and the folder store (over a fake handle); an e2e
    spec that stands in a private folder for the picker.
 2. **The iPhone app** (this branch): `FileLibraryPlugin.swift`, registered in `CapacitorView.swift`; the two
-   `Info.plist` keys; `files/native-store.ts`; the fake plugin in `tests/app/fake-capacitor.ts` and an
+   `Info.plist` keys; `files/storage/native-store.ts`; the fake plugin in `tests/app/fake-capacitor.ts` and an
    app-build test; checked in the Simulator. Ships in the next TestFlight build (a human task for Bryan's
    phone check).
 3. **Android** is in the local guest preview (17 December).
@@ -135,7 +135,7 @@ suggests picking a folder.
 
 ## Checks
 
-- `npm run checks` (typecheck, lint, unit tests, Worker tests), the new `tests/e2e/my-files.spec.ts`, every
+- `npm run checks` (typecheck, lint, unit tests, Worker tests), the new `tests/e2e/library/my-files.spec.ts`, every
   spec that waits for a download (they keep passing: with no folder picked, saves are still downloads), and
   `npm run test:app` for the app build.
 - Simulator: save a take, find it in My files and in the Files app, share it, rename, move and delete it.

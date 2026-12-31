@@ -17,7 +17,7 @@ interface Listening {
   onend: () => void;
 }
 const { made } = vi.hoisted(() => ({ made: [] as unknown[] }));
-vi.mock("../services/speech", () => ({
+vi.mock("../services/lessons/speech", () => ({
   speechSupported: () => true,
   recognizer: () =>
     class {

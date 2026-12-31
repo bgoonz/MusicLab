@@ -1,9 +1,9 @@
-import { Sentence } from "../app/RichText";
+import { Sentence } from "../app/text/RichText";
 import { t } from "../i18n";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { onBackgroundFinish, type BuildEntry } from "../services/build-history";
-import { classes } from "../app/classes";
+import { onBackgroundFinish, type BuildEntry } from "../services/ai/build-history";
+import { classes } from "../app/interaction/classes";
 import { IconButton } from "../ui";
 import styles from "./BuildHistory.module.css";
 

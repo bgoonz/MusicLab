@@ -13,20 +13,20 @@ import { createPortal } from "react-dom";
 import { Link, useNavigate, useParams } from "react-router";
 import type { Firestore } from "firebase/firestore";
 import { useServices } from "../app/services";
-import { useAiOff } from "../app/settings";
+import { useAiOff } from "../app/settings/settings";
 import { usePageMeta } from "../app/page-meta";
-import { classes } from "../app/classes";
-import { useConfirm } from "../app/ConfirmDialog";
+import { classes } from "../app/interaction/classes";
+import { useConfirm } from "../app/interaction/ConfirmDialog";
 import {
   setLiveCallInProgress,
   useLessonStopped,
   useLiveDock,
   type DockView,
-} from "../app/live-dock";
+} from "../app/frame/live-dock";
 import { FloatingCall } from "./FloatingCall";
 import { Stage } from "./Stage";
-import type { AppUser } from "../services/auth";
-import { changeLesson, newLesson } from "../services/lessons";
+import type { AppUser } from "../services/sign-in/auth";
+import { changeLesson, newLesson } from "../services/lessons/lessons";
 import {
   LIVE_KEEP_DAYS,
   addSegment,
@@ -45,19 +45,19 @@ import {
   type LiveRoom,
   type Role,
   type TranscriptSegment,
-} from "../services/live";
-import { safeFileName } from "../services/recordings";
-import { downloadBlob } from "../services/download";
+} from "../services/lessons/live";
+import { safeFileName } from "../services/lessons/recordings";
+import { downloadBlob } from "../services/files/download";
 import { LESSONS } from "../files/layout";
-import { toDateKey } from "../services/calendar";
+import { toDateKey } from "../services/practice/calendar";
 import { CleanupStatus, useLessonCleanup } from "../lessons/useCleanup";
 import { LiveGate } from "./LivePage";
 import { useCall, type CallStatus } from "./useCall";
 import { closeLiveAudio, resumeLiveAudio } from "./audio";
-import { createScreenAwake } from "../sandbox/wake-lock";
+import { createScreenAwake } from "../sandbox/tool-view/wake-lock";
 import { PreCallCheck } from "./PreCallCheck";
 import { useTranscriber } from "./useTranscriber";
-import { CopyButton } from "../app/CopyButton";
+import { CopyButton } from "../app/interaction/CopyButton";
 import { useIceServers } from "./useIceServers";
 import { useSharedMetronome } from "./useSharedMetronome";
 import { useFullScreen } from "./useFullScreen";
@@ -74,7 +74,7 @@ import {
 import { noticeIsMine, whoRecords } from "./recording";
 import { nameSpeakers } from "./side-names";
 import { sentOrQueued } from "../services/queued-write";
-import { ActionError, useSignOut } from "../app/action";
+import { ActionError, useSignOut } from "../app/interaction/action";
 import { NotFoundPage, PageLoadFailed, pageRead } from "../app/load";
 import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
@@ -102,7 +102,7 @@ export function LiveRoomPage() {
 }
 
 /**
- * The lesson's place on its page. The call itself is handed to the app's live dock (app/live-dock.tsx),
+ * The lesson's place on its page. The call itself is handed to the app's live dock (app/frame/live-dock.tsx),
  * which keeps it going when you go to another page; there it shows as a small window you can move.
  * Coming back draws it here again, with nothing lost.
  */

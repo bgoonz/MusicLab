@@ -1,5 +1,5 @@
 import { ADS_ISSUES, ADS_LINKS, ADS_REVIEW } from "./advertising";
-import { classes } from "../../app/classes";
+import { classes } from "../../app/interaction/classes";
 import { Card } from "../../ui";
 import styles from "../AdminPage.module.css";
 

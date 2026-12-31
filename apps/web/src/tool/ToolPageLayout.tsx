@@ -1,4 +1,4 @@
-import { scrollBehavior } from "../app/motion";
+import { scrollBehavior } from "../app/interaction/motion";
 import { listenForToolSwipe, type ToolDirection } from "@practice-lab/protocol";
 import {
   useContext,
@@ -10,8 +10,8 @@ import {
 } from "react";
 import { ToolNeighbors } from "./ToolRoute";
 import { Link, useNavigate } from "react-router";
-import { classes } from "../app/classes";
-import { Icon } from "../app/icons";
+import { classes } from "../app/interaction/classes";
+import { Icon } from "../app/frame/icons";
 import { IS_NATIVE } from "../platform";
 import { Button, ButtonLink } from "../ui";
 import { t } from "../i18n";
@@ -23,7 +23,7 @@ import {
   TOOL_BAR_BUTTON,
   TOOL_BAR_LABEL,
   type ToolBarParts,
-} from "../sandbox/tool-bar";
+} from "../sandbox/tool-view/tool-bar";
 
 export type { ToolBarParts };
 import styles from "./ToolPageLayout.module.css";

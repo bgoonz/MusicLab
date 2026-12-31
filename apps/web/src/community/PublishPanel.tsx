@@ -1,13 +1,13 @@
 import { forgetPublishedIds } from "../library/published-ids";
-import { scrollBehavior } from "../app/motion";
+import { scrollBehavior } from "../app/interaction/motion";
 import { useEffect, useRef, useState, type Ref } from "react";
-import { useWarmAppCheck } from "../app/useWarmAppCheck";
+import { useWarmAppCheck } from "../app/account/useWarmAppCheck";
 import { useServices } from "../app/services";
-import { useAiOff } from "../app/settings";
-import { checkBeforePublish } from "../services/publish-check";
-import { drawTool } from "../services/drawings";
-import { FREE_API } from "../services/generation";
-import { myModeration, type ModerationRecord } from "../services/moderation";
+import { useAiOff } from "../app/settings/settings";
+import { checkBeforePublish } from "../services/community/publish-check";
+import { drawTool } from "../services/tools/drawings";
+import { FREE_API } from "../services/ai/generation";
+import { myModeration, type ModerationRecord } from "../services/community/moderation";
 import { CATEGORIES, type Category } from "@practice-lab/protocol";
 import {
   INSTRUMENTS,
@@ -20,17 +20,17 @@ import {
   tagLabel,
   type PublishedTool,
   type RatingSummary,
-} from "../services/community";
-import type { ToolRecord, ToolVersionRecord } from "../services/tools";
+} from "../services/community/community";
+import type { ToolRecord, ToolVersionRecord } from "../services/tools/tools";
 import { RatingBadge } from "./Ratings";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { Button, ButtonLink, Field, FieldRow, TryAgain } from "../ui";
 import styles from "./PublishPanel.module.css";
-import { useConfirm } from "../app/ConfirmDialog";
-import { ActionError, useSignIn } from "../app/action";
+import { useConfirm } from "../app/interaction/ConfirmDialog";
+import { ActionError, useSignIn } from "../app/interaction/action";
 import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
-import { Sentence } from "../app/RichText";
+import { Sentence } from "../app/text/RichText";
 
 const c = classes(styles);
 

@@ -60,20 +60,20 @@ import {
   type Tool,
   type ToolDirection,
 } from "@practice-lab/protocol";
-import { keepDataOnDevice, tellSaveFailed } from "../services/keep-data";
+import { keepDataOnDevice, tellSaveFailed } from "../services/account/keep-data";
 import {
   isProgressStoreError,
   type ProgressRepository,
-} from "../services/progress";
-import { loadLatency, onLatencyChange } from "../services/latency";
+} from "../services/tools/progress";
+import { loadLatency, onLatencyChange } from "../services/sound/latency";
 import {
   onOutputChange,
   outputForTool,
   refreshOutput,
   saveOutputOffset,
-} from "../services/output-device";
-import { isCapturing, onCaptureChange } from "../services/audio-session";
-import { lockScreenSound } from "../services/phone-sound";
+} from "../services/sound/output-device";
+import { isCapturing, onCaptureChange } from "../services/sound/audio-session";
+import { lockScreenSound } from "../services/sound/phone-sound";
 import {
   judgesTiming,
   needsSoundCheck,
@@ -81,9 +81,9 @@ import {
   runSoundCheck,
   skipSoundCheck,
   type SoundCheckState,
-} from "./sound-check";
+} from "./sound-check/sound-check";
 import { InputBroker } from "./input";
-import { cancelSongTranscription } from "./transcribe";
+import { cancelSongTranscription } from "./transcription/transcribe";
 import { sandboxAddress } from "@practice-lab/sdk/source";
 import { takeHeadStart } from "./head-start";
 import { sandboxPage } from "./offline-sandbox";
@@ -91,7 +91,7 @@ import { IS_NATIVE } from "../platform";
 import {
   instrumentSounds,
   onInstrumentSoundsChange,
-} from "../services/instrument-sounds";
+} from "../services/sound/instrument-sounds";
 import styles from "./controller.module.css";
 
 /**
@@ -199,7 +199,7 @@ export interface SandboxOptions {
    */
   storageKey?: string;
   /**
-   * Storage keys of templates retired into this one (library/templates.ts, retiredInto), whose saved
+   * Storage keys of templates retired into this one (library/templates/templates.ts, retiredInto), whose saved
    * progress the tool may read with lab.carried(). Only for a template opened as itself.
    */
   carriedFrom?: readonly string[];
@@ -207,7 +207,7 @@ export interface SandboxOptions {
   settings?: SettingValues | null;
   /**
    * Items to bring back, for tools that declare "review": true: plain words, or items with their
-   * review box and due date (spaced repetition, services/review.ts).
+   * review box and due date (spaced repetition, services/practice/review.ts).
    */
   review?: readonly (string | ReviewItem)[] | null;
   /** Starting values from the musician's preferences (e.g. { bpm: 90 }), used where nothing else is set. */
@@ -266,7 +266,7 @@ export interface SandboxOptions {
     handle(request: TakesRequest, activated: boolean): Promise<unknown>;
   };
   /**
-   * Where lab.memory keeps this person's items and files (services/memory.ts). Items are filed under
+   * Where lab.memory keeps this person's items and files (services/tools/memory.ts). Items are filed under
    * the storage key, like progress. Without it, lab.memory isn't available here.
    */
   memory?: MemoryBackend;
@@ -322,7 +322,7 @@ export interface SandboxOptions {
   retryStart?: boolean;
   /**
    * The tool is one of the site's own templates, unchanged, and this is its file (templateSource in
-   * library/templates.ts): the sandbox loads only the parts of the SDK it names. Without it, the whole SDK.
+   * library/templates/templates.ts): the sandbox loads only the parts of the SDK it names. Without it, the whole SDK.
    */
   template?: string;
 }
@@ -338,7 +338,7 @@ const OPEN_FILE_ANSWER_MS = 5_000;
  * How long after the sandbox page loaded its "ready" may take. The page says ready as its scripts finish,
  * and its load event waits for them, so silence past this means a script didn't load: just after a sandbox
  * deploy, Cloudflare can answer the page from one deployment and a script from the other (a 404 for a
- * moment; scripts/carry-sandbox-assets.mjs). The page is then loaded once more, with a full start limit.
+ * moment; scripts/release/carry-sandbox-assets.mjs). The page is then loaded once more, with a full start limit.
  */
 export const READY_AFTER_LOAD_MS = 3_000;
 
@@ -466,7 +466,7 @@ export class SandboxController {
 
   /**
    * Whether any microphone is open on the app page reaches the tool, whose SDK sets the iPhone's
-   * shared audio session to match and resumes its sound (services/audio-session.ts).
+   * shared audio session to match and resumes its sound (services/sound/audio-session.ts).
    */
   #stopCaptureWatch = onCaptureChange((on) => {
     if (this.#ready && this.#status !== "stopped")
@@ -692,7 +692,7 @@ export class SandboxController {
 
   /**
    * Give the tool one file for its `<input type="file" id={input}>`, as if it had been picked there. Only for the
-   * app's own templates, after a press on that file in My files (files/open-in.ts). False when the tool didn't
+   * app's own templates, after a press on that file in My files (files/opening/open-in.ts). False when the tool didn't
    * say it took it: a sandbox from before "open-file" drops the message.
    */
   async openFile(file: File, input: string): Promise<boolean> {

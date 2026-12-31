@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { Icon } from "../../app/icons";
-import { classes } from "../../app/classes";
+import { Icon } from "../../app/frame/icons";
+import { classes } from "../../app/interaction/classes";
 import { LoadFailed } from "../../app/load";
 import { useServices } from "../../app/services";
-import { showNotice, showUndo } from "../../app/undo";
+import { showNotice, showUndo } from "../../app/interaction/undo";
 import { t, tn } from "../../i18n";
 import {
   bySetupNewest,
@@ -12,10 +12,10 @@ import {
   restoreSetup,
   setupPath,
   type SetupRecord,
-} from "../../services/setups";
-import type { ToolRecord } from "../../services/tools";
+} from "../../services/tools/setups";
+import type { ToolRecord } from "../../services/tools/tools";
 import { Section } from "../../ui";
-import { timeAgo } from "../files";
+import { timeAgo } from "../export/files";
 import home from "./Home.module.css";
 import styles from "./YourSetups.module.css";
 

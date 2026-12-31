@@ -87,7 +87,7 @@ The page's own fonts (82 KiB) also wait until the tool can be played, on a first
 ### Keeping it
 
 `npm run checks -- release` has two stages for it, on the built and pre-rendered site: `speed` holds each page to download limits
-(`npm run speed:check`, `scripts/speed-budget.mjs`; bytes, because they are the same on a busy Mac) and waits for the app to take each
+(`npm run speed:check`, `scripts/checks/speed-budget.mjs`; bytes, because they are the same on a busy Mac) and waits for the app to take each
 tool over; `first-visit` checks in three browsers that a running tool goes over whole (`npm run test:first-visit`). All the
 tests of the hand-over: `npm run test:layout-shift`. Times are measured by hand against 2.4 s.
 
@@ -103,11 +103,11 @@ scripts/heavy.sh npm run speed:ready   # builds the app and the sandbox, then ti
 npm run speed:home                      # reads that app build (apps/web/dist-e2e-speed); also prints the entry chunk alone
 ```
 
-- **`npm run speed:home`** (`scripts/measure-home-js.mjs`): every script the homepage loads, idle loads included,
+- **`npm run speed:home`** (`scripts/checks/measure-home-js.mjs`): every script the homepage loads, idle loads included,
   in Brotli bytes, against a **225 KiB** budget (the goal was 300). It exits 1 over the budget (`--report-only` never fails;
   `--budget-kib N` tries another). The budget is on the total, as this plan has always defined it; the entry chunk
   alone is printed beside it.
-- **`npm run speed:ready`** (`scripts/measure-ready.ts`): time from opening a daily-five page to its first action
+- **`npm run speed:ready`** (`scripts/checks/measure-ready.ts`): time from opening a daily-five page to its first action
   being enabled (Play, Start drone, Start listening, Record, Search YouTube, Open a recording), on a Pixel 7
   screen with Lighthouse's Slow 4G (1.6 Mbps, 150 ms) and a 4x slower processor, a cold cache and a new browser
   for every run, the median of three against **2.4 s** (the goal is 2.5). Chromium runs muted (`tests/mute.ts`) and with site

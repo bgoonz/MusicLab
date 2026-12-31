@@ -3,13 +3,13 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { explainError } from "../app/load-state";
 import { sentOrQueued } from "../services/queued-write";
 import { useServices } from "../app/services";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import {
   barsLabel,
   newExcerptRecord,
   toExcerpt,
   type ExcerptRecord,
-} from "../services/excerpts";
+} from "../services/lessons/excerpts";
 import { practiceExamples } from "./practice-examples";
 import type { ParsedPart, ParsedScore } from "./musicxml";
 import { readPastedTab, readScoreFile } from "./read-score";
@@ -21,7 +21,7 @@ import {
   type LibraryEntry,
 } from "./score-library";
 import styles from "./ExcerptPicker.module.css";
-import { useConfirm } from "../app/ConfirmDialog";
+import { useConfirm } from "../app/interaction/ConfirmDialog";
 import { Button, Card, Field } from "../ui";
 
 const c = classes(styles);
@@ -50,7 +50,7 @@ type Editing =
 const chosenKey = (toolKey: string) => `practice-lab:excerpt-for:${toolKey}`;
 
 /** Files the import button offers: MusicXML, Guitar Pro and text tab (read-score.ts tells them apart). */
-import { FromMyFiles } from "../files/pick";
+import { FromMyFiles } from "../files/opening/pick";
 
 const SCORE_ACCEPT = [
   ".musicxml",

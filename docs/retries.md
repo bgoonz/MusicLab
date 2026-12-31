@@ -13,7 +13,7 @@ Bryan, 29 December 2026: every call that may fail gets a retry that makes sense 
 - It stops when the person leaves or cancels (the `signal`), and at once when the device is offline, except for saving.
 - One layer only. Where a library or a loop already asks again, the call inside it is `never`.
 - When the tries run out on something a person waits for, one small notice floats at the bottom of the screen with the reason and
-  **Try again**: `<RetryNotice>` (`apps/web/src/app/RetryNotice.tsx`). Nothing on the page moves. One press does it, and a read is also
+  **Try again**: `<RetryNotice>` (`apps/web/src/app/interaction/RetryNotice.tsx`). Nothing on the page moves. One press does it, and a read is also
   tried again when the connection returns. Several failures at once share one notice. Closed, it stays as a line in its place.
 - It isn't used where it wouldn't help: quiet retries show nothing, a whole page that didn't load says so itself, and a failed Save
   or Send says why beside the button that was pressed, which is still there to press.

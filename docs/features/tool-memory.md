@@ -48,7 +48,7 @@ Settings panel with the other settings (Score Player does this). A `<lab-shelf>`
 ## Limits and safety
 
 The same rules run in the app and in a downloaded tool file:
-`handleMemoryRequest` in [protocol/memory.ts](../../packages/protocol/src/memory.ts).
+`handleMemoryRequest` in [protocol/memory.ts](../../packages/protocol/src/storage/memory.ts).
 
 | Limit                              | Value                                               |
 | ---------------------------------- | --------------------------------------------------- |
@@ -87,10 +87,10 @@ How the rules keep things safe:
 
 | Area     | Files                                                                                                                                                                                                                                                                                |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Protocol | `packages/protocol/src/memory.ts`: schemas, limits, the handler, and an in-page backend. `"memory"` is in `REQUEST_METHODS`.                                                                                                                                                         |
+| Protocol | `packages/protocol/src/storage/memory.ts`: schemas, limits, the handler, and an in-page backend. `"memory"` is in `REQUEST_METHODS`.                                                                                                                                                         |
 | SDK      | `packages/sdk/src/saving/memory.ts` (`lab.memory`), `ui/elements/shelf.ts` (`<lab-shelf>`), and `standalone-memory.ts` (IndexedDB, for a downloaded tool file).                                                                                                                             |
-| App      | `services/memory.ts`: device items, the file store, the backend, moving a guest's items, and forgetting a tool's items. `FirestoreMemoryRepository` in `services/firestore.ts`. `services.memory` and `services.memoryFiles`. `ToolFrame` passes the backend to `SandboxController`. |
-| Settings | `app/ToolMemory.tsx`                                                                                                                                                                                                                                                                 |
+| App      | `services/tools/memory.ts`: device items, the file store, the backend, moving a guest's items, and forgetting a tool's items. `FirestoreMemoryRepository` in `services/firestore.ts`. `services.memory` and `services.memoryFiles`. `ToolFrame` passes the backend to `SandboxController`. |
+| Settings | `app/settings/ToolMemory.tsx`                                                                                                                                                                                                                                                                 |
 
 Tests:
 
@@ -100,7 +100,7 @@ Tests:
   The plain `vitest run` skips it. It covers the owner, another account, a guest and an admin; ids,
   sizes and shape; tool and shelf fixed; and the neighbouring rules (tools, progress, settings, admin
   reads, Community, the catch-all);
-- browser tests: `tests/e2e/score-player.spec.ts`, `tests/e2e/shelf-phone.spec.ts` (iPhone, WebKit);
+- browser tests: `tests/e2e/tools/scores/score-player.spec.ts`, `tests/e2e/tool-page/shelf-phone.spec.ts` (iPhone, WebKit);
 - with an account: `tests/live/tool-memory.spec.ts` in the live suite (`npm run test:e2e:live`,
   Auth and Firestore emulators): a guest's score moves into the account on sign-in, a second device
   sees it as "file on another device", and Settings → Kept by tools deletes it.

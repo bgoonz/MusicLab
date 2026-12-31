@@ -1,4 +1,4 @@
-import { dayKey } from "../services/analytics";
+import { dayKey } from "../services/analytics/analytics";
 
 const DAY = 86_400_000;
 export const since = (days: number) => Date.now() - days * DAY;

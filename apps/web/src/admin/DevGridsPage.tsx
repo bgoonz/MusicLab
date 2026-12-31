@@ -4,10 +4,10 @@ import {
   FORMER_OWNER_ID,
   FORMER_OWNER_NAME,
   type PublishedTool,
-} from "../services/community";
-import type { ModerationRecord } from "../services/moderation";
-import type { Profile } from "../services/profiles";
-import type { AdminRewardFeedback } from "../services/reward-feedback";
+} from "../services/community/community";
+import type { ModerationRecord } from "../services/community/moderation";
+import type { Profile } from "../services/account/profiles";
+import type { AdminRewardFeedback } from "../services/credits/reward-feedback";
 import { Card, PageHeader } from "../ui";
 import {
   AccountsGrid,
@@ -29,7 +29,7 @@ import {
   sumDays,
   type DayCounts,
 } from "./admin-grids";
-import { COUNTERS, type Counter } from "../services/analytics";
+import { COUNTERS, type Counter } from "../services/analytics/analytics";
 import type { Service } from "./system/services";
 
 /**

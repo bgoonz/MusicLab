@@ -10,10 +10,10 @@ the SDK or the app, and they make no sound. First baseline: 11 December 2026, br
 | Bench   | Short run (goes with the other tests)                                                                                     | Report run                                                                               | Results                                                                     |
 | ------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | Tuner   | `npx vitest run tests/bench/tuner.test.ts`, about 20 s; also part of the root `npx vitest run`                            | `npm run listen:tuner`, about 11 minutes                                                 | `.cache/listening-bench/tuner-report.md` (short: `tuner-report-short.md`)   |
-| Clock   | `npx playwright test tests/e2e/listening-clock.spec.ts`, 4 runs of 12 s (slowed + hidden), about 1.5 minutes; also part of the e2e suite     | `npm run listen:clock`, 12 runs of 10 minutes, about 2 hours, through `scripts/heavy.sh` | `.cache/listening-bench/clock/600s/report.md` (short: `clock/12s/`)         |
+| Clock   | `npx playwright test tests/e2e/tool-page/listening-clock.spec.ts`, 4 runs of 12 s (slowed + hidden), about 1.5 minutes; also part of the e2e suite     | `npm run listen:clock`, 12 runs of 10 minutes, about 2 hours, through `scripts/heavy.sh` | `.cache/listening-bench/clock/600s/report.md` (short: `clock/12s/`)         |
 | Tap     | `npx vitest run tests/bench/tap.test.ts`, about 2 s; also part of the root `npx vitest run`                               | `npm run listen:tap`, about 10 seconds                                                   | `.cache/listening-bench/tap-report.md` (short: `tap-report-short.md`)       |
 | Chords  | `npx vitest run tests/bench/chords.test.ts`, about 20 s; also part of the root `npx vitest run`                           | `npm run listen:chords`, about 15 minutes, through `scripts/heavy.sh`                    | `.cache/listening-bench/chords-report.md` (short: `chords-report-short.md`) |
-| Latency | `npx playwright test tests/e2e/listening-latency.spec.ts`, 2 outputs (wired, bluetooth-250), under 2 minutes; also in the e2e suite | `npm run listen:latency`, 60 s phases, about 13 minutes, through `scripts/heavy.sh`      | `.cache/listening-bench/latency/60s/report.md` (short: `latency/12s/`)      |
+| Latency | `npx playwright test tests/e2e/tool-page/listening-latency.spec.ts`, 2 outputs (wired, bluetooth-250), under 2 minutes; also in the e2e suite | `npm run listen:latency`, 60 s phases, about 13 minutes, through `scripts/heavy.sh`      | `.cache/listening-bench/latency/60s/report.md` (short: `latency/12s/`)      |
 
 - Both write to the git-ignored `.cache/listening-bench/`. The reports are Markdown: copy tables from them.
 - The clock bench starts the e2e dev servers. If another session's server holds 5173/5174, use spare
@@ -158,7 +158,7 @@ instrument in a room, and every note here is equally loud.
 **Two paths, as the app runs them.**
 
 - **Mic** (`lab.mic.start({ chords: true })`, what Chord Change Minute listens with): an 8192-point spectrum
-  every 80 ms through `chordPitches` (`apps/web/src/sandbox/chord-spectrum.ts`), then the tool's vote of two
+  every 80 ms through `chordPitches` (`apps/web/src/sandbox/chord-chart/chord-spectrum.ts`), then the tool's vote of two
   readings in three. "Right" is exactly the chord's pitch classes, which is close to the tool's own rule (it
   also lets a fifth the shown shape leaves out be missing). Readings are judged from 0.25 s in.
 - **Recording** (the old "Find the chords", and "Guess the notes"). **Find the chords now uses `lab.media.analyze`, which
@@ -173,13 +173,13 @@ app's source.
 
 **What it checks.** The output timing feature (`lab.timing`, `packages/sdk/src/timing/timing.ts`): every speaker
 or pair of headphones plays some time L late, which the browser may not report. The app's automatic sound
-check (`apps/web/src/sandbox/sound-check.ts`) plays a few chirps and finds them in what the microphone hears;
+check (`apps/web/src/sandbox/sound-check/sound-check.ts`) plays a few chirps and finds them in what the microphone hears;
 on headphones what it finds beyond the browser's figure becomes that output's offset, and on a speaker
 (where a round trip can't tell the speaker's unreported delay from the microphone's) the browser's own
 figure is kept and the rest goes to the microphone's latency. From then on beat lights wait for it (`info.ui()` runs at beat time + offset) and taps are
 read back by it (`lab.clock.inputTime()` = audio clock − offset), and the app keeps one offset per output.
 
-**What it runs** (`tests/e2e/listening-latency.spec.ts`). The Timing Trainer (`gap-click-ramp`) on its
+**What it runs** (`tests/e2e/tool-page/listening-latency.spec.ts`). The Timing Trainer (`gap-click-ramp`) on its
 practice page in muted headless Chromium (`--mute-audio`, `--disable-audio-output`), Silent bars, tap
 input, 80 BPM, one bar of clicks and one silent (so the tool scores a cycle even in a short run). Five
 simulated outputs, each in a fresh page (the microphone's own delay stored as 0): speaker 30 ms, wired 12 ms, Bluetooth 150,
@@ -330,7 +330,7 @@ Made-up tones, every semitone from A0 to C8, clean:
 ### Tuner after the fixes, 11 December 2026
 
 Branch `claude/lucid-gauss-a67699`: the detector fixes in `packages/sdk/src/input/pitch.ts` and the
-sample fixes from `scripts/retune-samples.ts` ([below](#what-was-fixed)). Full run, all 546 recorded notes
+sample fixes from `scripts/sounds/retune-samples.ts` ([below](#what-was-fixed)). Full run, all 546 recorded notes
 (the organ now counts like any other instrument); the baseline's all-546 figure in brackets.
 
 | Condition  |  Right note % | Octave slips % | Other wrong % |    Median ¢ | 95th ¢ |     Heard % | Shown right % |
@@ -742,7 +742,7 @@ is met for clicks, claves and the made clap, and for loud taps without a running
 
 ## What the bench found in the samples themselves
 
-Fixed on 11 December by `scripts/retune-samples.ts` (`npx tsx scripts/retune-samples.ts --dry` lists
+Fixed on 11 December by `scripts/sounds/retune-samples.ts` (`npx tsx scripts/sounds/retune-samples.ts --dry` lists
 anything left). Bryan has not listened to the changed notes yet.
 
 - **Every organ sample also sounded an octave lower: fixed.** Each organ note is a drawbar registration on

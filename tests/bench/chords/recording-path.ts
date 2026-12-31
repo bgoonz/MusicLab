@@ -1,7 +1,7 @@
 /**
  * The recording's chord path, as the app runs it: the recording decoded to 22 050 Hz mono, Spotify's
  * Basic Pitch model (the one the app serves, apps/web/public/models/basic-pitch) with the settings of
- * apps/web/src/sandbox/transcribe-worker.ts, the app's own `toNotes`, and then
+ * apps/web/src/sandbox/transcription/transcribe-worker.ts, the app's own `toNotes`, and then
  * `lab.theory.chordTimeline` (Transcribe by Ear's "Find the chords") and `lab.theory.chordsIn` (its
  * "Guess the notes").
  *
@@ -15,8 +15,8 @@ import * as tf from "@tensorflow/tfjs";
 import {
   decodePoly,
   type Posterior,
-} from "../../../apps/web/src/sandbox/note-lines";
-import { toNotes } from "../../../apps/web/src/sandbox/transcribe";
+} from "../../../apps/web/src/sandbox/transcription/note-lines";
+import { toNotes } from "../../../apps/web/src/sandbox/transcription/transcribe";
 import { fullTheory } from "../../../packages/sdk/src/theory/theory-full";
 
 export const MODEL_RATE = 22_050;

@@ -9,7 +9,7 @@ import {
 } from "./helpers";
 
 // Recovery and data safety (practice improvements rank 4; pass 3 D-1 and D-3). Settings after a failed
-// read (D-2) are covered by apps/web/src/app/settings-sync.test.ts: the guest store can't fail a read here.
+// read (D-2) are covered by apps/web/src/app/settings/settings-sync.test.ts: the guest store can't fail a read here.
 
 const drill = (text: string) =>
   toolFile("shareable-drill", `<p id="ok">${text}</p>`, {

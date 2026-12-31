@@ -1,4 +1,4 @@
-import { scrollBehavior } from "../app/motion";
+import { scrollBehavior } from "../app/interaction/motion";
 import { useEffect, useRef, useState } from "react";
 import { SANDBOX_ORIGIN } from "../config";
 

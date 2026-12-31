@@ -12,12 +12,12 @@ import {
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { SANDBOX_ORIGIN } from "../config";
-import { timeAgo } from "../library/files";
-import { RetryNotice } from "../app/RetryNotice";
-import type { Counter } from "../services/analytics";
-import { FREE_API } from "../services/generation";
+import { timeAgo } from "../library/export/files";
+import { RetryNotice } from "../app/interaction/RetryNotice";
+import type { Counter } from "../services/analytics/analytics";
+import { FREE_API } from "../services/ai/generation";
 import { workerFetch } from "../services/worker-request";
 import { Badge, Button, Card, Notice } from "../ui";
 import { logAdminAction } from "./audit-log";

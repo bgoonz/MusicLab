@@ -1,9 +1,9 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import { Popover } from "../app/Popover";
-import { classes } from "../app/classes";
+import { Popover } from "../app/interaction/Popover";
+import { classes } from "../app/interaction/classes";
 import { Button } from "../ui";
-import { TOOL_BAR_BUTTON, TOOL_BAR_LABEL } from "../sandbox/tool-bar";
+import { TOOL_BAR_BUTTON, TOOL_BAR_LABEL } from "../sandbox/tool-view/tool-bar";
 import { t } from "../i18n";
 import { menuStep, type ToolCommand } from "./commands";
 import styles from "./ToolMenu.module.css";

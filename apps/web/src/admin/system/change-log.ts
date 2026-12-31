@@ -1,4 +1,4 @@
-import { practiceSlug } from "../../library/practice-routes";
+import { practiceSlug } from "../../library/practice-pages/practice-routes";
 
 /**
  * The admin page's change log: the commits in this build, read from git when the app is built
@@ -44,10 +44,10 @@ const NEUTRAL = [
 const PAGES: [RegExp, string][] = [
   [/^apps\/web\/src\/admin\//, "/admin"],
   [/^apps\/web\/src\/community\/(CommunityPage|PublishPanel)\b/, "/community"],
-  [/^apps\/web\/src\/app\/SettingsPage\b/, "/settings"],
-  [/^apps\/web\/src\/app\/AboutPage\b/, "/about"],
-  [/^apps\/web\/src\/app\/FeedbackPage\b/, "/feedback"],
-  [/^apps\/web\/src\/app\/StartPage\b/, "/guides"],
+  [/^apps\/web\/src\/app\/(settings\/)?SettingsPage\b/, "/settings"],
+  [/^apps\/web\/src\/app\/(public\/)?AboutPage\b/, "/about"],
+  [/^apps\/web\/src\/app\/(feedback\/)?FeedbackPage\b/, "/feedback"],
+  [/^apps\/web\/src\/app\/(public\/)?StartPage\b/, "/guides"],
   [/^apps\/web\/src\/guides\//, "/guides"],
   [/^apps\/web\/src\/calendar\//, "/calendar"],
   [/^apps\/web\/src\/lessons\//, "/lessons"],
@@ -55,7 +55,7 @@ const PAGES: [RegExp, string][] = [
   [/^apps\/web\/src\/videos\//, "/videos"],
   [/^apps\/web\/src\/library\/YouTubeLibraryPage\b/, "/videos"],
   [/^apps\/web\/src\/library\/LibraryPage\b/, "/"],
-  [/^apps\/web\/src\/library\/TemplatesPage\b/, "/templates"],
+  [/^apps\/web\/src\/library\/(templates\/)?TemplatesPage\b/, "/templates"],
   [/^apps\/web\/src\/library\/YourToolsPage\b/, "/tools"],
   [/^apps\/web\/src\/workshop\//, "/new"],
 ];

@@ -2,7 +2,7 @@ import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
-import type { RoutineRecord } from "../services/routines";
+import type { RoutineRecord } from "../services/practice/routines";
 import {
   shareKey,
   shareRoutine,
@@ -11,15 +11,15 @@ import {
   SHARE_LIMITS,
   type SharedRoutine,
   UnpublishedToolsError,
-} from "../services/shared-routines";
+} from "../services/practice/shared-routines";
 import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
-import { useConfirm } from "../app/ConfirmDialog";
-import { classes } from "../app/classes";
-import { hasVideoResources } from "../services/youtube-library";
+import { useConfirm } from "../app/interaction/ConfirmDialog";
+import { classes } from "../app/interaction/classes";
+import { hasVideoResources } from "../services/tools/youtube-library";
 import { siteUrl } from "../platform";
-import { ActionError, useSignIn } from "../app/action";
-import { CopyButton } from "../app/CopyButton";
+import { ActionError, useSignIn } from "../app/interaction/action";
+import { CopyButton } from "../app/interaction/CopyButton";
 import { Button, Card, Field } from "../ui";
 
 const c = classes();

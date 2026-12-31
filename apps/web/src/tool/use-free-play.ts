@@ -5,13 +5,13 @@ import {
   createFreePlayTracker,
   freePlayRecord,
   type FreePlayTracker,
-} from "../services/free-play";
+} from "../services/practice/free-play";
 
 /**
  * Practice time for a tool played outside a routine: give the returned function to the tool's
  * `ToolFrame` as `onActivity` and the time it sounds or listens is kept as a session record, for a
  * guest on this device and for a signed-in account in the cloud, the same store a routine's sessions
- * go to. Rules and limits: services/free-play.ts. Use it on a tool's own page only; a routine drill
+ * go to. Rules and limits: services/practice/free-play.ts. Use it on a tool's own page only; a routine drill
  * has its own session, so the routine player never calls this.
  *
  * `tool.key` names the tool (`template:<file>`, `tool:<id>` or `community:<id>`). Saving never gets

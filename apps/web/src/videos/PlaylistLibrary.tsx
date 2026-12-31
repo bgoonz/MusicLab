@@ -1,7 +1,7 @@
-import { RetryNotice } from "../app/RetryNotice";
+import { RetryNotice } from "../app/interaction/RetryNotice";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { useEffect, useId, useState } from "react";
-import { useConfirm } from "../app/ConfirmDialog";
+import { useConfirm } from "../app/interaction/ConfirmDialog";
 import { useServices } from "../app/services";
 import {
   appendVideo,
@@ -12,7 +12,7 @@ import {
   type SavedVideo,
   type VideoPlaylist,
   type VideoReference,
-} from "../services/youtube-library";
+} from "../services/tools/youtube-library";
 import { sentOrQueued } from "../services/queued-write";
 import { SavedVideoPicker, VideoLinkForm } from "./VideoForms";
 import { explainVideoError } from "./video-rules";
@@ -22,7 +22,7 @@ import type { VideoQueue } from "./YouTubePlayer";
 import { Button, Card, EmptyState, Field, Notice, Section } from "../ui";
 import styles from "./VideoResources.module.css";
 import { t, tn } from "../i18n";
-import { Sentence } from "../app/RichText";
+import { Sentence } from "../app/text/RichText";
 
 const byTitle = (a: VideoPlaylist, b: VideoPlaylist) =>
   a.title.localeCompare(b.title);

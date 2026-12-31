@@ -1,4 +1,4 @@
-import { LocalAuthService, type AuthService } from "../services/auth";
+import { LocalAuthService, type AuthService } from "../services/sign-in/auth";
 
 /**
  * Browser tests set `test:hold-start` in localStorage to keep the app waiting as it starts: "sign-in" (Firebase

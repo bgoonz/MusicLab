@@ -20,7 +20,7 @@ import {
   ReportsGrid,
   type ReportRow,
 } from "../AdminGrids";
-import { forModeration, type PublishedTool } from "../../services/community";
+import { forModeration, type PublishedTool } from "../../services/community/community";
 import {
   liftModeration,
   listModeration,
@@ -28,13 +28,13 @@ import {
   setModeration,
   type ModerationRecord,
   type ModerationStatus,
-} from "../../services/moderation";
-import { classes } from "../../app/classes";
+} from "../../services/community/moderation";
+import { classes } from "../../app/interaction/classes";
 import { Card } from "../../ui";
 import { CommunityPictures } from "../pictures/CommunityPictures";
 import { PictureSwaps } from "../pictures/PictureSwaps";
 import { firestoreSwapCard } from "../pictures/picture-swap";
-import { useConfirm } from "../../app/ConfirmDialog";
+import { useConfirm } from "../../app/interaction/ConfirmDialog";
 import { logAdminAction } from "../audit-log";
 import { useFreshSignIn } from "../fresh-sign-in";
 import styles from "../AdminPage.module.css";

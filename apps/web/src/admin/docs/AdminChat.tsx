@@ -7,16 +7,16 @@ import {
   type KeyboardEvent,
 } from "react";
 import { useServices } from "../../app/services";
-import { Text } from "../../app/RichText";
-import { classes } from "../../app/classes";
+import { Text } from "../../app/text/RichText";
+import { classes } from "../../app/interaction/classes";
 import { Card, Dictation } from "../../ui";
 import {
   adminChatInfo,
   askAdminChat,
   type AdminChatInfo,
   type AdminChatUsage,
-} from "../../services/admin-chat";
-import { markdownBlocks } from "../../app/markdown";
+} from "../../services/ai/admin-chat";
+import { markdownBlocks } from "../../app/text/markdown";
 import styles from "./AdminChat.module.css";
 import admin from "../AdminPage.module.css";
 

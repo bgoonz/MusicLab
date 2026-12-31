@@ -51,7 +51,7 @@ All **Checked** in this branch.
 - **Sound to a file exists.** [render.ts](../../packages/sdk/src/sound/render.ts) (`lab.render.wav`) renders up to two
   minutes faster than real time. `<lab-sheet>` has no way to use it yet.
 - **Saving a file exists.** `lab.export` allows MIDI, MusicXML, PDF, PNG, WAV and a few more, up to 24 MB
-  ([export.ts](../../packages/protocol/src/export.ts)). MP4 is not on the list.
+  ([export.ts](../../packages/protocol/src/storage/export.ts)). MP4 is not on the list.
 - The first wave of sheet music changes, which also edits `sheet.ts`, is on `claude/sheet-music-mac-a11f71` and
   not on `main`. Build on top of it.
 
@@ -138,7 +138,7 @@ percussion, tab or an octave line. A small hand-written test file is needed.
 ### What a note's identity is today
 
 There isn't one. A heard note is only `{ midi, time, duration, velocity }`
-([transcribe.ts](../../packages/protocol/src/transcribe.ts)). A written note keeps `time`, `duration` and
+([transcribe.ts](../../packages/protocol/src/media/transcribe.ts)). A written note keeps `time`, `duration` and
 `velocity` where it came from one heard note, plus its place on the page (`start`, `length`). Reduced chords may
 have no `time`. Array positions change on every rewrite, so they are not safe names.
 
@@ -286,7 +286,7 @@ asking.
 | Step | What | Files | Test | Effort | Depends on |
 |---|---|---|---|---|---|
 | 1 | Sheet engine: `transpose` (−6 to 6), base notes kept, one number to page and sound. Mark parts our own check calls drums as percussion before drawing | `sheet.ts`, new `sheet-transpose.ts` and test | Unit: the +2 table, −6 to +6 and back, drums, no double shift | S | First sheet music wave on `main` |
-| 2 | `<lab-sheet>` property and a Key setting in Score Player's Advanced settings. Stop playback before changing it | `ui/elements/sheet.ts`, `score-player.html`, SDK `REFERENCE.md` | Extend [score-player.spec.ts](../../tests/e2e/score-player.spec.ts): printed key, `expected()`, one stave alone, back to 0. Muted | S | 1 |
+| 2 | `<lab-sheet>` property and a Key setting in Score Player's Advanced settings. Stop playback before changing it | `ui/elements/sheet.ts`, `score-player.html`, SDK `REFERENCE.md` | Extend [score-player.spec.ts](../../tests/e2e/tools/scores/score-player.spec.ts): printed key, `expected()`, one stave alone, back to 0. Muted | S | 1 |
 | 3 | "Show it for" B♭, E♭, F | Same files | Page moves, `expected()` doesn't | S | 2, ST2 |
 | 4 | Bundle and recording id, then A22 chord fixes | Planned in the Aria plan | Two takes with the same name and length stay apart | L | Separate work |
 | 5 | `applyFixes` and matching, no screen yet | `packages/sdk/src/song/fixes.ts`, `song.test.ts` | Eight bars: change, remove, hold a tied note; compare page, MusicXML, both MIDIs; shift times by 30 ms and 80 ms; two equal notes close together | S | 4 |

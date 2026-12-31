@@ -1,23 +1,23 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { Icon } from "../../app/icons";
+import { Icon } from "../../app/frame/icons";
 import { LoadFailed, pageRead } from "../../app/load";
-import { classes } from "../../app/classes";
+import { classes } from "../../app/interaction/classes";
 import { useServices } from "../../app/services";
 import { MyFilesRow } from "../../files/MyFilesRow";
 import { t, tn } from "../../i18n";
-import { savedByTool } from "../../services/memory";
-import { lastOpened } from "../../services/recent";
+import { savedByTool } from "../../services/tools/memory";
+import { lastOpened } from "../../services/tools/recent";
 import {
   listLibrary,
   remainingDeleted,
   type ToolRecord,
-} from "../../services/tools";
+} from "../../services/tools/tools";
 import { onToolRestored } from "../../tool/tool-events";
 import { ButtonLink, Section } from "../../ui";
 import { LoadingStatus } from "../../ui/LoadingStatus";
 import { byNewest, toolSource } from "../shelf";
-import { TEMPLATE_IDS } from "../templates";
+import { TEMPLATE_IDS } from "../templates/templates";
 import { ToolCard, ToolList } from "../ToolCard";
 import { useLastPracticed } from "../useLastPracticed";
 import { DailyFive, HomeContinue, HomeRoutines } from "./HomeSections";

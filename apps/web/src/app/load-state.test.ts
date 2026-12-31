@@ -7,7 +7,7 @@ import {
   loading,
   plainMessage,
 } from "./load-state";
-import { ConnectionLost } from "../services/run-recovery";
+import { ConnectionLost } from "../services/ai/run-recovery";
 
 describe("why a load or an action failed (pass 3, B1)", () => {
   it("says offline first, whatever the error", () => {

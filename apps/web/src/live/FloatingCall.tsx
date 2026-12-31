@@ -8,9 +8,9 @@ import {
   type PointerEvent,
 } from "react";
 import { useNavigate } from "react-router";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { Button, IconButton } from "../ui";
-import type { Role } from "../services/live";
+import type { Role } from "../services/lessons/live";
 import type { CallStatus, useCall } from "./useCall";
 import { Stage } from "./Stage";
 import { EchoNotice } from "./EchoNotice";

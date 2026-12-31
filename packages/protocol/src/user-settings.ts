@@ -1,6 +1,6 @@
 import "./zod-config";
 import { z } from "zod";
-import { EFFORTS, ModelIdSchema } from "./generate";
+import { EFFORTS, ModelIdSchema } from "./ai/generate";
 
 /**
  * A musician's own preferences (the /settings page), stored per account or on the device.

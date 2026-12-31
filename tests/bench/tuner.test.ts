@@ -104,7 +104,7 @@ describe("tuner bench", () => {
       join(CACHE, `tuner-report${FULL ? "" : "-short"}.md`),
       report,
     );
-    // The same numbers as data, for scripts/accuracy-data.ts.
+    // The same numbers as data, for scripts/bench/accuracy-data.ts.
     writeFileSync(
       join(CACHE, `tuner-report${FULL ? "" : "-short"}.json`),
       JSON.stringify(

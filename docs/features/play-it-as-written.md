@@ -33,7 +33,7 @@ at 70% of the chosen speed (steps of 5, not under 40%). Two clean takes in a row
 points; two misses in a row lower it 10; clean twice at the chosen speed goes back to the whole piece. **Back to the
 whole piece** leaves at any time, as do changing the tune, bars, timing or speed. Free timing has no loop (speed
 means nothing there). Pure helpers in the `drill-math` block, a scripted miss / clean / retry run in
-`sight-reading-listen.test.ts`, the real flow in `tests/e2e/adaptive-practice.spec.ts`. Score Player and Tab Riff
+`sight-reading-listen.test.ts`, the real flow in `tests/e2e/tool-page/adaptive-practice.spec.ts`. Score Player and Tab Riff
 Trainer come next.
 
 ## Needs a real instrument

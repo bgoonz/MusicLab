@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useServices } from "../app/services";
-import { FREE_API } from "../services/generation";
-import { ServerError } from "../services/paid-limit";
+import { FREE_API } from "../services/ai/generation";
+import { ServerError } from "../services/credits/paid-limit";
 import { workerFetch } from "../services/worker-request";
 import { STUN } from "./useCall";
 

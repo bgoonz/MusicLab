@@ -28,7 +28,7 @@ import {
   guideArt,
   practiceImageSrc,
   robotsContent,
-} from "./src/library/seo.ts";
+} from "./src/library/practice-pages/seo.ts";
 
 const SHELL = `<html><head><title>Practice Lab</title></head><body><div id="root"></div></body></html>`;
 
@@ -437,7 +437,7 @@ describe("page dates", () => {
   });
 
   it("find every tool's own entry", () => {
-    const copy = readFileSync("apps/web/src/library/seo.ts", "utf8");
+    const copy = readFileSync("apps/web/src/library/practice-pages/seo.ts", "utf8");
     for (const page of PRACTICE_PAGES)
       expect(copy, page.file).toContain(`...practiceRoute("${page.file}"),`);
   });

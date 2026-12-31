@@ -8,7 +8,7 @@ How a description becomes a tool file, and how the other hosted model calls (les
 
 | Host | When | Key |
 |---|---|---|
-| The browser (`services/browser-generation.ts`) | The musician chose their own OpenRouter key | That key, sent to OpenRouter from the browser. The Worker is not on the path |
+| The browser (`services/ai/browser-generation.ts`) | The musician chose their own OpenRouter key | That key, sent to OpenRouter from the browser. The Worker is not on the path |
 | The Worker (`apps/worker`) | The live site, signed in, free allowance or credits | The Worker's free key or its paid key |
 | The local API (`apps/server`) | `npm run dev` | `OPENROUTER_API_KEY` from `.env`, if set. Loopback only |
 
@@ -17,7 +17,7 @@ The live app is built with `VITE_API=off`. `/api` exists for development.
 ## The three generation paths
 
 ```
-page  →  services/generation.ts  (ToolGenerator)
+page  →  services/ai/generation.ts  (ToolGenerator)
             ├─ payWith: "key"     browser → OpenRouter
             ├─ payWith: free/paid Worker POST /free/generate
             └─ dev                POST /api/generate
@@ -27,7 +27,7 @@ All three stream NDJSON: status, progress, text, a tool when one validates, usag
 
 Lesson cleanup (`POST /free/lesson`, `digestLesson`) and the planner (`POST /free/plan`, `planPractice`) are the same shape with different prompts and a JSON result instead of an HTML tool. Page help is `POST /free/help`.
 
-A hosted build has an id. `GET /free/run/:id` returns it, and `POST /free/run/:id/cancel` stops it. The Workshop can leave and come back (`services/run-recovery.ts`): the Worker keeps the run, and the page reconnects. One account has one busy run (`free_users.busy_run`).
+A hosted build has an id. `GET /free/run/:id` returns it, and `POST /free/run/:id/cancel` stops it. The Workshop can leave and come back (`services/ai/run-recovery.ts`): the Worker keeps the run, and the page reconnects. One account has one busy run (`free_users.busy_run`).
 
 ## The prompt
 
@@ -69,7 +69,7 @@ If the sandbox reports an error after a build, the Workshop can send that error 
 
 ## Key storage (bring your own key)
 
-The musician's OpenRouter key is encrypted in the browser (`services/secrets.ts`): AES-GCM, with a non-extractable `CryptoKey` in IndexedDB (`practice-lab-keys`) and the ciphertext in localStorage. The Worker never sees it. The app can spend it only because the app's origin is the one that stored it, which is why tool code is never allowed to run on that origin.
+The musician's OpenRouter key is encrypted in the browser (`services/ai/secrets.ts`): AES-GCM, with a non-extractable `CryptoKey` in IndexedDB (`practice-lab-keys`) and the ciphertext in localStorage. The Worker never sees it. The app can spend it only because the app's origin is the one that stored it, which is why tool code is never allowed to run on that origin.
 
 Own-key requests go to OpenRouter from the browser. They do not appear in D1. They do not consume the free allowance.
 

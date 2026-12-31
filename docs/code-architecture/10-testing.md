@@ -1,11 +1,11 @@
 # 10. Testing
 
-What each command proves. `npm run checks` (`scripts/checks.mjs`) records a pass against the commit: typecheck, lint, the root unit tests and the Worker tests. `npm run checks -- release` adds the browser specs the changes since the last passing release can reach, or the whole suite when that can't be trusted (`scripts/release-select.mjs`, [rules](../rules.md#deploying)); `npm run land` runs it once, on the commit that goes to main and live. `npm run check` is typecheck, lint, the root Vitest run and the default Playwright project. It has no separate Worker run, but the root run includes the Worker's tests.
+What each command proves. `npm run checks` (`scripts/checks.mjs`) records a pass against the commit: typecheck, lint, the root unit tests and the Worker tests. `npm run checks -- release` adds the browser specs the changes since the last passing release can reach, or the whole suite when that can't be trusted (`scripts/checks/release-select.mjs`, [rules](../rules.md#deploying)); `npm run land` runs it once, on the commit that goes to main and live. `npm run check` is typecheck, lint, the root Vitest run and the default Playwright project. It has no separate Worker run, but the root run includes the Worker's tests.
 
 ```bash
 pnpm run typecheck
 scripts/heavy.sh pnpm exec vitest run --maxWorkers=4
-scripts/heavy.sh pnpm exec playwright test   # workers sized to the Mac (scripts/e2e-workers.mjs); PW_WORKERS=n to pin
+scripts/heavy.sh pnpm exec playwright test   # workers sized to the Mac (scripts/checks/e2e-workers.mjs); PW_WORKERS=n to pin
 ```
 
 First-time browser setup: `pnpm exec playwright install chromium --only-shell`.
@@ -43,7 +43,7 @@ pnpm runs only the install scripts `allowBuilds` in `pnpm-workspace.yaml` allows
 
 ## Unit tests (Vitest)
 
-`vitest.config.ts` includes `packages/**/*.test.ts`, `apps/**/*.test.ts`, `templates/*.test.ts`, `scripts/*.test.ts` and `tests/bench/*.test.ts`, in the **node** environment. There is no jsdom. Anything that needs a DOM is a Playwright test.
+`vitest.config.ts` includes `packages/**/*.test.ts`, `apps/**/*.test.ts`, `templates/*.test.ts`, `scripts/**/*.test.ts` and `tests/bench/*.test.ts`, in the **node** environment. There is no jsdom. Anything that needs a DOM is a Playwright test.
 
 The Worker suite is a second Vitest project: `cd apps/worker && pnpm exec vitest run`. `npm run checks` runs it. The root config's `apps/**` pattern picks up the same Worker tests, so they run in both.
 

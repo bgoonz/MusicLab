@@ -142,7 +142,7 @@ const SCENES: Record<string, Scene> = {
     await page.goto("/community");
     await page.waitForTimeout(1500);
     await page.evaluate(async () => {
-      const path = "/src/services/community.ts";
+      const path = "/src/services/community/community.ts";
       const { DeviceCommunity } = await import(/* @vite-ignore */ path);
       const store = new DeviceCommunity();
       const me = localStorage.getItem("practice-lab:guest-id") ?? "guest-me";

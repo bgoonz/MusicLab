@@ -9,12 +9,12 @@ import {
   publicName,
   type RatingSummary,
   type Review,
-} from "../services/community";
-import { classes } from "../app/classes";
+} from "../services/community/community";
+import { classes } from "../app/interaction/classes";
 import styles from "./Ratings.module.css";
-import { explainSignInError } from "../app/sign-in-error";
+import { explainSignInError } from "../app/account/sign-in-error";
 import { explainActionError } from "../app/load-state";
-import { showUndo } from "../app/undo";
+import { showUndo } from "../app/interaction/undo";
 import { intlLocale, t, tn } from "../i18n";
 import { canBlock, useBlockPerson, useBlocking } from "./blocking";
 

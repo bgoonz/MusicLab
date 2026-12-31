@@ -10,8 +10,8 @@ import {
   fitEcho,
   followDelay,
   followed,
-} from "../../../apps/web/src/sandbox/looper-bleed";
-import { suppressResidual } from "../../../apps/web/src/sandbox/looper-dsp";
+} from "../../../apps/web/src/sandbox/looper/looper-bleed";
+import { suppressResidual } from "../../../apps/web/src/sandbox/looper/looper-dsp";
 import { harm, ratio } from "./measure";
 import * as S from "./sounds";
 

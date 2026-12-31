@@ -1,6 +1,6 @@
 /**
  * Whether what these speakers played is in this microphone, so the other person hears themselves back.
- * The Looper's search for its own loop in a take (sandbox/looper-bleed.ts, `followDelay`), on a few seconds of
+ * The Looper's search for its own loop in a take (sandbox/looper/looper-bleed.ts, `followDelay`), on a few seconds of
  * a lesson. Pure functions on samples: they run in a Worker (echo-worker.ts) and nothing leaves the device.
  *
  * The limits were measured on simulated lessons (tests/bench/lesson-echo, docs/investigations/lesson-echo.md),
@@ -15,7 +15,7 @@
  *   the limit in up to a third of the checks, each time at another delay. A leak keeps its delay, to about
  *   3 ms in Chromium, so five checks of seven have to agree on it (`EchoVerdict`).
  */
-import { followDelay } from "../sandbox/looper-bleed";
+import { followDelay } from "../sandbox/looper/looper-bleed";
 
 /** How many times over the median a match has to stand. */
 export const LIMIT = 20;

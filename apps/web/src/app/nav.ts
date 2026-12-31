@@ -1,5 +1,5 @@
 import type { BetaFeature } from "@practice-lab/protocol";
-import type { IconName } from "./icons";
+import type { IconName } from "./frame/icons";
 import { msg } from "../i18n";
 
 /** `beta`: listed only when the musician turns that beta feature on in Settings. `label` is English: show it with t(). */

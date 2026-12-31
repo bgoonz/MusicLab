@@ -8,30 +8,30 @@ import {
   type MemoryRecord,
   type UserSettings,
 } from "@practice-lab/protocol";
-import { toDateKey, type CalendarWeek } from "./calendar";
-import { unpublishTool, type CommunityRepository } from "./community";
-import { downloadBlob } from "./download";
-import type { ExcerptRecord } from "./excerpts";
-import type { LessonRecord, LessonRepository } from "./lessons";
-import type { MemoryFileStore, MemoryRepository } from "./memory";
-import type { ProgressRepository } from "./progress";
+import { toDateKey, type CalendarWeek } from "./practice/calendar";
+import { unpublishTool, type CommunityRepository } from "./community/community";
+import { downloadBlob } from "./files/download";
+import type { ExcerptRecord } from "./lessons/excerpts";
+import type { LessonRecord, LessonRepository } from "./lessons/lessons";
+import type { MemoryFileStore, MemoryRepository } from "./tools/memory";
+import type { ProgressRepository } from "./tools/progress";
 import type { RecordRepository } from "./records";
-import type { RoutineRecord, SessionRecord } from "./routines";
-import type { ScoreRecord } from "./scores";
+import type { RoutineRecord, SessionRecord } from "./practice/routines";
+import type { ScoreRecord } from "./lessons/scores";
 import {
   cleanSetupName,
   isSetupId,
   setupKey,
   type SetupRecord,
-} from "./setups";
+} from "./tools/setups";
 import { SCORE_FILE_LIMITS } from "../excerpts/musicxml";
 import {
   newToolId,
   type ToolRecord,
   type ToolRepository,
   type ToolVersionRecord,
-} from "./tools";
-import type { SettingsRepository } from "./user-settings";
+} from "./tools/tools";
+import type { SettingsRepository } from "./account/user-settings";
 import {
   isPlaylistId,
   isSavedVideo,
@@ -43,7 +43,7 @@ import {
   type SavedVideo,
   type VideoPlaylist,
   type VideoResources,
-} from "./youtube-library";
+} from "./tools/youtube-library";
 
 /**
  * Your data in one file, and bulk changes: export everything, import an export (tools are added as

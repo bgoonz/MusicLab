@@ -1,15 +1,15 @@
 import { forgetPublishedIds } from "../library/published-ids";
-import { Text } from "../app/RichText";
+import { Text } from "../app/text/RichText";
 import { t } from "../i18n";
 import { explainError } from "../app/load-state";
 import { useCallback } from "react";
-import { useConfirm } from "../app/ConfirmDialog";
+import { useConfirm } from "../app/interaction/ConfirmDialog";
 import { useServices } from "../app/services";
-import { publishedId, unpublishTool } from "../services/community";
-import { forgetOpened } from "../services/recent";
-import { showUndo } from "../app/undo";
+import { publishedId, unpublishTool } from "../services/community/community";
+import { forgetOpened } from "../services/tools/recent";
+import { showUndo } from "../app/interaction/undo";
 import { announceToolRestored } from "./tool-events";
-import { DELETED_KEEP_DAYS, type ToolRecord } from "../services/tools";
+import { DELETED_KEEP_DAYS, type ToolRecord } from "../services/tools/tools";
 
 /**
  * Delete one of your tools, from wherever it's shown (its page, the Workshop, a library card, its

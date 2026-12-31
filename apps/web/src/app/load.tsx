@@ -1,4 +1,4 @@
-import { RetryNotice } from "./RetryNotice";
+import { RetryNotice } from "./interaction/RetryNotice";
 import {
   useEffect,
   useState,
@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { ButtonLink, PageHeader, TryAgain } from "../ui";
-import { PagePlaceholder } from "./PagePlaceholder";
+import { PagePlaceholder } from "./frame/PagePlaceholder";
 import {
   SLOW_LOAD_MS,
   explainError,

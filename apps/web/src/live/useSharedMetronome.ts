@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Role } from "../services/live";
+import type { Role } from "../services/lessons/live";
 import { liveAudio, resumeLiveAudio } from "./audio";
 import { ClickTrack } from "./click-track";
 

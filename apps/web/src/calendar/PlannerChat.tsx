@@ -1,9 +1,9 @@
-import { AiProgress, PickedModel } from "../app/AiProgress";
+import { AiProgress, PickedModel } from "../app/ai/AiProgress";
 import {
   RECONNECTING,
   friendlyError,
   withRecovery,
-} from "../services/run-recovery";
+} from "../services/ai/run-recovery";
 import {
   AUTO_MODEL,
   isAuto,
@@ -11,8 +11,8 @@ import {
   progressAfter,
   startProgress,
   type AiProgressState,
-} from "../app/ai-progress";
-import { Icon } from "../app/icons";
+} from "../app/ai/ai-progress";
+import { Icon } from "../app/frame/icons";
 import {
   DEFAULT_PLANNER_EFFORT,
   DEFAULT_PLANNER_MODEL,
@@ -21,9 +21,9 @@ import {
 } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import { useAi } from "../app/ai";
+import { useAi } from "../app/ai/ai";
 import { useServices } from "../app/services";
-import { useUserSettings } from "../app/settings";
+import { useUserSettings } from "../app/settings/settings";
 import {
   MAX_CHAT,
   addDays,
@@ -31,18 +31,18 @@ import {
   weekId,
   type CalendarWeek,
   type PlannerChatMessage,
-} from "../services/calendar";
+} from "../services/practice/calendar";
 import {
   applyPlannerAction,
   buildPlannerContext,
   describeAction,
-} from "../services/planner";
-import type { RoutineRecord } from "../services/routines";
-import { AiOptions } from "../app/AiOptions";
-import { AiUsage } from "../app/free-ai";
-import { RequestError } from "../app/RequestError";
-import { ServerError } from "../services/paid-limit";
-import { classes } from "../app/classes";
+} from "../services/ai/planner";
+import type { RoutineRecord } from "../services/practice/routines";
+import { AiOptions } from "../app/ai/AiOptions";
+import { AiUsage } from "../app/ai/free-ai";
+import { RequestError } from "../app/ai/RequestError";
+import { ServerError } from "../services/credits/paid-limit";
+import { classes } from "../app/interaction/classes";
 import { Button, Card, Dictation } from "../ui";
 import styles from "./PlannerChat.module.css";
 

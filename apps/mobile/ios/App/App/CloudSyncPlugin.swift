@@ -22,7 +22,7 @@ public class CloudSyncPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "network", returnType: CAPPluginReturnPromise),
     ]
 
-    /// APP_RETURN in apps/web/src/files/drive-return.ts.
+    /// APP_RETURN in apps/web/src/files/connect/drive-return.ts.
     static let returnScheme = "com.practicelabmusic.app"
     /// The only pages this window opens.
     static let allowHosts: Set<String> = ["accounts.google.com", "www.dropbox.com"]

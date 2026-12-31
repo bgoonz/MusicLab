@@ -60,7 +60,7 @@ export interface LatencyRun {
   before: LatencyPhase;
   /**
    * The app's automatic sound check, twice: `jittered` is the first (the name is from the tap measurement,
-   * with a steady person's scatter, that it replaced; scripts/accuracy-data.ts reads it), `exact` the second,
+   * with a steady person's scatter, that it replaced; scripts/bench/accuracy-data.ts reads it), `exact` the second,
    * which is kept.
    */
   measure: { exact: LatencyMeasurement; jittered: LatencyMeasurement };

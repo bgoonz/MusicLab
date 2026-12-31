@@ -4,7 +4,7 @@
 //   node scripts/group-folder.mjs moves <folder>   git mv, import paths, and paths in the code's own strings
 //   node scripts/group-folder.mjs refs <folder>    then, in a commit of its own: comments, docs and skills. A comment
 //                                                  in a part the moves don't ship is listed and left (add "all")
-// The places are in group-folder.lists.mjs. `moves` prints "look:" for what it can't decide by itself.
+// All of it again on a newer main: sh scripts/group-folder-redo.sh. The places are in group-folder.lists.mjs. `moves` prints "look:" for what it can't decide by itself.
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -16,7 +16,7 @@ const git = (...args) =>
   execFileSync("git", args, { encoding: "utf8", maxBuffer: 1 << 28 }).trim();
 const tracked = () => git("ls-files").split("\n");
 
-const CODE = /\.(ts|tsx|mts|mjs|js|jsx|css|html|py|sh|json|yml|yaml|toml)$/;
+const CODE = /\.(swift|java|kt|ts|tsx|mts|mjs|js|jsx|css|html|py|sh|json|yml|yaml|toml)$/;
 /** Notes of what was, published files (the sounds' licences are part of their fingerprint), and files whose change means more than words (docs/plans/folder-grouping.md). */
 const KEEP = /^(docs\/(log|archive)\/|services\/|apps\/worker\/migrations\/|templates\/[^/]+\.html$|apps\/[^/]+\/public\/|scripts\/group-folder|\.claude\/settings|pnpm-lock|docs\/plans\/folder-grouping\.md)/;
 /** Tests about made-up files that happen to have real names. */
@@ -33,10 +33,11 @@ export function stemOf(name) {
   return stem.replace(/-module$/, "");
 }
 
-/** Old path → new path, and what's wrong with the list. */
+/** Old path → new path, what's wrong with the list, and names in it whose file is gone (main deleted it, or an older main lacks it). */
 export function placesFor(folder, list, files) {
   const at = new Map();
   const problems = [];
+  const gone = [];
   for (const [sub, names] of Object.entries(list.groups))
     for (const name of names.trim().split(/\s+/)) {
       if (at.has(name)) problems.push(`${name} is listed twice`);
@@ -54,8 +55,8 @@ export function placesFor(folder, list, files) {
     else if (sub !== "top") moves.set(file, `${folder}/${sub}/${name}`);
   }
   for (const name of at.keys())
-    if (!used.has(name)) problems.push(`${name} is listed, but there is no such file`);
-  return { moves, problems };
+    if (!used.has(name)) gone.push(name);
+  return { moves, problems, gone };
 }
 
 const EXTENSIONS = ["", ".ts", ".tsx", ".mjs", ".js"];
@@ -125,7 +126,7 @@ function relativePaths(text, file, moves, look) {
 }
 
 /** Every way a moved file is named from elsewhere: from the root, from the app, or from its
- * package. Not after `<commit>:`, which reads the file as it was. */
+ * package. Not after `<commit>:` or `<commit> (`, which read the file as it was. */
 function mentions(folder, moves) {
   const parts = folder.split("/");
   const rewrites = new Map();
@@ -136,10 +137,10 @@ function mentions(folder, moves) {
       rewrites.set(from.slice(cut), to.slice(cut));
     }
   const names = [...rewrites.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.]/g, "\\."));
-  const re = new RegExp(`(?<![\\w@-])(?<![\\w@.-]/)(?<![0-9a-f]{7}:|\\}:)(${names.join("|")})(?![\\w-])`, "g");
+  const re = new RegExp(`(?<![\\w@-])(?<![\\w@.-]/)(?<![0-9a-f]{7}:|[0-9a-f]{8} \\(|\\}:)(${names.join("|")})(?![\\w-])`, "g");
   // `src/x.ts` means this package's own file only inside the package.
   const own = parts[0] === "packages" ? new Map([...moves].map(([a, b]) => [a.slice(a.indexOf("/src/") + 1), b.slice(b.indexOf("/src/") + 1)])) : null;
-  const ownRe = own && new RegExp(`(?<![\\w@-])(?<![\\w@.-]/)(?<![0-9a-f]{7}:|\\}:)(${[...own.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.]/g, "\\.")).join("|")})(?![\\w-])`, "g");
+  const ownRe = own && new RegExp(`(?<![\\w@-])(?<![\\w@.-]/)(?<![0-9a-f]{7}:|[0-9a-f]{8} \\(|\\}:)(${[...own.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.]/g, "\\.")).join("|")})(?![\\w-])`, "g");
   const inside = parts.slice(0, 2).join("/") + "/";
   return (file, text) => {
     let out = text.replace(re, (name) => rewrites.get(name));
@@ -164,6 +165,35 @@ function lines(text, wanted, change) {
     .join("\n");
 }
 
+/** Old places a regular expression names (`/services\/live\.ts$/`). Nothing rewrites those, and one that stops
+ * matching says nothing: a page.route no longer answers. Each needs a line in the list's `edits`. */
+export function patterns(folder, moves, file, text) {
+  const parts = folder.split("/");
+  const home = parts.slice(parts.at(-1) === "src" ? -2 : -1).join("/");
+  const places = new Map([...moves].map(([from, to]) => [stemOf(from.split("/").pop()), dirname(to).slice(folder.length + 1)]));
+  const re = new RegExp(`(?<![\\w-])${home.replace("/", "\\\\{0,2}/")}\\\\{0,2}/[^\\s"'\`]*`, "g");
+  const found = [];
+  text.split("\n").forEach((line, i) => {
+    for (const [path] of line.matchAll(re)) {
+      if (!path.includes("\\")) continue;
+      const plain = path.replace(/\\+([/.])/g, "$1").slice(home.length + 1);
+      if (plain.split(/[^\w-]+/).some((name) => places.has(name) && !plain.includes(`${places.get(name)}/`)))
+        found.push(`${file}:${i + 1}: a pattern with an old path: ${path}`);
+    }
+  });
+  return found;
+}
+
+/** The newer main's HANDOFF.md, with the entries only this branch has (not in the main it already holds) first under Latest. */
+export function handoffWith(own, was, now) {
+  const entries = (text) => text.split(/^(?=#{2,3} )/m).filter((part) => part.startsWith("### "));
+  const title = (entry) => entry.split("\n")[0];
+  const known = new Set([...entries(was), ...entries(now)].map(title));
+  const mine = entries(own).filter((entry) => !known.has(title(entry)));
+  if (!/^## Latest$/m.test(now)) throw new Error("HANDOFF.md has no line that is just ## Latest");
+  return now.replace(/^## Latest\n+/m, (heading) => heading + mine.map((entry) => `${entry.trimEnd()}\n\n`).join(""));
+}
+
 /** Says whether changing `file` would ship a part that this branch's commits don't already ship. */
 async function shipsMore() {
   const at = (name, sub) => pathToFileURL(resolve([`scripts/${name}`, `scripts/${sub}/${name}`].find((f) => existsSync(f)))).href;
@@ -174,7 +204,7 @@ async function shipsMore() {
   return (file) => partsFor([file], sources).parts.filter((part) => !ships.includes(part));
 }
 
-async function run(command, folder, all) {
+async function run(command, folder, extra) {
   const list = LISTS[folder];
   if (!list) throw new Error(`No list for ${folder}. There are: ${Object.keys(LISTS).join(", ")}`);
   const files = tracked();
@@ -185,8 +215,10 @@ async function run(command, folder, all) {
       for (const file of files)
         if (sub !== "top" && dirname(file) === `${folder}/${sub}` && list.groups[sub].trim().split(/\s+/).some((n) => n === stemOf(file.split("/").pop()) || n === file.split("/").pop()))
           moves.set(`${folder}/${file.split("/").pop()}`, file);
+    // Without this, an empty list of names would match everywhere.
+    if (!moves.size) throw new Error(`${folder} isn't grouped yet: run "moves" first`);
     const mention = mentions(folder, moves);
-    const more = all ? () => [] : await shipsMore();
+    const more = extra === "all" ? () => [] : await shipsMore();
     let changed = 0;
     for (const file of files) {
       if (KEEP.test(file) || !existsSync(file) || !(CODE.test(file) || /\.md$/.test(file))) continue;
@@ -210,11 +242,12 @@ async function run(command, folder, all) {
     console.log(`${changed} files name the new places`);
     return;
   }
-  const { moves, problems } = placesFor(folder, list, files);
+  const { moves, problems, gone } = placesFor(folder, list, files);
   const counts = {};
   for (const to of moves.values()) counts[dirname(to).slice(folder.length + 1)] = (counts[dirname(to).slice(folder.length + 1)] ?? 0) + 1;
   console.log(folder, moves.size, "to move", JSON.stringify(counts));
   if (problems.length) throw new Error(problems.join("\n"));
+  for (const name of gone) console.log(`look: ${folder}: ${name} is listed, but its file is gone`);
   if (command === "check") return;
   const mention = mentions(folder, moves);
   const look = [];
@@ -226,12 +259,16 @@ async function run(command, folder, all) {
     if (!MADE_UP.test(file)) out = lines(out, "code", (l) => (TEST_NAME.test(l) ? l : mention(file, l)));
     if (out !== text) next.set(file, out);
   }
-  for (const [where, old, now] of list.edits ?? []) {
+  for (const [where, old, now, missing] of list.edits ?? []) {
     const file = where.split("|").find((f) => existsSync(f));
+    if (!file) { look.push(`${where}: has an edit in the list, but the file is gone`); continue; }
     const text = next.get(file) ?? readFileSync(file, "utf8");
+    if (missing && !text.includes(old)) continue;
     if (text.split(old).length !== 2) throw new Error(`${file}: expected once, found ${text.split(old).length - 1}: ${old}`);
     next.set(file, text.replace(old, () => now));
   }
+  for (const file of files)
+    if (!KEEP.test(file) && CODE.test(file) && !MADE_UP.test(file)) look.push(...patterns(folder, moves, moves.get(file) ?? file, next.get(file) ?? readFileSync(file, "utf8")));
   for (const [from, to] of moves) {
     if (existsSync(to)) throw new Error(`${to} is already there`);
     mkdirSync(dirname(to), { recursive: true });
@@ -244,6 +281,9 @@ async function run(command, folder, all) {
   git("add", "--", ...new Set([...moves.values(), ...[...next.keys()].map((f) => moves.get(f) ?? f)]));
 }
 
-const [command, folder, all] = process.argv.slice(2);
-if (["check", "moves", "refs"].includes(command)) await run(command, folder, all === "all");
+const [command, folder, extra, now] = process.argv.slice(2);
+if (command === "handoff") {
+  // handoff <this branch's> <the old main's> <the newer main's, changed in place>
+  writeFileSync(now, handoffWith(...[folder, extra, now].map((file) => readFileSync(file, "utf8"))));
+} else if (["check", "moves", "refs"].includes(command)) await run(command, folder, extra);
 else console.error("node scripts/group-folder.mjs check|moves|refs <folder>");

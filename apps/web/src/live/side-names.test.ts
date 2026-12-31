@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { transcriptText, type TranscriptSegment } from "../services/live";
+import { transcriptText, type TranscriptSegment } from "../services/lessons/live";
 import { nameSpeakers, sideNames } from "./side-names";
 
 const room = { hostId: "h", hostName: "Ana", guestName: "Ben" };

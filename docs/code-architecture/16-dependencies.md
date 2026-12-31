@@ -21,8 +21,8 @@ Measured again on 17 December, commit `936987e3` ([the table](../archive/plans/p
 | Long-lived UI state | Five providers, rebuilt when the person signs in or out: services, settings, theme, AI, the live-lesson dock | [Web app](06-web-app.md#provider-stack) |
 | Shapes that cross a boundary | Zod 4, `jitless` | `packages/protocol` |
 | Tables | `DataGrid` (AG Grid), in its own chunk | `apps/web/src/ui/DataGrid.tsx` |
-| Calendar dates | Local `YYYY-MM-DD` keys and ISO week ids | `apps/web/src/services/calendar.ts` |
-| Community list | Card projection, capped at 200 | `LIST_LIMIT` in `apps/web/src/services/community.ts` |
+| Calendar dates | Local `YYYY-MM-DD` keys and ISO week ids | `apps/web/src/services/practice/calendar.ts` |
+| Community list | Card projection, capped at 200 | `LIST_LIMIT` in `apps/web/src/services/community/community.ts` |
 | Ordering a routine | The platform's own drag events | `apps/web/src/practice/RoutinesSection.tsx` |
 | Staff-doc HTML | An allowlist sanitizer. Unknown tags such as `<lesson title>` stay visible as placeholders | `sanitizeHtml` in `apps/web/src/admin/docs/docs.ts` |
 
@@ -56,7 +56,7 @@ Also looked at, and left out for the same kind of reason:
 
 These are changes to code that ships. They are not new packages.
 
-**Page-tip text, then `sideEffects`.** `App.tsx` renders `PageTip` on every page. `PageTip` imports `apps/web/src/app/tour.ts`, which re-exports from `@practice-lab/protocol`. That package's entry is `export *` from every schema module plus `guide.ts` and `glossary.ts`, and `package.json` sets no `sideEffects`. The names the shell uses (`tipFor`, `workflowsFor`) live in `guide.ts`. On 17 December `guide.ts` was still 17.0 KiB raw in the homepage entry, and 13.9 KiB raw of the sandbox chunk `run.html` preloads. The generator (prompts and the client) was 54.3 KiB raw of the entry. English compresses well, so neither closes the homepage gap by itself. Task C1 tries `"sideEffects": ["./src/zod-config.ts"]` on protocol and `false` on the generator, and keeps the field only if the entry shrinks and the tests pass.
+**Page-tip text, then `sideEffects`.** `App.tsx` renders `PageTip` on every page. `PageTip` imports `apps/web/src/app/frame/tour.ts`, which re-exports from `@practice-lab/protocol`. That package's entry is `export *` from every schema module plus `guide.ts` and `glossary.ts`, and `package.json` sets no `sideEffects`. The names the shell uses (`tipFor`, `workflowsFor`) live in `guide.ts`. On 17 December `guide.ts` was still 17.0 KiB raw in the homepage entry, and 13.9 KiB raw of the sandbox chunk `run.html` preloads. The generator (prompts and the client) was 54.3 KiB raw of the entry. English compresses well, so neither closes the homepage gap by itself. Task C1 tries `"sideEffects": ["./src/zod-config.ts"]` on protocol and `false` on the generator, and keeps the field only if the entry shrinks and the tests pass.
 
 **`zod/mini`.** The 11 December prototype estimated about 15 KB Brotli off the homepage and about the same again off the sandbox preload, with every iframe message still validated. On 17 December classic Zod was still 89.1 KiB raw of the homepage entry and 88.8 KiB raw of the preloaded sandbox chunk. That estimate was not re-run. Deferred 16 December ([E13](../human-tasks.md#e13)). It is one pass over `packages/protocol`, with the protocol tests as the net, and the app and sandbox ship together. Refactor plan C2 waits on the template-reduction round and the AI-build work.
 

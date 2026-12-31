@@ -1,6 +1,6 @@
 import { apiFetch } from "@practice-lab/protocol";
 import { lazy, type ComponentType, type LazyExoticComponent } from "react";
-import { liveCallInProgress } from "./live-dock";
+import { liveCallInProgress } from "./frame/live-dock";
 
 /**
  * After a deploy, a tab opened before it still runs the old app, and the old app's page code (hashed

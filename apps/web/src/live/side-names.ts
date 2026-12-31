@@ -1,4 +1,4 @@
-import type { LiveRoom, Role, TranscriptSegment } from "../services/live";
+import type { LiveRoom, Role, TranscriptSegment } from "../services/lessons/live";
 
 type Names = Pick<LiveRoom, "hostName" | "guestName">;
 

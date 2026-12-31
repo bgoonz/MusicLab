@@ -9,8 +9,8 @@ import { execSync } from "node:child_process";
 import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cloudflareHeadersFile } from "../apps/sandbox/headers.mjs";
-import { copyOfflineSandbox } from "./offline-sandbox.mjs";
-import { appOnlyCodeIn } from "./website-bundle.mjs";
+import { copyOfflineSandbox } from "./release/offline-sandbox.mjs";
+import { appOnlyCodeIn } from "./release/website-bundle.mjs";
 
 const root = join(import.meta.dirname, "..");
 // DEPLOY_CONFIG points at another settings file, e.g. to try a production build locally.
@@ -113,7 +113,7 @@ function gitCommit() {
 if (which === "all" || which === "app") {
   requireFirebaseConfig();
   run("pnpm --filter @practice-lab/web run build", webEnv());
-  // The website carries none of the app's native code (scripts/website-bundle.mjs).
+  // The website carries none of the app's native code (scripts/release/website-bundle.mjs).
   const appOnly = appOnlyCodeIn(join(root, "apps/web/dist"));
   if (appOnly.length)
     throw new Error(
@@ -177,7 +177,7 @@ if (which === "native") {
     VITE_FIREBASE_MEASUREMENT_ID: "",
     // The website token in deploy.json must not reach the app bundle.
     VITE_CF_ANALYTICS_TOKEN: "",
-    // Google sign-in in the app: the project's iOS OAuth client (public; services/native-sign-in.ts).
+    // Google sign-in in the app: the project's iOS OAuth client (public; services/sign-in/native-sign-in.ts).
     VITE_GOOGLE_IOS_CLIENT_ID: config.googleIosClientId ?? "",
     // The sandbox inside the app, used when offline (apps/web/src/sandbox/offline-sandbox.ts).
     VITE_OFFLINE_SANDBOX_ORIGINS: JSON.stringify(config.offlineSandboxOrigins),

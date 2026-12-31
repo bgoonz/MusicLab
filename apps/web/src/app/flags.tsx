@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { afterStartup } from "../services/after-startup";
-import type { Flags } from "../services/moderation";
+import type { Flags } from "../services/community/moderation";
 import { useServices, type Services } from "./services";
 
 /**
@@ -69,7 +69,7 @@ export function followFlags(
     );
   let active = true;
   let stop: (() => void) | undefined;
-  void Promise.all([loadDb(), import("../services/moderation")])
+  void Promise.all([loadDb(), import("../services/community/moderation")])
     .then(([db, { watchFlags }]) => {
       if (active) stop = watchFlags(db, follow);
     })

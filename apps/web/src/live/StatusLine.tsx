@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { type CallStats, type CallStatus } from "./useCall";
 import styles from "./Live.module.css";
 

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// The website's "Get the app" banner (apps/web/src/app/GetAppBanner.tsx, get-app.ts): iPhone and iPad
+// The website's "Get the app" banner (apps/web/src/app/banners/GetAppBanner.tsx, get-app.ts): iPhone and iPad
 // browsers other than Safari, which shows Apple's own Smart App Banner. The link comes from
 // /app-versions.json's ios.url.
 const IPHONE_CHROME =

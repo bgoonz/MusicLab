@@ -1,4 +1,4 @@
-import type { DirHandle } from "../directory-store";
+import type { DirHandle } from "../storage/directory-store";
 
 /**
  * Which connection a folder's files were last synced with. It belongs to the folder, not to the browser: a

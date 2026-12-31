@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from "react";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { Button } from "../ui";
 import type { CallStatus } from "./useCall";
 import { resumeLiveAudio } from "./audio";

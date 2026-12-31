@@ -8,7 +8,7 @@ import {
   type Firestore,
 } from "firebase/firestore";
 import { useEffect, useMemo, useState } from "react";
-import { COUNTERS, type Counter } from "../../services/analytics";
+import { COUNTERS, type Counter } from "../../services/analytics/analytics";
 import { DaysGrid, TotalsGrid } from "../AdminGrids";
 import {
   analyticsTotals,
@@ -16,7 +16,7 @@ import {
   sumDays,
   type DayCounts,
 } from "../admin-grids";
-import { classes } from "../../app/classes";
+import { classes } from "../../app/interaction/classes";
 import { Card } from "../../ui";
 import styles from "../AdminPage.module.css";
 import { firstDay } from "../since";

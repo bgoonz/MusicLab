@@ -43,8 +43,8 @@ All **Checked** in the code on 29 December.
   ([`moderation.ts`](../../apps/worker/src/community/moderation.ts)). That sits badly beside the privacy policy.
 - **Student links:** anyone can open `/shared/:id`, add the routine and practice it without an account; it stays on
   their device. Sending a recap needs an account. A recap stores the student's full account name, or the first part
-  of their email if they have no name ([`shared-routines.ts`](../../apps/web/src/services/shared-routines.ts),
-  [`firebase-auth.ts`](../../apps/web/src/services/firebase-auth.ts)). The live privacy policy doesn't list recaps.
+  of their email if they have no name ([`shared-routines.ts`](../../apps/web/src/services/practice/shared-routines.ts),
+  [`firebase-auth.ts`](../../apps/web/src/services/sign-in/firebase-auth.ts)). The live privacy policy doesn't list recaps.
 - **Sound:** tools process the microphone on the device. Takes stay there too. Song Studio uploads a file only when
   asked. Submitting a take to a teacher isn't built.
 - **Checkout:** [`stripe.ts`](../../apps/worker/src/credits/stripe.ts) sells in US dollars, asks for a billing address and
@@ -292,7 +292,7 @@ schools.
 | 2. Look for past non-US sales in Stripe | None | Count and countries | 10 min | Yes |
 | 3. Pause non-US packs, by Cloudflare's country code; say why | `apps/worker/src/app.ts`, `BuyCredits.tsx`, `PricingPage.tsx` | US passes; GB, DE and unknown refused before Stripe | S | PO2 |
 | 4. Turn on the 30-day deletion (A6); file the ST-50 by 20 January | None | Old test room gone | 1 h | Yes |
-| 5. Recording consent | `live/LiveRoomPage.tsx`, `RecordingPanel.tsx`, `services/live.ts`, `firestore.rules` | Two-account test: no bytes before Allow; No; stop; reconnect | S | PO5 |
+| 5. Recording consent | `live/LiveRoomPage.tsx`, `RecordingPanel.tsx`, `services/lessons/live.ts`, `firestore.rules` | Two-account test: no bytes before Allow; No; stop; reconnect | S | PO5 |
 | 6. Age signal in the next iPhone release | New Swift plugin, sign-in chooser, Community entry | Apple's sandbox: under 13, 13+, declined, not required | M | Approve and submit |
 
 **Do before the Teacher plan**

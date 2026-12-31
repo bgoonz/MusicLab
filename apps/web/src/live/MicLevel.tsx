@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import type { Devices } from "./useCall";
 import { liveAudio } from "./audio";
 import styles from "./Live.module.css";

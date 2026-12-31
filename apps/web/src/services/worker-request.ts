@@ -1,6 +1,6 @@
 import { apiFetch, type RetryPolicyName } from "@practice-lab/protocol";
-import { appCheckHeaders } from "./app-check";
-import { FREE_API } from "./generation";
+import { appCheckHeaders } from "./sign-in/app-check";
+import { FREE_API } from "./ai/generation";
 
 export interface WorkerRequest {
   /**

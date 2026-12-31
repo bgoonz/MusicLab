@@ -1,21 +1,21 @@
 import { FILE_PICK_MAX_BYTES } from "@practice-lab/protocol";
-import { cloudName } from "./cloud-name";
+import { cloudName } from "./connect/cloud-name";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { currentPlatform } from "../sandbox/offline-sandbox";
 import { useNavigate } from "react-router";
 import { ToolFileError } from "@practice-lab/protocol";
-import { classes } from "../app/classes";
-import { useConfirm } from "../app/ConfirmDialog";
-import { Icon, type IconName } from "../app/icons";
-import { Modal } from "../app/Modal";
-import { showUndo } from "../app/undo";
+import { classes } from "../app/interaction/classes";
+import { useConfirm } from "../app/interaction/ConfirmDialog";
+import { Icon, type IconName } from "../app/frame/icons";
+import { Modal } from "../app/interaction/Modal";
+import { showUndo } from "../app/interaction/undo";
 import { useServices } from "../app/services";
 import { t, tn, intlLocale } from "../i18n";
-import { askImport, importToolFile, timeAgo } from "../library/files";
-import { templatePath } from "../library/practice-routes";
-import { TEMPLATE_IDS } from "../library/templates";
-import { useListedTemplates } from "../library/useTemplateStatus";
-import { downloadCopy } from "../services/download";
+import { askImport, importToolFile, timeAgo } from "../library/export/files";
+import { templatePath } from "../library/practice-pages/practice-routes";
+import { TEMPLATE_IDS } from "../library/templates/templates";
+import { useListedTemplates } from "../library/templates/useTemplateStatus";
+import { downloadCopy } from "../services/files/download";
 import { Button, Notice } from "../ui";
 import {
   FOLDERS,
@@ -27,10 +27,10 @@ import {
   typeFor,
   typedName,
 } from "./layout";
-import { useStatus } from "./DriveBar";
-import { defaultToolFor, handToTool, type DefaultTool } from "./open-in";
-import { cloudProblem, readEntry } from "./read-entry";
-import { placeText } from "./SavedToast";
+import { useStatus } from "./connect/DriveBar";
+import { defaultToolFor, handToTool, type DefaultTool } from "./opening/open-in";
+import { cloudProblem, readEntry } from "./opening/read-entry";
+import { placeText } from "./saving/SavedToast";
 import {
   samePath,
   type FileEntry,

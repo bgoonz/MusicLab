@@ -36,7 +36,7 @@ restart, so the browser count, not the audio service, explains the slow releases
 
 ## Which tests can go
 
-`node scripts/github-browser.mjs sort` prints every spec, its group and the word that put it there. The rule is one
+`node scripts/checks/github-browser.mjs sort` prints every spec, its group and the word that put it there. The rule is one
 pattern in that script, and it leans towards the Mac: one such word anywhere in a file keeps it there. A sound spec
 that uses none of the words would slip into `plain`; the trial would show it as a failure or a rerun.
 
@@ -69,7 +69,7 @@ Read from GitHub's documentation on 29 December 2026:
 ## The trial
 
 `browser-trial.yml` (commit `ae487c13`, replaced since by the branch workflow) started 13 machines with two browsers each: 3 for `plain`, 10
-for `sound`. `scripts/github-browser.mjs` deals the tests out by length, checks that each share ran exactly what it was
+for `sound`. `scripts/checks/github-browser.mjs` deals the tests out by length, checks that each share ran exactly what it was
 dealt, and reruns failures alone, as the Mac does. Each machine writes its failures and their errors on the run's page.
 
 **First run** ([52623381250](https://github.com/bgoonz/MusicLab/actions/runs/52623381250), 29 December): 11 min 25 s from push to last

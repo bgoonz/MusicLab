@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { BROWSER, STANDARD } from "./checks.mjs";
-import { checkParts, partsFor } from "./deploy-parts.mjs";
+import { checkParts, partsFor } from "./release/deploy-parts.mjs";
 import { deployDir, parseArgs, passedRelease } from "./land.mjs";
 
 const sources = new Map([

@@ -5,7 +5,7 @@ import {
   type ExportType,
 } from "@practice-lab/protocol";
 import type { TopFolder } from "../files/layout";
-import { downloadBlob } from "../services/download";
+import { downloadBlob } from "../services/files/download";
 
 /**
  * lab.export on the app's side: the confirmation a musician sees before a tool's file is saved, and
@@ -95,7 +95,7 @@ const EXPORT_FOLDERS: Record<ExportType, TopFolder> = {
 
 /**
  * Save a file from the app's own page (the sandbox can't): into My files' folder for its type, inside a
- * folder named after the tool, or the download it always was (services/download.ts).
+ * folder named after the tool, or the download it always was (services/files/download.ts).
  */
 export function downloadFile(
   file: ExportFile,

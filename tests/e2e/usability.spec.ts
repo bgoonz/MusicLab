@@ -339,7 +339,7 @@ for (const view of VIEWS) {
 /**
  * U8, one press does it (rule 9): a built-in template's Save on its own page saves at once, with no "Save …?"
  * question after it. The same template in the Workshop, where it may have been edited, still gets the app's own
- * Save button (print-and-rows.spec.ts). The questions the app keeps are listed in apps/web/src/app/one-press.test.ts.
+ * Save button (print-and-rows.spec.ts). The questions the app keeps are listed in apps/web/src/app/interaction/one-press.test.ts.
  */
 test("a built-in template's Save saves on one press", async ({ page }) => {
   // Tall enough that Save needs no scroll: a click right after scrolling a tool's frame into view can

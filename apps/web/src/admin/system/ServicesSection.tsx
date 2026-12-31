@@ -4,10 +4,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { SANDBOX_ORIGIN } from "../../config";
 import { ServicesGrid } from "../AdminGrids";
 import { firebaseConfig } from "../../services/firebase";
-import { FREE_API } from "../../services/generation";
+import { FREE_API } from "../../services/ai/generation";
 import { DASHBOARD_GROUPS, servicesFor, type Service } from "./services";
-import { FEEDBACK_FORM } from "../../app/feedback-form";
-import { classes } from "../../app/classes";
+import { FEEDBACK_FORM } from "../../app/feedback/feedback-form";
+import { classes } from "../../app/interaction/classes";
 import { Button, Card } from "../../ui";
 import styles from "../AdminPage.module.css";
 

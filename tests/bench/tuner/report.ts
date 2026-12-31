@@ -456,7 +456,7 @@ function summaryJson(s: Summary) {
 /**
  * The report's main tables as data (no new measurements): recorded notes by condition, by condition and
  * octave, and by condition and instrument; made-up tones by timbre and by octave. Written beside the
- * Markdown report for scripts/accuracy-data.ts.
+ * Markdown report for scripts/bench/accuracy-data.ts.
  */
 export function tunerJson(
   cases: Case[],

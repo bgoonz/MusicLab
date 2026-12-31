@@ -1,4 +1,4 @@
-import { addWorklet } from "../services/raw-mic";
+import { addWorklet } from "../services/sound/raw-mic";
 import type { EchoCheck } from "./echo-match";
 
 /**

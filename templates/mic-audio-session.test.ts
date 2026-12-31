@@ -89,7 +89,7 @@ function phone() {
   const send = (event: InputEvent) => {
     for (const listener of listeners) listener(event);
   };
-  /** The app page: opening a microphone sets play-and-record and tells the tool (services/audio-session.ts). */
+  /** The app page: opening a microphone sets play-and-record and tells the tool (services/sound/audio-session.ts). */
   const app = {
     open() {
       appListening = true;

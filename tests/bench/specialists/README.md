@@ -4,7 +4,7 @@ Bryan's question: split the song first, send each part to the best transcriber f
 notes back together. Does that beat (a) MuScriptor on the whole song and (b) what is live for a separated song?
 Nothing here ships, and nothing a musician gets was changed.
 
-**(b), what is live** (`separatedTakes` in `apps/web/src/sandbox/media-transcribe.ts`): three takes, all MuScriptor medium,
+**(b), what is live** (`separatedTakes` in `apps/web/src/sandbox/transcription/media-transcribe.ts`): three takes, all MuScriptor medium,
 each told its instruments: the bass part; the voice, guitar, piano and the rest added together; the drums.
 
 ## Result

@@ -40,11 +40,11 @@ All **Checked** in code.
 
 | Piece | Where | Note |
 |---|---|---|
-| Raw microphone: echo cancelling, noise suppression and auto gain off | `apps/web/src/services/raw-mic.ts` | The iPhone app also uses Apple's `.measurement` mode (`apps/mobile/ios/App/App/AudioSessionPlugin.swift`) |
+| Raw microphone: echo cancelling, noise suppression and auto gain off | `apps/web/src/services/sound/raw-mic.ts` | The iPhone app also uses Apple's `.measurement` mode (`apps/mobile/ios/App/App/AudioSessionPlugin.swift`) |
 | Pitch, about 40 readings a second, from 8192-sample windows | `apps/web/src/sandbox/input.ts`, `packages/sdk/src/input/pitch.ts` | Readings under 0.85 clarity become "silence" |
 | Attacks, with time, level and `bright` | `OnsetDetector` in `packages/sdk/src/input/analysis.ts` | Reworked 19 December |
-| Live chord notes every 80 ms | `apps/web/src/sandbox/chord-spectrum.ts`, `lab.mic.onChordPitches` | No chord name or confidence. This mode finds no attacks and no single pitch |
-| A better chord front end, for recordings only | `apps/web/src/sandbox/chord-features.ts` | Removes overtones before counting notes. Our own code |
+| Live chord notes every 80 ms | `apps/web/src/sandbox/chord-chart/chord-spectrum.ts`, `lab.mic.onChordPitches` | No chord name or confidence. This mode finds no attacks and no single pitch |
+| A better chord front end, for recordings only | `apps/web/src/sandbox/chord-chart/chord-features.ts` | Removes overtones before counting notes. Our own code |
 | Steadiness, vibrato, range | `packages/sdk/src/input/trace.ts` | Steadiness and range are used by the tuner and Vocal Warm-Ups; no listed tool uses `vibrato` |
 | Spectrum or tone features, drum classes, playing the mic back live | Nowhere | The looper's `monitor()` only shows a level |
 

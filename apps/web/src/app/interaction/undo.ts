@@ -1,0 +1,89 @@
+import { WRITE_WAIT_MS, sentOrQueued } from "../../services/queued-write";
+
+/**
+ * The Undo message (docs/plans/intuitive-app.md U5, interaction standard rule 5): removing something small
+ * happens at once, and this message offers to bring it back. Kept apart from the component so any code
+ * (a hook, a service, an engine's callback) can raise one without loading React.
+ *
+ * `showUndo` is for a removal that can be brought back; `showNotice` is the same bar with nothing to
+ * press, for a failure that used to be a browser pop-up. One message shows at a time: a newer one
+ * replaces the older (the older removal is simply final by then).
+ */
+export interface UndoNote {
+  id: number;
+  message: string;
+  /** Brings the removed thing back. Missing for a plain notice. */
+  onUndo?: () => void | Promise<unknown>;
+  /** The button's label; "Undo" when left out. */
+  undoLabel?: string;
+  tone: "undo" | "notice";
+}
+
+/** How long a message stays unless the pointer or focus is on it. */
+export const UNDO_MS = 8_000;
+
+let current: UndoNote | null = null;
+let counter = 0;
+const listeners = new Set<() => void>();
+const emit = () => {
+  for (const listener of listeners) listener();
+};
+
+export function showUndo(options: {
+  message: string;
+  onUndo: () => void | Promise<unknown>;
+  undoLabel?: string;
+}): number {
+  current = { id: ++counter, tone: "undo", ...options };
+  emit();
+  return counter;
+}
+
+/** A message with no Undo: what went wrong, where a browser alert used to be. */
+export function showNotice(message: string): number {
+  current = { id: ++counter, tone: "notice", message };
+  emit();
+  return counter;
+}
+
+const undone = new WeakSet<UndoNote>();
+
+/** Presses the message's button: `onUndo` runs once, however often it is pressed. False for a press too many. */
+export async function runUndo(note: UndoNote): Promise<boolean> {
+  if (undone.has(note)) return false;
+  undone.add(note);
+  await note.onUndo?.();
+  return true;
+}
+
+/**
+ * Presses Undo, but doesn't wait for ever: a write made offline is kept on the device, and its promise only
+ * settles once the server has it. False for a press too many. A failure in time throws; a later one goes to `failedLate`.
+ */
+export async function undoInTime(
+  note: UndoNote,
+  failedLate: () => void,
+  ms = WRITE_WAIT_MS,
+): Promise<boolean> {
+  if (undone.has(note)) return false;
+  const work = runUndo(note);
+  if (!(await sentOrQueued(work, ms))) work.catch(failedLate);
+  return true;
+}
+
+/** Hide the message; with an id, only if that message is still the one showing. */
+export function dismissUndo(id?: number) {
+  if (current && (id === undefined || current.id === id)) {
+    current = null;
+    emit();
+  }
+}
+
+export function currentUndo(): UndoNote | null {
+  return current;
+}
+
+export function subscribeUndo(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}

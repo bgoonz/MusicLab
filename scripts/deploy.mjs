@@ -1,40 +1,40 @@
 // Builds and publishes the live site from deploy.json:
 //   node scripts/deploy.mjs app       the app on Firebase Hosting (needs `firebase login`), then tells
-//                                     IndexNow which sitemap pages changed (scripts/indexnow-changes.mjs)
+//                                     IndexNow which sitemap pages changed (scripts/release/indexnow-changes.mjs)
 //   node scripts/deploy.mjs sandbox   the sandbox and sounds on Cloudflare Pages (needs `pnpm exec wrangler login`)
 //   node scripts/deploy.mjs worker    the free-builds API on Cloudflare Workers (needs `pnpm exec wrangler login`)
 //   node scripts/deploy.mjs rules     the Firestore security rules and indexes (needs `firebase login`)
-// Before a sandbox upload it keeps the last two deployments' hashed files (scripts/carry-sandbox-assets.mjs).
+// Before a sandbox upload it keeps the last two deployments' hashed files (scripts/release/carry-sandbox-assets.mjs).
 // After a sandbox deploy it first waits until the live sandbox serves the new deployment's files
-// (scripts/warm-sandbox.mjs). After an app or sandbox deploy the golden-path check opens the daily-five pages on the live site in
+// (scripts/release/warm-sandbox.mjs). After an app or sandbox deploy the golden-path check opens the daily-five pages on the live site in
 // headless, muted browsers (scripts/golden-path.ts). It only reports: a failure changes nothing. It adds a
 // few minutes; GOLDEN_PATH=0 skips it.
 // The app and rules deploys first compile the security rules (a dry run that releases nothing) and stop
 // if they don't compile, since a broken rules file once went unnoticed for a whole merge.
 //
-// Before building, a preflight (scripts/deploy-guard.mjs) refuses a deploy that would drop live work:
+// Before building, a preflight (scripts/release/deploy-guard.mjs) refuses a deploy that would drop live work:
 // the folder must be clean, the part's live commit must be in HEAD, and HEAD must be on main. One deploy
 // of a part at a time on this computer (a lock in the git common dir). Options:
 //   --check                 run only the preflight (`all` checks every part); deploys nothing
 //   --rollback "<reason>"   a deliberate rollback: skip the live-ancestry and on-main checks
 //   --allow-unknown-live    go ahead when the live marker can't be read (a part's first deploy with one)
 //   --who "<label>"         who is deploying, shown to anyone who hits the lock
-// The rollback row first, in the main checkout (scripts/rollback-row.mjs reads the live commits for you):
+// The rollback row first, in the main checkout (scripts/release/rollback-row.mjs reads the live commits for you):
 //   node scripts/deploy.mjs row <part[,part...]> "<what goes out>" [--notes "<…>"]
-// Several parts at once, in order, with one golden-path check after the last (scripts/deploy-release.mjs):
+// Several parts at once, in order, with one golden-path check after the last (scripts/release/deploy-release.mjs):
 //   node scripts/deploy.mjs release <part,part...> [--who "<label>"]
 import { execSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { isAbsolute, join } from "node:path";
-import { carryLiveAssets, liveAssetsDir } from "./carry-live-assets.mjs";
-import { carrySandboxAssets } from "./carry-sandbox-assets.mjs";
+import { carryLiveAssets, liveAssetsDir } from "./release/carry-live-assets.mjs";
+import { carrySandboxAssets } from "./release/carry-sandbox-assets.mjs";
 import {
   changedUrls,
   fetchSitemap,
   indexNowKey,
   notifyIndexNow,
-} from "./indexnow-changes.mjs";
+} from "./release/indexnow-changes.mjs";
 import {
   acquireLock,
   describeLock,
@@ -47,15 +47,15 @@ import {
   parseArgs,
   readLock,
   releaseLock,
-} from "./deploy-guard.mjs";
-import { runRelease } from "./deploy-release.mjs";
-import { partIsLive } from "./land-pending.mjs";
+} from "./release/deploy-guard.mjs";
+import { runRelease } from "./release/deploy-release.mjs";
+import { partIsLive } from "./release/land-pending.mjs";
 import { sharedDir } from "./shared-dir.mjs";
 import { checkAfterDeploy } from "./golden-path/after-deploy.mjs";
-import { writeRollbackRow } from "./rollback-row.mjs";
-import { warmSandbox } from "./warm-sandbox.mjs";
+import { writeRollbackRow } from "./release/rollback-row.mjs";
+import { warmSandbox } from "./release/warm-sandbox.mjs";
 import { useReleaseTools } from "./windows.mjs";
-import { readSettingsCount } from "./worker-settings.mjs";
+import { readSettingsCount } from "./release/worker-settings.mjs";
 
 const root = join(import.meta.dirname, "..");
 useReleaseTools(root);
@@ -205,7 +205,7 @@ try {
     // The sitemap as it was live before this deploy, to tell IndexNow only what changed.
     const liveSitemap = await fetchSitemap(site);
     run("node scripts/build-prod.mjs app");
-    // Tabs opened before this deploy keep finding their page code (scripts/carry-live-assets.mjs).
+    // Tabs opened before this deploy keep finding their page code (scripts/release/carry-live-assets.mjs).
     try {
       console.log(
         await carryLiveAssets({ site, assetsDir: liveAssetsDir(root) }),
@@ -250,7 +250,7 @@ try {
       JSON.stringify({ deployedAt, commit: head }),
     );
     // The last two deployments' scripts stay served, so a run page from either side of Cloudflare's
-    // rollout finds its files (scripts/carry-sandbox-assets.mjs). It never fails the deploy.
+    // rollout finds its files (scripts/release/carry-sandbox-assets.mjs). It never fails the deploy.
     try {
       console.log(
         await carrySandboxAssets({
@@ -307,7 +307,7 @@ try {
 }
 // Deployed: free the lock before the check, which takes minutes, so the next deploy needn't wait on it.
 releaseLock(path, process.pid);
-// A new sandbox deployment takes a while to reach every edge machine (scripts/warm-sandbox.mjs): wait for
+// A new sandbox deployment takes a while to reach every edge machine (scripts/release/warm-sandbox.mjs): wait for
 // it, so the golden path checks the tools rather than the rollout. Only reports; it never fails the deploy.
 if (which === "sandbox") {
   try {

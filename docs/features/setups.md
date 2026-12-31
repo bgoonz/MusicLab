@@ -27,7 +27,7 @@ of the [professional tool plan](../plans/professional-tool.md). Built 19 Decembe
 
 Saving copies whatever the tool has saved at that moment into the new key. The tool then runs with
 `storageKey = setup:<id>` (`ToolFrame`), so its saves and Reset touch only that setup. Two setups and the
-tool by itself never share state; `tests/e2e/setups.spec.ts` checks this with a counter tool.
+tool by itself never share state; `tests/e2e/tool-page/setups.spec.ts` checks this with a counter tool.
 
 A setup saved while a shared settings link was open keeps those settings in `settings`, and the tool starts
 from them until it first saves inside the setup; then `settings` is cleared (`setupProgress`).

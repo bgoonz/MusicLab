@@ -50,7 +50,7 @@ a plan no longer here means the file of the same name in [archive/plans](../arch
 ## Code and tooling
 
 - [Refactor plan](refactor-plan.md)
-- [Grouping files into folders](folder-grouping.md): the Worker is live, the staff pages are ready; the other folders one at a time
+- [Grouping files into folders](folder-grouping.md): every folder is done; how an unfinished branch comes over
 - [Code reuse](code-reuse-2026-12-15.md)
 - [Faster loading](performance-next.md)
 - [A second, complete dev environment](dev-environment.md): not started

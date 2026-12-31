@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONException;
 
-/** Android half of apps/web/src/files/native-store.ts. Only checked names inside files/my-files. */
+/** Android half of apps/web/src/files/storage/native-store.ts. Only checked names inside files/my-files. */
 @CapacitorPlugin(name = "FileLibrary")
 public class FileLibraryPlugin extends FileTransferPlugin {
     @Override

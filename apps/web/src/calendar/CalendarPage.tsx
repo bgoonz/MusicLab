@@ -1,7 +1,7 @@
-import { scrollBehavior } from "../app/motion";
+import { scrollBehavior } from "../app/interaction/motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useServices } from "../app/services";
-import { useAiOff } from "../app/settings";
+import { useAiOff } from "../app/settings/settings";
 import { usePageMeta } from "../app/page-meta";
 import { RoutinesSection } from "../practice/RoutinesSection";
 import {
@@ -23,23 +23,23 @@ import {
   withDay,
   type CalendarDay,
   type CalendarWeek,
-} from "../services/calendar";
+} from "../services/practice/calendar";
 import {
   routineSessions,
   type RoutineRecord,
   type SessionRecord,
-} from "../services/routines";
+} from "../services/practice/routines";
 import type { EditableRecords } from "../services/records";
 import { AddToCalendar } from "./AddToCalendar";
 import { PlannerChat } from "./PlannerChat";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { Button, Card, IconButton, Notice, PageHeader } from "../ui";
 import styles from "./CalendarPage.module.css";
 import { label, monthFocus } from "./shared";
 import { TodayStart } from "./TodayStart";
 import { RoutineTray } from "./RoutineTray";
 import { DayCard } from "./DayCard";
-import { showUndo } from "../app/undo";
+import { showUndo } from "../app/interaction/undo";
 import { t, intlLocale } from "../i18n";
 import { MonthView } from "./MonthView";
 import { AgendaView } from "./AgendaView";

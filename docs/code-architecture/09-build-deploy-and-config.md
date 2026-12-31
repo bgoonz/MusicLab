@@ -86,7 +86,7 @@ Names only. Values live in `.env`, `apps/web/.env.local`, or Worker secrets. Ses
 
 Cloudflare allows 64 settings per Worker, secrets included, and refuses the deploy past that. So `wrangler.toml` holds what somebody may
 want to change quickly (switches, caps, limits, models), and `apps/worker/src/settings.ts` the fixed names and numbers; a value in the
-environment wins. `scripts/worker-settings.mjs` counts them all, with the secrets by name: `npm run checks` and the Worker's preflight stop past 60.
+environment wins. `scripts/release/worker-settings.mjs` counts them all, with the secrets by name: `npm run checks` and the Worker's preflight stop past 60.
 
 The two together (none secret) include the Firebase project id, `APP_ORIGINS`, the free-tier JSON, repair and assist counts, launch and monthly caps, `BILLING_LIVE`, `CREDIT_PACKS`, hold sizes, TURN prices, `PAID_MODELS`, help and admin-chat limits, `APP_CHECK`, `SIGN_IN_HANDOFF`, `INDEXNOW_KEY`.
 
@@ -113,7 +113,7 @@ The language cookie `firebase-language-override` is written by the app. `firebas
 
 Indexed pages get `max-image-preview:large`. Everything else gets `noindex`. Both come from `robotsContent` in the site-meta helpers. A test that expects the robots tag to be absent is wrong. It is always present.
 
-Practice-page copy lives in `library/seo.ts` (title length included) and the search-detail files. A new template's images and sitemap obligations are in [gotchas](../gotchas/app-sdk-tools.md). The Search Console runbook is [search and indexing](../features/search-and-indexing.md).
+Practice-page copy lives in `library/practice-pages/seo.ts` (title length included) and the search-detail files. A new template's images and sitemap obligations are in [gotchas](../gotchas/app-sdk-tools.md). The Search Console runbook is [search and indexing](../features/search-and-indexing.md).
 
 ## Deployment
 
@@ -132,7 +132,7 @@ The `www` redirect is a different Worker: `cd infra/www-redirect && npx wrangler
 
 ### The deploy guard
 
-Before it builds, `deploy.mjs` runs `scripts/deploy-guard.mjs` and refuses when:
+Before it builds, `deploy.mjs` runs `scripts/release/deploy-guard.mjs` and refuses when:
 
 - tracked files have uncommitted changes (what goes live is exactly a commit);
 - the part's live commit is not an ancestor of `HEAD` (it names the commit that would be dropped);

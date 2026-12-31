@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { RetryNotice } from "../../app/RetryNotice";
+import { RetryNotice } from "../../app/interaction/RetryNotice";
 import { useServices } from "../../app/services";
-import { classes } from "../../app/classes";
-import { FREE_API } from "../../services/generation";
+import { classes } from "../../app/interaction/classes";
+import { FREE_API } from "../../services/ai/generation";
 import { workerFetch } from "../../services/worker-request";
 import { Card } from "../../ui";
 import { usd } from "../home";

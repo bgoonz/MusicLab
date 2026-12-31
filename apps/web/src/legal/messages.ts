@@ -1,8 +1,8 @@
-import type { Block } from "../app/rich-text";
+import type { Block } from "../app/text/rich-text";
 
 /**
  * The words of the terms of use and the privacy policy. Markup inside strings is described in
- * app/rich-text.ts. Section numbers are added when the page is drawn, so sections can be added or
+ * app/text/rich-text.ts. Section numbers are added when the page is drawn, so sections can be added or
  * moved without renumbering.
  */
 

@@ -116,7 +116,7 @@ def settings_param(preset: dict) -> str:
 
 
 def slug_of(file: str) -> str:
-    m = re.search(rf'^ *(?:"{re.escape(file)}"|{re.escape(file)}): "([^"]+)",', read("apps/web/src/library/practice-routes.ts"), re.M)
+    m = re.search(rf'^ *(?:"{re.escape(file)}"|{re.escape(file)}): "([^"]+)",', read("apps/web/src/library/practice-pages/practice-routes.ts"), re.M)
     assert m, f"no practice route for {file}"
     return m.group(1)
 
@@ -148,13 +148,13 @@ def retire(spec: dict) -> None:
             subprocess.run(["git", "rm", "-q", path], cwd=ROOT, check=True)
             done.append(f"rm {path}")
 
-    p = "apps/web/src/library/practice-routes.ts"
+    p = "apps/web/src/library/practice-pages/practice-routes.ts"
     s = read(p)
     s2 = re.sub(rf'^ *(?:"{re.escape(file)}"|{re.escape(file)}): "{re.escape(slug)}",\n', "", s, flags=re.M)
     assert s2 != s
     write(p, s2)
 
-    p = "apps/web/src/library/seo.ts"
+    p = "apps/web/src/library/practice-pages/seo.ts"
     s = read(p)
     k = s.index(f'...practiceRoute("{file}")')
     start = s.rindex("{", 0, k)
@@ -167,7 +167,7 @@ def retire(spec: dict) -> None:
     write(p, s[:start] + s[end:])
 
     # Search words move to the survivor.
-    p = "apps/web/src/library/template-match.ts"
+    p = "apps/web/src/library/templates/template-match.ts"
     s = read(p)
     m = entry_pattern(file).search(s)
     if m:
@@ -190,7 +190,7 @@ def retire(spec: dict) -> None:
         write(p, s)
         done.append(f"search words moved: {len(words)}")
 
-    for p, required in [("apps/web/src/library/search-details.ts", True), ("scripts/template-images.ts", False)]:
+    for p, required in [("apps/web/src/library/practice-pages/search-details.ts", True), ("scripts/pictures/template-images.ts", False)]:
         s, n = drop_entries(read(p), file)
         assert n or not required, (p, file)
         write(p, s)
@@ -202,7 +202,7 @@ def retire(spec: dict) -> None:
     done.append("README row" if s2 != s else "NO README ROW")
     write(p, s2)
 
-    p = "apps/web/src/library/templates.ts"
+    p = "apps/web/src/library/templates/templates.ts"
     s = read(p)
     comment = f"{date}, Bryan ({spec.get('plan', 'docs/plans/template-reduction-2.md')})"
     # Templates retired into this one now lead to the survivor.
@@ -235,8 +235,8 @@ def retire(spec: dict) -> None:
     json.loads(read(p))
 
     subprocess.run(
-        ["pnpm", "exec", "prettier", "--write", "apps/web/src/library/templates.ts", "apps/web/src/library/template-match.ts",
-         "apps/web/src/library/seo.ts", "apps/web/src/library/search-details.ts"],
+        ["pnpm", "exec", "prettier", "--write", "apps/web/src/library/templates/templates.ts", "apps/web/src/library/templates/template-match.ts",
+         "apps/web/src/library/practice-pages/seo.ts", "apps/web/src/library/practice-pages/search-details.ts"],
         cwd=ROOT, check=True, capture_output=True,
     )
     print(file, "→", into, done)

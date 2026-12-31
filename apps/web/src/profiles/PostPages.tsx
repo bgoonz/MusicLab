@@ -4,9 +4,9 @@ import { useServices } from "../app/services";
 import { Ratings } from "../community/Ratings";
 import { CommunityToolCards } from "./CommunityToolCards";
 import { canBlock, useBlockPerson, useBlocking } from "../community/blocking";
-import { FORMER_OWNER_ID, postKey } from "../services/community";
+import { FORMER_OWNER_ID, postKey } from "../services/community/community";
 import { usePageMeta } from "../app/page-meta";
-import type { PublishedTool } from "../services/community";
+import type { PublishedTool } from "../services/community/community";
 import {
   NoProfileError,
   POST_LIMITS,
@@ -25,10 +25,10 @@ import {
   type Post,
   type PostComment,
   type PublicProfile,
-} from "../services/public-profiles";
-import { classes } from "../app/classes";
-import { Text } from "../app/RichText";
-import { useConfirm } from "../app/ConfirmDialog";
+} from "../services/community/public-profiles";
+import { classes } from "../app/interaction/classes";
+import { Text } from "../app/text/RichText";
+import { useConfirm } from "../app/interaction/ConfirmDialog";
 import { Button, ButtonLink, Field, PageHeader } from "../ui";
 import styles from "./Profiles.module.css";
 import {
@@ -39,9 +39,9 @@ import {
   pageRead,
   useSlow,
 } from "../app/load";
-import { ActionError, useAction, useSignIn } from "../app/action";
+import { ActionError, useAction, useSignIn } from "../app/interaction/action";
 import { explainActionError } from "../app/load-state";
-import { useLeaveWarning } from "../app/leave-warning";
+import { useLeaveWarning } from "../app/frame/leave-warning";
 import { t, intlLocale } from "../i18n";
 import { writeScene } from "../art/pages";
 

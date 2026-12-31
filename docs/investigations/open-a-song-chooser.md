@@ -58,7 +58,7 @@ the last two.
 
 ## The fix
 
-The app now asks for the chooser in the message's own task (`apps/web/src/sandbox/choose-now.ts`), as Play already did, and
+The app now asks for the chooser in the message's own task (`apps/web/src/sandbox/media/choose-now.ts`), as Play already did, and
 draws the player only once there is a file. So nothing shows behind the chooser, and a cancel leaves the tool as it was.
 With a song already open, the player's own chooser answers, in the same task.
 

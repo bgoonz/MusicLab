@@ -14,8 +14,8 @@ import {
   randomRun,
   text,
 } from "./sync-harness";
-import { DirectoryStore } from "../directory-store";
-import { FakeDirectory } from "../fake-directory";
+import { DirectoryStore } from "../storage/directory-store";
+import { FakeDirectory } from "../storage/fake-directory";
 import { AUTO_DOWNLOAD_BYTES, WIFI_ONLY_BYTES } from "./sync-engine";
 import { FakeService } from "./fake-service";
 import { OWNER_FILE, folderOwner } from "./folder-owner";

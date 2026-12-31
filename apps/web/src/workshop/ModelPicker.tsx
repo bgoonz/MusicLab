@@ -1,7 +1,7 @@
 import type { ModelInfo } from "@practice-lab/protocol";
 import { useId, useState } from "react";
-import { AUTO_MODEL, isAuto } from "../app/ai-progress";
-import { classes } from "../app/classes";
+import { AUTO_MODEL, isAuto } from "../app/ai/ai-progress";
+import { classes } from "../app/interaction/classes";
 import { t } from "../i18n";
 import { AUTO_LABEL, priceLabel } from "./model-choices";
 import { MODEL_GUIDE } from "./model-guide";

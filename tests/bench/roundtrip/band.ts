@@ -23,8 +23,8 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { TranscribedNote } from "@practice-lab/protocol";
-import { drumHits } from "../../../apps/web/src/sandbox/drum-hits";
-import { SAMPLE_RATE } from "../../../apps/web/src/sandbox/transcribe";
+import { drumHits } from "../../../apps/web/src/sandbox/chord-chart/drum-hits";
+import { SAMPLE_RATE } from "../../../apps/web/src/sandbox/transcription/transcribe";
 import { songScore, type ScoreOptions } from "../../../packages/sdk/src/song/score";
 import {
   barTicks,

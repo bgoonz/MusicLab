@@ -103,7 +103,7 @@ vi.mock("firebase/firestore", () => {
 });
 
 const { FirestoreToolRepository } = await import("./firestore");
-const { listLibrary, remainingDeleted } = await import("./tools");
+const { listLibrary, remainingDeleted } = await import("./tools/tools");
 
 const tool = (id: string, title = "Drill") =>
   parseToolFile(

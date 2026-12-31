@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { classes } from "../../app/classes";
-import { TEMPLATES } from "../../library/templates";
-import { templatePath } from "../../library/TemplatesPage";
-import { useTemplateAdmin } from "../../library/TemplateAdminControls";
-import { templateState } from "../../library/template-status";
-import { useTemplateStatus } from "../../library/useTemplateStatus";
+import { classes } from "../../app/interaction/classes";
+import { TEMPLATES } from "../../library/templates/templates";
+import { templatePath } from "../../library/templates/TemplatesPage";
+import { useTemplateAdmin } from "../../library/templates/TemplateAdminControls";
+import { templateState } from "../../library/templates/template-status";
+import { useTemplateStatus } from "../../library/templates/useTemplateStatus";
 import { Badge, Button, Card, Field } from "../../ui";
 import styles from "../AdminPage.module.css";
 

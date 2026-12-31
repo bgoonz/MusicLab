@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { classes } from "../app/classes";
-import { Popover } from "../app/Popover";
+import { classes } from "../app/interaction/classes";
+import { Popover } from "../app/interaction/Popover";
 import styles from "./Menu.module.css";
 
 const c = classes(styles);

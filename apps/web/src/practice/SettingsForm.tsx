@@ -6,7 +6,7 @@ import {
   type SettingValues,
 } from "@practice-lab/protocol";
 import { useState } from "react";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { settingWhileTyping } from "../ui/bounded-number";
 import { Card } from "../ui";
 import styles from "./SettingsForm.module.css";

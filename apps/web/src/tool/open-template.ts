@@ -1,6 +1,6 @@
 import type { SettingValues } from "@practice-lab/protocol";
-import { practiceSlug } from "../library/practice-routes";
-import { TEMPLATE_IDS } from "../library/templates";
+import { practiceSlug } from "../library/practice-pages/practice-routes";
+import { TEMPLATE_IDS } from "../library/templates/templates";
 import { rawSettingsParam, withSettingsParam } from "./settings-link";
 
 /** The templates each template may open with lab.openTool: its partner, and no other. */

@@ -33,7 +33,7 @@ numbers are percentages. Run one bench at a time through `scripts/heavy.sh`.
 | Section names | 85.6 | 73.4 | 73.2 |
 | Tempo within 1 | 8/8 | 7/8 | 6/8 |
 
-## Chord accuracy (features engine, majmin): `scripts/chord-accuracy.ts --realism <grade>`
+## Chord accuracy (features engine, majmin): `scripts/bench/chord-accuracy.ts --realism <grade>`
 
 94.9 clean, 92.8 room, 92.2 phone.
 

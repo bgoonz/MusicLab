@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { explainError } from "../app/load-state";
 import { Button, Card, Field } from "../ui";
 import { msg, t } from "../i18n";

@@ -1,6 +1,6 @@
 import type { Firestore } from "firebase/firestore";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { classes } from "../../app/classes";
+import { classes } from "../../app/interaction/classes";
 import { Badge, Button, Card, Segmented } from "../../ui";
 import {
   currentRating,

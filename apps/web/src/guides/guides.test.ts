@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ToolManifestSchema } from "@practice-lab/protocol";
-import { PRACTICE_PAGES } from "../library/seo";
+import { PRACTICE_PAGES } from "../library/practice-pages/seo";
 import { decodeSettings } from "../tool/settings-link";
 import { GUIDES } from "./guides";
 

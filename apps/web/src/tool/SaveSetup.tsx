@@ -1,11 +1,11 @@
-import { RetryNotice } from "../app/RetryNotice";
+import { RetryNotice } from "../app/interaction/RetryNotice";
 import type { SettingValues } from "@practice-lab/protocol";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { useLoad } from "../app/load";
 import { useServices } from "../app/services";
-import { showNotice, showUndo } from "../app/undo";
+import { showNotice, showUndo } from "../app/interaction/undo";
 import { t } from "../i18n";
 import { explainError } from "../app/load-state";
 import {
@@ -22,7 +22,7 @@ import {
   setupToolPath,
   type SetupRecord,
   type SetupTool,
-} from "../services/setups";
+} from "../services/tools/setups";
 import { sentOrQueued } from "../services/queued-write";
 import { Notice } from "../ui";
 import type { ToolCommand } from "./commands";

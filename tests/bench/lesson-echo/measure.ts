@@ -1,4 +1,4 @@
-import { fft } from "../../../apps/web/src/sandbox/looper-fft";
+import { fft } from "../../../apps/web/src/sandbox/looper/looper-fft";
 
 /** Two powers in dB. */
 export const ratio = (a: number, b: number) =>

@@ -50,9 +50,9 @@ These were left because they need a product decision, the person's account, a mi
 - **Feedback review.** Ordinary Send feedback messages are still published immediately. Review-before-publish is a decision. The private path for security reports exists.
 - **Author names** on posts and comments come from the writer's public profile since 28 December (the rules compare them; no profile, no post or comment). Goes live with the next rules deploy.
 - **Admin access** is one email list that can read across accounts and edit the list. Since 28 December the sensitive actions need a sign-in from the last 10 minutes (`freshAdmin()` in the rules, `freshStaffOnly` in the Worker). Separate roles: decided against for now. Hiding the admin page is not the control; the rules are.
-- **Account deletion** also removes what the account left with other people since 28 December (`SettingsPage.tsx`, `services/delete-account.ts`): each step is retried, and the account is kept if one still fails. It runs in the person's browser, so closing the page half way leaves the rest until they press Delete again.
+- **Account deletion** also removes what the account left with other people since 28 December (`SettingsPage.tsx`, `services/account/delete-account.ts`): each step is retried, and the account is kept if one still fails. It runs in the person's browser, so closing the page half way leaves the rest until they press Delete again.
 - **Analytics counters** can still be incremented by anyone, within the per-write caps in the rules. They must stay out of billing decisions.
-- **Session-only OpenRouter keys** (issue 18). Keys stay encrypted in the browser. A script on the app's own origin can still use one. That is why tool code stays in the sandbox, and why the app's CSP is enforced (`firebase.json`; sweep the public pages with `scripts/csp-sweep.ts`).
+- **Session-only OpenRouter keys** (issue 18). Keys stay encrypted in the browser. A script on the app's own origin can still use one. That is why tool code stays in the sandbox, and why the app's CSP is enforced (`firebase.json`; sweep the public pages with `scripts/checks/csp-sweep.ts`).
 
 ### Code, left because a casual change would drop data or spend
 

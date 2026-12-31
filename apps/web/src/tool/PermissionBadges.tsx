@@ -1,6 +1,6 @@
 import { msg, t } from "../i18n";
 import type { Permission } from "@practice-lab/protocol";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { Badge } from "../ui";
 import styles from "./PermissionBadges.module.css";
 

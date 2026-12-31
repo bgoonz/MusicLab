@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const API = "https://worker.test";
 const HEADER = { "X-Firebase-AppCheck": "app-check-token" };
 
-vi.mock("./app-check", () => ({
+vi.mock("./sign-in/app-check", () => ({
   appCheckHeaders: vi.fn(async () => HEADER),
   warmAppCheck: vi.fn(),
   setAppCheckApp: vi.fn(),
@@ -69,7 +69,7 @@ const signal = new AbortController().signal;
 
 describe("requests the Worker checks with App Check", () => {
   it("free and paid AI: tool builds, lesson notes and the planner", async () => {
-    const { freeGenerator } = await import("./generation");
+    const { freeGenerator } = await import("./ai/generation");
     const generator = freeGenerator(async () => "id-token");
     reply = stream({ type: "tool", tool, summary: "" });
     await generator.generate({ prompt: "x" } as never, () => {}, signal);
@@ -99,7 +99,7 @@ describe("requests the Worker checks with App Check", () => {
   });
 
   it("checkout and refunds", async () => {
-    const { requestCreditRefund, startCheckout } = await import("./billing");
+    const { requestCreditRefund, startCheckout } = await import("./credits/billing");
     reply = () => Response.json({ url: "https://checkout.stripe.test/pay" });
     expect(
       await startCheckout(
@@ -121,7 +121,7 @@ describe("requests the Worker checks with App Check", () => {
   });
 
   it("a refund the Worker couldn't make is an error; one with nothing to refund isn't", async () => {
-    const { requestCreditRefund } = await import("./billing");
+    const { requestCreditRefund } = await import("./credits/billing");
     const ask = () => requestCreditRefund("id-token", "account_deleted");
     for (const status of [401, 403, 409, 429, 500, 503]) {
       reply = () => Response.json({ error: "Not now." }, { status });
@@ -137,7 +137,7 @@ describe("requests the Worker checks with App Check", () => {
   });
 
   it("a ticket to the stems service (Song Studio)", async () => {
-    const { separate } = await import("../sandbox/stems");
+    const { separate } = await import("../sandbox/media/stems");
     reply = () => Response.json({ error: "no" }, { status: 429 });
     await expect(
       separate(new Blob(["x"]), { idToken: async () => "id-token" }),
@@ -146,7 +146,7 @@ describe("requests the Worker checks with App Check", () => {
   });
 
   it("a refused checkout shows the Worker's reason", async () => {
-    const { startCheckout } = await import("./billing");
+    const { startCheckout } = await import("./credits/billing");
     reply = () =>
       Response.json(
         { error: "Reload the page and try again.", code: "app_check" },
@@ -161,7 +161,7 @@ describe("requests the Worker checks with App Check", () => {
   });
 
   it("looking up your own order needs only the sign-in, and maps the Worker's answers", async () => {
-    const { lookUpOrder } = await import("./billing");
+    const { lookUpOrder } = await import("./credits/billing");
     const order = "6f1c2a9e-1b2c-4d3e-8f4a-5b6c7d8e9f00";
     reply = () =>
       Response.json({
@@ -199,14 +199,14 @@ describe("requests the Worker checks with App Check", () => {
   });
 
   it("publishing to the community (the moderation check)", async () => {
-    const { checkBeforePublish } = await import("./publish-check");
+    const { checkBeforePublish } = await import("./community/publish-check");
     reply = () => Response.json({ verdict: "ok", reason: "" });
     await checkBeforePublish(API, "id-token", tool, "T");
     expectAppCheck("/free/moderate");
   });
 
   it("a drawing of a tool", async () => {
-    const { requestDrawing } = await import("./drawings");
+    const { requestDrawing } = await import("./tools/drawings");
     reply = () => Response.json({ status: "none", reason: "off" });
     await requestDrawing(API, "id-token", {
       title: "T",
@@ -217,7 +217,7 @@ describe("requests the Worker checks with App Check", () => {
   });
 
   it("page help", async () => {
-    const { askHelp } = await import("./help");
+    const { askHelp } = await import("./ai/help");
     reply = stream({ type: "answer", text: "Here's how." });
     const request: HelpRequest = {
       messages: [{ role: "user", text: "How?" }],
@@ -228,7 +228,7 @@ describe("requests the Worker checks with App Check", () => {
   });
 
   it("the admin chat", async () => {
-    const { askAdminChat } = await import("./admin-chat");
+    const { askAdminChat } = await import("./ai/admin-chat");
     reply = stream({
       type: "answer",
       text: "In apps/worker.",
@@ -248,7 +248,7 @@ describe("requests the Worker checks with App Check", () => {
 
   it("completion codes for shared routines", async () => {
     const { finishPractice, startPractice, verifyCode } =
-      await import("./completion-codes");
+      await import("./practice/completion-codes");
     reply = () => Response.json({ token: "t", code: "c", seconds: 60 });
     await startPractice(API, "id-token", "share-1");
     expectAppCheck("/free/practice/start");

@@ -4,9 +4,9 @@ import { Link, useNavigate } from "react-router";
 import type { Firestore } from "firebase/firestore";
 import { useServices } from "../app/services";
 import { usePageMeta } from "../app/page-meta";
-import { classes } from "../app/classes";
-import { explainSignInError } from "../app/sign-in-error";
-import type { AppUser } from "../services/auth";
+import { classes } from "../app/interaction/classes";
+import { explainSignInError } from "../app/account/sign-in-error";
+import type { AppUser } from "../services/sign-in/auth";
 import {
   createRoom,
   endRoom,
@@ -15,11 +15,11 @@ import {
   LIVE_KEEP_DAYS,
   LIVE_LIMITS,
   type LiveRoom,
-} from "../services/live";
+} from "../services/lessons/live";
 import { Button, Card, EmptyState, Notice, PageHeader, Section } from "../ui";
-import { SIGN_IN_LABEL } from "../services/sign-in-method";
+import { SIGN_IN_LABEL } from "../services/sign-in/sign-in-method";
 import styles from "./Live.module.css";
-import { useConfirm } from "../app/ConfirmDialog";
+import { useConfirm } from "../app/interaction/ConfirmDialog";
 import { liveScene } from "../art/pages";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { loadPageAgain, needsPageLoad, pageLoadSettled } from "./camera-page";

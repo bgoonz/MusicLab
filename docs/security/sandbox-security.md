@@ -24,8 +24,8 @@ goal: a tool can do anything with its own page and its own saved data, and nothi
    requests (items and files a tool keeps) go through the same rate limit and are filed by the host
    under the tool's storage key, so a tool reaches only its own items; ids are made by the host, and
    sizes and counts are capped per tool and per device ([tool memory](../features/tool-memory.md)).
-   "Open in Score Player" in My files sends a tool one file it didn't ask for (`open-file`, `packages/protocol/src/file-pick.ts`):
-   only one of our own listed templates on its own page (`apps/web/src/files/open-in.ts`), only the file the musician
+   "Open in Score Player" in My files sends a tool one file it didn't ask for (`open-file`, `packages/protocol/src/storage/file-pick.ts`):
+   only one of our own listed templates on its own page (`apps/web/src/files/opening/open-in.ts`), only the file the musician
    pressed, once, up to 128 MB, and never its folder or the list. Community, AI-built and changed tools get none.
 5. **Watchdogs.** The host pings the tool every second and removes the iframe after 4 s of
    silence. A second `load` event means the tool navigated its frame; it is removed
@@ -33,7 +33,7 @@ goal: a tool can do anything with its own page and its own saved data, and nothi
 
 ## Verified by tests
 
-`tests/e2e/sandbox.spec.ts` runs hostile tools in real Chromium and checks that each of these
+`tests/e2e/tool-page/sandbox.spec.ts` runs hostile tools in real Chromium and checks that each of these
 is blocked: fetch (app, external, the sandbox outside its libraries, and a `/sounds/../` path
 escape), XHR, WebSocket, remote images, cookies, localStorage, IndexedDB, reading the parent DOM
 or URL, top-level navigation, popups, WebRTC and oversized saves. It also checks that the sample
@@ -59,7 +59,7 @@ library loads, self-navigation, infinite loops, error reporting and storage.
 ## API keys
 
 - **Keys you bring:** stored in localStorage encrypted with AES-GCM; the encryption key is a
-  non-extractable `CryptoKey` in IndexedDB (`apps/web/src/services/secrets.ts`). Requests go
+  non-extractable `CryptoKey` in IndexedDB (`apps/web/src/services/ai/secrets.ts`). Requests go
   from the browser straight to openrouter.ai. The sandbox origin can't reach the app's storage,
   so tools can never read the key. Code running on the app's own origin (XSS, a malicious
   extension) could still use it, which is why the app must never run third-party or
@@ -98,7 +98,7 @@ Facebook or Instagram) through the validated host protocol. The app constructs t
 renders a separate cross-origin player document after a user click. That document has its own
 Content Security Policy for that site's player. The tool document's policy keeps external
 scripts and nested frames blocked. `lab.openLink` asks the app to open a YouTube, TikTok or Instagram
-search or video link; the app rebuilds the address (`packages/protocol/src/open-link.ts`) and acts only
+search or video link; the app rebuilds the address (`packages/protocol/src/media/open-link.ts`) and acts only
 after a press in the tool, so the frame still has no popups.
 
 ## Production checklist

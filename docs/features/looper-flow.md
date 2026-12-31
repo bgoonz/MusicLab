@@ -10,19 +10,19 @@ Bryan asked for this flow on 10 December, after testing iPhone 1.0 (7):
 
 Code:
 - The template is `templates/looper.html` (the pedal, count-ins, click and display).
-- The app's audio is in `apps/web/src/sandbox/looper.ts` (`LooperHost`).
-- The requests are in `packages/protocol/src/looper.ts` and the SDK in `packages/sdk/src/recordings/looper.ts`.
+- The app's audio is in `apps/web/src/sandbox/looper/looper.ts` (`LooperHost`).
+- The requests are in `packages/protocol/src/media/looper.ts` and the SDK in `packages/sdk/src/recordings/looper.ts`.
 
 Tests:
-- `apps/web/src/sandbox/looper.test.ts` (host).
-- `tests/e2e/looper-overdub.spec.ts` (every transition below, headless, muted, with Chromium's fake mic).
-- `tests/e2e/clock-start-webkit.spec.ts` (WebKit: the loop is silent in the count-in and heard while
+- `apps/web/src/sandbox/looper/looper.test.ts` (host).
+- `tests/e2e/tools/looper/looper-overdub.spec.ts` (every transition below, headless, muted, with Chromium's fake mic).
+- `tests/e2e/tools/rhythm/clock-start-webkit.spec.ts` (WebKit: the loop is silent in the count-in and heard while
   overdubbing).
-- `apps/web/src/sandbox/looper-dsp.test.ts` (trim), `looper-bleed.test.ts` (the loop taken out of overdubs,
+- `apps/web/src/sandbox/looper/looper-dsp.test.ts` (trim), `looper-bleed.test.ts` (the loop taken out of overdubs,
   with measurements, and the louder loop) and
-  `tests/e2e/looper-round2.spec.ts` (the ring, By sound, the speaker options).
-- `tests/e2e/looper-seam.spec.ts` (no silence at the seam of a loop played straight through) and
-  `tests/e2e/looper-messages.spec.ts` (the line under the pedal after a silent take).
+  `tests/e2e/tools/looper/looper-round2.spec.ts` (the ring, By sound, the speaker options).
+- `tests/e2e/tools/looper/looper-seam.spec.ts` (no silence at the seam of a loop played straight through) and
+  `tests/e2e/tools/looper/looper-messages.spec.ts` (the line under the pedal after a silent take).
 
 ## The flow
 
@@ -142,7 +142,7 @@ speaker for the loop to play louder while overdubbing, with its bleed taken out 
   - Then it plays straight away, since your hands are on the instrument.
 - Meters and mixing stay in settings, as before.
 
-**Trimming every take** (`apps/web/src/sandbox/looper-dsp.ts`, `gateSilence`):
+**Trimming every take** (`apps/web/src/sandbox/looper/looper-dsp.ts`, `gateSilence`):
 - The quiet before the first note and after the last is set to silence, judged against the take's
   own floor: 10 ms windows, the quiet one in ten as the floor, playing ≥ 4× the floor and ≥ 2% of the
   peak.
@@ -160,7 +160,7 @@ a 2-bar loop at 90 BPM (5.3 s) closed with the ring at 67%. Now:
   "pass n of m" in the numbers.
 - A free loop has no end to count down to, so its ring goes round once a bar (By sound with rounding)
   or once every 4 s, like a second hand.
-- Checked with `tests/e2e/looper-round2.spec.ts`: sampled every frame, the ring is past 97% at the
+- Checked with `tests/e2e/tools/looper/looper-round2.spec.ts`: sampled every frame, the ring is past 97% at the
   last frame before the loop closes and about half way at the middle.
 
 **On a speaker** (Advanced: "On the speaker", "Always" or "Never"; the default follows "I'm wearing
@@ -327,7 +327,7 @@ silence and then trim off the silence at the end"):
   and pressing the pedal still ends it sooner.
 - The chip, the hint while waiting and recording, and the tool's instructions say so.
 - Tests: `looper.test.ts` ("stops a free loop begun on sound after 5 s of quiet …") and
-  `tests/e2e/looper-round2.spec.ts` ("Free: … stops by itself after 5 s of quiet").
+  `tests/e2e/tools/looper/looper-round2.spec.ts` ("Free: … stops by itself after 5 s of quiet").
 
 **WebRTC's own audio processing** (Bryan asked about the standalone webrtc-audio-processing library,
 AEC3):
@@ -480,9 +480,9 @@ after 3 seconds".
 
 - **Overdub stopped by the app's own microphone.** Opening the microphone switches the iPhone's audio
   session to play-and-record (AudioSessionPlugin.swift), and iOS answers with an "interruption began" of
-  its own, which ToolFrame took for a call. `services/audio-session.ts` now notes when the page itself asks
+  its own, which ToolFrame took for a call. `services/sound/audio-session.ts` now notes when the page itself asks
   for, opens or closes a microphone (`ownSessionChangeAt()`), and `stopsTheTool` in
-  `services/phone-sound.ts` ignores a "began" within `OWN_CHANGE_MS` (2 s) of it. A call, Siri or an alarm
+  `services/sound/phone-sound.ts` ignores a "began" within `OWN_CHANGE_MS` (2 s) of it. A call, Siri or an alarm
   at any other moment still stops the tool. Web only: no native, protocol or Worker change.
 - **Free loop closed by a press kept the quiet.** The pedal ends a recording on `pointerdown` (B1), and the
   phone's microphone hears the finger landing: that thump, inside the take's last tenth of a second, made
@@ -496,7 +496,7 @@ after 3 seconds".
   by default) rounds up to a whole bar, so quiet after the last note stays in both (A3: a loop in beats or
   bars never changes length).
 - Tests: `phone-sound.test.ts`, `audio-session.test.ts`, three in `looper.test.ts` (the tap, the faint
-  knocks, the held last note) and `tests/e2e/looper-trim-end.spec.ts` (a hissy microphone and a tap; passed
+  knocks, the held last note) and `tests/e2e/tools/looper/looper-trim-end.spec.ts` (a hissy microphone and a tap; passed
   in Chromium and, under a Safari device, WebKit).
 - **Not checked:** a real phone. Bryan's check is in the next build (1.0.2).
 
@@ -518,7 +518,7 @@ hearing it in the headphones."
   code showed "4" 0.37 s before its click was heard.
 - **With headphones in, the phone's own microphone records.** When no input is chosen and the default
   input is a headphone's microphone (AirPods, a wired headset, "External Microphone" on a Mac), the Looper
-  opens the device's built-in one by its `deviceId` (`services/phone-mic.ts`). On an iPhone WebKit then makes
+  opens the device's built-in one by its `deviceId` (`services/sound/phone-mic.ts`). On an iPhone WebKit then makes
   it the session's preferred input, and AirPods stay on full-quality playback instead of hands-free call
   audio. Device names come only once the microphone is allowed, so a first open may get the headset's: its
   track names it, and it is reopened on the built-in one. A chosen input (an interface, or the headset on
@@ -526,7 +526,7 @@ hearing it in the headphones."
   Bluetooth hands-free (`AudioSessionPlugin.swift` `preferBuiltInMicrophone`, next build).
 - **The layer is placed where it was heard.** The recording's delay now adds, with headphones, their output
   delay less what the browser reports and less the speaker's own unreported delay already in the
-  microphone's measurement (`headphoneDelay` in `services/output-device.ts`): the AirPods' Measure result,
+  microphone's measurement (`headphoneDelay` in `services/sound/output-device.ts`): the AirPods' Measure result,
   else iOS's own figure for the route (the app), else nothing. Before, a layer recorded with AirPods sat late
   by their whole delay (0.15–0.25 s).
 - **What a browser allows.** Chrome and Edge (Mac, Windows) name their inputs after the microphone is

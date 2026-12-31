@@ -113,7 +113,7 @@ describe("the app's Content-Security-Policy", () => {
 
   it("lets Google Analytics send its hits from every browser", () => {
     // GA4 also sends each hit to analytics.google.com, stats.g.doubleclick.net and www.google.com/g/collect,
-    // which *.analytics.google.com doesn't cover (pass 3, I1: scripts/csp-sweep.ts found them in every
+    // which *.analytics.google.com doesn't cover (pass 3, I1: scripts/checks/csp-sweep.ts found them in every
     // browser). Only that one path of www.google.com.
     // Opening checkout and coming back from it send a purchase hit to www.google.com/measurement/conversion
     // (found signed in, 29 December, on a real $5 purchase).

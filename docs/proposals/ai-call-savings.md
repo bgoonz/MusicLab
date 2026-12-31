@@ -27,8 +27,8 @@ The shorter prompt still makes working tools; it stays off by default. The full 
 wants to know which is better. No more paid builds until then.
 
 ```bash
-npx tsx scripts/bench-savings-run.ts --size full          # the plan and price, free
-npx tsx scripts/bench-savings-run.ts --size full --paid   # the real run, only with Bryan's yes
+npx tsx scripts/bench/bench-savings-run.ts --size full          # the plan and price, free
+npx tsx scripts/bench/bench-savings-run.ts --size full --paid   # the real run, only with Bryan's yes
 ```
 
 It stops if the judge can't be trusted. It needs Bryan to copy `.env`

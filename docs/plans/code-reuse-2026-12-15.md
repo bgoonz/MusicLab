@@ -2,7 +2,7 @@
 
 A look through `main` for sharing that would remove a real drift. The [refactor plan](refactor-plan.md) already covers splitting large files, and [the earlier shared-code list](../archive/plans/reuse-next.md) already covers the Worker request helper and the old template-piece counts. This report does not repeat those. Nothing here is built.
 
-Also still open, from the [earlier list](../archive/plans/reuse-next.md): move `services/publish-check.ts` onto
+Also still open, from the [earlier list](../archive/plans/reuse-next.md): move `services/community/publish-check.ts` onto
 `workerFetch`, keeping its App Check and error behavior (check `services/protected-requests.test.ts` and the Worker suite).
 
 Read on 15 December against the tree at the time of writing. Repeated code was found by comparing normalized 8-line and 10-line windows across the TypeScript, HTML and Swift, then reading the pairs that survived. Templates and the one-tool copies in `packages/generator/examples/` account for most of the identical windows. Those copies are on purpose: a merge must not change the AI builder's prompt.
@@ -39,8 +39,8 @@ A key shape added to one list misses the other. The policies should stay differe
 
 `scripts/tool.ts` pushes a live tool version. It reimplements two pure functions and names the originals:
 
-- `publishedId`, "Same as publishedId in `apps/web/src/services/community.ts`"
-- `reviewBase`, "Same as reviewBase in `apps/web/src/services/tools.ts`"
+- `publishedId`, "Same as publishedId in `apps/web/src/services/community/community.ts`"
+- `reviewBase`, "Same as reviewBase in `apps/web/src/services/tools/tools.ts`"
 
 `reviewBase` chooses the version an AI change replaces, which is what the Workshop's Keep and Undo compare against. `publishedId` is the community entry's id. A push that uses a drifted copy writes the wrong version or the wrong community id, and the script bypasses `firestore.rules` (it enforces them itself).
 
@@ -59,7 +59,7 @@ The arithmetic is the same: `getOutputTimestamp` when it has both times, otherwi
 
 ### 5. One cleaner for a shared routine's drill scores
 
-A completion code can carry each drill's score. The Worker signs whatever survives `cleanScores` in `apps/worker/src/teaching/codes.ts`. The app builds the same list in `scoresFrom` in `apps/web/src/services/completion-codes.ts`. Each file declares `DrillScore`, `MAX_SCORES` (12), a 60-character title and a cap of 10,000. The Worker is the gate. The app's copy can only drift.
+A completion code can carry each drill's score. The Worker signs whatever survives `cleanScores` in `apps/worker/src/teaching/codes.ts`. The app builds the same list in `scoresFrom` in `apps/web/src/services/practice/completion-codes.ts`. Each file declares `DrillScore`, `MAX_SCORES` (12), a 60-character title and a cap of 10,000. The Worker is the gate. The app's copy can only drift.
 
 Have the app send its drills through the Worker's cleaner (or move the cleaner and the three caps into `packages/protocol`, which both already can import). The Worker's tests stay the description of what a signed score is allowed to hold. The app's tests should fail if they still trim with a second set of numbers.
 
@@ -72,21 +72,21 @@ Do these when a nearby file is already open. Each is a pure move.
 | Markdown link targets | `linkTargets` in `apps/web/src/admin/docs/docs.ts` and `apps/worker/src/admin/docs-library.ts`, the same function | Admin → Docs and the Worker's doc library decide "related" and "broken" from it. One copy, imported by both (protocol is the package both already use). |
 | Stave menu | The option loop in `packages/sdk/src/ui/elements/sheet.ts` and `apps/sandbox/src/score.ts` | `isolationKey` already lives in `packages/sdk/src/score/sheet-staves.ts`. The menu ("All staves", "both staves", the value string) is still built twice. One function beside `isolationKey`, and the score page and an in-tool sheet stay in step. |
 | Revive a parsed script | `activateScripts` in `apps/sandbox/src/run.ts` and `packages/sdk/src/standalone.ts` | Same loop. The sandbox also sets `async = false` on a script that has a `src`, so a tool's scripts stay in order. The shared function keeps that. Import the small module, not the SDK barrel. |
-| Publish check | `services/publish-check.ts` still calls `fetch` for `POST /free/moderate` | [reuse-next.md](code-reuse-2026-12-15.md) item 6. Every other JSON call to the Worker goes through `workerFetch`. This one still builds App Check headers itself. Move it, and keep `protected-requests.test.ts` listing it. |
-| MP3 encoder | `function mp3` in `scripts/render-drums.ts`, `render-orchestra-samples.ts`, `render-sounds.ts`, `render-piano.ts`, `render-band-samples.ts` | The float-to-16-bit clip and the lamejs chunk loop are the same. Take one helper the next time a sample bank is rendered. Do not re-render a bank just to share the function. |
+| Publish check | `services/community/publish-check.ts` still calls `fetch` for `POST /free/moderate` | [reuse-next.md](code-reuse-2026-12-15.md) item 6. Every other JSON call to the Worker goes through `workerFetch`. This one still builds App Check headers itself. Move it, and keep `protected-requests.test.ts` listing it. |
+| MP3 encoder | `function mp3` in `scripts/sounds/render-drums.ts`, `render-orchestra-samples.ts`, `render-sounds.ts`, `render-piano.ts`, `render-band-samples.ts` | The float-to-16-bit clip and the lamejs chunk loop are the same. Take one helper the next time a sample bank is rendered. Do not re-render a bank just to share the function. |
 | Practice-player markup | `apps/sandbox/youtube.html`, `tiktok.html`, `facebook.html` | About 50 lines, and the diff between two of them is the title, the status sentence and the script. Behavior already lives in `players/loop.ts` and `players/bridge.ts`. The next time those controls change, build the shared fieldset in one place and leave each page its own title and script. Instagram stays a bare page. |
 
 ## Leave these as they are
 
-**Peak functions.** `waveformPeaks`, `layerPeaks` and `trimPeaks` bucket loudness with different edges and rounding. `apps/web/src/services/peaks.test.ts` pins each output. One loop with options would hide a difference the stored waveforms depend on.
+**Peak functions.** `waveformPeaks`, `layerPeaks` and `trimPeaks` bucket loudness with different edges and rounding. `apps/web/src/services/recordings/peaks.test.ts` pins each output. One loop with options would hide a difference the stored waveforms depend on.
 
 **Lessons on the generic record store.** Already done. `IndexedDbLessonRepository` and `FirestoreLessonRepository` extend `IndexedDbRecords` and `FirestoreRecords` and only override the sort.
 
-**The Worker request helper.** `workerFetch` is the one JSON call. Streaming generation in `services/generation.ts` stays on its own `fetch`. Item 6 above is the remaining plain POST.
+**The Worker request helper.** `workerFetch` is the one JSON call. Streaming generation in `services/ai/generation.ts` stays on its own `fetch`. Item 6 above is the remaining plain POST.
 
 **`lab.audio` and `lab.media`.** The method lists look alike. They are two permissions and two protocol messages. A shared remote-control factory would hide which calls a tool is allowed to make.
 
-**The blob stores.** `services/recordings.ts`, `services/takes.ts` and `services/tool-takes.ts` each open IndexedDB. The records are different (chunked lesson recordings, the /audio page's takes, a tool's takes). `records.ts` is for JSON documents with `ownerId`. A generic blob store would be a new API over three schemas.
+**The blob stores.** `services/lessons/recordings.ts`, `services/recordings/takes.ts` and `services/recordings/tool-takes.ts` each open IndexedDB. The records are different (chunked lesson recordings, the /audio page's takes, a tool's takes). `records.ts` is for JSON documents with `ownerId`. A generic blob store would be a new API over three schemas.
 
 **Clef menus in Staff Writer and Theory Calculator.** The `<select>` markup matches. `CLEFS` in `packages/sdk/src/score/notation.ts` is a different list: it includes percussion and has no display labels. A shared menu would be a new label table, and the two tools would have to opt out of percussion. Two copies of a stable select are cheaper.
 

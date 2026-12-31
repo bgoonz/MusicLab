@@ -1,10 +1,10 @@
-import { RetryNotice } from "../app/RetryNotice";
+import { RetryNotice } from "../app/interaction/RetryNotice";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { useEffect, useId, useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
-import { useTheme } from "../app/theme";
-import { VideoPanel } from "../sandbox/VideoPanel";
+import { useTheme } from "../app/settings/theme";
+import { VideoPanel } from "../sandbox/media/VideoPanel";
 import {
   appendVideo,
   isPlaylistId,
@@ -17,7 +17,7 @@ import {
   type VideoPlaylist,
   type VideoReference,
   type VideoResources as Resources,
-} from "../services/youtube-library";
+} from "../services/tools/youtube-library";
 import { SavedVideoPicker, VideoLinkForm } from "./VideoForms";
 import { explainVideoError } from "./video-rules";
 import { VideoThumbnail } from "./VideoThumbnail";

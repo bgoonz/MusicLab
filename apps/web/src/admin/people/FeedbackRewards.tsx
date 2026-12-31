@@ -2,10 +2,10 @@ import { LoadingStatus } from "../../ui/LoadingStatus";
 import { doc, getDoc, type Firestore } from "firebase/firestore";
 import { useCallback, useEffect, useState } from "react";
 import { useServices } from "../../app/services";
-import { classes } from "../../app/classes";
+import { classes } from "../../app/interaction/classes";
 import { Card } from "../../ui";
-import { useConfirm } from "../../app/ConfirmDialog";
-import { timeAgo } from "../../library/files";
+import { useConfirm } from "../../app/interaction/ConfirmDialog";
+import { timeAgo } from "../../library/export/files";
 import {
   DEFAULT_PROMOTION,
   PROMOTION_LIMITS,
@@ -13,8 +13,8 @@ import {
   effectivePromotion,
   promotionLive,
   type Promotion,
-} from "../../services/announcement";
-import { setPromotion, watchPromotion } from "../../services/moderation";
+} from "../../services/community/announcement";
+import { setPromotion, watchPromotion } from "../../services/community/moderation";
 import {
   adminRewardFeedback,
   awardRewardFeedback,
@@ -22,7 +22,7 @@ import {
   type AdminRewardFeedback,
   type AdminRewardList,
   type RewardStatus,
-} from "../../services/reward-feedback";
+} from "../../services/credits/reward-feedback";
 import { RewardsGrid } from "../AdminGrids";
 import { logAdminAction } from "../audit-log";
 import { useFreshSignIn } from "../fresh-sign-in";

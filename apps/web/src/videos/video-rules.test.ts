@@ -1,6 +1,6 @@
 import type { VideoState } from "@practice-lab/protocol";
 import { expect, it } from "vitest";
-import type { SavedVideo } from "../services/youtube-library";
+import type { SavedVideo } from "../services/tools/youtube-library";
 import {
   cantPlay,
   explainVideoError,

@@ -58,7 +58,7 @@ describe("links in the app", () => {
 });
 
 describe("Android's Back", () => {
-  /** A dialog; `heard` is what the code that opened it does with "cancel" (app/Modal.tsx stops it). */
+  /** A dialog; `heard` is what the code that opened it does with "cancel" (app/interaction/Modal.tsx stops it). */
   const dialog = (heard?: (event: Event) => void) => {
     const element = Object.assign(new EventTarget(), { close: vi.fn() });
     if (heard) element.addEventListener("cancel", heard);

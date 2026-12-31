@@ -1,7 +1,7 @@
-import type { LiveRoom, Role } from "../services/live";
-import { toDateKey } from "../services/calendar";
+import type { LiveRoom, Role } from "../services/lessons/live";
+import { toDateKey } from "../services/practice/calendar";
 import type { DirectoryHandle } from "./useRecorder";
-import { safeFileName } from "../services/recordings";
+import { safeFileName } from "../services/lessons/recordings";
 import { sideNames } from "./side-names";
 
 /** A recording's name, without the ending: the musician's own day, as the transcript's files have it. */

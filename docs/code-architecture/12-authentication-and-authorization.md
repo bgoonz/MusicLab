@@ -21,7 +21,7 @@ A stolen ID token does not weaken the rules: the rules key off `request.auth.uid
 | Account | A Firebase uid | Their `users/{uid}` tree, plus the public collections the rules allow |
 | Admin or staff | See below. These are different lists | The admin UI, or the Worker admin routes |
 
-There is no email-link sign-in. The website offers Google, as a popup created on the first click (`services/firebase-auth.ts`), so the app does not load the Google script for a guest who never signs in. iOS offers Apple and Google through `NativeSignInPlugin.swift`. The plugin returns a credential. Firebase accepts it (`services/native-sign-in.ts`). Android does not have that plugin yet.
+There is no email-link sign-in. The website offers Google, as a popup created on the first click (`services/sign-in/firebase-auth.ts`), so the app does not load the Google script for a guest who never signs in. iOS offers Apple and Google through `NativeSignInPlugin.swift`. The plugin returns a credential. Firebase accepts it (`services/sign-in/native-sign-in.ts`). Android does not have that plugin yet.
 
 The app can hand a signed-in session to the website. `POST /handoff/create` (Firebase bearer, app origins, and only when `SIGN_IN_HANDOFF` is on) stores a one-time code in D1. The website redeems it with `POST /handoff/redeem` and signs in with the resulting custom token. `handoff-fragment.ts` strips the code from the URL before the rest of the app boots. Codes are single-use (`sign_in_handoffs`).
 
@@ -31,7 +31,7 @@ When Firebase is not configured, `LocalAuthService` is the whole auth system and
 
 `main.tsx` waits until Auth has settled, and until the account's first data has loaded when someone is signed in, before it renders. A guest does not wait on Firestore. The cap is a few seconds so a stalled network still paints.
 
-Signing out clears the in-memory account cache (`services/account-cache.ts`) and drops the offline progress mirror. The device's guest data is still there, which is what makes "move to my account" possible after the next sign-in.
+Signing out clears the in-memory account cache (`services/account/account-cache.ts`) and drops the offline progress mirror. The device's guest data is still there, which is what makes "move to my account" possible after the next sign-in.
 
 ### Guest → account
 
@@ -81,7 +81,7 @@ The `Origin` header has to be one of `APP_ORIGINS`. A token stolen from the app 
 
 ### Layer 3 — App Check (money requests)
 
-When `APP_CHECK` is on and `APP_CHECK_PROJECT_NUMBER` is set, checkout, paid generation and the other spend routes require `X-Firebase-AppCheck`. `services/app-check.ts` fetches the token on demand. It is not initialized at startup for a guest.
+When `APP_CHECK` is on and `APP_CHECK_PROJECT_NUMBER` is set, checkout, paid generation and the other spend routes require `X-Firebase-AppCheck`. `services/sign-in/app-check.ts` fetches the token on demand. It is not initialized at startup for a guest.
 
 Firestore and Auth do not enforce App Check. A request that passes App Check and fails the ID-token check is still anonymous to the Worker. A request that passes the ID token and fails App Check is refused on the spend routes only.
 

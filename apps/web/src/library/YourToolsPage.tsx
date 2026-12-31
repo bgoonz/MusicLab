@@ -1,28 +1,28 @@
-import { Sentence } from "../app/RichText";
+import { Sentence } from "../app/text/RichText";
 import { t, tn } from "../i18n";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ToolFileError, type Tool } from "@practice-lab/protocol";
-import { Icon } from "../app/icons";
-import { classes } from "../app/classes";
+import { Icon } from "../app/frame/icons";
+import { classes } from "../app/interaction/classes";
 import { usePageMeta } from "../app/page-meta";
-import { MoveBanner } from "../app/move-to-account";
+import { MoveBanner } from "../app/account/move-to-account";
 import { useServices } from "../app/services";
 import { IS_NATIVE } from "../platform";
-import { lastOpened } from "../services/recent";
+import { lastOpened } from "../services/tools/recent";
 import { useLastPracticed } from "./useLastPracticed";
-import { sweepOrphansOnce } from "../services/community";
-import type { ToolRecord } from "../services/tools";
+import { sweepOrphansOnce } from "../services/community/community";
+import type { ToolRecord } from "../services/tools/tools";
 import {
   askImport,
   downloadAllTools,
   importToolFile,
   whyFileFailed,
-} from "./files";
-import { useConfirm } from "../app/ConfirmDialog";
-import { matchesQuery } from "./TemplatesPage";
-import { TEMPLATE_IDS } from "./templates";
+} from "./export/files";
+import { useConfirm } from "../app/interaction/ConfirmDialog";
+import { matchesQuery } from "./templates/TemplatesPage";
+import { TEMPLATE_IDS } from "./templates/templates";
 import { byNewest, toolSource } from "./shelf";
 import { ToolCard, ToolGrid } from "./ToolCard";
 import { RecentlyDeleted } from "./RecentlyDeleted";
@@ -36,7 +36,7 @@ import { SearchField } from "./SearchField";
 import { LoadFailed, pageRead } from "../app/load";
 import styles from "./YourToolsPage.module.css";
 import { toolsScene } from "../art/pages";
-import { FromMyFiles } from "../files/pick";
+import { FromMyFiles } from "../files/opening/pick";
 
 /** What Import tool file opens: a tool saved as one page. */
 const TOOL_FILE_ACCEPT = ".html,text/html";

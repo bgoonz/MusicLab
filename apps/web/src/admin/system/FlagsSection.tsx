@@ -6,9 +6,9 @@ import {
   setFlags,
   watchFlags,
   type Flags,
-} from "../../services/moderation";
+} from "../../services/community/moderation";
 import { FEATURE_FLAGS, UNFINISHED } from "../../app/features";
-import { classes } from "../../app/classes";
+import { classes } from "../../app/interaction/classes";
 import { Card } from "../../ui";
 import { logAdminAction } from "../audit-log";
 import styles from "../AdminPage.module.css";

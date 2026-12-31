@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { HOME } from "./files.mjs";
 
-const APP = new URL("../../../apps/web/src/sandbox/", import.meta.url);
+const APP = new URL("../../../apps/web/src/sandbox/looper/", import.meta.url);
 // The app's files leave ".ts" off their imports, which Node needs.
 registerHooks({
   resolve: (name, context, next) =>

@@ -12,9 +12,9 @@ does the primary practice interaction, presses Stop, and records which checks pa
 | [acceptance.spec.ts](acceptance.spec.ts) | Turns the corpus into Playwright tests and writes one JSON result per tool. |
 | [music.ts](music.ts) | Note and chord-symbol names for the key checks (`"C#m"` → C♯ E G♯). |
 | [fixtures/](fixtures/) | Known-bad tools (each fails one named check), synthetic good tools where no template fits, the benchmark's dry-run tool, the edit/repair case's starting tool, the pasted-image case's picture (`chart-tidewater.jpg`, a synthetic chart) and [reviews.json](fixtures/reviews.json), hand-checked reviewer answers for the dry review path. |
-| [scripts/acceptance-bench.ts](../../scripts/acceptance-bench.ts) | The corpus as a benchmark set: builds every case through the real generator with a fake model (`--dry`), a runtime-repair pass (`--repair-from`), and a paid run's cost estimate (`--plan`). Paid runs aren't wired. |
-| [scripts/acceptance-review.ts](../../scripts/acceptance-review.ts) | The musician's blind review: a packet with codes and shuffled order, scoring against each case's reviewer list, disputes left unjudged. |
-| [scripts/acceptance-report.ts](../../scripts/acceptance-report.ts) | Counts from graded results: did the grader match every case, probes and review passed, first pass and repaired apart, missing coverage. |
+| [scripts/bench/acceptance-bench.ts](../../scripts/bench/acceptance-bench.ts) | The corpus as a benchmark set: builds every case through the real generator with a fake model (`--dry`), a runtime-repair pass (`--repair-from`), and a paid run's cost estimate (`--plan`). Paid runs aren't wired. |
+| [scripts/bench/acceptance-review.ts](../../scripts/bench/acceptance-review.ts) | The musician's blind review: a packet with codes and shuffled order, scoring against each case's reviewer list, disputes left unjudged. |
+| [scripts/bench/acceptance-report.ts](../../scripts/bench/acceptance-report.ts) | Counts from graded results: did the grader match every case, probes and review passed, first pass and repaired apart, missing coverage. |
 
 ## The cases (corpus version 2)
 
@@ -59,7 +59,7 @@ With no variables it **validates the probes**: templates (Gap Click Ramp, Note R
 and the synthetic good tools must pass; each known-bad fixture must fail at its named check; the
 benchmark's dry-run tool must fail at `start`. 27 fixtures: 26 in Chromium, 27 in WebKit (one is phone-only), about a minute and
 a half each with three workers. `--project=chromium` runs one browser. Results:
-`test-results/acceptance/<project>--<tool>.json`; `npx tsx scripts/acceptance-report.ts --graded <dir>`
+`test-results/acceptance/<project>--<tool>.json`; `npx tsx scripts/bench/acceptance-report.ts --graded <dir>`
 counts them against the expected verdicts.
 
 To **grade other tools**, point it at them (results are recorded, not asserted; add `ACCEPTANCE_STRICT=1` to
@@ -75,19 +75,19 @@ errors }`, where `snapshot` is the repo commit the probes ran at and `bench` nam
 
 ## The benchmark set (dry runs; 17 December)
 
-`scripts/acceptance-bench.ts` builds every corpus case (the set: all eight ids) through the real generator,
+`scripts/bench/acceptance-bench.ts` builds every corpus case (the set: all eight ids) through the real generator,
 sending what the case gives: the prompt, the lesson notes (`long-context`), the picture (`pasted-image`) or
 the tool and its errors as a repair (`edit-repair`). It records which of those inputs reached the model, each
 call's role, and the step: `first_pass`, `validation_repair` (the generator sent an unusable answer back)
 or `runtime_repair` (a second build that fixes what the probes found). Steps are counted apart.
 
 ```bash
-npx tsx scripts/acceptance-bench.ts --dry --setups opus-medium,sonnet-medium      # fake model, free
-npx tsx scripts/acceptance-bench.ts --dry --dry-repair --setups opus-low          # first answer unusable
+npx tsx scripts/bench/acceptance-bench.ts --dry --setups opus-medium,sonnet-medium      # fake model, free
+npx tsx scripts/bench/acceptance-bench.ts --dry --dry-repair --setups opus-low          # first answer unusable
 ACCEPTANCE_BENCH=bench/results/acceptance/<run>.json ACCEPTANCE_OUT=<dir> E2E_APP_PORT=5393 E2E_SANDBOX_PORT=5394 scripts/heavy.sh pnpm exec playwright test -c playwright.acceptance.config.ts --workers=3
-npx tsx scripts/acceptance-bench.ts --dry --repair-from bench/results/acceptance/<run>.json --graded <dir>
-npx tsx scripts/acceptance-report.ts --graded <dir> --run <run>.json,<repair run>.json [--reviews <answers>.json]
-npx tsx scripts/acceptance-bench.ts --plan --setups opus-medium,sonnet-medium --reps 3   # a paid run's cost
+npx tsx scripts/bench/acceptance-bench.ts --dry --repair-from bench/results/acceptance/<run>.json --graded <dir>
+npx tsx scripts/bench/acceptance-report.ts --graded <dir> --run <run>.json,<repair run>.json [--reviews <answers>.json]
+npx tsx scripts/bench/acceptance-bench.ts --plan --setups opus-medium,sonnet-medium --reps 3   # a paid run's cost
 ```
 
 Before anything is compared, the grader must have matched every case: graded mode adds a test that fails
@@ -97,7 +97,7 @@ must (`load`, `start` or `preserved`). A paid run is not wired: it needs Bryan's
 ([plan](../../docs/plans/build-reliability.md#test-musical-usefulness)).
 
 **Musical review.** The probes can't say whether D F A is ii; the reviewer list (each case's answer key)
-can. `scripts/acceptance-review.ts` makes a blind packet (codes, shuffled by a seed per round, no model,
+can. `scripts/bench/acceptance-review.ts` makes a blind packet (codes, shuffled by a seed per round, no model,
 arm or step), scores answers line by line (all right → right; any wrong → wrong; else undecided), and leaves
 a tool two reviewers disagree on unjudged until someone adjudicates. Today only people answer; the dry path
 is `fixtures/reviews.json`, whose `numerals-wrong.html` passes every probe and fails the review (G major
@@ -105,7 +105,7 @@ spelled with F natural). `reviewerPrompt` is what a model reviewer would be sent
 
 ## From the benchmark (Investigation 07)
 
-`scripts/benchmark.ts` saves every generated tool in `bench/results/<run>.json`. A result is graded when its
+`scripts/bench/benchmark.ts` saves every generated tool in `bench/results/<run>.json`. A result is graded when its
 prompt is a corpus case: its `promptId` is the case id, or its prompt text is the case's `prompt` exactly.
 The bench's own four prompts ask for other things and are skipped. Two ways:
 

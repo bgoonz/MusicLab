@@ -1,32 +1,32 @@
-import { lastUse } from "../services/practiced";
+import { lastUse } from "../services/practice/practiced";
 import { intlLocale, msg, t } from "../i18n";
 import { useEffect, useState, type HTMLAttributes } from "react";
 import { IS_NATIVE } from "../platform";
 import { Link, useNavigate } from "react-router";
 import { useServices } from "../app/services";
-import { useAiOff } from "../app/settings";
+import { useAiOff } from "../app/settings/settings";
 import { Menu, MenuItem } from "../calendar/Menu";
 import { RatingBadge } from "../community/RatingBadge";
 import {
   communityKey,
   publishedId,
   type RatingSummary,
-} from "../services/community";
-import { redrawTool, replaceDrawing } from "../services/drawings";
-import { FREE_API } from "../services/generation";
-import { showableDrawing, type ToolRecord } from "../services/tools";
+} from "../services/community/community";
+import { redrawTool, replaceDrawing } from "../services/tools/drawings";
+import { FREE_API } from "../services/ai/generation";
+import { showableDrawing, type ToolRecord } from "../services/tools/tools";
 import { useNoDrawings } from "../art/Art";
 import { ToolPicture } from "../art/ToolPicture";
 import { categoryArt } from "../art/categories";
 import { TEMPLATE_ART } from "../art/templates";
 import { forgetPublishedIds, publishedIds } from "./published-ids";
-import { downloadTool, timeAgo } from "./files";
-import { classes } from "../app/classes";
-import { useSignIn } from "../app/action";
+import { downloadTool, timeAgo } from "./export/files";
+import { classes } from "../app/interaction/classes";
+import { useSignIn } from "../app/interaction/action";
 import { Badge } from "../ui";
 import styles from "./ToolCard.module.css";
 import { explainActionError } from "../app/load-state";
-import { showNotice } from "../app/undo";
+import { showNotice } from "../app/interaction/undo";
 import { useDeleteTool } from "../tool/useDeleteTool";
 
 const c = classes(styles);

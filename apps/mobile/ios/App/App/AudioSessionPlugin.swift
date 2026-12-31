@@ -5,7 +5,7 @@ import UIKit
 import WebKit
 
 /// The app's AVAudioSession (apps/web/src/native/audio-session.ts, driven by
-/// apps/web/src/services/audio-session.ts, which counts the microphones open on the page).
+/// apps/web/src/services/sound/audio-session.ts, which counts the microphones open on the page).
 ///
 /// Before build 3 nothing set it: the web view's own choice and the tool frame's
 /// `navigator.audioSession.type = "playback"` fought over it, so calibration heard 2 of 8 clicks and
@@ -66,7 +66,7 @@ public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
     /// answer such a change with an "interruption began" of its own: TestFlight 1.0.2 (42), with AirPods in,
     /// the Looper's first recording stopped "because the phone needed the sound" with nothing on the phone,
     /// then recorded anyway. Each interruption tells the page how long ago this was (`sinceChangeMs`), and
-    /// the page doesn't take one that close for a call (apps/web/src/services/phone-sound.ts).
+    /// the page doesn't take one that close for a call (apps/web/src/services/sound/phone-sound.ts).
     private func noteSessionChange() {
         changeLock.lock()
         lastSessionChange = Date()
@@ -240,7 +240,7 @@ public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
     /// its own play-and-record category for getUserMedia, which can bring it back. So while a microphone
     /// is open and the input is Bluetooth hands-free, the built-in microphone is made the preferred
     /// input (the AirPods then play over A2DP). A wired headset's microphone is left to the page, which
-    /// asks for the built-in one by its device id when nothing was chosen (services/phone-mic.ts), so a
+    /// asks for the built-in one by its device id when nothing was chosen (services/sound/phone-mic.ts), so a
     /// musician can still choose the headset's on purpose. Called on `queue` only.
     ///
     /// This steers the app's own session only. WebKit records in its GPU process with a session of its own,
@@ -274,7 +274,7 @@ public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
     /// but only from `.ambient` or `.soloAmbient`: never from `.playAndRecord` or `.playback` (the web
     /// view's choice while it listens or plays, or ours), so this can't take turns with WebKit. And at
     /// most `Self.restoreLimit` times in `Self.restoreWindow` seconds, in case WebKit keeps choosing
-    /// ambient. The page also leaves "auto" at start-up now (apps/web/src/services/audio-session.ts).
+    /// ambient. The page also leaves "auto" at start-up now (apps/web/src/services/sound/audio-session.ts).
     static let restoreLimit = 3
     static let restoreWindow: TimeInterval = 10
     private var restores: [Date] = []

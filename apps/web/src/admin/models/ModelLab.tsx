@@ -3,9 +3,9 @@ import { EFFORTS, ModelIdSchema, type Effort } from "@practice-lab/protocol";
 import type { Firestore } from "firebase/firestore";
 import type { ICellRendererParams } from "ag-grid-community";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useAi } from "../../app/ai";
+import { useAi } from "../../app/ai/ai";
 import { useServices } from "../../app/services";
-import { useTheme } from "../../app/theme";
+import { useTheme } from "../../app/settings/theme";
 import { ToolFrame } from "../../sandbox/ToolFrame";
 import {
   BENCH_PROMPTS,
@@ -30,7 +30,7 @@ import {
   saveScore,
   type RunSummary,
 } from "./bench-store";
-import { classes } from "../../app/classes";
+import { classes } from "../../app/interaction/classes";
 import { Card, Dictation } from "../../ui";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
 import { benchTotals, type BenchTotal } from "../admin-grids";

@@ -1,8 +1,8 @@
-import { TEMPLATE_DETAILS } from "../library/template-details";
+import { TEMPLATE_DETAILS } from "../library/templates/template-details";
 import { describe, expect, it } from "vitest";
 import { decodeSettings } from "./settings-link";
 import { templateOpener } from "./open-template";
-import { practiceSlug } from "../library/practice-routes";
+import { practiceSlug } from "../library/practice-pages/practice-routes";
 
 // lab.openTool on a template's own pages: Staff Writer opens Staff Reader (Task 9 of
 // docs/plans/template-reduction-2.md); Staff Reader opens nothing since Staff Writer left the list.

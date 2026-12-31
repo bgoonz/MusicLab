@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { headTags, llmsTxt, publicPages } from "./prerender.ts";
-import { PRACTICE_PAGES } from "./src/library/seo.ts";
+import { PRACTICE_PAGES } from "./src/library/practice-pages/seo.ts";
 
 const SITE = "https://practicelabmusic.com";
 const root = new URL("../../", import.meta.url);

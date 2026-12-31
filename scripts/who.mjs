@@ -15,7 +15,7 @@ import { homedir } from "node:os";
 import { basename, join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
-import { fileId, isAlive } from "./land-queue.mjs";
+import { fileId, isAlive } from "./release/land-queue.mjs";
 import { lockHeld } from "./lockf.mjs";
 import { commonDir, topLevel } from "./shared-dir.mjs";
 import { parseWorktrees } from "./status.mjs";

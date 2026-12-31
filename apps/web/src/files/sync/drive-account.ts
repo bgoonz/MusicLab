@@ -1,5 +1,5 @@
 import { workerFetch } from "../../services/worker-request";
-import { isService, type ServiceId } from "../cloud-name";
+import { isService, type ServiceId } from "../connect/cloud-name";
 import { CloudError } from "./cloud-service";
 import type { AccessTokens } from "./google-drive";
 

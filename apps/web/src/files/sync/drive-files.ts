@@ -1,12 +1,12 @@
-import { showNotice } from "../../app/undo";
+import { showNotice } from "../../app/interaction/undo";
 import { t, tn } from "../../i18n";
 import { IS_NATIVE } from "../../platform";
-import { toolBusy } from "../../services/tool-busy";
-import { announce } from "../announce";
-import { cloudName, isService, type ServiceId } from "../cloud-name";
-import { DirectoryStore, type DirHandle } from "../directory-store";
-import { noteAside, type DriveReturn } from "../drive-return";
-import { browserRoot, hasParts, keepsFiles } from "../browser-storage";
+import { toolBusy } from "../../services/tools/tool-busy";
+import { announce } from "../saving/announce";
+import { cloudName, isService, type ServiceId } from "../connect/cloud-name";
+import { DirectoryStore, type DirHandle } from "../storage/directory-store";
+import { noteAside, type DriveReturn } from "../connect/drive-return";
+import { browserRoot, hasParts, keepsFiles } from "../storage/browser-storage";
 import {
   DRIVE_RECORDS as KNOWN,
   KEEP_OPEN_BYTES,
@@ -21,9 +21,9 @@ import {
   setCloudFiles,
   type Connect,
   type DriveSync,
-} from "../location";
-import { setDownloadOffer, TabBlocked, type Downloaded } from "../offer";
-import { saveToMyFiles } from "../save";
+} from "../storage/location";
+import { setDownloadOffer, TabBlocked, type Downloaded } from "../saving/offer";
+import { saveToMyFiles } from "../saving/save";
 import type { FileEntry, FileStore } from "../store";
 import { placeKey, type CloudService } from "./cloud-service";
 import type { CloudStore } from "./cloud-store";

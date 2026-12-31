@@ -15,7 +15,7 @@ const RETRIES_MS = [500, 2000];
 
 const loaded: LoadedModules = {};
 
-/** A part can miss for a moment just after a deploy (scripts/carry-sandbox-assets.mjs), or on a poor connection. */
+/** A part can miss for a moment just after a deploy (scripts/release/carry-sandbox-assets.mjs), or on a poor connection. */
 async function load(names: Iterable<PartName>) {
   const wanted = [...names];
   for (const wait of RETRIES_MS) {

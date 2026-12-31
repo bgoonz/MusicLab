@@ -139,12 +139,12 @@ native figures, single reports and old tests. A phone check is the only honest a
 
 - It uses Android's modern low-delay audio path by default. Phones that say they don't support low delay get a buffer of
   2,048 samples or more, about 43 ms at 48 kHz, before the phone's own delay. **Cheap phones are the risk.**
-- We ask for a raw microphone with echo cancelling off (`apps/web/src/services/raw-mic.ts`). With input processing off,
+- We ask for a raw microphone with echo cancelling off (`apps/web/src/services/sound/raw-mic.ts`). With input processing off,
   Chromium avoids switching the phone into call mode. That is right for us.
 - **On phones, input and output are chosen as one pair.** Picking a Bluetooth microphone moves playback to the
   call-quality link. Chromium's own comment says a different input and output "wouldn't actually work".
 - Our fix for the iPhone, using the phone's own microphone while Bluetooth headphones play
-  (`apps/web/src/services/phone-mic.ts`), looks for names such as "iPhone" or "built-in". Chromium's Android list used
+  (`apps/web/src/services/sound/phone-mic.ts`), looks for names such as "iPhone" or "built-in". Chromium's Android list used
   "Speakerphone" when last checked (November 2024 source), so the fix would not fire. Adding the word may not be
   enough, because choosing it can also move playback to the speaker.
 
@@ -160,7 +160,7 @@ if people ask.
 | --- | --- | --- |
 | Metronome, sight reading, ear training | Low | Sound is scheduled ahead. A steady delay doesn't matter |
 | Tuner | Low to medium | Delay makes the needle late, not wrong. Phone noise filters could thin a held note |
-| Timing Trainer, taps and speaker | Medium | A steady delay can be measured and removed. The sound check already does that (`apps/web/src/sandbox/sound-check.ts`). A delay that wanders can't be |
+| Timing Trainer, taps and speaker | Medium | A steady delay can be measured and removed. The sound check already does that (`apps/web/src/sandbox/sound-check/sound-check.ts`). A delay that wanders can't be |
 | Timing Trainer, Bluetooth | High | Large delay that changes with phone and headphones |
 | Looper, speaker or wired | Medium | It needs one correct delay number, and the speaker leaks into the next layer |
 | **Looper, Bluetooth headphones** | **High** | The paired input and output problem above. For version 1, ask for wired headphones on Android |
@@ -203,7 +203,7 @@ Android user can open the menu and add it to the home screen today. It has no ad
 connection.
 
 **Recommendation: tell Android users about that first.** The website shows "Get the app" to iPhone browsers only
-(`apps/web/src/app/GetAppBanner.tsx`). A calm "Add to your home screen" for Android, shown after a finished practice,
+(`apps/web/src/app/banners/GetAppBanner.tsx`). A calm "Add to your home screen" for Android, shown after a finished practice,
 is a small job. Add a cropped-safe icon (called "maskable") and an `id` to the manifest at the same time. This belongs
 inside the phone interface work rather than as a new item, and it is worth doing only when that work is live.
 

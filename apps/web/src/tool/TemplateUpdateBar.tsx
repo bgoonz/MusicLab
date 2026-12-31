@@ -1,17 +1,17 @@
-import { Sentence } from "../app/RichText";
+import { Sentence } from "../app/text/RichText";
 import { t } from "../i18n";
 import type { Tool } from "@practice-lab/protocol";
 import { useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
-import { loadTemplate } from "../library/templates";
+import { loadTemplate } from "../library/templates/templates";
 import {
   dismiss,
   isDismissed,
   updateOffer,
   updateToLatest,
-} from "../library/template-update";
-import type { ToolRecord } from "../services/tools";
+} from "../library/templates/template-update";
+import type { ToolRecord } from "../services/tools/tools";
 import { Button, Notice } from "../ui";
 
 /**

@@ -3,7 +3,7 @@ import Foundation
 import UIKit
 
 /// Keeps the screen on while a tool sounds or listens (apps/web/src/native/screen-awake.ts, driven by
-/// apps/web/src/sandbox/wake-lock.ts).
+/// apps/web/src/sandbox/tool-view/wake-lock.ts).
 ///
 /// The web Screen Wake Lock API works in a web view only from iOS 18.4, and the app supports iOS 16: below
 /// 18.4 the phone dimmed and locked in the middle of a metronome or a long tuning, and iOS then stopped the

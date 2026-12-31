@@ -43,7 +43,7 @@ IDs are opaque. An email address is never an id. Guests use a stable `guest-{uui
 | Your-audio takes | `practice-lab-takes` | |
 | Lesson recordings kept in the browser | `practice-lab-recordings` | |
 | Community, when Firebase is absent or tests force the device | `practice-lab-community` | |
-| Which tools were opened recently | localStorage, per account, this device | `services/recent.ts` |
+| Which tools were opened recently | localStorage, per account, this device | `services/tools/recent.ts` |
 | Language, theme, feature preview, move renames | localStorage prefix `practice-lab:` | |
 | Free-build counts, credits, payments, handoff codes | Worker D1 | uid |
 | Published tools, reviews, flags, announcements, template catalog | Firestore, world-readable as the rules allow | |
@@ -64,7 +64,7 @@ Publishing writes `community/{publishedId}`. The id is `{first10AlnumOfOwnerId}-
 
 ### Deleting an account keeps its Community tools
 
-Account deletion sets `ownerId` to `former-member` and `ownerName` to `Former member` on that person's community entries, and deletes their reviews. The rules allow only that update. Afterwards only an admin can delete the entry. Their comments on other people's posts keep the words and become `uid: former-member`, `name: Deleted user`; the recaps they sent and the live lessons they hosted are deleted, and in someone else's live lesson their words go and the guest seat becomes `former-member` (`SettingsPage.tsx`, `services/delete-account.ts`; each step is retried, and the account is kept if one still fails). Finding comments and recaps needs the collection-group indexes on `uid` in `firestore.indexes.json`. Code that treats `ownerId` as a uid checks `isFormerMember` first (`services/community.ts`).
+Account deletion sets `ownerId` to `former-member` and `ownerName` to `Former member` on that person's community entries, and deletes their reviews. The rules allow only that update. Afterwards only an admin can delete the entry. Their comments on other people's posts keep the words and become `uid: former-member`, `name: Deleted user`; the recaps they sent and the live lessons they hosted are deleted, and in someone else's live lesson their words go and the guest seat becomes `former-member` (`SettingsPage.tsx`, `services/account/delete-account.ts`; each step is retried, and the account is kept if one still fails). Finding comments and recaps needs the collection-group indexes on `uid` in `firestore.indexes.json`. Code that treats `ownerId` as a uid checks `isFormerMember` first (`services/community/community.ts`).
 
 ## Routines, sessions, calendar
 
@@ -103,17 +103,17 @@ The preferences include practice defaults (tempo, sound, clef), beta features, l
 
 `isAdmin()` is a verified email equal to the owner's, or listed in `admin/config.adminEmails` (capped). The admin UI discovers this by trying to read `admin/config`. The rules are the authority.
 
-Adding an analytics counter means editing `COUNTERS` in `services/analytics.ts` and the matching rule. A write of an unknown counter is rejected.
+Adding an analytics counter means editing `COUNTERS` in `services/analytics/analytics.ts` and the matching rule. A write of an unknown counter is rejected.
 
 ## Template catalog status
 
 Admins hide or delete a built-in template on the live site without a deploy. One document, `templateCatalog/status`: `{ hidden, deleted, updatedAt }`, file names without `.html`. The shared reader is `templates/catalog-status.ts`.
 
 - **Hidden:** left out of the Templates page, search, suggestions, the routine picker, the planner's list and the AI builder's examples, for everyone except admins, who see it marked Hidden. Its own page still opens from a link and is marked noindex. The next app build leaves it out of the sitemap.
-- **Deleted:** the same, admins included, except in Admin → Messages → Templates, where it can be restored. Its pages redirect to `/templates` at runtime (`library/TemplateGate.tsx`).
+- **Deleted:** the same, admins included, except in Admin → Messages → Templates, where it can be restored. Its pages redirect to `/templates` at runtime (`library/templates/TemplateGate.tsx`).
 - **The HTML stays either way.** Routines, saved copies and shared links still load the file. Removing a template from the repository is a code change (`REMOVED_TEMPLATES`, plus the redirects in `firebase.json`).
 
-The app listens to the document (`library/template-status.ts`) and caches the last copy in localStorage. The Worker reads it through Firestore's public REST API and keeps it for about a minute per isolate (`apps/worker/src/ai/template-status.ts`). The production build reads it the same way when it prerenders. Admins write it through `setTemplateState()`, and the change is written to the admin audit log.
+The app listens to the document (`library/templates/template-status.ts`) and caches the last copy in localStorage. The Worker reads it through Firestore's public REST API and keeps it for about a minute per isolate (`apps/worker/src/ai/template-status.ts`). The production build reads it the same way when it prerenders. Admins write it through `setTemplateState()`, and the change is written to the admin audit log.
 
 The catalog lives in Firestore, not D1, because "admin" here is `isAdmin()` in the rules. D1 is guarded by the Worker's `STAFF_UIDS`, a different list. A second admin check would be free to disagree.
 
@@ -151,7 +151,7 @@ The Worker database `practice-lab-free`. Schema history is `apps/worker/migratio
 }
 ```
 
-Tools in Recently deleted are omitted. Memory entries are included without their files. A separate zip (`services/device-files.ts`) carries the device blobs when the musician exports those. Importing a tool whose id is taken creates a copy with a new id and rewrites references. Lessons, routines, sessions and weeks that already exist are skipped.
+Tools in Recently deleted are omitted. Memory entries are included without their files. A separate zip (`services/files/device-files.ts`) carries the device blobs when the musician exports those. Importing a tool whose id is taken creates a copy with a new id and rewrites references. Lessons, routines, sessions and weeks that already exist are skipped.
 
 ## Identity
 

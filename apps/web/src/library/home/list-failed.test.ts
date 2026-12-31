@@ -19,7 +19,7 @@ vi.mock("../../app/services", () => {
   };
   return { useServices: () => services };
 });
-vi.mock("../../app/ConfirmDialog", () => ({
+vi.mock("../../app/interaction/ConfirmDialog", () => ({
   useConfirm: () => ({ confirm: async () => true, dialog: null }),
 }));
 vi.mock("react-router", async (original) => ({
@@ -27,12 +27,12 @@ vi.mock("react-router", async (original) => ({
   useNavigate: () => () => {},
   useLocation: () => ({ hash: "" }),
 }));
-vi.mock("../../services/tools", async (original) => ({
-  ...(await original<typeof import("../../services/tools")>()),
+vi.mock("../../services/tools/tools", async (original) => ({
+  ...(await original<typeof import("../../services/tools/tools")>()),
   remainingDeleted: list,
 }));
-vi.mock("../../services/memory", async (original) => ({
-  ...(await original<typeof import("../../services/memory")>()),
+vi.mock("../../services/tools/memory", async (original) => ({
+  ...(await original<typeof import("../../services/tools/memory")>()),
   savedByTool: () => ({}),
 }));
 

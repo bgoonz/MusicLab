@@ -32,7 +32,7 @@ import {
   parseRowArgs,
   subjectPart,
   whenCell,
-} from "./rollback-row.mjs";
+} from "./release/rollback-row.mjs";
 import { ignoredWork, parseWorktrees, removeWorktree } from "./status.mjs";
 
 const root = join(import.meta.dirname, "..");

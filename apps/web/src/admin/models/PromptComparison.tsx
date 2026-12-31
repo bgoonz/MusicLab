@@ -1,16 +1,16 @@
 import type { Firestore } from "firebase/firestore";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { classes } from "../../app/classes";
+import { classes } from "../../app/interaction/classes";
 import { useServices } from "../../app/services";
-import { useTheme } from "../../app/theme";
+import { useTheme } from "../../app/settings/theme";
 import { PublishPanel } from "../../community/PublishPanel";
 import { ToolFrame } from "../../sandbox/ToolFrame";
 import {
   asNewTool,
   type ToolRecord,
   type ToolVersionRecord,
-} from "../../services/tools";
+} from "../../services/tools/tools";
 import { Badge, Button, Card } from "../../ui";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
 import { LoadingStatus } from "../../ui/LoadingStatus";

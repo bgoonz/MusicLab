@@ -35,7 +35,7 @@ Change it only when Bryan decides, and say so in a [log](log/README.md) file.
    its own button for it: that is the one press, not a second.
    Applied everywhere since 18 December (U8): a built-in template's Save (lab.export, a take, the loop)
    saves on its press; `<lab-shelf>` and the riff trainer delete at once with Undo. The questions the app
-   still asks, each with its reason, are listed in `apps/web/src/app/one-press.test.ts`; a new one fails
+   still asks, each with its reason, are listed in `apps/web/src/app/interaction/one-press.test.ts`; a new one fails
    there until it is one press or has its reason.
 
 ## Every tool, top to bottom

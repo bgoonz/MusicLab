@@ -77,7 +77,7 @@ The sandbox cannot hold the musician's recording or a third-party player: its CS
 
 The audio clock (`lab.clock.now`, seconds on the Tone context), the wall clock (`performance.timeOrigin + performance.now()`), and the times the host stamps on input events. `packages/sdk/src/input/time.ts` converts. Microphone latency is subtracted when events enter the sandbox. Tools that compare a tap to a click compare audio times, not `Date.now()`.
 
-`lab.timing` measures the output path (speakers or headphones) so a tool can show that delay. The device's saved latency lives in the app (`services/latency.ts`), not in the tool.
+`lab.timing` measures the output path (speakers or headphones) so a tool can show that delay. The device's saved latency lives in the app (`services/sound/latency.ts`), not in the tool.
 
 ### Written tempo and played tempo
 

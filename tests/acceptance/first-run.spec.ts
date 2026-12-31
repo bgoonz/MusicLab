@@ -2,7 +2,7 @@ import { test } from "@playwright/test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { soundsPlanned } from "../../scripts/bench-score";
+import { soundsPlanned } from "../../scripts/bench/bench-score";
 import { fitsCheck, LoadError, loadTool, stubMidi } from "./probes";
 
 /**

@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from "react";
 import { useServices } from "../app/services";
-import type { AuthService } from "../services/auth";
+import type { AuthService } from "../services/sign-in/auth";
 
 /**
  * A fresh sign-in before a sensitive admin action (E2, Bryan 20 December 2026): marking a refund done, awarding

@@ -6,7 +6,7 @@ vi.mock("react", async (original) => ({
   ...(await import("../testing/mini-react")).hooks,
 }));
 const confirm = vi.hoisted(() => vi.fn(async () => true));
-vi.mock("../app/ConfirmDialog", () => ({
+vi.mock("../app/interaction/ConfirmDialog", () => ({
   useConfirm: () => ({ confirm, dialog: null }),
 }));
 const services = vi.hoisted(() => ({

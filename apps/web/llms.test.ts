@@ -9,8 +9,8 @@ import {
   llmsFullTxt,
 } from "./llms.ts";
 import { homeJsonLd, llmsTxt, practiceJsonLd } from "./prerender.ts";
-import { PRACTICE_PAGES } from "./src/library/seo.ts";
-import { practiceDetail } from "./src/library/search-details.ts";
+import { PRACTICE_PAGES } from "./src/library/practice-pages/seo.ts";
+import { practiceDetail } from "./src/library/practice-pages/search-details.ts";
 
 const SITE = "https://practicelabmusic.com";
 type Node = Record<string, unknown>;

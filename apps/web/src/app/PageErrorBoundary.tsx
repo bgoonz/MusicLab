@@ -1,7 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import { Button, PageHeader } from "../ui";
-import { classes } from "./classes";
+import { classes } from "./interaction/classes";
 import {
   isChunkLoadError,
   isLeaving,
@@ -11,11 +11,11 @@ import {
   partMissedOffline,
   recoverFromStaleChunk,
 } from "./chunk-recovery";
-import { PageNeedsConnection } from "./OfflineNote";
-import { PagePlaceholder } from "./PagePlaceholder";
+import { PageNeedsConnection } from "./banners/OfflineNote";
+import { PagePlaceholder } from "./frame/PagePlaceholder";
 import styles from "./App.module.css";
 import { t } from "../i18n";
-import { Sentence } from "./RichText";
+import { Sentence } from "./text/RichText";
 import { buildScene } from "../art/scenes";
 import { lostScene } from "../art/scenes";
 

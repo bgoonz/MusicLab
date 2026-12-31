@@ -1,13 +1,13 @@
 import type { SessionResult, Tool } from "@practice-lab/protocol";
-import { SignInNudge } from "../app/SignInNudge";
+import { SignInNudge } from "../app/account/SignInNudge";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useServices, type Services } from "../app/services";
-import { useUserSettings } from "../app/settings";
-import { useTheme } from "../app/theme";
+import { useUserSettings } from "../app/settings/settings";
+import { useTheme } from "../app/settings/theme";
 import { VideoResources } from "../videos/VideoResources";
-import { hasVideoResources } from "../services/youtube-library";
-import { templateSource } from "../library/templates";
+import { hasVideoResources } from "../services/tools/youtube-library";
+import { templateSource } from "../library/templates/templates";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import {
   drillSettings,
@@ -22,9 +22,9 @@ import {
   type DrillOutcome,
   type DrillSource,
   type RoutineRecord,
-} from "../services/routines";
-import { guestUser } from "../services/auth";
-import { dueReview, type ScheduledItem } from "../services/review";
+} from "../services/practice/routines";
+import { guestUser } from "../services/sign-in/auth";
+import { dueReview, type ScheduledItem } from "../services/practice/review";
 import {
   QUIET_STATUS,
   READY_TIMER,
@@ -36,22 +36,22 @@ import {
   timerStatus,
   type DrillGuard,
   type DrillTimer,
-} from "../services/drill-timer";
+} from "../services/practice/drill-timer";
 import { usePageMeta } from "../app/page-meta";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { Badge, Button, Card, Field, Notice, PageHeader } from "../ui";
 import styles from "./PlayRoutinePage.module.css";
-import { recapFrom, sendRecap } from "../services/shared-routines";
+import { recapFrom, sendRecap } from "../services/practice/shared-routines";
 import { deliverRecap, recapMissed } from "./deliver-recap";
 import {
   finishPractice,
   scoresFrom,
   startPractice,
-} from "../services/completion-codes";
-import { rememberOpened } from "../services/recent";
-import { FREE_API } from "../services/generation";
-import { feel } from "../services/haptics";
-import { preferPlayback } from "../services/audio-session";
+} from "../services/practice/completion-codes";
+import { rememberOpened } from "../services/tools/recent";
+import { FREE_API } from "../services/ai/generation";
+import { feel } from "../services/sound/haptics";
+import { preferPlayback } from "../services/sound/audio-session";
 import {
   NotFoundPage,
   PageLoadFailed,
@@ -59,17 +59,17 @@ import {
   pageRead,
   useSlow,
 } from "../app/load";
-import { ActionError, useAction, useSignIn } from "../app/action";
+import { ActionError, useAction, useSignIn } from "../app/interaction/action";
 import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
-import { useConfirm } from "../app/ConfirmDialog";
-import { showNotice } from "../app/undo";
+import { useConfirm } from "../app/interaction/ConfirmDialog";
+import { showNotice } from "../app/interaction/undo";
 import {
   clearRoutineProgress,
   loadRoutineProgress,
   saveRoutineProgress,
   type RoutineProgress,
-} from "../services/routine-progress";
+} from "../services/practice/routine-progress";
 import { WRITE_WAIT_MS, sentOrQueued } from "../services/queued-write";
 import { routineScene } from "../art/pages";
 
@@ -595,7 +595,7 @@ export function PlayRoutinePage() {
 
   function advance(skip: boolean) {
     if (!routine || !drill) return;
-    // A step done (not skipped): a success tap you can feel in the app (services/haptics.ts).
+    // A step done (not skipped): a success tap you can feel in the app (services/sound/haptics.ts).
     if (!skip) feel("done");
     const nextSkipped = skip ? new Set(skipped).add(drill.id) : skipped;
     if (skip) setSkipped(nextSkipped);

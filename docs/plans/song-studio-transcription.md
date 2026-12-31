@@ -94,11 +94,11 @@ through the actual MIDI writer and an independent reader in phase 1.
 | Existing component | Keep | Change first |
 | --- | --- | --- |
 | [Song Studio](../../templates/song-studio.html) | Open or record in one action, show chords early, a single player, three views, Fix timing, saved choices. | Separate the source description from the desired page. Stop a late analysis or cached separation from changing an active practice session. |
-| [Media decoding](../../apps/web/src/sandbox/media-transcribe.ts), [worker](../../apps/web/src/sandbox/transcribe-worker.ts), [line decoder](../../apps/web/src/sandbox/note-lines.ts) | Host owns audio, shared decode, worker on demand, bounded chunks, polyphonic notes and Viterbi single-line alternatives. | Retain original events. Request only the work needed. Keep raw samples and model tensors out of templates. |
+| [Media decoding](../../apps/web/src/sandbox/transcription/media-transcribe.ts), [worker](../../apps/web/src/sandbox/transcription/transcribe-worker.ts), [line decoder](../../apps/web/src/sandbox/transcription/note-lines.ts) | Host owns audio, shared decode, worker on demand, bounded chunks, polyphonic notes and Viterbi single-line alternatives. | Retain original events. Request only the work needed. Keep raw samples and model tensors out of templates. |
 | [Chord analysis](../../packages/sdk/src/recordings/chord-beats.ts) and [names](../../packages/sdk/src/chords/chord-names.ts) | Whole-mix pitch classes by range, spelling and extended chord vocabulary. | Give a chord change a measured time separate from its printed location. Add a single-chord correction. |
 | [Rhythm](../../packages/sdk/src/song/rhythm.ts), [score](../../packages/sdk/src/song/score.ts), [reduction](../../packages/sdk/src/song/reduce.ts) | Existing competing pulse and subdivision hypotheses, meter, pickup, drift, swing and `timeOf`. | Preserve attacks before joining or reducing. Stop assuming a fixed 45 ms cluster, half-bar harmony or one swing ratio covers all performances. |
 | [MusicXML and track conversion](../../packages/sdk/src/song/musicxml.ts), [MIDI writer](../../packages/sdk/src/score/midi-file.ts) | Existing output formats, printable charts, 480 PPQ MIDI and 12 ticks per written quarter where adequate. | The meter is written now. Add performance tempo changes, preserve offbeats and independent voices. Current Song Studio MIDI call omits meter and the writer defaults to 4/4. |
-| [Stem playback and cache](../../apps/web/src/sandbox/stems.ts), [ticketing](../../apps/worker/src/song-studio/stems.ts) | Solo and mute, private reuse, explicit request, price check, quotas and settlement. | Decouple listening to a stem from replacing the score. New paid work, if justified, gets its own quote and budget. |
+| [Stem playback and cache](../../apps/web/src/sandbox/media/stems.ts), [ticketing](../../apps/worker/src/song-studio/stems.ts) | Solo and mute, private reuse, explicit request, price check, quotas and settlement. | Decouple listening to a stem from replacing the score. New paid work, if justified, gets its own quote and budget. |
 
 **Defer** a new full-score editor, live multitrack microphone transcription, six-way separation by
 default, automatic fingering, an LLM on every song, a new subscription system and a catalog of model
@@ -152,7 +152,7 @@ to select any short passage before analysis finishes, including one beyond the f
 ### 2. Preserve performance information through the entire pipeline
 
 Use three small representations, with player corrections stored separately. Keep new internals private
-until an actual second consumer needs them. Extend [the protocol](../../packages/protocol/src/transcribe.ts)
+until an actual second consumer needs them. Extend [the protocol](../../packages/protocol/src/media/transcribe.ts)
 additively. Older phones, saved templates and tools must still receive today's valid result.
 
 | Representation | Minimum contents | Recompute when |
@@ -440,10 +440,10 @@ Record disagreements rather than forcing a single correct jazz spelling.
 ### Before each release
 
 - Use the existing [band report](../../tests/bench/roundtrip/band-report.ts),
-  [round-trip suite](../../tests/bench/roundtrip/report.ts) and [chord evaluation](../../scripts/chord-accuracy.ts).
+  [round-trip suite](../../tests/bench/roundtrip/report.ts) and [chord evaluation](../../scripts/bench/chord-accuracy.ts).
   Keep offline fixtures separate from paid service runs. Continue to honor [E30](../human-tasks.md#e30)
   and [E31](../human-tasks.md#e31). This plan authorizes neither remote benchmarks nor model distribution.
-- Extend [Song Studio browser tests](../../tests/e2e/song-studio.spec.ts) and worker tests with fake
+- Extend [Song Studio browser tests](../../tests/e2e/tools/songs/song-studio.spec.ts) and worker tests with fake
   network and billing. Assert zero uploads and ticket requests on normal analysis, reopen, retry and
   export. Check opening B while A loads, a separation completing during playback, old host capabilities,
   double taps, interrupted downloads, failed model initialization, offline reopening and exhausted quota.

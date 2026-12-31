@@ -7,11 +7,11 @@
  * - Links to other sites, and to the website itself, open in an in-app browser sheet instead of
  *   replacing the app. YouTube, TikTok and Instagram links go to those apps (video-link.ts).
  * - The splash screen stays up until the first page has drawn.
- * - Taps you can feel (haptics.ts, services/haptics.ts): the tab bar, switches, a routine step done, a
+ * - Taps you can feel (haptics.ts, services/sound/haptics.ts): the tab bar, switches, a routine step done, a
  *   destructive action confirmed, and an action that failed. Nothing else.
  * - The screen stays on while a tool sounds or listens, natively (screen-awake.ts).
  * - On iOS a call, Siri or an alarm stops the running tool and says why; headphones going away leave the
- *   sound playing on the speaker (audio-session.ts, services/phone-sound.ts).
+ *   sound playing on the speaker (audio-session.ts, services/sound/phone-sound.ts).
  * - On iOS a tool's sound plays on with the screen locked or another app in front, and the lock screen names
  *   the tool with a Pause that stops it (M12: Info.plist's audio background mode, sandbox/controller.ts,
  *   the SDK's lock-screen.ts). A tool that listens while it plays stops when the app leaves the screen.
@@ -35,12 +35,12 @@ import { feelFailedActions, nativeHaptics } from "./haptics";
 import { listenForPhoneSound, nativeAudioSession } from "./audio-session";
 import { nativeScreenAwake } from "./screen-awake";
 import { nativeLastTool } from "./shortcuts";
-import { setNativeAudioSession } from "../services/audio-session";
-import { feel, setNativeHaptics } from "../services/haptics";
-import { reportPhoneSound, setLockScreenSound } from "../services/phone-sound";
-import { setOpenedListener } from "../services/recent";
-import { setNativeScreenAwake } from "../sandbox/wake-lock";
-import { withHandoff } from "../services/sign-in-handoff";
+import { setNativeAudioSession } from "../services/sound/audio-session";
+import { feel, setNativeHaptics } from "../services/sound/haptics";
+import { reportPhoneSound, setLockScreenSound } from "../services/sound/phone-sound";
+import { setOpenedListener } from "../services/tools/recent";
+import { setNativeScreenAwake } from "../sandbox/tool-view/wake-lock";
+import { withHandoff } from "../services/sign-in/sign-in-handoff";
 
 export interface NativeShellOptions {
   /** The signed-in account's ID token, or null when signed out: links to the website then sign in. */
@@ -55,7 +55,7 @@ export function startNativeShell(options: NativeShellOptions = {}): void {
   followTheme();
   followKeyboard();
   if (Capacitor.getPlatform() === "ios") {
-    // The AVAudioSession follows the page's open microphones (services/audio-session.ts).
+    // The AVAudioSession follows the page's open microphones (services/sound/audio-session.ts).
     setNativeAudioSession(nativeAudioSession());
     // A call, Siri or an alarm stops the running tool; headphones going away leave it playing (M7).
     listenForPhoneSound(reportPhoneSound);
@@ -165,7 +165,7 @@ export function followKeyboard(
 /**
  * Closes the open dialog or drawer, the way Escape closes it on the website; false when there is none. A dialog
  * hears "cancel", as it does from a real Escape (a made-up key press sends none), so the code that opened it knows
- * it closed (app/Modal.tsx).
+ * it closed (app/interaction/Modal.tsx).
  */
 export function closeForBack(
   page: Pick<Document, "querySelector" | "querySelectorAll" | "dispatchEvent">,

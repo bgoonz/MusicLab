@@ -3,12 +3,12 @@ import {
   createPracticeMilestones,
   isMeasuredFile,
   landedDirectly,
-} from "./practice-milestone";
+} from "./analytics/practice-milestone";
 import type { FirebaseApp, FirebaseOptions } from "firebase/app";
-import { setAppCheckApp } from "./app-check";
+import { setAppCheckApp } from "./sign-in/app-check";
 import type { Firestore } from "firebase/firestore";
-import { connectFunnel } from "./funnel";
-import { createGapClickMeasurement } from "./gap-click-measurement";
+import { connectFunnel } from "./analytics/funnel";
+import { createGapClickMeasurement } from "./analytics/gap-click-measurement";
 import { IS_NATIVE } from "../platform";
 
 type FirestoreSdk = typeof import("firebase/firestore");
@@ -63,7 +63,7 @@ export function firebaseConfig(): FirebaseOptions | null {
 }
 
 type StartedAuth = ReturnType<
-  typeof import("./firebase-auth").startFirebaseAuth
+  typeof import("./sign-in/firebase-auth").startFirebaseAuth
 >;
 
 export interface FirebaseHandles {
@@ -185,7 +185,7 @@ export function connectFirebase(config: FirebaseOptions): FirebaseHandles {
         app = undefined;
         throw error;
       }));
-  // App Check starts when a request to the Worker first needs a token (services/app-check.ts).
+  // App Check starts when a request to the Worker first needs a token (services/sign-in/app-check.ts).
   setAppCheckApp(loadApp);
   let db: Promise<Firestore> | undefined;
   const emulators = emulatorHost();
@@ -207,7 +207,7 @@ export function connectFirebase(config: FirebaseOptions): FirebaseHandles {
 
   let auth: Promise<StartedAuth> | undefined;
   const loadAuth = () =>
-    (auth ??= Promise.all([loadApp(), import("./firebase-auth")])
+    (auth ??= Promise.all([loadApp(), import("./sign-in/firebase-auth")])
       .then(([app, sdk]) => sdk.startFirebaseAuth(app, emulators))
       .catch((error: unknown) => {
         auth = undefined;

@@ -29,8 +29,8 @@ vi.mock("../app/services", () => {
     },
   };
 });
-vi.mock("../app/settings", () => ({ useAiOff: () => mocks.aiOff }));
-vi.mock("../app/action", () => ({
+vi.mock("../app/settings/settings", () => ({ useAiOff: () => mocks.aiOff }));
+vi.mock("../app/interaction/action", () => ({
   useSignIn: () => ({ signIn: () => {}, error: null }),
 }));
 vi.mock("../art/Art", () => ({
@@ -44,7 +44,7 @@ vi.mock("react-router", async (original) => ({
   ...(await original<typeof import("react-router")>()),
   useNavigate: () => () => {},
 }));
-vi.mock("../services/drawings", () => ({
+vi.mock("../services/tools/drawings", () => ({
   redrawTool: mocks.redraw,
   replaceDrawing: mocks.replace,
 }));

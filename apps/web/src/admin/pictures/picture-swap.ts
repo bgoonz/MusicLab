@@ -1,7 +1,7 @@
 import type { Firestore } from "firebase/firestore";
 import { z } from "zod";
-import type { ToolRepository } from "../../services/tools";
-import { DRAWING_MAX_CHARS, showableDrawing } from "../../services/tools";
+import type { ToolRepository } from "../../services/tools/tools";
+import { DRAWING_MAX_CHARS, showableDrawing } from "../../services/tools/tools";
 
 /**
  * Swapping the drawings of Community tools for ones made elsewhere, and back. The pictures come in a file, each with

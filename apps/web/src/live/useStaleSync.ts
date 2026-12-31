@@ -5,7 +5,7 @@ import {
   handshakeState,
   restartSync,
   type LiveRoom,
-} from "../services/live";
+} from "../services/lessons/live";
 
 /** How often a call that isn't connected yet checks the room on the server. */
 const STALE_CHECK_MS = 4000;

@@ -10,8 +10,8 @@ import {
   SAVE_FAILED_TEXT,
   resetKeepData,
   storageNotice,
-} from "../services/keep-data";
-import { ProgressStoreError, STORE_FULL_TEXT } from "../services/progress";
+} from "../services/account/keep-data";
+import { ProgressStoreError, STORE_FULL_TEXT } from "../services/tools/progress";
 import {
   READY_AFTER_LOAD_MS,
   START_ERROR_WINDOW_MS,

@@ -4,24 +4,24 @@ import {
   type LessonDigest,
 } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
-import { useAi } from "../app/ai";
-import { RequestError } from "../app/RequestError";
+import { useAi } from "../app/ai/ai";
+import { RequestError } from "../app/ai/RequestError";
 import { useServices } from "../app/services";
-import { ServerError } from "../services/paid-limit";
+import { ServerError } from "../services/credits/paid-limit";
 import {
   RECONNECTING,
   friendlyError,
   withRecovery,
-} from "../services/run-recovery";
+} from "../services/ai/run-recovery";
 import { DEFAULT_MODEL } from "@practice-lab/generator";
-import { AiProgress, PickedModel } from "../app/AiProgress";
+import { AiProgress, PickedModel } from "../app/ai/AiProgress";
 import {
   isAuto,
   modelFields,
   progressAfter,
   startProgress,
   type AiProgressState,
-} from "../app/ai-progress";
+} from "../app/ai/ai-progress";
 
 export interface CleanupState extends AiProgressState {
   busy: boolean;

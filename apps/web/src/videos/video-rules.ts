@@ -1,6 +1,6 @@
 import { readVideoLink, type VideoState } from "@practice-lab/protocol";
 import { explainActionError } from "../app/load-state";
-import type { SavedVideo } from "../services/youtube-library";
+import type { SavedVideo } from "../services/tools/youtube-library";
 
 /** The YouTube video a pasted link names, or null. A share sheet's words around the link are fine. */
 export function pastedVideoId(text: string): string | null {

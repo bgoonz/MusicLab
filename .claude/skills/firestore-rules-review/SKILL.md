@@ -32,7 +32,7 @@ Try to break each rule you touch. A long rule isn't a safe one. For every `match
    and is open, so nobody fills ids that don't exist.
 6. **Reads.** Public `get`/`list` (posts, profiles, shared routines, usernames) expose only what the page
    shows: no emails, no private notes. A `list` filters on the owner.
-7. **The app still works.** Every write in `apps/web/src/services/*.ts` still passes, and so do the
+7. **The app still works.** Every write in `apps/web/src/services/**/*.ts` still passes, and so do the
    former-member hand-over (`ownerId: "former-member"`) and account deletion's clean-up.
 
 Report each finding as `firestore.rules:<line> — [check] severity — fix`, most serious first:

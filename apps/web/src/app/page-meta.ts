@@ -7,7 +7,7 @@ import {
   HOME_TITLE,
   SITE_NAME,
   robotsContent,
-} from "../library/site-meta";
+} from "../library/practice-pages/site-meta";
 import { IS_NATIVE } from "../platform";
 
 const canonicalOrigin = import.meta.env.VITE_SITE_URL?.replace(/\/$/, "");

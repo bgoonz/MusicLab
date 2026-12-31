@@ -1,11 +1,11 @@
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { ActionError, useAction } from "../app/action";
+import { ActionError, useAction } from "../app/interaction/action";
 import { LoadFailed, useLoad } from "../app/load";
 import { useServices } from "../app/services";
 import { t } from "../i18n";
-import { timeAgo } from "../library/files";
+import { timeAgo } from "../library/export/files";
 import {
   newRoutine,
   routineSessions,
@@ -13,13 +13,13 @@ import {
   totalMinutes,
   type RoutineRecord,
   type SessionRecord,
-} from "../services/routines";
+} from "../services/practice/routines";
 import { sentOrQueued } from "../services/queued-write";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import { Button, ButtonLink, EmptyState, Field, Notice, Section } from "../ui";
 import styles from "./RoutinesSection.module.css";
 import { ROUTINE_TYPE } from "../calendar/drag";
-import { hasVideoResources } from "../services/youtube-library";
+import { hasVideoResources } from "../services/tools/youtube-library";
 
 const c = classes(styles);
 

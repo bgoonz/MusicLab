@@ -26,7 +26,7 @@ import {
 } from "@playwright/test";
 import { CHROMIUM_MUTE, FIREFOX_MUTE } from "../tests/mute";
 import { DAILY_FIVE } from "./daily-five";
-import { fetchLive, git, markerUrl } from "./deploy-guard.mjs";
+import { fetchLive, git, markerUrl } from "./release/deploy-guard.mjs";
 import { checkPageTwice, type BrowserName } from "./golden-path/check";
 import {
   markdown,

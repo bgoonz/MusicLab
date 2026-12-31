@@ -6,21 +6,21 @@ import {
 } from "@practice-lab/protocol";
 import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useSearchParams } from "react-router";
-import { classes } from "../app/classes";
-import { Popover } from "../app/Popover";
-import { sharePage, socialLinks } from "../app/PageShare";
+import { classes } from "../app/interaction/classes";
+import { Popover } from "../app/interaction/Popover";
+import { sharePage, socialLinks } from "../app/frame/PageShare";
 import { usePublicPage } from "../app/page-meta";
 import { IS_NATIVE, siteUrl } from "../platform";
 import { SettingsForm } from "../practice/SettingsForm";
 import { Button, Notice } from "../ui";
-import { TOOL_BAR_BUTTON, TOOL_BAR_LABEL } from "../sandbox/tool-bar";
+import { TOOL_BAR_BUTTON, TOOL_BAR_LABEL } from "../sandbox/tool-view/tool-bar";
 import {
   SETTINGS_PARAM,
   decodeSettings,
   encodeSettings,
   withSettingsParam,
 } from "./settings-link";
-import { SETUP_PARAM } from "../services/setups";
+import { SETUP_PARAM } from "../services/tools/setups";
 import styles from "./SettingsLink.module.css";
 
 const c = classes(styles);

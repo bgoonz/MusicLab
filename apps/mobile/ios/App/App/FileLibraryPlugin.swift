@@ -2,7 +2,7 @@ import Foundation
 import Capacitor
 import UIKit
 
-/// My files in the app (apps/web/src/files/native-store.ts, docs/plans/my-files.md): everything the musician
+/// My files in the app (apps/web/src/files/storage/native-store.ts, docs/plans/my-files.md): everything the musician
 /// saves (takes, tool files, a tool's MIDI or MusicXML, backups, calendar files) is kept in the app's Documents
 /// folder, sorted into folders by the page. Info.plist's UIFileSharingEnabled and
 /// LSSupportsOpeningDocumentsInPlace show the same folder in the Files app under On My iPhone › Practice Lab

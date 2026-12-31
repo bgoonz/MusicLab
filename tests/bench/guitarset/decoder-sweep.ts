@@ -18,8 +18,8 @@ import {
   rises,
   decodePoly,
   type Posterior,
-} from "../../../apps/web/src/sandbox/note-lines";
-import { SAMPLE_RATE } from "../../../apps/web/src/sandbox/transcribe";
+} from "../../../apps/web/src/sandbox/transcription/note-lines";
+import { SAMPLE_RATE } from "../../../apps/web/src/sandbox/transcription/transcribe";
 import { resample } from "../chords/recording-path";
 import { CACHE, audioPath, readTruth, type Truth } from "./clips";
 import { manifest } from "./bench.ts";

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const HEADER = { "X-Firebase-AppCheck": "app-check-token" };
-vi.mock("./app-check", () => ({ appCheckHeaders: vi.fn(async () => HEADER) }));
+vi.mock("./sign-in/app-check", () => ({ appCheckHeaders: vi.fn(async () => HEADER) }));
 
 const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(
   async () => Response.json({}),

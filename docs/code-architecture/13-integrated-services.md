@@ -109,7 +109,7 @@ No API key. The sandbox serves one HTML file per site, each with a CSP that name
 | Sample library | `apps/sandbox/public/sounds/`, built by `npm run sounds` and `sounds:acoustic` |
 | Band grooves | `npm run sounds:band`. [Band sound](../features/band-sound.md) |
 | Score library | `apps/sandbox/public/scores/`, fetched by `lab.library` |
-| Share images and cards | `apps/web/public/social/`, `scripts/template-images.ts`, `npm run card-thumbs` |
+| Share images and cards | `apps/web/public/social/`, `scripts/pictures/template-images.ts`, `npm run card-thumbs` |
 | Search verification files | `apps/web/public/` (IndexNow key, Bing, Google) |
 
 ## Configuration summary

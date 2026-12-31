@@ -3,15 +3,15 @@ import { useParams } from "react-router";
 import { useLoad } from "../app/load";
 import { useServices } from "../app/services";
 import { useBlocking } from "../community/blocking";
-import { practiceFile, templatePath } from "../library/practice-routes";
+import { practiceFile, templatePath } from "../library/practice-pages/practice-routes";
 import { byNewest } from "../library/shelf";
 import {
   currentTemplate,
   groupByCategory,
   TEMPLATES,
-} from "../library/templates";
-import { useListedTemplates } from "../library/useTemplateStatus";
-import { latestPublication } from "../services/community";
+} from "../library/templates/templates";
+import { useListedTemplates } from "../library/templates/useTemplateStatus";
+import { latestPublication } from "../services/community/community";
 
 type Destination = { id: string; title: string; to: string };
 type Neighbors = { previous: Destination; next: Destination };

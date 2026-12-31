@@ -1,5 +1,5 @@
-import { CopyButton } from "../app/CopyButton";
-import { ShareMenu, messageLinks } from "../app/PageShare";
+import { CopyButton } from "../app/interaction/CopyButton";
+import { ShareMenu, messageLinks } from "../app/frame/PageShare";
 
 /**
  * Copy the invite link, or send it from here: the same Share menu as every page, with message targets

@@ -18,7 +18,7 @@ Asked by Bryan on 17 December 2026: the page showed only Microphone and Cellular
 | Rows and their words (generated)                                   | `apps/mobile/scripts/ios-settings-bundle.mjs` → `ios/App/App/Settings.bundle`, `ios/App/App/*.lproj/InfoPlist.strings` |
 | Native read/write of the app's own UserDefaults (allowlisted keys) | `apps/mobile/ios/App/App/NativeSettingsPlugin.swift` (jsName `NativeSettings`)                                         |
 | Merge rule and runner                                              | `apps/web/src/native/ios-settings.ts` (unit tests beside it)                                                           |
-| Started from                                                       | `SettingsProvider` in `apps/web/src/app/settings.tsx` (dynamic import, `IS_NATIVE` only)                               |
+| Started from                                                       | `SettingsProvider` in `apps/web/src/app/settings/settings.tsx` (dynamic import, `IS_NATIVE` only)                               |
 
 Words come from the website's catalogs; texts the catalogs lack (the tempo footer, Version, Tuner and the three
 permission prompts) are translated in the script's `NEW_TEXT`. After changing a row, a catalog text it uses or an

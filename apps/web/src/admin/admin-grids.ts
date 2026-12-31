@@ -1,4 +1,4 @@
-import type { Counter } from "../services/analytics";
+import type { Counter } from "../services/analytics/analytics";
 import type { BenchRun, BenchSetup } from "./models/bench-config";
 
 /**

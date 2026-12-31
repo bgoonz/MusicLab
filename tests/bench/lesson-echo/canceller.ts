@@ -4,7 +4,7 @@
  * have proved better (two paths, as Ochiai 1977 and SpeexDSP's mdf.c), and nothing else: no suppression.
  * Written from the published method, not from anyone's code. Not used by the app.
  */
-import { fft } from "../../../apps/web/src/sandbox/looper-fft";
+import { fft } from "../../../apps/web/src/sandbox/looper/looper-fft";
 
 export interface Options {
   /** Samples a block, and so the delay it adds to the outgoing sound. */

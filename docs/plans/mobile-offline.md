@@ -49,14 +49,14 @@ option 2 from that plan: a copy of the sandbox ships inside the app, on an origi
 
 ## Practice progress offline
 
-`services/offline-progress.ts` wraps the signed-in `FirestoreProgressRepository`:
+`services/tools/offline-progress.ts` wraps the signed-in `FirestoreProgressRepository`:
 
 - **Save** writes to the phone (localStorage, per account) and returns at once, then sends it to Firestore.
   Firestore's own `setDoc` waits for the server, which offline meant a tool's save never finished.
 - **Pending saves** are sent again when the connection comes back (`online`) and at start-up. A save is
   marked done only if nothing newer was saved meanwhile.
 - **Two devices:** a save that waited over 10 seconds is compared with the account first. If another device saved later, the best
-  of both is kept, with the newer one's settings (`withLateSave` in `services/move.ts`); a clear that waited then does nothing. Left: on a
+  of both is kept, with the newer one's settings (`withLateSave` in `services/account/move.ts`); a clear that waited then does nothing. Left: on a
   connection that says it is there and isn't, Firestore queues the write itself and sends it as it is.
 - **Load** prefers a pending (newer) copy on the phone, then Firestore with a 4-second limit, then the last
   copy the phone saw.
@@ -64,7 +64,7 @@ option 2 from that plan: a copy of the sandbox ships inside the app, on an origi
 
 ## The offline note
 
-`app/OfflineNote.tsx` listens to `online`/`offline`. Offline, a small note under the banners says
+`app/banners/OfflineNote.tsx` listens to `online`/`offline`. Offline, a small note under the banners says
 "Offline. Templates and your saved tools still work." On Community, Discover, profiles, posts and Live
 lessons the page is replaced by a calm "needs a connection" panel, and the sign-in chooser says signing in
 needs a connection. Back online, the page comes back by itself. This also runs on the website.

@@ -1,11 +1,11 @@
 import { msg, t } from "../i18n";
-import { takeHanded } from "../files/open-in";
-import { canPickFromMyFiles, usePickFile } from "../files/pick";
-import { openHanded } from "./open-handed";
+import { takeHanded } from "../files/opening/open-in";
+import { canPickFromMyFiles, usePickFile } from "../files/opening/pick";
+import { openHanded } from "./media/open-handed";
 import { useFilesState } from "../files/useFiles";
-import { dismissUndo, showUndo } from "../app/undo";
-import { createScreenAwake } from "./wake-lock";
-import { passPageKeys } from "./page-keys";
+import { dismissUndo, showUndo } from "../app/interaction/undo";
+import { createScreenAwake } from "./tool-view/wake-lock";
+import { passPageKeys } from "./tool-view/page-keys";
 import {
   LOOPER_EMPTY,
   MEDIA_ACCEPT,
@@ -29,7 +29,7 @@ import {
   type Video,
   type VideoControl,
 } from "@practice-lab/protocol";
-import { useUserSettings } from "../app/settings";
+import { useUserSettings } from "../app/settings/settings";
 import {
   useCallback,
   useEffect,
@@ -46,27 +46,27 @@ import {
   liveSandboxFailedThisSession,
   rememberLiveSandboxFailed,
 } from "./offline-sandbox";
-import { PLACEHOLDER_FADE_MS, stillStarting } from "./tool-starting";
-import { rememberHeight, rememberedHeight } from "./frame-height";
-import type { ProgressRepository } from "../services/progress";
-import { memoryBackend } from "../services/memory";
+import { PLACEHOLDER_FADE_MS, stillStarting } from "./tool-view/tool-starting";
+import { rememberHeight, rememberedHeight } from "./tool-view/frame-height";
+import type { ProgressRepository } from "../services/tools/progress";
+import { memoryBackend } from "../services/tools/memory";
 import { useOptionalServices } from "../app/services";
 import {
   SandboxController,
   type SandboxEvent,
   type SandboxStatus,
 } from "./controller";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import styles from "./ToolFrame.module.css";
-import { chooseNow } from "./choose-now";
-import { tabAudioSupport } from "./tab-audio";
+import { chooseNow } from "./media/choose-now";
+import { tabAudioSupport } from "./media/tab-audio";
 import { featureNow } from "../app/features";
-import { SoundCheckBar, SoundCheckCover } from "./SoundCheck";
-import { judgesTaps, judgesTiming, type SoundCheckState } from "./sound-check";
+import { SoundCheckBar, SoundCheckCover } from "./sound-check/SoundCheck";
+import { judgesTaps, judgesTiming, type SoundCheckState } from "./sound-check/sound-check";
 
-import { MicBlocked } from "./MicBlocked";
-import { SamplesFailed, StartError, StorageNotice } from "./ToolTrouble";
-import { Interrupted } from "./Interrupted";
+import { MicBlocked } from "./sound-check/MicBlocked";
+import { SamplesFailed, StartError, StorageNotice } from "./tool-view/ToolTrouble";
+import { Interrupted } from "./tool-view/Interrupted";
 import {
   INTERRUPTED_NOTE,
   LEFT_SCREEN_NOTE,
@@ -74,7 +74,7 @@ import {
   onPhoneSound,
   pausedByRouteLoss,
   stopsTheTool,
-} from "../services/phone-sound";
+} from "../services/sound/phone-sound";
 import { IS_NATIVE } from "../platform";
 import {
   addToolForHelp,
@@ -86,38 +86,38 @@ import {
   failuresOfOneRun,
   micFailure,
   type Failure,
-} from "../services/failures";
-import { useConfirm } from "../app/ConfirmDialog";
+} from "../services/analytics/failures";
+import { useConfirm } from "../app/interaction/ConfirmDialog";
 import { loadChunk } from "../app/chunk-recovery";
-import { downloadBlob } from "../services/download";
+import { downloadBlob } from "../services/files/download";
 import {
   createExportGate,
   downloadFile,
   exportPrompt,
   stemSavePrompt,
 } from "./save-file";
-import type { TakeHost, TakeReference } from "./takes";
-import { isAndroid, isAppleMobile } from "./midi-support";
-import type { LooperHost } from "./looper";
-import { offerLooperUndo } from "./looper-undo";
-import { loadLatency } from "../services/latency";
-import { watchTool } from "../services/tool-busy";
-import { offersTuner } from "./tuner-offer";
-import { retiredInto, TEMPLATE_IDS } from "../library/templates";
-import { TunerDialog } from "./TunerDialog";
-import { useFullPage } from "./full-page";
-import { ToolBar, useBackLeavesFullPage, type ToolBarParts } from "./tool-bar";
-import { StatusPill, StatusPillButton, StatusPillLabel } from "./StatusPill";
-import { LevelMeter } from "./LevelMeter";
+import type { TakeHost, TakeReference } from "./recording/takes";
+import { isAndroid, isAppleMobile } from "./sound-check/midi-support";
+import type { LooperHost } from "./looper/looper";
+import { offerLooperUndo } from "./looper/looper-undo";
+import { loadLatency } from "../services/sound/latency";
+import { watchTool } from "../services/tools/tool-busy";
+import { offersTuner } from "./sound-check/tuner-offer";
+import { retiredInto, TEMPLATE_IDS } from "../library/templates/templates";
+import { TunerDialog } from "./sound-check/TunerDialog";
+import { useFullPage } from "./tool-view/full-page";
+import { ToolBar, useBackLeavesFullPage, type ToolBarParts } from "./tool-view/tool-bar";
+import { StatusPill, StatusPillButton, StatusPillLabel } from "./tool-view/StatusPill";
+import { LevelMeter } from "./sound-check/LevelMeter";
 import { Button } from "../ui";
 
 // Loaded only for tools with the "record" permission, as the frame starts.
-const loadRecordKit = () => import("./record-kit");
+const loadRecordKit = () => import("./recording/record-kit");
 type RecordKit = Awaited<ReturnType<typeof loadRecordKit>>;
 
 // The media and video panels, for tools with a permission that shows one. Loaded before the frame is made, not
 // as it starts: mounting them late let a tool drive its player before the panel was there.
-type MediaKit = typeof import("./media-kit");
+type MediaKit = typeof import("./media/media-kit");
 let mediaKit: MediaKit | null = null;
 const MEDIA_PERMISSIONS: readonly Permission[] = [
   "media",
@@ -134,7 +134,7 @@ export async function preloadFrame(tool: Tool): Promise<void> {
     void loadRecordKit().catch(() => {});
   if (needsMediaKit(tool) && !mediaKit)
     mediaKit = await loadChunk(
-      () => import("./media-kit"),
+      () => import("./media/media-kit"),
       (kit) => kit,
     );
 }
@@ -243,7 +243,7 @@ interface ToolFrameProps {
   onSnapshot?: (image: string) => void;
   className?: string;
   /**
-   * Count this run's failures in the day's totals (services/failures.ts). Off where the tool is being
+   * Count this run's failures in the day's totals (services/analytics/failures.ts). Off where the tool is being
    * made or tested (Workshop, the admin's labs), as "tool opened" is.
    */
   countFailures?: boolean;
@@ -271,7 +271,7 @@ interface ToolFrameProps {
   };
   /**
    * The built-in template this is, on its own pages only: a file pressed on in My files opens in it once it runs
-   * (files/open-in.ts). A saved, community or changed tool never gets one.
+   * (files/opening/open-in.ts). A saved, community or changed tool never gets one.
    */
   opensFilesOf?: string;
   /**
@@ -714,7 +714,7 @@ function RunningFrame({
 
   useEffect(() => {
     if (!container.current) return;
-    // This run's failures, each kind counted once (services/failures.ts).
+    // This run's failures, each kind counted once (services/analytics/failures.ts).
     const count = failuresOfOneRun(countFailures);
     const micError = (error: unknown) => count(micFailure(error));
     countRun.current = count;
@@ -1279,7 +1279,7 @@ function RunningFrame({
     setGeneration((value) => value + 1);
   };
 
-  // The phone and the sound (phone app plan M7; services/phone-sound.ts, the app only).
+  // The phone and the sound (phone app plan M7; services/sound/phone-sound.ts, the app only).
   const sendMedia = (command: MediaControl) => {
     const id = ++commandId.current;
     mediaSent.current = id;

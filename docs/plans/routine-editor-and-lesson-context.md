@@ -34,14 +34,14 @@ Planned 6 December 2026. Not started.
 ## 2. Show the lesson in routine mode
 
 **Today:** a routine keeps `lessonId`, but a drill doesn't remember which lesson plan item it came from.
-`routineFromLesson` (`services/routines.ts`) makes the goal from the item's title and details, cut to 300
+`routineFromLesson` (`services/practice/routines.ts`) makes the goal from the item's title and details, cut to 300
 characters. The play page (`PlayRoutinePage.tsx`) shows only that goal.
 
 **Change**
 
 1. **Remember the source.** Add `lessonItemId?: string` to `Drill`, set from `item.id` in `routineFromLesson`.
 2. **Find the matching part of the notes.** The AI cleanup (`packages/generator/src/assistants/lesson.ts`, schema in
-   `packages/protocol/src/lesson.ts`) also returns a short passage from the cleaned-up notes for each plan
+   `packages/protocol/src/ai/lesson.ts`) also returns a short passage from the cleaned-up notes for each plan
    item, up to about 400 characters (`PlanItem.notesExcerpt`). Lessons cleaned up before this change have no
    passage. For those, show the item's full details and a link to the lesson notes at the closest heading.
 3. **Show it in the play page.** Add a "From your lesson" panel above or beside the tool, open by default and
@@ -52,7 +52,7 @@ characters. The play page (`PlayRoutinePage.tsx`) shows only that goal.
    - "Open full lesson"
 
    Load the lesson by `routine.lessonId` when the page opens. In full screen, add a "Lesson" button to the
-   tool bar (`sandbox/tool-bar.tsx`) that opens the panel.
+   tool bar (`sandbox/tool-view/tool-bar.tsx`) that opens the panel.
 
 4. **If the lesson is gone:** keep a copy of the item's title, details and passage on the drill when the
    routine is made, and show that copy if the lesson was deleted.

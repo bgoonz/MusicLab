@@ -27,7 +27,7 @@ import {
 } from "firebase/firestore";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
-import { COUNTERS } from "./analytics";
+import { COUNTERS } from "./analytics/analytics";
 import { addToCounters, readDocs } from "./public-docs";
 import {
   firestoreSwapCard,
@@ -38,16 +38,16 @@ import {
   loadRatings,
   saveRating,
 } from "../admin/sound-review/sound-review-store";
-import type { AppUser } from "./auth";
+import type { AppUser } from "./sign-in/auth";
 import {
   FirestoreCommunity,
   communityKey,
   publishVersion,
   publishedId,
-} from "./community";
+} from "./community/community";
 import { deleteEverything } from "./data";
-import { deleteAccountInOrder } from "./delete-account";
-import { freePlayRecord } from "./free-play";
+import { deleteAccountInOrder } from "./account/delete-account";
+import { freePlayRecord } from "./practice/free-play";
 import {
   addComment,
   anonymizeComments,
@@ -57,7 +57,7 @@ import {
   savePost,
   saveProfile,
   type Post,
-} from "./public-profiles";
+} from "./community/public-profiles";
 import { createAccountStorage } from "./firestore";
 import {
   addSegment,
@@ -73,8 +73,8 @@ import {
   setAnswer,
   setOffer,
   setRecordingBy,
-} from "./live";
-import { deleteSentRecaps } from "./shared-routines";
+} from "./lessons/live";
+import { deleteSentRecaps } from "./practice/shared-routines";
 
 const HOST = process.env.FIRESTORE_EMULATOR_HOST;
 const PROJECT = process.env.GCLOUD_PROJECT ?? "demo-practice-lab";

@@ -33,7 +33,7 @@ const fake = vi.hoisted(() => ({
   collectable: [] as unknown[],
   finished: [] as unknown[],
 }));
-vi.mock("../app/ai", () => ({ useAi: () => fake.ai }));
+vi.mock("../app/ai/ai", () => ({ useAi: () => fake.ai }));
 vi.mock("../app/services", () => ({
   useServices: () => ({
     analytics: { count: () => {} },
@@ -41,7 +41,7 @@ vi.mock("../app/services", () => ({
     auth: { idToken: async () => "t" },
   }),
 }));
-vi.mock("../services/build-history", () => ({
+vi.mock("../services/ai/build-history", () => ({
   collectableBuilds: () => fake.collectable,
   finishBuild: (_owner: string, _id: string, result: unknown) =>
     fake.finished.push(result),
@@ -49,31 +49,31 @@ vi.mock("../services/build-history", () => ({
   holdRun: () => () => {},
   startBuild: () => ({ id: "h1" }),
 }));
-vi.mock("../services/funnel", () => ({
+vi.mock("../services/analytics/funnel", () => ({
   reportFunnel: () => {},
   reportFunnelOnce: () => {},
   funnelConnected: () => false,
   failureReason: () => "other",
 }));
-vi.mock("../services/checkout-measurement", () => ({
+vi.mock("../services/credits/checkout-measurement", () => ({
   measureCheckoutReturn: () => {},
   withoutOrderDetails: (s: string) => s,
 }));
-vi.mock("../app/checkout-measurement-deps", () => ({
+vi.mock("../app/credits/checkout-measurement-deps", () => ({
   checkoutMeasurement: () => ({}),
 }));
-vi.mock("../services/billing", () => ({ lookUpOrder: async () => null }));
-vi.mock("../services/generation", () => ({ FREE_API: "" }));
+vi.mock("../services/credits/billing", () => ({ lookUpOrder: async () => null }));
+vi.mock("../services/ai/generation", () => ({ FREE_API: "" }));
 
 // A failed save is told at once here (the real one waits between its tries).
-vi.mock("../services/unsaved-build", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../services/unsaved-build")>()),
+vi.mock("../services/ai/unsaved-build", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../services/ai/unsaved-build")>()),
   saveWithRetry: (save: () => Promise<unknown>) => save(),
 }));
 
-import { loadUnsavedBuild } from "../services/unsaved-build";
-import { savePausedBuild, loadPausedBuild } from "../services/paused-build";
-import { ServerError } from "../services/paid-limit";
+import { loadUnsavedBuild } from "../services/ai/unsaved-build";
+import { savePausedBuild, loadPausedBuild } from "../services/ai/paused-build";
+import { ServerError } from "../services/credits/paid-limit";
 import type { RunOutcome } from "./delivery";
 import { totalCost } from "./run-cost";
 import { useGeneration } from "./useGeneration";

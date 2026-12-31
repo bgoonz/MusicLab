@@ -1,4 +1,4 @@
-import { RetryNotice } from "../app/RetryNotice";
+import { RetryNotice } from "../app/interaction/RetryNotice";
 import {
   useEffect,
   useMemo,
@@ -10,22 +10,22 @@ import {
 import { IS_NATIVE } from "../platform";
 import { currentPlatform } from "../sandbox/offline-sandbox";
 import { Link, useSearchParams } from "react-router";
-import { classes } from "../app/classes";
-import { Icon } from "../app/icons";
-import { useSignIn } from "../app/action";
+import { classes } from "../app/interaction/classes";
+import { Icon } from "../app/frame/icons";
+import { useSignIn } from "../app/interaction/action";
 import { usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
-import { showNotice } from "../app/undo";
+import { showNotice } from "../app/interaction/undo";
 import { t, tn } from "../i18n";
-import { timeAgo } from "../library/files";
+import { timeAgo } from "../library/export/files";
 import { SearchField } from "../library/SearchField";
 import { Button, Card, EmptyState, Notice, PageHeader, Segmented } from "../ui";
 import { LoadingStatus } from "../ui/LoadingStatus";
-import { filesHref } from "./announce";
-import { hasParts, browserRoot, keepsFiles } from "./browser-storage";
-import { cloudName, FOR_EVERY_ACCOUNT, type ServiceId } from "./cloud-name";
-import { ConnectDrive } from "./ConnectDrive";
-import { DriveBar, EarlierFilesNotice } from "./DriveBar";
+import { filesHref } from "./saving/announce";
+import { hasParts, browserRoot, keepsFiles } from "./storage/browser-storage";
+import { cloudName, FOR_EVERY_ACCOUNT, type ServiceId } from "./connect/cloud-name";
+import { ConnectDrive } from "./connect/ConnectDrive";
+import { DriveBar, EarlierFilesNotice } from "./connect/DriveBar";
 import { FileList, sizeText } from "./FileList";
 import { FOLDERS, TOP_FOLDERS, isKnownFolder, placeAdded } from "./layout";
 import {
@@ -35,7 +35,7 @@ import {
   type Connect,
   type FilesState,
   type FolderName,
-} from "./location";
+} from "./storage/location";
 import {
   NameError,
   checkName,
@@ -45,16 +45,16 @@ import {
 } from "./store";
 import { driveHere, noteTriesNew } from "./flags";
 import { useAllFiles, useAtMost, useFilesState } from "./useFiles";
-import { useUserSettings } from "../app/settings";
-import { useFolderButton, useOfferedFolder } from "./ChooseFolder";
-import { usePick } from "./usePick";
+import { useUserSettings } from "../app/settings/settings";
+import { useFolderButton, useOfferedFolder } from "./storage/ChooseFolder";
+import { usePick } from "./storage/usePick";
 import {
   folderText,
   folderToOffer,
   folderToPick,
   folderToRemember,
   type RememberedFolder,
-} from "./remembered";
+} from "./storage/remembered";
 import styles from "./MyFilesPage.module.css";
 import { filesScene } from "../art/pages";
 

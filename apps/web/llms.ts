@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ABOUT_FAQ, GUIDES_FAQ } from "./src/app/public-faq.ts";
+import { ABOUT_FAQ, GUIDES_FAQ } from "./src/app/credits/public-faq.ts";
 import {
   HOME_DESCRIPTION,
   SITE_NAME,
   type PracticePage,
-} from "./src/library/seo.ts";
-import { HOME_DETAIL, practiceDetail } from "./src/library/search-details.ts";
+} from "./src/library/practice-pages/seo.ts";
+import { HOME_DETAIL, practiceDetail } from "./src/library/practice-pages/search-details.ts";
 
 /**
  * What AI assistants and AI search read about the site, beyond the page HTML: the facts and question map

@@ -11,11 +11,11 @@ import {
   weekdayOf,
   type CalendarWeek,
   sessionsForSlots,
-} from "../services/calendar";
-import { type RoutineRecord, type SessionRecord } from "../services/routines";
+} from "../services/practice/calendar";
+import { type RoutineRecord, type SessionRecord } from "../services/practice/routines";
 import { ROUTINE_TYPE } from "./drag";
-import { classes } from "../app/classes";
-import { Icon } from "../app/icons";
+import { classes } from "../app/interaction/classes";
+import { Icon } from "../app/frame/icons";
 import { Button, Card } from "../ui";
 import styles from "./CalendarPage.module.css";
 import { TOUCH, label, monthFocus } from "./shared";

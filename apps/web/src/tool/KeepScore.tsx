@@ -1,4 +1,4 @@
-import { Text } from "../app/RichText";
+import { Text } from "../app/text/RichText";
 import { t } from "../i18n";
 import {
   useCallback,
@@ -7,10 +7,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useSignIn } from "../app/action";
+import { useSignIn } from "../app/interaction/action";
 import { useServices } from "../app/services";
 import type { SandboxEvent } from "../sandbox/controller";
-import { moveDeviceProgress } from "../services/move";
+import { moveDeviceProgress } from "../services/account/move";
 import { Button, Notice } from "../ui";
 import {
   KEEP_SCORE_DISMISSED,

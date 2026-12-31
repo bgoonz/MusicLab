@@ -49,7 +49,7 @@ const KEEP_STARTS_MS = 24 * 60 * 60_000;
 const KEY_VERSION = 1;
 /**
  * A start from an app says so in front ("ios."), for the page the service returns to: it hands the answer to the app
- * (apps/web/src/files/drive-return.ts). It proves nothing: what counts is the platform kept with the start.
+ * (apps/web/src/files/connect/drive-return.ts). It proves nothing: what counts is the platform kept with the start.
  */
 const STATE_PATTERN = /^(?:(?:ios|android)\.)?([A-Za-z0-9_-]{43})$/;
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { legalIntro, PRIVACY, TERMS, type LegalDocument } from "./messages";
-import { defaultPayer } from "../app/ai-payer";
-import { youtubeThumbnailUrl } from "../services/youtube-library";
+import { defaultPayer } from "../app/ai/ai-payer";
+import { youtubeThumbnailUrl } from "../services/tools/youtube-library";
 import { PLAYERS } from "../../../sandbox/headers.mjs";
 
 /** A legal page's whole text, one string, for checking that a sentence is there. */

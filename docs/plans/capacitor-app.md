@@ -122,14 +122,14 @@ beta features in settings."_
 On a phone the app looks and moves like a phone app, not the website in a frame:
 
 - **Tabs are the whole navigation.** Library, Community, Templates and Settings along the bottom
-  (`app/TabBar.tsx`). A tab stays lit on the pages under it (`tabFor`): a template open from Templates keeps
+  (`app/frame/TabBar.tsx`). A tab stays lit on the pages under it (`tabFor`): a template open from Templates keeps
   Templates lit, your own tools and routines are under Library, About and Guides under Settings. The top bar
   has no menu button (`Sidebar.module.css`, `html.native-app`); what the website's drawer alone held is on the
   Settings tab: theme, account, feedback, and an **Open** button for each beta page that is turned on.
   Tablets keep the sidebar.
 - **The lit tab does something** (12 December, [phone app M5](professional-phone-app.md#wave-2-the-habits-of-an-iphone-app-101)).
   On a page under it, it goes back to the tab's first page; on that first page, it scrolls to the top
-  (smoothly, at once with reduced motion). `tabTap` in `app/TabBar.tsx`. A tab does not remember the page it
+  (smoothly, at once with reduced motion). `tabTap` in `app/frame/TabBar.tsx`. A tab does not remember the page it
   was on: the app has one history, which the back swipe and the ← button follow.
 - **A tool is one screen.** A tool's page (`/templates/…`, `/t/…`, `/practice/…`) is the tool and one row,
   **About this tool** (`tool/ToolAbout.tsx`), which opens a sheet with everything the website puts around
@@ -139,7 +139,7 @@ On a phone the app looks and moves like a phone app, not the website in a frame:
 - **Short pages don't scroll.** The page area fills the screen between the top bar and the tabs
   (`App.module.css`); the phone website gets the same rule.
 - **Share opens the phone's share sheet** straight away where the web view has one (iOS); Android keeps
-  the menu (`app/PageShare.tsx`).
+  the menu (`app/frame/PageShare.tsx`).
 
 ### How the build leaves things out
 
@@ -150,7 +150,7 @@ On a phone the app looks and moves like a phone app, not the website in a frame:
 - **Routes are left out, not just hidden.** In `App.tsx:194-235`, the Workshop, Admin and dev routes are
   wrapped in `isNative ? null : …`, so their lazy chunks are never in the app's bundle. A reviewer who digs
   through the binary finds no builder.
-- **AI off is forced.** `useAiOff()` (`app/settings.tsx:78`) becomes `isNative || settings.aiOff`, and
+- **AI off is forced.** `useAiOff()` (`app/settings/settings.tsx:78`) becomes `isNative || settings.aiOff`, and
   Settings hides the No AI section on native.
 - **Beta features use the existing setting.** Defaults stay off. They're stored per account, so turning
   Live lessons on in the app turns it on for the website too. That's fine and expected. Today a beta page is
@@ -242,7 +242,7 @@ Then `npx cap sync` copies `dist-native` into `ios/App/App/public` and `android/
   - `app/page-meta.ts:34,75,82` (canonicals, harmless in the app);
   - `admin/AdminPage.tsx:825` (left out).
 
-  One helper, `siteUrl(path)`, replaces them. `services/browser-generation.ts:24` (the OpenRouter referer)
+  One helper, `siteUrl(path)`, replaces them. `services/ai/browser-generation.ts:24` (the OpenRouter referer)
   is AI and is left out.
 
 ### No service worker (and none possible on iOS)
@@ -261,7 +261,7 @@ would never show. Fetching the live site's file instead would say "new version" 
 which an app can't act on.
 
 - **Native: no `UpdateBanner`.** In its place, `NativeVersionGate` (built 11 December,
-  `apps/web/src/app/NativeVersionGate.tsx`, rules in `app-versions.ts`) fetches
+  `apps/web/src/app/banners/NativeVersionGate.tsx`, rules in `app-versions.ts`) fetches
   `https://practicelabmusic.com/app-versions.json` (`apps/web/public/app-versions.json`, a static file on
   Hosting) once the first page is up, and again when the app comes back to the front, at most every 10
   minutes after a good answer:
@@ -386,7 +386,7 @@ AI is left out, so the app calls only:
 
 - `/free/offer`, which is unauthenticated;
 - `/free/practice/{start,finish,verify}`, the completion codes for shared routines
-  (`services/completion-codes.ts:31-40`), which need App Check;
+  (`services/practice/completion-codes.ts:31-40`), which need App Check;
 - feedback.
 
 Live lessons (beta) would add `/free/turn`, but the relay isn't offered in the app. `/free/moderate` (the
@@ -394,7 +394,7 @@ publish check) is left out with publishing.
 
 ### App Check on the phone
 
-The site uses reCAPTCHA Enterprise (`services/app-check.ts:43-55`), which doesn't work from a
+The site uses reCAPTCHA Enterprise (`services/sign-in/app-check.ts:43-55`), which doesn't work from a
 `capacitor://` origin. Natively:
 
 - **`@capacitor-firebase/app-check`** gives **App Attest** on iOS and **Play Integrity** on Android
@@ -419,7 +419,7 @@ The site uses reCAPTCHA Enterprise (`services/app-check.ts:43-55`), which doesn'
 
 ### Why the web sign-in can't work
 
-- `services/firebase-auth.ts:142` calls `signInWithPopup` and `:161` calls `reauthenticateWithPopup`.
+- `services/sign-in/firebase-auth.ts:142` calls `signInWithPopup` and `:161` calls `reauthenticateWithPopup`.
 - Firebase's popup and redirect need `location.protocol` to be `http:` or `https:`. On `capacitor://` they
   throw `auth/operation-not-supported-in-this-environment`
   ([Firebase JS reference](https://firebase.google.com/docs/reference/js/auth)).
@@ -453,7 +453,7 @@ Sign in (native) → SignInChooser sheet: "Sign in with Apple" / "Sign in with G
 - **Only the web SDK holds the session** (`initializeAuth` with IndexedDB). The plugin keeps nothing, so
   sign-out is just the web `signOut`.
 - **Code:** `FirebaseAuthService.signIn(method?)` branches on `IS_NATIVE` (`#signInNative`); the chooser
-  registers through `services/sign-in-method.ts`. The website keeps the Google popup and the label "Sign in
+  registers through `services/sign-in/sign-in-method.ts`. The website keeps the Google popup and the label "Sign in
   with Google"; the app says "Sign in". Apple gives the name only on the first sign-in, so it's saved with
   `updateProfile` then.
 - **Deleting an account** reauthenticates natively with the account's provider (`accountMethod` reads
@@ -562,13 +562,13 @@ Store purchases bring rules, refunds and costs the app gains nothing from today.
 
 | Piece                                                       | Runs in                                                                                                                                           | Code                                                      |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Microphone capture, onsets, pitch                           | **App page** (`InputBroker`): `getUserMedia` with `RAW_AUDIO` (echo cancellation, noise suppression and AGC off), an AudioWorklet from a Blob URL | `sandbox/input.ts:142,154`, `services/raw-mic.ts:8,35-43` |
+| Microphone capture, onsets, pitch                           | **App page** (`InputBroker`): `getUserMedia` with `RAW_AUDIO` (echo cancellation, noise suppression and AGC off), an AudioWorklet from a Blob URL | `sandbox/input.ts:142,154`, `services/sound/raw-mic.ts:8,35-43` |
 | Tool sound and clock (Tone.js 15, `lab.clock`, `lab.sound`) | **Sandbox iframe**                                                                                                                                | `packages/sdk/src/timing/clock.ts`, `sound.ts:243`               |
 | Samples                                                     | Fetched from `{sandbox}/sounds/`                                                                                                                  | `samples.ts`                                              |
-| Takes (`lab.takes`)                                         | App page: `MediaRecorder`, IndexedDB `practice-lab-tool-takes`                                                                                    | `sandbox/takes.ts:588-590`, `services/tool-takes.ts`      |
-| Looper (`lab.looper`)                                       | App page: its own `AudioContext` + `lab-looper-input` AudioWorklet, no `MediaRecorder`                                                            | `sandbox/looper.ts:1244,1259,1279`                        |
+| Takes (`lab.takes`)                                         | App page: `MediaRecorder`, IndexedDB `practice-lab-tool-takes`                                                                                    | `sandbox/recording/takes.ts:588-590`, `services/recordings/tool-takes.ts`      |
+| Looper (`lab.looper`)                                       | App page: its own `AudioContext` + `lab-looper-input` AudioWorklet, no `MediaRecorder`                                                            | `sandbox/looper/looper.ts:1244,1259,1279`                        |
 | Tuner, pitch trace                                          | App page analysis → sandbox UI                                                                                                                    | `packages/sdk/src/input/`                                 |
-| Basic Pitch (Song Chord Map, transcription)                 | App page module worker, TensorFlow.js, model `/models/basic-pitch/` (~912 KB)                                                                     | `sandbox/transcribe.ts:23`                                |
+| Basic Pitch (Song Chord Map, transcription)                 | App page module worker, TensorFlow.js, model `/models/basic-pitch/` (~912 KB)                                                                     | `sandbox/transcription/transcribe.ts:23`                                |
 | `lab.media` (the musician's own file)                       | App page `MediaPanel` + `mediaGraph.ts`                                                                                                           | never uploaded                                            |
 
 Everything is Web Audio inside the web view, so tools behave as they do in Safari and Chrome on the same
@@ -603,7 +603,7 @@ is off looks broken, so this is the top audio item. Two ways, both tried in the 
 
 **Calls, Siri, alarms and headphones** (12 December, [phone app M7](professional-phone-app.md#wave-2-the-habits-of-an-iphone-app-101)).
 The plugin also sends the page an `interruption` event (`began` or `ended`) and a `routeChange` event
-(headphones gone or come). The page (`native/audio-session.ts` → `services/phone-sound.ts` → `ToolFrame`):
+(headphones gone or come). The page (`native/audio-session.ts` → `services/sound/phone-sound.ts` → `ToolFrame`):
 
 - **The phone takes the sound:** every part of the tool stops through its own Stop. The tool gets the
   `interrupted` input event, so the SDK stops `lab.clock` and every sound (`interruptions.ts`). The app stops
@@ -780,8 +780,8 @@ a build-time choice made before resubmitting, never a remote switch.
 | Feature                                                     | Plugin / code                                                                                                                                                          | Notes                                                                                                                                                                                                           |
 | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Keep the screen on** while a tool, routine or media plays | `@capacitor-community/keep-awake` 8.x (_verify_ Capacitor 9) or Capawesome's equivalent; or the web Screen Wake Lock API if the spike finds it works in both web views | The app already knows when music plays: `activity` messages from the sandbox (`LabHost.activity`)                                                                                                               |
-| **Haptics**                                                 | `@capacitor/haptics`                                                                                                                                                   | App UI only: the tab bar, switches, a routine step done, a destructive confirm, a failed action (`services/haptics.ts`, [M9](professional-phone-app.md#wave-2-the-habits-of-an-iphone-app-101)). A haptic beat for tools would mean a new protocol request mediated by the host; design it against 4.7.2 later                                             |
-| **Share sheet**                                             | `@capacitor/share`                                                                                                                                                     | `app/PageShare.tsx:15,69` already uses `navigator.share`; on native, call the plugin with the `siteUrl()` link. Share a take or recording as a file (below)                                                     |
+| **Haptics**                                                 | `@capacitor/haptics`                                                                                                                                                   | App UI only: the tab bar, switches, a routine step done, a destructive confirm, a failed action (`services/sound/haptics.ts`, [M9](professional-phone-app.md#wave-2-the-habits-of-an-iphone-app-101)). A haptic beat for tools would mean a new protocol request mediated by the host; design it against 4.7.2 later                                             |
+| **Share sheet**                                             | `@capacitor/share`                                                                                                                                                     | `app/frame/PageShare.tsx:15,69` already uses `navigator.share`; on native, call the plugin with the `siteUrl()` link. Share a take or recording as a file (below)                                                     |
 | **Files in and out**                                        | `@capawesome/capacitor-file-picker`, `@capacitor/filesystem`, `@capacitor/share`                                                                                       | [Below](#files-in-and-out)                                                                                                                                                                                      |
 | **Open in Practice Lab** (Files, AirDrop, Mail)             | iOS `CFBundleDocumentTypes` + `UTImportedTypeDeclarations`; Android intent filters for `ACTION_VIEW`/`ACTION_SEND`                                                     | MusicXML (`.musicxml`, `.mxl`), audio (`.mp3`, `.m4a`, `.wav`, `.aiff`), later Guitar Pro (`.gp`, `.gp5`, `.gpx`)                                                                                               |
 | **Deep and universal links**                                | `@capacitor/app` `appUrlOpen`                                                                                                                                          | [Below](#deep-links-and-universal-links)                                                                                                                                                                        |
@@ -802,13 +802,13 @@ a build-time choice made before resubmitting, never a remote switch.
   native build uses the file picker plugin with explicit types for:
   - MusicXML (`ExcerptPicker.tsx:131`, `LessonScores.tsx:58`);
   - audio (`AudioPracticePage.tsx:297`, `looper.ts:1391`, `MediaPanel.tsx:316`, `MEDIA_ACCEPT` in
-    `protocol/src/media.ts:17`).
+    `protocol/src/media/media.ts:17`).
 
   It passes the bytes to the same import functions.
 
 - **Guitar Pro:** not in the app yet. The [alphaTab spike](../archive/plans/alphatab-spike.md) recommends alphaTab as a file
   reader in the host, which runs unchanged in a web view. Add `.gp*` document types when that ships.
-- **Saving files.** `services/download.ts` (`downloadBlob` via `<a download>`, 11 callers) does nothing
+- **Saving files.** `services/files/download.ts` (`downloadBlob` via `<a download>`, 11 callers) does nothing
   useful in a web view. Natively, the file is written to the cache with `Filesystem` and the **share sheet**
   opens it, which offers Save to Files, AirDrop, Mail and other apps. One function changes; callers don't.
 - **Opening from other apps.** iOS hands the app a `file://` URL through `appUrlOpen`. Read it with
@@ -848,7 +848,7 @@ Android's `assetlinks.json` waits for the Play signing key.
 - **Home-screen shortcuts use the same path** (M13, 12 December). Metronome (`/practice/online-metronome`)
   and Tuner (`/practice/chromatic-tuner`) are fixed in `Info.plist`, each with its page in the item's
   `UIApplicationShortcutItemUserInfo` → `path`. The last tool opened is the one dynamic item:
-  `rememberOpened` (`services/recent.ts`) tells `native/shortcuts.ts`, which calls the `HomeShortcuts`
+  `rememberOpened` (`services/tools/recent.ts`) tells `native/shortcuts.ts`, which calls the `HomeShortcuts`
   plugin's `setLastTool({ path, title })`; Metronome and Tuner never take its place. `SceneDelegate.swift`
   gets the chosen item, from the scene's connection options on a cold start and from
   `windowScene(_:performActionFor:)` while the app runs, and `HomeShortcuts.open` hands
@@ -859,7 +859,7 @@ Android's `assetlinks.json` waits for the Play signing key.
   gate) `getLaunchUrl()` gives it again. `native/shell.ts` notes each link it follows in `sessionStorage`
   (kept across a reload, not a relaunch) and doesn't follow the same launch link twice; a new `appUrlOpen`
   still opens its page. Signing out or deleting the account clears the last-tool item
-  (`clearLastTool`, called from `services/firebase-auth.ts`), so a private tool's name doesn't stay behind.
+  (`clearLastTool`, called from `services/sign-in/firebase-auth.ts`), so a private tool's name doesn't stay behind.
   Paths are checked on both sides: only a tool's own page is sent, and Swift takes only an in-app path on
   the website's host.
 - **Website to app:**

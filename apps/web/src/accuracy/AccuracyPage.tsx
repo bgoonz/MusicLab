@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { shareImage, usePageMeta } from "../app/page-meta";
-import { PAGE_ART, SITE_NAME } from "../library/site-meta";
-import { templatePath } from "../library/practice-routes";
-import { classes } from "../app/classes";
+import { PAGE_ART, SITE_NAME } from "../library/practice-pages/site-meta";
+import { templatePath } from "../library/practice-pages/practice-routes";
+import { classes } from "../app/interaction/classes";
 import { PageHeader, Section } from "../ui";
 import data from "./accuracy-data.json";
 import { ACCURACY_TOOLS } from "./accuracy-tools";

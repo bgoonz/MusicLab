@@ -1,11 +1,11 @@
 import { currentPlatform } from "../sandbox/offline-sandbox";
-import { Text } from "../app/RichText";
+import { Text } from "../app/text/RichText";
 import { t } from "../i18n";
 import { siteUrl } from "../platform";
 import { ButtonLink } from "../ui";
-import { Icon } from "../app/icons";
-import { classes } from "../app/classes";
-import { SignInButton } from "../app/SignInButton";
+import { Icon } from "../app/frame/icons";
+import { classes } from "../app/interaction/classes";
+import { SignInButton } from "../app/account/SignInButton";
 import styles from "./LibraryPage.module.css";
 
 const c = classes(styles);

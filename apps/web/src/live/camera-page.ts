@@ -1,4 +1,4 @@
-import { liveCallInProgress } from "../app/live-dock";
+import { liveCallInProgress } from "../app/frame/live-dock";
 
 /**
  * The site's headers allow the camera on the live-lesson pages only (firebase.json), and Chrome and Edge go by

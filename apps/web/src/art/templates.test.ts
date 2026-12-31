@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CATEGORIES } from "@practice-lab/protocol";
-import { TEMPLATES } from "../library/templates";
+import { TEMPLATES } from "../library/templates/templates";
 import { categoryArt } from "./categories";
 import { TEMPLATE_ART } from "./templates";
 

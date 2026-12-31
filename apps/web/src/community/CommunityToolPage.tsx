@@ -1,11 +1,11 @@
-import { RetryNotice } from "../app/RetryNotice";
+import { RetryNotice } from "../app/interaction/RetryNotice";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { Suspense, useEffect, useState } from "react";
 import { lazyChunk } from "../app/chunk-recovery";
 import { IS_NATIVE } from "../platform";
 import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
-import { useTheme } from "../app/theme";
+import { useTheme } from "../app/settings/theme";
 import { usePageMeta } from "../app/page-meta";
 import { ToolFrame, ToolFrameWaiting } from "../sandbox/ToolFrame";
 import type { Excerpt } from "@practice-lab/protocol";
@@ -23,36 +23,36 @@ import {
   unpublishIfGone,
   type PublishedTool,
   type RatingSummary,
-} from "../services/community";
-import { keepDrawing } from "../services/drawings";
-import { asNewTool, showableImage } from "../services/tools";
+} from "../services/community/community";
+import { keepDrawing } from "../services/tools/drawings";
+import { asNewTool, showableImage } from "../services/tools/tools";
 import { ToolIntro } from "../tool/ToolIntro";
 import { ToolPageLayout } from "../tool/ToolPageLayout";
 import type { ToolCommand } from "../tool/commands";
-import { downloadTool } from "../library/files";
+import { downloadTool } from "../library/export/files";
 import { PermissionBadges } from "../tool/PermissionBadges";
 import { useCountOpened } from "../tool/useCountOpened";
 import { Ratings } from "./Ratings";
 import { ReportForm } from "./ReportForm";
 import { canBlock, useBlockPerson, useBlocking } from "./blocking";
-import { SignInButton } from "../app/SignInButton";
-import type { ToolRecord } from "../services/tools";
-import { Icon } from "../app/icons";
-import { classes } from "../app/classes";
+import { SignInButton } from "../app/account/SignInButton";
+import type { ToolRecord } from "../services/tools/tools";
+import { Icon } from "../app/frame/icons";
+import { classes } from "../app/interaction/classes";
 import { Badge, Button, Card, Notice, PageHeader } from "../ui";
 import { useDeleteTool } from "../tool/useDeleteTool";
-import { useConfirm } from "../app/ConfirmDialog";
+import { useConfirm } from "../app/interaction/ConfirmDialog";
 import { NotFoundPage, SlowNotice, explainError, pageRead } from "../app/load";
 import { explainActionError } from "../app/load-state";
-import { ActionError, useAction } from "../app/action";
+import { ActionError, useAction } from "../app/interaction/action";
 import { intlLocale, msg, t } from "../i18n";
-import { Sentence } from "../app/RichText";
+import { Sentence } from "../app/text/RichText";
 import styles from "./CommunityToolPage.module.css";
 
 const c = classes(styles);
 
 const RelatedPractice = lazyChunk(
-  () => import("../library/RelatedPractice"),
+  () => import("../library/practice-pages/RelatedPractice"),
   (m) => m.RelatedPractice,
 );
 
@@ -329,7 +329,7 @@ export function CommunityToolPage() {
     });
     // Email the people who run Practice Lab now, so the report is seen within a day.
     if (!user.isGuest)
-      void import("../services/report-alert").then(({ requestReportAlert }) =>
+      void import("../services/community/report-alert").then(({ requestReportAlert }) =>
         requestReportAlert(() => auth.idToken(), entry.id, reason),
       );
     setReviewing(true);

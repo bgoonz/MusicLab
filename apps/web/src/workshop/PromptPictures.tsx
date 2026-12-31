@@ -7,9 +7,9 @@ import {
   type DragEvent,
   type RefObject,
 } from "react";
-import { Icon } from "../app/icons";
+import { Icon } from "../app/frame/icons";
 import { t } from "../i18n";
-import { classes } from "../app/classes";
+import { classes } from "../app/interaction/classes";
 import {
   addPromptImages,
   imageFilesFromTransfer,

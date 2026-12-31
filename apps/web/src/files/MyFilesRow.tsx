@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { classes } from "../app/classes";
-import { Icon } from "../app/icons";
+import { classes } from "../app/interaction/classes";
+import { Icon } from "../app/frame/icons";
 import { t, tn } from "../i18n";
 import styles from "./MyFilesRow.module.css";
 import { myFilesHere } from "./flags";
@@ -19,7 +19,7 @@ export function MyFilesRow() {
   useEffect(() => {
     if (!here) return;
     let live = true;
-    void import("./location")
+    void import("./storage/location")
       .then(async ({ loadFiles, filesState }) => {
         await loadFiles();
         const state = filesState();

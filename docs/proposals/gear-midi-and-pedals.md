@@ -41,14 +41,14 @@ All **Checked** in the code.
 | Part | State | Where |
 |---|---|---|
 | MIDI in, website | Works where the browser has Web MIDI. Every input, hot plug, sustain pedal, all-notes-off. Tools only get note events | `apps/web/src/sandbox/input.ts`, `packages/sdk/src/input/analysis.ts` |
-| MIDI in, Looper | A second, separate copy of the Web MIDI code | `apps/web/src/sandbox/looper.ts` |
-| MIDI in, iPhone app | None. The app says keyboards can't connect and to use a computer | `apps/web/src/sandbox/midi-support.ts` |
+| MIDI in, Looper | A second, separate copy of the Web MIDI code | `apps/web/src/sandbox/looper/looper.ts` |
+| MIDI in, iPhone app | None. The app says keyboards can't connect and to use a computer | `apps/web/src/sandbox/sound-check/midi-support.ts` |
 | MIDI out, clock, SysEx | None | no use of MIDI outputs anywhere |
 | Keys in a tool | Space or K: Start/Stop. Enter: Next. 1 to 9: answers. ?: the list of keys | `packages/sdk/src/ui/keys.ts`, `keys-overlay.ts` |
-| Keys pressed on the page around a tool | Space, 1 to 9, ? and the piano keys are passed in, if nothing on the page has focus. **Enter is not** | `apps/web/src/sandbox/page-keys.ts`, `KeyMessage` in `packages/protocol/src/messages.ts` |
+| Keys pressed on the page around a tool | Space, 1 to 9, ? and the piano keys are passed in, if nothing on the page has focus. **Enter is not** | `apps/web/src/sandbox/tool-view/page-keys.ts`, `KeyMessage` in `packages/protocol/src/messages.ts` |
 | Headset and media keys, website | Play, Pause and Stop press the tool's Start/Stop. Bryan's real-device check (C21) is still open | `packages/sdk/src/timing/remote.ts`, [C21](../human-tasks.md#c21) |
 | Lock screen, iPhone app | Pause stops the tool while the screen is locked. The website's media-key code is off in the app | `packages/sdk/src/timing/lock-screen.ts` |
-| Taps you can feel | iPhone app only, for the app's own switches and results. Tools can't use them | `apps/web/src/services/haptics.ts`, `apps/web/src/native/haptics.ts` |
+| Taps you can feel | iPhone app only, for the app's own switches and results. Tools can't use them | `apps/web/src/services/sound/haptics.ts`, `apps/web/src/native/haptics.ts` |
 | Screen flash on the beat | Removed, with a test that keeps it out | `templates/standard-metronome.test.ts` |
 
 So ranked row 1's "nothing like it in code" is out of date: about half is there. `lab.keys` also already exists,
@@ -291,7 +291,7 @@ Each step is one session. Steps 1 and 2 don't depend on steps 3 to 6.
 
 | Step | Work and files | Tests | Effort |
 |---|---|---|---|
-| 1. Enter from the page | Add Enter to `KeyMessage` (`packages/protocol/src/messages.ts`), `page-keys.ts` and the key switch in `apps/sandbox/src/run.ts`. Ship sandbox and app together | `page-keys.test.ts`; `tests/e2e/hands-free.spec.ts` | Half a day |
+| 1. Enter from the page | Add Enter to `KeyMessage` (`packages/protocol/src/messages.ts`), `page-keys.ts` and the key switch in `apps/sandbox/src/run.ts`. Ship sandbox and app together | `page-keys.test.ts`; `tests/e2e/tool-page/hands-free.spec.ts` | Half a day |
 | 2. Foot pedal | A learn-the-key row in `SettingsPage.tsx`, saved on the device. Learned keys go to the tool in the init message; `ui/keys.ts` acts on them first; `page-keys.ts` passes them on. Add the line to `keys-overlay.ts` and one help line | Unit tests: refused keys, typing, dialogs, repeats. Browser test in Metronome, Interval Ear, Looper and Score Player (a pedal must not turn a line). The same on the app build | S |
 | 3. One MIDI source | New `apps/web/src/sandbox/midi-source.ts`, used by `input.ts` and `looper.ts`. No change anyone sees | Existing MIDI specs (`score-player-loop.spec.ts`, `score-player.spec.ts`) stay green | S |
 | 4. The plugin | `MidiInputPlugin.swift`, registered in `CapacitorView.swift`; `apps/web/src/native/midi.ts`; clock matching | Vitest with a stand-in plugin: chords, unplugging mid-note, clock offset. In the Simulator, a virtual keyboard if CoreMIDI allows it | S to M |

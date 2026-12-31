@@ -1,6 +1,6 @@
 # Open-source projects to learn from
 
-> **11 December 2026.** alphaTab is the Guitar Pro importer. Basic Pitch, on-device chord detection and live mic chords are built. FSRS lives in `packages/sdk/src/saving/spaced.ts`, not only in `services/review.ts`. Don't treat "alphaTab when Guitar Pro is next" or "live chords not yet" as open work.
+> **11 December 2026.** alphaTab is the Guitar Pro importer. Basic Pitch, on-device chord detection and live mic chords are built. FSRS lives in `packages/sdk/src/saving/spaced.ts`, not only in `services/practice/review.ts`. Don't treat "alphaTab when Guitar Pro is next" or "live chords not yet" as open work.
 
 
 Open-source projects that do something close to Practice Lab, and what each could teach us or give us.
@@ -26,7 +26,7 @@ already applies the same rule to DAWs.
 | Notation                  | abcjs, plus our own staff input and tab                                                           | `packages/sdk/src/score/notation.ts`, `ui/`                                        |
 | Music theory and sound    | Tonal and Tone.js                                                                                 | `packages/sdk/src/theory/theory.ts`, `voicings.ts`, `samples.ts`                    |
 | Sampled instruments       | SoundFont through spessasynth                                                                     | `packages/sdk/src/sound/samples.ts`                                                |
-| Spaced repetition         | Leitner boxes (same day, 1, 3, 7, 16 days) worked out from session history; FSRS since 5 December | `apps/web/src/services/review.ts`, `lab.review`                              |
+| Spaced repetition         | Leitner boxes (same day, 1, 3, 7, 16 days) worked out from session history; FSRS since 5 December | `apps/web/src/services/practice/review.ts`, `lab.review`                              |
 | Untrusted tools           | Opaque-origin iframe on its own site, CSP, validated messages, watchdogs                          | [04 — Sandbox and protocol](../code-architecture/04-sandbox-and-protocol.md) |
 
 ## Code we could use
@@ -37,13 +37,13 @@ already applies the same rule to DAWs.
 FSRS, the scheduler Anki now uses. Instead of fixed boxes it estimates how well each item is known and
 when it will be forgotten, so easy items wait longer and hard ones come back sooner.
 
-- **Proposal:** replace the fixed Leitner waits in `services/review.ts` with FSRS, replaying the same
+- **Proposal:** replace the fixed Leitner waits in `services/practice/review.ts` with FSRS, replaying the same
   session history (a miss is "Again", a right answer is "Good"). Keep `lab.review.items[].box` (1–5) for
   existing tools, worked out from the FSRS interval, and keep the due date. Later it could also answer
   "what should I practise today?" across Routines and the Calendar.
 - **Layer:** host. No tool change needed; the Spaced-Repetition Quiz's own fallback waits can follow.
 - **Status: live** (5 December 2026, `fc54af7`): `packages/sdk/src/saving/spaced.ts` wraps `ts-fsrs` 6 (FSRS-7,
-  90% retention, whole-day waits, at most a year). `services/review.ts` replays history through it, tools get
+  90% retention, whole-day waits, at most a year). `services/practice/review.ts` replays history through it, tools get
   `lab.spaced`, and the Spaced-Repetition Quiz (template v2) uses it and carries old boxes over.
 
 ### 2. alphaTab for tab, scores and Guitar Pro files
@@ -133,7 +133,7 @@ turns a recording into notes, several at once, in the browser through TensorFlow
 
 ## Suggested order
 
-1. ~~ts-fsrs in `services/review.ts`~~ (live).
+1. ~~ts-fsrs in `services/practice/review.ts`~~ (live).
 2. ~~pitchy and pitchfinder against our YIN~~ (done; ours kept).
 3. ~~OSMD for lesson scores~~ (live); alphaTab when Guitar Pro import is next.
 4. ~~Basic Pitch~~ (built for takes and loops; `lab.media` and the live microphone next).

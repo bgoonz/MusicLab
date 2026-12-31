@@ -3,7 +3,7 @@ import {
   recognizer,
   speechSupported,
   type Recognition,
-} from "../services/speech";
+} from "../services/lessons/speech";
 
 /**
  * Live speech-to-text for this side of the call, using the browser's built-in recognizer (Chrome,

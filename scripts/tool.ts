@@ -196,7 +196,7 @@ export function fromValue(value: any): unknown {
 export const fromFields = (fields: Fields): any =>
   Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, fromValue(v)]));
 
-// ---------- Records (see apps/web/src/services/tools.ts and community.ts) ----------
+// ---------- Records (see apps/web/src/services/tools/tools.ts and community.ts) ----------
 
 interface ToolRecord {
   id: string;
@@ -228,14 +228,14 @@ interface Doc<T> {
   updateTime: string;
 }
 
-/** Same as publishedId in apps/web/src/services/community.ts. */
+/** Same as publishedId in apps/web/src/services/community/community.ts. */
 export const publishedId = (ownerId: string, toolId: string) =>
   `${ownerId
     .replace(/[^a-zA-Z0-9]/g, "")
     .slice(0, 10)
     .toLowerCase()}-${toolId}`;
 
-/** Same as reviewBase in apps/web/src/services/tools.ts: the version a waiting change would replace. */
+/** Same as reviewBase in apps/web/src/services/tools/tools.ts: the version a waiting change would replace. */
 export function reviewBase(
   versions: ToolVersionRecord[],
   current: ToolVersionRecord | null,
