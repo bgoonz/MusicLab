@@ -26,7 +26,7 @@ import {
 } from "./calendar";
 import type { LessonRecord } from "./lessons";
 import { sentOrQueued } from "./queued-write";
-import type { EditableRecords, RecordRepository } from "./records";
+import type { EditableRecords } from "./records";
 import {
   drillSettings,
   loadDrillTool,
@@ -82,6 +82,12 @@ export function buildPlannerContext(data: PlannerData): string {
       };
     }
   }
+  const scheduled = new Set(
+    Object.values(calendar).flatMap((day) => day.routines),
+  );
+  /** When a routine was last of use: planned ahead comes before anything practiced or changed. */
+  const lastUse = (r: RoutineRecord) =>
+    scheduled.has(r.id) ? Infinity : (r.lastPracticedAt ?? r.updatedAt);
   const context = {
     today: `${data.today} (${weekdayOf(data.today)})`,
     musician: {
@@ -89,22 +95,27 @@ export function buildPlannerContext(data: PlannerData): string {
       aboutThem: data.settings.generationInstructions || undefined,
       usualTempo: data.settings.defaultTempo ?? undefined,
     },
-    routines: data.routines.slice(0, 40).map((r) => ({
-      id: r.id,
-      title: r.title,
-      minutes: routineMinutes(r),
-      lastPracticed: r.lastPracticedAt
-        ? toDateKey(new Date(r.lastPracticedAt))
-        : null,
-      drills: r.drills.map((d) => ({
-        id: d.id,
-        tool: d.title,
-        source: sourceLabel(d.source),
-        minutes: d.minutes,
-        goal: d.goal || undefined,
-        settings: d.settings ?? undefined,
+    // The ones in use first: only so many fit, and withinLimit drops from the end.
+    routines: [...data.routines]
+      .map((r) => ({ r, used: lastUse(r) }))
+      .sort((a, b) => (a.used === b.used ? 0 : b.used - a.used))
+      .slice(0, 40)
+      .map(({ r }) => ({
+        id: r.id,
+        title: r.title,
+        minutes: routineMinutes(r),
+        lastPracticed: r.lastPracticedAt
+          ? toDateKey(new Date(r.lastPracticedAt))
+          : null,
+        drills: r.drills.map((d) => ({
+          id: d.id,
+          tool: d.title,
+          source: sourceLabel(d.source),
+          minutes: d.minutes,
+          goal: d.goal || undefined,
+          settings: d.settings ?? undefined,
+        })),
       })),
-    })),
     recentSessions: routineSessions(data.sessions)
       .filter((s) => toDateKey(new Date(s.endedAt)) >= recentFrom)
       .sort((a, b) => b.endedAt - a.endedAt)
@@ -282,7 +293,7 @@ const toolTitle = (
 export interface PlannerStores {
   ownerId: string;
   calendar: EditableRecords<CalendarWeek>;
-  routines: RecordRepository<RoutineRecord>;
+  routines: EditableRecords<RoutineRecord>;
   tools: ToolRepository;
 }
 
@@ -304,6 +315,37 @@ function joinNotes(own: string | undefined = "", added: string): string {
   if (own.includes(note)) return own;
   const room = 500 - own.length - 1;
   return room > 0 ? `${own}\n${note.slice(0, room)}` : own;
+}
+
+/**
+ * One drill changed on top of the routine as stored, so steps changed on another device meanwhile stay. Offline
+ * there is nothing newer to read, and only the drills are sent, once connected. False when the drill has gone.
+ */
+async function adjustDrill(
+  routines: EditableRecords<RoutineRecord>,
+  known: RoutineRecord,
+  drillId: string,
+  adjusted: (drill: Drill) => Drill,
+): Promise<boolean> {
+  let found = false;
+  const change = (routine: RoutineRecord): RoutineRecord => {
+    found = routine.drills.some((d) => d.id === drillId);
+    return {
+      ...routine,
+      drills: routine.drills.map((d) => (d.id === drillId ? adjusted(d) : d)),
+    };
+  };
+  if (globalThis.navigator?.onLine !== false)
+    try {
+      await routines.update(known.id, change);
+      return found;
+    } catch (error) {
+      if ((error as { code?: unknown } | null)?.code !== "unavailable")
+        throw error;
+    }
+  const { drills } = change(known);
+  await sentOrQueued(routines.patch(known.id, { drills }));
+  return found;
 }
 
 export type ApplyResult =
@@ -419,29 +461,29 @@ export async function applyPlannerAction(
         return { ok: false, detail: "That drill doesn't exist any more." };
       const tool = await loadDrillTool(drill.source, stores.tools);
       const fields = tool?.manifest.settings ?? [];
-      const settings =
-        action.settings && fields.length
-          ? resolveSettings(fields, {
-              ...(drillSettings(drill) ?? {}),
+      const adjusted = (d: Drill): Drill => ({
+        ...d,
+        minutes: action.minutes ?? d.minutes,
+        goal: action.goal ?? d.goal,
+        ...(action.settings &&
+          fields.length > 0 &&
+          withDrillSettings(
+            d.source,
+            resolveSettings(fields, {
+              ...(drillSettings(d) ?? {}),
               ...action.settings,
-            })
-          : null;
-      await sentOrQueued(
-        stores.routines.save({
-          ...routine,
-          drills: routine.drills.map((d) =>
-            d.id === drill.id
-              ? {
-                  ...d,
-                  minutes: action.minutes ?? d.minutes,
-                  goal: action.goal ?? d.goal,
-                  ...(settings && withDrillSettings(d.source, settings)),
-                }
-              : d,
-          ),
-        }),
+            }),
+          )),
+      });
+      const found = await adjustDrill(
+        stores.routines,
+        routine,
+        drill.id,
+        adjusted,
       );
-      return { ok: true };
+      return found
+        ? { ok: true }
+        : { ok: false, detail: "That drill doesn't exist any more." };
     }
     case "build_tool":
       return {

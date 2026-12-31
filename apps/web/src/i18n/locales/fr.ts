@@ -2482,6 +2482,8 @@ const catalog: Catalog = {
   "Some of these weeks couldn't be read, so days may be missing from the file. Download it again once you're connected.": "Certaines de ces semaines n'ont pas pu être lues : il manque peut-être des jours dans le fichier. Télécharge-le à nouveau une fois connecté.",
   "Couldn't make the file.": "Impossible de créer le fichier.",
   "Downloads {file} with each planned day from {from} to {to}. Open it on your phone or computer to add the days to your calendar. Rest days and empty days are left out.": "Télécharge {file} avec chaque jour prévu du {from} au {to}. Ouvre-le sur ton téléphone ou ton ordinateur pour ajouter les jours à ton calendrier. Les jours de repos et les jours vides sont laissés de côté.",
+  "Couldn't send your message.": "Impossible d'envoyer ton message.",
+  "Couldn't save the conversation.": "Impossible d'enregistrer la conversation.",
 };
 
 export default catalog;

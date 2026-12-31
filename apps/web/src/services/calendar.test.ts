@@ -520,6 +520,94 @@ describe("planner proposals", () => {
     expect(json.templates.map((t) => t.file)).toContain("interval-ear");
   });
 
+  it("reads the routines in use first when there are more than fit", () => {
+    const routines = Array.from(
+      { length: 60 },
+      (_, i): RoutineRecord => ({
+        ...starterRoutine("g"),
+        id: `r${i}`,
+        updatedAt: i,
+      }),
+    );
+    routines[0]!.lastPracticedAt = 1_000;
+    const week = emptyWeek("2026-W49", "g");
+    week.days.wed.slots.push({ routineId: "r1" });
+    const json = JSON.parse(
+      buildPlannerContext({
+        today: "2026-12-01",
+        settings: {
+          instrument: "",
+          generationInstructions: "",
+          defaultTempo: null,
+        },
+        routines,
+        sessions: [],
+        lessons: [],
+        tools: [],
+        weeks: [week],
+      }),
+    ) as { routines: { id: string }[] };
+    // The planned one, the practiced one, then the last changed.
+    expect(json.routines.slice(0, 4).map((r) => r.id)).toEqual([
+      "r1",
+      "r0",
+      "r59",
+      "r58",
+    ]);
+    expect(json.routines).toHaveLength(40);
+  });
+
+  describe("adjusting one drill of a routine", () => {
+    async function adjust(online: boolean) {
+      const s = stores();
+      const routine = starterRoutine("g");
+      const [first, second] = routine.drills;
+      await s.routines.save(routine);
+      const elsewhere = {
+        ...routine,
+        title: "Evening",
+        drills: [first!, second!],
+      };
+      if (!online)
+        vi.spyOn(s.routines, "update").mockRejectedValueOnce(
+          Object.assign(new Error("offline"), { code: "unavailable" }),
+        );
+      // Read here, then changed on another device before the answer is saved.
+      const get = s.routines.get.bind(s.routines);
+      vi.spyOn(s.routines, "get").mockImplementationOnce(async (id) => {
+        const known = await get(id);
+        await s.routines.save(elsewhere);
+        return known;
+      });
+      const result = await applyPlannerAction(
+        {
+          type: "adjust_drill",
+          routineId: routine.id,
+          drillId: first!.id,
+          minutes: 9,
+        },
+        s,
+        "2026-12-01",
+      );
+      return { result, saved: (await s.routines.get(routine.id))! };
+    }
+
+    it("leaves what another device changed meanwhile", async () => {
+      const { result, saved } = await adjust(true);
+      expect(result.ok).toBe(true);
+      expect(saved.title).toBe("Evening");
+      expect(saved.drills).toHaveLength(2);
+      expect(saved.drills[0]!.minutes).toBe(9);
+    });
+
+    it("offline, sends only the drills", async () => {
+      const { result, saved } = await adjust(false);
+      expect(result.ok).toBe(true);
+      expect(saved.title).toBe("Evening");
+      expect(saved.drills[0]!.minutes).toBe(9);
+    });
+  });
+
   it("does not send free play (practice outside a routine) to the planner", () => {
     const at = new Date("2026-11-30T12:00:00").getTime();
     const session = (id: string, extra: Partial<SessionRecord>) =>
