@@ -5,8 +5,8 @@ import type {
   ModelPick,
 } from "@practice-lab/protocol";
 import { DEFAULT_EFFORT } from "@practice-lab/generator";
-import { intlLocale, msg, t, tn } from "../../i18n";
-import type { Effort } from "@practice-lab/protocol";
+import { currentLanguage, intlLocale, msg, t, tn } from "../../i18n";
+import type { Effort, Thought } from "@practice-lab/protocol";
 import { needConnection } from "../../services/queued-write";
 import { explainError } from "../load-state";
 
@@ -113,6 +113,36 @@ export interface AiProgressState {
   pick?: ModelPick;
   /** A new tool's plan, when the brief is on: its name and one line. */
   brief?: BriefSummary;
+  /** The last things the AI was thinking, oldest first (Thinking.tsx). In this page's memory only. */
+  thoughts?: NumberedThought[];
+}
+
+export interface NumberedThought extends Thought {
+  n: number;
+}
+/** More than these wait to be read only if the page fell behind: then the oldest are skipped. */
+const THOUGHTS_KEPT = 6;
+
+/**
+ * The thoughts with new ones added. English ones are shown in every language, as that is what the models mostly think
+ * in; any other language only to those who read the app in it (docs/plans/live-thinking.md).
+ */
+export function withThoughts<S extends AiProgressState>(
+  state: S,
+  fresh: readonly Thought[],
+): S {
+  let thoughts = state.thoughts ?? [];
+  for (const { text, lang } of fresh) {
+    if (lang !== "en" && lang !== currentLanguage()) continue;
+    if (thoughts.some((known) => known.text === text)) continue;
+    thoughts = [
+      ...thoughts,
+      { n: (thoughts.at(-1)?.n ?? 0) + 1, text, lang },
+    ].slice(-THOUGHTS_KEPT);
+  }
+  return thoughts === state.thoughts || !thoughts.length
+    ? state
+    : { ...state, thoughts };
 }
 
 export function startProgress(now: number, message = t("Starting…")) {
@@ -122,6 +152,7 @@ export function startProgress(now: number, message = t("Starting…")) {
     message,
     chars: undefined,
     brief: undefined,
+    thoughts: undefined,
   };
 }
 
@@ -130,6 +161,7 @@ type AiEvent =
   | { type: "progress"; chars: number }
   | { type: "model"; pick: ModelPick }
   | { type: "brief"; brief: BriefSummary }
+  | ({ type: "thinking" } & Thought)
   | { type: string };
 
 /** The progress after one streamed event. Any event shows the request is alive. */
@@ -144,6 +176,8 @@ export function progressAfter<S extends AiProgressState>(
   if (event.type === "progress" && "chars" in event) next.chars = event.chars;
   if (event.type === "model" && "pick" in event) next.pick = event.pick;
   if (event.type === "brief" && "brief" in event) next.brief = event.brief;
+  if (event.type === "thinking" && "text" in event)
+    return withThoughts(next, [event]);
   return next;
 }
 

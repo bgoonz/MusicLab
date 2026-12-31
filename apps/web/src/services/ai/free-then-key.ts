@@ -53,7 +53,7 @@ export function freeThenKey(
         request,
         signal,
         (asked) => free.generate(asked, onEvent, signal, options),
-        (asked) => key.generate(asked, onEvent, signal),
+        (asked) => key.generate(asked, onEvent, signal, options),
         options,
       ),
     digestLesson: (request, onEvent, signal, options) =>

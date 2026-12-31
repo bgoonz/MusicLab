@@ -381,6 +381,70 @@ describe("OpenRouter client", () => {
     );
   });
 
+  it("asks for the thinking only when somebody listens, and hands on every kind OpenRouter sends", async () => {
+    const fetch = sse([
+      'data: {"choices":[{"delta":{"content":"","reasoning":"One. ","reasoning_details":[{"type":"reasoning.text","text":"One. "}]}}]}',
+      'data: {"choices":[{"delta":{"reasoning_details":[{"type":"reasoning.summary","summary":"Two. "},{"type":"reasoning.encrypted","data":"c2VjcmV0"},null,{"type":"reasoning.text","text":null}]}}]}',
+      'data: {"choices":[{"delta":{"reasoning":null,"reasoning_details":"odd"}}]}',
+      'data: {"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}',
+      "data: [DONE]",
+    ]);
+    const heard: string[] = [];
+    const ask = (model: string) =>
+      createOpenRouterModel({ apiKey: "k", fetch }).complete({
+        model,
+        effort: "medium",
+        messages: [],
+        onThinking: (delta) => heard.push(delta),
+      });
+    expect((await ask("anthropic/claude-sonnet-5.5")).text).toBe("ok");
+    expect(heard).toEqual(["One. ", "Two. "]);
+    const sent = () =>
+      (
+        JSON.parse(
+          String(
+            (fetch.mock.lastCall as unknown as [string, RequestInit])[1].body,
+          ),
+        ) as { reasoning: unknown }
+      ).reasoning;
+    expect(sent()).toEqual({ effort: "medium", exclude: false });
+    // Only OpenAI's models need to be asked for a summary.
+    await ask("openai/gpt-6.2-sol");
+    expect(sent()).toEqual({
+      effort: "medium",
+      exclude: false,
+      summary: "auto",
+    });
+  });
+
+  it("asks again without the thinking when a model's service refuses the request", async () => {
+    const asked: unknown[] = [];
+    const fetch = vi.fn(async (_url: unknown, init?: RequestInit) => {
+      const { reasoning } = JSON.parse(String(init!.body)) as {
+        reasoning: { exclude: boolean };
+      };
+      asked.push(reasoning);
+      return reasoning.exclude
+        ? new Response(
+            'data: {"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n',
+          )
+        : new Response('{"error":{"message":"summary: not supported"}}', {
+            status: 400,
+          });
+    });
+    const request = { model: "openai/x", effort: "low" as const, messages: [] };
+    const model = createOpenRouterModel({
+      apiKey: "k",
+      fetch: fetch as unknown as typeof globalThis.fetch,
+    });
+    const { text } = await model.complete({ ...request, onThinking: () => {} });
+    expect(text).toBe("ok");
+    expect(asked).toEqual([
+      { effort: "low", exclude: false, summary: "auto" },
+      { effort: "low", exclude: true },
+    ]);
+  });
+
   it("sends the sticky-routing session id OpenRouter keeps a model on one provider with", async () => {
     const fetch = sse([
       'data: {"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}',

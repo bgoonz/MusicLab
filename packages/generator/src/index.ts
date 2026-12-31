@@ -13,4 +13,5 @@ export * from "./checks/sdk-check";
 export * from "./error-kinds";
 export * from "./prompt/lean-prompt";
 export * from "./brief";
+export * from "./thinking";
 export * from "./edits";

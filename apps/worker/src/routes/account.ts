@@ -44,6 +44,7 @@ export function offerRoute(app: Hono<Env>, ctx: AppContext) {
       ...(deps.pool
         ? { pool: { perDay: config.pool.limits.personDaily } }
         : {}),
+      ...(config.showThinking ? { thinking: true } : {}),
     };
     c.header("Cache-Control", "public, max-age=300");
     return c.json(offer);

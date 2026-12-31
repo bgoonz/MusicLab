@@ -95,6 +95,18 @@ describe("the Anthropic client", () => {
     });
   });
 
+  it("hands on the summary of the thinking, each block an end of its own", async () => {
+    const { chat } = pretendAnthropic(
+      says("Hi", {}, "end_turn", ["First this", "Then that."]),
+    );
+    const heard: string[] = [];
+    const { text } = await chat.complete(
+      request({ onThinking: (delta) => heard.push(delta) }),
+    );
+    expect(text).toBe("Hi");
+    expect(heard.join("")).toBe("First this\nThen that.\n\n");
+  });
+
   it("says when a reply was cut off", async () => {
     const { chat } = pretendAnthropic(says("Hi", {}, "max_tokens"));
     expect((await chat.complete(request())).finishReason).toBe("length");

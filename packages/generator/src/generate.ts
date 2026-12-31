@@ -13,7 +13,11 @@ import {
 } from "@practice-lab/protocol";
 import { applyEdits, EDIT_FORMAT, EDITS_ENABLED, parseEdits } from "./edits";
 import { runtimeErrorKinds, type RuntimeErrorKind } from "./error-kinds";
-import { extractToolFile, finalizeTool, type ProblemKind } from "./checks/extract";
+import {
+  extractToolFile,
+  finalizeTool,
+  type ProblemKind,
+} from "./checks/extract";
 import type {
   CallUsage,
   ChatMessage,
@@ -49,6 +53,7 @@ import {
   type GeneratorSources,
 } from "./prompt/prompt";
 import { leanSelection } from "./prompt/lean-prompt";
+import { createThinkingFilter } from "./thinking";
 import {
   describeUnknown,
   referenceFor,
@@ -99,6 +104,11 @@ export interface GenerateOptions {
    * takes the place of the model pick.
    */
   brief?: boolean;
+  /**
+   * Send what the model is thinking as `thinking` events, once thinking.ts has let a sentence through. Off unless a
+   * host turns it on: then the model's thinking isn't asked for either.
+   */
+  thinking?: boolean;
   /** How long the brief may take (BRIEF_TIMEOUT_MS); tests pass a short one. */
   briefTimeoutMs?: number;
   /**
@@ -407,6 +417,31 @@ export async function generateTool(
   let role: AttemptRole = "picker";
   let attemptNo: number | null = null;
   let fallback = false;
+  // Only the calls that write the tool: the pick and the plan take seconds, and think about models and parts.
+  const thinking = options.thinking
+    ? createThinkingFilter({
+        own: [
+          ...("prompt" in request ? [request.prompt ?? ""] : []),
+          ...("lesson" in request ? [request.lesson ?? ""] : []),
+        ],
+        onThought: (thought) => emit({ type: "thinking", ...thought }),
+      })
+    : undefined;
+  const heard = (call: CompletionRequest) => {
+    if (!thinking || role === "picker" || role === "brief") return { call };
+    const listener = thinking.listen(call.messages);
+    return {
+      call: {
+        ...call,
+        onThinking: listener.add,
+        onText: (chars: number) => {
+          listener.end();
+          call.onText?.(chars);
+        },
+      },
+      end: listener.end,
+    };
+  };
   const recorded: ChatModel = {
     async complete(call) {
       const started = Date.now();
@@ -424,8 +459,10 @@ export async function generateTool(
         ...(role === "repair" && errorKinds ? { errorKinds } : {}),
       };
       attempts.push(record);
+      const { call: asked, end } = heard(call);
       try {
-        const result = await options.chat.complete(call);
+        const result = await options.chat.complete(asked);
+        end?.();
         record.durationMs = Date.now() - started;
         record.finishReason = result.finishReason;
         record.usage = callUsageOf(result);

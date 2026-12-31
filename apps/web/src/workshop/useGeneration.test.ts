@@ -748,3 +748,19 @@ it("when free AI can't pay and your own key takes over, says the page has to sta
   // The Worker never had it.
   expect(buildSeen).not.toHaveBeenCalled();
 });
+
+it("on your own key, asks for what the AI is thinking only when the Worker's switch says so", async () => {
+  const { generation, generator } = setup();
+  generator.kind = "browser";
+  const asked = () =>
+    (generator.generate.mock.lastCall as unknown[])[3] as {
+      thinking?: boolean;
+    };
+  generation.create("a drone");
+  await flush();
+  expect(asked().thinking).toBeUndefined();
+  fake.ai.freeOffer = { thinking: true };
+  generation.create("another drone");
+  await flush();
+  expect(asked().thinking).toBe(true);
+});

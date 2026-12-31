@@ -123,6 +123,7 @@ export function setup(
       FIREBASE_PROJECT_ID: "p",
       APP_ORIGINS: APP,
       LAUNCH_ENDS: "2026-12-31",
+      SHOW_THINKING: "on",
     }),
     ...options.config,
   };

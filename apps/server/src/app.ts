@@ -151,7 +151,9 @@ export function createApp(deps: AppDeps) {
         const send = async (event: E) => {
           if (
             id &&
-            !["status", "progress", "model", "error"].includes(event.type)
+            !["status", "progress", "model", "thinking", "error"].includes(
+              event.type,
+            )
           )
             runs.set(id, { status: "done", event, controller });
           if (detached) return;
@@ -213,6 +215,8 @@ export function createApp(deps: AppDeps) {
           defaultModel: deps.defaultModel,
           defaultEffort: deps.defaultEffort,
           signal,
+          // This server is only for development: always shown here (the Worker has SHOW_THINKING).
+          thinking: true,
           onEvent: (event) => void send(event),
         });
         const u = result.usage;

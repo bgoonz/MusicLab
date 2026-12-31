@@ -103,7 +103,13 @@ async function hostedWorker(page: Page) {
               paid: false,
               event: { type: "tool", tool, summary: "Here it is." },
             }
-          : { status: "running", paid: false },
+          : {
+              status: "running",
+              paid: false,
+              thinking: [
+                { text: "A soft click is easier to follow.", lang: "en" },
+              ],
+            },
       );
     return route.fulfill({ status: 404, json: {}, headers: cors });
   });
@@ -171,4 +177,28 @@ test("a build whose page is closed is saved by the next page that opens, once", 
   await expect.poll(() => build.seen).toBe(1);
   await expect(page.getByTestId("build-notice")).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Tap Trainer/ })).toHaveCount(1);
+});
+
+test("the Workshop, opened again while it builds, says what the AI is thinking", async ({
+  page,
+}) => {
+  const build = await hostedWorker(page);
+  await page.goto("/new?code");
+  await page.getByTestId("ai-prompt").fill("a tapping game");
+  await page.getByTestId("ai-create").click();
+  await expect(page.getByTestId("ai-closing")).toBeVisible();
+  await page.goto("about:blank");
+  await page.goto("/new?code");
+  await expect(page.getByTestId("ai-thinking")).toContainText(
+    "A soft click is easier to follow.",
+    { timeout: 20_000 },
+  );
+  build.status = "done";
+  await expect(page.getByTestId("ai-thinking")).toHaveCount(0, {
+    timeout: 20_000,
+  });
+  // Shown, never kept.
+  expect(
+    await page.evaluate(() => JSON.stringify({ ...localStorage })),
+  ).not.toContain("A soft click");
 });
