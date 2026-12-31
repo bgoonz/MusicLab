@@ -259,6 +259,34 @@ describe("starting, stopping and leaving", () => {
     expect(scope.passageEnd).toBe(13);
   });
 
+  it("plays the other hand by the score's own beat while it waits, as in time", () => {
+    const played: number[][] = [];
+    runScript(
+      `${cut("function playAccompaniment(")} playAccompaniment(0, 2);`,
+      {
+        checks: { accompany: { checked: true } },
+        select: { passage: { value: "jig" } },
+        accompaniment: [0, 1].map((beat) => ({
+          beat,
+          beats: 1,
+          pitches: [48],
+        })),
+        // 6/8 at 60: a beat is a dotted quarter.
+        rh: { beatSeconds: (bpm: number) => (60 / bpm) * 1.5 },
+        sounds: () => {},
+        lab: {
+          clock: { bpm: 60, now: () => 10 },
+          sound: {
+            notes: (_: number[], seconds: number, at: number) =>
+              played.push([at, seconds]),
+          },
+        },
+      },
+    );
+    expect(played[0]![1]).toBe(1.5);
+    expect(played[1]![0] - played[0]![0]).toBeCloseTo(1.5, 6);
+  });
+
   it("counts each bar of an imported passage at its own length", () => {
     const beats = (passage: string, lengths: number[], meter: object) =>
       runScript(`${cut("function passageBeats(")} return passageBeats();`, {

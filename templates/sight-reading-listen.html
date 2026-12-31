@@ -2336,7 +2336,7 @@
         return;
       const notes = accompaniment.filter((n) => n.beat >= from && n.beat < to);
       if (!notes.length) return;
-      const perBeat = 60 / lab.clock.bpm;
+      const perBeat = rh.beatSeconds(lab.clock.bpm);
       const base = Number.isFinite(from) ? from : notes[0].beat;
       const now = lab.clock.now() + 0.03;
       for (const note of notes) {
