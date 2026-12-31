@@ -767,6 +767,20 @@ C G Am F</textarea>
     }
   });
 
+  // A tempo set by hand while a loop climbs: { bpm, pass }. The passes after it climb from there, set
+  // before the band plays the pass's first beat. Stop keeps it.
+  let byHand = null;
+  function setByHand() {
+    if (lab.clock.running && lab.clock.range?.tempo)
+      byHand = { bpm: lab.clock.bpm, pass: lab.clock.position().pass };
+  }
+  lab.clock.onBeat(({ time, pass, passStart }) => {
+    if (!byHand || !passStart || pass <= byHand.pass) return;
+    const { step, to } = lab.clock.range.tempo;
+    const climbed = byHand.bpm + step * (pass - byHand.pass);
+    lab.clock.setBpm(Math.min(climbed, Math.max(to, byHand.bpm)), time);
+  });
+
   const band = lab.band({
     chords: ["C"],
     groove: "pop",
@@ -1293,6 +1307,8 @@ C G Am F</textarea>
   );
 
   lab.clock.on("stop", () => {
+    if (byHand) lab.clock.bpm = byHand.bpm;
+    byHand = null;
     // A groove picked while it played starts the next run from its first bar.
     if (grooveMarks.length || grooveWaiting) {
       grooveMarks = [];
@@ -1421,6 +1437,7 @@ C G Am F</textarea>
     });
   }
   document.querySelector("lab-tempo").addEventListener("change", () => {
+    setByHand();
     showSpeed();
     persist();
   });

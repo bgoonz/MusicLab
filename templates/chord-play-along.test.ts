@@ -961,3 +961,35 @@ it("Chord Play-Along: a row drawn again keeps the keyboard on its button, and le
   expect(run(true)).toBe("new G");
   expect(run(false)).toBe("");
 });
+
+it("Chord Play-Along: another loop picked after a tempo set by hand starts from that tempo", () => {
+  const clock: Record<string, unknown> = {
+    bpm: 95,
+    running: true,
+    range: { from: 0, bars: 2, tempo: { step: 5, to: 120 } },
+    // A jump puts back the tempo Play was pressed at.
+    setRange(range: unknown) {
+      clock.range = range;
+      clock.bpm = 80;
+    },
+  };
+  const scope: Record<string, any> = {
+    byHand: { bpm: 70, pass: 2 },
+    startTempo: 70,
+    chart: [{}],
+    settleGroove: () => {},
+    loopBars: () => ({ from: 3, to: 4 }),
+    lab: { clock },
+    $: (id: string) =>
+      ({
+        loop: { checked: true },
+        loopRepeat: { value: "0" },
+        rampStep: { value: "5" },
+        rampTo: { value: "120" },
+      })[id] ?? {},
+  };
+  const apply = `${cutScript("chord-play-along.html", "function applyLoop(")} applyLoop();`;
+  runScript(apply, scope);
+  expect(clock).toMatchObject({ bpm: 70, range: { from: 2 } });
+  expect(scope.byHand).toBeNull();
+});
