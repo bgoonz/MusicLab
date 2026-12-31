@@ -307,7 +307,19 @@ describe("moving the rest of a guest's progress and scores", () => {
     ).toBe(3);
 
     await moveDeviceTools(device, account);
-    expect(await moveDeviceProgress(device.progress, account.progress)).toBe(2);
+    await account.progress.save("tabs", { bpm: 90, mine: [{ id: "a" }] });
+    await device.progress.save("tabs", {
+      bpm: 60,
+      best: 3,
+      mine: [{ id: "b" }],
+    });
+    expect(await moveDeviceProgress(device.progress, account.progress)).toBe(4);
+    // What was made on either side stays, with the account's settings.
+    expect(await account.progress.load("tabs")).toEqual({
+      bpm: 90,
+      best: 3,
+      mine: [{ id: "b" }, { id: "a" }],
+    });
     expect(await account.progress.load("drill")).toEqual({ best: 1 });
     expect(await account.progress.load("gap-click-ramp")).toEqual({
       tempo: 90,
@@ -315,6 +327,7 @@ describe("moving the rest of a guest's progress and scores", () => {
     expect(await account.progress.load("community:abc")).toEqual({ level: 3 });
     expect(await account.progress.load("interval-ear")).toEqual({
       account: true,
+      device: true,
     });
     expect(await device.progress.list()).toEqual([]);
   });
@@ -450,6 +463,21 @@ describe("bestOfBoth (C-1)", () => {
         { best: 12, bestBpm: 150, tempo: 70, mine: ["b"] },
       ),
     ).toEqual({ best: 30, bestBpm: 150, tempo: 70, mine: ["b"] });
+  });
+
+  it("keeps the tabs written on both sides", () => {
+    const tab = (id: string, text: string) => ({ id, name: id, tab: text });
+    const account = { bpm: 80, mine: [tab("a", "0@6"), tab("b", "1@6")] };
+    expect(bestOfBoth(account, { bpm: 60, mine: [] })).toEqual({
+      ...account,
+      bpm: 60,
+    });
+    expect(
+      bestOfBoth(account, { mine: [tab("b", "2@6"), tab("c", "3@6")] }),
+    ).toEqual({
+      bpm: 80,
+      mine: [tab("a", "0@6"), tab("b", "2@6"), tab("c", "3@6")],
+    });
   });
 
   it("takes whichever side has data", () => {
