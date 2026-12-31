@@ -800,3 +800,26 @@ it("Ear Trainer says two octaves, a minor 3rd and an octave", () => {
     ["two octaves", "minor 3rd", "octave", "augmented 11th"].map(an),
   ).toEqual(["two octaves", "a minor 3rd", "an octave", "an augmented 11th"]);
 });
+
+it("Ear Trainer: choices compared going down all start on the question's top note", () => {
+  const heard: number[][] = [];
+  const play = runScript(
+    `${cutScript("interval-ear.html", "function play(interval = current.interval)")} return play;`,
+    {
+      current: { root: 60, interval: { semitones: 7 }, direction: "down" },
+      $: () => ({ value: "piano" }),
+      lab: {
+        sound: {
+          cancelScheduled: () => {},
+          sequence: (notes: number[]) => heard.push(notes),
+        },
+      },
+    },
+  );
+  play();
+  play({ semitones: 4 });
+  expect(heard).toEqual([
+    [67, 60],
+    [67, 63],
+  ]);
+});

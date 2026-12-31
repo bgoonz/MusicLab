@@ -14,6 +14,7 @@ import {
   asNewTool,
   reviewBase,
   type ToolRecord,
+  type ToolRepository,
   type ToolVersionRecord,
   type VersionKind,
 } from "../services/tools";
@@ -62,6 +63,30 @@ export function versionToReview(saving: {
   if (shown && startedAt !== undefined && shown.createdAt > startedAt)
     return shown.id;
   return waiting?.id ?? (review && shown ? shown.id : undefined);
+}
+
+/** Save a version of a tool that isn't on the page, with the same choice between Keep and Undo. */
+export async function saveApart(
+  tools: ToolRepository,
+  tool: Tool,
+  made: Omit<Parameters<ToolRepository["addVersion"]>[0], "tool">,
+  review?: boolean,
+  startedAt?: number,
+): Promise<Tool> {
+  const stored = await tools.get(tool.manifest.id);
+  const versions = stored ? await tools.versions(stored.id) : [];
+  const shown = versions.find((v) => v.id === stored?.currentVersionId) ?? null;
+  const waiting = reviewBase(versions, shown);
+  const replaces = versionToReview({ shown, waiting, review, startedAt });
+  const basedOnVersion = stored ? undefined : templateVersionOf(made.basedOn);
+  const { record, version } = await tools.addVersion({
+    tool,
+    ...made,
+    ...(basedOnVersion !== undefined ? { basedOnVersion } : {}),
+    ...(replaces ? { replaces } : {}),
+  });
+  if (stored && !replaces) await tools.keepOnly(record.id, version.id);
+  return version.tool;
 }
 
 /**
@@ -186,6 +211,7 @@ export function useToolVersions({
     {
       review,
       startedAt,
+      elsewhere,
       ...extra
     }: {
       usage?: GenerateUsage;
@@ -193,11 +219,21 @@ export function useToolVersions({
       basedOn?: string;
       review?: boolean;
       startedAt?: number;
+      /** It was asked for on another page: saved there, and this page stays on its own tool. */
+      elsewhere?: boolean;
     } = {},
   ) {
     const current = subjectRef.current;
     const sameTool =
       current.kind === "saved" && current.record.id === next.manifest.id;
+    if (elsewhere && !sameTool)
+      return saveApart(
+        tools,
+        next,
+        { label, kind, ...extra },
+        review,
+        startedAt,
+      );
     const shown = sameTool
       ? (recordsRef.current.find((v) => v.id === versionIdRef.current) ?? null)
       : null;

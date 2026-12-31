@@ -151,7 +151,15 @@ export function LooperPanel({
       </span>
       <span className={c("actions")}>
         {state.status !== "stopped" && (
-          <Button size="sm" onClick={onStop}>
+          <Button
+            size="sm"
+            onClick={(event) => {
+              // It goes once the loop has stopped: the keyboard moves on to Clear.
+              const next = event.currentTarget.nextElementSibling;
+              if (event.detail === 0) (next as HTMLElement | null)?.focus();
+              onStop();
+            }}
+          >
             {t("Stop loop")}
           </Button>
         )}

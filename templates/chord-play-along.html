@@ -1328,10 +1328,11 @@ C G Am F</textarea
     }
     $("error").textContent = problem;
     isChart = chartLike;
+    // Another groove or meter plays the same progressions: only another text starts them again.
+    if (written !== baseText) runProgressions = [];
     baseText = written;
     chart = parsed;
     charts = new Map([["0:0", parsed]]);
-    runProgressions = [];
     // Time signatures in the chart (| 3/4 Dm7 |) go to the clock, so bars and the band follow them.
     useTempoMap();
     band.set({ chart: chartFor(shift) });
@@ -1359,7 +1360,9 @@ C G Am F</textarea
     else if (has("9A") || (has("9m") && has("13M")))
       name = "half-whole diminished";
     else if (has("9m")) name = "phrygian dominant";
-    else if (has("11A")) name = has("7m") ? "lydian dominant" : "lydian";
+    else if (has("11A") || has("5d"))
+      name = has("7m") ? "lydian dominant" : "lydian";
+    else if (has("13m")) name = "mixolydian b6";
     else name = has("7m") ? "mixolydian" : "major";
     if ($("pentatonic").checked) {
       if (["major", "mixolydian", "lydian", "lydian dominant"].includes(name))
@@ -2718,6 +2721,7 @@ C G Am F</textarea
   let playingBar = 0;
   document.addEventListener("keydown", (event) => {
     if (
+      event.defaultPrevented || // the shape's keyboard or neck moved with it
       !["ArrowLeft", "ArrowRight"].includes(event.key) ||
       event.altKey ||
       event.ctrlKey ||

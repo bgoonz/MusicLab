@@ -1532,7 +1532,9 @@
       added
         ? added.trimmed
           ? "Added the first minute of the file as a layer."
-          : "Added the audio file as a layer."
+          : added.cut
+            ? "Added the audio file as a layer, up to the loop's length."
+            : "Added the audio file as a layer."
         : "No file chosen.",
     );
   }
@@ -1737,9 +1739,12 @@
       : lab.clock.now() - 0.1;
   }
 
+  /** The musician was told the click waits for the loop's next start. */
+  let clickAsked = false;
   /** The click stays only while the loop plays at its own tempo, forwards, and the musician wants it. */
   function syncClick() {
     const state = lab.looper.state;
+    if (state.status !== "playing") clickAsked = false;
     clickMode =
       values.click && state.speed === 1 && !state.reverse && lab.clock.running
         ? "on"
@@ -1761,17 +1766,29 @@
   const CLICK_LATER =
     "The click comes in the next time the loop starts from the top (Stop, then Play).";
 
-  /** The click is switched on but was stopped after an overdub: the loop plays on without it. */
-  const clickRested = () =>
-    values.click &&
-    clickMode !== "on" &&
-    lab.clock.running &&
-    lab.looper.state.status === "playing" &&
-    !overdub;
+  /**
+   * The click is switched on, but the loop plays on without it: stopped after an overdub, or with no clock at all
+   * (brought back by Redo, or by the Undo in the app's message).
+   */
+  const clickRested = () => {
+    const { status, speed, reverse } = lab.looper.state;
+    return (
+      values.click &&
+      status === "playing" &&
+      !overdub &&
+      (lab.clock.running
+        ? clickMode !== "on"
+        : !busy && speed === 1 && !reverse)
+    );
+  };
 
   function toggleClick() {
     // After an overdub the click rests: the switch brings it back rather than turning it off.
-    if (!clickRested()) values.click = !values.click;
+    // With no clock it can't come back before the loop's next start: said once, and the next press turns it off.
+    if (!clickRested() || (clickAsked && !lab.clock.running))
+      values.click = !values.click;
+    clickAsked = clickRested();
+    if (!values.click) message("");
     lab.save(preferences());
     const before = lab.clock.running;
     syncClick();
@@ -1843,7 +1860,7 @@
 
   /** An event's own time on the audio clock: when the finger landed or the key went down. */
   const pressTime = (event) =>
-    lab.clock.now() -
+    lab.clock.inputTime() -
     Math.max(0, performance.now() - (event.timeStamp || performance.now())) /
       1000;
 
@@ -1902,6 +1919,9 @@
       await armOverdub();
     } catch (error) {
       message(error.message);
+      // The microphone openInput() opened for a recording that didn't begin doesn't stay open.
+      if (lab.looper.state.monitoring && !lab.looper.state.recording)
+        lab.looper.monitor(false).catch(() => {});
     } finally {
       busy = false;
       render(lab.looper.state);
@@ -2535,6 +2555,9 @@
   document.addEventListener("keydown", (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     if (typingIn(event.target)) return;
+    // A French keyboard types & on its 1 key: without Shift the key itself counts.
+    const digit =
+      (!event.shiftKey && /^Digit(\d)$/.exec(event.code)?.[1]) || event.key;
     const control =
       event.target.closest && event.target.closest("button, summary, input");
     if (
@@ -2564,9 +2587,9 @@
     } else if (event.key === "c" || event.key === "C") {
       event.preventDefault();
       if (!$("click").disabled) toggleClick();
-    } else if (/^[1-8]$/.test(event.key)) {
+    } else if (/^[1-8]$/.test(digit)) {
       event.preventDefault();
-      toggleMute(Number(event.key));
+      toggleMute(Number(digit));
     }
   });
 

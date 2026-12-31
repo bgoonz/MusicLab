@@ -751,9 +751,13 @@
     /** Play the question; after an answer, any choice plays from the same note so you can compare. */
     function play(interval = current.interval) {
       lab.sound.cancelScheduled();
-      const { root } = current;
-      const top = root + interval.semitones;
       const mode = current.direction;
+      // Going down, the note they start from is the top one.
+      const root =
+        mode === "down"
+          ? current.root + current.interval.semitones - interval.semitones
+          : current.root;
+      const top = root + interval.semitones;
       const instrument = $("sound").value;
       if (mode === "together")
         lab.sound.notes([root, top], "2n", undefined, { instrument });

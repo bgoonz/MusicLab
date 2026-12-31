@@ -191,13 +191,13 @@ describe("who pays, row by row", () => {
       "free",
       "free free free",
     ],
-    // A free fix only covers a tool the free AI made; for any other the Worker would use credits, and
-    // someone's own key comes before those.
+    // A free fix only covers a tool the free AI made. For any other the Worker says no, and the key pays
+    // (services/free-then-key.ts).
     [
       "free chosen, builds gone, credits, key",
       { left: [0, 4, 10], credits: true, key: true },
       "free",
-      "key key free",
+      "key free free",
     ],
     [
       "free chosen, builds gone, key",
@@ -298,6 +298,15 @@ describe("payerFor", () => {
     const can = availability({ key: true, guest: false, free: null });
     expect(payerFor("build", "free", can, false)).toBe("free");
     expect(payerFor("build", "free", can, true)).toBe("key");
+  });
+
+  it("asks the free AI first when what is left couldn't be read, instead of moving to the key", () => {
+    const unread = { guest: false, free: null, unread: true };
+    const can = availability({ key: true, ...unread });
+    expect(payerFor("build", "free", can, true)).toBe("free");
+    expect(canRun("build", "free", can)).toBe(true);
+    // With nothing to go on to, the page says it couldn't be checked.
+    expect(availability({ key: false, ...unread }).build.free).toBe(false);
   });
 
   it("shows free, so the message says what is used up, while another kind is still free", () => {

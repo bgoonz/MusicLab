@@ -21,6 +21,7 @@ function settings(props: Partial<Parameters<typeof KeySettings>[0]>) {
       savedKey: null,
       server: null,
       inline: true,
+      payer: null,
       onSave: async () => {},
       onRemove: async () => {},
       ...props,

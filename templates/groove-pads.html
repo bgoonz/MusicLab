@@ -628,33 +628,37 @@
   lab.sound.load("drums");
   const swing = document.getElementById("swing");
   const $dropout = document.getElementById("dropout");
-  let saveTimer;
+  let saveTimer = 0;
   // What the musician had saved, and whether the pattern on screen is theirs (not a routine's groove).
   let kept = null,
     ownPattern = true;
+  const saveNow = () => {
+    clearTimeout(saveTimer);
+    saveTimer = 0;
+    lab.save({
+      ...(lab.settings.preset && kept),
+      // Bar 1 is kept where a one-bar pattern always was, the rest beside it.
+      ...(ownPattern && {
+        pattern: pattern[0],
+        moreBars: pattern.slice(1, barCount()),
+        bars: $bars.value,
+      }),
+      // A routine's own settings never replace the musician's.
+      ...(!lab.settings.preset && {
+        swing: swing.value,
+        bpm: Math.round(lab.clock.bpm),
+        dropout: $dropout.value,
+      }),
+    });
+  };
   const persist = () => {
     markDrums();
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(
-      () =>
-        lab.save({
-          ...(lab.settings.preset && kept),
-          // Bar 1 is kept where a one-bar pattern always was, the rest beside it.
-          ...(ownPattern && {
-            pattern: pattern[0],
-            moreBars: pattern.slice(1, barCount()),
-            bars: $bars.value,
-          }),
-          // A routine's own settings never replace the musician's.
-          ...(!lab.settings.preset && {
-            swing: swing.value,
-            bpm: Math.round(lab.clock.bpm),
-            dropout: $dropout.value,
-          }),
-        }),
-      400,
-    );
+    saveTimer = setTimeout(saveNow, 400);
   };
+  // Left before that: saved on the way out.
+  for (const leaving of ["beforeunload", "pagehide"])
+    window.addEventListener(leaving, () => saveTimer && saveNow());
 
   showPattern();
   // A routine can open a preset groove at its own tempo; "My saved pattern" keeps the player's own.
@@ -690,6 +694,11 @@
   const drifts = []; // mean offset (ms) of each drop-out, for the recap
   const cycle = () =>
     $dropout.value === "off" ? null : $dropout.value.split("-").map(Number);
+  /** Whether the band is silent in this bar. */
+  const bandRests = (bar) => {
+    const [on, off] = cycle() ?? [1, 0];
+    return bandOut && bar % (on + off) >= on;
+  };
 
   lab.clock.onBeat(({ time, bar, beat, ui }) => {
     const plan = cycle();
@@ -699,12 +708,8 @@
     const inCycle = bar % length;
     const pass = Math.floor(bar / length);
     if (inCycle >= on && bandOut) silent.push({ time, bar, pass });
-    // Mute or unmute during the bar before; it lands on the next downbeat.
-    if (beat === 1 && inCycle === on - 1) {
-      band.mute();
-      bandOut = true;
-    }
-    if (beat === 1 && inCycle === length - 1) band.unmute();
+    // Decided in the bar before; the hits themselves go by their own bar (bandRests), whatever the tempo does.
+    if (beat === 1 && inCycle === on - 1) bandOut = true;
     if (beat === 0 && inCycle === on)
       ui(() => {
         if (!bandOut) return;
@@ -743,7 +748,6 @@
 
   /** The band plays, with nothing left from a drop-out that was cut short. */
   function bandIn() {
-    band.unmute({ now: true });
     bandOut = false;
     silent = [];
     returned = null;
@@ -843,7 +847,7 @@
     const index = bar % barCount();
     pattern[index].forEach((row, r) => {
       const value = row[step % 16];
-      if (value)
+      if (value && !bandRests(bar))
         band.drum(DRUMS[r], time, { velocity: value === 2 ? 1 : 0.55 });
     });
     ui(() => {

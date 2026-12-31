@@ -1,7 +1,21 @@
 import { ExcerptSchema } from "@practice-lab/protocol";
 import { describe, expect, it } from "vitest";
-import { excerptFrom, type ParsedPart } from "./musicxml";
-import { parseTextTab, tabLineOf, tuningOf } from "./text-tab";
+import { excerptFrom, type ParsedPart, type ParsedScore } from "./musicxml";
+import { parseTextTab as readTextTab, tabLineOf, tuningOf } from "./text-tab";
+
+/** A read tab with its notes as they sound, which is how these tests spell them (they are written an octave up). */
+const asHeard = (score: ParsedScore): ParsedScore => ({
+  ...score,
+  parts: score.parts.map(({ transpose, ...part }) => ({
+    ...part,
+    notes: part.notes.map((note) => ({
+      ...note,
+      pitches: note.pitches.map((pitch) => pitch + (transpose ?? 0)),
+    })),
+  })),
+});
+const parseTextTab = (...args: Parameters<typeof readTextTab>) =>
+  asHeard(readTextTab(...args));
 
 const only = (text: string) => parseTextTab(text).parts[0]!;
 /** [start, pitches, frets] of each note. */
@@ -92,6 +106,20 @@ describe("finding tab", () => {
 });
 
 describe("text tab", () => {
+  it("writes guitar and bass an octave above where they sound, as they are read", () => {
+    const written = (text: string) => {
+      const part = readTextTab(text).parts[0]!;
+      return [part.notes[0]!.pitches, part.transpose];
+    };
+    expect(
+      written("e|-----|\nB|-----|\nG|-----|\nD|-----|\nA|-----|\nE|--0--|"),
+    ).toEqual([[52], -12]);
+    expect(written("G|-----|\nD|-----|\nA|-----|\nE|--0--|")).toEqual([
+      [40],
+      -12,
+    ]);
+  });
+
   it("places notes by column, groups chords and reads hammer-ons and pull-offs", () => {
     const score = parseTextTab(`My Riff
 e|-----0---|---------|
@@ -287,6 +315,21 @@ E|-0-----------------------|`);
     expect(
       part.notes.find((n) => n.frets?.some((f) => f?.mute))!.pitches,
     ).toEqual([50, 55]);
+  });
+
+  it("writes guitar and bass an octave up, and a cello where it sounds", () => {
+    const first = (labels: string[]) => {
+      const [part] = readTextTab(
+        labels
+          .map((label, i) => `${label}|-${i === 3 ? 0 : "-"}---|`)
+          .join("\n"),
+      ).parts;
+      return [part!.tuning![0], part!.notes[0]!.pitches[0], part!.transpose];
+    };
+    expect(first(["G", "D", "A", "E"])).toEqual([28, 40, -12]);
+    expect(first(["A3", "D3", "G2", "C2"])).toEqual([36, 36, undefined]);
+    // A bass in fifths is still a bass.
+    expect(first(["A2", "D2", "G1", "C1"])).toEqual([24, 36, -12]);
   });
 
   it("reads bass tab, drop D, 7-string and unlabeled tab", () => {

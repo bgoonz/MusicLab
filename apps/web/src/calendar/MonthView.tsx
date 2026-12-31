@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { t, intlLocale } from "../i18n";
 import {
   WEEKDAYS,
   addDays,
@@ -9,6 +10,7 @@ import {
   weekStart,
   weekdayOf,
   type CalendarWeek,
+  sessionsForSlots,
 } from "../services/calendar";
 import { type RoutineRecord, type SessionRecord } from "../services/routines";
 import { ROUTINE_TYPE } from "./drag";
@@ -70,7 +72,7 @@ export function MonthView({
   const dayOf = (date: string) =>
     weeks.find((w) => w.id === weekId(date))?.days[weekdayOf(date)];
   const month = first.getMonth();
-  const monthName = first.toLocaleDateString(undefined, {
+  const monthName = first.toLocaleDateString(intlLocale(), {
     month: "long",
     year: "numeric",
   });
@@ -78,9 +80,9 @@ export function MonthView({
   const describe = (date: string) => {
     const sessionsThen = byDate.get(date) ?? [];
     const day = dayOf(date);
-    const doneIds = new Set(sessionsThen.map((s) => s.routineId));
+    const doneBy = sessionsForSlots(day?.slots ?? [], sessionsThen);
     const planned = (day?.slots ?? [])
-      .filter((slot) => !doneIds.has(slot.routineId))
+      .filter((_, i) => !doneBy[i])
       .map((slot) => routineById.get(slot.routineId));
     return {
       sessionsThen,
@@ -89,8 +91,16 @@ export function MonthView({
       note: Boolean(day?.note),
     };
   };
+  /** The routines shown in the cell, which its label would hide from a screen reader. */
+  const names = (d: ReturnType<typeof describe>) => {
+    const all = [
+      ...d.sessionsThen.map((s) => `${s.routineTitle}, practiced`),
+      ...d.planned.map((r) => r?.title ?? t("Routine no longer available")),
+    ];
+    return all.length ? `. ${all.join("; ")}` : "";
+  };
   const aria = (date: string, d: ReturnType<typeof describe>) =>
-    `${label(date, { weekday: "long", month: "long", day: "numeric" })}${date === today ? " (today)" : ""}: ${d.sessionsThen.length} practiced, ${d.planned.length} planned${d.rest ? ", rest day" : ""}`;
+    `${label(date, { weekday: "long", month: "long", day: "numeric" })}${date === today ? " (today)" : ""}: ${d.sessionsThen.length} practiced, ${d.planned.length} planned${d.rest ? ", rest day" : ""}${names(d)}`;
 
   if (compact) {
     return (
@@ -242,7 +252,7 @@ export function MonthView({
               ...d.planned.map((r, i) => ({
                 key: `p${i}`,
                 kind: "planned" as const,
-                name: r?.title ?? "Routine",
+                name: r?.title ?? t("Routine no longer available"),
                 minutes: routineMinutes(r),
               })),
             ];

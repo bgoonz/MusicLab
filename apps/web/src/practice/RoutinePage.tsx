@@ -283,7 +283,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
     try {
       // A share must not outlive its routine (nothing would lead back to it to stop it).
       if (db && !user.isGuest) await unshareRoutine(db, user.id, routine.id);
-      await routines.remove(routine.id);
+      await sentOrQueued(routines.remove(routine.id));
     } catch (error) {
       setDeleteError(
         explainActionError(t("Couldn't delete the routine."), error),
@@ -303,6 +303,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
         id={routineId}
         find={deviceRoutine}
         detail={t("This routine may have been deleted.")}
+        onMoved={retry}
         back={back}
       />
     );
@@ -425,7 +426,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
                 <div className={c("row")}>
                   <button
                     type="button"
-                    aria-label="Move up"
+                    aria-label={`Move ${drill.title} up`}
                     disabled={index === 0}
                     onClick={() => move(index, -1)}
                   >
@@ -433,7 +434,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
                   </button>
                   <button
                     type="button"
-                    aria-label="Move down"
+                    aria-label={`Move ${drill.title} down`}
                     disabled={index === routine.drills.length - 1}
                     onClick={() => move(index, 1)}
                   >

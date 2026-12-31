@@ -585,6 +585,76 @@ describe("the app's looper", () => {
     expect(Math.max(...seam)).toBeLessThan(0.6 * Math.SQRT2 + 1e-6);
   });
 
+  it.each([
+    ["the app's own Stop, which knows only what the browser reports", false],
+    ["a tool's press, told as the moment it heard", true],
+  ])("ends a free loop in step with headphones: %s", async (_who, told) => {
+    const { host, env, advance } = setup();
+    const { openMic } = env;
+    // 200 ms the browser doesn't report: the samples are placed that much earlier.
+    env.openMic = async (...args) => {
+      const mic = await openMic(...args);
+      return { ...mic, delay: mic.delay + 0.2, extra: 0.2 };
+    };
+    await host.handle(
+      {
+        action: "record",
+        bars: null,
+        bpm: 120,
+        beatsPerBar: 4,
+        quantize: "none",
+        trim: false,
+        startAt: BASE + 500,
+      },
+      true,
+    );
+    advance(2_700);
+    host.finish(false, told ? env.now() - 200 : undefined);
+    advance(600);
+    expect(host.state.length).toBeCloseTo(2, 2);
+  });
+
+  it("starts no layer before a loop that is still to begin", async () => {
+    const { host, advance, sources, chosen } = setup({ signal: () => 0.4 });
+    await host.handle(
+      { action: "record", bars: 1, bpm: 120, beatsPerBar: 4 },
+      true,
+    );
+    advance(2_600);
+    await host.handle({ action: "stop" }, true);
+    const at = BASE + 2_600 + 2_000;
+    await host.handle({ action: "play", startAt: at }, true);
+    // A layer that arrives during the count-in.
+    chosen.file = {
+      samples: new Float32Array(RATE).fill(0.2),
+      sampleRate: RATE,
+    };
+    await host.loadFile();
+    expect(sources.at(-1)!.started).toEqual({
+      when: (at - BASE) / 1000,
+      offset: 0,
+    });
+  });
+
+  it("replaces a context that won't wake with one at the same rate", async () => {
+    const { host, env, advance, audio } = setup({ signal: () => 0.4 });
+    await host.handle(
+      { action: "record", bars: 1, bpm: 120, beatsPerBar: 4 },
+      true,
+    );
+    advance(2_600);
+    await host.handle({ action: "stop" }, true);
+    const rates: (number | undefined)[] = [];
+    const { context } = env;
+    env.context = (rate) => {
+      rates.push(rate);
+      return context();
+    };
+    audio.state = "closed";
+    await host.handle({ action: "play" }, true);
+    expect(rates).toEqual([RATE]);
+  });
+
   it("closes a free loop on finish, rounded to the beat", async () => {
     const { host, advance } = setup();
     await host.handle(
@@ -637,7 +707,8 @@ describe("the app's looper", () => {
       bars: null,
       layers: [{ number: 1 }],
     });
-    expect(host.state.length).toBeCloseTo(2.53, 2);
+    // As long as from the first loud sample to the press: the 30 ms before it aren't added to every pass.
+    expect(host.state.length).toBeCloseTo(2.5, 2);
   });
 
   it("records again after the app was in the background and iOS stopped the sound (1.0 (4))", async () => {
@@ -1088,9 +1159,8 @@ describe("the app's looper", () => {
       frame >= 1_500 ? loud(frame) : room(frame);
     const { host } = await freeLoop(signal);
     const loop = host.mix().samples;
-    // From 30 ms before the first note to the press.
-    expect(host.state.length).toBeGreaterThan(1.9);
-    expect(host.state.length).toBeLessThan(1.96);
+    // From the first note to the press: the 30 ms kept before it come at the loop's end.
+    expect(host.state.length).toBeCloseTo(1.9, 2);
     const first = loop.findIndex((value) => Math.abs(value) > 0.1);
     expect(first).toBeGreaterThanOrEqual(0);
     expect(first).toBeLessThanOrEqual(40);
@@ -1470,6 +1540,21 @@ describe("the app's looper", () => {
     advance(100);
     expect(host.state.position).toBeGreaterThan(1);
     expect(host.state.position).toBeLessThan(1.2);
+  });
+
+  it("asked late to start with a click, it starts as far in as the click is", async () => {
+    const { host, advance, sources, now } = setup({ signal: () => 0.6 });
+    await host.handle(
+      { action: "record", bars: 1, bpm: 120, beatsPerBar: 4, playAfter: false },
+      true,
+    );
+    advance(2_600);
+    // The message took 160 ms longer than the click waited; the loop itself starts 40 ms from now.
+    await host.handle({ action: "play", startAt: now() - 160, from: 1 }, true);
+    expect(playing(sources)[0]!.started!.offset).toBeCloseTo(1.2, 3);
+    await host.handle({ action: "stop" }, true);
+    await host.handle({ action: "play", startAt: now() + 100 }, true);
+    expect(playing(sources)[0]!.started!.offset).toBe(0);
   });
 
   it("tells the tool the place being heard, after the output's delay, so the ring comes round with the loop (1.0.2 (42))", async () => {
@@ -2380,6 +2465,11 @@ describe("looper helpers", () => {
     applyMidi(voices, "note-off", 69, 0);
     renderMidiVoices(voices, 1_000, 5_000);
     expect(voices).toHaveLength(0);
+    // Longer than the loop: faded out to the cut, or it ticks on every pass.
+    const cut = fitToLoop(new Float32Array(20).fill(1), 10, 4);
+    expect(cut[5]).toBe(1);
+    expect(cut[9]).toBe(0);
+    expect(cut[8]).toBeLessThan(cut[7]!);
   });
 
   it("draws peaks and writes 16-bit WAV", () => {

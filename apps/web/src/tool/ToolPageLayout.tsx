@@ -1,3 +1,4 @@
+import { scrollBehavior } from "../app/motion";
 import { listenForToolSwipe, type ToolDirection } from "@practice-lab/protocol";
 import {
   useContext,
@@ -111,7 +112,7 @@ export function ToolPageLayout({
     }
     const section = aboutRef.current;
     if (!section) return;
-    section.scrollIntoView({ behavior: "smooth", block: "start" });
+    section.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
     section.focus({ preventScroll: true });
   };
 

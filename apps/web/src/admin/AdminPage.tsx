@@ -157,11 +157,11 @@ function MoneyLimits() {
 
 /** The whole audit log (the newest 50). */
 function AdminLog({ db }: { db: Firestore }) {
-  const [log, setLog] = useState<AdminLogEntry[] | null>(null);
+  const [log, setLog] = useState<AdminLogEntry[] | null | "failed">(null);
   useEffect(() => {
     recentAdminLog(db, 50)
       .then(setLog)
-      .catch(() => setLog([]));
+      .catch(() => setLog("failed"));
   }, [db]);
   return (
     <Card

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import { explainError } from "../app/load-state";
 import { useServices } from "../app/services";
+import { sentOrQueued } from "../services/queued-write";
 import { starterRoutine, type RoutineRecord } from "../services/routines";
 import { classes } from "../app/classes";
 import { Icon } from "../app/icons";
@@ -41,11 +43,12 @@ export function TodayStart({
     setStarting(true);
     setError("");
     try {
-      const routine =
-        warmUp ?? (await repository.save(starterRoutine(user.id)));
+      const routine = warmUp ?? starterRoutine(user.id);
+      // Offline the save waits on this device; the warm-up starts.
+      if (!warmUp) await sentOrQueued(repository.save(routine));
       navigate(`/routines/${routine.id}/play`);
     } catch (e) {
-      setError(`Couldn't start: ${(e as Error).message}`);
+      setError(`Couldn't start: ${explainError(e)}`);
       setStarting(false);
     }
   }

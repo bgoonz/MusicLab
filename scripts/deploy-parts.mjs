@@ -67,8 +67,8 @@ export function partsFor(changed, sources) {
     if (/^apps\/sandbox\//.test(file) && !/\.md$/.test(file)) need("sandbox", file);
     // The addresses that may open tools are built into the sandbox (scripts/build-prod.mjs).
     if (file === "deploy.json") need("sandbox", file);
-    if (/^apps\/worker\//.test(file) && !/\.md$/.test(file) && !NEEDS_BRYAN[0].test(file))
-      need("worker", file);
+    // Migrations too: the Worker's deploy is what applies them.
+    if (/^apps\/worker\//.test(file) && !/\.md$/.test(file)) need("worker", file);
     if (WORKER_READS.some((re) => re.test(file))) need("worker", file);
     if (/^(apps\/web\/|templates\/[^/]+\.html$|deploy\.json$|firebase\.json$)/.test(file) && !/\.md$/.test(file))
       need("app", file);

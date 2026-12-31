@@ -942,10 +942,13 @@ select {
   button:is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"]), .lab-chips > label:has(> input:checked) { outline: 2px solid Highlight; outline-offset: -2px; }
   button.lab-primary { border-color: ButtonText; }
   button.lab-correct, button.lab-wrong { outline: 2px solid Highlight; outline-offset: -2px; }
-  lab-beats .lab-beat.on, lab-pads .lab-pad:is(.v1, .v2), lab-keyboard .lab-key:is(.active, .pressed, .good), lab-fretboard .lab-fret:is(.active, .pressed) span { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
+  lab-beats .lab-beat.on, lab-pads .lab-pad:is(.v1, .v2), lab-keyboard .lab-key:is(.active, .pressed, .good), lab-fretboard .lab-fret:is(.active, .pressed, .good) span { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
   lab-tuner .lab-tuner-needle { forced-color-adjust: none; background: CanvasText; }
   lab-tuner.in-tune .lab-tuner-needle { background: Highlight; }
   lab-keyboard .lab-key.bad { outline: 3px dashed CanvasText; outline-offset: -4px; }
+  lab-keyboard .lab-key.hint { outline: 3px dotted Highlight; outline-offset: -4px; }
+  lab-fretboard .lab-fret.bad span { outline: 2px dashed CanvasText; }
+  lab-fretboard .lab-fret.hint span { outline: 2px dotted Highlight; }
   lab-note-highway .lab-highway-note { forced-color-adjust: none; background: Highlight !important; color: HighlightText !important; }
   lab-note-highway .lab-highway-note.bad { background: Canvas !important; color: CanvasText !important; outline: 2px dashed CanvasText; outline-offset: -2px; }
   lab-note-highway .lab-highway-line { forced-color-adjust: none; background: CanvasText; }

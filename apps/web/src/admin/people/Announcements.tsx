@@ -44,20 +44,27 @@ export function Announcements({ db }: { db: Firestore }) {
   );
   const [link, setLink] = useState(ANNOUNCEMENT_DEFAULT_BUTTON.link);
   const [message, setMessage] = useState("");
+  /** Until it is read, a banner everyone sees must not look absent. */
+  const [read, setRead] = useState<"reading" | "read" | "failed">("reading");
 
   useEffect(
     () =>
-      watchAnnouncement(db, (next) => {
-        setCurrent(next);
-        setText(next?.text ?? "");
-        setTone(next?.tone ?? "info");
-        setUntil(toLocalInput(next?.until ?? null));
-        // One without a button shows as such: left at the default, the next save would add it.
-        if (next) {
-          setLinkText(next.linkText ?? "");
-          setLink(next.link ?? "");
-        }
-      }),
+      watchAnnouncement(
+        db,
+        (next) => {
+          setRead("read");
+          setCurrent(next);
+          setText(next?.text ?? "");
+          setTone(next?.tone ?? "info");
+          setUntil(toLocalInput(next?.until ?? null));
+          // One without a button shows as such: left at the default, the next save would add it.
+          if (next) {
+            setLinkText(next.linkText ?? "");
+            setLink(next.link ?? "");
+          }
+        },
+        () => setRead("failed"),
+      ),
     [db],
   );
 
@@ -115,7 +122,13 @@ export function Announcements({ db }: { db: Firestore }) {
       <h2 id="announcements-title">Announcement</h2>
       <p className={c("muted small")}>
         One banner at the top of every page, for maintenance or news.{" "}
-        {announcementLive(current) ? "Showing now." : "Nothing showing."}
+        {read === "failed"
+          ? "Couldn't read whether one is showing. Reload the page to try again."
+          : read === "reading"
+            ? "Checking whether one is showing…"
+            : announcementLive(current)
+              ? "Showing now."
+              : "Nothing showing."}
       </p>
       <label className={c("field")}>
         <span className={c("field-label")}>Text</span>
@@ -195,7 +208,7 @@ export function Announcements({ db }: { db: Firestore }) {
         >
           Publish announcement
         </button>
-        {current && (
+        {(current || read === "failed") && (
           <button
             type="button"
             className={c("danger")}

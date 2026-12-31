@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import {
   formatElapsed,
   noticeIsMine,
+  recordingFolder,
   recordingName,
   whoRecords,
 } from "./recording";
@@ -31,12 +32,38 @@ it("clears only a notice this person left behind", () => {
   );
 });
 
+it("gives every recording a folder of its own, also with a long title in the same minute", async () => {
+  const made = new Set<string>();
+  const parent = {
+    getDirectoryHandle: async (name: string, o?: { create?: boolean }) => {
+      if (!o?.create && !made.has(name))
+        throw Object.assign(new Error("none"), { name: "NotFoundError" });
+      made.add(name);
+      return { name };
+    },
+  } as unknown as Parameters<typeof recordingFolder>[0];
+  const at = new Date(2026, 11, 30, 17, 5).getTime();
+  const title = "A very long lesson title ".repeat(5);
+  const first = await recordingFolder(parent, title, at);
+  const second = await recordingFolder(parent, title, at);
+  const later = await recordingFolder(parent, title, at + 60_000);
+  expect(first.name).toMatch(/^2026-12-30 A very .* 17-05$/);
+  expect(first.name.length).toBeLessThanOrEqual(80);
+  expect(second.name).toBe(`${first.name} (2)`);
+  expect(later.name).toMatch(/ 17-06$/);
+});
+
 it("says the other person is recording, whatever name the line holds", () => {
   const room = { recordingBy: "Ana", hostName: "Ana", guestName: "Ben" };
   expect(whoRecords(room, "guest")).toBe("Ana");
   // Ben wrote Ana's name in it.
   expect(whoRecords(room, "host")).toBe("Ben");
   expect(whoRecords({ ...room, recordingBy: null }, "host")).toBeNull();
+  // Ana's page wrote it itself: nobody else is recording. Ben can be, while Ana records too.
+  expect(whoRecords(room, "host", "Ana")).toBeNull();
+  expect(whoRecords({ ...room, recordingBy: "Ben" }, "host", "Ana")).toBe(
+    "Ben",
+  );
   // The guest's place is empty again: the line is all there is.
   expect(whoRecords({ ...room, guestName: null }, "host")).toBe("Ana");
 });

@@ -129,6 +129,12 @@
 .group {
   scroll-margin-top: var(--space-6);
 }
+/* Below the top bar, which stays on screen here. */
+@media (max-width: 960px) and (min-height: 501px) {
+  .group {
+    scroll-margin-top: 80px;
+  }
+}
 @media (max-width: 720px) {
   .templates-page {
     gap: var(--space-5);

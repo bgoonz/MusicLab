@@ -1,4 +1,4 @@
-import { extensionOf, typeFor, uniqueName } from "../layout";
+import { extensionOf, markedName, typeFor, uniqueName } from "../layout";
 import { samePath, type FileEntry, type FileStore } from "../store";
 import type { FolderOwner } from "./folder-owner";
 import type { Locks } from "./sync-locks";
@@ -523,7 +523,7 @@ export class SyncEngine {
     const mark = ` (from ${device.replace(/[\\/:*?"<>|]+/g, " ")})`;
     const wanted = base.endsWith(mark)
       ? copy.name
-      : `${base}${mark}${ext ? `.${ext}` : ""}`;
+      : markedName(base, mark, ext);
     const kept = await this.#renameHere(copy, wanted);
     this.#tell({ type: "kept-both", name: copy.name, kept: kept.name });
     return [

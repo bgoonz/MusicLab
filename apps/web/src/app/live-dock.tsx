@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useLanguage } from "../i18n";
 import { useServices } from "./services";
 
 /**
@@ -126,6 +127,8 @@ export function LiveDockProvider({ children }: { children: ReactNode }) {
 export function LiveDockHost() {
   const state = useContext(LiveDockStateContext);
   const dock = useLiveDock();
+  // Its words follow a new language where they can; the call goes on.
+  useLanguage();
   const { user } = useServices();
   const signedOut = Boolean(state && user.id !== state.userId);
   // Signing out (or into another account) ends the lesson that belonged to the old one.

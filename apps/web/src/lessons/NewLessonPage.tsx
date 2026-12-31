@@ -14,7 +14,7 @@ import { useLeaveWarning } from "../app/leave-warning";
 import { explainActionError } from "../app/load-state";
 import { showUndo } from "../app/undo";
 import { sentOrQueued } from "../services/queued-write";
-import { t } from "../i18n";
+import { t, intlLocale } from "../i18n";
 import { Button, Dictation, Field, FieldRow, Notice, PageHeader } from "../ui";
 import styles from "./NewLessonPage.module.css";
 import { lessonsScene } from "../art/scenes";
@@ -225,8 +225,8 @@ export function NewLessonPage() {
           onChange={(event) => void openFile(event.target.files?.[0])}
         />
         <span className={c(`small ${tooLong ? "error" : "muted"}`)}>
-          {transcript.length.toLocaleString()} /{" "}
-          {LESSON_LIMITS.transcript.toLocaleString()} characters
+          {transcript.length.toLocaleString(intlLocale())} /{" "}
+          {LESSON_LIMITS.transcript.toLocaleString(intlLocale())} characters
           {tooLong &&
             ". That's longer than a lesson usually is; split it into parts."}
         </span>

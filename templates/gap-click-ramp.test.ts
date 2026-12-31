@@ -255,3 +255,42 @@ describe("Timing Trainer: Play with the microphone", () => {
     expect((await press("tap", async () => {})).log).toEqual([]);
   });
 });
+
+describe("Timing Trainer, Tempo switch: a take's end", () => {
+  it("comes once the tab is seen again when its last beat went by in a hidden one", () => {
+    let onBeat: (event: Record<string, unknown>) => void = () => {};
+    let stops = 0;
+    const scope: Record<string, any> = {
+      take: { bpm: 80, bars: 2, click: "throughout" },
+      awaitingRating: false,
+      document: { hasFocus: () => false },
+      lab: standIn({
+        clock: {
+          onBeat: (then: typeof onBeat) => (onBeat = then),
+          stop: () => stops++,
+        },
+      }),
+    };
+    const after = "function drawTempo()";
+    runScript(
+      [
+        cutScript("gap-click-ramp.html", "lab.clock.onBeat(", after),
+        cutScript("gap-click-ramp.html", "function endTake()", after),
+      ].join("\n"),
+      scope,
+    );
+    const beat = (bar: number, beat: number, seen: boolean) =>
+      onBeat({
+        ...{ time: 0, bar, beat, countingIn: false },
+        ui: (draw: () => void) => seen && draw(),
+      });
+    beat(1, 3, false);
+    beat(2, 0, false);
+    beat(2, 1, false);
+    expect(scope.awaitingRating).toBe(false);
+    beat(3, 2, true);
+    beat(3, 3, true);
+    expect(scope.awaitingRating).toBe(true);
+    expect(stops).toBe(1);
+  });
+});

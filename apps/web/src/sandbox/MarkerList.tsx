@@ -1,3 +1,4 @@
+import { backToRow } from "../app/motion";
 import type { Marker } from "@practice-lab/protocol";
 import { useState } from "react";
 import { classes } from "../app/classes";
@@ -93,6 +94,8 @@ export function MarkerList({
                   onChange={(event) => setDraft(event.target.value)}
                   onBlur={() => finish(m)}
                   onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === "Escape")
+                      backToRow(event.currentTarget);
                     if (event.key === "Enter") finish(m);
                     if (event.key === "Escape") {
                       // The dialog a saved video plays in stays open.

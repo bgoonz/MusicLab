@@ -439,6 +439,21 @@
           ),
         )
       : CHORDS;
+  // A new tempo and new settings start with the bandmate's call. Asked for before the band is made, so the
+  // band, which plays a bar at a time from its downbeat, already has them.
+  lab.clock.onBeat(({ time, bar, beat }) => {
+    if (beat !== 0) return;
+    const since = bar - liveFrom.bar;
+    if (since % (live.bars * 2) !== 0) return;
+    if (nextBpm !== null) {
+      lab.clock.setBpm(nextBpm, time);
+      nextBpm = null;
+    }
+    if (settingsWaiting) {
+      liveFrom = { bar, trade: liveFrom.trade + since / (live.bars * 2) };
+      takeSettings();
+    }
+  });
   const band = lab.band({
     chords: CHORDS,
     groove: "swing",
@@ -601,16 +616,6 @@
       if (inTrade === 0) {
         // A new trade: the last one's answer is done, and is scored as it was played.
         if (trade > 0) ui(() => scoreSoon(trade - 1));
-        // A new tempo and new settings start with this call.
-        if (nextBpm !== null) {
-          lab.clock.setBpm(nextBpm, time);
-          bpm = nextBpm * lab.clock.speed;
-          nextBpm = null;
-        }
-        if (settingsWaiting) {
-          liveFrom = { bar, trade };
-          takeSettings();
-        }
         rounds[trade] = {
           mode: live.mode,
           bars: live.bars,

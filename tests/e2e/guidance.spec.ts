@@ -114,8 +114,8 @@ test("Guides' words match the app: the glossary, and Sign in where Good to know 
       glossary.getByRole("term").filter({ hasText: new RegExp(`^${term}$`) }),
     ).toBeVisible();
 
-  // Good to know says Sign in is at the bottom of the sidebar: it is, below every page link.
-  await expect(page.getByText("(bottom of the sidebar)")).toBeVisible();
+  // Good to know says Sign in is in the menu: it is, below every page link.
+  await expect(page.getByText("(in the menu)")).toBeVisible();
   const sidebar = page
     .getByRole("complementary")
     .filter({ has: page.getByRole("navigation", { name: "Main" }) });

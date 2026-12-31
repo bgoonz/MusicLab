@@ -54,7 +54,8 @@
 }
 @media (max-width: 960px) {
   .account-error {
-    max-width: calc(100vw - 32px);
+    right: 0;
+    width: auto;
   }
 }
 .device-status {

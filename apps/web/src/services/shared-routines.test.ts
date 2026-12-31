@@ -52,6 +52,19 @@ function fakeShares(
   return { store, shares, log };
 }
 
+it("says a failed lookup failed, not that a published tool needs publishing", async () => {
+  const community = {
+    get: () => Promise.reject(new Error("no connection")),
+  } as unknown as CommunityRepository;
+  await expect(
+    toSharedDrills(
+      [newDrill({ kind: "tool", id: "t1" }, "Mine", 5)],
+      "teacher",
+      community,
+    ),
+  ).rejects.toThrow("no connection");
+});
+
 describe("unsharing", () => {
   const sample = () => [
     { id: "a", ownerId: "teacher", routineId: "r1", recaps: ["s1_x", "s2_y"] },

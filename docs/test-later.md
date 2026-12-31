@@ -24,6 +24,12 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   3. While the loop plays: the ring goes round once per loop and is back at the top just as the loop starts again, also while you add a layer.
   4. Record two layers, delete Layer 2, record again: the new one is "Layer 2", not "Layer 3". With three, deleting Layer 2 makes the old Layer 3 "Layer 2".
   - Result (C27), and on what (speaker, AirPods, wired): **step 2 works** on 1.0.2 (44), Bryan, 29 December: "The numbers changed perfectly in time with the clicks." **Step 4 works**, the same day: "The layer numbering is working correctly now." Steps 1 and 3 to do.
+- [ ] <a id="hunt-round-2"></a>**hunt-round-2. Loops and recordings on the phone** · live after its landing · 6 min · the website on the iPhone, AirPods in
+  1. [Looper Pedal](https://practicelabmusic.com/practice/online-looper-pedal), Free: record a phrase, then two layers. The loop starts again in time, and nothing plays over a count-in.
+  2. Record a take, lock the phone for ten seconds, unlock. The take ended when the phone locked, and what you played before is kept. Save it to Files: it opens there and in GarageBand.
+  3. Looper Pedal with the click off: let a loop play for longer than your phone's auto-lock, without touching it. The screen stays on.
+  4. A tool with a drone, on Strings: hold C, then change to B. There is no silent gap.
+  - Result (hunt-round-2):
 - [ ] <a id="sound-check"></a>**sound-check. The app checks your headphones by itself** · live 20 December · 4 min · [Play It as Written](https://practicelabmusic.com/practice/sight-reading-practice)
   1. AirPods in, start the tool and allow the microphone. "Checking your sound" shows, with a few chirps.
   2. If it asks, hold one side against the phone's microphone. It should say "All set" and go on by itself.

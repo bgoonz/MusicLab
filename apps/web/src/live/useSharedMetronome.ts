@@ -210,6 +210,8 @@ export function useSharedMetronome(
     const cleanup = () => {
       channel.removeEventListener("message", onMessage);
       channel.removeEventListener("close", onClose);
+      // They left: this side closed the channel itself then, which fires no "close" here.
+      stopLocal();
     };
     if (role !== "guest") return cleanup;
     samples.current = [];

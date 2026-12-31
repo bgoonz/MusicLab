@@ -21,6 +21,11 @@ export function availability(account: {
   key: boolean;
   guest: boolean;
   free: FreeStatus | null;
+  /**
+   * What is left couldn't be read, though the account may have some: the Worker, which knows, is asked first, and a
+   * key pays when it says no (services/free-then-key.ts).
+   */
+  unread?: boolean;
 }): Availability {
   const free = account.guest ? null : account.free;
   // The allowance: accounts only (Bryan, 8 December), while it isn't paused and the shared budget lasts.
@@ -31,7 +36,7 @@ export function availability(account: {
   // Credits are the musician's own money: a paused or used-up free allowance doesn't touch them.
   const pay = (left: number): PayerAvailability => ({
     key: account.key,
-    free: left > 0,
+    free: left > 0 || Boolean(account.unread && account.key && !account.guest),
     credits: Boolean(free?.credits?.ready),
   });
   // Fixing a tool the free AI didn't make counts as a build, so a free build can pay for a fix too.
@@ -72,16 +77,6 @@ export function payerFor(
 ): Payer {
   const anyFree = can.build.free || can.fix.free || can.assist.free;
   const own = can[kind];
-  // Fixes left but no builds: a free fix only covers a tool the free AI made, and the Worker, which is
-  // the one that knows, would charge credits for any other. Someone's own key comes before their credits.
-  if (
-    saved === "free" &&
-    kind === "fix" &&
-    !can.build.free &&
-    own.key &&
-    own.credits
-  )
-    return "key";
   if (saved === null || (saved === "free" && known && !own.free)) {
     // Nothing can pay for this kind, but another is still free: "free", so the message says what is used up.
     if (!own.key && !own.free && !own.credits && anyFree) return "free";
@@ -106,7 +101,8 @@ export function canRun(
 /**
  * The purse a hosted request names. Left out only for a fix when the free builds are gone and credits
  * are ready: only the Worker knows whether the free AI made the tool, so it uses a free fix if it did,
- * and credits if not (run-engine.ts), at the musician's own model (generation.ts).
+ * and credits if not (run-engine.ts), at the musician's own model (generation.ts). With a key of their own
+ * it is "free", and the key when the Worker says no (services/free-then-key.ts).
  */
 export function payWithFor(
   kind: RequestKind,
@@ -114,6 +110,7 @@ export function payWithFor(
   can: Availability,
 ): "free" | "credits" | undefined {
   if (payer === "credits") return "credits";
-  if (kind === "fix" && !can.build.free && can.fix.credits) return undefined;
+  if (kind === "fix" && !can.build.free && can.fix.credits && !can.fix.key)
+    return undefined;
   return "free";
 }

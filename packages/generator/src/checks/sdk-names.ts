@@ -71,6 +71,7 @@ export const SDK_NAMESPACES: Readonly<Record<string, readonly string[] | "*">> =
       "title",
       "toAbc",
       "toTab",
+      "transpose",
       "tuning",
     ],
     export: ["length", "name"],

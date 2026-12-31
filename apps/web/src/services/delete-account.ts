@@ -1,5 +1,5 @@
 import { pause, withRetry } from "@practice-lab/protocol";
-import { t } from "../i18n";
+import { msg, t } from "../i18n";
 
 /**
  * Deleting an account, in an order that can't leave an empty account behind: a fresh sign-in first
@@ -23,12 +23,13 @@ export interface AccountDeletionSteps {
 }
 
 /** Shown when the sign-in wasn't confirmed: nothing has been deleted. */
-export const SIGN_IN_NOT_CONFIRMED =
-  "Nothing was deleted. Google needs you to sign in again before your account can be deleted. Try again and finish signing in; if no sign-in window opened, allow pop-ups for this site.";
+export const SIGN_IN_NOT_CONFIRMED = msg(
+  "Nothing was deleted. Google needs you to sign in again before your account can be deleted. Try again and finish signing in; if no sign-in window opened, allow pop-ups for this site.",
+);
 
 export class SignInNotConfirmedError extends Error {
   constructor(readonly reason: unknown) {
-    super(SIGN_IN_NOT_CONFIRMED);
+    super(t(SIGN_IN_NOT_CONFIRMED));
   }
 }
 

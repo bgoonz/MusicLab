@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { classes } from "../app/classes";
 import { Button, Notice } from "../ui";
 import type { LiveRoom, Role } from "../services/live";
@@ -54,6 +54,31 @@ export function PreCallCheck({
   >("");
   const testing = useRef<AbortController | null>(null);
 
+  const listDevices = useCallback(async () => {
+    const list = await navigator.mediaDevices.enumerateDevices();
+    return {
+      audio: list.filter((d) => d.kind === "audioinput" && d.label),
+      video: list.filter((d) => d.kind === "videoinput" && d.label),
+    };
+  }, []);
+
+  // Headphones or an interface plugged in while this is open are in the list at once.
+  useEffect(() => {
+    const media = navigator.mediaDevices;
+    if (!media?.addEventListener) return;
+    let live = true;
+    const again = () =>
+      void listDevices().then(
+        (found) => live && setDevices(found),
+        () => {},
+      );
+    media.addEventListener("devicechange", again);
+    return () => {
+      live = false;
+      media.removeEventListener("devicechange", again);
+    };
+  }, [listDevices]);
+
   // The preview reopens when a device or music mode changes, as the call would.
   useEffect(() => {
     let live = true;
@@ -72,12 +97,8 @@ export function PreCallCheck({
         }
         opened = next;
         setStream(next);
-        const list = await media.enumerateDevices();
-        if (live)
-          setDevices({
-            audio: list.filter((d) => d.kind === "audioinput" && d.label),
-            video: list.filter((d) => d.kind === "videoinput" && d.label),
-          });
+        const found = await listDevices();
+        if (live) setDevices(found);
       })
       .catch((e: unknown) => {
         if (!live) return;
@@ -88,7 +109,7 @@ export function PreCallCheck({
       live = false;
       for (const track of opened?.getTracks() ?? []) track.stop();
     };
-  }, [music, audioInput, videoInput]);
+  }, [music, audioInput, videoInput, listDevices]);
 
   useEffect(() => {
     if (video.current && video.current.srcObject !== stream)

@@ -242,6 +242,25 @@ export function shelf(deps: { memory: Memory }) {
       }
     }
 
+    /** Undo goes after a while, but not from under the keyboard. */
+    #undoEnds(): ReturnType<typeof setTimeout> {
+      return setTimeout(() => {
+        const undo = this.#undo;
+        if (!undo) return;
+        const button = this.querySelector('[data-act="undo"]');
+        if (
+          this.isConnected &&
+          button?.matches(":focus-visible") &&
+          document.hasFocus()
+        ) {
+          undo.timer = this.#undoEnds();
+          return;
+        }
+        this.#undo = null;
+        this.#render();
+      }, SHELF_UNDO_MS);
+    }
+
     /** Delete at once, keeping what Undo needs to put it back. */
     async #delete(item: MemoryItem) {
       const shelf = deps.memory(this.shelfName);
@@ -264,10 +283,7 @@ export function shelf(deps: { memory: Memory }) {
           data: kept[0].data,
           file: kept[1],
           wasCurrent,
-          timer: setTimeout(() => {
-            this.#undo = null;
-            this.#render();
-          }, SHELF_UNDO_MS),
+          timer: this.#undoEnds(),
         };
         emit(this, "delete", { item: { ...item } });
         this.#render();
@@ -334,8 +350,27 @@ export function shelf(deps: { memory: Memory }) {
       )?.focus();
     }
 
+    /** Draws it again, with the keyboard still on the button it was on. */
     #render() {
       if (!this.built) return;
+      const focused = globalThis.document?.activeElement as
+        | HTMLElement
+        | null
+        | undefined;
+      const on = focused && this.contains(focused) ? focused : null;
+      const act = on?.dataset.act;
+      const id = on?.closest<HTMLElement>("[data-id]")?.dataset.id;
+      this.#draw();
+      if (!act) return;
+      const row = id
+        ? [...this.querySelectorAll<HTMLElement>("[data-id]")].find(
+            (item) => item.dataset.id === id,
+          )
+        : this;
+      row?.querySelector<HTMLElement>(`[data-act="${act}"]`)?.focus();
+    }
+
+    #draw() {
       const error = this.#error
         ? `<p class="lab-shelf-error" role="alert">${escapeHtml(this.#error)}</p>`
         : "";

@@ -405,6 +405,10 @@ function land(ctx, members) {
     for (const m of members) {
       const r = results.get(m);
       if (!r) continue;
+      // Finishing an earlier landing merges nothing: the log names that landing's commit, which goes live now.
+      const commit =
+        r.commit ??
+        (onlyWaiting && included.includes(m) ? waiting?.commit : undefined);
       appendFileSync(
         join(shared, "land.jsonl"),
         JSON.stringify({
@@ -416,7 +420,7 @@ function land(ctx, members) {
             ...seconds,
             total: Math.round((Date.now() - started) / 1000),
           },
-          ...(r.commit && { commit: r.commit }),
+          ...(commit && { commit }),
           ...train(),
         }) + "\n",
       );
@@ -714,7 +718,9 @@ function land(ctx, members) {
       if (!alone) backToBranch();
       if (code === 0) {
         tip = withDocs;
-        if (alone) holder.commit = withDocs;
+        // The log must name the commit main ends in: the last branch aboard was at `tip` before, so it takes this one.
+        const last = included.at(-1);
+        if (last) last.commit = withDocs;
         if (moveMain(tip)) break;
         return wouldNotMove();
       }
