@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { transposeChord } from "../packages/sdk/src/music/patterns";
 import { cutScript, runScript, standIn } from "./cut-script";
 
 const FILE = "song-studio.html";
@@ -222,5 +223,26 @@ describe("Song Studio: what leaves the device", () => {
       expect(code.replace(/['"] \+\s+['"]/g, "")).toMatch(
         /sends the song to Practice Lab's notes service, which writes the notes and deletes the song straight after/,
       );
+  });
+});
+
+describe("Song Studio: chord shapes with a capo", () => {
+  it("are named in the key they are played in", () => {
+    const shapes = (key: string, capo: number, chords: string) =>
+      runScript(
+        `${cut("const shape =")} return chords.split(" ").map((c) => shape(c)).join(" ");`,
+        {
+          chords,
+          score: { key: { name: key } },
+          map: null,
+          $: () => ({ value: String(capo) }),
+          lab: { patterns: { transposeChord } },
+        },
+      );
+    expect(shapes("B major", 2, "B E F#7 G#m")).toBe("A D E7 F#m");
+    expect(shapes("Eb major", 1, "Eb Ab Bb7 Cm")).toBe("D G A7 Bm");
+    expect(shapes("F minor", 1, "Fm Db Eb C7")).toBe("Em C D B7");
+    expect(shapes("C major", 1, "C Dm G/B")).toBe("B C#m F#/A#");
+    expect(shapes("C major", 0, "C Dm G/B")).toBe("C Dm G/B");
   });
 });

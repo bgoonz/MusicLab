@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "trade-fours",
-    "version": 12,
+    "version": 13,
     "sdkVersion": "0",
     "title": "Trade Fours",
     "description": "Trade phrases with a virtual bandmate over a band. It plays, then it's your turn: echo its rhythm, echo its notes, or answer with your own. Each trade is scored.",
@@ -436,6 +436,7 @@
           lab.patterns.transposeChord(
             chord,
             lab.theory.Note.chroma(startNote()),
+            "C",
           ),
         )
       : CHORDS;

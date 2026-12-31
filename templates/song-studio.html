@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "song-studio",
-    "version": 7,
+    "version": 8,
     "sdkVersion": "0",
     "title": "Song Studio",
     "description": "Open a song you have, or record one, and get it written down: its chords bar by bar, a lead sheet and a full score, with its key, tempo and sections. Separate the instruments to hear any part alone. Slow it down, loop any bars, change the key, and save as PDF, MusicXML or MIDI.",
@@ -2627,7 +2627,11 @@
   /** The shape a guitarist plays it with under the capo. */
   const shape = (text) => {
     const capo = Number($("capo").value);
-    return capo ? lab.patterns.transposeChord(text, -capo) : text;
+    // Named as the key of the shapes names them: the key heard, moved down with the capo.
+    const key = (score && score.key) || (map && map.key);
+    return capo
+      ? lab.patterns.transposeChord(text, -capo, key && key.name)
+      : text;
   };
   /** How a chord's name is drawn on screen. */
   const face = (text) =>
@@ -2705,7 +2709,7 @@
       const n = Number(option.value);
       const steps = `${n > 0 ? "+" : "−"}${Math.abs(n)}`;
       if (root && mode) {
-        const name = `${pretty(lab.patterns.transposeChord(root, n - at))}${mode === "minor" ? "m" : ""}`;
+        const name = `${pretty(lab.patterns.transposeChord(root, n - at, key.name))}${mode === "minor" ? "m" : ""}`;
         option.textContent = n ? `${name} (${steps})` : name;
         option.setAttribute(
           "aria-label",
@@ -2721,7 +2725,7 @@
       if (!fret) continue;
       option.textContent =
         root && mode
-          ? `Fret ${fret}: play in ${pretty(lab.patterns.transposeChord(root, -fret))} ${mode}`
+          ? `Fret ${fret}: play in ${pretty(lab.patterns.transposeChord(root, -fret, key.name))} ${mode}`
           : `Fret ${fret}`;
     }
   }

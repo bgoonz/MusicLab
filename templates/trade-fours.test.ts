@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { Note as Pitch } from "tonal";
 import { matchPerformance } from "../packages/sdk/src/input/match";
+import { transposeChord } from "../packages/sdk/src/music/patterns";
 import { cutScript, runScript, standIn } from "./cut-script";
 
 /**
@@ -301,5 +303,25 @@ describe("Trade Fours: a tempo changed while it plays", () => {
     expect(scope.melodies[1][0].time).toBe(20.5);
     expect(details).toContain("Bar 1 of 1 · 120 BPM next");
     expect(details.at(-1)).toBe("Bar 1 of 1");
+  });
+});
+
+describe("Trade Fours: the band's chords while you play the notes", () => {
+  it("are the starting note's own I, I, ii, V, spelled in its key", () => {
+    const chords = (start: string) =>
+      runScript(
+        `${cutScript("trade-fours.html", "const NOTES_CHORDS =")}
+         ${cutScript("trade-fours.html", "const bandChords =")} return bandChords();`,
+        {
+          notesMode: () => true,
+          startNote: () => start,
+          lab: { theory: { Note: Pitch }, patterns: { transposeChord } },
+        },
+      ).join(" ");
+    expect(chords("C4")).toBe("Cmaj7 Cmaj7 Dm7 G7");
+    expect(chords("B3")).toBe("Bmaj7 Bmaj7 C#m7 F#7");
+    expect(chords("E4")).toBe("Emaj7 Emaj7 F#m7 B7");
+    expect(chords("Bb3")).toBe("Bbmaj7 Bbmaj7 Cm7 F7");
+    expect(chords("Ab3")).toBe("Abmaj7 Abmaj7 Bbm7 Eb7");
   });
 });

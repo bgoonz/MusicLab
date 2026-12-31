@@ -34,6 +34,9 @@ const tunings = {
 };
 const writtenFor = { value: "0" }; // Show chords for: concert pitch
 const spellShape = new Function(
+  "chart",
+  "shapeShown",
+  "keyOf",
   "lab",
   "SHAPE_TUNINGS",
   "shapeKind",
@@ -44,6 +47,9 @@ const spellShape = new Function(
   ${cut("function spellShape(")}
   return spellShape;`,
 )(
+  {},
+  {},
+  () => null,
   { theory: fullTheory(), patterns: { transposeChord } },
   tunings,
   () => "guitar",
@@ -81,7 +87,7 @@ describe("Chord Voicing Lab: spellShape", () => {
 
 describe("Chord Play-Along: the scale for a transposing instrument", () => {
   /** The scale line for a chord sounding at concert pitch, and the notes marked on the keyboard. */
-  const line = (up: string, symbol: string) => {
+  const line = (up: string, symbol: string, key: string | null = null) => {
     const text = { textContent: "" };
     const marked: string[][] = [];
     const fields: Record<string, unknown> = {
@@ -94,12 +100,13 @@ describe("Chord Play-Along: the scale for a transposing instrument", () => {
         "const asWritten =",
         "function scaleFor(symbol) {",
         "const SHOW =",
-        "function showScale(symbol) {",
+        "function showScale(",
       ]
         .map((head) => cutScript("chord-play-along.html", head))
         .join("\n")} showScale(symbol);`,
       {
         symbol,
+        keyOf: () => key,
         $: (id: string) => fields[id],
         lab: { theory: fullTheory(), patterns: { transposeChord } },
         followShape: () => {},
@@ -135,6 +142,35 @@ describe("Chord Play-Along: the scale for a transposing instrument", () => {
     ["7", "Bm7", "F♯ dorian: F♯ G♯ A B C♯ D♯ E"],
   ])("%s up from %s: %s", (up, symbol, words) => {
     expect(line(up, symbol)).toBe(words);
+  });
+
+  it("keeps a slash chord's own scale, whichever note is in the bass", () => {
+    const scale: Record<string, string> = {
+      Am7: "A dorian: A B C D E F♯ G",
+      Dm7b5: "D locrian: D E♭ F G A♭ B♭ C",
+      Ebm7: "E♭ dorian: E♭ F G♭ A♭ B♭ C D♭",
+      "F#m7": "F♯ dorian: F♯ G♯ A B C♯ D♯ E",
+      G7: "G mixolydian: G A B C D E F",
+      Cmaj7: "C major: C D E F G A B",
+    };
+    const basses: Record<string, string[]> = {
+      Am7: ["C", "E", "G", "D"],
+      Dm7b5: ["F", "Ab", "C"],
+      Ebm7: ["Gb", "Bb", "Db"],
+      "F#m7": ["A", "C#", "E"],
+      G7: ["B", "D", "F"],
+      Cmaj7: ["E", "G", "B"],
+    };
+    for (const [chord, words] of Object.entries(scale))
+      for (const bass of ["", ...basses[chord]!.map((note) => `/${note}`)])
+        expect(line("0", chord + bass), chord + bass).toBe(words);
+    // And for a transposing instrument: Am7/G reads Bm7/A on a B♭ one.
+    expect(line("2", "Am7/G")).toBe("B dorian: B C♯ D E F♯ G♯ A");
+  });
+
+  it("names the scale in the chart's key: B major reads A♭ on an E♭ instrument", () => {
+    expect(line("9", "B", "B")).toBe("A♭ major: A♭ B♭ C D♭ E♭ F G");
+    expect(line("9", "F#7", "B")).toBe("E♭ mixolydian: E♭ F G A♭ B♭ C D♭");
   });
 
   it("a setting changed while the band plays keeps the scale of the chord playing", () => {
@@ -180,17 +216,64 @@ it("Chord Play-Along: a chord of a random progression isn't taken for a written 
 });
 
 /** The number view's key and numerals (pass 3): chartKey and numeralsFor, cut out and run with the SDK's theory. */
-const { chartKey, numeralsFor } = new Function(
+const { chartKey, numeralsFor, spelledKey } = new Function(
   "lab",
   `${/const KEY_TONICS = [^;]*;/.exec(source)![0]}
   ${cut("function chartKey(")}
+  ${cut("function spelledKey(")}
   ${cut("function numeralsFor(")}
-  return { chartKey, numeralsFor };`,
+  return { chartKey, numeralsFor, spelledKey };`,
 )({ theory: fullTheory() }) as {
   chartKey: (symbols: string[]) => string | null;
   numeralsFor: (symbols: string[]) => ((symbol: string) => string) | null;
+  spelledKey: (symbols: string[], tied?: boolean) => string | null;
 };
 const words = (text: string) => text.split(" ");
+
+describe("Chord Play-Along: through the keys", () => {
+  /** The chart's chords each time around, up `shift` semitones. */
+  const through = (text: string, shift: number) => {
+    const scope: Record<string, any> = {
+      lab: {
+        charts: { parse: (chart: string) => parseChart(chart) },
+        patterns: { transposeChord },
+      },
+      spelledKey,
+      progressionText: () => text,
+      plain: (symbol: string) => symbol.replace("♭", "b"),
+      playingBeats: 4,
+      charts: new Map(),
+      version: `0:${shift}`,
+    };
+    const shown = runScript(
+      `${[
+        "const symbolsOf =",
+        "const chartKeys =",
+        "function keyOf(",
+        "const transposeText =",
+        "function chartFor(",
+      ]
+        .map((head) => cutScript("chord-play-along.html", head))
+        .join("\n")} return symbolsOf(chartFor(version));`,
+      scope,
+    ) as string[];
+    return shown.join(" ");
+  };
+
+  it("writes each key's own chords, not a mixture of sharps and flats", () => {
+    expect(through("Cm7 | F7 | Bb", 1)).toBe("C#m7 F#7 B");
+    expect(through("Fm7 | Bb7 | Eb", 1)).toBe("F#m7 B7 E");
+    expect(through("C#m7 | F#7 | B", 1)).toBe("Dm7 G7 C");
+    expect(through("[A] | C G/B | Am F |", 1)).toBe("Db Ab/C Bbm Gb");
+    // As many chords fit C minor as E♭: both move to the same names.
+    expect(through("Eb | Ab | Bb7 | Cm", 1)).toBe("E A B7 C#m");
+    // No key to go by: chord by chord, as one chord on its own moves.
+    expect(through("C | F# | Bb | E", 2)).toBe("D G# C F#");
+    expect(through("Cm7 | F7 | Bb", 0)).toBe("Cm7 F7 Bb");
+    // Written with signs, it moves too.
+    expect(through("Cm7 | F7 | B♭", 1)).toBe("C#m7 F#7 B");
+  });
+});
 
 describe("Chord Play-Along: the number view", () => {
   it("finds the key from the chords, the first and last chord deciding between relatives", () => {
