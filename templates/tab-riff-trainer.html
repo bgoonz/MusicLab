@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "tab-riff-trainer",
-    "version": 14,
+    "version": 15,
     "sdkVersion": "0",
     "title": "Tab Riff Trainer",
     "description": "Learn a guitar or bass riff from tab: pick one, open your own file, or write one by pressing the notes on the neck. Loop the bars you need and let it speed up as you get it clean.",
@@ -750,6 +750,7 @@
       held,
     }));
   function write(list, change = {}) {
+    hush();
     const riff = own();
     undone.push({ tab: riff.tab, tuning: riff.tuning });
     Object.assign(riff, change, { tab: tab.text(list, { bar: perBar() }) });
@@ -759,7 +760,6 @@
 
   /** A note was pressed on the neck (or typed). */
   function place(string, fret) {
-    lab.clock.stop();
     const list = written();
     const note = list[picked ? picked.index : list.length - 1];
     const others = note?.positions.filter((p) => p.string !== string) ?? [];
@@ -822,6 +822,7 @@
   function undo() {
     const last = undone.pop();
     if (!last) return;
+    hush();
     Object.assign(own(), last);
     picked = null;
     persist();
@@ -1195,7 +1196,8 @@
     ({ time, beat, bpm, countingIn, passStart, pass, ui }) => {
       if (countingIn)
         return ui(() => {
-          $("status").textContent = `Count-in: ${beat + 1}`;
+          $("status").textContent =
+            `Count-in: ${Math.floor(beat / counting.split) + 1}`;
         });
       if (!passStart) return;
       let tempo = pendingBpm ?? writtenBpm;
@@ -1355,19 +1357,42 @@
     $("start").setAttribute("aria-pressed", String(on));
     $("start").disabled = !on && !playable();
   }
+  // What the clock counts: a bar of `quarters` quarter notes, each in `split` beats. A range starts and ends
+  // on a beat of the clock, so a loop that doesn't fill whole quarter notes (a bar of 9/8, an eighth-note
+  // pickup) is counted in eighths or 16ths. The click stays on the quarter notes.
+  let counting = { from: 0, quarters: 4, split: 1 };
+  function countRange() {
+    const { from, to } = span();
+    const whole = (n) => Math.abs(n - Math.round(n)) < 0.01;
+    // Finer than 16ths (a pickup of one triplet), it goes to the nearest 16th.
+    const split =
+      [1, 2].find((n) => whole(from * n) && whole((to - from) * n)) ?? 4;
+    const quarters = Math.min(clockBar(perBar()) ?? 4, 32 / split); // the clock counts to 32
+    counting = { from, quarters, split };
+    lab.clock.setMeter(quarters * split, 4 * split);
+    const first = Math.round(from * split);
+    const bar = Math.floor(first / (quarters * split));
+    lab.clock.setRange({
+      from: { bar, beat: first - bar * quarters * split },
+      beats: Math.max(1, Math.round((to - from) * split)),
+    });
+  }
   let starts = 0;
   async function start() {
     if (lab.clock.running || !playable()) return;
     const turn = ++starts;
     showStart(true);
+    try {
+      await play(turn);
+    } catch (error) {
+      if (turn !== starts) return; // another press has taken over
+      stopped();
+      $("status").textContent = error.message;
+    }
+  }
+  async function play(turn) {
     tab.cursor(null);
-    const { from, to } = span();
-    const meter = clockBar(perBar()) ?? 4;
-    lab.clock.setMeter(meter, 4);
-    lab.clock.setRange({
-      from: { bar: Math.floor(from / meter), beat: from % meter },
-      beats: Math.max(0.25, to - from),
-    });
+    countRange();
     setTone();
     if (audible() && !lab.sound.isLoaded(voice.instrument)) {
       $("status").textContent = "Loading the sound…";
@@ -1384,7 +1409,14 @@
     lit = litBar = -1;
     cancelAnimationFrame(frame);
     follow();
-    await lab.clock.start({ countIn: 1 });
+    // Counted finer than quarter notes, the count-in's clicks are the tool's own (below).
+    const quiet = counting.split > 1 && { click: { volume: 0 } };
+    await lab.clock.start({ countIn: 1, ...quiet });
+  }
+  /** Stop, also a start still loading its sound: the tab it was to play is changing. */
+  function hush() {
+    lab.clock.stop();
+    if (wanted()) stopped();
   }
   function stopped() {
     cancelAnimationFrame(frame);
@@ -1415,12 +1447,32 @@
         Math.abs(start - measures[0].start + late - at) < 1e-3,
     );
   }
-  lab.clock.onBeat(({ time, bar, beat, countingIn }) => {
-    if (clicks())
-      lab.sound.click(time, {
-        accent: countingIn ? beat === 0 : accented(bar, beat),
-      });
-  });
+  /**
+   * The click where the clock counts finer than quarter notes: null between them, else whether it's accented.
+   * Each bar's clicks start at its bar line; a pickup's (and the count-in before it) lead up to the next one.
+   */
+  function clickAt(bar, beat, countingIn) {
+    const { from, quarters, split } = counting;
+    const at = (countingIn ? from - quarters : bar * quarters) + beat / split;
+    const inside = Math.max(from, at) + 0.5 / split;
+    let index = barStarts.findLastIndex((start) => start <= inside);
+    if (index === 0 && $("riff").value === "score" && pickup() !== null)
+      index = 1;
+    const since = Math.round((at - barStarts[index]) * split);
+    if (since % split) return null;
+    return countingIn ? beat < split : since === 0;
+  }
+  lab.clock.onBeat(
+    ({ time, bar, beat, countingIn }) => {
+      if (counting.split > 1) {
+        const accent = clickAt(bar, beat, countingIn);
+        if (accent !== null && (countingIn || clicks()))
+          lab.sound.click(time, { accent });
+      } else if (!countingIn && clicks())
+        lab.sound.click(time, { accent: accented(bar, beat) });
+    },
+    { duringCountIn: true },
+  );
 
   // Keep the linked riff on opening, but make the passage picked above the tool easy to find.
   if (RIFFS.score && lab.settings.preset) {
@@ -1528,8 +1580,11 @@
     $("speedup").value = speedup;
     const bars = saved?.loop;
     load();
-    if (bars && saved.riff === $("riff").value && bars.to < tab.bars)
-      loop = bars;
+    // The bars looped last are the same riff's; a score's, the same passage's.
+    const same =
+      saved?.riff === $("riff").value &&
+      ($("riff").value !== "score" || saved.scoreKey === scoreKey);
+    if (bars && same && bars.to < tab.bars) loop = bars;
     showLoop();
     showShare();
     showIdle();
