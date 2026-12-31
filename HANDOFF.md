@@ -68,6 +68,8 @@ Shown against the Firestore emulator (`npm run test:rules`), where it failed bef
 
 ## Recent
 
+- 30 Dec — Dropbox in My files for staff on the website, live (`5869e739`), then for everyone (below). [How to undo](docs/rollback.md#dropbox-off): keep its secret, and no Worker from before `22971268`.
+- 29 Dec — Google Drive in My files, built and first landed switched off, migration `0026` (`claude/drive-key-at-google`); live for everyone since. [Plan](docs/plans/my-files-sync.md#automatic-and-no-folder-to-pick).
 - 31 Dec — Practice pages start lighter, and a payment refunded during a bank's inquiry no longer comes back as credit too (`claude/practice-page-lighter`), live. The My files chooser is in `files/opening/pick-dialog.tsx`, loaded once the page is quiet; no limit was raised.
 ## Latest — Dropbox in My files for everyone on the website (`claude/dropbox-for-everyone`, 31 December)
 
@@ -464,31 +466,6 @@ No model was downloaded or run.
 
 **Next step:** on the Mac, item 1 of [what to measure](docs/investigations/instrument-transcription-models.md#what-the-mac-should-measure-next): DeFormer-M's piano and keys parts, then Dettato.
 
-### 30 December 2026 — Dropbox in My files for staff accounts, prepared (Claude, cloud session)
-
-Branch `claude/eloquent-mayer-3zinw7`, parts **worker,app**. **Live** (`5869e739`).
-
-- **Switched on for staff, on the website only:** `CLOUD_SYNC_DROPBOX = "web"`, `CLOUD_SYNC_DROPBOX_EVERYONE = "false"`, and Dropbox's two hosts in
-  `connect-src` in `firebase.json`. The iPhone app stays off.
-- **The privacy page** has Dropbox's paragraph and the three changed sentences, word for word from [the plan](docs/plans/my-files-sync.md#privacy-dropbox).
-  Everybody sees this. Each sentence was compared with the code and is true. An older one wasn't, with Drive either: "Recordings you make stay on your device" under Live lessons.
-  Bryan had it corrected on 30 December; it now ends "unless you connect Google Drive or Dropbox".
-- **Bryan's yes to the paragraph:** shown in full as on `85e9f690`, Bryan typed "Yes, publish it" in the main chat on 30 December (passed on by that chat). Any change to it needs
-  a new yes. It covers Dropbox for staff only.
-- **Who sees Dropbox:** a test reads the real `wrangler.toml` and `settings.ts`: staff on the website are offered it, others and the iPhone app aren't, and without the key
-  or the secret staff get only Drive, as today. The code people load is the same; only the policy header and the privacy page change for everyone.
-- **The Dropbox app exists** (30 December, [A35](docs/human-tasks.md#a35)): its key is in `settings.ts`, and Bryan stored the secret, so landing this shows Dropbox to staff at once.
-- **Not tested:** the real Dropbox, with this key or otherwise, and anything on the live site.
-
-**Next step, in this order:**
-
-1. **Privacy page's date:** set to 30 December 2026, the day it lands. Landing on another day? Change it in `legal/messages.ts` and twice in `legal/messages.test.ts`.
-2. Merge `main` again (a branch with many fixes in `files/` lands first), then `npm run land -- worker,app "Dropbox in My files, for staff accounts only"`.
-3. [Bryan's try](docs/human-tasks.md#a35-try), one step at a time. Everyone else only after a separate yes.
-
-- **Rollback row** when it lands: "To undo, set `CLOUD_SYNC_DROPBOX = ""` and take Dropbox's two hosts out of `connect-src`, then land worker and app. Keep the secret `DROPBOX_APP_SECRET`, and
-  don't go back to a Worker from before `22971268` ([why](docs/rollback.md#dropbox-off))."
-
 ### 30 December 2026 — Song Studio: the notes play as loud as they were (`claude/stem-loudness`, Claude Opus, Bryan's ask)
 
 Bryan: "if the guitar was loud in the recording at a certain point, it should be loud in the playback of the notes". MuScriptor gives no
@@ -706,32 +683,6 @@ allows 64, secrets included.
 
 **Next step:** [Bryan's own try of the real Drive](docs/human-tasks.md#a34-try). With Bryan's yes, land `claude/drive-on-for-staff` (part worker,
 one line); not before.
-
-### 29 December 2026 — My files: Google Drive on the website, switched off (Claude Opus, side session)
-
-Bryan wants Drive to connect by itself after a Google sign-in, with no folder to pick. Branch
-`claude/drive-key-at-google` (it holds `claude/my-files-sync-215bb3` and `claude/drive-never-loses-files`), parts sandbox, worker and app (the sandbox only for a path comment in `packages/protocol`), D1 migration `0026`. Not landed.
-
-- **Built:** the Worker's connection (`apps/worker/src/files/cloud.ts`), the Drive class, and My files on top
-  (`files/sync/drive-files.ts`): one press and Google's Allow, then every device finds the connection and keeps the files in the
-  browser's own folder. [Plan](docs/plans/my-files-sync.md#automatic-and-no-folder-to-pick).
-- **Off twice:** flag `filesSync`, and `CLOUD_SYNC = ""` in `wrangler.toml`.
-- **After the Worker split and the shared retry** (main `84a4d518` merged in): Drive's requests go through `apiFetch` ([retries](docs/retries.md)).
-- **Migration and code go together:** `deploy.mjs` runs waiting migrations before every Worker deploy, so once this is on `main`, any
-  Worker release would run `0026`. `land` asks for `--bryan-ok`. It only adds two empty tables.
-- **Nothing for a person to test** while Drive is off.
-- **No file is lost at sign-out,** and deleting an account drops Google's key first ([what was fixed](docs/plans/my-files-sync.md#steps)). Browser
-  tests haven't run on these fixes.
-- **Browser tests before them,** on `216d6fc7`: on GitHub 960 browser tests, the three Drive ones included; on the Mac the 13 WebKit specs
-  and 4 tests it left (150 passed; `phone-fit.spec.ts` "note-reader in scales" failed once, 8 px, then passed 5 of 5 alone). The Drive
-  tests also pass in WebKit with a normal profile (`scratch/drive-webkit/`; [why](docs/gotchas/testing.md)). **Not yet:** the real Drive.
-- **With Drive never on, signing out and deleting an account do what they did before:** `apps/web/src/files/connect/account-files.test.ts` runs
-  main's own code beside today's and compares the files left and the calls made (no connection, late or missing flags, Drive code
-  that can't load). The steps are in `files/connect/account-files.ts`.
-- **Step 1 alone** (the engine, nothing calls it) is commit `9dfd009d`, part app.
-
-**Next step:** land switched off. Bryan said yes on 29 December, migration `0026` as it stands included. Before Drive is switched
-on, two choices wait for Bryan ([plan](docs/plans/my-files-sync.md#steps)). Then Bryan tries the real Drive, on his account only. The privacy wording is approved ([A34](docs/human-tasks.md#a34)): put it in the policy with the change that turns Drive on.
 
 ### 29 December 2026 — The first key plays the real piano sooner; speed after the first load measured (Claude Opus, cloud session)
 
