@@ -2243,7 +2243,7 @@
       $("chart-head").textContent = [
         key,
         sheet.tempo ? `${sheet.tempo} BPM` : "",
-        `${sheet.bars.length} bars`,
+        `${sheet.bars.length} bar${sheet.bars.length === 1 ? "" : "s"}`,
       ]
         .filter(Boolean)
         .join(" · ");
@@ -2429,8 +2429,8 @@
         if (chart.length) {
           lab.announce(
             sheet
-              ? `Chord chart ready: ${sheet.bars.length} bars${sheet.key ? `, ${sheet.key.name}` : ""}.`
-              : `Found ${chart.length} chord changes.`,
+              ? `Chord chart ready: ${sheet.bars.length} bar${sheet.bars.length === 1 ? "" : "s"}${sheet.key ? `, ${sheet.key.name}` : ""}.`
+              : `Found ${chart.length} chord change${chart.length === 1 ? "" : "s"}.`,
           );
           report();
         }
@@ -2570,13 +2570,13 @@
           const low = Math.min(...clear.map((n) => n.midi));
           const high = Math.max(...clear.map((n) => n.midi));
           $("guess-detail").textContent =
-            `${clear.length} notes from ${name(low)} to ${name(high)}, lit on the keyboard. A guess from the recording: check each one by ear.`;
+            `${clear.length} ${clear.length === 1 ? `note, ${name(low)}` : `notes from ${name(low)} to ${name(high)}`}, lit on the keyboard. A guess from the recording: check each one by ear.`;
           $("keys").highlight(
             [...new Set(clear.map((n) => name(n.midi)))],
             "hint",
           );
           $("keep").hidden = false;
-          lab.announce(`Heard ${clear.length} notes.`);
+          lab.announce(`Heard ${clear.length} note${clear.length === 1 ? "" : "s"}.`);
         }
       } catch (error) {
         $("guess-main").textContent = error.message;

@@ -1274,7 +1274,7 @@
       lab.clock.setMeter(lab.excerpt.meter.beats, lab.excerpt.meter.unit);
       $("passage-score").setAttribute("abc", lab.excerpt.toAbc());
       $("excerpt-name").textContent =
-        `${lab.excerpt.title} (${lab.excerpt.part}, ${lab.excerpt.bars} bars)`;
+        `${lab.excerpt.title} (${lab.excerpt.part}, ${lab.excerpt.bars} bar${lab.excerpt.bars === 1 ? "" : "s"})`;
       resetStats();
       return;
     }

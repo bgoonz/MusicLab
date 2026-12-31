@@ -3159,7 +3159,7 @@
           .map((g) => `${g.time.toFixed(1)}s ${name(g)}`)
           .join(" · ");
         $("heard-notes").textContent =
-          `${notes.length} notes, lowest ${lab.theory.noteName(Math.min(...notes.map((n) => n.midi)))}, highest ${lab.theory.noteName(Math.max(...notes.map((n) => n.midi)))}. Chord names are a guess from the notes that start together.`;
+          `${notes.length} note${notes.length === 1 ? "" : "s"}, lowest ${lab.theory.noteName(Math.min(...notes.map((n) => n.midi)))}, highest ${lab.theory.noteName(Math.max(...notes.map((n) => n.midi)))}. Chord names are a guess from the notes that start together.`;
         lab.announce(
           `Heard ${groups.length} ${groups.length === 1 ? "chord or note" : "chords and notes"}.`,
         );

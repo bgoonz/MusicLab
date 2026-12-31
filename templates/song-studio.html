@@ -2440,11 +2440,11 @@
     draw();
     const staves = score.parts.length;
     lab.announce(
-      `${title()} is written down: ${score.bars} bars${score.key ? `, ${score.key.name}` : ""}${staves > 1 ? `, ${staves} staves` : ""}.`,
+      `${title()} is written down: ${score.bars} bar${score.bars === 1 ? "" : "s"}${score.key ? `, ${score.key.name}` : ""}${staves > 1 ? `, ${staves} staves` : ""}.`,
     );
     lab.result({
       summary:
-        `${title()}: ${score.key ? score.key.name + ", " : ""}${pulse()} BPM, ${score.bars} bars`.slice(
+        `${title()}: ${score.key ? score.key.name + ", " : ""}${pulse()} BPM, ${score.bars} bar${score.bars === 1 ? "" : "s"}`.slice(
           0,
           200,
         ),
@@ -3192,7 +3192,7 @@
         const count = g.to - g.from;
         more.textContent = `${barTimes.length ? `${clock(barTimes[g.from])} · ` : ""}${count} ${count === 1 ? "bar" : "bars"}`;
         head.append(name, more);
-        head.setAttribute("aria-label", `${g.label}, ${count} bars: go there`);
+        head.setAttribute("aria-label", `${g.label}, ${count} bar${count === 1 ? "" : "s"}: go there`);
         box.append(head);
       }
       const row = document.createElement("div");
@@ -3379,7 +3379,7 @@
     choice(
       $("shift-key"),
       String(shift),
-      `${shift > 0 ? "+" : "−"}${Math.abs(shift)} semitones`,
+      `${shift > 0 ? "+" : "−"}${Math.abs(shift)} semitone${Math.abs(shift) === 1 ? "" : "s"}`,
     );
     for (const button of $("focus").querySelectorAll("button"))
       button.setAttribute(
@@ -3687,7 +3687,7 @@
       } else {
         // A chord a beat from a bar line is written on it, so a one-beat move shows in the notes alone.
         const same = moved && chordsWere === JSON.stringify(score.chords);
-        now = `${pulse()} beats a minute, ${score.meter.beats}/${score.meter.beatType}, ${score.bars} bars.${
+        now = `${pulse()} beats a minute, ${score.meter.beats}/${score.meter.beatType}, ${score.bars} bar${score.bars === 1 ? "" : "s"}.${
           same
             ? " The notes moved a beat; the chords still start their bars."
             : ""

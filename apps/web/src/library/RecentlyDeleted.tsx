@@ -72,7 +72,12 @@ export function RecentlyDeleted({
     setListError(null);
     void remainingDeleted(tools, savedByTool(services)).then(
       (list) => {
-        if (live) setDeleted(list);
+        if (!live) return;
+        setDeleted(list);
+        // Deleted again since it was restored: it is in the list, so the line above no longer says it's back.
+        setRestored((back) =>
+          back && list.some((t) => t.id === back.id) ? null : back,
+        );
       },
       (e: unknown) => {
         if (!live) return;

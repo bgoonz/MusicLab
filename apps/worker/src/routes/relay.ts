@@ -241,7 +241,7 @@ export function relayRoutes(app: Hono<Env>, ctx: AppContext) {
           case "account_limit":
             return c.json(
               {
-                error: `You've used the relay for ${config.billing.turnDailyHours} hours in the last day. It opens again tomorrow.`,
+                error: `You've used the relay for ${config.billing.turnDailyHours} hours in the last 24 hours. Try again later.`,
                 code: "turn_daily_limit",
               },
               429,
@@ -254,7 +254,7 @@ export function relayRoutes(app: Hono<Env>, ctx: AppContext) {
             return c.json(
               {
                 error:
-                  "The relay has reached its limit for today. Direct calls still work; the relay opens again tomorrow.",
+                  "The relay has reached its limit for now. Direct calls still work; try the relay again later.",
                 code: "turn_service_limit",
               },
               503,

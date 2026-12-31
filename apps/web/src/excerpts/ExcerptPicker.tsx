@@ -684,13 +684,16 @@ export function ExcerptPicker({
             />
           </Field>
           <span className={c("muted small")}>
-            {editingPart.measures.length} bars in all; {noteCount} notes chosen.
+            {editingPart.measures.length}{" "}
+            {editingPart.measures.length === 1 ? "bar" : "bars"} in all;{" "}
+            {noteCount} {noteCount === 1 ? "note" : "notes"} chosen.
           </span>
           {noteCount === 0 && (
             <p className={c("muted small")} data-testid="excerpt-empty">
-              Bars {editingPart.measures[editing.from]?.number}–
-              {editingPart.measures[editing.to]?.number} have no notes in this
-              part: choose other bars
+              {editing.from === editing.to
+                ? `Bar ${editingPart.measures[editing.from]?.number} has`
+                : `Bars ${editingPart.measures[editing.from]?.number}–${editingPart.measures[editing.to]?.number} have`}{" "}
+              no notes in this part: choose other bars
               {editing.mode === "new" && editing.score.parts.length > 1
                 ? " or another part"
                 : ""}
@@ -730,7 +733,7 @@ export function ExcerptPicker({
       {!current && !editing && !pasting && (
         <p className={c("muted small")} data-testid="excerpt-hint">
           {sample ? (
-            `${sample.part} · ${sample.measures.length} bars · ${sample.tempo} BPM. Choose Built-in to go back.`
+            `${sample.part} · ${sample.measures.length} bar${sample.measures.length === 1 ? "" : "s"} · ${sample.tempo} BPM. Choose Built-in to go back.`
           ) : (
             <>
               {examples && "Start with the music below or choose an example. "}
