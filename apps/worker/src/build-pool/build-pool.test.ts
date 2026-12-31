@@ -254,18 +254,81 @@ describe("the pool's fixes", () => {
 });
 
 describe("the pool's money", () => {
+  const four = [1, 2, 3, 4].map((n) => ({
+    device: `browser-000000000${n}`,
+    ip: `203.0.113.${n}`,
+  }));
+
   it("lets one of two requests at the same moment have the last of it", async () => {
-    const { build, rows, anthropic } = pooled({ limits: { capUsd: 3 } });
+    // The build that got it is held open until all four are either building or refused: one that ends sooner gives
+    // back what it didn't use, and then a second one rightly fits.
+    let decided = 0;
+    let release = () => {};
+    const allDecided = new Promise<void>((resolve) => (release = resolve));
+    const decide = () => {
+      if (++decided === four.length) release();
+    };
+    const { build, rows, anthropic } = pooled({
+      limits: { capUsd: 3 },
+      answers: [
+        async (asked, signal) => {
+          decide();
+          await allDecided;
+          return says()(asked, signal);
+        },
+      ],
+    });
     const results = await Promise.all(
-      [1, 2, 3, 4].map((n) =>
-        build({ device: `browser-000000000${n}`, ip: `203.0.113.${n}` }),
-      ),
+      four.map(async (who) => {
+        const result = await build(who);
+        if (!result.events) decide();
+        return result;
+      }),
     );
     expect(results.filter((r) => r.events && madeATool(r))).toHaveLength(1);
     expect(results.filter((r) => r.status === 401)).toHaveLength(3);
     expect(anthropic.asked).toHaveLength(1);
     expect(await rows()).toHaveLength(1);
   });
+
+  it.each([
+    [0, 0],
+    [20, 0],
+    [0, 3],
+    [5, 3],
+    [20, 3],
+  ])(
+    "is never promised twice, with answers after %i ms and requests %i ms apart",
+    async (answerMs, apartMs) => {
+      const wait = (ms: number) =>
+        new Promise((resolve) => setTimeout(resolve, ms));
+      const totals: number[] = [];
+      const { build, rows } = pooled({
+        limits: { capUsd: 3 },
+        answers: [
+          async (asked, signal) => {
+            const counted = await rows();
+            totals.push(
+              counted.reduce(
+                (sum, r) => sum + Number(r.cost_micro ?? r.reserved_micro),
+                0,
+              ),
+            );
+            await wait(answerMs);
+            return says()(asked, signal);
+          },
+        ],
+      });
+      await Promise.all(
+        four.map(async (who, n) => {
+          await wait(n * apartMs);
+          return build(who);
+        }),
+      );
+      expect(totals.length).toBeGreaterThan(0);
+      expect(Math.max(...totals)).toBeLessThanOrEqual(3_000_000);
+    },
+  );
 
   it("gives back what a build didn't use", async () => {
     const { build, isOpen } = pooled({ limits: { capUsd: 3 } });
